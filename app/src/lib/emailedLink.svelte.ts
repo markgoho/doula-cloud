@@ -41,6 +41,10 @@ function forget(key: string): void {
 	}
 }
 
+/* istanbul ignore start -- a real reload would restart the page the spec runs in; the spec passes its own */
+const reloadPage = () => location.reload();
+/* istanbul ignore stop */
+
 const valueIn = (fragment: string, name: string) => new URLSearchParams(fragment).get(name) ?? '';
 const tokenIn = (fragment: string) => valueIn(fragment, 'token');
 
@@ -52,7 +56,7 @@ Call it once, as the component initializes.
 A token in the query is not read: that link is out of date, and the page
 offers a new one.
 */
-export function openEmailedLink(reload: () => void = () => location.reload()): EmailedLink {
+export function openEmailedLink(reload: () => void = reloadPage): EmailedLink {
 	const key = storageKey(page.url.pathname);
 	const fromAddress = page.url.hash.slice(1);
 	const fragment = tokenIn(fromAddress) ? fromAddress : readKept(key);

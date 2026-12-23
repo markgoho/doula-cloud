@@ -71,7 +71,12 @@ describe('an emailed link', () => {
 	it('loads the page again when a second link is opened over it', async () => {
 		const { reload } = openAt('');
 
+		const { promise: moved, resolve } = Promise.withResolvers<Event>();
+		addEventListener('hashchange', resolve, { once: true });
 		location.hash = '#details';
+		await moved;
+		expect(reload).not.toHaveBeenCalled();
+
 		location.hash = '#token=token-2';
 
 		await vi.waitFor(() => expect(reload).toHaveBeenCalled());
