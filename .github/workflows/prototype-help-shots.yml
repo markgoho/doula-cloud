@@ -36,7 +36,7 @@ jobs:
           bash scripts/pull-hub-images.sh "${images[@]}"
       - name: Take the screenshots
         working-directory: app
-        run: bun scripts/prototype-help-shots.ts "$RUNNER_TEMP/shots" 2
+        run: bun scripts/prototype-help-shots.ts "$RUNNER_TEMP/shots"
         timeout-minutes: 15
       - uses: actions/upload-artifact@v7
         with:

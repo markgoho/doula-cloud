@@ -248,6 +248,11 @@ export async function startStack(appOrigin: string) {
 	const seededOperatorUid = await seedOperatorTenant();
 	await startDatabase();
 	installSimClock();
+	// PROTOTYPE (#4303): the ids the database makes are the same on every run,
+	// resolved ahead of pg_catalog's the way sim.now() is.
+	if (process.env.HELP_SHOTS_IDS === '1') {
+		execSQL(`CREATE SEQUENCE sim.ids; CREATE FUNCTION sim.gen_random_uuid() RETURNS uuid LANGUAGE sql VOLATILE SECURITY DEFINER AS $$ SELECT overlay(overlay(md5('help' || nextval('sim.ids')) placing '4' from 13) placing '8' from 17)::uuid $$`);
+	}
 	runMigrations();
 	seedAppE2ERole();
 	seedOpsE2ERole();

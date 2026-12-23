@@ -6,7 +6,7 @@
 //
 // Every pass shoots the same seeded stack again, into pass-1, pass-2, ...
 import { availableParallelism } from 'node:os';
-import { chromium, request, type Browser, type Page } from '@playwright/test';
+import { chromium, request, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { signIn } from '../e2e/auth';
 import { API_URL, DEV_SERVER_ORIGIN, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT, PREVIEW_SERVER_ORIGIN } from '../e2e/ports';
 import { execSQL, startStack, stopStack } from '../e2e/stack';
@@ -87,11 +87,29 @@ interface Shot {
 	pageHeight: number;
 }
 
+// One call at a time, so ids are handed out in the same order on every run.
+function oneAtATime(context: APIRequestContext): APIRequestContext {
+	let last: Promise<unknown> = Promise.resolve();
+	return new Proxy(context, {
+		get(target, name) {
+			const value: unknown = Reflect.get(target, name);
+			if (typeof value !== 'function') return value;
+			const call = value.bind(target) as (...values: unknown[]) => unknown;
+			if (!['fetch', 'get', 'post', 'put', 'patch', 'delete'].includes(String(name))) return call;
+			return (...values: unknown[]) => {
+				const next = last.then(() => call(...values));
+				last = next.catch(() => {});
+				return next;
+			};
+		}
+	});
+}
+
 async function seed(): Promise<Reader[]> {
 	const { seedDemoPractice } = await import('./demo-practice');
 	const { SCENARIOS } = await import('./scenarios');
 	const { signInWithPassword } = await import('./seedThroughBff');
-	const context = await request.newContext();
+	const context = oneAtATime(await request.newContext());
 	try {
 		const { practiceId } = await seedDemoPractice(context);
 		lap('seed demo Practice');
@@ -137,6 +155,8 @@ async function open(browser: Browser, reader: Reader, size: (typeof SIZES)[numbe
 	const context = await browser.newContext({
 		viewport: { width: size.width, height: size.height },
 		deviceScaleFactor: 2,
+		isMobile: size.name === 'phone',
+		hasTouch: size.name === 'phone',
 		reducedMotion: 'reduce',
 		timezoneId: 'America/New_York',
 		locale: 'en-US',
@@ -201,6 +221,7 @@ async function shootAll(browser: Browser, readers: Reader[], navs: Map<string, M
 const keep = process.env.HELP_SHOTS_KEEP === '1';
 const from = process.env.HELP_SHOTS_FROM;
 
+process.env.HELP_SHOTS_IDS = '1';
 process.env.EXTRA_EXPECTED_ORIGINS = PREVIEW_SERVER_ORIGIN;
 const vite = [process.execPath, '--bun', './node_modules/.bin/vite'];
 const build = Bun.spawn(from ? ['true'] : [...vite, 'build'], {
