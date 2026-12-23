@@ -1816,6 +1816,18 @@ export interface ContractsVoidRequestsAwaitingResponse {
 	total: number;
 }
 
+export interface DevicecopyEngagement {
+	engagementId: string;
+	clientId: string;
+	clientName: string;
+}
+
+export interface DevicecopyResponse {
+	staffId: string;
+	unsentKey: string;
+	engagements: DevicecopyEngagement[];
+}
+
 export interface DoulapickChoice {
 	id: string;
 	name: string;
@@ -3866,6 +3878,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/contracts/void-requests': ContractsVoidRequestsAwaitingResponse;
 	'GET /api/practices/{practiceId}/coverage-gaps/preview': OncallGapPreview;
 	'GET /api/practices/{practiceId}/deletion': PracticedeletionStatusResponse;
+	'GET /api/practices/{practiceId}/device-copy': DevicecopyResponse;
 	'GET /api/practices/{practiceId}/email-suppressions': MailsuppressListResponse;
 	'GET /api/practices/{practiceId}/engagement-request-doulas': EngagementrequestDoulasResponse;
 	'GET /api/practices/{practiceId}/engagement-requests': EngagementrequestListResponse;

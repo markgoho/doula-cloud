@@ -347,7 +347,7 @@ func renewIfStale(w http.ResponseWriter, r *http.Request, q Querier, token, iden
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return
 	}
-	http.SetCookie(w, NewSessionCookie(token, lifetime))
+	SetSessionCookies(w, NewSessionCookie(token, lifetime), identityUID)
 }
 
 // pastHalfLife reports whether a session expiring at expiresAt has less

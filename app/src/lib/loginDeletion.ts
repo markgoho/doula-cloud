@@ -15,6 +15,7 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { routeRequest } from './bffRoute.js';
+import { deviceSecret, forgetAtSignOut } from './deviceStore.js';
 
 /**
  * Deletes the caller's own login (staffauth.DeleteLoginHandler). Sends
@@ -32,8 +33,10 @@ import { routeRequest } from './bffRoute.js';
  * reconstructing them.
  */
 export async function deleteOwnLogin(fetcher: Fetcher): Promise<void> {
+	const secret = deviceSecret();
 	const response = await fetcher(...routeRequest('DELETE /api/staff/account', {}, { headers: { 'X-Confirmed': 'true' } }));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
+	await forgetAtSignOut(secret);
 }

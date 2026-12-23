@@ -133,7 +133,7 @@ func EndHandler(db *sql.DB) apierr.Endpoint[StatusResponse] {
 			_ = authn.EndSession(r.Context(), db, cookie.Value)
 		}
 
-		http.SetCookie(w, authn.ExpiredSessionCookie())
+		authn.ClearSessionCookies(w)
 		writeStatus(w)
 	}))
 }
