@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clearinghouse"
@@ -105,7 +106,10 @@ func serialEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.Scen
 	all := append([]fixture.SceneOption{
 		fixture.SignedInAs(staff...),
 		fixture.WithEngagement(fixture.DueDate("2027-06-01")), fixture.At(today),
-		fixture.AlsoMounting(fixture.Routes(claimsagreement.Mount)),
+		fixture.AlsoMounting(fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
+			claimsagreement.Mount(g, ir)
+			activityfeed.Mount(g)
+		})),
 	}, opts...)
 	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry, eligibilityOff: off, now: today}
 	e.Exec(`UPDATE practices SET billing_npi = $1, billing_name = 'Test Doulas LLC', billing_ein = '123456789', billing_phone = '585-555-0100',

@@ -2,10 +2,13 @@ package claim_test
 
 import (
 	"encoding/json/v2"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -25,6 +28,7 @@ const (
 	earlyVisitDay   = "2027-03-01"
 	denialDay       = "2027-06-01"
 	labelCourtOrder = "A court order to pay"
+	insurerDay      = "2027-05-25"
 	correctionEnds  = "2027-07-31"
 )
 
@@ -59,6 +63,27 @@ func (e *env) wantPaid(claimID, pcn string) {
 	if st := e.read(claimID).ClaimStatus; st.State != claim.StatePaid {
 		e.T.Fatalf("the payer's answer did not find the Claim: %+v", st)
 	}
+}
+
+// entryOf is the newest entry of an action as the Practice's Activity gives it.
+func (e *env) entryOf(action string) activityfeed.PracticeEntry {
+	e.T.Helper()
+	feed := reqtest.Expect[activityfeed.PracticeListResponse](e.T, http.MethodGet, e.PracticeURL("/activity?engagement="+e.Engagement.ID), http.StatusOK, e.SignedIn)
+	for _, entry := range feed.Items {
+		if entry.Action == action {
+			return entry
+		}
+	}
+	e.T.Fatalf("Activity has no %s", action)
+	return activityfeed.PracticeEntry{}
+}
+
+func plainValues(entry activityfeed.PracticeEntry) map[string]any {
+	values := map[string]any{}
+	for key, value := range entry.Facts.Values {
+		values[key] = value
+	}
+	return values
 }
 
 func TestMailings_ASecondMailingKeepsBothAndTheNewestCounts(t *testing.T) {
@@ -117,7 +142,7 @@ func TestMailings_ACorrectionKeepsWhatItSaidBeforeAndWhoChangedIt(t *testing.T) 
 	v := e.mailed()
 	id := v.Submission.Mailings[0].MailingID
 	e.moveTo(day100)
-	fixed := claim.MailingRequest{DelayReason: boxOther, DelayEndedOn: "2027-05-25", MailedOn: afterOrderDay}
+	fixed := claim.MailingRequest{DelayReason: boxOther, DelayEndedOn: insurerDay, MailedOn: afterOrderDay}
 
 	e.correctMailing(v.ClaimID, id, http.StatusOK, fixed)
 	e.correctMailing(v.ClaimID, id, http.StatusOK, fixed)
@@ -128,7 +153,7 @@ func TestMailings_ACorrectionKeepsWhatItSaidBeforeAndWhoChangedIt(t *testing.T) 
 		t.Fatalf("mailings = %+v", all)
 	}
 	says, before := all[0].Says, all[0].Before[0]
-	if says.MailedOn != afterOrderDay || says.DelayReason != labelInsurer || says.DelayReasonCode != boxOther || says.DelayEndedOn != "2027-05-25" ||
+	if says.MailedOn != afterOrderDay || says.DelayReason != labelInsurer || says.DelayReasonCode != boxOther || says.DelayEndedOn != insurerDay ||
 		says.RecordedOn != secondMailing || says.RecordedByName == "" {
 		t.Fatalf("says = %+v", says)
 	}
@@ -141,6 +166,11 @@ func TestMailings_ACorrectionKeepsWhatItSaidBeforeAndWhoChangedIt(t *testing.T) 
 	if e.activityCount(actionMailFix) != 1 || e.activityCount("claim_mailed") != 1 ||
 		!testdb.Scalar[bool](t, e.DB.Admin, `SELECT diff ? 'enc' AND actor_staff_id = $1 FROM activity WHERE action = 'claim_mailing_corrected'`, e.Staff.ID) {
 		t.Fatal("the correction is not one sealed entry with who made it")
+	}
+	want := map[string]any{"mailedOnBefore": mailedDay, "mailedOnAfter": afterOrderDay, "delayReasonBefore": labelCourt, "delayReasonAfter": labelInsurer,
+		"delayEndedOnBefore": letterDay, "delayEndedOnAfter": insurerDay}
+	if entry := e.entryOf(actionMailFix); entry.ActorName == "" || entry.Facts == nil || entry.Facts.Kind != activity.DetailMailing || !maps.Equal(plainValues(entry), want) {
+		t.Fatalf("entry = %+v, facts = %+v, want %v", entry, entry.Facts, want)
 	}
 
 	fixed.MailedOn = "2027-06-11"
