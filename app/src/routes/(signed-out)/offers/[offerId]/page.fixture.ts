@@ -23,7 +23,7 @@ export const fixture: RouteFixture = {
 	name: 'The pre-account Offer read',
 	component: Page,
 	params: { offerId: 'offer-1' },
-	url: 'https://example.test/(signed-out)/offers/offer-1?token=offer-token-1',
+	url: 'https://example.test/(signed-out)/offers/offer-1#token=offer-token-1',
 	readyText: 'An offer of work',
 	variants: [linkNotComplete]
 };

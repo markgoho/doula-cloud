@@ -39,8 +39,8 @@ type PreAccountOffer struct {
 // this codebase mounted outside staffauth.Middleware and behind neither
 // a Staff nor a Client session. It is authenticated by two things
 // together: the Invitation token from the emailed link, and the six-digit
-// code mailed to the same address. Both travel as query parameters,
-// following the Invitation link's own precedent, and the code is bounded
+// code mailed to the same address. Both travel in a POST body, because the
+// request log keeps a URL (#4012), and the code is bounded
 // to maxAccessCodeAttempts guesses per Offer (00041) because a six-digit
 // secret in front of an unauthenticated endpoint is otherwise a 10^6
 // space anyone may walk.
@@ -56,17 +56,24 @@ type PreAccountOffer struct {
 // deliberate entry rather than an absence.
 func ReadHandler(db *sql.DB) apierr.Endpoint[PreAccountOffer] {
 	return apierr.Bind[PreAccountOffer](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := strings.TrimSpace(r.URL.Query().Get("token"))
-		code := strings.TrimSpace(r.URL.Query().Get("code"))
-		withTokenTx(w, r, db, token, code, func(_ context.Context, _ *sql.Tx, o PreAccountOffer) (any, int, string) {
+		var req ReadByTokenRequest
+		if !apierr.DecodeJSON(w, r, &req) {
+			return
+		}
+		withTokenTx(w, r, db, strings.TrimSpace(req.Token), strings.TrimSpace(req.Code), func(_ context.Context, _ *sql.Tx, o PreAccountOffer) (any, int, string) {
 			return o, http.StatusOK, ""
 		})
 	}))
 }
 
+// ReadByTokenRequest is the body of the pre-account read.
+type ReadByTokenRequest struct {
+	Token string `json:"token"`
+	Code  string `json:"code"`
+}
+
 // DeclineByTokenRequest is the body of a pre-account decline: the same
-// two credentials the read takes, in a body rather than a query string
-// because this one changes something, and the reason, when one is given.
+// two credentials the read takes, and the reason, when one is given.
 type DeclineByTokenRequest struct {
 	Token  string `json:"token"`
 	Code   string `json:"code"`

@@ -16,13 +16,9 @@ const IN_QUERY = new RegExp(
 	'gi'
 );
 
-const OFFER_LEFT = "the Offer link and its read move in #4012's last change, after #4070, which edits the same files";
-
 const ALLOWED: Record<string, string> = {
 	'app/src/routes/portal/(authenticated)/engagements/[engagementId]/invoices/[invoiceId]/+page.svelte: payment_intent_client_secret':
 		'Stripe writes it into the return address; the page takes it off as it opens',
-	'app/src/routes/(signed-out)/offers/[offerId]/+page.svelte: token': OFFER_LEFT,
-	'app/src/lib/offer.ts: token': OFFER_LEFT,
 	'site/src/routes/how-many-doulas/+page.svelte: postal_code': 'a ZIP code, not a credential'
 };
 

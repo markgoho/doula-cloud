@@ -77,7 +77,7 @@ const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/offe
 const ACCEPT = 'POST /api/practices/{practiceId}/offers/{offerId}/accept' as const;
 const DECLINE = 'POST /api/practices/{practiceId}/offers/{offerId}/decline' as const;
 const WITHDRAW = 'POST /api/practices/{practiceId}/offers/{offerId}/withdraw' as const;
-const PRE_ACCOUNT = 'GET /api/offers/{offerId}' as const;
+const PRE_ACCOUNT = 'POST /api/offers/{offerId}/lookup' as const;
 const PRE_ACCOUNT_DECLINE = 'POST /api/offers/{offerId}/decline' as const;
 
 async function readOrThrow<R extends JsonRoute>(route: R, response: Response): Promise<BffRoutes[R]> {
@@ -215,8 +215,13 @@ export async function loadPreAccountOffer(
 	token: string,
 	code: string
 ): Promise<PreAccountOffer> {
-	const query = new URLSearchParams({ token, code });
-	return readOrThrow(PRE_ACCOUNT, await fetcher(routePath(PRE_ACCOUNT, { offerId }, query)));
+	const response = await fetcher(
+		...routeRequest(PRE_ACCOUNT, { offerId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ token, code })
+		})
+	);
+	return readOrThrow(PRE_ACCOUNT, response);
 }
 
 /** Declines an Offer with the same two credentials, without joining the

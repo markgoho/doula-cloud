@@ -130,7 +130,7 @@ func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pen
 		return wrapOutboxErr(inner.MarkSkipped(ctx, tx, p.id, outbox.SkipAlreadyResolved, now))
 	}
 
-	link := w.AppBaseURL + "/offers/" + p.offerID + "?token=" + p.inviteToken.String
+	link := w.AppBaseURL + "/offers/" + p.offerID + "#token=" + p.inviteToken.String
 	sendErr := w.Sender.Send(ctx, mail.Message{
 		To:      p.address,
 		From:    w.From,

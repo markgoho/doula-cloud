@@ -84,7 +84,7 @@ func TestWorker_MailsTheLinkAndTheCode(t *testing.T) {
 	if msg.To != testAddress {
 		t.Fatalf("To = %q", msg.To)
 	}
-	if !strings.Contains(msg.Text, "/offers/"+offerID+"?token="+token) {
+	if !strings.Contains(msg.Text, "/offers/"+offerID+"#token="+token) {
 		t.Fatalf("body carries no offer link: %q", msg.Text)
 	}
 	if !strings.Contains(msg.Text, code) {

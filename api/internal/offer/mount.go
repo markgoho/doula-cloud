@@ -78,8 +78,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 		"state-guarded UPDATE ... WHERE state = 'offered'; a retry after the first commit affects zero rows and 409s instead of withdrawing twice",
 		false, staffauth.OwnerAndAdmin, WithdrawHandler())
 
-	g.OpenGet("/api/offers/{offerId}",
-		"pre-account Offer read (ADR-0008, #230): no session exists yet -- authenticated by the Invitation token and the emailed access code",
+	g.Write("POST /api/offers/{offerId}/lookup",
 		ReadHandler(db).Through(ratelimit.Wrap(db, "offer_read", offerRules)))
 	g.Write("POST /api/offers/{offerId}/decline",
 		DeclineByTokenHandler(db).Through(ratelimit.Wrap(db, "offer_decline", offerRules)))

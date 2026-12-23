@@ -14,6 +14,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetch } from '#lib/api.js';
+	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import {
 		clientFactRows,
 		declinePreAccountOffer,
@@ -39,7 +40,7 @@
 	const codeId = 'offer-access-code';
 	const CODE_PATTERN = /^\d{6}$/;
 
-	const token = $derived(page.url.searchParams.get('token') ?? '');
+	const { token } = openEmailedLink();
 	const offerId = $derived(page.params.offerId!);
 
 	let code = $state('');
