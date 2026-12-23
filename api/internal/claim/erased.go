@@ -57,10 +57,7 @@ func recordFact(ctx context.Context, tx *sql.Tx, practiceID, engagementID string
 		// coverage:ignore reason: a map of strings, ints and bools always marshals
 		return wrap(err)
 	}
-	return wrap(activity.Record(ctx, tx, activity.Entry{
-		PracticeID: practiceID, SubjectKind: activity.SubjectEngagement, SubjectID: engagementID,
-		Action: string(action), Diff: encoded, Actor: actor,
-	}))
+	return wrap(activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, action, encoded))
 }
 
 // reach is whether a Claim can still be put to its payer: held is one that

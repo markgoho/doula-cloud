@@ -1,9 +1,6 @@
 package contracts
 
 import (
-	"context"
-	"encoding/json/jsontext"
-	"fmt"
 	"net/http"
 
 	"doula-cloud/api/internal/activity"
@@ -21,27 +18,12 @@ func stampTransition(w http.ResponseWriter, r *http.Request, c staffauth.Call, c
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
-	if err := recordEngagementActivity(r.Context(), c, ct.ID, action, nil); err != nil {
+	// jscpd:ignore-start -- the refusal each handler writes after its own record
+	if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), action, nil, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
+	// jscpd:ignore-end
 	return true
-}
-
-// recordEngagementActivity records action on contractID against c's
-// Engagement, with c's Staff member as the actor.
-func recordEngagementActivity(ctx context.Context, c staffauth.Call, contractID string, action activity.EngagementAction, diff jsontext.Value) error {
-	if err := activity.Record(ctx, c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   c.EngagementID,
-		Action:      string(action),
-		Diff:        diff,
-		Actor:       activity.StaffActor(c.StaffID),
-	}, activity.About(activity.DiffKeyContractID, contractID)); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("contracts: record %s: %w", action, err)
-	}
-	return nil
 }

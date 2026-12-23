@@ -11,13 +11,10 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
-	"encoding/json/jsontext"
-	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"time"
 
-	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
@@ -265,20 +262,4 @@ func newPCN() (string, error) {
 		raw[i] = pcnAlphabet[int(b)%len(pcnAlphabet)]
 	}
 	return string(raw), nil
-}
-
-func recordActivity(ctx context.Context, c staffauth.Call, action activity.EngagementAction, diff map[string]any) error {
-	raw, err := json.Marshal(diff)
-	if err != nil {
-		// coverage:ignore reason: a map of strings and ints always marshals
-		return wrap(err)
-	}
-	return wrap(activity.Record(ctx, c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   c.EngagementID,
-		Action:      string(action),
-		Diff:        jsontext.Value(raw),
-		Actor:       activity.StaffActor(c.StaffID),
-	}))
 }

@@ -15,6 +15,8 @@
  * API DTO keeps sending the raw enum.
  */
 
+import type { ClientActivityAction } from './bff.generated.js';
+
 import { formatCalendarDay, formatInstant } from './dates.js';
 
 /**
@@ -178,9 +180,9 @@ export function engagementWhen(engagement: EngagementWhenInput, timeZone: string
  * output is the raw action string with its underscores taken out, which
  * is a domain word, and ADR-0005's premise is that a Client never meets
  * one. What
- * keeps this table from going stale is not a generic fallback but
- * `activityPhrases.usage.spec.ts`, which reads the Go action vocabulary
- * itself and fails on an action added, removed, or left unphrased.
+ * keeps this table from going stale is not a generic fallback but its type:
+ * `ClientActivityAction` is written from the Go catalog, so an action added,
+ * removed, or left unphrased fails the type check.
  *
  * No phrase names a person: the ledger's own "Who" column already carries
  * the actor (a Client's own name, "Your practice", or "DoulaCloud"), so
@@ -190,11 +192,10 @@ export function engagementWhen(engagement: EngagementWhenInput, timeZone: string
  * addressed to her -- never where a Staff member could have done the same
  * act.
  *
- * Keyed by every action a Client can reach -- every `EngagementAction`
- * except the staffing set `activity.StaffingActions()` names, which the
- * portal reader excludes in SQL before a row ever gets here.
+ * Keyed by every action a Client can reach: each `EngagementAction` the Go
+ * catalog says she reads. The portal reader excludes the rest in SQL.
  */
-const CLIENT_ACTIVITY_PHRASES: Record<string, string> = {
+const CLIENT_ACTIVITY_PHRASES = {
 	// The Engagement, in the register's own word for it: "my care".
 	// `care_phase_changed` is the intake -> active move and only that, so
 	// its phrase can name where the care landed rather than hedge; the
@@ -224,9 +225,9 @@ const CLIENT_ACTIVITY_PHRASES: Record<string, string> = {
 
 	// #971's two workflow acts -- a void request and its refusal -- are
 	// deliberately absent, and their absence is not a gap: #1096 put both
-	// in the staffing set, so the portal reader excludes them in SQL and
-	// no such row reaches this table. A phrase for either would fail the
-	// drift guard, which runs in both directions. `contract_voided` above
+	// among the actions kept from her, so the portal reader excludes them
+	// in SQL and no such row reaches this table. A phrase for either would
+	// fail the type check. `contract_voided` above
 	// is the outcome she does read, so her record stays complete.
 
 	// Visits, in her own phrasing. Both of the last two say "updated"
@@ -315,16 +316,15 @@ const CLIENT_ACTIVITY_PHRASES: Record<string, string> = {
 	// #303, in the notifications screen's own two words for the control.
 	push_notifications_enabled: 'You turned notifications on.',
 	push_notifications_disabled: 'You turned notifications off.'
-};
+} satisfies Record<ClientActivityAction, string>;
 
 export function clientActivityPhrase(action: string): string {
 	return fixedWording(CLIENT_ACTIVITY_PHRASES, action, 'activity action');
 }
 
-/** The table's own keys, sorted, for the drift guard that compares them
- * against the Go action vocabulary. Exported for that spec alone -- no
- * screen has a reason to enumerate the actions, only to phrase the one
- * row it holds. */
+/** The table's own keys, sorted, for the spec that checks their wording.
+ * Exported for that spec alone -- no screen has a reason to enumerate the
+ * actions, only to phrase the one row it holds. */
 export function clientActivityPhrasedActions(): string[] {
 	return Object.keys(CLIENT_ACTIVITY_PHRASES).toSorted((a, b) => a.localeCompare(b));
 }

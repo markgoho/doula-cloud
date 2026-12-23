@@ -68,15 +68,15 @@ So the rule this ADR sets is about Practice-scoped history, which is all the his
 
 **Why it was built.** `00090` states the reason: the table had no client-tier policy, so a Client-portal session could never read it. ADR-0015 calls the audit "the Practice's record of its own acts", and `activity` is visible to a Client unless something excludes it.
 
-**Why that reason does not need a second table.** `activity` already keeps rows away from a Client in two ways. The portal's only reader selects no `diff` column, so no before or after value leaves the database on a Client's read. `activity.StaffingActions()` names the actions that reader excludes outright. So the three facts moved into `activity` under `SubjectEngagement`, and `00117` dropped the table:
+**Why that reason does not need a second table.** `activity` already keeps rows away from a Client in two ways. The portal's only reader selects no `diff` column, so no before or after value leaves the database on a Client's read. The action's catalog entry says whether a Client reads it, and that reader excludes the rest outright (`activity.StaffingActions()` until [#4032](https://github.com/markgoho/doula-cloud/issues/4032)). So the three facts moved into `activity` under `SubjectEngagement`, and `00117` dropped the table:
 
 - **Status.** Each move writes one entry, never two. The intake to active move writes `care_phase_changed`, and every move to completed writes `engagement_completed`. Both actions existed already, and a Client already sees both. Each now carries both sides of the status, the ending reason and the ending note in its diff, and she never receives that diff. The correction from completed back to active writes a new `engagement_reopened` entry.
 - **Kind and birth outcome.** `kind_changed` and `birth_outcome_recorded` are new actions with both sides in the diff. ADR-0015 makes the birth outcome "staff-only, never Client-facing".
-- **What a Client sees does not change.** `engagement_reopened`, `kind_changed` and `birth_outcome_recorded` are in `StaffingActions()`, so they are exactly as far from a Client as the dropped table was.
+- **What a Client sees does not change.** `engagement_reopened`, `kind_changed` and `birth_outcome_recorded` are kept from a Client, so they are exactly as far from a Client as the dropped table was.
 
 A Staff member reads the three facts on the Practice's Activity (`activityfeed.PracticeHandler`), narrowed to the Engagement on its own page, through the same `reader.CanAccessEngagement` gate as every other entry there. Each entry carries the change it records as values, for example "Birth" and "Postpartum" under "Type of care changed". The Engagement's own ledger endpoint and its `detail` sentence were retired on 2026-12-22 (#3644), when who pays, the last thing only that endpoint opened, moved to the same values.
 
-**The rule this sets.** A new fact that must stay away from a Client is a new action in `StaffingActions()`. It is not a new table. The second paragraph of "One log, keyed by subject" gives the cost of a new table, and `engagement_events` paid it: one more table with no reader, and no shared cursor for the feed.
+**The rule this sets.** A new fact that must stay away from a Client is a new action whose catalog entry says a Client does not read it. It is not a new table. The second paragraph of "One log, keyed by subject" gives the cost of a new table, and `engagement_events` paid it: one more table with no reader, and no shared cursor for the feed.
 
 
 ## Amendment, 2026-10-31: a fourth kind of actor, the Platform operator ([#2418](https://github.com/markgoho/doula-cloud/issues/2418))
@@ -87,7 +87,7 @@ A Staff member reads the three facts on the Practice's Activity (`activityfeed.P
 
 **How it reads.** The actor is shown as the person's name with DoulaCloud, for example *"Mark Goho at DoulaCloud refunded 3 Credits, as you asked on Oct 30"*. It is never shown as "DoulaCloud" alone. That is the display name for the `system` kind, and the GLOSSARY requires an act a person decided to carry that person's name.
 
-**Who reads it.** The rule in "The log is read through the same gate as the thing it describes" holds unchanged. Each of these entries is read through the same gate as the billing and sign-in entries beside it, and each is an action in `StaffingActions()`, so no Client sees one.
+**Who reads it.** The rule in "The log is read through the same gate as the thing it describes" holds unchanged. Each of these entries is read through the same gate as the billing and sign-in entries beside it, and each is an action kept from a Client, so no Client sees one.
 
 **How it is written.** `activity`'s policy gates `INSERT` on `app.current_practice_id`, and the ops service's database role has no table grants. The row is written by a `SECURITY DEFINER` function granted to that role alone, so the one comparison the table's isolation rests on is left whole. Kept like every other `activity` row: append-only, and kept through Practice Deletion (ADR-0031).
 

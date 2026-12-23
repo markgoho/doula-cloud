@@ -3,7 +3,6 @@ package payments
 import (
 	"context"
 	"database/sql"
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,6 +13,8 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -135,20 +136,10 @@ func applyMedicaidBlock(w http.ResponseWriter, r *http.Request, c staffauth.Call
 // recordMedicaidOverride writes the Owner's statement as an Activity entry
 // on the Engagement and returns its id for the Invoice to reference.
 func recordMedicaidOverride(ctx context.Context, c staffauth.Call, s medicaidStatement) (string, error) {
-	diff, err := json.Marshal(map[string]string{diffKeyService: s.service, diffKeyServiceFrom: s.from})
-	if err != nil {
-		// coverage:ignore reason: a map of strings always marshals cleanly, not exercised by unit tests
-		return "", fmt.Errorf("payments: marshal override diff: %w", err)
-	}
-	id, err := activity.RecordID(ctx, c.Tx, activity.Entry{
-		PracticeID:  c.PracticeID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   c.EngagementID,
-		Action:      string(activity.ActionInvoiceMedicaidOverride),
-		Diff:        diff,
-		Actor:       activity.StaffActor(c.StaffID),
-	})
-	if err != nil {
+	id := uuid.NewString()
+	if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID),
+		activity.ActionInvoiceMedicaidOverride, map[string]string{diffKeyService: s.service, diffKeyServiceFrom: s.from},
+		activity.WithID(id)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return "", fmt.Errorf("payments: record medicaid override: %w", err)
 	}

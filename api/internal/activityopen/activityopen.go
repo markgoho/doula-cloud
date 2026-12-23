@@ -245,7 +245,7 @@ func candidate(reader staffauth.Reader, e Entry, kind activity.Kind, diff map[st
 		kind.Opens = activity.TargetVisit
 	}
 	r, ok := RouteOf(kind.Opens, kind.Section)
-	if !ok || !staffauth.HoldsAny(reader, r.Roles) {
+	if key := activity.IDKey(kind.Opens); !ok || !staffauth.HoldsAny(reader, r.Roles) || (key != "" && diffString(diff, key) == "") {
 		return nil
 	}
 	o := &Opens{Kind: kind.Opens}
@@ -262,27 +262,22 @@ func candidate(reader staffauth.Reader, e Entry, kind activity.Kind, diff map[st
 	switch kind.Opens {
 	case activity.TargetContract:
 		o.ContractID = diffString(diff, activity.DiffKeyContractID)
-		return requireID(o, o.ContractID)
 	case activity.TargetInvoice:
 		o.InvoiceID = diffString(diff, activity.DiffKeyInvoiceID)
 		if !activitygate.Bypasses(reader) {
 			return nil
 		}
-		return requireID(o, o.InvoiceID)
 	case activity.TargetVisit:
 		o.VisitID = diffString(diff, activity.DiffKeyVisitID)
-		return requireID(o, o.VisitID)
 	case activity.TargetOffers:
 		o.OfferID = diffString(diff, activity.DiffKeyOfferID)
 	case activity.TargetSuperbill:
 		o.SuperbillID = diffString(diff, activity.DiffKeySuperbillID)
-		return requireID(o, o.SuperbillID)
 	case activity.TargetClaim:
 		o.ClaimID = diffString(diff, activity.DiffKeyClaimID)
 		if !claim.MayRead(reader) {
 			return nil
 		}
-		return requireID(o, o.ClaimID)
 	case activity.TargetBirthPlan:
 		if !engagement.OffersBirthPlan(facts[e.SubjectID].birth) {
 			return nil
@@ -291,13 +286,6 @@ func candidate(reader staffauth.Reader, e Entry, kind activity.Kind, diff map[st
 		o.Section = kind.Section
 	case activity.TargetNothing, activity.TargetEngagement, activity.TargetDoulaFees, activity.TargetCarePlan,
 		activity.TargetClient, activity.TargetConsultationRequest, activity.TargetStaff:
-	}
-	return o
-}
-
-func requireID(o *Opens, id string) *Opens {
-	if id == "" {
-		return nil
 	}
 	return o
 }

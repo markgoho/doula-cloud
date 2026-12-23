@@ -239,7 +239,7 @@ func draftForNextPayer(ctx context.Context, c staffauth.Call, from View, lines [
 	}
 	if err := errors.Join(
 		recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimPayerChanged, moved),
-		recordActivity(ctx, c, activity.ActionClaimDrafted, map[string]any{diffClaimID: claimID, diffLineCount: len(lines)}),
+		wrap(activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimDrafted, map[string]any{diffClaimID: claimID, diffLineCount: len(lines)})),
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return View{}, err

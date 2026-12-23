@@ -2,6 +2,7 @@ package testdb_test
 
 import (
 	"database/sql"
+	"encoding/json/jsontext"
 	"testing"
 
 	"doula-cloud/api/internal/activity"
@@ -531,6 +532,25 @@ func TestSeedActivity(t *testing.T) {
 	}
 	if actorStaffID != staffID {
 		t.Fatalf("actor_staff_id = %q, want %q", actorStaffID, staffID)
+	}
+}
+
+// A seeded diff is written as given where it needs no record id or already
+// names one.
+func TestSeedActivityWithDiff_KeepsADiffThatNeedsNoID(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Seed Activity Diff Practice")
+	_, engagementID := testdb.SeedEngagement(t, db, practiceID)
+	staffID := testdb.SeedStaffAtPractice(t, db, practiceID, "seed-activity-diff-staff", []string{doulaRole}, "employee")
+
+	for action, diff := range map[activity.EngagementAction]string{
+		activity.ActionKindChanged: `{"kindAfter": "birth"}`,
+		activity.ActionVisitLogged: `{"visitId": "v-1"}`,
+	} {
+		testdb.SeedActivityWithDiff(t, db, practiceID, activity.SubjectEngagement, engagementID, string(action), activity.StaffActor(staffID), jsontext.Value(diff))
+		if got := testdb.Scalar[string](t, db.Admin, `SELECT diff::text FROM activity WHERE practice_id = $1 AND action = $2`, practiceID, string(action)); got != diff {
+			t.Errorf("%s diff = %s, want %s", action, got, diff)
+		}
 	}
 }
 

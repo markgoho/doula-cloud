@@ -98,13 +98,7 @@ func AcceptInviteHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[Acc
 			if reused {
 				action = activity.ActionPortalAccountLinked
 			}
-			if err := activity.Record(ctx, tx, activity.Entry{
-				PracticeID:  result.practiceID,
-				SubjectKind: activity.SubjectEngagement,
-				SubjectID:   engagementID,
-				Action:      string(action),
-				Actor:       activity.ClientActor(result.ClientID),
-			}, activity.ScopedTo(result.practiceID)); err != nil {
+			if err := activity.RecordOnEngagement(ctx, tx, result.practiceID, engagementID, activity.ClientActor(result.ClientID), action, nil, activity.ScopedTo(result.practiceID)); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return fmt.Errorf("portalinvite: record activity: %w", err)
 			}
@@ -132,13 +126,7 @@ func refuseAccessAlreadyHere(ctx context.Context, tx *sql.Tx, inviteToken, clien
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionPortalInviteRefused),
-		Actor:       activity.ClientActor(clientID),
-	}, activity.ScopedTo(practiceID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.ClientActor(clientID), activity.ActionPortalInviteRefused, nil, activity.ScopedTo(practiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
 	}

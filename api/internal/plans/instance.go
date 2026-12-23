@@ -178,17 +178,13 @@ func PostInstanceHandler() apierr.Endpoint[InstanceResponse] {
 			return
 		}
 
-		if err := activity.Record(r.Context(), c.Tx, activity.Entry{
-			PracticeID:  c.PracticeID,
-			SubjectKind: activity.SubjectEngagement,
-			SubjectID:   c.EngagementID,
-			Action:      string(startedAction(planType)),
-			Actor:       activity.StaffActor(c.StaffID),
-		}); err != nil {
+		// jscpd:ignore-start -- the refusal each handler writes after its own record
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), startedAction(planType), nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		// jscpd:ignore-end
 
 		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: Answers{}}
 		writeInstance(w, r, c, http.StatusCreated, out)
@@ -344,23 +340,11 @@ func storeAnswers(w http.ResponseWriter, r *http.Request, c staffauth.Call, plan
 		return nil, false
 	}
 	if answersChanged {
-		entry := activity.Entry{
-			PracticeID:  c.PracticeID,
-			SubjectKind: activity.SubjectEngagement,
-			SubjectID:   c.EngagementID,
-			Action:      string(editedAction(planType)),
-			Actor:       activity.StaffActor(c.StaffID),
-		}
+		var changes any
 		if diff != nil {
-			encoded, err := json.Marshal(diff)
-			if err != nil {
-				// coverage:ignore reason: the diff is a map of strings, which always marshals cleanly
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-				return nil, false
-			}
-			entry.Diff = encoded
+			changes = diff
 		}
-		if err := activity.Record(r.Context(), c.Tx, entry); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), editedAction(planType), changes); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return nil, false

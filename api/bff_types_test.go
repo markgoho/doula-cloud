@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientstanding"
@@ -93,13 +94,26 @@ func bffValues() map[reflect.Type]string {
 	}
 }
 
+// bffStrings are the Activity actions the app words: every action, and the
+// ones a Client's own ledger shows her.
+func bffStrings() map[string][]string {
+	return map[string][]string{
+		"ActivityAction": activity.Actions(),
+		"ClientActivityAction": activity.ActionsWhere(func(k activity.Kind) bool {
+			return k.Subject == activity.SubjectEngagement && k.Readers.Client()
+		}),
+	}
+}
+
 // TestResponses_AreCurrent is the drift check (ADR-0081): the module the app
 // reads its response types from is what the route table gives now. A change to
 // a DTO a route declares fails here until the module is written again, and the
 // app's own type check then fails where it read the old shape.
 func TestResponses_AreCurrent(t *testing.T) {
 	_, gated, writes := routes(testDeps())
-	want, err := tsgen.RenderFor(".", bffRoutes(gated, writes), tsgen.AppTarget(bffUnions(t), bffValues()))
+	target := tsgen.AppTarget(bffUnions(t), bffValues())
+	target.Strings = bffStrings()
+	want, err := tsgen.RenderFor(".", bffRoutes(gated, writes), target)
 	if err != nil {
 		t.Fatal(err)
 	}

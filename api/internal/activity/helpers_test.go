@@ -3,7 +3,6 @@ package activity_test
 import (
 	"cmp"
 	"database/sql"
-	"slices"
 	"testing"
 	"time"
 
@@ -69,19 +68,6 @@ func mustRecord(t *testing.T, conn *sql.DB, e activity.Entry) {
 	t.Helper()
 	if err := record(t, conn, e); err != nil {
 		t.Fatalf("record: %v", err)
-	}
-}
-
-// requireExactly fails unless got holds every action of want and no other.
-func requireExactly(t *testing.T, name string, got, want []activity.EngagementAction) {
-	t.Helper()
-	if len(got) != len(want) {
-		t.Fatalf("%s = %v, want exactly %v", name, got, want)
-	}
-	for _, a := range want {
-		if !slices.Contains(got, a) {
-			t.Errorf("%s missing %q", name, a)
-		}
 	}
 }
 
