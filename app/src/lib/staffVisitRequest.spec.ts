@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RefusalError } from './formErrors.js';
-import { doulaNames, isAlreadyAnswered, loadVisitRequests, type StaffVisitRequest } from './staffVisitRequest.js';
+import { isAlreadyAnswered, loadVisitRequests } from './staffVisitRequest.js';
 
 // jscpd:ignore-start -- a Response stand-in, as the Client side's spec has
 function reply(status: number, body: unknown = {}): Response {
@@ -36,13 +36,5 @@ describe('someone answered first', () => {
 		expect(isAlreadyAnswered(answered)).toBe(true);
 		expect(isAlreadyAnswered(other)).toBe(false);
 		expect(isAlreadyAnswered(new Error('nope'))).toBe(false);
-	});
-});
-
-describe('the Doulas on a request', () => {
-	it('are their names in a line', () => {
-		const request = { doulas: [{ staffId: 'a', name: 'Priya Raman' }, { staffId: 'b', name: 'Lena Vasquez' }] } as StaffVisitRequest;
-
-		expect(doulaNames(request)).toBe('Priya Raman, Lena Vasquez');
 	});
 });

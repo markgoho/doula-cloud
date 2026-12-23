@@ -1829,7 +1829,9 @@ export interface ContractsVoidRequestAwaitingItem {
 	engagementId: string;
 	clientId: string;
 	clientName: string;
+	requestedById: string;
 	requestedByName: string;
+	requestedByRoles: string[];
 	reason: string;
 	daysAgo: number;
 	createdAt: string;

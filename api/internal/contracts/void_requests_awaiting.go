@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"doula-cloud/api/internal/apierr"
@@ -22,13 +23,15 @@ const voidRequestsAwaitingPageSize = 30
 // waiting on you" roll-up (#971): the Contract, Engagement and Client the
 // request hangs off, who asked and why, and how long it has been waiting.
 type VoidRequestAwaitingItem struct {
-	RequestID       string `json:"requestId"`
-	ContractID      string `json:"contractId"`
-	EngagementID    string `json:"engagementId"`
-	ClientID        string `json:"clientId"`
-	ClientName      string `json:"clientName"`
-	RequestedByName string `json:"requestedByName"`
-	Reason          string `json:"reason"`
+	RequestID        string   `json:"requestId"`
+	ContractID       string   `json:"contractId"`
+	EngagementID     string   `json:"engagementId"`
+	ClientID         string   `json:"clientId"`
+	ClientName       string   `json:"clientName"`
+	RequestedByID    string   `json:"requestedById"`
+	RequestedByName  string   `json:"requestedByName"`
+	RequestedByRoles []string `json:"requestedByRoles"`
+	Reason           string   `json:"reason"`
 	// DaysAgo is the whole Practice days from the request to now: 0 for today.
 	DaysAgo   int       `json:"daysAgo"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -119,11 +122,13 @@ func (q voidRequestQuery) countQuery() (string, []any) {
 // are for the Client's name and the care, not for the Practice.
 func (q voidRequestQuery) pageQuery(after *pagecursor.Cursor) (string, []any) {
 	args := []any{}
-	query := `SELECT cvr.id, cvr.contract_id, cvr.engagement_id, cl.id, cl.given_name, cl.preferred_name, cl.family_name, s.name, cvr.reason, cvr.created_at
+	query := `SELECT cvr.id, cvr.contract_id, cvr.engagement_id, cl.id, cl.given_name, cl.preferred_name, cl.family_name,
+	                 s.id, s.name, array_to_string(pm.roles, ','), cvr.reason, cvr.created_at
 	            FROM contract_void_requests cvr
 	            JOIN engagements e ON e.id = cvr.engagement_id
 	            JOIN clients cl ON cl.id = e.client_id
-	            JOIN staff s ON s.id = cvr.requested_by` + q.where(&args)
+	            JOIN staff s ON s.id = cvr.requested_by
+	            JOIN practice_memberships pm ON pm.practice_id = cvr.practice_id AND pm.staff_id = s.id` + q.where(&args)
 	if after != nil {
 		query += fmt.Sprintf(` AND (cvr.created_at, cvr.id) > ($%d, $%d)`, len(args)+1, len(args)+2)
 		args = append(args, after.At, after.ID)
@@ -146,11 +151,14 @@ func (q voidRequestQuery) read(ctx context.Context, tx *sql.Tx, after *pagecurso
 		var item VoidRequestAwaitingItem
 		var givenName string
 		var preferredName, familyName sql.NullString
+		var roles string
 		if err := rows.Scan(&item.RequestID, &item.ContractID, &item.EngagementID, &item.ClientID,
-			&givenName, &preferredName, &familyName, &item.RequestedByName, &item.Reason, &item.CreatedAt); err != nil {
+			&givenName, &preferredName, &familyName,
+			&item.RequestedByID, &item.RequestedByName, &roles, &item.Reason, &item.CreatedAt); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("contracts: scan void request awaiting: %w", err)
 		}
+		item.RequestedByRoles = strings.FieldsFunc(roles, func(c rune) bool { return c == ',' })
 		item.ClientName = personname.Full(givenName, preferredName.String, familyName.String)
 		item.DaysAgo = practiceDaysBetween(item.CreatedAt, now, zone)
 		list = append(list, item)

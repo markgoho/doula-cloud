@@ -317,9 +317,9 @@ describe('whose Invoices the list shows (#3763)', () => {
 	it('names every Doula on the care in the short line, the reader first, and says when there is none', async () => {
 		await setup();
 
-		await expect.element(row(/Anne-Marie/)).toHaveTextContent('56 days · Persephone Featherstonehaugh-Montgomery, Priya Raman');
-		await expect.element(row(/Imani Brooks/)).toHaveTextContent('Payment on its way · You, Priya Raman');
-		await expect.element(row(/Odalys Reyes/)).toHaveTextContent('Void · No Doula');
+		await expect.element(row(/Anne-Marie/)).toHaveTextContent(/56 days ·\s*Persephone Featherstonehaugh-Montgomery,\s*Priya Raman/);
+		await expect.element(row(/Imani Brooks/)).toHaveTextContent(/Payment on its way ·\s*You,\s*Priya Raman/);
+		await expect.element(row(/Odalys Reyes/)).toHaveTextContent(/Void ·\s*No Doula/);
 	});
 
 	it('holds the names inside the row at 320px', async () => {

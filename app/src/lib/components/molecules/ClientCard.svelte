@@ -4,7 +4,7 @@
 	 * beside her name, then a line for each fact, each led by an
 	 * icon that says what the line is: where her care stands, the next Visit,
 	 * what she owes, what needs doing, and the Doulas where there are several,
-	 * each a heart in a hand in the Doula's hue with the full name.
+	 * each the Doula's own circle and full name.
 	 * The whole card opens her record through the one link, her name,
 	 * stretched over the card, so the link's name stays hers and nothing else
 	 * on the card is a control. The other facts describe the link, so a screen
@@ -14,9 +14,9 @@
 	 */
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import type { CardDoula, Status } from '#lib/clientCard.js';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
-	import { hueOfPerson } from '#lib/personHue.js';
 
 	interface Properties {
 		href: string;
@@ -64,10 +64,7 @@
 				<li class="status {status.variant}"><Icon name={status.icon} size={20} weight="fill" /><span>{status.label}</span></li>
 			{/if}
 			{#each doulas as doula (doula.id)}
-				<li class="doula {hueOfPerson(doula.id)}">
-					<Icon name="hand-heart" size={20} />
-					<span>{doula.name}</span>
-				</li>
+				<li><StaffName staffId={doula.id} name={doula.name} /></li>
 			{/each}
 		</ul>
 	{/if}
@@ -168,30 +165,6 @@
 
 		.status.error {
 			color: var(--color-error);
-		}
-
-		.doula {
-			color: var(--color-on-surface);
-		}
-
-		.doula.teal > :global(svg) {
-			color: var(--color-on-person-teal);
-		}
-
-		.doula.blue > :global(svg) {
-			color: var(--color-on-person-blue);
-		}
-
-		.doula.green > :global(svg) {
-			color: var(--color-on-person-green);
-		}
-
-		.doula.violet > :global(svg) {
-			color: var(--color-on-person-violet);
-		}
-
-		.doula.olive > :global(svg) {
-			color: var(--color-on-person-olive);
 		}
 	}
 </style>

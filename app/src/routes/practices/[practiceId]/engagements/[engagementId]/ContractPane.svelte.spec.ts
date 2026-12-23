@@ -360,7 +360,7 @@ describe('the Contract pane once signed, by role', () => {
 	it('shows a Doula an open request with no answer to give', async () => {
 		await setup({ section: { contract: signed, canDecide: false } });
 
-		await expect.element(page.getByText(`Void requested. ${request.requestedByName} asked`, { exact: false })).toBeVisible();
+		await expect.element(page.getByText(request.requestedByName, { exact: true })).toBeVisible();
 		expect(button('Decline').elements()).toHaveLength(0);
 	});
 
