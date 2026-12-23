@@ -148,3 +148,22 @@ func TestResolve_APageOfSealedEntriesReadsTheKeysOnce(t *testing.T) {
 		t.Errorf("client_data_keys was scanned %d times for 1 sealed entry and %d for %d", few, lots, len(many))
 	}
 }
+
+func TestResolve_OpeningSealedEntriesIsOneReadOfTheRecordTheyAreOnNow(t *testing.T) {
+	b := newBook(t)
+	entries := []activityopen.Entry{b.sealedPayer(t), b.sealedPayer(t), b.sealedClaim(t, activity.ActionClaimSubmitted)}
+	survivorID := b.merge(t, "Second Record")
+	for range 2 {
+		tx := b.db.BeginAs(t, testdb.Practice(b.practiceID), testdb.Staff(b.ownerID))
+		if _, err := activityopen.Resolve(t.Context(), tx, owner(b), entries); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := testdb.Column[string](t, b.db.Admin, `SELECT client_id || ' ' || staff_id || ' ' || source || ' ' || array_to_string(fields, ',') FROM sealed_reads`)
+	if want := survivorID + " " + b.ownerID + " activity payer,payer_dates"; len(got) != 1 || got[0] != want {
+		t.Errorf("reads = %v, want one: %s", got, want)
+	}
+}

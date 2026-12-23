@@ -53,7 +53,7 @@ func (e *env) lastFileEntry() string {
 		`SELECT diff FROM activity WHERE action = 'claim_file_received' ORDER BY created_at DESC, id DESC LIMIT 1`).Scan(&sealed); err != nil {
 		e.T.Fatal(err)
 	}
-	opened, err := clientkey.Open(e.T.Context(), tx, testdb.Scalar[string](e.T, e.DB.Admin, `SELECT client_id FROM engagements WHERE id = $1`, e.Engagement.ID), sealed)
+	opened, err := clientkey.OpenUnrecorded(e.T.Context(), tx, testdb.Scalar[string](e.T, e.DB.Admin, `SELECT client_id FROM engagements WHERE id = $1`, e.Engagement.ID), sealed)
 	if err != nil {
 		e.T.Fatal(err)
 	}

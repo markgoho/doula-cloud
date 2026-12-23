@@ -101,6 +101,13 @@ func Handler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 			return
 		}
 
+		if err := recordSealedReads(r.Context(), tx, practiceID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			log.Printf("export: %v", pgerr.Loggable(err))
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		now := clock.Now(r.Context()).UTC()
 		filename := fmt.Sprintf("%s export %s.zip", practiceName, day)
 		w.Header().Set("Content-Type", "application/zip")

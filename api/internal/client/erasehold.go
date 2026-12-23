@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -237,6 +238,9 @@ type Hold struct {
 	PayerSpellings []FiledSpelling `json:"payerSpellings,omitempty"`
 }
 
+// readHold reads a hold and records the read of its values. A caller that asks
+// for the lock is about to change the hold and shows nothing it read, so that
+// one is not recorded.
 func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forUpdate bool) (Hold, error) {
 	query := `SELECT held_at, finished_at, client_notice, told_at,
 	                 CASE WHEN told_at IS NOT NULL THEN COALESCE((SELECT s.name FROM staff s WHERE s.id = told_by), $2) ELSE '' END,
@@ -288,8 +292,15 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Hold{}, err
 	}
-	out.PayerSpellings, err = heldSpellings(ctx, tx, clientID)
-	return out, err
+	if out.PayerSpellings, err = heldSpellings(ctx, tx, clientID); err != nil || forUpdate {
+		return out, err
+	}
+	if err := sealedread.Record(ctx, tx, sealedread.Read{ClientID: clientID, Source: sealedread.HeldRecords,
+		Fields: []sealedread.Field{sealedread.Name, sealedread.DateOfBirth, sealedread.Address, sealedread.MemberID, sealedread.PayerSpelling}}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Hold{}, fmt.Errorf("client: %w", err)
+	}
+	return out, nil
 }
 
 func heldSpellings(ctx context.Context, tx *sql.Tx, clientID string) ([]FiledSpelling, error) {

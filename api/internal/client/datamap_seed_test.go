@@ -38,6 +38,8 @@ var seedStatements = []string{
 	     'zz:client_erasure_holds.client_notice', {time}, {staff})`,
 	`INSERT INTO client_notes (practice_id, client_id, sealed_under_client_id, author_staff_id, body, created_at)
 	 VALUES ({practice}, {client}, {client}, {staff}, '{"m":"zz:client_notes.body"}', {time})`,
+	`INSERT INTO sealed_reads (practice_id, client_id, staff_id, read_at, source, fields)
+	 VALUES ({practice}, {client}, {staff}, {time}, 'payer', ARRAY['member_id'])`,
 	`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, given, recorded_by, recorded_at)
 	 VALUES ({practice}, {client}, '2026-01-02', 'spoken', {staff}, {time})`,
 	`INSERT INTO written_recommendations (id, practice_id, client_id, practitioner_name, license_number, signed_on, recorded_by, recorded_at)
