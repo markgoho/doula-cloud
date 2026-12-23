@@ -89,3 +89,40 @@ func TestCreditGate_NoCreditsMeansNoCare(t *testing.T) {
 		t.Fatalf("Engagements = %d with no Credits, want 0", got)
 	}
 }
+
+// TestCreditGate_ADisputePausesNewWorkOnly starts one Engagement, opens a
+// dispute, and finds the next start refused and the first still in use.
+func TestCreditGate_ADisputePausesNewWorkOnly(t *testing.T) {
+	db := testdb.New(t)
+	accounts := authntest.NewFakeAccountManager()
+	mux := routedServer(t, db, func(d *Deps) { d.AccountManager = accounts })
+	practice := fixture.Practice(t, db, fixture.Credits(2))
+	owner := fixture.Staff(t, db, practice, fixture.Founder())
+	accounts.Seed(testdb.Scalar[string](t, db.Admin, `SELECT identity_uid FROM staff WHERE id = $1`, owner.ID), "owner@example.com", true)
+	as := reqtest.Session(fixture.Session(t, db, owner))
+	base := mux.URL + "/api/practices/" + practice.ID
+	send := func(method, path, body string, want int) {
+		t.Helper()
+		reqtest.ExpectStatus(t, method, base+path, want, as, reqtest.RawJSON([]byte(body)),
+			reqtest.Header("Idempotency-Key", uuid.NewString()))
+	}
+	start := func(want int) {
+		t.Helper()
+		client := fixture.Client(t, db, practice)
+		send(http.MethodPost, "/clients/"+client.ID+"/engagement-requests", `{"kind":"birth","dueDate":"2027-06-01"}`, want)
+	}
+
+	start(http.StatusCreated)
+	engagement := "/engagements/" + testdb.Scalar[string](t, db.Admin, `SELECT id FROM engagements WHERE practice_id = $1`, practice.ID)
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO credit_disputes (stripe_dispute_id, stripe_payment_intent_id, practice_id, lot_id, amount_cents, state, opened_at)
+		 SELECT 'dp_open', 'pi_disputed', practice_id, id, 2000, 'open', now()
+		   FROM credit_ledger WHERE practice_id = $1 AND quantity > 0`, practice.ID); err != nil {
+		t.Fatalf("open dispute: %v", err)
+	}
+
+	start(http.StatusConflict)
+	send(http.MethodPost, engagement+"/visits", `{"scheduledAt":"2027-03-01T15:00:00Z"}`, http.StatusCreated)
+	send(http.MethodPut, engagement+"/due-date", `{"dueDate":"2027-06-08"}`, http.StatusOK)
+	send(http.MethodPatch, engagement+"/status", `{"status":"active"}`, http.StatusOK)
+}

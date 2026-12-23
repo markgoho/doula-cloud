@@ -385,6 +385,26 @@ func TestRefund_SaysWhenNothingCanBeRefunded(t *testing.T) {
 	}
 }
 
+// The lot keeps its Credits here, so the dispute alone is what refuses.
+func TestRefund_RefusesAPurchaseTheBankIsHoldingOrTookBack(t *testing.T) {
+	for _, state := range []string{"open", "lost"} {
+		t.Run(state, func(t *testing.T) {
+			s := newRefundStack(t)
+			cookie := s.steppedUpCookie()
+			s.dispute(s.practiceID, s.lotID, "lakeside", state, 10686, opsStart)
+
+			w := s.refund(cookie, "refund-key", s.order(1))
+
+			if w.Code != http.StatusConflict || decodeError(t, w).Message != msgNothingRefundable {
+				t.Fatalf("status = %d, body %s, want 409 saying nothing is refundable", w.Code, w.Body)
+			}
+			if calls := s.stripe.RefundCalls(); len(calls) != 0 {
+				t.Errorf("stripe calls = %+v, want none", calls)
+			}
+		})
+	}
+}
+
 // TestRefund_RefusesAPracticeWhoseBalanceWasForfeited is the audit's
 // finding through the ops route: a deleted Practice's forfeit drained
 // its purchase, so nothing is refundable and the balance stays at zero
