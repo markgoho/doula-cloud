@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
-import { toPageState } from '../../../routeFixture.js';
-import { fixture } from './page.fixture.js';
+import { toPageState, type RouteVariant } from '../../../routeFixture.js';
+import { asAdmin, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -16,21 +16,20 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
  * the route reads `page.params.practiceId` inside its own functions
  * rather than at module scope, so the later write is seen. Same
  * installation, through the same `toPageState`, as
- * `route-continuum.svelte.spec.ts`. The fixture holds no `data`/`props`/
- * `respond`: a blank invite form fetches nothing on mount, so there is no
- * happy-path content beyond `params` for this spec to share with it.
+ * `route-continuum.svelte.spec.ts`.
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
-Object.assign(pageState, toPageState(fixture));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 interface SetupOptions {
+	variant?: RouteVariant;
 	response?: Response;
 	rejectWith?: Error;
 }
 
-async function setup({ response, rejectWith }: SetupOptions = {}) {
+async function setup({ variant, response, rejectWith }: SetupOptions = {}) {
+	Object.assign(pageState, toPageState({ ...fixture, ...variant }));
 	if (rejectWith) {
 		apiFetchWithSession.mockRejectedValue(rejectWith);
 	} else {
@@ -59,6 +58,20 @@ async function fillAndSubmit(email: string, { role = 'Doula', employmentType = '
 }
 
 describe('invite a Staff member screen', () => {
+	it.each([
+		['an Admin', asAdmin],
+		['a Doula', { ...asAdmin, pageData: { session: { ...(asAdmin.pageData as { session: object }).session, roles: ['doula'] } } }]
+	])('tells %s who can invite, with a way back to Staff and no form', async (_, variant) => {
+		const { container } = await setup({ variant });
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Invite a Staff member' })).toBeVisible();
+		await expect
+			.element(testPage.getByText('Only a Practice owner can invite a Staff member. Ask an owner of this Practice to do it.'))
+			.toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/practices/practice-1/staff');
+		expect(container.querySelectorAll('form, input, button')).toHaveLength(0);
+	});
+
 	// #266: an Invitation carries the Membership, so the form has to ask
 	// for it -- a zero-role membership is no longer reachable.
 	it('asks for the roles and employment type the invitee will hold', async () => {
