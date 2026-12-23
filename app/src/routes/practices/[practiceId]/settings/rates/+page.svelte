@@ -8,12 +8,11 @@
 	 * sent, and every refusal is said once in the `ErrorSummary` above the
 	 * <h1> and again beside its box.
 	 *
-	 * A save says what was saved in a status `Notice`, read back from the
-	 * server rather than from the boxes. An empty box means "no rate" --
+	 * After a save the boxes are filled again from the server, so they show
+	 * what was stored. An empty box means "no rate" --
 	 * #966's valid state -- so a box emptied over a stored rate removes
 	 * that rate (#2080), and a box that was empty and stays empty sends
-	 * nothing. The Notice uses the Settings index's own words
-	 * (`ratesWords`), so the two never describe one rate card two ways.
+	 * nothing.
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
@@ -33,7 +32,6 @@
 		type RatesResponse
 	} from '#lib/rates.js';
 	import { loadWayBack, type WayBack } from '#lib/ratesAddress.js';
-	import { ratesWords } from '#lib/settingsSummary.js';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 	import AmountField from '#lib/components/molecules/AmountField.svelte';
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
@@ -155,10 +153,9 @@
 				hourlyCents: isByTheHour ? hourlyToCents(typed.hourly) : undefined,
 				overnightHourlyCents: isByTheHour ? hourlyToCents(typed.overnight) : undefined
 			});
-			const card = await loadRates(apiFetchWithSession, practiceId);
-			fill(card);
+			fill(await loadRates(apiFetchWithSession, practiceId));
 			onSaved();
-			savedMessage = ['Rates saved.', ratesWords(card) && `${ratesWords(card)}.`].filter(Boolean).join(' ');
+			savedMessage = 'Rates saved';
 		}, orThrownErrors(HOURS_FIELDS));
 	}
 </script>

@@ -78,7 +78,7 @@ describe('ContractTermsFields', () => {
 	it('takes one price', async () => {
 		const { onChange } = await setup({ terms: { soldBy: 'price' }, offer: { soldBy: ['price'] } });
 
-		await field('Price').fill('2000');
+		await field('Price, in dollars').fill('2000');
 
 		expect(onChange).toHaveBeenCalledWith({ price: '2000' });
 		expect(question().elements()).toHaveLength(0);

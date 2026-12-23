@@ -1,7 +1,7 @@
 /*
  * #2030: Rates is a form. Enter saves, a refused value is said in the
- * error summary and beside its box, and a save says what was saved,
- * read back from the server, "no rate" included. #2080: an emptied box
+ * error summary and beside its box, and a save fills the boxes again
+ * from the server. #2080: an emptied box
  * over a stored rate removes it.
  */
 import { page as testPage, userEvent } from 'vitest/browser';
@@ -82,22 +82,25 @@ describe('Rates settings screen (#2030)', () => {
 		await setup();
 
 		await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue(2500);
-		await expect.element(testPage.getByLabelText('Birth rate')).toHaveAccessibleDescription('In dollars');
+		await expect.element(field('Birth rate, in dollars')).toBeVisible();
+		expect(testPage.getByText('In dollars').elements()).toHaveLength(0);
 		await expect.element(ways('One price')).not.toBeChecked();
 		await expect.element(ways('By the hour')).not.toBeChecked();
 		expect(testPage.getByRole('spinbutton').elements()).toHaveLength(2);
 		expect(testPage.getByText(/daytime|overnight/i).elements()).toHaveLength(0);
 	});
 
-	it('saves on Enter, and says what was saved, "no rate" included', async () => {
+	it('saves on Enter, and says so without saying the rates again', async () => {
 		const { puts } = await setup();
 
 		await testPage.getByLabelText('Birth rate').fill('1800');
 		testPage.getByLabelText('Birth rate').element().closest('form')!.requestSubmit();
 
 		await expect
-			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth $1,800.00.' }))
+			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved' }))
 			.toBeVisible();
+		expect(testPage.getByText(/\$1,800/).elements()).toHaveLength(0);
+		await expect.element(field('Birth rate, in dollars')).toHaveValue(1800);
 		expect(puts).toEqual([{ kind: 'birth', amountCents: 180_000 }]);
 	});
 
@@ -115,14 +118,14 @@ describe('Rates settings screen (#2030)', () => {
 		expect(document.title).toMatch(/^Error: /);
 	});
 
-	it('removes a stored rate whose box was emptied, and says "no rate" for it (#2080)', async () => {
+	it('removes a stored rate whose box was emptied, and leaves the box empty (#2080)', async () => {
 		const { puts, removals } = await setup();
 
 		await testPage.getByLabelText('Birth rate').fill('');
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect
-			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved.' }))
+			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved' }))
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText('Birth rate')).toHaveDisplayValue('');
 		expect(puts).toEqual([]);
@@ -167,14 +170,14 @@ describe('postpartum hours on the rate card (#4282)', () => {
 		await field(INCLUDED).fill('12');
 		await ways('One price').click();
 		await ways('By the hour').click();
-		await field('Postpartum price').fill('1800');
-		await field('Hourly rate').fill('45');
-		await field(OVERNIGHT).fill('55');
-		await expect.element(field('Daytime rate, per hour')).toHaveValue(45);
+		await field('Postpartum price, in dollars').fill('1800');
+		await field('Hourly rate, in dollars').fill('45');
+		await field(`${OVERNIGHT}, in dollars`).fill('55');
+		await expect.element(field('Daytime rate, per hour, in dollars')).toHaveValue(45);
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect
-			.element(saved('Rates saved. Birth $2,500.00 with 12 postpartum hours, postpartum $1,800.00, postpartum $45.00 an hour, $55.00 overnight.'))
+			.element(saved('Rates saved'))
 			.toBeVisible();
 		expect(puts).toContainEqual({ kind: 'postpartum', amountCents: 180_000 });
 		expect(hourPuts).toEqual([everyWay.postpartumHours]);
@@ -184,12 +187,12 @@ describe('postpartum hours on the rate card (#4282)', () => {
 		const { removals, hourPuts } = await setup({ card: everyWay });
 
 		await expect.element(field(INCLUDED)).toHaveValue(12);
-		await expect.element(field(OVERNIGHT)).toHaveValue(55);
+		await expect.element(field(`${OVERNIGHT}, in dollars`)).toHaveValue(55);
 		await ways('One price').click();
 		await ways('By the hour').click();
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		await expect.element(saved('Rates saved. Birth $2,500.00 with 12 postpartum hours.')).toBeVisible();
+		await expect.element(saved('Rates saved')).toBeVisible();
 		expect(removals).toEqual(['postpartum']);
 		expect(hourPuts).toEqual([{ includedMinutes: 720 }]);
 	});
@@ -197,7 +200,7 @@ describe('postpartum hours on the rate card (#4282)', () => {
 	it('names every box it refuses, and sends nothing', async () => {
 		const { puts, hourPuts } = await setup();
 
-		await field('Birth rate').fill('0');
+		await field('Birth rate, in dollars').fill('0');
 		await field(INCLUDED).fill('12.1');
 		await ways('By the hour').click();
 		await testPage.getByRole('button', { name: 'Save' }).click();
@@ -210,7 +213,7 @@ describe('postpartum hours on the rate card (#4282)', () => {
 			await expect.element(testPage.getByRole('link', { name })).toHaveAttribute('href', `#${id}`);
 		}
 
-		await field(OVERNIGHT).fill('0.5');
+		await field(`${OVERNIGHT}, in dollars`).fill('0.5');
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect.element(testPage.getByRole('link', { name: 'Enter a daytime rate of $1 or more' })).toBeVisible();
@@ -252,7 +255,7 @@ describe('the way back to the Contract that has no rate (#3768)', () => {
 		await testPage.getByLabelText('Birth rate').fill('1400');
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth $1,400.00' })).toHaveFocus();
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Rates saved' })).toHaveFocus();
 		await userEvent.tab();
 		await expect.element(wayBack()).toHaveFocus();
 	});

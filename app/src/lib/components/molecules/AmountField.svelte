@@ -11,25 +11,21 @@
 		unit: 'dollars' | 'hours';
 		value: string;
 		error?: string;
-		/**
-		Says "in dollars" only to a screen reader, where the field stands beside one with no hint.
-		*/
-		isHintHidden?: boolean;
 		onInput: (value: string) => void;
 	}
 
-	let { id, label, unit, value, error, isHintHidden = false, onInput }: Properties = $props();
+	let { id, label, unit, value, error, onInput }: Properties = $props();
 </script>
 
 {#if unit === 'dollars'}
-	<LabeledField {id} {label} hint={isHintHidden ? undefined : 'In dollars'} {error} width={10}>
+	<LabeledField {id} {label} {error} width={10}>
 		{#snippet children({ id: fieldId, describedBy, invalid, width })}
 			<TextInput
 				id={fieldId}
 				{describedBy}
 				{invalid}
 				{width}
-				ariaLabel={isHintHidden ? `${label}, in dollars` : undefined}
+				ariaLabel={`${label}, in dollars`}
 				prefix="$"
 				type="number"
 				step={0.01}

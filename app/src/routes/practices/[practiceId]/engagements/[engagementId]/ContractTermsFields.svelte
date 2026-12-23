@@ -78,7 +78,6 @@
 				<AmountField
 					id={TERMS_FIELD_IDS.hourlyCents}
 					label={labels.rate}
-					isHintHidden
 					unit="dollars"
 					value={terms.hourlyRate}
 					error={errorFor(TERMS_FIELD_IDS.hourlyCents)}
@@ -100,7 +99,6 @@
 					<AmountField
 						id={TERMS_FIELD_IDS.overnightHourlyCents}
 						label="Overnight rate, per hour"
-						isHintHidden
 						unit="dollars"
 						value={terms.overnightRate}
 						error={errorFor(TERMS_FIELD_IDS.overnightHourlyCents)}
