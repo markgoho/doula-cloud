@@ -13,6 +13,6 @@ from docs/marketing/message.md, word for word, and the signup link.
 </script>
 
 <PageSection heading={`About ${PRODUCT_NAME}`}>
-	<p>{`I'm Mark, and I built ${PRODUCT_NAME}, software for running a doula practice. Each new client is ${price}, and your first three are free. If you don't take on anyone in a month, you won't be charged.`}</p>
+	<p>{`I'm Mark, and I built ${PRODUCT_NAME}, software for running a doula practice. ${price} for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.`}</p>
 	<StartLink />
 </PageSection>

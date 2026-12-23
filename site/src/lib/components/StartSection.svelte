@@ -9,6 +9,6 @@ The close of a search page: the home page's last section, word for word.
 </script>
 
 <PageSection heading="Set up your practice">
-	<p>{`You don't need a card, and your first three clients are free. ${PRODUCT_NAME} is for practices in the United States.`}</p>
+	<p>{`You don't need a card, and your first three births are free. ${PRODUCT_NAME} is for practices in the United States.`}</p>
 	<StartLink />
 </PageSection>

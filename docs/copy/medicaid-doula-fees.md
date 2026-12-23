@@ -90,7 +90,7 @@ The note:
 
 {n} is counted from the states in both "Medicaid pays doulas" groups, so the note says nothing the pages don't; "and DC" is there only while DC is one of them. Under it, where the legislature has a lookup page that was checked: "Find your legislators on the site of {the legislature}". There is no form, and nothing is sent or collected: the reader copies the note.
 
-**The hub ends with the About DoulaCloud section:** "I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged." and **Start**.
+**The hub ends with the About DoulaCloud section:** "I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged." and **Start**.
 
 **Then, on every state's page:** "See what Medicaid pays a doula in another state", linking to the hub; the About DoulaCloud section, as on New York's page.
 

@@ -23,7 +23,7 @@ describe('AboutSection', () => {
 		await render(AboutSection);
 		const price = creditPriceForCopy(versionInForce(TERMS, new Date()));
 		expect(document.body.textContent.replaceAll(/\s+/g, ' ')).toContain(
-			`I built DoulaCloud, software for running a doula practice. Each new client is ${price}, and your first three are free.`
+			`I built DoulaCloud, software for running a doula practice. ${price} for each birth you take on. Your first three are free.`
 		);
 	});
 });

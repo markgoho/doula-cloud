@@ -67,7 +67,7 @@ Table (printed from `pay.ts`):
 
 **Section: About DoulaCloud**
 
-> I'm Mark, and I built DoulaCloud, software for running a doula practice. Each new client is $20, and your first three are free. If you don't take on anyone in a month, you won't be charged.
+> I'm Mark, and I built DoulaCloud, software for running a doula practice. $20 for each birth you take on. Your first three are free. If you don't take on anyone in a month, you won't be charged.
 
 **[Start]**
 

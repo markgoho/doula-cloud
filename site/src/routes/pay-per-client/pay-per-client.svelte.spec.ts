@@ -24,7 +24,7 @@ describe('/pay-per-client (#3088)', () => {
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
 			'https://doula.cloud/pay-per-client'
 		);
-		expect(definition.description).toContain(`Each new client is ${price} and covers`);
+		expect(definition.description).toContain(`${price} for each birth you take on.`);
 	});
 
 	// The price is the one the Terms in force state, so a rise changes this

@@ -14,15 +14,15 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](http
 
 | Where | Words |
 |---|---|
-| `<title>` | Doula software you pay for by the client \| DoulaCloud |
-| Meta description | DoulaCloud is software for running a doula practice. Each new client is $20 and covers your work with that client for one baby. Your first three are free. |
+| `<title>` | Doula software you pay for by the birth \| DoulaCloud |
+| Meta description | DoulaCloud is software for running a doula practice. $20 for each birth you take on. Your first three are free. |
 | Last line | Last updated, then the date the page changed (the search page frame's own) |
 
 The page has no sources block: every fact on it is DoulaCloud's own, so none is read from an outside page.
 
 ---
 
-# Doula software you pay for by the client
+# Doula software you pay for by the birth
 
 DoulaCloud is software for running a doula practice. Each new client is $20. If you don't take on anyone that month, you won't be charged.
 
@@ -58,7 +58,7 @@ Credits never expire, and the three years only applies to refunds. Free Credits 
 
 ## Set up your practice
 
-You don't need a card, and your first three clients are free. DoulaCloud is for practices in the United States.
+You don't need a card, and your first three births are free. DoulaCloud is for practices in the United States.
 
 **[Start]**
 

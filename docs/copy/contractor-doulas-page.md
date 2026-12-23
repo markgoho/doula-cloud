@@ -91,7 +91,7 @@ DoulaCloud doesn't prepare tax forms for contractors.
 
 ## Set up your practice
 
-You don't need a card, and your first three clients are free. DoulaCloud is for practices in the United States.
+You don't need a card, and your first three births are free. DoulaCloud is for practices in the United States.
 
 **[Start]**
 
