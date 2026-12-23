@@ -117,27 +117,32 @@ describe('plan-templates settings screen: what plans keep', () => {
 });
 
 /*
- * #2244: the PUT is OwnerOnly (#1407), so a reader who is not an Owner
+ * #2244: the PUT refuses a Doula, so a Doula
  * gets the questions to read and no control whose save the BFF would
  * refuse: no Change, no "Add a question", and a line that says who may.
  */
 describe('plan-templates settings screen: a reader who may not change them (#2244)', () => {
-	it.each([
-		['a Doula', asDoula.pageData],
-		['an Admin', practiceSession(['admin'])]
-	])('lists the questions to %s, with nothing that changes them', async (_who, pageData) => {
-		await setup({ subject: { ...fixture, pageData } });
+	it('lists the questions to a Doula, with nothing that changes them', async () => {
+		await setup({ subject: { ...fixture, pageData: asDoula.pageData } });
 
 		await expect.element(testPage.getByText(defined(careTemplate.fields[0]).label)).toBeVisible();
-		await expect.element(testPage.getByText('Only an Owner can change these')).toBeVisible();
+		await expect.element(testPage.getByText('Only an Owner or Admin can change these')).toBeVisible();
 		expect(changeLinks().query()).toBeNull();
 		expect(testPage.getByRole('link', { name: 'Add a question' }).query()).toBeNull();
+	});
+
+	it('gives an Admin the editor an Owner has', async () => {
+		await setup({ subject: { ...fixture, pageData: practiceSession(['admin']) } });
+
+		await expect.element(changeLinks().first()).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add a question' })).toBeVisible();
+		expect(testPage.getByText('Only an Owner or Admin can change these').query()).toBeNull();
 	});
 
 	it('tells an Owner nothing about who may change them', async () => {
 		await setup();
 
 		await expect.element(changeLinks().first()).toBeVisible();
-		expect(testPage.getByText('Only an Owner can change these').query()).toBeNull();
+		expect(testPage.getByText('Only an Owner or Admin can change these').query()).toBeNull();
 	});
 });

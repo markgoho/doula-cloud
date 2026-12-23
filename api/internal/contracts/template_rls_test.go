@@ -8,24 +8,27 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-// TestRLS_OnlyAnOwnerWritesEitherTemplate proves both template tables
-// refuse at the database what their PUT mounts refuse: every role but
-// Owner, and a delete from anyone.
-func TestRLS_OnlyAnOwnerWritesEitherTemplate(t *testing.T) {
+// TestRLS_EachTemplateRefusesTheRolesItsMountRefuses proves both template
+// tables refuse at the database what their PUT mounts refuse, and a delete
+// from anyone.
+func TestRLS_EachTemplateRefusesTheRolesItsMountRefuses(t *testing.T) {
 	tables := []struct {
 		name   string
 		insert string
 		update string
+		admin  bool
 	}{
 		{
 			"contract_templates",
 			`INSERT INTO contract_templates (practice_id, prose) VALUES ($1, 'Terms')`,
 			`UPDATE contract_templates SET prose = 'Changed' WHERE practice_id = $1`,
+			false,
 		},
 		{
 			"plan_templates",
 			`INSERT INTO plan_templates (practice_id, plan_type, fields) VALUES ($1, 'care_plan', '[]')`,
 			`UPDATE plan_templates SET fields = '[]' WHERE practice_id = $1`,
+			true,
 		},
 	}
 	roles := []fixture.RoleCase{fixture.OwnerCase, fixture.AdminCase, fixture.EmployeeDoulaCase, fixture.ContractorDoulaCase, fixture.NoRoleCase}
@@ -36,15 +39,15 @@ func TestRLS_OnlyAnOwnerWritesEitherTemplate(t *testing.T) {
 				db := testdb.New(t)
 				practice := fixture.Practice(t, db)
 				staff := fixture.Staff(t, db, practice, role.Opts...)
-				owner := role.Name == fixture.OwnerCase.Name
+				allowed := role.Name == fixture.OwnerCase.Name || table.admin && role.Name == fixture.AdminCase.Name
 				who := []testdb.SessionVar{testdb.Practice(practice.ID), testdb.Staff(staff.ID)}
 
 				tx := db.BeginAs(t, who...)
 				_, err := tx.ExecContext(t.Context(), table.insert, practice.ID)
 				switch {
-				case owner && err != nil:
-					t.Fatalf("an Owner's insert: %v", err)
-				case !owner && (err == nil || !strings.Contains(err.Error(), "row-level security")):
+				case allowed && err != nil:
+					t.Fatalf("an allowed insert: %v", err)
+				case !allowed && (err == nil || !strings.Contains(err.Error(), "row-level security")):
 					t.Fatalf("insert error = %v, want a row-level security refusal", err)
 				}
 				if err := tx.Rollback(); err != nil {
@@ -56,7 +59,7 @@ func TestRLS_OnlyAnOwnerWritesEitherTemplate(t *testing.T) {
 				}
 				tx = db.BeginAs(t, who...)
 				want := int64(0)
-				if owner {
+				if allowed {
 					want = 1
 				}
 				if rows := testdb.RowsAffected(t, tx, table.update, practice.ID); rows != want {

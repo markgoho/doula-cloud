@@ -33,7 +33,7 @@ func TestGetTemplateHandler_Refusals(t *testing.T) {
 
 // TestGetTemplateHandler_AnyMemberAllowed proves every Staff role --
 // Owner, Admin, an employed Doula and a contractor Doula -- can read the
-// template (ADR-0008's read table): only the PUT is Owner-gated (#1407).
+// template (ADR-0008's read table): only the PUT is gated.
 func TestGetTemplateHandler_AnyMemberAllowed(t *testing.T) {
 	for _, tc := range []fixture.RoleCase{fixture.OwnerCase, fixture.AdminCase, fixture.EmployeeDoulaCase, fixture.ContractorDoulaCase} {
 		t.Run(tc.Name, func(t *testing.T) {
@@ -52,13 +52,10 @@ func TestGetTemplateHandler_AnyMemberAllowed(t *testing.T) {
 	}
 }
 
-// TestPutTemplateHandler_NonOwnerForbidden proves the mount's OwnerOnly
-// declaration (#1407) refuses both a plain Doula and an Admin -- the
-// in-handler check this replaced was reader.Has("owner") alone, and the
-// mount declaration must keep exactly that population, not widen it to
-// Owner and Admin. The refusal also leaves the stored template untouched.
-func TestPutTemplateHandler_NonOwnerForbidden(t *testing.T) {
-	for _, tc := range []fixture.RoleCase{fixture.EmployeeDoulaCase, fixture.AdminCase} {
+// TestPutTemplateHandler_DoulaForbidden proves the mount refuses everyone
+// but an Owner or an Admin, and leaves the stored template untouched.
+func TestPutTemplateHandler_DoulaForbidden(t *testing.T) {
+	for _, tc := range []fixture.RoleCase{fixture.EmployeeDoulaCase, fixture.ContractorDoulaCase, fixture.NoRoleCase} {
 		t.Run(tc.Name, func(t *testing.T) {
 			e := newEnv(t, signedInAs(tc.Opts...))
 			e.seedTemplate(carePlanType, f1Fields)
@@ -68,6 +65,29 @@ func TestPutTemplateHandler_NonOwnerForbidden(t *testing.T) {
 			stored := testdb.Scalar[string](t, e.DB.Admin, `SELECT fields->0->>'id' FROM plan_templates WHERE practice_id = $1 AND plan_type = $2`, e.Practice.ID, carePlanType)
 			if stored != "f1" {
 				t.Fatalf("stored first field id = %q, want f1 (the refused PUT must not write)", stored)
+			}
+		})
+	}
+}
+
+// TestPutTemplateHandler_AdminChangesBothPlans proves an Admin makes a
+// first save and a replacement of each plan's questions, each recorded
+// under the Admin's own id.
+func TestPutTemplateHandler_AdminChangesBothPlans(t *testing.T) {
+	for _, planType := range []string{carePlanType, birthPlanType} {
+		t.Run(planType, func(t *testing.T) {
+			e := newEnv(t, signedInAs(fixture.Admin()))
+
+			e.putTemplate(planType, []plans.Field{{ID: "f1", Type: shortTextType, Label: testFieldLabel}}, http.StatusOK)
+			e.putTemplate(planType, []plans.Field{{ID: "f2", Type: shortTextType, Label: testFieldLabel}}, http.StatusOK)
+
+			if got := e.template(planType).Fields; len(got) != 1 || got[0].ID != "f2" {
+				t.Fatalf("stored fields = %+v, want only f2", got)
+			}
+			actors := testdb.Column[string](t, e.DB.Admin,
+				`SELECT actor_staff_id FROM activity WHERE subject_kind = 'plan_template'`)
+			if len(actors) != 2 || actors[0] != e.Staff.ID || actors[1] != e.Staff.ID {
+				t.Fatalf("actors = %v, want the Admin %s twice", actors, e.Staff.ID)
 			}
 		})
 	}
