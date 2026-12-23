@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"reflect"
 	"strings"
@@ -17,9 +16,9 @@ import (
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clientip"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/ianazone"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/storedobject"
 )
 
 // SignContractRequest is the body of the Client-portal Sign request: what
@@ -129,8 +128,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 			return
 		}
 		objectPath := newSignedPDFObjectPath(c.EngagementID, ct.ID)
-		if err := store.Put(r.Context(), objectPath, contentTypePDF, bytes.NewReader(pdfBytes)); err != nil {
-			discardSigning(r.Context(), c.Tx, store, objectPath)
+		if err := storedobject.Put(r.Context(), c.Tx, store, objectPath, contentTypePDF, bytes.NewReader(pdfBytes)); err != nil {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
@@ -142,12 +140,12 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 			 WHERE id = $7`,
 			string(StatusSigned), req.FullLegalName, req.Attestation, signedAt, clientip.From(r), objectPath, ct.ID,
 		); err != nil {
-			discardSigning(r.Context(), c.Tx, store, objectPath)
+			storedobject.Discard(r.Context(), c.Tx, store, objectPath)
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 		if err := recordContractSigned(r.Context(), c.Tx, c.EngagementID, ct, signer); err != nil {
-			discardSigning(r.Context(), c.Tx, store, objectPath)
+			storedobject.Discard(r.Context(), c.Tx, store, objectPath)
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
@@ -155,21 +153,6 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 		out.Status = StatusSigned
 		writeClientContract(w, r, c.Tx, http.StatusOK, out)
 	}).Also(reflect.TypeFor[ContractChangedResponse]())
-}
-
-const discardTimeout = 10 * time.Second
-
-// discardSigning deletes the document of a signature that failed (#4292). It
-// rolls back first, because the middleware commits even on an error answer and
-// a committed row must never name a deleted document. SignedPDFSweeper deletes
-// what this cannot.
-func discardSigning(ctx context.Context, tx *sql.Tx, store objectstore.ObjectStore, objectPath string) {
-	dbtx.Rollback(tx)
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), discardTimeout)
-	defer cancel()
-	if err := store.Delete(ctx, objectPath); err != nil {
-		log.Printf("contracts: delete the document of a failed signature: %v", err)
-	}
 }
 
 // signedVersion is contract_signed's diff.

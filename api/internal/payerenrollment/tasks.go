@@ -15,6 +15,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
+
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clearinghouse"
@@ -24,6 +26,7 @@ import (
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffnotice"
+	"doula-cloud/api/internal/storedobject"
 )
 
 const (
@@ -451,15 +454,21 @@ func CompleteHandler(client clearinghouse.Client, store objectstore.ObjectStore)
 		var path, name string
 		if doc := completion.Document; doc != nil {
 			name = doc.Name
-			path = fmt.Sprintf("enrollment-tasks/%s/%s/%d.pdf", c.PracticeID, t.ID, now.UnixNano())
-			if err := store.Put(ctx, path, pdfType, bytes.NewReader(doc.PDF)); err != nil {
+			path = fmt.Sprintf(storedobject.EnrollmentTaskPDFs+"%s/%s/%s.pdf", c.PracticeID, t.ID, uuid.NewString())
+			if err := storedobject.Put(ctx, c.Tx, store, path, pdfType, bytes.NewReader(doc.PDF)); err != nil {
 				// coverage:ignore reason: the memory store never fails, and a GCS failure is not reproducible in a unit test
 				fail(w)
 				return
 			}
 		}
+		discard := func() {
+			if path != "" {
+				storedobject.Discard(ctx, c.Tx, store, path)
+			}
+		}
 		receipt, err := client.CompleteEnrollmentTask(ctx, completion)
 		if err != nil {
+			discard()
 			log.Printf("payerenrollment: completing task %s: %v", t.ID, err)
 			msg := msgSendFailed
 			if chErr, ok := errors.AsType[*clearinghouse.Error](err); ok && chErr.Kind == clearinghouse.Refused {
@@ -474,26 +483,30 @@ func CompleteHandler(client clearinghouse.Client, store objectstore.ObjectStore)
 			        uploaded_by = $5, uploaded_at = $6, complete = true, completed_at = $6
 			  WHERE id = $1`,
 			t.ID, path, name, receipt.DocumentID, c.StaffID, now); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			discard()
 			fail(w)
 			return
 		}
 		actor := activity.StaffActor(c.StaffID)
 		if completion.Document != nil {
 			if err := recordTask(ctx, c.Tx, c.PracticeID, actionTaskUploaded, taskDiff{TaskID: t.ID, FileName: name}, actor, now); err != nil {
-				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				discard()
 				fail(w)
 				return
 			}
 		}
 		if err := recordTask(ctx, c.Tx, c.PracticeID, actionTaskClosed, taskDiff{TaskID: t.ID, Answered: answered}, actor, now); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			discard()
 			fail(w)
 			return
 		}
-		if done, ok := workable(w, r, c, ""); ok {
-			w.JSON(http.StatusOK, done)
+		done, ok := workable(w, r, c, "")
+		if !ok {
+			// coverage:ignore reason: the task was read and locked above, so only a DB failure gets here
+			discard()
+			return
 		}
+		w.JSON(http.StatusOK, done)
 	}, staffauth.PathID("task", "taskId"))
 }
 

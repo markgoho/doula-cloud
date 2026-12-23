@@ -76,6 +76,51 @@ The restore drill and the storage cost of the transaction logs are recorded on #
 
 `doula-cloud-attachments` keeps a deleted or overwritten object in soft delete for 7 days (`soft_delete_policy`, 604,800 seconds, `terraform/storage.tf`), the same window as the database backups. A restore within that window is `gcloud storage restore`. `doula-cloud-site-data` has no soft delete or versioning. A test restore is owed (#3718).
 
+### Files after a database restore
+
+A restored database does not know the files stored after the restore point. Four sweeps run with the outbox drain, every five minutes, and delete each file that no row names: Signed PDFs (`contracts/`), Message attachments (`messages/`), enrollment task PDFs (`enrollment-tasks/`) and Staff pictures (`staff-pictures/`). So after a restore they delete every such file whose Contract, Engagement, task or Staff member is in the restored database, up to 200 of each kind a run. A file whose parent is not in it stays ([#4335](https://github.com/markgoho/doula-cloud/issues/4335)).
+
+**Pause the drain before `doula-api` uses the restored database.** This also stops the scheduled retry of queued mail until it is resumed. The daily `terraform plan` reports the pause as drift until then; do not apply over it.
+
+1. Pause it:
+
+   ```sh
+   gcloud scheduler jobs pause process-outbox-drain --location=us-central1 --project=doula-cloud
+   ```
+
+2. Point `doula-api` at the restored instance.
+3. List the files with the time each was stored, and note those later than the restore point:
+
+   ```sh
+   gcloud storage ls --long "gs://doula-cloud-attachments/**"
+   ```
+
+4. For each one to keep, put its row back from the old instance, which a restore leaves in place. If the row cannot come back, copy the file to a prefix no sweep reads, and delete the copy when it is no longer needed, because an Erasure does not find it there:
+
+   ```sh
+   gcloud storage cp "gs://doula-cloud-attachments/<path>" "gs://doula-cloud-attachments/recovered/<path>"
+   ```
+
+5. Resume it. The sweeps then delete each file that still has no row:
+
+   ```sh
+   gcloud scheduler jobs resume process-outbox-drain --location=us-central1 --project=doula-cloud
+   ```
+
+**If the drain already ran,** the files can be restored for 7 days. Pause the drain first, or the next run deletes them again. Each deletion is one log line with the file's path:
+
+```sh
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="doula-api" AND textPayload:"which no row names"' --project=doula-cloud --freshness=7d --format="value(timestamp,textPayload)"
+```
+
+Restore each path, then go on from step 4:
+
+```sh
+gcloud storage restore "gs://doula-cloud-attachments/<path>"
+```
+
+A row in the restored database can also name a file deleted since the restore point, such as a picture that was replaced. `gcloud storage restore` brings that file back the same way.
+
 ## Log settings ([#4013](https://github.com/markgoho/doula-cloud/issues/4013))
 
 Three settings from the [log review](compliance/log-review.md), risk R-9 in the [risk analysis](compliance/risk-analysis.md). Set in Terraform by PR [#4272](https://github.com/markgoho/doula-cloud/pull/4272); applied 2026-12-23.

@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/push"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/storedobject"
 )
 
 const (
@@ -58,9 +59,10 @@ type composed struct {
 	attachment *attachmentInfo
 }
 
-// attachmentInfo describes an attachment already validated and uploaded to
-// an ObjectStore, ready to persist alongside its Message row.
+// attachmentInfo describes an attachment already validated, ready to upload
+// to objectPath and persist alongside its Message row.
 type attachmentInfo struct {
+	file        multipart.File
 	objectPath  string
 	contentType string
 	filename    string
@@ -100,24 +102,38 @@ func postMessage(w apierr.Reply[Message], r *http.Request, tx *sql.Tx, store obj
 		return
 	}
 	messageID := uuid.NewString()
-	in, ok := decodeCreate(w, r, store, engagementID, messageID, apierr.MsgInternalError)
+	in, ok := decodeCreate(w, r, engagementID, messageID, apierr.MsgInternalError)
 	if !ok {
 		return
 	}
+	if in.attachment != nil {
+		defer func() { _ = in.attachment.file.Close() }()
+	}
+	// Every refusal comes before the upload, so a refused Message stores none.
 	if in.closes != "" && !lockRequestToClose(w, r, tx, from.kind, engagementID, in.closes) {
 		return
 	}
 
+	fail := func(ctx context.Context) {
+		if in.attachment != nil {
+			storedobject.Discard(ctx, tx, store, in.attachment.objectPath)
+		}
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+	}
+	if a := in.attachment; a != nil {
+		if err := storedobject.Put(r.Context(), tx, store, a.objectPath, a.contentType, a.file); err != nil {
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+	}
 	item, err := insertMessage(r.Context(), tx, messageID, engagementID, from, in.body, in.attachment)
 	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		fail(r.Context())
 		return
 	}
 	if in.closes != "" {
 		if err := closeRequest(r.Context(), tx, engagementID, in.closes, from.id, messageID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			fail(r.Context())
 			return
 		}
 	}
@@ -133,21 +149,21 @@ func postMessage(w apierr.Reply[Message], r *http.Request, tx *sql.Tx, store obj
 // existing JSON contract intact -- an additive change, per
 // docs/api-design.md -- since #60 only adds an *optional* attachment.
 // Writes its own error response and returns ok=false on failure.
-func decodeCreate(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, engagementID, messageID, internalErrorMsg string) (composed, bool) {
+func decodeCreate(w http.ResponseWriter, r *http.Request, engagementID, messageID, internalErrorMsg string) (composed, bool) {
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 		req, ok := decodeCreateRequest(w, r)
 		return composed{body: req.Body, closes: strings.TrimSpace(req.ClosesVisitRequestID)}, ok
 	}
-	return decodeMultipartCreate(w, r, store, engagementID, messageID, internalErrorMsg)
+	return decodeMultipartCreate(w, r, engagementID, messageID, internalErrorMsg)
 }
 
 // decodeMultipartCreate parses a multipart/form-data create-Message
-// request and, if it carries an attachment, validates and uploads it
-// before returning -- "size/content-type validation happens in the
-// handler before Put is called", per #60's AC. r.Body is wrapped in
+// request and, if it carries an attachment, validates it -- "size/content-type
+// validation happens in the handler before Put is called", per #60's AC. The
+// caller uploads it, and closes its file. r.Body is wrapped in
 // http.MaxBytesReader first so an oversized request is rejected while
 // parsing, before any of it reaches the ObjectStore.
-func decodeMultipartCreate(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, engagementID, messageID, internalErrorMsg string) (composed, bool) {
+func decodeMultipartCreate(w http.ResponseWriter, r *http.Request, engagementID, messageID, internalErrorMsg string) (composed, bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, apierr.MaxFormBodyBytes)
 	if err := r.ParseMultipartForm(1 << 20); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above, not unbounded
 		// A request that trips MaxBytesReader is still "attachment too
@@ -182,10 +198,10 @@ func decodeMultipartCreate(w http.ResponseWriter, r *http.Request, store objects
 		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, attachmentFormField, MsgAttachmentUnread)
 		return composed{}, false
 	}
-	defer func() { _ = file.Close() }()
 
-	info, ok := validateAndStoreAttachment(w, r, store, file, header, engagementID, messageID, internalErrorMsg)
+	info, ok := validateAttachment(w, file, header, engagementID, messageID, internalErrorMsg)
 	if !ok {
+		_ = file.Close()
 		return composed{}, false
 	}
 	in.attachment = info
@@ -212,15 +228,15 @@ func validAttachmentContentType(contentType string) bool {
 	return acceptedAttachmentTypes[contentType]
 }
 
-// validateAndStoreAttachment enforces the ~10MB size cap and the
+// validateAttachment enforces the ~10MB size cap and the
 // acceptedAttachmentTypes list (JPEG, PNG, GIF, WebP or PDF) on an
 // uploaded file, sniffing the real content type
 // via http.DetectContentType rather than trusting the client-declared
 // header (trivially spoofable) -- the sniffed type is also what's
 // persisted, so the download endpoint later serves back the type that was
-// actually validated. On success, uploads the file to store under a path
-// scoped by engagementID/messageID.
-func validateAndStoreAttachment(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, file multipart.File, header *multipart.FileHeader, engagementID, messageID, internalErrorMsg string) (*attachmentInfo, bool) {
+// actually validated. The path it gives the file is scoped by
+// engagementID/messageID.
+func validateAttachment(w http.ResponseWriter, file multipart.File, header *multipart.FileHeader, engagementID, messageID, internalErrorMsg string) (*attachmentInfo, bool) {
 	if header.Size > apierr.MaxFormFileBytes {
 		apierr.WriteFieldError(w, http.StatusRequestEntityTooLarge, apierr.CodePayloadTooLarge, attachmentFormField, MsgAttachmentTooLarge)
 		return nil, false
@@ -253,14 +269,9 @@ func validateAndStoreAttachment(w http.ResponseWriter, r *http.Request, store ob
 		return nil, false
 	}
 
-	objectPath := fmt.Sprintf("messages/%s/%s", engagementID, messageID)
-	if err := store.Put(r.Context(), objectPath, contentType, file); err != nil {
-		apierr.WriteError(w, internalErrorMsg, http.StatusInternalServerError)
-		return nil, false
-	}
-
 	return &attachmentInfo{
-		objectPath:  objectPath,
+		file:        file,
+		objectPath:  fmt.Sprintf(storedobject.MessageAttachments+"%s/%s", engagementID, messageID),
 		contentType: contentType,
 		filename:    header.Filename,
 		byteSize:    header.Size,

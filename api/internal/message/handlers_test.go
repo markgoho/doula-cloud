@@ -101,11 +101,20 @@ func authedMultipartPost(t *testing.T, session, url, body, filename string, cont
 // multipartPost is authedMultipartPost signed in by opts.
 func multipartPost(t *testing.T, url, body, filename string, content []byte, opts ...reqtest.Option) *http.Response {
 	t.Helper()
+	return reqtest.Post(t, url, append(opts, messageForm(t, map[string]string{"body": body}, filename, content))...)
+}
+
+// messageForm is a multipart create-Message body: fields, and an
+// "attachment" part when filename is non-empty.
+func messageForm(t *testing.T, fields map[string]string, filename string, content []byte) reqtest.Option {
+	t.Helper()
 
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
-	if err := writer.WriteField("body", body); err != nil {
-		t.Fatalf("write body field: %v", err)
+	for name, value := range fields {
+		if err := writer.WriteField(name, value); err != nil {
+			t.Fatalf("write %s field: %v", name, err)
+		}
 	}
 	if filename != "" {
 		part, err := writer.CreateFormFile("attachment", filename)
@@ -120,7 +129,7 @@ func multipartPost(t *testing.T, url, body, filename string, content []byte, opt
 		t.Fatalf("close multipart writer: %v", err)
 	}
 
-	return reqtest.Post(t, url, append(opts, reqtest.Body(writer.FormDataContentType(), buf.Bytes()))...)
+	return reqtest.Body(writer.FormDataContentType(), buf.Bytes())
 }
 
 // pngContentType is what http.DetectContentType reports for pngBytes.

@@ -3516,8 +3516,10 @@ export interface BffRoutes {
 	'POST /api/internal/consultation-requests/expire-waiting': void;
 	'POST /api/internal/consultation-requests/sweep-rate-limits': void;
 	'POST /api/internal/contracts/sweep-signed-pdfs': void;
+	'POST /api/internal/enrollment-tasks/sweep-pdfs': void;
 	'POST /api/internal/feedback/process-issue-outbox': void;
 	'POST /api/internal/idempotency/sweep-expired-keys': void;
+	'POST /api/internal/messages/sweep-attachments': void;
 	'POST /api/internal/notifications/process-connect-nudge-outbox': void;
 	'POST /api/internal/notifications/process-consultation-request-outbox': void;
 	'POST /api/internal/notifications/process-contract-notice-outbox': void;
@@ -3545,6 +3547,7 @@ export interface BffRoutes {
 	'POST /api/internal/outboxes/drain': void;
 	'POST /api/internal/site/process-build-outbox': void;
 	'POST /api/internal/site/verify-pages': void;
+	'POST /api/internal/staff/sweep-pictures': void;
 	'POST /api/internal/webhooks/sweep-arrivals': void;
 	'POST /api/mailgun/webhook': void;
 	'POST /api/offers/{offerId}/decline': OfferDecisionResponse;

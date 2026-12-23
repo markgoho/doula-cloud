@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/storedobject"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -35,7 +35,7 @@ func requireStored(t *testing.T, store objectstore.ObjectStore, want ...string) 
 
 func (e *env) sweeps() {
 	e.T.Helper()
-	e.DB.RunAsWorker(e.T, contracts.SignedPDFSweeper{Store: e.store}.ProcessPending)
+	e.DB.RunAsWorker(e.T, storedobject.Sweeper{Store: e.store, Prefix: storedobject.SignedPDFs}.ProcessPending)
 }
 
 // leavesUnnamed stores a document at name beside the Contract's own, as a
@@ -188,7 +188,7 @@ func TestSweep_RefusedOutsideTheWorkerDoor(t *testing.T) {
 	contractID, signed := e.seedSignedAndStored()
 	unnamed := e.leavesUnnamed(contractID, "failed.pdf")
 
-	err := contracts.SignedPDFSweeper{Store: e.store}.ProcessPending(t.Context(), e.DB.BeginAs(t))
+	err := storedobject.Sweeper{Store: e.store, Prefix: storedobject.SignedPDFs}.ProcessPending(t.Context(), e.DB.BeginAs(t))
 
 	if err == nil || !strings.Contains(err.Error(), "only by the scheduled sweep") {
 		t.Errorf("sweep = %v, want it refused", err)
@@ -213,7 +213,7 @@ func (s undeletable) Delete(ctx context.Context, path string) error {
 func TestSweep_ReportsAStoreThatFails(t *testing.T) {
 	t.Run("to list", func(t *testing.T) {
 		e := newEnv(t, withStore(failingStore{}))
-		if err := (contracts.SignedPDFSweeper{Store: e.store}).ProcessPending(t.Context(), e.DB.BeginAs(t, testdb.NotificationWorker())); err == nil {
+		if err := (storedobject.Sweeper{Store: e.store, Prefix: storedobject.SignedPDFs}).ProcessPending(t.Context(), e.DB.BeginAs(t, testdb.NotificationWorker())); err == nil {
 			t.Error("sweep = nil, want the failure")
 		}
 	})
@@ -224,7 +224,7 @@ func TestSweep_ReportsAStoreThatFails(t *testing.T) {
 		store.path = e.leavesUnnamed(contractID, "a.pdf")
 		e.leavesUnnamed(contractID, "b.pdf")
 
-		if err := (contracts.SignedPDFSweeper{Store: store}).ProcessPending(t.Context(), e.DB.BeginAs(t, testdb.NotificationWorker())); err == nil {
+		if err := (storedobject.Sweeper{Store: store, Prefix: storedobject.SignedPDFs}).ProcessPending(t.Context(), e.DB.BeginAs(t, testdb.NotificationWorker())); err == nil {
 			t.Error("sweep = nil, want the failure")
 		}
 		requireStored(t, store, store.path)
