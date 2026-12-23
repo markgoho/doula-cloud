@@ -55,8 +55,8 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { backupBirths } from '#lib/findBackup.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
-	import { axisLabels, barSegments, isHole, shortDay, type BarSegment } from '#lib/onCallBar.js';
-	import { doulaLanes, tonightOf } from '#lib/onCallTimeline.js';
+	import { axisLabels, barSegments, isHole, shortDay, spanWords, type BarSegment } from '#lib/onCallBar.js';
+	import { doulaLanes, tonightOf, type LaneItem } from '#lib/onCallTimeline.js';
 	import { fitLabel, fontOf, forgetMeasured, nameCandidates, repeatedFirstNames } from '#lib/textFit.js';
 	import { hueOfPerson } from '#lib/personHue.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -367,6 +367,8 @@
 	const say = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
 	const engagementHref = (row: { engagementId: string }) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: row.engagementId });
+	const handoffHref = (row: { engagementId: string }) =>
+		resolve('/practices/[practiceId]/engagements/[engagementId]/handoff', { practiceId, engagementId: row.engagementId });
 	const birthHref = (row: { engagementId: string }) => `${engagementHref(row)}#on-call`;
 	$effect(() => {
 		rememberRecordNames((roster?.windows ?? []).map((row) => ({ engagementId: row.engagementId, name: row.clientName })));
@@ -411,24 +413,32 @@
 	const axis = $derived(roster ? axisLabels(roster.from, roster.to, today) : []);
 	let timelineWidth = $state(0);
 	const AXIS_ROOM = 512;
-	const WIDE_TRACK = 544;
-	const NAME_ROOM = 224;
-	const LABEL_PADDING = 28;
+	const LABEL_ROOM_IN_REM = 2.25;
+	let trackWidth = $state(0);
 	let timelineElement = $state<HTMLElement>();
-	let labelFont = $state('');
+	let measure = $state.raw({ font: '', rem: 16 });
 	$effect(() => {
-		if (!timelineElement) return;
+		if (!timelineElement || !roster || timelineWidth === 0) return;
 		const element = timelineElement;
 		const read = () => {
 			forgetMeasured();
-			labelFont = fontOf(element.querySelector('.name') ?? element);
+			measure = { font: fontOf(element.querySelector('.name') ?? element), rem: Number(getComputedStyle(document.documentElement).fontSize.replace('px', '')) };
 		};
 		read();
 		void document.fonts.ready.then(read);
 	});
-	const trackWidth = $derived(timelineWidth >= WIDE_TRACK ? timelineWidth - NAME_ROOM : timelineWidth);
-	const labelOf = (labels: readonly string[], widthShare: number) => fitLabel(labels, (widthShare / 100) * trackWidth - LABEL_PADDING, labelFont);
+	const labelOf = (labels: readonly string[], widthShare: number) => fitLabel(labels, (widthShare / 100) * trackWidth - LABEL_ROOM_IN_REM * measure.rem, measure.font);
 	const laneNames = (lane: { items: readonly { kind: string; label: string }[] }) => repeatedFirstNames(lane.items.filter((item) => item.kind === 'birth').map((item) => item.label));
+	const shownOn = (item: LaneItem, repeated: ReadonlySet<string>) =>
+		labelOf(item.kind === 'birth' ? nameCandidates(item.label, repeated) : [item.label], spanOf(item.start, item.end).width);
+	const unnamedOn = (items: readonly LaneItem[], repeated: ReadonlySet<string>) => {
+		if (trackWidth === 0) return [];
+		return Map.groupBy(items, (item) => item.key.split(':', 1)[0]!)
+			.entries()
+			.filter(([, own]) => own.some((item) => shownOn(item, repeated) === ''))
+			.map(([id, own]) => ({ id, label: own[0]!.label, days: own.map((item) => spanWords(item.start, item.end)) }))
+			.toArray();
+	};
 	const axisShown = $derived(timelineWidth > 0 && timelineWidth < AXIS_ROOM ? axis.filter((_, index) => index % 2 === 0) : axis);
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
@@ -504,7 +514,7 @@
 {#snippet axisRow()}
 	<div class="row axis-row" aria-hidden="true">
 		<div class="client"></div>
-		<div class="track">
+		<div class="track" bind:clientWidth={trackWidth}>
 			<div class="axis">
 				{#each axisShown as label (label.day)}
 					<span style:inset-inline-start="min({label.left}%, calc(100% - 3.5rem))">{label.label}</span>
@@ -610,6 +620,10 @@
 	</section>
 {/snippet}
 
+{#snippet handoff(row: { engagementId: string; clientName: string })}
+	<span class="handoff"><Link href={handoffHref(row)} label="Handoff" ariaLabel={`Handoff, ${row.clientName}`} /></span>
+{/snippet}
+
 {#snippet births_()}
 	{#if isEmpty}
 		<EmptyState message={emptyWords} action={emptyAction} />
@@ -618,13 +632,14 @@
 		<ol class="rows"aria-label={`Births on call (${births.length})`}>
 			{#each births as birth (birth.row.engagementId)}
 				<li class="row" id={rowDomId(birth.row.engagementId)}>
-					<div class="client">
+					<div class="client with-handoff">
 						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight, as on the Clients page, which the Link atom's underlined variants do not draw -->
 						<a class="name" href={birthHref(birth.row)} aria-label={rowLinkLabel(birth.row)}>{birth.row.clientName}</a>
 						{#if birth.weeks || birth.row.dueDate}
 							<span class="muted">{[birth.weeks, birth.row.dueDate ? `due ${shortDay(birth.row.dueDate)}` : ''].filter(Boolean).join(', ')}</span>
 						{/if}
 						{#if birth.row.ownStart}<span class="muted">{ownStartWords(birth.row.ownStart)}</span>{/if}
+						{@render handoff(birth.row)}
 					</div>
 					<div class="track">
 						<OnCallBar
@@ -648,10 +663,11 @@
 		<ul class="rows"aria-label="Births with no due date">
 			{#each noDueRows as row (row.engagementId)}
 				<li class="row">
-					<div class="client">
+					<div class="client with-handoff">
 						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight -->
 						<a class="name" href={engagementHref(row)}>{row.clientName}</a>
 						<span class="muted">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
+						{@render handoff(row)}
 					</div>
 					<div class="track">
 						<Link href={engagementHref(row)} label="Add due date" ariaLabel={`Add due date, ${row.clientName}`} variant="outline" icon="plus" />
@@ -671,6 +687,7 @@
 		<ul class="rows"aria-label="Doulas">
 			{#each lanes as lane (lane.staffId)}
 				{@const repeated = laneNames(lane)}
+				{@const unnamed = unnamedOn(lane.items, repeated)}
 				<li class="row">
 					<div class="client who-row">
 						<Avatar personId={lane.staffId} pictureOf={lane.staffId} size="md" />
@@ -680,7 +697,7 @@
 						<ul class="lane">
 							{#each lane.items as item (item.key)}
 								{@const span = spanOf(item.start, item.end)}
-								{@const shown = labelOf(item.kind === 'birth' ? nameCandidates(item.label, repeated) : [item.label], span.width)}
+								{@const shown = shownOn(item, repeated)}
 								{@const isClipped = shown !== item.label}
 								<!-- a stretch that cannot show its whole name takes focus to say it -->
 								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -700,6 +717,13 @@
 								</li>
 							{/each}
 						</ul>
+						{#if unnamed.length > 0}
+							<ul class="unnamed" aria-hidden="true">
+								{#each unnamed as { id, label, days } (id)}
+									<li>{label} <span class="muted">{#each days as span, index (span)}{index === 0 ? '' : ' '}<span class="span">{span}{index === days.length - 1 ? '' : ','}</span>{/each}</span></li>
+								{/each}
+							</ul>
+						{/if}
 					</div>
 				</li>
 			{/each}
@@ -792,8 +816,8 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-related);
-			/* tokens:ignore -- the name column's width, the longest Client name that wraps in two lines */
-			--name-column: 12.5rem;
+			/* tokens:ignore -- the name column's width, the longest Client name that wraps in two lines with its Handoff link beside it */
+			--name-column: 16rem;
 			min-inline-size: 0;
 		}
 
@@ -950,6 +974,23 @@
 			min-inline-size: 0;
 		}
 
+		.with-handoff {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: var(--space-3);
+			align-content: center;
+		}
+
+		.with-handoff > :not(.handoff) {
+			grid-column: 1;
+		}
+
+		.handoff {
+			grid-column: 2;
+			grid-row: 1 / span 3;
+			align-self: center;
+		}
+
 		.who-row {
 			flex-direction: row;
 			align-items: center;
@@ -1023,6 +1064,20 @@
 		.item .label::before {
 			content: '';
 			block-size: 1lh;
+		}
+
+		.unnamed {
+			display: grid;
+			gap: var(--space-1);
+			margin: var(--space-2) 0 0;
+			padding: 0;
+			list-style: none;
+			line-height: var(--text-label-leading);
+			overflow-wrap: anywhere;
+		}
+
+		.unnamed .span {
+			white-space: nowrap;
 		}
 
 		.tip {

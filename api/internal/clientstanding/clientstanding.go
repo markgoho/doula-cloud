@@ -104,6 +104,8 @@ var (
 	// ActRemindContract is contracts.PostRemindContractHandler, through
 	// remindRules, which the Contracts list and the Engagement read too.
 	ActRemindContract = Act{Does: "remind this Client about the Contract"}
+	// ActAddHandoffNote is handoff.CreateHandler.
+	ActAddHandoffNote = Act{Does: "add a handoff note"}
 	// ActStartPlan is plans.PostInstanceHandler.
 	ActStartPlan = Act{Does: "start a plan"}
 	// ActInviteToPortal is portalinvite.InviteHandler.
@@ -154,7 +156,7 @@ var Acts = []Act{
 	ActRequestEngagement, ActApproveRequest,
 	ActAddVisit, ActSendMessage,
 	ActCreateContract, ActSendContract, ActRemindContract,
-	ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
+	ActAddHandoffNote, ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
 	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,
 	ActAddToVisitList, ActChangeVisitList,

@@ -188,6 +188,15 @@ describe('the timeline of births', () => {
 		await expect.element(testPage.getByText(/weeks, due Nov 20/)).toBeVisible();
 	});
 
+	it('opens the handoff view of each birth in one press, due date or none', async () => {
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Handoff, Anne-Marie Ochieng-Whitfield' }).first())
+			.toHaveAttribute('href', expect.stringMatching(/\/engagements\/[^/]+\/handoff$/));
+		await expect.element(testPage.getByRole('link', { name: 'Handoff, Dot Nakamura' }).first()).toBeVisible();
+	});
+
 	it('says in words who is on call for each stretch, and where nobody is, to a reader who cannot fill it', async () => {
 		asVariant(asDoula);
 		await setup();
@@ -342,6 +351,33 @@ describe('the switch between births and Doulas', () => {
 		const tip = item.querySelector<HTMLElement>('.tip')!;
 		await vi.waitFor(() => expect(getComputedStyle(tip).display).toBe('block'));
 		expect(tip.textContent).toBe(item.querySelector('.visually-hidden')!.textContent);
+	});
+
+	it('writes under the lane whose each stretch with no name on it is', async () => {
+		setAddress('?show=doulas');
+		await setup({ data: inDoulas.props!.data as OnCallPageData });
+
+		// Hidden from a screen reader, which has the same words on each stretch (case 2 of the rule).
+		await expect.poll(() => {
+			const blank = [...document.querySelectorAll('li.item')].filter((item) => item.querySelector('.label')!.textContent === '');
+			return blank.length > 0 && blank.every((item) => {
+				const [name] = item.querySelector('.visually-hidden')!.textContent.split(', ', 1);
+				return item.closest('.track')!.querySelector('.unnamed')?.textContent.includes(name!);
+			});
+		}).toBe(true);
+	});
+
+	it('draws every name it chose in full, at 1440px and after the window narrows', async () => {
+		setAddress('?show=doulas');
+		await setup({ data: inDoulas.props!.data as OnCallPageData });
+
+		for (const width of [1440, 900, 320]) {
+			await testPage.viewport(width, 900);
+			await expect.poll(() => [...document.querySelectorAll('li.item .label')].every((label) => {
+				if (label.textContent === '') return true;
+				return label.scrollHeight <= label.clientHeight + 1;
+			})).toBe(true);
+		}
 	});
 
 	it('shows no Doula who is free to a contractor, whose roster says nothing of a colleague’s days', async () => {

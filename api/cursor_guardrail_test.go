@@ -20,6 +20,7 @@ var cursorInURL = map[string]string{
 	"GET /api/practices/{practiceId}/clients/{clientId}/activity":                  holdsAct,
 	"GET /api/portal/engagements/{engagementId}/activity":                          holdsAct,
 	"GET /api/practices/{practiceId}/clients/{clientId}/notes":                     "when the note was written and its id",
+	"GET /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes":     "when the note was written and its id",
 	"GET /api/practices/{practiceId}/staff":                                        "when the Invitation was sent and its id",
 	"GET /api/practices/{practiceId}/staff/{staffId}/work-state-history":           "when the change was recorded and its id",
 	"GET /api/practices/{practiceId}/staff/{staffId}/membership-history":           "when the change was recorded and its id",

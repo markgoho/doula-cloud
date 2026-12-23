@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { Streamed } from '#lib/streamedRead.svelte.js';
@@ -26,6 +27,7 @@
 
 {#snippet message()}
 	<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" />
+	<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/handoff', { practiceId: page.params.practiceId!, engagementId: page.params.engagementId! })} label="Handoff" variant="outline" icon="handshake" />
 	<Link href="#messages" label="Client record" variant="outline" icon="identification-card" />
 	<span class="reserved" aria-hidden="true"><Link href="#messages" label="(585) 555-0142" variant="outline" icon="phone-call" /></span><!-- contact:ignore -- a hidden placeholder that holds the number's width -->
 

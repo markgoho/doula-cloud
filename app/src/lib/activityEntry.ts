@@ -62,6 +62,7 @@ const TITLES: Record<string, string> = {
 	visit_timing_recorded: 'Visit length recorded',
 	visit_type_set: 'Visit type changed',
 	visit_place_set: 'Visit place changed',
+	handoff_note_added: 'Handoff note added',
 
 	visit_list_item_added: 'Visit list item added',
 	visit_list_item_changed: 'Visit list item changed',

@@ -97,6 +97,8 @@ var seedStatements = []string{
 	 VALUES ({id11}, {engagement}, 'client', {client}, 'zz:messages.body', 'zz:messages.attachment_object_path', 'zz:messages.attachment_content_type',
 	     'zz:messages.attachment_filename', 1)`,
 	`INSERT INTO notification_preferences (identity_uid, engagement_id) VALUES ('zz:notification_preferences.identity_uid', {engagement})`,
+	`INSERT INTO engagement_handoff_notes (practice_id, engagement_id, author_staff_id, body, created_at)
+	 VALUES ({practice}, {engagement}, {staff}, 'zz:engagement_handoff_notes.body', {time})`,
 	`INSERT INTO plan_instances (engagement_id, plan_type, fields, answers, changed_at)
 	 VALUES ({engagement}, 'birth_plan', '{"m":"zz:plan_instances.fields"}', '{"m":"zz:plan_instances.answers"}', {time})`,
 	`INSERT INTO visits (id, engagement_id, staff_id, notes, recorded_type, place) VALUES ({id12}, {engagement}, {staff}, 'zz:visits.notes', 'birth', 'hospital')`,

@@ -260,6 +260,12 @@ var dataTables = []DataTable{
 		Stays:      followsEngagement,
 		ExportFile: "visit.csv",
 	},
+	{
+		Name:       "engagement_handoff_notes",
+		Kept:       map[string][]string{careRecord: {"body"}},
+		Stays:      followsEngagement,
+		ExportFile: "handoff_note.csv",
+	},
 
 	{
 		Name:       "attachment_fee_payments",
