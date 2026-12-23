@@ -4,7 +4,7 @@ import { routeRequest } from './bffRoute.ts';
 
 export type Disputes = OpenDisputeList;
 
-export async function readDisputes(fetcher: typeof fetch = fetch): Promise<Outcome<Disputes>> {
+export async function readDisputes(fetcher: typeof fetch): Promise<Outcome<Disputes>> {
 	const route = 'GET /api/disputes';
 	return answer(route, await fetcher(...routeRequest(route)));
 }
