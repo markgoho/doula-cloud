@@ -11,12 +11,15 @@ import (
 // Before the wall clock, so the held notice is due.
 var queuedAt = time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
 
+// jscpd:ignore-start -- a test helper on this package's own fixture
 func (f putOnFixture) exec(t *testing.T, query string, args ...any) {
 	t.Helper()
 	if _, err := f.db.Admin.ExecContext(t.Context(), query, args...); err != nil {
 		t.Fatalf("exec: %v", err)
 	}
 }
+
+// jscpd:ignore-end
 
 func (f putOnFixture) onCall() staffnotice.OnCall {
 	return staffnotice.OnCall{
