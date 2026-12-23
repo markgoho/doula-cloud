@@ -8,7 +8,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { componentOf } from '#testing/componentOf.js';
 import { planOf, planSetup, type PlanSetup } from '#testing/planSection.js';
-import { expectRefusedOver, loadFailure } from '#testing/sectionPane.js';
+import { expectRefusedOver, expectSavedAnswerTaken, loadFailure } from '#testing/sectionPane.js';
 import { settle } from '#testing/sectionCalls.js';
 import CarePlanPaneComponent from './CarePlanPane.svelte';
 import type { Properties } from './CarePlanPane.types.js';
@@ -133,10 +133,8 @@ describe('the Care Plan pane', () => {
 		await expect.element(page.getByRole('link', { name: 'Changed since you opened it: Music' })).toBeVisible();
 		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveValue('Harp');
 
-		await button('Use the saved answer: Music').click();
 
-		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveValue('Loud');
-		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveFocus();
+		await expectSavedAnswerTaken('Music', 'Loud');
 	});
 
 	it('keeps the question open while its save is out, so a refusal has somewhere to land (#4214)', async () => {

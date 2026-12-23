@@ -26,3 +26,13 @@ export async function expectRefusedOver(...saved: string[]) {
 	await expect.element(page.getByText('Nothing was saved. Save again to replace the saved answers with yours.')).toBeVisible();
 	for (const answer of saved) await expect.element(page.getByText(`Saved now: ${answer}`)).toBeVisible();
 }
+
+/**
+Takes the saved answer for one question, which puts it in the field and focuses it.
+*/
+export async function expectSavedAnswerTaken(question: string, saved: string) {
+	await page.getByRole('button', { name: `Use the saved answer: ${question}`, exact: true }).click();
+	const field = page.getByLabelText(question, { exact: true });
+	await expect.element(field).toHaveValue(saved);
+	await expect.element(field).toHaveFocus();
+}
