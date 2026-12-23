@@ -42,6 +42,7 @@
 	} from '#lib/staff.js';
 	import {
 		blockedAddressReason,
+		blockedAddressTitle,
 		canReachPortal,
 		refusedInviteWayOn,
 		signInInvite,
@@ -2104,7 +2105,7 @@
 {/snippet}
 
 {#snippet blockedAddress()}
-	<Notice variant="info" message="Email address blocked">
+	<Notice variant="info" message={blockedAddressTitle}>
 		<p>{blockedAddressReason}</p>
 		{#if isPracticeOwnerOrAdmin}
 			<Link

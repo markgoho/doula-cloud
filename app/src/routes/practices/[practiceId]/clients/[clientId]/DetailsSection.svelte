@@ -5,7 +5,7 @@
 	import { formatAddress, formatPhoneNumber, smsHref } from '#lib/contactDetails.js';
 	import { formatCalendarDay, formatInstantThisYear } from '#lib/dates.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
-	import { blockedAddressReason, isBlockedInvite } from '#lib/portalInvite.js';
+	import { blockedAddressReason, blockedAddressTitle, hasFailedDelivery, signInInvite } from '#lib/portalInvite.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -31,6 +31,7 @@
 		clientId: string;
 		isEditable: boolean;
 		canActOnInvite: boolean;
+		canOpenBlockedAddresses: boolean;
 		canJoin: boolean;
 		hasCare: boolean;
 		isInviteBusy: boolean;
@@ -49,6 +50,7 @@
 		clientId,
 		isEditable,
 		canActOnInvite,
+		canOpenBlockedAddresses,
 		canJoin,
 		hasCare,
 		isInviteBusy,
@@ -107,11 +109,9 @@
 	const zone = $derived(practiceTimeZone());
 	const onDay = (value: string) => formatInstantThisYear(value, zone);
 	const status = $derived(detail.portalInviteStatus);
-	const delivery = $derived(detail.portalInviteDelivery);
-	const isBounced = $derived(status === 'invited' && (delivery === 'bounced' || delivery === 'dead_lettered'));
-	const isBlocked = $derived(isBlockedInvite(detail));
+	const signIn = $derived(signInInvite({ ...detail, isErased: Boolean(detail.erasedAt), hasEmail: Boolean(detail.email) }));
 	const inviteHref = $derived(detailsChangeHref(practiceId, clientId, 'email'));
-	const canSend = $derived(canActOnInvite && !isBlocked && hasCare && Boolean(detail.email));
+	const canSend = $derived(canActOnInvite && hasCare && signIn.offer !== 'none' && signIn.state !== 'otherRecord');
 </script>
 
 {#snippet changeAction(row: DetailRow)}
@@ -125,15 +125,17 @@
 {/snippet}
 
 {#snippet portalWords()}
-	{#if detail.erasedAt}
+	{#if signIn.state === 'erased'}
 		Erased
-	{:else if status === 'accepted'}
+	{:else if signIn.state === 'signedIn'}
 		{dates?.acceptedAt ? `Signed in to the portal ${onDay(dates.acceptedAt)}` : 'Signed in to the portal'}
-	{:else if isBlocked}
-		<Badge label="Not delivered" variant="error" />
-		{blockedAddressReason}
-		<Link href={resolve('/practices/[practiceId]/settings/blocked-addresses', { practiceId })} label="Blocked email addresses" />
-	{:else if isBounced}
+	{:else if signIn.state === 'blocked'}
+		<Badge label={blockedAddressTitle} variant="error" />
+		<div>{blockedAddressReason}</div>
+		{#if canOpenBlockedAddresses}
+			<Link href={resolve('/practices/[practiceId]/settings/blocked-addresses', { practiceId })} label="Blocked email addresses" />
+		{/if}
+	{:else if hasFailedDelivery(detail)}
 		<Badge label="Not delivered" variant="error" />
 		The email to this address bounced. Check the address, then send again.
 		{#if canActOnInvite}<Link href={inviteHref} label="Change the email address" onClick={() => holdChangeFocus('email')} />{/if}
@@ -147,16 +149,16 @@
 		Invite refused: signs in through another record
 	{:else if status === 'unlinked'}
 		Portal access removed
-	{:else if !detail.email}
+	{:else if signIn.state === 'noEmail'}
 		Not invited. Add an email address first.
 	{:else if !hasCare}
 		Not invited. An invite is sent once work starts.
 	{:else}
 		Not invited
 	{/if}
-	{#if canSend && status !== 'accepted' && status !== 'unlinked' && status !== 'refused'}
+	{#if canSend}
 		<Button
-			label={status ? 'Send again' : 'Send an invite'}
+			label={signIn.state === 'neverInvited' ? 'Send an invite' : 'Send again'}
 			variant="link"
 			loading={isInviteBusy}
 			onClick={onInvite}

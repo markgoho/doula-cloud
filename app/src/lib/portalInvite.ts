@@ -94,14 +94,8 @@ function failedDelivery(subject: PortalInviteSubject): FailedDelivery | undefine
 /**
 Whether a live invitation's send failed.
 */
-function hasFailedDelivery(subject: PortalInviteSubject): boolean {
+export function hasFailedDelivery(subject: PortalInviteSubject): boolean {
 	return failedDelivery(subject) !== undefined;
-}
-
-/** True when subject's words are the suppressed pair above -- the invite
- * cannot be delivered rather than merely having failed once. */
-export function isBlockedInvite(subject: PortalInviteSubject): boolean {
-	return Boolean(subject.emailSuppressed) && hasFailedDelivery(subject);
 }
 
 /** The one word a screen shows for subject's portal-invite state --
@@ -138,6 +132,7 @@ export function canReachPortal(subject: PortalInviteSubject): boolean {
 /**
 The Client's record and the Engagement both say this of a blocked address.
 */
+export const blockedAddressTitle = 'Email address blocked';
 export const blockedAddressReason = 'This address refused mail from DoulaCloud.';
 
 export interface SignInSubject extends PortalInviteSubject {
@@ -146,7 +141,8 @@ export interface SignInSubject extends PortalInviteSubject {
 }
 
 /**
- * What can be done about a Client's sign-in from an Engagement (#4117).
+ * What can be done about a Client's sign-in, from the Client's record or
+ * from an Engagement (#4117, #4187).
  * `offer` is the invite the BFF would take: a new one, or one in place of
  * an invite that is still open or was refused.
  */

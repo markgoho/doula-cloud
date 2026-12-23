@@ -205,6 +205,15 @@ const signInStates: { name: string; overrides: Partial<ClientDetail>; reads: Reg
 	}
 ];
 
+const blockedInvites: { name: string; overrides: Partial<ClientDetail> }[] = [
+	{ name: 'never invited', overrides: {} },
+	{ name: 'whose invite bounced', overrides: { portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' } },
+	{ name: 'whose invite can still be accepted', overrides: { portalInviteStatus: 'invited', portalInviteDelivery: 'complained' } },
+	{ name: 'whose invite expired', overrides: { portalInviteStatus: 'expired' } },
+	{ name: 'whose invite was withdrawn', overrides: { portalInviteStatus: 'revoked' } },
+	{ name: 'who signs in through another record', overrides: { portalInviteStatus: 'refused' } }
+];
+
 const signInRow = () => {
 	const row = testPage.getByText('Client sign-in', { exact: true }).element().closest('.row')!;
 	return testPage.elementLocator(row).getByRole('definition');
@@ -611,15 +620,27 @@ describe('Details', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Send again' })).toBeVisible();
 	});
 
-	it('says a blocked address, links to Blocked email addresses and offers no Send', async () => {
+	it.each(blockedInvites)('says a blocked address is blocked and offers no invite, for a Client $name', async ({ overrides }) => {
 		atSection('details');
-		await setup({ roles: ['owner'], isOwner: true });
+		await setup({ roles: ['owner'], isOwner: true, overrides: { ...neverInvited, ...overrides, emailSuppressed: true } });
+
+		await expect.element(testPage.getByText('Client sign-in', { exact: true })).toBeVisible();
+		await expect.element(signInRow()).toHaveTextContent(/^Email address blocked This address refused mail from DoulaCloud\. Blocked email addresses$/);
+		expect(signInActs()).toEqual(['Blocked email addresses']);
+	});
+
+	it.each([
+		['owner', true],
+		['admin', true],
+		['doula', false]
+	])('shows Blocked email addresses only to a reader who may open it: %s', async (role, canOpen) => {
+		atSection('details');
+		await setup({ roles: [role], isOwner: role === 'owner' });
 
 		await expect.element(testPage.getByText('This address refused mail from DoulaCloud.')).toBeVisible();
-		await expect
-			.element(testPage.getByRole('link', { name: /Blocked email addresses/ }))
-			.toHaveAttribute('href', `/practices/${practiceId}/settings/blocked-addresses`);
-		await expect.element(testPage.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+		const links = signInRow().getByRole('link').elements();
+		expect(links.map((link) => link.getAttribute('href'))).toEqual(canOpen ? [`/practices/${practiceId}/settings/blocked-addresses`] : []);
+		expect(signInRow().getByRole('button').elements()).toHaveLength(0);
 	});
 
 	it.each(signInStates)('reads the Client sign-in row of a Client $name, with what can be done', async ({ overrides, reads, does = [] }) => {

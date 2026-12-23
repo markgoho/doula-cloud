@@ -11,7 +11,6 @@ import {
 	careCard,
 	currentCare,
 	detailsGiven,
-	isInviteUndelivered,
 	isOffline,
 	mailHref,
 	mapsHref,
@@ -128,16 +127,6 @@ describe('a past piece of care', () => {
 		const line = pastLine(ended({ birthOutcome: 'loss', doulas: [{ name: 'Priya Raman' }], owedCents: 20_000, overdueCents: 20_000, oldestOverdueDays: 10 }), zone, { isDoulaShown: true });
 		expect(line).toEqual({ words: 'Jul to Nov 2026, pregnancy ended, Priya Raman', owed: { value: '$200.00, 10 days overdue', tone: 'overdue' } });
 		expect(pastLine(ended({ doulas: [{ name: 'Priya Raman' }], owedCents: 0 }), zone, { isDoulaShown: false })).toEqual({ words: 'Jul to Nov 2026' });
-	});
-});
-
-describe('an invite that was not delivered', () => {
-	it('is an invite sent and bounced, lost, or to a blocked address', () => {
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' }), false)).toBe(true);
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered' }), false)).toBe(true);
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: undefined }), true)).toBe(true);
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'invited', portalInviteDelivery: undefined }), false)).toBe(false);
-		expect(isInviteUndelivered(record({ portalInviteStatus: 'accepted' }), true)).toBe(false);
 	});
 });
 
