@@ -10,6 +10,7 @@ import {
 	planProgress,
 	saveAnswer,
 	saveAnswers,
+	changedAnswers,
 	answerWords,
 	setAnswer,
 	toggleMultiSelectOption,
@@ -116,28 +117,56 @@ describe('createInstance', () => {
 	});
 });
 
-describe('saveAnswers', () => {
-	it('PUTs the full answers map as JSON to the practice+engagement+planType path', async () => {
-		const answers: Answers = { f1: 'Jamie', f2: true };
-		const instance = { engagementId: 'eng-1', planType: 'care_plan', fields: [], answers };
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse(instance));
+describe('changedAnswers', () => {
+	it('names each answer changed, cleared or first given, with what it was', () => {
+		const opened: Answers = { music: 'Quiet', place: 'Home', who: ['Partner', 'Mother'] };
 
-		const result = await saveAnswers(fetcher, 'practice-1', 'eng-1', 'care_plan', answers);
-
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-1/plans/care_plan', {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ answers })
-		});
-		expect(result).toEqual(instance);
+		expect(changedAnswers(opened, { music: 'Harp', who: ['Mother', 'Partner'], lights: 'Low' })).toEqual([
+			{ fieldId: 'music', was: 'Quiet', answer: 'Harp' },
+			{ fieldId: 'place', was: 'Home', answer: undefined },
+			{ fieldId: 'lights', was: undefined, answer: 'Low' }
+		]);
 	});
 
-	it('throws with the response body text on a non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('field f1 requires a string answer', 400));
+	it('counts no answer and an empty one as the same', () => {
+		expect(changedAnswers({ who: [] }, { music: '' })).toEqual([]);
+	});
+});
 
-		await expect(saveAnswers(fetcher, 'practice-1', 'eng-1', 'care_plan', {})).rejects.toThrow(
-			'field f1 requires a string answer'
+describe('saveAnswers', () => {
+	const changes = [{ fieldId: 'f1', was: 'Sam', answer: 'Jamie' }];
+	const save = (response: Response) => {
+		const fetcher = vi.fn().mockResolvedValue(response);
+		return { fetcher, saved: saveAnswers(fetcher, 'practice-1', 'eng-1', 'care_plan', changes) };
+	};
+
+	it('PATCHes the changes to the practice+engagement+planType path', async () => {
+		const instance = { engagementId: 'eng-1', planType: 'care_plan', fields: [], answers: { f1: 'Jamie' } };
+		const { fetcher, saved } = save(jsonResponse(instance));
+
+		await expect(saved).resolves.toEqual(instance);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-1/plans/care_plan', {
+			method: 'PATCH',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ changes })
+		});
+	});
+
+	it('throws the answers refused and what is saved now on a conflict', async () => {
+		const { saved } = save(
+			jsonResponse({ code: 'CONFLICT', message: 'Answers changed.', conflicts: ['f1'], answers: { f1: 'Alex' } }, 409)
 		);
+
+		await expect(saved).rejects.toMatchObject({ conflicts: ['f1'], answers: { f1: 'Alex' } });
+	});
+
+	it.each([
+		['field f1 requires a string answer', 400],
+		['That is already being saved.', 409]
+	])('throws with the response body text on any other refusal: %s', async (words, status) => {
+		const { saved } = save(jsonResponse(words, status));
+
+		await expect(saved).rejects.toThrow(words);
 	});
 });
 

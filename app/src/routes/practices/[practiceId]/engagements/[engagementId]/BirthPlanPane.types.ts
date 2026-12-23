@@ -12,6 +12,8 @@ export interface Properties {
 		| 'isFormOpen'
 		| 'isOpenerRefocused'
 		| 'draft'
+		| 'conflicts'
+		| 'useSaved'
 		| 'load'
 		| 'start'
 		| 'openForm'

@@ -114,7 +114,7 @@ func TestPutAnswerHandler_RecordsWhichQuestionChanged(t *testing.T) {
 func TestPutAnswerHandler_ClientAcknowledgmentFollowsTheAnswers(t *testing.T) {
 	e := newEnv(t)
 	e.seedBirthPlan()
-	e.setAcknowledged(birthPlanType)
+	e.setAcknowledged()
 
 	out := e.putAnswer(birthPlanType, "location", `{"answer":"Home"}`, http.StatusOK)
 	if out.ClientAcknowledgedAt != nil {

@@ -231,7 +231,7 @@ describe('PlanSection the Birth Plan form', () => {
 		const order: string[] = [];
 		const { section, acted, changed } = await loaded('birth_plan', {
 			stored: birthPlan,
-			onPut: (answers) => jsonResponse(planOf('birth_plan', { answers }))
+			onPatch: () => jsonResponse(planOf('birth_plan', { answers: { music: 'Quiet', lights: 'Low' } }))
 		});
 		acted.say.mockImplementation(() => {
 			order.push(`said with the form ${section.isFormOpen ? 'open' : 'closed'}`);
@@ -244,7 +244,7 @@ describe('PlanSection the Birth Plan form', () => {
 
 		await section.save(submit());
 
-		expect(sent()).toEqual([['PUT', pathOf('birth_plan'), { answers: { music: 'Quiet', lights: 'Low' } }]]);
+		expect(sent()).toEqual([['PATCH', pathOf('birth_plan'), { changes: [{ fieldId: 'lights', answer: 'Low' }] }]]);
 		expect(acted.say).toHaveBeenCalledWith('Birth Plan saved.');
 		expect(order).toEqual(['said with the form closed', 'changed']);
 		expect(section.line).toEqual({ words: 'Complete' });
@@ -253,7 +253,7 @@ describe('PlanSection the Birth Plan form', () => {
 	it('keeps the form and what was typed where the save fails', async () => {
 		const { section, acted, changed } = await loaded('birth_plan', {
 			stored: birthPlan,
-			onPut: () => jsonResponse('answers do not match the plan', 400)
+			onPatch: () => jsonResponse('answers do not match the plan', 400)
 		});
 		section.openForm();
 		section.changeAnswer('lights', 'Low');
@@ -265,5 +265,83 @@ describe('PlanSection the Birth Plan form', () => {
 		expect(section.draft).toEqual({ music: 'Quiet', lights: 'Low' });
 		expect(acted.say).not.toHaveBeenCalled();
 		expect(changed).not.toHaveBeenCalled();
+	});
+});
+
+describe('PlanSection a save refused over another answer of the same question (#4191)', () => {
+	const stored = planOf('birth_plan', {
+		fields: [
+			{ id: 'music', type: 'short_text', label: 'Music', order: 0 },
+			{ id: 'lights', type: 'short_text', label: 'Lighting', order: 1 },
+			{ id: 'room', type: 'short_text', label: 'Room', order: 2 }
+		],
+		answers: { music: 'Quiet', room: '4' }
+	});
+	const theirs = { music: 'Loud', room: '9' };
+
+	async function refused() {
+		const sends: unknown[] = [];
+		const set = await loaded('birth_plan', {
+			stored,
+			onPatch: (changes) => {
+				sends.push(changes);
+				return sends.length === 1
+					? jsonResponse({ code: 'CONFLICT', message: 'Changed.', conflicts: ['music'], answers: theirs }, 409)
+					: jsonResponse(planOf('birth_plan', { answers: theirs }));
+			}
+		});
+		set.section.openForm();
+		set.section.changeAnswer('music', 'Harp');
+		set.section.changeAnswer('lights', 'Low');
+		await set.section.save(submit());
+		return { ...set, sends };
+	}
+
+	it('keeps what was typed, names what is saved, and takes the answers left alone', async () => {
+		const { section, acted, changed } = await refused();
+
+		expect(section.isFormOpen).toBe(true);
+		expect(section.error).toBe('');
+		expect(section.draft).toEqual({ music: 'Harp', lights: 'Low', room: '9' });
+		expect(section.conflicts.map(({ field, saved }) => [field.id, saved])).toEqual([['music', 'Loud']]);
+		expect(acted.say).not.toHaveBeenCalled();
+		expect(changed).not.toHaveBeenCalled();
+	});
+
+	it('saves again on purpose, against what is now saved', async () => {
+		const { section, sends } = await refused();
+
+		await section.save(submit());
+
+		expect(sends[1]).toEqual([
+			{ fieldId: 'music', was: 'Loud', answer: 'Harp' },
+			{ fieldId: 'lights', answer: 'Low' }
+		]);
+		expect(section.conflicts).toEqual([]);
+		expect(section.isFormOpen).toBe(false);
+	});
+
+	it('takes the saved answer for one question, and sends no change for it', async () => {
+		const { section, sends } = await refused();
+
+		section.useSaved('music');
+		await section.save(submit());
+
+		expect(sends[1]).toEqual([{ fieldId: 'lights', answer: 'Low' }]);
+	});
+
+	it('says an answer somebody cleared is not answered', async () => {
+		const { section } = await loaded('birth_plan', {
+			stored,
+			onPatch: () => jsonResponse({ code: 'CONFLICT', message: 'Changed.', conflicts: ['music'], answers: {} }, 409)
+		});
+		section.openForm();
+		section.changeAnswer('music', 'Harp');
+
+		await section.save(submit());
+
+		expect(section.conflicts.map(({ saved }) => saved)).toEqual(['Not answered yet']);
+		section.cancelForm();
+		expect(section.isFormOpen).toBe(false);
 	});
 });

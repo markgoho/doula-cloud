@@ -263,6 +263,10 @@ export async function contractFor(
 
 type PlanAnswers = Record<string, string | string[] | boolean>;
 
+function planChanges(held: PlanAnswers, next: PlanAnswers) {
+	return Object.entries(next).map(([fieldId, answer]) => ({ fieldId, was: held[fieldId], answer }));
+}
+
 // A Plan from the Practice's template, started and saved by whoever
 // `headers` signs in as, with each answer in `answers` keyed by the
 // question it answers, worded as the template words it (#2137). An answer
@@ -283,6 +287,7 @@ export async function startAndSavePlan(
 	const planPath = `/api/practices/${practice.practiceId}/engagements/${engagement.engagementId}/plans/${planType}`;
 	const { fields } = await send<{ fields: { id: string; label: string }[] }>(request, 'POST', planPath, headers);
 	const byId: PlanAnswers = {};
+	let held: PlanAnswers = {};
 	const everySave = [answers, ...saves];
 	for (const each of everySave) {
 		for (const [label, answer] of Object.entries(each)) {
@@ -293,6 +298,8 @@ export async function startAndSavePlan(
 			}
 			byId[field.id] = answer;
 		}
-		await send(request, 'PUT', planPath, headers, { answers: { ...byId } });
+		const changes = planChanges(held, byId);
+		await send(request, 'PATCH', planPath, headers, { changes });
+		held = { ...byId };
 	}
 }

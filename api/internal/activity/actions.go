@@ -589,7 +589,7 @@ const (
 	ActionVisitScheduled EngagementAction = "visit_scheduled"
 
 	// ActionCarePlanEdited and ActionBirthPlanEdited record a Staff save of
-	// an Engagement's Care Plan or Birth Plan (plans.PutInstanceHandler).
+	// an Engagement's Care Plan or Birth Plan (plans.PatchInstanceHandler).
 	// Two actions, not one with the plan in its diff (#2066): a Care Plan
 	// is "never shown in the Client portal" (GLOSSARY.md), so its save has
 	// to be left out of her ledger by the portal reader's own SQL, which
@@ -639,7 +639,7 @@ const (
 	// edit a field or suggest a change). Always a ClientActor: it is her
 	// own act, never Staff's on her behalf. A Staff edit that changes the
 	// Plan Instance's stored answers clears the acknowledgment itself
-	// (plans.PutInstanceHandler) but records no activity row of its own --
+	// (plans.PatchInstanceHandler) but records no activity row of its own --
 	// that edit already fires ActionBirthPlanEdited.
 	ActionBirthPlanAcknowledged EngagementAction = "birth_plan_acknowledged"
 
