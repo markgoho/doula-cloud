@@ -3,13 +3,13 @@ import {
 	clearGap,
 	describeNoWindow,
 	FROM_BEFORE_TODAY,
-	isOnCallNarrowed,
 	loadEngagementOnCall,
 	onCallEmptyNextStep,
 	onCallHref,
 	onCallEmptyWords,
 	onCallFromToday,
 	onCallStep,
+	onCallViewFor,
 	onCallViewFromParameters,
 	resolveOnCallRead,
 	rosterSearch,
@@ -114,6 +114,18 @@ describe('reading the narrowing off the address', () => {
 	});
 });
 
+const by = (session: Partial<Parameters<typeof onCallViewFor>[1]>) =>
+	onCallViewFor(new URLSearchParams('show=doulas'), { roles: ['doula'], isContractor: false, ...session }).by;
+
+describe('who has a Doulas view', () => {
+	it('is an Owner or an employed Doula where there are two Doulas, and not a contractor', () => {
+		expect(by({ roles: ['owner'] })).toBe('doulas');
+		expect(by({})).toBe('doulas');
+		expect(by({ isContractor: true })).toBe('births');
+		expect(by({ roles: ['owner', 'doula'], hasMultipleDoulas: false })).toBe('births');
+	});
+});
+
 describe('the address for a view', () => {
 	it('writes only what a reader chose', () => {
 		expect(onCallHref(BASE, view())).toBe(BASE);
@@ -126,20 +138,6 @@ describe('the address for a view', () => {
 			`${BASE}?mine=true&doula=staff-2&cover=needed`
 		);
 		expect(onCallHref(BASE, view({ by: 'doulas', needsCover: true }))).toBe(`${BASE}?show=doulas`);
-	});
-
-	it('says whether anything beyond the default is named', () => {
-		expect(isOnCallNarrowed(view())).toBe(false);
-		for (const change of [
-			{ preset: 7 },
-			{ chosen: { from: '', to: '' } },
-			{ isMine: true },
-			{ doula: 'a' },
-			{ needsCover: true },
-			{ by: 'doulas' }
-		] as Partial<OnCallView>[]) {
-			expect(isOnCallNarrowed(view(change))).toBe(true);
-		}
 	});
 
 	it('asks the BFF for exactly those births', () => {
@@ -377,7 +375,6 @@ describe('this week on the roster', () => {
 	it('is written and read as days=week', () => {
 		expect(onCallHref(BASE, week)).toBe(`${BASE}?days=week`);
 		expect(onCallViewFromParameters(new URLSearchParams('days=week'), false).preset).toBe(0);
-		expect(isOnCallNarrowed(week)).toBe(true);
 	});
 
 	it('steps later by the whole week and has no earlier step', () => {

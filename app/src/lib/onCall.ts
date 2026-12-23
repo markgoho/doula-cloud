@@ -28,6 +28,7 @@ import {
 	type RangeLimits
 } from './dayRange.js';
 import { parseRefusal, refusalError } from './formErrors.js';
+import { canNarrowToMine, hasDoulaChoice, isAmbientContractor, isOwnerOrAdmin, type RoleSession } from './roles.js';
 import { dayIn } from './zonedTime.js';
 import type {
 	OncallAtOnceBirth,
@@ -190,6 +191,22 @@ export function onCallViewFromParameters(
 	};
 }
 
+/**
+ * The view the address names for this reader. A contractor and a Practice of
+ * one Doula have no Doulas view, so they are always read as Births.
+ */
+export function onCallViewFor(
+	parameters: Pick<URLSearchParams, 'get' | 'has'>,
+	session: RoleSession & { staffId?: string; hasMultipleDoulas?: boolean; hasOtherDoulas?: boolean }
+): OnCallView {
+	const view = onCallViewFromParameters(parameters, canNarrowToMine(session), isOwnerOrAdmin(session) ? undefined : { staffId: session.staffId });
+	return hasDoulasView(session) ? view : { ...view, by: 'births' };
+}
+
+export function hasDoulasView(session: RoleSession & { hasMultipleDoulas?: boolean }): boolean {
+	return hasDoulaChoice(session) && !isAmbientContractor(session);
+}
+
 /** The screen's own URL for a view. Only what a reader chose is written, so
  * the default stays a clean path and `days=30` is never written. */
 export function onCallHref(basePath: string, view: OnCallView): string {
@@ -207,13 +224,6 @@ export function onCallHref(basePath: string, view: OnCallView): string {
 	if (view.by === 'doulas') parameters.set('show', 'doulas');
 	const query = parameters.toString();
 	return query ? `${basePath}?${query}` : basePath;
-}
-
-/**
-Whether the address names anything beyond the default days.
-*/
-export function isOnCallNarrowed(view: OnCallView): boolean {
-	return view.preset !== DEFAULT_ON_CALL_DAYS || view.chosen !== undefined || view.isMine || view.doula !== '' || view.needsCover || view.by !== 'births';
 }
 
 /**
