@@ -126,7 +126,7 @@ func TestForReview_ASendQueuedBeforeTwoYearsStatesNoCauseAndIsHeld(t *testing.T)
 	e := newEnv(t)
 	v := e.readyDraft()
 	e.moveSigned(overTwo.AddDate(0, 0, -1))
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{CoverageConfirmedElsewhere: true, DelayReason: codeEligibility, DelayEndedOn: "2029-03-01"})
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{CoverageConfirmedElsewhere: true, DelayReason: codeEligibility, DelayEndedOn: inTimeCause})
 	e.moveTo(overTwo)
 
 	e.drain()
@@ -140,13 +140,13 @@ func TestForReview_ASendQueuedBeforeTwoYearsStatesNoCauseAndIsHeld(t *testing.T)
 func TestForReview_APaperReasonIsMailedWithTheCause(t *testing.T) {
 	e := newEnv(t)
 	v := e.overTwoYears()
-	req := claim.MailingRequest{DelayReason: boxCourt, DelayEndedOn: causeDay, MailedOn: "2029-03-09"}
+	req := claim.MailingRequest{DelayReason: boxCourt, DelayEndedOn: causeDay, MailedOn: pastTwoYearsDay}
 	e.mail(v.ClaimID, http.StatusBadRequest, req)
 	req.ReviewCause = causeCourt
 
 	e.mail(v.ClaimID, http.StatusOK, req)
 
-	if s := e.read(v.ClaimID).Submission; s.ReviewCause != "A court order to pay" || s.ReviewCauseOn != causeDay {
+	if s := e.read(v.ClaimID).Submission; s.ReviewCause != labelCourtOrder || s.ReviewCauseOn != causeDay {
 		t.Fatalf("submission = %+v", s)
 	}
 	if e.activityCount(actionCauseSet) != 1 {
@@ -180,7 +180,7 @@ func TestForReview_TheDenialIsTheExpectedStepUntilTheLastDayToAsk(t *testing.T) 
 
 func TestForReview_AClaimDeniedForAnotherReasonGoesAgainForTheDenial(t *testing.T) {
 	e := newEnv(t)
-	v := e.deniedOn("2029-03-01", otherDenial)
+	v := e.deniedOn(inTimeCause, otherDenial)
 	st := v.ClaimStatus
 	if st.Action == nil || st.Action.Code != claim.ActionCorrect || st.Review == nil || st.Deadline == nil || st.Deadline.Date != "2029-04-30" {
 		t.Fatalf("status = %+v, review = %+v", st, st.Review)

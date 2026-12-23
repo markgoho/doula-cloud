@@ -12,6 +12,8 @@ import type {
 	ClaimLatePaper,
 	ClaimLateReason,
 	ClaimLinePaid,
+	ClaimMailing,
+	ClaimMailingRecord,
 	ClaimNamedField,
 	ClaimPayerAnswer,
 	ClaimSpokenAnswer,
@@ -30,6 +32,9 @@ export type {
 	ClaimLateForReview,
 	ClaimLateReason,
 	ClaimLine,
+	ClaimMailing,
+	ClaimMailingQuestion,
+	ClaimMailingRecord,
 	ClaimNextPayer,
 	ClaimProblem,
 	ClaimRemovable,
@@ -119,6 +124,8 @@ const DRAFT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claim
 const DROP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}' as const;
 const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send' as const;
 const MAILED = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailed' as const;
+const MAILED_AGAIN = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailed-again' as const;
+const CORRECT_MAILING = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailings/{mailingId}/correct' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
 const PAYER_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/payer-answer' as const;
 const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer' as const;
@@ -212,11 +219,64 @@ export async function sendClaim(reference: ClaimReference, statements: SendState
 /**
 Records a late Claim the Practice mailed to its payer itself. It sends nothing.
 */
-export async function recordMailing(
-	reference: ClaimReference,
-	mailing: { delayReason: string; delayEndedOn: string; mailedOn: string; reviewCause?: string }
-): Promise<ClaimResult> {
+export async function recordMailing(reference: ClaimReference, mailing: MailingStated): Promise<ClaimResult> {
 	return change(MAILED, reference, asJson(mailing));
+}
+
+/**
+What a person states about one mailing.
+*/
+export interface MailingStated {
+	delayReason: string;
+	delayEndedOn: string;
+	mailedOn: string;
+	reviewCause?: string;
+}
+
+async function stateMailing<R extends typeof MAILED | typeof MAILED_AGAIN | typeof CORRECT_MAILING>(
+	route: R,
+	parameters: RouteParameters<R>,
+	mailing: MailingStated
+): Promise<ClaimDraft> {
+	const response = await apiFetchWithSession(...routeRequest(route, parameters, asJson(mailing)));
+	if (!response.ok) throw await refusalError(response);
+	return readRoute(route, response);
+}
+
+/**
+Records a Claim mailed by its last day once that day has passed.
+*/
+export const recordPastMailing = (reference: ClaimReference, mailing: MailingStated) => stateMailing(MAILED, reference, mailing);
+
+export const recordNextMailing = (reference: ClaimReference, mailing: MailingStated) => stateMailing(MAILED_AGAIN, reference, mailing);
+
+export const correctMailing = (reference: ClaimReference, mailingId: string, mailing: MailingStated) =>
+	stateMailing(CORRECT_MAILING, { ...reference, mailingId }, mailing);
+
+function mailingFacts(says: ClaimMailingRecord): { label: string; value: string }[] {
+	return [
+		{ label: 'Reason it was late', value: says.delayReason },
+		...(says.reviewCause
+			? [{ label: 'Cause for the review', value: `${says.reviewCause}, ${formatCalendarDay(says.delayEndedOn)}` }]
+			: [{ label: 'Delay ended', value: formatCalendarDay(says.delayEndedOn) }])
+	];
+}
+
+/**
+One mailing as it stands, then what its record said before each correction.
+*/
+export function mailedRows({ says, before = [] }: ClaimMailing): { label: string; value: string }[] {
+	const whoAndWhen = (record: ClaimMailingRecord) => `${record.recordedByName}, ${formatCalendarDay(record.recordedOn)}`;
+	return [
+		{ label: 'Mailed', value: formatCalendarDay(says.mailedOn) },
+		...mailingFacts(says),
+		{ label: before.length > 0 ? 'Corrected by' : 'Recorded by', value: whoAndWhen(says) },
+		...before.flatMap((record, index) => [
+			{ label: 'Mailed, before correction', value: formatCalendarDay(record.mailedOn) },
+			...mailingFacts(record),
+			{ label: index === before.length - 1 ? 'Recorded by' : 'Corrected by', value: whoAndWhen(record) }
+		])
+	];
 }
 
 const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);

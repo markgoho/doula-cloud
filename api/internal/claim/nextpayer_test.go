@@ -147,7 +147,7 @@ func TestNextPayer_TheVisitGoesToThePayerThatCoversItNowAndWhatWasSentStays(t *t
 			if st := old.ClaimStatus; st.State != claim.StateClosed || st.Label != "Closed" || st.Reason == "" || st.Action != nil || st.Deadline != nil || st.CanVoid {
 				t.Fatalf("the first Claim stands as %+v", st)
 			}
-			if l := old.Lines[0]; old.Status != claim.StatusFrozen || old.NextPayers != nil || l.PayerID != "medicaid-ny" || l.NowOnClaimID == nil || *l.NowOnClaimID != next.ClaimID {
+			if l := old.Lines[0]; old.Status != claim.StatusFrozen || old.NextPayers != nil || l.PayerID != medicaidNY || l.NowOnClaimID == nil || *l.NowOnClaimID != next.ClaimID {
 				t.Fatalf("the first Claim reads %+v", old)
 			}
 			e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
@@ -324,7 +324,7 @@ func TestNextPayer_ARefusedMoveChangesNothing(t *testing.T) {
 	if e.heldVisits(visitID) != 1 || e.count("claims") != 1 || e.activityCount("claim_payer_changed") != 0 {
 		t.Fatal("a refused move took the Visit off its Claim")
 	}
-	e.billNextRefused(v.ClaimID, "medicaid-ny", http.StatusConflict)
+	e.billNextRefused(v.ClaimID, medicaidNY, http.StatusConflict)
 	e.billNextRefused(noSuchID, planFidelis, http.StatusNotFound)
 	e.billNextRefused(v.ClaimID, planFidelis, http.StatusForbidden, e.As(e.Colleague()))
 	newEnvAs(t, []fixture.StaffOption{fixture.NoRole()}).billNextRefused(noSuchID, planFidelis, http.StatusForbidden)

@@ -282,6 +282,22 @@ func TestErase_AClaimMailedOnPaperHoldsFromTheDayItWasMailed(t *testing.T) {
 	e.requireHeldUntil(e.erasureResponse().Held, "2033-03-20")
 }
 
+func TestErase_AMailingCountsFromTheDayItWasMailedAndNotTheDayItWasRecordedOrWronglyDated(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "not_sent")
+	recordedLate := time.Date(2027, 9, 1, 12, 0, 0, 0, time.UTC)
+	mustExec(t, e.DB.Admin,
+		`WITH wrong AS (
+		   INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at)
+		   SELECT practice_id, claim_id, id, '2', '2027-03-01', '2027-05-20', $1, $2 FROM claim_versions WHERE patient_control_number = 'PCN3479' RETURNING *)
+		 INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at, corrects_id)
+		 SELECT practice_id, claim_id, version_id, '2', '2027-03-01', '2027-03-20', recorded_by, recorded_at, id FROM wrong`,
+		e.Staff.ID, recordedLate)
+	e.answer("PCN3479", false)
+
+	e.requireHeldUntil(e.erasureResponse().Held, "2033-03-20")
+}
+
 func TestErase_ARejectedClaimWhoseNextSendTheClearinghouseRefusedKeepsItsDate(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")

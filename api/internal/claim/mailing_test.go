@@ -102,7 +102,7 @@ func TestMailed_IsRefusedUntilWhatIsRecordedHolds(t *testing.T) {
 		"a reason for a correction":      {DelayReason: codeRejected, DelayEndedOn: letterDay, MailedOn: mailedDay},
 		"a reason DoulaCloud can send":   {DelayReason: codeEligibility, DelayEndedOn: letterDay, MailedOn: mailedDay},
 		"no day it was mailed":           {DelayReason: boxCourt, DelayEndedOn: letterDay},
-		"a mailing still to come":        {DelayReason: boxCourt, DelayEndedOn: letterDay, MailedOn: "2027-06-10"},
+		"a mailing still to come":        {DelayReason: boxCourt, DelayEndedOn: letterDay, MailedOn: afterOrderDay},
 		"no day the delay ended":         {DelayReason: boxCourt, MailedOn: mailedDay},
 		"mailed before the delay ended":  {DelayReason: boxCourt, DelayEndedOn: "2027-06-05", MailedOn: "2027-06-04"},
 		"mailed after the reason's days": {DelayReason: boxCourt, DelayEndedOn: "2027-05-09", MailedOn: mailedDay},
@@ -169,7 +169,7 @@ func TestMailed_ACorrectionNamesThePaidClaimAndUsesATry(t *testing.T) {
 	}
 	left := *draft.ClaimStatus.TriesLeft
 
-	e.mail(draft.ClaimID, http.StatusOK, claim.MailingRequest{DelayReason: boxCorrected, DelayEndedOn: "2027-06-01", MailedOn: "2027-06-19"})
+	e.mail(draft.ClaimID, http.StatusOK, claim.MailingRequest{DelayReason: boxCorrected, DelayEndedOn: denialDay, MailedOn: "2027-06-19"})
 
 	got := e.read(draft.ClaimID)
 	if got.Submission.DelayReason != labelCorrected {

@@ -377,7 +377,20 @@ export const lateDraft: ClaimDraft = {
 
 export const mailed: ClaimDraft = {
 	...withPayer,
-	submission: { status: 'sent', requestedAt: '2027-06-12T16:00:00Z', requestedByName: longDoula, mailedOn: '2027-06-09', recordedOn: '2027-06-12', delayReason: 'A court case', canSendAgain: false },
+	submission: { status: 'sent', requestedAt: '2027-06-12T16:00:00Z', requestedByName: longDoula, mailedOn: '2027-06-09', recordedOn: '2027-06-12', delayReason: 'A court case', canSendAgain: false,
+		mailings: [
+			{
+				mailingId: 'mailing-2',
+				says: { mailedOn: '2027-06-09', delayReasonCode: '2', delayReason: 'A court case', delayEndedOn: '2027-05-20', recordedOn: '2027-06-12', recordedByName: longDoula },
+				before: [{ mailedOn: '2027-06-08', delayReasonCode: '7', delayReason: 'Medicare or another insurer decided late', delayEndedOn: '2027-05-21', recordedOn: '2027-06-09', recordedByName: longDoula }]
+			},
+			{
+				mailingId: 'mailing-1',
+				says: { mailedOn: '2027-06-01', delayReasonCode: '2', delayReason: 'A court case', delayEndedOn: '2027-05-20', recordedOn: '2027-06-01', recordedByName: longDoula }
+			}
+		]
+	},
+	mailing: { again: true, before: lateDraft.late },
 	claimStatus: { ...withPayer.claimStatus, since: 'Jun 9, 2027', reason: 'Mailed. No answer from the payer yet.' }
 };
 
@@ -420,6 +433,13 @@ export const pastTwoYears: ClaimDraft = {
 		}
 	}
 };
+
+export const mailedInTime: ClaimDraft = { ...pastTwoYears, mailing: { lastDay: '2029-03-01', before: lateDraft.late } };
+
+/**
+Mailed before two years were up, and may have been mailed after.
+*/
+export const mailedPastTwoYears: ClaimDraft = { ...mailed, mailing: { lastDay: '2029-03-01', again: true, before: lateDraft.late, after: pastTwoYears.late } };
 
 export const deniedOverTwoYears: ClaimDraft = {
 	...withPayer,
@@ -542,6 +562,20 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, mailed on paper',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(mailed);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, mailed before two years were up and not recorded',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(mailedInTime);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, mailed, and past two years',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(mailedPastTwoYears);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

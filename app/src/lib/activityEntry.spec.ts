@@ -82,6 +82,7 @@ describe('titles', () => {
 
 const value = (facts: ActivityEntry['facts'], action = 'x') => entryValue(entry({ action, facts }), ZONE);
 const payer = (values: Record<string, unknown>) => value({ kind: 'payer', values });
+const mailing = (values: Record<string, unknown>) => value({ kind: 'mailing', values }, 'claim_mailing_corrected');
 const care = (values: Record<string, unknown>) => value({ kind: 'change', values }, 'care_phase_changed');
 const named = (action: string, values: Record<string, unknown>) => value({ kind: 'change', values }, action);
 const onCall = (after: unknown) => named('on_call_narrowing_changed', { attachedStaffName: 'Priya Raman', after });
@@ -119,6 +120,27 @@ describe('the values the retired detail sentence held (#3986)', () => {
 	it('names the service stated as not covered', () => {
 		expect(named('invoice_medicaid_override', { service: 'Overnight care' })).toEqual({ fact: 'Not covered: Overnight care' });
 		expect(named('invoice_medicaid_override', {})).toBeUndefined();
+	});
+});
+
+describe('a corrected mailing (#4232)', () => {
+	it('gives what it said before and what it says now', () => {
+		expect(mailing({ mailedOnBefore: '2026-12-09', mailedOnAfter: '2026-12-08' })).toEqual({ was: 'mailed Dec 9', now: 'mailed Dec 8' });
+		expect(
+			mailing({
+				delayReasonBefore: 'A court case',
+				delayReasonAfter: 'A declared disaster in your county',
+				delayEndedOnBefore: '2026-12-01',
+				delayEndedOnAfter: '2026-12-02'
+			})
+		).toEqual({ was: 'A court case, delay ended Dec 1', now: 'A declared disaster in your county, delay ended Dec 2' });
+	});
+
+	it('says when one side stated no cause', () => {
+		expect(mailing({ reviewCauseBefore: '', reviewCauseAfter: 'A court order to pay' })).toEqual({
+			was: 'no cause for the review',
+			now: 'A court order to pay'
+		});
 	});
 });
 

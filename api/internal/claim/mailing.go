@@ -4,16 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/http"
 	"slices"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
-	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
-	"doula-cloud/api/internal/superbill"
 )
 
 // The refusals recording a mailed Claim gives.
@@ -89,39 +86,6 @@ func (l *Late) addPaper(ctx context.Context, tx *sql.Tx, rules payerrates.LateCl
 	return nil
 }
 
-func loadMailing(ctx context.Context, tx *sql.Tx, versionID string, lines []Line) (Submission, bool, error) {
-	s := Submission{Status: SubmissionSent}
-	var practiceID, code, cause, endedOn string
-	var isCorrection bool
-	err := tx.QueryRowContext(ctx,
-		`SELECT f.practice_id, f.mailed_on::text, f.recorded_at, COALESCE(s.name, $2), f.delay_reason, v.frequency_code = $3, COALESCE(f.review_cause, ''), f.delay_ended_on::text
-		   FROM claim_paper_filings f
-		   JOIN claim_versions v ON v.id = f.version_id
-		   LEFT JOIN staff s ON s.id = f.recorded_by AND s.deleted_at IS NULL
-		  WHERE f.version_id = $1`, versionID, activity.DepartedStaffName, FrequencyCorrection).
-		Scan(&practiceID, &s.MailedOn, &s.RequestedAt, &s.RequestedBy, &code, &isCorrection, &cause, &endedOn)
-	if errors.Is(err, sql.ErrNoRows) {
-		return s, false, nil
-	}
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return s, false, wrap(err)
-	}
-	recorded, err := practicetimezone.On(ctx, tx, practiceID, s.RequestedAt)
-	if err != nil {
-		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
-		return s, false, wrap(err)
-	}
-	s.RecordedOn = string(recorded)
-	if len(lines) > 0 {
-		payer, _ := payerrates.Must().Payer(lines[0].PayerID)
-		reason, _ := payer.LateClaims.OnPaper(code, isCorrection)
-		s.DelayReason = reason.Label
-		s.nameCause(payer, cause, endedOn)
-	}
-	return s, true, nil
-}
-
 // stopsMailing is whether a Problem holds back a Claim on paper too. The
 // clearinghouse enrollments do not, and nor does a coverage check nobody made:
 // the Claim has been mailed.
@@ -131,61 +95,34 @@ func stopsMailing(p Problem) bool {
 
 // RecordMailingHandler records that the Practice mailed a late Claim to its
 // payer, for a delay reason the payer takes only on paper (#4040). It sends
-// nothing. The version is frozen as mailed, with who recorded it and when, and
-// the payer's answer finds it by the number written on the form. A repeat
-// changes nothing.
+// nothing. What it says is checked against the day it was mailed, so one mailed
+// in time can be recorded after the last day (#4232). The version is frozen as
+// mailed, with who recorded it and when, and the payer's answer finds it by the
+// number written on the form. A repeat changes nothing.
 func RecordMailingHandler() apierr.Endpoint[View] {
-	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
-		ctx := r.Context()
-		var req MailingRequest
-		if !apierr.DecodeJSON(w, r, &req) {
-			// coverage:ignore reason: DecodeJSON has written the refusal; its own tests cover every bad body
-			return
-		}
-		view, ok := lockedView(ctx, w, c)
-		if !ok || !agreementHolds(ctx, w, c) {
-			return
-		}
+	return mailingEndpoint(func(ctx context.Context, w apierr.Reply[View], c staffauth.Call, view View, req MailingRequest) error {
 		if view.Submission != nil && view.Submission.MailedOn != "" {
-			writeView(w, r, c)
-			return
+			return nil
 		}
-		if view.Late == nil {
+		if view.Late == nil && view.Mailing == nil {
 			refuse(w, MsgNoMailingToRecord)
-			return
+			return errAnswered
 		}
-		if at := slices.IndexFunc(view.Problems, stopsMailing); at >= 0 {
-			refuse(w, MsgCannotSend+": "+view.Problems[at].Text)
-			return
+		if !visitsOver(ctx, w, c, view) {
+			return errAnswered
 		}
-		if !statementHolds(ctx, w, c, view, true) || !visitsOver(ctx, w, c, view) {
-			return
-		}
-		today, err := superbill.PracticeToday(ctx, c.Tx, c.PracticeID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		given, field, message := view.Late.mailed(req, today)
-		if message != "" {
-			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, field, message)
-			return
+		given, ok := mailingGiven(ctx, w, c, view, req, mailedFirst)
+		if !ok {
+			return errAnswered
 		}
 		if view.Status == StatusDraft {
 			if err := freeze(ctx, c, view); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				internalError(w)
-				return
+				return err
 			}
 		}
-		if err := keepMailing(ctx, c, view, *given, req.MailedOn); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		writeView(w, r, c)
-	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
+		return keepMailing(ctx, c, view, given, req.MailedOn)
+	})
 }
 
 // mailed checks what was recorded about a mailed Claim. It returns the field at
@@ -195,13 +132,8 @@ func (l *Late) mailed(req MailingRequest, today string) (given *delay, field, me
 	if wrong == "" && !chosen.OnPaper {
 		wrong = MsgReasonNotPaper
 	}
-	switch {
-	case wrong != "":
+	if wrong != "" {
 		return nil, fieldDelayReason, wrong
-	case !isDay(req.MailedOn):
-		return nil, fieldMailedOn, MsgMailedOnNeeded
-	case req.MailedOn > today:
-		return nil, fieldMailedOn, MsgMailedOnFuture
 	}
 	given, field, message = l.holds(chosen, delay{endedOn: req.DelayEndedOn, cause: req.ReviewCause}, req.MailedOn, today)
 	if message == "" && req.MailedOn < given.endedOn {
@@ -210,13 +142,20 @@ func (l *Late) mailed(req MailingRequest, today string) (given *delay, field, me
 	return given, field, message
 }
 
+func insertMailing(ctx context.Context, c staffauth.Call, view View, given delay, mailedOn, correctsID string) (string, error) {
+	var id string
+	err := c.Tx.QueryRowContext(ctx,
+		`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at, review_cause, corrects_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10, '')::uuid) RETURNING id`,
+		c.PracticeID, view.ClaimID, view.VersionID, given.code, given.endedOn, mailedOn, c.StaffID, clock.Now(ctx), given.cause, correctsID).Scan(&id)
+	return id, wrap(err)
+}
+
 func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, mailedOn string) error {
-	if _, err := c.Tx.ExecContext(ctx,
-		`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at, review_cause)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''))`,
-		c.PracticeID, view.ClaimID, view.VersionID, given.code, given.endedOn, mailedOn, c.StaffID, clock.Now(ctx), given.cause); err != nil {
+	id, err := insertMailing(ctx, c, view, given, mailedOn, "")
+	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return wrap(err)
+		return err
 	}
 	if err := recordCause(ctx, c, view, given); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -224,5 +163,5 @@ func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, 
 	}
 	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimMailed,
 		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffFrequency: view.FrequencyCode,
-			fieldDelayReason: given.code, fieldDelayEndedOn: given.endedOn, fieldMailedOn: mailedOn})
+			diffMailingID: id, fieldDelayReason: given.code, fieldDelayEndedOn: given.endedOn, fieldMailedOn: mailedOn})
 }

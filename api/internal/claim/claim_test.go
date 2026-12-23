@@ -113,13 +113,13 @@ func serialEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.Scen
 	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, doulaNPI, e.Staff.ID)
 	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_line1 = '2 Test Street', address_locality = 'Rochester', address_region = 'NY',
 	        address_postal_code = '14604' WHERE id = $1`, e.Engagement.Client.ID)
-	e.enrollDoula(e.Staff.ID, "medicaid-ny")
+	e.enrollDoula(e.Staff.ID, medicaidNY)
 	e.signGroupStatement("2027-01-05")
 	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, live_from)
 	        VALUES ($1, 'medicaid-ny', 'claims', 'live', now(), now(), '2027-01-02'), ($1, 'medicaid-ny', 'remittance', 'live', now(), now(), '2027-01-02')`, e.Practice.ID)
 	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/billing-setup/agreement"), http.StatusOK, e.As(e.Colleague(fixture.Owner())),
 		reqtest.JSON(claimsagreement.AcceptRequest{BAAVersion: claimsagreement.BAAVersion, ConsentVersion: claimsagreement.ConsentVersion}))
-	e.payer("medicaid_ffs", "medicaid-ny", "2027-01-01", true)
+	e.payer("medicaid_ffs", medicaidNY, "2027-01-01", true)
 	e.charge("T1032", "visit", visitCharge)
 	e.charge("T1033", "birth", 90000)
 	return e
@@ -136,7 +136,7 @@ func (e *env) secondDoula() fixture.StaffRecord {
 	e.T.Helper()
 	second := e.Colleague(fixture.Doula(), fixture.StaffName("Priya Raman"))
 	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, second.ID)
-	e.enrollDoula(second.ID, "medicaid-ny")
+	e.enrollDoula(second.ID, medicaidNY)
 	return second
 }
 
@@ -255,7 +255,7 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 	if l.Region != restOfState || l.RateCents == nil || *l.RateCents != 8437 || l.ExpectedCents == nil || *l.ExpectedCents != 8437 {
 		t.Fatalf("price = %+v", l)
 	}
-	if l.RateEffectiveFrom == nil || *l.RateEffectiveFrom != "2024-03-01" || len(l.Limits) != 2 || l.PayerID != "medicaid-ny" {
+	if l.RateEffectiveFrom == nil || *l.RateEffectiveFrom != "2024-03-01" || len(l.Limits) != 2 || l.PayerID != medicaidNY {
 		t.Fatalf("checked against = %+v", l)
 	}
 	if l.TimelyBy == nil || *l.TimelyBy != timelyDay || l.DaysLeft == nil || *l.DaysLeft != 80 {

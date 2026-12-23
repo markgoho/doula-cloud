@@ -752,6 +752,10 @@ const (
 	// its payer on paper (#4040): the day, the reason it was late and the day
 	// that delay ended, sealed under the Client's key. DoulaCloud sent nothing.
 	ActionClaimMailed EngagementAction = "claim_mailed"
+	// ActionClaimMailingCorrected records a person putting right what was
+	// recorded about a mailing (#4232), with what it said before and what it
+	// says now, sealed under the Client's key.
+	ActionClaimMailingCorrected EngagementAction = "claim_mailing_corrected"
 	// ActionClaimExceptionStated records which of the Payer's exceptions let a
 	// birth be attended by video or phone (#4018).
 	ActionClaimExceptionStated EngagementAction = "claim_exception_stated"

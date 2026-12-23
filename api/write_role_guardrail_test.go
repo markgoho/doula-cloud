@@ -56,6 +56,8 @@ var roleFreeWriteRoutes = map[string]string{
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status":                           reasonClaimWho,
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/refile":                                 reasonClaimWho,
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailed":                                 reasonClaimWho,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailed-again":                           reasonClaimWho,
+	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailings/{mailingId}/correct":           reasonClaimWho,
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/correct":                                reasonClaimWho,
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void":                                   reasonClaimWho,
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/payer-answer":                           reasonClaimWho,
