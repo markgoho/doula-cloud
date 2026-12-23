@@ -237,3 +237,52 @@ test('A solo Owner puts herself on an Engagement that started with no Doula', as
 	await expect(page.getByRole('button', { name: 'Add me' })).toHaveCount(0);
 	await expect(page.getByText('No Doula', { exact: true })).toHaveCount(0);
 });
+
+// #3764: the same attach from the Doula's own page, and the same refusal for
+// a contractor, whose page lists her Clients and offers no control.
+test("An Owner adds a Doula to a Client from the Doula's page, and a contractor's page offers no such control", async ({
+	page,
+	request,
+	context
+}) => {
+	const { idToken, practiceId, staffId } = await seedFoundingOwner(request);
+	const headers = await signIn(request, API_URL, idToken);
+	const contractor = await seedContractorDoula(request, practiceId, headers);
+
+	const createClient = await request.post(bffUrl('POST /api/practices/{practiceId}/clients', { practiceId }), {
+		headers,
+		data: { givenName: 'Rosa', familyName: 'Martinez', email: uniqueEmail('client') }
+	});
+	const createClientBody = await createClient.text();
+	expect(createClient.ok(), `create client failed: ${createClient.status()} ${createClientBody}`).toBe(true);
+	const { id: clientId } = parseJson<{ id: string }>(createClientBody);
+	const engagementId = seedEngagement(clientId, practiceId);
+
+	await enterPractice(context, page, headers, practiceId);
+
+	await page.goto(`/practices/${practiceId}/staff/${contractor.staffId}`);
+	await expect(page.getByText('No Clients in care')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Add to a Client' })).toHaveCount(0);
+	const refused = await request.put(
+		bffUrl('PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}', {
+			practiceId,
+			engagementId,
+			staffId: contractor.staffId
+		}),
+		{ headers }
+	);
+	expect(refused.status()).toBe(422);
+
+	await page.goto(`/practices/${practiceId}/staff/${staffId}`);
+	const clients = page.getByRole('region', { name: 'Clients', exact: true });
+	await expect(clients.getByText('No Clients in care')).toBeVisible();
+	await page.getByRole('button', { name: 'Add to a Client' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Rosa Martinez' }).click();
+	await page.getByRole('button', { name: 'Add to this Client' }).click();
+
+	await expect(page.getByText('You are on this work.')).toBeVisible();
+	await clients.getByRole('link', { name: 'Rosa Martinez' }).click();
+	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/${engagementId}$`));
+	await openSection(page, 'Activity');
+	await expect(page.getByRole('listitem').filter({ hasText: 'Doula added' }).filter({ hasText: 'Jamie Owner' })).toBeVisible();
+});

@@ -87,9 +87,8 @@
 	@layer components {
 		.clients {
 			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(32 * var(--digit-width))), 1fr));
 			margin: 0;
-			margin-inline: calc(-1 * var(--space-3));
 			padding: 0;
 			list-style: none;
 		}
