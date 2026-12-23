@@ -80,6 +80,7 @@ describe('DeclineOfferDialog', () => {
 			await decline().click();
 			await expect.element(page.getByRole('alert')).toBeVisible();
 
+			// jscpd:ignore-start -- the no-scroll measurement ConfirmDialog's own spec makes, with this dialog's field in it
 			const dialog = page.getByRole('dialog').element();
 			const frame = dialog.getBoundingClientRect();
 			expect(dialog.scrollHeight).toBeLessThanOrEqual(dialog.clientHeight);
@@ -87,6 +88,7 @@ describe('DeclineOfferDialog', () => {
 			expect(frame.top).toBeGreaterThanOrEqual(0);
 			expect(frame.height).toBeLessThanOrEqual(height);
 			expect(frame.right).toBeLessThanOrEqual(width);
+			// jscpd:ignore-end
 		});
 	});
 });

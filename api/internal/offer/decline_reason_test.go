@@ -118,16 +118,18 @@ func TestDeclineHandler_AnErasedClientsOfferKeepsNoReason(t *testing.T) {
 func TestDeclineByTokenHandler_KeepsTheReason(t *testing.T) {
 	f := newFixture(t)
 	offerID, token, code := seedEmailOffer(t, f)
-	declineURL := f.srv + "/api/offers/" + offerID + "/decline"
+	expectDecline := func(code, reason string, want int) {
+		t.Helper()
+		body := offer.DeclineByTokenRequest{Token: token, Code: code, Reason: reason}
+		expectStatus(t, do(t, http.MethodPost, f.srv+"/api/offers/"+offerID+"/decline", "", body), want)
+	}
 
-	expectStatus(t, do(t, http.MethodPost, declineURL, "",
-		offer.DeclineByTokenRequest{Token: token, Code: "000000", Reason: strings.Repeat("a", offer.MaxDeclineReasonRunes+1)}), http.StatusBadRequest)
+	expectDecline("000000", strings.Repeat("a", offer.MaxDeclineReasonRunes+1), http.StatusBadRequest)
 	if n := testdb.Scalar[int](t, f.db.Admin, `SELECT access_code_attempts FROM engagement_offers WHERE id = $1`, offerID); n != 0 {
 		t.Fatalf("attempts = %d, want a refused reason to spend none", n)
 	}
 
-	expectStatus(t, do(t, http.MethodPost, declineURL, "",
-		offer.DeclineByTokenRequest{Token: token, Code: code, Reason: declineReason}), http.StatusOK)
+	expectDecline(code, declineReason, http.StatusOK)
 	got := practiceSideOffer(t, f, f.ownerSession, offerID)
 	if got.DeclineReason != declineReason || got.TargetStaffID != "" {
 		t.Fatalf("offer = %+v, want the reason and no staff id", got)
