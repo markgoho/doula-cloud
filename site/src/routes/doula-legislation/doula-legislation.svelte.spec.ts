@@ -51,6 +51,9 @@ describe('/doula-legislation (#3242)', () => {
 		await expect.element(testPage.getByText(/has been found in Alabama, Alaska/)).toBeVisible();
 		await expect.element(testPage.getByRole('listitem').filter({ hasText: 'New York S8622' })).toHaveTextContent('requires a report: ');
 		await expect
+			.element(testPage.getByRole('link', { name: 'LegiScan', exact: true }))
+			.toHaveAttribute('href', 'https://legiscan.com/?utm_source=doula.cloud&utm_medium=referral');
+		await expect
 			.element(testPage.getByRole('link', { name: 'Creative Commons Attribution 4.0' }))
 			.toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
 	});

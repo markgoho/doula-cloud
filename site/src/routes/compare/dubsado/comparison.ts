@@ -5,7 +5,7 @@ import type { Comparison } from '../comparison.js';
 export const comparison: Comparison = {
 	tool: 'Dubsado',
 	sources: {
-		pricing: { url: 'https://www.dubsado.com/pricing', title: 'Dubsado pricing' }
+		pricing: { url: 'https://www.dubsado.com/pricing?utm_source=doula.cloud&utm_medium=referral', title: 'Dubsado pricing' }
 	},
 	facts: [
 		{

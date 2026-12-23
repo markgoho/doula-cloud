@@ -48,7 +48,7 @@ It's $20 a birth whatever you charge. The price isn't a percentage of your fee.
 
 ## Card payments
 
-When a client pays you by card, the card processor charges you [its fee](https://stripe.com/pricing).
+When a client pays you by card, the card processor charges you [its fee](https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral).
 
 ## Adding doulas to your practice
 
