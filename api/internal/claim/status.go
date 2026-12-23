@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
-	"doula-cloud/api/internal/superbill"
 )
 
 // State is where a Claim stands.
@@ -311,11 +311,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		return Standing{}, wrap(err)
 	}
 	in.zone = zone
-	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return st, wrap(err)
-	}
+	today := string(practicetimezone.DayOf(clock.Now(ctx), zone))
 	window, err := windowOf(ctx, tx, in, filing, today)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -461,11 +457,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
 	}
-	today, err := superbill.PracticeToday(ctx, tx, in.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return st, wrap(err)
-	}
+	today := string(practicetimezone.DayOf(clock.Now(ctx), in.zone))
 	if filing != nil && filing.CorrectionTries > 0 {
 		left := max(filing.CorrectionTries-corrections, 0)
 		st.TriesLeft = &left

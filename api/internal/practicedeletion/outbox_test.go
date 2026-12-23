@@ -329,3 +329,20 @@ func TestWorker_ReminderNamesThePracticesDay(t *testing.T) {
 		t.Fatalf("sent = %+v, want the New York day", sent)
 	}
 }
+
+func TestWorker_ReminderFailsItsOwnRowForAZoneThatWillNotLoad(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, _ := newOwnedPractice(t, db, "owner-reminder-zone")
+	markPendingDeletion(t, db, practiceID, time.Now().Add(7*24*time.Hour))
+	testdb.SetPracticeTimezone(t, db, practiceID, "Nowhere/Atlantis")
+
+	sender := &mail.FakeSender{}
+	runActTo(t, db, practiceID, "reminder", sender, "pending")
+
+	if n := len(sender.Sent()); n != 0 {
+		t.Fatalf("mails sent = %d, want none", n)
+	}
+	if _, attempts := pendingOutboxRow(t, db, practiceID, "reminder"); attempts != 1 {
+		t.Fatalf("attempts = %d, want 1", attempts)
+	}
+}

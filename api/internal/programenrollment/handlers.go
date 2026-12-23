@@ -387,7 +387,12 @@ func PutCertificationHandler() apierr.Endpoint[Record] {
 		}
 		ctx, staffID := r.Context(), c.ID("staffId")
 		req.SignedOn = strings.TrimSpace(req.SignedOn)
-		if msg := certificationRefusal(ctx, c, req.SignedOn); msg != "" {
+		msg, err := certificationRefusal(ctx, c, req.SignedOn)
+		if err != nil {
+			fail(w)
+			return
+		}
+		if msg != "" {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgCertRefused, map[string]string{fieldSignedOn: msg})
 			return
 		}
@@ -415,18 +420,21 @@ func PutCertificationHandler() apierr.Endpoint[Record] {
 	}, staffauth.PathID("staff", "staffId"))
 }
 
-func certificationRefusal(ctx context.Context, c staffauth.Call, signedOn string) string {
+func certificationRefusal(ctx context.Context, c staffauth.Call, signedOn string) (string, error) {
 	if signedOn == "" {
-		return ""
+		return "", nil
 	}
 	if _, ok := parseDate(signedOn); !ok {
-		return msgDateInvalid
+		return msgDateInvalid, nil
 	}
 	now, err := today(ctx, c.Tx, c.PracticeID)
-	if err == nil && signedOn > now {
-		return msgSignedInFuture
+	if err != nil {
+		return "", err
 	}
-	return ""
+	if signedOn > now {
+		return msgSignedInFuture, nil
+	}
+	return "", nil
 }
 
 func saveCertification(ctx context.Context, c staffauth.Call, m member, signedOn string) error {
