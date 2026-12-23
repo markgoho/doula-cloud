@@ -458,6 +458,18 @@ export interface MonthlyCreditsRead {
 	totals: MonthTotals;
 }
 
+export interface OpenDispute {
+	practiceId: string;
+	practiceName: string;
+	amountCents: number;
+	openedAt: string;
+	forTesting: boolean;
+}
+
+export interface OpenDisputeList {
+	items: OpenDispute[];
+}
+
 export interface OutboxView {
 	name: string;
 	pending: number;
@@ -710,6 +722,7 @@ export interface BffRoutes {
 	'GET /api/clearinghouse-notices': ClearinghouseNotices;
 	'GET /api/costs/unit': UnitCostRead;
 	'GET /api/credits/monthly': MonthlyCreditsRead;
+	'GET /api/disputes': OpenDisputeList;
 	'GET /api/feedback': FeedbackPage;
 	'GET /api/feedback/{feedbackId}': FeedbackPiece;
 	'GET /api/health': Health;

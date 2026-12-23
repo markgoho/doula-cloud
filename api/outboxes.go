@@ -76,6 +76,8 @@ const (
 	messageAttachmentSweepPath = "/api/internal/messages/sweep-attachments"
 	enrollmentTaskPDFSweepPath = "/api/internal/enrollment-tasks/sweep-pdfs"
 	staffPictureSweepPath      = "/api/internal/staff/sweep-pictures"
+	// #4320: the email that a Credit purchase is disputed.
+	disputeAlertOutboxPath = "/api/internal/notifications/process-dispute-alert-outbox"
 )
 
 // outboxRegistrations is every outbox the BFF serves (ADR-0010), in one
@@ -106,6 +108,15 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Door:   outbox.NotificationDoor,
 			Nudge:  tasknudge.LowCredit,
 			Worker: d.LowCreditWorker,
+		},
+		{
+			// #4320's email to the Platform operator when a Practice disputes
+			// a Credit purchase, queued by the platform Stripe webhook. No
+			// Nudge: the bank gives days to answer, so Cloud Scheduler's
+			// cadence is soon enough.
+			Path:   disputeAlertOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.DisputeAlertWorker,
 		},
 		{
 			// #343's payout-incomplete outbox.

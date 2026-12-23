@@ -300,6 +300,7 @@ func main() {
 
 	outboxWorker := portalinvite.NewWorker(practiceVoiceMailer)
 	lowCreditOutboxWorker := billing.Worker{Mailer: platformMailer}
+	disputeAlertWorker := billing.NewDisputeAlertWorker(platformMailer, os.Getenv("OPS_BASE_URL"))
 	payoutOutboxWorker := payments.Worker{Mailer: platformMailer}
 	connectNudgeOutboxWorker := payments.ConnectNudgeWorker{Mailer: platformMailer}
 	gapNoticeOutboxWorker := oncall.GapNoticeWorker{Mailer: platformMailer}
@@ -427,6 +428,7 @@ func main() {
 
 		PortalInviteWorker:        outboxWorker,
 		LowCreditWorker:           lowCreditOutboxWorker,
+		DisputeAlertWorker:        disputeAlertWorker,
 		PayoutWorker:              payoutOutboxWorker,
 		ConnectNudgeWorker:        connectNudgeOutboxWorker,
 		GapNoticeWorker:           gapNoticeOutboxWorker,

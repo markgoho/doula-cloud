@@ -245,3 +245,32 @@ describe('Credits history', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 });
+
+describe('a disputed purchase (#4320)', () => {
+	it('says new work is paused and where to write while a dispute is open', async () => {
+		await renderBilling({ disputes: [{ openedAt: '2026-03-04T15:00:00Z', state: 'open', amountCents: 10_000 }] });
+
+		await expect.element(testPage.getByText('$100.00 purchase, open')).toBeVisible();
+		await expect.element(testPage.getByText('New work is paused')).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Write to hello@doula.cloud' }))
+			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
+	});
+
+	it('keeps a closed dispute as a fact and says nothing about a pause', async () => {
+		await renderBilling({
+			disputes: [{ openedAt: '2026-03-04T15:00:00Z', closedAt: '2026-04-04T15:00:00Z', state: 'lost', amountCents: 10_000 }]
+		});
+
+		await expect.element(testPage.getByText('$100.00 purchase, lost')).toBeVisible();
+		await expect.element(testPage.getByText(/Opened .*, closed /)).toBeVisible();
+		await expect.element(testPage.getByText('New work is paused')).not.toBeInTheDocument();
+	});
+
+	it('draws no Disputes heading where there has been none', async () => {
+		await renderBilling();
+
+		await expect.element(testPage.getByRole('heading', { name: 'History' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Disputes' })).not.toBeInTheDocument();
+	});
+});

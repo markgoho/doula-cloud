@@ -35,6 +35,8 @@ const (
 	colEngagementID       = "engagement_id"
 	colRequestedByStaffID = "requested_by_staff_id"
 	colAmountCents        = "amount_cents"
+	colPaymentIntentID    = "stripe_payment_intent_id"
+	colOpenedAt           = "opened_at"
 	colStaffID            = "staff_id"
 	colKind               = "kind"
 	colNote               = "note"
@@ -350,7 +352,7 @@ func entities() []entity {
 		{
 			file:        "family_pick.csv",
 			description: "Each time the family was to pick the Doula for a piece of work: the day they decide by, who set it, and the Offer they picked.",
-			header:      []string{"id", colEngagementID, "family_decides_by", "runs_out_at", "opened_at", "opened_by_staff_id", "picked_offer_id", "picked_at"},
+			header:      []string{"id", colEngagementID, "family_decides_by", "runs_out_at", colOpenedAt, "opened_by_staff_id", "picked_offer_id", "picked_at"},
 			query: `SELECT fp.id::text, fp.engagement_id::text, fp.family_decides_by::text, fp.runs_out_at::text, fp.opened_at::text,
 			               fp.opened_by::text, fp.picked_offer_id::text, fp.picked_at::text
 			          FROM family_picks fp
@@ -454,7 +456,7 @@ func entities() []entity {
 			// and is deliberately not selected.
 			file:        "contract.csv",
 			description: "Each piece of work's own Contract, its merge fields, and how and when she signed it.",
-			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, "amount_cents", "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", "opened_at", colVersion, "postpartum_minutes", "overnight_minutes", "hourly_cents", "overnight_hourly_cents"},
+			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, colAmountCents, "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", colOpenedAt, colVersion, "postpartum_minutes", "overnight_minutes", "hourly_cents", "overnight_hourly_cents"},
 			query: `SELECT c.id::text, c.engagement_id::text, c.status::text, c.prose, c.merge_field_values::text,
 			               c.signer_full_name, c.signer_attestation::text, c.signer_ip, c.signed_at::text, c.created_at::text,
 			               c.amount_cents::text, c.amount_overridden::text, c.amount_changed_at::text, c.sent_at::text, c.sent_by::text,
@@ -478,7 +480,7 @@ func entities() []entity {
 		{
 			file:        "invoice.csv",
 			description: "Every Invoice this Practice has raised against a Contract.",
-			header:      []string{"id", "contract_id", "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at", "due_at", "stripe_payment_intent_id", "payment_processing_since", "payment_failed_at", "medicaid_override_activity_id"},
+			header:      []string{"id", "contract_id", "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at", "due_at", colPaymentIntentID, "payment_processing_since", "payment_failed_at", "medicaid_override_activity_id"},
 			query: `SELECT id::text, contract_id::text, billing_mode::text, reference, status::text,
 			               amount_cents::text, currency, created_at::text, paid_at::text, due_at::text, stripe_payment_intent_id,
 			               payment_processing_since::text, payment_failed_at::text, medicaid_override_activity_id::text
@@ -780,13 +782,22 @@ func entities() []entity {
 		},
 		{
 			file:        "credit_ledger.csv",
-			description: "This Practice's Credit ledger: every grant, purchase, consumption and refund.",
-			header:      []string{"id", "origin", "quantity", "unit_price_cents", "tax_cents", "consumed_engagement_id", "consumed_at", "stripe_payment_intent_id", "stripe_refund_id", "drawn_lot_id", "refund_request_key", "operator", "granted_to_staff_id", colCreatedAt},
+			description: "This Practice's Credit ledger: every grant, purchase, consumption, refund and forfeit, and each Credit taken or returned by a dispute.",
+			header:      []string{"id", "origin", "quantity", "unit_price_cents", "tax_cents", "consumed_engagement_id", "consumed_at", "stripe_payment_intent_id", "stripe_refund_id", "drawn_lot_id", "refund_request_key", "operator", "granted_to_staff_id", "dispute_id", colCreatedAt},
 			query: `SELECT id::text, origin::text, quantity::text, unit_price_cents::text, tax_cents::text,
 			               consumed_engagement_id::text, consumed_at::text, stripe_payment_intent_id,
-			               stripe_refund_id, drawn_lot_id::text, refund_request_key, operator_act_actor_name(operator_act_id), granted_to_staff_id::text, created_at::text
+			               stripe_refund_id, drawn_lot_id::text, refund_request_key, operator_act_actor_name(operator_act_id), granted_to_staff_id::text, dispute_id::text, created_at::text
 			          FROM credit_ledger WHERE practice_id = $1
 			         ORDER BY created_at`,
+		},
+		{
+			file:        "credit_disputes.csv",
+			description: "Each dispute a bank opened on one of this Practice's Credit purchases, and how it ended.",
+			header:      []string{"id", "stripe_dispute_id", colPaymentIntentID, "lot_id", colAmountCents, "state", colOpenedAt, "closed_at"},
+			query: `SELECT id::text, stripe_dispute_id, stripe_payment_intent_id, lot_id::text, amount_cents::text,
+			               state::text, opened_at::text, closed_at::text
+			          FROM credit_disputes WHERE practice_id = $1
+			         ORDER BY opened_at`,
 		},
 		{
 			file:        "notification_preference.csv",

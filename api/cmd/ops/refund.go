@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	msgNothingRefundable = "This Practice holds no purchased Credits that can be refunded. Credits given free, already spent or bought more than three years ago are not refundable."
+	msgNothingRefundable = "This Practice holds no purchased Credits that can be refunded. Credits given free, already spent, bought more than three years ago or in a disputed purchase are not refundable."
 	msgStripeRefused     = "Stripe did not make the refund, so nothing has changed. Try again."
 	msgCorrectAnswers    = "Correct the answers marked below."
 	msgOtherField        = "Send only the number of Credits, the Owner who asked and the date the request arrived."

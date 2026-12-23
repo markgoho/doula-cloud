@@ -233,6 +233,9 @@ const (
 	// Practice's first Engagement while the approver's address is not
 	// verified. Nothing is written, and the screen offers the link again.
 	CodeEmailNotVerified Code = "EMAIL_NOT_VERIFIED"
+	// CodeCreditDisputeOpen is #4320's 409 on starting or approving an
+	// Engagement while a Credit purchase is in dispute. Nothing is written.
+	CodeCreditDisputeOpen Code = "CREDIT_DISPUTE_OPEN"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

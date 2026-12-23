@@ -5,6 +5,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import {
+		disputeStatus,
 		formatSignedQuantity,
 		loadLedgerPage,
 		ledgerHref,
@@ -141,6 +142,28 @@
 		/>
 	{:else if checkoutStatus === 'canceled'}
 		<Notice message="Credit purchase canceled." variant="status" />
+	{/if}
+
+	{#if data.disputes.length > 0}
+		<stack-l space="var(--space-related)">
+			<Heading level={2} variant="card" text="Disputes" />
+			{#if data.disputes.some((dispute) => dispute.state === 'open')}
+				<div>
+					<Text text="New work is paused" />
+					<Link href="mailto:hello@doula.cloud" label="Write to hello@doula.cloud" />
+				</div>
+			{/if}
+			<ul class="disputes">
+				{#each data.disputes as dispute, index (index)}
+					<li>
+						<p class="plain">{formatMoney(dispute.amountCents, data.price.currency)} purchase, {disputeStatus(dispute).toLowerCase()}</p>
+						<p class="day">
+							Opened {formatInstantThisYear(dispute.openedAt, practiceTimeZone())}{#if dispute.closedAt}, closed {formatInstantThisYear(dispute.closedAt, practiceTimeZone())}{/if}
+						</p>
+					</li>
+				{/each}
+			</ul>
+		</stack-l>
 	{/if}
 
 	<StackedForm onSubmit={handlePurchase}>
@@ -288,6 +311,20 @@
 
 		.day {
 			color: var(--color-on-surface-muted);
+		}
+
+		.disputes {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-4);
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.disputes p {
+			margin: 0;
+			overflow-wrap: anywhere;
 		}
 
 		.quantity {

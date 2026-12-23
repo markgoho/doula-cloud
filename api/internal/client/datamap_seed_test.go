@@ -86,6 +86,9 @@ var seedStatements = []string{
 	`INSERT INTO credit_ledger (practice_id, origin, quantity, drawn_lot_id, consumed_engagement_id, consumed_at, unit_price_cents, tax_cents,
 	     refund_request_key, stripe_payment_intent_id, stripe_refund_id)
 	 VALUES ({practice}, 'consumption', -1, gen_random_uuid(), {engagement}, {time}, 0, 0, NULL, NULL, NULL)`,
+	`INSERT INTO credit_disputes (stripe_dispute_id, stripe_payment_intent_id, practice_id, lot_id, amount_cents, state, opened_at)
+	 VALUES ('dp_seed', 'pi_seed', {practice}, gen_random_uuid(), 100, 'open', {time})`,
+	`INSERT INTO dispute_alert_outbox (dispute_id, last_error) VALUES (gen_random_uuid(), 'zz:dispute_alert_outbox.last_error')`,
 	`INSERT INTO engagement_attachments (id, engagement_id, staff_id, origin, attached_by, fee_amount_cents, fee_terms)
 	 VALUES ({id7}, {engagement}, {staff}, 'granted', {staff}, 100, 'zz:engagement_attachments.fee_terms')`,
 	`INSERT INTO attachment_fee_payments (id, practice_id, attachment_id, kind, amount_cents, method, paid_on, note, recorded_by, recorded_at)

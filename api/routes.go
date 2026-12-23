@@ -28,6 +28,7 @@ import (
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/oncall"
+	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/practicedeletion"
@@ -126,6 +127,7 @@ type Deps struct {
 	// them are.
 	PortalInviteWorker        portalinvite.Worker
 	LowCreditWorker           billing.Worker
+	DisputeAlertWorker        outbox.MailWorker[string]
 	PayoutWorker              payments.Worker
 	ConnectNudgeWorker        payments.ConnectNudgeWorker
 	GapNoticeWorker           oncall.GapNoticeWorker

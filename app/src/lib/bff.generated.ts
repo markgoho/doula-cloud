@@ -65,6 +65,9 @@ export type ActivityAction =
 	| 'coverage_gap_updated'
 	| 'created'
 	| 'credentials_changed'
+	| 'credit_dispute_lost'
+	| 'credit_dispute_opened'
+	| 'credit_dispute_won'
 	| 'credits_refunded'
 	| 'delay_reason_given'
 	| 'doula_attached'
@@ -349,7 +352,8 @@ export type ApierrCode =
 	| 'CONTRACT_CHANGED'
 	| 'OFFER_STILL_OPEN'
 	| 'DOULA_ROLE_REQUIRED'
-	| 'EMAIL_NOT_VERIFIED';
+	| 'EMAIL_NOT_VERIFIED'
+	| 'CREDIT_DISPUTE_OPEN';
 
 export interface ApihelloResponse {
 	message: string;
@@ -358,6 +362,7 @@ export interface ApihelloResponse {
 export interface BillingBalanceResponse {
 	balance: number;
 	ledger: BillingLedgerPage;
+	disputes: BillingDispute[];
 	price: BillingCreditPrice;
 	comingPrice?: BillingComingCreditPrice;
 }
@@ -372,6 +377,15 @@ export interface BillingCreditPrice {
 	unitAmountCents: number;
 	currency: string;
 }
+
+export interface BillingDispute {
+	openedAt: string;
+	closedAt?: string;
+	state: BillingDisputeState;
+	amountCents: number;
+}
+
+export type BillingDisputeState = 'open' | 'won' | 'lost';
 
 export interface BillingLedgerEntry {
 	origin: string;
@@ -3944,6 +3958,7 @@ export interface BffRoutes {
 	'POST /api/internal/notifications/process-consultation-request-outbox': void;
 	'POST /api/internal/notifications/process-contract-notice-outbox': void;
 	'POST /api/internal/notifications/process-coverage-gap-outbox': void;
+	'POST /api/internal/notifications/process-dispute-alert-outbox': void;
 	'POST /api/internal/notifications/process-doula-pick-notice-outbox': void;
 	'POST /api/internal/notifications/process-engagement-request-outbox': void;
 	'POST /api/internal/notifications/process-invoice-notice-outbox': void;

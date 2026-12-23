@@ -44,6 +44,41 @@ type LedgerPage struct {
 	HasMore    bool          `json:"hasMore"`
 }
 
+// Dispute is a bank's dispute of one of the Practice's Credit purchases.
+type Dispute struct {
+	OpenedAt    time.Time    `json:"openedAt"`
+	ClosedAt    *time.Time   `json:"closedAt,omitempty"`
+	State       DisputeState `json:"state"`
+	AmountCents int64        `json:"amountCents"`
+}
+
+// disputes lists a Practice's disputes, the newest first. There are few
+// enough that they are not paged.
+func disputes(ctx context.Context, tx *sql.Tx, practiceID string) ([]Dispute, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT opened_at, closed_at, state, amount_cents FROM credit_disputes
+		  WHERE practice_id = $1 ORDER BY opened_at DESC, id DESC`, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("billing: list disputes: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	list := []Dispute{}
+	for rows.Next() {
+		var d Dispute
+		if err := rows.Scan(&d.OpenedAt, &d.ClosedAt, &d.State, &d.AmountCents); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("billing: scan dispute: %w", err)
+		}
+		list = append(list, d)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("billing: iterate disputes: %w", err)
+	}
+	return list, nil
+}
+
 // BalanceResponse is the body of GetBalanceHandler's response: a Practice's
 // current derived balance plus one page of the ledger rows that produced
 // it, most recent first, the price checkout charges for a Credit today,
@@ -54,6 +89,7 @@ type LedgerPage struct {
 type BalanceResponse struct {
 	Balance     int                `json:"balance"`
 	Ledger      LedgerPage         `json:"ledger"`
+	Disputes    []Dispute          `json:"disputes"`
 	Price       CreditPrice        `json:"price"`
 	ComingPrice *ComingCreditPrice `json:"comingPrice,omitempty"`
 }
@@ -134,15 +170,16 @@ func ledgerHistory(ctx context.Context, tx *sql.Tx, practiceID string, after *pa
 // production, a fixture in a test.
 func GetBalanceHandler(terms legal.Document) apierr.Endpoint[BalanceResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[BalanceResponse], r *http.Request, c staffauth.Call) {
+		ctx := r.Context()
 		var balance int
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
 			func(after *pagecursor.Cursor) ([]LedgerEntry, error) {
 				var err error
-				if balance, err = Balance(r.Context(), c.Tx, c.PracticeID); err != nil {
+				if balance, err = Balance(ctx, c.Tx, c.PracticeID); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, err
 				}
-				return ledgerHistory(r.Context(), c.Tx, c.PracticeID, after)
+				return ledgerHistory(ctx, c.Tx, c.PracticeID, after)
 			},
 			func(v LedgerEntry) (time.Time, string) { return v.CreatedAt, v.ID })
 		if !ok {
@@ -155,6 +192,13 @@ func GetBalanceHandler(terms legal.Document) apierr.Endpoint[BalanceResponse] {
 			return
 		}
 
-		w.JSON(http.StatusOK, BalanceResponse{Balance: balance, Ledger: ledger, Price: pricing.today, ComingPrice: pricing.coming})
+		disputed, err := disputes(ctx, c.Tx, c.PracticeID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
+		w.JSON(http.StatusOK, BalanceResponse{Balance: balance, Ledger: ledger, Disputes: disputed, Price: pricing.today, ComingPrice: pricing.coming})
 	})
 }

@@ -20,7 +20,7 @@ func TestStripeDestinationMatchesPurchaseHandler(t *testing.T) {
 	}
 
 	subscribed := destinations["/api/stripe/webhook"].EnabledEvents
-	if !slices.Equal(subscribed, []string{string(purchaseEventType)}) {
-		t.Errorf("terraform/stripe/destinations.json subscribes /api/stripe/webhook to %q; PostPurchaseWebhookHandler takes only %q", subscribed, purchaseEventType)
+	if !slices.Equal(subscribed, HandledEventTypes()) {
+		t.Errorf("terraform/stripe/destinations.json subscribes /api/stripe/webhook to %q; PostPurchaseWebhookHandler takes %q", subscribed, HandledEventTypes())
 	}
 }

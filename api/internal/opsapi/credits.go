@@ -16,6 +16,19 @@ type PracticeMonth struct {
 	UTMContent  *string `json:"utmContent,omitzero"`
 }
 
+// OpenDispute is a bank's dispute of a Credit purchase that has not closed.
+type OpenDispute struct {
+	PracticeID   string    `json:"practiceId"`
+	PracticeName string    `json:"practiceName"`
+	AmountCents  int64     `json:"amountCents"`
+	OpenedAt     time.Time `json:"openedAt"`
+	ForTesting   bool      `json:"forTesting"`
+}
+
+type OpenDisputeList struct {
+	Items []OpenDispute `json:"items"`
+}
+
 type MonthTotals struct {
 	CreditsBought        int `json:"creditsBought"`
 	CreditsSpent         int `json:"creditsSpent"`

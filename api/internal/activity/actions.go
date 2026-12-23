@@ -110,6 +110,12 @@ const (
 	// ActionCreditsRefunded is a Platform operator's refund of purchased
 	// Credits, from ops (#2481) -- diff credits, amountCents, taxCents.
 	ActionCreditsRefunded PracticeAction = "credits_refunded"
+	// The next three are a bank's dispute of a Credit purchase opening and
+	// closing (#4320) -- diff amountCents and credits (taken, returned or
+	// kept).
+	ActionCreditDisputeOpened PracticeAction = "credit_dispute_opened"
+	ActionCreditDisputeWon    PracticeAction = "credit_dispute_won"
+	ActionCreditDisputeLost   PracticeAction = "credit_dispute_lost"
 	// ActionFoundingGrantIssued is a Platform operator's founding grant,
 	// from ops (#2482) -- diff staffCount, credits.
 	ActionFoundingGrantIssued PracticeAction = "founding_grant_issued"

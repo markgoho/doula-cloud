@@ -46,8 +46,12 @@ var ActRefund = LotAct{Origin: "refund", Requires: LotOpen, RefundableOnly: true
 // Practice's deletion (ADR-0031).
 var ActForfeit = LotAct{Origin: "forfeit", Requires: LotOpen}
 
+// ActDispute is a disputed purchase's act: everything left in that one lot
+// (#4320).
+var ActDispute = LotAct{Origin: "dispute", Requires: LotOpen}
+
 // LotActs is every declared act, walked by lotstate_test.go.
-var LotActs = []LotAct{ActConsume, ActRefund, ActForfeit}
+var LotActs = []LotAct{ActConsume, ActRefund, ActForfeit, ActDispute}
 
 // admits reports whether a may draw on l.
 func (a LotAct) admits(l lot) bool {
