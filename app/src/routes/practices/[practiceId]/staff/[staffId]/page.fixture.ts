@@ -189,12 +189,15 @@ export const careOf: Record<string, ClientListPage> = {
 };
 
 /**
- * The roster, both histories and the care, by path.
+ * The roster, both histories, the care and the second factor, by path.
  */
 export function respond(path: string): Response {
 	if (path.includes('/clients')) {
 		const doula = new URL(path, 'https://example.test').searchParams.get('doula');
 		return jsonResponse(careOf[doula ?? ''] ?? { items: [], hasMore: false });
+	}
+	if (path.endsWith('/mfa-recovery')) {
+		return jsonResponse({ hasSecondFactor: true });
 	}
 	if (path.includes('/work-state-history')) {
 		return jsonResponse(workStateHistories[subjectOf(path)] ?? { memberSince: '2026-01-01T00:00:00Z', items: [], hasMore: false });

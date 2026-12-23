@@ -120,6 +120,27 @@ describe("a Staff member's page", () => {
 			.toHaveAttribute('href', `/practices/practice-1/staff/${contractor.staffId}/mfa-recovery`);
 	});
 
+	it('offers no recovery code for a member with no second factor', async () => {
+		await setup({
+			variant: asContractor,
+			answer: (path) => (path.endsWith('/mfa-recovery') ? jsonResponse({ hasSecondFactor: false }) : undefined)
+		});
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: contractor.name })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Access' })).toBeVisible();
+		expect(requests('/mfa-recovery')).toHaveLength(1);
+		expect(testPage.getByRole('link', { name: 'Send a recovery code' }).elements()).toHaveLength(0);
+	});
+
+	it('still offers a recovery code when the second factor could not be read', async () => {
+		await setup({
+			variant: asContractor,
+			answer: (path) => (path.endsWith('/mfa-recovery') ? refusal('Try again.', 502) : undefined)
+		});
+
+		await expect.element(testPage.getByRole('link', { name: 'Send a recovery code' })).toBeVisible();
+	});
+
 	it('offers no recovery code to the Owner on her own record', async () => {
 		await setup();
 
