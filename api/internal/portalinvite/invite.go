@@ -110,13 +110,7 @@ func InviteHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InviteResponse] {
 			apierr.Write(w, status, code, msg, nil)
 			return
 		}
-		if err := activity.Record(r.Context(), tx, activity.Entry{
-			PracticeID:  practiceID,
-			SubjectKind: activity.SubjectEngagement,
-			SubjectID:   engagementID,
-			Action:      string(activity.ActionPortalInviteSent),
-			Actor:       activity.StaffActor(c.StaffID),
-		}); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), tx, practiceID, engagementID, activity.StaffActor(c.StaffID), activity.ActionPortalInviteSent, nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

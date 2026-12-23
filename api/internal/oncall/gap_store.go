@@ -3,12 +3,9 @@ package oncall
 import (
 	"context"
 	"database/sql"
-	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"time"
-
-	"doula-cloud/api/internal/activity"
 )
 
 // gapFacts is a gap's stored shape, as written and as recorded in a
@@ -108,36 +105,6 @@ func scanGap(row scanner) (Gap, error) {
 // readGap reads one gap as the response shows it.
 func readGap(ctx context.Context, tx *sql.Tx, gapID string) (Gap, error) {
 	return scanGap(tx.QueryRowContext(ctx, `SELECT `+gapColumns+` `+gapJoins+` WHERE g.id = $1`, gapID))
-}
-
-// recordGap writes one gap action to the Engagement's Activity ledger.
-func recordGap(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaffID string, action activity.EngagementAction, diff gapDiff) error {
-	return record(ctx, tx, activity.SubjectEngagement, practiceID, engagementID, actorStaffID, string(action), diff)
-}
-
-// record is the one path every on-call write takes to the Activity
-// ledger: marshal the diff, name the acting Staff member, and say which
-// action failed if the write does. The three write sites -- a gap, an
-// Engagement's rule or narrowing, and the Practice's own rule -- differ
-// only in the subject they name and the diff they carry.
-func record(ctx context.Context, tx *sql.Tx, subjectKind, practiceID, subjectID, actorStaffID, action string, diff any) error {
-	raw, err := json.Marshal(diff)
-	if err != nil {
-		// coverage:ignore reason: marshal of a fixed, always-serializable value never fails
-		return fmt.Errorf("oncall: marshal %s diff: %w", action, err)
-	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: subjectKind,
-		SubjectID:   subjectID,
-		Action:      action,
-		Diff:        raw,
-		Actor:       activity.StaffActor(actorStaffID),
-	}); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("oncall: record %s: %w", action, err)
-	}
-	return nil
 }
 
 // queueGapNotice queues the "a birth needs on-call cover" Notification

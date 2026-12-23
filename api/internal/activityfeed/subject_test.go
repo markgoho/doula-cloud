@@ -46,7 +46,7 @@ func TestListForSubject_ScopesToOneSubjectOnly(t *testing.T) {
 
 // TestListForSubject_ExcludedActionsNotInHidesThoseRows proves the
 // caller-supplied exclusion clause portal.ActivityHandler builds from
-// activity.StaffingActions() actually filters at the SQL level.
+// the catalog's readers actually filters at the SQL level.
 func TestListForSubject_ExcludedActionsNotInHidesThoseRows(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "ListForSubject Exclude Practice")

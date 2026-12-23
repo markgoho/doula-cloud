@@ -51,6 +51,7 @@ type Target struct {
 	Unions     []Union
 	Names      map[reflect.Type]string
 	Values     map[reflect.Type]string
+	Strings    map[string][]string
 	Command    string
 	Where      string
 	Unprefixed bool
@@ -62,7 +63,7 @@ func RenderFor(root string, routes []Route, target Target) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	generator := Generator{ModulePath: ModulePath, Root: root, Command: target.Command, Where: target.Where, Unprefixed: target.Unprefixed, Unions: target.Unions, Names: target.Names, Values: target.Values}
+	generator := Generator{ModulePath: ModulePath, Root: root, Command: target.Command, Where: target.Where, Unprefixed: target.Unprefixed, Unions: target.Unions, Names: target.Names, Values: target.Values, Strings: target.Strings}
 	return generator.GenerateRoutes(declared)
 }
 

@@ -308,14 +308,7 @@ func recordRefundActivity(ctx context.Context, tx *sql.Tx, practiceID, engagemen
 		// coverage:ignore reason: a map of strings and an int64 always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("payments: marshal refund activity: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionPaymentRefunded),
-		Diff:        diff,
-		Actor:       actor,
-	}, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, activity.ActionPaymentRefunded, diff, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("payments: record refund activity: %w", err)
 	}

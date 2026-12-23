@@ -18,26 +18,18 @@ import (
 // activityPageSize is one page of the ledger.
 const activityPageSize = 30
 
-// staffingActions is the exclusion list built once from
-// activity.StaffingActions() -- GLOSSARY.md's Activity entry: a
-// Client reads her own Activity, "never who inside the Practice did
-// what." An Offer names which Doula was asked, accepted or bumped, and a
-// Visit reassignment names which Doula covers it; both are Practice
-// roster facts, not facts about her. A void request and its refusal are
-// the same sentence in its other framing -- the Practice deliberating
-// with itself about her Contract, nothing of hers changed either way
-// (#1096); the void itself is not in the set and still reaches her. It
-// reaches the query as bound parameters (activitypage.Query's own doc
-// comment), so it is a list of names here and never a fragment of SQL.
-var staffingActions = buildStaffingActions()
+// keptFromClient is every Engagement action whose catalog entry keeps it off
+// her ledger -- GLOSSARY.md's Activity entry: a Client reads her own
+// Activity, "never who inside the Practice did what." It reaches the query as
+// bound parameters (activitypage.Query's own doc comment), so it is a list of
+// names here and never a fragment of SQL.
+var keptFromClient = activity.ActionsWhere(func(k activity.Kind) bool {
+	return k.Subject == activity.SubjectEngagement && !k.Readers.Client()
+})
 
-func buildStaffingActions() []string {
-	return actionNames(activity.StaffingActions())
-}
-
-// withoutBirthPlan is staffingActions with activity.BirthPlanActions()
+// withoutBirthPlan is keptFromClient with activity.BirthPlanActions()
 // added: the exclusion list for an Engagement that offers her no Birth
-// Plan (#2219, #2277). Built once like staffingActions, and chosen per
+// Plan (#2219, #2277). Built once like keptFromClient, and chosen per
 // read from engagement.OffersBirthPlan -- the same derivation the portal
 // nav, the hub card and the Birth Plan route already ask -- so nothing
 // is stored to hide the rows and correcting an outcome back to a live
@@ -45,7 +37,7 @@ func buildStaffingActions() []string {
 // Staff-side ledger still reads them; only this read leaves them out.
 // They leave in the query, not after it, so a page is still a full page
 // and the cursor still finds the rest.
-var withoutBirthPlan = slices.Concat(staffingActions, actionNames(activity.BirthPlanActions()))
+var withoutBirthPlan = slices.Concat(keptFromClient, actionNames(activity.BirthPlanActions()))
 
 func actionNames(actions []activity.EngagementAction) []string {
 	names := make([]string, len(actions))
@@ -61,7 +53,7 @@ func actionNames(actions []activity.EngagementAction) []string {
 // activityfeed.ListForSubject (a Staff-side one included, where the real
 // name is exactly what ADR-0022 asks the ledger to carry) to remember
 // this redaction itself. GLOSSARY.md's Activity entry, the second half of
-// the same sentence staffingActions answers: "she reads her own
+// the same sentence keptFromClient answers: "she reads her own
 // Activity ... never who inside the Practice did what." Excluding
 // staffing-shaped actions (offer_*, visit_reassigned) is not enough on
 // its own: every remaining Staff-authored row (a Contract sent, an
@@ -86,7 +78,7 @@ func redactStaffActorNames(items []activityfeed.Entry) {
 // the whole of the access decision -- there is no role hierarchy to
 // filter further, and GLOSSARY.md's Activity entry says she reads "her
 // money" in full, unlike an employed Doula under ADR-0008's money tier.
-// staffingActions excludes Practice-roster actions outright, and
+// keptFromClient excludes Practice-roster actions outright, and
 // redactStaffActorNames replaces every surviving Staff actor's own name --
 // together the two halves of that same GLOSSARY.md sentence. Must be
 // mounted behind clientauth.Middleware.
@@ -130,7 +122,7 @@ func ActivityHandler() apierr.Endpoint[activityfeed.ListResponse] {
 			return
 		}
 
-		excluded := staffingActions
+		excluded := keptFromClient
 		if !engagement.OffersBirthPlan(birthPlan) {
 			excluded = withoutBirthPlan
 		}

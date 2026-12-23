@@ -164,13 +164,7 @@ func recordPreAccountDecline(ctx context.Context, tx *sql.Tx, offerID string) er
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("offer: resolve practice for pre-account decline: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionOfferDeclined),
-		Actor:       activity.SystemActor(),
-	}, activity.ScopedTo(practiceID), activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.SystemActor(), activity.ActionOfferDeclined, nil, activity.ScopedTo(practiceID), activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("offer: record pre-account decline: %w", err)
 	}

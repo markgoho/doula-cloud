@@ -66,7 +66,7 @@ type DueDateChangeResponse struct {
 //
 // The Activity row is due_date_changed, with both sides of the fact
 // (dueDateBefore, null for a first date, and dueDateAfter) and the Staff
-// member who acted. It is in activity's staffingActions, beside
+// member who acted. It is kept from a Client by the Activity catalog, beside
 // kind_changed: the Practice's own record of how a mutable fact came to
 // be.
 //
@@ -126,8 +126,7 @@ func ChangeDueDateHandler() apierr.Endpoint[DueDateChangeResponse] {
 			return
 		}
 
-		if err := recordFact(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID, activity.ActionDueDateChanged,
-			map[string]any{"dueDateBefore": current, "dueDateAfter": target}); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionDueDateChanged, map[string]any{"dueDateBefore": current, "dueDateAfter": target}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

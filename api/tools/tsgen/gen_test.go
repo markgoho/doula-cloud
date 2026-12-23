@@ -449,3 +449,20 @@ func TestRender_NamesTheRouteWhoseBodyItCannotRead(t *testing.T) {
 		t.Errorf("err = %v, want one naming the route", err)
 	}
 }
+
+func TestRenderFor_WritesAUnionOfStringsAndRefusesANameTaken(t *testing.T) {
+	routes := []tsgen.Route{{Method: "GET", Path: "/x", Responses: []reflect.Type{reflect.TypeFor[apierr.NoBody]()}}}
+	out, err := tsgen.RenderFor("../..", routes, tsgen.Target{Strings: map[string][]string{"Action": {"a", "b"}}})
+	if err != nil || !strings.Contains(out, "export type Action = 'a' | 'b';\n") {
+		t.Fatalf("out = %q, err = %v", out, err)
+	}
+	named := []tsgen.Route{{Method: "GET", Path: "/x", Responses: []reflect.Type{reflect.TypeFor[Taken]()}}}
+	if _, err := tsgen.RenderFor("../..", named, tsgen.Target{Unprefixed: true, Strings: map[string][]string{"Taken": {"a"}}}); err == nil {
+		t.Fatal("a union took a type's name, want a refusal")
+	}
+}
+
+// Taken is a body whose name a string union also asks for.
+type Taken struct {
+	Name string `json:"name"`
+}

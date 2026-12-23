@@ -111,8 +111,7 @@ func ClearGapHandler() apierr.Endpoint[apierr.NoBody] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if err := recordGap(r.Context(), c.tx, c.practiceID, c.engagementID, c.actorID,
-			activity.ActionCoverageGapCleared, gapDiff{GapID: gapID, Before: &before}); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.tx, c.practiceID, c.engagementID, activity.StaffActor(c.actorID), activity.ActionCoverageGapCleared, gapDiff{GapID: gapID, Before: &before}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -190,9 +189,9 @@ func (c gapWrite) insertGap(ctx context.Context, facts gapFacts) (string, error)
 // It reports whether one was queued, which is when a handler nudges the
 // worker.
 func (c gapWrite) recordSaved(ctx context.Context, gapID string, action activity.EngagementAction, diff gapDiff, saved gapFacts) (bool, error) {
-	if err := recordGap(ctx, c.tx, c.practiceID, c.engagementID, c.actorID, action, diff); err != nil {
+	if err := activity.RecordOnEngagement(ctx, c.tx, c.practiceID, c.engagementID, activity.StaffActor(c.actorID), action, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return false, err
+		return false, fmt.Errorf("oncall: record coverage gap: %w", err)
 	}
 	if saved.CoveringStaffID != nil {
 		return false, nil

@@ -67,6 +67,9 @@ type Generator struct {
 	// renders to. A list or map of the bare `any` is refused: its elements
 	// must be a named type whose values are written here.
 	Values map[reflect.Type]string
+	// Strings are unions of strings the Go source holds as values rather
+	// than as a type's constants: a TypeScript name, and its members.
+	Strings map[string][]string
 
 	decls  map[string]string
 	owners map[string]reflect.Type
@@ -119,6 +122,9 @@ func (g *Generator) GenerateRoutes(routes []Route) (string, error) {
 		return "", err
 	}
 	table.WriteString("}\n")
+	if err := g.stringUnions(); err != nil {
+		return "", err
+	}
 	if also.Len() == 0 {
 		return g.render(table.String()), nil
 	}
@@ -141,6 +147,16 @@ func (g *Generator) render(tail string) string {
 	}
 	out.WriteString(tail)
 	return out.String()
+}
+
+func (g *Generator) stringUnions() error {
+	for name, values := range g.Strings {
+		if _, taken := g.decls[name]; taken {
+			return fmt.Errorf("%w: %s is already declared", errUnsupported, name)
+		}
+		g.decls[name] = "export type " + name + " = '" + strings.Join(values, "' | '") + "';\n"
+	}
+	return nil
 }
 
 // body is ref for a whole response body, which is never null.
