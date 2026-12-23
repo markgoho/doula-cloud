@@ -225,7 +225,7 @@ card that names several people: "Priya Raman: See you Saturday.".
 export function lastSaid(
 	last: LastMessage | undefined,
 	timeZone: string,
-	now: Date = new Date(),
+	now: Date,
 	readerId?: string
 ): { words: string; when: string } | undefined {
 	const words = last ? wordsOf(last) : '';
@@ -242,7 +242,7 @@ export function contactOf(
 	last: LastMessage | undefined,
 	practiceName: string,
 	timeZone: string,
-	now: Date = new Date(),
+	now: Date,
 	readerId?: string
 ): Contact {
 	const fromStaff = last && last.senderType !== 'client' ? last.senderName : undefined;
