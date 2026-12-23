@@ -74,6 +74,13 @@ func wantsAmounts(t *testing.T, reader amountReader, what, body string, keys ...
 	}
 }
 
+func secondOverTheLimit(pcn string) clearinghouse.RemittedClaim {
+	return clearinghouse.RemittedClaim{PatientControlNumber: pcn, PayerClaimNumber: payerNumber, StatusCode: "1", PaidCents: upstateRate, Lines: []clearinghouse.RemittedLine{
+		{ControlNumber: "1", PaidCents: upstateRate},
+		{ControlNumber: "2", Adjustments: []clearinghouse.Adjustment{{GroupCode: "CO", ReasonCode: limitCode, AmountCents: 12_000}}},
+	}}
+}
+
 func TestAmounts_AreLeftOutForAContractorOnEveryElectronicResponse(t *testing.T) {
 	for _, reader := range amountReaders() {
 		t.Run(reader.name, func(t *testing.T) {
@@ -89,10 +96,7 @@ func TestAmounts_AreLeftOutForAContractorOnEveryElectronicResponse(t *testing.T)
 			wantsAmounts(t, reader, "the send", e.reply(http.MethodPost, url+"/send", http.StatusOK, reqtest.JSON(claim.SendRequest{})), `"chargeCents"`)
 
 			e.drain()
-			e.remit("TRN-1", clearinghouse.RemittedClaim{PatientControlNumber: v.PatientControlNumber, PayerClaimNumber: payerNumber, StatusCode: "1", PaidCents: upstateRate, Lines: []clearinghouse.RemittedLine{
-				{ControlNumber: "1", PaidCents: upstateRate},
-				{ControlNumber: "2", Adjustments: []clearinghouse.Adjustment{{GroupCode: "CO", ReasonCode: limitCode, AmountCents: 12_000}}},
-			}})
+			e.remit("TRN-1", secondOverTheLimit(v.PatientControlNumber))
 			noAmount(t, "Activity", e.reply(http.MethodGet, e.PracticeURL("/activity"), http.StatusOK))
 			paid := e.reply(http.MethodGet, url, http.StatusOK)
 			wantsAmounts(t, reader, "the Claim paid in part", paid, `"paidCents"`, "Paid in part ($", "for this service has been reached")
