@@ -449,6 +449,38 @@ func TestFinishErasure_AnOwnerFinishesOnceThePeriodEnds(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, owner)
 }
 
+func TestFinishHoldsOfPractice_FinishesThatPracticesOpenHoldsOnceAndNoOthers(t *testing.T) {
+	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	e := newEraseEnv(t, fixture.At(now))
+	e.submitClaim("2026-12-10", "accepted")
+	file := e.returned("835-held", "PCN3479")
+	e.erase()
+	const another = "00000000-0000-0000-0000-00000000dead"
+
+	for _, step := range []struct {
+		practiceID        string
+		holds, claimFiles int
+	}{{another, 0, 0}, {e.Practice.ID, 1, 1}, {e.Practice.ID, 0, 0}} {
+		e.inTx(func(tx *sql.Tx) {
+			if _, err := tx.ExecContext(t.Context(), `SELECT set_config('app.current_practice_id', $1, true)`, step.practiceID); err != nil {
+				t.Fatal(err)
+			}
+			holds, claimFiles, err := client.FinishHoldsOfPractice(t.Context(), tx, step.practiceID, now)
+			if err != nil || holds != step.holds || claimFiles != step.claimFiles {
+				t.Errorf("practice %s: finished %d holds and %d files, err %v, want %d and %d", step.practiceID, holds, claimFiles, err, step.holds, step.claimFiles)
+			}
+		})
+		if step.practiceID == another {
+			e.requireFile(file, nil)
+		}
+	}
+
+	e.requireFile(file, &now)
+	if left := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM client_erasure_holds WHERE finished_at IS NULL OR finished_by IS NOT NULL OR family_name IS NOT NULL`); left != 0 {
+		t.Errorf("%d holds are still open, name a person, or keep a name", left)
+	}
+}
+
 func TestHold_IsTheOwnersAlone(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("2026-12-10", "accepted")

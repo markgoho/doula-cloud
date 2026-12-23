@@ -89,10 +89,11 @@ var dataTables = []DataTable{
 		NotExported: "key material (#288)",
 	},
 	{
-		Name:        "client_erasure_holds",
-		Kept:        map[string][]string{heldForClaim: {"given_name", "family_name", "preferred_name", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code"}},
-		Stays:       "only an erased record has one, and an erased record is never merged",
-		NotExported: "an export never shows what an Erasure holds (ADR-0031)",
+		Name:       "client_erasure_holds",
+		Kept:       map[string][]string{heldForClaim: {"given_name", "family_name", "preferred_name", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code"}},
+		Stays:      "only an erased record has one, and an erased record is never merged",
+		ExportFile: "held_claim_record.csv",
+		Omitted:    map[string][]string{"only an open hold is exported, and it has neither": {"finished_by"}},
 	},
 	{
 		Name: "client_notes", Deleted: true, Moves: true,
