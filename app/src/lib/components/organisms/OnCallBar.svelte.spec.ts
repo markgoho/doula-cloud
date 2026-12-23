@@ -27,11 +27,13 @@ interface SetupOptions {
 	withFill?: boolean;
 	fillLabel?: () => string;
 	isPinOnly?: boolean;
+	changeDaysHref?: string;
+	width?: number;
 }
 
-async function setup({ source: shown = source, isSolo = true, due = { day: '2027-01-04', label: 'Due Jan 4' }, hasDue = true, axis = false, withFill = true, fillLabel, isPinOnly }: SetupOptions = {}) {
+async function setup({ source: shown = source, isSolo = true, due = { day: '2027-01-04', label: 'Due Jan 4' }, hasDue = true, axis = false, withFill = true, fillLabel, isPinOnly, changeDaysHref, width }: SetupOptions = {}) {
 	const onFill = vi.fn();
-	await render(OnCallBar, {
+	const { container } = await render(OnCallBar, {
 		name: 'Millie Boyd',
 		segments: barSegments(shown, { today, to, clock, clientHueId: 'millie' }),
 		from: today,
@@ -42,9 +44,11 @@ async function setup({ source: shown = source, isSolo = true, due = { day: '2027
 		axis,
 		fillLabel,
 		isPinOnly,
+		changeDaysHref,
 		onFill: withFill ? onFill : undefined
 	});
-	return { onFill };
+	if (width !== undefined) (container.firstElementChild as HTMLElement).style.inlineSize = `${width}px`;
+	return { onFill, container };
 }
 
 describe('OnCallBar', () => {
@@ -57,7 +61,7 @@ describe('OnCallBar', () => {
 		await setup();
 		const list = page.getByRole('list');
 		await expect.element(list.getByText('On call, Dec 15 to Jan 9')).toBeInTheDocument();
-		await expect.element(list.getByText('On call, Jan 12 to Jan 18')).toBeInTheDocument();
+		await expect.element(list.getByText('On call, from Jan 12')).toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Away, no backup, Jan 10 to Jan 11' })).toBeVisible();
 	});
 
@@ -142,7 +146,7 @@ describe('OnCallBar', () => {
 			source: { ...source, gaps: [], doulas: [{ ...maya, to: '2026-12-31' }, { staffId: 'priya', name: 'Priya Raman', from: '2027-01-01', to: '2027-02-01' }] }
 		});
 		await expect.element(page.getByText('Maya Okonkwo on call, Dec 15 to Dec 31')).toBeInTheDocument();
-		await expect.element(page.getByText('Priya Raman on call, Jan 1 to Jan 18')).toBeInTheDocument();
+		await expect.element(page.getByText('Priya Raman on call, from Jan 1')).toBeInTheDocument();
 	});
 
 	describe('with stretches too short for a name', () => {
@@ -174,7 +178,7 @@ describe('OnCallBar', () => {
 		it('leaves the Doula with the most days plain, and gives everybody else a pattern', async () => {
 			await setup({ isSolo: false, source: { ...source, gaps: [], doulas: [{ ...maya, from: '2027-01-17' }] } });
 
-			const line = page.getByText('Maya Okonkwo Jan 17 to 18', { exact: true });
+			const line = page.getByText('Maya Okonkwo from Jan 17', { exact: true });
 			await expect.element(line).toBeVisible();
 			expect(patternOf(line.element().previousElementSibling!)).toBe('none');
 		});
@@ -244,11 +248,87 @@ describe('OnCallBar', () => {
 			expect(page.getByRole('list').elements()).toHaveLength(1);
 		});
 
-		it('writes no line where every stretch shows its name', async () => {
-			await setup({ isSolo: false, source: { ...source, gaps: [] } });
+		it('writes no line where every stretch shows its name and days', async () => {
+			const { container } = await setup({ isSolo: false, source: { ...source, gaps: [] }, width: 1200 });
 
-			await expect.element(page.getByText('Maya Okonkwo', { exact: true })).toBeVisible();
-			expect(page.getByText('Maya Okonkwo Dec 15 to Jan 18', { exact: true }).elements()).toHaveLength(0);
+			await expect.element(page.getByText('Maya Okonkwo, past Jan 18', { exact: true })).toBeVisible();
+			expect(container.querySelector(':scope .keys')).toBeNull();
+		});
+	});
+
+	describe('the days of every stretch and gap', () => {
+		const soloShort: BarSource = {
+			...source,
+			doulas: [{ ...maya, to: '2027-01-12' }],
+			gaps: [{ id: 'g1', staffId: 'maya', startsAt: '2026-12-20T05:00:00Z', endsAt: '2026-12-21T05:00:00Z' }]
+		};
+
+		it('writes under the bar the days that do not fit on it, gaps included, for one Doula', async () => {
+			await setup({ source: soloShort, isPinOnly: true, width: 288 });
+
+			await expect.element(page.getByText('On call to Dec 19, 21 to Jan 12', { exact: true })).toBeVisible();
+			await expect.element(page.getByText('Away Dec 20', { exact: true })).toBeVisible();
+			await expect.element(page.getByText('Nobody on call from Jan 13', { exact: true })).toBeVisible();
+		});
+
+		it('writes the days on the bar and no line where there is room', async () => {
+			const { container } = await setup({ source: { ...source, gaps: [] }, isPinOnly: true, width: 900 });
+
+			await expect.element(page.getByText('On call past Jan 18', { exact: true })).toBeVisible();
+			expect(container.querySelector(':scope .keys')).toBeNull();
+		});
+	});
+
+	describe('where the days can be changed', () => {
+		const two: BarSource = {
+			...source,
+			gaps: [],
+			doulas: [{ ...maya, to: '2026-12-31' }, { staffId: 'priya', name: 'Priya Raman', from: '2027-01-01', to: '2027-01-10' }]
+		};
+
+		it('makes each stretch the link there, named for the Doula and the days', async () => {
+			await setup({ source: two, isSolo: false, changeDaysHref: '/days', width: 900 });
+
+			await expect.element(page.getByRole('link', { name: 'Change days, Maya Okonkwo, to Dec 31' })).toHaveAttribute('href', '/days');
+			await expect.element(page.getByRole('link', { name: 'Change days, Priya Raman, Jan 1 to 10' })).toBeVisible();
+		});
+
+		it('draws a plain bar where they cannot', async () => {
+			await setup({ source: two, isSolo: false, width: 900 });
+
+			await expect.element(page.getByText('Maya Okonkwo on call, Dec 15 to Dec 31')).toBeInTheDocument();
+			expect(page.getByRole('link').elements()).toHaveLength(0);
+		});
+
+		it('gives a stretch of one day 24px to press where there is the room, too narrow for the pencil', async () => {
+			await setup({
+				source: { ...source, gaps: [], doulas: [{ ...maya, from: '2026-12-20', to: '2026-12-20' }] },
+				changeDaysHref: '/days',
+				isPinOnly: true,
+				width: 288
+			});
+
+			const link = page.getByRole('link', { name: 'Change days, Maya Okonkwo, Dec 20' });
+			await expect.poll(() => Math.round(link.element().getBoundingClientRect().width)).toBeGreaterThanOrEqual(24);
+			expect(link.element().closest('li')!.querySelector(':scope .pencil')).toBeNull();
+		});
+
+		it('says who covers beside the link', async () => {
+			await setup({ source: { ...source, gaps: [coveredGap('g1', '2026-12-20', '2026-12-30', 'priya', 'Priya Raman')] }, isSolo: false, changeDaysHref: '/days', width: 900 });
+
+			await expect.element(page.getByText(', covering')).toBeInTheDocument();
+		});
+
+		it('puts one “Change days” under the bar where no stretch is wide enough to press', async () => {
+			const everyOther = Array.from({ length: 17 }, (_, index) => {
+				const day = new Date(Date.UTC(2026, 11, 16 + 2 * index)).toISOString().slice(0, 10);
+				const next = new Date(Date.UTC(2026, 11, 17 + 2 * index)).toISOString().slice(0, 10);
+				return { id: `g${index}`, staffId: 'maya', startsAt: `${day}T05:00:00Z`, endsAt: `${next}T05:00:00Z` };
+			});
+			await setup({ source: { ...source, gaps: everyOther }, changeDaysHref: '/days', isPinOnly: true, width: 288 });
+
+			await expect.element(page.getByRole('link', { name: 'Change days, Millie Boyd' })).toHaveAttribute('href', '/days');
+			expect(page.getByRole('link').elements()).toHaveLength(1);
 		});
 	});
 

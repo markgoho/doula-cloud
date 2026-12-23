@@ -137,6 +137,10 @@
 			{heading}
 		</h2>
 		<p>
+			Each stretch and gap has its days on it or in a line under the bar, and where the days can be
+			changed a stretch is the link to change them.
+		</p>
+		<p>
 			Each birth over the coming weeks: who is on call when, the due date as a pin, and any days
 			nobody is on call as a dashed orange gap. A gap is a button where a way to fill it is passed,
 			and a gap of a day is drawn 44px wide where the bar has the room, with nothing covered beside it. The drawing is also its own text:
@@ -155,6 +159,7 @@
 					axis={index === 0}
 					isPinOnly={isOnThePage}
 					fillLabel={isOnThePage ? () => 'Add a Doula' : undefined}
+					changeDaysHref={isOnThePage ? '#change-days' : undefined}
 					onFill={() => {}}
 				/>
 			{/each}
