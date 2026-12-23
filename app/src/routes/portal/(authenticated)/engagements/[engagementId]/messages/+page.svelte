@@ -187,7 +187,7 @@
 </script>
 
 {#snippet urgentCall()}
-	<UrgentCall phone={urgentPhone!} line={page.data.urgentCallLine} />
+	<UrgentCall phone={urgentPhone} line={page.data.urgentCallLine} />
 {/snippet}
 
 {#snippet content()}
@@ -208,7 +208,7 @@
 		readerSenderType="client"
 		showsFaces
 		{sentConfirmation}
-		aboveReply={urgentPhone ? urgentCall : undefined}
+		aboveReply={urgentCall}
 	/>
 {/snippet}
 

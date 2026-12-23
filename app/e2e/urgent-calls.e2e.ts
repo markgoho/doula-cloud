@@ -29,6 +29,7 @@ test('A Client can call the number the Practice set, with no signal too', async 
 		const call = portal.getByRole('link', { name: 'Call (585) 555-0142' });
 		await expect(call).toHaveAttribute('href', 'tel:+15855550142');
 		await expect(portal.getByText('Labor, or bleeding')).toBeVisible();
+		await expect(portal.getByRole('link', { name: 'In an emergency, call 911' })).toHaveAttribute('href', 'tel:911');
 		await scanSettled(portal, 'the portal home with a number for urgent calls');
 
 		await portal.getByRole('link', { name: 'Send a message' }).click();

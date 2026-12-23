@@ -19,7 +19,12 @@
 	</section>
 
 	<section>
-		<h2>After a loss: the number alone</h2>
+		<h2>After a loss: the number with no line</h2>
 		<UrgentCall phone="+15855550142" />
+	</section>
+
+	<section>
+		<h2>No number set: 911 alone</h2>
+		<UrgentCall />
 	</section>
 </stack-l>

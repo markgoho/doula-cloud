@@ -68,6 +68,7 @@ describe('The Client-portal message thread, after Send (#2210)', () => {
 				'Message sent to Riverside Doula Collective. A reply will show here. Do not rely on messages for anything urgent.'
 			);
 		await expect.element(page.getByText(sent.body)).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'In an emergency, call 911' })).toHaveAttribute('href', 'tel:911');
 		expect(page.getByText('For anything urgent, call').elements()).toHaveLength(0);
 	});
 
@@ -81,6 +82,7 @@ describe('The Client-portal message thread, after Send (#2210)', () => {
 			.element(page.getByRole('link', { name: 'Call (585) 555-0142' }))
 			.toHaveAttribute('href', `tel:${urgentCall.urgentCallPhone}`);
 		await expect.element(page.getByText(urgentCall.urgentCallLine)).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'In an emergency, call 911' })).toHaveAttribute('href', 'tel:911');
 		expect(page.getByText(/urgent/).elements()).toHaveLength(1);
 	});
 
