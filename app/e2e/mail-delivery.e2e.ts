@@ -76,7 +76,7 @@ test('An invitation arrives as readable mail, and a complaint stops the next one
 	await page.goto(`${MAILBOX_URL}/inbox/${encodeURIComponent(doulaEmail)}`);
 	await expect(page.getByRole('link', { name: INVITE_SUBJECT })).toBeVisible();
 	await page.getByRole('link', { name: INVITE_SUBJECT }).click();
-	await page.getByRole('link', { name: /\/accept-invite\?token=/ }).click();
+	await page.getByRole('link', { name: /\/accept-invite#token=/ }).click();
 
 	await expect(page.getByText(`was sent to ${doulaEmail}.`)).toBeVisible();
 	await expect(page.getByLabel('Create a password')).toBeVisible();

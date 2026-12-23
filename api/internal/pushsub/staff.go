@@ -33,7 +33,7 @@ func RegisterHandler() apierr.Endpoint[apierr.NoBody] {
 // for a given endpoint. Must be mounted behind staffauth.Middleware.
 func UnregisterHandler() apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](staffauth.Handler(func(w http.ResponseWriter, r *http.Request, c staffauth.Call) {
-		endpoint, ok := requireEndpointQueryParam(w, r)
+		endpoint, ok := decodeUnsubscribeRequest(w, r)
 		if !ok {
 			return
 		}

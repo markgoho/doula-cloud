@@ -14,6 +14,10 @@ import { E2E_API_HOST, E2E_API_PORT, DEV_SERVER_PORT, PREVIEW_SERVER_PORT } from
 const cpuBudget = Math.max(availableParallelism() - 1, 1);
 const BROWSER_WORKERS = Math.min(6, cpuBudget);
 
+// What `api/internal/staticweb` sends in production (#4012), so a page meets
+// the same policy here and in the e2e suite.
+const PAGE_HEADERS = { 'Referrer-Policy': 'no-referrer' };
+
 export default defineConfig({
 	// The app's own build stamp (#1527): GITHUB_SHA is set by GitHub
 	// Actions in every job already, ci.yml's `deploy-api` build step
@@ -50,13 +54,15 @@ export default defineConfig({
 		port: DEV_SERVER_PORT,
 		proxy: {
 			'/api': `http://${E2E_API_HOST}:${E2E_API_PORT}`
-		}
+		},
+		headers: PAGE_HEADERS
 	},
 	preview: {
 		port: PREVIEW_SERVER_PORT,
 		proxy: {
 			'/api': `http://${E2E_API_HOST}:${E2E_API_PORT}`
-		}
+		},
+		headers: PAGE_HEADERS
 	},
 	test: {
 		expect: { requireAssertions: true },

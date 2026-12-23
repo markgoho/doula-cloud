@@ -9,8 +9,6 @@ import (
 	"doula-cloud/api/internal/reqtest"
 )
 
-const endpointQuery = "?endpoint="
-
 func TestRegister_StoresTheDevice(t *testing.T) {
 	e := newClientEnv(t)
 	for _, s := range e.bothSubscriptions() {
@@ -141,7 +139,7 @@ func TestUnregister_RemovesTheDevice(t *testing.T) {
 		t.Run(s.name, func(t *testing.T) {
 			endpoint := "https://push.example.com/" + s.name + "-leaving"
 			s.register(t, endpoint)
-			s.unregister(t, endpointQuery+endpoint, http.StatusNoContent)
+			s.unregister(t, endpoint, http.StatusNoContent)
 			if got := countSubscriptions(t, e.DB, endpoint); got != 0 {
 				t.Fatalf("push_subscriptions rows for endpoint = %d, want 0 after unregister", got)
 			}
@@ -154,6 +152,7 @@ func TestUnregister_MissingEndpointRejected(t *testing.T) {
 	for _, s := range e.bothSubscriptions() {
 		t.Run(s.name, func(t *testing.T) {
 			s.unregister(t, "", http.StatusBadRequest)
+			reqtest.ExpectStatus(t, http.MethodPost, s.url+"/unregister", http.StatusBadRequest, s.as, reqtest.RawJSON([]byte("not json")))
 		})
 	}
 }
@@ -171,7 +170,7 @@ func TestUnregisterHandler_CannotDeleteAnotherStaffMembersSubscription(t *testin
 	const endpoint = "https://push.example.com/staff-a-device"
 	owner.register(t, endpoint)
 
-	attacker.unregister(t, endpointQuery+endpoint, http.StatusNoContent) // a no-op delete is still a success response
+	attacker.unregister(t, endpoint, http.StatusNoContent) // a no-op delete is still a success response
 	if got := countSubscriptions(t, e.DB, endpoint); got != 1 {
 		t.Fatalf("push_subscriptions rows for endpoint = %d, want 1 (Staff A's row must survive)", got)
 	}

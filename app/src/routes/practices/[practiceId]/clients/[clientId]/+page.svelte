@@ -212,7 +212,7 @@
 		inviteLink = '';
 		try {
 			const { inviteToken } = await sendPortalInvite(apiFetchWithSession, { practiceId, engagementId: target.engagementId });
-			inviteLink = `${location.origin}/portal/accept-invite?token=${inviteToken}`;
+			inviteLink = `${location.origin}/portal/accept-invite#token=${inviteToken}`;
 			inviteSent = `Sent ${formatInstant(new Date().toISOString(), zone)}.`;
 			void refresh();
 			await tick();

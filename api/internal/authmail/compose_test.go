@@ -48,7 +48,7 @@ func TestComposeTokenMail_UnverifiedSendsVerificationLink(t *testing.T) {
 	if to != "person@example.com" {
 		t.Fatalf("to = %q, want the account's current email", to)
 	}
-	wantLink := testComposeAppBaseURL + "/verify-email?token=verify-token"
+	wantLink := testComposeAppBaseURL + "/verify-email#token=verify-token"
 	if !strings.Contains(text, wantLink) || subject == "" {
 		t.Fatalf("subject/text = %q/%q, want the verification link %q", subject, text, wantLink)
 	}
@@ -75,7 +75,7 @@ func TestComposeTokenMail_PasswordResetSendsResetLink(t *testing.T) {
 	if to != "person+reset@example.com" {
 		t.Fatalf("to = %q, want the address the link names", to)
 	}
-	wantLink := testComposeAppBaseURL + "/reset-password?token=reset-token#email=person%2Breset%40example.com\n"
+	wantLink := testComposeAppBaseURL + "/reset-password#token=reset-token&email=person%2Breset%40example.com\n"
 	if !strings.Contains(text, wantLink) {
 		t.Fatalf("text %q does not contain link %q", text, wantLink)
 	}

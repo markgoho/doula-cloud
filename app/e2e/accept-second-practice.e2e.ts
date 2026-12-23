@@ -33,7 +33,7 @@ test('accepting a second Practice lands there, and the next sign-in goes there t
 	expect(invite.ok(), `invite failed: ${invite.status()} ${inviteBody}`).toBe(true);
 	const inviteToken = await readStaffInviteToken(request, parseJson<{ invitationId: string }>(inviteBody).invitationId);
 
-	await page.goto(`/accept-invite?token=${inviteToken}`);
+	await page.goto(`/accept-invite#token=${inviteToken}`);
 	await page.getByLabel('Password').fill(sasha.password);
 	const landed = staffLandingSettled(page, other.practiceId);
 	await page.getByRole('button', { name: 'Accept invite' }).click();

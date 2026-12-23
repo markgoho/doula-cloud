@@ -130,7 +130,7 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 		if staffinvitation.StateOf(staffinvitation.Status(r.status), r.expiresAt, now) != staffinvitation.StatePending {
 			return "", "", "", outbox.ErrAlreadyDone
 		}
-		link := mailer.AppBaseURL + "/accept-invite?token=" + r.inviteToken.String
+		link := mailer.AppBaseURL + "/accept-invite#token=" + r.inviteToken.String
 		return r.address, staffInviteSubject, staffInviteText(link), nil
 	}
 }

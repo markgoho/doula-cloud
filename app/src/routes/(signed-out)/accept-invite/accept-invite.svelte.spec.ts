@@ -18,14 +18,14 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } f
  * filled once the imports have run.
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
-const inviteToken = new URL(fixture.url).searchParams.get('token') ?? '';
+const inviteToken = new URLSearchParams(new URL(fixture.url).hash.slice(1)).get('token') ?? '';
 
 function urlWithToken(token: string): URL {
 	const url = new URL(fixture.url);
-	if (token === '') url.search = '';
-	else url.searchParams.set('token', token);
+	url.hash = token === '' ? '' : `token=${token}`;
 	return url;
 }
 

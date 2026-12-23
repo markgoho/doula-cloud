@@ -2303,7 +2303,7 @@ if (contractBilling) {
 			// lifts the Contract section's block and hides this action's
 			// own visibility question ("never invited") right away.
 			clientPortalOverride = { portalInviteStatus: 'invited', portalInviteDelivery: 'pending', emailSuppressed: false };
-			return `${location.origin}/portal/accept-invite?token=${created.inviteToken}`;
+			return `${location.origin}/portal/accept-invite#token=${created.inviteToken}`;
 		}, 'We could not send the invitation to sign in.');
 		if (!isSent) return;
 		acted.say(`${clientFirstName} is invited to sign in. The email is on its way.`);

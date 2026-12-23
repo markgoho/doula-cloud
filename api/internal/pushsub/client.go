@@ -35,7 +35,7 @@ func ClientRegisterHandler() apierr.Endpoint[apierr.NoBody] {
 // population. Must be mounted behind clientauth.Middleware.
 func ClientUnregisterHandler() apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
-		endpoint, ok := requireEndpointQueryParam(w, r)
+		endpoint, ok := decodeUnsubscribeRequest(w, r)
 		if !ok {
 			return
 		}

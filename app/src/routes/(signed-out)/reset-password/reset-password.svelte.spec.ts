@@ -19,7 +19,7 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 // SvelteKit's router is not running in a component spec, so the history
 // push on success (#1813) is asserted as the call it is.
 const pushState = vi.hoisted(() => vi.fn<(url: string, state: object) => void>());
-vi.mock('$app/navigation', () => ({ pushState }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), pushState }));
 
 const globalFetch = vi.hoisted(() => vi.fn<typeof fetch>());
 
@@ -85,7 +85,7 @@ describe('the account a password manager saves the new password against (#1813)'
 
 	it('reads the email from the fragment, not the query string (#1827)', async () => {
 		const inQuery = new URL(fixture.url);
-		inQuery.hash = '';
+		inQuery.hash = 'token=reset-token-1';
 		inQuery.searchParams.set('email', 'anne-marie+reset@example.test');
 		await setupFromLink(inQuery);
 
@@ -95,7 +95,7 @@ describe('the account a password manager saves the new password against (#1813)'
 
 	it('renders no account line and no username field for a link that carries no email', async () => {
 		const withoutEmail = new URL(fixture.url);
-		withoutEmail.hash = '';
+		withoutEmail.hash = 'token=reset-token-1';
 		await setupFromLink(withoutEmail);
 
 		await expect.element(testPage.getByText(/You are resetting the password for/)).not.toBeInTheDocument();
@@ -229,7 +229,7 @@ describe('the password rule on the reset screen (#1538)', () => {
 		const [url, init] = defined(globalFetch.mock.calls[0]);
 		expect(url).toBe('/api/staff/password-reset');
 		expect(sentJson(init)).toEqual({
-			token: new URL(fixture.url).searchParams.get('token'),
+			token: 'reset-token-1',
 			newPassword: long
 		});
 	});

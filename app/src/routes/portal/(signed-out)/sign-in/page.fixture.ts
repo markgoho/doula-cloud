@@ -26,7 +26,7 @@ export const fixture: RouteFixture = {
 	name: 'Redeeming a Client sign-in link',
 	component: Page,
 	params: {},
-	url: 'https://example.test/portal/(signed-out)/sign-in?token=magic-link-token-1#email=anne-marie.ochieng-whitfield%2Bportal%40highland-midwifery-group.example.org',
+	url: 'https://example.test/portal/(signed-out)/sign-in#token=magic-link-token-1&email=anne-marie.ochieng-whitfield%2Bportal%40highland-midwifery-group.example.org',
 	readyText: 'Sign in',
 	variants: [linkNotComplete]
 };

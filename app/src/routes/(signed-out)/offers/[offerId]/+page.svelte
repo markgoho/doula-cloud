@@ -186,7 +186,7 @@
 			<Text text="Accepting this work means joining the Practice, so that the Offer can be recorded in your name." tone="variant" />
 			<cluster-l space="var(--space-4)" align="center">
 				<Link
-					href={`${resolve('/(signed-out)/accept-invite')}?token=${encodeURIComponent(token)}`}
+					href={`${resolve('/(signed-out)/accept-invite')}#token=${encodeURIComponent(token)}`}
 					label="Join and accept"
 					variant="start"
 				/>

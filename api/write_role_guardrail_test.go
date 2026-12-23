@@ -21,10 +21,10 @@ const (
 // rather than a role one, or because the rule is state-dependent and a
 // single role list could not express it.
 var roleFreeWriteRoutes = map[string]string{
-	"POST /api/practices/{practiceId}/offers/{offerId}/accept":  reasonOwnOffer,
-	"POST /api/practices/{practiceId}/offers/{offerId}/decline": reasonOwnOffer,
-	"POST /api/practices/{practiceId}/push-subscriptions":       reasonOwnBrowser,
-	"DELETE /api/practices/{practiceId}/push-subscriptions":     reasonOwnBrowser,
+	"POST /api/practices/{practiceId}/offers/{offerId}/accept":       reasonOwnOffer,
+	"POST /api/practices/{practiceId}/offers/{offerId}/decline":      reasonOwnOffer,
+	"POST /api/practices/{practiceId}/push-subscriptions":            reasonOwnBrowser,
+	"POST /api/practices/{practiceId}/push-subscriptions/unregister": reasonOwnBrowser,
 
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps":           reasonPerGap,
 	"PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}":    reasonPerGap,

@@ -40,7 +40,7 @@ export const fixture: RouteFixture = {
 	name: 'Accepting a Staff invite, as a person new here',
 	component: Page,
 	params: {},
-	url: 'https://example.test/(signed-out)/accept-invite?token=invite-token-1',
+	url: 'https://example.test/(signed-out)/accept-invite#token=invite-token-1',
 	readyText: `Join ${invitation.practiceName}`,
 	respond: () => jsonResponse(invitation),
 	variants: [linkNotComplete, withAnAccount]

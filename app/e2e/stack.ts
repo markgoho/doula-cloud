@@ -1726,10 +1726,10 @@ export function practiceSignupSource(practiceId: string): string {
 }
 
 // The accept link staffinvite's Compose writes into the invitation mail
-// (api/internal/staffinvite/outbox.go): the token is the whole query
-// string, and the body is plain text -- ADR-0030 rules out any tracking
+// (api/internal/staffinvite/outbox.go): the token is the whole
+// fragment, and the body is plain text -- ADR-0030 rules out any tracking
 // wrapper, so the link in the mail is the link that was sent.
-const ACCEPT_INVITE_LINK = /\/accept-invite\?token=(\S+)/g;
+const ACCEPT_INVITE_LINK = /\/accept-invite#token=(\S+)/g;
 
 // Reads one invitation's token out of the sandbox mailbox
 // (e2e/mailbox.ts), the second place it lives once the outbox row has

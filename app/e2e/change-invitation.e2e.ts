@@ -43,7 +43,7 @@ test('An Owner changes a pending invitation and the invitee joins with the new r
 	await expect(page.getByText('Invitation changed').filter({ visible: true })).toHaveCount(2);
 
 	await context.clearCookies();
-	await page.goto(`/accept-invite?token=${inviteToken}`);
+	await page.goto(`/accept-invite#token=${inviteToken}`);
 	await page.getByLabel('First name').fill('Dana');
 	await page.getByLabel('Last name').fill('Changed');
 	await page.getByLabel('Which state do you work from?').selectOption('New York');

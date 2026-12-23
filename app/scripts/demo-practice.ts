@@ -2047,7 +2047,7 @@ export async function seedDemoPractice(request: APIRequestContext): Promise<Demo
 }
 
 const MAGIC_LINK_SUBJECT = 'Your DoulaCloud sign-in link';
-const MAGIC_LINK = /https?:\/\/\S+\/portal\/sign-in\?token=\S+/;
+const MAGIC_LINK = /https?:\/\/\S+\/portal\/sign-in#token=\S+/;
 const MAIL_TIMEOUT_MS = 10_000;
 
 /**

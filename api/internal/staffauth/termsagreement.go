@@ -163,12 +163,10 @@ func isAgreementExemptRoute(r *http.Request, practiceID string) bool {
 	switch r.URL.Path {
 	case base + "/session", base + "/export":
 		return r.Method == http.MethodGet
-	case base + "/terms-agreement":
+	case base + "/terms-agreement", base + "/push-subscriptions/unregister":
 		return r.Method == http.MethodPost
 	case base + "/deletion":
 		return true
-	case base + "/push-subscriptions":
-		return r.Method == http.MethodDelete
 	}
 	return false
 }

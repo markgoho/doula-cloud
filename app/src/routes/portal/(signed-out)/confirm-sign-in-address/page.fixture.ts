@@ -27,7 +27,7 @@ export const fixture: RouteFixture = {
 	name: 'Confirming a changed Client sign-in address',
 	component: Page,
 	params: {},
-	url: 'https://example.test/portal/(signed-out)/confirm-sign-in-address?token=address-change-token-1#email=anne-marie.ochieng-whitfield%2Bnew-address%40highland-midwifery-group.example.org',
+	url: 'https://example.test/portal/(signed-out)/confirm-sign-in-address#token=address-change-token-1&email=anne-marie.ochieng-whitfield%2Bnew-address%40highland-midwifery-group.example.org',
 	readyText: 'Confirm your sign-in address',
 	variants: [linkNotComplete]
 };

@@ -2879,7 +2879,6 @@ export interface BffAlsoBodies {
 }
 
 export interface BffRoutes {
-	'DELETE /api/portal/engagements/{engagementId}/push-subscriptions': void;
 	'DELETE /api/portal/engagements/{engagementId}/visit-list/{itemId}': void;
 	'DELETE /api/portal/engagements/{engagementId}/visit-request': void;
 	'DELETE /api/portal/sessions': void;
@@ -2889,7 +2888,6 @@ export interface BffRoutes {
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}': void;
-	'DELETE /api/practices/{practiceId}/push-subscriptions': void;
 	'DELETE /api/practices/{practiceId}/rates/{kind}': PracticerateRate;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/membership': void;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/sessions': void;
@@ -3062,6 +3060,7 @@ export interface BffRoutes {
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractResponse;
 	'POST /api/portal/engagements/{engagementId}/messages': Message;
 	'POST /api/portal/engagements/{engagementId}/push-subscriptions': void;
+	'POST /api/portal/engagements/{engagementId}/push-subscriptions/unregister': void;
 	'POST /api/portal/engagements/{engagementId}/visit-list': VisitlistPortalItem;
 	'POST /api/portal/engagements/{engagementId}/visit-request': VisitrequestRequest;
 	'POST /api/portal/engagements/{engagementId}/visits/list': PortalVisitsResponse;
@@ -3145,6 +3144,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/payments/connect/nudge': void;
 	'POST /api/practices/{practiceId}/payments/connect/return': void;
 	'POST /api/practices/{practiceId}/push-subscriptions': void;
+	'POST /api/practices/{practiceId}/push-subscriptions/unregister': void;
 	'POST /api/practices/{practiceId}/second-factor-recommendation/close': void;
 	'POST /api/practices/{practiceId}/staff/invitations': StaffauthInviteResponse;
 	'POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke': void;

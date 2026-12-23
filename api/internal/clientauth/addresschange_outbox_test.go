@@ -50,7 +50,7 @@ func TestAddressChangeWorker_ProcessPending_MailsTheRowsOwnAddress(t *testing.T)
 	msg := testdb.RequireSentAndTokenCleared(t, status, token, sender, "the-new-one@example.com")
 	// ADR-0009: content-free. The mail carries the link and nothing that
 	// would tell an unintended reader whose account this is.
-	if !strings.Contains(msg.Text, testAppBaseURL+"/portal/confirm-sign-in-address?token=confirm-token") {
+	if !strings.Contains(msg.Text, testAppBaseURL+"/portal/confirm-sign-in-address#token=confirm-token") {
 		t.Fatalf("mail body = %q, want the confirmation link", msg.Text)
 	}
 	if strings.Contains(msg.Text, "still-the-old@example.com") {

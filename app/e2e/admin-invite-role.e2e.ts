@@ -54,7 +54,7 @@ test('An Admin invited via the Staff invite route reaches the Credits and Staff 
 
 	// Accepting is walked through the real screen (#2238): a brand-new
 	// person, asked everything on the one screen.
-	await page.goto(`/accept-invite?token=${inviteToken}`);
+	await page.goto(`/accept-invite#token=${inviteToken}`);
 	await page.getByLabel('First name').fill('Avery');
 	await page.getByLabel('Last name').fill('Admin');
 	await page.getByLabel('Which state do you work from?').selectOption('New York');

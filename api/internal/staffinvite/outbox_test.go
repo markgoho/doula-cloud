@@ -34,7 +34,7 @@ func TestWorker_ProcessPending_SendsDueRowAndMarksSent(t *testing.T) {
 	if sent[0].ReplyTo != "support@b.test" {
 		t.Fatalf("ReplyTo = %q, want the Platform-voice support address", sent[0].ReplyTo)
 	}
-	wantLink := testAppBaseURL + "/accept-invite?token=" + token
+	wantLink := testAppBaseURL + "/accept-invite#token=" + token
 	if !strings.Contains(sent[0].Text, wantLink) {
 		t.Fatalf("body %q does not contain link %q", sent[0].Text, wantLink)
 	}

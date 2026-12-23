@@ -14,6 +14,7 @@ import { pageState } from '#testing/routePage.js';
  * token, which is the "missing code" branch.
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 vi.mock('#lib/firebase.js', () => ({ getFirebaseAuth: () => ({ currentUser: undefined }) }));
 const probeSession = vi.hoisted(() => vi.fn());
@@ -31,7 +32,7 @@ afterEach(() => {
 
 async function setup({ token, respond }: { token?: string; respond?: () => Promise<Response> } = {}) {
 	Object.assign(pageState, toPageState(fixture));
-	if (token) pageState.url = new URL(`https://example.test/verify-email?token=${token}`);
+	if (token) pageState.url = new URL(`https://example.test/verify-email#token=${token}`);
 	if (respond) vi.stubGlobal('fetch', vi.fn(respond));
 	await render(Page);
 }
