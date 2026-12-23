@@ -11,7 +11,7 @@ It is one signup, not two. Capterra's "Get Your Product Listed" button now goes 
 - **Fixed sentences are word for word or absent.** The ones used here: the category sentence, the Credit sentence, the missing-features sentence ([`message.md`](../marketing/message.md), "Fixed word for word"), and the home page's lines for what DoulaCloud does.
 - **Claims are what trunk shows (R7).** Each feature below is checked against `GLOSSARY.md` and the routes under `app/src/routes/practices/[practiceId]/` and `app/src/routes/portal/` on 2026-12-09. The list is the home page's "What DoulaCloud does", which `message.md` checked on 2026-12-06.
 - **No adjective about the product, no "the only", "the first", "unlike", "all in one" or "one place" (ADR-0047, ADR-0048).** No other product is named. No count of users, no testimonial, no award.
-- **No HIPAA claim.** DoulaCloud signs no business associate agreement ([`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing"). Every compliance and certification box stays unticked.
+- **No HIPAA claim beyond the agreement.** From January 1, 2027 DoulaCloud signs a business associate agreement with a practice covered by HIPAA; a listing sent before that day leaves the sentence out ([`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing"). Every compliance and certification box stays unticked.
 - **No paid placement, no bought or incentivized review** ([ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md): no bought links, no pool spent on this). Both sites sell upgrades; a free listing is the whole of this ticket.
 - **Capterra bars a call to action and contact details in a description** (guidelines, below). So the long description has no "Start", no email address and no link. The email address is in the field that asks for contact.
 - **G2 asks for a description that is not the website's stock text.** The wording below is shorter and plainer than the home page's, and the founder's read-aloud is where it is made his.
@@ -87,7 +87,7 @@ For Capterra's description field and G2's product description. Plain text, no fo
 
 > DoulaCloud is software for running a doula practice. DoulaCloud opens in January 2027 as a beta.
 >
-> You write your contract once. Each client signs it online. You write the birth plan. Your client downloads it as a PDF. You schedule each visit and keep notes on it. For each birth, you see who's on call and which days nobody is. You and your client write to each other in one thread. Your client pays your invoice by card. The money goes to your Stripe account. Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
+> You write your contract once. Each client signs it online. You write the birth plan. Your client downloads it as a PDF. You schedule each visit and keep notes on it. For each birth, you see who's on call and which days nobody is. You and your client write to each other in one thread. Your client pays your invoice by card or from a bank account. The money goes to your Stripe account. Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
 >
 > You can ask another doula in your practice to take a client. That doula accepts or declines.
 >
@@ -95,7 +95,7 @@ For Capterra's description field and G2's product description. Plain text, no fo
 >
 > In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 >
-> DoulaCloud is for practices in the United States. DoulaCloud doesn't sign a business associate agreement under HIPAA.
+> DoulaCloud is for practices in the United States. If HIPAA covers your practice, the Terms of Service include a business associate agreement.
 
 About 220 words. Each part has a source:
 
@@ -180,16 +180,16 @@ A feature list as the forms ask for it: a label and one line. Each line says wha
 | Visits | You schedule each visit and keep notes on it. |
 | On call | For each birth, you see who's on call and which days nobody is. |
 | Messages | You and your client write to each other in one thread. |
-| Invoices | Your client pays your invoice by card. The money goes to your Stripe account. |
+| Invoices | Your client pays your invoice by card or from a bank account. The money goes to your Stripe account. |
 | Client portal | Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices. |
 | Working with other doulas | You can ask another doula in your practice to take a client. That doula accepts or declines. |
-| Request link | You get a link to put on your website. A family uses it to send you a name, an email address and a message. |
+| Request link | You get a link to put on your website. A family uses it to send you a name and an email address, and can add a phone number and a message. |
 | Activity | DoulaCloud records who made each change to a client's records, and when. |
 | Export and deletion | You can download everything and delete your practice yourself, without a call. |
 
 Each feature was checked on 2026-12-09 (the request link on 2026-12-11, against `site/src/routes/p/[slug]/request` and `app/src/routes/practices/[practiceId]/engagement-requests`) against its route on trunk: `contracts`, `engagements/[engagementId]/birth-plan`, `schedule`, `on-call`, `offers`, `invoices`, `activity` and `settings` under `app/src/routes/practices/[practiceId]/`, and `app/src/routes/portal/`. "Activity" and "Export and deletion" are the two lines not on the home page: the first is the cross-cutting audit trail in `CLAUDE.md`, and the second is `message.md`'s agreement sentence word for word. The founder's read-aloud can drop either.
 
-If a form offers a fixed list of features to tick and no free text, tick only a feature in the table above. Do not tick one the product does not have. A box for a contact form or a lead form may be ticked, because the request link is a form on a Practice's website that sends the Practice a name, an email address and a message. A box for an intake form or online booking stays unticked: the request link creates no Client, asks nothing the Practice chose, and books no time ([ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). These are not on trunk either, so they stay unticked: a mobile app, offline use, insurance claim billing, reminders for an unpaid invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)), a document library.
+If a form offers a fixed list of features to tick and no free text, tick only a feature in the table above. Do not tick one the product does not have. A box for a contact form or a lead form may be ticked, because the request link is a form on a Practice's website that sends the Practice a name, an email address and, if the person adds them, a phone number and a message. A box for an intake form or online booking stays unticked: the request link creates no Client, asks nothing the Practice chose, and books no time ([ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). These are not on trunk either, so they stay unticked: a mobile app, offline use, insurance claim billing, reminders for an unpaid invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)), a document library.
 
 ## What is missing, where a field asks
 
@@ -197,7 +197,7 @@ For a field that asks what the product does not do, or for the "cons" of a profi
 
 > In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 
-And for a compliance field, a security field or a certification list: nothing is ticked. If a form needs words, it is one sentence: "DoulaCloud doesn't sign a business associate agreement under HIPAA."
+And for a compliance field, a security field or a certification list: nothing is ticked. If a form needs words, it is one sentence: "If HIPAA covers your practice, the Terms of Service include a business associate agreement."
 
 Working with no signal is not on trunk, and so no field mentions it ([`message.md`](../marketing/message.md), "Working with no signal is not on trunk").
 

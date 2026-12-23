@@ -32,7 +32,7 @@ Every fact is from Doulado's own public page, read on 2026-12-11.
 | Contract, birth plan, visits, on-call view, messages, invoices, client sign-in link, ask another doula, a link for your website | [`home-page.md`](home-page.md), "What DoulaCloud does" |
 | A client can't book a visit or fill in an intake form, and there's no app in an app store | `home-page.md`, "What DoulaCloud doesn't have" |
 | No monthly fee, three free Credits, every feature included, sales tax where it applies | [`pricing-page.md`](pricing-page.md) |
-| Signs no BAA, no HIPAA claim, and a practice tells DoulaCloud before its first electronic claim | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
+| Signs a BAA with a practice covered by HIPAA, from the Terms of 2027-01-01. Until December 31, 2026 the line is: "DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim." It changes with the Terms in force at the build ([#3484](https://github.com/markgoho/doula-cloud/issues/3484)). Claims to New York Medicaid are not mentioned until [#3483](https://github.com/markgoho/doula-cloud/issues/3483)'s walk in production passes | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
 
 ---
 
@@ -61,7 +61,7 @@ The same list as on [the HoneyBook page](compare-honeybook.md), word for word, s
 
 Doulado is open today and you can start with it now. DoulaCloud opens in January 2027.
 
-If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim.
+If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. If HIPAA covers your practice, DoulaCloud's Terms of Service include a BAA too.
 
 Doulado has booking pages where a client picks a time, and lead forms. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.
 
@@ -86,7 +86,7 @@ Here is more of what DoulaCloud does.
 - **Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
 - **On call.** For each birth, you see who's on call and which days nobody is. [How on-call works](/doula-on-call-schedule).
 - **Working with other doulas.** You can ask another doula in your practice to take a client. That doula accepts or declines.
-- **Contractors.** A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. What you charge the client stays hidden. [More on working with contractor doulas](/contractor-doulas).
+- **Contractors.** A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. A contractor can't see the price on the client's contract or invoices. [More on working with contractor doulas](/contractor-doulas).
 - **Paying a contractor.** You can record what you paid a contractor, by what method and on what day. DoulaCloud sends no money to a doula.
 
 Put your name down and I'll write to you when DoulaCloud opens.

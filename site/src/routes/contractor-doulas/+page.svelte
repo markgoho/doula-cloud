@@ -63,7 +63,7 @@ January 2027, so the page asks for nothing else.
 			that one birth and work in it.
 		</p>
 		<p>
-			A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see what you charge the client either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and the status (open, overdue, paid or void), but not the amounts.
+			A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see the price on the client's contract either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and the status (open, overdue, paid or void), but not the amounts.
 		</p>
 		<p>
 			When the work ends, the birth page says so. The fee, the terms and what you paid stay on the

@@ -72,7 +72,7 @@ You can offer the same birth to more than one doula at once. Whoever says yes fi
 
 Before saying yes, the contractor sees only the offer. After saying yes, the contractor can open that one birth and work in it.
 
-A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see what you charge the client either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and the status (open, overdue, paid or void), but not the amounts.
+A contractor can't open your other births or see the balance of credits you've bought. A contractor can't see the price on the client's contract either. The contractor sees the agreed fee. On that birth's invoices, the contractor sees the dates and the status (open, overdue, paid or void), but not the amounts.
 
 When the work ends, the birth page says so. The fee, the terms and what you paid stay on the contractor's list of offers.
 
