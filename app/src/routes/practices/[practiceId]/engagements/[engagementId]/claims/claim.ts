@@ -2,9 +2,11 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { formatMoney } from '#lib/money.js';
 import { readRoute, routePath, routeRequest, type RouteParameters } from '#lib/bffRoute.js';
 import type {
 	ClaimListResponse,
+	ClaimLinePaid,
 	ClaimNamedField,
 	ClaimReasonCode,
 	ClaimState,
@@ -236,6 +238,22 @@ The words a line's limits are shown as, from the rates file the API read them fr
 export function limitWords(limit: ClaimLimit): string {
 	if (limit.kind === 'minimum-minutes') return `At least ${limit.min} minutes`;
 	return `Up to ${limit.max} per ${limit.per}`;
+}
+
+function comparedWords({ compared, differenceCents = 0, atLeast }: ClaimLinePaid, isExpectedKnown: boolean): string {
+	const difference = formatMoney(differenceCents, 'usd');
+	if (compared === 'paid_less') return `${difference} less than expected`;
+	if (compared === 'paid_more') return `${atLeast ? 'At least ' : ''}${difference} more than expected`;
+	if (compared === 'cannot_tell' && isExpectedKnown) return 'The whole charge, so a higher rate would not show';
+	return '';
+}
+
+export function paidWords(paid: ClaimLinePaid, isExpectedKnown: boolean): { value: string; more?: string } {
+	const more = [paid.clientCents === undefined ? '' : `${formatMoney(paid.clientCents, 'usd')} left to the Client`, comparedWords(paid, isExpectedKnown), ...paid.reasons]
+		.filter(Boolean)
+		.map((words) => words.replace(/\.$/, ''))
+		.join('. ');
+	return { value: `${formatMoney(paid.paidCents, 'usd')} paid`, ...(more && { more }) };
 }
 
 export function daysLeftWords(daysLeft: number): string {

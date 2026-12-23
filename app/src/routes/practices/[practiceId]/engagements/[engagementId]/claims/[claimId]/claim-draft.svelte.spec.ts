@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { practiceSession, toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { correctionDraft, departedBirth, draft, fixture, lateDraft, notSent, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
+import { correctionDraft, departedBirth, draft, fixture, lateDraft, notSent, paidByLine, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -49,6 +49,18 @@ describe('The Claim draft screen (#3473)', () => {
 		await page.getByText('Rules and sources for line 2').click();
 
 		await expect.element(page.getByText("DoulaCloud's reading").first()).toBeVisible();
+	});
+
+	it('says on each line what the payer paid and how it compares', async () => {
+		await answering(paidByLine);
+
+		const paidOn = (name: string) => page.getByRole('region', { name });
+		await expect.element(paidOn('Line 1, Mar 1, 2027').getByText('$84.37 paid')).toBeVisible();
+		await expect.element(page.getByText('80 days left to send in time')).not.toBeInTheDocument();
+		await expect.element(paidOn('Line 2, Mar 2, 2027').getByText('$84.37 less than expected. The most this program pays for this service has been reached')).toBeVisible();
+		await expect.element(paidOn('Line 3, Mar 3, 2027').getByText('The whole charge, so a higher rate would not show')).toBeVisible();
+		await expect.element(paidOn('Line 4, Mar 4, 2027').getByText('At least $5.63 more than expected')).toBeVisible();
+		await expect.element(paidOn('Line 5, Mar 5, 2027').getByText('$4.37 left to the Client')).toBeVisible();
 	});
 
 	it('names the Client, each line with what it was checked against, and the days left', async () => {

@@ -170,11 +170,35 @@ export type CardpaymentsStatus = 'active' | 'pending' | 'restricted' | 'unsuppor
 
 export type ClaimActionCode = 'send' | 'send_again' | 'refile' | 'check_status' | 'correct';
 
+export type ClaimComparison = 'as_expected' | 'paid_less' | 'paid_more' | 'cannot_tell';
+
 export interface ClaimCorrection {
 	ofVersion: number;
 	namedField?: ClaimNamedField;
 	namedBecause?: string;
 	placesOfService: string[];
+}
+
+export interface ClaimDifferenceAmount {
+	region: string;
+	expectedCents?: number;
+	settledCents: number;
+	atLeast?: boolean;
+	codes: string[];
+	claims: number;
+}
+
+export interface ClaimDifferenceRule {
+	id: string;
+	rule: string;
+}
+
+export interface ClaimDifferences {
+	since: string;
+	lines: number;
+	cannotTell: number;
+	noRule: number;
+	recurring: ClaimRecurringDifference[];
 }
 
 export interface ClaimLate {
@@ -226,6 +250,16 @@ export interface ClaimLine {
 	timelyBy?: string;
 	daysLeft?: number;
 	ruleIds: string[];
+	paid?: ClaimLinePaid;
+}
+
+export interface ClaimLinePaid {
+	paidCents: number;
+	clientCents?: number;
+	compared: ClaimComparison;
+	differenceCents?: number;
+	atLeast?: boolean;
+	reasons: string[];
 }
 
 export interface ClaimListResponse {
@@ -249,6 +283,18 @@ export interface ClaimProblem {
 }
 
 export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable' | 'no_start' | 'no_length' | 'no_birth_day' | 'not_birth_day' | 'no_place' | 'login_deleted';
+
+export interface ClaimRecurringDifference {
+	payerId: string;
+	payerName: string;
+	procedureCode: string;
+	compared: ClaimComparison;
+	rules: ClaimDifferenceRule[];
+	claims: number;
+	practices: number;
+	lastOn: string;
+	amounts: ClaimDifferenceAmount[];
+}
 
 export interface ClaimRemovable {
 	visits: ClaimRemovableVisit[];
@@ -3103,6 +3149,7 @@ export interface BffRoutes {
 	'POST /api/clearinghouse/webhook': void;
 	'POST /api/internal/billing/queue-date-reminders': void;
 	'POST /api/internal/claims/process-submission-outbox': void;
+	'POST /api/internal/claims/recurring-differences': ClaimDifferences;
 	'POST /api/internal/consultation-requests/expire-waiting': void;
 	'POST /api/internal/consultation-requests/sweep-rate-limits': void;
 	'POST /api/internal/feedback/process-issue-outbox': void;

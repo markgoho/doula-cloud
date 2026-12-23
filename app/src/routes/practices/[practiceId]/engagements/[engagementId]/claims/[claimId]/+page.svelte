@@ -19,7 +19,7 @@
 	import DeleteDraft from './DeleteDraft.svelte';
 	import NextPayer from './NextPayer.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { attestClaimLine, daysLeftWords, deleteClaimDraft, limitWords, loadClaim, namedFieldHelp, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import { attestClaimLine, daysLeftWords, deleteClaimDraft, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -93,7 +93,14 @@
 				icon: 'coins',
 				value: line.expectedCents === undefined ? 'Expected amount not known' : `${formatMoney(line.expectedCents, 'usd')} expected`
 			},
-			{ label: 'Deadline', icon: 'clock', value: line.daysLeft === undefined ? 'Filing window not on record' : daysLeftWords(line.daysLeft) }
+			line.paid
+				? {
+						label: 'Paid by the payer',
+						icon: 'hand-coins',
+						...paidWords(line.paid, line.expectedCents !== undefined),
+						...(line.paid.compared === 'paid_less' && { tone: 'attention' as const })
+					}
+				: { label: 'Deadline', icon: 'clock', value: line.daysLeft === undefined ? 'Filing window not on record' : daysLeftWords(line.daysLeft) }
 		];
 	}
 

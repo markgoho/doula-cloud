@@ -76,8 +76,8 @@ jobs:
       - name: Test
         run: bun test scripts/
 
-  # Fails when nyc-zips.yml, payer-support.yml or claims-sources.yml has
-  # stopped running (#3892, #3868, #3703). A run that fails
+  # Fails when nyc-zips.yml, payer-support.yml, claims-sources.yml or
+  # claim-differences.yml has stopped running (#3892, #3868, #3703). A run that fails
   # opens its own trunk-red issue; a schedule that GitHub drops, or a
   # workflow somebody disables, produces no run and so no alarm. On the
   # nightly run and not on a push or a pull request: a stopped job must not

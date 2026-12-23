@@ -403,9 +403,9 @@ func insertPaymentLine(ctx context.Context, tx *sql.Tx, m match, paymentID strin
 		}
 	}
 	_, err = tx.ExecContext(ctx,
-		`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
-		 VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)`,
-		m.practiceID, paymentID, lineID, l.ControlNumber, l.PaidCents, string(adjustments), string(remarks))
+		`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes, allowed_cents)
+		 VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8)`,
+		m.practiceID, paymentID, lineID, l.ControlNumber, l.PaidCents, string(adjustments), string(remarks), l.AllowedCents)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return wrap(err)
 }

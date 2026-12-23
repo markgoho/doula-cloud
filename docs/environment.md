@@ -158,6 +158,27 @@ Each Monday it fetches every page that `rules.json` or `rates.json` names, once,
 
 **To run it now:** `gh workflow run claims-sources.yml`. **By hand**, with no issue and no push: `bun scripts/claims-sources.ts <folder of the last copies> <folder to write>`; a folder that does not exist counts as no last copy. If the workflow has not passed for 15 days, the `scheduled-alive` job in the nightly CI run fails.
 
+### Payments compared with the rules
+
+`claim-differences.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) asks the API each Tuesday what payers settled differently from the amount the rules expected. The API route is `POST /api/internal/claims/recurring-differences`, with the guard every internal route has: the workflow proves itself with its own Google identity and holds no secret.
+
+**What is compared.** For each line of the newest paid version of a Claim, what the payer paid and what it left to the Client, together, against the expected amount on the line. Where the payer states an allowed amount above that, the allowed amount is used. A payment the payer took back, a withdrawn Claim and a Practice for testing are left out.
+
+| What a line shows | What it counts as |
+| --- | --- |
+| The payer settled the expected amount | As expected |
+| Less, or more | A difference, held against the rules that produced the amount |
+| The charge is no more than the expected amount and was paid whole, with no higher allowed amount | Cannot tell. A payer pays the lower of its rate and the charge, so a rate that is too low hides itself |
+| No expected amount on file | Cannot tell |
+
+**Which rule.** A reason code that speaks against a rule names it: each rule in `rules.json` lists its codes under `against`. Without one, an amount that is the payer's rate for another region names the region rules and the rate rules, and any other amount names the rate rules. A denial that no rule answers for is counted in the run's summary and opens nothing.
+
+**What recurring means.** The same payer, service code, direction and rules on at least 3 Claims in at least 2 Practices, or on 6 Claims in one Practice, among payments of the last 90 days.
+
+**What it opens.** One assigned issue with the label `claim-differences` for each, which names the rules, the amounts, the payer's codes and how many Claims. Nothing in it names a Practice, a Client or a Claim, because this repository is public. A later run updates it, and closes it when the difference is gone. Closed as not planned, it stays closed. Closed as completed, it opens again only for a payment that arrived after that day.
+
+**To run it now:** `gh workflow run claim-differences.yml`. A failed run opens a `trunk-red` issue, and the `scheduled-alive` job fails when none has passed for 15 days.
+
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 
 `csrf.WrapWithPublic` checks a state-changing request's `Origin` against `EXPECTED_ORIGINS` for every route except `/api/public/**`, and against `PUBLIC_ORIGINS` for that prefix alone ([ADR-0070](adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Neither list admits the other's origin: the marketing site posts the request form to the public endpoint and to nothing else, so a Lax `__session` cookie that rides a post from `https://doula.cloud` still reaches no app route. `https://doula.cloud` is never added to `EXPECTED_ORIGINS`. A request with no `Origin` header passes both checks, as it always has; the public handler reads no cookie. The post reaches the BFF through the one rewrite on the `site` Hosting target in `firebase.json`, `/api/public/**` to `doula-api` (#3178). App and ops no longer carry a Hosting target: `doula-api` and `doula-ops` serve their static bundles and `/api/*` themselves, behind the external Application Load Balancer for `app.doula.cloud` and `ops.doula.cloud` ([#3716](https://github.com/markgoho/doula-cloud/issues/3716), ADR-0056 as amended).

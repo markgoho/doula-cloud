@@ -56,6 +56,8 @@ type claimsRule struct {
 	Allowed *allowance `json:"allowed,omitempty"`
 	// Shown is the rule in the words a Practice reads beside an amount.
 	Shown *shownWords `json:"shown,omitempty"`
+	// Against are the payer's reason codes that say this rule did not hold.
+	Against []string `json:"against,omitempty"`
 }
 
 type shownWords struct {
