@@ -5,7 +5,6 @@ import (
 	"slices"
 	"testing"
 
-	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/programenrollment"
@@ -13,7 +12,10 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-const payerMCDNY = "MCDNY"
+const (
+	payerMCDNY = "MCDNY"
+	renewedOn  = "2027-02-01"
+)
 
 func (e *env) groupCertURL() string {
 	return e.PracticeURL("/billing-setup/certification-statement")
@@ -38,12 +40,12 @@ func TestARenewalKeepsTheEarlierDates(t *testing.T) {
 	e := newEnv(t)
 	e.sign(e.As(e.doula), e.doula.ID, "2026-01-10")
 
-	rec := e.sign(e.As(e.doula), e.doula.ID, "2027-02-01")
+	rec := e.sign(e.As(e.doula), e.doula.ID, renewedOn)
 
-	if want := []string{"2027-02-01", "2026-01-10"}; !slices.Equal(rec.Certification.Dates, want) || rec.Certification.SignedOn != want[0] || rec.Certification.DueOn != "2028-02-01" {
+	if want := []string{renewedOn, "2026-01-10"}; !slices.Equal(rec.Certification.Dates, want) || rec.Certification.SignedOn != want[0] || rec.Certification.DueOn != "2028-02-01" {
 		t.Fatalf("certification = %+v, want both dates, newest first", rec.Certification)
 	}
-	if got := e.unsign(e.SignedIn, e.doula.ID, "2027-02-01").Certification; got.SignedOn != "2026-01-10" {
+	if got := e.unsign(e.SignedIn, e.doula.ID, renewedOn).Certification; got.SignedOn != "2026-01-10" {
 		t.Fatalf("certification = %+v, want the earlier date once the newer is removed", got)
 	}
 }
@@ -65,10 +67,10 @@ func TestTheGroupsOwnStatement_IsRecordedKeptAndRemovedWithWhoAndWhen(t *testing
 	e := newEnv(t)
 	admin := e.Colleague(fixture.Admin())
 
-	e.signGroup(e.As(admin), "2027-02-01")
-	grid := e.signGroup(e.As(admin), "2027-02-01")
+	e.signGroup(e.As(admin), renewedOn)
+	grid := e.signGroup(e.As(admin), renewedOn)
 
-	if want := []string{"2027-02-01", startDate}; grid.GroupCertification == nil || !slices.Equal(grid.GroupCertification.Dates, want) || grid.GroupCertification.DueOn != "2028-02-01" {
+	if want := []string{renewedOn, startDate}; grid.GroupCertification == nil || !slices.Equal(grid.GroupCertification.Dates, want) || grid.GroupCertification.DueOn != "2028-02-01" {
 		t.Fatalf("group certification = %+v, want %v", grid.GroupCertification, want)
 	}
 	acts := func(action string) []string {
@@ -94,7 +96,7 @@ func TestTheGroupsOwnStatement_Refusals(t *testing.T) {
 
 	expectForbidden(t, http.MethodPut, e.groupCertURL(), e.As(e.doula), body)
 	expectForbidden(t, http.MethodDelete, e.groupCertURL()+"/"+startDate, e.As(e.doula))
-	expectField(t, http.MethodPut, e.groupCertURL(), http.StatusBadRequest, apierr.CodeInvalidArgument, "signedOn", e.SignedIn,
+	expectField(t, e.groupCertURL(), "signedOn", e.SignedIn,
 		reqtest.JSON(programenrollment.CertificationRequest{SignedOn: "2027-03-11"}))
 
 	e.billingNPI(doulaNPI)

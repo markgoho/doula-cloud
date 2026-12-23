@@ -238,14 +238,14 @@ func TestRefusals_NameTheFieldAndSaveNothing(t *testing.T) {
 		{"active without a start", programenrollment.PutRequest{Status: statusActive, ProviderID: "1", GroupNPI: groupNPI}, "effectiveFrom"},
 		{"a start that is not a date", programenrollment.PutRequest{Status: statusApplied, EffectiveFrom: "soon"}, "effectiveFrom"},
 		{"a revalidation that is not a date", programenrollment.PutRequest{Status: statusApplied, RevalidationDue: "later"}, "revalidationDue"},
-		{"a revalidation before the start", programenrollment.PutRequest{Status: statusApplied, EffectiveFrom: "2027-02-01", RevalidationDue: "2027-01-01"}, "revalidationDue"},
+		{"a revalidation before the start", programenrollment.PutRequest{Status: statusApplied, EffectiveFrom: renewedOn, RevalidationDue: "2027-01-01"}, "revalidationDue"},
 		{"active without a group", programenrollment.PutRequest{Status: statusActive, ProviderID: "1", EffectiveFrom: startDate}, "groupNpi"},
 		{"a group NPI that fails the check", programenrollment.PutRequest{Status: statusApplied, GroupNPI: "1234567890"}, "groupNpi"},
 	}
 	e := newEnv(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			expectField(t, http.MethodPut, e.enrollmentURL(e.doula.ID, program), http.StatusBadRequest, apierr.CodeInvalidArgument, tc.field,
+			expectField(t, e.enrollmentURL(e.doula.ID, program), tc.field,
 				e.As(e.doula), reqtest.JSON(tc.req))
 		})
 	}
@@ -316,7 +316,7 @@ func TestCertification_RecordedClearedAndRefused(t *testing.T) {
 		t.Fatalf("activity rows for the removal = %d, want 1", got)
 	}
 	for _, bad := range []string{"", "yesterday", "2027-03-11"} {
-		expectField(t, http.MethodPut, e.certURL(e.doula.ID), http.StatusBadRequest, apierr.CodeInvalidArgument, "signedOn",
+		expectField(t, e.certURL(e.doula.ID), "signedOn",
 			e.As(e.doula), reqtest.JSON(programenrollment.CertificationRequest{SignedOn: bad}))
 	}
 }
@@ -415,7 +415,7 @@ func TestADoulaAloneWithAGroupsNPIIsStillLinkedToIt(t *testing.T) {
 	e.npi(s.Staff.ID, doulaNPI)
 	e.billingNPI(groupNPI)
 
-	expectField(t, http.MethodPut, e.enrollmentURL(s.Staff.ID, program), http.StatusBadRequest, apierr.CodeInvalidArgument, "groupNpi",
+	expectField(t, e.enrollmentURL(s.Staff.ID, program), "groupNpi",
 		s.SignedIn, reqtest.JSON(activeWithNoGroup()))
 	rec := e.put(s.SignedIn, s.Staff.ID, program, activeNY())
 	e.sign(s.SignedIn, s.Staff.ID, "2027-01-15")
@@ -579,11 +579,11 @@ func expectForbidden(t *testing.T, method, url string, opts ...reqtest.Option) {
 	}
 }
 
-func expectField(t *testing.T, method, url string, status int, code apierr.Code, field string, opts ...reqtest.Option) {
+func expectField(t *testing.T, url, field string, opts ...reqtest.Option) {
 	t.Helper()
-	got := apierrtest.Expect(t, method, url, status, opts...)
-	if got.Code != code || got.Details[field] == "" {
-		t.Fatalf("error = %+v, want %q with a message under %q", got, code, field)
+	got := apierrtest.Expect(t, http.MethodPut, url, http.StatusBadRequest, opts...)
+	if got.Code != apierr.CodeInvalidArgument || got.Details[field] == "" {
+		t.Fatalf("error = %+v, want %q with a message under %q", got, apierr.CodeInvalidArgument, field)
 	}
 }
 

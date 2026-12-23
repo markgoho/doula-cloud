@@ -52,7 +52,7 @@ func TestStatement_IsJudgedOnTheDayTheClaimIsSentAndOnTheDayOfCare(t *testing.T)
 		"lapsed between the Visit and the send":   {[]string{"2026-03-15"}, []string{codeStatementExpired}},
 		"lapsed the day before the send":          {[]string{"2026-03-19"}, []string{codeStatementExpired}},
 		"in its last day on the day it is sent":   {[]string{"2026-03-20"}, nil},
-		"care before the first one":               {[]string{"2027-03-11"}, []string{codeStatementGap}},
+		"care before the first one":               {[]string{dayAfter}, []string{codeStatementGap}},
 		"care on the day the first was signed":    {[]string{visitDay}, nil},
 		"care in the gap between two":             {[]string{"2026-03-09", signedAfter}, []string{codeStatementGap}},
 		"care on the last day of the earlier one": {[]string{"2026-03-10", signedAfter}, nil},

@@ -65,32 +65,38 @@
 	]);
 </script>
 
-<stack-l space="var(--space-related)">
-	<Heading level={3} variant="card" text="Doulas and programs" />
-	{#if section.error}
-		<Notice variant="error" message={section.error} />
-	{:else if grid}
-		<SummaryList rows={biller}>
-			{#snippet action(_row, describedBy)}
-				<Link href={billingDetails} label="Change" {describedBy} />
-			{/snippet}
-		</SummaryList>
-		<Details summary={grid.rows.length === 1 ? '1 doula' : `${grid.rows.length} doulas`} open={grid.rows.length <= 3}>
-		<DataTable
-			caption="Each doula's standing with each program"
-			{columns}
-			rows={grid.rows}
-			rowHref={(row) =>
-				resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', {
-					practiceId: page.params.practiceId!,
-					staffId: row.staffId
-				})}
-			rowLinkLabel={(row) => `${row.name}, program enrollments`}
-			hasMore={false}
-			emptyMessage="No doulas in this Practice yet."
-		/>
-		</Details>
-		{#if grid.groupCertification}
+<stack-l space="var(--space-group)">
+	<stack-l space="var(--space-related)">
+		<Heading level={3} variant="card" text="Doulas and programs" />
+		{#if section.error}
+			<Notice variant="error" message={section.error} />
+		{:else if grid}
+			<SummaryList rows={biller}>
+				{#snippet action(_row, describedBy)}
+					<Link href={billingDetails} label="Change" {describedBy} />
+				{/snippet}
+			</SummaryList>
+			<Details summary={grid.rows.length === 1 ? '1 doula' : `${grid.rows.length} doulas`} open={grid.rows.length <= 3}>
+			<DataTable
+				caption="Each doula's standing with each program"
+				{columns}
+				rows={grid.rows}
+				rowHref={(row) =>
+					resolve('/practices/[practiceId]/staff/[staffId]/program-enrollments', {
+						practiceId: page.params.practiceId!,
+						staffId: row.staffId
+					})}
+				rowLinkLabel={(row) => `${row.name}, program enrollments`}
+				hasMore={false}
+				emptyMessage="No doulas in this Practice yet."
+			/>
+			</Details>
+		{:else}
+			<Skeleton variant="row" lines={3} label="Loading the doulas" />
+		{/if}
+	</stack-l>
+	{#if grid?.groupCertification}
+		<stack-l space="var(--space-related)">
 			<Heading level={3} variant="card" text="Your group's New York Certification Statement" />
 			<ErrorSummary errors={groupSubmission.errors} />
 			<CertificationStatements
@@ -103,8 +109,6 @@
 					section.value = await response.json();
 				}}
 			/>
-		{/if}
-	{:else}
-		<Skeleton variant="row" lines={3} label="Loading the doulas" />
+		</stack-l>
 	{/if}
 </stack-l>
