@@ -81,6 +81,17 @@ describe('keyRequest', () => {
 		expect(keyOf(again.init)).not.toBe(keyOf(first.init));
 	});
 
+	it('keeps the key after a 409 that says to retry, and settles on any other 409', () => {
+		const first = m.keyRequest('/api/practices/p-1/clients', json({ givenName: 'Ana' }));
+		first.settle(new Response(undefined, { status: 409, headers: { 'Retry-After': '2' } }));
+		const retry = m.keyRequest('/api/practices/p-1/clients', json({ givenName: 'Ana' }));
+		retry.settle(new Response(undefined, { status: 409 }));
+		const next = m.keyRequest('/api/practices/p-1/clients', json({ givenName: 'Ana' }));
+
+		expect(keyOf(retry.init)).toBe(keyOf(first.init));
+		expect(keyOf(next.init)).not.toBe(keyOf(first.init));
+	});
+
 	it('gives a different body, or a different path, its own key', () => {
 		const ana = m.keyRequest('/api/practices/p-1/clients', json({ givenName: 'Ana' }));
 		const bea = m.keyRequest('/api/practices/p-1/clients', json({ givenName: 'Bea' }));
