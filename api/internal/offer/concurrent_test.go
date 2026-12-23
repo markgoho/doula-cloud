@@ -20,11 +20,13 @@ func (f fixture) raceOffers(t *testing.T, body offer.CreateRequest) []response {
 	testdb.SeedStaffAtPractice(t, f.db, f.practiceID, "uid-admin", []string{adminRole}, employeeType)
 	sessions := []string{f.ownerSession, seedSessionFor(t, f.db, "uid-admin")}
 	f.db.OptOutOfOneConnectionPool("the two Offers overlap on purpose, each on its own connection")
+	// jscpd:ignore-start -- the holding transaction each concurrency test opens over the row its own acts meet on
 	held, err := f.db.Admin.BeginTx(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("begin the holding transaction: %v", err)
 	}
 	defer func() { _ = held.Rollback() }()
+	// jscpd:ignore-end
 	if _, err := held.ExecContext(t.Context(), `SELECT 1 FROM engagements WHERE id = $1 FOR UPDATE`, f.engagementID); err != nil {
 		t.Fatalf("hold the Engagement: %v", err)
 	}

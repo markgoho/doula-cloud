@@ -20,11 +20,13 @@ func TestInviteHandler_TwoFirstInvitesAtOnce(t *testing.T) {
 	s := newInviteScene(t, invitedClient("Two Invites", "two-invites@example.com"))
 	colleague := reqtest.Session(fixture.Session(t, s.DB, s.Colleague()))
 	s.DB.OptOutOfOneConnectionPool("the two invitations overlap on purpose, each on its own connection")
+	// jscpd:ignore-start -- the holding transaction each concurrency test opens over the row its own acts meet on
 	held, err := s.DB.Admin.BeginTx(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("begin the holding transaction: %v", err)
 	}
 	defer func() { _ = held.Rollback() }()
+	// jscpd:ignore-end
 	if _, err := held.ExecContext(t.Context(), `SELECT 1 FROM clients WHERE id = $1 FOR UPDATE`, s.Engagement.Client.ID); err != nil {
 		t.Fatalf("hold the Client: %v", err)
 	}
@@ -68,6 +70,7 @@ func TestInviteHandler_TwoFirstInvitesAtOnce(t *testing.T) {
 	}
 }
 
+// jscpd:ignore-start -- the same lock probe the Offer race test makes; a _test.go helper cannot be imported across packages
 func awaitLockWaiters(t *testing.T, db *testdb.DB, want int) {
 	t.Helper()
 	waiting := 0
@@ -79,3 +82,5 @@ func awaitLockWaiters(t *testing.T, db *testdb.DB, want int) {
 	}
 	t.Fatalf("requests waiting on a lock = %d, want %d", waiting, want)
 }
+
+// jscpd:ignore-end

@@ -47,6 +47,7 @@ func (e *env) post(url string, opts ...reqtest.Option) func() raceAnswer {
 func (e *env) race(acts ...func() raceAnswer) []raceAnswer {
 	e.T.Helper()
 	e.DB.OptOutOfOneConnectionPool("the approvals overlap on purpose, each on its own connection")
+	// jscpd:ignore-start -- the holding transaction each concurrency test opens over the row its own acts meet on
 	held, err := e.DB.Admin.BeginTx(e.T.Context(), nil)
 	if err != nil {
 		e.T.Fatalf("begin the holding transaction: %v", err)
@@ -55,6 +56,7 @@ func (e *env) race(acts ...func() raceAnswer) []raceAnswer {
 	if _, err := held.ExecContext(e.T.Context(), `SELECT 1 FROM practices WHERE id = $1 FOR NO KEY UPDATE`, e.Practice.ID); err != nil {
 		e.T.Fatalf("hold the Practice: %v", err)
 	}
+	// jscpd:ignore-end
 	answers := make([]chan raceAnswer, len(acts))
 	for i, act := range acts {
 		answers[i] = make(chan raceAnswer, 1)
