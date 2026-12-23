@@ -308,7 +308,7 @@ describe('a Practice of one Doula, away with no backup', () => {
 		await setup({ data: soloData });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Births', level: 2 })).toBeVisible();
-		expect(testPage.getByRole('radio').elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'Doulas', exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('offers “Find a backup” on a birth with a day away, and opens a form for the Offer with the births it touches', async () => {
@@ -334,20 +334,49 @@ describe('a Practice of one Doula, away with no backup', () => {
 });
 
 describe('the switch between births and Doulas', () => {
-	it('is a pick-one group, with Births chosen, and writes the other into the address', async () => {
+	it('is two links, with Births current, and keeps the other choices in the address', async () => {
+		setAddress('?days=7&doula=staff-2');
 		await setup();
 
-		await expect.element(testPage.getByRole('radio', { name: 'Births' })).toBeChecked();
-		await testPage.getByRole('radio', { name: 'Doulas' }).click();
+		await expect.element(testPage.getByRole('link', { name: 'Births', exact: true })).toHaveAttribute('aria-current', 'page');
+		await expect
+			.element(testPage.getByRole('link', { name: 'Doulas', exact: true }))
+			.toHaveAttribute('href', `${onCallPath}?days=7&doula=staff-2&show=doulas`);
+	});
+
+	it('moves to the Doulas without losing focus', async () => {
+		await setup();
+		await testPage.getByRole('link', { name: 'Doulas', exact: true }).click();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${onCallPath}?show=doulas`, { replaceState: false, reset: false }));
+		await expect.element(testPage.getByRole('link', { name: 'Doulas', exact: true })).toHaveFocus();
+	});
+
+	it('leaves a press with a modifier key to the browser', async () => {
+		await setup();
+		const link = testPage.getByRole('link', { name: 'Doulas', exact: true });
+		link.element().addEventListener('click', (event) => event.preventDefault());
+
+		await link.click({ modifiers: ['Control'] });
+
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('is not offered to a contractor, whose link to the Doulas opens on the births', async () => {
+		asVariant(asContractor);
+		setAddress('?show=doulas');
+		await setup({ data: asContractor.props!.data as OnCallPageData });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Births', level: 2 })).toBeVisible();
+		await expect.element(testPage.getByRole('list', { name: /^Births on call/ })).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Doulas', exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('opens on the Doulas when the address says so, and drops Needing cover from it', async () => {
 		setAddress('?show=doulas&cover=needed');
 		await setup({ data: inDoulas.props!.data as OnCallPageData });
 
-		await expect.element(testPage.getByRole('radio', { name: 'Doulas' })).toBeChecked();
+		await expect.element(testPage.getByRole('link', { name: 'Doulas', exact: true })).toHaveAttribute('aria-current', 'page');
 		expect(testPage.getByRole('checkbox', { name: 'Needing cover' }).elements()).toHaveLength(0);
 	});
 
@@ -402,16 +431,6 @@ describe('the switch between births and Doulas', () => {
 				return label.scrollHeight <= label.clientHeight + 1;
 			})).toBe(true);
 		}
-	});
-
-	it('shows no Doula who is free to a contractor, whose roster says nothing of a colleague’s days', async () => {
-		asVariant(asContractor);
-		setAddress('?show=doulas');
-		const contractor = asContractor.props!.data as OnCallPageData;
-		await setup({ data: { ...contractor, view: { ...contractor.view, by: 'doulas' } } });
-
-		await expect.element(testPage.getByRole('list', { name: 'Doulas' })).toBeVisible();
-		expect(testPage.getByText('Free', { exact: true }).elements()).toHaveLength(0);
 	});
 
 	it('draws only the Doula asked for under the Doula filter, and no list of the free', async () => {
@@ -478,7 +497,7 @@ describe('the controls', () => {
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${onCallPath}?days=tonight`, { replaceState: false, reset: false }));
 	});
 
-	it('offers an Owner “Needing cover” as a real checkbox and the Doula filter, and applies each as it is chosen', async () => {
+	it('offers an Owner “Needing cover” as a box and the Doula filter, and applies each as it is chosen', async () => {
 		await setup();
 
 		await testPage.getByRole('checkbox', { name: 'Needing cover' }).click();

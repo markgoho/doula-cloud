@@ -1,7 +1,7 @@
 import type { RangeErrors } from '#lib/dayRange.js';
 import {
 	ON_CALL_READ,
-	onCallViewFromParameters,
+	onCallViewFor,
 	resolveOnCallRead,
 	rosterRangeErrors,
 	rosterSearch,
@@ -9,7 +9,6 @@ import {
 	type OnCallView,
 	type Roster
 } from '#lib/onCall.js';
-import { canNarrowToMine, isOwnerOrAdmin } from '#lib/roles.js';
 import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
 import type { PageLoad } from './$types';
@@ -86,11 +85,7 @@ export const load: PageLoad = async ({
 }): Promise<{ read: Promise<StreamedRead<OnCallPageData>> }> => {
 	depends(_ON_CALL_READ);
 	const { session } = await parent();
-	const view = onCallViewFromParameters(
-		url.searchParams,
-		canNarrowToMine(session),
-		isOwnerOrAdmin(session) ? undefined : { staffId: session.staffId }
-	);
+	const view = onCallViewFor(url.searchParams, session);
 	const now = new Date();
 	const today = onCallDayOf(now, onCallClockOf(session));
 	const { filters, errors, isEmpty } = resolveOnCallRead(view, today, session.staffId);

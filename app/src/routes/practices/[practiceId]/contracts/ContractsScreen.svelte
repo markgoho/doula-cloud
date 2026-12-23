@@ -403,8 +403,8 @@
 	{detail}
 	nothingChosen={detail}
 	hasSelection={chosen !== undefined || chosenRequest !== undefined}
-	listHref={basePath}
-	listLabel="All Contracts"
+	listHref={narrowedAddress(basePath, narrowing)}
+	listLabel={isNarrowed(narrowing) ? 'Contracts' : 'All Contracts'}
 	read={pageRead}
 />
 
