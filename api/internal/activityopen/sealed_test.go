@@ -20,13 +20,6 @@ const (
 	keyMemberID    = "memberId"
 )
 
-var sealedClaimActions = []activity.EngagementAction{
-	activity.ActionClaimSubmitted, activity.ActionClaimCorrected, activity.ActionClaimVoided, activity.ActionClaimRefiled,
-	activity.ActionClaimStatusChecked, activity.ActionClaimLineChanged, activity.ActionClaimCorrectionDiscarded,
-	activity.ActionClaimNotSent, activity.ActionClaimSendFailed, activity.ActionClaimFileReceived,
-	activity.ActionRemittanceOverride, activity.ActionDelayReasonGiven, activity.ActionClaimPayerChanged,
-}
-
 // sealed writes one entry as the product writes a sealed one and reads it back.
 func (b book) sealed(t *testing.T, action activity.EngagementAction, diff map[string]any) activityopen.Entry {
 	t.Helper()
@@ -73,8 +66,8 @@ func (b book) merge(t *testing.T, name string) (survivorID string) {
 
 func TestResolve_ASealedClaimEntryOpensItsClaimAndCarriesNothingElse(t *testing.T) {
 	b := newBook(t)
-	entries := make([]activityopen.Entry, len(sealedClaimActions))
-	for i, action := range sealedClaimActions {
+	entries := make([]activityopen.Entry, len(testdb.SealedClaimActions))
+	for i, action := range testdb.SealedClaimActions {
 		entries[i] = b.sealedClaim(t, action)
 	}
 	want := activityopen.Opens{Kind: activity.TargetClaim, EngagementID: b.engagementID, ClaimID: b.claim}
@@ -99,13 +92,7 @@ func TestResolve_SealedEntriesStillOpenAfterTwoMergesAndNotAfterErasure(t *testi
 	entries := []activityopen.Entry{first[0], first[1], second}
 
 	said := b.resolve(t, owner(b), entries...)
-	got, err := json.Marshal(said[0].Detail, json.Deterministic(true))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := `{"kind":"payer","values":{"effectiveFrom":"2027-01-01","payer":"TRICARE"}}`; string(got) != want {
-		t.Errorf("payer detail = %s, want %s", got, want)
-	}
+	requireDetail(t, said[0], `{"kind":"payer","values":{"effectiveFrom":"2027-01-01","payer":"TRICARE"}}`)
 	for _, i := range []int{1, 2} {
 		if said[i].Opens == nil || said[i].Opens.ClaimID != b.claim {
 			t.Errorf("%s: opens %+v, want the Claim", entries[i].Action, said[i].Opens)
@@ -138,7 +125,7 @@ func TestResolve_APageOfSealedEntriesReadsTheKeysOnce(t *testing.T) {
 	one := []activityopen.Entry{b.sealedClaim(t, activity.ActionClaimSubmitted)}
 	b.merge(t, "Second Record")
 	many := append([]activityopen.Entry{}, one...)
-	for _, action := range sealedClaimActions[1:] {
+	for _, action := range testdb.SealedClaimActions[1:] {
 		many = append(many, b.sealedClaim(t, action))
 	}
 	many = append(many, b.sealedPayer(t))

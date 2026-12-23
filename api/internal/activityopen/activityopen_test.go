@@ -81,6 +81,17 @@ func (b book) on(action string, diff map[string]any) activityopen.Entry {
 	return activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: action, Diff: raw}
 }
 
+func requireDetail(t *testing.T, said activityopen.Said, want string) {
+	t.Helper()
+	got, err := json.Marshal(said.Detail, json.Deterministic(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Errorf("detail = %s, want %s", got, want)
+	}
+}
+
 func owner(b book) staffauth.Reader {
 	return staffauth.NewReader(b.ownerID, []string{ownerRole}, employee)
 }
@@ -247,13 +258,7 @@ func TestResolve_ASealedPayerEntrySaysWhoPaysAndNeverTheMemberID(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := json.Marshal(said[0].Detail, json.Deterministic(true))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := `{"kind":"payer","values":{"effectiveFrom":"2027-01-01","payer":"TRICARE"}}`; string(got) != want {
-		t.Errorf("detail = %s, want %s", got, want)
-	}
+	requireDetail(t, said[0], `{"kind":"payer","values":{"effectiveFrom":"2027-01-01","payer":"TRICARE"}}`)
 	if said[1].Detail != nil {
 		t.Errorf("an entry that names no Payer says %+v, want nothing", said[1].Detail)
 	}

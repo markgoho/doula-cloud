@@ -80,13 +80,7 @@ func TestActivityOpens_EveryActionOpensAReadThatAnswers(t *testing.T) {
 		testdb.SeedActivityWithDiff(t, db, practiceID, subject, id, action, activity.StaffActor(ownerID), diff)
 	}
 
-	deps := testDeps()
-	deps.DB = db.App
-	deps.AccountManager = &authntest.FakeAccountManager{}
-	deps.Verifier = authntest.Verifier{UID: ownerUID, AuthTime: time.Now()} //nolint:forbidigo // #773: a test's recent sign-in, not a production request path
-	mux, _, _ := routes(deps)
-	srv := httptest.NewServer(mux)
-	defer srv.Close()
+	srv := walkServer(t, db, ownerUID)
 
 	for _, uid := range []string{ownerUID, "admin-walks-activity", "doula-walks-activity", "contractor-walks-activity"} {
 		session := reqtest.Session(authntest.SeedSessionWithSecondFactor(t, db.App, uid, true))
@@ -117,14 +111,10 @@ func TestActivityOpens_EveryActionOpensAReadThatAnswers(t *testing.T) {
 	}
 }
 
-var sealedActions = []activity.EngagementAction{
-	activity.ActionClaimSubmitted, activity.ActionClaimCorrected, activity.ActionClaimVoided, activity.ActionClaimRefiled,
-	activity.ActionClaimStatusChecked, activity.ActionClaimLineChanged, activity.ActionClaimCorrectionDiscarded,
-	activity.ActionClaimNotSent, activity.ActionClaimSendFailed, activity.ActionClaimFileReceived,
-	activity.ActionRemittanceOverride, activity.ActionDelayReasonGiven, activity.ActionClaimPayerChanged,
+var sealedActions = append([]activity.EngagementAction{
 	activity.ActionEligibilityOverride, activity.ActionEligibilityChecked,
 	activity.ActionPayerRecorded, activity.ActionPayerChanged, activity.ActionPayerEnded,
-}
+}, testdb.SealedClaimActions...)
 
 func (b walkBook) recordSealed(t *testing.T, db *testdb.DB, staffID string, action activity.EngagementAction) {
 	t.Helper()
@@ -165,13 +155,7 @@ func TestActivityOpens_SealedEntriesThroughMergesAndErasure(t *testing.T) {
 	b.recordSealed(t, db, ownerID, activity.ActionPayerRecorded)
 	b.recordSealed(t, db, ownerID, activity.ActionClaimSubmitted)
 
-	deps := testDeps()
-	deps.DB = db.App
-	deps.AccountManager = &authntest.FakeAccountManager{}
-	deps.Verifier = authntest.Verifier{UID: ownerUID, AuthTime: time.Now()} //nolint:forbidigo // #773: a test's recent sign-in, not a production request path
-	mux, _, _ := routes(deps)
-	srv := httptest.NewServer(mux)
-	defer srv.Close()
+	srv := walkServer(t, db, ownerUID)
 	session := reqtest.Session(authntest.SeedSessionWithSecondFactor(t, db.App, ownerUID, true))
 	clientURL := srv.URL + "/api/practices/" + practiceID + "/clients/"
 	contractorID := testdb.SeedContractorAtPractice(t, db, practiceID, "contractor-merges-activity")
@@ -217,6 +201,18 @@ func TestActivityOpens_SealedEntriesThroughMergesAndErasure(t *testing.T) {
 
 	reqtest.ExpectStatus(t, http.MethodPost, clientURL+survivorID+"/erasure", http.StatusOK, session)
 	refuse(feed(session), sealedMemberID, sealedReason, `"enc"`, claimID, "TRICARE")
+}
+
+func walkServer(t *testing.T, db *testdb.DB, ownerUID string) *httptest.Server {
+	t.Helper()
+	deps := testDeps()
+	deps.DB = db.App
+	deps.AccountManager = &authntest.FakeAccountManager{}
+	deps.Verifier = authntest.Verifier{UID: ownerUID, AuthTime: time.Now()} //nolint:forbidigo // #773: a test's recent sign-in, not a production request path
+	mux, _, _ := routes(deps)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
 }
 
 func seedWalkBook(t *testing.T, db *testdb.DB, practiceID string) walkBook {
