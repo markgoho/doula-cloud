@@ -2512,6 +2512,23 @@
       }
     },
     {
+      "id": "S20",
+      "group": "sending",
+      "rule": "A Practice's billing ZIP code has nine digits, and the last four are not 0000 or 9999, before a Claim or a Payer enrollment is sent",
+      "where": [
+        "payerenrollment/payerenrollment.go"
+      ],
+      "code": [
+        "payerenrollment.placeholderZIPEnds=0000",
+        "payerenrollment.placeholderZIPEnds=9999"
+      ],
+      "source": "[ST-CR]",
+      "quote": "\"For United States addresses, use the full nine-digit ZIP code\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Stedi refused a test claim to Anthem's HealthPlus on 2026-12-23 with code 33: \"It must be 9 digits and the last 4 cannot be placeholders such as \"0000\" or \"9999\".\" Stedi's test payer, New York Medicaid and four other plans took five digits that day; DoulaCloud asks every Practice for nine, as Stedi's reference does. A Superbill still takes five"
+    },
+    {
       "id": "C1",
       "group": "reasons",
       "rule": "4",

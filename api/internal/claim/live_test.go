@@ -54,6 +54,8 @@ func TestDraft_ABlankInTheBillingDetailsOrTheClientsAddressHoldsTheClaim(t *test
 	for name, tc := range map[string]struct{ blank, code, text string }{
 		"the billing details": {`UPDATE practices SET billing_name = NULL, billing_address_line1 = NULL, billing_ein = NULL, billing_phone = NULL WHERE id = $1`,
 			claim.CodeBillingDetailsMissing, "Billing details needed: billing name, EIN, billing address, phone number. An Owner or Admin adds them in Settings, Billing details"},
+		"a five-digit billing ZIP": {`UPDATE practices SET billing_address_postal_code = '11201' WHERE id = $1`,
+			claim.CodeBillingDetailsMissing, "Billing details needed: nine-digit ZIP code. An Owner or Admin adds them in Settings, Billing details"},
 		"the Client's address": {`UPDATE clients SET address_line1 = NULL, address_locality = ' ', address_region = NULL WHERE practice_id = $1`,
 			claim.CodeClientAddressMissing, "Client address needed: street, city, state"},
 	} {

@@ -36,6 +36,7 @@
 				<li>NPI</li>
 				<li>EIN</li>
 				<li>Billing address</li>
+				<li>Nine-digit ZIP code</li>
 				<li>Phone number</li>
 			</ul>
 			<Link href="#billing-details" label="Open Billing details" />

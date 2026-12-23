@@ -49,13 +49,13 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | New York fee-for-service | 82 | 54 | 1 | 27 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
-| Sending, responses and money | 21 | 15 | 0 | 6 | 0 | 0 |
+| Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **244** | **160** | **1** | **72** | **11** | **15** |
+| **All** | **245** | **161** | **1** | **72** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 123 of 207.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 124 of 208.
 
 <!-- end -->
 
@@ -318,6 +318,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | S17 | An NPI the public NPI registry does not list, or lists as deactivated, cannot start a Payer enrollment | payerenrollment/npi.go | [ST-NPI] | "An active NPI is required for claim submission. Correct and resubmit." | quoted | generic | Stedi refuses the Claim, so DoulaCloud refuses the enrollment before it. [#3917](https://github.com/markgoho/doula-cloud/issues/3917) |
 | S18 | A doula's own NPI is listed for a person and a group's for an organization. One that is not is shown before the enrollment, with a way to go on | payerenrollment/npi.go | [NPPES] | "NPI-1: Individual Providers (Type 1) NPIs", "NPI-2: Organizational Providers (Type 2) NPIs" | quoted | generic | Who the NPI belongs to is N37. [#3917](https://github.com/markgoho/doula-cloud/issues/3917) |
 | S19 | The registry's name for the billing NPI is the billing name or the doula's own. One that is not is shown before the enrollment, with a way to go on | payerenrollment/npi.go, npiregistry/name.go | [NPPES] | "Provider Organization Name (Legal Business Name)" | inferred | generic | The registry holds the legal name. No source says a billing name must match it, or how closely. [#3917](https://github.com/markgoho/doula-cloud/issues/3917) |
+| S20 | A Practice's billing ZIP code has nine digits, and the last four are not 0000 or 9999, before a Claim or a Payer enrollment is sent | payerenrollment/payerenrollment.go | [ST-CR] | "For United States addresses, use the full nine-digit ZIP code" | quoted | generic | Stedi refused a test claim to Anthem's HealthPlus on 2026-12-23 with code 33: "It must be 9 digits and the last 4 cannot be placeholders such as "0000" or "9999"." Stedi's test payer, New York Medicaid and four other plans took five digits that day; DoulaCloud asks every Practice for nine, as Stedi's reference does. A Superbill still takes five |
 
 <!-- end -->
 
@@ -528,11 +529,11 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 | New York fee-for-service | 21 | 46 | 15 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
-| Sending, responses and money | 20 | 1 | 0 |
+| Sending, responses and money | 21 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **88** | **141** | **15** |
+| **All** | **89** | **141** | **15** |
 
 <!-- end -->
 

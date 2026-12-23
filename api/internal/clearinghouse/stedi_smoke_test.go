@@ -95,7 +95,7 @@ func smokeClaim(t *testing.T, change func(*ClaimSubmission)) SubmissionReceipt {
 		BillingProvider: Provider{Name: "Smoke Test Doula LLC", NPI: "1999999984", TaxID: "12-3456789", Contact: Contact{Phone: "5855550123"}},
 		InsuranceType:   InsuranceMedicaid,
 		Taxonomy:        "374J00000X",
-		BillingAddress:  Address{Line1: "123 Main St", City: "Rochester", State: "NY", PostalCode: "14604"},
+		BillingAddress:  Address{Line1: "123 Main St", City: "Rochester", State: "NY", PostalCode: "146040001"},
 		MemberID:        "STEDI_PAID_AETNA12345", Subscriber: mockMember,
 		DateOfBirth: mockDOB, Gender: "F",
 		SubscriberAddress: Address{Line1: "456 Oak Ave", City: "Rochester", State: "NY", PostalCode: "14607"},
