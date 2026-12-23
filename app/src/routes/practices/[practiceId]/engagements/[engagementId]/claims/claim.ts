@@ -317,9 +317,16 @@ export function arrivalWords(days: number, countsFrom: string, from: DateParts):
 /**
 What goes in the envelope with a late Claim its payer takes only on paper, in the order it is packed.
 */
-export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper, reason: ClaimLateReason, arrives: string): { label: string; value: string }[] {
+export function mailingRows(
+	patientControlNumber: string,
+	paper: ClaimLatePaper,
+	reason: ClaimLateReason,
+	arrives: string,
+	isChargeClosed = false
+): { label: string; value: string }[] {
 	return [
 		{ label: 'Claim form, on top', value: `${paper.form}, signed` },
+		...(isChargeClosed ? [{ label: 'Charges on the form', value: 'Ask an Owner or Admin' }] : []),
 		{ label: 'Order the form from', value: paper.orderFrom },
 		{ label: `${paper.accountField} on the form`, value: patientControlNumber },
 		...(paper.correctsNumber ? [{ label: 'Top right of the form', value: `X in box A, then ${paper.correctsNumber}` }] : []),
@@ -453,9 +460,9 @@ function replacedBy({ givenBy, replaced, sentSince }: ClaimSpokenAnswer): { labe
 	if (!replaced) return [];
 	if (!sentSince) return [{ label: 'Replaced by', value: givenBy === 'paper' ? 'A later entry' : 'A later call' }];
 	const day = formatCalendarDay(sentSince.on);
-	return sentSince.paidCents === undefined
-		? [{ label: 'Replaced by status answer', value: sentSince.status ? `${sentSince.status}, ${day}` : day }]
-		: [{ label: 'Replaced by payment details', value: `${formatMoney(sentSince.paidCents, 'usd')} paid, ${day}` }];
+	if (sentSince.paidCents !== undefined) return [{ label: 'Replaced by payment details', value: `${formatMoney(sentSince.paidCents, 'usd')} paid, ${day}` }];
+	if (sentSince.isRemittance) return [{ label: 'Replaced by payment details', value: day }];
+	return [{ label: 'Replaced by status answer', value: sentSince.status ? `${sentSince.status}, ${day}` : day }];
 }
 
 /**
@@ -533,12 +540,22 @@ function comparedWords({ compared, differenceCents = 0, atLeast }: ClaimLinePaid
 	return '';
 }
 
-export function paidWords(paid: ClaimLinePaid, isExpectedKnown: boolean): { value: string; more?: string } {
-	const more = [paid.clientCents === undefined ? '' : `${formatMoney(paid.clientCents, 'usd')} left to the Client`, comparedWords(paid, isExpectedKnown), ...paid.reasons]
+const joinedSentences = (all: string[]) =>
+	all
 		.filter(Boolean)
 		.map((words) => words.replace(/\.$/, ''))
 		.join('. ');
+
+export function paidWords(paid: ClaimLinePaid & { paidCents: number }, isExpectedKnown: boolean): { value: string; more?: string } {
+	const more = joinedSentences([paid.clientCents === undefined ? '' : `${formatMoney(paid.clientCents, 'usd')} left to the Client`, comparedWords(paid, isExpectedKnown), ...paid.reasons]);
 	return { value: `${formatMoney(paid.paidCents, 'usd')} paid`, ...(more && { more }) };
+}
+
+/**
+What the payer said of a line, for a reader who reads no amount. Absent where it gave no reason.
+*/
+export function reasonWordsOf({ reasons }: ClaimLinePaid): string | undefined {
+	return joinedSentences(reasons) || undefined;
 }
 
 export function daysLeftWords(daysLeft: number): string {

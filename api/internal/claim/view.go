@@ -313,7 +313,7 @@ func writeView(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
 		return
 	}
-	w.JSON(http.StatusOK, view)
+	w.JSON(http.StatusOK, view.forReader(r.Context()))
 }
 
 // GetHandler reads one Claim with its newest version and what stands between
@@ -375,7 +375,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 				internalError(w)
 				return
 			}
-			if slices.ContainsFunc(lines, func(l Line) bool { return l.ExpectedCents != nil }) {
+			if slices.ContainsFunc(lines, func(l Line) bool { return l.ExpectedCents != nil }) && !amountsClosed(r.Context()) {
 				items[i].ExpectedCents = &st.ExpectedCents
 			}
 			items[i].StatusState, items[i].StatusLabel, items[i].StatusSince = st.State, st.Label, st.Since

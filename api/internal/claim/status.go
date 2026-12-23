@@ -84,7 +84,7 @@ type Standing struct {
 	Deadline      *StatusDeadline `json:"deadline,omitempty"`
 	TriesLeft     *int            `json:"correctionsLeft,omitempty"`
 	PaidCents     *int64          `json:"paidCents,omitempty"`
-	ExpectedCents int64           `json:"expectedCents"`
+	ExpectedCents int64           `json:"expectedCents,omitzero"`
 	LastCheck     *StatusCheck    `json:"lastCheck,omitempty"`
 	// AnswerWaits is true where the payer has answered a Claim DoulaCloud has no
 	// record of going to it. The answer shows once that is recorded (#4375).
@@ -132,6 +132,16 @@ type returned struct {
 	remarks      []string
 	// paper is set where what came back was typed from a paper remittance.
 	paper *paperAnswer
+	// isAmountClosed leaves the figure out of the words about a payment.
+	isAmountClosed bool
+}
+
+// paidOnWords is the sentence that says a payment came.
+func (r returned) paidOnWords() string {
+	if r.isAmountClosed {
+		return "The payer paid on " + prettyDate(r.paidOn) + "."
+	}
+	return "The payer paid " + dollars(r.paid) + " on " + prettyDate(r.paidOn) + "."
 }
 
 func dollars(cents int64) string {
@@ -171,7 +181,7 @@ const returnedPayments = `SELECT p.paid_cents, p.adjustments, p.remark_codes, (`
 		   FROM claim_payments p WHERE p.version_id = $1 ORDER BY p.received_at, p.status_code <> '` + reversalStatus + `', p.id`
 
 func loadReturned(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (returned, error) {
-	var r returned
+	r := returned{isAmountClosed: amountsClosed(ctx)}
 	zone, err := practicetimezone.Load(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
@@ -501,13 +511,16 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	switch {
 	case paid > 0 && paid >= st.ExpectedCents:
 		st.State, st.Label = StatePaid, "Paid"
-		st.Reason = "The payer paid " + dollars(paid) + " on " + prettyDate(got.paidOn) + "."
-		if over := paid - st.ExpectedCents; over > 0 && allExpected(in.lines) {
+		st.Reason = got.paidOnWords()
+		if over := paid - st.ExpectedCents; over > 0 && allExpected(in.lines) && !got.isAmountClosed {
 			st.Reason = "The payer paid " + dollars(paid) + " on " + prettyDate(got.paidOn) + ", " + dollars(over) + " more than expected."
 		}
 		return needsPaperNumber(st, got, decisions, payer), nil
 	case decided == verdictPaid:
-		st.State, st.Label = StatePaidInPart, "Paid in part ("+dollars(paid)+" of "+dollars(st.ExpectedCents)+")"
+		st.State, st.Label = StatePaidInPart, "Paid in part"
+		if !got.isAmountClosed {
+			st.Label += " (" + dollars(paid) + " of " + dollars(st.ExpectedCents) + ")"
+		}
 	default:
 		st.State, st.Label = StateNotPaid, "Not paid"
 	}
