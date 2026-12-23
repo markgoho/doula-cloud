@@ -176,6 +176,7 @@ describe('Visits: Coming up and Earlier from the read', () => {
 		await expect.element(testPage.getByText('The first meeting.')).toBeVisible();
 		await expect.element(testPage.getByText('Bring the birth ball.')).toBeVisible();
 		await expect.poll(() => document.activeElement?.id).toBe('visit-older');
+		expect(testPage.getByRole('button', { name: 'Show earlier Visits' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -346,8 +347,11 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		await testPage.getByRole('button', { name: /^Move the Visit on/ }).click();
 		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
-		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({});
 		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
+		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
+		expect(sentJson(init)).toEqual({});
 	});
 
 	it('names the day and time still missing and sends nothing', async () => {
