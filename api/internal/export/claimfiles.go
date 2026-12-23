@@ -21,9 +21,10 @@ const claimFileIsExported = `f.raw IS NOT NULL AND NOT EXISTS (
 	  JOIN clients cl ON cl.id = e.client_id
 	 WHERE v.patient_control_number = ANY (claim_file_control_numbers(f.contents)) AND cl.standing IN ('erased', 'merged_then_erased'))`
 
+const claimFilesQuery = `SELECT f.id::text, f.raw FROM claim_files f WHERE f.practice_id = $1 AND ` + claimFileIsExported + ` ORDER BY f.received_at, f.id`
+
 func writeClaimFiles(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID string) error {
-	rows, err := tx.QueryContext(r.Context(),
-		`SELECT f.id::text, f.raw FROM claim_files f WHERE f.practice_id = $1 AND `+claimFileIsExported+` ORDER BY f.received_at, f.id`, practiceID)
+	rows, err := tx.QueryContext(r.Context(), claimFilesQuery, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("query: %w", err)

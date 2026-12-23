@@ -261,15 +261,16 @@ func writePictures(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID strin
 	return nil
 }
 
+const memberPicturesQuery = `SELECT s.id::text, s.picture_version::text
+	  FROM practice_memberships pm
+	  JOIN staff s ON s.id = pm.staff_id
+	 WHERE pm.practice_id = $1 AND s.picture_version IS NOT NULL
+	 ORDER BY pm.created_at`
+
 type memberPicture struct{ staffID, version string }
 
 func memberPictures(ctx context.Context, tx *sql.Tx, practiceID string) ([]memberPicture, error) {
-	rows, err := tx.QueryContext(ctx,
-		`SELECT s.id::text, s.picture_version::text
-		   FROM practice_memberships pm
-		   JOIN staff s ON s.id = pm.staff_id
-		  WHERE pm.practice_id = $1 AND s.picture_version IS NOT NULL
-		  ORDER BY pm.created_at`, practiceID)
+	rows, err := tx.QueryContext(ctx, memberPicturesQuery, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("query: %w", err)

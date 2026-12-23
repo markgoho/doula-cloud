@@ -24,7 +24,7 @@ type DataTable struct {
 	Stays string
 
 	// ExportFile is the file of the Practice export that carries the table,
-	// and Omitted names its free-text columns that the file leaves out.
+	// and Omitted names its columns that the file leaves out.
 	// Otherwise NotExported says why there is no file.
 	ExportFile  string
 	Omitted     map[string][]string
@@ -161,13 +161,17 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{contractual: {"prose", "signed_pdf_object_path", "signer_full_name", "signer_ip"}},
 		Stays:      followsEngagement,
 		ExportFile: "contract.csv",
-		Omitted:    map[string][]string{objectContent: {"signed_pdf_object_path"}},
+		Omitted: map[string][]string{
+			objectContent: {"signed_pdf_object_path"},
+			"computed by the database from the status and the dates the file carries": {"stepped_at"},
+		},
 	},
 	{
 		Name:       "credit_ledger",
 		Kept:       map[string][]string{billingRecord: {"refund_request_key", "stripe_payment_intent_id", "stripe_refund_id"}},
 		Stays:      followsEngagement,
 		ExportFile: "credit_ledger.csv",
+		Omitted:    map[string][]string{"what Stripe charged DoulaCloud, which no Practice screen shows": {"stripe_fee_cents"}},
 	},
 	{
 		Name:       "eligibility_checks",
@@ -203,6 +207,7 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{billingRecord: {"currency", "reference", "stripe_payment_intent_id"}},
 		Stays:      followsEngagement,
 		ExportFile: "invoice.csv",
+		Omitted:    map[string][]string{"a counter for retrying a charge with Stripe": {"payment_intent_attempt"}},
 	},
 	{
 		Name:       "messages",
@@ -302,7 +307,7 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome", "problems"}, retryState: {"last_error"}},
 		Stays:      followsRow,
 		ExportFile: "claim_submission.csv",
-		Omitted:    map[string][]string{retryState: {"last_error"}},
+		Omitted:    map[string][]string{retryState: {"attempt_count", "next_attempt_at", "last_error"}},
 	},
 	{
 		Name:       "claim_versions",

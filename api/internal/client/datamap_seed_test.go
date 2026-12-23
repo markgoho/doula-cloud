@@ -207,6 +207,10 @@ var practiceSeedStatements = []string{
 	 SELECT {practice}, id, 'payer', 'applied' FROM practice_memberships WHERE practice_id = {practice} AND staff_id = {staff}`,
 	`INSERT INTO client_field_templates (practice_id) VALUES ({practice})`,
 	`INSERT INTO contract_templates (practice_id, prose) VALUES ({practice}, 'Terms')`,
+	`INSERT INTO staff_work_state_events (staff_id, work_state, actor_staff_id) VALUES ({staff}, 'NY', {staff})`,
+	`INSERT INTO practice_website_events (practice_id, mode, own_url, actor_staff_id) VALUES ({practice}, 'own', 'https://example.com', {staff})`,
+	`INSERT INTO payer_enrollment_tasks (practice_id, enrollment_id, task_id, responsible_party, instructions, first_seen_at)
+	 VALUES ({practice}, 'e1', 't1', 'provider', 'Sign the form', {time})`,
 }
 
 // seedDataTables runs seedStatements past triggers and foreign keys, which
