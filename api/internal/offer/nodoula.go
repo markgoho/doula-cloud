@@ -6,7 +6,9 @@ import (
 	"net/http"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
@@ -16,21 +18,27 @@ import (
 
 const noDoulaPageSize = 30
 
-// NoDoulaReason is how work came to have no Doula.
+// NoDoulaReason is the last thing that left work with no Doula.
 type NoDoulaReason string
 
-// The two ways work comes to have no Doula, and the Overview's line for
-// each.
+// The ways work comes to have no Doula, and the Overview's words for each.
 const (
-	ReasonDeclined NoDoulaReason = "declined"
-	ReasonTakenOff NoDoulaReason = "taken_off"
+	ReasonNotOffered     NoDoulaReason = "not_offered"
+	ReasonDeclined       NoDoulaReason = "declined"
+	ReasonOfferExpired   NoDoulaReason = "offer_expired"
+	ReasonOfferWithdrawn NoDoulaReason = "offer_withdrawn"
+	ReasonTakenOff       NoDoulaReason = "taken_off"
+	ReasonStaffRemoved   NoDoulaReason = "staff_removed"
+	ReasonLoginDeleted   NoDoulaReason = "login_deleted"
+	ReasonCareReopened   NoDoulaReason = "care_reopened"
 )
 
-// NoDoula is one Engagement that waits for a Doula (#2508, #2596): who
-// said no, or who was taken off, to which Client's work, and when. ID is
-// the declined Offer's, or the taking-off's activity entry's.
+// NoDoula is one Engagement that waits for a Doula (#2508, #2596, #4413), and
+// the last thing that left it so. Name is the Doula it happened to, or the
+// address an Offer went to: empty when the login is deleted, when the care was
+// reopened, and when nobody was ever asked. At is when the Doula or the Offer
+// went, or when the Engagement began if there was neither.
 type NoDoula struct {
-	ID           string              `json:"id"`
 	EngagementID string              `json:"engagementId"`
 	ClientName   string              `json:"clientName"`
 	Kind         engagementkind.Kind `json:"kind"`
@@ -47,13 +55,10 @@ type NoDoulaResponse struct {
 	HasMore    bool      `json:"hasMore"`
 }
 
-// NoDoulaHandler serves the Overview's "No Doula yet" (#2508, #2596): each
-// Engagement that is not completed, that nobody holds an open granted
-// Attachment on, and that has no Offer still open, with the last thing
-// that left it so. That is a declined Offer, or the Doula an Owner or an
-// Admin took off it; only the newest taking-off of an Engagement counts.
-// Neither mails anybody (GLOSSARY.md's Offer entry); this is where an
-// Owner or an Admin reads it, and the mount holds it to them.
+// NoDoulaHandler serves the Overview's "No Doula" (#2508, #2596, #4413): every
+// Engagement client.NoDoulaExpr admits, whatever left it so, once each. None
+// of it mails anybody (GLOSSARY.md's Offer entry); this is where an Owner or
+// an Admin reads it, and the mount holds it to them.
 func NoDoulaHandler() apierr.Endpoint[NoDoulaResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[NoDoulaResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID := c.Tx, c.PracticeID
@@ -75,49 +80,67 @@ func NoDoulaHandler() apierr.Endpoint[NoDoulaResponse] {
 			return
 		}
 		items, next, hasMore := pagecursor.Cut(items, noDoulaPageSize, func(v NoDoula) (time.Time, string) {
-			return v.At, v.ID
+			return v.At, v.EngagementID
 		})
 		w.JSON(http.StatusOK, NoDoulaResponse{Items: items, HasMore: hasMore, NextCursor: next})
 	})
 }
 
-// noDoulaSelect is the declined Offers and the takings-off, each already
-// narrowed to an Engagement nobody holds. $1 is the Practice and $2 is now.
-const noDoulaSelect = `SELECT id, engagement_id, kind, given_name, preferred_name, family_name, reason, name, at FROM (
-	SELECT o.id, e.id AS engagement_id, e.kind::text AS kind, c.given_name, c.preferred_name, c.family_name,
-	       'declined' AS reason, COALESCE(s.name, pi.address, '') AS name, o.decided_at AS at
-	  FROM engagement_offers o
-	  JOIN engagements e ON e.id = o.engagement_id
-	  JOIN clients c ON c.id = e.client_id
-	  LEFT JOIN staff s ON s.id = o.staff_id
-	  LEFT JOIN practice_invitations pi ON pi.id = o.invitation_id
-	 WHERE e.practice_id = $1 AND o.state = 'declined' AND e.status <> 'completed'
-	   AND NOT EXISTS (SELECT 1 FROM engagement_attachments ea
-	                    WHERE ea.engagement_id = e.id AND ea.state = 'granted')
-	   AND NOT EXISTS (SELECT 1 FROM engagement_offers open
-	                    WHERE open.engagement_id = e.id AND offer_live_at(open.state, open.expires_at, $2))
-	UNION ALL
-	SELECT a.id, e.id, e.kind::text, c.given_name, c.preferred_name, c.family_name,
-	       'taken_off', COALESCE(s.name, ''), a.created_at
-	  FROM activity a
-	  JOIN engagements e ON e.id = a.subject_id
-	  JOIN clients c ON c.id = e.client_id
-	  LEFT JOIN staff s ON s.id = (a.diff ->> 'attachedStaffId')::uuid
-	 WHERE a.practice_id = $1 AND a.subject_kind = 'engagement' AND a.action = 'doula_taken_off'
-	   AND e.status <> 'completed'
-	   AND NOT EXISTS (SELECT 1 FROM activity later
-	                    WHERE later.subject_kind = 'engagement' AND later.subject_id = a.subject_id
-	                      AND later.action = 'doula_taken_off' AND (later.created_at, later.id) > (a.created_at, a.id))
-	   AND NOT EXISTS (SELECT 1 FROM engagement_attachments ea
-	                    WHERE ea.engagement_id = e.id AND ea.state = 'granted')
-	   AND NOT EXISTS (SELECT 1 FROM engagement_offers open
-	                    WHERE open.engagement_id = e.id AND offer_live_at(open.state, open.expires_at, $2))
-) x
-WHERE ($3::timestamptz IS NULL OR (at, id) < ($3::timestamptz, $4::uuid))
-ORDER BY at DESC, id DESC
-LIMIT $5`
+// noDoulaSelect takes the page first and reads names for its rows alone,
+// because every staff row read calls two visibility functions. $1 is the
+// Practice and $2 is now. A login's deletion is an ending the person made
+// themselves on a staff row no policy shows any more (00116): somebody only
+// removed from the Practice is still named.
+//
+//nolint:gosec // built from this package's and client's own constants and a placeholder number; every value rides an argument
+var noDoulaSelect = `WITH page AS (
+	SELECT * FROM (
+		SELECT e.id, e.client_id, e.kind::text AS kind,
+		       COALESCE(cause.reason, 'not_offered') AS reason, cause.staff_id, cause.invitation_id,
+		       COALESCE(cause.by_themselves, false) AS by_themselves, COALESCE(cause.at, e.created_at) AS at
+		  FROM engagements e
+		  LEFT JOIN LATERAL (
+			(SELECT CASE ea.ended_reason WHEN 'engagement_completed' THEN 'care_reopened'
+			                             WHEN 'membership_ended' THEN 'staff_removed'
+			                             ELSE 'taken_off' END AS reason,
+			        ea.staff_id, NULL::uuid AS invitation_id,
+			        ea.ended_reason = 'membership_ended' AND ea.ended_by = ea.staff_id AS by_themselves, ea.ended_at AS at
+			   FROM engagement_attachments ea
+			  WHERE ea.engagement_id = e.id AND ea.origin = 'granted' AND ea.state = 'ended'
+			  ORDER BY ea.ended_at DESC, ea.id DESC LIMIT 1)
+			UNION ALL
+			(SELECT CASE WHEN o.decided_by_kind = 'completion' THEN 'care_reopened'
+			             WHEN o.state = 'declined' THEN 'declined'
+			             WHEN o.state = 'withdrawn' THEN 'offer_withdrawn'
+			             ELSE 'offer_expired' END,
+			        o.staff_id, o.invitation_id,
+			        o.state = 'withdrawn' AND o.decided_by = o.staff_id, COALESCE(o.decided_at, o.expires_at)
+			   FROM engagement_offers o
+			  WHERE o.engagement_id = e.id AND offer_state_at(o.state, o.expires_at, $2) IN ('declined', 'withdrawn', 'expired')
+			  ORDER BY COALESCE(o.decided_at, o.expires_at) DESC, o.id DESC LIMIT 1)
+			ORDER BY at DESC, reason LIMIT 1
+		  ) cause ON true
+		 WHERE e.practice_id = $1 AND ` + client.NoDoulaExpr("e", 2) + `
+	) waiting
+	WHERE ($3::timestamptz IS NULL OR (at, id) < ($3::timestamptz, $4::uuid))
+	ORDER BY at DESC, id DESC
+	LIMIT $5
+)
+SELECT p.id, p.kind, c.given_name, c.preferred_name, c.family_name,
+       CASE WHEN p.by_themselves AND s.id IS NULL THEN 'login_deleted' ELSE p.reason END,
+       CASE WHEN p.reason IN ('not_offered', 'care_reopened') OR (p.by_themselves AND s.id IS NULL) THEN ''
+            ELSE COALESCE(s.name, pi.address, '` + activity.DepartedStaffName + `') END, p.at
+  FROM page p
+  JOIN clients c ON c.id = p.client_id
+  LEFT JOIN staff s ON s.id = p.staff_id
+  LEFT JOIN practice_invitations pi ON pi.id = p.invitation_id
+ ORDER BY p.at DESC, p.id DESC`
 
 func listNoDoula(r *http.Request, tx *sql.Tx, practiceID string, afterAt *time.Time, afterID *string) ([]NoDoula, error) {
+	if err := client.DisableJIT(r.Context(), tx); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("offer: list no doula: %w", err)
+	}
 	rows, err := tx.QueryContext(r.Context(), noDoulaSelect,
 		practiceID, clock.Now(r.Context()), afterAt, afterID, noDoulaPageSize+1,
 	)
@@ -131,7 +154,7 @@ func listNoDoula(r *http.Request, tx *sql.Tx, practiceID string, afterAt *time.T
 		var d NoDoula
 		var given string
 		var preferred, family sql.NullString
-		if err := rows.Scan(&d.ID, &d.EngagementID, &d.Kind, &given, &preferred, &family, &d.Reason, &d.Name, &d.At); err != nil {
+		if err := rows.Scan(&d.EngagementID, &d.Kind, &given, &preferred, &family, &d.Reason, &d.Name, &d.At); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("offer: scan no doula: %w", err)
 		}

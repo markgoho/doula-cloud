@@ -62,9 +62,17 @@ const liveEngagementWarning = "this client already has live work"
 // staffauth.RequireOwnerOrAdmin, because a Doula is refused by the gate
 // before this runs. Widening or narrowing this route means editing its
 // role list in mount.go.
+//
+// The role is read once more under the Practice's lock (staffauth.LockRoster),
+// so somebody who deleted their login or lost the role a moment before gets the
+// gate's own 403 and the Request stays pending (#4413). An approval that came
+// first stands, and the deletion then ends the Attachments it made.
 func ApproveHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enqueuer) apierr.Endpoint[ApproveResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ApproveResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, approverStaffID, requestID := c.Tx, c.PracticeID, c.StaffID, c.ID("requestId")
+		if _, ok := staffauth.LockRoster(w, r, c); !ok {
+			return
+		}
 
 		engagementID, warning, err := approve(r.Context(), tx, accounts, practiceID, requestID, approverStaffID)
 		if err != nil {
@@ -145,7 +153,7 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 	}
 }
 
-// approve locks requestID FOR UPDATE, confirms it is pending, creates the
+// approve, whose caller holds staffauth.LockRoster, locks requestID FOR UPDATE, confirms it is pending, creates the
 // Engagement with the Request's own kind and due date exactly as asked
 // (ADR-0017: "the approver approves or refuses exactly what was
 // described"), spends a Credit tagged to the new Engagement, and stamps

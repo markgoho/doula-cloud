@@ -2240,7 +2240,6 @@ export interface OfferListResponse {
 }
 
 export interface OfferNoDoula {
-	id: string;
 	engagementId: string;
 	clientName: string;
 	kind: EngagementkindKind;
@@ -2249,7 +2248,15 @@ export interface OfferNoDoula {
 	at: string;
 }
 
-export type OfferNoDoulaReason = 'declined' | 'taken_off';
+export type OfferNoDoulaReason =
+	| 'not_offered'
+	| 'declined'
+	| 'offer_expired'
+	| 'offer_withdrawn'
+	| 'taken_off'
+	| 'staff_removed'
+	| 'login_deleted'
+	| 'care_reopened';
 
 export interface OfferNoDoulaResponse {
 	items: OfferNoDoula[];

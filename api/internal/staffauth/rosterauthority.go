@@ -25,13 +25,15 @@ func requireRosterAuthority(w http.ResponseWriter, actor Reader, roleSets ...[]s
 	return false
 }
 
-// lockRoster makes the Membership edits and removals at one Practice take
-// turns, on the Practice's row, and returns the caller's Reader as the one
+// LockRoster makes the Membership edits and removals at one Practice, and the
+// approvals that start work there, take turns, on the Practice's row, and returns the caller's Reader as the one
 // before left it. Two Owners who take the role off each other, or each off
 // themselves, at one moment would otherwise each see the other as the Owner
-// who stays, and one who has just lost the role could put it back. It
-// writes the 403 for a caller who no longer holds Owner or Admin.
-func lockRoster(w http.ResponseWriter, r *http.Request, c Call) (Reader, bool) {
+// who stays, and one who has just lost the role could put it back. An
+// approval takes it before it writes a row that points at a person: a login's
+// deletion holds the Practice before it redacts that person, so taking them the
+// other way round deadlocks (#4413). It writes the 403 for a caller who no longer holds Owner or Admin.
+func LockRoster(w http.ResponseWriter, r *http.Request, c Call) (Reader, bool) {
 	actor, err := lockedActor(r.Context(), c)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

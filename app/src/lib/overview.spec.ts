@@ -7,10 +7,12 @@ import {
 	loadOverdueInvoices,
 	loadUnsignedContracts,
 	nameOnly,
+	noDoulaFact,
 	needsFrom,
 	visitRows,
 	type NeedInputs
 } from './overview.js';
+import type { NoDoulaItem } from './practiceLanding.js';
 import { jsonResponse } from './testResponse.js';
 
 const NOW = new Date('2026-12-16T15:00:00Z');
@@ -54,6 +56,10 @@ function roster(windows: unknown[], unreachable: unknown[] = []) {
 			{ staffId: 'staff-2', name: 'Other Doula', births: [], unreachable: [{ gapId: 'x', engagementId: 'z', clientName: 'Z', startsAt: '2027-01-01T05:00:00Z', endsAt: '2027-01-02T05:00:00Z', isCovered: false }], isOnCallTonight: false }
 		]
 	} as never;
+}
+
+function noDoulaItem(extra: Partial<NoDoulaItem> = {}): NoDoulaItem {
+	return { engagementId: 'e', clientName: 'Casey Estrada', kind: 'birth', reason: 'declined', name: 'Lena Vasquez', at: '2026-10-30T15:00:00Z', ...extra };
 }
 
 describe('nameOnly', () => {
@@ -110,16 +116,32 @@ describe('needsFrom', () => {
 			window({ engagementId: 'covered', clientName: 'Covered', uncovered: false }),
 			window({ engagementId: 'nobody', clientName: 'Nobody', noDoula: true })
 		];
-		const noDoula = [{ id: 'o1', engagementId: 'nobody', clientName: 'Nobody', kind: 'birth' } as never];
+		const noDoula = [noDoulaItem({ engagementId: 'nobody', clientName: 'Nobody', reason: 'login_deleted' })];
 		const needs = needsFrom(inputs({ roster: roster(windows), noDoula }));
-		expect(needs.map((need) => need.name)).toEqual(['Tonight', 'Soon', 'Later', 'Unknown', 'Nobody']);
+		expect(needs.map((need) => need.name)).toEqual(['Tonight', 'Nobody', 'Soon', 'Later', 'Unknown']);
 		expect(needs.map((need) => need.status)).toEqual([
 			'Nobody on call tonight',
+			'No Doula, login deleted',
 			'Nobody on call Sun Dec 20',
 			'Nobody on call Fri Jan 8, 2027 to Sat Jan 9, 2027',
-			'Nobody on call',
-			'No Doula, birth'
+			'Nobody on call'
 		]);
+		expect(needs[1]).toMatchObject({ kind: 'cover', noDoula: { reason: 'login_deleted' } });
+	});
+
+	it.each([
+		['not_offered', 'not offered', 'Not offered to a Doula'],
+		['declined', 'Offer declined', 'Lena Vasquez declined, Oct 30, 2026'],
+		['offer_expired', 'Offer expired', 'Offer to Lena Vasquez expired, Oct 30, 2026'],
+		['offer_withdrawn', 'Offer withdrawn', 'Offer to Lena Vasquez withdrawn, Oct 30, 2026'],
+		['taken_off', 'Doula removed', 'Lena Vasquez was removed, Oct 30, 2026'],
+		['staff_removed', 'Staff member removed', 'Lena Vasquez was removed from the Practice, Oct 30, 2026'],
+		['login_deleted', 'login deleted', 'Login deleted, Oct 30, 2026'],
+		['care_reopened', 'care reopened', 'Care reopened']
+	] as const)('says why care has no Doula: %s', (reason, words, fact) => {
+		const item = noDoulaItem({ reason });
+		expect(needsFrom(inputs({ noDoula: [item] }))).toMatchObject([{ kind: 'noDoula', status: `No Doula, birth, ${words}` }]);
+		expect(noDoulaFact(item, ZONE)).toBe(fact);
 	});
 
 	it('names a birth with no Doula as such when the offers list has not read', () => {
@@ -131,7 +153,7 @@ describe('needsFrom', () => {
 	it('orders Messages, overdue Invoices, Offers, Requests and Contracts after the births, one of each kind before a second', () => {
 		const needs = needsFrom(
 			inputs({
-				noDoula: [{ id: 'n2', engagementId: 'e', clientName: 'Postpartum Client', kind: 'postpartum' } as never],
+				noDoula: [noDoulaItem({ clientName: 'Postpartum Client', kind: 'postpartum' })],
 				messages: [
 					{ engagementId: 'm2', clientId: 'c2', clientName: 'Newer Writer', lastMessageAt: '2026-12-16T10:00:00Z', newCount: 1 },
 					{ engagementId: 'm1', clientId: 'c1', clientName: 'Older Writer', lastMessageAt: '2026-12-15T10:00:00Z', newCount: 3 }
@@ -170,7 +192,7 @@ describe('needsFrom', () => {
 			'request:Pp Req'
 		]);
 		const byName = (name: string) => needs.find((need) => need.name === name)!;
-		expect(byName('Postpartum Client').status).toBe('No Doula, postpartum');
+		expect(byName('Postpartum Client').status).toBe('No Doula, postpartum, Offer declined');
 		expect(byName('Older Writer').status).toBe('3 new messages');
 		expect(byName('Newer Writer').status).toBe('1 new message');
 		expect(byName('Big Debt')).toMatchObject({ status: '30 days overdue', amount: '$1,500.00', tone: 'overdue' });

@@ -78,7 +78,7 @@ func TestOpenEngagementRollupQueryPlanAtScale(t *testing.T) {
 // ?doula and ?q narrowing) for the first page and a later page at a Practice
 // of 5,000 Clients, each with one active Engagement due on one of 300 days,
 // one in fourteen attached to the narrowed Doula, and fails past a generous
-// execution ceiling, after disableJIT as the handler does (without it the plan
+// execution ceiling, after DisableJIT as the handler does (without it the plan
 // JITs: listClientsQuery's comment has the measurement). Gated like the
 // rollup's:
 //
@@ -128,7 +128,7 @@ func TestListQueryPlanAtScale(t *testing.T) {
 
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
 
-	if err := disableJIT(t.Context(), tx); err != nil {
+	if err := DisableJIT(t.Context(), tx); err != nil {
 		t.Fatalf("disable jit: %v", err)
 	}
 

@@ -779,11 +779,10 @@ describe('the Practice landing page', () => {
 		});
 
 		it('names a birth with no Doula and links to its offers', async () => {
-			await choose('Anne-Marie Ochieng-Whitfield', 'No Doula, birth', {
+			await choose('Anne-Marie Ochieng-Whitfield', 'No Doula, birth, Offer declined', {
 				'no-doula-yet': jsonResponse({
 					items: [
 						{
-							id: 'offer-declined-1',
 							reason: 'declined',
 							engagementId: 'engagement-4',
 							clientName: 'Anne-Marie Ochieng-Whitfield',
@@ -799,6 +798,7 @@ describe('the Practice landing page', () => {
 			await expect
 				.element(testPage.getByRole('link', { name: 'Offer to a Doula' }))
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-4#offers`);
+			await expect.element(testPage.getByText(/^Charlene Boateng-Okonkwo declined, /)).toBeVisible();
 		});
 
 		it('names the days she is away with no backup', async () => {

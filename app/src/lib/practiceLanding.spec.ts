@@ -96,7 +96,6 @@ const connectStatus = {
 };
 
 const declinedOffer = {
-	id: 'offer-9',
 	reason: 'declined',
 	engagementId: 'engagement-9',
 	clientName: 'Adaeze Nwosu',

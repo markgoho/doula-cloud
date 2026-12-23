@@ -287,7 +287,7 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 // it, for a change that gives it nextRoles. It has already answered when
 // ok is false: no such Membership, or a caller who may not make the change.
 func lockMembership(w http.ResponseWriter, r *http.Request, c Call, staffID string, nextRoles []string) (roles, employmentType string, ok bool) {
-	actor, ok := lockRoster(w, r, c)
+	actor, ok := LockRoster(w, r, c)
 	if !ok {
 		return "", "", false
 	}
