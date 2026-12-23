@@ -206,6 +206,17 @@ func (e *eraseEnv) remitted(status, paidOn string, paidCents int) {
 		fileID, "TRN"+status, paidOn, status, paidCents)
 }
 
+// answeredOnPaper is what a person typed from a paper remittance for the
+// seeded Claim.
+func (e *eraseEnv) answeredOnPaper(answer, day string, recorded time.Time) {
+	e.T.Helper()
+	mustExec(e.T, e.DB.Admin,
+		`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, given_by, answer, denial_reason, paid_cents, answered_on, recorded_by, recorded_at)
+		 SELECT practice_id, claim_id, id, 'paper', $1::text, CASE WHEN $1 = 'denied' THEN 'Edit 00131' END, CASE WHEN $1 = 'paid' THEN 5000 END, $2, $3, $4
+		   FROM claim_versions WHERE patient_control_number = 'PCN3479'`,
+		answer, day, e.Staff.ID, recorded)
+}
+
 func TestErase_AClaimWithdrawnButNotYetAcceptedByThePayerStillHolds(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
@@ -283,12 +294,50 @@ func TestErase_AClaimNeverPaidCountsFromItsFinalRemittance(t *testing.T) {
 func TestErase_AnAnswerFromPaperCountsFromTheDateItWasPutRightTo(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
-	for i, day := range []string{"2027-05-20", "2027-03-20"} {
-		mustExec(t, e.DB.Admin,
-			`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, given_by, answer, denial_reason, answered_on, recorded_by, recorded_at)
-			 SELECT practice_id, claim_id, id, 'paper', 'denied', 'Edit 00131', $1, $2, $3 FROM claim_versions WHERE patient_control_number = 'PCN3479'`,
-			day, e.Staff.ID, serviceDayNoon.Add(time.Duration(i)*time.Hour))
+	e.answeredOnPaper("denied", "2027-05-20", serviceDayNoon)
+	e.answeredOnPaper("denied", "2027-03-20", serviceDayNoon.Add(time.Hour))
+
+	e.requireHeldUntil(e.erasureResponse().Held, "2033-03-20")
+}
+
+func TestErase_APaperAnswerThePayerContradictsHoldsOpenEnded(t *testing.T) {
+	for name, tc := range map[string]struct {
+		answer, status string
+		isOpen         bool
+	}{
+		"paid, and the payer says denied": {"paid", "F2", true},
+		"denied, and the payer says paid": {"denied", "F1", true},
+		"paid, and the payer says paid":   {"paid", "F1", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEraseEnv(t)
+			e.submitClaim("", "accepted")
+			e.answeredOnPaper(tc.answer, "2027-03-20", serviceDayNoon)
+			mustExec(t, e.DB.Admin,
+				`WITH file AS (INSERT INTO claim_files (practice_id, kind, received_by, received_at, contents)
+				               SELECT practice_id, 'status', $3, $2, '{}' FROM claims LIMIT 1 RETURNING id)
+				 INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, category_code)
+				 SELECT v.practice_id, v.claim_id, v.id, file.id, $3, $2, true, $1 FROM file, claim_versions v WHERE v.patient_control_number = 'PCN3479'`,
+				tc.status, serviceDayNoon.Add(time.Hour), e.Staff.ID)
+
+			held := e.erasureResponse().Held
+
+			if !tc.isOpen {
+				e.requireHeldUntil(held, "2033-03-20")
+				return
+			}
+			if held == nil || held.Until != nil || !held.AwaitingPayment {
+				t.Fatalf("Held = %+v, want open-ended while the Claim waits again", held)
+			}
+		})
 	}
+}
+
+func TestErase_ARemittanceSetsTheDayInPlaceOfThePaperOne(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("2027-03-20", "accepted")
+	e.answeredOnPaper("paid", "2027-05-20", serviceDayNoon)
+	e.remitted("1", "2027-03-20", 5000)
 
 	e.requireHeldUntil(e.erasureResponse().Held, "2033-03-20")
 }
