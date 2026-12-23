@@ -456,6 +456,17 @@
 				scrollbar-width: thin;
 			}
 
+			/* A scrollbar takes its room from the nav's end padding, never
+			   from the rows. */
+			.folded .places {
+				overflow-x: hidden;
+				margin-inline-end: calc(-1 * var(--space-3));
+			}
+
+			.folded .places > nav {
+				inline-size: calc(var(--shell-nav-width-folded) - 2 * var(--space-3));
+			}
+
 			.topbar,
 			.tabs {
 				display: none;

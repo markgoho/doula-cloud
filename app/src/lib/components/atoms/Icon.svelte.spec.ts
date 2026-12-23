@@ -6,6 +6,7 @@ import type { Properties } from './Icon.types.js';
 import { componentOf } from '#testing/componentOf.js';
 import * as dotsThree from './Icon/generated/dots-three.js';
 import { fill, regular } from './Icon/generated/house.js';
+import '#lib/styles/app.css';
 
 type SetupOptions = Partial<Properties>;
 
@@ -42,6 +43,13 @@ describe('Icon.svelte', () => {
 		const { container } = await setup({ label: 'Success' });
 
 		expect(container.querySelector('svg')).not.toHaveAttribute('aria-hidden');
+	});
+
+	it('keeps the size it was asked for in a box with less room', async () => {
+		const { container } = await setup({ size: 20 });
+		container.style.inlineSize = '10px';
+
+		expect(container.querySelector('svg')!.getBoundingClientRect().width).toBe(20);
 	});
 
 	it.each([16, 20, 32])('draws the regular weight at %ipx unless asked for another', async (size) => {

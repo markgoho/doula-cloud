@@ -37,6 +37,7 @@
 		svg {
 			display: inline-block;
 			flex: none;
+			max-inline-size: none;
 			vertical-align: middle;
 			fill: currentColor;
 		}
