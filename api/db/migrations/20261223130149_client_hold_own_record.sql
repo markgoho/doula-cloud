@@ -1,6 +1,6 @@
 -- +goose Up
--- #4229: a Client's act on her Contract takes the share locks its Activity
--- entry will need, on her Practice and then on her own record, before it locks
+-- #4229: a Client's act on a Contract takes the share locks its Activity
+-- entry will need, on the Practice and then the Client, before it locks
 -- the Contract. Erasure takes them in that order, so the two take turns
 -- instead of deadlocking.
 --

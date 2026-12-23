@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
@@ -194,12 +195,12 @@ func (e *raceEnv) requireNoneQueued() {
 	}
 }
 
-// requireRefused wants the answer the same request gets once the race is over.
-func requireRefused(t *testing.T, got raceAnswer, want int, again act) {
+// requireRefused wants a 409, and the answer the same request gets once the race is over.
+func requireRefused(t *testing.T, got raceAnswer, again act) {
 	t.Helper()
 	later := again()
-	if got.status != want || later.status != want || !bytes.Equal(got.body, later.body) {
-		t.Errorf("answer = %s, want %d and the words a later request gets, %s", got, want, later)
+	if got.status != http.StatusConflict || later.status != http.StatusConflict || !bytes.Equal(got.body, later.body) {
+		t.Errorf("answer = %s, want 409 and the words a later request gets, %s", got, later)
 	}
 }
 
@@ -261,27 +262,36 @@ func TestSign_TwoAtOnce(t *testing.T) {
 	got := e.race(holdContract, e.firstSigns(), e.signs(secondSigner, secondIP))
 
 	requireWon(t, got[0], http.StatusOK)
-	requireRefused(t, got[1], http.StatusConflict, e.signs("Someone Later", secondIP))
+	requireRefused(t, got[1], e.signs("Someone Later", secondIP))
 	e.requireStatus(statusSigned)
 	e.requireOnlyFirstSignature()
 	e.requireNoneQueued()
+}
+
+// signedFirst races a signature with a rival that came just after it, and
+// wants both to work.
+func signedFirst(t *testing.T, rival func(e *raceEnv) act) *raceEnv {
+	t.Helper()
+	e := newRaceEnv(t)
+	e.seedContract(statusSent)
+
+	got := e.race(holdContract, e.firstSigns(), rival(e))
+
+	requireWon(t, got[0], http.StatusOK)
+	if got[1].status != http.StatusOK {
+		t.Errorf("second answer = %s, want 200", got[1])
+	}
+	e.requireOnlyFirstSignature()
+	return e
 }
 
 // TestSign_AgainstAnErasure proves the two acts that end a Sent Contract, a
 // signature and the Client's Erasure, take turns and never deadlock.
 func TestSign_AgainstAnErasure(t *testing.T) {
 	t.Run("signed first", func(t *testing.T) {
-		e := newRaceEnv(t)
-		e.seedContract(statusSent)
+		e := signedFirst(t, (*raceEnv).erases)
 
-		got := e.race(holdContract, e.firstSigns(), e.erases())
-
-		requireWon(t, got[0], http.StatusOK)
-		if got[1].status != http.StatusOK {
-			t.Errorf("Erasure = %s, want 200", got[1])
-		}
 		e.requireStatus(statusSigned)
-		e.requireOnlyFirstSignature()
 		e.requireActivity("contract_voided_by_erasure", 0)
 	})
 	t.Run("erased first", func(t *testing.T) {
@@ -377,17 +387,9 @@ func TestAmount_AgainstARateChange(t *testing.T) {
 // and that neither act undoes the other's record.
 func TestSign_AgainstAVoid(t *testing.T) {
 	t.Run("signed first", func(t *testing.T) {
-		e := newRaceEnv(t)
-		e.seedContract(statusSent)
+		e := signedFirst(t, func(e *raceEnv) act { return e.voids(e.SignedIn) })
 
-		got := e.race(holdContract, e.firstSigns(), e.voids(e.SignedIn))
-
-		requireWon(t, got[0], http.StatusOK)
-		if got[1].status != http.StatusOK {
-			t.Errorf("void = %s, want 200, the Contract being signed by then", got[1])
-		}
 		e.requireStatus(statusVoided)
-		e.requireOnlyFirstSignature()
 	})
 	t.Run("voided first", func(t *testing.T) {
 		e := newRaceEnv(t)
@@ -428,7 +430,7 @@ func TestSend_AgainstEveryRival(t *testing.T) {
 			got := e.race(holdContract, e.sends(e.SignedIn), tc.rival(e))
 
 			requireWon(t, got[0], http.StatusOK)
-			requireRefused(t, got[1], http.StatusConflict, tc.rival(e))
+			requireRefused(t, got[1], tc.rival(e))
 			e.requireStatus(statusSent)
 			e.requireActivity("contract_sent", 1)
 			e.requireActivity("contract_edited", 0)
@@ -457,7 +459,7 @@ func TestSend_AfterAnEditThatEmptiesIt(t *testing.T) {
 	got := e.race(holdContract, e.act(http.MethodPut, e.contractURL(""), e.as, reqtest.RawJSON([]byte(`{"values":{}}`))), e.sends(e.SignedIn))
 
 	requireWon(t, got[0], http.StatusOK)
-	requireRefused(t, got[1], http.StatusConflict, e.sends(e.SignedIn))
+	requireRefused(t, got[1], e.sends(e.SignedIn))
 	e.requireNothingSent()
 }
 
@@ -506,7 +508,7 @@ func TestVoid_AgainstEveryRival(t *testing.T) {
 			got := e.race(holdContract, e.voids(e.SignedIn), tc.rival(e))
 
 			requireWon(t, got[0], http.StatusOK)
-			requireRefused(t, got[1], http.StatusConflict, tc.rival(e))
+			requireRefused(t, got[1], tc.rival(e))
 			e.requireStatus(statusVoided)
 			e.requireActivity("contract_voided", 1)
 			e.requireActivity("contract_void_requested", 0)
@@ -555,9 +557,9 @@ func TestVoidRequest_AnsweredTwiceAtOnce(t *testing.T) {
 		wantContract  string
 		wantRequest   string
 	}{
-		{"granted, then declined", granting, declining(byAdmin), http.StatusNotFound, statusVoided, "voided"},
-		{"declined, then the Contract is voided", declining(byAdmin), granting, http.StatusOK, statusVoided, "declined"},
-		{"declined twice", declining(byOwner), declining(byAdmin), http.StatusNotFound, statusSigned, "declined"},
+		{"granted, then declined", granting, declining(byAdmin), http.StatusNotFound, statusVoided, statusVoided},
+		{"declined, then the Contract is voided", declining(byAdmin), granting, http.StatusOK, statusVoided, string(contracts.VoidRequestDeclined)},
+		{"declined twice", declining(byOwner), declining(byAdmin), http.StatusNotFound, statusSigned, string(contracts.VoidRequestDeclined)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newRaceEnv(t)
