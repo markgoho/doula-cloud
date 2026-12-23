@@ -193,9 +193,9 @@ describe("a Staff member's page", () => {
 			await setup();
 		});
 
-		await gotoWithOutcome(fixture.url, `${owner.name}'s roles are now Owner, Admin.`);
+		await gotoWithOutcome(fixture.url, `${owner.name}'s roles are now Owner and Admin.`);
 
-		const message = testPage.getByRole('status').filter({ hasText: 'roles are now Owner, Admin.' });
+		const message = testPage.getByRole('status').filter({ hasText: 'roles are now Owner and Admin.' });
 		await expect.element(message).toBeVisible();
 		await expect.element(message).toHaveFocus();
 	});
