@@ -15,7 +15,7 @@ Keep one page per section. Say near the top who has the section and who can act 
 - **Tabs hide content.** GOV.UK says not to use them when readers need to compare across tabs, read in order, or move between pages, and to try the content without tabs first. Without JavaScript its tabs show all content on one page with a table of contents. Source: <https://design-system.service.gov.uk/components/tabs/> (fetched).
 - Nielsen Norman Group: content that is essential to a task should not sit in a tab that is not selected. Source: <https://www.nngroup.com/articles/tabs-used-right/> (2024; fetched).
 - **Collapsed content is for the few.** GOV.UK: "Do not use the details component to hide information that the majority of your users will need." Source: <https://design-system.service.gov.uk/components/details/> (fetched). Nielsen Norman Group adds that content under an accordion may be missed: <https://www.nngroup.com/articles/accordions-on-desktop/> (2023; fetched).
-- **GitHub's own style guide** uses "permissions statements" to say which role a task needs, asks for as few words as possible, does not require explaining why, and says to name only the role at the level of the action. Source: <https://docs.github.com/en/contributing/style-guide-and-content-model/style-guide> (fetched).
+- **GitHub's own style guide** uses "permission statements" to say which role a task needs, asks for as few words as possible, does not require explaining why, and says to name only the role at the level of the action. Source: <https://docs.github.com/en/contributing/style-guide-and-content-model/style-guide> (fetched).
 
 ## Patterns seen
 
@@ -24,7 +24,7 @@ Keep one page per section. Say near the top who has the section and who can act 
 | Pattern | Example | Needs JavaScript | Reader who does not know their role | Absent section |
 | --- | --- | --- | --- | --- |
 | "Who can use this feature?" block near the top | GitHub: <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets> (HTML). One block names who can view, who can change, and which plans | No: the text is in the HTML | Must already know whether "admin access" means them. Nothing is hidden | Works: the page can say who does not have the section before the reader hunts for it |
-| The same block at the foot | Slack: <https://slack.com/help/articles/201402297-Create-a-channel> (HTML): "Who can use this feature? By default, members and sometimes guests. Available on all plans" | No | Reaches the steps first and may fail at them | Poor: found after the hunt |
+| The same block at the foot | Slack: <https://slack.com/help/articles/201402297-Create-a-channel> (HTML): under "Who can use this feature?", two lines, "By default, members and sometimes guests" and "Available on all plans" | No | Reaches the steps first and may fail at them | Poor: found after the hunt |
 | Audience line under the title | Square: <https://squareup.com/help/us/en/article/5822-team-permissions> (HTML): "Who is this article for? Account owners or team members with team management permissions." Gusto: <https://support.gusto.com/article/100009811100000/view-sign-and-upload-documents-for-us-employees-or-contractors> (fetched; this is the employment-type case) | No | Can stop reading wrongly, the GOV.UK finding above | Says who the page is for, not what to do if it is not you |
 | Page per audience, with "if you're a manager, see ..." | Gusto: <https://support.gusto.com/article/112700542100000/set-up-and-manage-gusto-time-tracking-for-admins> (fetched): "This article is for admins.", with links for managers and for employees. Plain HTTP requests get a bot challenge here | Not checked | Has to choose a page first | A role without the section gets no page; a reader who lands on another role's page needs the cross-link |
 | One page, several audiences, difference inside the steps | Gusto: <https://support.gusto.com/article/220926135030750/track-your-goals-in-gusto-for-employees-us-contractors-or-managers> (fetched) | No need in the pattern | Reads everything and sees which steps match the screen | Fits a shared section; needs a top line for an absent one |
@@ -35,16 +35,22 @@ Keep one page per section. Say near the top who has the section and who can act 
 | Long can and cannot list per role | Stripe: <https://docs.stripe.com/get-started/account/teams/roles> (fetched) | No | Very long; no way seen to find your own role | Organized by role, so a feature is hard to look up |
 | List of role definitions | Slack <https://slack.com/help/articles/360018112273-Types-of-roles-in-Slack>, Notion <https://www.notion.com/help/whos-who-in-a-workspace> (both fetched and HTML). Neither page was seen to say how to find your own role | No | Guesses from the descriptions | Not about sections |
 | Tabs (by device, as an example of the mechanism) | Slack channel article: Desktop and Mobile tabs. Both sets of steps are in the HTML | The switching is a script or CSS matter; not checked here | A role tab forces a choice before reading | Content for other roles is out of sight, and one person with three roles has no single tab |
+| Tabs by plan | Slack: <https://slack.com/help/articles/115004855143-Manage-who-can-notify-a-channel-or-workspace> (HTML): steps split into "Free, Pro, and Business+ plans" and "Enterprise plans" | The switching is a script or CSS matter; not checked here | Has to know the plan before reading the steps | A choice between versions of one section, not a way to say a section is absent |
 | Choice preselected by the link | GitHub: `?tool=NAME` on a link opens an article with that tool's tab selected: <https://docs.github.com/en/contributing/writing-for-github-docs/creating-tool-switchers-in-articles> (fetched). It switches by tool, not by role | Likely yes; not checked | The link would choose for the reader | The only example read of a link carrying context into help |
 | "How to check your role" | Clockify: <https://clockify.me/help/getting-started/check-your-assigned-role> (fetched): open the Team page and find your name in the Role column | No | Answers it, if the reader can open that page | Fails where the page that shows roles is itself hidden |
 
 ### Account size and plan
 
-No page read here split help by the number of people in an account. The nearest thing is plan: GitHub puts plan availability in the same block as the roles; Slack says "Available on all plans" in its block and marks paid-plan items in its permissions tables; Gusto states plan limits in a sentence where they apply (URLs in the table). The shared shape is **one short condition on the same page**, not another page.
+No page read here split help by the number of people in an account. The nearest thing is plan: GitHub puts plan availability in the same block as the roles; Slack says "Available on all plans" in its block and marks paid-plan items in its permissions tables; Gusto states plan limits in a sentence where they apply (URLs in the table). All of these stay on the same page. Slack also splits procedures into tabs by plan (the notify article in the table). That does not carry over well: a reader has one plan but can hold three DoulaCloud roles at once, and the site ships no script.
 
 ### Not found
 
 No public, signed-out help page that reads the reader's role and changes itself was found. Zendesk can limit an article to chosen user segments, which depends on the reader signing in: <https://support.zendesk.com/hc/en-us/articles/4408893875610-How-can-I-limit-access-to-articles-categories-or-sections> (fetched). Help is public and indexable, so that route is out.
+
+## Other site limits
+
+- `docs/adr/0071-the-site-has-four-sections-and-every-search-page-leads-somewhere.md` says a new kind of page needs a section there first, so Help needs adding to it.
+- The table limit in `docs/adr/0072-a-site-page-is-a-wide-column-and-only-its-prose-is-held-to-the-measure.md` is noted under the third prototype below.
 
 ## What works without JavaScript
 
@@ -75,7 +81,7 @@ All three keep one page per section under its menu name, need no JavaScript, and
 
 1. **A short "who has this" block under the page title**, saying who sees the section in the menu and who can act, plus the one line for when it is missing. Model: GitHub's block, placed where GitHub and Square put it, not at the foot as Slack does. For Invoices, something like "Owners, Admins and employed Doulas. Not in your menu? A contractor Doula who is not an Owner or Admin does not have it." For Offers, "Shown once your Practice has a second person on Staff." The wording is a sketch, not reviewed copy. Prototype it on Invoices and Offers, because they fail for different reasons.
 2. **Differences in place, worded by what the reader sees**, with who to ask. Model: Slack's "If you can't create a channel, find a Workspace Owner to ask for help." This is the one pattern found that works for a reader who does not know any role name. It also serves a reader with all three roles, who simply never meets the condition. Prototype it on a section everyone has but not everyone can use fully, such as Contracts or On call.
-3. **One table on `/help`: the nine sections against the four kinds of Staff**, with footnotes for "second Staff member" and "first Client". Model: Slack's permissions tables. It answers "why does my menu differ from my colleague's" once, so each page's block can stay short. Prototype it at 320px first; four role columns is the risk, and one row per section with a sentence may beat a grid there.
+3. **One table on `/help`: the nine sections against the four kinds of Staff**, with footnotes for "second Staff member" and "first Client". Model: Slack's permissions tables. It answers "why does my menu differ from my colleague's" once, so each page's block can stay short. Prototype it at 320px first. On this site a table has no scroll box of its own, its column headings do not wrap, and it must fit 320px by its words (ADR-0072), so four role columns is the risk; one row per section with a sentence may beat a grid.
 
 A companion to 1 and 2, not a fourth pattern: one place on `/help` that says how to find your role. It has no good answer for a single-Practice Doula until the app shows the role somewhere obvious, or the line is "ask your Practice's Owner".
 
@@ -88,6 +94,6 @@ A companion to 1 and 2, not a fourth pattern: one place on `/help` that says how
 - Whether the browsers Help supports open a closed `<details>` for a fragment or find-in-page, as the standard says.
 - How GitHub's tool switcher renders with no script.
 - No help page read links from a product to help using the reader's **role**. The GitHub example carries a tool choice.
-- No published guidance was found that is about role differences in help pages specifically. The audience guidance above is about site navigation, so applying it inside a page is an inference.
+- Apart from GitHub's style guide, no published guidance was found on role differences in help pages. The audience guidance above is about site navigation, so applying it inside a page is an inference.
 - The Microsoft and Google style guide pages opened say nothing direct about role differences (<https://learn.microsoft.com/en-us/style-guide/procedures-instructions/writing-step-by-step-instructions>, <https://developers.google.com/style/procedures>; Google does allow separating multiple ways of doing a task by pages, headings, or tabs).
 - Whether a reading-level measure changes any of this belongs to the writing guidelines, not this note.
