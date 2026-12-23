@@ -36,6 +36,7 @@ import (
 	"doula-cloud/api/internal/requestlink"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/superbill"
+	"doula-cloud/api/internal/urgentcall"
 	"doula-cloud/api/internal/visit"
 	"doula-cloud/api/internal/visitlist"
 	"doula-cloud/api/internal/visitrequest"
@@ -84,6 +85,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	practicetimezone.Mount(g, ir)
 	practicename.Mount(ir)
 	practicebilling.Mount(g, ir)
+	urgentcall.Mount(g, ir)
 	claimcharge.Mount(g, ir)
 	claimsagreement.Mount(g, ir)
 	programenrollment.Mount(g, ir)

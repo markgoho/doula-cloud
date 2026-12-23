@@ -1,3 +1,4 @@
+import { createRawSnippet, type Snippet } from 'svelte';
 import { page } from 'vitest/browser';
 import '#lib/styles/app.css';
 import { describe, expect, it, vi } from 'vitest';
@@ -62,6 +63,7 @@ interface SetupOptions {
 	isDocked?: boolean;
 	landsOnNewest?: boolean;
 	showsFaces?: boolean;
+	aboveReply?: Snippet;
 }
 
 async function setup({
@@ -82,7 +84,8 @@ async function setup({
 	composeRequest,
 	isDocked,
 	landsOnNewest,
-	showsFaces
+	showsFaces,
+	aboveReply
 }: SetupOptions = {}) {
 	const onDownloadAttachment = vi.fn();
 	const { container, rerender } = await render(MessageThread, {
@@ -105,7 +108,8 @@ async function setup({
 		composeRequest,
 		isDocked,
 		landsOnNewest,
-		showsFaces
+		showsFaces,
+		aboveReply
 	});
 	return { container, rerender, onLoadOlder, onSend, onDownloadAttachment };
 }
@@ -117,6 +121,21 @@ function recordScrolls(): Element[] {
 	});
 	return scrolled;
 }
+
+describe('MessageThread.svelte above the reply row (#3933)', () => {
+	const aboveReply = createRawSnippet(() => ({ render: () => '<p>Call us</p>' }));
+
+	it('draws what it is given after the newest Message and before the reply field, and lands on it', async () => {
+		const scrolled = recordScrolls();
+		await setup({ aboveReply });
+
+		const words = page.getByText('Call us').element();
+		const following = Node.DOCUMENT_POSITION_FOLLOWING;
+		expect(page.getByText('A photo for you').element().compareDocumentPosition(words) & following).toBeTruthy();
+		expect(words.compareDocumentPosition(page.getByRole('textbox').element()) & following).toBeTruthy();
+		await vi.waitFor(() => expect(scrolled.at(-1)?.contains(words)).toBe(true));
+	});
+});
 
 describe('MessageThread.svelte thread', () => {
 	it('says the empty words the caller gives it, with the reply row under them', async () => {

@@ -50,6 +50,7 @@
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import { refusedAs, refusingFetcher } from '#lib/refusalView.js';
 	import type { PageData } from './$types';
+	import type { EngagementFacts } from './engagementFacts.svelte.js';
 
 	interface Properties {
 		session: PageData['session'];
@@ -71,10 +72,7 @@
 		erasedBecause: (consequence: string) => string | undefined;
 		loadFailure: Snippet<[string, () => void]>;
 		loadVisits: () => Promise<void>;
-		loadOnCall: () => Promise<void>;
-		loadActivity: () => Promise<void>;
-		refreshWhoIsOn: () => Promise<void>;
-		refreshStatusAfterScheduling: (scheduledAt: string | undefined) => Promise<void>;
+		facts: Pick<EngagementFacts, 'changed'>;
 	}
 
 	let {
@@ -91,10 +89,7 @@
 		erasedBecause,
 		loadFailure,
 		loadVisits,
-		loadOnCall,
-		loadActivity,
-		refreshWhoIsOn,
-		refreshStatusAfterScheduling
+		facts
 	}: Properties = $props();
 
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
@@ -193,11 +188,6 @@
 
 	const actName = (act: string, visit: Visit) =>
 		visit.scheduledAt ? `${act} on ${formatPlannedVisit(visit, timeZone)}` : `${act} not yet scheduled`;
-
-	async function afterListAct() {
-		await loadVisits();
-		await loadActivity();
-	}
 
 	const visitEntryId = (visit: Visit) => `visit-${visit.visitId}`;
 	const focusVisitEntry = (visit: Visit) => {
@@ -361,7 +351,7 @@
 		);
 		if (wasSaved) openVisitForm();
 		if (!hasWritten) return;
-		await loadVisits();
+		await facts.changed('visitChanged');
 		if (wasSaved) {
 			visitsActed.say(
 				visit.scheduledAt
@@ -369,7 +359,6 @@
 					: 'Visit saved. Not yet scheduled.'
 			);
 		}
-		await loadActivity();
 	}
 
 	async function handleReassignVisit(event: SubmitEvent, visit: Visit) {
@@ -390,7 +379,7 @@
 		);
 		if (!wasSaved) return;
 		openVisitForm();
-		await loadVisits();
+		await facts.changed('visitReassigned');
 		const which = visit.scheduledAt
 			? `The Visit on ${formatPlannedVisit(visit, timeZone)}`
 			: 'The Visit that is not yet scheduled';
@@ -399,9 +388,6 @@
 		const emailedNames = emailed.map((id) => (id === newStaffId ? staffName(newStaffId) : visit.staffName));
 		const told = emailedNames.length > 0 ? ` We emailed ${emailedNames.join(' and ')} to say so.` : '';
 		visitsActed.say(`${which} is ${staffName(newStaffId)}'s now, not ${visit.staffName}'s.${told}`);
-		await refreshWhoIsOn();
-		await loadOnCall();
-		await loadActivity();
 	}
 
 	// #268/#274: adding is offered to a reader who can actually complete
@@ -446,8 +432,8 @@
 		if (target instanceof HTMLElement) target.focus();
 	}
 
-	async function handleAdded({ scheduledAt, staffId, emailed }: { scheduledAt: string | undefined; staffId: string | undefined; emailed: string[] }) {
-		await loadVisits();
+	async function handleAdded({ staffId, emailed }: { staffId: string | undefined; emailed: string[] }) {
+		await facts.changed('visitAdded');
 		// #2540: the same words a move uses when the Doula it names is emailed.
 		const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
 		visitsActed.say(
@@ -455,10 +441,6 @@
 				? `The Visit for ${staffName(staffId)} is added.${told}`
 				: 'Your Visit is added.'
 		);
-		await refreshStatusAfterScheduling(scheduledAt);
-		await refreshWhoIsOn();
-		await loadOnCall();
-		await loadActivity();
 		await focusAfterRedraw(() => [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Add a Visit'));
 	}
 
@@ -486,14 +468,12 @@
 
 	async function handleMoved({ scheduledAt, scheduledEndAt }: { scheduledAt: string | undefined; scheduledEndAt: string | undefined }) {
 		const moved = movingVisit;
-		await loadVisits();
+		await facts.changed('visitMoved');
 		visitsActed.say(
 			scheduledAt
 				? `Visit saved: ${formatPlannedVisit({ scheduledAt, scheduledEndAt }, timeZone)}.`
 				: 'Visit saved. Not yet scheduled.'
 		);
-		await refreshStatusAfterScheduling(scheduledAt);
-		await loadActivity();
 		if (!moved) return;
 		await focusAfterRedraw(() =>
 			document.querySelector(
@@ -716,13 +696,13 @@
 		{canAdd}
 		onAdd={async (text) => {
 			await addStaffItem(apiFetchWithSession, reference, text);
-			await afterListAct();
+			await facts.changed('visitListChanged');
 		}}
 		onMarkDone={async (itemId) => {
 			await markItemDone(apiFetchWithSession, reference, itemId);
-			await afterListAct();
+			await facts.changed('visitListChanged');
 		}}
-		onMovedOn={loadVisits}
+		onMovedOn={() => facts.changed('visitListMovedOn')}
 	/>
 {/snippet}
 

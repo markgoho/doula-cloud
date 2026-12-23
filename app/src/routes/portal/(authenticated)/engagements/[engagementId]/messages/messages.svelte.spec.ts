@@ -6,7 +6,7 @@ import '#lib/styles/app.css';
 import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
-import { fixture } from './page.fixture.js';
+import { fixture, urgentCall } from './page.fixture.js';
 import Messages from './+page.svelte';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -33,14 +33,19 @@ const sent = {
 interface SetupOptions {
 	practiceName?: string;
 	/**
+	Whether the Practice set a number for urgent calls.
+	*/
+	hasUrgentCall?: boolean;
+	/**
 	 * What a POST does: answers with the stored Message, or rejects as a
 	 * dropped connection does.
 	 */
 	post?: 'stored' | 'unreachable';
 }
 
-async function setupMessages({ practiceName, post = 'stored' }: SetupOptions = {}) {
+async function setupMessages({ practiceName, hasUrgentCall = false, post = 'stored' }: SetupOptions = {}) {
 	Object.assign(pageState, toPageState(fixture));
+	if (!hasUrgentCall) pageState.data = { ...pageState.data, urgentCallPhone: undefined, urgentCallLine: undefined };
 	if (practiceName !== undefined) pageState.data = { ...pageState.data, practiceName };
 	const respond = toApiResponder(fixture);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
@@ -63,6 +68,20 @@ describe('The Client-portal message thread, after Send (#2210)', () => {
 				'Message sent to Riverside Doula Collective. A reply will show here. Do not rely on messages for anything urgent.'
 			);
 		await expect.element(page.getByText(sent.body)).toBeVisible();
+		expect(page.getByText('For anything urgent, call').elements()).toHaveLength(0);
+	});
+
+	it('lets the number for urgent calls stand in for the warning, said once (#3933)', async () => {
+		await setupMessages({ hasUrgentCall: true });
+
+		await expect
+			.element(page.getByRole('status'))
+			.toHaveTextContent(/^Message sent to Riverside Doula Collective\. A reply will show here\.$/);
+		await expect
+			.element(page.getByRole('link', { name: 'Call (585) 555-0142' }))
+			.toHaveAttribute('href', `tel:${urgentCall.urgentCallPhone}`);
+		await expect.element(page.getByText(urgentCall.urgentCallLine)).toBeVisible();
+		expect(page.getByText(/urgent/).elements()).toHaveLength(1);
 	});
 
 	it('names "your doula" when the Practice name is not known', async () => {

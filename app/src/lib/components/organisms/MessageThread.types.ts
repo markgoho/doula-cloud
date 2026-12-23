@@ -1,3 +1,4 @@
+import type { Snippet } from 'svelte';
 import type { Message as BffMessage } from '#lib/bff.generated.js';
 
 export type Message = BffMessage;
@@ -71,6 +72,12 @@ export interface Properties {
 	 * portal queues nothing).
 	 */
 	sentConfirmation?: string;
+	/**
+	 * Drawn between the newest Message and the reply row, and in view when
+	 * the thread lands on its newest: the portal's number for urgent calls
+	 * (#3933).
+	 */
+	aboveReply?: Snippet;
 	/**
 	 * What the thread says when it holds no Message. The Staff record passes
 	 * GLOSSARY's capital ('No Messages yet.'); the portal keeps its own.

@@ -23,6 +23,14 @@ import type { Message } from '#lib/components/organisms/MessageThread.types.js';
 import type { RouteFixture } from '../../../../../routeFixture.js';
 import Page from './+page.svelte';
 
+/*
+ * #3933: the Practice's line at its limit, with no space to break at.
+ */
+export const urgentCall = {
+	urgentCallPhone: '+15855550142',
+	urgentCallLine: 'contractions-every-five-minutes-for-an-hour-or-waters-breaking-or-heavy-bleeding'
+};
+
 const messages: Message[] = [
 	{
 		messageId: 'message-1',
@@ -49,7 +57,7 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { engagementId: 'engagement-1' },
 	url: 'https://example.test/portal/engagements/engagement-1/messages',
-	pageData: { practiceName: 'Riverside Doula Collective' },
+	pageData: { practiceName: 'Riverside Doula Collective', ...urgentCall },
 	// The attachment's own binary fetch is answered as a refusal rather
 	// than left to the default: `jsonResponse`'s fake Response has no
 	// `.blob()`, and `loadAttachmentPreviews` already takes its "response

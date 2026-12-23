@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/practicetimezone"
 )
 
 const (
@@ -322,6 +323,11 @@ func freeReversed(ctx context.Context, tx *sql.Tx, matched []remitted) error {
 
 func applyPayment(ctx context.Context, tx *sql.Tx, item remitted, fileID string, r clearinghouse.Remittance) error {
 	c, m := item.claim, item.m
+	today, err := practicetimezone.Today(ctx, tx, m.practiceID)
+	if err != nil {
+		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
+		return wrap(err)
+	}
 	adjustments, err := json.Marshal(adjustmentsOf(c.Adjustments))
 	if err != nil {
 		// coverage:ignore reason: a slice of plain structs always marshals
@@ -362,7 +368,7 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item remitted, fileID string,
 		if c.PaidCents > 0 {
 			if _, err := tx.ExecContext(ctx,
 				`UPDATE claims SET paid_on = COALESCE(NULLIF($2, '')::date, $3::date) WHERE id = $1`,
-				m.claimID, string(r.PaidOn), clock.Now(ctx)); err != nil {
+				m.claimID, string(r.PaidOn), string(today)); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return wrap(err)
 			}

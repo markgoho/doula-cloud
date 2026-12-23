@@ -8,6 +8,7 @@ import (
 	"slices"
 	"time"
 
+	"doula-cloud/api/internal/claimmoney"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/superbill"
@@ -100,7 +101,7 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, filing *payerrate
 		return w, nil
 	}
 	if in.follows {
-		answered, err := correctedAnswer(ctx, tx, in.versionID)
+		answered, err := correctedAnswer(ctx, tx, in.practiceID, in.versionID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return w, err
@@ -126,12 +127,17 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, filing *payerrate
 }
 
 // correctedAnswer is the day the payer answered the version this one follows.
-func correctedAnswer(ctx context.Context, tx *sql.Tx, versionID string) (string, error) {
+func correctedAnswer(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (string, error) {
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
+		return "", wrap(err)
+	}
 	var on string
-	err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(p.paid_on, p.received_at::date)::text FROM claim_payments p
+	err = tx.QueryRowContext(ctx,
+		`SELECT (`+claimmoney.PaymentDay+`)::text FROM claim_payments p
 		  WHERE p.version_id = (SELECT corrects_version_id FROM claim_versions WHERE id = $1)
-		  ORDER BY p.received_at DESC, p.id DESC LIMIT 1`, versionID).Scan(&on)
+		  ORDER BY p.received_at DESC, p.id DESC LIMIT 1`, versionID, zone.String()).Scan(&on)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
@@ -195,7 +201,7 @@ func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in status
 		use = payerrates.LateCorrection
 	case in.follows:
 		use = payerrates.LateResent
-		answered, err = correctedAnswer(ctx, tx, in.versionID)
+		answered, err = correctedAnswer(ctx, tx, in.practiceID, in.versionID)
 	default:
 		if answered, err = returnedOn(ctx, tx, in.practiceID, in.claimID); answered != "" {
 			use = payerrates.LateResent

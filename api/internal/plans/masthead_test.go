@@ -220,7 +220,7 @@ func TestMasthead_WithNoDoulaNamesOnlyThePractice(t *testing.T) {
 
 // TestMasthead_NamesEveryDoulaOnTheEngagement proves the portal names who
 // the Engagement hub names (#2355): every Doula holding an open, granted
-// Attachment, in the order she was put on it. One whose Attachment ended,
+// Attachment, by name whatever order they were added in. One whose Attachment ended,
 // or whose only Attachment is accrued, is not on it. The Practice-side PDF
 // carries them as one "Doulas" line, the way the Engagement hub labels
 // them.
@@ -231,6 +231,6 @@ func TestMasthead_NamesEveryDoulaOnTheEngagement(t *testing.T) {
 	testdb.SeedAttachment(e.T, e.DB, e.Engagement.ID, e.Colleague(fixture.StaffName("Accrued Doula")).ID, "accrued", false)
 	e.seedMastheadInstance(birthPlanType)
 
-	wantMastheadDoulas(t, e.birthPlan().Masthead, mastheadDoula, "Lena Vasquez")
-	wantPDFMasthead(t, reqtest.ExpectPDF(t, http.MethodGet, e.instanceURL(birthPlanType, "/pdf"), e.SignedIn), "Doulas: "+mastheadDoula+", Lena Vasquez")
+	wantMastheadDoulas(t, e.birthPlan().Masthead, "Lena Vasquez", mastheadDoula)
+	wantPDFMasthead(t, reqtest.ExpectPDF(t, http.MethodGet, e.instanceURL(birthPlanType, "/pdf"), e.SignedIn), "Doulas: Lena Vasquez, "+mastheadDoula)
 }

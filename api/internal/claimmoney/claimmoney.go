@@ -133,10 +133,10 @@ func decodeCursor(raw string) (cursor, bool) {
 	return cursor{day: day, trace: trace}, true
 }
 
-// paymentDay is the calendar day a payment is dated: the day the payer paid,
+// PaymentDay is the calendar day a payment is dated: the day the payer paid,
 // or, when the remittance named none, the day it arrived in the Practice's
 // zone ($2).
-const paymentDay = `COALESCE(p.paid_on, (p.received_at AT TIME ZONE $2)::date)`
+const PaymentDay = `COALESCE(p.paid_on, (p.received_at AT TIME ZONE $2)::date)`
 
 // payerLabel is the payer as the remittance spelled it. It is kept as it
 // arrived, and is shown only for a payment whose payer is not ours to name.
@@ -161,7 +161,7 @@ var withPayer = sync.OnceValue(func() string {
 func quote(s string) string { return strings.ReplaceAll(s, "'", "''") }
 
 // inPeriod is the period's test on a payment's day, with its bounds as $3, $4.
-const inPeriod = `($3::date IS NULL OR (` + paymentDay + ` >= $3::date AND ` + paymentDay + ` <= $4::date))`
+const inPeriod = `($3::date IS NULL OR (` + PaymentDay + ` >= $3::date AND ` + PaymentDay + ` <= $4::date))`
 
 // moves is the money in a payment. A zero payment is a denial, which is the
 // Claim's own screen's to show; it is not a deposit.
@@ -206,14 +206,14 @@ func Handler() apierr.Endpoint[Response] {
 
 func depositsQuery() string {
 	return `
-SELECT p.trace_number, MIN(` + paymentDay + `)::text,
+SELECT p.trace_number, MIN(` + PaymentDay + `)::text,
        CASE WHEN COUNT(*) = COUNT(pid.ours) AND COUNT(DISTINCT pid.ours) = 1 THEN MIN(pid.ours) ELSE MIN(` + payerLabel + `) END,
        SUM(p.paid_cents)
   FROM claim_payments p` + withPayer() + `
  WHERE ` + moves + `
  GROUP BY p.trace_number
-HAVING $5::date IS NULL OR (MIN(` + paymentDay + `), p.trace_number) < ($5::date, $6::text)
- ORDER BY MIN(` + paymentDay + `) DESC, p.trace_number DESC
+HAVING $5::date IS NULL OR (MIN(` + PaymentDay + `), p.trace_number) < ($5::date, $6::text)
+ ORDER BY MIN(` + PaymentDay + `) DESC, p.trace_number DESC
  LIMIT $7`
 }
 

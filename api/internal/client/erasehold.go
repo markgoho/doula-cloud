@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claimmoney"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
@@ -51,7 +52,7 @@ const billedDay = `(SELECT max((COALESCE(s.sent_at, s.created_at) AT TIME ZONE $
 	  WHERE s.claim_id = c.id AND ` + submitted + `)::text`
 
 // paymentDay is the day of the Claim's last remittance, whatever it paid.
-const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(COALESCE(p.paid_on, (p.received_at AT TIME ZONE $2)::date))
+const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(` + claimmoney.PaymentDay + `)
 	  FROM claim_payments p WHERE p.claim_id = c.id))::text, '')`
 
 // decided is whether the payer has finished with the Claim: it paid, said it

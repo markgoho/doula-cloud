@@ -28,6 +28,7 @@ import { practiceSession, type RouteFixture, type RouteVariant } from '../../../
 import { billing as billingDetails } from './billing-details/page.fixture.js';
 import { charges as claimCharges } from './claim-charges/page.fixture.js';
 import { agreement as claimsAgreement } from './billing-setup/page.fixture.js';
+import { setting as urgentCalls } from './urgent-calls/page.fixture.js';
 import Page from './SettingsShell.svelte';
 
 export const pageUrl =
@@ -85,6 +86,7 @@ export function respond(path: string): Response {
 				{ kind: 'postpartum', amountCents: 987_600 }
 			]
 		},
+		'urgent-calls': { ...urgentCalls },
 		'billing-details': { ...billingDetails },
 		'claim-charges': { charges: claimCharges },
 		'billing-setup/agreement': { ...claimsAgreement },

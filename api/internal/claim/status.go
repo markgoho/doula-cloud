@@ -3,6 +3,7 @@ package claim
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/claimmoney"
 	"doula-cloud/api/internal/practicetimezone"
 	"encoding/json/v2"
 	"errors"
@@ -147,10 +148,18 @@ func earliestService(lines []Line) string {
 	return first
 }
 
-func loadReturned(ctx context.Context, tx *sql.Tx, versionID string) (returned, error) {
+const returnedPayments = `SELECT p.paid_cents, p.adjustments, p.remark_codes, (` + claimmoney.PaymentDay + `)::text
+		   FROM claim_payments p WHERE p.version_id = $1 ORDER BY p.received_at, p.status_code <> '` + reversalStatus + `', p.id`
+
+func loadReturned(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (returned, error) {
 	var r returned
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
+		return r, wrap(err)
+	}
 	var messages []byte
-	err := tx.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT accepted, messages FROM claim_acknowledgments WHERE version_id = $1 ORDER BY received_at DESC, id DESC LIMIT 1`, versionID,
 	).Scan(&r.ackAccepted, &messages)
 	switch {
@@ -166,8 +175,7 @@ func loadReturned(ctx context.Context, tx *sql.Tx, versionID string) (returned, 
 	}
 
 	rows, err := tx.QueryContext(ctx,
-		`SELECT p.paid_cents, p.adjustments, p.remark_codes, COALESCE(p.paid_on, p.received_at::date)::text
-		   FROM claim_payments p WHERE p.version_id = $1 ORDER BY p.received_at, p.status_code <> '`+reversalStatus+`', p.id`, versionID)
+		returnedPayments, versionID, zone.String())
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return r, wrap(err)
@@ -364,7 +372,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 			&StatusAction{Code: ActionRefile, Text: "Fix what is listed, then file it again"})
 	}
 
-	got, err := loadReturned(ctx, tx, in.versionID)
+	got, err := loadReturned(ctx, tx, in.practiceID, in.versionID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
