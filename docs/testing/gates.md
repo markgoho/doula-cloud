@@ -174,15 +174,20 @@ Two things to know before you change it:
 
 Capping one run does not coordinate several. Two concurrent gates fit (~10 GB of headroom used); three do not, because roughly 3.5 GB per gate is fixed cost that no worker count removes — so lowering the cap further buys no third run, and only admission control does. Up to 19 worktrees run at once ([`docs/agents/worktree-flow-reference.md`](../agents/worktree-flow-reference.md)), each free to commit whenever it likes, so three at once is the ordinary case rather than the edge one. That was [#936](https://github.com/markgoho/doula-cloud/issues/936).
 
-`scripts/gate-lock.ts` wraps the `test:unit:coverage` step in a machine-wide exclusive lock: `bun scripts/gate-lock.ts -- <command>`. A second session waits and says so — one line naming the holding worktree, its pid, and how long it has been running, repeated every 15 seconds so the commit reads as queued rather than hung. `gofmt`, `check` and `lint` are cheap and stay unlocked. The wrapped command runs from `scripts/hooks/pre-push` since #3189.
+`scripts/gate-lock.ts` wraps the `test:unit:coverage` step in a machine-wide exclusive lock: `bun scripts/gate-lock.ts -- <command>`. A second session waits and says so — one line naming the holding worktree, its pid, how long it has been running, and how many pushes are ahead in the queue, repeated every 15 seconds so the push reads as queued rather than hung. `gofmt`, `check` and `lint` are cheap and stay unlocked. The wrapped command runs from `scripts/hooks/pre-push` since #3189.
 
 The lock is a directory created with a non-recursive `mkdir`, which is the atomic test-and-set; macOS ships no `flock` binary, which is why this is a bun script and not a shell one-liner. It lives in the **git common directory** (`$(git rev-parse --git-common-dir)/pre-commit-gate.lock`), which every worktree of this checkout resolves to the same path — a per-worktree `.git` would give each session a private lock and coordinate nothing.
+
+**Waiters are served in the order they arrived** ([#4042](https://github.com/markgoho/doula-cloud/issues/4042)). Each one creates an empty file in `pre-commit-gate.lock.queue`, beside the lock, named `<number>-<pid>` and numbered one past the highest there. Only the waiter with no live ticket ahead of it tries for the lock. The order comes from the number, never from a clock. A ticket goes when its waiter takes the lock or is interrupted (`SIGINT`, `SIGTERM`, `SIGHUP`), and the next waiter to poll removes the ticket of a process that is gone. A ticket whose pid was reused, or whose process is suspended, looks alive, so the waiter behind it removes it after the lock has stood free for 30 seconds with that ticket at the head. The queue decides only who may try: the lock's `mkdir` still decides who runs, so a wrong queue can cost a push its turn but cannot start a second run.
+
+The number of runs allowed at once is `MAX_CONCURRENT_RUNS` in the script, which is one. `GATE_LOCK_LIMIT` in a push's environment overrides it for that push, which still waits for its turn in the queue. With a limit of two, the second run holds `pre-commit-gate.lock-2`, and the waiter at the head takes whichever is free.
 
 **Every path through it fails open**, because a gate that wedges every commit is worse than the memory pressure it prevents:
 
 - **The owner is gone.** The holder's pid is checked with signal 0 on every poll; a killed session's lock is reclaimed at once, with no waiting on any threshold. `EPERM` counts as alive — only `ESRCH` proves a process dead.
 - **The lock has gone quiet.** A holder touches the lock directory every 5 seconds for as long as its command runs, so `STALE_LOCK_MS` (5 minutes) measures *abandonment*, not duration — 60 consecutive missed beats. Without the heartbeat this would be a run-time limit, and a gate queued behind two others on a pressured machine would have its lock taken while it was demonstrably still working. It only ever fires on a lock this script did not finish writing; a holder that was killed is caught by the liveness check above, which needs no threshold.
 - **Reclaiming is single-winner.** A stale lock is taken by `rename`, not `rm -rf`. Two waiters that both judge the same lock stale would otherwise both end up running — the first removes it and takes a fresh one, the second deletes *that* and takes one too. Only one rename can succeed; the loser gets `ENOENT` and goes round the loop. For the same reason a holder releases its lock only on positive proof that the lock is still the one it took (an owner file naming its own pid), never on the absence of proof. The directory's inode is the obvious cheaper receipt and does not work: APFS reuses the inode a removed directory just gave up.
+- **The queue is unusable.** A queue directory that cannot be created, read or written: the waiter prints `gate-lock: waiting without a place in the queue (…)` and polls for the lock in no order, which is what every waiter did before #4042. A name in there that is not a ticket is ignored, and a waiter whose own ticket was removed puts it back under the same number.
 - **The wrapper itself is optional.** `scripts/hooks/pre-push` resolves it from `$0` (the hook's absolute path in the main checkout, since `core.hooksPath` is absolute) rather than the committing worktree's cwd, and runs the step unwrapped if the file is not there. A worktree branched before this landed still commits.
 - **Anything unexpected.** No git directory, an unwritable parent, a lock that cannot be reasoned about: the wrapper prints `gate-lock: running without the lock (…)` and runs the command.
 
@@ -191,14 +196,16 @@ The lock is a directory created with a non-recursive `mkdir`, which is the atomi
 Two escape hatches, for when you do not want to wait:
 
 ```sh
-# Run this commit's gate with no lock at all.
-SKIP_GATE_LOCK=1 git commit -m "…"
+# Run this push's gate with no lock at all.
+SKIP_GATE_LOCK=1 git push
 
 # Clear a lock by hand. Almost never needed -- a dead owner is reclaimed
 # on the next poll and a stale one after 5 minutes -- but this is the
 # command if you want it gone now.
 rm -rf "$(git rev-parse --git-common-dir)/pre-commit-gate.lock"
 ```
+
+The queue needs no clearing by hand. Deleting its directory is harmless: each live waiter puts its ticket back.
 
 Measured on the same 14-CPU / 24 GB machine as the table above, warm, sampling every 500 ms. The full record, including how the run was driven, is on [#936](https://github.com/markgoho/doula-cloud/issues/936).
 
