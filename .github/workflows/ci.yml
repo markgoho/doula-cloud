@@ -684,6 +684,11 @@ jobs:
         working-directory: app
         run: bun run lint:types
 
+      # An export in src/ that only its own spec uses (#4107): app/knip.jsonc.
+      - name: Check for unused exports
+        working-directory: app
+        run: bun run lint:unused
+
   # Vitest deals the spec files out to the shards by a hash of their path. A
   # shard judges no coverage: it writes what it covered into its blob, and
   # app-coverage merges the blobs and holds the 100% gate.

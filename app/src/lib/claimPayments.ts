@@ -4,7 +4,6 @@ import { formatCalendarDay } from './dates.js';
 import { formatMoney } from './money.js';
 import type {
 	ClaimmoneyDeposit,
-	ClaimmoneyDepositClaim,
 	ClaimmoneyPayerTotal,
 	ClaimmoneyResponse,
 	ClaimmoneyState
@@ -17,8 +16,6 @@ import { readRoute, routePath } from './bffRoute.js';
 What a deposit's payment did to its Claim, as the BFF names it.
 */
 export type DepositClaimState = ClaimmoneyState;
-
-export type DepositClaim = ClaimmoneyDepositClaim;
 
 /**
 One remittance's deposit: what a bank statement shows under one trace number.

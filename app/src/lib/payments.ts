@@ -12,7 +12,6 @@ import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type {
-	CardpaymentsStatus,
 	PaymentsConnectResponse,
 	PaymentsConnectStatus,
 	PaymentsConnectStatusResponse
@@ -35,12 +34,6 @@ export const CONNECT_STATUS_BADGES: Record<
 	payouts_restricted: { label: 'Taking payments, payouts on hold', variant: 'warning' },
 	active: { label: 'Taking payments', variant: 'success' }
 };
-
-/** The status Stripe reports for one capability on a v2 Account's merchant
- * configuration. Accounts v1 reported booleans; v2 reports four values, and
- * `pending` is the one a boolean could not express -- Stripe is reviewing,
- * and there is nothing left for the Owner to do (#247). */
-export type CapabilityStatus = CardpaymentsStatus;
 
 export type ConnectStatusResult = PaymentsConnectStatusResponse;
 

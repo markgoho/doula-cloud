@@ -7,11 +7,9 @@ import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
-import type { PayerenrollmentPerson, PayerenrollmentTask, PayerenrollmentTaskQuestion } from './bff.generated.js';
+import type { PayerenrollmentTask, PayerenrollmentTaskQuestion } from './bff.generated.js';
 import { fetchBlob } from './blobDownload.js';
 import type { FormError } from './formErrors.js';
-
-export type TaskPerson = PayerenrollmentPerson;
 
 /**
 `instructions` is the clearinghouse's own words; a link has a public `url`, or the `documentId` of a document the clearinghouse holds that `downloadTaskDocument` reads. `canComplete` is false when the task asks for something DoulaCloud cannot send.

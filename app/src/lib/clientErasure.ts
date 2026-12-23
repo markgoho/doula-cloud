@@ -9,19 +9,13 @@ import type { Fetcher } from './fetcher.js';
 import type {
 	ClientEraseEligibility,
 	ClientErasureResponse,
-	ClientHeldFields,
-	ClientHeldSummary,
-	ClientHold,
-	ClientUnsettledInvoiceSummary
+	ClientHold
 } from './bff.generated.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
-export type UnsettledInvoice = ClientUnsettledInvoiceSummary;
 export type EraseEligibility = ClientEraseEligibility;
-export type HeldSummary = ClientHeldSummary;
-export type HeldFields = ClientHeldFields;
 export type ErasureHold = ClientHold;
 export type ErasureOutcome = ClientErasureResponse;
 

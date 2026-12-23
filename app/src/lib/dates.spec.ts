@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatActivityClock, formatClockRange, formatActivityDay, formatActivityTimestamp, formatNextVisit, formatCalendarDay, formatCalendarDayThisYear, formatCalendarDayNear, formatInstantThisYear, formatCalendarMonth, formatClientSince, formatCalendarWeekdayDay, formatInstant, formatInstantWithClock, formatInstantWithSeconds, formatPostpartum, formatPortalVisit, formatScheduledVisit, formatMessageDay, scheduledVisitParts, hasClockTime, toDatetimeLocalValue, weeksAlong, formatPlannedVisit, formatVisitClock } from './dates.js';
+import { formatActivityClock, formatClockRange, formatActivityDay, formatActivityTimestamp, formatNextVisit, formatCalendarDay, formatCalendarDayThisYear, formatCalendarDayNear, formatInstantThisYear, formatCalendarMonth, formatClientSince, formatCalendarWeekdayDay, formatInstant, formatInstantWithClock, formatPostpartum, formatPortalVisit, formatScheduledVisit, formatMessageDay, scheduledVisitParts, hasClockTime, toDatetimeLocalValue, weeksAlong, formatPlannedVisit, formatVisitClock } from './dates.js';
 import { instantFromWall } from './zonedTime.js';
 
 const EASTERN = 'America/New_York';
@@ -291,16 +291,6 @@ describe('toDatetimeLocalValue', () => {
 	});
 });
 
-describe('formatInstantWithSeconds (#2666)', () => {
-	it.each([
-		['afternoon', local(2026, 11, 2, 15, 4, 9), 'Nov 2, 2026, 3:04:09pm'],
-		['noon', local(2026, 11, 2, 12, 0, 0), 'Nov 2, 2026, 12:00:00pm'],
-		['morning', local(2026, 11, 2, 10, 46, 43), 'Nov 2, 2026, 10:46:43am']
-	])('reads %s to the second, in the reader own zone', (_name, iso, want) => {
-		expect(formatInstantWithSeconds(iso, 'America/New_York')).toBe(want);
-	});
-});
-
 describe('weeksAlong', () => {
 	const now = new Date('2026-11-15T15:00:00Z');
 
@@ -364,13 +354,6 @@ describe('every instant formatter reads the zone it is given, never the runner\'
 		['Asia/Tokyo', 'Nov 14, 2026, 11:30am']
 	])('formatInstantWithClock in %s', (zone, want) => {
 		expect(formatInstantWithClock(instant, zone)).toBe(want);
-	});
-
-	it.each([
-		['America/New_York', 'Nov 13, 2026, 9:30:15pm'],
-		['Asia/Tokyo', 'Nov 14, 2026, 11:30:15am']
-	])('formatInstantWithSeconds in %s', (zone, want) => {
-		expect(formatInstantWithSeconds('2026-11-14T02:30:15Z', zone)).toBe(want);
 	});
 
 	it.each([

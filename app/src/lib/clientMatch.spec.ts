@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EngagementSummary } from './clientDetail.js';
+import type { ClientEngagementSummary } from './bff.generated.js';
 import { matchHistory, matchedOn } from './clientMatch.js';
 
 const ADDED = '2024-03-04T15:00:00Z';
@@ -37,7 +37,7 @@ describe('matchedOn', () => {
 	});
 });
 
-function engagement(status: EngagementSummary['status'], endedAt?: string): EngagementSummary {
+function engagement(status: ClientEngagementSummary['status'], endedAt?: string): ClientEngagementSummary {
 	return {
 		engagementId: `e-${status}-${endedAt ?? 'none'}`,
 		kind: 'birth',

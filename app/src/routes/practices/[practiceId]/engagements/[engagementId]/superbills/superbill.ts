@@ -7,7 +7,6 @@ import { fetchBlob } from '#lib/blobDownload.js';
 import { readRoute, routePath, routeRequest, type JsonRoute } from '#lib/bffRoute.js';
 import type { BffRoutes } from '#lib/bff.generated.js';
 import type {
-	SuperbillDoulaOption,
 	SuperbillDraftView,
 	SuperbillLine,
 	SuperbillListResponse,
@@ -17,17 +16,13 @@ import type {
 } from '#lib/bff.generated.js';
 
 export type {
-	SuperbillClient,
 	SuperbillLine,
-	SuperbillOption,
 	SuperbillOptions,
-	SuperbillProvider,
 	SuperbillStatus,
 	SuperbillSummary
 } from '#lib/bff.generated.js';
 
 export type ServiceType = SuperbillServiceType;
-export type SuperbillDoula = SuperbillDoulaOption;
 export type SuperbillDraft = SuperbillDraftView;
 export type VisitLine = SuperbillVisitLine;
 export type SuperbillList = SuperbillListResponse;

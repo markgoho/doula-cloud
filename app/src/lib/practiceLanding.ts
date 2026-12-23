@@ -107,21 +107,6 @@ export function isConnectCardShown(connect: Block<ConnectHealth>): connect is Co
 	return connect.status !== 'active' || connect.requirementsDue.length > 0;
 }
 
-/*
- * #2228: the Overview's other two blocks, drawn only where they ask
- * something of her. With nothing to ask they would repeat the top bar's
- * Staff and the Requests inbox, and each would be one more thing on the
- * page at once (Hick's Law). A read that failed still draws its block,
- * so the failure is said rather than hidden.
- */
-export function isRosterBlockShown(roster: Block<RosterHealth>): roster is RosterHealth | 'unavailable' {
-	return roster === 'unavailable' || (roster !== undefined && roster.expiredInvitations > 0);
-}
-
-export function isRequestBlockShown(requests: Block<RequestHealth>): requests is RequestHealth | 'unavailable' {
-	return requests === 'unavailable' || (requests !== undefined && requests.count > 0);
-}
-
 /** One line of work nobody has yet (#2508, #2596): a declined Offer, or the Doula
  * taken off it. No Doula on the
  * Engagement and no Offer open on it. */
@@ -133,10 +118,6 @@ export type NoDoulaItem = OfferNoDoula;
 export interface NoDoulaHealth {
 	items: NoDoulaItem[];
 	hasMore: boolean;
-}
-
-export function isNoDoulaBlockShown(declined: Block<NoDoulaHealth>): declined is NoDoulaHealth | 'unavailable' {
-	return declined === 'unavailable' || (declined !== undefined && declined.items.length > 0);
 }
 
 async function loadNoDoula(fetcher: Fetcher, practiceId: string): Promise<NoDoulaHealth> {
@@ -187,14 +168,6 @@ export function tonightFrom(roster: Roster, readerId = ''): TonightHealth {
 		away: away.map((doula) => ({ staffId: doula.staffId, name: doula.name })),
 		doulas: roster.doulas.length
 	};
-}
-
-/** Drawn for a Practice with more than one Doula: a solo Practice's
- * answer is always herself. A failed read still draws the block. */
-export function isTonightBlockShown(tonight: Block<TonightHealth>): tonight is TonightHealth | 'unavailable' {
-	if (tonight === undefined) return false;
-	if (tonight === 'unavailable') return true;
-	return tonight.doulas > 1;
 }
 
 /**

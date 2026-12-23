@@ -4,34 +4,6 @@
  * (newest last, the order MessageThread draws it in).
  */
 import type { Message } from './components/organisms/MessageThread.types.js';
-import { formatActivityTimestamp, formatScheduledVisit } from './dates.js';
-
-/**
-How much of the newest message the Latest row quotes before it cuts.
-*/
-const EXCERPT_LENGTH = 80;
-
-function excerpt(body: string): string {
-	const text = body.trim().replaceAll(/\s+/g, ' ');
-	if (text.length <= EXCERPT_LENGTH) return text;
-	const cut = text.slice(0, EXCERPT_LENGTH);
-	const lastSpace = cut.lastIndexOf(' ');
-	return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
-}
-
-/**
- * The Latest row: the newest message quoted, who sent it, and the day --
- * "“Thursday works.” — Camille Boyd, Oct 24, 2026". A file sent with no
- * words reads as its file name. Undefined for an empty thread.
- */
-export function latestMessageText(messages: readonly Message[], timeZone: string): string | undefined {
-	const latest = messages.at(-1);
-	if (!latest) return undefined;
-	// A Message carries words, a file, or both (the BFF refuses neither),
-	// so one with no words has a file.
-	const what = latest.body ? `“${excerpt(latest.body)}”` : latest.attachmentFilename!;
-	return `${what} — ${latest.senderName}, ${formatActivityTimestamp(latest.createdAt, timeZone)}`;
-}
 
 /**
  * Where the record's thread starts (#3031): the last message a Staff member
@@ -59,15 +31,4 @@ export function unansweredSince(messages: readonly Message[]): string | undefine
 		since = message.createdAt;
 	}
 	return since;
-}
-
-/**
- * What the thread says once Staff has written last (#2755): "You answered
- * Thu Oct 22, 2:00pm." for the reader's own Message, "Priya Raman answered ..." for
- * a colleague's. Undefined while the Client wrote last, or for an empty thread.
- */
-export function answeredText(messages: readonly Message[], readerId: string, timeZone: string): string | undefined {
-	const newest = messages.at(-1);
-	if (newest?.senderType !== 'staff') return undefined;
-	return `${newest.senderId === readerId ? 'You' : newest.senderName} answered ${formatScheduledVisit(newest.createdAt, timeZone)}.`;
 }

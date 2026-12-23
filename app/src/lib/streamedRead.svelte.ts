@@ -54,19 +54,6 @@ export async function streamRead<R extends GetRoute & JsonRoute>(
 }
 
 /**
-Two reads as one, for a screen that needs both: the first failure wins.
-*/
-export async function bothRead<First, Second>(
-	first: Promise<StreamedRead<First>>,
-	second: Promise<StreamedRead<Second>>
-): Promise<StreamedRead<[First, Second]>> {
-	const [one, two] = await Promise.all([first, second]);
-	if (!one.isLoaded) return one;
-	if (!two.isLoaded) return two;
-	return { isLoaded: true, value: [one.value, two.value] };
-}
-
-/**
 The value of a read that landed, shaped for the screen.
 */
 export async function mapRead<Value, Mapped>(

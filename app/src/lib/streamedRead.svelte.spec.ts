@@ -9,7 +9,7 @@ vi.mock('./api.js', () => ({ apiFetch, didFollowSessionRefusal }));
 const page = vi.hoisted(() => ({ url: new URL('http://localhost/practices/p-1/invoices') }));
 vi.mock('./appState.svelte.js', () => ({ page }));
 
-const { Streamed, bothRead, mapRead, streamRead } = await import('./streamedRead.svelte.js');
+const { Streamed, mapRead, streamRead } = await import('./streamedRead.svelte.js');
 type StreamedRead<Value> = import('./streamedRead.svelte.js').StreamedRead<Value>;
 const { heldRead, heldReadState, hold, holdKey, writesSoFar } = await import('./heldReads.svelte.js');
 
@@ -70,20 +70,6 @@ function landed<Value>(value: Value): Promise<StreamedRead<Value>> {
 function refused(status: number): Promise<StreamedRead<never>> {
 	return Promise.resolve({ isLoaded: false, response: jsonResponse('no', status) });
 }
-
-describe('bothRead', () => {
-	it('lands both values together', async () => {
-		await expect(bothRead(landed(1), landed('two'))).resolves.toEqual({ isLoaded: true, value: [1, 'two'] });
-	});
-
-	it.each([
-		['the first', refused(403), landed(2), 403],
-		['the second', landed(1), refused(404), 404],
-		['the first of two', refused(403), refused(404), 403]
-	])('fails with %s failure', async (_which, first, second, status) => {
-		await expect(bothRead(first, second)).resolves.toMatchObject({ isLoaded: false, response: { status } });
-	});
-});
 
 describe('mapRead', () => {
 	it('shapes a value that landed', async () => {

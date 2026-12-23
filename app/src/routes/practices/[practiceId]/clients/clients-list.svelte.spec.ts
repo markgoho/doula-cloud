@@ -15,7 +15,6 @@ import type { ListReturn } from '#lib/listReturn.js';
 import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
 import { clients, fixture, typical } from './page.fixture.js';
 import { ENTER_FROM_DAY, ENTER_TO_DAY, TO_BEFORE_FROM } from '#lib/dayRange.js';
-import { heldClientsName } from '#lib/clientsReturn.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
@@ -513,13 +512,6 @@ describe('the Name field', () => {
 
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		await expect.element(search()).not.toBeInTheDocument();
-	});
-
-	it('hands the applied name on to the Client\'s Back link', async () => {
-		historyState.clientsName = '  Zelda ';
-		await setup();
-
-		await vi.waitFor(() => expect(heldClientsName()).toBe('Zelda'));
 	});
 
 	it('keeps a name typed before the page took over', async () => {

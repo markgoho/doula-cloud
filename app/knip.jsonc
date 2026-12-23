@@ -1,0 +1,21 @@
+{
+	// Fails on an export or an exported type in src/ that only its own spec uses
+	// (#4107). Specs and test support are left out of the project, so a use there
+	// does not count. An export that stays anyway carries `@knipignore` and the
+	// reason in its JSDoc.
+	"ignoreExportsUsedInFile": true,
+	"tags": ["-knipignore"],
+	"vitest": false,
+	"vite": false,
+	"bun": false,
+	"entry": ["src/routes/**/+*.{svelte,ts}", "src/hooks*.ts", "scripts/**/*.ts", "e2e/**/*.ts"],
+	"project": [
+		"src/**/*.{ts,svelte}",
+		"!src/**/*.spec.ts",
+		"!src/**/*.fixture.ts",
+		"!src/testing/**",
+		"!src/lib/testResponse.ts",
+		"!src/routes/routeFixture.ts",
+		"!src/routes/typicalAgency.ts"
+	]
+}

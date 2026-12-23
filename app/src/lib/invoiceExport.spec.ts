@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { downloadedWords, exportFilename, invoicesExportedDetail, requestInvoicesExport, EXPORT_FAILED } from './invoiceExport.js';
+import { downloadedWords, invoicesExportedDetail, requestInvoicesExport } from './invoiceExport.js';
 
 const scope = { view: 'unpaid', search: 'Quinn', order: 'amount-largest', days: { from: '2026-10-01', to: '2026-10-31' }, isMine: false, doula: '' } as const;
 
@@ -50,7 +50,7 @@ describe('requestInvoicesExport', () => {
 		[429, { 'Retry-After': '30' }, 'You have downloaded Invoices too many times this hour. Try again in 1 minute.'],
 		[429, {}, 'You have downloaded Invoices too many times this hour. Try again later.'],
 		[403, {}, 'Your role cannot download Invoices.'],
-		[500, {}, EXPORT_FAILED]
+		[500, {}, 'Your Invoices did not download. Nothing you saved is lost.']
 	])('says a %i in words a person reads', async (status, headers, refusal) => {
 		const fetcher = vi.fn(async () => new Response('no', { status, headers }));
 		await expect(requestInvoicesExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal });
@@ -60,14 +60,7 @@ describe('requestInvoicesExport', () => {
 		const fetcher = vi.fn(async () => {
 			throw new TypeError('offline');
 		});
-		await expect(requestInvoicesExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal: EXPORT_FAILED });
-	});
-});
-
-describe('exportFilename', () => {
-	it('reads the name the server gave, and falls back', () => {
-		expect(exportFilename('attachment; filename="invoices-2026-11-14.csv"')).toBe('invoices-2026-11-14.csv');
-		expect(exportFilename(undefined)).toBe('invoices.csv');
+		await expect(requestInvoicesExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal: 'Your Invoices did not download. Nothing you saved is lost.' });
 	});
 });
 

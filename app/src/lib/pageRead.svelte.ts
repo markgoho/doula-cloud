@@ -109,8 +109,7 @@ export function pageReadState(state: ReadState<unknown>, label: string): PageRea
 }
 
 /**
- * Two reads as one, for a page that needs both (`streamedRead`'s
- * `bothRead`, for reads a screen starts itself): the first failure wins,
+ * Two reads as one, for a page that needs both: the first failure wins,
  * and it is loaded only once both are.
  */
 export function bothReads<First, Second>(

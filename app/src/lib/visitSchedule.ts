@@ -28,8 +28,6 @@ import { isMonth, monthAt, monthDays, weekOf } from './scheduleMonth.js';
 import { dayIn, startOfDayIn } from './zonedTime.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
-export { isCalendarDay } from './dayRange.js';
-
 /** One row of the Practice-wide schedule (api/internal/visit/practice_list.go).
  * `scheduledAt` is always present: the endpoint's own predicate excludes a
  * Visit with no scheduled instant. */

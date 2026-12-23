@@ -12,7 +12,8 @@ import { defined } from '#testing/defined.js';
  * Today is Saturday November 14, 2026 in the Practice's zone.
  */
 import type { OnCallPageData } from './+page.js';
-import type { CoverageGap, Roster, RosterDoula, RosterOnCall, RosterWindow, Tonight } from '#lib/onCall.js';
+import type { OncallRosterOnCall, OncallTonight } from '#lib/bff.generated.js';
+import type { CoverageGap, Roster, RosterDoula, RosterWindow } from '#lib/onCall.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
@@ -41,7 +42,7 @@ const doulaNames = [
 
 const staffIdOf = (index: number) => `staff-${index + 1}`;
 
-function onCall(index: number, from: string, to: string, extra: Partial<RosterOnCall> = {}): RosterOnCall {
+function onCall(index: number, from: string, to: string, extra: Partial<OncallRosterOnCall> = {}): OncallRosterOnCall {
 	return { staffId: staffIdOf(index), name: defined(doulaNames[index]), days: [{ start: from, end: to }], narrowed: false, ...extra };
 }
 
@@ -239,7 +240,7 @@ const typicalStaff = TYPICAL_DOULAS.map((doula) => ({ staffId: doula.staffId, na
 
 type Typical = { staffId: string; name: string };
 
-function tonightOf(index: number, primary: Typical, backup: Typical, isUncovered: boolean): Tonight {
+function tonightOf(index: number, primary: Typical, backup: Typical, isUncovered: boolean): OncallTonight {
 	if (isUncovered) return { holders: [], isNobody: true };
 	if (index === 0) return { holders: [{ ...backup, coveringFor: primary.name }], isNobody: false };
 	return { holders: [primary], isNobody: false };

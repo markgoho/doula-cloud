@@ -4,6 +4,7 @@ import {
 	attachableDoulaOptions,
 	CONTRACTOR_WITHOUT_ACCEPTED_OFFER,
 	doulaOptions,
+	doulasOf,
 	loadVisitAssignees,
 	loadVisitAssigneesOrNone,
 	newVisitAssignee,
@@ -11,8 +12,6 @@ import {
 	unnameableHint,
 	visitAssigneeOptions,
 	endSessions,
-	loadDoulas,
-	loadDoulasOrNone,
 	loadInvitation,
 	loadMembershipHistory,
 	loadStaff,
@@ -21,6 +20,7 @@ import {
 	revokeInvitation,
 	updateInvitation,
 	updateMembership,
+	type StaffSummary,
 	type VisitAssignee
 } from './staff.js';
 import { jsonResponse as response } from './testResponse.js';
@@ -287,10 +287,10 @@ describe('endSessions', () => {
 });
 
 
-// One roster row, with only the three fields `loadDoulas` reads spelled
+// One roster row, with only the three fields `doulasOf` reads spelled
 // out per case -- at the outer scope because eslint's
 // unicorn/consistent-function-scoping asks for it there.
-function member(staffId: string, name: string, roles: string[], employmentType: string) {
+function member(staffId: string, name: string, roles: string[], employmentType: StaffSummary['employmentType']): StaffSummary {
 	return {
 		staffId,
 		name,
@@ -298,80 +298,26 @@ function member(staffId: string, name: string, roles: string[], employmentType: 
 		roles,
 		employmentType,
 		workState: 'NY',
-		workStateReportedAt: '2026-01-01T00:00:00Z'
+		workStateReportedAt: '2026-01-01T00:00:00Z',
+		hasNpi: false
 	};
 }
 
-describe('loadDoulas', () => {
+describe('doulasOf', () => {
 	const roster = {
 		members: [
 			member('staff-1', 'Maya Oyelaran-Fitzgerald', ['doula'], 'contractor'),
 			member('staff-2', 'Ada Brennan', ['owner'], 'employee'),
 			member('staff-3', 'Bess Nakamura-Oduya', ['admin', 'doula'], 'employee')
 		],
-		invitations: { items: [] }
+		invitations: { items: [], hasMore: false }
 	};
 
-	it('keeps only the roster members holding the Doula role', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response(roster));
-
-		expect(await loadDoulas(fetcher, 'practice-1')).toEqual([
+	it('keeps only the roster members holding the Doula role', () => {
+		expect(doulasOf(roster)).toEqual([
 			{ staffId: 'staff-1', name: 'Maya Oyelaran-Fitzgerald', employmentType: 'contractor' },
 			{ staffId: 'staff-3', name: 'Bess Nakamura-Oduya', employmentType: 'employee' }
 		]);
-	});
-
-	it('throws the refusal, the same as loadStaff', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('not permitted to read this', 403));
-
-		await expect(loadDoulas(fetcher, 'practice-1')).rejects.toThrow('not permitted to read this');
-	});
-
-	// A Practice with no Doulas on its roster yet is an empty list, which
-	// is a different answer from `undefined` below -- the picker renders
-	// with nothing in it rather than not rendering at all.
-	it('answers an empty list for a roster with no Doulas on it', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response({ members: [], invitations: { items: [] } }));
-
-		expect(await loadDoulasOrNone(fetcher, 'practice-1')).toEqual([]);
-	});
-
-	// The refusal a plain Doula gets: "not for you", said in the type, so
-	// the screen leaves the picker out rather than showing it broken.
-	it('answers undefined when the roster read refuses', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('not permitted to read this', 403));
-
-		expect(await loadDoulasOrNone(fetcher, 'practice-1')).toBeUndefined();
-	});
-
-	it('throws a 403 that is not about a role', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response({ code: 'PRACTICE_PENDING_DELETION', message: 'This Practice is being deleted' }, 403));
-
-		await expect(loadDoulasOrNone(fetcher, 'practice-1')).rejects.toThrow('This Practice is being deleted');
-	});
-
-	it('answers undefined when the session has expired', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('sign in again', 401));
-
-		expect(await loadDoulasOrNone(fetcher, 'practice-1')).toBeUndefined();
-	});
-
-	// The line between "not yours" and "broken". A 500 answered as
-	// `undefined` would take the Add-a-Visit form and both pickers off an
-	// Owner's screen and tell her nothing, which reads as a permission she
-	// has lost rather than as an outage.
-	it('throws rather than hides when the roster read fails', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('the database is down', 500));
-
-		await expect(loadDoulasOrNone(fetcher, 'practice-1')).rejects.toThrow('the database is down');
-	});
-
-	// A dropped connection rejects with a TypeError carrying no status at
-	// all, which is the case a bare `catch {}` used to swallow.
-	it('throws when the roster read never reaches the BFF', async () => {
-		const fetcher = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
-
-		await expect(loadDoulasOrNone(fetcher, 'practice-1')).rejects.toThrow('Failed to fetch');
 	});
 });
 
@@ -492,9 +438,7 @@ describe('loadVisitAssignees', () => {
 		);
 	});
 
-	// The same "a refusal is an absence, an outage is an error" contract
-	// `loadDoulasOrNone` establishes, over the endpoint that replaced the
-	// roster read on the Engagement page.
+	// A refusal is an absence, an outage is an error.
 	it('answers undefined when the read refuses, and throws when it fails', async () => {
 		const refused = vi.fn().mockResolvedValue(response('not permitted to read this', 403));
 		expect(await loadVisitAssigneesOrNone(refused, 'practice-1', 'engagement-1')).toBeUndefined();
@@ -503,6 +447,26 @@ describe('loadVisitAssignees', () => {
 		await expect(loadVisitAssigneesOrNone(broken, 'practice-1', 'engagement-1')).rejects.toThrow(
 			'the database is down'
 		);
+	});
+
+	it('throws a 403 that is not about a role', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response({ code: 'PRACTICE_PENDING_DELETION', message: 'This Practice is being deleted' }, 403));
+
+		await expect(loadVisitAssigneesOrNone(fetcher, 'practice-1', 'engagement-1')).rejects.toThrow('This Practice is being deleted');
+	});
+
+	it('answers undefined when the session has expired', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response('sign in again', 401));
+
+		expect(await loadVisitAssigneesOrNone(fetcher, 'practice-1', 'engagement-1')).toBeUndefined();
+	});
+
+	// A dropped connection rejects with a TypeError carrying no status at
+	// all, which is the case a bare `catch {}` used to swallow.
+	it('throws when the read never reaches the BFF', async () => {
+		const fetcher = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+
+		await expect(loadVisitAssigneesOrNone(fetcher, 'practice-1', 'engagement-1')).rejects.toThrow('Failed to fetch');
 	});
 });
 

@@ -2,9 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	addClientNote,
 	changeClientNote,
-	isNoteActivityEvent,
 	loadClientNotes,
-	NOTE_ACTIVITY_EVENTS,
 	removeClientNote,
 	type ClientNote
 } from './clientNotes.js';
@@ -121,13 +119,5 @@ describe('removeClientNote', () => {
 		const fetcher = vi.fn().mockResolvedValue(response('note not found', 404));
 
 		await expect(removeClientNote(fetcher, 'practice-1', 'client-1', 'note-1')).rejects.toThrow('note not found');
-	});
-});
-
-describe('isNoteActivityEvent', () => {
-	it('names the three events a note writes and no other', () => {
-		expect(NOTE_ACTIVITY_EVENTS).toEqual(['note_added', 'note_changed', 'note_removed']);
-		expect(isNoteActivityEvent('note_changed')).toBe(true);
-		expect(isNoteActivityEvent('updated')).toBe(false);
 	});
 });

@@ -7,7 +7,6 @@
 
 import type { Fetcher } from './fetcher.js';
 
-import { formatInstantThisYear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import type {
 	BffRoutes,
@@ -392,17 +391,4 @@ export async function markMyRequestsSeen(
 	await fetcher(
 		...routeRequest(SEEN, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ through }) })
 	);
-}
-
-/** The words under a Client's name in "Your requests": the work, the day
- * she asked, and what became of it. The reason a refusal gave is its own
- * line, so it can be read whole. */
-export function myRequestLine(item: MyRequest, timeZone: string): string {
-	const work = `${kindLabel(item.kind)} work`;
-	if (item.state === 'pending') {
-		return `${work}. You asked ${formatInstantThisYear(item.requestedAt, timeZone)}, and nobody has answered yet.`;
-	}
-	const who = item.decidedByName ?? 'An Owner or an Admin';
-	const verb = item.state === 'approved' ? 'approved' : 'refused';
-	return `${work}. ${who} ${verb} it ${formatInstantThisYear(item.decidedAt!, timeZone)}.`;
 }

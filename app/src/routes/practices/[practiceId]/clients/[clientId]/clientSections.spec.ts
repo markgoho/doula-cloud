@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ClientDetail, RecordActivityEntry, RecordEngagement } from '#lib/clientDetail.js';
 import { detail } from './clientRecord.fixture.js';
 import { defined } from '#testing/defined.js';
-import { sectionOfHash } from './clientSectionAddress.js';
 import {
 	activityFactLists,
 	activityIconFor,
@@ -11,12 +10,10 @@ import {
 	careCard,
 	currentCare,
 	detailsGiven,
-	isOffline,
 	mailHref,
 	mapsHref,
 	pastCare,
 	pastLine,
-	questionsGiven,
 	requestRows
 } from './clientSections.js';
 
@@ -299,17 +296,6 @@ describe('counting what is given', () => {
 		expect(detailsGiven(record({ resolvedFields: [] })).total).toBe(7);
 	});
 
-	it('counts the Practice questions on their own, headers and archived ones left out', () => {
-		const resolvedFields: ClientDetail['resolvedFields'] = [
-			{ fieldId: 'h', label: 'H', type: 'section_header', value: undefined },
-			{ fieldId: 'a', label: 'A', type: 'short_text', value: 'x' },
-			{ fieldId: 'b', label: 'B', type: 'short_text', value: '' },
-			{ fieldId: 'c', label: 'C', type: 'multi_select', value: [] },
-			{ fieldId: 'd', label: 'D', type: 'short_text', value: 'old', note: 'No longer asked' }
-		];
-		expect(questionsGiven(record({ resolvedFields }))).toEqual({ given: 1, total: 3 });
-	});
-
 	it('counts the slots that hold a value', () => {
 		const { given, total } = detailsGiven(record({ dateOfBirth: '', phone: '' }));
 		const full = detailsGiven(record({}));
@@ -323,32 +309,10 @@ describe('counting what is given', () => {
 	});
 });
 
-describe('links and connection', () => {
+describe('links', () => {
 	it('builds the call, mail and map links', () => {
 		expect(mailHref('a@b.test')).toBe('mailto:a@b.test');
 		expect(mapsHref(detail)).toBe('https://www.google.com/maps/search/?api=1&query=100%20Highland%20Ave%2C%20Rochester%2C%20NY%2014620');
 		expect(mapsHref(record({ addressLine1: '', addressLocality: '', addressRegion: '', addressPostalCode: '' }))).toBeUndefined();
-	});
-
-	it('reads a request that never arrived as offline', () => {
-		expect(isOffline(new TypeError('Failed to fetch'))).toBe(true);
-		expect(isOffline(new Error('500'))).toBe(false);
-	});
-});
-
-describe('sectionOfHash', () => {
-	const ids = ['care', 'details', 'practice-questions', 'activity'];
-	it.each([
-		['#care', 'care'],
-		['#who-millie-is', 'details'],
-		['#how-to-reach-millie', 'details'],
-		['#where-millie-lives', 'details'],
-		['#what-else-rooted-asks', 'practice-questions'],
-		['#work', 'care'],
-		['#history', 'activity'],
-		['', undefined],
-		['#erase-data', undefined]
-	])('opens %s as %s', (hash, id) => {
-		expect(sectionOfHash(hash, ids)).toBe(id);
 	});
 });

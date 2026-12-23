@@ -35,52 +35,12 @@ export interface PortalInviteSubject {
 	emailSuppressed?: boolean;
 }
 
-/** #346: labels for a live invitation, by its delivery. "complained"
- * reads as informational -- the mail arrived, re-inviting will not
- * help -- unlike "bounced"/"dead_lettered", which ask for one.
- * "skipped" is a send the worker found it did not need: she had
- * accepted before it went out, so nothing was mailed. */
-export const portalInviteDeliveryLabel: Record<PortalInviteDelivery, string> = {
-	pending: 'Invite pending',
-	sent: 'Invite sent',
-	skipped: 'Not sent — already accepted',
-	bounced: 'Bounced — needs re-invite',
-	dead_lettered: 'Dead-lettered — needs re-invite',
-	complained: 'Marked as spam (no action needed)'
-};
-
-/** Labels for every state but a live invitation, which reads by its
- * delivery above. An invitation with nothing queued reads as sent: the
- * link was handed back to the person who sent it. */
-export const portalInviteStatusLabel: Record<Exclude<PortalAccessState, 'invited'>, string> = {
-	accepted: 'Accepted',
-	refused: 'Invite refused: signs in through another record',
-	expired: 'Invite expired — needs re-invite',
-	revoked: 'Invite withdrawn — needs re-invite',
-	unlinked: 'Portal access removed'
-};
-
 /** #2522: the way on from a refused invite. It names no other record and
  * links to none: which record her login reaches is legible only from a
  * portal session (GLOSSARY.md, Portal Account). Combining starts from a
  * details save (ADR-0040), and the record kept is decided there. */
 export const refusedInviteWayOn =
 	"Combine the two records: save this Client's details, and you will be asked whether the other record is the same person.";
-
-/** #785: the same two failed deliveries read differently once the
- * address is suppressed (ADR-0029). `portalInviteDeliveryLabel` predates
- * #733's send-time guard and was correct when it was written: a
- * re-invite was worth a try. It no longer is -- a send to a suppressed
- * address is refused before Mailgun is asked and dead-letters
- * immediately, so the only move that changes anything is lifting the
- * block on **Blocked email addresses**. Keyed on the suppression rather
- * than folded into the map above because the delivery does not change
- * when Staff clear one: the row stays 'bounced'/'dead_lettered'
- * afterwards, and re-invite becomes the right answer again. */
-export const suppressedPortalInviteStatusLabel: Record<FailedDelivery, string> = {
-	bounced: 'Bounced — unblock the address to invite again',
-	dead_lettered: 'Not sent — unblock the address to invite again'
-};
 
 /**
 A live invitation's failed delivery, if its send failed.
@@ -96,22 +56,6 @@ Whether a live invitation's send failed.
 */
 export function hasFailedDelivery(subject: PortalInviteSubject): boolean {
 	return failedDelivery(subject) !== undefined;
-}
-
-/** The one word a screen shows for subject's portal-invite state --
- * "Never invited" for an absent status, the blocked pair while the
- * address is suppressed, a live invitation by its delivery, otherwise
- * `portalInviteStatusLabel`'s own wording. */
-export function portalInviteStatusText(subject: PortalInviteSubject): string {
-	const status = subject.portalInviteStatus;
-	if (!status) return 'Never invited';
-	if (status === 'invited') {
-		const failed = failedDelivery(subject);
-		if (failed && subject.emailSuppressed) return suppressedPortalInviteStatusLabel[failed];
-		return portalInviteDeliveryLabel[subject.portalInviteDelivery ?? 'sent'];
-	}
-	const labels: Partial<Record<string, string>> = portalInviteStatusLabel;
-	return labels[status] ?? 'Never invited';
 }
 
 /** Whether subject has already accepted her portal invite -- #255's

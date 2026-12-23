@@ -13,25 +13,14 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type {
 	ClientDetailResponse,
-	ClientEngagementContract,
-	ClientEngagementDoula,
-	ClientEngagementSummary,
 	ClientMergedRecord,
-	ClientMergeFact,
 	ClientMergePreview,
-	ClientMergeQuestion,
-	ClientOwedTotal,
-	ClientPortalInviteDates,
 	ClientRecord as BffClientRecord,
 	ClientRecordActivityEntry,
 	ClientRecordActivityPage,
-	ClientRecordActivityRequest,
-	ClientRecordCan,
 	ClientRecordEngagement,
-	ClientRecordRequests,
 	ClientRequestSummary,
-	ClientResolvedField,
-	ClientmovedCounts
+	ClientResolvedField
 } from './bff.generated.js';
 
 const DETAIL = 'GET /api/practices/{practiceId}/clients/{clientId}' as const;
@@ -47,63 +36,18 @@ export type ClientRecord = BffClientRecord;
  * field a Client still holds a value under carries `note`. */
 export type ResolvedField = ClientResolvedField;
 
-/** One of a Client's Engagements, past or present. `endedAt` is the instant a
- * completed one was completed (#2143), absent while it is open and absent for
- * a completed one the ledger holds no completion for. */
-export type EngagementSummary = ClientEngagementSummary;
-
-/**
-One Doula on an Engagement.
-*/
-export type EngagementDoula = ClientEngagementDoula;
-
-/** An Engagement's Contract state, a union a screen narrows on `state` (#2754,
- * #3214): the day it was reached where the record draws one, and
- * `voidedByErasure` on a voided one the Client's erasure voided. */
-export type EngagementContract = ClientEngagementContract;
-
 /** One Engagement on the detail read with its standing (#2754). The money
  * fields are absent for a contractor Doula (ADR-0008). */
 export type RecordEngagement = ClientRecordEngagement;
-
-/** The days her portal invite reached each stage, each absent until it
- * happened; the object is absent for a Client never invited. */
-export type PortalInviteDates = ClientPortalInviteDates;
-
-/** What the Client owes across every Engagement, finished ones included.
- * Absent for a contractor Doula. */
-export type OwedTotal = ClientOwedTotal;
-
-/**
-Waiting and still-standing refused Engagement Requests (#2754).
-*/
-export type RecordRequests = ClientRecordRequests;
-
-/**
-The request half of an Activity entry.
-*/
-export type RecordActivityRequest = ClientRecordActivityRequest;
 
 /** One line of a Client's Activity (#2754). `changed` names the facts touched
  * by stable key and `changedQuestions` the Practice's questions by label; the
  * values before and after are never sent. */
 export type RecordActivityEntry = ClientRecordActivityEntry;
 
-export type RecordActivityMoved = ClientmovedCounts;
-
 /** One page of the Activity read; the cursor convention of docs/api-design.md
  * section 4. */
 export type RecordActivityPage = ClientRecordActivityPage;
-
-/**
-One fact of the record a merge leaves.
-*/
-export type MergeFact = ClientMergeFact;
-
-/**
-One Practice question on the record a merge leaves.
-*/
-export type MergeQuestion = ClientMergeQuestion;
 
 /**
 What a merge would do, read without doing it (#2754).
@@ -120,11 +64,6 @@ export type EngagementRequestSummary = ClientRequestSummary;
  * to be?" after an erasure has shredded both Clients' keys. */
 export type MergedRecord = ClientMergedRecord;
 
-/**
-The writes the reader may make on a Client record.
-*/
-export type ClientCan = ClientRecordCan;
-
 /** What the detail read answers, narrowed on `standing`. A merged record
  * (ADR-0017's amendment, #814) sends only `{id, standing, mergedInto}`, so a
  * reader redirects to the survivor rather than rendering anything here. */
@@ -134,11 +73,6 @@ export type ClientDetailRead = ClientDetailResponse;
 A Client's full detail: the record of a live or an erased Client.
 */
 export type ClientDetail = Extract<ClientDetailRead, { standing: 'live' | 'erased' }>;
-
-/**
-A merged record's answer: the survivor to go to.
-*/
-export type MergedClientDetail = Extract<ClientDetailRead, { mergedInto: string }>;
 
 /**
 A refused detail read, with the status the BFF answered, so the screen can tell a Client

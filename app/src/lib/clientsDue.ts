@@ -101,10 +101,3 @@ function rangeWords(from: string, to: string): string {
 export function dueWhen({ month, from, to }: ClientsDue): string {
 	return month ? `in ${dueMonthName(month)}` : rangeWords(from, to);
 }
-
-/**
- * The applied tag: "Due in March 2027".
- */
-export function dueTag(due: ClientsDue): string {
-	return `Due ${dueWhen(due)}`;
-}

@@ -393,12 +393,6 @@ export function detailsGiven(detail: ClientDetail): { given: number; total: numb
 	]);
 }
 
-export function questionsGiven(detail: ClientDetail): { given: number; total: number } {
-	return countGiven(
-		detail.resolvedFields.filter((field) => field.type !== 'section_header' && !field.note).map((field) => field.value)
-	);
-}
-
 export function callHrefOf(detail: ClientDetail): string | undefined {
 	return detail.erasedAt ? undefined : callHref(detail.phone);
 }
@@ -432,5 +426,3 @@ export function erasedContact(detail: ClientDetail, notice: string): ErasedConta
 		phoneHref: callHref(detail.phone)
 	};
 }
-
-export { isOffline } from '#lib/readWords.js';

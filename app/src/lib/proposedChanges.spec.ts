@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientEditFields, CollisionMatch } from './client.js';
-import { proposedChanges, proposedMergeChanges } from './proposedChanges.js';
+import type { ClientEditFields } from './client.js';
+import { proposedChanges } from './proposedChanges.js';
 
 function fields(partial: Partial<ClientEditFields> = {}): ClientEditFields {
 	return {
@@ -18,10 +18,6 @@ function fields(partial: Partial<ClientEditFields> = {}): ClientEditFields {
 		fieldValues: {},
 		...partial
 	};
-}
-
-function match(partial: Partial<CollisionMatch> = {}): CollisionMatch {
-	return { ...fields(), id: 'c1', createdAt: '2024-03-04T15:00:00Z', wouldSurvive: true, engagements: [], ...partial };
 }
 
 describe('proposedChanges', () => {
@@ -44,23 +40,5 @@ describe('proposedChanges', () => {
 
 	it('does not read surrounding whitespace as a difference', () => {
 		expect(proposedChanges(fields(), fields({ familyName: ' Okafor ' }))).toEqual([]);
-	});
-});
-
-describe('proposedMergeChanges', () => {
-	it('reads the match as the survivor when it would survive', () => {
-		const typed = fields({ familyName: 'Okafor-Reid' });
-
-		expect(proposedMergeChanges(typed, match({ wouldSurvive: true }))).toEqual([
-			{ label: 'Family name', before: 'Okafor', after: 'Okafor-Reid' }
-		]);
-	});
-
-	it('reads the record being edited as the survivor when the match would not', () => {
-		const absorbed = match({ wouldSurvive: false, familyName: 'Okafor-Reid' });
-
-		expect(proposedMergeChanges(fields(), absorbed)).toEqual([
-			{ label: 'Family name', before: 'Okafor', after: 'Okafor-Reid' }
-		]);
 	});
 });

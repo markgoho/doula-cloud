@@ -31,8 +31,6 @@ export interface BarSource {
 	gaps: readonly BarGap[];
 }
 
-export type BarSegmentKind = 'doula' | 'nobody' | 'away';
-
 export interface SegmentHolder {
 	staffId: string;
 	name: string;

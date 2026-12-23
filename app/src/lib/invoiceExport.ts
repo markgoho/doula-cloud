@@ -1,8 +1,6 @@
 import {
 	downloadedWordsOf,
 	exportedNarrowingWords,
-	exportFailedWords,
-	exportFilename as exportFilenameOf,
 	requestCsvExport,
 	type CsvExportKind,
 	type CsvExportResult
@@ -30,8 +28,6 @@ const INVOICES: CsvExportKind = {
 	countHeader: 'Invoice-Count',
 	fallbackName: 'invoices.csv'
 };
-
-export const EXPORT_FAILED = exportFailedWords(INVOICES.plural);
 
 const VIEW_WORDS: Record<string, string> = { all: 'All', unpaid: 'Unpaid', overdue: 'Overdue' };
 
@@ -62,13 +58,6 @@ export function downloadedWords(filename: string, count: number): string {
 	return downloadedWordsOf(INVOICES, filename, count);
 }
 
-/**
- * The file name the server gave, from `Content-Disposition`.
- */
-export function exportFilename(disposition: string | null | undefined): string {
-	return exportFilenameOf(disposition, INVOICES.fallbackName);
-}
-
 export type InvoicesExportResult = CsvExportResult;
 
 /**
@@ -84,5 +73,3 @@ export function requestInvoicesExport(fetcher: Fetcher, practiceId: string, scop
 		...(scope.days && { sentFrom: scope.days.from, sentTo: scope.days.to })
 	});
 }
-
-export { saveFile } from './csvExport.js';

@@ -16,7 +16,6 @@ import {
 	changeEngagementKind,
 	changeEngagementStatus,
 	createVisit,
-	doulaSummaryItem,
 	downloadAttachment,
 	carePhaseWords,
 	engagementStatusText,
@@ -38,7 +37,6 @@ import {
 	takenOffMessage,
 	takeOffDoula,
 	takeOffWords,
-	visitDoulaText,
 	visitPlaceLabel,
 	visitPlaces,
 	visitTimingText,
@@ -479,13 +477,6 @@ describe('takeOffWords and takenOffMessage', () => {
 	});
 });
 
-describe('visitDoulaText', () => {
-	it('adds the flag only for a Visit whose Doula was taken off', () => {
-		expect(visitDoulaText('Lena Vasquez', false)).toBe('Lena Vasquez');
-		expect(visitDoulaText('Lena Vasquez', true)).toBe('Lena Vasquez (Removed)');
-	});
-});
-
 // #2569: the question says who stays, because saving adds.
 const on = (count: number) =>
 	['Kimiko Nakashima', 'Priya Raman', 'Joss Adeyemi', 'Delia Marchetti', 'Rowan Petrosyan']
@@ -505,39 +496,6 @@ describe('attachDoulaWords', () => {
 		[5, 'Who joins Kimiko Nakashima, Priya Raman, Joss Adeyemi and 2 others?']
 	])('names who is on with %i on it', (count, question) => {
 		expect(attachDoulaWords(on(count))).toEqual({ question, button: 'Add this Doula' });
-	});
-});
-
-describe('doulaSummaryItem', () => {
-	const hana = { staffId: 'staff-1', name: 'Hana Kim', openVisits: 0 };
-	const renata = { staffId: 'staff-2', name: 'Renata Alvarez', openVisits: 0 };
-
-	it('says "No Doula" for a live Engagement nobody is on', () => {
-		expect(doulaSummaryItem([], 'intake')).toEqual({ label: 'Doula', names: ['No Doula'] });
-		expect(doulaSummaryItem([], 'active')).toEqual({ label: 'Doula', names: ['No Doula'] });
-	});
-
-	it('names the one Doula', () => {
-		expect(doulaSummaryItem([hana], 'active')).toEqual({ label: 'Doula', names: ['Hana Kim'] });
-	});
-
-	it('names each Doula, in the order they were attached, under a plural label', () => {
-		expect(doulaSummaryItem([hana, renata], 'active')).toEqual({
-			label: 'Doulas',
-			names: ['Hana Kim', 'Renata Alvarez']
-		});
-	});
-
-	it('has no row for a completed Engagement that never had a Doula', () => {
-		expect(doulaSummaryItem([], 'completed')).toBeUndefined();
-	});
-
-	it('names the Doulas whose Attachments ended with a completed Engagement', () => {
-		expect(doulaSummaryItem([], 'completed', ['Hana Kim'])).toEqual({ label: 'Doula', names: ['Hana Kim'] });
-		expect(doulaSummaryItem([], 'completed', ['Hana Kim', 'Renata Alvarez'])).toEqual({
-			label: 'Doulas',
-			names: ['Hana Kim', 'Renata Alvarez']
-		});
 	});
 });
 

@@ -271,8 +271,9 @@ const TITLES = {
 const TITLE_OF: Partial<Record<string, string>> = TITLES;
 
 /**
-Every action the table words, sorted, for the usage spec and the PR's list.
-*/
+ * Every action the table words, sorted, for the usage spec and the PR's list.
+ * @knipignore the usage spec enumerates the table through it
+ */
 export function titledActions(): string[] {
 	return Object.keys(TITLES).toSorted((a, b) => a.localeCompare(b));
 }
