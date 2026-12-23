@@ -10,7 +10,7 @@ import (
 const noPlanInstanceFound = "no plan instance found for this engagement and plan type"
 
 // instanceHandler is the common prologue shared by PostInstanceHandler,
-// GetInstanceHandler, PutInstanceHandler and GetBirthPlanPDFHandler: the
+// GetInstanceHandler, PatchInstanceHandler and GetBirthPlanPDFHandler: the
 // :engagementId and :planType path segments, validated, and the Engagement
 // confirmed to belong to the current Practice. With reach, it is also
 // narrowed by ADR-0008's attachment rule, a 404 for a contractor Doula who

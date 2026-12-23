@@ -23,6 +23,7 @@
 	 * of the form's own heading and the outline went flat. The size stays
 	 * the `card` step whatever the level -- this is outline, not look.
 	 */
+	import type { Snippet } from 'svelte';
 	import { answerOptions, type Answers, type Field } from '#lib/planInstance.js';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -40,9 +41,21 @@
 		The level of each group's heading: one under the heading the form sits under.
 		*/
 		headingLevel: 2 | 3 | 4 | 5 | 6;
+		errors?: Readonly<Record<string, string>>;
+		idPrefix?: string;
+		beneath?: Snippet<[Pick<Field, 'id'>]>;
 	}
 
-	let { fields, answers, onAnswerChange, onToggleOption, headingLevel }: Properties = $props();
+	let {
+		fields,
+		answers,
+		onAnswerChange,
+		onToggleOption,
+		headingLevel,
+		errors,
+		idPrefix: givenPrefix,
+		beneath
+	}: Properties = $props();
 
 	/*
 	 * `ClientFieldAnswers` reports a multi-select as its whole list after
@@ -62,7 +75,8 @@
 
 	/* Care Plan and Birth Plan sit on one page, so each form's control
 	   ids carry their own prefix. */
-	const idPrefix = $props.id();
+	const ownPrefix = $props.id();
+	const idPrefix = $derived(givenPrefix ?? ownPrefix);
 
 	interface Group {
 		key: string;
@@ -93,7 +107,7 @@
 			{#if group.heading !== undefined}
 				<Heading level={headingLevel} variant="card" text={group.heading} />
 			{/if}
-			<ClientFieldAnswers fields={group.fields} values={answers} onChange={handleChange} {idPrefix} />
+			<ClientFieldAnswers fields={group.fields} values={answers} onChange={handleChange} {idPrefix} {errors} {beneath} />
 		</stack-l>
 	{/each}
 </stack-l>

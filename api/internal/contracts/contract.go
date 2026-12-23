@@ -106,11 +106,10 @@ type ContractResponse struct {
 }
 
 // PutContractRequest is the body of a PUT Contract request: a full
-// replacement of Values, the same "object is the whole state" convention
-// PutInstanceHandler uses for Answers. It deliberately carries no Status
-// field -- a Contract's status is never client-settable through this
-// endpoint, and Go's JSON decoder silently ignores an incoming "status"
-// key that has nowhere to bind.
+// replacement of Values, so the object sent is the whole state. It
+// deliberately carries no Status field -- a Contract's status is never
+// client-settable through this endpoint, and Go's JSON decoder silently
+// ignores an incoming "status" key that has nowhere to bind.
 type PutContractRequest struct {
 	Values MergeFieldValues `json:"values"`
 }

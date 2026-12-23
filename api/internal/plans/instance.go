@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"time"
 
@@ -43,12 +44,12 @@ type InstanceResponse struct {
 	// this Plan Instance (#301, v1: Birth Plan only -- always nil for a
 	// Care Plan, which never reaches a Client-portal write). Nil means
 	// never acknowledged, or acknowledged before a Staff edit since
-	// cleared it (PutInstanceHandler).
+	// cleared it (storeAnswers).
 	ClientAcknowledgedAt *time.Time `json:"clientAcknowledgedAt,omitempty"`
 
 	// LastEdited is when an answer of this Plan Instance last changed and
 	// who changed it (#2104), read from the care_plan_edited or
-	// birth_plan_edited row PutInstanceHandler records. Staff reads only,
+	// birth_plan_edited row a save records. Staff reads only,
 	// and nil until a save changes an answer: starting a Plan, or a save
 	// that changes nothing, records no edit (#2581).
 	LastEdited *activitypage.Stamp `json:"lastEdited,omitempty"`
@@ -115,12 +116,32 @@ func writeInstance(w apierr.Reply[InstanceResponse], r *http.Request, c staffaut
 	w.JSON(status, out)
 }
 
-// PutInstanceRequest is the body of a PUT Plan Instance request: a full
-// replacement of Answers, the same "array/object is the whole state"
-// convention PutTemplateHandler uses for Fields.
-type PutInstanceRequest struct {
-	Answers Answers `json:"answers"`
+// AnswerChange is one answer the person at the form changed: what it held
+// when the form opened, and what it is to hold now. A missing value is no
+// answer.
+type AnswerChange struct {
+	FieldID string `json:"fieldId"`
+	Was     Answer `json:"was,omitzero"`
+	Answer  Answer `json:"answer,omitzero"`
 }
+
+// PatchInstanceRequest is the body of a PATCH Plan Instance request: the
+// answers the person changed, and no others (#4191).
+type PatchInstanceRequest struct {
+	Changes []AnswerChange `json:"changes"`
+}
+
+// AnswerConflictResponse is the 409 a PATCH answers when a changed answer
+// was also changed by somebody else since the form opened: which fields,
+// and every answer as the Plan holds it now. Nothing was written.
+type AnswerConflictResponse struct {
+	apierr.APIError
+	Conflicts []string `json:"conflicts,omitempty"`
+	Answers   Answers  `json:"answers,omitempty"`
+}
+
+// MsgAnswersChanged is the message of an AnswerConflictResponse.
+const MsgAnswersChanged = "Answers changed since the form opened. Nothing was saved."
 
 // nonEmpty normalizes a nil Answers to an empty (non-nil) map, so it
 // marshals to `{}` rather than JSON null -- both into the NOT NULL
@@ -142,7 +163,7 @@ func (a Answers) nonEmpty() Answers {
 // shouldn't happen post-#63 (every Practice gets seeded defaults at
 // signup), but a predictable 404 beats a crash or a silently-empty
 // snapshot. Fails with 409 if a Plan Instance already exists for this
-// Engagement + plan type (POST creates; PutInstanceHandler edits). Must
+// Engagement + plan type (POST creates; PatchInstanceHandler edits). Must
 // be mounted behind staffauth.Middleware.
 func PostInstanceHandler() apierr.Endpoint[InstanceResponse] {
 	return instanceHandler(func(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, planType string) {
@@ -257,67 +278,162 @@ func loadInstanceForStaff(w http.ResponseWriter, r *http.Request, tx *sql.Tx, en
 	return fields, rawAnswers.nonEmpty(), clientAcknowledgedAt, true
 }
 
-// PutInstanceHandler replaces the full Answers map of the Plan Instance
-// for :engagementId + :planType -- the Fields snapshot itself is fixed at
-// creation and never editable via this endpoint. Must be mounted behind
-// staffauth.Middleware.
-func PutInstanceHandler() apierr.Endpoint[InstanceResponse] {
+// PatchInstanceHandler writes the answers the person changed on the Plan
+// Instance for :engagementId + :planType and leaves every other answer as
+// the row holds it, under a row lock (#4191). A change is refused, and the
+// whole request with it, when the stored answer is neither what the form
+// opened on nor what the change asks for; an answer already as asked is
+// left alone, so a request sent twice is not in conflict with itself. The
+// Fields snapshot is fixed at creation and never editable here. Must be
+// mounted behind staffauth.Middleware.
+func PatchInstanceHandler() apierr.Endpoint[InstanceResponse] {
 	return instanceHandler(func(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, planType string) {
-		fields, _, _, err := fetchInstance(r.Context(), c.Tx, c.EngagementID, planType)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, noPlanInstanceFound, http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		var req PutInstanceRequest
+		var req PatchInstanceRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		req.Answers = req.Answers.nonEmpty()
+		fields, answers, clientAcknowledgedAt, ok := lockInstance(w, r, c, planType)
+		if !ok {
+			return
+		}
 
-		if errMsg := validateAnswers(fields, req.Answers); errMsg != "" {
+		asked := Answers{}
+		for i, change := range req.Changes {
+			if _, twice := asked[change.FieldID]; twice {
+				apierr.WriteError(w, "field id named twice: "+change.FieldID, http.StatusBadRequest)
+				return
+			}
+			if canonical(change.Answer) == nil {
+				req.Changes[i].Answer = nil
+			}
+			asked[change.FieldID] = req.Changes[i].Answer
+		}
+		if errMsg := validateChanges(fields, asked); errMsg != "" {
 			apierr.WriteError(w, errMsg, http.StatusBadRequest)
 			return
 		}
 
-		answersJSON, err := json.Marshal(req.Answers)
-		if err != nil {
-			// coverage:ignore reason: Answers always marshals cleanly, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		var conflicts []string
+		var due []AnswerChange
+		for _, change := range req.Changes {
+			switch stored := answers[change.FieldID]; {
+			case sameAnswer(stored, change.Answer):
+			case sameAnswer(stored, change.Was):
+				due = append(due, change)
+			default:
+				conflicts = append(conflicts, change.FieldID)
+			}
+		}
+		if len(conflicts) > 0 {
+			apierr.WriteJSON(w, http.StatusConflict, AnswerConflictResponse{
+				Code:      apierr.CodeConflict,
+				Message:   MsgAnswersChanged,
+				Conflicts: conflicts,
+				Answers:   answers.nonEmpty(),
+			})
 			return
 		}
 
-		// A Staff edit that actually changes the stored answers resets
-		// the Client's acknowledgment (#301's decision): the CASE
-		// compares the row's pre-update `answers` -- every SET expression
-		// in one UPDATE statement sees the same pre-update row -- against
-		// the incoming value, atomically, rather than a separate read-then-
-		// write that could race a concurrent PUT or acknowledge. The same
-		// test moves changed_at (#2209) to the request clock: when the plan
-		// last changed is when an answer last did, so a save that changes
-		// nothing leaves the printed date where it was, and records
-		// nothing in the ledger either (#2581): the same test decides all
-		// three, so they cannot disagree.
-		clientAcknowledgedAt, ok := storeAnswers(w, r, c, planType, answersJSON, nil)
-		if !ok {
-			// coverage:ignore reason: storeAnswers reports false only on a DB write failure, not exercised by unit tests
-			return
+		written := make([]map[string]string, 0, len(due))
+		for _, change := range due {
+			written = append(written, map[string]string{"fieldId": change.FieldID, "question": labelOf(fields, change.FieldID)})
+			answers[change.FieldID] = change.Answer
+		}
+		answers = answers.nonEmpty()
+		if len(written) > 0 {
+			answersJSON, err := json.Marshal(answers)
+			if err != nil {
+				// coverage:ignore reason: Answers always marshals cleanly, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			clientAcknowledgedAt, ok = storeAnswers(w, r, c, planType, answersJSON,
+				map[string]any{"planType": planType, "answers": written})
+			if !ok {
+				// coverage:ignore reason: storeAnswers reports false only on a DB write failure, not exercised by unit tests
+				return
+			}
 		}
 
-		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: req.Answers, ClientAcknowledgedAt: clientAcknowledgedAt}
+		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: answers, ClientAcknowledgedAt: clientAcknowledgedAt}
 		writeInstance(w, r, c, http.StatusOK, out)
 	}, false)
+}
+
+// lockInstance reads the Plan Instance with its row locked to the end of
+// the request's tx, so a second save waits and reads what this one wrote.
+// Writes the error response itself and returns ok=false on a failure.
+func lockInstance(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string) (fields []Field, answers Answers, clientAcknowledgedAt *time.Time, ok bool) {
+	if _, err := c.Tx.ExecContext(r.Context(),
+		`SELECT 1 FROM plan_instances WHERE engagement_id = $1 AND plan_type = $2 FOR UPDATE`,
+		c.EngagementID, planType,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return nil, nil, nil, false
+	}
+	return loadInstanceForStaff(w, r, c.Tx, c.EngagementID, planType)
+}
+
+// sameAnswer reports whether two values are one answer: an empty text or
+// list is no answer, and the order options were ticked in does not matter.
+func sameAnswer(a, b Answer) bool {
+	return reflect.DeepEqual(canonical(a), canonical(b))
+}
+
+// canonical is the form two values of one answer compare equal in.
+func canonical(a Answer) any {
+	switch v := a.(type) {
+	case string:
+		if v == "" {
+			return nil
+		}
+	case []any:
+		if len(v) == 0 {
+			return nil
+		}
+		options := make([]string, len(v))
+		for i, option := range v {
+			options[i] = fmt.Sprint(option)
+		}
+		slices.Sort(options)
+		return options
+	}
+	return a
+}
+
+// validateChanges is validateAnswers over what a request asks for, where a
+// cleared answer still has to name a question of the Plan.
+func validateChanges(fields []Field, asked Answers) string {
+	for id, answer := range asked {
+		if answer == nil && labelOf(fields, id) == "" {
+			return "unknown field id: " + id
+		}
+	}
+	return validateAnswers(fields, asked.nonEmpty())
+}
+
+// labelOf is the question fieldID asks, or empty for a section header or
+// a field the Plan does not hold.
+func labelOf(fields []Field, fieldID string) string {
+	for _, f := range fields {
+		if f.ID == fieldID && f.Type != fieldTypeSectionHeader {
+			return f.Label
+		}
+	}
+	return ""
 }
 
 // storeAnswers writes answersJSON as the whole answer set of the Plan
 // Instance and, when it changed an answer, records the edit in the ledger
 // with diff. Writes the error response itself and returns ok=false on a
 // failure.
+//
+// A Staff edit that changes the stored answers resets the Client's
+// acknowledgment (#301): the CASE compares the row's pre-update `answers`
+// with the incoming value in the one statement. The same test moves
+// changed_at (#2209) and decides the ledger row (#2581), so the three
+// cannot disagree.
 func storeAnswers(w http.ResponseWriter, r *http.Request, c staffauth.Call, planType string, answersJSON []byte, diff any) (clientAcknowledgedAt *time.Time, ok bool) {
 	var acknowledged sql.NullTime
 	var answersChanged bool
@@ -340,11 +456,7 @@ func storeAnswers(w http.ResponseWriter, r *http.Request, c staffauth.Call, plan
 		return nil, false
 	}
 	if answersChanged {
-		var changes any
-		if diff != nil {
-			changes = diff
-		}
-		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), editedAction(planType), changes); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), editedAction(planType), diff); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return nil, false
@@ -363,8 +475,8 @@ type PutAnswerRequest struct {
 // for :engagementId + :planType, leaving every other answer as the row
 // holds it. The read-merge-write happens under a row lock, so two Staff
 // members saving different questions at once both land, where
-// PutInstanceHandler's whole-set replacement would let the later write
-// drop the earlier one. The ledger row names the question. Must be mounted
+// a whole-set replacement would let the later write drop
+// the earlier one. The ledger row names the question. Must be mounted
 // behind staffauth.Middleware.
 func PutAnswerHandler() apierr.Endpoint[InstanceResponse] {
 	return instanceHandler(func(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, planType string) {
@@ -374,15 +486,7 @@ func PutAnswerHandler() apierr.Endpoint[InstanceResponse] {
 		}
 		fieldID := r.PathValue("fieldId")
 
-		if _, err := c.Tx.ExecContext(r.Context(),
-			`SELECT 1 FROM plan_instances WHERE engagement_id = $1 AND plan_type = $2 FOR UPDATE`,
-			c.EngagementID, planType,
-		); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		fields, answers, _, ok := loadInstanceForStaff(w, r, c.Tx, c.EngagementID, planType)
+		fields, answers, _, ok := lockInstance(w, r, c, planType)
 		if !ok {
 			return
 		}
@@ -473,7 +577,7 @@ func fetchInstance(ctx context.Context, tx *sql.Tx, engagementID, planType strin
 	}
 	var answers Answers
 	if err := json.Unmarshal(rawAnswers, &answers); err != nil {
-		// coverage:ignore reason: stored JSON is always written by PutInstanceHandler, not exercised by unit tests
+		// coverage:ignore reason: stored JSON is always written by storeAnswers, not exercised by unit tests
 		return nil, nil, nil, fmt.Errorf("plans: unmarshal instance answers: %w", err)
 	}
 	return fields, answers, nullTimePtr(clientAcknowledgedAt), nil

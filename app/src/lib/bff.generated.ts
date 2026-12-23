@@ -2207,6 +2207,14 @@ export interface PaymentsSavedBillingMode {
 	billingMode: BillingmodeBillingMode;
 }
 
+export interface PlansAnswerConflictResponse {
+	code: ApierrCode;
+	message: string;
+	details?: Record<string, string>;
+	conflicts?: string[];
+	answers?: Record<string, string | string[] | boolean>;
+}
+
 export interface PlansClientGlance {
 	acknowledgedAt?: string;
 }
@@ -3039,6 +3047,7 @@ The other bodies a route is declared to send, under another role or status.
 */
 export interface BffAlsoBodies {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsContractorInvoicesResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansAnswerConflictResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitOverlapResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitOverlapResponse;
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
@@ -3183,6 +3192,7 @@ export interface BffRoutes {
 	'GET /api/staff/picture': Blob;
 	'GET /api/staff/session': StaffauthSessionResponse;
 	'PATCH /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}': ClientNote;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status': EngagementTransitionResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitReassignResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes': VisitNotesResponse;
@@ -3370,7 +3380,6 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date': EngagementDueDateChangeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/kind': EngagementKindChangeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule': OncallRuleResponse;
-	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': VisitlistItem;

@@ -29,6 +29,7 @@ describe('sectionOfHash', () => {
 		['#void-request-12', 'contract'],
 		['#payer-3f2a', 'payer'],
 		['#claim-9b1c', 'claims'],
+		['#birth-plan-c1-music', 'birth-plan'],
 		['#details', 'kind-of-care']
 	])('opens the section that holds the row %s', (hash, section) => {
 		expect(sectionOfHash(hash, IDS)).toBe(section);

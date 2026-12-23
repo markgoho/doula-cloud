@@ -1,4 +1,19 @@
+<script lang="ts" module>
+	import { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.types.js';
+	import type { Field as ClientField } from '#lib/clientFieldTemplate.js';
+	import type { Field as PlanField } from '#lib/planTemplate.js';
+
+	type AskedField = ClientField | PlanField;
+
+	export function clientFieldTargetId(idPrefix: string, field: AskedField): string {
+		const own = `${idPrefix}-${field.id}`;
+		const first = field.type === 'multi_select' ? field.options?.[0] : undefined;
+		return first === undefined ? own : checkboxFieldId(own, first);
+	}
+</script>
+
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	/*
 	 * A Practice's own questions, asked (#466) -- the one renderer for a
 	 * Practice-defined field, whoever is answering it.
@@ -54,14 +69,11 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
-	import type { Field as ClientField } from '#lib/clientFieldTemplate.js';
-	import type { Field as PlanField } from '#lib/planTemplate.js';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 
 	/*
 	A Client field or a Plan field: this reads only what the two share.
 	*/
-	type AskedField = ClientField | PlanField;
 
 	interface Properties {
 		fields: readonly AskedField[];
@@ -77,9 +89,10 @@
 		 * label. Nothing is drawn for a field it does not name.
 		 */
 		errors?: Readonly<Record<string, string>>;
+		beneath?: Snippet<[AskedField]>;
 	}
 
-	let { fields, values, onChange, idPrefix, errors = {} }: Properties = $props();
+	let { fields, values, onChange, idPrefix, errors = {}, beneath }: Properties = $props();
 
 	const UNANSWERED = { value: '', label: 'Not answered yet' };
 
@@ -108,6 +121,7 @@
 
 <stack-l space="var(--space-6)">
 	{#each fields as field (field.id)}
+		<stack-l space="var(--space-2)">
 		{#if field.type === 'checkbox'}
 			<CheckboxGroup
 				error={errors[field.id]}
@@ -168,5 +182,7 @@
 				{/snippet}
 			</LabeledField>
 		{/if}
+			{@render beneath?.(field)}
+		</stack-l>
 	{/each}
 </stack-l>
