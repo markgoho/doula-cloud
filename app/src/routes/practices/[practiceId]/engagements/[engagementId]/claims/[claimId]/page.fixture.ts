@@ -454,6 +454,8 @@ export const pastTwoYears: ClaimDraft = {
 			for: 'A delay caused by an error of the Department of Health, a local district or another state agent, or a court order to pay',
 			needs: "The payer's denial of the Claim as over two years old, and proof of the error or the order",
 			days: 60,
+			form: 'Provider-Payer Communications Form',
+			formUrl: 'https://www.emedny.org/HIPAA/QuickRefDocs/Provider-Payer_Communications_Form.pdf',
 			sendTo: [
 				'New York State Department of Health, Two Year Claim Review, 1 Commerce Plaza, Room 1206, Albany, NY 12260',
 				'Fax 518-473-6708',
@@ -480,7 +482,32 @@ export const deniedOverTwoYears: ClaimDraft = {
 		label: 'Ready for the Two Year Claim Review',
 		reason: "The payer's denial is here, which the review needs. The payer got this Claim too late.",
 		expectedCents: 8437,
-		review: { ...pastTwoYears.claimStatus.review!, requestBy: '2029-05-19' }
+		review: { ...pastTwoYears.claimStatus.review!, requestBy: '2029-05-19', canRecordRequest: true }
+	}
+};
+
+export const reviewAsked: ClaimDraft = {
+	...deniedOverTwoYears,
+	reviewSteps: [{ step: 'asked', on: '2029-03-28', sentBy: 'fax', recordedByName: longDoula, recordedOn: '2029-04-01' }],
+	claimStatus: {
+		canVoid: false,
+		state: 'with_payer',
+		label: 'Two Year Claim Review asked for',
+		since: 'Mar 28, 2029',
+		reason: 'No answer yet.',
+		expectedCents: 8437,
+		review: { ...pastTwoYears.claimStatus.review!, canRecordRequest: true, canRecordAnswer: true }
+	}
+};
+
+export const reviewAllowed: ClaimDraft = {
+	...reviewAsked,
+	reviewSteps: [{ step: 'allowed', on: '2029-04-20', recordedByName: longDoula, recordedOn: '2029-05-01' }, ...reviewAsked.reviewSteps!],
+	claimStatus: {
+		...reviewAsked.claimStatus,
+		label: 'Two Year Claim Review allowed',
+		since: undefined,
+		reason: "The payer's letter is dated Apr 20, 2029. The payer's remittance will say what it pays."
 	}
 };
 

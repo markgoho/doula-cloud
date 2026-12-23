@@ -87,6 +87,17 @@ type Review struct {
 	Days      int      `json:"days"`
 	RequestBy string   `json:"requestBy,omitempty"`
 	SendTo    []string `json:"sendTo"`
+	// Form is what the payer wants sent with the request, and FormURL where it
+	// is.
+	Form    string `json:"form"`
+	FormURL string `json:"formUrl"`
+	// CanRecordRequest and CanRecordAnswer are what a person may record about
+	// the review now (#4233).
+	CanRecordRequest bool `json:"canRecordRequest,omitzero"`
+	CanRecordAnswer  bool `json:"canRecordAnswer,omitzero"`
+
+	deniedOn, lastDay string
+	asked, answered   ReviewStep
 }
 
 // delay is why a late Claim goes and the day that delay ended. cause is set on
@@ -433,10 +444,11 @@ func reviewOf(payer payerrates.Payer, lines []Line, today string, got returned) 
 	if !over || route == nil {
 		return nil
 	}
-	review := &Review{Name: route.Name, For: route.For, Needs: route.Needs, Days: route.Days, SendTo: route.SendTo}
+	review := &Review{Name: route.Name, For: route.For, Needs: route.Needs, Days: route.Days, SendTo: route.SendTo, Form: route.Form, FormURL: route.FormURL}
 	deniedAsOver := payer.LateClaims != nil && slices.ContainsFunc(got.adjustments, func(a adjustment) bool { return a.Code == payer.LateClaims.TimelinessCode })
 	if day, err := time.Parse(time.DateOnly, got.paidOn); err == nil && got.paidOn > final && deniedAsOver {
 		review.RequestBy = day.AddDate(0, 0, route.Days).Format(time.DateOnly)
+		review.deniedOn, review.lastDay = got.paidOn, review.RequestBy
 	}
 	return review
 }

@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { closed, closedByRemoval, correctionDraft, correctionHeldForDoula, correctionMoved, deniedDraft, deniedOverTwoYears, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, onSuperbill, paidInPart, paidNoPayerToSend, paidUnderAnotherDoula, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, stillPaidElsewhere, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
+import { closed, closedByRemoval, correctionDraft, correctionHeldForDoula, correctionMoved, deniedDraft, deniedOverTwoYears, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, onSuperbill, paidInPart, paidNoPayerToSend, paidUnderAnotherDoula, pastTwoYears, payerMoved, readyDraft, reviewAllowed, reviewAsked, sendFailed, spokenDenied, spokenReplaced, stillPaidElsewhere, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -218,6 +218,60 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		await expect.element(page.getByRole('heading', { name: 'Ready for the Two Year Claim Review' })).toBeVisible();
 		await expect.element(page.getByText('May 19, 2029')).toBeVisible();
 		await expect.element(page.getByText('Cause for the review: A court order to pay, Feb 1, 2029')).toBeVisible();
+	});
+
+	it('links to the form, and records that the review was asked for (#4233)', async () => {
+		await setup(deniedOverTwoYears, reviewAsked);
+		await expect
+			.element(page.getByRole('link', { name: 'Open the Provider-Payer Communications Form' }))
+			.toHaveAttribute('href', deniedOverTwoYears.claimStatus.review!.formUrl);
+		await page.getByText('Record that you asked for the review').click();
+		await page.getByRole('button', { name: 'Record the request' }).click();
+		await expect.element(page.getByRole('link', { name: 'Enter the day you asked' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Choose how you sent it' })).toBeVisible();
+
+		await page.getByLabelText('Day you asked').fill('2029-03-28');
+		await page.getByRole('radio', { name: 'Fax' }).click();
+		await page.getByRole('button', { name: 'Record the request' }).click();
+
+		await expect.element(page.getByRole('heading', { name: 'Two Year Claim Review asked for' })).toBeVisible();
+		await expect.element(page.getByText('Ask by', { exact: true })).not.toBeInTheDocument();
+		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
+		expect(path).toMatch(/\/claims\/claim-1\/review-request$/);
+		expect(sentJson(init)).toEqual({ askedOn: '2029-03-28', sentBy: 'fax' });
+	});
+
+	it('records what the review answered, beside the request (#4233)', async () => {
+		await setup(reviewAsked, reviewAllowed);
+		await page.getByText('Record what the review answered').click();
+		await page.getByLabelText('Date on the letter').fill('2029-04-20');
+		await page.getByRole('radio', { name: 'Allowed', exact: true }).click();
+		await page.getByRole('button', { name: 'Record the answer' }).click();
+
+		await expect.element(page.getByRole('heading', { name: 'Two Year Claim Review allowed' })).toBeVisible();
+		await expect.element(page.getByText('Review answered', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Review asked for', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Correct the answer')).toBeVisible();
+		await expect.element(page.getByText('Correct the request, or record another')).toBeVisible();
+		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
+		expect(path).toMatch(/\/claims\/claim-1\/review-answer$/);
+		expect(sentJson(init)).toEqual({ answer: 'allowed', answeredOn: '2029-04-20' });
+	});
+
+	it('puts a refused day on its field (#4233)', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) =>
+			init?.method === 'POST'
+				? jsonResponse({ code: 'invalid_argument', message: 'The last day to ask was May 19, 2029', details: { askedOn: 'The last day to ask was May 19, 2029' } }, 400)
+				: jsonResponse(deniedOverTwoYears)
+		);
+		await render(Page, { data: fixtureData, params: fixture.params });
+		await page.getByText('Record that you asked for the review').click();
+		await page.getByLabelText('Day you asked').fill('2029-05-20');
+		await page.getByRole('radio', { name: 'Mail', exact: true }).click();
+		await page.getByRole('button', { name: 'Record the request' }).click();
+
+		await expect.element(page.getByRole('link', { name: 'The last day to ask was May 19, 2029' })).toBeVisible();
 	});
 
 	it('offers no editing and no send once a correction can no longer be sent', async () => {

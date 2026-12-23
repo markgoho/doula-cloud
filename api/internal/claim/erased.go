@@ -83,6 +83,9 @@ func closeErased(st Standing, in statusInput) Standing {
 	}
 	st.Action, st.Deadline = nil, nil
 	st.CanVoid, st.CanRecordAnswer, st.CanCheckStatus = false, false, false
+	if st.Review != nil {
+		st.Review.CanRecordRequest, st.Review.CanRecordAnswer = false, false
+	}
 	return st
 }
 

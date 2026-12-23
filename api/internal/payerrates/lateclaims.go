@@ -87,6 +87,9 @@ type LateReview struct {
 	Needs  string   `json:"needs"`
 	Days   int      `json:"days"`
 	SendTo []string `json:"sendTo"`
+	// Form is what goes with the request, and FormURL where the payer keeps it.
+	Form    string `json:"form"`
+	FormURL string `json:"formUrl"`
 	// Causes are the two the payer considers, one of which the sender states
 	// for a Claim sent only to be denied. SendDays is how long after its date
 	// that Claim may go (#4041).
@@ -122,7 +125,7 @@ func (r *LateReview) SendBy(on string) (string, bool) {
 }
 
 func (r *LateReview) valid() bool {
-	return r.Name != "" && r.For != "" && r.Needs != "" && r.Days > 0 && len(r.SendTo) > 0 && r.SendDays > 0 && len(r.Causes) > 0 &&
+	return r.Name != "" && r.For != "" && r.Needs != "" && r.Days > 0 && len(r.SendTo) > 0 && r.Form != "" && r.FormURL != "" && r.SendDays > 0 && len(r.Causes) > 0 &&
 		!slices.ContainsFunc(r.Causes, func(c LateCause) bool { return c.Code == "" || c.Label == "" || c.DateLabel == "" })
 }
 

@@ -133,6 +133,8 @@ const TITLES = {
 	claim_file_received: 'Payer answered',
 	claim_status_checked: 'Claim checked',
 	claim_payer_answer_recorded: 'Payer answered by phone',
+	claim_review_asked: 'Claim review asked for',
+	claim_review_answered: 'Claim review answered',
 	claim_refiled: 'Claim ready to file again',
 	claim_corrected: 'Claim opened to correct',
 	claim_line_changed: 'Claim line changed',

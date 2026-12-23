@@ -185,7 +185,7 @@ func loadMailingQuestion(ctx context.Context, tx *sql.Tx, v View, in statusInput
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	q := MailingQuestion{LastDay: window.lastDay, Again: isMailed && v.ClaimStatus.State == StateWithPayer}
+	q := MailingQuestion{LastDay: window.lastDay, Again: isMailed && v.ClaimStatus.State == StateWithPayer && v.ClaimStatus.PaidCents == nil}
 	if !isMailed {
 		if q.LastDay == "" {
 			return nil, nil //nolint:nilnil // nil is the answer "Late says it", which a caller reads as such
@@ -306,21 +306,36 @@ func isMailedThatDay(mailings []Mailing, exceptID, day string) bool {
 	return slices.ContainsFunc(mailings, func(m Mailing) bool { return m.MailingID != exceptID && m.Says.MailedOn == day })
 }
 
-// errAnswered is an act on a mailing that has written its own refusal.
+// errAnswered is an act on a Claim that has written its own refusal.
 var errAnswered = errors.New("claim: the request has its answer")
 
-// mailingEndpoint reads what a person says about a mailing, holds the Claim, and
-// answers with the Claim as act leaves it.
-func mailingEndpoint(act func(context.Context, apierr.Reply[View], staffauth.Call, View, MailingRequest) error, more ...staffauth.Option) apierr.Endpoint[View] {
+// mailingEndpoint is claimEndpoint for a mailing, which needs the claims
+// agreement.
+func mailingEndpoint(act claimAct[MailingRequest], more ...staffauth.Option) apierr.Endpoint[View] {
+	return claimEndpoint(func(ctx context.Context, w apierr.Reply[View], c staffauth.Call, view View, req MailingRequest) error {
+		if !agreementHolds(ctx, w, c) {
+			return errAnswered
+		}
+		return act(ctx, w, c, view, req)
+	}, more...)
+}
+
+// claimAct changes a Claim as a request asks. It returns errAnswered where it
+// has written its own refusal.
+type claimAct[T any] func(context.Context, apierr.Reply[View], staffauth.Call, View, T) error
+
+// claimEndpoint reads what a person says about a Claim, holds the Claim, and
+// answers with it as act leaves it.
+func claimEndpoint[T any](act claimAct[T], more ...staffauth.Option) apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
-		var req MailingRequest
+		var req T
 		if !apierr.DecodeJSON(w, r, &req) {
 			// coverage:ignore reason: DecodeJSON has written the refusal; its own tests cover every bad body
 			return
 		}
 		view, ok := lockedView(ctx, w, c)
-		if !ok || !agreementHolds(ctx, w, c) {
+		if !ok {
 			return
 		}
 		switch err := act(ctx, w, c, view, req); {

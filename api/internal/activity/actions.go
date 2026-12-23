@@ -790,6 +790,13 @@ const (
 	// never what the payer sent, which is ActionClaimStatusChecked or
 	// ActionClaimFileReceived.
 	ActionClaimPayerAnswerRecorded EngagementAction = "claim_payer_answer_recorded"
+	// ActionClaimReviewAsked records a person writing down that the Practice
+	// asked the payer to review a Claim denied as past its final window (#4233):
+	// the day and how the request went. ActionClaimReviewAnswered records what
+	// the payer's letter said and its date. Both are sealed under the Client's
+	// key.
+	ActionClaimReviewAsked    EngagementAction = "claim_review_asked"
+	ActionClaimReviewAnswered EngagementAction = "claim_review_answered"
 	// ActionClaimPayerChanged records a person moving Visits to a new Claim to
 	// the Payer that covers them now (#4080), with both Claims and the Payer.
 	ActionClaimPayerChanged EngagementAction = "claim_payer_changed"

@@ -19,6 +19,9 @@ import type {
 	ClaimPayerAnswer,
 	ClaimSpokenAnswer,
 	ClaimReasonCode,
+	ClaimReviewChannel,
+	ClaimReviewStep,
+	ClaimReviewStepKind,
 	ClaimState,
 	ClaimSummary,
 	ClaimView,
@@ -137,6 +140,8 @@ const MAILED_AGAIN = 'POST /api/practices/{practiceId}/engagements/{engagementId
 const CORRECT_MAILING = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailings/{mailingId}/correct' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
 const PAYER_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/payer-answer' as const;
+const REVIEW_REQUEST = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/review-request' as const;
+const REVIEW_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/review-answer' as const;
 const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer' as const;
 const REMOVE_VISITS = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/remove-visits' as const;
 const SAVE_LINE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}' as const;
@@ -343,6 +348,70 @@ export async function recordPayerAnswer(reference: ClaimReference, said: ClaimPa
 	const response = await apiFetchWithSession(...routeRequest(PAYER_ANSWER, reference, asJson(said)));
 	if (!response.ok) throw await refusalError(response);
 	return readRoute(PAYER_ANSWER, response);
+}
+
+const sentByWords: Record<ClaimReviewChannel, string> = { fax: 'Fax', email: 'Email', mail: 'Mail' };
+
+const reviewAnswerWords = { allowed: 'Allowed', not_allowed: 'Not allowed' } as const;
+
+type ReviewAnswerChoice = keyof typeof reviewAnswerWords;
+
+const choicesOf = <Value extends string>(words: Record<Value, string>) => (Object.keys(words) as Value[]).map((value) => ({ value, label: words[value] }));
+
+async function recordReview<R extends typeof REVIEW_REQUEST | typeof REVIEW_ANSWER>(route: R, reference: ClaimReference, said: object): Promise<ClaimDraft> {
+	const response = await apiFetchWithSession(...routeRequest(route, reference as RouteParameters<R>, asJson(said)));
+	if (!response.ok) throw await refusalError(response);
+	return readRoute(route, response);
+}
+
+/**
+The two things a person records about a payer's review: that it was asked for, and what its letter said.
+*/
+export const reviewForms = {
+	'review-request': {
+		summary: 'Record that you asked for the review',
+		again: 'Correct the request, or record another',
+		dayField: 'askedOn',
+		dayLabel: 'Day you asked',
+		dayMissing: 'Enter the day you asked',
+		choiceField: 'sentBy',
+		legend: 'How did you send it?',
+		choiceMissing: 'Choose how you sent it',
+		choices: choicesOf(sentByWords),
+		button: 'Record the request',
+		record: (reference: ClaimReference, askedOn: string, sentBy: string) => recordReview(REVIEW_REQUEST, reference, { askedOn, sentBy })
+	},
+	'review-answer': {
+		summary: 'Record what the review answered',
+		again: 'Correct the answer',
+		dayField: 'answeredOn',
+		dayLabel: 'Date on the letter',
+		dayMissing: 'Enter the date on the letter',
+		choiceField: 'answer',
+		legend: 'What did the letter say?',
+		choiceMissing: 'Choose what the review answered',
+		choices: choicesOf(reviewAnswerWords),
+		button: 'Record the answer',
+		record: (reference: ClaimReference, answeredOn: string, answer: string) => recordReview(REVIEW_ANSWER, reference, { answer, answeredOn })
+	}
+};
+
+const isReviewAnswer = (step: ClaimReviewStepKind): step is ReviewAnswerChoice => step !== 'asked';
+
+/**
+One step of a review as a Staff member recorded it.
+*/
+export function reviewStepRows({ step, on, sentBy, recordedByName, recordedOn }: ClaimReviewStep): { label: string; value: string }[] {
+	return [
+		...(isReviewAnswer(step)
+			? [
+					{ label: 'Review answered', value: reviewAnswerWords[step] },
+					{ label: 'Date on the letter', value: formatCalendarDay(on) }
+				]
+			: [{ label: 'Review asked for', value: formatCalendarDay(on) }]),
+		...(sentBy ? [{ label: 'Sent by', value: sentByWords[sentBy] }] : []),
+		{ label: 'Recorded by', value: `${recordedByName}, ${formatCalendarDay(recordedOn)}` }
+	];
 }
 
 function replacedBy({ replaced, sentSince }: ClaimSpokenAnswer): { label: string; value: string }[] {
