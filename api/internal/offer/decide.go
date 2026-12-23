@@ -55,7 +55,7 @@ func AcceptHandler() apierr.Endpoint[DecisionResponse] {
 	}, staffauth.PathID("offer", "offerId"))
 }
 
-// MaxDeclineReasonRunes bounds the reason a decline may carry; 00288's
+// MaxDeclineReasonRunes bounds the reason a decline may carry; 00291's
 // CHECK holds the column to the same number.
 const MaxDeclineReasonRunes = 500
 
