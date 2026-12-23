@@ -23,7 +23,7 @@ if [ -n "$staged_app_files" ]; then
     # Staged files only: bun lint keeps no cache, and a whole-tree run takes ~10s (#3732).
     # GIT_DIR unset: with it set, as git sets it for a hook, --staged lints staged files outside app/ too.
     env -u GIT_DIR bun run --cwd app lint:staged || exit 1
-    # The unit suite and coverage gate (#418) run in pre-push, not here (#3189).
+    # The unit suite and coverage gate (#418) run in CI, not here (#4256).
 fi
 
 # 3. Blocks a commit with lint findings when site/ or ops/ files are staged

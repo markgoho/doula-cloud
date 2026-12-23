@@ -35,6 +35,8 @@ Concretely:
 - **No database fixture is built for this**, and the pilot's 14-doula agency is not seeded. Scroll and render cost is pure client-side work, so a seeded Postgres would add minutes to every run and prove nothing the row count does not; `app/e2e/stack.ts`'s `execSQL` also spawns one `compose exec` subprocess per statement, which makes a 350-Client seed expensive. In-memory row arrays at 200 and 800 are what the budgets run against, and they are sufficient because the assertions are a ratio and an element count, not a wall-clock number. The agency-scale figures — roughly 14 Staff, 350 Clients, 450 Engagements, 40 ledger events per Engagement, 20 Practice-defined fields — belong to [#446](https://github.com/markgoho/doula-cloud/issues/446), where page size is the actual question.
 - **The gate runs in the pre-commit hook** (`scripts/hooks/pre-commit`) as well as CI. The unit suite with the coverage gate is 5.5s, against 2.4s for `check` and 4.8s for `lint`. The Playwright e2e suite stays out: it builds the app and starts Postgres, the BFF and an emulator.
 
+  **Amended, 2026-12-23 ([#4256](https://github.com/markgoho/doula-cloud/issues/4256)):** the gate runs in CI only. It moved from the commit to the push in [#3189](https://github.com/markgoho/doula-cloud/issues/3189), and by December the suite took minutes and each push waited for the others on the machine. It still blocks: `app` is a required check, so a change that breaks a smoothness rule cannot merge.
+
 ## What is deliberately not checked
 
 Named here so the gap is a decision and not an oversight.
