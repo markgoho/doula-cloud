@@ -14,6 +14,7 @@ export type Rule = {
   rule: string;
   where?: string[];
   facts?: string[];
+  keptBy?: string;
   source?: string;
   quote?: string;
   tag: string;

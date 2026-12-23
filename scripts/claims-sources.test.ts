@@ -29,6 +29,7 @@ import {
   type Watched,
 } from './claims-sources.ts';
 import { parseJson } from './parseJson.ts';
+import { WATCHED } from './scheduled-alive.ts';
 
 const RATES = `${import.meta.dir}/../api/internal/payerrates/rates.json`;
 const MANUAL = 'https://www.state.gov/manual.htm';
@@ -555,6 +556,16 @@ describe('the copies', () => {
 
 describe('claims-sources.yml', () => {
   const workflows = `${import.meta.dir}/../.github/workflows`;
+
+  test('each workflow rules.json leaves a rule or a page to is one that is watched for stopping', async () => {
+    const { rules, watch } = await readInventory();
+    const named = new Set([
+      ...rules.flatMap(({ keptBy }) => keptBy ?? []),
+      ...watch.flatMap(({ by }) => by ?? []),
+    ]);
+    const alive = new Set(WATCHED.map((one) => one.file));
+    expect([...named].filter((name) => !alive.has(name))).toEqual([]);
+  });
 
   test('runs each week and on demand, on trunk only, and trunk-red and ci-heal watch it', async () => {
     const workflow = Bun.YAML.parse(
