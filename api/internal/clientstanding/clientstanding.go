@@ -137,9 +137,9 @@ var (
 	// is an ending and not an Act.
 	ActRequestVisit       = Act{Does: "ask for a visit"}
 	ActChangeVisitRequest = Act{Does: "change a request for a visit"}
-	// ActAddToVisitList is visitlist's add, for Staff and Client alike, and
-	// ActChangeVisitList the Client's change of an item (#3934). Removing one
-	// or marking it done is an ending and not an Act.
+	// ActAddToVisitList is visitlist's add and ActChangeVisitList its
+	// change of an item, for Staff and Client alike (#3934, #4084). Removing
+	// one or marking it done is an ending and not an Act.
 	ActAddToVisitList  = Act{Does: "add to the list for a visit"}
 	ActChangeVisitList = Act{Does: "change the list for a visit"}
 	// ActDraftClaim is claim.PostHandler: a new Claim would tell a payer about

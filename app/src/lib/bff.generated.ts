@@ -2797,6 +2797,7 @@ export interface VisitlistItem {
 	itemId: string;
 	text: string;
 	addedBy: string;
+	addedByStaffId?: string;
 	addedAt: string;
 	doneBy?: string;
 	doneAt?: string;
@@ -2897,6 +2898,7 @@ export interface BffRoutes {
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}': void;
+	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': void;
 	'DELETE /api/practices/{practiceId}/push-subscriptions': void;
 	'DELETE /api/practices/{practiceId}/rates/{kind}': PracticerateRate;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/membership': void;
@@ -3202,6 +3204,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': VisitlistItem;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}/done': VisitlistItem;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type': VisitSetTypeResponse;
 	'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee': PayerenrollmentTask;
