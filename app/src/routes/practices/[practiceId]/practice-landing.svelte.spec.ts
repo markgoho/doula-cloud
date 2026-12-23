@@ -14,10 +14,10 @@ import '#lib/styles/app.css';
 import { toPageState } from '../../routeFixture.js';
 import {
 	fixture,
-	offers,
 	practiceName,
 	tonightRoster
 } from './page.fixture.js';
+import { offers } from './offers/openOffer.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';

@@ -17,11 +17,11 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { Offer } from '#lib/offer.js';
 import { practiceSession, type RouteFixture } from '../../../routeFixture.js';
-import { offers as hubOffers } from '../page.fixture.js';
+import { offers as openOffers } from './openOffer.fixture.js';
 import Page from './+page.svelte';
 
 const offers: Offer[] = [
-	...hubOffers,
+	...openOffers,
 	{
 		offerId: 'offer-2',
 		state: 'superseded',
