@@ -20,6 +20,9 @@ const (
 	// re-sendable, and the address it was sent to may not even be the
 	// address the fold kept -- so it is stopped here and says so.
 	RevokedRecordMerged RevokeReason = "revoked: client record merged into another"
+	// RevokedByClient is a Client removing the Support Person they invited
+	// (ADR-0083).
+	RevokedByClient RevokeReason = "revoked: the client removed this person"
 )
 
 // RevokePending dead-letters any pending portal_invite_outbox row for
@@ -42,6 +45,31 @@ func RevokePending(ctx context.Context, tx *sql.Tx, clientID string, reason Revo
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("portalinvite: revoke pending invite: %w", err)
+	}
+	return nil
+}
+
+// StopSupportInvite is RevokePending for the Support Person's invitation on
+// one Engagement.
+func StopSupportInvite(ctx context.Context, tx *sql.Tx, engagementID string, reason RevokeReason) error {
+	return stopSupportInvites(ctx, tx, `sp.engagement_id = $1`, engagementID, reason)
+}
+
+// StopSupportInvites is StopSupportInvite for every Engagement of clientID's.
+func StopSupportInvites(ctx context.Context, tx *sql.Tx, clientID string, reason RevokeReason) error {
+	return stopSupportInvites(ctx, tx, `sp.engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`, clientID, reason)
+}
+
+func stopSupportInvites(ctx context.Context, tx *sql.Tx, where, id string, reason RevokeReason) error {
+	if err := inviteOutbox.DeadLetterPending(ctx, tx,
+		`SELECT o.id FROM portal_invite_outbox o
+		 JOIN support_people sp ON sp.id = o.support_person_id
+		 WHERE o.status = 'pending' AND `+where+`
+		 FOR UPDATE OF o`,
+		string(reason), id,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("portalinvite: stop support person invite: %w", err)
 	}
 	return nil
 }

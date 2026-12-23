@@ -196,6 +196,13 @@ func (rt *Router) PortalReplayable(pattern string, h http.Handler) {
 	rt.mounter.Write(pattern, clientauth.Middleware(rt.db)(WrapClient(h)))
 }
 
+// PortalReplayableOpenTo is PortalReplayable for a write a Client's Support
+// Person may make too (ADR-0083), given the reach it asks of them.
+func (rt *Router) PortalReplayableOpenTo(reach clientauth.Reach, pattern string, h http.Handler) {
+	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Portal: true, Responses: apierr.ResponsesOf(h)})
+	rt.mounter.Write(pattern, clientauth.OpenToSupportPerson(rt.db, reach)(WrapClient(h)))
+}
+
 // PortalExempt declares a Client-portal pattern deliberately unwrapped,
 // for reason, the portal's mirror of Exempt (#1924). Unlike Exempt, it
 // mounts h exactly as given: a portal write is not always behind

@@ -28,6 +28,7 @@ import (
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/supportperson"
 )
 
 // Detail is an Engagement's basic detail: the Client it's for, its
@@ -185,6 +186,11 @@ type Detail struct {
 	// an Owner or an Admin, the readers of a Request's note (ADR-0017);
 	// absent when no note was written.
 	StartNote *StartNote `json:"startNote,omitempty"`
+
+	// SupportPerson is the other person the Client gives access to this
+	// care (ADR-0083), absent where there is nobody. Read-only for every
+	// Staff role: only the Client gives or ends it.
+	SupportPerson *supportperson.StaffView `json:"supportPerson,omitempty"`
 }
 
 // OnCallWindow is an on-call window as the Engagement read carries it: two
@@ -458,6 +464,13 @@ func DetailHandler() apierr.Endpoint[Detail] {
 		d.ClientPortalInviteStatus, d.ClientPortalInviteDelivery = portalState.Access.Fields()
 		d.ClientEmailSuppressed = portalState.EmailSuppressed
 		d.ClientHasEmail = portalState.HasEmail
+
+		d.SupportPerson, err = supportperson.ForStaff(r.Context(), c.Tx, c.EngagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 
 		d.ClientsCanPay, err = cardpayments.ClientsCanPay(r.Context(), c.Tx, c.PracticeID)
 		if err != nil {

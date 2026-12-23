@@ -883,6 +883,16 @@ const (
 	// changed, and the way on is the Practice's merge of the two records.
 	ActionPortalInviteRefused EngagementAction = "portal_invite_refused"
 
+	// The life of a Client's Support Person (ADR-0083): invited, let see
+	// Messages or not, and removed by the Client, and joined by the person
+	// themselves. None names the person in its diff: the row outlives an
+	// Erasure and support_people is where the name is redacted.
+	ActionSupportPersonInvited         EngagementAction = "support_person_invited"
+	ActionSupportPersonJoined          EngagementAction = "support_person_joined"
+	ActionSupportPersonMessagesShared  EngagementAction = "support_person_messages_shared"
+	ActionSupportPersonMessagesStopped EngagementAction = "support_person_messages_stopped"
+	ActionSupportPersonRemoved         EngagementAction = "support_person_removed"
+
 	// #303: a Client's own push-notification preference change, recorded
 	// against her Engagement (notificationpref's PUT handler). Neither
 	// action is kept from a contractor or a Client -- it is

@@ -15,7 +15,7 @@ func TestDetailHandler_GlancesAbsentWhenNothingExistsYet(t *testing.T) {
 
 	raw := e.detailFields()
 
-	for _, key := range []string{"contract", "birthPlan", "lastMessage"} {
+	for _, key := range []string{contractField, birthPlanField, "lastMessage"} {
 		if _, present := raw[key]; present {
 			t.Fatalf("%q present on an Engagement with nothing yet, want it absent", key)
 		}
@@ -67,7 +67,7 @@ func TestDetailHandler_BirthPlanNotYetReadIsPresent(t *testing.T) {
 		 VALUES ($1, 'birth_plan', '[]'::jsonb, now())`,
 		e.Engagement.ID)
 
-	if _, present := e.detailFields()["birthPlan"]; !present {
+	if _, present := e.detailFields()[birthPlanField]; !present {
 		t.Fatalf("birthPlan absent for a Birth Plan she has not read, want it present")
 	}
 }
@@ -92,7 +92,7 @@ func TestDetailHandler_GlancesHideWhatIsNotHers(t *testing.T) {
 		{
 			"a Birth Plan on a postpartum-only Engagement", fixture.KindPostpartum,
 			`INSERT INTO plan_instances (engagement_id, plan_type, fields, changed_at) VALUES ($1, 'birth_plan', '[]'::jsonb, now())`,
-			"birthPlan",
+			birthPlanField,
 		},
 	}
 	for _, tt := range tests {

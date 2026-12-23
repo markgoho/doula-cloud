@@ -22,6 +22,7 @@ Each is written into the section it changes.
 - [#1492](https://github.com/markgoho/doula-cloud/issues/1492): an Owner's second factor is recommended after three acts and required for five. In [TOTP, required for Owners](#totp-required-for-owners-and-enforced-at-the-practice-boundary).
 - [#1493](https://github.com/markgoho/doula-cloud/issues/1493): a Staff password is 15 characters or more. In [Staff keep a password](#staff-keep-a-password-and-there-is-no-federation-at-all).
 - [#4168](https://github.com/markgoho/doula-cloud/issues/4168): an Owner vouches for another person, never for their own account, and the BFF refuses it. In [MFA recovery](#mfa-recovery-is-a-code-plus-a-password--never-a-mailbox-and-never-an-owner-acting-alone).
+- [#3941](https://github.com/markgoho/doula-cloud/issues/3941), recorded in [ADR-0083](0083-a-client-gives-one-other-person-their-own-way-into-the-portal.md): a second person has their own invitation and their own Portal Account. In [Clients get a magic link](#clients-get-a-magic-link-and-no-account-with-the-provider).
 - [#4180](https://github.com/markgoho/doula-cloud/issues/4180): a recovery code is issued only for a person who has a second factor to recover, and a spent code records only what it did. In [MFA recovery](#mfa-recovery-is-a-code-plus-a-password--never-a-mailbox-and-never-an-owner-acting-alone).
 - [#4250](https://github.com/markgoho/doula-cloud/issues/4250), 2026-12-23: an Admin vouches too, for anyone who is not an Owner, and a code ends when the person it is for becomes an Owner. In [MFA recovery](#mfa-recovery-is-a-code-plus-a-password--never-a-mailbox-and-never-an-owner-acting-alone).
 
@@ -174,6 +175,8 @@ Two more, both nearly free: **sign out everywhere** from inside the portal, reus
 Two things settled as form, recorded so they are not re-litigated: the request screen **says the same thing whether or not the address exists** ("If that address is on our records, we have sent a link"), because anything else tells a stranger which people use the product; and the wait screen **says delivery can take a minute**, since the link rides the outbox.
 
 **A portal account is the pregnant person alone.** Some Clients share a mailbox with a partner, and that is an accepted risk rather than one magic links introduced — a partner clicking "forgot password" gets in the same way. A partner who needs genuine access needs their own invitation, which is a product feature and not a sign-in method.
+
+**Amendment ([#3941](https://github.com/markgoho/doula-cloud/issues/3941), 2026-12-23): that invitation is built.** A Client can invite one person to follow an Engagement, and that person signs in by an emailed link with a Portal Account of their own. A Portal Account is still one person's, and a person's own: what changes is that the person may be a Client, a **Support Person**, or both. [ADR-0083](0083-a-client-gives-one-other-person-their-own-way-into-the-portal.md) says what a Support Person reaches.
 
 ## The Portal Account becomes a table, and the prefix is the namespace
 

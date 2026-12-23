@@ -259,6 +259,12 @@ const CLIENT_ACTIVITY_PHRASES = {
 	visit_list_item_removed: 'An item was removed from the list for your visit.',
 	visit_list_item_done: 'An item on the list for your visit was marked done.',
 
+	support_person_invited: 'You invited someone to see your care.',
+	support_person_joined: 'The person you invited can now see your care.',
+	support_person_messages_shared: 'The person you invited can now see messages.',
+	support_person_messages_stopped: 'The person you invited can no longer see messages.',
+	support_person_removed: 'The person you invited can no longer see your care.',
+
 	// Her asks for a visit. The last two are the Practice's: a visit added
 	// for her request, and a request it closed by a reply or by ending
 	// care. Neither says why, so each holds after a loss.

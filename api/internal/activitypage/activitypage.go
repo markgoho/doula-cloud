@@ -167,7 +167,9 @@ type Page[T any] struct {
 // in full, and the family name is a column of a row the c join already
 // fetches. operator_act_actor_name(a.actor_operator_act_id) is #2480's:
 // app_runtime reads no operators row, so an operator's name comes
-// through that function rather than a join.
+// through that function rather than a join. A Support Person's name takes
+// the same column (ADR-0083): at most one of the two ids is ever set, and
+// a function costs the ledger's plan less than a third join.
 //
 // Joins reaches the actor's name whichever of ADR-0022's two named actor
 // kinds wrote the row. Both are LEFT JOINs: a system-written row matches
@@ -189,7 +191,7 @@ type ActorJoin struct {
 // It is a var and not a const only because Go has no const struct; treat
 // it as one -- neither field is ever reassigned, here or in a caller.
 var SharedActorJoin = ActorJoin{
-	Columns: `s.name, c.given_name, c.preferred_name, c.family_name, operator_act_actor_name(a.actor_operator_act_id)`,
+	Columns: `s.name, c.given_name, c.preferred_name, c.family_name, COALESCE(operator_act_actor_name(a.actor_operator_act_id), support_person_name(a.actor_support_person_id))`,
 	Joins: `LEFT JOIN staff s ON s.id = a.actor_staff_id
 	LEFT JOIN clients c ON c.id = a.actor_client_id`,
 }
@@ -376,7 +378,9 @@ func ActorName(actorKind string, staffName, clientGivenName, clientPreferredName
 			return activity.UnnamedOperatorActorName
 		}
 		return activity.OperatorActorName(operatorName.String)
+	case activity.ActorSupportPerson:
+		return operatorName.String
 	}
-	// coverage:ignore reason: actor_kind is a four-value Postgres enum (00051, 00146) and the switch above names all four, so this is the compiler's floor rather than a reachable case
+	// coverage:ignore reason: actor_kind is a Postgres enum and the switch above names every value, so this is the compiler's floor rather than a reachable case
 	return activity.SystemActorName
 }

@@ -13,7 +13,6 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/portalaccount"
 	"doula-cloud/api/internal/sessionmint"
 	"doula-cloud/api/internal/staffauth"
@@ -230,38 +229,13 @@ func acceptInvite(r *http.Request, tx *sql.Tx, inviteToken string) (result accep
 	// accepting it proves that mailbox, so the Portal Account's sign-in
 	// address defaults to it.
 	identifier = portalaccount.NewIdentifier()
-	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_identity_uid', $1, true)`, identifier); err != nil {
-		return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
-	}
-
-	// SAVEPOINT, mirroring website.upsertWithSlugRetry (00045): a unique
-	// violation on the INSERT below is an expected outcome this function
-	// keeps querying past, not a fatal error, and Postgres aborts an
-	// entire transaction on any unhandled error until it is rolled back
-	// to a savepoint (or the whole tx). Without this, the reuse lookup
-	// right after would itself fail with "current transaction is
-	// aborted".
-	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	if _, err := tx.ExecContext(ctx, `SAVEPOINT portal_account_insert`); err != nil {
-		return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
-	}
-
 	signInAddress := staffauth.NormalizeAddress(email.String)
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ($1, $2)`,
-		identifier, signInAddress,
-	); err != nil {
-		if !pgerr.IsUniqueViolationOn(err, "portal_accounts_sign_in_address") {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
-		}
-
+	taken, err := portalaccount.Create(ctx, tx, identifier, signInAddress)
+	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		if _, err := tx.ExecContext(ctx, `ROLLBACK TO SAVEPOINT portal_account_insert`); err != nil {
-			return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
-		}
-
+		return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
+	}
+	if taken {
 		// ADR-0015: a Portal Account reaches many Clients, at most one per
 		// Practice. This address already has one -- reuse it rather than
 		// refuse the accept, unless it already reaches a Client at this
@@ -292,11 +266,6 @@ func acceptInvite(r *http.Request, tx *sql.Tx, inviteToken string) (result accep
 			return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
 		}
 		reused = true
-	} else {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		if _, err := tx.ExecContext(ctx, `RELEASE SAVEPOINT portal_account_insert`); err != nil {
-			return acceptResult{}, "", "", false, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
-		}
 	}
 
 	// TransitionAccept, guarded by its own From: a refused invitation

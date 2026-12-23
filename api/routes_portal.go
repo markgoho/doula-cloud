@@ -6,6 +6,7 @@ import (
 	"doula-cloud/api/internal/notificationpref"
 	"doula-cloud/api/internal/portal"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/supportperson"
 )
 
 // The Client's own surface, behind clientauth rather than staffauth.
@@ -19,7 +20,8 @@ import (
 // since it is the same package either way. What remains here is what has
 // no Staff-side sibling: the Client's own session lifecycle
 // (clientauth.Mount), her Engagement detail/activity read (portal.Mount),
-// and her push-notification preference (notificationpref.Mount).
+// her push-notification preference (notificationpref.Mount), and the one
+// other person she gives access to (supportperson.Mount).
 //
 // plans.Mount, contracts.Mount, message.Mount and pushsub.Mount already
 // registered their own portal routes from registerPracticeRoutes -- a
@@ -35,4 +37,5 @@ func registerPortalRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d De
 	clientauth.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	portal.Mount(g, ir, d.DB, d.Store)
 	notificationpref.Mount(g, ir, d.DB)
+	supportperson.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 }

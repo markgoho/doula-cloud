@@ -101,12 +101,19 @@ func Wrap(next http.Handler) http.Handler {
 // clients_self_visibility (00009) lets her session read it, and
 // idempotency_keys_own_scope checks the same pairing again on every read
 // and write.
+//
+// A Support Person's key carries their own id, so it never replays an answer
+// the Client was given (ADR-0083). Whether next answers one at all is next's
+// own to say.
 func WrapClient(next http.Handler) http.Handler {
-	return clientauth.Handler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
+	return clientauth.SharedHandler(func(w http.ResponseWriter, r *http.Request, c clientauth.Call) {
 		key, ok := usableKey(r)
 		if !ok {
 			next.ServeHTTP(w, r)
 			return
+		}
+		if c.Support != nil {
+			key = "support_person:" + c.Support.ID + ":" + key
 		}
 
 		tx, clientID := c.Tx, c.ClientID

@@ -110,6 +110,9 @@ var (
 	ActStartPlan = Act{Does: "start a plan"}
 	// ActInviteToPortal is portalinvite.InviteHandler.
 	ActInviteToPortal = Act{Does: "invite this Client to the portal"}
+	// ActShareCare is supportperson.InviteHandler (ADR-0083). Changing or
+	// ending that access is not an Act.
+	ActShareCare = Act{Does: "share this care with someone"}
 	// ActOfferWork is offer.CreateHandler: an Offer copies the Client's
 	// initial, area and due date to a contractor (ADR-0027's 2026-10-31
 	// amendment).
@@ -164,7 +167,7 @@ var Acts = []Act{
 	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordTelehealthConsent, ActRecordRecommendation, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,
 	ActAddToVisitList, ActChangeVisitList,
-	ActDraftClaim, ActCheckEligibility,
+	ActDraftClaim, ActCheckEligibility, ActShareCare,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

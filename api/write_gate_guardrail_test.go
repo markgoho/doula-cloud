@@ -45,6 +45,9 @@ var exemptEngagementWriteRoutes = map[string]string{
 	"DELETE /api/portal/engagements/{engagementId}/visit-list/{itemId}":                                      reasonPortalWrite,
 	"POST /api/portal/engagements/{engagementId}/push-subscriptions":                                         reasonPortalWrite,
 	"POST /api/portal/engagements/{engagementId}/push-subscriptions/unregister":                              reasonPortalWrite,
+	"POST /api/portal/engagements/{engagementId}/support-person":                                             reasonPortalWrite,
+	"PUT /api/portal/engagements/{engagementId}/support-person":                                              reasonPortalWrite,
+	"DELETE /api/portal/engagements/{engagementId}/support-person":                                           reasonPortalWrite,
 	"PUT /api/portal/engagements/{engagementId}/notification-preference":                                     reasonPortalWrite,
 }
 

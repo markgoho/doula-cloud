@@ -15,6 +15,10 @@ func Practice(id string) SessionVar { return SessionVar{"app.current_practice_id
 // Client scopes a transaction the way the portal middleware does.
 func Client(id string) SessionVar { return SessionVar{"app.current_client_id", id} }
 
+// SupportPerson scopes a transaction, beside Client, the way the portal
+// middleware does for a Client's Support Person.
+func SupportPerson(id string) SessionVar { return SessionVar{"app.current_support_person_id", id} }
+
 // Staff names the signed-in Staff member.
 func Staff(id string) SessionVar { return SessionVar{"app.current_staff_id", id} }
 

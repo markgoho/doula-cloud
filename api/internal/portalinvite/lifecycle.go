@@ -229,8 +229,10 @@ func storedRevokeReason(reason RevokeReason) string {
 		return "record_merged"
 	case RevokedClientErased:
 		return "client_erased"
+	// coverage:ignore reason: a Support Person's invitation is not a client_portal_users row, so it never revokes one
+	case RevokedByClient:
 	}
-	// coverage:ignore reason: every RevokeReason is one of the three constants above
+	// coverage:ignore reason: every RevokeReason a client_portal_users row takes is above
 	return string(reason)
 }
 

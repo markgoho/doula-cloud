@@ -103,7 +103,7 @@ type VisitsResponse struct {
 // second fence behind that, the same shape her Birth Plan and Contract
 // reads already sit behind.
 func VisitsHandler() apierr.Endpoint[VisitsResponse] {
-	return clientauth.HandlerOf(func(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call) {
+	return clientauth.SharedHandlerOf(func(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call) {
 		if pagecursor.RefuseInURL(w, r, "/engagements/{engagementId}/visits/list") {
 			return
 		}
@@ -115,7 +115,7 @@ func VisitsHandler() apierr.Endpoint[VisitsResponse] {
 // cursor holds the day of a Visit, and a URL is logged (#4011). It writes
 // nothing. Must be mounted behind clientauth.Middleware.
 func VisitsPageHandler() apierr.Endpoint[VisitsResponse] {
-	return clientauth.HandlerOf(func(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call) {
+	return clientauth.SharedHandlerOf(func(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call) {
 		if cursor, ok := pagecursor.FromBody(w, r); ok {
 			serveVisits(w, r, c, cursor)
 		}

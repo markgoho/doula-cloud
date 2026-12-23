@@ -61,11 +61,17 @@ func ClientBirthPlanGlance(ctx context.Context, tx *sql.Tx, engagementID string)
 // confirmed the caller's Client owns :engagementId. Read-only: there is no
 // corresponding PUT/POST route for this population. Must be mounted behind
 // clientauth.Middleware.
+//
+// The Client's Support Person reads it too, without whether the Client has
+// marked it as read (ADR-0083).
 func ClientGetBirthPlanHandler() apierr.Endpoint[InstanceResponse] {
-	return clientauth.HandlerOf(func(w apierr.Reply[InstanceResponse], r *http.Request, c clientauth.Call) {
+	return clientauth.SharedHandlerOf(func(w apierr.Reply[InstanceResponse], r *http.Request, c clientauth.Call) {
 		fields, answers, clientAcknowledgedAt, ok := requireOfferedBirthPlan(w, r, c)
 		if !ok {
 			return
+		}
+		if c.Support != nil {
+			clientAcknowledgedAt = nil
 		}
 
 		writeClientBirthPlan(w, r, c, fields, answers, clientAcknowledgedAt)

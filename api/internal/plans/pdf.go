@@ -171,7 +171,7 @@ func GetBirthPlanPDFHandler() apierr.Endpoint[apierr.Blob] {
 // Care Plan stays structurally unreachable from the Client-portal
 // population. Must be mounted behind clientauth.Middleware.
 func ClientGetBirthPlanPDFHandler() apierr.Endpoint[apierr.Blob] {
-	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
+	return clientauth.SharedHandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		fields, answers, _, ok := requireOfferedBirthPlan(w, r, c)
 		if !ok {
 			return

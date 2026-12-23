@@ -15,30 +15,33 @@ import (
 	"time"
 )
 
-// ActorKind is the ADR's four kinds of actor -- staff, client, system
-// and operator: a Client's own signature or payment is her act, not the
-// product's, the product acting on its own behalf is a distinct third
+// ActorKind is the ADR's five kinds of actor -- staff, client, system,
+// operator and support person: a Client's own signature or payment is her
+// act, not the product's, the product acting on its own behalf is a distinct third
 // case, and a Platform operator is a person acting for DoulaCloud
-// (ADR-0022's amendment of 2026-10-31).
+// (ADR-0022's amendment of 2026-10-31). A Client's Support Person is never
+// recorded as the Client (ADR-0083).
 type ActorKind string
 
-// The four ActorKind values ADR-0022 names.
+// The ActorKind values ADR-0022 and ADR-0083 name.
 const (
-	ActorStaff    ActorKind = "staff"
-	ActorClient   ActorKind = "client"
-	ActorSystem   ActorKind = "system"
-	ActorOperator ActorKind = "operator"
+	ActorStaff         ActorKind = "staff"
+	ActorClient        ActorKind = "client"
+	ActorSystem        ActorKind = "system"
+	ActorOperator      ActorKind = "operator"
+	ActorSupportPerson ActorKind = "support_person"
 )
 
-// Actor is who did it. At most one of StaffID/ClientID/OperatorActID is
-// set, matching Kind -- StaffActor, ClientActor, SystemActor and
-// OperatorActor are the only way to build one, so a caller cannot reach
-// Record with a mismatched pair.
+// Actor is who did it. At most one of its ids is set, matching Kind --
+// StaffActor, ClientActor, SystemActor, OperatorActor and
+// SupportPersonActor are the only way to build one, so a caller cannot
+// reach Record with a mismatched pair.
 type Actor struct {
-	Kind          ActorKind
-	StaffID       string
-	ClientID      string
-	OperatorActID string
+	Kind            ActorKind
+	StaffID         string
+	ClientID        string
+	OperatorActID   string
+	SupportPersonID string
 }
 
 // StaffActor is a Staff member acting -- most of the product's history.
@@ -58,6 +61,11 @@ func SystemActor() Actor { return Actor{Kind: ActorSystem} }
 // execute; set Entry.CreatedAt from clock.Now(ctx).
 func OperatorActor(operatorActID string) Actor {
 	return Actor{Kind: ActorOperator, OperatorActID: operatorActID}
+}
+
+// SupportPersonActor is a Client's Support Person acting (ADR-0083).
+func SupportPersonActor(supportPersonID string) Actor {
+	return Actor{Kind: ActorSupportPerson, SupportPersonID: supportPersonID}
 }
 
 // Entry is one row: what it happened to (SubjectKind, SubjectID), what
@@ -198,12 +206,14 @@ func Record(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) erro
 		e.CreatedAt = cfg.at
 	}
 
-	var staffID, clientID sql.NullString
+	var staffID, clientID, supportPersonID sql.NullString
 	switch e.Actor.Kind {
 	case ActorStaff:
 		staffID = sql.NullString{String: e.Actor.StaffID, Valid: true}
 	case ActorClient:
 		clientID = sql.NullString{String: e.Actor.ClientID, Valid: true}
+	case ActorSupportPerson:
+		supportPersonID = sql.NullString{String: e.Actor.SupportPersonID, Valid: true}
 	case ActorSystem, ActorOperator:
 	}
 
@@ -246,9 +256,9 @@ func Record(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) erro
 
 	_, err := tx.ExecContext(ctx,
 		`INSERT INTO activity
-		     (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, actor_client_id, created_at, id)
-		 VALUES ($1, $2, $3, $4, $5, $6::activity_actor_kind, $7, $8, coalesce($9, now()), coalesce(NULLIF($10, '')::uuid, gen_random_uuid()))`,
-		e.PracticeID, e.SubjectKind, e.SubjectID, e.Action, []byte(diff), string(e.Actor.Kind), staffID, clientID, createdAt, e.ID,
+		     (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, actor_client_id, created_at, id, actor_support_person_id)
+		 VALUES ($1, $2, $3, $4, $5, $6::activity_actor_kind, $7, $8, coalesce($9, now()), coalesce(NULLIF($10, '')::uuid, gen_random_uuid()), $11)`,
+		e.PracticeID, e.SubjectKind, e.SubjectID, e.Action, []byte(diff), string(e.Actor.Kind), staffID, clientID, createdAt, e.ID, supportPersonID,
 	)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {

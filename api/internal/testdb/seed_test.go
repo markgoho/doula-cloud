@@ -898,3 +898,24 @@ func TestSignStatements(t *testing.T) {
 		t.Fatalf("statements = %q, want %q", got, want)
 	}
 }
+
+func TestSeedSupportPerson(t *testing.T) {
+	db := testdb.New(t)
+	_, engagementID := testdb.SeedEngagement(t, db, testdb.SeedPractice(t, db, "Seed Support Person Test Practice"))
+	testdb.SeedPortalAccount(t, db, "pa_support", "support@example.com")
+	id := testdb.SeedSupportPerson(t, db, engagementID, "pa_support", "Alex", true)
+	if got := testdb.Scalar[string](t, db.Admin,
+		`SELECT state || ':' || email || ':' || sees_messages FROM support_people WHERE id = $1`, id); got != "accepted:support@example.com:true" {
+		t.Errorf("seeded %q", got)
+	}
+}
+
+func TestSeedSupportInvite(t *testing.T) {
+	db := testdb.New(t)
+	_, engagementID := testdb.SeedEngagement(t, db, testdb.SeedPractice(t, db, "Seed Support Invite Test Practice"))
+	id, token := testdb.SeedSupportInvite(t, db, engagementID, "Alex", "alex@example.com")
+	if got := testdb.Scalar[string](t, db.Admin,
+		`SELECT state || ':' || invite_token FROM support_people WHERE id = $1`, id); got != "invited:"+token {
+		t.Errorf("seeded %q, token %q", got, token)
+	}
+}

@@ -29,7 +29,7 @@ func AttachmentHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blo
 // ownership check is needed here. Must be mounted behind
 // clientauth.Middleware.
 func ClientAttachmentHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
-	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
+	return clientauth.SharedHandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		serveAttachment(w, r, c.Tx, store, c.EngagementID, c.ID("messageId"))
 	}, clientauth.PathID("message", "messageId"))
 }

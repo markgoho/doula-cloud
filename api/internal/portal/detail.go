@@ -126,12 +126,26 @@ type Detail struct {
 	// with an open, granted Attachment. Empty while nobody is on it and once
 	// care has ended.
 	Doulas []Doula `json:"doulas"`
+	// SupportAccess is set when the caller is the Client's Support Person
+	// (ADR-0083). ClientName is then the person whose care it is, and the
+	// money, the Contract, who pays and any other care the Client has are
+	// left out of this response rather than sent and hidden.
+	SupportAccess *SupportAccess `json:"supportAccess,omitempty"`
+}
+
+// SupportAccess is the caller's own name and whether the Client shares
+// Messages with them. ID is what a Message they wrote carries as
+// supportPersonId, which tells it from one an earlier Support Person wrote.
+type SupportAccess struct {
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	SeesMessages bool   `json:"seesMessages"`
 }
 
 // DetailHandler views the caller's Engagement's basic detail. Must be
 // mounted behind clientauth.Middleware.
 func DetailHandler() apierr.Endpoint[Detail] {
-	return clientauth.HandlerOf(func(w apierr.Reply[Detail], r *http.Request, c clientauth.Call) {
+	return clientauth.SharedHandlerOf(func(w apierr.Reply[Detail], r *http.Request, c clientauth.Call) {
 		tx, clientID, engagementID := c.Tx, c.ClientID, c.EngagementID
 
 		var d Detail
@@ -176,14 +190,10 @@ func DetailHandler() apierr.Endpoint[Detail] {
 			Kind: engagement.Kind(kind), BirthOutcome: birthOutcome,
 		})
 
-		d.TotalToPayCents, d.OpenInvoiceCount, d.OnlyOpenInvoiceID, err = payments.ClientOpenInvoices(r.Context(), tx, engagementID)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		if d.PaidBy, err = engagement.ConfirmedPayerName(r.Context(), tx, engagementID, clock.Now(r.Context())); err != nil {
+		if c.Support != nil {
+			d.IsOneOfSeveral = false
+			d.SupportAccess = &SupportAccess{ID: c.Support.ID, Name: c.Support.Name, SeesMessages: c.Support.SeesMessages}
+		} else if err := readClientOnly(r.Context(), tx, engagementID, &d); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -209,9 +219,18 @@ func DetailHandler() apierr.Endpoint[Detail] {
 	})
 }
 
-// readGlances fills Detail's three one-line facts (#2007) from the
-// packages that own them.
-func readGlances(ctx context.Context, tx *sql.Tx, engagementID string, d *Detail) error {
+// readClientOnly fills what Detail tells the Client and never a Support
+// Person: the money, who pays, and the Contract.
+func readClientOnly(ctx context.Context, tx *sql.Tx, engagementID string, d *Detail) error {
+	var err error
+	if d.TotalToPayCents, d.OpenInvoiceCount, d.OnlyOpenInvoiceID, err = payments.ClientOpenInvoices(ctx, tx, engagementID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("portal: open invoices: %w", err)
+	}
+	if d.PaidBy, err = engagement.ConfirmedPayerName(ctx, tx, engagementID, clock.Now(ctx)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("portal: payer: %w", err)
+	}
 	contract, found, err := contracts.ClientContractGlance(ctx, tx, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -220,15 +239,29 @@ func readGlances(ctx context.Context, tx *sql.Tx, engagementID string, d *Detail
 	if found {
 		d.Contract = &contract
 	}
+	return nil
+}
+
+// readGlances fills Detail's one line each about the Birth Plan and the
+// thread (#2007) from the packages that own them. A Support Person's leaves
+// out whether the Client has read the Birth Plan, and the thread where the
+// Client does not share it.
+func readGlances(ctx context.Context, tx *sql.Tx, engagementID string, d *Detail) error {
 	if d.OffersBirthPlan {
 		birthPlan, found, err := plans.ClientBirthPlanGlance(ctx, tx, engagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return fmt.Errorf("portal: birth plan glance: %w", err)
 		}
+		if found && d.SupportAccess != nil {
+			birthPlan = plans.ClientGlance{}
+		}
 		if found {
 			d.BirthPlan = &birthPlan
 		}
+	}
+	if d.SupportAccess != nil && !d.SupportAccess.SeesMessages {
+		return nil
 	}
 	latest, found, err := message.ClientLatest(ctx, tx, engagementID)
 	if err != nil {

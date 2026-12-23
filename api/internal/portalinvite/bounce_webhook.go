@@ -193,9 +193,10 @@ func PostBounceWebhookHandler(db *sql.DB, signingKey string) apierr.Endpoint[api
 		var rowID string
 		err = tx.QueryRowContext(r.Context(),
 			`SELECT o.id FROM portal_invite_outbox o
-			 JOIN client_portal_users pu ON pu.id = o.client_portal_user_id
-			 JOIN clients c ON c.id = pu.client_id
-			 WHERE lower(c.email) = lower($1) AND o.status = 'sent'
+			 LEFT JOIN client_portal_users pu ON pu.id = o.client_portal_user_id
+			 LEFT JOIN clients c ON c.id = pu.client_id
+			 LEFT JOIN support_people sp ON sp.id = o.support_person_id
+			 WHERE (lower(c.email) = lower($1) OR lower(sp.email) = lower($1)) AND o.status = 'sent'
 			 ORDER BY o.sent_at DESC
 			 LIMIT 1
 			 FOR UPDATE OF o`,

@@ -202,6 +202,13 @@ func TestActorName_AnOperatorWithNoNameReadsAsDoulaCloud(t *testing.T) {
 	}
 }
 
+func TestActorName_ASupportPersonReadsByTheirOwnName(t *testing.T) {
+	name := sql.NullString{String: "Alex Rivera", Valid: true}
+	if got := activitypage.ActorName(string(activity.ActorSupportPerson), sql.NullString{}, sql.NullString{}, sql.NullString{}, sql.NullString{}, name, activitypage.ActorFirstName); got != "Alex Rivera" {
+		t.Fatalf("ActorName(support person) = %q, want their name", got)
+	}
+}
+
 // TestList_PageSizeZeroGetsTheDefaultPage says a Query that names no
 // PageSize reads one default page and a cursor to the rest, never every row.
 func TestList_PageSizeZeroGetsTheDefaultPage(t *testing.T) {

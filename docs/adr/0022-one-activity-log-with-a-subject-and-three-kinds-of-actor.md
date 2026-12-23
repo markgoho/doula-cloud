@@ -92,3 +92,7 @@ A Staff member reads the three facts on the Practice's Activity (`activityfeed.P
 **How it is written.** `activity`'s policy gates `INSERT` on `app.current_practice_id`, and the ops service's database role has no table grants. The row is written by a `SECURITY DEFINER` function granted to that role alone, so the one comparison the table's isolation rests on is left whole. Kept like every other `activity` row: append-only, and kept through Practice Deletion (ADR-0031).
 
 **Rejected: showing the act as `system`.** It would make "who refunded these Credits?" answer "DoulaCloud", the answer the GLOSSARY rules out. **Rejected: leaving the act off the Practice's log.** The Owner could not see something done to her own Practice.
+
+## Amendment, 2026-12-23: a fifth kind of actor, the Support Person ([#3941](https://github.com/markgoho/doula-cloud/issues/3941))
+
+**`actor_kind` is `staff | client | system | operator | support_person`.** [ADR-0083](0083-a-client-gives-one-other-person-their-own-way-into-the-portal.md) gives a Client's one other person their own login. When that person accepts the invitation they did it, not the Client, so the entry names them. It is the one entry they are the actor of. The Client and the Practice both read it, by name, and the Support Person does not read the ledger.

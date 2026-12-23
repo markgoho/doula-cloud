@@ -62,6 +62,7 @@ const (
 	colOnCallStartWeek    = "on_call_start_week"
 	colChangedAt          = "changed_at"
 	colActorStaffID       = "actor_staff_id"
+	colName               = "name"
 )
 
 // entity is one file in the archive: a name, a one-line description of
@@ -112,7 +113,7 @@ func entities() []entity {
 		{
 			file:        "practice.csv",
 			description: "This Practice itself: name, the slug of its public address on doula.cloud, Stripe billing identifiers, the require-MFA switch, the number and line its Clients see for urgent calls, its time zone, billing details, any pending deletion, its request link, its on-call rule, and the days it gives an Invoice before it is due (blank means the standard " + fmt.Sprint(payments.DefaultPaymentTermsDays) + ").",
-			header: []string{"id", "name", "slug", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt, "urgent_call_phone", "urgent_call_line",
+			header: []string{"id", colName, "slug", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt, "urgent_call_phone", "urgent_call_line",
 				colOnCallStartRule, colOnCallStartWeek, "on_call_grace_days", "payment_terms_net_days", "timezone", "billing_mode", "billing_name", "billing_address_line1", "billing_address_line2", "billing_address_locality", "billing_address_region", "billing_address_postal_code", "billing_phone", "billing_ein", "billing_npi", "deletion_requested_at", "deletion_requested_by_staff_id", "deletion_requested_by_operator", "deletion_finalize_at", "deleted_at", "request_link_enabled", "request_link_page_state", "request_link_page_checked_at", "request_link_page_check_detail", "payment_terms_created_at"},
 			query: `SELECT p.id::text, p.name, p.slug, p.stripe_customer_id, p.stripe_connect_account_id,
 			               p.require_mfa_for_all_staff::text, p.created_at::text, p.urgent_call_phone, p.urgent_call_line,
@@ -282,7 +283,7 @@ func entities() []entity {
 			// is not the Practice's record and is not selected.
 			file:        "consultation_request.csv",
 			description: "Every request a person sent through this Practice's request link, with what became of it. The details of a request that was added, dismissed or expired are already gone.",
-			header:      []string{"id", colState, "name", colEmail, "phone", "message", colReceivedAt, colDecidedBy, colDecidedAt, "dismissal_reason", colClientID, "details_removed_at", "replied_by_staff_id", "replied_at"},
+			header:      []string{"id", colState, colName, colEmail, "phone", "message", colReceivedAt, colDecidedBy, colDecidedAt, "dismissal_reason", colClientID, "details_removed_at", "replied_by_staff_id", "replied_at"},
 			query: `SELECT id::text, state::text, name, email, phone, message, received_at::text,
 			               decided_by_staff_id::text, decided_at::text, dismissal_reason::text,
 			               client_id::text, details_removed_at::text, replied_by_staff_id::text, replied_at::text
@@ -298,6 +299,15 @@ func entities() []entity {
 			               visit_id::text, closing_message_id::text
 			          FROM visit_requests WHERE practice_id = $1
 			         ORDER BY requested_at, id`,
+		},
+		{
+			file:        "support_person.csv",
+			description: "Every other person a Client gave their own way into the portal for one piece of care, whether that person sees Messages, and when each joined and was removed. Their email address is the Client's to give and is not here. The name of a person given access by a Client who was erased is already gone.",
+			header:      []string{"id", colEngagementID, colState, colName, "sees_messages", "invited_at", "accepted_at", "removed_at", "removed_by"},
+			query: `SELECT id::text, engagement_id::text, state::text, name, sees_messages::text, invited_at::text, accepted_at::text,
+			               removed_at::text, removed_by::text
+			          FROM support_people WHERE practice_id = $1
+			         ORDER BY invited_at, id`,
 		},
 		{
 			file:        "visit_list_item.csv",
@@ -710,10 +720,10 @@ func entities() []entity {
 			// was.
 			file:        "message.csv",
 			description: "Every Message sent on a piece of work's thread. Attachment content itself is out of scope; the filename, type and size still say what it was.",
-			header:      []string{"id", colEngagementID, "sender_type", "sender_id", colBody, "attachment_filename", "attachment_content_type", "attachment_byte_size", colCreatedAt},
+			header:      []string{"id", colEngagementID, "sender_type", "sender_id", colBody, "attachment_filename", "attachment_content_type", "attachment_byte_size", colCreatedAt, "support_person_id"},
 			query: `SELECT m.id::text, m.engagement_id::text, m.sender_type::text, m.sender_id::text, m.body,
 			               m.attachment_filename, m.attachment_content_type, m.attachment_byte_size::text,
-			               m.created_at::text
+			               m.created_at::text, m.support_person_id::text
 			          FROM messages m
 			          JOIN engagements e ON e.id = m.engagement_id
 			         WHERE e.practice_id = $1
@@ -764,10 +774,10 @@ func entities() []entity {
 			// back as whatever JSON its own write site shaped.
 			file:        "activity.csv",
 			description: "This Practice's whole audit history. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key: it is not decrypted here, and once she is erased her key is shredded and it cannot be read anywhere.",
-			header:      []string{"id", "subject_kind", "subject_id", "action", "diff", "actor_kind", colActorStaffID, "actor_client_id", colCreatedAt, "operator"},
+			header:      []string{"id", "subject_kind", "subject_id", "action", "diff", "actor_kind", colActorStaffID, "actor_client_id", colCreatedAt, "operator", "actor_support_person_id"},
 			query: `SELECT id::text, subject_kind, subject_id::text, action, diff::text, actor_kind::text,
 			               actor_staff_id::text, actor_client_id::text, created_at::text,
-			               operator_act_actor_name(actor_operator_act_id)
+			               operator_act_actor_name(actor_operator_act_id), actor_support_person_id::text
 			          FROM activity WHERE practice_id = $1
 			         ORDER BY created_at`,
 		},

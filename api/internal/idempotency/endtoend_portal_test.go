@@ -109,3 +109,27 @@ func TestEndToEnd_PortalKeyIsScopedToItsOwnClient(t *testing.T) {
 		t.Fatalf("second Client's messages = %d, want 1", n)
 	}
 }
+
+// TestEndToEnd_PortalKeyIsNotSharedWithASupportPerson proves the two people
+// on one side of a thread each have their own keys (ADR-0083).
+func TestEndToEnd_PortalKeyIsNotSharedWithASupportPerson(t *testing.T) {
+	db := testdb.New(t)
+	client := seedPortalClient(t, db, testdb.SeedPractice(t, db, "Portal Support Practice"), "portal-support-client", "First Client", "first@example.com")
+	testdb.SeedPortalAccount(t, db, testdb.PortalUID("portal-support"), "support@example.com")
+	testdb.SeedSupportPerson(t, db, client.engagementID, testdb.PortalUID("portal-support"), "Alex", true)
+	support := portalClient{session: authntest.SeedSession(t, db.App, testdb.PortalUID("portal-support")), engagementID: client.engagementID}
+	srv := newPortalMessageServer(t, db)
+	defer srv.Close()
+
+	clients := postPortalMessage(t, srv, client, "key-1", "Hello")
+	theirs := postPortalMessage(t, srv, support, "key-1", "Hello")
+	if bytes.Equal(clients, theirs) {
+		t.Fatal("the Support Person was answered with the Client's stored response")
+	}
+	if again := postPortalMessage(t, srv, support, "key-1", "Hello"); !bytes.Equal(theirs, again) {
+		t.Fatalf("retried body = %s, want %s", again, theirs)
+	}
+	if n := countMessages(t, db, client.engagementID); n != 2 {
+		t.Fatalf("messages = %d, want 2", n)
+	}
+}
