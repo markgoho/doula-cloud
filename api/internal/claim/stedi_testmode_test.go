@@ -18,11 +18,15 @@ func TestStediTakesTheClaimsTheCodeBuilds(t *testing.T) {
 		t.Fatal("STEDI_API_KEY holds the test key and STEDI_MODE is test, or nothing runs")
 	}
 	stedi := clearinghouse.NewStedi(key, &http.Client{Timeout: time.Minute, Transport: testClaimsOnly{http.DefaultTransport}})
+	isRefused := false
 	for _, c := range testClaims {
+		if isRefused {
+			t.Fatal("Stedi refused a request, so nothing more is sent with this key")
+		}
 		t.Run(c.name, func(t *testing.T) {
 			receipt, err := stedi.SubmitClaim(t.Context(), c.built(t))
 
-			if err != nil {
+			if isRefused = err != nil; isRefused {
 				t.Fatalf("Stedi refused the request: %v", err)
 			}
 			if !receipt.Accepted || receipt.ClaimID == "" {

@@ -189,7 +189,7 @@ Each Monday it fetches every page that `rules.json` or `rates.json` names, once,
 
 1. The workflow's grant in `terraform/secrets.tf` has a condition that names version 1. Google Cloud refuses any other version.
 2. The workflow pins version 1, runs only from trunk, and sets `STEDI_MODE=test`, without which the test stops before the first request.
-3. Every request passes through `testClaimsOnly` (`api/internal/claim/testmode_test.go`), which marks each claim `usageIndicator` `T` and refuses any request that is not a claim. Stedi answers `403` to a test claim filed with a production key.
+3. Every request passes through `testClaimsOnly` (`api/internal/claim/testmode_test.go`), which marks each claim `usageIndicator` `T` and refuses any request that is not a claim. Stedi answers `403` to a test claim filed with a production key, and the run sends nothing more after a refused request.
 
 **It leaves one of each a day at most.** The Idempotency-Key is made from the day and the claim's content, so a second run on the same day files nothing new.
 

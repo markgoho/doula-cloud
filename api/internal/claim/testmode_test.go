@@ -190,9 +190,15 @@ func TestTestClaims_AreOneOfEachKindAndNameNobody(t *testing.T) {
 			if len(got.PatientControlNumber) > 17 || got.BillingProvider.NPI != mockNPI || got.Subscriber.LastName != "Doe" {
 				t.Errorf("claim = %+v", got)
 			}
-			if again := asMock(got, c); again.IdempotencyKey != got.IdempotencyKey {
-				t.Errorf("the same claim on the same day has the keys %s and %s", got.IdempotencyKey, again.IdempotencyKey)
-			}
 		})
+	}
+}
+
+func TestTestClaims_ASecondRunOnTheSameDayHasTheSameKeys(t *testing.T) {
+	for _, c := range testClaims {
+		first, second := c.built(t), c.built(t)
+		if first.IdempotencyKey != second.IdempotencyKey {
+			t.Errorf("%s: %s, then %s", c.name, first.IdempotencyKey, second.IdempotencyKey)
+		}
 	}
 }
