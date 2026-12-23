@@ -61,6 +61,15 @@ describe('AvailableOfferActs', () => {
 		await expect.element(page.getByRole('status')).toHaveTextContent(said);
 	});
 
+	it.each([
+		['the refusal', new Error('This Doula is not available.'), 'This Doula is not available.'],
+		['a fallback', 'boom', 'We could not change who the family sees.']
+	])('says %s when the change to who the family sees fails', async (_name, cause, words) => {
+		await setup({}, { onShow: vi.fn().mockRejectedValue(cause) });
+		await button('Show to the family: Lena Vasquez').click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(words);
+	});
+
 	it('records the day the family met the Doula, and returns focus', async () => {
 		const { onFamilyMet } = await setup();
 		await button('Family met Lena Vasquez').click();

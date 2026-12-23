@@ -16,8 +16,10 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/engagementkind"
+	"doula-cloud/api/internal/familypick"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/staffnotice"
 )
 
 // DecisionResponse reports the state an Offer ended up in. It is the same
@@ -337,7 +339,8 @@ func take(ctx context.Context, tx *sql.Tx, t Transition, practiceID, engagementI
 // the same decline: #229's "durable, repeatable". Anything else -- an
 // Offer already accepted, withdrawn, superseded, or expired -- is a 409,
 // because those are real disagreements about what happened, not a
-// re-sent click. A repeat keeps the first decline's reason.
+// re-sent click. A repeat keeps the first decline's reason. The Owners and
+// Admins are told when this is the Doula the family picked (#4367).
 func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID, reason string) (DecisionResponse, int, apierr.Code, string) {
 	var hadSaidYes bool
 	err := tx.QueryRowContext(ctx,
@@ -365,6 +368,17 @@ func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID,
 	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), action, nil, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return failed()
+	}
+	familyPickID, err := familypick.PickedOn(ctx, tx, offerID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return failed()
+	}
+	if familyPickID != "" {
+		if err := staffnotice.QueueFamilyPick(ctx, tx, practiceID, familyPickID, staffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return failed()
+		}
 	}
 	return DecisionResponse{OfferID: offerID, State: StateDeclined}, http.StatusOK, "", ""
 }

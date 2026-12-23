@@ -176,6 +176,7 @@
 					landing.requests,
 					landing.consultationRequests,
 					landing.declined,
+					landing.familyPicks,
 					landing.billingNeeds
 				].includes('unavailable') || waitingOnReplyError !== ''
 			: false
@@ -198,6 +199,7 @@
 			now,
 			roster: landing.onCallRoster && landing.onCallRoster !== 'unavailable' ? landing.onCallRoster : undefined,
 			noDoula: landing.declined && landing.declined !== 'unavailable' ? landing.declined.items : undefined,
+			familyPicks: landing.familyPicks && landing.familyPicks !== 'unavailable' ? landing.familyPicks : undefined,
 			messages: waitingOnReply.items,
 			invoices: landing.overdueInvoices && landing.overdueInvoices !== 'unavailable' ? landing.overdueInvoices : undefined,
 			offers: openOffers,
@@ -270,6 +272,7 @@
 				return;
 			}
 		} else {
+			if (id.startsWith('pick-')) await refreshLanding();
 			resolvedIds = [...resolvedIds, id];
 		}
 		const next = needs.filter((need) => need.id !== id)[at];

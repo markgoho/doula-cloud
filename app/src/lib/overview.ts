@@ -1,7 +1,7 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { loadPracticeContracts, type ContractListItem } from './contract.js';
 import { formatCalendarDayNear, formatCalendarWeekdayDay, formatPlannedVisit, weeksAlong } from './dates.js';
-import type { NoDoulaItem } from './practiceLanding.js';
+import type { FamilyPickWaiting, NoDoulaItem } from './practiceLanding.js';
 import type { PendingRequestItem } from './engagementRequest.js';
 import type { ConsultationRequestItem } from './consultationRequest.js';
 import type { Fetcher } from './fetcher.js';
@@ -45,6 +45,7 @@ export type Need = NeedBase &
 		  }
 		| { kind: 'away'; days: { from: string; to: string }; gaps: UnreachableGap[]; births: BackupBirth[] }
 		| { kind: 'noDoula'; item: NoDoulaItem }
+		| { kind: 'familyPick'; pick: FamilyPickWaiting }
 		| { kind: 'messages'; engagementId: string; clientId: string; newCount: number; lastMessageAt: string }
 		| { kind: 'invoice'; invoice: PracticeInvoice }
 		| { kind: 'offer'; offer: Offer }
@@ -71,6 +72,7 @@ export interface NeedInputs {
 	now: Date;
 	roster?: Roster;
 	noDoula?: readonly NoDoulaItem[];
+	familyPicks?: readonly FamilyPickWaiting[];
 	messages?: readonly WaitingMessage[];
 	invoices?: readonly PracticeInvoice[];
 	offers?: readonly Offer[];
@@ -147,19 +149,29 @@ function coverUrgency(window: RosterWindow): number {
 	return window.unstaffedDays[0] ? Date.parse(window.unstaffedDays[0].start) : Number.MAX_SAFE_INTEGER;
 }
 
+const PICK_ORDER: readonly FamilyPickWaiting['state'][] = ['day_passed', 'not_available', 'picked'];
+
+function pickStatus(pick: FamilyPickWaiting, timeZone: string, now: Date): string {
+	if (pick.state === 'day_passed') return `Nobody booked by ${formatCalendarDayNear(pick.familyDecidesBy, timeZone, now)}`;
+	const doula = pick.doulaName ?? 'Doula';
+	return pick.state === 'picked' ? `Picked ${doula}` : `${doula} not available`;
+}
+
 const MESSAGE_STATUS = (count: number) => plural(count, 'new message', 'new messages');
 
 /**
 Everything that needs the reader, most pressing first, each item one thing.
-A cover gap or a time away leads, since a birth may be happening; then the
-Client who wrote, overdue money, work with no Doula, an Offer, a Request, and
+A cover gap or a time away leads, since a birth may be happening; then work
+with no Doula, the family's pick of a Doula, the Client who wrote, overdue money, an Offer, a Request, and
 the Contract that waits to be signed.
 */
 export function needsFrom(input: NeedInputs): Need[] {
 	const { clock, now } = input;
 	const { timeZone } = clock;
 	const needs: Need[] = [];
-	const noDoulaEngagements = new Set((input.noDoula ?? []).map((item) => item.engagementId));
+	const pickEngagements = new Set((input.familyPicks ?? []).map((pick) => pick.engagementId));
+	const noDoulaItems = (input.noDoula ?? []).filter((item) => !pickEngagements.has(item.engagementId));
+	const noDoulaEngagements = new Set(noDoulaItems.map((item) => item.engagementId));
 	const away = input.roster?.doulas.find((doula) => doula.staffId === input.staffId)?.unreachable.filter((gap) => !gap.isCovered) ?? [];
 	const awayEngagements = new Set(away.map((gap) => gap.engagementId));
 
@@ -197,7 +209,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 	}
 
 	const windows = (input.roster?.windows ?? [])
-		.filter((window) => window.uncovered && !noDoulaEngagements.has(window.engagementId) && !awayEngagements.has(window.engagementId))
+		.filter((window) => window.uncovered && !(window.noDoula && pickEngagements.has(window.engagementId)) && !noDoulaEngagements.has(window.engagementId) && !awayEngagements.has(window.engagementId))
 		.toSorted((a, b) => coverUrgency(a) - coverUrgency(b));
 	for (const window of windows) {
 		needs.push({
@@ -213,7 +225,6 @@ export function needsFrom(input: NeedInputs): Need[] {
 		});
 	}
 
-	const noDoulaItems = input.noDoula ?? [];
 	for (const item of noDoulaItems) {
 		needs.push({
 			kind: 'noDoula',
@@ -223,6 +234,20 @@ export function needsFrom(input: NeedInputs): Need[] {
 			tone: 'attention',
 			lead: { icon: 'user-plus' },
 			item
+		});
+	}
+
+	const picks = (input.familyPicks ?? []).toSorted((a, b) => PICK_ORDER.indexOf(a.state) - PICK_ORDER.indexOf(b.state));
+	for (const pick of picks) {
+		needs.push({
+			kind: 'familyPick',
+			id: `pick-${pick.engagementId}`,
+			name: pick.clientName,
+			status: pickStatus(pick, timeZone, now),
+			tone: 'attention',
+			lead: { icon: 'hand-heart' },
+			dueDate: pick.dueDate,
+			pick
 		});
 	}
 

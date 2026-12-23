@@ -13,6 +13,7 @@ import (
 	fixtures "doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/offer"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/testdb"
 )
@@ -706,4 +707,53 @@ func TestFamilyPick_TheDayIsThePracticesAndLastsToItsEnd(t *testing.T) {
 	if got, want := testdb.Scalar[time.Time](t, f.db.Admin, `SELECT runs_out_at FROM family_picks`), today.AddDays(1).Start(where); !got.Equal(want) {
 		t.Fatalf("runs_out_at = %v, want %v", got, want)
 	}
+}
+
+func (f fixture) picksWaitingURL() string {
+	return f.srv + "/api/practices/" + f.practiceID + "/family-picks-waiting"
+}
+
+func TestDeclineHandler_TellsTheOwnersAndAdminsWhenThePickedDoulaDropsOut(t *testing.T) {
+	const kind = "family_pick_waiting"
+	f := newPickFixture(t)
+	f.act(t, f.doulaSession, f.lenaOffer, stateAvailable, http.StatusOK)
+	f.act(t, f.imaniSession, f.imaniOffer, stateAvailable, http.StatusOK)
+	f.familyPicks(t, f.lenaOffer)
+
+	f.act(t, f.imaniSession, f.imaniOffer, "decline", http.StatusOK)
+	if n := f.told(t, kind, f.ownerID); n != 0 {
+		t.Fatalf("told %d times of a Doula nobody picked, want 0", n)
+	}
+	f.act(t, f.doulaSession, f.lenaOffer, "decline", http.StatusOK)
+	f.act(t, f.doulaSession, f.lenaOffer, "decline", http.StatusOK)
+
+	if f.told(t, kind, f.ownerID) != 1 || f.told(t, kind, f.doulaID) != 0 || f.told(t, kind, f.imaniID) != 0 {
+		t.Fatal("want the Owner told once, and neither Doula")
+	}
+}
+
+func TestFamilyPicksWaitingHandler_PagesAndRefusesADoula(t *testing.T) {
+	f := newFixture(t)
+	for range 31 {
+		_, f.engagementID = testdb.SeedEngagement(t, f.db, f.practiceID)
+		offerID := f.makeOffer(t, pickBody(f.doulaID, dayFromNow(4)))
+		f.act(t, f.doulaSession, offerID, stateAvailable, http.StatusOK)
+		pickFixture{fixture: f}.familyPicks(t, offerID)
+	}
+
+	var first, second offer.FamilyPicksWaitingResponse
+	decode(t, do(t, http.MethodGet, f.picksWaitingURL(), f.ownerSession, nil), http.StatusOK, &first)
+	if len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
+		t.Fatalf("first page = %d items, hasMore %v", len(first.Items), first.HasMore)
+	}
+	last := first.Items[29].EngagementID
+	pagecursortest.RequireTimeAndID(t, first.NextCursor,
+		testdb.Scalar[time.Time](t, f.db.Admin, `SELECT opened_at FROM family_picks WHERE engagement_id = $1`, last),
+		testdb.Scalar[string](t, f.db.Admin, `SELECT id FROM family_picks WHERE engagement_id = $1`, last))
+	decode(t, do(t, http.MethodGet, f.picksWaitingURL()+"?cursor="+*first.NextCursor, f.ownerSession, nil), http.StatusOK, &second)
+	if len(second.Items) != 1 || second.HasMore || second.Items[0].EngagementID != f.engagementID {
+		t.Fatalf("second page = %+v, want the one asked last", second)
+	}
+	expectStatus(t, do(t, http.MethodGet, f.picksWaitingURL()+"?cursor=not-a-cursor", f.ownerSession, nil), http.StatusBadRequest)
+	expectStatus(t, do(t, http.MethodGet, f.picksWaitingURL(), f.doulaSession, nil), http.StatusForbidden)
 }
