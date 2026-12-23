@@ -5,9 +5,10 @@
 	import RouteAnnouncer from '#lib/components/RouteAnnouncer.svelte';
 	import '#lib/styles/app.css';
 
-	import { beforeNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { updated } from '$app/state';
 	import { skewReloadHref } from '#lib/versionSkew.js';
+	import { poppedRedirectHref } from '#lib/poppedRedirect.js';
 	import { reloadRestoredPage } from '#lib/restoredPage.js';
 
 	let { children } = $props();
@@ -15,6 +16,11 @@
 	beforeNavigate((navigation) => {
 		const href = skewReloadHref(updated.current, navigation);
 		if (href) location.assign(href);
+	});
+
+	afterNavigate((navigation) => {
+		const href = poppedRedirectHref(navigation, location.href);
+		if (href) void goto(href, { replace: true, reset: false });
 	});
 
 	onMount(() => {
