@@ -2,6 +2,7 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { formatAddress, type AddressParts } from '#lib/contactDetails.js';
 import { refusalError } from '#lib/formErrors.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { formatMoney } from '#lib/money.js';
 import { fetchBlob } from '#lib/blobDownload.js';
 import { readRoute, routePath, routeRequest, type JsonRoute } from '#lib/bffRoute.js';
 import type { BffRoutes } from '#lib/bff.generated.js';
@@ -149,6 +150,20 @@ The answer for an address: its lines joined, or NOT_ENTERED when every part is b
 */
 export function addressAnswer(address: AddressParts): string {
 	return formatAddress(address) || NOT_ENTERED;
+}
+
+/**
+What the document will say about the Contract's price, or that it will not.
+*/
+export function contractPriceAnswers(draft: SuperbillDraft): { label: string; value: string }[] {
+	const { contractPrice, contractPriceRefusal, includeContractPrice } = draft;
+	const label = 'Contract price';
+	if (!includeContractPrice) return contractPrice ? [{ label, value: 'Not included' }] : [];
+	if (!contractPrice) return [{ label, value: contractPriceRefusal ?? 'Not included' }];
+	return [
+		{ label, value: formatMoney(contractPrice.priceCents, 'usd') },
+		{ label: 'Contract price not paid', value: formatMoney(contractPrice.notPaidCents, 'usd') }
+	];
 }
 
 export function namedDoulas(lines: SuperbillLine[]): { staffId: string; name: string; npi?: string }[] {

@@ -19,6 +19,7 @@
 	import {
 		NOT_ENTERED,
 		addressAnswer,
+		contractPriceAnswers,
 		loadPreview,
 		missingItems,
 		namedDoulas,
@@ -108,7 +109,8 @@
 						changes: `line ${index + 1}`
 					})),
 					{ label: 'Total charges', value: formatMoney(draft.onLinesCents, 'usd'), changeHref: prepareHref, changes: 'the charges' },
-					{ label: 'Paid so far', value: formatMoney(draft.amountPaidCents, 'usd'), changeHref: invoicesHref, changes: 'what has been paid' }
+					{ label: 'Paid so far', value: formatMoney(draft.amountPaidCents, 'usd'), changeHref: invoicesHref, changes: 'what has been paid' },
+					...contractPriceAnswers(draft).map((answer) => ({ ...answer, changeHref: `${prepareHref}#contract-price`, changes: 'whether the Contract price is included' }))
 				]
 			}
 		];

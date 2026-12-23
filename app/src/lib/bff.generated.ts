@@ -2871,6 +2871,11 @@ export interface SuperbillClient {
 	addressPostalCode?: string;
 }
 
+export interface SuperbillContractPrice {
+	priceCents: number;
+	notPaidCents: number;
+}
+
 export interface SuperbillDoulaOption {
 	staffId: string;
 	name: string;
@@ -2891,6 +2896,9 @@ export interface SuperbillDraftView {
 	onLinesCents: number;
 	onOtherSuperbillsCents: number;
 	leftCents: number;
+	includeContractPrice: boolean;
+	contractPrice?: SuperbillContractPrice;
+	contractPriceRefusal?: string;
 	options: SuperbillOptions;
 }
 

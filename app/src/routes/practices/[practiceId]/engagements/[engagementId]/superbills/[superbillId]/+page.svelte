@@ -9,6 +9,7 @@
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
@@ -72,6 +73,9 @@
 	let addedIndex = $state<number>();
 	let amountPaidCents = $state(0);
 	let onOtherCents = $state(0);
+	let contractPrice = $state.raw<SuperbillDraft['contractPrice']>();
+	let contractPriceRefusal = $state<string>();
+	let isContractPriceIncluded = $state(false);
 	let deleteError = $state('');
 	let saved = $state('');
 	let isConfirmingDelete = $state(false);
@@ -90,12 +94,13 @@
 	const leftCents = $derived(amountPaidCents - onLinesCents - onOtherCents);
 	const visitsToAdd = $derived(visitLines.filter((visit) => lines.every((line) => line.visitId !== visit.visitId)));
 	const fieldIds = $derived(
-		Object.fromEntries(
-			lines.flatMap((_, index) => [
+		Object.fromEntries([
+			['includeContractPrice', 'contract-price'],
+			...lines.flatMap((_, index) => [
 				[`lines[${index}].serviceDate`, dateFieldId(`line-${index}-date`, 'month')],
 				...Object.entries(FIELD_SUFFIXES).map(([key, suffix]) => [`lines[${index}].${key}`, `line-${index}-${suffix}`])
 			])
-		)
+		])
 	);
 
 	function toEditable(line: Omit<SuperbillLine, 'lineId'>): EditableLine {
@@ -120,6 +125,9 @@
 		onOtherCents = draft.onOtherSuperbillsCents;
 		options = draft.options;
 		visitLines = draft.visitLines;
+		contractPrice = draft.contractPrice;
+		contractPriceRefusal = draft.contractPriceRefusal;
+		isContractPriceIncluded = draft.includeContractPrice;
 		lines = draft.lines.map((line) => toEditable(line));
 	}
 
@@ -184,7 +192,7 @@
 		document.querySelector<HTMLElement>(`#${next}`)?.focus();
 	}
 
-	function request(): FormError[] | { lines: object[] } {
+	function request(): FormError[] | { lines: object[]; includeContractPrice: boolean } {
 		const errors: FormError[] = [];
 		const body = lines.map((line, index) => {
 			const date = joinCalendarDay(line.date, 'Date of service');
@@ -206,7 +214,7 @@
 				staffId: line.staffId === '' ? undefined : line.staffId
 			};
 		});
-		return errors.length > 0 ? errors : { lines: body };
+		return errors.length > 0 ? errors : { lines: body, includeContractPrice: isContractPriceIncluded };
 	}
 
 	async function handleSubmit(event: SubmitEvent) {
@@ -356,6 +364,19 @@
 									{/each}
 								</ul>
 							</stack-l>
+						{/if}
+
+						{#if contractPrice || isContractPriceIncluded}
+							<LabeledField
+								id="contract-price"
+								label="Include the Contract price and what is not paid"
+								error={submission.errorFor('contract-price') ?? contractPriceRefusal}
+								orientation="inline"
+							>
+								{#snippet children(control)}
+									<Checkbox {...control} checked={isContractPriceIncluded} onChange={(checked) => (isContractPriceIncluded = checked)} />
+								{/snippet}
+							</LabeledField>
 						{/if}
 
 						<cluster-l space="var(--space-3)">

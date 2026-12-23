@@ -75,8 +75,11 @@ func (f Frozen) Text() []string {
 		}
 		out = append(out, "")
 	}
-	out = append(out,
-		totalPaidLabel+money.Dollars(f.AmountPaidCents), "",
+	out = append(out, totalPaidLabel+money.Dollars(f.AmountPaidCents))
+	if c := f.ContractPrice; c != nil {
+		out = append(out, "Contract price: "+money.Dollars(c.PriceCents), "Contract price not paid: "+money.Dollars(c.NotPaidCents))
+	}
+	out = append(out, "",
 		"This Superbill itemizes care that has been paid for. The payer decides whether to reimburse the patient.")
 	return out
 }

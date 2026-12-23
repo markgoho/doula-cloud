@@ -43,6 +43,17 @@ func (e *env) pdfLines(id string) []string {
 	return strings.Split(pdftext.Text(reqtest.ExpectPDF(e.T, http.MethodGet, e.pdfURL(id), e.SignedIn).Body), "\n")
 }
 
+func (e *env) portalPDFURL(id string) string {
+	return e.portalURL(e.Engagement.ID, "/"+id+"/pdf")
+}
+
+// wantFrozenEverywhere checks that Staff and the Client both still read want.
+func (e *env) wantFrozenEverywhere(id string, want []string) {
+	e.T.Helper()
+	wantLines(e.T, e.pdfLines(id), want...)
+	wantLines(e.T, strings.Split(pdftext.Text(reqtest.ExpectPDF(e.T, http.MethodGet, e.portalPDFURL(id), e.AsClient).Body), "\n"), want...)
+}
+
 // paymentsPrinted is the PDF from its Payments heading to the total.
 func paymentsPrinted(t *testing.T, lines []string) []string {
 	t.Helper()
@@ -151,15 +162,13 @@ func TestPayments_AreFrozenAtIssueWhateverIsRecordedLaterInTheSameSecond(t *test
 
 	e.byStripe("card", 1000, today)
 	byHand := e.byHand("check", 3000, todayDay)
-	wantLines(t, e.pdfLines(draft.SuperbillID), before...)
-	portal := e.portalURL(e.Engagement.ID, "/"+draft.SuperbillID+"/pdf")
-	wantLines(t, strings.Split(pdftext.Text(reqtest.ExpectPDF(t, http.MethodGet, portal, e.AsClient).Body), "\n"), before...)
+	e.wantFrozenEverywhere(draft.SuperbillID, before)
 
 	e.undo("refund", first, -2500, today)
 	e.undo("reversal", byHand, -3000, today)
 	wantLines(t, e.pdfLines(draft.SuperbillID), before...)
 	e.expectFrozenSum(draft.SuperbillID)
-	reqtest.ExpectStatus(t, http.MethodGet, portal, http.StatusConflict, e.AsClient)
+	reqtest.ExpectStatus(t, http.MethodGet, e.portalPDFURL(draft.SuperbillID), http.StatusConflict, e.AsClient)
 }
 
 func TestPayments_ASuperbillIssuedBeforeTheyWereFrozenStillRenders(t *testing.T) {

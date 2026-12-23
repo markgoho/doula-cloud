@@ -83,6 +83,8 @@ export const draft: SuperbillDraft = {
 	onLinesCents: 29_999_997,
 	onOtherSuperbillsCents: 0,
 	leftCents: -29_549_997,
+	includeContractPrice: false,
+	contractPrice: { priceCents: 999_999_900, notPaidCents: 999_549_900 },
 	options
 };
 
@@ -94,6 +96,10 @@ export const emptyDraft: SuperbillDraft = {
 	onLinesCents: 0,
 	leftCents: 0
 };
+
+export const NO_CONTRACT_PRICE = 'There is no signed Contract, so its price cannot be included.';
+
+export const refusedPriceDraft: SuperbillDraft = { ...draft, includeContractPrice: true, contractPrice: undefined, contractPriceRefusal: NO_CONTRACT_PRICE };
 
 export const oneVisitDraft: SuperbillDraft = {
 	...draft,
@@ -134,6 +140,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Superbill prepare screen, with no lines',
 			respond: respondWith(emptyDraft)
 		},
+		{ name: "The Superbill prepare screen, with a Contract's price that cannot be printed", respond: respondWith(refusedPriceDraft) },
 		{ name: 'The Superbill prepare screen, with one Visit not on a line', respond: respondWith(oneVisitDraft) },
 		{ name: 'The Superbill prepare screen, with several Visits and no lines', respond: respondWith(severalVisitsDraft) }
 	]

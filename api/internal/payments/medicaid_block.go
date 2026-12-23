@@ -69,6 +69,13 @@ func medicaidPayer(ctx context.Context, tx *sql.Tx, engagementID string) (progra
 	return program, true, nil
 }
 
+// HasMedicaidPayer reports whether the Engagement has a Medicaid Payer on
+// any date, the test an Invoice is refused by.
+func HasMedicaidPayer(ctx context.Context, tx *sql.Tx, engagementID string) (bool, error) {
+	_, blocked, err := medicaidPayer(ctx, tx, engagementID)
+	return blocked, err
+}
+
 // GetMedicaidBlockHandler answers MedicaidBlock for :engagementId.
 func GetMedicaidBlockHandler() apierr.Endpoint[MedicaidBlock] {
 	return staffauth.HandlerOf(func(w apierr.Reply[MedicaidBlock], r *http.Request, c staffauth.Call) {

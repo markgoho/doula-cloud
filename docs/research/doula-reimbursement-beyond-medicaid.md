@@ -224,8 +224,14 @@ Two kinds of source, marked on each line: the **program's own** page or form, an
 - Program's own, terms for U.S. doulas effective 1 December 2026 (Part II of https://www.get-carrot.com/terms-conditions-doula). "Carrot reimburses the member, not you." The doula applies and must hold: Medicaid approval, or an active certification Carrot approves, or a Carrot-approved training program and three years of experience; current CPR; $1,000,000 of liability insurance; and a reference check. The doula files a rate range with Carrot, and the member is paid back no more than the top of it. A U.S. doula pays **$100 with each yearly application**, unless waived; a first application asked for by a member is waived. Without approval and the fee, care "will not be eligible for reimbursement through Carrot". Doulas approved before that date pay nothing until the insurance certificate on file expires. The terms do not say what a statement must show.
 - Employer's copy, University of California residents (https://www.ucresidentbenefits.com/social-and-family/carrot-faq/): "an itemized statement that includes" the legal name of the business and of the doula, the doula's address and phone, the recipient's name, the type of doula service, the date or range of dates, "separate line items for each expense in the contract", "Total contract cost", "Amount paid: If paying in installments, please submit a separate statement for each payment", and "Proof of payment".
 - Employer's copy, Benesch 2023: an itemized statement with "the services included in the doula's service package, the prices, and the doula's contact information", a doula attestation, and proof of insurance and certification (https://mybeneschbenefits.com/wp-content/uploads/2023/10/Carrot-Covered-Expenses21738260.1.pdf).
-- Lead only. A public Google Doc, "Carrot Requirements + Updates", reads as a copy of a Carrot page about rules from 15 July 2024 and names no author (https://docs.google.com/document/d/1xTuUxCLxAaTEhBafT0xIi9wJa2q2EvCWbrhwIAEU6Nk/mobilebasic). It adds the label "For Carrot reimbursement", the remaining contract balance and, for postpartum care, the delivery date, hours, hourly rate and hours a day. It asks for a bank or card statement, or a payment app screenshot, only "if your statement does not show proof of payment". Its certification list predates the terms above.
-- Not found: a Carrot page for members on doula statements, or one deadline for every plan.
+- Lead only. A public Google Doc, "Carrot Requirements + Updates", reads as a copy of a Carrot page about rules from 15 July 2024 and names no author (https://docs.google.com/document/d/1xTuUxCLxAaTEhBafT0xIi9wJa2q2EvCWbrhwIAEU6Nk/mobilebasic). It adds the label "For Carrot reimbursement", the remaining contract balance and, for postpartum care, the delivery date, hours, hourly rate and hours a day. It asks for a bank or card statement, or a payment app screenshot, only "if your statement does not show proof of payment". Its certification list predates the terms above. Opened again on 2026-12-23: the label, the total contract cost and the remaining contract balance are in its list for every doula service; the delivery date, the hours and hourly rate for daytime and for overnight support, and the hours a day are its additions for postpartum care.
+- **Carrot's own list was looked for on 2026-12-23 and not found.** So no source of Carrot's confirms the remaining balance, the label or any postpartum item. The University of California page was read again the same day and still asks for the total contract cost, and for none of those.
+  - Searched: the web for Carrot's doula statement, itemized receipt, contract balance, postpartum hours and hourly rate, once limited to Carrot's own sites and once for employers' benefit documents; and the search page of Carrot's website for "doula statement" (30 results, no list).
+  - Read, Carrot's own: the terms for doulas above, which say nothing on a statement's contents; and "How much does a doula cost" (https://www.get-carrot.com/blog/doula-costs, 4 August 2025), which says only to "request an itemized receipt".
+  - Read, employers' copies: Okta's Carrot guides (https://rewards.okta.com/document/127, and 144, 148 and 232), Conga's 2021 plan document, Fisher Investments' Carrot questions, Portland's benefit guide (portland.gov) and Samsara's benefit page. None lists what a doula's statement must show.
+  - Not read: the member's own account, where Carrot shows its rules after sign-in. `help.get-carrot.com` does not resolve.
+  - Lead only: some doulas' public guides repeat the Google Doc's list, with no link to a page of Carrot's.
+- Not found: one deadline for every plan.
 
 **Progyny.**
 
@@ -288,8 +294,9 @@ Read 2026-12-22 from `api/internal/superbill/pdf.go`, [ADR-0075](../adr/0075-a-s
 | Amount paid | Maven (CVS), Carrot (UC) | Yes, but for the whole Engagement, not this superbill's lines | Yes |
 | **Payment date** | Not named by any source; it is what makes a receipt proof of payment (inference) | **No** | Yes |
 | **Payment method** | Not named by any source; same reason | **No** | Only for a payment recorded by hand. A card or bank payment shows none |
-| Total contract cost | Carrot (UC) | **No** | No |
-| Remaining balance; delivery date; postpartum hours, rate, day or night | Carrot, lead only | **No** (units and charges only) | No |
+| Total contract cost | Carrot (UC) | Yes, when chosen as it is prepared; since [#3982](https://github.com/markgoho/doula-cloud/issues/3982) | No |
+| Remaining contract balance | Carrot, lead only; printed on the founder's decision | Yes, with the price, as "Contract price not paid"; since [#3982](https://github.com/markgoho/doula-cloud/issues/3982) | No |
+| Label "For Carrot reimbursement"; delivery date; postpartum hours, rate, day or night, hours a day | Carrot, lead only | **No** (units and charges only) | No |
 | A statement for each installment | Carrot (UC) | Only once there is care to list: a line cannot be dated in the future | One page for each Invoice, no document |
 | Doula's signature or attestation | Walmart, Carrot, UnitedHealthcare California form | No, and it goes on the program's own form | No |
 | Letter of medical necessity | Maven (Lowe's), HSA and FSA administrators | No: a clinician writes it | No |
@@ -318,6 +325,6 @@ The letter, the certificate and the signed forms are not gaps in a receipt. They
 4. Ohio: what the Department of Medicaid announced about commercial coverage, and under what authority.
 5. Colorado's large-group start date (the date Medicaid filed its federal request).
 6. Utah: whether PEHP still covers doulas after 30 June 2026.
-7. Carrot: its current list of what a doula's statement must show, from Carrot's own page or form ([#3982](https://github.com/markgoho/doula-cloud/issues/3982)).
+7. Carrot: its current list of what a doula's statement must show, from Carrot's own page or form ([#3982](https://github.com/markgoho/doula-cloud/issues/3982)). Looked for on 2026-12-23 and not found (§6). A member can read it after signing in to Carrot.
 8. Progyny: the text of its Attestation Form, and what an invoice must show.
 9. FSAFEDS and HealthEquity: their current doula entries, read in a browser.
