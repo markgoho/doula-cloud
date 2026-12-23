@@ -357,20 +357,6 @@ The Invoice list's one line under the status: "Due Mar 10, 2027".
 */
 export const dueLine = (day: string) => `${DUE_LABEL} ${day}`;
 
-/** The method of a manually recorded Payment, in plain words (#981). There
- * is no "Card": the model records no card-versus-bank fact about a Stripe
- * payment, so `paidMethod` is absent there and nothing here claims one. */
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
-	check: 'Check',
-	bank_transfer: 'Bank transfer',
-	cash: 'Cash',
-	other: 'Other'
-};
-
-export function clientPaymentMethodLabel(method: string): string {
-	return fixedWording(PAYMENT_METHOD_LABELS, method, 'payment method');
-}
-
 /** The money surface's headings (#981). "Balance" is banned in every form:
  * Credit is the Practice's own platform-billing unit. */
 export const INVOICES_HEADING = 'Invoices';

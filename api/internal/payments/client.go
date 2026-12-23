@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/pagecursor"
+	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/practicetimezone"
 )
 
@@ -56,11 +57,9 @@ type ClientInvoiceView struct {
 	// zone -- the same day the Practice's own screens print
 	// (invoicePaidOn).
 	PaidOn *string `json:"paidOn,omitempty"`
-	// PaidMethod is present only where a manual Payment record exists. A
-	// Stripe-paid Invoice carries none, and it stays absent rather than
-	// reading "Card": the model records no card-versus-bank fact about a
-	// Stripe payment (#1011).
-	PaidMethod *string `json:"paidMethod,omitempty"`
+	// PaidMethodLabel (#4268) is how a paid Invoice was paid, in the words
+	// its payment receipt prints (paymentstanding.Method.Label).
+	PaidMethodLabel *string `json:"paidMethodLabel,omitempty"`
 	// RefundedCents is how much of this Invoice has gone back to her, a
 	// positive number, 0 when none has (#1009). A refunded Invoice stays
 	// 'paid', so this is the only thing that says money came back.
@@ -92,15 +91,14 @@ type ClientInvoicesResponse struct {
 }
 
 // clientInvoiceSelect reads the ClientInvoiceView columns. The method is
-// the standing Payment's (activePaymentJoin), when it was recorded by
-// hand, and only on a paid Invoice: a reversed Payment no longer stands,
-// so a reopened Invoice never shows the method of money that is no
+// the standing Payment's (activePaymentJoin): a reversed Payment no longer
+// stands, so a reopened Invoice never shows the method of money that is no
 // longer counted.
 //
 // c.engagement_id = $1 is the handler's own filter on top of the RLS the
 // Client session already carries.
 const clientInvoiceSelect = `SELECT i.id, i.status, i.amount_cents, i.currency, i.reference, i.billing_mode,
-		i.created_at, i.paid_at, i.due_at, CASE WHEN ap.kind = 'manual' AND i.status = 'paid' THEN ap.method END,
+		i.created_at, i.paid_at, i.due_at, ap.kind, ap.method, ap.stripe_method,
 		` + refundedCentsColumn + `, ` + paymentProcessingExpr + `, ` + invoicestatus.PaymentFailedExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
@@ -235,17 +233,18 @@ func clientPracticeViewOf(ctx context.Context, tx *sql.Tx, engagementID string) 
 	return clientPracticeView{zone: zone, gate: gate}, nil
 }
 
-// scanClientInvoice reads one row of clientInvoiceSelect. A live manual
-// Payment's method is the sign paid_at holds the typed day rather than
-// Stripe's instant (invoicePaidOn).
+// scanClientInvoice reads one row of clientInvoiceSelect. A standing
+// Payment recorded by hand is the sign paid_at holds the typed day rather
+// than Stripe's instant (invoicePaidOn).
 func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice clientPracticeView) (ClientInvoiceView, error) {
 	zone := practice.zone
 	var it ClientInvoiceView
 	var paidAt sql.NullTime
 	var dueAt time.Time
-	var method sql.NullString
+	var kind, stripeMethod *string
+	var method *paymentstanding.Method
 	if err := row.Scan(&it.ID, &it.Status, &it.AmountCents, &it.Currency, &it.Reference, &it.BillingMode,
-		&it.CreatedAt, &paidAt, &dueAt, &method, &it.RefundedCents, &it.PaymentProcessing, &it.PaymentFailed); err != nil {
+		&it.CreatedAt, &paidAt, &dueAt, &kind, &method, &stripeMethod, &it.RefundedCents, &it.PaymentProcessing, &it.PaymentFailed); err != nil {
 		return ClientInvoiceView{}, fmt.Errorf("payments: scan client invoice: %w", err)
 	}
 	it.RaisedOn = practiceDay(it.CreatedAt, zone)
@@ -253,9 +252,10 @@ func scanClientInvoice(row interface{ Scan(dest ...any) error }, practice client
 		day := practiceDay(dueAt, zone)
 		it.DueOn = &day
 	}
-	it.PaidOn = invoicePaidOn(paidAt, method.Valid, zone)
-	if method.Valid {
-		it.PaidMethod = &method.String
+	it.PaidOn = invoicePaidOn(paidAt, kind != nil && *kind == paymentKindManual, zone)
+	if kind != nil && it.Status == string(invoicestatus.Paid) {
+		label := paymentstanding.MethodOf(*kind, method, stripeMethod).Label()
+		it.PaidMethodLabel = &label
 	}
 	return it, nil
 }

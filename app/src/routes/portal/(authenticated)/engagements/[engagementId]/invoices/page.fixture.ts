@@ -59,7 +59,7 @@ export const paidByHandReturned: ClientInvoice = {
 	createdAt: '2026-11-02T15:00:00Z',
 	raisedOn: '2026-11-02',
 	paidOn: '2026-11-04',
-	paidMethod: 'bank_transfer',
+	paidMethodLabel: 'Bank transfer',
 	refundedCents: 25_000,
 	paymentProcessing: false,
 	paymentFailed: false

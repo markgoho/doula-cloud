@@ -15,7 +15,6 @@ import { refusalError } from './formErrors.js';
 import {
 	clientInvoiceStatusLabel,
 	DUE_LABEL,
-	clientPaymentMethodLabel,
 	paidAndReturnedLabel,
 	PAYMENT_ON_ITS_WAY_LABEL,
 	TOTAL_TO_PAY_LABEL
@@ -66,8 +65,9 @@ export const paymentReceiptFilename = (invoice: ClientInvoice) => `payment-recei
 */
 export const stillOwed = (items: ClientInvoice[]) => items.filter((each) => each.status === 'open');
 
-/** "What you have paid": the `paid` Invoices -- paid Invoices, not
- * Payment rows, because a Stripe payment carries no method to list. */
+/**
+"What you have paid": the `paid` Invoices, not Payment rows.
+*/
 export const havePaid = (items: ClientInvoice[]) => items.filter((each) => each.status === 'paid');
 
 /**
@@ -119,8 +119,8 @@ export function invoiceFacts(invoice: ClientInvoice): { label: string; value: st
 			value: formatCalendarDay(invoice.paidOn)
 		});
 	}
-	if (invoice.paidMethod) {
-		facts.push({ label: 'How you paid', value: clientPaymentMethodLabel(invoice.paidMethod) });
+	if (invoice.paidMethodLabel) {
+		facts.push({ label: 'How you paid', value: invoice.paidMethodLabel });
 	}
 	return facts;
 }

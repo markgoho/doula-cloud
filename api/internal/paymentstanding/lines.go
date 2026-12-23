@@ -101,15 +101,23 @@ func readRows(ctx context.Context, tx *sql.Tx, query, id string) ([]Row, error) 
 // Line is the row as a document prints it at a Practice in zone.
 func (p Row) Line(zone *time.Location) Line {
 	out := Line{PaidOn: PaidOn(p.paidAt, p.Kind == KindManual, zone), AmountCents: p.Cents}
-	switch p.Kind {
-	case KindManual:
-		out.Method = p.method
-	case KindStripe:
-		method := Online
-		if p.stripeMethod != nil {
-			method = stripeMethods[*p.stripeMethod]
-		}
+	if p.Kind != KindRefund {
+		method := MethodOf(p.Kind, p.method, p.stripeMethod)
 		out.Method = &method
 	}
 	return out
+}
+
+// MethodOf is how a Payment (never a Refund) was made, from its kind, its
+// method and its stripe_method. The database gives every Payment recorded by
+// hand a method.
+func MethodOf(kind string, method *Method, stripeMethod *string) Method {
+	switch {
+	case kind == KindManual:
+		return *method
+	case stripeMethod != nil:
+		return stripeMethods[*stripeMethod]
+	default:
+		return Online
+	}
 }

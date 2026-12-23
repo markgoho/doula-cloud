@@ -67,8 +67,8 @@ describe('invoiceFacts', () => {
 		expect(facts.find((fact) => fact.label === 'Sent')?.value).toBe('Oct 27, 2026');
 	});
 
-	it('adds when it was paid and how, where a manual record exists', () => {
-		const facts = invoiceFacts({ ...base, status: 'paid', paidOn: '2027-01-02', paidMethod: 'cash' });
+	it('adds when it was paid and how, in the words the server sent', () => {
+		const facts = invoiceFacts({ ...base, status: 'paid', paidOn: '2027-01-02', paidMethodLabel: 'Card' });
 		expect(facts.map((fact) => fact.label)).toEqual([
 			'Amount',
 			'Invoice number',
@@ -77,7 +77,7 @@ describe('invoiceFacts', () => {
 			'Paid',
 			'How you paid'
 		]);
-		expect(facts.at(-1)?.value).toBe('Cash');
+		expect(facts.at(-1)?.value).toBe('Card');
 	});
 });
 

@@ -2109,7 +2109,7 @@ export interface PaymentsClientInvoiceView {
 	raisedOn: string;
 	dueOn?: string;
 	paidOn?: string;
-	paidMethod?: string;
+	paidMethodLabel?: string;
 	refundedCents: number;
 	paymentProcessing: boolean;
 	paymentFailed: boolean;
