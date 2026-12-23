@@ -197,13 +197,14 @@ func TestList_AnEarlierPageCarriesItsOwnDoneItemsAndNoOpenOne(t *testing.T) {
 	}
 }
 
+func change(text, was string) reqtest.Option {
+	return reqtest.JSON(visitlist.ChangeInput{Text: text, Was: was})
+}
+
 func TestClient_ChangesAndRemovesOnlyWhatTheyAdded(t *testing.T) {
 	e := newEnv(t)
 	e.planned(day, 0)
 	mine, theirs := e.clientAdds(carSeat), e.staffAddsNightFeeds()
-	change := func(text, was string) reqtest.Option {
-		return reqtest.JSON(visitlist.ChangeInput{Text: text, Was: was})
-	}
 
 	got := reqtest.Expect[visitlist.PortalItem](t, http.MethodPut, e.portalURL("/"+mine.ItemID), http.StatusOK, e.AsClient, change(hospital, carSeat))
 	if got.Text != hospital || got.ItemID != mine.ItemID {
@@ -247,6 +248,71 @@ func TestClient_ChangesAndRemovesOnlyWhatTheyAdded(t *testing.T) {
 		if resp.StatusCode != http.StatusBadRequest && resp.StatusCode != http.StatusUnprocessableEntity {
 			t.Fatalf("status = %d, want the body refused", resp.StatusCode)
 		}
+	}
+}
+
+// An Owner is no wider than any other Staff member: each changes and removes
+// only the open items they added.
+func TestStaff_ChangeAndRemoveOnlyWhatTheyAdded(t *testing.T) {
+	e := newEnv(t, fixture.SignedInAs(fixture.Owner()))
+	next := e.planned(day, 0)
+	mine := e.staffAddsNightFeeds().ItemID
+	if got := e.visits().Upcoming[0].ListItems[0]; got.AddedByStaffID != e.Staff.ID {
+		t.Fatalf("item = %+v, want the Staff member's id on it", got)
+	}
+	colleague := e.Colleague()
+	e.MoveClockTo(now.Add(time.Minute))
+	theirs := reqtest.Expect[visitlist.Item](t, http.MethodPost, e.staffURL(""), http.StatusCreated, e.As(colleague), words(carSeat)).ItemID
+	clients := e.clientAdds(carSeat).ItemID
+	url := e.staffURL("/" + mine)
+
+	key := reqtest.Header("Idempotency-Key", "once")
+	for range 2 {
+		if got := reqtest.Expect[visitlist.Item](t, http.MethodPut, url, http.StatusOK, e.SignedIn, key, change("  Night   feeds, both ", feeding)); got.Text != "Night feeds, both" || got.ItemID != mine {
+			t.Fatalf("changed = %+v", got)
+		}
+	}
+	reqtest.ExpectStatus(t, http.MethodPut, url, http.StatusOK, e.SignedIn, change("Night feeds, both", feeding))
+	if got := refuse(t, http.MethodPut, url, http.StatusConflict, e.SignedIn, change("Bath time", feeding)); got.Message != visitlist.MsgChanged {
+		t.Fatalf("stale change = %+v", got)
+	}
+	reqtest.ExpectStatus(t, http.MethodPut, url, http.StatusUnprocessableEntity, e.SignedIn, change(" ", "Night feeds, both"))
+	reqtest.ExpectStatus(t, http.MethodPut, url, http.StatusBadRequest, e.SignedIn, reqtest.RawJSON([]byte("no")))
+
+	finished := e.staffAddsNightFeeds().ItemID
+	e.done(finished)
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		for whose, item := range map[string]string{"a colleague's": theirs, "the Client's": clients} {
+			if got := refuse(t, method, e.staffURL("/"+item), http.StatusForbidden, e.SignedIn, change("Mine now", carSeat)); got.Message != visitlist.MsgNotYours {
+				t.Fatalf("%s on %s item = %+v", method, whose, got)
+			}
+		}
+		if got := refuse(t, method, url, http.StatusForbidden, e.As(colleague), change("Mine now", "Night feeds, both")); got.Message != visitlist.MsgNotYours {
+			t.Fatalf("%s by a colleague = %+v", method, got)
+		}
+		if got := refuse(t, method, e.staffURL("/"+finished), http.StatusConflict, e.SignedIn, change("Later", feeding)); got.Message != visitlist.MsgDone {
+			t.Fatalf("%s on a done item = %+v", method, got)
+		}
+	}
+	requireTexts(t, "the list", e.onVisit(next), "Night feeds, both", carSeat, carSeat, feeding)
+
+	reqtest.ExpectStatus(t, http.MethodDelete, url, http.StatusNoContent, e.SignedIn)
+	requireTexts(t, "the list", e.onVisit(next), carSeat, carSeat, feeding)
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		if got := refuse(t, method, url, http.StatusNotFound, e.SignedIn, change("Back again", "Night feeds, both")); got.Message != visitlist.MsgGone {
+			t.Fatalf("%s on a removed item = %+v", method, got)
+		}
+	}
+
+	for _, action := range []string{"changed", "removed"} {
+		want := fmt.Sprintf("visit_list_item_%s by %s item %s visit %s", action, e.Staff.ID, mine, next)
+		about := slices.DeleteFunc(e.ledger(), func(entry string) bool { return !strings.HasPrefix(entry, "visit_list_item_"+action) })
+		if !slices.Equal(about, []string{want}) {
+			t.Fatalf("ledger = %v, want only %q", about, want)
+		}
+	}
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE diff::text ILIKE '%night feeds%'`); n != 0 {
+		t.Fatal("the ledger carries the words")
 	}
 }
 
@@ -359,28 +425,31 @@ func TestAdd_AClientsAddsAreRateLimited(t *testing.T) {
 }
 
 // Once care has ended nothing is added or changed. What is left can still be
-// removed by the Client and marked done by Staff, as a Visit's notes can
+// removed by whoever added it and marked done by Staff, as a Visit's notes can
 // still be written.
 func TestEndedCare_TakesNothingNew(t *testing.T) {
 	e := newEnv(t)
 	e.planned(day, 0)
-	mine, other := e.clientAdds(carSeat), e.clientAdds(feeding)
+	mine, other, staffs := e.clientAdds(carSeat), e.clientAdds(feeding), e.staffAddsNightFeeds()
 	e.Exec(`UPDATE engagements SET status = 'completed', ending_reason = $2, birth_outcome = $3 WHERE id = $1`, e.Engagement.ID,
 		testdb.EndingReasonForStatus("completed"), testdb.BirthOutcomeForStatus("completed"))
 
 	e.refusesAdds(http.StatusConflict, visitlist.MsgCareEnded)
-	change := reqtest.JSON(visitlist.ChangeInput{Text: hospital, Was: carSeat})
-	if got := refuse(t, http.MethodPut, e.portalURL("/"+mine.ItemID), http.StatusConflict, e.AsClient, change); got.Message != visitlist.MsgCareEnded {
-		t.Fatalf("change = %+v", got)
+	if got := refuse(t, http.MethodPut, e.portalURL("/"+mine.ItemID), http.StatusConflict, e.AsClient, change(hospital, carSeat)); got.Message != visitlist.MsgCareEnded {
+		t.Fatalf("the Client's change = %+v", got)
 	}
-	if list := e.portalList(); list.CanAdd || !list.HasEnded || len(list.Items) != 2 {
-		t.Fatalf("list = %+v, want both kept and no adding", list)
+	if got := refuse(t, http.MethodPut, e.staffURL("/"+staffs.ItemID), http.StatusConflict, e.SignedIn, change(hospital, feeding)); got.Message != visitlist.MsgCareEnded {
+		t.Fatalf("the Staff member's change = %+v", got)
+	}
+	if list := e.portalList(); list.CanAdd || !list.HasEnded || len(list.Items) != 3 {
+		t.Fatalf("list = %+v, want all kept and no adding", list)
 	}
 	if e.visits().Upcoming[0].TakesListItems {
 		t.Fatal("the Visit still takes items")
 	}
 
 	reqtest.ExpectStatus(t, http.MethodDelete, e.portalURL("/"+mine.ItemID), http.StatusNoContent, e.AsClient)
+	reqtest.ExpectStatus(t, http.MethodDelete, e.staffURL("/"+staffs.ItemID), http.StatusNoContent, e.SignedIn)
 	e.done(other.ItemID)
 }
 
@@ -393,6 +462,7 @@ func TestErasedClient_TakesNothingNew(t *testing.T) {
 	if !strings.Contains(got.Message, "erased") {
 		t.Fatalf("error = %+v", got)
 	}
+	reqtest.ExpectStatus(t, http.MethodPut, e.staffURL("/"+nobodyID), http.StatusConflict, e.SignedIn, change(carSeat, feeding))
 	for method, url := range map[string]string{http.MethodPost: e.portalURL(""), http.MethodPut: e.portalURL("/" + nobodyID)} {
 		resp := reqtest.Do(t, method, url, e.AsClient, words(carSeat))
 		_ = resp.Body.Close()
@@ -409,22 +479,27 @@ func TestReach_AnItemAnswersOnlyThroughItsOwnEngagement(t *testing.T) {
 	e := newEnv(t, fixture.SignedInAs(fixture.Owner(), fixture.Doula()))
 	e.planned(day, 0)
 	item := e.clientAdds(carSeat).ItemID
-	change := reqtest.JSON(visitlist.ChangeInput{Text: "Taken", Was: carSeat})
+	staffs := e.staffAddsNightFeeds().ItemID
+	take := change("Taken", carSeat)
 
 	neighbor := fixture.Engagement(t, e.DB, e.Practice, fixture.ForClient(fixture.Client(t, e.DB, e.Practice, fixture.WithPortalLogin())))
 	neighborsURL := e.URL("/api/portal/engagements/" + neighbor.ID + "/visit-list/" + item)
 	asNeighbor := e.As(neighbor.Client)
 	for _, method := range []string{http.MethodPut, http.MethodDelete} {
-		reqtest.ExpectStatus(t, method, neighborsURL, http.StatusNotFound, asNeighbor, change)
-		reqtest.ExpectStatus(t, method, e.portalURL("/"+item), http.StatusForbidden, asNeighbor, change)
+		reqtest.ExpectStatus(t, method, neighborsURL, http.StatusNotFound, asNeighbor, take)
+		reqtest.ExpectStatus(t, method, e.portalURL("/"+item), http.StatusForbidden, asNeighbor, take)
 	}
 	reqtest.ExpectStatus(t, http.MethodGet, e.portalURL(""), http.StatusForbidden, asNeighbor)
 	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL(""), http.StatusForbidden, asNeighbor, words(carSeat))
-	reqtest.ExpectStatus(t, http.MethodPut, e.PracticeURL("/engagements/"+neighbor.ID+"/visit-list/"+item+"/done"), http.StatusNotFound, e.SignedIn)
+	neighborsStaffURL := e.PracticeURL("/engagements/" + neighbor.ID + "/visit-list/")
+	reqtest.ExpectStatus(t, http.MethodPut, neighborsStaffURL+item+"/done", http.StatusNotFound, e.SignedIn)
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		reqtest.ExpectStatus(t, method, neighborsStaffURL+staffs, http.StatusNotFound, e.SignedIn, take)
+	}
 
 	otherCare := fixture.Engagement(t, e.DB, e.Practice, fixture.ForClient(e.Engagement.Client))
 	for _, method := range []string{http.MethodPut, http.MethodDelete} {
-		reqtest.ExpectStatus(t, method, e.URL("/api/portal/engagements/"+otherCare.ID+"/visit-list/"+item), http.StatusNotFound, e.AsClient, change)
+		reqtest.ExpectStatus(t, method, e.URL("/api/portal/engagements/"+otherCare.ID+"/visit-list/"+item), http.StatusNotFound, e.AsClient, take)
 	}
 
 	elsewhere := fixture.Practice(t, e.DB, fixture.PracticeName("Another Practice"))
@@ -434,18 +509,30 @@ func TestReach_AnItemAnswersOnlyThroughItsOwnEngagement(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodPut, base+"/"+item+"/done", http.StatusNotFound, e.As(stranger))
 	reqtest.ExpectStatus(t, http.MethodPut, e.staffURL("/"+item+"/done"), http.StatusForbidden, e.As(stranger))
 
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		reqtest.ExpectStatus(t, method, base+"/"+staffs, http.StatusNotFound, e.As(stranger), take)
+		reqtest.ExpectStatus(t, method, e.staffURL("/"+staffs), http.StatusForbidden, e.As(stranger), take)
+	}
+
 	contractor := e.Colleague(fixture.Contractor())
+	contractors := testdb.SeedVisitListItem(t, e.DB, e.Engagement.ID, carSeat)
+	e.Exec(`UPDATE visit_list_items SET added_by_staff_id = $2 WHERE id = $1`, contractors, contractor.ID)
+	for _, method := range []string{http.MethodPut, http.MethodDelete} {
+		reqtest.ExpectStatus(t, method, e.staffURL("/"+contractors), http.StatusNotFound, e.As(contractor), take)
+	}
 	reqtest.ExpectStatus(t, http.MethodPost, e.staffURL(""), http.StatusNotFound, e.As(contractor), words(carSeat))
 	reqtest.ExpectStatus(t, http.MethodPut, e.staffURL("/"+item+"/done"), http.StatusNotFound, e.As(contractor))
 	testdb.SeedGrantedAttachment(t, e.DB, e.Engagement.ID, contractor.ID)
 	reqtest.ExpectStatus(t, http.MethodPost, e.staffURL(""), http.StatusCreated, e.As(contractor), words(feeding))
+	reqtest.ExpectStatus(t, http.MethodPut, e.staffURL("/"+contractors), http.StatusOK, e.As(contractor), take)
+	reqtest.ExpectStatus(t, http.MethodDelete, e.staffURL("/"+contractors), http.StatusNoContent, e.As(contractor))
 
-	for _, url := range []string{e.staffURL("/nope/done"), e.portalURL("/nope")} {
+	for _, url := range []string{e.staffURL("/nope/done"), e.staffURL("/nope"), e.portalURL("/nope")} {
 		sent := e.SignedIn
 		if url == e.portalURL("/nope") {
 			sent = e.AsClient
 		}
-		reqtest.ExpectStatus(t, http.MethodPut, url, http.StatusBadRequest, sent, change)
+		reqtest.ExpectStatus(t, http.MethodPut, url, http.StatusBadRequest, sent, take)
 	}
 	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT body FROM visit_list_items WHERE id = $1 AND done_at IS NULL`, item); got != carSeat {
 		t.Fatalf("item = %q, want it as it was", got)

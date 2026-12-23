@@ -5,10 +5,12 @@ import {
 	addPortalItem,
 	addStaffItem,
 	changePortalItem,
+	changeStaffItem,
 	loadVisitList,
 	markItemDone,
 	portalItems,
 	removePortalItem,
+	removeStaffItem,
 	staffItems
 } from './visitList.js';
 
@@ -25,6 +27,8 @@ describe('the acts', () => {
 		await changePortalItem(fetcher, 'e1', 'i1', { text: 'Naps', was: 'Night feeds' });
 		await removePortalItem(fetcher, 'e1', 'i1');
 		await addStaffItem(fetcher, reference, 'Car seat');
+		await changeStaffItem(fetcher, reference, 'i1', { text: 'Stroller', was: 'Car seat' });
+		await removeStaffItem(fetcher, reference, 'i1');
 		await markItemDone(fetcher, reference, 'i1');
 
 		expect(fetcher.mock.calls.map(([path, init]) => [init?.method, path, init?.body])).toEqual([
@@ -32,6 +36,8 @@ describe('the acts', () => {
 			['PUT', `${list}/i1`, '{"text":"Naps","was":"Night feeds"}'],
 			['DELETE', `${list}/i1`, undefined],
 			['POST', '/api/practices/p1/engagements/e1/visit-list', '{"text":"Car seat"}'],
+			['PUT', '/api/practices/p1/engagements/e1/visit-list/i1', '{"text":"Stroller","was":"Car seat"}'],
+			['DELETE', '/api/practices/p1/engagements/e1/visit-list/i1', undefined],
 			['PUT', '/api/practices/p1/engagements/e1/visit-list/i1/done', undefined]
 		]);
 		expect(new Headers(fetcher.mock.calls[1]?.[1]?.headers).get('Idempotency-Key')).toBeTruthy();
@@ -65,10 +71,25 @@ describe('the items as drawn', () => {
 
 	it('tells Staff who added and who finished each, and when', () => {
 		const open = { itemId: '1', text: 'a', addedBy: 'Jordan Client', addedAt: '2020-12-18T03:00:00Z' };
-		const drawn = staffItems([open, { ...open, doneBy: 'Priya Raman', doneAt: '2020-12-19T15:00:00Z' }], 'America/New_York');
+		const drawn = staffItems([open, { ...open, doneBy: 'Priya Raman', doneAt: '2020-12-19T15:00:00Z' }], 'America/New_York', 's1');
 		expect(drawn.map(({ facts, canMarkDone }) => [facts, canMarkDone])).toEqual([
 			[['Added by Jordan Client, Dec 17, 2020'], true],
 			[['Added by Jordan Client, Dec 17, 2020', 'Marked done by Priya Raman, Dec 19, 2020'], false]
 		]);
+	});
+
+	it('lets a Staff member change only an open item of their own', () => {
+		const open = { itemId: '1', text: 'a', addedBy: 'Priya Raman', addedByStaffId: 's1', addedAt: '2020-12-18T03:00:00Z' };
+		const drawn = staffItems(
+			[
+				open,
+				{ ...open, doneBy: 'Priya Raman', doneAt: '2020-12-19T15:00:00Z' },
+				{ ...open, addedByStaffId: 's2' },
+				{ ...open, addedBy: 'Jordan Client', addedByStaffId: undefined }
+			],
+			'America/New_York',
+			's1'
+		);
+		expect(drawn.map(({ canChange }) => canChange)).toEqual([true, false, false, false]);
 	});
 });

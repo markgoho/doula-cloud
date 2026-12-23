@@ -2596,6 +2596,7 @@
 		{doulas}
 		rosterError={rosterState.error}
 		{isClientErased}
+		isCareEnded={displayStatus === 'completed'}
 		{erasedBecause}
 		{loadFailure}
 		{loadVisits}

@@ -129,6 +129,14 @@ A notice to a Client about a Contract, an Invoice, a Superbill or a Visit Reques
 
 `api/internal/client/datamap.go` now says, for each table that holds a Client's data, what erasure, merge and export do with it, and a test holds each answer to the schema and to the acts.
 
+## Amendment, 2026-12-22: handoff notes stay, as Visit notes do ([#4102](https://github.com/markgoho/doula-cloud/issues/4102))
+
+An Engagement has held handoff notes since [#3931](https://github.com/markgoho/doula-cloud/issues/3931): what a Staff member writes on it for whoever takes over. Erasure keeps them, whole. They are part of the record of care, as a Visit's `notes` are, so "Free text is not scrubbed" above covers them. The notes erasure deletes are the Staff-only ones on the Client's own record (`client_notes`) and no others.
+
+The Erase section and its confirm dialog now say which notes go, the ones on the Client page, and that Visit notes and handoff notes stay. These words replace the ones the 2026-12-12 amendment quotes.
+
+This is the build's reading of this ADR; the founder has not confirmed it. If handoff notes should go instead, `api/internal/client/datamap.go`, the erase and the dialog's words change together.
+
 ## Considered and rejected
 
 **Deleting the `clients` row.** It would take every Invoice, Contract and Visit with it, or leave them dangling. The Practice's financial and clinical record is not hers to delete, and it is not the product's either.

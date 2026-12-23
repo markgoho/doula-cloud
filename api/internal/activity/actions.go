@@ -565,8 +565,8 @@ const (
 
 	// ActionVisitListItemAdded, ActionVisitListItemChanged,
 	// ActionVisitListItemRemoved and ActionVisitListItemDone are the list kept
-	// for the next Visit (#3934). A Client adds, changes and removes; Staff add
-	// and mark done. DiffKeyVisitListItemID names the item; its words are never
+	// for the next Visit (#3934). Either side adds, and changes and removes
+	// what they added; Staff mark done. DiffKeyVisitListItemID names the item; its words are never
 	// carried.
 	ActionVisitListItemAdded   EngagementAction = "visit_list_item_added"
 	ActionVisitListItemChanged EngagementAction = "visit_list_item_changed"
