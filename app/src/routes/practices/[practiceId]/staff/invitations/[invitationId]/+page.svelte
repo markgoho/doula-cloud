@@ -12,7 +12,7 @@
 	import { canActOnRoster, isOwnerOrAdmin, membershipSummary, rolesToGive, rosterRefusal, type EmploymentType } from '#lib/roles.js';
 	import { orOpenOffers } from '#lib/openOffers.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
-	import { FormSubmission } from '#lib/formSubmission.svelte.js';
+	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -30,6 +30,7 @@
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const roleChoices = $derived(rolesToGive(session));
 	const rolesFieldId = $derived(checkboxFieldId(rolesName, roleChoices[0]!.value));
+	const fieldIds = $derived({ roles: rolesFieldId });
 	const backHref = $derived(rosterHref(practiceId));
 
 	const invitationRead = new PageRead<InvitationSummary>();
@@ -58,7 +59,7 @@
 			const { invitationId, address } = invitation!;
 			await updateInvitation(apiFetchWithSession, practiceId, invitationId, roles, employmentType);
 			await gotoWithOutcome(backHref, `The invitation to ${address} is now ${membershipSummary(roles, employmentType)}.`);
-		}, orOpenOffers(practiceId, { roles: rolesFieldId }));
+		}, orOpenOffers(practiceId, fieldIds, orThrownErrors(fieldIds)));
 	}
 </script>
 

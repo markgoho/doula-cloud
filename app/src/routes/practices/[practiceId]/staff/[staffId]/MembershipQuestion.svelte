@@ -22,7 +22,7 @@
 	import { orOpenOffers } from '#lib/openOffers.js';
 	import { isOwnerOrAdmin, rosterRefusal, type EmploymentType } from '#lib/roles.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
-	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
+	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -100,7 +100,7 @@
 			const saved = next(member!);
 			await updateMembership(apiFetchWithSession, route.practiceId, route.staffId, saved.roles, saved.employmentType);
 			await gotoWithOutcome(backHref, outcome(member!, saved));
-		}, orOpenOffers(route.practiceId, fieldIds));
+		}, orOpenOffers(route.practiceId, fieldIds, orThrownErrors(fieldIds)));
 	}
 </script>
 

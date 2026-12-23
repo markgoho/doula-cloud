@@ -2,7 +2,7 @@ import type { ApierrCode, StaffauthOpenOffer } from './bff.generated.js';
 import { readRouteAlso } from './bffRoute.js';
 import { kindLabel } from './engagementRequest.js';
 import { errorsFromCause, refusalError, RefusalError } from './formErrors.js';
-import { orThrownErrors, type RefusalMapper } from './formSubmission.svelte.js';
+import type { RefusalMapper } from './formSubmission.svelte.js';
 
 const OFFER_STILL_OPEN: ApierrCode = 'OFFER_STILL_OPEN';
 
@@ -41,7 +41,7 @@ export async function rolesRefusal(route: RolesRoute, response: Response): Promi
 export function orOpenOffers(
 	practiceId: string,
 	fieldIds: Record<string, string>,
-	otherwise: RefusalMapper = orThrownErrors(fieldIds)
+	otherwise: RefusalMapper
 ): RefusalMapper {
 	return (refusal) => {
 		if (!(refusal instanceof OpenOffersRefusal)) return otherwise(refusal);
