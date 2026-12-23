@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/pagecursor"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -308,6 +309,7 @@ func TestNotes_PageThirtyNewestFirst(t *testing.T) {
 	if status != http.StatusOK || len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil || first.Items[0].Body != "note 30" || first.Items[29].Body != "note 1" {
 		t.Fatalf("first page = %d items, more %v, first %q", len(first.Items), first.HasMore, first.Items[0].Body)
 	}
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].CreatedAt, first.Items[29].ID)
 	_, second, _ := c.notesPage(t, c.AdminUID, id, *first.NextCursor)
 	if len(second.Items) != 1 || second.HasMore || second.NextCursor != nil || second.Items[0].Body != "note 0" {
 		t.Fatalf("second page = %+v", second)

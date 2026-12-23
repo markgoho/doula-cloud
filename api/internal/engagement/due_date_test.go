@@ -202,7 +202,7 @@ func newCrossReadServer(t *testing.T, db *testdb.DB) *httptest.Server {
 	ir := idempotency.NewRouter(g, db.App)
 	engagement.Mount(g, ir)
 	oncall.Mount(g, ir, &tasknudge.FakeEnqueuer{})
-	portal.Mount(g, db.App, objectstore.NewMemoryStore())
+	portal.Mount(g, ir, db.App, objectstore.NewMemoryStore())
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv

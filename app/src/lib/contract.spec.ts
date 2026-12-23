@@ -558,9 +558,9 @@ describe('mergeFieldLabel', () => {
 	});
 });
 
-async function read(query: Parameters<typeof loadPracticeContracts>[2], cursor?: string) {
+async function read(query: Parameters<typeof loadPracticeContracts>[2]) {
 	const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false, total: 0 }));
-	await loadPracticeContracts(fetcher, 'practice-1', query, cursor);
+	await loadPracticeContracts(fetcher, 'practice-1', query);
 	return fetcher;
 }
 
@@ -571,12 +571,19 @@ describe('the Contracts list address', () => {
 		);
 	});
 
-	it('carries the view, order, narrowing and cursor', async () => {
-		expect(await read({ view: 'signed', order: 'client', isMine: true, doula: 'staff-1' }, 'a+b')).toHaveBeenCalledWith(
-			'/api/practices/practice-1/contracts?view=signed&order=client&mine=true&doula=staff-1&cursor=a%2Bb'
+	it('carries the view, order and narrowing', async () => {
+		expect(await read({ view: 'signed', order: 'client', isMine: true, doula: 'staff-1' })).toHaveBeenCalledWith(
+			'/api/practices/practice-1/contracts?view=signed&order=client&mine=true&doula=staff-1'
 		);
 	});
 });
+
+function postedToList(fetcher: Parameters<typeof sentRequests>[0]): unknown {
+	const [path, init] = defined(sentRequests(fetcher)[0]);
+	expect(path).toBe('/api/practices/practice-1/contracts/list');
+	expect(init?.method).toBe('POST');
+	return sentJson(init);
+}
 
 describe('loadPracticeContracts', () => {
 	const query = { view: 'sent', order: '', isMine: false, doula: '' } as const;
@@ -585,9 +592,18 @@ describe('loadPracticeContracts', () => {
 		const page = { items: [], hasMore: false, total: 0 };
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(page));
 
-		await expect(loadPracticeContracts(fetcher, 'practice-1', query, 'c1')).resolves.toEqual(page);
+		await expect(loadPracticeContracts(fetcher, 'practice-1', query)).resolves.toEqual(page);
 
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/contracts?view=sent&cursor=c1');
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/contracts?view=sent');
+	});
+
+	it('sends a cursor in a POST body, never in the address (#4011)', async () => {
+		const page = { items: [], hasMore: false, total: 0 };
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse(page));
+
+		await expect(loadPracticeContracts(fetcher, 'practice-1', { ...query, order: 'client', doula: 'staff-1' }, 'c1')).resolves.toEqual(page);
+
+		expect(postedToList(fetcher)).toEqual({ view: 'sent', order: 'client', doula: 'staff-1', mine: false, search: '', cursor: 'c1' });
 	});
 
 	it('sends a search in a POST body, never in the address', async () => {
@@ -595,10 +611,7 @@ describe('loadPracticeContracts', () => {
 
 		await loadPracticeContracts(fetcher, 'practice-1', { ...query, view: 'not-signed', search: 'quinn', isMine: true });
 
-		const [path, init] = defined(sentRequests(fetcher)[0]);
-		expect(path).toBe('/api/practices/practice-1/contracts/list');
-		expect(init?.method).toBe('POST');
-		expect(sentJson(init)).toEqual({ view: '', order: '', doula: '', mine: true, search: 'quinn', cursor: '' });
+		expect(postedToList(fetcher)).toEqual({ view: '', order: '', doula: '', mine: true, search: 'quinn', cursor: '' });
 	});
 
 	it('carries the cursor of a searched page', async () => {

@@ -76,48 +76,66 @@ type waitingRow struct {
 // staffauth.Middleware.
 func WaitingVisitsHandler() apierr.Endpoint[WaitingVisitsResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[WaitingVisitsResponse], r *http.Request, c staffauth.Call) {
-		ctx := r.Context()
-		now := clock.Now(ctx)
-		page, ok := pagecursor.FetchKeyed(w, r, MsgInvalidCursor, orderSoonest, waitingPageSize,
-			decodeWaitingCursor,
-			func(after *waitingAfter) ([]waitingRow, error) {
-				return listWaitingEngagements(ctx, c.Tx, c.PracticeID, now, after)
-			},
-			func(row waitingRow) ([]string, string) { return []string{row.sortName}, row.EngagementID })
-		if !ok {
+		if pagecursor.RefuseInURL(w, r, "/visits/waiting/list") {
 			return
 		}
+		serveWaiting(w, r, c, "")
+	})
+}
 
-		resp := WaitingVisitsResponse{HasMore: page.HasMore, NextCursor: page.Next, Items: make([]WaitingEngagement, 0, len(page.Items))}
-		for _, row := range page.Items {
-			resp.Items = append(resp.Items, row.WaitingEngagement)
+// WaitingVisitsListHandler is WaitingVisitsHandler with its cursor in a
+// request body: the cursor holds a Client's name, and a URL is logged
+// (#4011). It writes nothing. Must be mounted behind staffauth.Middleware.
+func WaitingVisitsListHandler() apierr.Endpoint[WaitingVisitsResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[WaitingVisitsResponse], r *http.Request, c staffauth.Call) {
+		if cursor, ok := pagecursor.FromBody(w, r); ok {
+			serveWaiting(w, r, c, cursor)
 		}
-		dated, err := countScheduledVisits(ctx, c.Tx, c.PracticeID, scheduleFilter{
-			from: now, to: now.AddDate(waitingForeverYears, 0, 0), offEngagement: true, zone: time.UTC,
-		})
-		if err == nil {
-			err = c.Tx.QueryRowContext(ctx, `SELECT count(*)
+	})
+}
+
+func serveWaiting(w apierr.Reply[WaitingVisitsResponse], r *http.Request, c staffauth.Call, cursor string) {
+	ctx := r.Context()
+	now := clock.Now(ctx)
+	page, ok := pagecursor.FetchKeyedFrom(w, cursor, MsgInvalidCursor, orderSoonest, waitingPageSize,
+		decodeWaitingCursor,
+		func(after *waitingAfter) ([]waitingRow, error) {
+			return listWaitingEngagements(ctx, c.Tx, c.PracticeID, now, after)
+		},
+		func(row waitingRow) ([]string, string) { return []string{row.sortName}, row.EngagementID })
+	if !ok {
+		return
+	}
+
+	resp := WaitingVisitsResponse{HasMore: page.HasMore, NextCursor: page.Next, Items: make([]WaitingEngagement, 0, len(page.Items))}
+	for _, row := range page.Items {
+		resp.Items = append(resp.Items, row.WaitingEngagement)
+	}
+	dated, err := countScheduledVisits(ctx, c.Tx, c.PracticeID, scheduleFilter{
+		from: now, to: now.AddDate(waitingForeverYears, 0, 0), offEngagement: true, zone: time.UTC,
+	})
+	if err == nil {
+		err = c.Tx.QueryRowContext(ctx, `SELECT count(*)
 				  FROM visits v JOIN engagements e ON e.id = v.engagement_id
 				 WHERE e.practice_id = $1 AND v.scheduled_at IS NULL
 				   AND `+offEngagementBefore+`$2`+offEngagementAfter,
-				c.PracticeID, now).Scan(&resp.UndatedCount)
-		}
-		if err == nil {
-			err = c.Tx.QueryRowContext(ctx, `SELECT max(v.scheduled_at)
+			c.PracticeID, now).Scan(&resp.UndatedCount)
+	}
+	if err == nil {
+		err = c.Tx.QueryRowContext(ctx, `SELECT max(v.scheduled_at)
 				  FROM visits v JOIN engagements e ON e.id = v.engagement_id
 				 WHERE e.practice_id = $1 AND v.scheduled_at IS NOT NULL
 				   AND `+offEngagementBefore+`$2`+offEngagementAfter,
-				c.PracticeID, now).Scan(&resp.LatestScheduledAt)
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		resp.DatedCount = dated
-		resp.Total = dated + resp.UndatedCount
-		w.JSON(http.StatusOK, resp)
-	})
+			c.PracticeID, now).Scan(&resp.LatestScheduledAt)
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	resp.DatedCount = dated
+	resp.Total = dated + resp.UndatedCount
+	w.JSON(http.StatusOK, resp)
 }
 
 const waitingNameKey = `lower(concat_ws(' ', COALESCE(NULLIF(cl.preferred_name, ''), cl.given_name), NULLIF(cl.family_name, '')))`

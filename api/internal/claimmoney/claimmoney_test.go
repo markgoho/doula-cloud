@@ -1,6 +1,7 @@
 package claimmoney_test
 
 import (
+	"encoding/base64"
 	"fmt"
 	"maps"
 	"net/http"
@@ -315,6 +316,10 @@ func TestList_PagesByDepositWithAWholePeriodTotal(t *testing.T) {
 	first := e.list("", http.StatusOK)
 	if len(first.Deposits) != 25 || !first.HasMore || first.NextCursor == nil || first.TotalCents != 2700 || first.DepositCount != 27 {
 		t.Fatalf("first page: %d deposits, more %v, total %d", len(first.Deposits), first.HasMore, first.TotalCents)
+	}
+	last := first.Deposits[24]
+	if held, err := base64.RawURLEncoding.DecodeString(*first.NextCursor); err != nil || string(held) != last.PaidOn+"|"+last.TraceNumber {
+		t.Fatalf("the cursor holds %q (%v), want only the day the payer paid and the trace number", held, err)
 	}
 	second := e.list("?cursor="+url.QueryEscape(*first.NextCursor), http.StatusOK)
 	if len(second.Deposits) != 2 || second.HasMore || second.NextCursor != nil || second.TotalCents != 2700 {

@@ -1252,10 +1252,8 @@ func TestListHandler_InvalidCursorRejected(t *testing.T) {
 	defer srv.Close()
 
 	for _, cursor := range []string{"not!valid!base64!", "YmFkdGltZXxzb21lLWlk"} {
-		resp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients?cursor="+cursor)
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusBadRequest {
-			t.Fatalf("cursor %q: status = %d, want %d", cursor, resp.StatusCode, http.StatusBadRequest)
+		if status := listByNameStatus(t, srv.URL, session, practiceID, client.ListRequest{Cursor: cursor}); status != http.StatusBadRequest {
+			t.Fatalf("cursor %q: status = %d, want %d", cursor, status, http.StatusBadRequest)
 		}
 	}
 }
@@ -1284,9 +1282,7 @@ func TestListHandler_PaginatesNewestFirst(t *testing.T) {
 			len(first.Items), first.HasMore, first.NextCursor)
 	}
 
-	secondResp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients?all=true&cursor="+*first.NextCursor)
-	defer secondResp.Body.Close()
-	second := reqtest.Decode[client.ListResponse](t, secondResp)
+	second := readClients(t, srv.URL, session, practiceID, "?all=true&cursor="+*first.NextCursor)
 	if len(second.Items) != 1 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",
 			len(second.Items), second.HasMore, second.NextCursor)
@@ -1319,9 +1315,7 @@ func TestListHandler_ContractorPaginatesNewestFirst(t *testing.T) {
 			len(first.Items), first.HasMore, first.NextCursor)
 	}
 
-	secondResp := authedGet(t, session, srv.URL+"/api/practices/"+practiceID+"/clients?all=true&cursor="+*first.NextCursor)
-	defer secondResp.Body.Close()
-	second := reqtest.Decode[client.ListResponse](t, secondResp)
+	second := readClients(t, srv.URL, session, practiceID, "?all=true&cursor="+*first.NextCursor)
 	if len(second.Items) != 1 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",
 			len(second.Items), second.HasMore, second.NextCursor)

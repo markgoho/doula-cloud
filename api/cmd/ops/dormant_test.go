@@ -148,6 +148,7 @@ func TestDormantList_PagesNewestSignupFirstByCursor(t *testing.T) {
 	if len(second.Items) != 1 || second.HasMore {
 		t.Fatalf("second page: %d items, hasMore %v", len(second.Items), second.HasMore)
 	}
+	requireCursorHoldsLastRow(t, first, "signedUpAt")
 	if got := string(second.Items[0]["signedUpAt"]); got != `"2023-05-01T14:00:00Z"` {
 		t.Errorf("last Practice signed up %s, want the oldest", got)
 	}

@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,10 +37,41 @@ func (e *env) scheduleURL(params url.Values) string {
 }
 
 // readSchedule reads the Practice-wide schedule as the Staff member at the
-// screen and requires the 200.
+// screen and requires the 200. A cursor goes in the POST, which is the only
+// way the schedule takes one (#4011).
 func (e *env) readSchedule(params url.Values) visit.PracticeScheduleResponse {
 	e.T.Helper()
+	if params.Get(cursorParameter) != "" {
+		return e.searchSchedule(e.scheduleRequest(params))
+	}
 	return reqtest.Expect[visit.PracticeScheduleResponse](e.T, http.MethodGet, e.scheduleURL(params), http.StatusOK, e.SignedIn)
+}
+
+// scheduleRequest is the POST body that asks for what params ask for.
+func (e *env) scheduleRequest(params url.Values) visit.ScheduleListRequest {
+	e.T.Helper()
+	limit := 0
+	if raw := params.Get(limitParameter); raw != "" {
+		var err error
+		if limit, err = strconv.Atoi(raw); err != nil {
+			e.T.Fatalf("limit %q: %v", raw, err)
+		}
+	}
+	return visit.ScheduleListRequest{
+		From: params.Get(fromParameter), To: params.Get(toParameter), StaffID: params.Get(staffParameter),
+		Order: params.Get(orderParameter), Cursor: params.Get(cursorParameter),
+		OffEngagement: params.Get(offEngagementParameter) == "true", Type: visit.Type(params.Get("type")), Limit: limit,
+	}
+}
+
+// refusedScheduleCursor requires the POST to refuse the cursor in params as
+// malformed.
+func (e *env) refusedScheduleCursor(t *testing.T, params url.Values) {
+	t.Helper()
+	body := reqtest.ExpectBody(t, http.MethodPost, e.PracticeURL("/visits/list"), http.StatusBadRequest, e.SignedIn, reqtest.JSON(e.scheduleRequest(params)))
+	if !strings.Contains(string(body), visit.MsgInvalidCursor) {
+		t.Fatalf("body = %s, want %q", body, visit.MsgInvalidCursor)
+	}
 }
 
 // visitIDs pulls the identities out of a page, so an assertion compares
@@ -195,8 +228,8 @@ func TestPracticeSchedule_RefusesMalformedNarrowing(t *testing.T) {
 		{"empty range", window(f.base, f.base)},
 		{"inverted range", window(f.base, f.base.Add(-time.Hour))},
 		{"non-uuid staffId", url.Values{staffParameter: {notAUUID}}},
-		{"undecodable cursor", url.Values{cursorParameter: {"not!valid!base64!"}}},
 	}
+	f.refusedScheduleCursor(t, url.Values{cursorParameter: {"not!valid!base64!"}})
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			reqtest.ExpectStatus(t, http.MethodGet, f.scheduleURL(tc.params), http.StatusBadRequest, f.SignedIn)

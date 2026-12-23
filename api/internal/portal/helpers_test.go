@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/portal"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -44,8 +45,8 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 		fixture.SignedInAs(fixture.StaffName(doulaName)),
 	}, opts...)
 	store := objectstore.NewMemoryStore()
-	mount := func(g *staffauth.GatedRouter, _ *idempotency.Router, app *sql.DB) {
-		portal.Mount(g, app, store)
+	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
+		portal.Mount(g, ir, app, store)
 	}
 	return &env{Scene: fixture.NewScene(t, mount, all...), store: store}
 }
@@ -78,9 +79,19 @@ func (e *env) activityPage(query string) activityfeed.ListResponse {
 	return reqtest.Expect[activityfeed.ListResponse](e.T, http.MethodGet, e.engagementURL("/activity"+query), http.StatusOK, e.AsClient)
 }
 
-func (e *env) visitsPage(query string) portal.VisitsResponse {
+// visitsAfter reads the page of her Visits after cursor.
+func (e *env) visitsAfter(cursor string) portal.VisitsResponse {
 	e.T.Helper()
-	return reqtest.Expect[portal.VisitsResponse](e.T, http.MethodGet, e.engagementURL("/visits"+query), http.StatusOK, e.AsClient)
+	return reqtest.Expect[portal.VisitsResponse](e.T, http.MethodPost, e.engagementURL("/visits/list"), http.StatusOK, e.AsClient,
+		reqtest.JSON(pagecursor.ListRequest{Cursor: cursor}))
+}
+
+func (e *env) visitsPage(cursor string) portal.VisitsResponse {
+	e.T.Helper()
+	if cursor != "" {
+		return e.visitsAfter(cursor)
+	}
+	return reqtest.Expect[portal.VisitsResponse](e.T, http.MethodGet, e.engagementURL("/visits"), http.StatusOK, e.AsClient)
 }
 
 // pageInfo is what a cursor-paginated list says of one page.

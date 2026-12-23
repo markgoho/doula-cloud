@@ -26,7 +26,7 @@ import { visitTypeLabel } from './engagementDetail.js';
 import { addDays, isCalendarDay, rangeErrors, type RangeErrors } from './dayRange.js';
 import { isMonth, monthAt, monthDays, weekOf } from './scheduleMonth.js';
 import { dayIn, startOfDayIn } from './zonedTime.js';
-import { readRoute, routePath } from './bffRoute.js';
+import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 export { isCalendarDay } from './dayRange.js';
 
@@ -43,6 +43,7 @@ export type ScheduledVisit = VisitScheduledVisit;
 export type SchedulePage = VisitPracticeScheduleResponse;
 
 const SCHEDULE = 'GET /api/practices/{practiceId}/visits' as const;
+const SCHEDULE_PAGE = 'POST /api/practices/{practiceId}/visits/list' as const;
 
 /**
 What the Schedule's read depends on, so a write or a "Try again" reads it again.
@@ -228,19 +229,31 @@ export function toInstantRange(from: string, to: string, timeZone: string): { fr
 	};
 }
 
-/** The BFF path for one page of the schedule, with the calendar days
+/** The query for the first page of the schedule, with the calendar days
  * already turned into the instants the endpoint takes. */
-export function scheduleSearch(filters: ResolvedScheduleFilters, cursor = ''): URLSearchParams {
+export function scheduleSearch(filters: ResolvedScheduleFilters): URLSearchParams {
 	const range = toInstantRange(filters.from, filters.to, filters.timeZone);
 	const parameters = new URLSearchParams({ from: range.from, to: range.to, limit: String(SCHEDULE_PAGE_SIZE) });
 	if (filters.staffId) parameters.set('staffId', filters.staffId);
 	if (filters.needsDoula) parameters.set('offEngagement', 'true');
 	if (filters.type) parameters.set('type', filters.type);
-	if (cursor) parameters.set('cursor', cursor);
 	return parameters;
 }
 
-/** Loads one page of the Practice's schedule. Throws with the response body
+function schedulePageAfter(filters: ResolvedScheduleFilters, cursor: string): RequestInit {
+	const body = {
+		...toInstantRange(filters.from, filters.to, filters.timeZone),
+		staffId: filters.staffId ?? '',
+		offEngagement: filters.needsDoula ?? false,
+		type: filters.type ?? '',
+		limit: SCHEDULE_PAGE_SIZE,
+		cursor
+	};
+	return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
+/** Loads one page of the Practice's schedule. A cursor holds the day of a
+ * Visit, so it goes in the body of a POST and not in a URL (#4011). Throws with the response body
  * text on a non-2xx response. */
 export async function loadPracticeSchedule(
 	fetcher: Fetcher,
@@ -248,9 +261,11 @@ export async function loadPracticeSchedule(
 	filters: ResolvedScheduleFilters,
 	cursor = ''
 ): Promise<SchedulePage> {
-	const response = await fetcher(routePath(SCHEDULE, { practiceId }, scheduleSearch(filters, cursor)));
+	const response = cursor
+		? await fetcher(...routeRequest(SCHEDULE_PAGE, { practiceId }, schedulePageAfter(filters, cursor)))
+		: await fetcher(routePath(SCHEDULE, { practiceId }, scheduleSearch(filters)));
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
-	return readRoute(SCHEDULE, response);
+	return readRoute(cursor ? SCHEDULE_PAGE : SCHEDULE, response);
 }

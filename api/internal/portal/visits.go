@@ -104,17 +104,35 @@ type VisitsResponse struct {
 // reads already sit behind.
 func VisitsHandler() apierr.Endpoint[VisitsResponse] {
 	return clientauth.HandlerOf(func(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call) {
-		page, ok := pagecursor.Fetch(w, r, "invalid cursor", visitPageSize,
-			func(after *pagecursor.Cursor) ([]Visit, error) {
-				return listPortalVisits(r.Context(), c.Tx, c.EngagementID, after)
-			},
-			func(v Visit) (time.Time, string) { return v.ScheduledAt, v.VisitID })
-		if !ok {
+		if pagecursor.RefuseInURL(w, r, "/engagements/{engagementId}/visits/list") {
 			return
 		}
-
-		apierr.WriteJSON(w, http.StatusOK, VisitsResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next})
+		serveVisits(w, r, c, "")
 	})
+}
+
+// VisitsPageHandler is VisitsHandler with its cursor in a request body: the
+// cursor holds the day of a Visit, and a URL is logged (#4011). It writes
+// nothing. Must be mounted behind clientauth.Middleware.
+func VisitsPageHandler() apierr.Endpoint[VisitsResponse] {
+	return clientauth.HandlerOf(func(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call) {
+		if cursor, ok := pagecursor.FromBody(w, r); ok {
+			serveVisits(w, r, c, cursor)
+		}
+	})
+}
+
+func serveVisits(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call, cursor string) {
+	page, ok := pagecursor.FetchFrom(w, cursor, "invalid cursor", visitPageSize,
+		func(after *pagecursor.Cursor) ([]Visit, error) {
+			return listPortalVisits(r.Context(), c.Tx, c.EngagementID, after)
+		},
+		func(v Visit) (time.Time, string) { return v.ScheduledAt, v.VisitID })
+	if !ok {
+		return
+	}
+
+	apierr.WriteJSON(w, http.StatusOK, VisitsResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next})
 }
 
 // listPortalVisits is filtered by engagementID explicitly, on top of the

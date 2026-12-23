@@ -26,7 +26,7 @@ const (
 )
 
 // walkOrdered follows nextCursor through every page of the list in order,
-// by GET or, when post is set, by POST with the order in the body, and
+// the first by GET or, when post is set, by POST with the order in the body, and
 // returns the Client ids in the order they came and how many pages it took.
 func walkOrdered(t *testing.T, srvURL, session, practiceID, query, order string, post bool) (ids []string, pages int) {
 	t.Helper()
@@ -387,9 +387,6 @@ func TestListHandler_RefusesAnUnknownOrderAndACursorFromAnotherOrder(t *testing.
 		"overdue, not a time":          {orderOverdue, pagecursor.EncodeKeyed(orderOverdue, []string{notATime, now}, id)},
 		"overdue, no tie-break time":   {orderOverdue, pagecursor.EncodeKeyed(orderOverdue, []string{now, notATime}, id)},
 	} {
-		if status := listStatus(t, srv.URL, session, practiceID, "?order="+c.order+"&cursor="+c.cursor); status != http.StatusBadRequest {
-			t.Errorf("GET %s: status = %d, want 400", name, status)
-		}
 		if status := listByNameStatus(t, srv.URL, session, practiceID, client.ListRequest{Order: c.order, Cursor: c.cursor}); status != http.StatusBadRequest {
 			t.Errorf("POST %s: status = %d, want 400", name, status)
 		}

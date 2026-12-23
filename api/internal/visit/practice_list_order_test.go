@@ -13,9 +13,12 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-const orderParameter = "order"
+const (
+	orderParameter = "order"
+	orderLatest    = "latest"
+)
 
-func latestFirst() url.Values { return url.Values{orderParameter: {"latest"}} }
+func latestFirst() url.Values { return url.Values{orderParameter: {orderLatest}} }
 
 // TestPracticeSchedule_LatestFirstReversesTheOrderAndKeepsTheTotal is #2869:
 // the order is the reader's, and the count is of the same set either way.
@@ -105,7 +108,7 @@ func TestPracticeSchedule_RefusesACursorFromTheOtherOrder(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.order.Set(cursorParameter, tc.cursor)
-			reqtest.ExpectStatus(t, http.MethodGet, e.scheduleURL(tc.order), http.StatusBadRequest, e.SignedIn)
+			e.refusedScheduleCursor(t, tc.order)
 		})
 	}
 }
@@ -118,7 +121,7 @@ func TestPracticeSchedule_RefusesACursorWhoseKeysAreNotAnInstant(t *testing.T) {
 		"not an instant": pagecursor.EncodeKeyed("", []string{"soon"}, id),
 	} {
 		t.Run(name, func(t *testing.T) {
-			reqtest.ExpectStatus(t, http.MethodGet, f.scheduleURL(url.Values{cursorParameter: {cursor}}), http.StatusBadRequest, f.SignedIn)
+			f.refusedScheduleCursor(t, url.Values{cursorParameter: {cursor}})
 		})
 	}
 }

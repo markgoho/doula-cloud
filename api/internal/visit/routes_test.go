@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/visit"
@@ -215,10 +216,21 @@ func visitRouteNamed(name string) visitRoute {
 	panic("no visit route called " + name)
 }
 
-// list reads the Engagement's Visits as the Staff member at the screen.
-func (e *env) list(query string) visit.ListResponse {
+// list reads the Engagement's Visits as the Staff member at the screen: the
+// first page, or the page after cursor.
+func (e *env) list(cursor string) visit.ListResponse {
 	e.T.Helper()
-	return reqtest.Expect[visit.ListResponse](e.T, http.MethodGet, e.visitsURL(query), http.StatusOK, e.SignedIn)
+	if cursor != "" {
+		return e.listAfter(cursor)
+	}
+	return reqtest.Expect[visit.ListResponse](e.T, http.MethodGet, e.visitsURL(""), http.StatusOK, e.SignedIn)
+}
+
+// listAfter reads the page of the Engagement's Visits after cursor.
+func (e *env) listAfter(cursor string) visit.ListResponse {
+	e.T.Helper()
+	return reqtest.Expect[visit.ListResponse](e.T, http.MethodPost, e.visitsURL("/list"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(pagecursor.ListRequest{Cursor: cursor}))
 }
 
 // TestListHandler_InvalidCursorRejected mirrors
@@ -227,7 +239,8 @@ func TestListHandler_InvalidCursorRejected(t *testing.T) {
 	e := newEnv(t)
 
 	for _, cursor := range []string{"not!valid!base64!", "YmFkdGltZXxzb21lLWlk"} {
-		reqtest.ExpectStatus(t, http.MethodGet, e.visitsURL("?cursor="+cursor), http.StatusBadRequest, e.SignedIn)
+		reqtest.ExpectStatus(t, http.MethodPost, e.visitsURL("/list"), http.StatusBadRequest, e.SignedIn,
+			reqtest.JSON(pagecursor.ListRequest{Cursor: cursor}))
 	}
 }
 
@@ -249,7 +262,7 @@ func TestListHandler_PaginatesNewestFirst(t *testing.T) {
 			len(first.Items), first.HasMore, first.NextCursor)
 	}
 
-	second := e.list("?cursor=" + *first.NextCursor)
+	second := e.list(*first.NextCursor)
 	if len(second.Items) != 1 || second.HasMore || second.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",
 			len(second.Items), second.HasMore, second.NextCursor)

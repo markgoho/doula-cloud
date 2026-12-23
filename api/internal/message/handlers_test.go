@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/push"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -431,6 +432,7 @@ func TestListHandler_PaginatesNewestFirst(t *testing.T) {
 			len(first.Items), first.HasMore, first.NextCursor)
 	}
 
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].CreatedAt, first.Items[29].MessageID)
 	secondResp := authedGet(t, session, srv.URL+"/api/practices/"+p.ID+"/engagements/"+engagement.ID+"/messages?cursor="+*first.NextCursor)
 	defer secondResp.Body.Close()
 	if secondResp.StatusCode != http.StatusOK {

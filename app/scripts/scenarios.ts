@@ -322,14 +322,14 @@ interface ClientListItem {
 // Every Client on the Practice's list, page by page.
 async function listClients(request: APIRequestContext, practice: PracticeSession): Promise<ClientListItem[]> {
 	const clients: ClientListItem[] = [];
-	let cursor: string | undefined;
+	let cursor = '';
 	for (;;) {
-		const query = cursor === undefined ? '' : `?cursor=${encodeURIComponent(cursor)}`;
 		const page = await send<{ items: ClientListItem[]; nextCursor?: string; hasMore: boolean }>(
 			request,
-			'GET',
-			`/api/practices/${practice.practiceId}/clients${query}`,
-			practice.owner
+			'POST',
+			`/api/practices/${practice.practiceId}/clients/list`,
+			practice.owner,
+			{ cursor }
 		);
 		clients.push(...page.items);
 		if (!page.hasMore || page.nextCursor === undefined) return clients;

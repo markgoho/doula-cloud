@@ -17,7 +17,7 @@
 
 import type { Fetcher } from './fetcher.js';
 
-import { readRoute, routePath } from './bffRoute.js';
+import { cursorBody, readRoute, routeRequest } from './bffRoute.js';
 import { refusalError } from './formErrors.js';
 import { formatPortalVisit } from './dates.js';
 import { rememberPortalPictures } from './personPictures.svelte.js';
@@ -158,14 +158,16 @@ export function inReadingOrder(items: PortalVisit[]): PortalVisit[] {
 export const noVisitsMessage = 'Nothing is booked yet.';
 
 /** One page of her own Engagement's Visits (#478) -- furthest-future
- * first, so every scheduled Visit precedes every past one. */
+ * first, so every scheduled Visit precedes every past one. A cursor holds
+ * the day of a Visit, so it goes in the body of a POST and not in a URL
+ * (#4011). */
 export async function loadPortalVisitsPage(
 	fetcher: Fetcher,
 	engagementId: string,
 	cursor: string
 ): Promise<CursorPage<PortalVisit>> {
-	const route = 'GET /api/portal/engagements/{engagementId}/visits';
-	const response = await fetcher(routePath(route, { engagementId }, cursor ? new URLSearchParams({ cursor }) : undefined));
+	const route = cursor ? 'POST /api/portal/engagements/{engagementId}/visits/list' : 'GET /api/portal/engagements/{engagementId}/visits';
+	const response = await fetcher(...routeRequest(route, { engagementId }, cursor ? cursorBody(cursor) : undefined));
 	if (!response.ok) throw await refusalError(response);
 	const page = await readRoute(route, response);
 	rememberPortalPictures(

@@ -6,6 +6,7 @@ import (
 
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -188,6 +189,7 @@ func TestGetBalanceHandler_PaginatesNewestFirst(t *testing.T) {
 			len(first.Ledger.Items), first.Ledger.HasMore, first.Ledger.NextCursor)
 	}
 
+	pagecursortest.RequireTimeAndID(t, first.Ledger.NextCursor, first.Ledger.Items[29].CreatedAt, "")
 	second := reqtest.Expect[billing.BalanceResponse](t, http.MethodGet, e.PracticeURL("/billing?cursor="+*first.Ledger.NextCursor), http.StatusOK, e.SignedIn)
 	if len(second.Ledger.Items) != 1 || second.Ledger.HasMore || second.Ledger.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",

@@ -1,4 +1,5 @@
 import { defined } from '#testing/defined.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse } from './testResponse.js';
@@ -28,12 +29,15 @@ describe('loadPortalVisitsPage', () => {
 		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/visits');
 	});
 
-	it('encodes a cursor onto the next page', async () => {
+	it('sends a cursor in a POST body, never in the address (#4011)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
 
 		await loadPortalVisitsPage(fetcher, 'engagement-1', 'a b/c');
 
-		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/visits?cursor=a+b%2Fc');
+		const [path, init] = defined(sentRequests(fetcher)[0]);
+		expect(path).toBe('/api/portal/engagements/engagement-1/visits/list');
+		expect(init?.method).toBe('POST');
+		expect(sentJson(init)).toEqual({ cursor: 'a b/c' });
 	});
 
 	it('throws a refusal, so PaginatedList can catch it', async () => {

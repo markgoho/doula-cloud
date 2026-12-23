@@ -9,9 +9,12 @@ import (
 	"doula-cloud/api/internal/visit"
 )
 
-func readVisits(t *testing.T, e *env, query string) visit.ListResponse {
+func readVisits(t *testing.T, e *env, cursor string) visit.ListResponse {
 	t.Helper()
-	return reqtest.Expect[visit.ListResponse](t, http.MethodGet, e.visitsURL(query), http.StatusOK, e.SignedIn)
+	if cursor != "" {
+		return e.listAfter(cursor)
+	}
+	return reqtest.Expect[visit.ListResponse](t, http.MethodGet, e.visitsURL(""), http.StatusOK, e.SignedIn)
 }
 
 // seedMixedVisits seeds two past Visits (three days and a day ago), one a
@@ -65,7 +68,7 @@ func TestListHandler_LastIsOnTheFirstPageOnly(t *testing.T) {
 	if first.Last == nil || first.NextCursor == nil {
 		t.Fatalf("first page last = %+v cursor = %v, want both", first.Last, first.NextCursor)
 	}
-	if second := readVisits(t, e, "?cursor="+*first.NextCursor); second.Last != nil {
+	if second := readVisits(t, e, *first.NextCursor); second.Last != nil {
 		t.Errorf("second page last = %+v, want none", second.Last)
 	}
 }

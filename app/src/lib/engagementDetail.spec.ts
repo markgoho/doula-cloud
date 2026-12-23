@@ -1,9 +1,10 @@
+import { defined } from '#testing/defined.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { errorsFromCause } from './formErrors.js';
 import type { Fetcher } from './fetcher.js';
 import { jsonResponse } from './testResponse.js';
-import { sentJson } from '#testing/sentRequests.js';
 import {
 	attachDoula,
 	attachDoulaWords,
@@ -87,12 +88,15 @@ describe('loadVisitsPage', () => {
 		expect(fetcher).toHaveBeenCalledWith(`${base}/visits`);
 	});
 
-	it('encodes a cursor onto the next page', async () => {
+	it('sends a cursor in a POST body, never in the address (#4011)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [], hasMore: false }));
 
 		await loadVisitsPage(fetcher, reference, 'a b/c');
 
-		expect(fetcher).toHaveBeenCalledWith(`${base}/visits?cursor=a+b%2Fc`);
+		const [path, init] = defined(sentRequests(fetcher)[0]);
+		expect(path).toBe(`${base}/visits/list`);
+		expect(init?.method).toBe('POST');
+		expect(sentJson(init)).toEqual({ cursor: 'a b/c' });
 	});
 
 	it('throws a refusal, so PaginatedList can catch it', async () => {

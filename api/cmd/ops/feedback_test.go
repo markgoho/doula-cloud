@@ -142,6 +142,7 @@ func TestFeedbackList_PagesNewestFirstByCursor(t *testing.T) {
 	if len(first.Items) != feedbackPageSize || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page: %d items, hasMore %v, cursor %v", len(first.Items), first.HasMore, first.NextCursor)
 	}
+	requireCursorHoldsLastRow(t, first, "sentAt")
 	second := decodeList(t, s.list("/api/feedback?cursor="+*first.NextCursor, cookie))
 	if !slices.Equal(itemIDs(t, second), []string{s.clientPiece, s.staffPiece}) || second.HasMore {
 		t.Fatalf("second page = %v hasMore %v, want the two oldest", itemIDs(t, second), second.HasMore)

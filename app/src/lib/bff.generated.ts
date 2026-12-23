@@ -81,7 +81,7 @@ export interface ActivitypageStamp {
 	by: string;
 }
 
-export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING' | 'VISIT_OVERLAP' | 'ALREADY_IN_A_PRACTICE';
+export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING' | 'VISIT_OVERLAP' | 'ALREADY_IN_A_PRACTICE' | 'CURSOR_IN_URL';
 
 export interface ApihelloResponse {
 	message: string;
@@ -3011,6 +3011,7 @@ export interface BffRoutes {
 	'POST /api/portal/engagements/{engagementId}/messages': Message;
 	'POST /api/portal/engagements/{engagementId}/push-subscriptions': void;
 	'POST /api/portal/engagements/{engagementId}/visit-request': VisitrequestRequest;
+	'POST /api/portal/engagements/{engagementId}/visits/list': PortalVisitsResponse;
 	'POST /api/portal/feedback': ClientauthPortalFeedbackResponse;
 	'POST /api/portal/magic-link': ClientauthredeemMagicLinkResponse;
 	'POST /api/portal/magic-link/request': void;
@@ -3073,6 +3074,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/void': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitBatchResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/list': VisitListResponse;
 	'POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/completion': PayerenrollmentTask;
 	'POST /api/practices/{practiceId}/invoices/export': Blob;
 	'POST /api/practices/{practiceId}/invoices/list': PaymentsPracticeInvoicesResponse;
@@ -3094,6 +3096,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch': void;
 	'POST /api/practices/{practiceId}/terms-agreement': void;
 	'POST /api/practices/{practiceId}/visits/list': VisitPracticeScheduleResponse;
+	'POST /api/practices/{practiceId}/visits/waiting/list': VisitWaitingVisitsResponse;
 	'POST /api/public/practices/{slug}/consultation-requests': ConsultationrequestResponse;
 	'POST /api/session': SessionCreateResponse;
 	'POST /api/staff/accept-invite': StaffauthAcceptInviteResponse;

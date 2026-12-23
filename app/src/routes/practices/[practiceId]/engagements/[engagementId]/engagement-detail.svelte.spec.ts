@@ -1226,7 +1226,7 @@ describe('the Visits section When column and schedule control (#250)', () => {
 				requested.push(path);
 				return Promise.resolve(
 					jsonResponse(
-						path.includes('cursor=c1')
+						path.endsWith('/visits/list')
 							? { upcoming: [], items: [arrivalVisit('visit-9')], hasMore: false }
 							: { upcoming: [], items: [arrivalVisit('visit-8')], hasMore: true, nextCursor: 'c1' }
 					)
@@ -5972,8 +5972,8 @@ describe('the record after round 3 (#2991)', () => {
 	it('loads the page that holds the last Visit when it is not among the rows loaded', async () => {
 		const older = visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z');
 		await renderWithFixtureResponder((path, init) => {
+			if (path.endsWith('/visits/list')) return Promise.resolve(jsonResponse({ upcoming: [], items: [older], hasMore: false }));
 			if (init !== undefined || !path.includes('/visits')) return;
-			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ upcoming: [], items: [older], hasMore: false }));
 			return Promise.resolve(
 				jsonResponse({
 					upcoming: [],
@@ -5994,8 +5994,8 @@ describe('the record after round 3 (#2991)', () => {
 	it('reads the BFF\'s next page from "Show earlier Visits", and focuses the first Visit it brought (#3030)', async () => {
 		const older = visitRow('v-2', 'Aug Eighteen', '2026-08-03T15:00:00Z', '2026-08-18T15:00:00Z');
 		await renderWithFixtureResponder((path, init) => {
+			if (path.endsWith('/visits/list')) return Promise.resolve(jsonResponse({ upcoming: [], items: [older], hasMore: false }));
 			if (init !== undefined || !path.includes('/visits')) return;
-			if (path.includes('cursor=')) return Promise.resolve(jsonResponse({ upcoming: [], items: [older], hasMore: false }));
 			return Promise.resolve(
 				jsonResponse({
 					upcoming: [],
@@ -6016,8 +6016,8 @@ describe('the record after round 3 (#2991)', () => {
 
 	it('says an earlier page could not be read, and offers Try again (#3030)', async () => {
 		await renderWithFixtureResponder((path, init) => {
+			if (path.endsWith('/visits/list')) return Promise.resolve(jsonResponse('the page is down', 500));
 			if (init !== undefined || !path.includes('/visits')) return;
-			if (path.includes('cursor=')) return Promise.resolve(jsonResponse('the page is down', 500));
 			return Promise.resolve(
 				jsonResponse({
 					upcoming: [],

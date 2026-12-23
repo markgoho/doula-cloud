@@ -56,7 +56,13 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, enq tasknudge.Enque
 	// Every Visit waiting for a new Doula, dated or not (#2874). OwnerAndAdmin:
 	// reassigning is theirs, and a Doula has no use for what others left.
 	g.Get("/api/practices/{practiceId}/visits/waiting", staffauth.OwnerAndAdmin, WaitingVisitsHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/visits/waiting/list",
+		"a read sent as a POST so the Client's name in its cursor stays out of the URL (#4011): it writes nothing, so a repeat has nothing to replay",
+		false, staffauth.OwnerAndAdmin, WaitingVisitsListHandler())
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/visits", staffauth.AnyStaff, ListHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/engagements/{engagementId}/visits/list",
+		"a read sent as a POST so the day of the Visit in its cursor stays out of the URL (#4011): it writes nothing, so a repeat has nothing to replay",
+		false, staffauth.AnyStaff, PageHandler())
 	// Who may be named on a Visit at this Engagement (#911). OwnerAndAdmin,
 	// not AnyStaff: it answers a roster question, and naming a colleague is
 	// scheduling, which ADR-0006 and ADR-0008 put with the Owner and the

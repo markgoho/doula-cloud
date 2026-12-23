@@ -131,7 +131,7 @@ async function reachOf(who: Who): Promise<Reach> {
 		const clients = new Map<string, string>();
 		let cursor = '';
 		do {
-			const page = await send<ClientsRead>(context, 'GET', `/api/practices/${practiceId}/clients?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, headers);
+			const page = await send<ClientsRead>(context, 'POST', `/api/practices/${practiceId}/clients/list`, headers, { cursor });
 			for (const item of page.items) clients.set(item.name, item.clientId);
 			cursor = page.nextCursor ?? '';
 		} while (cursor);

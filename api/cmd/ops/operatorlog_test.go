@@ -148,6 +148,7 @@ func TestOperatorLog_PagesByCursor(t *testing.T) {
 	if len(first.Items) != operatorLogPageSize || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page has %d rows, hasMore %v, cursor %v; want a full page and more", len(first.Items), first.HasMore, first.NextCursor)
 	}
+	requireCursorHoldsLastRow(t, first, "at")
 	second := decodeList(t, s.list(logPath+"?cursor="+url.QueryEscape(*first.NextCursor), cookie))
 
 	if len(second.Items) != 1 || second.HasMore || second.NextCursor != nil {

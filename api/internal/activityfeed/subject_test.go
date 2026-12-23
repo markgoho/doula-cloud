@@ -7,6 +7,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/pagecursor"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -92,6 +93,7 @@ func TestListForSubject_PaginatesNewestFirst(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode cursor: %v", err)
 	}
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].CreatedAt, "")
 	second, err := activityfeed.ListForSubject(t.Context(), tx, practiceID, activity.SubjectEngagement, engagementID, nil, &cursor, 30)
 	if err != nil {
 		t.Fatalf("ListForSubject second page: %v", err)

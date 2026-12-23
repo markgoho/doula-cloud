@@ -7,6 +7,7 @@ import (
 
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -128,6 +129,7 @@ func TestVoidRequestsAwaitingHandler_WalksTheCursor(t *testing.T) {
 		t.Fatalf("first page total = %d, want every open request, %d", firstPage.Total, total)
 	}
 
+	pagecursortest.RequireTimeAndID(t, firstPage.NextCursor, firstPage.Items[29].CreatedAt, firstPage.Items[29].RequestID)
 	secondPage := e.voidRequestsAwaiting("?cursor=" + *firstPage.NextCursor)
 	if secondPage.Total != total {
 		t.Fatalf("second page total = %d, want %d on every page", secondPage.Total, total)

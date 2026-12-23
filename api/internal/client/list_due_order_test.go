@@ -2,9 +2,7 @@ package client_test
 
 import (
 	"cmp"
-	"encoding/json/v2"
 	"fmt"
-	"net/http"
 	"slices"
 	"testing"
 	"time"
@@ -37,17 +35,11 @@ func walkList(t *testing.T, srvURL, session, practiceID, query string) [][]clien
 	var pages [][]client.ListItem
 	cursor := ""
 	for {
-		url := srvURL + "/api/practices/" + practiceID + "/clients" + query
+		q := query
 		if cursor != "" {
-			url += "&cursor=" + cursor
+			q += "&cursor=" + cursor
 		}
-		resp := authedGet(t, session, url)
-		var out client.ListResponse
-		err := json.UnmarshalRead(resp.Body, &out)
-		_ = resp.Body.Close()
-		if err != nil || resp.StatusCode != http.StatusOK {
-			t.Fatalf("%s: status = %d, err = %v", url, resp.StatusCode, err)
-		}
+		out := readClients(t, srvURL, session, practiceID, q)
 		pages = append(pages, out.Items)
 		if !out.HasMore || out.NextCursor == nil {
 			return pages

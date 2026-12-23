@@ -114,12 +114,29 @@ describe('loadClients', () => {
 		expect(result).toEqual(page);
 	});
 
-	it('appends the cursor when given one', async () => {
+	it('sends a cursor in a POST body with every filter, and never in the address (#4011)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));
 
-		await loadClients(fetcher, 'practice-1', { cursor: 'next-page' });
+		await loadClients(fetcher, 'practice-1', { showOwing: true, doula: 'staff-1', due: '2027-03', order: 'owed', cursor: 'next-page' });
 
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?cursor=next-page');
+		const [path, init] = defined(sentRequests(fetcher)[0]);
+		expect(path).toBe('/api/practices/practice-1/clients/list');
+		expect(init?.method).toBe('POST');
+		expect(sentJson(init)).toEqual({
+			name: '',
+			all: false,
+			mine: false,
+			owes: true,
+			noContract: false,
+			doula: 'staff-1',
+			due: '2027-03',
+			dueFrom: '',
+			dueTo: '',
+			order: 'owed',
+			needs: false,
+			care: '',
+			cursor: 'next-page'
+		});
 	});
 
 	it('appends all=true when showAll is set', async () => {
@@ -133,27 +150,25 @@ describe('loadClients', () => {
 	it('appends mine=true when showMine is set (#2624)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));
 
-		await loadClients(fetcher, 'practice-1', { showMine: true, cursor: 'next-page' });
+		await loadClients(fetcher, 'practice-1', { showMine: true });
 
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?mine=true&cursor=next-page');
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?mine=true');
 	});
 
 	it('appends owes=true and noContract=true when showOwing and showNoContract are set (#2724)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));
 
-		await loadClients(fetcher, 'practice-1', { showMine: true, showOwing: true, showNoContract: true, cursor: 'next-page' });
+		await loadClients(fetcher, 'practice-1', { showMine: true, showOwing: true, showNoContract: true });
 
-		expect(fetcher).toHaveBeenCalledWith(
-			'/api/practices/practice-1/clients?mine=true&owes=true&noContract=true&cursor=next-page'
-		);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?mine=true&owes=true&noContract=true');
 	});
 
 	it('appends the Doula beside every other param', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));
 
-		await loadClients(fetcher, 'practice-1', { showOwing: true, doula: 'staff-1', cursor: 'next-page' });
+		await loadClients(fetcher, 'practice-1', { showOwing: true, doula: 'staff-1' });
 
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?owes=true&doula=staff-1&cursor=next-page');
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?owes=true&doula=staff-1');
 	});
 
 	it('sends a name in a POST body, with every other filter, and never in the address (#1829)', async () => {
@@ -196,11 +211,11 @@ describe('loadClients', () => {
 	it('asks for a due month, or for chosen days, after the Doula and before the order (#2871)', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));
 
-		await loadClients(fetcher, 'practice-1', { doula: 'staff-1', due: '2027-03', order: 'name', cursor: 'next-page' });
+		await loadClients(fetcher, 'practice-1', { doula: 'staff-1', due: '2027-03', order: 'name' });
 		await loadClients(fetcher, 'practice-1', { dueFrom: '2027-03-01', dueTo: '2027-03-15' });
 		await loadClients(fetcher, 'practice-1', { dueFrom: '2027-03-01' });
 
-		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/clients?doula=staff-1&due=2027-03&order=name&cursor=next-page');
+		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/clients?doula=staff-1&due=2027-03&order=name');
 		expect(fetcher).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/clients?dueFrom=2027-03-01&dueTo=2027-03-15');
 		expect(fetcher).toHaveBeenNthCalledWith(3, '/api/practices/practice-1/clients');
 	});
@@ -231,14 +246,6 @@ describe('loadClients', () => {
 		const fetcher = vi.fn().mockResolvedValue(response('forbidden', 403));
 
 		await expect(loadClients(fetcher, 'practice-1', { name: 'Camille' })).rejects.toThrow('forbidden');
-	});
-
-	it('combines all=true and the cursor when both are given', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));
-
-		await loadClients(fetcher, 'practice-1', { showAll: true, cursor: 'next-page' });
-
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?all=true&cursor=next-page');
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
@@ -457,12 +464,12 @@ describe('mergeClient', () => {
 });
 
 describe('the Clients list order (#2869)', () => {
-	it('puts the order in the address of a GET, before the cursor', async () => {
+	it('puts the order in the address of a GET', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));
 
-		await loadClients(fetcher, 'practice-1', { order: 'owed', cursor: 'next-page' });
+		await loadClients(fetcher, 'practice-1', { order: 'owed' });
 
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?order=owed&cursor=next-page');
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients?order=owed');
 	});
 
 	it('reads an order the list offers, and anything else as its own', () => {

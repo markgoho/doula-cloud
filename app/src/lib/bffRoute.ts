@@ -35,6 +35,13 @@ export function routeRequest<R extends keyof BffRoutes>(
 }
 
 /**
+The body of a list POST that takes a cursor and nothing else.
+*/
+export function cursorBody(cursor: string): RequestInit {
+	return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cursor }) };
+}
+
+/**
 The routes that answer with a JSON body. A route that answers nothing is `void`
 in `BffRoutes` and a download is `Blob`; neither is read with `readRoute`.
 */

@@ -491,7 +491,7 @@ export function contractStepper(
 
 export const ERASURE_VOID_WORDS = 'Voided because the Client was erased';
 
-export function contractsSearch(query: ContractsQuery, cursor?: string): URLSearchParams {
+export function contractsSearch(query: ContractsQuery): URLSearchParams {
 	const search = new URLSearchParams();
 	if (query.view !== 'not-signed') search.set('view', query.view);
 	if (query.order) search.set('order', query.order);
@@ -501,10 +501,12 @@ export function contractsSearch(query: ContractsQuery, cursor?: string): URLSear
 		search.set('sentFrom', query.days.from);
 		search.set('sentTo', query.days.to);
 	}
-	if (cursor) search.set('cursor', cursor);
 	return search;
 }
 
+/**
+One page of the Contracts list. A search or a cursor goes in the body of a POST: either can hold a Client's name, and a URL is logged (#2954, #4011).
+*/
 export async function loadPracticeContracts(
 	fetcher: Fetcher,
 	practiceId: string,
@@ -512,7 +514,8 @@ export async function loadPracticeContracts(
 	cursor?: string
 ): Promise<ContractsPage> {
 	const search = query.search ?? '';
-	const response = search
+	const isInBody = Boolean(search || cursor);
+	const response = isInBody
 		? await fetcher(
 				...routeRequest(SEARCH, { practiceId }, {
 					headers: { 'Content-Type': 'application/json' },
@@ -527,11 +530,11 @@ export async function loadPracticeContracts(
 					})
 				})
 			)
-		: await fetcher(routePath(LIST, { practiceId }, contractsSearch(query, cursor)));
+		: await fetcher(routePath(LIST, { practiceId }, contractsSearch(query)));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(search ? SEARCH : LIST, response);
+	return readRoute(isInBody ? SEARCH : LIST, response);
 }
 
 export async function loadPracticeVoidRequests(

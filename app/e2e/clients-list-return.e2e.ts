@@ -74,7 +74,9 @@ async function enterName(page: Page) {
 	await page.getByRole('searchbox', { name: 'Find a Client by name' }).fill(NAME);
 	// The unfiltered list is on screen with its own "Load more" while the name's first page is read,
 	// so wait for that read, not the button.
-	const named = page.waitForResponse((response) => response.url().endsWith('/clients/list') && response.request().method() === 'POST');
+	const named = page.waitForResponse(
+		(response) => response.url().endsWith('/clients/list') && response.request().method() === 'POST' && (response.request().postData() ?? '').includes(NAME)
+	);
 	await page.getByRole('searchbox', { name: 'Find a Client by name' }).press('Enter');
 	await named;
 	await expect(page.getByRole('button', { name: 'Load more' })).toBeVisible();

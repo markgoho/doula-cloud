@@ -21,7 +21,7 @@ export type Attention = ClientAttention;
 export type ClientListPage = ClientListResponse;
 
 const LIST = 'GET /api/practices/{practiceId}/clients' as const;
-const LIST_BY_NAME = 'POST /api/practices/{practiceId}/clients/list' as const;
+const LIST_BY_BODY = 'POST /api/practices/{practiceId}/clients/list' as const;
 const COUNT = 'GET /api/practices/{practiceId}/clients/count' as const;
 const DOULA_COUNTS = 'GET /api/practices/{practiceId}/clients/doula-counts' as const;
 const CREATE = 'POST /api/practices/{practiceId}/clients' as const;
@@ -110,7 +110,7 @@ export function clientOrderFrom(value: string | null): ClientOrder {
 	return CLIENT_ORDER_OPTIONS.find((option) => option.value === value)?.value ?? '';
 }
 
-function clientsQuery({ cursor, showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, care }: LoadClientsOptions): URLSearchParams {
+function clientsQuery({ showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, care }: LoadClientsOptions): URLSearchParams {
 	const parts = new URLSearchParams();
 	if (showAll) parts.set('all', 'true');
 	if (needs) parts.set('needs', 'true');
@@ -125,26 +125,27 @@ function clientsQuery({ cursor, showAll, showMine, showOwing, showNoContract, do
 		parts.set('dueTo', dueTo);
 	}
 	if (order) parts.set('order', order);
-	if (cursor) parts.set('cursor', cursor);
 	return parts;
 }
 
 /** Loads one page of a Practice's Clients, Client-shaped -- ListHandler's
  * default filter, Clients in care (ADR-0017), narrowed further for a
- * contractor Doula server-side. A name filter makes it a POST with every
- * filter in the body (#1829): a Client's name is in no URL, so in no log. Throws with the response body text on a
- * non-2xx response, mirroring loadBalance's error-surfacing convention. */
+ * contractor Doula server-side. A name filter or a cursor makes it a POST with
+ * every filter in the body (#1829, #4011): a cursor holds a Client's name or due
+ * date, and neither is in a URL, so neither is in a log. Throws with the response
+ * body text on a non-2xx response, mirroring loadBalance's error-surfacing convention. */
 export async function loadClients(
 	fetcher: Fetcher,
 	practiceId: string,
 	options: LoadClientsOptions = {}
 ): Promise<ClientListPage> {
-	const response = options.name
+	const isInBody = Boolean(options.name || options.cursor);
+	const response = isInBody
 		? await fetcher(
-				...routeRequest(LIST_BY_NAME, { practiceId }, {
+				...routeRequest(LIST_BY_BODY, { practiceId }, {
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({
-					name: options.name,
+					name: options.name ?? '',
 					all: options.showAll ?? false,
 					mine: options.showMine ?? false,
 					owes: options.showOwing ?? false,
@@ -164,7 +165,7 @@ export async function loadClients(
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(options.name ? LIST_BY_NAME : LIST, response);
+	return readRoute(isInBody ? LIST_BY_BODY : LIST, response);
 }
 
 /*

@@ -79,7 +79,7 @@ func TestListHandler_LaterPagesCarryNoUpcoming(t *testing.T) {
 	}
 
 	first := e.list("")
-	second := e.list("?cursor=" + *first.NextCursor)
+	second := e.listAfter(*first.NextCursor)
 
 	if len(second.Upcoming) != 0 || len(second.Items) != 1 || second.HasMore {
 		t.Fatalf("second page = %d upcoming, %d items, hasMore=%v; want 0/1/false", len(second.Upcoming), len(second.Items), second.HasMore)

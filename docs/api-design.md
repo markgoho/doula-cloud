@@ -103,6 +103,15 @@ ORDER BY created_at DESC, id DESC
 LIMIT $4;
 ```
 
+### A cursor that can hold a person's data
+
+A cursor is encoded, not encrypted: anyone can decode it. A URL is written to the request log, so a cursor may be in one only when it holds nothing about a person (#4011).
+
+1. **A cursor of when a row was written and its id may be in the query string** of the GET.
+2. **A cursor whose sort key is a name, a due date, the day of a Visit or anything else about a person goes in the body of a POST** to the same path under `/list`. The GET answers the first page and refuses any cursor with a 400 `CURSOR_IN_URL` (`pagecursor.RefuseInURL`), in every order, so the app has one way to ask for a later page. The lists are Clients, Contracts, the Schedule, the Visits waiting for a new Doula, an Engagement's Visits and the Client's own Visits.
+3. **The POST is a read.** It is mounted exempt from `Idempotency-Key`, writes nothing and attaches no one. Where it takes nothing but the cursor, its body is `pagecursor.ListRequest`.
+4. **A new cursor-paged list in `doula-api` is named in `api/cursor_guardrail_test.go`** with what its cursor holds, or the build fails.
+
 ### Ordering
 
 A list a reader can reorder (#2869) takes the order as a query parameter and keeps the cursor honest about it.
@@ -113,7 +122,7 @@ A list a reader can reorder (#2869) takes the order as a query parameter and kee
 4. **Ties break by `id`**, in the direction of the order, so a page boundary never skips or repeats rows that share a sort key. The cursor comparison is `>` for an ascending key and `<` for a descending one, over the whole `(key, id)` tuple.
 5. **The total does not depend on the order.** A count over the same rows reads the same filter whichever order is asked for.
 
-The Visits waiting for a new Doula (`GET /api/practices/{id}/visits/waiting`, Owner and Admin only, #2874) count dated and undated Visits Practice-wide and list the Engagements holding undated ones, by Client name, cursor-paged.
+The Visits waiting for a new Doula (`GET /api/practices/{id}/visits/waiting`, Owner and Admin only, #2874) count dated and undated Visits Practice-wide and list the Engagements holding undated ones, by Client name, cursor-paged through `POST .../visits/waiting/list`.
 
 The Schedule (`GET /api/practices/{id}/visits`) is the first list on it: empty is soonest first, `latest` is `ORDER BY v.scheduled_at DESC, v.id DESC`. It also takes `limit` (#3510), the page size, a whole number from 1 to 100 with 30 as the default, on the GET and in the body of `POST .../visits/list`; anything else is a 400. The month calendar reads a whole month by following the cursor with `limit=100`, so a Practice of fourteen Doulas is a few requests rather than a dozen; the date window still bounds the read and the cursor is the same.
 

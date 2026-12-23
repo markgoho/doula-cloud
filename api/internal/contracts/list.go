@@ -116,13 +116,17 @@ type ListRequest struct {
 // own), oldest, newest or client; ?doula= and ?mine=true narrow to granted
 // attachments; ?sentFrom= and ?sentTo= together narrow to the Contracts sent
 // on those days, which leaves out a Draft, since it was never sent. A GET that carries ?search is refused, since a search can be
-// a Client's name and a URL is logged (#1829). Must be mounted behind
+// a Client's name and a URL is logged (#1829), and so is one that carries a
+// ?cursor, which holds her name in the client order (#4011). Must be mounted behind
 // staffauth.Middleware.
 func ListContractsHandler() apierr.Endpoint[ListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
 		query := r.URL.Query()
 		if query.Has("search") {
 			apierr.WriteError(w, msgSearchInGet, http.StatusBadRequest)
+			return
+		}
+		if pagecursor.RefuseInURL(w, r, "/contracts/list") {
 			return
 		}
 		serveContracts(w, r, c, ListRequest{
@@ -132,7 +136,6 @@ func ListContractsHandler() apierr.Endpoint[ListResponse] {
 			Mine:     query.Get("mine") == "true",
 			SentFrom: query.Get("sentFrom"),
 			SentTo:   query.Get("sentTo"),
-			Cursor:   query.Get("cursor"),
 		})
 	})
 }

@@ -3,6 +3,8 @@ package client_test
 import (
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/client"
@@ -10,15 +12,36 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-// readClients reads one page of the Clients list at query and requires the 200.
+// readClients reads one page of the Clients list at query and requires the
+// 200. A query with a cursor goes as the POST, which is the only way the list
+// takes one (#4011).
 func readClients(t *testing.T, srvURL, session, practiceID, query string) client.ListResponse {
 	t.Helper()
+	if req := listRequest(t, query); req.Cursor != "" {
+		return listByNameResponse(t, srvURL, session, practiceID, req)
+	}
 	resp := authedGet(t, session, srvURL+"/api/practices/"+practiceID+"/clients"+query)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("GET clients%s = %d, want 200", query, resp.StatusCode)
 	}
 	return reqtest.Decode[client.ListResponse](t, resp)
+}
+
+// listRequest is the POST body that asks for what a query string asks for.
+func listRequest(t *testing.T, query string) client.ListRequest {
+	t.Helper()
+	q, err := url.ParseQuery(strings.TrimPrefix(query, "?"))
+	if err != nil {
+		t.Fatalf("query %q: %v", query, err)
+	}
+	on := func(key string) bool { return q.Get(key) == "true" }
+	return client.ListRequest{
+		All: on("all"), Mine: on("mine"), Owes: on("owes"),
+		NoContract: on("noContract"), Needs: on("needs"),
+		Care: q.Get("care"), Doula: q.Get("doula"), Due: q.Get("due"), DueFrom: q.Get("dueFrom"), DueTo: q.Get("dueTo"),
+		Order: q.Get("order"), Cursor: q.Get("cursor"),
+	}
 }
 
 func wantClientCount(t *testing.T, page client.ListResponse, want int) {
