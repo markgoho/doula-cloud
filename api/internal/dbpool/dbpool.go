@@ -34,7 +34,7 @@ const (
 	OpsPoolShare          = 2
 	OpsMaxInstances       = 1
 	APIMaxInstances       = 4
-	APIRequestConcurrency = 8
+	APIRequestConcurrency = 80
 	IdleTimeout           = 5 * time.Minute
 
 	APIPerInstance = (MaxConnections - ReservedConnections - MigrateLogins - OpsPoolShare) / APIMaxInstances
