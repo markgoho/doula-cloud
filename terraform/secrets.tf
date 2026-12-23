@@ -448,6 +448,22 @@ resource "google_secret_manager_secret_iam_member" "stedi_api_key_runtime_access
   secret_id = google_secret_manager_secret.stedi_api_key.id
 }
 
+# Read by stedi-test-claims.yml, which files synthetic claims in Stedi's test
+# mode (#3703). Version 1 is the test key and `latest` is the production key,
+# so the condition reaches version 1 and no other.
+resource "google_secret_manager_secret_iam_member" "stedi_api_key_test_version_deploy_accessor" {
+  member    = google_service_account.github_action.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.stedi_api_key.id
+
+  condition {
+    title       = "stedi-test-key-only"
+    description = "Version 1, the test key. Never the production key."
+    expression  = "resource.name == \"projects/850855848778/secrets/doula-cloud-stedi-api-key/versions/1\""
+  }
+}
+
 # Read by `doula-api` at container start as `STEDI_WEBHOOK_SECRET`: the signing
 # secret of the Stedi event destination that posts to
 # `/api/clearinghouse/webhook` (#3461). The version is added by hand
