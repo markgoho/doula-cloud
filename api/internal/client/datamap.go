@@ -14,6 +14,8 @@ type DataTable struct {
 
 	// Deleted says Erasure deletes her rows. Otherwise the rows stay, and
 	// every text, jsonb and bytea column is in Erased or in Kept by reason.
+	// A JSON column of payer codes and payer words is Erased when its words
+	// go, though its codes stay (payerwords.go).
 	Deleted bool
 	Erased  []string
 	Kept    map[string][]string
@@ -176,8 +178,8 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "eligibility_checks",
-		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "raw"},
-		Kept:       map[string][]string{billingRecord: {"clearinghouse_payer_id", "outcome", "plan", "plan_name", "reason"}},
+		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "plan_name", "raw"},
+		Kept:       map[string][]string{billingRecord: {"clearinghouse_payer_id", "outcome", "plan", "reason"}},
 		Stays:      followsEngagement,
 		ExportFile: "eligibility_check.csv",
 		Omitted:    map[string][]string{"the raw response and the clearinghouse's own payer code are kept for the record": {"raw", "clearinghouse_payer_id"}},
@@ -280,7 +282,8 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "claim_acknowledgments",
-		Kept:       map[string][]string{billingRecord: {"messages", "payer_claim_number"}},
+		Erased:     []string{"messages"},
+		Kept:       map[string][]string{billingRecord: {"payer_claim_number"}},
 		Stays:      followsRow,
 		ExportFile: "claim_acknowledgment.csv",
 	},
@@ -293,25 +296,29 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "claim_payer_answers",
-		Kept:       map[string][]string{billingRecord: {"call_reference", "spoke_to"}, closedSet: {"answer"}},
+		Erased:     []string{"call_reference", "spoke_to"},
+		Kept:       map[string][]string{closedSet: {"answer"}},
 		Stays:      followsRow,
 		ExportFile: "claim_payer_answer.csv",
 	},
 	{
 		Name:       "claim_payments",
-		Kept:       map[string][]string{billingRecord: {"adjustments", "payer_claim_number", "payer_name", "remark_codes", "status_code", "trace_number"}},
+		Erased:     []string{"adjustments"},
+		Kept:       map[string][]string{billingRecord: {"payer_claim_number", "payer_name", "remark_codes", "status_code", "trace_number"}},
 		Stays:      followsRow,
 		ExportFile: "claim_payment.csv",
 	},
 	{
 		Name:       "claim_status_checks",
-		Kept:       map[string][]string{billingRecord: {"category", "category_code", "check_number", "status", "status_code"}},
+		Erased:     []string{"category", "status"},
+		Kept:       map[string][]string{billingRecord: {"category_code", "check_number", "status_code"}},
 		Stays:      followsRow,
 		ExportFile: "claim_status_check.csv",
 	},
 	{
 		Name:       "claim_submissions",
-		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome", "problems"}, retryState: {"last_error"}},
+		Erased:     []string{"problems"},
+		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome"}, retryState: {"last_error"}},
 		Stays:      followsRow,
 		ExportFile: "claim_submission.csv",
 		Omitted:    map[string][]string{retryState: {"attempt_count", "next_attempt_at", "last_error"}},
@@ -357,7 +364,8 @@ var dataTables = []DataTable{
 	noticeTable("visit_request_notice_outbox"),
 	{
 		Name:       "claim_payment_lines",
-		Kept:       map[string][]string{billingRecord: {"adjustments", "control_number", "remark_codes"}},
+		Erased:     []string{"adjustments"},
+		Kept:       map[string][]string{billingRecord: {"control_number", "remark_codes"}},
 		Stays:      followsRow,
 		ExportFile: "claim_payment_line.csv",
 	},
@@ -365,8 +373,8 @@ var dataTables = []DataTable{
 
 	{
 		Name: "claim_files", NoForeignKey: true,
-		Erased:     []string{"raw"},
-		Kept:       map[string][]string{billingRecord: {"contents", "kind", "transaction_id"}},
+		Erased:     []string{"contents", "raw"},
+		Kept:       map[string][]string{billingRecord: {"kind", "transaction_id"}},
 		Stays:      "names a Claim by its control number, which follows the Engagement",
 		ExportFile: "claim_file.csv",
 	},

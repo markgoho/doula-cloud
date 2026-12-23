@@ -166,3 +166,52 @@ func TestEraseClaimFilesOfPractice_EmptiesEveryFileOfThatPracticeOnce(t *testing
 	e.requireFile(first, &now)
 	e.requireFile(second, &now)
 }
+
+func TestErase_TheWordsAboutAnotherClientsClaimStayInARemittanceTheyShare(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)))
+	e.submitClaim("", "not_sent")
+	mustExec(t, e.DB.Admin, `INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents) VALUES ($1, 'remittance', '835-words', now(),
+	        '{"Claims": [{"PatientControlNumber": " pcn3479", "PaidCents": 5, "Adjustments": [{"ReasonCode": "45", "Description": "hers"}]},
+	                     {"PatientControlNumber": "SOMEONEELSE", "Adjustments": [{"ReasonCode": "45", "Description": "theirs"}]}]}')`, e.Practice.ID)
+
+	e.erase()
+
+	want := `{"Claims": [{"PaidCents": 5, "Adjustments": [{"ReasonCode": "45"}], "PatientControlNumber": " pcn3479"}, ` +
+		`{"Adjustments": [{"ReasonCode": "45", "Description": "theirs"}], "PatientControlNumber": "SOMEONEELSE"}]}`
+	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT contents::text FROM claim_files WHERE transaction_id = '835-words'`); got != want {
+		t.Errorf("contents = %s, want %s", got, want)
+	}
+}
+
+func TestEraseArrivedPayerWords_EmptiesOnlyAClaimOfAnErasedClientThatNothingHolds(t *testing.T) {
+	const held, refused = "accepted", "not_sent"
+	for _, tc := range []struct {
+		name, outcome string
+		erased        bool
+		want          string
+	}{
+		{"a Client who was not erased", refused, false, `["Lovelace"]`},
+		{"a Claim under a hold", held, true, `["Lovelace"]`},
+		{"a Claim nothing holds", refused, true, `[]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)))
+			e.submitClaim("", tc.outcome)
+			if tc.erased {
+				e.erase()
+			}
+			mustExec(t, e.DB.Admin, `UPDATE claim_submissions SET problems = '["Lovelace"]'`)
+			claimID := testdb.Scalar[string](t, e.DB.Admin, `SELECT id FROM claims`)
+
+			e.inTx(func(tx *sql.Tx) {
+				if err := client.EraseArrivedPayerWords(t.Context(), tx, claimID); err != nil {
+					t.Fatal(err)
+				}
+			})
+
+			if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT problems::text FROM claim_submissions`); got != tc.want {
+				t.Errorf("problems = %s, want %s", got, tc.want)
+			}
+		})
+	}
+}

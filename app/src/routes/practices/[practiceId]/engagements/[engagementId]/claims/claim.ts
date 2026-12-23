@@ -226,7 +226,7 @@ function replacedBy({ replaced, sentSince }: ClaimSpokenAnswer): { label: string
 	if (!sentSince) return [{ label: 'Replaced by', value: 'A later call' }];
 	const day = formatCalendarDay(sentSince.on);
 	return sentSince.paidCents === undefined
-		? [{ label: 'Replaced by status answer', value: `${sentSince.status}, ${day}` }]
+		? [{ label: 'Replaced by status answer', value: sentSince.status ? `${sentSince.status}, ${day}` : day }]
 		: [{ label: 'Replaced by payment details', value: `${formatMoney(sentSince.paidCents, 'usd')} paid, ${day}` }];
 }
 
@@ -236,7 +236,7 @@ What a Staff member wrote down from a call, never shown as an answer the payer s
 export function spokenAnswerRows(said: ClaimSpokenAnswer): { label: string; value: string }[] {
 	return [
 		{ label: 'Payer said by phone', value: spokenAnswerWords[said.answer] },
-		{ label: 'Spoke to', value: `${said.spokeTo}, ${formatCalendarDay(said.answeredOn)}` },
+		said.spokeTo ? { label: 'Spoke to', value: `${said.spokeTo}, ${formatCalendarDay(said.answeredOn)}` } : { label: 'Called', value: formatCalendarDay(said.answeredOn) },
 		...(said.reference ? [{ label: 'Call reference', value: said.reference }] : []),
 		{ label: 'Recorded by', value: `${said.recordedByName}, ${formatCalendarDay(said.recordedOn)}` },
 		...replacedBy(said)

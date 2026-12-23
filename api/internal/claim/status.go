@@ -383,8 +383,11 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	case sub.Status == SubmissionFailed:
 		return notSent("The Claim did not reach the clearinghouse. Nothing was filed.", &StatusAction{Code: ActionSendAgain, Text: "Send again"})
 	case sub.Status == SubmissionNotSent:
-		return notSent(
-			"The clearinghouse refused the Claim before the payer saw it: "+strings.Join(sub.NotSentReasons, "; ")+".",
+		reason := "The clearinghouse refused the Claim before the payer saw it."
+		if len(sub.NotSentReasons) > 0 {
+			reason = "The clearinghouse refused the Claim before the payer saw it: " + strings.Join(sub.NotSentReasons, "; ") + "."
+		}
+		return notSent(reason,
 			&StatusAction{Code: ActionRefile, Text: "Fix what is listed, then file it again"})
 	}
 

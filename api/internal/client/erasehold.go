@@ -298,8 +298,15 @@ func heldSpellings(ctx context.Context, tx *sql.Tx, clientID string) ([]FiledSpe
 
 // lockClaims holds off a send or a payment on the Client's Claims until the
 // caller's transaction ends, so a hold is never finished on a date one of
-// them is moving.
+// them is moving, and waits for a send under way, so its answer is not written
+// behind the caller.
 func lockClaims(ctx context.Context, tx *sql.Tx, clientID string) error {
+	if _, err := tx.ExecContext(ctx,
+		`SELECT s.id FROM claim_submissions s JOIN claims c ON c.id = s.claim_id JOIN engagements e ON e.id = c.engagement_id
+		  WHERE e.client_id = $1 ORDER BY s.id FOR UPDATE OF s`, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("client: lock submissions: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx,
 		`SELECT c.id FROM claims c JOIN engagements e ON e.id = c.engagement_id WHERE e.client_id = $1 ORDER BY c.id FOR UPDATE OF c`, clientID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -439,6 +446,14 @@ func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, ac
 		return 0, err
 	}
 	if err := redactEligibilityChecks(ctx, tx, clientID, false); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, err
+	}
+	if err := erasePayerWords(ctx, tx, clientID, false); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, err
+	}
+	if _, err := eraseIdempotencyKeys(ctx, tx, clientID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return 0, err
 	}

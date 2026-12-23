@@ -309,6 +309,10 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 // Deletion does not: its export hands the records to the Practice first, and
 // the cascade erases every Client in full.
 func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor activity.Actor, now time.Time, holdClaims bool) (ErasureResponse, error) {
+	if err := lockClaims(ctx, tx, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
 	var held *HeldSummary
 	if holdClaims {
 		var err error
@@ -361,6 +365,10 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		return ErasureResponse{}, err
 	}
 	if err := redactEligibilityChecks(ctx, tx, clientID, held != nil); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
+	if err := erasePayerWords(ctx, tx, clientID, held != nil); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
@@ -868,21 +876,22 @@ func redactPayerPeriods(ctx context.Context, tx *sql.Tx, clientID string, keepCl
 }
 
 // redactEligibilityChecks empties the payer's spelling of the Client's name
-// and date of birth and the raw response on every Eligibility check of the
-// Client's Engagements (#3467). A check keeps its outcome and dates. With
+// and date of birth, its words for the plan and the raw response on every
+// Eligibility check of the Client's Engagements (#3467, #4073). A check keeps
+// its outcome, its dates and the plan DoulaCloud matched. With
 // keepFiled, a spelling a submitted Claim went to its payer with stays, for
 // what is sent about that Claim later (#4072); finishing the Erasure empties
 // it too.
 func redactEligibilityChecks(ctx context.Context, tx *sql.Tx, clientID string, keepFiled bool) error {
 	if keepFiled {
 		if _, err := redactAll(ctx, tx, "eligibility responses", clientID,
-			`UPDATE eligibility_checks SET raw = NULL WHERE raw IS NOT NULL AND id IN (SELECT kept.id FROM (`+filedSpellings+`) kept)`); err != nil {
+			`UPDATE eligibility_checks SET raw = NULL, plan_name = NULL WHERE (raw IS NOT NULL OR plan_name IS NOT NULL) AND id IN (SELECT kept.id FROM (`+filedSpellings+`) kept)`); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
 	}
-	query := `UPDATE eligibility_checks SET reported_first_name = NULL, reported_last_name = NULL, reported_date_of_birth = NULL, raw = NULL
-		 WHERE (reported_first_name IS NOT NULL OR reported_last_name IS NOT NULL OR reported_date_of_birth IS NOT NULL OR raw IS NOT NULL)
+	query := `UPDATE eligibility_checks SET reported_first_name = NULL, reported_last_name = NULL, reported_date_of_birth = NULL, raw = NULL, plan_name = NULL
+		 WHERE (reported_first_name IS NOT NULL OR reported_last_name IS NOT NULL OR reported_date_of_birth IS NOT NULL OR raw IS NOT NULL OR plan_name IS NOT NULL)
 		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`
 	if keepFiled {
 		query += ` AND id NOT IN (SELECT kept.id FROM (` + filedSpellings + `) kept)`
