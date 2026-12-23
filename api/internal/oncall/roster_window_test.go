@@ -84,8 +84,8 @@ func TestRoster_NarrowingsAndHoles(t *testing.T) {
 	backup := e.backup()
 
 	// Primary through the 22nd, backup from the 23rd: no hole.
-	e.Exec(`UPDATE engagement_attachments SET on_call_to = '2026-10-22' WHERE staff_id = $1`, e.Doula.ID)
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-23' WHERE staff_id = $1`, backup.ID)
+	e.stretch("", e.Doula.ID, "", "2026-10-22")
+	e.stretch("", backup.ID, "2026-10-23", "")
 
 	w := e.roster(octTwenty, "2026-10-25").Windows[0]
 	if len(w.OnCall) != 2 || w.Uncovered || len(w.UnstaffedDays) != 0 {
@@ -101,7 +101,7 @@ func TestRoster_NarrowingsAndHoles(t *testing.T) {
 	}
 
 	// Moving the backup's start leaves the 23rd and 24th with nobody.
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-25' WHERE staff_id = $1`, backup.ID)
+	e.stretch("", backup.ID, "2026-10-25", "")
 	w = e.roster(octTwenty, octLast).Windows[0]
 	if !w.Uncovered || len(w.UnstaffedDays) != 1 || w.UnstaffedDays[0] != (oncall.Window{Start: octTwentyThree, End: "2026-10-24"}) {
 		t.Fatalf("with a hole, window = %+v, want the 23rd..24th unstaffed", w)

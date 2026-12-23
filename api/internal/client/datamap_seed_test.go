@@ -86,6 +86,7 @@ var seedStatements = []string{
 	 VALUES ({id8}, {practice}, {id7}, 'recorded', 100, (enum_first(NULL::payment_method)), '2026-01-02', 'zz:attachment_fee_payments.note', {staff}, {time})`,
 	`INSERT INTO attachment_fee_payments (practice_id, attachment_id, kind, amount_cents, target_id, reason, recorded_by, recorded_at)
 	 VALUES ({practice}, {id7}, 'reversal', -100, {id8}, 'zz:attachment_fee_payments.reason', {staff}, {time})`,
+	`INSERT INTO on_call_stretches (practice_id, attachment_id, first_day) VALUES ({practice}, {id7}, '2026-01-02')`,
 	`INSERT INTO engagement_coverage_gaps (id, engagement_id, staff_id, starts_at, ends_at, created_by, reason)
 	 VALUES ({id9}, {engagement}, {staff}, '2026-01-01Z', '2026-01-02Z', {staff}, 'zz:engagement_coverage_gaps.reason')`,
 	`INSERT INTO coverage_gap_outbox (practice_id, gap_id, requested_by_staff_id, last_error) VALUES ({practice}, {id9}, {staff}, 'zz:coverage_gap_outbox.last_error')`,

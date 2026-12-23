@@ -53,8 +53,7 @@ var rawWrite = regexp.MustCompile(`(?i)\b(UPDATE|INSERT\s+INTO)\s+engagement_att
 // writesElsewhere are the files besides the writer that hold such a
 // statement, each with why it is not a lifecycle move.
 var writesElsewhere = map[string]string{
-	"internal/oncall/engagement_writes.go": "a Narrowing writes on_call_from/on_call_to on an open, granted Attachment; it never touches origin, attached_by or the ending",
-	"internal/testdb/seed.go":              "test scaffolding: seeds rows directly, outside any route",
+	"internal/testdb/seed.go": "test scaffolding: seeds rows directly, outside any route",
 }
 
 // TestWrites_GoThroughTheDeclaredTransitions is self-updating: a new file

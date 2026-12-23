@@ -61,7 +61,8 @@ type BulkGapResponse struct {
 }
 
 // gapHit is a birth a time meets: the Engagement, the time cut to the
-// Doula's own days on it, and her gap already in force over that cut.
+// Doula's own days on it, and her gap already in force over that cut. A time
+// that meets several of her stretches is one gap, from the first to the last.
 type gapHit struct {
 	engagement engagementOnCall
 	startsAt   time.Time
@@ -72,8 +73,8 @@ type gapHit struct {
 // hitBirths finds the live births staffID holds a granted Attachment on
 // whose days she is on call for meet [startsAt, endsAt). The read is by
 // her Attachment, in the query (ADR-0008 Reach), so it holds only her own
-// Engagements. Her days are her narrowing, or the whole window without
-// one, and the time is cut to them so a backup's evening before her days
+// Engagements. Her days are her stretches, or the whole window without
+// any, and the time is cut to them so a backup's evening before her days
 // begin raises nothing.
 func hitBirths(call staffauth.Call, r *http.Request, settings practiceSettings, staffID string, startsAt, endsAt time.Time) ([]gapHit, error) {
 	engagements, err := loadEngagements(r.Context(), call.Tx, call.PracticeID, settings, engagementsFilter{attachedStaffID: staffID})
@@ -88,15 +89,12 @@ func hitBirths(call staffauth.Call, r *http.Request, settings practiceSettings, 
 			continue
 		}
 		i := slices.IndexFunc(e.doulas, func(d attachedDoula) bool { return d.staffID == staffID })
-		days, ok := e.window.Effective(e.doulas[i].from, e.doulas[i].to)
-		if !ok {
+		met := meeting(e.window.Held(e.doulas[i].stretches), daysOf(startsAt, endsAt, settings.zone))
+		if len(met) == 0 {
 			continue
 		}
-		from, to := days.Bounds(settings.zone)
+		from, to := Window{Start: met[0].Start, End: met[len(met)-1].End}.Bounds(settings.zone)
 		cutStart, cutEnd := later(startsAt, from), earlier(endsAt, to)
-		if !cutEnd.After(cutStart) {
-			continue
-		}
 		hits = append(hits, gapHit{engagement: e, startsAt: cutStart, endsAt: cutEnd})
 		ids = append(ids, e.id)
 	}

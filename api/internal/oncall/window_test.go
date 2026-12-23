@@ -1,6 +1,7 @@
 package oncall_test
 
 import (
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/oncall"
@@ -198,6 +199,46 @@ func TestEffectiveInterval(t *testing.T) {
 			}
 			if !ok || got.Start != tt.wantFrom || got.End != tt.wantTo {
 				t.Fatalf("effective = %+v (ok=%v), want %s..%s", got, ok, tt.wantFrom, tt.wantTo)
+			}
+		})
+	}
+}
+
+func TestHeld(t *testing.T) {
+	window := oncall.Window{Start: windowStart, End: windowEnd}
+
+	tests := []struct {
+		name      string
+		stretches []oncall.Stretch
+		want      []oncall.Window
+	}{
+		{name: "no stretch is the whole window", want: []oncall.Window{window}},
+		{
+			name: "every stretch is read, earliest first",
+			stretches: []oncall.Stretch{
+				{From: new(octTwentyThree)},
+				{From: new(octTwelfth), To: new(octFifteen)},
+			},
+			want: []oncall.Window{{Start: octTwelfth, End: octFifteen}, {Start: octTwentyThree, End: windowEnd}},
+		},
+		{
+			name: "a stretch across the edge is cut to it and one outside gives nothing",
+			stretches: []oncall.Stretch{
+				{From: new(octFirst), To: new(octTwelfth)},
+				{From: new("2026-12-01"), To: new("2026-12-03")},
+			},
+			want: []oncall.Window{{Start: windowStart, End: octTwelfth}},
+		},
+		{
+			name:      "every stretch outside the window is no day at all",
+			stretches: []oncall.Stretch{{From: new("2026-12-01")}},
+			want:      []oncall.Window{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := window.Held(tt.stretches); !slices.Equal(got, tt.want) {
+				t.Fatalf("held = %+v, want %+v", got, tt.want)
 			}
 		})
 	}

@@ -4,19 +4,15 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
-	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/staffauth"
 )
 
-// The refusals the two per-Engagement writes own.
+// The refusals the per-Engagement writes own.
 const (
 	MsgNotABirth      = "Only birth work has an on-call window."
-	MsgNotAttached    = "This doula is not on this birth."
-	MsgNarrowOrder    = "The last day must be on or after the first day."
-	MsgNarrowDate     = "Enter a date, such as 2026-10-09."
 	MsgEngagementGone = "engagement not found"
 )
 
@@ -107,86 +103,6 @@ func validateRule(req RuleRequest) map[string]string {
 	return details
 }
 
-// NarrowingRequest is one Doula's narrowing, as calendar days in the
-// Practice's zone. Both null clears it: she is on call for the whole
-// window again.
-type NarrowingRequest struct {
-	From *string `json:"from"`
-	To   *string `json:"to"`
-}
-
-// NarrowingResponse is the narrowing as stored, a date left out when open.
-type NarrowingResponse struct {
-	From *string `json:"from,omitzero"`
-	To   *string `json:"to,omitzero"`
-}
-
-// PutNarrowingHandler sets or clears one attached Doula's narrowing --
-// the part of the window she is on call for, which is what makes a
-// primary and a backup expressible with no second entity. Owner and
-// Admin only, declared at the mount, the pair that schedules. Recorded
-// in the Engagement's Activity log.
-//
-// Must be mounted behind staffauth.Middleware.
-func PutNarrowingHandler() apierr.Endpoint[NarrowingResponse] {
-	return staffauth.HandlerOf(func(w apierr.Reply[NarrowingResponse], r *http.Request, c staffauth.Call) {
-		staffID := c.ID("staffId")
-		var req NarrowingRequest
-		if !apierr.DecodeJSON(w, r, &req) {
-			return
-		}
-		req.From, req.To = blankToNil(req.From), blankToNil(req.To)
-		details := map[string]string{}
-		for field, value := range map[string]*string{"from": req.From, "to": req.To} {
-			if value != nil {
-				if _, err := time.Parse(dateLayout, *value); err != nil {
-					details[field] = MsgNarrowDate
-				}
-			}
-		}
-		if len(details) == 0 && req.From != nil && req.To != nil && *req.To < *req.From {
-			details["to"] = MsgNarrowOrder
-		}
-		if len(details) > 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "The on-call days could not be saved.", details)
-			return
-		}
-
-		var before NarrowingRequest
-		var from, to sql.NullString
-		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT ea.on_call_from::text, ea.on_call_to::text
-			   FROM engagement_attachments ea
-			   JOIN engagements e ON e.id = ea.engagement_id
-			  WHERE ea.engagement_id = $1 AND ea.staff_id = $2 AND e.practice_id = $3
-			    AND ea.state = 'granted'
-			  FOR UPDATE OF ea`,
-			c.EngagementID, staffID, c.PracticeID,
-		).Scan(&from, &to)
-		switch {
-		case errors.Is(err, sql.ErrNoRows):
-			apierr.Write(w, http.StatusNotFound, apierr.CodeNotFound, MsgNotAttached, nil)
-			return
-		case err != nil:
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		before.From, before.To = nullString(from), nullString(to)
-
-		if !sameString(before.From, req.From) || !sameString(before.To, req.To) {
-			if !updateAndRecord(w, r, c, activity.ActionOnCallNarrowingChanged, map[string]any{activity.DiffKeyAttachedStaffID: staffID, diffBefore: before, diffAfter: req},
-				`UPDATE engagement_attachments SET on_call_from = $3, on_call_to = $4
-				  WHERE engagement_id = $1 AND staff_id = $2 AND state = 'granted'`,
-				c.EngagementID, staffID, req.From, req.To) {
-				// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
-				return
-			}
-		}
-		w.JSON(http.StatusOK, NarrowingResponse(req))
-	}, staffauth.EngagementID(), staffauth.PathID("staff", "staffId"))
-}
-
 // updateAndRecord runs one on-call UPDATE and writes the Engagement ledger
 // row for it on the same transaction, answering 500 itself and reporting
 // false when either fails.
@@ -217,11 +133,4 @@ func intPtr(v sql.NullInt64) *int {
 	}
 	n := int(v.Int64)
 	return &n
-}
-
-func blankToNil(s *string) *string {
-	if isBlank(s) {
-		return nil
-	}
-	return s
 }

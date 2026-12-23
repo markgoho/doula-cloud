@@ -53,7 +53,8 @@ type RosterWindow struct {
 	Gaps          []Gap          `json:"gaps"`
 	UnstaffedDays []Window       `json:"unstaffedDays"`
 	// Uncovered is true where some part of the range has nobody on call:
-	// a run of days no narrowing covers, or a gap with nobody covering it.
+	// a run of days no stretch covers, or a gap on a Doula's own days with
+	// nobody covering it.
 	Uncovered bool `json:"uncovered"`
 	// Tonight is present only when today is in the range and in the
 	// birth's days.
@@ -74,16 +75,15 @@ type Holder struct {
 	CoveringFor *string `json:"coveringFor,omitempty"`
 }
 
-// RosterOnCall is one attached Doula and the part of the window she is on
-// call for. Narrowed says whether that is her own narrowing or the whole
-// window. AtOnce names each other birth whose days she shares with this
-// one inside the range; absent where there is none, and absent for a
-// contractor reading a colleague.
+// RosterOnCall is one attached Doula and each run of days in the range she
+// is on call for, whole where it crosses the range's edge. Narrowed says
+// whether those are her own stretches or the whole window. AtOnce names each
+// other birth whose days she shares with this one inside the range; absent
+// where there is none, and absent for a contractor reading a colleague.
 type RosterOnCall struct {
 	StaffID  string        `json:"staffId"`
 	Name     string        `json:"name"`
-	From     string        `json:"from"`
-	To       string        `json:"to"`
+	Days     []Window      `json:"days"`
 	Narrowed bool          `json:"narrowed"`
 	AtOnce   []AtOnceBirth `json:"atOnce,omitempty"`
 }

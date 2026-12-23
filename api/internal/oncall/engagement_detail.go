@@ -15,7 +15,7 @@ import (
 
 // EngagementOnCall is one Engagement's on-call panel: its window or the
 // stated reason it has none, the rule that decides it, each Doula on the
-// birth with her narrowing, and every gap in the window that has not
+// birth with her stretches, and every gap in the window that has not
 // been cleared.
 type EngagementOnCall struct {
 	Window         *Window           `json:"window,omitempty"`
@@ -120,16 +120,14 @@ type RuleView struct {
 }
 
 // EngagementDoula is one Doula with an open, granted Attachment on the
-// birth. From and To are her narrowing, absent where she has none;
-// OnCallFrom and OnCallTo are the days she is actually on call, absent
-// where there is no window or her narrowing misses it.
+// birth. Stretches is what was stated for her, empty where she is on call for
+// the whole window; OnCall is the days she is actually on call, empty where
+// there is no window or every stretch misses it.
 type EngagementDoula struct {
-	StaffID    string  `json:"staffId"`
-	Name       string  `json:"name"`
-	From       *string `json:"from,omitempty"`
-	To         *string `json:"to,omitempty"`
-	OnCallFrom *string `json:"onCallFrom,omitempty"`
-	OnCallTo   *string `json:"onCallTo,omitempty"`
+	StaffID   string    `json:"staffId"`
+	Name      string    `json:"name"`
+	Stretches []Stretch `json:"stretches"`
+	OnCall    []Window  `json:"onCall"`
 	// OtherBirthsTonight is how many other births she holds tonight, by
 	// the same tonightOf the panel's own Tonight is made with: on call
 	// for it, or covering a gap on it. A count only (#3028).
@@ -218,11 +216,9 @@ func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
 		resp.Rule.Settings = settingsOf(e.rule)
 		resp.Window, resp.NoWindowReason = e.window, e.reason
 		for _, d := range e.doulas {
-			row := EngagementDoula{StaffID: d.staffID, Name: d.name, From: d.from, To: d.to}
+			row := EngagementDoula{StaffID: d.staffID, Name: d.name, Stretches: d.stretches, OnCall: []Window{}}
 			if e.window != nil {
-				if eff, ok := e.window.Effective(d.from, d.to); ok {
-					row.OnCallFrom, row.OnCallTo = &eff.Start, &eff.End
-				}
+				row.OnCall = e.window.Held(d.stretches)
 			}
 			resp.Doulas = append(resp.Doulas, row)
 		}

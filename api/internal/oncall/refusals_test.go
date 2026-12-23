@@ -27,12 +27,11 @@ func TestWrites_RefuseAMalformedPathOrBody(t *testing.T) {
 		{"a gap is recorded with a body that is not JSON", http.MethodPost, e.gapsURL(), "{"},
 		{"a gap is edited with a body that is not JSON", http.MethodPut, e.gapsURL() + "/" + e.Birth.ID, "{"},
 		{"a rule is set with a body that is not JSON", http.MethodPut, e.ruleURL(), "{"},
-		{"a narrowing is set with a body that is not JSON", http.MethodPut, e.narrowURL(e.Doula.ID), "{"},
 		{"the settings are set with a body that is not JSON", http.MethodPut, e.settingsURL(), "{"},
 		{"a gap is recorded on an Engagement id that is not a uuid", http.MethodPost, bad + "/coverage-gaps", "{}"},
 		{"a rule is set on an Engagement id that is not a uuid", http.MethodPut, bad + "/on-call-rule", "{}"},
-		{"a narrowing is set on an Engagement id that is not a uuid", http.MethodPut, bad + "/attachments/" + e.Doula.ID + "/on-call", "{}"},
-		{"a narrowing is set for a Staff id that is not a uuid", http.MethodPut, e.narrowURL("nope"), "{}"},
+		{"days are set on an Engagement id that is not a uuid", http.MethodPut, bad + "/on-call-days", "{}"},
+		{"days are set with a body that is not JSON", http.MethodPut, e.daysURL(), "{"},
 		{"a gap is edited with an id that is not a uuid", http.MethodPut, e.gapsURL() + "/nope", "{}"},
 		{"a gap is cleared with an id that is not a uuid", http.MethodDelete, e.gapsURL() + "/nope", ""},
 		{"the panel is read on an Engagement id that is not a uuid", http.MethodGet, bad + "/on-call", ""},
@@ -198,7 +197,7 @@ func TestRoster_SortsAndSkipsWhatItShould(t *testing.T) {
 	e.attachNewBirth("Ada Second", e.Doula)
 	// A narrowing that misses the window: she is attached and on call for
 	// none of it, so the whole window reads as unstaffed.
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2027-01-01' WHERE engagement_id = $1`, e.Birth.ID)
+	e.stretch(e.Birth.ID, "", "2027-01-01", "")
 
 	got := e.roster(windowStart, octLast)
 

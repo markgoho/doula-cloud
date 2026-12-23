@@ -6,14 +6,13 @@ import (
 )
 
 // UnstaffedDays is every run of days inside window on which no Doula is on
-// call -- the holes narrowings leave -- that meets rng. A run is whole:
+// call -- the holes stretches leave -- that meets rng. A run is whole:
 // it is not cut at the range's edges, so the same hole reads the same
-// under any range that reaches it. effectives is each
-// attached Doula's own effective interval (Window.Effective), in any
-// order and possibly overlapping. A window with nobody's narrowing
-// leaving a gap returns nil.
+// under any range that reaches it. effectives is every
+// run of days an attached Doula holds (Window.Held), in any order and
+// possibly overlapping. A window with no hole returns nil.
 //
-// Day-granular because narrowings are: a coverage gap, which is hours,
+// Day-granular because stretches are: a coverage gap, which is hours,
 // is reported beside this rather than folded into it, so the roster can
 // say "nobody is on call on the 16th" and "Maya cannot be reached on
 // Saturday night, and nobody is covering" as the two different facts
