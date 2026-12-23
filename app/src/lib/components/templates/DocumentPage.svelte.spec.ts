@@ -112,6 +112,17 @@ describe('DocumentPage.svelte', () => {
 		expect(container.querySelector('[data-load-error]')).not.toBeNull();
 	});
 
+	it('draws what the page holds without its read under the failure, and nowhere else', async () => {
+		const besideFailure = textSnippet('Call the Practice');
+		const { unmount } = await setup({ read: { status: 'failed', message: 'Failed to load Contract' }, besideFailure });
+		await expect.element(page.getByText('Call the Practice')).toBeVisible();
+		await unmount();
+
+		await setup({ besideFailure });
+		await expect.element(page.getByText('The agreed scope of service')).toBeVisible();
+		expect(page.getByText('Call the Practice').elements()).toHaveLength(0);
+	});
+
 	it('renders the title, the back link and the "none yet" sentence when the document does not exist yet', async () => {
 		const { container } = await setup({ empty: 'No contract has been sent for your care yet.' });
 

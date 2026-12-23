@@ -108,7 +108,7 @@ func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st S
 	return st, nil
 }
 
-func loadCorrection(ctx context.Context, tx *sql.Tx, versionID string) (*Correction, error) {
+func loadCorrection(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (*Correction, error) {
 	var corrected string
 	var out Correction
 	if err := tx.QueryRowContext(ctx,
@@ -117,7 +117,7 @@ func loadCorrection(ctx context.Context, tx *sql.Tx, versionID string) (*Correct
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
 	}
-	got, err := loadReturned(ctx, tx, corrected)
+	got, err := loadReturned(ctx, tx, practiceID, corrected)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err

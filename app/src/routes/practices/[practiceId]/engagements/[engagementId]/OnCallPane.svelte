@@ -53,7 +53,7 @@
 		narrowTo = $bindable(),
 		loadFailure,
 		loadOnCall,
-		loadActivity,
+		facts,
 		onPutDoulaOn,
 		onFilled,
 		onGiveDueDate,
@@ -141,8 +141,7 @@
 
 	async function finishStart() {
 		isStartOpen = false;
-		void loadActivity();
-		await loadOnCall();
+		await facts.changed('onCallChanged');
 		onCallActed.say('On-call start saved.');
 	}
 
@@ -261,8 +260,7 @@
 				const name = onCall?.doulas.find((doula) => doula.staffId === gapStaffId)?.name ?? 'the Doula';
 				const verb = gapBeingChangedId ? 'changed' : 'recorded';
 				closeAway();
-				void loadActivity();
-				await loadOnCall();
+				await facts.changed('onCallChanged');
 				onCallActed.say(`The time ${name} cannot be reached is ${verb}.`);
 			},
 			async (refusal) => inFieldOrder(await orThrownErrors(gapFieldIds)(refusal))
@@ -274,8 +272,7 @@
 		try {
 			await clearGap(apiFetchWithSession, reference.practiceId, reference.engagementId, gap.id);
 			closeAway();
-			void loadActivity();
-			await loadOnCall();
+			await facts.changed('onCallChanged');
 			onCallActed.say(`${gap.staffName} can be reached again.`);
 		} catch (error) {
 			clearError = error instanceof Error ? error.message : 'We could not clear this time.';
@@ -291,8 +288,7 @@
 				to: narrowTo[doula.staffId] === '' ? undefined : narrowTo[doula.staffId]
 			});
 			closeDays();
-			void loadActivity();
-			await loadOnCall();
+			await facts.changed('onCallChanged');
 			onCallActed.say(`The on-call days for ${doula.name} are saved.`);
 		} catch (error) {
 			onCallDaysError = error instanceof Error ? error.message : 'We could not save the on-call days.';

@@ -19,6 +19,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import { CONNECTION_PROBLEM, refusalError } from '#lib/formErrors.js';
 	import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
+	import UrgentCall from '#lib/components/molecules/UrgentCall.svelte';
 	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
@@ -44,10 +45,13 @@
 	 * and will anyone see it tonight?". It says it went, to whom, where a
 	 * reply arrives, and that a message is not an alarm (ADR-0002), in
 	 * the Notifications screen's words for the same fact. No reply time
-	 * is promised: nothing records one.
+	 * is promised: nothing records one. Where the Practice set a number for
+	 * urgent calls (#3933), it stands above the reply row and says the last
+	 * part itself.
 	 */
+	const urgentPhone = $derived(page.data.urgentCallPhone as string | undefined);
 	const sentConfirmation = $derived(
-		`Message sent to ${page.data.practiceName || 'your doula'}. A reply will show here. Do not rely on messages for anything urgent.`
+		`Message sent to ${page.data.practiceName || 'your doula'}. A reply will show here.${urgentPhone ? '' : ' Do not rely on messages for anything urgent.'}`
 	);
 
 	const zoneNote = $derived(
@@ -201,6 +205,10 @@
 	}
 </script>
 
+{#snippet urgentCall()}
+	<UrgentCall phone={urgentPhone!} line={page.data.urgentCallLine} />
+{/snippet}
+
 {#snippet content()}
 	{#if zoneNote}
 		<Text text={zoneNote} tone="muted" />
@@ -219,6 +227,7 @@
 		readerSenderType="client"
 		showsFaces
 		{sentConfirmation}
+		aboveReply={urgentPhone ? urgentCall : undefined}
 	/>
 {/snippet}
 

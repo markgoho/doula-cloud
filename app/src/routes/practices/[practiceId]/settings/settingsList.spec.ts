@@ -69,6 +69,7 @@ describe('settingAt', () => {
 		expect(settingAt(at('/payments/payment-terms'))).toBe('gettingPaid');
 		expect(settingAt(at('/credits'))).toBe('credits');
 		expect(settingAt(at('/claim-charges'))).toBe('claimCharges');
+		expect(settingAt(at('/urgent-calls'))).toBe('urgentCalls');
 		expect(settingAt(at('/nothing'))).toBeUndefined();
 	});
 

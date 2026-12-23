@@ -76,6 +76,7 @@
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
+	import UrgentCall from '#lib/components/molecules/UrgentCall.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
 	type Detail = PortalDetail;
@@ -164,7 +165,7 @@
 	 * something the other pages take from it has changed, or the service
 	 * refused, which is the layout's to say.
 	 */
-	const FROM_LAYOUT = ['practiceName', 'practiceTimezone', 'clientName', 'offersBirthPlan'] as const;
+	const FROM_LAYOUT = ['practiceName', 'practiceTimezone', 'clientName', 'offersBirthPlan', 'urgentCallPhone', 'urgentCallLine'] as const;
 
 	async function readDetail(engagementId: string): Promise<Detail> {
 		if (isEngagementReadNew()) return { ...(page.data as Detail) };
@@ -480,6 +481,9 @@
 						</div>
 					{/if}
 					<Link href={routes.messages} label="Send a message" variant="pill" icon="chat-circle" />
+					{#if detail.urgentCallPhone}
+						<UrgentCall phone={detail.urgentCallPhone} line={detail.urgentCallLine} />
+					{/if}
 				</div>
 			</section>
 
@@ -568,10 +572,27 @@
 	`<title>`, which SvelteKit's navigation announcer reads aloud, so two
 	Engagements at one Practice announce different words.
 
+	#3933: a send in Messages clears what the tab held of this page, so with
+	no signal after it this page fails. The number is still in the layout's
+	read, and stays.
+
 	The Birth plan line follows `offersBirthPlan`, the same one answer the nav
 	item reads (#311, #294): where none is offered she meets no mention of it.
 -->
-<DocumentPage isWide title="Your care" serviceName={label} read={care.frame('Loading your care')} {content} />
+{#snippet urgentCallAlone()}
+	{#if page.data.urgentCallPhone}
+		<UrgentCall phone={page.data.urgentCallPhone} line={page.data.urgentCallLine} />
+	{/if}
+{/snippet}
+
+<DocumentPage
+	isWide
+	title="Your care"
+	serviceName={label}
+	read={care.frame('Loading your care')}
+	besideFailure={urgentCallAlone}
+	{content}
+/>
 
 <style>
 	@layer components {

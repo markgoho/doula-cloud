@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
+	import UrgentCall from '#lib/components/molecules/UrgentCall.svelte';
 	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
 
 	/*
@@ -73,6 +74,10 @@
 		);
 </script>
 
+{#snippet urgentCall()}
+	<UrgentCall phone="+15855550142" line="Labor, bleeding, waters breaking, or anything that worries you after nine at nig" />
+{/snippet}
+
 <stack-l space="var(--space-6)">
 	<h1>Message thread</h1>
 
@@ -127,6 +132,11 @@
 			attachmentPreviewURLs={{ m2: previewImage }}
 			sentConfirmation="Message sent to Highland Midwifery and Doula Group of the Finger Lakes. A reply will show here. Do not rely on messages for anything urgent."
 		/>
+	</section>
+
+	<section>
+		<h2>Read by the Client, with the Practice's number for urgent calls</h2>
+		<MessageThread {...noMessages} ownSide="client" {messages} aboveReply={urgentCall} />
 	</section>
 
 	<section>

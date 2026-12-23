@@ -29,9 +29,10 @@
 		practiceId: string;
 		engagementId: string;
 		read?: PageRead<SuperbillList>;
+		onVoided?: () => void | Promise<void>;
 	}
 
-	let { practiceId, engagementId, read = new PageRead<SuperbillList>() }: Properties = $props();
+	let { practiceId, engagementId, read = new PageRead<SuperbillList>(), onVoided }: Properties = $props();
 
 	const list = $derived(read.value);
 	let isStarting = $state(false);
@@ -82,6 +83,7 @@
 		}
 		voidingId = '';
 		superbillVoided.say(`${item.reference ?? 'The Superbill'} is voided. Start a Superbill to issue a corrected one.`);
+		void onVoided?.();
 		await read.load(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
 	}
 

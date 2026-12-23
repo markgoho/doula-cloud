@@ -16,6 +16,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import type { Instance } from '#lib/planInstance.js';
 import type { RouteFixture } from '../../../../../routeFixture.js';
 import type { RouteParams as RouteParameters } from './$types';
+import { instance as portalInstance } from '../../../../../portal/(authenticated)/engagements/[engagementId]/birth-plan/page.fixture.js';
 import Page from './+page.svelte';
 
 const clientDisplayName = 'Anne-Marie Ochieng-Whitfield';
@@ -32,23 +33,9 @@ export const engagement = {
 };
 
 export const instance: Instance = {
-	engagementId: 'engagement-1',
-	planType: 'birth_plan',
-	// #2209, #2355: a long Client name, two Doulas and a long Practice
-	// name, so the 320px sweep meets the masthead at its widest.
-	masthead: {
-		clientName: 'Anne-Marie Ochieng-Whitfield',
-		doulas: ['Persephone Abernathy-Castellanos', 'Lena Vasquez'],
-		practiceName: 'Highland Midwifery and Doula Group of the Finger Lakes',
-		changedOn: '2026-10-27'
-	},
-	fields: [
-		{ id: 'support-people', type: 'long_text', label: 'Who do you want with you, and what should we know about them?', order: 1 },
-		{ id: 'people-present', type: 'multi_select', label: 'Who do you want in the room with you?', order: 2 }
-	],
+	...portalInstance,
 	answers: {
-		'support-people':
-			'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
+		...portalInstance.answers,
 		'people-present': [
 			'Her partner, for the whole labor',
 			'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake'

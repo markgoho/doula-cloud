@@ -33,11 +33,9 @@
 		yourFeeRows,
 		YOUR_FEE_LINE,
 		birthOutcomeWords,
-		type BirthOutcomeFacts,
 		type BirthOutcomeRequest,
 		type EngagementSummary,
-		type Visit,
-		type WhoIsOn
+		type Visit
 	} from '#lib/engagementDetail.js';
 	import { isDoulaSelect, kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import {
@@ -55,6 +53,7 @@
 	} from '#lib/portalInvite.js';
 	import { isErased } from '#lib/clientStanding.js';
 	import type { PageData } from './$types';
+	import { EngagementFacts } from './engagementFacts.svelte.js';
 	import { stampText } from '#lib/stamp.js';
 	import { landOnSection } from '#lib/landOnRow.js';
 	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
@@ -143,7 +142,7 @@
 	import type { ClaimSummary } from './claims/claim.js';
 	import PayerSection from './PayerSection.svelte';
 	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
-	import type { SuperbillList } from './superbills/superbill.js';
+	import { loadSuperbills, type SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { actStatus, provideActStatus, type ActStatus } from '#lib/actStatus.svelte.js';
 	import { beginRefresh, dropHeld, heldRead, holdKey, isRefusedRead, sharedRead, whenAtRest, writesSoFar } from '#lib/heldReads.svelte.js';
@@ -234,7 +233,11 @@
 		data,
 		outcome
 	}: { data: Omit<PageData, 'read'> & EngagementSummary; outcome?: string } = $props();
-	const detail = $derived(data);
+	const facts = new EngagementFacts(
+		() => data,
+		() => loadEngagement(apiFetchWithSession, reference)
+	);
+	const detail = $derived(facts.current);
 
 	provideActStatus(
 		() => pickedSection,
@@ -294,16 +297,8 @@
 		engagementId: page.params.engagementId!
 	});
 
-	// #253: the Engagement's status and its next legal moves, overlaid on
-	// the load-time read once a move succeeds -- so the page reflects it
-	// without a reload. Written by both paths below (the bare-click moves
-	// and the completing form), which is why it is one plain $state
-	// rather than living inside either path's own submission object.
-	// undefined means "no move made yet", in which case
-	// `displayStatus`/`displayStatusMoves` fall back to `detail` itself.
-	let statusOverride = $state<{ status: string; statusMoves: string[] } | undefined>();
-	const displayStatus = $derived(statusOverride?.status ?? detail?.status ?? '');
-	const displayStatusMoves = $derived(statusOverride?.statusMoves ?? detail?.statusMoves ?? []);
+	const displayStatus = $derived(detail.status);
+	const displayStatusMoves = $derived(detail.statusMoves);
 	const isIntake = $derived(displayStatus === 'intake');
 	const headerStatusMoves = $derived(isIntake ? displayStatusMoves.filter((move) => move !== 'completed') : displayStatusMoves);
 	const isEndableFromIntake = $derived(isIntake && displayStatusMoves.includes('completed'));
@@ -356,15 +351,14 @@
 			return;
 		}
 		recordActed.clear();
+		let moved: Partial<EngagementSummary> = {};
 		const hasMoved = await directMove.mutate(async () => {
-			statusOverride = await changeEngagementStatus(apiFetchWithSession, reference, move);
+			moved = await changeEngagementStatus(apiFetchWithSession, reference, move);
 		}, 'We could not change the status.');
 		if (!hasMoved) return;
+		const reread = facts.changed('statusChanged', moved);
 		closeChange(`Care is now ${engagementStatusText(displayStatus)}.`);
-		await refreshWhoIsOn();
-		await loadOnCall();
-		await loadDoulaFeesSection();
-		await loadActivity();
+		await reread;
 	}
 
 	// Completing asks for a reason -- GOV.UK's question-page pattern
@@ -388,7 +382,7 @@
 			if (!completeReasonValue) {
 				return [{ message: 'Select why care is ending', targetId: endingReasonFieldId }];
 			}
-			statusOverride = await changeEngagementStatus(
+			const moved = await changeEngagementStatus(
 				apiFetchWithSession,
 				reference,
 				'completed',
@@ -397,15 +391,9 @@
 			);
 			completeReasonValue = '';
 			completeNoteValue = '';
+			const reread = facts.changed('statusChanged', moved);
 			closeChange(`Care is now ${engagementStatusText(displayStatus)}.`);
-			// #2270: completion ends every Attachment, so On call is read
-			// again too, and no longer lists a Doula who is off the birth.
-			// So are the Doula fees (#2605), whose rows read each ended
-			// Attachment's span.
-			await refreshWhoIsOn();
-			await loadOnCall();
-			await loadDoulaFeesSection();
-			await loadActivity();
+			await reread;
 		}, orThrownErrors(completeFieldIds));
 	}
 
@@ -420,24 +408,13 @@
 		!isAmbientContractor(data.session) && (isPracticeOwnerOrAdmin || isDoula(data.session))
 	);
 
-	// #943: what happened to the pregnancy, overlaid on the load-time read
-	// once a record succeeds, exactly as statusOverride above does -- so
-	// the section reads back the new pair without a reload. `undefined`
-	// means "no write on this page view", which falls back to `detail`.
-	// The overlay holds the whole pair rather than the outcome alone,
-	// because a *cleared* pair is a write whose result is two absences,
-	// and two separate overrides could not tell that apart from "nothing
-	// written yet" (recordBirthOutcome normalizes the endpoint's own
-	// `null`s to absent before this ever sees them).
-	let birthOutcomeOverride = $state<BirthOutcomeFacts | undefined>();
-	const birthOutcome = $derived<BirthOutcomeFacts>(
-		birthOutcomeOverride ?? {
-			birthOutcome: detail?.birthOutcome,
-			pregnancyEndedOn: detail?.pregnancyEndedOn,
-			birthOutcomeRecordedBy: detail?.birthOutcomeRecordedBy,
-			birthOutcomeRecordedAt: detail?.birthOutcomeRecordedAt
-		}
-	);
+	// #943: what happened to the pregnancy, and who recorded it.
+	const birthOutcome = $derived({
+		birthOutcome: detail.birthOutcome,
+		pregnancyEndedOn: detail.pregnancyEndedOn,
+		birthOutcomeRecordedBy: detail.birthOutcomeRecordedBy,
+		birthOutcomeRecordedAt: detail.birthOutcomeRecordedAt
+	});
 
 	async function handleRecordBirthOutcome(
 		request: BirthOutcomeRequest,
@@ -445,53 +422,32 @@
 	) {
 		const result = await recordBirthOutcome(apiFetchWithSession, reference, request, fieldIds);
 		if (result.kind === 'recorded') {
-			birthOutcomeOverride = result.facts;
-			void refreshBirthPlanOffer();
-			void loadActivity();
+			// All four are written: a cleared pair answers with none of them.
+			const { birthOutcome: recorded, pregnancyEndedOn, birthOutcomeRecordedBy, birthOutcomeRecordedAt } = result.facts;
+			void facts.changed('birthOutcomeRecorded', {
+				birthOutcome: recorded,
+				pregnancyEndedOn,
+				birthOutcomeRecordedBy,
+				birthOutcomeRecordedAt
+			});
 		}
 		return result;
 	}
 
-	// #2277, #2317: whether a Birth Plan can be started, and whether the
-	// Client is shown one, as the BFF answers it. A kind change or a
-	// recorded outcome on this page view reads the answer again rather
-	// than re-spelling ADR-0015's rule here.
-	let birthPlanOfferOverride = $state<Pick<EngagementSummary, 'offersBirthPlanToStart' | 'offersBirthPlan'>>();
-	const birthPlanOffer = $derived(
-		birthPlanOfferOverride ?? {
-			offersBirthPlanToStart: detail.offersBirthPlanToStart,
-			offersBirthPlan: detail.offersBirthPlan
-		}
-	);
-
 	const NO_BIRTH_PLAN_ON_POSTPARTUM = 'No Birth Plan. This is postpartum care.';
 	const NO_BIRTH_PLAN_AFTER_OUTCOME = 'No Birth Plan. The birth outcome is recorded.';
 
-	async function refreshBirthPlanOffer() {
-		try {
-			const fresh = await loadEngagement(apiFetchWithSession, reference);
-			birthPlanOfferOverride = {
-				offersBirthPlanToStart: fresh.offersBirthPlanToStart,
-				offersBirthPlan: fresh.offersBirthPlan
-			};
-		} catch {
-			// The write refuses a stale Start on its own.
-		}
-	}
-
-	// #874: what the Practice sold, overlaid on the load-time read once a
-	// change succeeds -- the same statusOverride shape above. ADR-0015:
+	// #874: what the Practice sold. ADR-0015:
 	// mutable in both directions while the pregnancy is still expected, so
 	// this is a bare command (no form asks anything), the same shape the
 	// status section's own reopen/activate moves use.
 	const kindChange = new SectionState<void>(undefined);
-	let kindOverride = $state<string | undefined>();
 	const kindChanged = actStatus();
-	const displayKind = $derived(kindOverride ?? detail?.kind ?? '');
+	const displayKind = $derived(detail.kind);
 	// ADR-0015's other kind rule, beside the role gate every mutable fact
 	// shares: "the product stops offering a postpartum -> birth change
 	// once the birth outcome is recorded, because attending a birth that
-	// has already happened means nothing." Reads the same overlaid
+	// has already happened means nothing." Reads the same current
 	// `birthOutcome` the section above renders, so an outcome recorded
 	// earlier on this same page view hides the button without a reload --
 	// the endpoint refuses the write either way (refuseUpgradeAfterBirth);
@@ -503,17 +459,17 @@
 	async function handleChangeKind(target: string) {
 		if (target === displayKind || kindChange.isBusy) return;
 		kindChanged.clear();
+		let changed = { kind: detail.kind };
 		const isChanged = await kindChange.mutate(async () => {
-			const result = await changeEngagementKind(apiFetchWithSession, reference, target);
-			kindOverride = result.kind;
-			void refreshBirthPlanOffer();
-			kindChanged.say(`Now set to ${kindLabel(result.kind)}.`);
+			changed = await changeEngagementKind(apiFetchWithSession, reference, target);
 		}, 'We could not change what the Practice sold.');
-		if (isChanged) await loadActivity();
+		if (!isChanged) return;
+		const reread = facts.changed('kindChanged', changed);
+		kindChanged.say(`Now set to ${kindLabel(changed.kind)}.`);
+		await reread;
 	}
 
-	// #2013: the due date, overlaid on the load-time read once a change
-	// succeeds -- the kindOverride shape above. A dating scan or a
+	// #2013: the due date. A dating scan or a
 	// midwife's revised estimate moves it in real care. It is a question,
 	// not a command, so it is a form: GOV.UK's date input (DateFields),
 	// with the boxes starting on the date held now. The role gate is
@@ -521,8 +477,7 @@
 	// refuses a contractor Doula whatever is drawn. Unlike kind, a
 	// recorded birth outcome does not take the Change away: ADR-0015
 	// freezes the outcome and its date, not the due date.
-	let dueDateOverride = $state<string | undefined>();
-	const displayDueDate = $derived(dueDateOverride ?? detail?.dueDate);
+	const displayDueDate = $derived(detail.dueDate);
 	let dueParts = $state<DateParts>({ ...EMPTY_DATE_PARTS });
 	const dueSubmission = new FormSubmission();
 	const DUE_DATE_NAME = 'due-date';
@@ -538,7 +493,7 @@
 
 	async function handleDueSubmit(event: SubmitEvent) {
 		event.preventDefault();
-		let isSaved = false;
+		let saved: string | undefined;
 		await dueSubmission.run(async () => {
 			const date = joinCalendarDay(dueParts, 'The due date');
 			if (!date.ok) return [dateRefusalError(DUE_DATE_NAME, date)];
@@ -546,28 +501,19 @@
 				return [{ message: 'Enter the due date', targetId: dateFieldId(DUE_DATE_NAME, 'month') }];
 			}
 			const result = await changeEngagementDueDate(apiFetchWithSession, reference, date.value);
-			dueDateOverride = result.dueDate;
+			saved = result.dueDate;
 			openChange = undefined;
 			recordActed.say(`The due date is now ${formatCalendarDay(result.dueDate)}.`);
-			isSaved = true;
 		}, orThrownErrors(dueFieldIds));
-		if (!isSaved) return;
-		// The On-call window is drawn from the due date, and the ledger has
-		// a new entry: both sections are read again, each with its own
-		// error state, the same pair handleAttachSelf re-reads.
-		await loadOnCall();
-		await loadActivity();
+		if (saved) await facts.changed('dueDateChanged', { dueDate: saved });
 	}
 
-	// #1598: who is on this Engagement, overlaid on the load-time read the
-	// way statusOverride is. The BFF decides both halves -- the names, and
-	// whether "Put me on this work" is hers to press
+	// #1598: who is on this Engagement. The BFF decides both halves -- the
+	// names, and whether "Put me on this work" is hers to press
 	// (engagement.canAttachSelf, the function its own write asks) -- and
-	// this page only draws them. `undefined` means "nothing on this page
-	// view has changed who is on it".
-	let whoIsOnOverride = $state<WhoIsOn | undefined>();
-	const attachedDoulas = $derived(whoIsOnOverride?.doulas ?? detail.doulas);
-	const canAttachSelf = $derived(whoIsOnOverride?.canAttachSelf ?? detail.canAttachSelf);
+	// this page only draws them.
+	const attachedDoulas = $derived(detail.doulas);
+	const canAttachSelf = $derived(detail.canAttachSelf);
 
 	// A bare command, the shape the kind change above has: nothing is
 	// asked of her, so it is one button, SectionState and a Notice, and
@@ -588,37 +534,15 @@
 
 	async function handleAttachSelf() {
 		recordActed.clear();
+		let whoIsOn: Partial<EngagementSummary> = {};
 		const isAttached = await selfAttach.mutate(async () => {
-			whoIsOnOverride = await attachSelf(apiFetchWithSession, reference);
-			openChange = undefined;
-			recordActed.say('You are on this work.');
+			whoIsOn = await attachSelf(apiFetchWithSession, reference);
 		}, 'We could not put you on this work. Try again.');
 		if (!isAttached) return;
-		// A birth with a Doula on it can have an On-call window, and the
-		// ledger has a new entry: both sections are re-read, each with its
-		// own error state.
-		await loadOnCall();
-		await loadActivity();
-	}
-
-	// Three other writes on this page change who is on the Engagement, and
-	// none of them answers with it: a Visit that names an employee grants
-	// her an Attachment (create and reassign), completion ends every
-	// Attachment, and a reopen leaves them ended. So the Engagement is read
-	// again after each. A failed re-read is swallowed for the reason
-	// refreshStatusAfterScheduling gives: the write succeeded and is
-	// reported, and a stale control corrects itself -- the press of a
-	// person already on it is a 200 that answers with the true list.
-	async function refreshWhoIsOn() {
-		try {
-			const { doulas: refreshedDoulas, canAttachSelf: refreshedCanAttach } = await loadEngagement(
-				apiFetchWithSession,
-				reference
-			);
-			whoIsOnOverride = { doulas: refreshedDoulas, canAttachSelf: refreshedCanAttach };
-		} catch {
-			// Left as it was; a reload reads who is on it.
-		}
+		const reread = facts.changed('doulaAttached', whoIsOn);
+		openChange = undefined;
+		recordActed.say('You are on this work.');
+		await reread;
 	}
 
 	/** The label a status-move button carries -- "Reopen" reads as a
@@ -709,20 +633,11 @@
 	const clientFirstName = $derived(detail.clientName.split(' ', 1)[0]);
 	const inviteToSignInLabel = $derived(`Invite ${clientFirstName} to sign in`);
 
-	// #255: once a portal invite send succeeds, this overlays the
-	// load-time read the same way statusOverride (#253, below) does --
-	// so the Contract section's block lifts and the "Send portal invite"
-	// action's own visibility updates without a reload. An invited row
-	// whose send is queued ('pending', the outbox row's own default) is
-	// exactly what portalinvite.invite() leaves behind.
-	let clientPortalOverride = $state<PortalInviteSubject | undefined>();
-	const clientPortalState = $derived<PortalInviteSubject>(
-		clientPortalOverride ?? {
-			portalInviteStatus: detail?.clientPortalInviteStatus,
-			portalInviteDelivery: detail?.clientPortalInviteDelivery,
-			emailSuppressed: detail?.clientEmailSuppressed
-		}
-	);
+	const clientPortalState = $derived<PortalInviteSubject>({
+		portalInviteStatus: detail.clientPortalInviteStatus,
+		portalInviteDelivery: detail.clientPortalInviteDelivery,
+		emailSuppressed: detail.clientEmailSuppressed
+	});
 	const hasNeverInvitedClient = $derived(hasNeverBeenInvited(clientPortalState));
 	// #2522: an accept refused because her login reaches another record
 	// here. Nothing from this record reaches her, so it holds the Contract
@@ -950,7 +865,7 @@
 	const isDoulaFeesUnread = $derived(doulaFeesState.error !== '' || (doulaFeesState.hasSettled && doulaFeesState.value === undefined));
 	const doulasWithoutFee = $derived(doulasWithoutFeeOf(attachedDoulas, doulaFeesState.value ?? []));
 	const isDoulaFeesVisible = $derived(
-		data.hasDoulaFees || (doulaFeesState.value?.length ?? 0) > 0 || isDoulaFeesUnread
+		facts.opened.hasDoulaFees || (doulaFeesState.value?.length ?? 0) > 0 || isDoulaFeesUnread
 	);
 
 	// The Practice's Doulas, read once for the whole page (#268): the
@@ -1058,25 +973,20 @@
 	async function handleAttachSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		recordActed.clear();
-		let isAttached = false;
+		let whoIsOn: Partial<EngagementSummary> | undefined;
 		await attachSubmission.run(async () => {
 			const chosen = attachOptions.find((option) => option.value === attachChoice);
 			if (!chosen) {
 				return [{ message: 'Select who the Doula is', targetId: attachFieldId() }];
 			}
-			whoIsOnOverride = await attachDoula(apiFetchWithSession, reference, chosen.value);
+			// Named before the write, which takes this Doula off the options.
+			const name = doulas!.find((doula) => doula.staffId === chosen.value)!.name;
+			whoIsOn = await attachDoula(apiFetchWithSession, reference, chosen.value);
 			openChange = undefined;
 			attachChoice = undefined;
-			recordActed.say(
-				chosen.value === callerStaffId
-					? 'You are on this work.'
-					: `${doulas!.find((doula) => doula.staffId === chosen.value)!.name} is on this work.`
-			);
-			isAttached = true;
+			recordActed.say(chosen.value === callerStaffId ? 'You are on this work.' : `${name} is on this work.`);
 		}, orThrownMessage);
-		if (!isAttached) return;
-		await loadOnCall();
-		await loadActivity();
+		if (whoIsOn) await facts.changed('doulaAttached', whoIsOn);
 	}
 
 	// #2596, #3039: removing a Doula is "Remove" beside that Doula's name
@@ -1123,17 +1033,21 @@
 
 	async function confirmTakeOff() {
 		const doula = takeOffDoulaChosen!;
+		let whoIsOn: Partial<EngagementSummary>;
 		try {
-			whoIsOnOverride = await takeOffDoula(apiFetchWithSession, reference, doula.staffId);
+			whoIsOn = await takeOffDoula(apiFetchWithSession, reference, doula.staffId);
 		} catch (error) {
 			takeOffError = error instanceof Error ? error.message : 'Could not remove the Doula';
 			return;
 		}
+		const isSelf = doula.staffId === callerStaffId;
+		const message = takenOffMessage(doula, isSelf);
+		const reread = facts.changed('doulaTakenOff', whoIsOn);
 		isTakeOffConfirmShown = false;
 		takeOffChoice = undefined;
 		openChange = undefined;
-		recordActed.say(takenOffMessage(doula, doula.staffId === callerStaffId));
-		await Promise.all([loadVisits(), loadOnCall(), loadActivity()]);
+		recordActed.say(message);
+		await reread;
 	}
 
 	onDestroy(() => {
@@ -1217,34 +1131,6 @@
 	});
 
 
-	// #895: the BFF moves an Engagement from 'intake' to 'active' by
-	// itself, in the same transaction as the Visit write, the first time a
-	// Visit on it is left scheduled (ADR-0015). Neither Visit endpoint
-	// answers with the Engagement's new status, so without this the hub
-	// would keep reading "Getting started" -- and keep offering the manual
-	// "active" move -- until somebody reloaded the page.
-	//
-	// It re-reads only when this write actually left an instant behind and
-	// only while the page still believes the Engagement is at 'intake':
-	// that is the one status the automatic move can change, so every other
-	// page view pays nothing for it. A failed re-read is swallowed on
-	// purpose -- the Visit write itself succeeded and is already reported,
-	// and a stale label is not worth a second error message on top of it.
-	// Nothing breaks if it is stale, either: the manual "Mark care as
-	// active" button it leaves on screen re-requests a status the
-	// Engagement already holds, which TransitionHandler treats as a no-op
-	// and answers with the true status and moves -- so the page corrects
-	// itself on the next click rather than meeting a refusal.
-	async function refreshStatusAfterScheduling(scheduledAt: string | undefined) {
-		if (!scheduledAt || displayStatus !== 'intake') return;
-		try {
-			const refreshed = await loadEngagement(apiFetchWithSession, reference);
-			statusOverride = { status: refreshed.status, statusMoves: refreshed.statusMoves };
-		} catch {
-			// Left as it was; a reload reads the true status.
-		}
-	}
-
 	async function loadVisits() {
 		let drawnVisits = 0;
 		await visitsLoad.load(() => loadVisitsPage(apiFetchWithSession, reference, ''), 'We could not load the Visits.', {
@@ -1316,7 +1202,7 @@
 	 * her name. A Care Plan instance never carries clientAcknowledgedAt,
 	 * so only the Birth Plan draws this row. */
 	function birthPlanReadText(instance: Instance): string {
-		if (!birthPlanOffer.offersBirthPlan) return `Not shown to ${detail.clientName}`;
+		if (!detail.offersBirthPlan) return `Not shown to ${detail.clientName}`;
 		return instance.clientAcknowledgedAt
 			? `${detail.clientName} read it on ${formatInstant(instance.clientAcknowledgedAt, timeZone)}`
 			: `${detail.clientName} has not read it yet`;
@@ -1369,14 +1255,14 @@
 	// #3029: the Birth Plan's state as three ruled facts, in the same words
 	// the one line used.
 	function birthPlanFacts(instance: Instance): RecordFact[] {
-		const facts: RecordFact[] = [{ label: 'Answered', value: planProgress(instance.fields, instance.answers) }];
+		const rows: RecordFact[] = [{ label: 'Answered', value: planProgress(instance.fields, instance.answers) }];
 		if (instance.lastEdited) {
-			facts.push({ label: 'Last changed', value: stampText(instance.lastEdited, timeZone), isGrowing: true });
+			rows.push({ label: 'Last changed', value: stampText(instance.lastEdited, timeZone), isGrowing: true });
 		} else if (instance.started) {
-			facts.push({ label: 'Started', value: stampText(instance.started, timeZone), isGrowing: true });
+			rows.push({ label: 'Started', value: stampText(instance.started, timeZone), isGrowing: true });
 		}
-		facts.push({ label: 'Read', value: birthPlanReadText(instance), isGrowing: true });
-		return facts;
+		rows.push({ label: 'Read', value: birthPlanReadText(instance), isGrowing: true });
+		return rows;
 	}
 
 	// A new Birth Plan has nothing to read yet, so starting one opens its
@@ -1389,7 +1275,7 @@
 		);
 		if (!isStarted) return;
 		if (planType === 'birth_plan') openPlanForm(planType);
-		await loadActivity();
+		await facts.changed('planChanged');
 	}
 
 	// #3032: one Care Plan answer saved on its own, so the BFF keeps every
@@ -1415,7 +1301,7 @@
 			planState.care_plan.error = '';
 			return refusal;
 		}
-		if (isSaved) await loadActivity();
+		if (isSaved) await facts.changed('planChanged');
 		return isSaved;
 	}
 
@@ -1445,7 +1331,7 @@
 		if (!isSaved) return;
 		shownPlanForms[planType] = false;
 		planSaved.say(`${heading} saved.`);
-		await loadActivity();
+		await facts.changed('planChanged');
 	}
 
 	async function loadContractSection() {
@@ -1514,8 +1400,7 @@
 		);
 		if (!isCreated) return;
 		if (contractEditableFields.length > 0) openContractForm();
-		// "Contract drafted" is on the ledger now, under who did it.
-		await loadActivity();
+		await facts.changed('contractChanged');
 	}
 
 	function handleContractValueChange(key: string, value: string) {
@@ -1537,7 +1422,7 @@
 		if (!isSaved) return;
 		isContractFormOpen = false;
 		contractActed.say('Contract saved.');
-		await loadActivity();
+		await facts.changed('contractChanged');
 	}
 
 	async function handleSendContract() {
@@ -1548,7 +1433,7 @@
 		);
 		if (!isSent) return;
 		contractActed.say('Contract sent.');
-		await loadActivity();
+		await facts.changed('contractChanged');
 	}
 
 	// ContractStatus.svelte shows a refusal beside its button, so this one
@@ -1560,7 +1445,7 @@
 			page.params.practiceId!,
 			page.params.engagementId!
 		);
-		await loadActivity();
+		await facts.changed('contractChanged');
 	}
 
 	/* The fee as this reader may see it (ADR-0008): the Practice's price
@@ -1578,10 +1463,9 @@
 			page.params.practiceId!,
 			page.params.engagementId!
 		);
-		// The ledger has a new entry, and a voided Contract can be followed
-		// by the next one (#2260), whose Create waits on the rates.
-		await loadRatesWhenStartable();
-		await loadActivity();
+		// A voided Contract can be followed by the next one (#2260), whose
+		// Create waits on the rates.
+		await facts.changed('contractVoided');
 	}
 
 	// #971: a Doula's own path to a void, offered exactly where
@@ -1596,7 +1480,7 @@
 			page.params.engagementId!,
 			reason
 		);
-		void loadActivity();
+		void facts.changed('contractChanged');
 	}
 
 	// The Owner/Admin side of #971's ask -- same shape as
@@ -1610,7 +1494,7 @@
 			requestId,
 			reason
 		);
-		void loadActivity();
+		void facts.changed('contractChanged');
 	}
 
 	const isEarlierContractsPdf = $derived(
@@ -1727,15 +1611,14 @@
 		// #2002: a contractor's 201 names no amount (RaisedInvoice), so her
 		// new row is read back in her own shape (#2094) rather than spliced.
 		billingModeState.value = invoice.billingMode;
-		void loadActivity();
 		if (canReadContractMoney && 'amountCents' in invoice) {
 			invoicesState.value = [invoice, ...invoicesState.value];
-			void refreshOwed();
-if (contractBilling) {
+			if (contractBilling) {
 				contractBilling = billingAfterRaising(contractBilling, invoice.amountCents);
 			}
+			void facts.changed('invoiceRaised');
 		} else {
-			await loadInvoicesSection();
+			await facts.changed('invoiceRaised');
 		}
 	}
 
@@ -1749,34 +1632,29 @@ if (contractBilling) {
 		input: { method: PaymentMethod; note?: string; paidOn: string }
 	) {
 		await recordPayment(apiFetchWithSession, page.params.practiceId!, invoiceId, input);
-		void loadActivity();
-		await loadInvoicesSection();
+		await facts.changed('paymentChanged');
 	}
 
 	async function handleReversePayment(invoiceId: string, paymentId: string, reason: string) {
 		await reversePayment(apiFetchWithSession, page.params.practiceId!, invoiceId, paymentId, reason);
-		void loadActivity();
-		await loadInvoicesSection();
+		await facts.changed('paymentChanged');
 	}
 
 	// #1009: reloads the section afterwards, as every other money write
 	// here does -- the Invoice's refundedCents is the BFF's to sum.
 	async function handleRefundPayment(invoiceId: string, paymentId: string, input: RefundPaymentInput) {
 		await refundPayment(apiFetchWithSession, page.params.practiceId!, invoiceId, paymentId, input);
-		void loadActivity();
-		await loadInvoicesSection();
+		await facts.changed('paymentChanged');
 	}
 
 	async function handleVoidInvoice(invoiceId: string) {
 		await voidInvoice(apiFetchWithSession, page.params.practiceId!, invoiceId);
-		void loadActivity();
-		await loadInvoicesSection();
+		await facts.changed('invoiceClosed');
 	}
 
 	async function handleWriteOffInvoice(invoiceId: string) {
 		await writeOffInvoice(apiFetchWithSession, page.params.practiceId!, invoiceId);
-		void loadActivity();
-		await loadInvoicesSection();
+		await facts.changed('invoiceClosed');
 	}
 
 	// The roster, Offers and Doula fees reads are all Owner/Admin, and are
@@ -1801,8 +1679,7 @@ if (contractBilling) {
 
 	async function handleRecordDoulaFee(attachmentId: string, input: RecordPaymentInput) {
 		await recordDoulaFeePaid(apiFetchWithSession, reference.practiceId, reference.engagementId, attachmentId, input);
-		void loadActivity();
-		await loadDoulaFeesSection();
+		await facts.changed('doulaFeeChanged');
 	}
 
 	async function handleRemoveDoulaFee(attachmentId: string, paymentId: string, reason: string) {
@@ -1814,8 +1691,7 @@ if (contractBilling) {
 			paymentId,
 			reason
 		);
-		void loadActivity();
-		await loadDoulaFeesSection();
+		await facts.changed('doulaFeeChanged');
 	}
 
 	// Silent about a *refusal*, and only about a refusal: a roster read
@@ -1852,21 +1728,21 @@ if (contractBilling) {
 	});
 	const orderedHeadings = $derived(
 		sectionOrder({
-			status: detail.status,
-			kind: detail.kind,
-			birthOutcome: detail.birthOutcome,
+			status: facts.opened.status,
+			kind: facts.opened.kind,
+			birthOutcome: facts.opened.birthOutcome,
 			today: todayInZone,
-			dueDate: detail.dueDate,
-			onCallWindow: detail.onCallWindow,
-			hasDoula: detail.doulas.length > 0,
-			isDoulaWanted: detail.doulas.length === 0 && detail.status !== 'completed' && detail.canAddDoulas,
-			hasVisits: detail.hasVisits,
-			hasMessages: detail.hasMessages,
-			hasInvoices: detail.hasInvoices,
-			hasOffers: detail.hasOffers,
-			hasContract: detail.hasContract,
-			hasCarePlan: detail.hasCarePlan,
-			hasBirthPlan: detail.hasBirthPlan,
+			dueDate: facts.opened.dueDate,
+			onCallWindow: facts.opened.onCallWindow,
+			hasDoula: facts.opened.doulas.length > 0,
+			isDoulaWanted: facts.opened.doulas.length === 0 && facts.opened.status !== 'completed' && facts.opened.canAddDoulas,
+			hasVisits: facts.opened.hasVisits,
+			hasMessages: facts.opened.hasMessages,
+			hasInvoices: facts.opened.hasInvoices,
+			hasOffers: facts.opened.hasOffers,
+			hasContract: facts.opened.hasContract,
+			hasCarePlan: facts.opened.hasCarePlan,
+			hasBirthPlan: facts.opened.hasBirthPlan,
 			isOffersVisible,
 			isDoulaFeesVisible,
 			isSuperbillsVisible: isPracticeOwnerOrAdmin,
@@ -1907,7 +1783,7 @@ if (contractBilling) {
 	function planLineFor(planType: PlanType, heading: 'Birth Plan' | 'Care Plan'): LineState {
 		const instance = planState[planType].value;
 		const read = planReadStatus(planType, Boolean(instance));
-		const isNotNeeded = planType === 'birth_plan' && !instance && !birthPlanOffer.offersBirthPlanToStart;
+		const isNotNeeded = planType === 'birth_plan' && !instance && !detail.offersBirthPlanToStart;
 		return planLine(heading, {
 			read,
 			progress: instance ? planProgress(instance.fields, instance.answers) : undefined,
@@ -2066,7 +1942,7 @@ if (contractBilling) {
 
 	async function handleCoverDone(message: string) {
 		recordActed.say(message);
-		await Promise.all([loadOnCall(), loadActivity(), refreshWhoIsOn()]);
+		await facts.changed('coverArranged');
 	}
 
 	const recordDescription = $derived.by(() => {
@@ -2091,7 +1967,7 @@ if (contractBilling) {
 	function panelRow(heading: SectionHeading): PanelRow[] {
 		if (!orderedHeadings.includes(heading)) return [];
 		if (heading === 'Birth outcome' && birthOutcome.birthOutcome === 'loss') return [];
-		if (heading === 'Birth Plan' && !detail.hasBirthPlan && !birthPlanOffer.offersBirthPlanToStart) return [];
+		if (heading === 'Birth Plan' && !detail.hasBirthPlan && !detail.offersBirthPlanToStart) return [];
 		const { value, tone } = rowWords(heading, lineStates[heading], detail.hasInvoices);
 		return [{ name: heading, icon: SECTION_ICONS[heading], href: `#${sectionId(heading)}`, ...(value && { value }), ...(tone && { tone }) }];
 	}
@@ -2209,19 +2085,18 @@ if (contractBilling) {
 
 	async function handleCreateOffer(offer: NewOffer) {
 		await createOffer(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, offer);
-		void loadActivity();
-		await refreshOffers();
+		await facts.changed('offerChanged');
 	}
 
 	async function handleWithdrawOffer(offerId: string) {
 		await withdrawOffer(apiFetchWithSession, page.params.practiceId!, offerId);
-		void loadActivity();
-		await refreshOffers();
+		await facts.changed('offerChanged');
 	}
 
 	let isOffersOutOfDate = $state(false);
 
 	async function refreshOffers() {
+		if (!isPracticeOwnerOrAdmin) return;
 		try {
 			const updated = await loadEngagementOffers(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
 			if (offersState.value) offersState.value = updated;
@@ -2252,6 +2127,29 @@ if (contractBilling) {
 			// The link stays off; the Phone fact says it could not be read.
 		}
 		isClientRecordSettled = true;
+	}
+
+	facts.reads({
+		activity: loadActivity,
+		attachmentPreviews: () => refreshAttachmentPreviews(messages),
+		doulaFees: loadDoulaFeesSection,
+		invoices: loadInvoicesSection,
+		medicaidBlock: loadMedicaidBlockRead,
+		messages: loadMessages,
+		offers: refreshOffers,
+		onCall: loadOnCall,
+		// A contractor's new row carries no amount to splice, so the list is read.
+		owed: () => (canReadContractMoney ? refreshOwed() : loadInvoicesSection()),
+		rates: loadRatesWhenStartable,
+		roster: loadRoster,
+		superbills: refreshSuperbills,
+		visitRequests: () => visitRequests.read(),
+		visits: loadVisits
+	});
+
+	async function refreshSuperbills() {
+		if (!isPracticeOwnerOrAdmin) return;
+		await superbillRead.refresh(() => loadSuperbills(page.params.practiceId!, page.params.engagementId!), 'We could not load the Superbills.');
 	}
 
 	async function loadRosterThenOffers() {
@@ -2299,15 +2197,18 @@ if (contractBilling) {
 		acted.clear();
 		const isSent = await portalInvite.mutate(async () => {
 			const created = await sendPortalInvite(apiFetchWithSession, reference);
-			// #255: a fresh invite is always pending, never suppressed --
-			// lifts the Contract section's block and hides this action's
-			// own visibility question ("never invited") right away.
-			clientPortalOverride = { portalInviteStatus: 'invited', portalInviteDelivery: 'pending', emailSuppressed: false };
 			return `${location.origin}/portal/accept-invite#token=${created.inviteToken}`;
 		}, 'We could not send the invitation to sign in.');
 		if (!isSent) return;
+		// #255: a fresh invite is always pending, never suppressed, which
+		// lifts the Contract section's block right away.
+		const reread = facts.changed('portalInviteSent', {
+			clientPortalInviteStatus: 'invited',
+			clientPortalInviteDelivery: 'pending',
+			clientEmailSuppressed: false
+		});
 		acted.say(`${clientFirstName} is invited to sign in. The email is on its way.`);
-		await loadActivity();
+		await reread;
 	}
 
 	// Reuses loadMessagesPage rather than re-fetching by hand: the query
@@ -2342,7 +2243,7 @@ if (contractBilling) {
 	async function sendThreadMessage(body: string, attachment: File | undefined): Promise<void> {
 		const created = await sendMessage(apiFetchWithSession, reference, body, attachment);
 		messages = [...messages, created];
-		await refreshAttachmentPreviews([created]);
+		await facts.changed('messageSent');
 	}
 
 	async function handleDownloadAttachment(messageId: string, filename: string) {
@@ -2698,10 +2599,7 @@ if (contractBilling) {
 		{erasedBecause}
 		{loadFailure}
 		{loadVisits}
-		{loadOnCall}
-		{loadActivity}
-		{refreshWhoIsOn}
-		{refreshStatusAfterScheduling}
+		{facts}
 	/>
 {/snippet}
 
@@ -2745,7 +2643,7 @@ if (contractBilling) {
 						#280: the reading and taking-away surface -- its own
 						address. Editing stays here.
 					-->
-					{#if birthPlanOffer.offersBirthPlan}
+					{#if detail.offersBirthPlan}
 						<Link href={birthPlanHref} label="Print or save as a PDF" icon="file-text" variant="outline" />
 					{/if}
 					<Button
@@ -2755,7 +2653,7 @@ if (contractBilling) {
 						focusOnAppearing={refocusedPlanOpener === 'birth_plan'}
 					/>
 				</cluster-l>
-			{:else if !birthPlanOffer.offersBirthPlanToStart}
+			{:else if !detail.offersBirthPlanToStart}
 				<EmptyState message={displayKind === 'birth' ? NO_BIRTH_PLAN_AFTER_OUTCOME : NO_BIRTH_PLAN_ON_POSTPARTUM} />
 			{:else}
 				<EmptyState
@@ -3041,11 +2939,11 @@ if (contractBilling) {
 {/snippet}
 
 {#snippet payerSection()}
-	<PayerSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={payerRead} canWrite={canWriteFact} today={todayInZone} {timeZone} onRecorded={loadMedicaidBlockRead} />
+	<PayerSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={payerRead} canWrite={canWriteFact} today={todayInZone} {timeZone} onChanged={() => facts.changed('payerChanged')} />
 {/snippet}
 
 {#snippet superbillsSection()}
-	<SuperbillSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={superbillRead} />
+	<SuperbillSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={superbillRead} onVoided={() => facts.changed('superbillVoided')} />
 {/snippet}
 
 {#snippet claimsSection()}
@@ -3239,7 +3137,7 @@ if (contractBilling) {
 		bind:narrowTo
 		{loadFailure}
 		{loadOnCall}
-		{loadActivity}
+		{facts}
 		onPutDoulaOn={focusDoulaChange}
 		onFilled={handleCoverDone}
 		onGiveDueDate={() => openAct('due')}
@@ -3404,15 +3302,9 @@ if (contractBilling) {
 	bind:isAddOpen={isAnsweringOpen}
 	replying={replyingRequest}
 	bind:isReplyOpen={isReplyingOpen}
-	onAdded={async () => {
-		void visitRequests.read();
-		await Promise.all([loadVisits(), loadActivity(), loadOnCall(), refreshWhoIsOn()]);
-	}}
-	onReplied={async () => {
-		void visitRequests.read();
-		await Promise.all([loadMessages(), loadActivity()]);
-	}}
-	onMovedOn={() => visitRequests.read()}
+	onAdded={() => facts.changed('visitRequestAnswered')}
+	onReplied={() => facts.changed('visitRequestReplied')}
+	onMovedOn={() => facts.changed('visitRequestMovedOn')}
 />
 
 <style>

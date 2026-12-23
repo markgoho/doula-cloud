@@ -30,6 +30,8 @@ import { loadPracticeTimezone } from './practiceTimezone.js';
 import { loadRates, type Rate } from './rates.js';
 import { isOwner, isOwnerOrAdmin, type RoleSession } from './roles.js';
 import { zoneLabel } from './timezones.js';
+import { formatPhoneNumber } from './contactDetails.js';
+import { loadUrgentCalls } from './urgentCalls.js';
 import { loadWebsite, type PracticeWebsite } from './website.js';
 
 export type SettingKey =
@@ -43,6 +45,7 @@ export type SettingKey =
 	| 'birthPlan'
 	| 'contractTemplate'
 	| 'onCall'
+	| 'urgentCalls'
 	| 'gettingPaid'
 	| 'rates'
 	| 'billingDetails'
@@ -81,6 +84,8 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	contractTemplate: isOwner,
 	// oncall/mount.go: OwnerAndAdmin.
 	onCall: isOwnerOrAdmin,
+	// urgentcall/mount.go: OwnerAndAdmin, read and write.
+	urgentCalls: isOwnerOrAdmin,
 	// payments/mount.go: payment terms are OwnerAndAdmin.
 	gettingPaid: isOwnerOrAdmin,
 	// practicerate/mount.go: OwnerAndAdmin.
@@ -229,6 +234,10 @@ function settingReads(
 			return prose.trim() === '' ? 'Not written yet' : 'Written';
 		},
 		onCall: async () => onCallValue(await loadOnCallSettings(fetcher, practiceId)),
+		urgentCalls: async () => {
+			const { phone } = await loadUrgentCalls(fetcher, practiceId);
+			return phone === '' ? 'Not set' : formatPhoneNumber(phone);
+		},
 		gettingPaid: async () => {
 			const { status } = await loadConnectStatus(fetcher, practiceId);
 			return CONNECT_STATUS_BADGES[status].label;

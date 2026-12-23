@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte';
 import type { EngagementOnCall } from '#lib/onCall.js';
 import type { PageData } from './$types';
+import type { EngagementFacts } from './engagementFacts.svelte.js';
 
 export interface Properties {
 	session: PageData['session'];
@@ -23,7 +24,7 @@ export interface Properties {
 	narrowTo: Record<string, string>;
 	loadFailure: Snippet<[string, () => void]>;
 	loadOnCall: () => Promise<void>;
-	loadActivity: () => Promise<void>;
+	facts: Pick<EngagementFacts, 'changed'>;
 	onPutDoulaOn: (event: MouseEvent) => void;
 	onFilled: (message: string) => void | Promise<void>;
 	onGiveDueDate?: () => void;

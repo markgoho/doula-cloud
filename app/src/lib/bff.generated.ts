@@ -2107,6 +2107,8 @@ export interface PortalDetail {
 	practiceTimezone: string;
 	clientName: string;
 	paidBy?: string;
+	urgentCallPhone?: string;
+	urgentCallLine?: string;
 	careEnded: boolean;
 	dueDate?: string;
 	createdAt: string;
@@ -2636,6 +2638,12 @@ export interface SuperbillSummary {
 
 export type TemplatefieldType = 'short_text' | 'long_text' | 'single_select' | 'multi_select' | 'checkbox' | 'section_header';
 
+export interface UrgentcallResponse {
+	phone: string;
+	line: string;
+	lastChanged?: ActivitypageStamp;
+}
+
 export interface Visit {
 	visitId: string;
 	staffId: string;
@@ -3001,6 +3009,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments': ProgramenrollmentRecord;
 	'GET /api/practices/{practiceId}/staff/{staffId}/work-state-history': StaffauthWorkStateHistory;
 	'GET /api/practices/{practiceId}/timezone': PracticetimezoneResponse;
+	'GET /api/practices/{practiceId}/urgent-calls': UrgentcallResponse;
 	'GET /api/practices/{practiceId}/visit-requests': VisitrequestListResponse;
 	'GET /api/practices/{practiceId}/visits': VisitPracticeScheduleResponse;
 	'GET /api/practices/{practiceId}/visits/waiting': VisitWaitingVisitsResponse;
@@ -3208,6 +3217,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/staff/{staffId}/certification-statement': ProgramenrollmentRecord;
 	'PUT /api/practices/{practiceId}/staff/{staffId}/program-enrollments/{payerId}': ProgramenrollmentRecord;
 	'PUT /api/practices/{practiceId}/timezone': PracticetimezoneResponse;
+	'PUT /api/practices/{practiceId}/urgent-calls': UrgentcallResponse;
 	'PUT /api/practices/{practiceId}/website': WebsiteResponse;
 	'PUT /api/staff/credentials': StaffauthCredentialsResponse;
 	'PUT /api/staff/email': void;

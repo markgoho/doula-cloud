@@ -89,6 +89,7 @@ const (
 	ActionPracticeOnCallChanged         PracticeAction = "practice_on_call_changed"
 	ActionPracticeBillingDetailsChanged PracticeAction = "practice_billing_details_changed"
 	ActionPracticeClaimChargesChanged   PracticeAction = "practice_claim_charges_changed"
+	ActionPracticeUrgentCallsChanged    PracticeAction = "practice_urgent_calls_changed"
 	ActionPracticeDataExported          PracticeAction = "practice_data_exported"
 	ActionInvoicesExported              PracticeAction = "invoices_exported"
 	ActionClientsExported               PracticeAction = "clients_exported"

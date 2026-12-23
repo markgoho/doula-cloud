@@ -83,6 +83,22 @@ describe('Client portal Engagement hub', () => {
 		expect(headings).toEqual(['Needs you', 'Next visit', 'Your doulas', 'Visits']);
 	});
 
+	it('gives the number for urgent calls and when to call it, beside Send a message (#3933)', async () => {
+		await setupHub();
+
+		await expect
+			.element(page.getByRole('link', { name: 'Call (585) 555-0142' }))
+			.toHaveAttribute('href', `tel:${detail.urgentCallPhone}`);
+		await expect.element(page.getByText(detail.urgentCallLine)).toBeVisible();
+	});
+
+	it('draws no label for it where the Practice set none (#3933)', async () => {
+		await setupHub({ record: { ...detail, urgentCallPhone: undefined, urgentCallLine: undefined } });
+
+		await expect.element(page.getByRole('link', { name: 'Send a message' })).toBeVisible();
+		expect(page.getByText(/urgent/).elements()).toHaveLength(0);
+	});
+
 	it('says who pays only when the read carries a confirmed Payer (#3466)', async () => {
 		await setupHub({ record: { ...detail, paidBy: 'New York Medicaid' } });
 		await expect.element(page.getByText('Paid by New York Medicaid', { exact: true })).toBeVisible();
