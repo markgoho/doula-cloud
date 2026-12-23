@@ -1342,7 +1342,6 @@
 		acted.say(`${clientFirstName} is invited to sign in. The email is on its way.`);
 		await reread;
 	}
-
 </script>
 
 {#snippet kindOfCareSection()}

@@ -1,7 +1,7 @@
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { noteWrite } from '#lib/heldReads.svelte.js';
@@ -9,6 +9,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { componentOf } from '#testing/componentOf.js';
 import { messagesPath, messagesScreen, threadMessage, threadResponse } from '#testing/messagesSection.js';
+import { settle } from '#testing/sectionCalls.js';
 import { loadFailure } from '#testing/sectionPane.js';
 import { EngagementFacts } from './engagementFacts.svelte.js';
 import MessagesPaneComponent from './MessagesPane.svelte';
@@ -58,6 +59,11 @@ async function setup({ thread = [threadMessage(1)], invite = reachable, isLoaded
 	const section = new MessagesSection(messagesScreen({ facts }));
 	if (isLoaded) await section.load();
 	await page.viewport(1280, 900);
+	await draw(section, invite);
+	return { section, stored, facts };
+}
+
+async function draw(section: MessagesSection, invite: Properties['invite'] = reachable) {
 	await render(MessagesPane, {
 		section,
 		timeZone: 'America/New_York',
@@ -69,7 +75,6 @@ async function setup({ thread = [threadMessage(1)], invite = reachable, isLoaded
 		blockedAddress,
 		loadFailure
 	});
-	return { section, stored };
 }
 
 const field = () => page.getByRole('textbox', { name: 'Message Camille' });
@@ -120,8 +125,29 @@ describe('the Messages pane', () => {
 		stored.isDown = false;
 		await page.getByRole('button', { name: 'Try again' }).click();
 
-		await expect.element(page.getByText(/may be out of date/)).not.toBeInTheDocument();
+		await expect.poll(() => page.getByText(/may be out of date/).elements()).toHaveLength(0);
 		await expect.element(field()).toHaveValue('Not sent yet');
+	});
+
+	it('keeps what is typed through a read behind a held thread, drawn once the field is left', async () => {
+		const { section, facts } = await setup();
+		const fresh = Promise.withResolvers<Response>();
+		apiFetchWithSession.mockImplementation(() => fresh.promise);
+		const returning = new MessagesSection(messagesScreen({ facts }));
+		await returning.load();
+		cleanup();
+		await draw(returning);
+		await field().fill('Not sent yet');
+
+		fresh.resolve(threadResponse([threadMessage(1), threadMessage(2)]));
+		await settle();
+		await expect.element(field()).toHaveValue('Not sent yet');
+		expect(page.getByText('Thread message 2').elements()).toHaveLength(0);
+		field().element().blur();
+
+		await expect.element(page.getByText('Thread message 2')).toBeVisible();
+		await expect.element(field()).toHaveValue('Not sent yet');
+		expect(section.messages).toHaveLength(1);
 	});
 
 	it('offers the invite for a Client never invited who has written nothing', async () => {

@@ -10,21 +10,16 @@
  *
  * Nothing here counts generations. An older page belongs in front of the
  * rows only while they still begin where it was asked from, so one that
- * arrives after the cursor has moved is dropped, and so is its failure.
+ * arrives after the cursor has moved is dropped, and so is its failure. It
+ * waits for a first page still on its way before it is judged.
  */
 
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 
 export interface ThreadPagesOptions<Item> {
-	/**
-	The page as held, oldest first, or `undefined` before one has been read.
-	*/
 	read: () => CursorPage<Item> | undefined;
 	write: (page: CursorPage<Item>) => void;
-	/**
-	The page older than `cursor`, oldest first. Throws on a failure.
-	*/
 	loadPage: (cursor: string) => Promise<CursorPage<Item>>;
 	failureMessage: string;
 }
@@ -45,7 +40,6 @@ export class ThreadPages<Item extends { messageId: string }> {
 		await reread();
 	}
 
-	// An older page written while a fresh first page is on its way would be judged against rows about to go.
 	async #refreshed(): Promise<void> {
 		let waited: Promise<void> | undefined;
 		while (this.#refreshing && this.#refreshing !== waited) {
@@ -62,13 +56,9 @@ export class ThreadPages<Item extends { messageId: string }> {
 		return this.#options.read()?.hasMore ?? false;
 	}
 
-	/**
-	 * Reads the first page again, by `reread`, which writes what it reads
-	 * and reports its own failure.
-	 */
 	async refresh(reread: () => Promise<unknown>): Promise<void> {
-		this.#reread = reread;
 		const running = this.#run(reread);
+		this.#reread = reread;
 		this.#refreshing = running;
 		try {
 			await running;
@@ -99,14 +89,10 @@ export class ThreadPages<Item extends { messageId: string }> {
 		}
 	}
 
-	/**
-	 * A Message just sent, at the end. A read already on its way may not
-	 * hold it, so the thread is read once more.
-	 */
 	add(item: Item): void {
 		const held = this.#options.read() ?? { items: [], hasMore: false };
 		const others = held.items.filter((each) => each.messageId !== item.messageId);
 		this.#options.write({ ...held, items: [...others, item] });
-		if (this.#refreshing) void this.refresh(this.#reread!);
+		if (this.#refreshing && this.#reread) void this.refresh(this.#reread);
 	}
 }

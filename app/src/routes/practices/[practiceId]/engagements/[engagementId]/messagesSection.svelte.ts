@@ -124,26 +124,17 @@ export class MessagesSection {
 		);
 	}
 
-	/**
-	A push for this Engagement reads the thread again, until `release`.
-	*/
 	listen(): void {
 		this.#unsubscribe = subscribeToThreadPushMessages(this.#screen.reference().engagementId, () => {
 			void this.load();
 		});
 	}
 
-	/**
-	Stops listening and lets go of the attachment previews.
-	*/
 	release(): void {
 		for (const url of Object.values(this.#previewURLs)) URL.revokeObjectURL(url);
 		this.#unsubscribe();
 	}
 
-	/**
-	Asks the thread to open its reply field and put focus in it.
-	*/
 	compose(): void {
 		this.#composeRequest += 1;
 	}
@@ -156,16 +147,10 @@ export class MessagesSection {
 		return this.#read.hasSettled;
 	}
 
-	/**
-	A read after the first one failed: the thread stands, with what it last read.
-	*/
 	get isOutOfDate(): boolean {
 		return this.#read.isOutOfDate;
 	}
 
-	/**
-	Why there is no thread to draw.
-	*/
 	get error(): string {
 		return this.isOutOfDate ? '' : this.#read.error;
 	}

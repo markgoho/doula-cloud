@@ -28,9 +28,6 @@ export function threadMessage(number: number, extra: Partial<Message> = {}): Mes
 export const fromStaff = (number: number) =>
 	threadMessage(number, { senderType: 'staff', senderId: 'staff-1', senderName: 'Priya Raman' });
 
-/**
-A page of the thread as the BFF answers it, newest first; `messages` as they read, oldest first.
-*/
 export function threadResponse(messages: Message[], nextCursor?: string) {
 	return jsonResponse({ items: messages.toReversed(), nextCursor, hasMore: nextCursor !== undefined });
 }

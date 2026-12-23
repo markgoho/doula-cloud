@@ -17,7 +17,7 @@ const pageOf = (ids: number[], nextCursor?: string): CursorPage<Row> => ({
 const deferred = <Value,>() => Promise.withResolvers<Value>();
 
 function setup(first: CursorPage<Row> | undefined = pageOf([5, 6], 'before-5')) {
-	let held = first;
+	let held: CursorPage<Row> | undefined = first;
 	const older = deferred<CursorPage<Row>>();
 	const loadPage = vi.fn(() => older.promise);
 	const thread = new ThreadPages<Row>({
@@ -36,7 +36,7 @@ function setup(first: CursorPage<Row> | undefined = pageOf([5, 6], 'before-5')) 
 		return { ...answer, reread, done: thread.refresh(reread) };
 	};
 	const ids = () => thread.items.map((row) => row.messageId);
-	const hold = (page: CursorPage<Row>) => {
+	const hold = (page?: CursorPage<Row>) => {
 		held = page;
 	};
 	return { thread, older, loadPage, refresh, ids, hold };
@@ -45,7 +45,7 @@ function setup(first: CursorPage<Row> | undefined = pageOf([5, 6], 'before-5')) 
 describe('ThreadPages reads older pages', () => {
 	it('has nothing, and asks for nothing, before a page is held', async () => {
 		const { thread, loadPage, hold } = setup();
-		hold(undefined as never);
+		hold();
 
 		expect(thread.items).toEqual([]);
 		expect(thread.hasMore).toBe(false);
@@ -174,7 +174,7 @@ describe('ThreadPages on a send', () => {
 
 	it('adds it to a thread not read', () => {
 		const { thread, ids, hold } = setup();
-		hold(undefined as never);
+		hold();
 
 		thread.add({ messageId: 'm7' });
 

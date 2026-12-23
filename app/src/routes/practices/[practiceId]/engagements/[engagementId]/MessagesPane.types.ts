@@ -22,9 +22,6 @@ export interface Properties {
 	>;
 	timeZone: string;
 	clientName: string;
-	/**
-	Why a Message cannot reach this Client, if it cannot, and the way out the screen offers.
-	*/
 	invite: {
 		signIn: SignInInvite;
 		block?: string;
