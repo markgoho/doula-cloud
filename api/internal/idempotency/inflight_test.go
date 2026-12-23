@@ -172,10 +172,10 @@ func (e *inFlightEnv) awaitWaiter(t *testing.T) {
 	}
 }
 
-func (e *inFlightEnv) requireActs(t *testing.T, key string, want int) {
+func (e *inFlightEnv) requireOneAct(t *testing.T, key string) {
 	t.Helper()
-	if n := testdb.Scalar[int](t, e.db.Admin, `SELECT count(*) FROM acts WHERE key = $1`, key); n != want {
-		t.Fatalf("the act happened %d times, want %d", n, want)
+	if n := testdb.Scalar[int](t, e.db.Admin, `SELECT count(*) FROM acts WHERE key = $1`, key); n != 1 {
+		t.Fatalf("the act happened %d times, want 1", n)
 	}
 }
 
@@ -213,7 +213,7 @@ func TestKeyInFlight_DuplicateWaitsAndReplays(t *testing.T) {
 			if got := <-door.send(t.Context(), key, inFlightBody, ""); got != want {
 				t.Fatalf("a later retry = %+v, want the first answer %+v", got, want)
 			}
-			e.requireActs(t, key, 1)
+			e.requireOneAct(t, key)
 		})
 	}
 }
@@ -233,7 +233,7 @@ func TestKeyInFlight_AnotherRequestUnderTheKeyIsRefused(t *testing.T) {
 	if got := <-other; got.status != http.StatusConflict || !strings.Contains(got.body, "IDEMPOTENCY_KEY_REUSED") {
 		t.Fatalf("another request = %+v, want 409 IDEMPOTENCY_KEY_REUSED", got)
 	}
-	e.requireActs(t, inFlightKey, 1)
+	e.requireOneAct(t, inFlightKey)
 }
 
 // TestKeyInFlight_FirstRequestFails proves the claim ends with its request
@@ -274,7 +274,7 @@ func TestKeyInFlight_FirstRequestFails(t *testing.T) {
 				if got := <-door.send(t.Context(), key, inFlightBody, ""); got != want {
 					t.Fatalf("a later retry = %+v, want the duplicate's answer %+v", got, want)
 				}
-				e.requireActs(t, key, 1)
+				e.requireOneAct(t, key)
 			})
 		}
 	}
@@ -305,7 +305,7 @@ func TestKeyInFlight_StopsWaiting(t *testing.T) {
 			if got := <-door.send(t.Context(), key, inFlightBody, ""); got != want {
 				t.Fatalf("retry = %+v, want the first answer %+v", got, want)
 			}
-			e.requireActs(t, key, 1)
+			e.requireOneAct(t, key)
 		})
 	}
 }
