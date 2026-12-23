@@ -184,22 +184,22 @@ func TestPostInstanceHandler_ChangedAtIsTheRequestClock(t *testing.T) {
 	wantMasthead(t, out.Masthead)
 }
 
-// TestPutInstanceHandler_ChangedAtMovesOnlyWhenAnAnswerChanges proves the
+// TestPatchInstanceHandler_ChangedAtMovesOnlyWhenAnAnswerChanges proves the
 // "last changed" date tracks the answers, by the same test that clears the
 // Client's acknowledgment (#301): a real change moves it to the request
 // clock, and a save that changes nothing leaves it where it was.
-func TestPutInstanceHandler_ChangedAtMovesOnlyWhenAnAnswerChanges(t *testing.T) {
+func TestPatchInstanceHandler_ChangedAtMovesOnlyWhenAnAnswerChanges(t *testing.T) {
 	e := newMastheadEnv(t, atInstant(mastheadNow))
 	e.seedMastheadInstance(birthPlanType)
 	earlier := mastheadNow.Add(-72 * time.Hour)
 	e.setChangedAt(birthPlanType, earlier)
 
-	e.putAnswers(birthPlanType, plans.Answers{"place": hospital})
+	e.saveAnswers(birthPlanType, plans.Answers{placeField: hospital})
 	if got := e.changedAt(birthPlanType); !got.Equal(earlier) {
 		t.Fatalf("after a save that changed nothing, changed_at = %v, want %v", got, earlier)
 	}
 
-	changed := e.putAnswers(birthPlanType, plans.Answers{"place": "Home"})
+	changed := e.saveAnswers(birthPlanType, plans.Answers{placeField: homeLocation})
 	if got := e.changedAt(birthPlanType); !got.Equal(mastheadNow) {
 		t.Fatalf("after a real change, changed_at = %v, want %v", got, mastheadNow)
 	}

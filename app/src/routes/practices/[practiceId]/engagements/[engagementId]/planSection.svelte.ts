@@ -1,8 +1,12 @@
+import { SvelteSet } from 'svelte/reactivity';
 import type { ActStatus } from '#lib/actStatus.svelte.js';
 import { apiFetchWithSession } from '#lib/api.js';
 import { RefusalError } from '#lib/formErrors.js';
 import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 import {
+	AnswerConflictError,
+	answerWords,
+	changedAnswers,
 	createInstance,
 	loadInstance,
 	planProgress,
@@ -32,6 +36,11 @@ export interface PlanScreen {
 	acted: Pick<ActStatus, 'say' | 'clear'>;
 }
 
+export interface AnswerConflict {
+	field: Field;
+	saved: string;
+}
+
 export class PlanSection {
 	readonly #type: PlanType;
 	readonly #screen: PlanScreen;
@@ -40,6 +49,8 @@ export class PlanSection {
 	#isAskedFor = $state(false);
 	#isFormOpen = $state(false);
 	#draft = $state<Answers>({});
+	#opened: Answers = {};
+	#conflicts = $state<AnswerConflict[]>([]);
 	#isOpenerRefocused = $state(false);
 
 	readonly #line = $derived.by((): LineState => {
@@ -102,7 +113,9 @@ export class PlanSection {
 
 	openForm = (): void => {
 		this.#isOpenerRefocused = false;
-		this.#draft = { ...this.#plan.value?.answers };
+		this.#opened = { ...this.#plan.value?.answers };
+		this.#draft = { ...this.#opened };
+		this.#conflicts = [];
 		this.#screen.acted.clear();
 		this.#plan.error = '';
 		this.#isFormOpen = true;
@@ -112,6 +125,7 @@ export class PlanSection {
 		this.#plan.error = '';
 		this.#isFormOpen = false;
 		this.#isOpenerRefocused = true;
+		if (this.#conflicts.length > 0) void this.load();
 	};
 
 	changeAnswer = (fieldId: string, value: unknown): void => {
@@ -122,16 +136,32 @@ export class PlanSection {
 		this.#draft = toggleMultiSelectOption(this.#draft, fieldId, option);
 	};
 
+	useSaved = (fieldId: string): void => {
+		this.#draft = setAnswer(this.#draft, fieldId, this.#opened[fieldId]);
+	};
+
 	// The saved plan is the BFF's answer, so a Staff edit's cleared
 	// Birth Plan acknowledgment reads back at once.
 	save = async (event: SubmitEvent): Promise<void> => {
 		event.preventDefault();
 		const { practiceId, engagementId } = this.#screen.reference();
-		const isSaved = await this.#plan.mutate(
-			() => saveAnswers(apiFetchWithSession, practiceId, engagementId, this.#type, this.#draft),
-			'We could not save the plan.'
-		);
+		const changes = changedAnswers(this.#opened, this.#draft);
+		let conflict: AnswerConflictError | undefined;
+		const isSaved = await this.#plan.mutate(async () => {
+			try {
+				return await saveAnswers(apiFetchWithSession, practiceId, engagementId, this.#type, changes);
+			} catch (error) {
+				if (error instanceof AnswerConflictError) conflict = error;
+				throw error;
+			}
+		}, 'We could not save the plan.');
+		if (conflict) {
+			this.#plan.error = '';
+			this.#rebase(conflict);
+			return;
+		}
 		if (!isSaved) return;
+		this.#conflicts = [];
 		this.#isFormOpen = false;
 		this.#screen.acted.say(`${this.heading} saved.`);
 		await this.#screen.facts.changed('planChanged');
@@ -140,6 +170,26 @@ export class PlanSection {
 	constructor(type: PlanType, screen: PlanScreen) {
 		this.#type = type;
 		this.#screen = screen;
+	}
+
+	#rebase({ conflicts, answers }: AnswerConflictError): void {
+		const instance = this.#plan.value;
+		if (!instance) return;
+		const typed = new SvelteSet(changedAnswers(this.#opened, this.#draft).map((change) => change.fieldId));
+		let draft = this.#draft;
+		let opened = this.#opened;
+		for (const { id } of instance.fields) {
+			const isRefused = conflicts.includes(id);
+			if (!isRefused && typed.has(id)) continue;
+			opened = setAnswer(opened, id, answers[id]);
+			if (!typed.has(id)) draft = setAnswer(draft, id, answers[id]);
+		}
+		this.#opened = opened;
+		this.#draft = draft;
+		this.#plan.value = { ...instance, answers };
+		this.#conflicts = instance.fields
+			.filter((field) => conflicts.includes(field.id))
+			.map((field) => ({ field, saved: answerWords(field, answers) ?? 'Not answered yet' }));
 	}
 
 	// The Engagement read says whether each plan exists (#2591), so one not
@@ -201,5 +251,9 @@ export class PlanSection {
 
 	get draft(): Answers {
 		return this.#draft;
+	}
+
+	get conflicts(): AnswerConflict[] {
+		return this.#conflicts;
 	}
 }

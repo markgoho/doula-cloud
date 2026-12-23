@@ -177,8 +177,43 @@ describe('the Birth Plan pane', () => {
 		await expect.element(page.getByLabelText('Lighting')).toHaveValue('Low');
 	});
 
+	it('keeps what was typed and links each question a colleague answered meanwhile (#4191)', async () => {
+		const stored = planOf('birth_plan', {
+			fields: [
+				{ id: 'music', type: 'short_text', label: 'Music', order: 0 },
+				{ id: 'who', type: 'multi_select', label: 'Who', order: 1, options: ['Partner', 'Mother'] }
+			],
+			answers: { music: 'Quiet' }
+		});
+		const theirs = { music: 'Loud', who: ['Mother'] };
+		await setup({
+			stored,
+			onPatch: () => jsonResponse({ code: 'CONFLICT', message: 'Changed.', conflicts: ['music', 'who'], answers: theirs }, 409)
+		});
+
+		await change().click();
+		await page.getByLabelText('Music', { exact: true }).fill('Harp');
+		await page.getByLabelText('Partner').click();
+		await button('Save Birth Plan').click();
+
+		await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
+		await expect.element(page.getByText('Nothing was saved. Save again to replace the saved answers with yours.')).toBeVisible();
+		await expect.element(page.getByText('Saved now: Loud')).toBeVisible();
+		await expect.element(page.getByText('Saved now: Mother')).toBeVisible();
+		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveValue('Harp');
+		await expect.element(page.getByLabelText('Partner')).toBeChecked();
+		await page.getByRole('link', { name: 'Changed since you opened it: Music' }).click();
+		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveFocus();
+		await page.getByRole('link', { name: 'Changed since you opened it: Who' }).click();
+		await expect.element(page.getByLabelText('Partner')).toHaveFocus();
+		await button('Use the saved answer: Music').click();
+		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveValue('Loud');
+		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveFocus();
+		await expect.element(page.getByLabelText('Partner')).toBeChecked();
+	});
+
 	it('keeps the form and what was typed beside the refusal when a save is refused', async () => {
-		await setup({ stored: birthPlan, onPut: () => jsonResponse('answers do not match the plan', 400) });
+		await setup({ stored: birthPlan, onPatch: () => jsonResponse('answers do not match the plan', 400) });
 
 		await change().click();
 		await page.getByLabelText('Lighting').fill('Low');

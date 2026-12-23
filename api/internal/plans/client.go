@@ -78,7 +78,7 @@ func ClientGetBirthPlanHandler() apierr.Endpoint[InstanceResponse] {
 // other). Repeatable: acknowledging again after already having
 // acknowledged just refreshes client_acknowledged_at, and there is no
 // Client-facing way to undo it -- only a Staff edit that changes the
-// stored answers clears it (PutInstanceHandler). Must be mounted behind
+// stored answers clears it (PatchInstanceHandler). Must be mounted behind
 // clientauth.Middleware.
 func ClientAcknowledgeBirthPlanHandler() apierr.Endpoint[InstanceResponse] {
 	return clientauth.HandlerOf(func(w apierr.Reply[InstanceResponse], r *http.Request, c clientauth.Call) {

@@ -10,12 +10,12 @@ import type { Fetcher } from './fetcher.js';
 import type { Field,  } from './planTemplate.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
-import type { PlansInstanceResponse, PlansMasthead } from './bff.generated.js';
+import type { PlansAnswerConflictResponse, PlansInstanceResponse, PlansMasthead } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 const INSTANCE = 'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
-const REPLACE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
+const SAVE_CHANGES = 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
 const ANSWER = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}' as const;
 const CLIENT_BIRTH_PLAN = 'GET /api/portal/engagements/{engagementId}/birth-plan' as const;
 const CLIENT_BIRTH_PLAN_PDF = 'GET /api/portal/engagements/{engagementId}/birth-plan/pdf' as const;
@@ -101,26 +101,62 @@ export async function createInstance(
 	return readRoute(CREATE, response);
 }
 
-/** Replaces the full Answers map of the Plan Instance for engagementId +
- * planType -- PUT is a full replacement, not a merge, so callers must pass
- * every answer they want kept, not just the one that changed. */
+export interface AnswerChange {
+	fieldId: string;
+	was?: unknown;
+	answer?: unknown;
+}
+
+function canonical(value: unknown): string {
+	if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return '';
+	if (!Array.isArray(value)) return JSON.stringify(value);
+	return JSON.stringify((value as string[]).toSorted((a, b) => a.localeCompare(b)));
+}
+
+export function changedAnswers(opened: Answers, draft: Answers): AnswerChange[] {
+	const fieldIds = new Set([...Object.keys(opened), ...Object.keys(draft)]);
+	return [...fieldIds]
+		.filter((fieldId) => canonical(opened[fieldId]) !== canonical(draft[fieldId]))
+		.map((fieldId) => ({ fieldId, was: opened[fieldId], answer: draft[fieldId] }));
+}
+
+export class AnswerConflictError extends Error {
+	readonly conflicts: string[];
+	readonly answers: Instance['answers'];
+
+	constructor(message: string, conflicts: string[], answers: Instance['answers']) {
+		super(message);
+		this.name = 'AnswerConflictError';
+		this.conflicts = conflicts;
+		this.answers = answers;
+	}
+}
+
+/** Writes the changed answers of the Plan Instance for engagementId +
+ * planType, and leaves every other answer as it is saved. */
 export async function saveAnswers(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string,
 	planType: string,
-	answers: Answers
+	changes: AnswerChange[]
 ): Promise<Instance> {
 	const response = await fetcher(
-		...routeRequest(REPLACE, { practiceId, engagementId, planType }, {
+		...routeRequest(SAVE_CHANGES, { practiceId, engagementId, planType }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ answers })
+			body: JSON.stringify({ changes })
 		})
 	);
+	if (response.status === 409) {
+		const refusal = (await response.clone().json()) as Partial<PlansAnswerConflictResponse>;
+		if (refusal.conflicts) {
+			throw new AnswerConflictError(refusal.message ?? '', refusal.conflicts, refusal.answers ?? {});
+		}
+	}
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(REPLACE, response);
+	return readRoute(SAVE_CHANGES, response);
 }
 
 /** Sets or clears one answer of the Plan Instance for engagementId +

@@ -2326,10 +2326,10 @@ function planOf(planType: string, overrides: Record<string, unknown> = {}) {
 }
 
 // Each Plan answered from `plans`, a Plan type with no entry a 404 (not
-// started); `onPut`, where given, answers the save.
+// started); `onPatch`, where given, answers the save.
 async function setupPlans(
 	plans: Partial<Record<'care_plan' | 'birth_plan', ReturnType<typeof planOf>>>,
-	onPut?: (planType: string, body: { answers: Record<string, unknown> }) => Response,
+	onPatch?: (planType: string, body: { changes: unknown[] }) => Response,
 	onPost?: (planType: string) => Response,
 	detailOverride: Partial<Detail> = {},
 	onPutAnswer?: (fieldId: string, body: { answer: unknown }) => Response
@@ -2342,8 +2342,8 @@ async function setupPlans(
 			return Promise.resolve(onPutAnswer(decodeURIComponent(answerId), sentJson(init) as { answer: unknown }));
 		}
 		const planType = /\/plans\/(care_plan|birth_plan)$/.exec(path)?.[1] as 'care_plan' | 'birth_plan' | undefined;
-		if (onPut && planType && init?.method === 'PUT') {
-			return Promise.resolve(onPut(planType, sentJson(init) as { answers: Record<string, unknown> }));
+		if (onPatch && planType && init?.method === 'PATCH') {
+			return Promise.resolve(onPatch(planType, sentJson(init) as { changes: unknown[] }));
 		}
 		if (onPost && planType && init?.method === 'POST') return Promise.resolve(onPost(planType));
 		if (planType) {
@@ -2442,10 +2442,10 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 	});
 
 	it('saves what was typed, returns to the facts, and says so, focused', async () => {
-		let saved: Record<string, unknown> = {};
+		let saved: unknown;
 		await setupPlans({ birth_plan: planOf('birth_plan', { clientAcknowledgedAt: '2026-10-03T15:00:00Z' }) }, (planType, body) => {
-			saved = body.answers;
-			return jsonResponse(planOf(planType, { answers: body.answers }));
+			saved = body.changes;
+			return jsonResponse(planOf(planType, { answers: { music: 'Quiet', lights: 'Low' } }));
 		});
 		await openSection('Birth Plan');
 
@@ -2454,7 +2454,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await testPage.getByRole('button', { name: 'Save Birth Plan' }).click();
 
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Birth Plan saved.' })).toHaveFocus();
-		expect(saved).toEqual({ music: 'Quiet', lights: 'Low' });
+		expect(saved).toEqual([{ fieldId: 'lights', answer: 'Low' }]);
 		await expect.element(planSection('Birth Plan').getByText('Complete', { exact: true })).toBeVisible();
 		await expect.element(planSection('Birth Plan').getByText('2 of 2 answered')).toBeVisible();
 		// The save's answer carries no acknowledgment: a Staff edit clears it.
