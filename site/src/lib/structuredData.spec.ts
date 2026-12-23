@@ -24,14 +24,23 @@ describe('the home page structured data (#3066)', () => {
 		expect(website).toMatchObject({
 			'@type': 'WebSite',
 			name: 'DoulaCloud',
-			alternateName: 'Doula Cloud', // brand:ignore: the alternateName is the two-word query on purpose
+			alternateName: ['Doula Cloud', 'doula.cloud'], // brand:ignore: the alternateName is the two-word query on purpose
 			url: 'https://doula.cloud/',
 			publisher: { '@id': organization?.['@id'] }
 		});
 	});
 
-	it('lists no sameAs until an account is live', () => {
-		expect(JSON.stringify(homeStructuredData())).not.toContain('sameAs');
+	it('says what DoulaCloud is, how to reach it, and which profiles are its own', () => {
+		expect(homeStructuredData()['@graph'][0]).toMatchObject({
+			description: 'DoulaCloud is software for running a doula practice.',
+			email: 'hello@doula.cloud',
+			contactPoint: { '@type': 'ContactPoint', email: 'hello@doula.cloud' },
+			sameAs: [
+				'https://www.instagram.com/doulacloud/',
+				'https://www.youtube.com/@doulacloud',
+				'https://www.tiktok.com/@doulacloud'
+			]
+		});
 	});
 });
 

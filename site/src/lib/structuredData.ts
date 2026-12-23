@@ -6,12 +6,20 @@ export const ALTERNATE_NAME = 'Doula Cloud'; // brand:ignore: schema.org alterna
 export const LEGAL_NAME = 'Elephantine LLC';
 export const LOGO_URL = `${SITE_ORIGIN}/logo.png`;
 
+// The profiles that are ours (#3901).
+const PROFILES = [
+	'https://www.instagram.com/doulacloud/',
+	'https://www.youtube.com/@doulacloud',
+	'https://www.tiktok.com/@doulacloud'
+];
+const CONTACT_EMAIL = 'hello@doula.cloud';
+
 const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`;
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`;
 
 /**
  * The home page's Organization and WebSite JSON-LD (#3066), so a search for
- * the name finds this site. `sameAs` is left out until an account is live.
+ * the name finds this site.
  */
 export function homeStructuredData() {
 	return {
@@ -23,8 +31,12 @@ export function homeStructuredData() {
 				name: PRODUCT_NAME,
 				alternateName: ALTERNATE_NAME,
 				legalName: LEGAL_NAME,
+				description: `${PRODUCT_NAME} is software for running a doula practice.`,
 				url: `${SITE_ORIGIN}/`,
 				logo: LOGO_URL,
+				email: CONTACT_EMAIL,
+				contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: CONTACT_EMAIL },
+				sameAs: PROFILES,
 				address: {
 					'@type': 'PostalAddress',
 					addressLocality: 'Rochester',
@@ -36,7 +48,7 @@ export function homeStructuredData() {
 				'@type': 'WebSite',
 				'@id': WEBSITE_ID,
 				name: PRODUCT_NAME,
-				alternateName: ALTERNATE_NAME,
+				alternateName: [ALTERNATE_NAME, new URL(SITE_ORIGIN).host],
 				url: `${SITE_ORIGIN}/`,
 				publisher: { '@id': ORGANIZATION_ID }
 			}
