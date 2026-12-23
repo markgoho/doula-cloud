@@ -82,7 +82,7 @@ Say you and another doula in your practice are both on each birth. You could be 
 
 On the On call screen, you can each see who's on call tonight and whose days come next.
 
-The two of you can also alternate days or weeks. An owner or an admin picks who goes first, and DoulaCloud fills in the days to the end of the window. Any of those days can be changed, before saving or later.
+The two of you can also alternate days or weeks. An owner or an admin picks who goes first, and DoulaCloud fills in the days to the end of the window. An owner or an admin can change any of those days later.
 
 If one night doesn't work for you, record it with Add time away and pick the other doula to cover.
 

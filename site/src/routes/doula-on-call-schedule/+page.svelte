@@ -79,8 +79,8 @@ January 2027, so the page asks for nothing else.
 		</p>
 		<p>
 			The two of you can also alternate days or weeks. An owner or an admin picks who goes first,
-			and DoulaCloud fills in the days to the end of the window. Any of those days can be changed,
-			before saving or later.
+			and DoulaCloud fills in the days to the end of the window. An owner or an admin can change
+			any of those days later.
 		</p>
 		<p>
 			If one night doesn't work for you, record it with Add time away and pick the other doula to
