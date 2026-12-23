@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SectionState } from './sectionState.svelte.js';
 
+const down = () => Promise.reject(new Error('down'));
+
 describe('SectionState', () => {
 	it('starts with the given value, no error, not busy', () => {
 		const section = new SectionState('idle');
@@ -102,6 +104,43 @@ describe('SectionState', () => {
 
 			held.resolve('first');
 			await first;
+		});
+	});
+
+	describe('isOutOfDate', () => {
+		it('is not set by a first load that fails, since nothing is drawn', async () => {
+			const section = new SectionState('');
+
+			await section.load(down, 'failed');
+
+			expect(section.isOutOfDate).toBe(false);
+		});
+
+		it('holds from a failed second load until one answers', async () => {
+			const section = new SectionState('');
+			await section.load(() => Promise.resolve('read'), 'failed');
+
+			await section.load(down, 'failed');
+
+			expect(section.isOutOfDate).toBe(true);
+			expect(section.value).toBe('read');
+
+			const answer = Promise.withResolvers<string>();
+			const retried = section.load(() => answer.promise, 'failed');
+			expect(section.isOutOfDate).toBe(true);
+			answer.resolve('fresh');
+			await retried;
+
+			expect(section.isOutOfDate).toBe(false);
+		});
+
+		it('is not set by a failed mutate', async () => {
+			const section = new SectionState('');
+			await section.load(() => Promise.resolve('read'), 'failed');
+
+			await section.mutate(down, 'failed');
+
+			expect(section.isOutOfDate).toBe(false);
 		});
 	});
 

@@ -15,6 +15,7 @@ export function invoicesScreen(screen: Partial<InvoicesScreen> & Pick<InvoicesSc
 export function invoicesPaneSection(section: Partial<Properties['section']> = {}): Properties['section'] {
 	return {
 		canReadMoney: true,
+		isOutOfDate: false,
 		isContractRead: true,
 		signedContractStatus: 'signed',
 		contractorStateLine: undefined,

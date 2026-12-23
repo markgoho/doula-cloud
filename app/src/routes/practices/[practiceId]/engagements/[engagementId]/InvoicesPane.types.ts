@@ -6,6 +6,7 @@ export interface Properties {
 	section: Pick<
 		InvoicesSection,
 		| 'canReadMoney'
+		| 'isOutOfDate'
 		| 'isContractRead'
 		| 'signedContractStatus'
 		| 'contractorStateLine'

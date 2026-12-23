@@ -301,7 +301,9 @@ describe('InvoicesSection raising an Invoice', () => {
 
 		await expect(section.create()).resolves.toBeUndefined();
 
-		await vi.waitFor(() => expect(section.owed).toBeUndefined());
+		await vi.waitFor(() => expect(section.isOutOfDate).toBe(true));
+		expect(section.owed).toBeUndefined();
+		expect(section.billing).toBeUndefined();
 		expect(section.invoices).toEqual([raised, open]);
 		expect(section.line).toMatchObject({ words: 'Could not be read' });
 	});
@@ -416,8 +418,36 @@ describe('InvoicesSection acts on an Invoice', () => {
 
 		await expect(act(section)).resolves.toBeUndefined();
 
+		expect(section.isOutOfDate).toBe(false);
 		expect(section.error).toBe('down');
 		expect(apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+	});
+
+	it.each(acts)('$name, keeps the rows last read and no figure when the next read fails', async ({ act }) => {
+		let isDown = false;
+		const { section } = setup({
+			answer: (path, init) => {
+				if (init?.method === 'POST') isDown = true;
+				else if (path === list && isDown) return jsonResponse('down', 500);
+			}
+		});
+		await section.load();
+
+		await act(section);
+
+		expect(section.isOutOfDate).toBe(true);
+		expect(section.error).toBe('');
+		expect(section.isReady).toBe(true);
+		expect(section.invoices).toEqual([open]);
+		expect(section.owed).toBeUndefined();
+		expect(section.billing).toBeUndefined();
+		expect(section.line).toMatchObject({ words: 'Could not be read' });
+
+		isDown = false;
+		await section.reload();
+
+		expect(section.isOutOfDate).toBe(false);
+		expect(section.owed).toEqual(moneyRead.owed);
 	});
 
 	it.each(acts)('throws the refusal and reads nothing when it $name and is refused', async ({ act }) => {

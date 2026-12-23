@@ -7,6 +7,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
+	import OutOfDateNotice from './OutOfDateNotice.svelte';
 	import type { Properties } from './InvoicesPane.types.js';
 
 	let {
@@ -36,6 +37,7 @@
 	{#if section.error}
 		{@render loadFailure('the Invoices', () => section.reload())}
 	{/if}
+	<OutOfDateNotice what="Invoices" isOutOfDate={section.isOutOfDate} onRetry={() => section.reload()} />
 	{#if section.billingModeError}
 		<Notice variant="error" message={section.billingModeError} />
 	{/if}
@@ -53,6 +55,7 @@
 		<stack-l class="frame invoices-table">
 			<InvoiceSection
 				invoices={section.invoices}
+				isOutOfDate={section.isOutOfDate}
 				contractStatus={section.signedContractStatus}
 				{clientName}
 				billingMode={section.billingMode}

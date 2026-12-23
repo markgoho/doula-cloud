@@ -117,6 +117,7 @@
 		isOwner,
 		isOwnerOrAdmin,
 		canReadInvoiceMoney = true,
+		isOutOfDate = false,
 		contractorInvoices = [],
 		billing,
 		owed,
@@ -180,6 +181,9 @@
 		 * and one information line. Raising an Invoice stays hers (ADR-0008's
 		 * write table), so the Create Invoice branches below are unchanged. */
 		canReadInvoiceMoney?: boolean;
+		/** The rows are from before a write whose re-read failed: they are
+		 * drawn, and nothing on them can be done a second time. */
+		isOutOfDate?: boolean;
 		/** A contractor's rows (#2094), as the BFF sends her them: days and
 		 * status, no money. Read only when canReadInvoiceMoney is false. */
 		contractorInvoices?: ContractorInvoice[];
@@ -521,14 +525,22 @@
 		invoicesActed.say(paymentRecordedMessage(amountCents, input.method, input.paidOn));
 	}
 
+	// The row says what a reversal or a Refund did; one that could not be read again cannot.
+	async function sayUnlessDrawn(message: string) {
+		await tick();
+		if (isOutOfDate) invoicesActed.say(message);
+	}
+
 	async function confirmReversal(reason: string) {
 		await onReversePayment(act!.invoiceId, act!.paymentId!, reason);
 		act = undefined;
+		await sayUnlessDrawn('Payment reversed.');
 	}
 
 	async function confirmRefund(input: RefundPaymentInput) {
 		await onRefundPayment(act!.invoiceId, act!.paymentId!, input);
 		act = undefined;
+		await sayUnlessDrawn('Payment refunded.');
 	}
 
 	function invoiceFacts(invoice: Invoice): RecordFact[] {
@@ -581,6 +593,7 @@
 	// cannot be raised is a Notice and takes the pane's width, so it is drawn
 	// under the figures and never inside the cell's narrow column.
 	const createStanding = $derived.by(() => {
+		if (isOutOfDate) return 'out-of-date';
 		const block = raiseBlock({
 			isRefused: Boolean(createRefusal),
 			contractStatus,
@@ -652,6 +665,8 @@
 			recordLabel: 'Paid'
 		}
 	]);
+
+	const canAct = $derived(isOwnerOrAdmin && !isOutOfDate);
 
 	// Void and write-off (#271) are not undone, so each asks first in place
 	// (#2755, InPlaceConfirm); only one is open at a time.
@@ -731,7 +746,7 @@
 	{@const canRefund = invoice.activePaymentId !== undefined && invoice.refundableCents > 0}
 	{@const canReverse = invoice.activePaymentId !== undefined && invoice.reversible}
 	{@const isSettleOffered = isOpenToSettle && !invoice.paymentProcessing}
-	{@const hasMenu = isOwnerOrAdmin && (isSettleOffered || canRefund || canReverse)}
+	{@const hasMenu = canAct && (isSettleOffered || canRefund || canReverse)}
 	{@const isSettling = settling?.invoiceId === invoice.id}
 	<article class="invoice" aria-label="Invoice {invoice.reference}, {formatAmount(invoice.amountCents)}" id={invoiceRowId(invoice, 'record')} tabindex="-1">
 		<div class="top">
@@ -760,7 +775,7 @@
 		{#if invoice.paymentProcessing && isOpenToSettle}
 			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
 		{/if}
-		{#if isOwnerOrAdmin && isSettleOffered}
+		{#if canAct && isSettleOffered}
 			<div><Button label="Record payment" describedBy={nameId} onClick={() => startAct('record', invoice)} /></div>
 		{/if}
 		{#if hasMenu}
