@@ -69,8 +69,8 @@ export class ThreadPages<Item extends { messageId: string }> {
 
 	async loadOlder(): Promise<void> {
 		const held = this.#options.read();
-		if (!held?.hasMore || this.isLoadingOlder) return;
-		const cursor = held.nextCursor ?? '';
+		if (!held?.hasMore || !held.nextCursor || this.isLoadingOlder) return;
+		const cursor = held.nextCursor;
 		this.error = '';
 		this.isLoadingOlder = true;
 		try {
