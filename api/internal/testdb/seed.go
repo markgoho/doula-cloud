@@ -464,7 +464,7 @@ func namingItsTarget(t *testing.T, entry activity.Entry) jsontext.Value {
 	t.Helper()
 	kind, _ := activity.KindOf(entry.SubjectKind, entry.Action)
 	key := activity.IDKey(kind.Opens)
-	if key == "" || kind.OpensNothingWithoutID {
+	if key == "" {
 		return entry.Diff
 	}
 	fields := map[string]any{}

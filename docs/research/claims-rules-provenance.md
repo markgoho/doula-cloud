@@ -459,6 +459,7 @@ These are DoulaCloud's design. No payer states them and none needs to, so they a
 | A Claim goes only to a payer with a clearinghouse id | claim/draft.go, engagement/eligibility.go | [#3461](https://github.com/markgoho/doula-cloud/issues/3461) |
 | Nothing more is sent for a Claim whose Client was erased with no details held for it | claim/erased.go, claim/subscriber.go, engagement/eligibility.go | [#3908](https://github.com/markgoho/doula-cloud/issues/3908) |
 | Visits move to the Payer that covers them now, and a Claim the first payer paid is withdrawn before that | claim/nextpayer.go | [#4080](https://github.com/markgoho/doula-cloud/issues/4080) |
+| A payer settling a service differently from its rule is recurring at 3 Claims in 2 Practices, or 6 Claims in one, in 90 days | claim/differences.go | [#3703](https://github.com/markgoho/doula-cloud/issues/3703) |
 
 <!-- end -->
 

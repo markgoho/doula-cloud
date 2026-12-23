@@ -528,7 +528,7 @@ func eraseAbsorbedRecords(ctx context.Context, tx *sql.Tx, survivorID string) (r
 func absorbedRecordIDs(ctx context.Context, tx *sql.Tx, survivorID string) ([]string, error) {
 	rows, err := tx.QueryContext(ctx,
 		absorbedChainCTE+`SELECT id FROM absorbed ORDER BY depth, id`,
-		survivorID,
+		[]string{survivorID},
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/activitygate"
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/claim"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/staffauth"
@@ -70,6 +71,12 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		return nil, err
 	}
 
+	opened, err := openSealed(ctx, tx, reader, entries, work, facts)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+
 	var c candidates
 	for i, e := range entries {
 		if work[i].kind.Subject == "" || erased(e, facts, erasedClients) {
@@ -79,11 +86,6 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		c.note(work[i].opens)
 	}
 	found, err := c.find(ctx, tx)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, err
-	}
-	payers, err := openPayers(ctx, tx, entries, work, facts)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
@@ -116,7 +118,7 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 				said[i].Detail = nil
 			}
 		}
-		if payer := payers[i]; payer != nil {
+		if payer := payerDetail(work[i].kind, e.Action, opened[i]); payer != nil {
 			said[i].Detail = payer
 		}
 		if declineReasonFor(work[i]) != "" {
@@ -135,22 +137,33 @@ func voidReason(opens *Opens, found present) *Detail {
 	return &Detail{Kind: activity.DetailReason, Values: map[string]activitypage.Value{"voidReason": found.voidReasons[opens.SuperbillID]}}
 }
 
-// openPayers opens the sealed Payer entries on the page, by their place, and
-// carries only what engagement.PayerFacts lets out. An entry whose key is gone
-// carries nothing.
-func openPayers(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending, facts map[string]engagementFacts) (map[int]*Detail, error) {
+// openSealed opens the sealed entries on the page that say or open something
+// to reader, by their place. A sealed Claim entry is left with its Claim's id
+// and nothing else of its diff. A diff was sealed under the key of the record
+// its Engagement was on then, so each record merged into that one is tried
+// too. An entry whose keys are gone stays shut.
+func openSealed(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries []Entry, work []pending, facts map[string]engagementFacts) (map[int][]byte, error) {
 	sealed := map[int]string{}
 	var clientIDs []string
 	for i, e := range entries {
-		if work[i].kind.Detail != activity.DetailPayer || erased(e, facts, nil) || !clientkey.IsSealed(e.Diff) {
+		opensClaim := work[i].kind.Opens == activity.TargetClaim && claim.MayRead(reader)
+		if (work[i].kind.Detail != activity.DetailPayer && !opensClaim) || erased(e, facts, nil) || !clientkey.IsSealed(e.Diff) {
 			continue
 		}
 		sealed[i] = facts[e.SubjectID].clientID
 		clientIDs = append(clientIDs, sealed[i])
 	}
-	payers := map[int]*Detail{}
+	opened := map[int][]byte{}
 	if len(sealed) == 0 {
-		return payers, nil
+		return opened, nil
+	}
+	absorbed, err := client.AbsorbedRecords(ctx, tx, clientIDs)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("activityopen: %w", err)
+	}
+	for _, ids := range absorbed {
+		clientIDs = append(clientIDs, ids...)
 	}
 	keys, err := clientkey.ReadKeys(ctx, tx, clientIDs)
 	if err != nil {
@@ -158,19 +171,35 @@ func openPayers(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending
 		return nil, fmt.Errorf("activityopen: %w", err)
 	}
 	for i, clientID := range sealed {
-		opened, err := keys.Open(clientID, entries[i].Diff)
-		if err != nil {
-			continue
-		}
-		values := map[string]activitypage.Value{}
-		for key, value := range engagement.PayerFacts(entries[i].Action, opened) {
-			values[key] = value
-		}
-		if len(values) > 0 {
-			payers[i] = &Detail{Kind: activity.DetailPayer, Values: values}
+		for _, id := range append([]string{clientID}, absorbed[clientID]...) {
+			plain, err := keys.Open(id, entries[i].Diff)
+			if err != nil {
+				continue
+			}
+			opened[i] = plain
+			if work[i].kind.Opens == activity.TargetClaim {
+				work[i].diff = map[string]jsontext.Value{activity.DiffKeyClaimID: readDiff(plain)[activity.DiffKeyClaimID]}
+			}
+			break
 		}
 	}
-	return payers, nil
+	return opened, nil
+}
+
+// payerDetail carries only what engagement.PayerFacts lets out of an opened
+// Payer entry.
+func payerDetail(kind activity.Kind, action string, opened []byte) *Detail {
+	if kind.Detail != activity.DetailPayer {
+		return nil
+	}
+	values := map[string]activitypage.Value{}
+	for key, value := range engagement.PayerFacts(action, opened) {
+		values[key] = value
+	}
+	if len(values) == 0 {
+		return nil
+	}
+	return &Detail{Kind: activity.DetailPayer, Values: values}
 }
 
 // declineReasonFor is the Offer whose reason p carries: empty unless p is a

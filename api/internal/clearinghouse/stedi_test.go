@@ -721,7 +721,7 @@ func TestStedi_ReadsAnAcknowledgmentAndARemittanceIntoDoulaCloudTypes(t *testing
 			"paymentAndRemitReassociationDetails":{"checkOrEFTTraceNumber":"TRN-1"},"financialInformation":{"checkIssueOrEFTEffectiveDate":"20270220"},
 			"detailInfo":[{"paymentInfo":[{"claimPaymentInfo":{"patientControlNumber":"PCN1","payerClaimControlNumber":"ICN-9","claimStatusCode":"1","claimPaymentAmount":75},
 			  "claimAdjustments":[{"claimAdjustmentGroupCode":"CO","adjustmentReasonCode1":"45","adjustmentAmount1":"18.75"}],
-			  "serviceLines":[{"lineItemControlNumber":"L1","lineItemProviderPaymentAmount":"75.00","serviceAdjustments":[{"claimAdjustmentGroupCode":"CO","adjustmentReasonCode1":"45","adjustmentAmount1":18.75}],"healthCareCheckRemarkCodes":[{"remarkCode":"N20"}]}]}]}]}]}`},
+			  "serviceLines":[{"lineItemControlNumber":"L1","servicePaymentInformation":{"lineItemProviderPaymentAmount":"75.00"},"serviceSupplementalAmounts":{"allowedActual":"93.75"},"serviceAdjustments":[{"claimAdjustmentGroupCode":"CO","adjustmentReasonCode1":"45","adjustmentAmount1":18.75,"adjustmentReasonCode2":"119","adjustmentAmount2":"6.25"}],"healthCareCheckRemarkCodes":[{"remarkCode":"N20"}]}]}]}]}]}`},
 	})
 	ack, err := s.RetrieveClaimAcknowledgment(context.Background(), "t-1")
 	if err != nil || ack.PatientControlNumber != pcn1 || ack.PayerClaimNumber != icn9 ||
@@ -734,7 +734,8 @@ func TestStedi_ReadsAnAcknowledgmentAndARemittanceIntoDoulaCloudTypes(t *testing
 	}
 	claim := rem.Claims[0]
 	if claim.PatientControlNumber != pcn1 || claim.PaidCents != 7500 || claim.Adjustments[0] != (clearinghouse.Adjustment{GroupCode: "CO", ReasonCode: "45", AmountCents: 1875}) ||
-		len(claim.Lines) != 1 || claim.Lines[0].ControlNumber != "L1" || claim.Lines[0].PaidCents != 7500 || claim.Lines[0].Adjustments[0].AmountCents != 1875 || !slices.Equal(claim.Lines[0].RemarkCodes, []string{"N20"}) {
+		len(claim.Lines) != 1 || claim.Lines[0].ControlNumber != "L1" || claim.Lines[0].PaidCents != 7500 || claim.Lines[0].Adjustments[0].AmountCents != 1875 || *claim.Lines[0].AllowedCents != 9375 ||
+		claim.Lines[0].Adjustments[1] != (clearinghouse.Adjustment{GroupCode: "CO", ReasonCode: "119", AmountCents: 625}) || !slices.Equal(claim.Lines[0].RemarkCodes, []string{"N20"}) {
 		t.Errorf("claim = %+v", claim)
 	}
 }

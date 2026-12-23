@@ -1,6 +1,7 @@
 package main
 
 import (
+	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/sitebuild"
@@ -32,6 +33,8 @@ func registerInternalRoutes(g *staffauth.GatedRouter, d Deps) {
 	// workflow. The cadence is what covers a build that fails and
 	// produces no deploy and no callback at all.
 	g.Write("POST /api/internal/site/verify-pages", sitebuild.VerifyHandler(d.DB, d.PageVerifier, d.InternalAuth))
+	// #3703: read once a week by claim-differences.yml.
+	g.Write("POST /api/internal/claims/recurring-differences", claim.DifferencesHandler(d.DB, d.InternalAuth))
 }
 
 // legalDocuments is the version history the BFF publishes and mails

@@ -147,6 +147,17 @@ export const paidInPart: ClaimDraft = {
 	}
 };
 
+export const paidByLine: ClaimDraft = {
+	...paidInPart,
+	lines: [
+		line(1, { paid: { paidCents: 8437, compared: 'as_expected', reasons: [] } }),
+		line(2, { paid: { paidCents: 0, compared: 'paid_less', differenceCents: 8437, reasons: ['The most this program pays for this service has been reached.'] } }),
+		line(3, { chargeCents: 8437, paid: { paidCents: 8437, compared: 'cannot_tell', reasons: [] } }),
+		line(4, { chargeCents: 9000, paid: { paidCents: 9000, compared: 'paid_more', differenceCents: 563, atLeast: true, reasons: [] } }),
+		line(5, { paid: { paidCents: 8000, clientCents: 437, compared: 'as_expected', reasons: [] } })
+	]
+};
+
 export const correctionDraft: ClaimDraft = {
 	...readyDraft,
 	version: 2,
@@ -347,6 +358,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, paid in part',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(paidInPart);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, paid line by line',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(paidByLine);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

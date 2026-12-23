@@ -14,5 +14,5 @@ func ParseShown(inventory map[string]any) ([]ShownRule, error) {
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a test reads it as it is
 	}
-	return parseShown(data, Must())
+	return parseRules(data, Must())
 }

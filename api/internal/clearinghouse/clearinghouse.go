@@ -500,10 +500,12 @@ type Adjustment struct {
 }
 
 // RemittedLine is what the payer paid on one line. RemarkCodes are the
-// payer's remittance advice remark codes for the line.
+// payer's remittance advice remark codes for the line. AllowedCents is what the
+// payer says its rate allows, nil where it does not say.
 type RemittedLine struct {
 	ControlNumber string
 	PaidCents     int64
+	AllowedCents  *int64
 	Adjustments   []Adjustment
 	RemarkCodes   []string
 }

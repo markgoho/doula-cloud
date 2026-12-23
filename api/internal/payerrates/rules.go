@@ -48,18 +48,25 @@ type ShownRule struct {
 	Backing Backing      `json:"backing"`
 	Sources []RuleSource `json:"sources"`
 	Answers []RuleAnswer `json:"answers"`
+	// Rule is the inventory's own words for it, which no Practice reads.
+	Rule string `json:"-"`
 
-	facts           []string
+	facts, against  []string
+	againstPayers   string
 	region, service string
+	isShown         bool
 }
 
 type rulesInventory struct {
 	Rules []struct {
-		ID     string   `json:"id"`
-		Facts  []string `json:"facts"`
-		Source string   `json:"source"`
-		Tag    string   `json:"tag"`
-		Shown  *struct {
+		ID      string   `json:"id"`
+		Rule    string   `json:"rule"`
+		Facts   []string `json:"facts"`
+		Against []string `json:"against"`
+		Payers  string   `json:"againstPayers"`
+		Source  string   `json:"source"`
+		Tag     string   `json:"tag"`
+		Shown   *struct {
 			As      string `json:"as"`
 			Says    string `json:"says"`
 			Region  string `json:"region"`
@@ -82,8 +89,8 @@ type rulesInventory struct {
 
 var citation = regexp.MustCompile(`\[([A-Za-z0-9.-]+)\]`)
 
-var shownRules = sync.OnceValue(func() []ShownRule {
-	rules, err := parseShown(rulesFile, Must())
+var allRules = sync.OnceValue(func() []ShownRule {
+	rules, err := parseRules(rulesFile, Must())
 	if err != nil {
 		// coverage:ignore reason: the embedded file is parsed by TestAShownRuleSaysWhatBacksIt, so this cannot ship
 		panic(err)
@@ -91,17 +98,18 @@ var shownRules = sync.OnceValue(func() []ShownRule {
 	return rules
 })
 
-func parseShown(data []byte, file File) ([]ShownRule, error) {
+func parseRules(data []byte, file File) ([]ShownRule, error) {
 	var inventory rulesInventory
 	if err := json.Unmarshal(data, &inventory); err != nil {
 		return nil, fmt.Errorf("claims rules: %w", err)
 	}
-	var shown []ShownRule
+	var rules []ShownRule
 	for _, r := range inventory.Rules {
-		if r.Shown == nil {
-			continue
+		rule := ShownRule{ID: r.ID, Rule: r.Rule, Backing: backingOf(r.Tag), facts: r.Facts, against: r.Against, againstPayers: r.Payers}
+		if r.Shown != nil {
+			rule.isShown, rule.Label, rule.Says = true, r.Shown.As, r.Shown.Says
+			rule.region, rule.service = r.Shown.Region, r.Shown.Service
 		}
-		rule := ShownRule{ID: r.ID, Label: r.Shown.As, Says: r.Shown.Says, Backing: backingOf(r.Tag), facts: r.Facts, region: r.Shown.Region, service: r.Shown.Service}
 		for _, cited := range citation.FindAllStringSubmatch(r.Source, -1) {
 			for _, s := range inventory.Sources {
 				if s.Key == cited[1] {
@@ -114,9 +122,9 @@ func parseShown(data []byte, file File) ([]ShownRule, error) {
 				}
 			}
 		}
-		shown = append(shown, rule)
+		rules = append(rules, rule)
 	}
-	return shown, nil
+	return rules, nil
 }
 
 func backingOf(tag string) Backing {
@@ -189,22 +197,67 @@ func RulesFor(payerID, serviceID, region string) []ShownRule {
 		payerID + ".regionRule", payerID + ".placesOfService", payerID + ".filing",
 	}
 	return rulesWhere(func(r ShownRule) bool {
-		return (r.region == "" || r.region == region) && (r.service == "" || r.service == serviceID) &&
+		return r.isShown && (r.region == "" || r.region == region) && (r.service == "" || r.service == serviceID) &&
 			(len(r.facts) == 0 || slices.ContainsFunc(acts, func(fact string) bool { return touches(r.facts, fact) }))
 	})
 }
 
 // ChargeRules is every rule about a Practice's own charge, whoever pays.
 func ChargeRules() []ShownRule {
-	return rulesWhere(func(r ShownRule) bool { return len(r.facts) == 0 })
+	return rulesWhere(func(r ShownRule) bool { return r.isShown && len(r.facts) == 0 })
 }
 
 func rulesWhere(isWanted func(ShownRule) bool) []ShownRule {
 	found := []ShownRule{}
-	for _, rule := range shownRules() {
+	for _, rule := range allRules() {
 		if isWanted(rule) {
 			found = append(found, rule)
 		}
 	}
 	return found
+}
+
+// RateRules are the rules that set a payer's rate for a service.
+func RateRules(payerID, serviceID, region string) []ShownRule {
+	return about(payerID+".services."+serviceID+".rates", RulesFor(payerID, serviceID, region))
+}
+
+// RegionRules are the rules that choose which of a payer's rates applies.
+func RegionRules(payerID, serviceID, region string) []ShownRule {
+	return about(payerID+".regionRule", RulesFor(payerID, serviceID, region))
+}
+
+func about(fact string, rules []ShownRule) []ShownRule {
+	return slices.DeleteFunc(rules, func(r ShownRule) bool { return !touches(r.facts, fact) })
+}
+
+// RulesAgainst is every rule one of the payer's reason codes says did not hold
+// for a service.
+func RulesAgainst(payerID, serviceID string, codes []string) []ShownRule {
+	return rulesWhere(func(r ShownRule) bool {
+		return slices.ContainsFunc(r.against, func(code string) bool { return slices.Contains(codes, code) }) &&
+			r.isAbout(payerID, serviceID)
+	})
+}
+
+// isAbout is whether a rule bears on a payer's service. A rule with facts about
+// services bears on those services alone, whatever else of the payer's it names.
+func (r ShownRule) isAbout(payerID, serviceID string) bool {
+	if r.againstPayers != "" {
+		return matchesSegment(r.againstPayers, payerID)
+	}
+	about := payerID
+	if slices.ContainsFunc(r.facts, func(fact string) bool { return strings.Contains(fact, ".services.") }) {
+		about = payerID + ".services." + serviceID
+	}
+	return slices.ContainsFunc(r.facts, func(fact string) bool {
+		return strings.Contains(fact, ".services.") == (about != payerID) && touches([]string{fact}, about)
+	})
+}
+
+// PaysElsewhere is whether an amount is what the payer pays for a service in
+// another region than this one.
+func (p Payer) PaysElsewhere(serviceID, region string, cents int64) bool {
+	service, _ := p.Service(serviceID)
+	return slices.ContainsFunc(service.Rates, func(r Rate) bool { return r.Region != region && int64(r.Cents) == cents })
 }

@@ -129,6 +129,8 @@ type Line struct {
 	DaysLeft *int    `json:"daysLeft,omitempty"`
 	// RuleIDs name the View's Rules behind this line's amount and limits.
 	RuleIDs []string `json:"ruleIds"`
+	// Paid is what the payer settled on this line, absent until it has.
+	Paid *LinePaid `json:"paid,omitempty"`
 
 	// filingName is the Doula as the payer is told: frozen with the version,
 	// and never the words RenderingName shows for a deleted login.

@@ -1,4 +1,3 @@
-import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -6,6 +5,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { componentOf } from '#testing/componentOf.js';
 import { invoicesPaneSection } from '#testing/invoicesSection.js';
+import { loadFailure, type PaneSetup } from '#testing/sectionPane.js';
 import InvoicesPaneComponent from './InvoicesPane.svelte';
 import type { Properties } from './InvoicesPane.types.js';
 import { contractorInvoices, session } from './page.fixture.js';
@@ -17,19 +17,10 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 const InvoicesPane = componentOf<Properties>(InvoicesPaneComponent);
 
-const loadFailure = createRawSnippet((what: () => string, retry: () => () => void) => ({
-	render: () => `<button type="button">Could not load ${what()}</button>`,
-	setup: (node) => node.addEventListener('click', () => retry()())
-}));
 
 const owner = { ...session, roles: ['owner'], isContractor: false };
 
-interface SetupOptions {
-	section?: Partial<Properties['section']>;
-	properties?: Partial<Omit<Properties, 'section'>>;
-}
-
-async function setup({ section, properties }: SetupOptions = {}) {
+async function setup({ section, properties }: PaneSetup<Properties> = {}) {
 	await page.viewport(1280, 900);
 	await render(InvoicesPane, {
 		section: invoicesPaneSection(section),

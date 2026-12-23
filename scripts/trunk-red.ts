@@ -113,6 +113,11 @@ const MEANING: Record<string, Meaning> = {
     whileOpen:
       'This job compares the NYC ZIP list in `rates.json` with HUD once a month. While this issue is open, **a ZIP that HUD has moved into or out of New York City can be priced at the wrong New York Medicaid rate**. An `HTTP 401` from HUD means that its token is refused: create a new one and add it as a new version of the secret, as docs/environment.md, "The NYC ZIP list", says. Anything else is possibly HUD being down, and a rerun settles it.',
   },
+  '.github/workflows/claim-differences.yml': {
+    unproven: 'the comparison of what payers paid with the claims rules has',
+    whileOpen:
+      'This job asks the API once a week which payers settle a service differently from what `rules.json` expected, and keeps one issue for each. While this issue is open, **a rate or a rule that is wrong can go on pricing Claims with nobody told**. A `401` means that the API refused the identity of the workflow, a `404` that the deploy with the endpoint has not landed, and a `5xx` is in the logs of the API. A rerun settles a cold start.',
+  },
   '.github/workflows/claims-sources.yml': {
     unproven: 'the comparison of the claims rules with their sources has',
     whileOpen:

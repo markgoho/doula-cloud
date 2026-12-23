@@ -7,7 +7,6 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission, orThrownErrors, orThrownMessage } from '#lib/formSubmission.svelte.js';
-	import { triggerBlobDownload } from '#lib/blobDownload.js';
 	import {
 		attachDoula,
 		attachDoulaWords,
@@ -30,8 +29,6 @@
 		sendMessage,
 		sendPortalInvite,
 		engagementStatusText,
-		yourFeeRows,
-		YOUR_FEE_LINE,
 		birthOutcomeWords,
 		type BirthOutcomeRequest,
 		type EngagementSummary,
@@ -67,7 +64,6 @@
 		SECTION_ICONS,
 		activityLine,
 		birthOutcomeLine,
-		contractLine,
 		kindOfCareLine,
 		doulaFeesLine,
 		messagesLine,
@@ -99,6 +95,8 @@
 	} from '#lib/planInstance.js';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 	import CarePlanPane from './CarePlanPane.svelte';
+	import ContractPane from './ContractPane.svelte';
+	import { ContractSection } from './contractSection.svelte.js';
 	import OnCallPane from './OnCallPane.svelte';
 	import OnCallGap from './OnCallGap.svelte';
 	import InvoicesPane from './InvoicesPane.svelte';
@@ -111,28 +109,7 @@
 	import VisitRequestCards from '#lib/components/organisms/VisitRequestCards.svelte';
 	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
 	import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
-	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
-	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
-	import ContractStatus from '#lib/components/molecules/ContractStatus.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
-	import ContractView from '#lib/components/molecules/ContractView.svelte';
-	import {
-		loadContract,
-		createContract,
-		saveContractValues,
-		sendContract,
-		remindContract,
-		voidContract,
-		requestContractVoid,
-		declineContractVoidRequest,
-		downloadSignedContractPdf,
-		setMergeFieldValue,
-		mergeFieldLabel,
-		missingMergeFieldKeys,
-		editableMergeFields,
-		editableValues,
-		type Contract
-	} from '#lib/contract.js';
 	import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
@@ -144,8 +121,6 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { actStatus, provideActStatus, type ActStatus } from '#lib/actStatus.svelte.js';
 	import type { RecordPaymentInput } from '#lib/invoice.js';
-	import { loadRates, type Rate } from '#lib/rates.js';
-	import { ratesHrefFrom } from '#lib/ratesAddress.js';
 	import OfferSection from '#lib/components/organisms/OfferSection.svelte';
 	import DoulaFeeSection from '#lib/components/organisms/DoulaFeeSection.svelte';
 	import { doulasWithoutFee as doulasWithoutFeeOf, loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from '#lib/doulaFee.js';
@@ -216,18 +191,12 @@
 	});
 	const recordActed = actStatus();
 
-	// The Contract's PDF download opens to an Owner, an Admin, and an
-	// employed Doula (ADR-0008's money row as amended by #282) and refuses
-	// only a contractor -- this drawing decision is not the gate:
-	// contract.ts's downloadSignedContractPdf hits the real endpoint,
-	// which refuses a contractor on its own.
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(data.session));
 	const superbillRead = new PageRead<SuperbillList>({ hold: 'superbills', holdSearch: [] });
 	const claimsRead = new PageRead<ClaimSummary[]>({ hold: 'claims', holdSearch: [] });
 	const payerRead = new PageRead<PayerPeriod[]>({ hold: 'payer', holdSearch: [] });
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
 	const timeZone = $derived(data.session.timezone);
-	const canReadContractMoney = $derived(!isAmbientContractor(data.session));
 
 	const isPracticeOwner = $derived(isOwner(data.session));
 	const isLandingOnContract = $derived(/^#(contract|void-request)-/.test(page.url.hash));
@@ -720,54 +689,10 @@
 	};
 	// Distinct from planState[type].isBusy: this gates whether the section
 	// renders a Form or a Create button at all, and stays true once the
-	// first load has settled, success or failure -- same as isContractLoaded
-	// below.
+	// first load has settled, success or failure.
 	const planLoaded = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
 	// A plan that exists and could not be read says so, never "not started".
 	const planLoadFailed = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
-
-	// Named contractState, not contractSection: that name is already the
-	// RecordDetail section snippet below (content: contractSection), and a
-	// script binding can't share it.
-	const contractState = new SectionState<Contract | undefined>(undefined);
-	const contract = $derived(contractState.value);
-	const contractError = $derived(contractState.error);
-	const isContractBusy = $derived(contractState.isBusy);
-	let isContractLoaded = $state(false);
-
-	// #258: block over warn -- the same precondition PostSendContractHandler
-	// enforces server-side, checked here so the Send control never offers a
-	// click that the server would refuse anyway. `contract.values` carries
-	// every merge field value in one map (#969 retired the money/scope
-	// split), so a filled money field is never flagged as missing.
-	const missingMergeFields = $derived(
-		contract ? missingMergeFieldKeys(contract.mergeFields, contract.values) : []
-	);
-
-	// #1876: the merge fields ContractForm offers for editing. Save sends
-	// only these (editableValues removes price), so a Draft with none of
-	// them has nothing to save, and the page does not offer Save.
-	const contractEditableFields = $derived(contract ? editableMergeFields(contract.mergeFields) : []);
-
-	// #1885: block over warn -- PostContractHandler refuses a Contract when
-	// the Practice has no rate for the Engagement's kind (#967), so "Create
-	// Draft Contract" is live only once the rates are known and this kind
-	// has one. Read only while there is no Contract (loadContractSection),
-	// and from displayKind, so a kind change on this page moves the block
-	// with no second read: the response always holds both kinds.
-	const ratesState = new SectionState<Rate[] | undefined>(undefined);
-	const hasRateForKind = $derived(
-		typeof ratesState.value?.find((rate) => rate.kind === displayKind)?.amountCents === 'number'
-	);
-	const canCreateContract = $derived(hasRateForKind && !isClientErased);
-	const isRateMissing = $derived(ratesState.value !== undefined && !hasRateForKind);
-	// The settings hub lists Rates only for an Owner or Admin, so only they
-	// get the link; anyone else is told who can set the rate.
-	const noRateMessage = $derived(
-		isPracticeOwnerOrAdmin
-			? `Your Practice has no ${displayKind} rate yet, so you cannot create a Contract.`
-			: `Your Practice has no ${displayKind} rate yet, so you cannot create a Contract. Ask an owner or admin to set one.`
-	);
 
 	const practiceTimezone = $derived(timeZone);
 
@@ -778,7 +703,7 @@
 	// (engagementDetail.ts) already turns that refusal into `undefined`
 	// rather than a throw, so offersState.error is never rendered here on
 	// purpose -- the section's rule is silence, not a Notice. Named
-	// offersState for the same reason as contractState above.
+	// offersState because `offers` is already the list read off it.
 	const offersState = new SectionState<unknown[] | undefined>(undefined);
 	const offers = $derived((offersState.value as Offer[] | undefined) ?? []);
 
@@ -1233,187 +1158,9 @@
 		await facts.changed('planChanged');
 	}
 
-	async function loadContractSection() {
-		if (detail.hasContract) {
-			await contractState.load(
-				() => loadContract(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
-				'We could not load the Contract.',
-				{ hold: 'contract', canRedraw: () => !isContractFormOpen }
-			);
-		}
-		isContractLoaded = true;
-		await loadRatesWhenStartable();
-	}
-
-	// The rates decide whether a Contract can be created, so they are read
-	// only while one can be: with no Contract, or with a voided one (#2260).
-	// Once, however many times the Contract is voided on this page.
-	async function loadRatesWhenStartable() {
-		const isStartable = contractState.value === undefined || contractState.value.status === 'voided';
-		if (!isStartable || ratesState.value !== undefined) return;
-		await ratesState.load(
-			async () => {
-				const { rates } = await loadRates(apiFetchWithSession, page.params.practiceId!);
-				return rates;
-			},
-			'We could not load the rates.',
-			{ hold: 'rates' }
-		);
-	}
-
-	/*
-	 * #2004: the Contract is facts first -- its status and fee as rows, its
-	 * text behind a disclosure -- and a Draft's merge fields appear only
-	 * when asked, as a form that edits a draft, so Cancel leaves the
-	 * Contract as it was. A save or a send returns to the facts with a
-	 * status that takes focus.
-	 */
-	let isContractFormOpen = $state(false);
-	let contractDraft = $state<Record<string, string>>({});
+	// #2004: what a save or a send said, which the invite beside Send says through too.
 	const contractActed = actStatus();
 	const messagesActed = actStatus();
-	// #2103: Cancel hands focus back to "Change the Draft Contract", drawn
-	// again once the form has gone. Only Cancel sets it.
-	let isContractOpenerRefocused = $state(false);
-
-	function openContractForm() {
-		isContractOpenerRefocused = false;
-		contractDraft = { ...contractState.value?.values };
-		contractActed.clear();
-		contractState.error = '';
-		isContractFormOpen = true;
-	}
-
-	function cancelContractForm() {
-		contractState.error = '';
-		isContractFormOpen = false;
-		isContractOpenerRefocused = true;
-	}
-
-	// A new Draft's merge fields are what is left to do, so creating one
-	// opens them at once -- where it has any to fill.
-	async function handleCreateContract() {
-		const isCreated = await contractState.mutate(
-			() => createContract(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
-			'We could not create the Contract.'
-		);
-		if (!isCreated) return;
-		if (contractEditableFields.length > 0) openContractForm();
-		await facts.changed('contractChanged');
-	}
-
-	function handleContractValueChange(key: string, value: string) {
-		contractDraft = setMergeFieldValue(contractDraft, key, value);
-	}
-
-	async function handleSaveContract(event: SubmitEvent) {
-		event.preventDefault();
-		const isSaved = await contractState.mutate(
-			() =>
-				saveContractValues(
-					apiFetchWithSession,
-					page.params.practiceId!,
-					page.params.engagementId!,
-					editableValues(contractDraft)
-				),
-			'We could not save the Contract.'
-		);
-		if (!isSaved) return;
-		isContractFormOpen = false;
-		contractActed.say('Contract saved.');
-		await facts.changed('contractChanged');
-	}
-
-	async function handleSendContract() {
-		contractActed.clear();
-		const isSent = await contractState.mutate(
-			() => sendContract(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
-			'We could not send the Contract.'
-		);
-		if (!isSent) return;
-		contractActed.say('Contract sent.');
-		await facts.changed('contractChanged');
-	}
-
-	// ContractStatus.svelte shows a refusal beside its button, so this one
-	// throws it instead of writing contractState.error, as Void does.
-	async function handleRemindContract() {
-		contractActed.clear();
-		contractState.value = await remindContract(
-			apiFetchWithSession,
-			page.params.practiceId!,
-			page.params.engagementId!
-		);
-		await facts.changed('contractChanged');
-	}
-
-	/* The fee as this reader may see it (ADR-0008): the Practice's price
-	   where the BFF sends it, or her own agreed fee (#2003). */
-	const contractFeeRows = $derived<SummaryListRow[]>(contract?.values.price ? [{ label: 'Fee', value: contract.values.price }] : []);
-
-	// ContractStatus.svelte owns the error display for Void (it awaits
-	// the onVoid callback prop itself and shows whatever it throws in its
-	// confirmation) -- unlike the other Contract handlers above, this one
-	// deliberately doesn't touch contractState.error.
-	async function handleVoidContract() {
-		if (!contractState.value) return;
-		contractState.value = await voidContract(
-			apiFetchWithSession,
-			page.params.practiceId!,
-			page.params.engagementId!
-		);
-		// A voided Contract can be followed by the next one (#2260), whose
-		// Create waits on the rates.
-		await facts.changed('contractVoided');
-	}
-
-	// #971: a Doula's own path to a void, offered exactly where
-	// handleVoidContract is not (see onRequestVoid below). Same shape as
-	// handleVoidContract above -- ContractStatus.svelte awaits this
-	// itself and shows whatever it throws.
-	async function handleRequestVoidContract(reason: string) {
-		if (!contractState.value) return;
-		contractState.value = await requestContractVoid(
-			apiFetchWithSession,
-			page.params.practiceId!,
-			page.params.engagementId!,
-			reason
-		);
-		void facts.changed('contractChanged');
-	}
-
-	// The Owner/Admin side of #971's ask -- same shape as
-	// handleVoidContract above.
-	async function handleDeclineVoidRequest(requestId: string, reason: string) {
-		if (!contractState.value) return;
-		contractState.value = await declineContractVoidRequest(
-			apiFetchWithSession,
-			page.params.practiceId!,
-			page.params.engagementId!,
-			requestId,
-			reason
-		);
-		void facts.changed('contractChanged');
-	}
-
-	const isEarlierContractsPdf = $derived(
-		!!contract?.hasSignedPdf &&
-			(contract.status === 'draft' || contract.status === 'sent') &&
-			(contract.earlier?.length ?? 0) > 0
-	);
-
-	// Same shape as handleVoidContract above -- ContractStatus.svelte
-	// awaits this itself and shows whatever it throws (#302). Until #305
-	// lands this 500s in local/CI, which is exactly what that display is
-	// for.
-	async function handleDownloadSignedContractPdf() {
-		const blob = await downloadSignedContractPdf(
-			apiFetchWithSession,
-			page.params.practiceId!,
-			page.params.engagementId!
-		);
-		triggerBlobDownload(blob, 'signed-contract.pdf');
-	}
 
 	// The roster, Offers and Doula fees reads are all Owner/Admin, and are
 	// asked for only by one (#2601): a Doula is never sent to be refused,
@@ -1470,12 +1217,19 @@
 		say: (message) => recordActed.say(message)
 	});
 
+	const contract = new ContractSection({
+		facts,
+		session: () => data.session,
+		reference: () => reference,
+		acted: contractActed
+	});
+
 	const invoices = new InvoicesSection({
 		facts,
 		session: () => data.session,
 		reference: () => reference,
-		isContractRead: () => isContractLoaded,
-		contractStatus: () => contract?.status
+		isContractRead: () => contract.isRead,
+		contractStatus: () => contract.status
 	});
 
 	// #2755: the sections' order, settled from the Engagement read alone so
@@ -1575,14 +1329,7 @@
 				unansweredSince: unansweredAt ? formatActivityDay(unansweredAt, timeZone) : undefined
 			}),
 			'Care Plan': planLineFor('care_plan', 'Care Plan'),
-			Contract: contractLine({
-				read: readOf(contractState.error, isContractLoaded || contractState.hasSettled),
-				hasContract: detail.hasContract,
-				status: contract?.status,
-				signedOn: contract?.signed ? formatInstantDay(contract.signed.at) : undefined,
-				sentOn: contract?.sent ? formatInstantDay(contract.sent.at) : undefined,
-				hasOpenVoidRequest: (contract?.voidRequests ?? []).some((request) => request.status === 'open')
-			}),
+			Contract: contract.line,
 			Invoices: invoices.line,
 			Payer: payerLine({
 				read: payerRead.state.status === 'loaded' ? 'ready' : (payerRead.state.status === 'failed' ? 'failed' : 'loading'),
@@ -1802,7 +1549,6 @@
 		doulaFees: loadDoulaFeesSection,
 		messages: loadMessages,
 		offers: refreshOffers,
-		rates: loadRatesWhenStartable,
 		roster: loadRoster,
 		superbills: refreshSuperbills,
 		visitRequests: () => visitRequests.read(),
@@ -1829,7 +1575,7 @@
 			loadVisits(),
 			loadMessages(),
 			...planSections.map((section) => loadPlan(section.type)),
-			loadContractSection(),
+			contract.load(),
 			invoices.load(),
 			loadRosterThenOffers(),
 			onCall.load(),
@@ -2348,41 +2094,6 @@
 	/>
 {/snippet}
 
-<!--
-	#1885: block over warn -- the reason a Contract cannot be created yet,
-	before the click, and the way out. Until the rates are known the action
-	stays withheld too: a click then could meet the same refusal. Shared by
-	the first Contract and the one after a void (#2260).
--->
-{#snippet contractRateBlock()}
-	{#if ratesState.error}
-		<Notice variant="error" message={ratesState.error} />
-	{:else if isRateMissing}
-		<Notice variant="info" message={noRateMessage} />
-		{#if isPracticeOwnerOrAdmin}
-			<Link
-				href={ratesHrefFrom(page.params.practiceId!, page.params.engagementId!)}
-				label={`Set the ${displayKind} rate`}
-			/>
-		{/if}
-	{/if}
-{/snippet}
-
-{#snippet yourFeeBlock()}
-	{#if data.yourFee}
-		<stack-l space="var(--space-3)">
-			<Heading level={3} text="Your fee" />
-			<Text text={YOUR_FEE_LINE} tone="muted" />
-			<SummaryList rows={yourFeeRows(data.yourFee)}>
-				{#snippet value(row)}
-					{row.value}{#if row.note}<span class="fee-note">{row.note}</span>{/if}
-				{/snippet}
-			</SummaryList>
-			<Heading level={3} text="The Client's Contract" />
-		</stack-l>
-	{/if}
-{/snippet}
-
 {#snippet inviteControl(acted: ActStatus)}
 	<Button
 		label={inviteToSignInLabel}
@@ -2419,186 +2130,34 @@
 	{/if}
 {/snippet}
 
+{#snippet contractInviteControl()}
+	{@render inviteControl(contractActed)}
+{/snippet}
+
+{#snippet contractInviteResult()}
+	{@render inviteResult(contractActed)}
+{/snippet}
+
 {#snippet contractSection()}
-	{#if isContractLoaded}
-		{#if detail.hasContract && !contract && contractError}
-			{@render loadFailure('the Contract', loadContractSection)}
-		{:else if contract && isContractFormOpen}
-			<!-- #2004: a Draft's merge fields, only when asked. -->
-			<StackedForm onSubmit={handleSaveContract}>
-				<Heading level={3} text="Change the Draft Contract" focusOnAppearing />
-				{#if contractError}
-					<Notice variant="error" message={contractError} />
-				{/if}
-				<ContractForm
-					mergeFields={contractEditableFields}
-					values={contractDraft}
-					readOnly={false}
-					onValueChange={handleContractValueChange}
-				/>
-				<cluster-l space="var(--space-3)">
-					<Button label="Save Contract" type="submit" loading={isContractBusy} />
-					<Button label="Cancel" variant="secondary" onClick={cancelContractForm} />
-				</cluster-l>
-			</StackedForm>
-		{:else if contract}
-			{#if contractError}
-				<Notice variant="error" message={contractError} />
-			{/if}
-			{@render inviteResult(contractActed)}
-			{@render yourFeeBlock()}
-			<ContractStatus
-				{timeZone}
-				drafted={contract.drafted}
-				status={contract.status}
-				clientName={detail.clientName}
-				hasSignedPdf={contract.hasSignedPdf && !isEarlierContractsPdf}
-				amountChangedAt={contract.amountChangedAt}
-				voidRequests={contract.voidRequests}
-				viewerId={data.session.staffId}
-				sent={contract.sent}
-				signed={contract.signed}
-				openedAt={contract.openedAt}
-				reminded={contract.reminded}
-				canRemindOn={contract.canRemindOn}
-				remindWithheld={contract.remindWithheld}
-				onRemind={contract.canRemind ? handleRemindContract : undefined}
-				rows={contractFeeRows}
-				onVoid={isPracticeOwnerOrAdmin ? handleVoidContract : undefined}
-				onDownloadPdf={canReadContractMoney ? handleDownloadSignedContractPdf : undefined}
-				onRequestVoid={isPracticeOwnerOrAdmin ? undefined : handleRequestVoidContract}
-				onDeclineVoidRequest={isPracticeOwnerOrAdmin ? handleDeclineVoidRequest : undefined}
-				textLabel={canReadContractMoney ? 'Read the Contract text' : 'Read the Client’s Contract text'}
-			>
-				{#snippet acts()}
-					{#if contract.status === 'draft'}
-					<!--
-						#258: block over warn -- a blank merge field is a legal
-						document defect, so Send is withheld with the reason and
-						the fields named, rather than reporting the server's
-						refusal after the click. #255: a Contract sent to a
-						never-invited Client would land in 'sent' with nothing able
-						to move it back out, so Send waits for the portal invite --
-						the same precondition PostSendContractHandler enforces. A
-						withheld Send is absent, never disabled (govuk-alignment.md,
-						the Button row): the Notice is the reason.
-					-->
-					{#if missingMergeFields.length > 0}
-						<Notice
-							variant="info"
-							message={`Fill in every merge field before sending the Contract. Missing: ${missingMergeFields
-								.map((key) => mergeFieldLabel(key))
-								.join(', ')}.`}
-						/>
-					{:else if signIn.state === 'blocked'}
-						<div class="own-row">{@render blockedAddress()}</div>
-					{:else if draftInviteBlock}
-						<Notice variant="info" message={draftInviteBlock} />
-						{@render inviteRefusal()}
-					{/if}
-					<cluster-l space="var(--space-3)">
-						{#if missingMergeFields.length === 0 && signIn.offer === 'new'}
-							{@render inviteControl(contractActed)}
-						{/if}
-						{#if missingMergeFields.length === 0 && canClientReachPortal}
-							<Button label="Send Contract" onClick={handleSendContract} loading={isContractBusy} />
-						{/if}
-						{#if contractEditableFields.length > 0}
-							<Button
-								label="Change the Draft Contract"
-								variant="secondary"
-								onClick={openContractForm}
-								focusOnAppearing={isContractOpenerRefocused}
-							/>
-						{/if}
-					</cluster-l>
-				{/if}
-				{/snippet}
-				{#snippet text()}
-					{#if !canReadContractMoney}
-						<Text
-							text="This is the Contract the Client signs with the Practice. What you agreed to is listed above."
-							tone="muted"
-						/>
-					{/if}
-					<ContractView prose={contract.prose} values={contract.values} />
-				{/snippet}
-			</ContractStatus>
-			{#if contract.earlier}
-				<EarlierContracts
-					earlier={contract.earlier}
-					{timeZone}
-					onDownloadPdf={isEarlierContractsPdf && canReadContractMoney ? handleDownloadSignedContractPdf : undefined}
-				/>
-			{/if}
-			{#if contract.status === 'voided'}
-				<!--
-					#2260: a voided Contract ends nothing about the Engagement, and
-					the Invoices section below says to send a new one, so the
-					section offers the act its own message names, under the same
-					rate gate as the first (#1885). The API allows one Contract
-					that is not voided beside any number that are (#72); the new
-					Draft names the voided one's signed PDF as the earlier
-					Contract's (#1229). Create and void are each on the
-					Engagement's activity, with who did them.
-				-->
-				{@render contractRateBlock()}
-				{#if canCreateContract}
-					<cluster-l space="var(--space-3)">
-						<Button label="Create a Draft Contract" variant="secondary" onClick={handleCreateContract} />
-					</cluster-l>
-				{/if}
-			{/if}
-		{:else}
-			<!--
-				#2003: the reader's own agreed fee, where the drawing puts it,
-				even before a Contract exists. ADR-0008 gives a contractor this
-				and never the Practice's price; the BFF sends it only to the
-				person whose fee it is.
-			-->
-			{@render inviteResult(contractActed)}
-			{@render yourFeeBlock()}
-			{#if contractError}
-				<Notice variant="error" message={contractError} />
-			{/if}
-			{@render contractRateBlock()}
-			{#if signIn.state !== 'signedIn'}
-				<!--
-					#2146: a Client signs in the portal, so before there is a
-					Contract the section says so and offers the invite beside
-					Create, or says why it cannot be sent.
-				-->
-				{#if signIn.state === 'neverInvited'}
-					<EmptyState message={`No Contract yet. ${clientFirstName} has no sign-in yet.`} />
-				{:else}
-					<EmptyState message="No Contract yet." />
-					{#if contractInviteBlock}
-						<Notice variant="info" message={contractInviteBlock} />
-					{:else}
-						{@render blockedAddress()}
-					{/if}
-				{/if}
-				{@render inviteRefusal()}
-				{#if signIn.offer !== 'none' || canCreateContract}
-					<cluster-l space="var(--space-3)">
-						{#if signIn.offer !== 'none'}
-							{@render inviteControl(contractActed)}
-						{/if}
-						{#if canCreateContract}
-							<Button label="Create a Draft Contract" variant="secondary" onClick={handleCreateContract} />
-						{/if}
-					</cluster-l>
-				{/if}
-			{:else}
-				<EmptyState
-					message="No Contract yet."
-					action={canCreateContract ? { label: 'Create a Draft Contract', onClick: handleCreateContract } : undefined}
-				/>
-			{/if}
-		{/if}
-	{:else}
-		<Skeleton label="Loading the Contract" />
-	{/if}
+	<ContractPane
+		section={contract}
+		session={data.session}
+		{reference}
+		clientName={detail.clientName}
+		yourFee={data.yourFee}
+		invite={{
+			firstName: clientFirstName,
+			signIn,
+			block: contractInviteBlock,
+			draftBlock: draftInviteBlock,
+			canReach: canClientReachPortal
+		}}
+		inviteControl={contractInviteControl}
+		{inviteRefusal}
+		{blockedAddress}
+		inviteResult={contractInviteResult}
+		{loadFailure}
+	/>
 {/snippet}
 
 {#snippet invoicesSection()}
@@ -2916,18 +2475,8 @@
 		font-weight: var(--font-weight-semibold);
 	}
 
-	.fee-note {
-		display: block;
-		color: var(--color-on-surface-muted);
-		font-weight: var(--font-weight-normal);
-	}
-
 	.reserved {
 		visibility: hidden;
-	}
-
-	.own-row {
-		flex-basis: 100%;
 	}
 
 	.invite-link {
