@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/payerrates"
@@ -223,6 +224,10 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	}
 	if receipt.Accepted {
 		return nil
+	}
+	if err := client.EraseArrivedPayerWords(ctx, tx, p.claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
 	}
 	return recordFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimNotSent,
 		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID, "problems": receipt.Problems})

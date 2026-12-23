@@ -166,3 +166,19 @@ func TestEraseClaimFilesOfPractice_EmptiesEveryFileOfThatPracticeOnce(t *testing
 	e.requireFile(first, &now)
 	e.requireFile(second, &now)
 }
+
+func TestErase_TheWordsAboutAnotherClientsClaimStayInARemittanceTheyShare(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)))
+	e.submitClaim("", "not_sent")
+	mustExec(t, e.DB.Admin, `INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents) VALUES ($1, 'remittance', '835-words', now(),
+	        '{"Claims": [{"PatientControlNumber": " pcn3479", "PaidCents": 5, "Adjustments": [{"ReasonCode": "45", "Description": "hers"}]},
+	                     {"PatientControlNumber": "SOMEONEELSE", "Adjustments": [{"ReasonCode": "45", "Description": "theirs"}]}]}')`, e.Practice.ID)
+
+	e.erase()
+
+	want := `{"Claims": [{"PaidCents": 5, "Adjustments": [{"ReasonCode": "45"}], "PatientControlNumber": " pcn3479"}, ` +
+		`{"Adjustments": [{"ReasonCode": "45", "Description": "theirs"}], "PatientControlNumber": "SOMEONEELSE"}]}`
+	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT contents::text FROM claim_files WHERE transaction_id = '835-words'`); got != want {
+		t.Errorf("contents = %s, want %s", got, want)
+	}
+}

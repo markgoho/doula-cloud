@@ -140,6 +140,10 @@ func recordReceived(ctx context.Context, tx *sql.Tx, m match, fileID string, dif
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
+	if err := client.EraseArrivedPayerWords(ctx, tx, m.claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
 	diff[diffFileID], diff[diffClaimID], diff[diffVersionID], diff[diffFileErased] = fileID, m.claimID, m.versionID, fileErased
 	return recordFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimFileReceived, diff)
 }

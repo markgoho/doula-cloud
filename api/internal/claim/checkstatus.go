@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payerrates"
@@ -32,7 +33,7 @@ const (
 // shows on the Claim. Only a remittance moves the Claim to paid or not paid;
 // where one paid nothing and did not say why, the answer settles whether the
 // payer denied the Claim or paid it at zero (#3863).
-func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
+func CheckStatusHandler(payers clearinghouse.Client) apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		if refuseRole(w, c.Reader) {
@@ -76,7 +77,7 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		result, err := client.CheckClaimStatus(ctx, req)
+		result, err := payers.CheckClaimStatus(ctx, req)
 		if err != nil {
 			apierr.WriteError(w, MsgPayerUnreachable, http.StatusBadGateway)
 			return
@@ -159,6 +160,10 @@ func recordStatusCheck(ctx context.Context, c staffauth.Call, view View, result 
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), NULLIF($11, ''), $12::date, $13, NULLIF($14, ''))`,
 		c.PracticeID, view.ClaimID, view.VersionID, fileID, c.StaffID, clock.Now(ctx), found != nil,
 		s.CategoryCode, s.StatusCode, s.Category, s.Status, effective, s.PaidCents, s.CheckNumber); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if err := client.EraseArrivedPayerWords(ctx, c.Tx, view.ClaimID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}

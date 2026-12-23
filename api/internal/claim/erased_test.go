@@ -165,6 +165,7 @@ func TestErased_AQueuedSubmissionTheClearinghouseRefusesIsRecordedAndHoldsUpNoth
 	if st.State != claim.StateCannotSend || st.Action != nil || !strings.Contains(st.Reason, claim.MsgClientErased) {
 		t.Fatalf("status = %+v, want a Claim no payer saw closed", st)
 	}
+	e.wantWords(0)
 	e.wantErasedRefusal(v.ClaimID, "refile", nil)
 }
 
@@ -490,4 +491,100 @@ func TestErased_AnUnsentClaimKeepsNoSpelling(t *testing.T) {
 	if kept := e.keptSpellings(); kept != "" {
 		t.Fatalf("kept %q for a Claim never sent", kept)
 	}
+}
+
+// wantWords counts the rows whose stored text still names the Client in words
+// a payer or the clearinghouse wrote.
+func (e *env) wantWords(want int) {
+	e.T.Helper()
+	got := testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM (
+	        SELECT to_jsonb(s)::text AS words FROM claim_submissions s UNION ALL SELECT to_jsonb(a)::text FROM claim_acknowledgments a
+	        UNION ALL SELECT to_jsonb(k)::text FROM claim_status_checks k UNION ALL SELECT to_jsonb(p)::text FROM claim_payments p
+	        UNION ALL SELECT to_jsonb(l)::text FROM claim_payment_lines l UNION ALL SELECT contents::text FROM claim_files) stored
+	  WHERE words LIKE '%Okafor%'`)
+	if got != want {
+		e.T.Fatalf("%d rows hold a payer's words about the Client, want %d", got, want)
+	}
+}
+
+func (e *env) answeredInWords(v claim.View) {
+	e.T.Helper()
+	e.acknowledge(v.PatientControlNumber, clearinghouse.StatusMessage{CategoryCode: "A2", StatusCode: "20", Message: "Accepted for Okafor"})
+	clearinghouse.Script(e.fake, clearinghouse.MethodCheckClaimStatus, clearinghouse.ClaimStatusResult{Claims: []clearinghouse.ClaimStatus{
+		{PatientControlNumber: v.PatientControlNumber, CategoryCode: "P1", StatusCode: "20", Category: "Pending for Okafor", Status: "Okafor in process"},
+	}}, nil)
+	e.checkStatus(v.ClaimID, http.StatusOK)
+	paid := paying(v.PatientControlNumber, 5000, clearinghouse.Adjustment{GroupCode: "CO", ReasonCode: "999", AmountCents: 3437, Description: "Okafor is over the limit"})
+	paid.Lines[0].Adjustments = append(paid.Lines[0].Adjustments, clearinghouse.Adjustment{GroupCode: "CO", ReasonCode: "998", Description: "Okafor again"})
+	e.remit("TRN-1", paid)
+}
+
+func TestErased_WhatAPayerWroteStaysUnderTheHoldAndGoesWhenItIsFinished(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.sentAndEnrolled()
+	e.answeredInWords(v)
+	e.wantWords(7)
+
+	e.eraseHeld()
+
+	e.wantWords(7)
+	if st := e.read(v.ClaimID).ClaimStatus; !strings.Contains(st.Reason, "Okafor is over the limit") {
+		t.Fatalf("status = %+v, want the payer's words while they are held", st)
+	}
+	e.finishHold()
+
+	e.wantWords(0)
+	st := e.read(v.ClaimID).ClaimStatus
+	if st.State != claim.StatePaidInPart || !strings.Contains(st.Reason, "The payer gave code 999") {
+		t.Fatalf("status = %+v, want the code and the payment kept", st)
+	}
+	if kept := testdb.Scalar[string](t, e.DB.Admin, `SELECT (messages -> 0 ->> 'categoryCode') || (SELECT category_code FROM claim_status_checks) FROM claim_acknowledgments`); kept != "A2P1" {
+		t.Fatalf("codes = %s, want both kept", kept)
+	}
+}
+
+func TestErased_WhatAPayerWritesAfterTheHoldIsFinishedIsNotKept(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.sent()
+	e.eraseHeld()
+	e.finishHold()
+
+	e.acknowledge(v.PatientControlNumber, rejected(msgEdits))
+	e.remit("TRN-1", paying(v.PatientControlNumber, 5000, clearinghouse.Adjustment{GroupCode: "CO", ReasonCode: "999", Description: msgEdits}))
+
+	e.wantWords(0)
+	if e.count("claim_acknowledgments") != 1 || e.count("claim_payments") != 1 {
+		t.Fatal("the answers were not applied")
+	}
+}
+
+func TestErased_ARefusedClaimLosesTheClearinghousesWordsAndStillSaysItWasNotSent(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.readyDraft()
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	clearinghouse.Script(e.fake, clearinghouse.MethodSubmitClaim, clearinghouse.SubmissionReceipt{Problems: []string{msgEdits}}, nil)
+	e.drain()
+	e.wantWords(1)
+
+	e.eraseClient()
+
+	e.wantWords(0)
+	got := e.read(v.ClaimID)
+	if got.Submission.Status != claim.SubmissionNotSent || len(got.Submission.NotSentReasons) != 0 ||
+		!strings.HasSuffix(got.ClaimStatus.Reason, "The clearinghouse refused the Claim before the payer saw it.") {
+		t.Fatalf("submission = %+v, status = %+v, want it to say it was not sent", got.Submission, got.ClaimStatus)
+	}
+}
+
+func TestErased_ARefusedCorrectionOfAHeldClaimKeepsTheWordsUntilTheHoldIsFinished(t *testing.T) {
+	e := newErasableEnv(t)
+	paid := e.partlyPaid()
+	e.eraseHeld()
+	clearinghouse.Script(e.fake, clearinghouse.MethodSubmitClaim, clearinghouse.SubmissionReceipt{Problems: []string{msgEdits}}, nil)
+
+	e.correctAndSend(paid)
+
+	e.wantWords(1)
+	e.finishHold()
+	e.wantWords(0)
 }

@@ -159,15 +159,15 @@ var seedStatements = []string{
 	     '["zz:claim_submissions.problems"]', 'zz:claim_submissions.delay_reason', '2027-05-20')`,
 	`INSERT INTO claim_files (id, practice_id, kind, transaction_id, received_at, contents, raw)
 	 VALUES ({id19}, {practice}, 'remittance', 'zz:claim_files.transaction_id', {time},
-	     '{"patientControlNumber":"{pcn}","m":"zz:claim_files.contents"}', 'zz:claim_files.raw')`,
+	     '{"patientControlNumber":"{pcn}","messages":[{"message":"zz:claim_files.contents"}]}', 'zz:claim_files.raw')`,
 	`INSERT INTO claim_acknowledgments (practice_id, claim_id, version_id, file_id, accepted, received_at, payer_claim_number, messages)
-	 VALUES ({practice}, {id15}, {id16}, {id19}, false, {time}, 'zz:claim_acknowledgments.payer_claim_number', '["zz:claim_acknowledgments.messages"]')`,
+	 VALUES ({practice}, {id15}, {id16}, {id19}, false, {time}, 'zz:claim_acknowledgments.payer_claim_number', '[{"message":"zz:claim_acknowledgments.messages"}]')`,
 	`INSERT INTO claim_payments (id, practice_id, claim_id, version_id, file_id, trace_number, paid_cents, received_at, payer_name,
 	     payer_claim_number, status_code, adjustments, remark_codes)
 	 VALUES ({id20}, {practice}, {id15}, {id16}, {id19}, 'zz:claim_payments.trace_number', 100, {time}, 'zz:claim_payments.payer_name',
-	     'zz:claim_payments.payer_claim_number', 'zz:claim_payments.status_code', '["zz:claim_payments.adjustments"]', '["zz:claim_payments.remark_codes"]')`,
+	     'zz:claim_payments.payer_claim_number', 'zz:claim_payments.status_code', '[{"description":"zz:claim_payments.adjustments"}]', '["zz:claim_payments.remark_codes"]')`,
 	`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
-	 VALUES ({practice}, {id20}, {id17}, 'zz:claim_payment_lines.control_number', 100, '["zz:claim_payment_lines.adjustments"]',
+	 VALUES ({practice}, {id20}, {id17}, 'zz:claim_payment_lines.control_number', 100, '[{"description":"zz:claim_payment_lines.adjustments"}]',
 	     '["zz:claim_payment_lines.remark_codes"]')`,
 	`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, answer, spoke_to, call_reference, answered_on, recorded_by, recorded_at)
 	 VALUES ({practice}, {id15}, {id16}, 'denied', 'zz:claim_payer_answers.spoke_to', 'zz:claim_payer_answers.call_reference', '2027-01-01', {staff}, {time})`,

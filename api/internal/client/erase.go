@@ -309,6 +309,10 @@ func Erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 // Deletion does not: its export hands the records to the Practice first, and
 // the cascade erases every Client in full.
 func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor activity.Actor, now time.Time, holdClaims bool) (ErasureResponse, error) {
+	if err := lockClaims(ctx, tx, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
 	var held *HeldSummary
 	if holdClaims {
 		var err error
@@ -361,6 +365,10 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		return ErasureResponse{}, err
 	}
 	if err := redactEligibilityChecks(ctx, tx, clientID, held != nil); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
+	if err := erasePayerWords(ctx, tx, clientID, held != nil); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ErasureResponse{}, err
 	}
