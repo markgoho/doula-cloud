@@ -998,6 +998,8 @@ func (s *Stedi) CheckClaimStatus(ctx context.Context, req ClaimStatusRequest) (C
 	return result, nil
 }
 
+const entityClearinghouse = "AY"
+
 // RetrieveClaimAcknowledgment reads a payer's claim acknowledgment report.
 func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID string) (ClaimAcknowledgment, error) {
 	var raw []byte
@@ -1008,6 +1010,7 @@ func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID s
 	var resp struct {
 		Transactions []struct {
 			Payers []struct {
+				EntityIdentifierCode    string `json:"entityIdentifierCode"`
 				ClaimStatusTransactions []struct {
 					ClaimStatusDetails []struct {
 						PatientClaimStatusDetails []struct {
@@ -1041,6 +1044,7 @@ func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID s
 					for _, pd := range d.PatientClaimStatusDetails {
 						for _, c := range pd.Claims {
 							ack.PatientControlNumber = c.ClaimStatus.PatientAccountNumber
+							ack.FromClearinghouse = p.EntityIdentifierCode == entityClearinghouse
 							ack.PayerClaimNumber = c.ClaimStatus.TradingPartnerClaimNo
 							for _, ics := range c.ClaimStatus.InformationClaimStatuses {
 								for _, is := range ics.InformationStatuses {

@@ -45,6 +45,7 @@ const (
 	CodeRecommendationNeeded    = "recommendation_needed"
 	CodeTelehealthConsentNeeded = "telehealth_consent_needed"
 	CodeLoginDeleted            = "login_deleted"
+	CodeVisitStillPaid          = "visit_still_paid"
 	codeDoulaPrefix             = "doula_"
 
 	pregnancyWindowDays = 300
@@ -211,6 +212,9 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 	}
 	if v.FrequencyCode != FrequencyVoid {
 		checkRecommendation(res, l, payer)
+		if l.PaidOnClaimID != nil {
+			res.add(CodeVisitStillPaid, MsgVisitStillPaid, l.LineID)
+		}
 	}
 	checkPrice(res, l, payer)
 	checkCharge(res, l, payer)

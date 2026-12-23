@@ -216,6 +216,12 @@ func TestIssue_RefusesEachRuleWithItsOwnDetailsKey(t *testing.T) {
 		{"fewer than one unit", func(e *env, d superbill.DraftView) {
 			e.Exec(`UPDATE superbill_lines SET units = 0 WHERE superbill_id = $1`, d.SuperbillID)
 		}, http.StatusConflict, "lines[0].units"},
+		{"a Claim still paid for the Visit", func(e *env, d superbill.DraftView) {
+			e.Exec(`WITH c AS (INSERT INTO claims (practice_id, engagement_id, created_by) SELECT practice_id, engagement_id, $2 FROM superbills WHERE id = $1
+			          RETURNING id, practice_id)
+			        INSERT INTO claim_visits (practice_id, claim_id, visit_id, live, withdrawal)
+			        SELECT c.practice_id, c.id, l.visit_id, false, 'refused' FROM c, superbill_lines l WHERE l.superbill_id = $1`, d.SuperbillID, e.Staff.ID)
+		}, http.StatusConflict, "lines[0].visitId"},
 		{"future date", func(e *env, d superbill.DraftView) {
 			e.Exec(`UPDATE superbill_lines SET service_date = $2 WHERE superbill_id = $1`, d.SuperbillID, future)
 		}, http.StatusConflict, "lines[0].serviceDate"},

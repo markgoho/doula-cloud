@@ -247,6 +247,8 @@ export interface ClaimLine {
 	chargeCents?: number;
 	nowOnClaimId?: string;
 	isRemoved?: boolean;
+	paidOnClaimId?: string;
+	isOnSuperbill?: boolean;
 	timelyBy?: string;
 	daysLeft?: number;
 	ruleIds: string[];

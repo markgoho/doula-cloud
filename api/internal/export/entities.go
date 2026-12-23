@@ -566,9 +566,9 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_visit.csv",
-			description: "Which Visits each Claim bills. live is false once the payer accepted its withdrawal, or the Visit went to a Claim to another Payer.",
-			header:      []string{"id", colClaimID, colVisitID, "live"},
-			query: `SELECT id::text, claim_id::text, visit_id::text, live::text
+			description: "Which Visits each Claim bills. live is false once the payer accepted its withdrawal, or the Visit went to a Claim to another Payer. withdrawal says which answer to a withdrawal left it that way: accepted, or refused after another Claim or Superbill had taken the Visit.",
+			header:      []string{"id", colClaimID, colVisitID, "live", "withdrawal"},
+			query: `SELECT id::text, claim_id::text, visit_id::text, live::text, withdrawal
 			          FROM claim_visits WHERE practice_id = $1
 			         ORDER BY claim_id, id`,
 		},
@@ -587,10 +587,10 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_acknowledgment.csv",
-			description: "Every acceptance or rejection a payer returned for a Claim version, with its own claim number and its messages.",
-			header:      []string{"id", colClaimID, colVersionID, colFileID, "accepted", colPayerClaimNumber, "messages", colReceivedAt},
+			description: "Every acceptance or rejection a payer returned for a Claim version, with its own claim number and its messages. from_clearinghouse is true for one a clearinghouse sent before the payer answered.",
+			header:      []string{"id", colClaimID, colVersionID, colFileID, "accepted", colPayerClaimNumber, "messages", colReceivedAt, "from_clearinghouse"},
 			query: `SELECT id::text, claim_id::text, version_id::text, file_id::text, accepted::text, payer_claim_number, messages::text,
-			               received_at::text
+			               received_at::text, from_clearinghouse::text
 			          FROM claim_acknowledgments WHERE practice_id = $1
 			         ORDER BY claim_id, received_at, id`,
 		},

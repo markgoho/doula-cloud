@@ -1263,6 +1263,32 @@
       }
     },
     {
+      "id": "N56b",
+      "group": "ny-time",
+      "rule": "A withdrawn Claim's Visits follow the payer's last answer: an acceptance frees them, and a later refusal puts them back. A Visit another Claim or Superbill took in between is not sent or issued until that withdrawal is accepted",
+      "where": [
+        "claim/withdrawal.go",
+        "claim/check.go",
+        "claim/send.go",
+        "claim/submission.go",
+        "superbill/issue.go"
+      ],
+      "code": [
+        "claim.CodeVisitStillPaid",
+        "claim.MsgVisitStillPaid",
+        "claim.errVisitStillPaid"
+      ],
+      "source": "[ST-RCR]",
+      "quote": "\"You may receive additional 277CA acceptances or rejections as the claim is routed to the payer.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words say more than one answer can come, not what a second one does to a void. While the void stands refused the first payment stands, so billing the same Visit again would be a duplicate. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194)",
+      "allowed": {
+        "because": "It only holds care back: a Visit the payer still counts as paid is not billed a second time, and it is freed as soon as a withdrawal is accepted.",
+        "until": "2027-03-31"
+      }
+    },
+    {
       "id": "N57",
       "group": "ny-time",
       "rule": "A Claim refused before the payer decided it goes again as frequency 1, with the same control number",
@@ -1987,6 +2013,25 @@
       "tag": "quoted",
       "scope": "generic",
       "note": "The list is data, and the row for each of the 13 payers was read"
+    },
+    {
+      "id": "S10a",
+      "group": "sending",
+      "rule": "An acceptance from a clearinghouse (sender AY) is not the payer's answer. One from the payer (PR), or with no sender named, is. A rejection from either is a refusal",
+      "where": [
+        "clearinghouse/stedi.go",
+        "claim/withdrawal.go",
+        "claim/status.go"
+      ],
+      "source": "[ST-277], [ST-RCR]",
+      "quote": "\"The payer or intermediary clearinghouse's business name.\"; \"Note that this initial 277CA only indicates whether Stedi has accepted or rejected the claim submission.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The two sender codes, AY for Clearinghouse and PR for Payer, are the reference's own allowed values. Reading a missing sender as the payer is ours. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194)",
+      "allowed": {
+        "because": "The two codes are Stedi's own list. A payer's acknowledgment that names no sender still counts as its answer, as it did before.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "S11",
@@ -4319,6 +4364,18 @@
       "by": "Stedi",
       "title": "Create a professional claim",
       "url": "https://www.stedi.com/docs/healthcare/api-reference/post-create-professional-claim-json"
+    },
+    {
+      "key": "ST-277",
+      "by": "Stedi",
+      "title": "Get 277CA Report",
+      "url": "https://www.stedi.com/docs/healthcare/api-reference/get-healthcare-reports-277"
+    },
+    {
+      "key": "ST-RCR",
+      "by": "Stedi",
+      "title": "Receive claim responses",
+      "url": "https://www.stedi.com/docs/healthcare/receive-claim-responses"
     },
     {
       "key": "ST-RS",

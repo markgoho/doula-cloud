@@ -153,7 +153,7 @@ var seedStatements = []string{
 	     'zz:claim_lines.service_id', 'zz:claim_lines.procedure_code', '["zz:claim_lines.modifiers"]', 1, 'zz:claim_lines.place_of_service',
 	     'zz:claim_lines.diagnosis_code', {staff}, 'zz:claim_lines.rendering_npi', 'zz:claim_lines.rendering_name', 'zz:claim_lines.region', 'zz:claim_lines.region_place',
 	     '{"m":"zz:claim_lines.limits"}', 100, 100, 100)`,
-	`INSERT INTO claim_visits (practice_id, claim_id, visit_id) VALUES ({practice}, {id15}, {id12})`,
+	`INSERT INTO claim_visits (practice_id, claim_id, visit_id, live, withdrawal) VALUES ({practice}, {id15}, {id12}, false, 'refused')`,
 	`INSERT INTO claim_submissions (practice_id, claim_id, version_id, created_at, requested_by, status, dead_letter_reason, last_error,
 	     clearinghouse_claim_id, clearinghouse_submission_id, outcome, answered_at, problems, delay_reason, delay_ended_on)
 	 VALUES ({practice}, {id15}, {id16}, {time}, {staff}, 'dead_lettered', {dead}, 'zz:claim_submissions.last_error',

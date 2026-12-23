@@ -76,7 +76,7 @@ const decided = `(c.paid_on IS NOT NULL
 	OR EXISTS (SELECT 1 FROM claim_payments p JOIN claim_versions pv ON pv.id = p.version_id WHERE p.claim_id = c.id
 	            AND (p.status_code = '22' OR pv.frequency_code = '8' OR (p.paid_cents = 0 AND p.status_code IN ('1', '2', '3', '4'))))
 	OR EXISTS (SELECT 1 FROM claim_acknowledgments a JOIN claim_versions w ON w.id = a.version_id
-	            WHERE a.claim_id = c.id AND a.accepted AND w.frequency_code = '8')
+	            WHERE a.claim_id = c.id AND a.accepted AND NOT a.from_clearinghouse AND w.frequency_code = '8')
 	OR (NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.claim_id = c.id)
 	    AND EXISTS (SELECT 1 FROM claim_acknowledgments a WHERE a.claim_id = c.id AND NOT a.accepted
 	                 AND a.version_id = (SELECT n.id FROM claim_versions n WHERE n.claim_id = c.id AND n.status = 'frozen'

@@ -32,6 +32,7 @@ const (
 
 	MsgUnnameableDoula = "Choose a doula who can be named on this line, or remove the doula."
 	MsgOverAmountPaid  = "The charges on this Client's Superbills would come to more than the Client has paid."
+	MsgVisitStillPaid  = "The payer has not accepted the withdrawal of a Claim for this Visit."
 	MsgNotIssuable     = "Only a draft can be issued."
 )
 
@@ -45,6 +46,7 @@ type issuableLine struct {
 	nameable    bool
 	visitID     *string
 	visitTimes  visitTimes
+	stillPaid   bool
 }
 
 func refuse(w http.ResponseWriter, message, key, detail string) {
@@ -54,7 +56,8 @@ func refuse(w http.ResponseWriter, message, key, detail string) {
 func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]issuableLine, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT l.service_date::text, l.units, l.charge_cents, l.staff_id, COALESCE(s.name IS NOT NULL AND s.deleted_at IS NULL, false),
-		        l.visit_id, `+visitTimesColumns+`
+		        l.visit_id, `+visitTimesColumns+`,
+		        EXISTS (SELECT 1 FROM claim_visits p WHERE p.visit_id = l.visit_id AND p.withdrawal = 'refused')
 		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id LEFT JOIN visits v ON v.id = l.visit_id
 		  WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
 	if err != nil {
@@ -66,7 +69,7 @@ func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]i
 	for rows.Next() {
 		var l issuableLine
 		if err := rows.Scan(&l.serviceDate, &l.units, &l.chargeCents, &l.staffID, &l.nameable,
-			&l.visitID, &l.visitTimes.start, &l.visitTimes.minutes, &l.visitTimes.plannedEnd); err != nil {
+			&l.visitID, &l.visitTimes.start, &l.visitTimes.minutes, &l.visitTimes.plannedEnd, &l.stillPaid); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -88,6 +91,9 @@ func refuseLines(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c staff
 		switch {
 		case l.visitID != nil && !l.visitTimes.given(clock.Now(ctx)):
 			refuse(w, MsgVisitNotOver, lineKey(i, "visitId"), detailVisitNotOver)
+			return true, nil
+		case l.stillPaid:
+			refuse(w, MsgVisitStillPaid, lineKey(i, "visitId"), "This Visit is still on a Claim")
 			return true, nil
 		case l.units < 1:
 			refuse(w, MsgNoUnits, lineKey(i, "units"), "Enter at least one unit")

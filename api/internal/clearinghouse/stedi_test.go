@@ -756,6 +756,17 @@ func TestStedi_ReadsAnAcknowledgmentAndARemittanceIntoDoulaCloudTypes(t *testing
 	}
 }
 
+func TestStedi_ReadsWhoSentAnAcknowledgment(t *testing.T) {
+	for sender, fromClearinghouse := range map[string]bool{`"entityIdentifierCode":"AY",`: true, `"entityIdentifierCode":"PR",`: false, "": false} {
+		s, _ := stediServer(t, map[string]reply{ackRoute: {200, `{"transactions":[{"payers":[{` + sender + `"claimStatusTransactions":[{"claimStatusDetails":[
+			{"patientClaimStatusDetails":[{"claims":[{"claimStatus":{"patientAccountNumber":"PCN1"}}]}]}]}]}]}]}`}})
+		ack, err := s.RetrieveClaimAcknowledgment(context.Background(), "t-1")
+		if err != nil || ack.PatientControlNumber != pcn1 || ack.FromClearinghouse != fromClearinghouse {
+			t.Errorf("%s: ack = %+v, %v", sender, ack, err)
+		}
+	}
+}
+
 func TestStedi_AnAmountThatIsNotANumberIsAnUnreadableResponse(t *testing.T) {
 	s, _ := stediServer(t, map[string]reply{"GET /2024-04-01/change/medicalnetwork/reports/v2/t-2/835": {200, `{"transactions":[{"detailInfo":[{"paymentInfo":[{"claimPaymentInfo":{"claimPaymentAmount":"n/a"}}]}]}]}`}})
 	if _, err := s.RetrieveRemittance(context.Background(), "t-2"); !clearinghouse.IsRetryable(err) {

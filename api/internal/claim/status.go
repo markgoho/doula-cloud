@@ -170,7 +170,7 @@ func loadReturned(ctx context.Context, tx *sql.Tx, practiceID, versionID string)
 	}
 	var messages []byte
 	err = tx.QueryRowContext(ctx,
-		`SELECT accepted, messages FROM claim_acknowledgments WHERE version_id = $1 ORDER BY received_at DESC, id DESC LIMIT 1`, versionID,
+		`SELECT a.accepted, a.messages FROM claim_acknowledgments a WHERE a.version_id = $1 AND `+payersAnswer+` ORDER BY a.received_at DESC, a.id DESC LIMIT 1`, versionID,
 	).Scan(&r.ackAccepted, &messages)
 	switch {
 	case err == nil:
