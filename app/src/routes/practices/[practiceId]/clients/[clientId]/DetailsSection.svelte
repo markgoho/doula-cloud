@@ -5,7 +5,7 @@
 	import { formatAddress, formatPhoneNumber, smsHref } from '#lib/contactDetails.js';
 	import { formatCalendarDay, formatInstantThisYear } from '#lib/dates.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
-	import { isBlockedInvite } from '#lib/portalInvite.js';
+	import { blockedAddressReason, isBlockedInvite } from '#lib/portalInvite.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -131,7 +131,7 @@
 		{dates?.acceptedAt ? `Signed in to the portal ${onDay(dates.acceptedAt)}` : 'Signed in to the portal'}
 	{:else if isBlocked}
 		<Badge label="Not delivered" variant="error" />
-		This address refused mail from DoulaCloud.
+		{blockedAddressReason}
 		<Link href={resolve('/practices/[practiceId]/settings/blocked-addresses', { practiceId })} label="Blocked email addresses" />
 	{:else if isBounced}
 		<Badge label="Not delivered" variant="error" />

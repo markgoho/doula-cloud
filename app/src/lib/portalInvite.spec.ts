@@ -3,11 +3,11 @@ import {
 	canReachPortal,
 	clientSignInText,
 	hasAcceptedPortalInvite,
-	hasNeverBeenInvited,
 	isBlockedInvite,
-	isRefusedInvite,
 	portalInviteStatusText,
-	type PortalAccessState
+	signInInvite,
+	type PortalAccessState,
+	type PortalInviteSubject
 } from './portalInvite.js';
 
 describe('portalInviteStatusText', () => {
@@ -97,17 +97,6 @@ describe('isBlockedInvite', () => {
 	});
 });
 
-describe('hasNeverBeenInvited', () => {
-	it('is true with no status', () => {
-		expect(hasNeverBeenInvited({})).toBe(true);
-	});
-
-	it('is false with any status', () => {
-		expect(hasNeverBeenInvited({ portalInviteStatus: 'invited' })).toBe(false);
-		expect(hasNeverBeenInvited({ portalInviteStatus: 'revoked' })).toBe(false);
-	});
-});
-
 describe('hasAcceptedPortalInvite', () => {
 	it('is true only for "accepted"', () => {
 		expect(hasAcceptedPortalInvite({ portalInviteStatus: 'accepted' })).toBe(true);
@@ -139,12 +128,6 @@ describe('a refused invite (#2522)', () => {
 			'Invite refused: signs in through another record'
 		);
 	});
-
-	it('is told apart from every other status', () => {
-		expect(isRefusedInvite({ portalInviteStatus: 'refused' })).toBe(true);
-		expect(isRefusedInvite({ portalInviteStatus: 'invited' })).toBe(false);
-		expect(isRefusedInvite({})).toBe(false);
-	});
 });
 
 describe('clientSignInText', () => {
@@ -166,5 +149,40 @@ describe('clientSignInText', () => {
 		expect(clientSignInText({ portalInviteStatus: 'expired' })).toBe('invite expired');
 		expect(clientSignInText({ portalInviteStatus: 'revoked' })).toBe('invite withdrawn');
 		expect(clientSignInText({ portalInviteStatus: 'unlinked' })).toBe('sign-in removed');
+	});
+});
+
+describe('signInInvite', () => {
+	const subject = { isErased: false, hasEmail: true };
+
+	it.each<[string, PortalInviteSubject, string, string]>([
+		['never invited', {}, 'neverInvited', 'new'],
+		['invited, on its way', { portalInviteStatus: 'invited', portalInviteDelivery: 'pending' }, 'live', 'again'],
+		['invited, marked as spam', { portalInviteStatus: 'invited', portalInviteDelivery: 'complained' }, 'live', 'again'],
+		['invited, bounced', { portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' }, 'lapsed', 'new'],
+		['invited, never sent', { portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered' }, 'lapsed', 'new'],
+		['expired', { portalInviteStatus: 'expired' }, 'lapsed', 'new'],
+		['withdrawn', { portalInviteStatus: 'revoked' }, 'lapsed', 'new'],
+		['unlinked', { portalInviteStatus: 'unlinked' }, 'lapsed', 'new'],
+		['refused', { portalInviteStatus: 'refused' }, 'otherRecord', 'again'],
+		['signed in', { portalInviteStatus: 'accepted' }, 'signedIn', 'none']
+	])('reads a Client %s', (_name, invite, state, offer) => {
+		expect(signInInvite({ ...subject, ...invite })).toEqual({ state, offer });
+	});
+
+	it.each([undefined, 'invited', 'expired', 'revoked', 'refused', 'unlinked'] as const)(
+		'offers nothing to a blocked address, whatever the invite (%s)',
+		(portalInviteStatus) => {
+			expect(signInInvite({ ...subject, portalInviteStatus, emailSuppressed: true })).toEqual({ state: 'blocked', offer: 'none' });
+		}
+	);
+
+	it('says a signed-in Client is signed in, whatever became of the address', () => {
+		expect(signInInvite({ ...subject, portalInviteStatus: 'accepted', emailSuppressed: true }).state).toBe('signedIn');
+	});
+
+	it('names an erasure before a missing address, and that before a block', () => {
+		expect(signInInvite({ isErased: true, hasEmail: false, emailSuppressed: true })).toEqual({ state: 'erased', offer: 'none' });
+		expect(signInInvite({ isErased: false, hasEmail: false, emailSuppressed: true })).toEqual({ state: 'noEmail', offer: 'none' });
 	});
 });

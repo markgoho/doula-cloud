@@ -5951,6 +5951,196 @@ describe('an erased Client is offered no act the BFF refuses (#3000)', () => {
 	});
 });
 
+const firstName = fixtureDetail.clientName.split(' ', 1)[0];
+const signsInElsewhere =
+	"Combine the two records: save this Client's details, and you will be asked whether the other record is the same person.";
+
+interface InviteState {
+	name: string;
+	detail: Partial<Detail>;
+	draft: string;
+	empty: string;
+	messages: string;
+	offers: { draft: boolean; empty: boolean; messages: boolean };
+}
+
+const asBefore: InviteState[] = [
+	{
+		name: 'erased',
+		detail: { clientStanding: 'erased', clientHasEmail: false },
+		draft: 'This Client was erased, so nobody can be invited to sign in.',
+		empty: 'This Client was erased, so nobody can be invited to sign in.',
+		messages: 'This Client was erased, so no message can be sent.',
+		offers: { draft: false, empty: false, messages: false }
+	},
+	{
+		name: 'with no email address',
+		detail: { clientHasEmail: false },
+		draft: 'This Client has no email address on file. Add one before inviting this Client to sign in.',
+		empty: 'This Client has no email address on file. Add one before inviting this Client to sign in.',
+		messages: `${fixtureDetail.clientName} has no email address on file, so cannot be invited to sign in to read a message. Add an email address first.`,
+		offers: { draft: false, empty: false, messages: false }
+	},
+	{
+		name: 'who signs in through another record',
+		detail: { clientPortalInviteStatus: 'refused' },
+		draft: `This Client signs in through another record, so cannot sign a Contract sent from this one. ${signsInElsewhere}`,
+		empty: `This Client signs in through another record, so cannot sign a Contract sent from this one. ${signsInElsewhere}`,
+		messages: `${fixtureDetail.clientName} signs in through another record, so cannot read a message sent from this one. ${signsInElsewhere}`,
+		offers: { draft: false, empty: true, messages: false }
+	}
+];
+
+const opensOnceSignedIn = `The thread opens once ${fixtureDetail.clientName} has set up Client sign-in.`;
+const lapsed = 'The last invitation did not arrive or can no longer be accepted.';
+const newInvite = {
+	draft: `Invite this Client to sign in again before sending the Contract. ${lapsed}`,
+	empty: `Invite this Client to sign in again before sending the Contract. ${lapsed}`,
+	messages: `${lapsed} ${opensOnceSignedIn}`,
+	offers: { draft: true, empty: true, messages: true }
+};
+
+const inviteStates: InviteState[] = [
+	...asBefore,
+	{ name: 'whose invite expired', detail: { clientPortalInviteStatus: 'expired' }, ...newInvite },
+	{ name: 'whose invite was withdrawn', detail: { clientPortalInviteStatus: 'revoked' }, ...newInvite },
+	{ name: 'whose invite bounced', detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'bounced' }, ...newInvite },
+	{ name: 'whose invite was never sent', detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'dead_lettered' }, ...newInvite },
+	{
+		name: 'never invited',
+		detail: {},
+		draft: 'Invite this Client to sign in before sending the Contract. The Contract can only be viewed and signed once Client sign-in is set up.',
+		empty: `No Contract yet. ${firstName} has no sign-in yet.`,
+		messages: `No Messages yet. ${fixtureDetail.clientName} has not set up Client sign-in yet.`,
+		offers: { draft: true, empty: true, messages: true }
+	},
+	{
+		name: 'whose invite can still be accepted',
+		detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'sent' },
+		draft: 'Send Contract',
+		empty: 'The Contract can only be viewed and signed once this Client has set up Client sign-in.',
+		messages: opensOnceSignedIn,
+		offers: { draft: false, empty: true, messages: false }
+	}
+];
+
+const blockedInvites: { name: string; detail: Partial<Detail>; canSend: boolean }[] = [
+	{ name: 'never invited', detail: {}, canSend: false },
+	{ name: 'whose invite bounced', detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'bounced' }, canSend: false },
+	{ name: 'whose invite expired', detail: { clientPortalInviteStatus: 'expired' }, canSend: false },
+	{ name: 'whose invite can still be accepted', detail: { clientPortalInviteStatus: 'invited', clientPortalInviteDelivery: 'complained' }, canSend: true }
+];
+
+async function expectBlocked(section: ReturnType<typeof contractRegion>) {
+	await expect.element(section.getByText('Email address blocked', { exact: true })).toBeVisible();
+	await expect.element(section.getByText('This address refused mail from DoulaCloud.')).toBeVisible();
+	expect(inviteIn(section).elements()).toHaveLength(0);
+}
+
+const blockedLink = (section: ReturnType<typeof contractRegion>) => section.getByRole('link', { name: 'Blocked email addresses' });
+
+const inviteIn = (section: ReturnType<typeof contractRegion>) =>
+	section.getByRole('button', { name: `Invite ${firstName} to sign in` });
+
+describe('what can be done about a Client\'s sign-in, in each section (#4117)', () => {
+	beforeEach(() => {
+		apiFetchWithSession.mockReset();
+	});
+
+	it.each(inviteStates)('on a Draft, for a Client $name', async ({ detail, draft, offers }) => {
+		await setupWithContract(() => mockContract(draftOf()), { ...fixtureDetail, ...detail }, ownerSession);
+		await openSection('Contract');
+
+		await expect.element(contractRegion().getByRole('button', { name: 'Change the Draft Contract' })).toBeVisible();
+		await expect.element(contractRegion().getByText(draft, { exact: true })).toBeVisible();
+		expect(inviteIn(contractRegion()).elements()).toHaveLength(offers.draft ? 1 : 0);
+	});
+
+	it.each(inviteStates)('with no Contract yet, for a Client $name', async ({ detail, empty, offers }) => {
+		await setupWithContract(() => mockNoContract(birthRateOnly), { ...fixtureDetail, ...detail }, ownerSession);
+		await openSection('Contract');
+
+		await expect.element(contractRegion().getByText(/^No Contract yet\./)).toBeVisible();
+		await expect.element(contractRegion().getByText(empty, { exact: true })).toBeVisible();
+		expect(inviteIn(contractRegion()).elements()).toHaveLength(offers.empty ? 1 : 0);
+	});
+
+	it.each(inviteStates)('in Messages, for a Client $name', async ({ detail, messages, offers }) => {
+		await setupMoney(ownerSession, { ...fixtureDetail, ...detail });
+		await openSection('Messages');
+
+		await expect.element(messagesSection().getByText(messages, { exact: true })).toBeVisible();
+		expect(messagesSection().getByRole('textbox').elements()).toHaveLength(0);
+		expect(inviteIn(messagesSection()).elements()).toHaveLength(offers.messages ? 1 : 0);
+	});
+
+	it.each(blockedInvites)('says a blocked address is blocked on a Draft, for a Client $name', async ({ detail, canSend }) => {
+		await setupWithContract(() => mockContract(draftOf()), { ...fixtureDetail, ...detail, clientEmailSuppressed: true }, ownerSession);
+		await openSection('Contract');
+
+		await expectBlocked(contractRegion());
+		await expect.element(blockedLink(contractRegion())).toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
+		expect(contractRegion().getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(canSend ? 1 : 0);
+	});
+
+	it.each(blockedInvites)('says a blocked address is blocked with no Contract yet, for a Client $name', async ({ detail }) => {
+		await setupWithContract(() => mockNoContract(birthRateOnly), { ...fixtureDetail, ...detail, clientEmailSuppressed: true }, ownerSession);
+		await openSection('Contract');
+
+		await expectBlocked(contractRegion());
+		await expect.element(blockedLink(contractRegion())).toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
+		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+	});
+
+	it.each(blockedInvites)('says a blocked address is blocked in Messages, for a Client $name', async ({ detail }) => {
+		await setupMoney(ownerSession, { ...fixtureDetail, ...detail, clientEmailSuppressed: true });
+		await openSection('Messages');
+
+		await expectBlocked(messagesSection());
+		await expect.element(messagesSection().getByText(opensOnceSignedIn)).toBeVisible();
+		await expect.element(blockedLink(messagesSection())).toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
+	});
+
+	it('gives a Doula, who may not open Blocked email addresses, the fact and no link', async () => {
+		await setupWithContract(
+			() => mockContract(draftOf()),
+			{ ...fixtureDetail, clientEmailSuppressed: true },
+			sessionFor(['doula'])
+		);
+		await openSection('Contract');
+		await expectBlocked(contractRegion());
+		expect(blockedLink(contractRegion()).elements()).toHaveLength(0);
+
+		await openSection('Messages');
+		await expectBlocked(messagesSection());
+		expect(blockedLink(messagesSection()).elements()).toHaveLength(0);
+	});
+
+	it('says nothing of the address to a Client who signs in already', async () => {
+		await setupMoney(ownerSession, { ...fixtureDetail, clientPortalInviteStatus: 'accepted', clientEmailSuppressed: true });
+		await openSection('Messages');
+
+		await expect.element(messagesSection().getByRole('textbox')).toBeVisible();
+		expect(messagesSection().getByText('Email address blocked').elements()).toHaveLength(0);
+	});
+
+	it('takes the invite out of both sections once it is sent from Messages', async () => {
+		await setupMoney(ownerSession, { ...fixtureDetail, clientPortalInviteStatus: 'expired' }, (path) => {
+			if (path.endsWith('/portal-invite')) return invited();
+			return path.endsWith('/contract') ? jsonResponse(draftOf()) : undefined;
+		});
+		await openSection('Messages');
+		await inviteIn(messagesSection()).click();
+
+		await expect.element(messagesSection().getByRole('status').filter({ hasText: /is invited to sign in\./ })).toHaveFocus();
+		expect(inviteIn(messagesSection()).elements()).toHaveLength(0);
+
+		await openSection('Contract');
+		await expect.element(contractRegion().getByRole('button', { name: 'Send Contract' })).toBeVisible();
+		expect(inviteIn(contractRegion()).elements()).toHaveLength(0);
+	});
+});
+
 const line = (name: RegExp) => testPage.getByRole('link', { name });
 const openMore = async () => {
 	await expect.element(testPage.getByRole('heading', { level: 1 })).toBeVisible();

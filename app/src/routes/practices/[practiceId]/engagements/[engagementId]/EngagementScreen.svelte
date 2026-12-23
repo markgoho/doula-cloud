@@ -44,12 +44,11 @@
 		type VisitAssignee
 	} from '#lib/staff.js';
 	import {
+		blockedAddressReason,
 		canReachPortal,
-		hasAcceptedPortalInvite,
-		hasNeverBeenInvited,
-		isRefusedInvite,
 		refusedInviteWayOn,
-		type PortalInviteSubject
+		signInInvite,
+		type SignInSubject
 	} from '#lib/portalInvite.js';
 	import { isErased } from '#lib/clientStanding.js';
 	import type { PageData } from './$types';
@@ -593,74 +592,86 @@
 	const clientFirstName = $derived(detail.clientName.split(' ', 1)[0]);
 	const inviteToSignInLabel = $derived(`Invite ${clientFirstName} to sign in`);
 
-	const clientPortalState = $derived<PortalInviteSubject>({
+	const isClientErased = $derived(isErased(detail?.clientStanding ? { standing: detail.clientStanding } : undefined));
+	const clientPortalState = $derived<SignInSubject>({
 		portalInviteStatus: detail.clientPortalInviteStatus,
 		portalInviteDelivery: detail.clientPortalInviteDelivery,
-		emailSuppressed: detail.clientEmailSuppressed
+		emailSuppressed: detail.clientEmailSuppressed,
+		isErased: isClientErased,
+		hasEmail: detail?.clientHasEmail ?? true
 	});
-	const hasNeverInvitedClient = $derived(hasNeverBeenInvited(clientPortalState));
-	// #2522: an accept refused because her login reaches another record
-	// here. Nothing from this record reaches her, so it holds the Contract
-	// back as never-invited does. Send portal invite stays: a new invite
-	// asks again (InviteHandler clears the refusal).
-	const isInviteRefused = $derived(isRefusedInvite(clientPortalState));
-	const hasAcceptedPortalAccess = $derived(hasAcceptedPortalInvite(clientPortalState));
+	const signIn = $derived(signInInvite(clientPortalState));
 	// The question PostSendContractHandler asks (portalinvite's
 	// CanReachPortal): an invite that expired, was withdrawn or never
 	// arrived holds Send back as never-invited does.
 	const canClientReachPortal = $derived(canReachPortal(clientPortalState));
-	const isClientErased = $derived(isErased(detail?.clientStanding ? { standing: detail.clientStanding } : undefined));
-	const hasClientEmailOnFile = $derived(detail?.clientHasEmail ?? true);
+	const erasedBecause = (consequence: string) => (isClientErased ? `This Client was erased, so ${consequence}.` : undefined);
+	const lastInviteLapsed = 'The last invitation did not arrive or can no longer be accepted.';
 	// #2004: a Client reads a Message only through her portal account, so
 	// until she has accepted an invite the thread offers no form and says
-	// why, and what opens it. Drawing only: the same words the drawing's
-	// empty Messages section has.
-	const erasedBecause = (consequence: string) => (isClientErased ? `This Client was erased, so ${consequence}.` : undefined);
+	// why, and what opens it.
 	const messageBlock = $derived.by(() => {
-		if (hasAcceptedPortalAccess) return;
-		if (isClientErased) return 'This Client was erased, so no message can be sent.';
 		const name = detail.clientName;
-		if (!hasClientEmailOnFile) {
-			return `${name} has no email address on file, so cannot be invited to sign in to read a message. Add an email address first.`;
+		const opensOnceSignedIn = `The thread opens once ${name} has set up Client sign-in.`;
+		switch (signIn.state) {
+			case 'signedIn': {
+				return;
+			}
+			case 'erased': {
+				return 'This Client was erased, so no message can be sent.';
+			}
+			case 'noEmail': {
+				return `${name} has no email address on file, so cannot be invited to sign in to read a message. Add an email address first.`;
+			}
+			case 'otherRecord': {
+				return `${name} signs in through another record, so cannot read a message sent from this one. ${refusedInviteWayOn}`;
+			}
+			case 'neverInvited': {
+				return `${name} has not set up Client sign-in yet. The thread opens once ${name} has.`;
+			}
+			case 'lapsed': {
+				return `${lastInviteLapsed} ${opensOnceSignedIn}`;
+			}
+			case 'blocked':
+			case 'live': {
+				return opensOnceSignedIn;
+			}
 		}
-		if (isInviteRefused) return `${name} signs in through another record, so cannot read a message sent from this one. ${refusedInviteWayOn}`;
-		if (hasNeverInvitedClient) {
-			return `${name} has not set up Client sign-in yet. The thread opens once ${name} has.`;
-		}
-		return `The thread opens once ${name} has set up Client sign-in.`;
 	});
 
-	// #2004, #2146: one line for each place the page says a Contract waits
-	// on the portal -- the Draft's Send gate and the empty Contract section
-	// -- and one for the reason an invite cannot be sent, shared by the
-	// header and the empty Contract section, so each says the same thing.
-	const inviteBeforeContractMessage =
-		'Invite this Client to sign in before sending the Contract. The Contract can only be viewed and signed once Client sign-in is set up.';
-	const noEmailForInviteMessage = $derived(
-		isClientErased
-			? 'This Client was erased, so nobody can be invited to sign in.'
-			: 'This Client has no email address on file. Add one before inviting this Client to sign in.'
-	);
-	const refusedBeforeContractMessage = `This Client signs in through another record, so cannot sign a Contract sent from this one. ${refusedInviteWayOn}`;
-	const newInviteBeforeContractMessage =
-		'Invite this Client to sign in again before sending the Contract. The last invitation did not arrive or can no longer be accepted.';
-	// #2146: what the empty Contract section says while the Client has no
-	// portal account: the same states as messageBlock above. An invite
-	// that can still be accepted does not hold Send back, so that state
-	// names the acceptance signing waits on rather than asking for an
-	// invite again; one that cannot asks for a new one.
+	// #2004, #2146: what the Draft's Send gate and the empty Contract
+	// section say of a Contract that waits on the portal. A blocked address
+	// has its own notice (blockedAddress).
 	const contractInviteBlock = $derived.by(() => {
-		if (hasAcceptedPortalAccess) return;
-		if (isClientErased || !hasClientEmailOnFile) return noEmailForInviteMessage;
-		if (isInviteRefused) return refusedBeforeContractMessage;
-		if (hasNeverInvitedClient) return inviteBeforeContractMessage;
-		if (!canClientReachPortal) return newInviteBeforeContractMessage;
-		return 'The Contract can only be viewed and signed once this Client has set up Client sign-in.';
+		switch (signIn.state) {
+			case 'signedIn':
+			case 'blocked': {
+				return;
+			}
+			case 'erased': {
+				return 'This Client was erased, so nobody can be invited to sign in.';
+			}
+			case 'noEmail': {
+				return 'This Client has no email address on file. Add one before inviting this Client to sign in.';
+			}
+			case 'otherRecord': {
+				return `This Client signs in through another record, so cannot sign a Contract sent from this one. ${refusedInviteWayOn}`;
+			}
+			case 'neverInvited': {
+				return 'Invite this Client to sign in before sending the Contract. The Contract can only be viewed and signed once Client sign-in is set up.';
+			}
+			case 'lapsed': {
+				return `Invite this Client to sign in again before sending the Contract. ${lastInviteLapsed}`;
+			}
+			case 'live': {
+				return 'The Contract can only be viewed and signed once this Client has set up Client sign-in.';
+			}
+		}
 	});
 	const draftInviteBlock = $derived(canClientReachPortal ? undefined : contractInviteBlock);
 
 	let messages = $state<Message[]>([]);
-	const isInviteLeadMerged = $derived(Boolean(messageBlock) && hasNeverInvitedClient && hasClientEmailOnFile && messages.length === 0);
+	const isInviteLeadMerged = $derived(signIn.state === 'neverInvited' && messages.length === 0);
 	let messagesCursor = $state('');
 	let isMessagesHasMore = $state(false);
 	// From the last Message a Staff member sent, so the Client's are read with what they answer; the rest in place on request.
@@ -2381,6 +2392,18 @@
 	/>
 {/snippet}
 
+{#snippet blockedAddress()}
+	<Notice variant="info" message="Email address blocked">
+		<p>{blockedAddressReason}</p>
+		{#if isPracticeOwnerOrAdmin}
+			<Link
+				href={resolve('/practices/[practiceId]/settings/blocked-addresses', { practiceId: page.params.practiceId! })}
+				label="Blocked email addresses"
+			/>
+		{/if}
+	</Notice>
+{/snippet}
+
 {#snippet inviteRefusal()}
 	{#if portalInviteError}
 		<Notice variant="error" message={portalInviteError} />
@@ -2467,12 +2490,14 @@
 								.map((key) => mergeFieldLabel(key))
 								.join(', ')}.`}
 						/>
+					{:else if signIn.state === 'blocked'}
+						<div class="own-row">{@render blockedAddress()}</div>
 					{:else if draftInviteBlock}
 						<Notice variant="info" message={draftInviteBlock} />
 						{@render inviteRefusal()}
 					{/if}
 					<cluster-l space="var(--space-3)">
-						{#if missingMergeFields.length === 0 && draftInviteBlock && hasClientEmailOnFile && !isInviteRefused}
+						{#if missingMergeFields.length === 0 && signIn.offer === 'new'}
 							{@render inviteControl(contractActed)}
 						{/if}
 						{#if missingMergeFields.length === 0 && canClientReachPortal}
@@ -2537,24 +2562,26 @@
 				<Notice variant="error" message={contractError} />
 			{/if}
 			{@render contractRateBlock()}
-			{#if contractInviteBlock}
+			{#if signIn.state !== 'signedIn'}
 				<!--
 					#2146: a Client signs in the portal, so before there is a
 					Contract the section says so and offers the invite beside
-					Create, in the words the Draft's Send gate and the header
-					already use. With no email address, the reason it cannot be
-					sent takes the invite's place.
+					Create, or says why it cannot be sent.
 				-->
-				{#if hasNeverInvitedClient && hasClientEmailOnFile}
+				{#if signIn.state === 'neverInvited'}
 					<EmptyState message={`No Contract yet. ${clientFirstName} has no sign-in yet.`} />
 				{:else}
 					<EmptyState message="No Contract yet." />
-					<Notice variant="info" message={contractInviteBlock} />
+					{#if contractInviteBlock}
+						<Notice variant="info" message={contractInviteBlock} />
+					{:else}
+						{@render blockedAddress()}
+					{/if}
 				{/if}
 				{@render inviteRefusal()}
-				{#if hasClientEmailOnFile || canCreateContract}
+				{#if signIn.offer !== 'none' || canCreateContract}
 					<cluster-l space="var(--space-3)">
-						{#if hasClientEmailOnFile}
+						{#if signIn.offer !== 'none'}
 							{@render inviteControl(contractActed)}
 						{/if}
 						{#if canCreateContract}
@@ -2694,11 +2721,13 @@
 		isDocked={false}
 		cannotSendReason={messageBlock}
 	/>
-	{/if}
 	<!-- The way out the block names, beside it (#2004). -->
-	{#if messageBlock && hasNeverInvitedClient && hasClientEmailOnFile && !isInviteLeadMerged}
+	{#if signIn.state === 'blocked'}
+		{@render blockedAddress()}
+	{:else if signIn.offer === 'new'}
 		{@render inviteRefusal()}
 		<div>{@render inviteControl(messagesActed)}</div>
+	{/if}
 	{/if}
 {/snippet}
 
@@ -2895,6 +2924,10 @@
 
 	.reserved {
 		visibility: hidden;
+	}
+
+	.own-row {
+		flex-basis: 100%;
 	}
 
 	.invite-link {
