@@ -47,6 +47,14 @@ func TestTTL_LookupAndSweepAgreeOnAFixedClock(t *testing.T) {
 	srv, session := newIdempotencyServerAt(t, db, "ttl-edge-owner", &calls, http.StatusCreated, sweepNow)
 	defer srv.Close()
 
+	// The seeded rows take the hash of the request sent below.
+	_ = postWidget(t, srv, session, practiceID, "hash-of-the-request").Body.Close()
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`UPDATE idempotency_keys SET request_hash = (SELECT request_hash FROM idempotency_keys WHERE key = 'hash-of-the-request')`,
+	); err != nil {
+		t.Fatalf("set the seeded rows' hash: %v", err)
+	}
+
 	replayedByLookup := map[string]bool{}
 	for _, e := range ttlEdges {
 		before := calls
