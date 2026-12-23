@@ -518,7 +518,7 @@
 					{/if}
 					{#if isOpen(offer)}
 						<p class="fact"><Icon name="handshake" size={20} /> {getsWorkLabels[offer.getsWork]}</p>
-					{:else if offer.availableOn}
+					{:else if offer.familyMetOn || offer.state === 'available'}
 						<p class="fact"><Icon name="users" size={20} /> {offer.familyMetOn ? `Family met ${calendarDay(offer.familyMetOn)}` : 'Not met yet'}</p>
 					{/if}
 					{#if offer.isShown && offer.state === 'available'}
