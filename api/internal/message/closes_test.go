@@ -25,6 +25,14 @@ func (e *env) requestState(requestID string) (state string, messageID *string) {
 	return state, messageID
 }
 
+func newEnvWithACanceledRequest(t *testing.T) (e *env, requestID string) {
+	t.Helper()
+	e = newEnv(t, fixture.Attached(), withPortalClient("Jordan Client"))
+	requestID = testdb.SeedVisitRequest(t, e.DB, e.Engagement.ID)
+	e.Exec(`UPDATE visit_requests SET state = 'canceled', ended_at = now() WHERE id = $1`, requestID)
+	return e, requestID
+}
+
 func TestCreateHandler_AReplyCanCloseTheClientsWaitingRequest(t *testing.T) {
 	e := newEnv(t, fixture.Attached(), withPortalClient("Jordan Client"))
 	requestID := testdb.SeedVisitRequest(t, e.DB, e.Engagement.ID)
@@ -81,9 +89,7 @@ func TestCreateHandler_ARefusedCloseStoresNoMessageAndLeavesTheRequest(t *testin
 }
 
 func TestCreateHandler_ARequestAlreadyAnsweredIsA409AndStoresNothing(t *testing.T) {
-	e := newEnv(t, fixture.Attached(), withPortalClient("Jordan Client"))
-	requestID := testdb.SeedVisitRequest(t, e.DB, e.Engagement.ID)
-	e.Exec(`UPDATE visit_requests SET state = 'canceled', ended_at = now() WHERE id = $1`, requestID)
+	e, requestID := newEnvWithACanceledRequest(t)
 
 	got := apierrtest.Expect(t, http.MethodPost, e.staffMessagesURL(), http.StatusConflict, e.SignedIn,
 		reqtest.JSON(message.CreateRequest{Body: "Hello", ClosesVisitRequestID: requestID}))

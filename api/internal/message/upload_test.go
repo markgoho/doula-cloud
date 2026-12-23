@@ -64,9 +64,7 @@ func TestCreate_AFailureAfterTheUploadLeavesNoAttachment(t *testing.T) {
 }
 
 func TestCreate_ARefusedCloseStoresNoAttachment(t *testing.T) {
-	e := newEnv(t, fixture.Attached(), withPortalClient("Jordan Client"))
-	requestID := testdb.SeedVisitRequest(t, e.DB, e.Engagement.ID)
-	e.Exec(`UPDATE visit_requests SET state = 'canceled', ended_at = now() WHERE id = $1`, requestID)
+	e, requestID := newEnvWithACanceledRequest(t)
 
 	reqtest.ExpectStatus(t, http.MethodPost, e.staffMessagesURL(), http.StatusConflict, e.SignedIn,
 		messageForm(t, map[string]string{"closesVisitRequestId": requestID}, "photo.png", pngBytes))
