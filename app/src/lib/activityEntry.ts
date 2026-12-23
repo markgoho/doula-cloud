@@ -351,7 +351,7 @@ const PAID_BY: Record<string, string> = {
 };
 
 function amountValue(values: Record<string, unknown>, zone: string): string | undefined {
-	const amount = cents(values.amountCents) ?? cents(values.amountCentsAfter) ?? cents(values.totalCents);
+	const amount = (cents(values.amountCents) ?? cents(values.amountCentsAfter) ?? cents(values.totalCents))?.replace(/^-/, '');
 	const due = text(values.dueOn);
 	const how = PAID_BY[text(values.paymentMethodType) ?? text(values.method) ?? ''];
 	const schedule = typeof values.part === 'number' && typeof values.parts === 'number' && `payment schedule, ${values.part} of ${values.parts}`;
