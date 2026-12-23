@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 76 | 52 | 1 | 23 | 0 | 0 |
+| New York fee-for-service | 77 | 52 | 1 | 24 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 18 | 13 | 0 | 5 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **235** | **156** | **1** | **67** | **11** | **15** |
+| **All** | **236** | **156** | **1** | **68** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 119 of 198.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 119 of 199.
 
 <!-- end -->
 
@@ -76,6 +76,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N20 | Z32.2 before and at the birth, Z32.3 after | Both diagnoses are on the T1032 row, so either is one New York takes for a visit. Asked in Q-DOH-4. | 2027-03-31 |
 | N24 | An office is 11, a hospital 21 with the Client admitted and 22 without, a birth center 25, and anywhere else 99 | These are the national definitions of the places, and New York pays in "hospital, clinic, or community settings". Asked in Q-DOH-3. | 2027-03-31 |
 | N26b | The day a Client agreed is what is compared, not the day it was typed in, and consent given after the first Visit by video or phone does not open the later ones | The manual asks for the note by the first visit and says nothing of a late one, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5. | 2027-03-31 |
+| N26c | A Client under 18 consents to doula care by video or phone alone. No parent or guardian is asked for, and no Claim waits for one | No source says a parent must agree, and asking for one on a guess could tell a parent about a pregnancy a minor may lawfully keep private. Asked in Q-DOH-8. | 2027-03-31 |
 | N27 | The Visit that was still going on the day the pregnancy ended is the birth, whichever day it started, unless a Staff member gave it a type | A Staff member can give the Visit a type, which overrides the times, and a Visit that could be either is held back instead of guessed (#3870). | 2027-03-31 |
 | N28 | The date of service is the day the Visit starts, in the Practice's time zone; for a birth that started on an earlier day, it is the day of the birth | The draft names both days, and the birth is the day the doula has to be there for. Asked in Q-EMED-4. | 2027-03-31 |
 | N30 | The taxonomy is 374J00000X | The code means doula in the national list, and Delaware's plan and Illinois print it. A payer that wants another says so in a rejection before it decides the Claim. Asked in Q-EMED-3. | 2027-03-31 |
@@ -181,6 +182,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 |---|---|---|---|---|---|---|---|
 | N26a | A Client's consent to telehealth is on record, given by the day of the first Visit by video or phone, before one is sent | rates.json, claim/telehealth.go, client/telehealth.go | [TH] §8 | "Written consent by the NYS Medicaid member is not required, but the provider must document informed consent in the chart of the patient before or during the first visit in which"; "Although some providers may choose to document informed consent to receive telehealth services using a form, it is not necessary to use a specific form." | quoted | data | Fee-for-service only. §9.19 sends a plan's documentation questions to the plan: "Questions regarding MMC reimbursement or documentation requirements should be directed to the MMC Plan of the enrollee." The chart is the Client's record, so one consent covers every Engagement. No other payer in the file sets a telehealth consent rule of its own. [#4071](https://github.com/markgoho/doula-cloud/issues/4071) |
 | N26b | The day a Client agreed is what is compared, not the day it was typed in, and consent given after the first Visit by video or phone does not open the later ones | claim/telehealth.go | [TH] §8 | none that says what happens to later visits; the manual names only the first | inferred | hardcoded | A doula can note consent on paper at the Visit and type it in later, so the screen keeps both days. Q-DOH-5 |
+| N26c | A Client under 18 consents to doula care by video or phone alone. No parent or guardian is asked for, and no Claim waits for one | claim/telehealth.go, client/telehealth.go | [TH] §8, [PHL2504] subdivisions 1 and 3 | "Where the NYS Medicaid member is a minor and the service requires parent/guardian consent"; "Any person who is pregnant may give effective consent for" "medical, dental, health and hospital services relating to prenatal care."; a person who "is the parent of a child or has married" may consent "and the consent of no other person shall be necessary." None names doula care | inferred | hardcoded | The first two cover a minor who is pregnant and a minor with a living child. Neither covers a minor whose pregnancy ended with no living child, and the section names no labor, postpartum or support service. The statute is about medical, dental, health and hospital services, and [PM] §3 calls doula care "non-medical support", so nothing found says that doula care requires a parent's consent at any age. Read in the New York State Senate's copy, revised August 8, 2025. Q-DOH-8. [#4215](https://github.com/markgoho/doula-cloud/issues/4215) |
 | N34 | A Practice that bills as a group is the billing provider, with the group's NPI and EIN | claim/submission.go | [PM] §13.1.2 | "The Medicaid-enrolled doula-only group or multi-professional group may serve as the billing provider when the doula providing the services is enrolled in Medicaid and affiliated with that group." | quoted | generic |  |
 | N35 | The doula has an active enrollment on the date of service | programenrollment/programenrollment.go, claim/check.go | [PM] §13.3.1 | "All doulas must be enrolled in Medicaid as a fee-for-service/billing provider to bill Medicaid for their services" | quoted | generic | 42 CFR 455.410(b) asks the same of every state |
 | N35a | A doula who has left the Practice is judged by the enrollment and group on file the day the Membership ended, on the date of service, for a correction, a resend and a first Claim alike | programenrollment/programenrollment.go, claim/departed.go | [OPR], [OSC-72] | "This Provider was Not Certified/Eligible to be Paid For this Procedure/Service on this Date of Service"; "Formally remind facilities not to delete affiliations with providers in eMedNY who are no longer affiliated with the facility in order to maintain a record of the affiliation." | inferred | generic | Both sources judge the date of service, and both are about ordering, prescribing, referring and attending providers. Neither names a rendering doula in a group. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-10 |
@@ -510,14 +512,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 20 | 42 | 14 |
+| New York fee-for-service | 20 | 42 | 15 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 17 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **84** | **137** | **14** |
+| **All** | **84** | **137** | **15** |
 
 <!-- end -->
 
@@ -581,6 +583,8 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-DOH-6** (N15a): "The Doula Policy Manual lets a labor and delivery encounter be given by telehealth in an illness, an emergency or a precipitous birth. Does eMedNY take T1033 with place of service 10 or 02 and modifier 95 for video or 93 for audio only? Does the claim need to say which circumstance applied, such as with the emergency indicator, or is it enough to keep it in the member's record?"
 
 - **Q-DOH-7** (N44a): "Doula Policy Manual Appendix A says a recommendation must be obtained before doula services begin. A member's doula care began while the statewide standing order was in effect, the order then ended without a renewal, and a licensed practitioner signed a written recommendation before the next visit. Are the visits after the order ended covered? If the recommendation is signed after one of those visits, are the later visits covered? Does one recommendation cover one pregnancy and its 12 months postpartum?"
+
+- **Q-DOH-8** (N26c): "Telehealth Policy Manual section 8 asks for a parent's or guardian's consent where the member is a minor and the service requires it. Do doula services require it for a member under 18? We read Public Health Law section 2504 to let a minor who is pregnant, or who is the parent of a child, consent alone. What about a minor whose pregnancy ended in a loss and who is still in the 12 months of doula care after it?"
 
 ### eMedNY Call Center
 
@@ -685,6 +689,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 | <https://www.medicaid.gov/medicaid/spa/downloads/RI-21-0013.pdf> | medicaid.gov answers a job with 403. | 2027-05-28 |
 | <https://www.medicaid.gov/medicaid/spa/downloads/SD-24-0017.pdf> | medicaid.gov answers a job with 403. | 2027-05-28 |
 | <https://www.medicaid.gov/medicaid/spa/downloads/VA-26-0006.pdf> | medicaid.gov answers a job with 403. | 2027-05-28 |
+| <https://www.nysenate.gov/legislation/laws/PBH/2504> | nysenate.gov answers a job with 403. | 2027-06-25 |
 | <https://www.mass.gov/doc/rates-for-doula-services-effective-december-8-2023-0/download> | mass.gov answers a job with 403. | 2027-06-11 |
 | <https://mississippitoday.org/2026/11/04/mississippi-medicaid-wont-confirm-if-it-will-use-federal-grant-to-pay-for-doulas-next-year/> | The site answers a job with 403. | 2027-06-11 |
 | <https://portal.kmap-state-ks.us/Documents/Provider/Bulletins/24099%20%20-%20General%20-%20Doulas_Enrollment_and_Coverage.pdf> | The portal redirects a job without end. | 2027-06-11 |
@@ -752,6 +757,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **ST-STC**: Stedi, [Service type codes](https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes)
 - **SO**: New York State Department of Health, [Statewide Standing Order](https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm), June 10, 2026
 - **540.6**: New York State, [18 NYCRR 540.6](https://regs.health.ny.gov/content/section-5406-billing-medical-assistance)
+- **PHL2504**: New York State, [Public Health Law § 2504](https://www.nysenate.gov/legislation/laws/PBH/2504), in the State Senate's copy
 - **504.3**: New York State, [18 NYCRR 504.3](https://www.law.cornell.edu/regulations/new-york/18-NYCRR-504.3), in Cornell's copy
 - **517.3**: New York State, [18 NYCRR 517.3](https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3), in Cornell's copy
 - **447.15**: Federal, [42 CFR 447.15](https://www.ecfr.gov/current/title-42/section-447.15)
@@ -810,6 +816,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [ST-STC]: https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes
 [SO]: https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm
 [540.6]: https://regs.health.ny.gov/content/section-5406-billing-medical-assistance
+[PHL2504]: https://www.nysenate.gov/legislation/laws/PBH/2504
 [504.3]: https://www.law.cornell.edu/regulations/new-york/18-NYCRR-504.3
 [517.3]: https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3
 [447.15]: https://www.ecfr.gov/current/title-42/section-447.15
