@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
@@ -34,7 +35,8 @@ type VoidRequestAwaitingItem struct {
 }
 
 // VoidRequestsAwaitingResponse is the standard cursor-pagination envelope
-// from docs/api-design.md section 4, plus the count of every open request.
+// from docs/api-design.md section 4, plus the count of every open request the
+// same narrowing matches.
 type VoidRequestsAwaitingResponse struct {
 	Items      []VoidRequestAwaitingItem `json:"items"`
 	NextCursor *string                   `json:"nextCursor,omitempty"`
@@ -45,7 +47,8 @@ type VoidRequestsAwaitingResponse struct {
 // VoidRequestsAwaitingHandler lists every open void request at the
 // Practice, oldest first -- #971's own "sees the void requests waiting
 // on them". Owner and Admin only: void itself is Owner/Admin-only (#970), so
-// nobody else has anything to act on here. Must be mounted behind
+// nobody else has anything to act on here. ?doula= and ?mine=true narrow to
+// that Doula's care, as on ListContractsHandler. Must be mounted behind
 // staffauth.Middleware.
 func VoidRequestsAwaitingHandler() apierr.Endpoint[VoidRequestsAwaitingResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[VoidRequestsAwaitingResponse], r *http.Request, c staffauth.Call) {
@@ -55,9 +58,19 @@ func VoidRequestsAwaitingHandler() apierr.Endpoint[VoidRequestsAwaitingResponse]
 			return
 		}
 
+		query := r.URL.Query()
+		doula, ok := client.DoulaParam(w, query.Get("doula"))
+		if !ok {
+			return
+		}
+		q := voidRequestQuery{practiceID: c.PracticeID, doula: doula}
+		if query.Get("mine") == "true" {
+			q.mineStaffID = c.StaffID
+		}
+
 		page, ok := pagecursor.Fetch(w, r, pagecursor.MsgInvalidCursor, voidRequestsAwaitingPageSize,
 			func(after *pagecursor.Cursor) ([]VoidRequestAwaitingItem, error) {
-				return listVoidRequestsAwaiting(ctx, c.Tx, c.PracticeID, after, zone, now)
+				return q.read(ctx, c.Tx, after, zone, now)
 			},
 			func(v VoidRequestAwaitingItem) (time.Time, string) { return v.CreatedAt, v.RequestID })
 		if !ok {
@@ -65,9 +78,8 @@ func VoidRequestsAwaitingHandler() apierr.Endpoint[VoidRequestsAwaitingResponse]
 		}
 
 		var total int
-		if err := c.Tx.QueryRowContext(ctx,
-			`SELECT count(*) FROM contract_void_requests WHERE practice_id = $1 AND status = 'open'`, c.PracticeID,
-		).Scan(&total); err != nil {
+		count, args := q.countQuery()
+		if err := c.Tx.QueryRowContext(ctx, count, args...).Scan(&total); err != nil { //nolint:gosec // G701: every value is bound
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -76,27 +88,53 @@ func VoidRequestsAwaitingHandler() apierr.Endpoint[VoidRequestsAwaitingResponse]
 	})
 }
 
-// listVoidRequestsAwaiting reads one page of open void requests, oldest
-// first. practice_id lives directly on contract_void_requests (00098), so no
-// join back through contracts/engagements is needed for the Practice filter
-// itself, only for the Client's name.
-func listVoidRequestsAwaiting(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor, zone *time.Location, now time.Time) ([]VoidRequestAwaitingItem, error) {
+// voidRequestQuery is the Practice's open void requests, narrowed to the care
+// of the reader (mineStaffID) and of one Doula, either "" for no narrowing.
+type voidRequestQuery struct {
+	practiceID, mineStaffID, doula string
+}
+
+// where is the narrowing the page and the count share. The care conditions
+// read the Engagement as e.
+func (q voidRequestQuery) where(args *[]any) string {
+	bind := func(v any) string {
+		*args = append(*args, v)
+		return fmt.Sprintf("$%d", len(*args))
+	}
+	return ` WHERE cvr.practice_id = ` + bind(q.practiceID) + ` AND cvr.status = 'open'` +
+		careDoulaClause(q.mineStaffID, bind) + careDoulaClause(q.doula, bind)
+}
+
+func (q voidRequestQuery) countQuery() (string, []any) {
+	args := []any{}
+	from := `SELECT count(*) FROM contract_void_requests cvr`
+	if q.mineStaffID != "" || q.doula != "" {
+		from += ` JOIN engagements e ON e.id = cvr.engagement_id`
+	}
+	return from + q.where(&args), args
+}
+
+// pageQuery is one page past the cursor, oldest first, and one row more.
+// practice_id lives directly on contract_void_requests (00098), so the joins
+// are for the Client's name and the care, not for the Practice.
+func (q voidRequestQuery) pageQuery(after *pagecursor.Cursor) (string, []any) {
+	args := []any{}
 	query := `SELECT cvr.id, cvr.contract_id, cvr.engagement_id, cl.id, cl.given_name, cl.preferred_name, cl.family_name, s.name, cvr.reason, cvr.created_at
 	            FROM contract_void_requests cvr
 	            JOIN engagements e ON e.id = cvr.engagement_id
 	            JOIN clients cl ON cl.id = e.client_id
-	            JOIN staff s ON s.id = cvr.requested_by
-	           WHERE cvr.practice_id = $1 AND cvr.status = 'open'`
-	args := []any{practiceID}
+	            JOIN staff s ON s.id = cvr.requested_by` + q.where(&args)
 	if after != nil {
-		query += ` AND (cvr.created_at, cvr.id) > ($2, $3) ORDER BY cvr.created_at, cvr.id LIMIT $4`
-		args = append(args, after.At, after.ID, voidRequestsAwaitingPageSize+1)
-	} else {
-		query += ` ORDER BY cvr.created_at, cvr.id LIMIT $2`
-		args = append(args, voidRequestsAwaitingPageSize+1)
+		query += fmt.Sprintf(` AND (cvr.created_at, cvr.id) > ($%d, $%d)`, len(args)+1, len(args)+2)
+		args = append(args, after.At, after.ID)
 	}
+	args = append(args, voidRequestsAwaitingPageSize+1)
+	return query + fmt.Sprintf(` ORDER BY cvr.created_at, cvr.id LIMIT $%d`, len(args)), args
+}
 
-	rows, err := tx.QueryContext(ctx, query, args...)
+func (q voidRequestQuery) read(ctx context.Context, tx *sql.Tx, after *pagecursor.Cursor, zone *time.Location, now time.Time) ([]VoidRequestAwaitingItem, error) {
+	query, args := q.pageQuery(after)
+	rows, err := tx.QueryContext(ctx, query, args...) //nolint:gosec // G701: every value is bound
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("contracts: list void requests awaiting: %w", err)

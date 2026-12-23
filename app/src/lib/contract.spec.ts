@@ -32,6 +32,7 @@ import {
 	isVoidRequestReasonTooLong,
 	VOID_REQUEST_REASON_LIMIT
 } from './contract.js';
+import { EVERY_DOULA } from './doulaNarrowing.js';
 import { jsonResponse } from './testResponse.js';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
 
@@ -632,24 +633,32 @@ describe('loadPracticeContracts', () => {
 describe('the void requests read', () => {
 	it('addresses the queue, with a cursor when given', async () => {
 		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false, total: 0 }));
-		await loadPracticeVoidRequests(fetcher, 'practice-1');
-		await loadPracticeVoidRequests(fetcher, 'practice-1', 'a+b');
+		await loadPracticeVoidRequests(fetcher, 'practice-1', EVERY_DOULA);
+		await loadPracticeVoidRequests(fetcher, 'practice-1', EVERY_DOULA, 'a+b');
 		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/contracts/void-requests');
 		expect(fetcher).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/contracts/void-requests?cursor=a%2Bb');
+	});
+
+	it('carries the narrowing, beside a cursor too (#4231)', async () => {
+		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false, total: 0 }));
+		await loadPracticeVoidRequests(fetcher, 'practice-1', { isMine: true, doula: '' });
+		await loadPracticeVoidRequests(fetcher, 'practice-1', { isMine: false, doula: 'staff-2' }, 'c1');
+		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/contracts/void-requests?mine=true');
+		expect(fetcher).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/contracts/void-requests?doula=staff-2&cursor=c1');
 	});
 
 	it('returns the page', async () => {
 		const page = { items: [], hasMore: false, total: 0 };
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(page));
 
-		await expect(loadPracticeVoidRequests(fetcher, 'practice-1', 'c1')).resolves.toEqual(page);
+		await expect(loadPracticeVoidRequests(fetcher, 'practice-1', EVERY_DOULA, 'c1')).resolves.toEqual(page);
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/contracts/void-requests?cursor=c1');
 	});
 
 	it('throws with the response text on a refusal', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('not permitted', 403));
 
-		await expect(loadPracticeVoidRequests(fetcher, 'practice-1')).rejects.toThrow('not permitted');
+		await expect(loadPracticeVoidRequests(fetcher, 'practice-1', EVERY_DOULA)).rejects.toThrow('not permitted');
 	});
 
 	it('says when each was asked', () => {

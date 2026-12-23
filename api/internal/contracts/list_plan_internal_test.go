@@ -1,9 +1,11 @@
 package contracts
 
 import (
+	"database/sql"
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -39,21 +41,62 @@ func TestListContracts_PlanStaysSmall(t *testing.T) {
 			page, pageArgs := q.pageQuery(practiceID, nil, listPageSize+1)
 			export, exportArgs := q.pageQuery(practiceID, nil, 0)
 			count, countArgs := q.countQuery(practiceID)
-			for _, read := range []struct {
-				what, query string
-				args        []any
-				ceiling     int
-			}{
+			requireSmallPlans(t, tx, "the "+viewName, name, []plannedRead{
 				{"page", page, pageArgs, maxListRowSubplans},
 				{"export", export, exportArgs, maxListRowSubplans},
 				{"count", count, countArgs, maxListCountSubplans},
-			} {
-				what := "the " + viewName + " " + read.what + ", " + name
-				if p := testdb.ExplainPlan(t, tx, what, read.query, read.args); p.Subplans > read.ceiling {
-					t.Errorf("%s plans %d subplans, ceiling %d: a policy is being inlined into it", what, p.Subplans, read.ceiling)
-				}
-			}
+			})
 		}
+	}
+}
+
+type plannedRead struct {
+	what, query string
+	args        []any
+	ceiling     int
+}
+
+func requireSmallPlans(t *testing.T, tx *sql.Tx, of, name string, reads []plannedRead) {
+	t.Helper()
+	for _, read := range reads {
+		what := of + " " + read.what + ", " + name
+		if p := testdb.ExplainPlan(t, tx, what, read.query, read.args); p.Subplans > read.ceiling {
+			t.Errorf("%s plans %d subplans, ceiling %d: a policy is being inlined into it", what, p.Subplans, read.ceiling)
+		}
+	}
+}
+
+// The void requests' own ceilings: about twice what the most narrowed read plans.
+const (
+	maxVoidRequestRowSubplans   = 70
+	maxVoidRequestCountSubplans = 32
+)
+
+// TestVoidRequestsAwaiting_PlanStaysSmall is TestListContracts_PlanStaysSmall
+// for the void requests waiting on a decision.
+func TestVoidRequestsAwaiting_PlanStaysSmall(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Void Request Plan Practice")
+	tx := db.BeginAs(t, testdb.Practice(practiceID))
+
+	for name, q := range voidRequestQueries(practiceID, practiceID) {
+		page, pageArgs := q.pageQuery(nil)
+		later, laterArgs := q.pageQuery(&pagecursor.Cursor{ID: practiceID})
+		count, countArgs := q.countQuery()
+		requireSmallPlans(t, tx, "the void requests'", name, []plannedRead{
+			{"page", page, pageArgs, maxVoidRequestRowSubplans},
+			{"later page", later, laterArgs, maxVoidRequestRowSubplans},
+			{"count", count, countArgs, maxVoidRequestCountSubplans},
+		})
+	}
+}
+
+func voidRequestQueries(practiceID, doula string) map[string]voidRequestQuery {
+	return map[string]voidRequestQuery{
+		"every request":     {practiceID: practiceID},
+		"one Doula's":       {practiceID: practiceID, doula: doula},
+		"the reader's":      {practiceID: practiceID, mineStaffID: doula},
+		"You and one Doula": {practiceID: practiceID, mineStaffID: doula, doula: doula},
 	}
 }
 
@@ -74,9 +117,14 @@ func TestListContracts_CareIsReadThroughAnIndex(t *testing.T) {
 
 	names, namesArgs := listQuery{sort: sort}.pageQuery(practiceID, nil, listPageSize+1)
 	filter, filterArgs := listQuery{doula: practiceID}.countQuery(practiceID)
+	requests := voidRequestQuery{practiceID: practiceID, doula: practiceID}
+	page, pageArgs := requests.pageQuery(nil)
+	count, countArgs := requests.countQuery()
 	for what, plan := range map[string]string{
-		"the names":  explain(t, tx, names, namesArgs),
-		"the filter": explain(t, tx, filter, filterArgs),
+		"the names":                explain(t, tx, names, namesArgs),
+		"the filter":               explain(t, tx, filter, filterArgs),
+		"the void requests' page":  explain(t, tx, page, pageArgs),
+		"the void requests' count": explain(t, tx, count, countArgs),
 	} {
 		if !strings.Contains(plan, index) || strings.Contains(plan, "Seq Scan on engagement_attachments") {
 			t.Errorf("%s do not read %s:\n%s", what, index, plan)

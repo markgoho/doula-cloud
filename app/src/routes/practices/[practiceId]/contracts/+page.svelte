@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
-	import { CONTRACTS_READ, type VoidRequestsPage } from '#lib/contract.js';
+	import { CONTRACTS_READ, type VoidRequestsData } from '#lib/contract.js';
 	import { LandedRoster } from '#lib/landedRoster.svelte.js';
 	import { Streamed } from '#lib/streamedRead.svelte.js';
 	import FailedRead from '../FailedRead.svelte';
@@ -9,7 +9,7 @@
 
 	let { data }: PageProperties = $props();
 	const contracts = new Streamed(() => data.read, { hold: 'contracts' });
-	const queue = new Streamed<VoidRequestsPage | undefined>(
+	const queue = new Streamed<VoidRequestsData | undefined>(
 		() => data.voidRequests ?? Promise.resolve({ isLoaded: true, value: undefined }),
 		{ hold: 'contracts-queue' }
 	);

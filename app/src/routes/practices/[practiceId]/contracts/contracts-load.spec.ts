@@ -61,7 +61,7 @@ describe('contracts/+page.ts load', () => {
 			isMine: false,
 			doula: ''
 		});
-		await expect(loadedValue({ read: data.voidRequests })).resolves.toEqual(emptyPage);
+		await expect(loadedValue({ read: data.voidRequests })).resolves.toEqual({ ...emptyPage, isMine: false, doula: '' });
 		await expect(data.doulas).resolves.toEqual([{ value: 'staff-1', label: 'Marisol Terrazas' }]);
 	});
 
@@ -97,6 +97,18 @@ describe('contracts/+page.ts load', () => {
 		);
 		await expect(loadedValue(mine)).resolves.toMatchObject({ isMine: true, doula: 'staff-1' });
 		await expect(loadedValue(notMine)).resolves.toMatchObject({ isMine: false });
+	});
+
+	it.each([
+		['a Doula', '?doula=staff-1', { isMine: false, doula: 'staff-1' }],
+		['"You"', '?mine=true', { isMine: true, doula: '' }]
+	])('asks for the void requests on the care of %s, and says whose they are (#4231)', async (_who, query, narrowing) => {
+		const { fetchMock } = setup(200, emptyPage);
+
+		const data = await run({ ...asOwner, roles: ['owner', 'doula'] }, query);
+
+		expect(calledPaths(fetchMock)).toContain(`/api/practices/practice-1/contracts/void-requests${query}`);
+		await expect(loadedValue({ read: data.voidRequests })).resolves.toEqual({ ...emptyPage, ...narrowing });
 	});
 
 	it('hands a refusal to the screen rather than throwing mid-load, and leaves the other read alone', async () => {

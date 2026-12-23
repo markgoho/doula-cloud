@@ -212,6 +212,14 @@ func newListQuery(w http.ResponseWriter, c staffauth.Call, req ListRequest, zone
 	}, true
 }
 
+// careDoulaClause narrows to the care staffID is a Doula of, "" for no narrowing.
+func careDoulaClause(staffID string, bind func(v any) string) string {
+	if staffID == "" {
+		return ""
+	}
+	return fmt.Sprintf(" AND "+careDoulaSQL, bind(staffID))
+}
+
 // where is the narrowing both the page and the count share, always ANDed:
 // the view's statuses, the contractor's reach, Mine, the Doula, the period
 // (in the Practice's zone) and the search. Every value is a bound parameter appended to args.
@@ -229,11 +237,9 @@ func (q listQuery) where(practiceID string, args *[]any) string {
 		fmt.Fprintf(&out, " AND "+contractorReachSQL, bind(q.staffID))
 	}
 	if q.mine {
-		fmt.Fprintf(&out, " AND "+careDoulaSQL, bind(q.staffID))
+		out.WriteString(careDoulaClause(q.staffID, bind))
 	}
-	if q.doula != "" {
-		fmt.Fprintf(&out, " AND "+careDoulaSQL, bind(q.doula))
-	}
+	out.WriteString(careDoulaClause(q.doula, bind))
 	out.WriteString(q.period.Clause("c.sent_at", q.zone, bind))
 	if q.search != "" {
 		out.WriteString(" AND " + textmatch.ClientNameExpr("cl", len(*args)+1))
