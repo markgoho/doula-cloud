@@ -233,7 +233,7 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Worker: d.StaffEmailChangeWorker,
 		},
 		{
-			// #615's Owner-vouched recovery code outbox. Nudged, unlike
+			// #615's vouched recovery code outbox. Nudged, unlike
 			// #613's two, because a person is waiting on the phone for it.
 			Path:   "/api/internal/notifications/process-mfa-recovery-outbox",
 			Door:   outbox.NotificationDoor,

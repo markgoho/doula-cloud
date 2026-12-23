@@ -1,4 +1,4 @@
-// Package mfarecoverymail is ADR-0010's outbox for #615's Owner-vouched
+// Package mfarecoverymail is ADR-0010's outbox for #615's vouched
 // recovery code: it delivers a single-use code to the vouching Owner's
 // own address, never to the locked-out person's -- #605's "her own
 // address, not Priya's, which is what makes it a second channel".

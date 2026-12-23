@@ -318,7 +318,7 @@ func main() {
 	// than joining `staff`, per authmail's own package doc.
 	staffTokenMailOutboxWorker := authmail.NewTokenMailWorker(platformMailer, verifier)
 	staffEmailChangeOutboxWorker := authmail.NewEmailChangeWorker(platformMailer)
-	// #615: the Owner-vouched recovery code's recipient (the vouching
+	// #615: the vouched recovery code's recipient (the vouching
 	// Owner) resolves live via the Admin SDK, same reasoning as
 	// staffTokenMailOutboxWorker above.
 	mfaRecoveryMailOutboxWorker := mfarecoverymail.NewWorker(platformMailer, verifier)

@@ -21,7 +21,7 @@ func newSpendServer(accounts authn.AccountManager, db *testdb.DB) *httptest.Serv
 	return serveStaffauth(db, authntest.Verifier{}, accounts)
 }
 
-// seedIssuedCode mints a live Owner-vouched issued code for targetUID and
+// seedIssuedCode mints a live vouched issued code for targetUID and
 // records ownerStaffID as its voucher, the same two writes VouchHandler
 // makes in one request -- done here directly so spend tests don't depend
 // on the vouch endpoint working.
@@ -32,7 +32,7 @@ func seedIssuedCode(t *testing.T, db *testdb.DB, targetUID, targetStaffID, owner
 		t.Fatalf("MintCode: %v", err)
 	}
 	if _, err := db.Admin.ExecContext(t.Context(),
-		`INSERT INTO staff_mfa_recovery_vouches (token_hash, staff_id, owner_staff_id) VALUES ($1, $2, $3)`,
+		`INSERT INTO staff_mfa_recovery_vouches (token_hash, staff_id, vouched_by_staff_id) VALUES ($1, $2, $3)`,
 		authtoken.Digest(code), targetStaffID, ownerStaffID,
 	); err != nil {
 		t.Fatalf("seed vouches row: %v", err)
@@ -163,8 +163,8 @@ func TestSpendMFARecoveryHandler_IssuedCode(t *testing.T) {
 	).Scan(&reason, &actorStaffID); err != nil {
 		t.Fatalf("query staff_auth_events: %v", err)
 	}
-	if reason != "owner_vouched" || actorStaffID != ownerID {
-		t.Fatalf("event = (%q, %q), want (owner_vouched, %q)", reason, actorStaffID, ownerID)
+	if reason != "vouched" || actorStaffID != ownerID {
+		t.Fatalf("event = (%q, %q), want (vouched, %q)", reason, actorStaffID, ownerID)
 	}
 	if n := testdb.Scalar[int](t, db.Admin,
 		`SELECT count(*) FROM session_notice_outbox WHERE identity_uid = $1 AND kind = 'mfa_recovery_cleared'`, targetUID); n != 1 {

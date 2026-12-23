@@ -105,7 +105,7 @@ export async function rotateSavedCodes(fetcher: Fetcher): Promise<string[]> {
 }
 
 /**
- * Spends a recovery code -- an Owner-vouched one or a sole Owner's own
+ * Spends a recovery code -- a vouched one or a sole Owner's own
  * saved one, the endpoint works out which -- clearing the named account's
  * second-factor enrollment.
  *

@@ -22,8 +22,8 @@ import (
 const msgMFARecoveryInvalid = "That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works."
 
 // SpendMFARecoveryRequest is the body of a recovery-code spend: the
-// account address and the code, decimal or opaque, either an
-// Owner-vouched issued code or a sole Owner's own saved code.
+// account address and the code, decimal or opaque, either a
+// vouched issued code or a sole Owner's own saved code.
 type SpendMFARecoveryRequest struct {
 	Email string `json:"email"`
 	Code  string `json:"code"`
@@ -43,7 +43,7 @@ type SpendMFARecoveryRequest struct {
 // is honored for whoever holds it, not for whoever the request happened
 // to come from.
 //
-// Tries the Owner-vouched issued code first (authtoken, purpose
+// Tries the vouched issued code first (authtoken, purpose
 // staff_mfa_recovery), then a sole Owner's own saved code -- a caller
 // need not say which kind she holds.
 func SpendMFARecoveryHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
@@ -113,7 +113,7 @@ func SpendMFARecoveryHandler(accounts authn.AccountManager, db *sql.DB) apierr.E
 	}))
 }
 
-// spendAnyMFACode tries code as an issued (Owner-vouched) recovery code
+// spendAnyMFACode tries code as an issued (vouched) recovery code
 // first, then as a sole Owner's saved code, returning who it belongs to
 // and which AuthEventReason applies. ok is false for a code that matches
 // neither -- the caller's cue to answer with msgMFARecoveryInvalid.
@@ -124,12 +124,12 @@ func spendAnyMFACode(ctx context.Context, tx *sql.Tx, code string, now time.Time
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return "", "", "", "", false, fmt.Errorf("staffauth: resolve issued-code identity: %w", scanErr)
 		}
-		owner, voucherErr := vouchingOwner(ctx, tx, authtoken.Digest(code))
+		voucher, voucherErr := whoVouched(ctx, tx, authtoken.Digest(code))
 		if voucherErr != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return "", "", "", "", false, voucherErr
 		}
-		return staffID, identityUID, AuthEventOwnerVouched, owner, true, nil
+		return staffID, identityUID, AuthEventVouched, voucher, true, nil
 	}
 	if !errors.Is(err, authtoken.ErrInvalid) {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -153,18 +153,18 @@ func spendAnyMFACode(ctx context.Context, tx *sql.Tx, code string, now time.Time
 	return staffID, identityUID, AuthEventSelfService, staffID, true, nil
 }
 
-// vouchingOwner reads which Owner vouched for tokenHash's issued code
+// whoVouched reads who vouched for tokenHash's issued code
 // (staff_mfa_recovery_vouches, 00062) -- the actor staff_auth_events'
-// eventual 'owner_vouched' row needs, carried from mint to spend since
+// eventual 'vouched' row needs, carried from mint to spend since
 // authtoken.Spend itself knows nothing beyond identity and purpose.
-func vouchingOwner(ctx context.Context, tx *sql.Tx, tokenHash string) (string, error) {
-	var ownerStaffID string
-	err := tx.QueryRowContext(ctx, `SELECT owner_staff_id FROM staff_mfa_recovery_vouches WHERE token_hash = $1`, tokenHash).Scan(&ownerStaffID)
+func whoVouched(ctx context.Context, tx *sql.Tx, tokenHash string) (string, error) {
+	var vouchedBy string
+	err := tx.QueryRowContext(ctx, `SELECT vouched_by_staff_id FROM staff_mfa_recovery_vouches WHERE token_hash = $1`, tokenHash).Scan(&vouchedBy)
 	if err != nil {
 		// coverage:ignore reason: every issued code this package mints has a matching vouches row; a missing one is a DB-consistency failure, not exercised by unit tests
-		return "", fmt.Errorf("staffauth: read vouching owner: %w", err)
+		return "", fmt.Errorf("staffauth: read who vouched: %w", err)
 	}
-	return ownerStaffID, nil
+	return vouchedBy, nil
 }
 
 // spendSavedCode marks one live saved code spent and mints its
