@@ -166,15 +166,15 @@ describe.each(WIDTHS)('a Visit’s forms at %ipx', (width) => {
 		{ opener: /^Write notes on the Visit/, visit: past }
 	])('never scrolls sideways with $opener open', async ({ opener, visit }) => {
 		await testPage.viewport(width, 900);
-		answer((path) => (path.includes('/visits') ? jsonResponse({ upcoming: [], items: [visit], hasMore: false }) : undefined));
+		answer((path) => (path.includes('/visits') ? jsonResponse({ upcoming: [], items: [{ ...visit, startedAt: '2026-12-08T15:00:00Z', durationMinutes: 95 }], hasMore: false }) : undefined));
 		await render(Screen, { data: { ...baseDetail, session } });
 		await openPane('Visits');
 
 		await testPage.getByRole('button', { name: opener }).click();
 		await expect.element(testPage.getByLabelText('Started at')).toBeVisible();
 
-		const form = document.querySelector('form')!;
-		expect(form.getBoundingClientRect().right).toBeLessThanOrEqual(form.parentElement!.getBoundingClientRect().right);
+		const entry = defined(testPage.getByRole('button', { name: 'Save changes' }).element().closest('li'));
+		expect(entry.getBoundingClientRect().right).toBeLessThanOrEqual(defined(entry.parentElement).getBoundingClientRect().right);
 		expect(hasSidewaysScroll()).toBe(false);
 	});
 });
