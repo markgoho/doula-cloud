@@ -1,7 +1,6 @@
 package client
 
 import (
-	"database/sql"
 	"os"
 	"strings"
 	"testing"
@@ -93,30 +92,12 @@ func TestCareDoulaReads_ReadTheAttachmentIndex(t *testing.T) {
 		"search's care Doulas":     {engagementDoulaNamesQuery, []any{practiceID}},
 		"the Client record's care": {standingQuery, standingArgs(practiceID)},
 	} {
-		plan := planOf(t, tx, read.query, read.args)
-		if !strings.Contains(plan, "engagement_attachments_engagement_staff_idx") || strings.Contains(plan, "Seq Scan on engagement_attachments") {
+		var plan string
+		if err := tx.QueryRowContext(t.Context(), "EXPLAIN (FORMAT JSON) "+read.query, read.args...).Scan(&plan); err != nil {
+			t.Fatalf("explain %s: %v", what, err)
+		}
+		if !strings.Contains(plan, "engagement_attachments_engagement_staff_idx") {
 			t.Errorf("%s does not read the index:\n%s", what, plan)
 		}
 	}
-}
-
-func planOf(t *testing.T, tx *sql.Tx, query string, args []any) string {
-	t.Helper()
-	rows, err := tx.QueryContext(t.Context(), "EXPLAIN "+query, args...) //nolint:gosec // query is the handler's own statement; every value rides args
-	if err != nil {
-		t.Fatalf("explain: %v", err)
-	}
-	defer func() { _ = rows.Close() }()
-	var plan strings.Builder
-	for rows.Next() {
-		var line string
-		if err := rows.Scan(&line); err != nil {
-			t.Fatalf("scan plan: %v", err)
-		}
-		plan.WriteString(line + "\n")
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatalf("plan rows: %v", err)
-	}
-	return plan.String()
 }

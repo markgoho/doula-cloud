@@ -1,6 +1,7 @@
 package contracts
 
 import (
+	"database/sql"
 	"strings"
 	"testing"
 
@@ -40,20 +41,27 @@ func TestListContracts_PlanStaysSmall(t *testing.T) {
 			page, pageArgs := q.pageQuery(practiceID, nil, listPageSize+1)
 			export, exportArgs := q.pageQuery(practiceID, nil, 0)
 			count, countArgs := q.countQuery(practiceID)
-			for _, read := range []struct {
-				what, query string
-				args        []any
-				ceiling     int
-			}{
+			requireSmallPlans(t, tx, "the "+viewName, name, []plannedRead{
 				{"page", page, pageArgs, maxListRowSubplans},
 				{"export", export, exportArgs, maxListRowSubplans},
 				{"count", count, countArgs, maxListCountSubplans},
-			} {
-				what := "the " + viewName + " " + read.what + ", " + name
-				if p := testdb.ExplainPlan(t, tx, what, read.query, read.args); p.Subplans > read.ceiling {
-					t.Errorf("%s plans %d subplans, ceiling %d: a policy is being inlined into it", what, p.Subplans, read.ceiling)
-				}
-			}
+			})
+		}
+	}
+}
+
+type plannedRead struct {
+	what, query string
+	args        []any
+	ceiling     int
+}
+
+func requireSmallPlans(t *testing.T, tx *sql.Tx, of, name string, reads []plannedRead) {
+	t.Helper()
+	for _, read := range reads {
+		what := of + " " + read.what + ", " + name
+		if p := testdb.ExplainPlan(t, tx, what, read.query, read.args); p.Subplans > read.ceiling {
+			t.Errorf("%s plans %d subplans, ceiling %d: a policy is being inlined into it", what, p.Subplans, read.ceiling)
 		}
 	}
 }
@@ -75,20 +83,11 @@ func TestVoidRequestsAwaiting_PlanStaysSmall(t *testing.T) {
 		page, pageArgs := q.pageQuery(nil)
 		later, laterArgs := q.pageQuery(&pagecursor.Cursor{ID: practiceID})
 		count, countArgs := q.countQuery()
-		for _, read := range []struct {
-			what, query string
-			args        []any
-			ceiling     int
-		}{
+		requireSmallPlans(t, tx, "the void requests'", name, []plannedRead{
 			{"page", page, pageArgs, maxVoidRequestRowSubplans},
 			{"later page", later, laterArgs, maxVoidRequestRowSubplans},
 			{"count", count, countArgs, maxVoidRequestCountSubplans},
-		} {
-			what := "the void requests' " + read.what + ", " + name
-			if p := testdb.ExplainPlan(t, tx, what, read.query, read.args); p.Subplans > read.ceiling {
-				t.Errorf("%s plans %d subplans, ceiling %d: a policy is being inlined into it", what, p.Subplans, read.ceiling)
-			}
-		}
+		})
 	}
 }
 
