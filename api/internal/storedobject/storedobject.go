@@ -97,6 +97,7 @@ func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 	}
 	unnamed, err := dbtx.Strings(ctx, tx, `SELECT unnamed_objects($1::text[])`, stored)
 	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("storedobject: find unnamed under %s: %w", s.Prefix, err)
 	}
 	var failed error
