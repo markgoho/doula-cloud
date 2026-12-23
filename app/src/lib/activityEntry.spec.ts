@@ -93,8 +93,12 @@ describe('the values the retired detail sentence held (#3986)', () => {
 
 	it('says a refund was made in the Stripe account', () => {
 		expect(value({ kind: 'amount', values: { amountCents: -5000, origin: 'stripe_dashboard' } }, 'payment_refunded')).toEqual({
-			fact: "-$50.00, in this Practice's Stripe account"
+			fact: "$50.00, in this Practice's Stripe account"
 		});
+	});
+
+	it('shows a reversed Payment with no minus sign', () => {
+		expect(value({ kind: 'amount', values: { amountCents: -5000 } }, 'payment_reversed')).toEqual({ fact: '$50.00' });
 	});
 
 	it('names the Doula and the days on call now', () => {
