@@ -123,8 +123,8 @@ describe('two Doulas who alternate', () => {
 		expect(fillErrors({ first: '', second: '', turns: undefined, from: '' }, WINDOW)).toEqual({
 			first: 'Select who is on call first',
 			second: 'Select who is on call next',
-			turns: 'Select nights or weeks',
-			from: 'Enter the first day'
+			turns: 'Select every other night or every other week',
+			from: 'Enter the day they start'
 		});
 		expect(fillErrors(answers({ second: 'maya' }), WINDOW)).toEqual({ second: 'Select a different Doula' });
 		expect(fillErrors(answers(), WINDOW)).toEqual({});

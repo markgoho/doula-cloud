@@ -45,12 +45,12 @@
 	{#if errors.length > 0}
 		<ErrorSummary {errors} />
 	{/if}
-	<LabeledField id={FROM_ID} label="First day" hint="Leave empty for the first on-call day" error={errorFor(FROM_ID)}>
+	<LabeledField id={FROM_ID} label="First day (optional)" error={errorFor(FROM_ID)}>
 		{#snippet children({ id, describedBy, invalid })}
 			<TextInput {id} {describedBy} {invalid} type="date" value={from} onInput={(value) => (from = value)} />
 		{/snippet}
 	</LabeledField>
-	<LabeledField id={TO_ID} label="Last day" hint="Leave empty for the last on-call day" error={errorFor(TO_ID)}>
+	<LabeledField id={TO_ID} label="Last day (optional)" error={errorFor(TO_ID)}>
 		{#snippet children({ id, describedBy, invalid })}
 			<TextInput {id} {describedBy} {invalid} type="date" value={to} onInput={(value) => (to = value)} />
 		{/snippet}

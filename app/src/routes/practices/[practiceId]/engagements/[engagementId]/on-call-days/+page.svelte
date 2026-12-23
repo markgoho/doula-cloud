@@ -110,7 +110,7 @@
 			});
 			if (!turns || listed.length > 0) return listed;
 			doulas = alternate($state.snapshot(doulas), { ...answers, turns }, window!);
-			filled = `${dayCount([{ start: from, end: window!.end }])} days filled in, not saved yet.`;
+			filled = `${dayCount([{ start: from, end: window!.end }])} days filled in, not saved`;
 		}, orThrownMessage);
 	}
 
@@ -182,17 +182,17 @@
 			</LabeledField>
 		{/if}
 		<RadioGroup
-			legend="Take turns by"
+			legend="Take turns"
 			name={fillIds.turns}
 			options={[
-				{ value: 'nights', label: 'Nights', description: 'One day each, midnight to midnight' },
-				{ value: 'weeks', label: 'Weeks', description: 'Seven days each' }
+				{ value: 'nights', label: 'Every other night' },
+				{ value: 'weeks', label: 'Every other week' }
 			]}
 			value={turns}
 			onChange={(value) => (turns = value)}
 			error={filling.errorFor(radioFieldId(fillIds.turns, 'nights'))}
 		/>
-		<LabeledField id={fillIds.from} label="First day" hint="Days before this stay as they are" error={filling.errorFor(fillIds.from)}>
+		<LabeledField id={fillIds.from} label="Starting" error={filling.errorFor(fillIds.from)}>
 			{#snippet children({ id, describedBy, invalid })}
 				<TextInput {id} {describedBy} {invalid} type="date" value={from} onInput={(value) => (from = value)} required />
 			{/snippet}

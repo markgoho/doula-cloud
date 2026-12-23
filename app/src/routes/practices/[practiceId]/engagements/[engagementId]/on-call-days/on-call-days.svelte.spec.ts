@@ -69,14 +69,14 @@ describe('The on-call days screen (#4242)', () => {
 		await press('Fill in days');
 		await expect.element(page.getByRole('link', { name: 'Select who is on call first' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Select who is on call next' })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Select nights or weeks' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Select every other night or every other week' })).toBeVisible();
 
 		await page.getByLabelText('On call first').selectOptions('Bo Ng');
 		await page.getByLabelText('On call next').selectOptions('Jordan Reyes');
-		await page.getByRole('radio', { name: 'Nights' }).click();
+		await page.getByRole('radio', { name: 'Every other night' }).click();
 		await press('Fill in days');
 
-		await expect.element(page.getByText('35 days filled in, not saved yet.')).toBeVisible();
+		await expect.element(page.getByText('35 days filled in, not saved')).toBeVisible();
 		await expect.element(chip('Bo Ng', 'Oct 9')).toBeVisible();
 		await expect.element(chip('Jordan Reyes', 'Oct 10')).toBeVisible();
 		await press('Save days');
@@ -92,14 +92,14 @@ describe('The on-call days screen (#4242)', () => {
 		vi.setSystemTime(new Date('2099-10-20T15:00:00Z'));
 		await setup();
 
-		await expect.element(page.getByLabelText('First day')).toHaveValue('2099-10-20');
+		await expect.element(page.getByLabelText('Starting')).toHaveValue('2099-10-20');
 		expect(page.getByLabelText('On call next').query()).toBeNull();
 		await page.getByLabelText('On call first').selectOptions('Bo Ng');
-		await page.getByRole('radio', { name: 'Weeks' }).click();
-		await page.getByLabelText('First day').fill('2099-11-20');
+		await page.getByRole('radio', { name: 'Every other week' }).click();
+		await page.getByLabelText('Starting').fill('2099-11-20');
 		await press('Fill in days');
 		await expect.element(page.getByRole('link', { name: 'Enter a day from Oct 9 to Nov 12' })).toBeVisible();
-		await page.getByLabelText('First day').fill('2099-10-20');
+		await page.getByLabelText('Starting').fill('2099-10-20');
 		await press('Fill in days');
 
 		await expect.element(chip('Bo Ng', 'Oct 20 to Oct 26')).toBeVisible();
