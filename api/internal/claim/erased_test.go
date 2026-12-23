@@ -1,0 +1,387 @@
+package claim_test
+
+import (
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+
+	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/activityfeed"
+	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claim"
+	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/testdb"
+)
+
+const (
+	heldFamily = "Okafor"
+	heldBirth  = "1992-04-01"
+	heldZIP    = "14604"
+	heldMember = "AB12345C"
+	msgEdits   = "Subscriber Okafor could not be read"
+)
+
+func newErasableEnv(t *testing.T) *env {
+	t.Helper()
+	return newEnv(t, fixture.AlsoMounting(fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
+		client.Mount(g, ir)
+		activityfeed.Mount(g)
+	})))
+}
+
+func (e *env) eraseHeld() {
+	e.T.Helper()
+	if e.eraseClient().Held == nil {
+		e.T.Fatal("the Erasure held nothing for a submitted Claim")
+	}
+}
+
+func (e *env) finishHold() {
+	e.T.Helper()
+	e.Exec(`UPDATE client_erasure_holds SET finished_at = now(), finished_by = $2, given_name = NULL, family_name = NULL, preferred_name = NULL,
+	               date_of_birth = NULL, address_line1 = NULL, address_line2 = NULL, address_locality = NULL, address_region = NULL, address_postal_code = NULL
+	         WHERE client_id = $1`, e.Engagement.Client.ID, e.Staff.ID)
+	e.Exec(`UPDATE payer_periods SET member_id = NULL, sex = NULL WHERE engagement_id = $1`, e.Engagement.ID)
+}
+
+func (e *env) cascadeErasure() {
+	e.T.Helper()
+	tx, err := e.DB.App.BeginTx(e.T.Context(), nil)
+	if err != nil {
+		e.T.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(e.T.Context(), `SELECT set_config('app.current_practice_id', $1, true)`, e.Practice.ID); err != nil {
+		e.T.Fatal(err)
+	}
+	if _, err := client.Erase(e.T.Context(), tx, e.Practice.ID, e.Engagement.Client.ID, activity.SystemActor(), clock.Now(e.T.Context())); err != nil {
+		e.T.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		e.T.Fatal(err)
+	}
+}
+
+func (e *env) wantSubmittedAsHeld() clearinghouse.ClaimSubmission {
+	e.T.Helper()
+	got := e.lastSubmission()
+	if got.Subscriber.LastName != heldFamily || got.Subscriber.FirstName == "" || got.Subscriber.FirstName == client.ErasedGivenName ||
+		got.DateOfBirth != heldBirth || got.MemberID != heldMember || got.Gender != "F" || got.SubscriberAddress.PostalCode != heldZIP {
+		e.T.Fatalf("subscriber = %+v, born %s, member %s, at %+v, want the held values", got.Subscriber, got.DateOfBirth, got.MemberID, got.SubscriberAddress)
+	}
+	return got
+}
+
+func (e *env) wantClearEntry(action, claimID, actor string) string {
+	e.T.Helper()
+	diff := testdb.Scalar[string](e.T, e.DB.Admin, `SELECT diff::text FROM activity WHERE action = $1 AND subject_id = $2 ORDER BY created_at DESC, id DESC LIMIT 1`, action, e.Engagement.ID)
+	by := testdb.Scalar[*string](e.T, e.DB.Admin, `SELECT actor_staff_id::text FROM activity WHERE action = $1 AND subject_id = $2 ORDER BY created_at DESC, id DESC LIMIT 1`, action, e.Engagement.ID)
+	if !strings.Contains(diff, claimID) || !strings.Contains(diff, `"clientErased": true`) {
+		e.T.Fatalf("%s = %s, want the Claim named in the clear", action, diff)
+	}
+	for _, held := range []string{heldFamily, heldBirth, heldMember, reasonWithdraw, msgEdits} {
+		if strings.Contains(diff, held) {
+			e.T.Fatalf("%s = %s, which holds %q", action, diff, held)
+		}
+	}
+	if actor == "" && by != nil || actor != "" && (by == nil || *by != actor) {
+		e.T.Fatalf("%s was by %v, want %q", action, by, actor)
+	}
+	return diff
+}
+
+func (e *env) wantErasedRefusal(claimID, step string, body any) {
+	e.T.Helper()
+	refused := reqtest.Expect[apierr.APIError](e.T, http.MethodPost, e.base()+"/"+claimID+"/"+step, http.StatusConflict, e.SignedIn, reqtest.JSON(body))
+	if refused.Message != claim.MsgClientErased {
+		e.T.Fatalf("%s refused with %q", step, refused.Message)
+	}
+}
+
+func TestErased_ASubmissionQueuedBeforeTheErasureGoesWithTheHeldValues(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.readyDraft()
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.eraseHeld()
+
+	e.drain()
+
+	e.wantSubmittedAsHeld()
+	if e.submissions("sent") != 1 {
+		t.Fatal("the queued Claim was not marked sent")
+	}
+}
+
+func TestErased_AQueuedSubmissionTheClearinghouseRefusesIsRecordedAndHoldsUpNothing(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.readyDraft()
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.eraseHeld()
+	clearinghouse.Script(e.fake, clearinghouse.MethodSubmitClaim, clearinghouse.SubmissionReceipt{Problems: []string{msgEdits}}, nil)
+
+	e.drain()
+
+	e.wantClearEntry("claim_not_sent", v.ClaimID, "")
+	st := e.read(v.ClaimID).ClaimStatus
+	if st.State != claim.StateCannotSend || st.Action != nil || !strings.Contains(st.Reason, claim.MsgClientErased) {
+		t.Fatalf("status = %+v, want a Claim no payer saw closed", st)
+	}
+	e.wantErasedRefusal(v.ClaimID, "refile", nil)
+}
+
+func TestErased_AQueuedSubmissionWithNothingHeldIsStoppedAndRecorded(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.readyDraft()
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.cascadeErasure()
+
+	e.drain()
+
+	if n := len(e.fake.Calls(clearinghouse.MethodSubmitClaim)); n != 0 {
+		t.Fatalf("filed %d times for a Client erased with nothing held", n)
+	}
+	if e.submissions("dead_lettered") != 1 || e.submissions("pending") != 0 {
+		t.Fatal("the submission was not stopped")
+	}
+	e.wantClearEntry("claim_send_failed", v.ClaimID, "")
+	e.wantErasedRefusal(v.ClaimID, "send", claim.SendRequest{})
+}
+
+func TestErased_CheckStatusAsksWithTheHeldValuesAndKeepsTheAnswer(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.sentAndEnrolled()
+	e.eraseHeld()
+
+	e.payerSays(v, "P1")
+
+	calls := e.fake.Calls(clearinghouse.MethodCheckClaimStatus)
+	asked := calls[len(calls)-1].Arg.(clearinghouse.ClaimStatusRequest)
+	if asked.Name.LastName != heldFamily || asked.Name.FirstName == client.ErasedGivenName || asked.DateOfBirth != heldBirth || asked.MemberID != heldMember {
+		t.Fatalf("asked = %+v, want the held values", asked)
+	}
+	if st := e.read(v.ClaimID).ClaimStatus; st.LastCheck == nil {
+		t.Fatalf("status = %+v, want the answer kept", st)
+	}
+	if diff := e.wantClearEntry("claim_status_checked", v.ClaimID, e.Staff.ID); !strings.Contains(diff, `"heldValues": true`) {
+		t.Fatalf("entry = %s, want it to say held values were used", diff)
+	}
+}
+
+func TestErased_AnUnsentDraftIsClosedAndNothingIsAskedOfThePayer(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.readyDraft()
+	if held := e.eraseClient().Held; held != nil {
+		t.Fatalf("held = %+v for a Claim never sent", held)
+	}
+
+	e.wantErasedRefusal(v.ClaimID, "send", claim.SendRequest{})
+
+	if len(e.fake.Calls(clearinghouse.MethodCheckEligibility)) != 0 || e.count("claim_submissions") != 0 {
+		t.Fatal("the payer was asked about an erased Client")
+	}
+	st := e.read(v.ClaimID).ClaimStatus
+	if st.State != claim.StateCannotSend || st.Label != "Can't be sent" || st.Action != nil || st.Reason != claim.MsgClientErased+"." {
+		t.Fatalf("status = %+v", st)
+	}
+	list := reqtest.Expect[claim.ListResponse](t, http.MethodGet, e.base(), http.StatusOK, e.SignedIn)
+	if list.Items[0].StatusState != claim.StateCannotSend {
+		t.Fatalf("list = %+v, want the same standing as the Claim", list.Items[0])
+	}
+	reqtest.ExpectStatus(t, http.MethodDelete, e.base()+"/"+v.ClaimID, http.StatusNoContent, e.SignedIn)
+}
+
+func TestErased_AFirstClaimIsNotDraftedEvenUnderAHoldForAnother(t *testing.T) {
+	e := newErasableEnv(t)
+	waiting := e.draft(e.visit("2027-03-12", 45))
+	later := e.visit("2027-03-14", 45)
+	e.sent()
+	e.eraseHeld()
+
+	e.draftRefused(http.StatusConflict, later)
+	e.wantErasedRefusal(waiting.ClaimID, "send", claim.SendRequest{})
+}
+
+func TestErased_AClaimThePayerReturnedIsFiledAgainWithTheHeldValues(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.sent()
+	e.acknowledge(v.PatientControlNumber, rejected("Wrong place"))
+	e.eraseHeld()
+
+	e.act(v.ClaimID, "refile", http.StatusOK)
+	e.wantClearEntry("claim_refiled", v.ClaimID, e.Staff.ID)
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.drain()
+
+	if got := e.wantSubmittedAsHeld(); got.PatientControlNumber != v.PatientControlNumber || got.Resubmission != nil {
+		t.Fatalf("submission = %+v, want the same Claim filed again", got)
+	}
+	e.wantClearEntry("claim_submitted", v.ClaimID, e.Staff.ID)
+}
+
+func TestErased_ACorrectionIsOpenedChangedAndSentWithTheHeldValues(t *testing.T) {
+	e := newErasableEnv(t)
+	paid := e.partlyPaid()
+	checks := len(e.fake.Calls(clearinghouse.MethodCheckEligibility))
+	e.eraseHeld()
+
+	draft := e.correct(paid.ClaimID)
+	e.wantClearEntry("claim_corrected", paid.ClaimID, e.Staff.ID)
+	two := 2
+	e.editLine(paid.ClaimID, draft.Lines[0].LineID, http.StatusOK, claim.LineEdit{Units: &two})
+	if diff := e.wantClearEntry("claim_line_changed", paid.ClaimID, e.Staff.ID); !strings.Contains(diff, `"field": "units"`) {
+		t.Fatalf("entry = %s, want the field that changed", diff)
+	}
+	e.send(paid.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.drain()
+
+	got := e.wantSubmittedAsHeld()
+	if got.Resubmission == nil || got.Resubmission.PayerClaimNumber != payerNumber || got.Lines[0].Units != 2 {
+		t.Fatalf("submission = %+v, want the correction", got)
+	}
+	if n := len(e.fake.Calls(clearinghouse.MethodCheckEligibility)); n != checks {
+		t.Fatalf("eligibility was asked %d more times about an erased Client", n-checks)
+	}
+	if diff := e.wantClearEntry("claim_submitted", paid.ClaimID, e.Staff.ID); !strings.Contains(diff, `"heldValues": true`) {
+		t.Fatalf("entry = %s, want it to say held values were used", diff)
+	}
+}
+
+func TestErased_ACorrectionOfAClaimSentWithoutAnAnswerStillNeedsTheSendersWord(t *testing.T) {
+	e := newErasableEnv(t)
+	e.unconfirmed()
+	e.fake.Fail(clearinghouse.MethodCheckEligibility, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: msgSlow})
+	v := e.readyDraft()
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{CoverageConfirmedElsewhere: true})
+	e.drain()
+	e.remit("TRN-1", paying(v.PatientControlNumber, 5000))
+	e.eraseHeld()
+	e.correct(v.ClaimID)
+
+	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{CoverageConfirmedElsewhere: true})
+
+	e.wantClearEntry("eligibility_override", v.ClaimID, e.Staff.ID)
+	if dates := testdb.Scalar[string](t, e.DB.Admin, `SELECT override_dates::text FROM claim_submissions ORDER BY created_at DESC, id DESC LIMIT 1`); dates != "{"+visitDay+"}" {
+		t.Fatalf("override dates = %s", dates)
+	}
+}
+
+func TestErased_ACorrectionLineFilledAgainFromItsVisitKeepsItsRegionAndPayer(t *testing.T) {
+	e := newErasableEnv(t)
+	paid := e.partlyPaid()
+	draft := e.correct(paid.ClaimID)
+	e.eraseHeld()
+	e.Exec(`UPDATE visits SET started_at = '2027-03-11T15:00:00Z', scheduled_at = '2027-03-11T15:00:00Z' WHERE id = $1`, draft.Lines[0].VisitID)
+
+	e.refill(draft, 0, http.StatusOK)
+
+	l := e.read(paid.ClaimID).Lines[0]
+	if l.ServiceDate != "2027-03-11" || l.Region != restOfState || l.RegionPlace == nil || *l.RegionPlace != heldZIP || l.RateCents == nil {
+		t.Fatalf("line = %+v, want it moved a day and priced where it was", l)
+	}
+	e.wantClearEntry("claim_line_changed", paid.ClaimID, e.Staff.ID)
+
+	e.send(paid.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.drain()
+	if got := e.wantSubmittedAsHeld(); got.Resubmission == nil || got.Lines[0].ServiceDate != "2027-03-11" {
+		t.Fatalf("submission = %+v, want the correction on its new day", got)
+	}
+}
+
+func TestErased_AClaimWithThePayerSaysWhyItIsClosedOnceTheHoldIsFinished(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.sent()
+	e.eraseHeld()
+	e.finishHold()
+
+	if st := e.read(v.ClaimID).ClaimStatus; st.Action != nil || st.CanVoid || strings.HasPrefix(st.Reason, " ") {
+		t.Fatalf("status = %+v", st)
+	}
+}
+
+func TestErased_ALiveClientsEntryIsSealedAndSaysNothingOfHeldValues(t *testing.T) {
+	e := newErasableEnv(t)
+	e.sent()
+
+	diff := testdb.Scalar[string](t, e.DB.Admin, `SELECT diff::text FROM activity WHERE action = 'claim_submitted'`)
+	if strings.Contains(diff, "heldValues") || strings.Contains(diff, "clientErased") {
+		t.Fatalf("entry = %s", diff)
+	}
+}
+
+func TestErased_ADroppedCorrectionIsRecorded(t *testing.T) {
+	e := newErasableEnv(t)
+	paid := e.partlyPaid()
+	e.correct(paid.ClaimID)
+	e.eraseHeld()
+
+	reqtest.ExpectStatus(t, http.MethodDelete, e.base()+"/"+paid.ClaimID, http.StatusNoContent, e.SignedIn)
+
+	e.wantClearEntry("claim_correction_discarded", paid.ClaimID, e.Staff.ID)
+}
+
+func TestErased_APaidClaimIsWithdrawnWithTheHeldValues(t *testing.T) {
+	e := newErasableEnv(t)
+	paid := e.partlyPaid()
+	e.eraseHeld()
+
+	e.void(paid.ClaimID, http.StatusOK, reasonWithdraw)
+	e.drain()
+
+	if got := e.wantSubmittedAsHeld(); got.Resubmission == nil || !got.Resubmission.Void || got.Resubmission.PayerClaimNumber != payerNumber {
+		t.Fatalf("submission = %+v, want the withdrawal", got)
+	}
+	if diff := e.wantClearEntry("claim_voided", paid.ClaimID, e.Staff.ID); !strings.Contains(diff, `"reasonNotKept": true`) {
+		t.Fatalf("entry = %s, want it to say the reason was not kept", diff)
+	}
+	for _, feed := range []string{"/activity", "/activity?engagement=" + e.Engagement.ID} {
+		page := reqtest.Expect[activityfeed.PracticeListResponse](t, http.MethodGet, e.PracticeURL(feed), http.StatusOK, e.SignedIn)
+		if !slices.ContainsFunc(page.Items, func(i activityfeed.PracticeEntry) bool { return i.Action == "claim_voided" && i.ActorName == doulaName }) {
+			t.Fatalf("%s = %+v, want the withdrawal and who made it", feed, page.Items)
+		}
+	}
+}
+
+func TestErased_NothingRunsOnceTheHoldIsFinished(t *testing.T) {
+	e := newErasableEnv(t)
+	paid := e.partlyPaid()
+	e.eraseHeld()
+	e.finishHold()
+
+	st := e.read(paid.ClaimID).ClaimStatus
+	if st.State != claim.StatePaidInPart || st.Action != nil || st.CanVoid || !strings.HasSuffix(st.Reason, claim.MsgClientErased+".") {
+		t.Fatalf("status = %+v, want what was paid and nothing to do", st)
+	}
+	e.wantErasedRefusal(paid.ClaimID, "correct", nil)
+	e.wantErasedRefusal(paid.ClaimID, "void", claim.VoidRequest{Reason: reasonWithdraw})
+	e.wantErasedRefusal(paid.ClaimID, "check-status", nil)
+	if n := len(e.fake.Calls(clearinghouse.MethodCheckClaimStatus)); n != 0 {
+		t.Fatalf("the payer was asked %d times", n)
+	}
+}
+
+func TestErased_AWithdrawalWaitingWhenTheHoldEndsIsStoppedAndRecorded(t *testing.T) {
+	e := newErasableEnv(t)
+	paid := e.partlyPaid()
+	e.eraseHeld()
+	e.void(paid.ClaimID, http.StatusOK, reasonWithdraw)
+	e.finishHold()
+	before := len(e.fake.Calls(clearinghouse.MethodSubmitClaim))
+
+	e.drain()
+
+	if n := len(e.fake.Calls(clearinghouse.MethodSubmitClaim)); n != before {
+		t.Fatal("a withdrawal went with nothing held to send it with")
+	}
+	e.wantClearEntry("claim_send_failed", paid.ClaimID, "")
+	if e.submissions("dead_lettered") != 1 {
+		t.Fatal("the withdrawal was not stopped")
+	}
+}

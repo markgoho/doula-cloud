@@ -6,7 +6,6 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -65,7 +64,7 @@ func RefileHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimRefiled,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimRefiled,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)

@@ -11,7 +11,6 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
@@ -97,17 +96,12 @@ func takesStatusCheck(payer payerrates.Payer) bool {
 
 func buildStatusRequest(ctx context.Context, tx *sql.Tx, practiceID string, view View, payer payerrates.Payer) (clearinghouse.ClaimStatusRequest, error) {
 	var req clearinghouse.ClaimStatusRequest
-	var clientID string
-	if err := tx.QueryRowContext(ctx, `SELECT client_id FROM engagements WHERE id = $1`, view.EngagementID).Scan(&clientID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return req, wrap(err)
-	}
 	billing, err := practicebilling.Read(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, wrap(err)
 	}
-	sub, err := loadSubscriber(ctx, tx, clientID, view.Lines[0].periodID)
+	sub, err := loadSubscriber(ctx, tx, view.ClaimID, view.Lines[0].periodID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, err
@@ -168,6 +162,6 @@ func recordStatusCheck(ctx context.Context, c staffauth.Call, view View, result 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	return wrap(engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimStatusChecked,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffFileID: fileID, "found": found != nil, "category": s.Category, "status": s.Status}))
+	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimStatusChecked,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffFileID: fileID, "found": found != nil, "category": s.Category, "status": s.Status, diffHeldValues: view.ClaimStatus.reach.held})
 }

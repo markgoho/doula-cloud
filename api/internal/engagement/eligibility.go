@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
@@ -48,6 +49,7 @@ const (
 	reasonDateRefused         = "date_refused"
 	reasonLaterMonth          = "later_month"
 	reasonNoCheckForThatPayer = "not_a_checked_payer"
+	reasonClientErased        = "client_erased"
 )
 
 // EligibilityEnrollment says whether a Practice's enrollment with a payer is
@@ -141,6 +143,9 @@ func (e *Eligibility) CheckOnDate(ctx context.Context, tx *sql.Tx, practiceID, e
 	if err := tx.QueryRowContext(ctx, `SELECT client_id FROM engagements WHERE id = $1 AND practice_id = $2`, engagementID, practiceID).Scan(&clientID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CheckResult{}, fmt.Errorf("engagement: read client for check: %w", err)
+	}
+	if err := clientstanding.ActCheckEligibility.RequireErr(ctx, tx, clientID); err != nil {
+		return CheckResult{}, &RefusedError{Reason: reasonClientErased, Message: err.Error(), cause: err}
 	}
 	period, err := scanPayerPeriod(tx.QueryRowContext(ctx,
 		`SELECT `+payerColumns+` FROM payer_periods p

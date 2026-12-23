@@ -93,6 +93,10 @@ func loadForSend(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (
 		refuse(w, MsgNoLines)
 		return view, false
 	}
+	if view.ClaimStatus.reach.closed {
+		refuse(w, MsgClientErased)
+		return view, false
+	}
 	if !c.Reader.IsOwnerOrAdmin() {
 		for _, l := range view.Lines {
 			if l.RenderingStaffID != c.StaffID {
@@ -145,25 +149,9 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 	if !ok {
 		return
 	}
-	var unanswered []string
-	for _, date := range serviceDates(view.Lines) {
-		day, _ := time.Parse(time.DateOnly, date)
-		res, err := elig.CheckOnDate(ctx, c.Tx, c.PracticeID, c.EngagementID, c.StaffID, day)
-		var refused *engagement.RefusedError
-		switch {
-		case errors.As(err, &refused):
-			refuse(w, MsgCannotSend+": "+refused.Message)
-			return
-		case err != nil:
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		case res.Outcome.Outcome == engagement.EligibilityNotCovered:
-			refuse(w, MsgCannotSend+": "+res.Outcome.Message)
-			return
-		case res.Outcome.Outcome == engagement.EligibilityFailed:
-			unanswered = append(unanswered, date)
-		}
+	unanswered, ok := coverageUnanswered(ctx, w, c, elig, view)
+	if !ok {
+		return
 	}
 	view, err := loadView(ctx, c.Tx, c.PracticeID, c.ID("claimId"))
 	if err != nil {
@@ -189,7 +177,7 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		return
 	}
 	if slices.ContainsFunc(view.Problems, func(p Problem) bool { return p.Code == CodeRemittanceNotLive }) {
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionRemittanceOverride,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionRemittanceOverride,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "payerId": view.Lines[0].PayerID}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -207,6 +195,35 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		return
 	}
 	writeView(w, r, c)
+}
+
+// coverageUnanswered checks eligibility for each date of service and is the
+// dates no answer came for. It writes the refusal itself.
+func coverageUnanswered(ctx context.Context, w http.ResponseWriter, c staffauth.Call, elig *engagement.Eligibility, view View) ([]string, bool) {
+	if view.ClaimStatus.reach.held {
+		return unconfirmedDates(view), true
+	}
+	var unanswered []string
+	for _, date := range serviceDates(view.Lines) {
+		day, _ := time.Parse(time.DateOnly, date)
+		res, err := elig.CheckOnDate(ctx, c.Tx, c.PracticeID, c.EngagementID, c.StaffID, day)
+		var refused *engagement.RefusedError
+		switch {
+		case errors.As(err, &refused):
+			refuse(w, MsgCannotSend+": "+refused.Message)
+			return nil, false
+		case err != nil:
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return nil, false
+		case res.Outcome.Outcome == engagement.EligibilityNotCovered:
+			refuse(w, MsgCannotSend+": "+res.Outcome.Message)
+			return nil, false
+		case res.Outcome.Outcome == engagement.EligibilityFailed:
+			unanswered = append(unanswered, date)
+		}
+	}
+	return unanswered, true
 }
 
 // delayGiven is the reason a late Claim goes with, nil for one in time. It
@@ -307,21 +324,21 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 	}
 	actor := activity.StaffActor(c.StaffID)
 	if override != nil {
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionEligibilityOverride,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionEligibilityOverride,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, msgOverrideDatesLabel: override.dates}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return wrap(err)
 		}
 	}
 	if late != nil {
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionDelayReasonGiven,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionDelayReasonGiven,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, fieldDelayReason: late.code, fieldDelayEndedOn: late.endedOn}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return wrap(err)
 		}
 	}
-	return wrap(engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimSubmitted,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), diffFrequency: view.FrequencyCode}))
+	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimSubmitted,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), diffFrequency: view.FrequencyCode, diffHeldValues: view.ClaimStatus.reach.held})
 }
 
 // pgDates writes a date list as a Postgres array literal, or null for none.

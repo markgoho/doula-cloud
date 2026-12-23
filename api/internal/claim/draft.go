@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
@@ -138,6 +139,9 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 func PostHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
+			return
+		}
+		if !clientstanding.ActDraftClaim.RequireForEngagement(w, r, c.Tx, c.EngagementID) {
 			return
 		}
 		var req CreateRequest

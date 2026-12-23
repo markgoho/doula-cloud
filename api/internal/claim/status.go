@@ -87,6 +87,8 @@ type Standing struct {
 	// Review is where to ask for a Claim that can no longer be sent, absent
 	// where the payer's rules on file give no route (#3866).
 	Review *Review `json:"review,omitempty"`
+
+	reach reach
 }
 
 func (s Standing) offers(code ActionCode) bool { return s.Action != nil && s.Action.Code == code }
@@ -291,7 +293,14 @@ func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, er
 		return Standing{}, err
 	}
 	st, err := deriveStanding(ctx, tx, in, decisions)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
 	st.CanVoid = canVoid(in, decisions)
+	if st.reach, err = reachOf(ctx, tx, in.claimID); err == nil && st.reach.closed {
+		st = closeErased(st, in)
+	}
 	return st, err
 }
 

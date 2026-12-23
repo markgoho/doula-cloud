@@ -11,7 +11,6 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
-	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visit"
@@ -204,6 +203,9 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 		internalError(w)
 		return false
 	}
+	if view.ClaimStatus.reach.held && was.RegionPlace != nil {
+		facts.zip = *was.RegionPlace
+	}
 	v, err := loadVisit(ctx, c.Tx, c.EngagementID, was.VisitID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -223,6 +225,9 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 		refuse(w, refusal)
 		return false
 	}
+	if view.ClaimStatus.reach.held {
+		now.periodID = was.periodID
+	}
 	modifiers, limits := now.encoded()
 	if _, err := c.Tx.ExecContext(ctx,
 		`UPDATE claim_lines SET service_date = $2, payer_period_id = $3, service_id = $4, procedure_code = $5, modifiers = $6, units = $7,
@@ -235,8 +240,8 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 		internalError(w)
 		return false
 	}
-	if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimLineChanged,
-		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: was.LineID, "field": "visit",
+	if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimLineChanged,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: was.LineID, diffField: "visit",
 			diffFrom: was.words(), "to": now.words()}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
