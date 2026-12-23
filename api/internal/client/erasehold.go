@@ -28,6 +28,7 @@ const (
 
 	msgNoHold         = "No records are held for this Client"
 	msgHoldFinished   = "These held records were already deleted"
+	msgAlreadyTold    = "Someone already recorded that this Client was told"
 	msgHoldNotOverFmt = "These records must be kept until %s"
 	msgHoldUnpaid     = "These records must be kept until the payer has finished with the claim and the period the law sets ends"
 )
@@ -180,16 +181,16 @@ func holdClaimFields(ctx context.Context, tx *sql.Tx, practiceID, clientID strin
 	if len(claims) == 0 {
 		return nil, nil //nolint:nilnil // nil summary is the answer: nothing is held
 	}
+	summary := summarize(claims)
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO client_erasure_holds (client_id, practice_id, held_at, given_name, family_name, preferred_name, date_of_birth,
+		`INSERT INTO client_erasure_holds (client_id, practice_id, held_at, client_notice, given_name, family_name, preferred_name, date_of_birth,
 		        address_line1, address_line2, address_locality, address_region, address_postal_code)
-		 SELECT id, $2, $3, given_name, family_name, preferred_name, date_of_birth,
+		 SELECT id, $2, $3, $4, given_name, family_name, preferred_name, date_of_birth,
 		        address_line1, address_line2, address_locality, address_region, address_postal_code
-		   FROM clients WHERE id = $1 AND practice_id = $2`, clientID, practiceID, now); err != nil {
+		   FROM clients WHERE id = $1 AND practice_id = $2`, clientID, practiceID, now, summary.Notice); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("client: hold claim fields: %w", err)
 	}
-	summary := summarize(claims)
 	return &summary, nil
 }
 
@@ -217,21 +218,29 @@ type FiledSpelling struct {
 
 // Hold is what an Owner reads of an erased Client's held records.
 type Hold struct {
-	Held            bool        `json:"held"`
-	HeldAt          *time.Time  `json:"heldAt,omitempty"`
-	Until           *string     `json:"until,omitempty"`
-	AwaitingPayment bool        `json:"awaitingPayment,omitempty"`
-	CanFinish       bool        `json:"canFinish,omitempty"`
-	FinishedAt      *time.Time  `json:"finishedAt,omitempty"`
-	Notice          string      `json:"notice,omitempty"`
-	Fields          *HeldFields `json:"fields,omitempty"`
-	MemberIDs       []string    `json:"memberIds,omitempty"`
+	Held            bool       `json:"held"`
+	HeldAt          *time.Time `json:"heldAt,omitempty"`
+	Until           *string    `json:"until,omitempty"`
+	AwaitingPayment bool       `json:"awaitingPayment,omitempty"`
+	CanFinish       bool       `json:"canFinish,omitempty"`
+	FinishedAt      *time.Time `json:"finishedAt,omitempty"`
+	// Notice is the wording as it stood at the Erasure. It says "today", and
+	// nobody is told twice, so it does not follow Until when that moves.
+	Notice string `json:"notice,omitempty"`
+	// ToldAt and ToldBy are when an Owner recorded giving the Client the
+	// Notice, and that Owner's name. Absent until then.
+	ToldAt    *time.Time  `json:"toldAt,omitempty"`
+	ToldBy    string      `json:"toldBy,omitempty"`
+	Fields    *HeldFields `json:"fields,omitempty"`
+	MemberIDs []string    `json:"memberIds,omitempty"`
 	// PayerSpellings is each different spelling the held Claims were filed with.
 	PayerSpellings []FiledSpelling `json:"payerSpellings,omitempty"`
 }
 
 func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forUpdate bool) (Hold, error) {
-	query := `SELECT held_at, finished_at, given_name, family_name, preferred_name, date_of_birth::text,
+	query := `SELECT held_at, finished_at, client_notice, told_at,
+	                 CASE WHEN told_at IS NOT NULL THEN COALESCE((SELECT s.name FROM staff s WHERE s.id = told_by), $2) ELSE '' END,
+	                 given_name, family_name, preferred_name, date_of_birth::text,
 	                 address_line1, address_line2, address_locality, address_region, address_postal_code
 	            FROM client_erasure_holds WHERE client_id = $1`
 	if forUpdate {
@@ -239,8 +248,9 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 	}
 	var held time.Time
 	var finished sql.NullTime
+	var out Hold
 	var f HeldFields
-	err := tx.QueryRowContext(ctx, query, clientID).Scan(&held, &finished, &f.GivenName, &f.FamilyName, &f.PreferredName, &f.DateOfBirth,
+	err := tx.QueryRowContext(ctx, query, clientID, activity.DepartedStaffName).Scan(&held, &finished, &out.Notice, &out.ToldAt, &out.ToldBy, &f.GivenName, &f.FamilyName, &f.PreferredName, &f.DateOfBirth,
 		&f.AddressLine1, &f.AddressLine2, &f.AddressLocality, &f.AddressRegion, &f.AddressPostalCode)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Hold{}, nil
@@ -249,13 +259,12 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Hold{}, fmt.Errorf("client: read hold: %w", err)
 	}
-	out := Hold{Held: true, HeldAt: &held}
+	out.HeldAt = &held
 	if finished.Valid {
-		out.Held = false
 		out.FinishedAt = &finished.Time
 		return out, nil
 	}
-	out.Fields = &f
+	out.Held, out.Fields = true, &f
 	if forUpdate {
 		if err := lockClaims(ctx, tx, clientID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -273,7 +282,7 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 		return Hold{}, err
 	}
 	summary := summarize(claims)
-	out.Until, out.AwaitingPayment, out.Notice = summary.Until, summary.AwaitingPayment, summary.Notice
+	out.Until, out.AwaitingPayment = summary.Until, summary.AwaitingPayment
 	out.CanFinish = summary.Until != nil && string(practicetimezone.DayOf(clock.Now(ctx), zone)) >= *summary.Until
 	if out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -366,23 +375,11 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Hold], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		clientID := c.ID("clientId")
-		if _, ok := lookupErasedAt(w, r, c.Tx, clientID, c.PracticeID, false); !ok {
+		hold, ok := lockOpenHold(w, r, c)
+		if !ok {
 			return
 		}
-		hold, err := readHold(ctx, c.Tx, c.PracticeID, clientID, true)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		switch {
-		case hold.HeldAt == nil:
-			apierr.WriteError(w, msgNoHold, http.StatusNotFound)
-			return
-		case hold.FinishedAt != nil:
-			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgHoldFinished, nil)
-			return
-		case !hold.CanFinish:
+		if !hold.CanFinish {
 			message := msgHoldUnpaid
 			if hold.Until != nil {
 				day, _ := time.Parse(time.DateOnly, *hold.Until)
@@ -397,13 +394,83 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		finished, err := readHold(ctx, c.Tx, c.PracticeID, clientID, false)
+		writeHold(w, r, c)
+	}, staffauth.PathID("client", "clientId"))
+}
+
+func writeHold(w apierr.Reply[Hold], r *http.Request, c staffauth.Call) {
+	hold, err := readHold(r.Context(), c.Tx, c.PracticeID, c.ID("clientId"), false)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	w.JSON(http.StatusOK, hold)
+}
+
+// lockOpenHold locks the hold the path names, and answers the refusal itself
+// where there is none or it is finished.
+func lockOpenHold(w http.ResponseWriter, r *http.Request, c staffauth.Call) (Hold, bool) {
+	if _, ok := lookupErasedAt(w, r, c.Tx, c.ID("clientId"), c.PracticeID, false); !ok {
+		return Hold{}, false
+	}
+	hold, err := readHold(r.Context(), c.Tx, c.PracticeID, c.ID("clientId"), true)
+	switch {
+	case err != nil:
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+	case hold.HeldAt == nil:
+		apierr.WriteError(w, msgNoHold, http.StatusNotFound)
+	case hold.FinishedAt != nil:
+		apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgHoldFinished, nil)
+	default:
+		return hold, true
+	}
+	return Hold{}, false
+}
+
+// toldScope is the diff an erasure_notice_given entry carries: the words the
+// Client was given.
+type toldScope struct {
+	Notice string `json:"notice"`
+}
+
+// ToldHandler records that the Owner gave the Client the hold's Notice.
+// DoulaCloud sends nothing: the Client asked the Practice (ADR-0031). Must be
+// mounted behind staffauth.Middleware.
+func ToldHandler() apierr.Endpoint[Hold] {
+	return staffauth.HandlerOf(func(w apierr.Reply[Hold], r *http.Request, c staffauth.Call) {
+		ctx := r.Context()
+		hold, ok := lockOpenHold(w, r, c)
+		if !ok {
+			return
+		}
+		if hold.ToldAt != nil {
+			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgAlreadyTold, nil)
+			return
+		}
+		now := clock.Now(ctx).UTC()
+		diff, err := json.Marshal(toldScope{Notice: hold.Notice})
+		if err == nil {
+			_, err = c.Tx.ExecContext(ctx, `UPDATE client_erasure_holds SET told_at = $2, told_by = $3 WHERE client_id = $1`, c.ID("clientId"), now, c.StaffID)
+		}
+		if err == nil {
+			err = activity.Record(ctx, c.Tx, activity.Entry{
+				PracticeID:  c.PracticeID,
+				SubjectKind: activity.SubjectClient,
+				SubjectID:   c.ID("clientId"),
+				Action:      string(eventErasureNoticeGiven),
+				Diff:        diff,
+				Actor:       activity.StaffActor(c.StaffID),
+				CreatedAt:   now,
+			})
+		}
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		w.JSON(http.StatusOK, finished)
+		writeHold(w, r, c)
 	}, staffauth.PathID("client", "clientId"))
 }
 

@@ -82,6 +82,7 @@ export type ActivityAction =
 	| 'enrollment_task_uploaded'
 	| 'erased'
 	| 'erasure_finished'
+	| 'erasure_notice_given'
 	| 'family_met_doula'
 	| 'family_pick_new_day'
 	| 'founding_grant_issued'
@@ -1198,6 +1199,8 @@ export interface ClientHold {
 	canFinish: boolean;
 	finishedAt?: string;
 	notice?: string;
+	toldAt?: string;
+	toldBy?: string;
 	fields?: ClientHeldFields;
 	memberIds?: string[];
 	payerSpellings?: ClientFiledSpelling[];
@@ -3995,6 +3998,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests': EngagementrequestRequestResponse;
 	'POST /api/practices/{practiceId}/clients/{clientId}/erasure': ClientErasureResponse;
 	'POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/finish': ClientHold;
+	'POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/told': ClientHold;
 	'POST /api/practices/{practiceId}/clients/{clientId}/merge': ClientMergeResponse;
 	'POST /api/practices/{practiceId}/clients/{clientId}/notes': ClientNote;
 	'POST /api/practices/{practiceId}/clients/{clientId}/telehealth-consents': ClientTelehealthConsent;

@@ -24,6 +24,7 @@
 		finishErasure,
 		loadEraseEligibility,
 		loadErasureHold,
+		recordClientTold,
 		type EraseEligibility,
 		type ErasureHold
 	} from '#lib/clientErasure.js';
@@ -63,7 +64,7 @@
 	import QuestionsSection from './QuestionsSection.svelte';
 	import TelehealthConsent from './TelehealthConsent.svelte';
 	import WrittenRecommendation from './WrittenRecommendation.svelte';
-	import { callHrefOf, isUnderWay, mailHref } from './clientSections.js';
+	import { callHrefOf, erasedContact, isUnderWay, mailHref, type ErasedContact } from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: { data?: PageProperties['data'] } = $props();
@@ -160,8 +161,24 @@
 
 	let hold = $state<ErasureHold | undefined>();
 	let holdError = $state('');
+	let toldContact = $state<ErasedContact | undefined>();
+	let isTelling = $state(false);
+
+	async function handleTold() {
+		holdError = '';
+		isTelling = true;
+		try {
+			hold = await recordClientTold(apiFetchWithSession, practiceId, clientId);
+			void loadActivity();
+		} catch (error) {
+			holdError = isOffline(error) ? CONNECTION_PROBLEM : (error instanceof Error ? error.message : 'We could not record this. Try again.');
+		} finally {
+			isTelling = false;
+		}
+	}
 
 	async function loadHold() {
+		holdError = '';
 		try {
 			hold = await loadErasureHold(apiFetchWithSession, practiceId, clientId);
 		} catch {
@@ -183,10 +200,16 @@
 	async function handleErase() {
 		eraseError = '';
 		try {
-			await eraseClient(apiFetchWithSession, practiceId, clientId);
-			detailRead.set(await loadClientDetail(apiFetchWithSession, practiceId, clientId));
+			const before = detail;
+			const { held } = await eraseClient(apiFetchWithSession, practiceId, clientId);
+			const isReread = await detailRead.refresh(() => loadClientDetail(apiFetchWithSession, practiceId, clientId), () => "We could not load this Client's record.");
+			if (!isReread && !held) detailRead.fail(detailRead.refreshError);
 			isDetailsOpen = false;
-			void loadHold();
+			await tick();
+			if (before && held) {
+				toldContact = erasedContact(before, held.notice);
+				hold = { held: true, canFinish: false, ...held };
+			}
 			void loadActivity();
 		} catch (error) {
 			eraseError = isOffline(error) ? CONNECTION_PROBLEM : 'We could not erase this data. Try again.';
@@ -270,7 +293,7 @@
 		}
 	});
 
-	const isHeldShown = $derived(isOwner && hold?.held === true);
+	const isHeldShown = $derived(isOwner && (hold ? hold.held : holdError !== ''));
 	const isUndelivered = $derived(detail ? hasFailedDelivery(detail) : false);
 	const hasCare = $derived((detail?.engagements.length ?? 0) > 0 || (detail?.requests.waiting.length ?? 0) > 0);
 
@@ -443,7 +466,10 @@
 
 {#snippet heldSection()}
 	{#if hold}
-		<HeldRecords {hold} {name} error={holdError} onFinish={handleFinish} />
+		<HeldRecords {hold} {name} {zone} error={holdError} contact={toldContact} {isTelling} onTold={handleTold} onFinish={handleFinish} />
+	{:else}
+		<Notice variant="error" message={holdError} />
+		<div><Button label="Try again" variant="secondary" onClick={loadHold} /></div>
 	{/if}
 {/snippet}
 
@@ -462,10 +488,10 @@
 		pendingSections={pendingRecord}
 		sections={detail
 			? [
+					...(isHeldShown ? [{ heading: 'Held records', content: heldSection }] : []),
 					{ heading: 'Care', content: careSection, aside: startWork },
 					{ heading: `About ${name}`, content: aboutSection },
-					...(hasLatest ? [{ heading: 'Latest', content: latestSection, aside: allActivity }] : []),
-					...(isHeldShown ? [{ heading: 'Held records', content: heldSection }] : [])
+					...(hasLatest ? [{ heading: 'Latest', content: latestSection, aside: allActivity }] : [])
 				]
 			: []}
 		read={detailRead.frame('Loading the Client')}

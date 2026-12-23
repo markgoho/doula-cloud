@@ -12,7 +12,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientDetail, RecordActivityPage } from '#lib/clientDetail.js';
-import type { EraseEligibility } from '#lib/clientErasure.js';
+import type { EraseEligibility, ErasureHold } from '#lib/clientErasure.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
 import type { ClientNotesPage } from '#lib/clientNotes.js';
@@ -94,25 +94,55 @@ export const asContractor: RouteVariant = {
 	respond: (path) => answer(path, withoutMoney(detail))
 };
 
+export const erasedDetail: ClientDetail = {
+	...detail,
+	standing: 'erased',
+	erasedAt: '2026-12-02T15:00:00Z',
+	givenName: 'Erased',
+	familyName: 'Client',
+	email: '',
+	phone: '',
+	addressLine1: '',
+	addressLocality: '',
+	addressRegion: '',
+	addressPostalCode: '',
+	dateOfBirth: ''
+};
+
+const NOTHING_HELD: ErasureHold = { held: false, awaitingPayment: false, canFinish: false };
+
+export const heldWords =
+	'Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file until at least December 10, 2032. That date gets later if a claim is sent again or paid after today. Once it has passed, your doula can finish deleting them too.';
+
+export const heldRecords: ErasureHold = {
+	held: true,
+	heldAt: '2026-12-02T15:00:00Z',
+	until: '2032-12-10',
+	awaitingPayment: false,
+	canFinish: false,
+	notice: heldWords
+};
+
 export const erased: RouteVariant = {
 	name: 'The Client record, once erased',
 	readyText: 'Erased Client',
 	props: { data: { isContractor: false, isOwner: true, session: ownerSession } },
+	respond: (path) => (path.endsWith('/erasure-hold') ? jsonResponse(NOTHING_HELD) : answer(path, erasedDetail))
+};
+
+export const erasedAndHeld: RouteVariant = {
+	...erased,
+	name: 'The Client record, once erased with claim records held',
+	respond: (path) => (path.endsWith('/erasure-hold') ? jsonResponse(heldRecords) : answer(path, erasedDetail))
+};
+
+export const erasedAndTold: RouteVariant = {
+	...erased,
+	name: 'The Client record, once erased with claim records held and the Client told',
 	respond: (path) =>
-		answer(path, {
-			...detail,
-			standing: 'erased',
-			erasedAt: '2026-12-02T15:00:00Z',
-			givenName: 'Erased',
-			familyName: 'Client',
-			email: '',
-			phone: '',
-			addressLine1: '',
-			addressLocality: '',
-			addressRegion: '',
-			addressPostalCode: '',
-			dateOfBirth: ''
-		})
+		path.endsWith('/erasure-hold')
+			? jsonResponse({ ...heldRecords, canFinish: true, toldAt: '2026-12-02T16:00:00Z', toldBy: nth(TYPICAL_STAFF, 0).name })
+			: answer(path, erasedDetail)
 };
 
 export const withNoCare: RouteVariant = {
@@ -202,5 +232,5 @@ export const fixture: RouteFixture = {
 	props: { data: { isContractor: false, session: practiceSession(['doula']).session } },
 	respond: (path) => answer(path, detail),
 	readyText: 'Persephone Ochieng-Whitfield',
-	variants: [asOwner, asOwnerWhoMayErase, asOwnerWithoutSecondFactor, asContractor, erased, withNoCare, typical]
+	variants: [asOwner, asOwnerWhoMayErase, asOwnerWithoutSecondFactor, asContractor, erased, erasedAndHeld, erasedAndTold, withNoCare, typical]
 };

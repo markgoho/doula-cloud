@@ -91,8 +91,11 @@ var dataTables = []DataTable{
 		NotExported: "key material (#288)",
 	},
 	{
-		Name:       "client_erasure_holds",
-		Kept:       map[string][]string{heldForClaim: {"given_name", "family_name", "preferred_name", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code"}},
+		Name: "client_erasure_holds",
+		Kept: map[string][]string{
+			heldForClaim: {"given_name", "family_name", "preferred_name", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code"},
+			"fixed wording that names no one (ADR-0031)": {"client_notice"},
+		},
 		Stays:      "only an erased record has one, and an erased record is never merged",
 		ExportFile: "held_claim_record.csv",
 		Omitted:    map[string][]string{"only an open hold is exported, and it has neither": {"finished_by"}},

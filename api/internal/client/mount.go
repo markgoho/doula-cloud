@@ -104,4 +104,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	ir.ExemptGated("POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/finish",
 		"finishing locks the hold row FOR UPDATE and refuses one already finished; a retry after the first commit 409s instead of finishing twice",
 		false, staffauth.OwnerOnly, FinishErasureHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/told",
+		"recording it locks the hold row FOR UPDATE and refuses one already recorded; a retry after the first commit 409s instead of recording it twice",
+		false, staffauth.OwnerOnly, ToldHandler())
 }

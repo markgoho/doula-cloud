@@ -11,7 +11,7 @@ import { installRecordPage } from './clientRecord.testing.js';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
 import { forgetHeldReads } from '#lib/heldReads.svelte.js';
 import { activityPage, detail as baseDetail, lastActivityPage, momentsPage, notesPage } from './clientRecord.fixture.js';
-import { fixture } from './page.fixture.js';
+import { erasedDetail, fixture, heldRecords, heldWords } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 
 installRecordPage();
@@ -65,7 +65,8 @@ interface SetupOptions {
 	detailStatus?: number;
 	detailError?: Error;
 	eligibility?: EraseEligibility;
-	hold?: Record<string, unknown>;
+	hold?: unknown;
+	holdStatus?: number;
 	eligibilityStatus?: number;
 	eligibilityError?: Error;
 	more?: RecordActivityPage;
@@ -90,6 +91,7 @@ async function setup({
 	detailError,
 	eligibility = { unsettledInvoices: [], holdsClaim: false },
 	hold = { held: false, awaitingPayment: false, canFinish: false },
+	holdStatus = 200,
 	eligibilityStatus = 200,
 	eligibilityError,
 	more ={ items: [], hasMore: false },
@@ -102,7 +104,7 @@ async function setup({
 		if (path === '/api/staff/session') return Promise.resolve(jsonResponse({ staffId: 'staff-1' }));
 		if (path.endsWith('/portal-invite')) return Promise.resolve(inviteResponse());
 		if (path.endsWith('/erasure-hold/finish')) return Promise.resolve(jsonResponse({ held: false }));
-		if (path.endsWith('/erasure-hold')) return Promise.resolve(jsonResponse(hold));
+		if (path.endsWith('/erasure-hold')) return Promise.resolve(jsonResponse(hold, holdStatus));
 		if (path.endsWith('/erasure')) {
 			if (eligibilityError && init?.method !== 'POST') return Promise.reject(eligibilityError);
 			return Promise.resolve(
@@ -123,6 +125,11 @@ async function setup({
 	return render(Page, {
 		data: { isContractor, isOwner, hasSecondFactor, session: sessionOf(roles, hasMultipleDoulas === undefined ? {} : { hasMultipleDoulas }) }
 	});
+}
+
+function answerWith(path: string, answer: () => Promise<Response>) {
+	const rest = apiFetchWithSession.getMockImplementation()!;
+	apiFetchWithSession.mockImplementation((asked: string, init?: RequestInit) => (asked.endsWith(path) ? answer() : rest(asked, init)));
 }
 
 function atSection(id: string) {
@@ -984,6 +991,40 @@ describe('Held records', () => {
 		await expect.element(testPage.getByRole('definition').filter({ hasText: 'Dec 10, 2032' })).not.toBeInTheDocument();
 	});
 
+	const erasedOwner: SetupOptions = { isOwner: true, roles: ['owner'], overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z' } };
+
+	it('records that the Client was told', async () => {
+		await setup({ ...erasedOwner, hold: heldRecords });
+		answerWith('/erasure-hold/told', () =>
+			Promise.resolve(jsonResponse({ ...heldRecords, toldAt: '2026-12-02T16:00:00Z', toldBy: 'Renata Alvarez' }))
+		);
+
+		await testPage.getByRole('button', { name: 'Record that the Client was told' }).click();
+
+		await expect.element(testPage.getByRole('definition').filter({ hasText: 'Renata Alvarez' })).toBeVisible();
+	});
+
+	it.each([
+		{ name: 'the refusal', answer: () => Promise.resolve(jsonResponse('Someone already recorded that this Client was told', 409)), says: 'Someone already recorded that this Client was told' },
+		{ name: 'a lost connection', answer: () => Promise.reject(new TypeError('Failed to fetch')), says: 'We could not reach the service. Check your connection and try again.' }
+	])('says $name when telling is not recorded', async ({ answer, says }) => {
+		await setup({ ...erasedOwner, hold: heldRecords });
+		answerWith('/erasure-hold/told', answer);
+
+		await testPage.getByRole('button', { name: 'Record that the Client was told' }).click();
+
+		await expect.element(testPage.getByText(says)).toBeVisible();
+	});
+
+	it('says the held records could not be read, and reads them again', async () => {
+		await setup({ ...erasedOwner, hold: 'no', holdStatus: 500 });
+
+		await expect.element(testPage.getByText(/We could not read the records kept for/)).toBeVisible();
+		answerWith('/erasure-hold', () => Promise.resolve(jsonResponse(heldRecords)));
+		await testPage.getByRole('button', { name: 'Try again' }).click();
+
+		await expect.element(testPage.getByText(heldWords)).toBeVisible();
+	});
 });
 
 describe('Erase data', () => {
@@ -1037,6 +1078,41 @@ describe('Erase data', () => {
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).last().click();
 
 		await expect.element(testPage.getByText('Erased Dec 2, 2026')).toBeVisible();
+	});
+
+	it('puts the words to pass on in front of the Owner, with the email and phone the Erasure destroyed', async () => {
+		await setup({ isOwner: true, roles: ['owner'], eligibility: { unsettledInvoices: [], holdsClaim: true } });
+		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
+		await expect.element(testPage.getByText(/The words to give Persephone about this come next\./)).toBeVisible();
+		apiFetchWithSession.mockImplementation((path: string) => {
+			if (path.endsWith('/erasure')) {
+				return Promise.resolve(jsonResponse({ erasedAt: '2026-12-02T15:00:00Z', portalAccountQueued: false, held: { until: '2032-12-10', awaitingPayment: false, notice: heldWords } }));
+			}
+			if (path.includes('/activity')) return Promise.resolve(jsonResponse(activityPage));
+			return Promise.resolve(jsonResponse(erasedDetail));
+		});
+		await testPage.getByRole('button', { name: "Erase Persephone's data" }).last().click();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Words for Persephone' })).toHaveFocus();
+		await expect.element(testPage.getByText(heldWords)).toBeVisible();
+		const email = testPage.getByRole('link', { name: `Email: ${baseDetail.email}` });
+		await expect.element(email).toHaveAttribute('href', expect.stringContaining(encodeURIComponent(heldWords)));
+		await expect.element(testPage.getByRole('link', { name: 'Phone: (585) 555-0101' })).toBeVisible();
+	});
+
+	it.each([
+		{ keeps: 'nothing', held: undefined, shows: "We could not load this Client's record." },
+		{ keeps: 'claim records', held: { awaitingPayment: true, notice: heldWords }, shows: heldWords }
+	])('never says an erase failed when only the read after it did, and it kept $keeps', async ({ held, shows }) => {
+		await setup({ isOwner: true, roles: ['owner'] });
+		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
+		apiFetchWithSession.mockImplementation((path: string) =>
+			Promise.resolve(path.endsWith('/erasure') ? jsonResponse({ erasedAt: '2026-12-02T15:00:00Z', portalAccountQueued: false, held }) : jsonResponse('no', 500))
+		);
+		await testPage.getByRole('button', { name: "Erase Persephone's data" }).last().click();
+
+		await expect.element(testPage.getByText(shows)).toBeVisible();
+		await expect.element(testPage.getByText('We could not erase this data. Try again.')).not.toBeInTheDocument();
 	});
 
 	it('says why an erase was refused and keeps the dialog open', async () => {

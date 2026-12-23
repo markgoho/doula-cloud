@@ -125,13 +125,11 @@ type erasureScope struct {
 	ClaimFiles int `json:"claimFiles,omitzero"`
 	// Notes counts the Staff-only notes (#2754) this erasure deleted.
 	Notes int `json:"notes"`
-	// HeldUntil, HeldAwaitingPayment and HeldNotice record what the Client was
-	// told when a submitted Claim made the Erasure hold fields (#3479): the
-	// day the hold ends, or that it waits on the payment, and the fixed
-	// wording. Dates and words only, never a held value.
+	// HeldUntil and HeldAwaitingPayment are the end of the hold as it stood at
+	// the Erasure (#3479). What the Client was told is on erasure_notice_given,
+	// because nobody has told the Client anything yet.
 	HeldUntil           *string `json:"heldUntil,omitempty"`
 	HeldAwaitingPayment bool    `json:"heldAwaitingPayment,omitempty"`
-	HeldNotice          string  `json:"heldNotice,omitempty"`
 }
 
 // EraseHandler erases one Client's personal data at the Owner's
@@ -450,7 +448,7 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		IdempotencyKeys:             idempotencyKeys + absorbedKeys,
 	}
 	if held != nil {
-		scope.HeldUntil, scope.HeldAwaitingPayment, scope.HeldNotice = held.Until, held.AwaitingPayment, held.Notice
+		scope.HeldUntil, scope.HeldAwaitingPayment = held.Until, held.AwaitingPayment
 	}
 	if err := recordErasure(ctx, tx, practiceID, clientID, actor, scope); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

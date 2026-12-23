@@ -10,7 +10,7 @@ import type {
 } from '#lib/clientDetail.js';
 import { movedWords } from '#lib/clientMergePreview.js';
 import { joinList } from '#lib/clientOutcomes.js';
-import { callHref, formatAddress } from '#lib/contactDetails.js';
+import { callHref, formatAddress, formatPhoneNumber } from '#lib/contactDetails.js';
 import {
 	formatCalendarDay,
 	formatCalendarDayThisYear,
@@ -23,6 +23,7 @@ import { birthOutcomeLabel, engagementStatusText } from '#lib/engagementDetail.j
 import { kindLabel } from '#lib/engagementRequest.js';
 import { formatAmount } from '#lib/invoice.js';
 import { personWords } from '#lib/onCall.js';
+import { firstName } from '#lib/personName.js';
 import { partsIn } from '#lib/zonedTime.js';
 
 export interface CardRow {
@@ -409,6 +410,27 @@ export function mapsHref(address: ClientDetail): string | undefined {
 
 export function mailHref(email: string): string {
 	return `mailto:${email}`;
+}
+
+export interface ErasedContact {
+	name: string;
+	email: string;
+	emailHref?: string;
+	phoneNumber: string;
+	phoneHref?: string;
+}
+
+/** How to reach a Client, read before an Erasure destroys it, with the
+ * words to pass on already in the email. */
+export function erasedContact(detail: ClientDetail, notice: string): ErasedContact {
+	const words = `subject=${encodeURIComponent('Your request to delete your information')}&body=${encodeURIComponent(notice)}`;
+	return {
+		name: firstName(detail),
+		email: detail.email,
+		emailHref: detail.email ? `${mailHref(detail.email)}?${words}` : undefined,
+		phoneNumber: formatPhoneNumber(detail.phone),
+		phoneHref: callHref(detail.phone)
+	};
 }
 
 export { isOffline } from '#lib/readWords.js';

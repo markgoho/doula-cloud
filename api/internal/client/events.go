@@ -45,6 +45,9 @@ const (
 	// eventErasureFinished is an Owner finishing an Erasure that held fields
 	// for a submitted Claim (#3479). Plaintext like eventErased: no value.
 	eventErasureFinished eventType = "erasure_finished"
+	// eventErasureNoticeGiven is an Owner recording that the Client was given
+	// the words about what an Erasure held (#4195). In the clear, as those are.
+	eventErasureNoticeGiven eventType = "erasure_notice_given"
 )
 
 // change is one changed fact's activity diff entry: both sides, so

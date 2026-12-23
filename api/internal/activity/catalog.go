@@ -420,6 +420,7 @@ var catalog = map[string]Kind{
 	"absorbed":                               clientKind(TargetClient),
 	"erased":                                 clientKind(TargetNothing),
 	"erasure_finished":                       clientKind(TargetNothing),
+	"erasure_notice_given":                   clientKind(TargetNothing),
 	"note_added":                             clientKind(TargetClient),
 	"note_changed":                           clientKind(TargetClient).small(),
 	"note_removed":                           clientKind(TargetClient),
