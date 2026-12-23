@@ -328,8 +328,6 @@ func TestResolve_CarriesTheValuesTheDetailSentenceHeld(t *testing.T) {
 			t.Errorf("%s detail = %s, want %s", entries[i].Action, got, want[i])
 		}
 	}
-	// The one of these a contractor Doula reaches: it names no amount, so is
-	// in no money set, and says nothing of which mail.
 	if got := b.resolve(t, contractorDoula, entries[5])[0].Detail; got != nil {
 		t.Errorf("a contractor is told which mail: %+v", got)
 	}

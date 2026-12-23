@@ -92,8 +92,8 @@ describe('the values the retired detail sentence held (#3986)', () => {
 	});
 
 	it('says a refund was made in the Stripe account', () => {
-		expect(value({ kind: 'amount', values: { amountCents: 5000, origin: 'stripe_dashboard' } }, 'payment_refunded')).toEqual({
-			fact: "$50.00, in the Practice's Stripe account"
+		expect(value({ kind: 'amount', values: { amountCents: -5000, origin: 'stripe_dashboard' } }, 'payment_refunded')).toEqual({
+			fact: "-$50.00, in this Practice's Stripe account"
 		});
 	});
 

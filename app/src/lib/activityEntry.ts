@@ -341,7 +341,7 @@ function amountValue(values: Record<string, unknown>, zone: string): string | un
 	const due = text(values.dueOn);
 	const how = PAID_BY[text(values.paymentMethodType) ?? text(values.method) ?? ''];
 	const schedule = typeof values.part === 'number' && typeof values.parts === 'number' && `payment schedule, ${values.part} of ${values.parts}`;
-	const where = values.origin === 'stripe_dashboard' && "in the Practice's Stripe account";
+	const where = values.origin === 'stripe_dashboard' && "in this Practice's Stripe account";
 	const parts = [amount, due && `due ${formatCalendarDayThisYear(due, zone)}`, schedule, how, where].filter(Boolean);
 	return parts.length > 0 ? parts.join(', ') : undefined;
 }

@@ -304,8 +304,7 @@ type present struct {
 	ids             map[string]bool
 	currentContract map[string]string
 	plans           map[string]bool
-	// voidReasons has a key per Superbill still there, "" where it has none.
-	voidReasons map[string]string
+	voidReasons     map[string]string
 }
 
 func (p present) has(o *Opens) bool {
