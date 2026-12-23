@@ -277,9 +277,22 @@ describe('MessageThread.svelte thread', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('never scrolls the page when the Messages land after the thread opened', async () => {
+	it('scrolls to the newest once, when the Messages land after the thread opened', async () => {
 		const scrolled = recordScrolls();
 		const { rerender } = await setup({ messages: [] });
+
+		await rerender({ messages });
+		await expect.poll(() => scrolled.map((element) => element.textContent)).toEqual(['Grace Hopper, 7:00am']);
+		await rerender({ messages: [...messages] });
+		await new Promise((resolve) => { setTimeout(resolve, 50); });
+
+		expect(scrolled).toHaveLength(1);
+		vi.restoreAllMocks();
+	});
+
+	it('never scrolls a page that holds more than the thread when its Messages land', async () => {
+		const scrolled = recordScrolls();
+		const { rerender } = await setup({ messages: [], landsOnNewest: false });
 
 		await rerender({ messages });
 		await new Promise((resolve) => { setTimeout(resolve, 50); });
