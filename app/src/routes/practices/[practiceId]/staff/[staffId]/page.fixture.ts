@@ -17,14 +17,21 @@ import { defined } from '#testing/defined.js';
  * roles yet, a work state reported before joining this Practice (#459),
  * and one history entry with nothing older.
  *
+ * Two Doulas hold the Clients section's states (#3764): an employee on
+ * more care than one page of the read, with the control that adds to it,
+ * and a contractor on two pieces of care, with none. The Owner above is
+ * on none.
+ *
  * As an Admin the page is the Owner's tree with the two Changes, the
  * recovery link and the Access section taken away -- a strict subset, so
  * it is left out on purpose (svelte-tests.md).
  */
 import { jsonResponse } from '#lib/testResponse.js';
+import type { ClientListItem, ClientListPage } from '#lib/client.js';
 import type { MembershipHistory, WorkStateHistory } from '#lib/staff.js';
 import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
-import { fixture as rosterFixture, roster } from '../page.fixture.js';
+import { TYPICAL_CLIENTS, nth } from '../../../../typicalAgency.js';
+import { fixture as rosterFixture, noNpiRoster, roster } from '../page.fixture.js';
 import Page from './+page.svelte';
 
 /*
@@ -135,17 +142,70 @@ export function subjectOf(path: string): string {
 	return path.split('/').at(-2) ?? '';
 }
 
+const busyDoula = defined(noNpiRoster.members[2]);
+const contractorDoula = defined(noNpiRoster.members[3]);
+
+function inCare(index: number, name: string, doula: { staffId: string; name: string }): ClientListItem {
+	const kind = index % 3 === 2 ? 'postpartum' : 'birth';
+	return {
+		clientId: `client-${index}`,
+		name,
+		email: '',
+		hasWork: true,
+		emailSuppressed: false,
+		careGroup: 'ongoing',
+		openEngagements: [
+			{
+				engagementId: `engagement-${index}`,
+				kind,
+				engagementStatus: 'active',
+				dueDate: kind === 'birth' ? `2027-03-${String(index + 1).padStart(2, '0')}` : undefined,
+				...(index === 1 && { birthOutcome: 'loss', pregnancyEndedOn: '2026-12-10' }),
+				doulaIds: [doula.staffId],
+				doulaNames: [doula.name]
+			}
+		]
+	};
+}
+
+/*
+ * The care each Doula is on. The first Client's name is #537's longest, and
+ * the second's pregnancy ended, so its row names no due date.
+ */
+export const careOf: Record<string, ClientListPage> = {
+	[busyDoula.staffId]: {
+		items: [
+			inCare(0, 'Persephone Adeyemi-Wollstonecraft-Featherstonehaugh', busyDoula),
+			...Array.from({ length: 24 }, (_, index) => inCare(index + 1, nth(TYPICAL_CLIENTS, index).name, busyDoula))
+		],
+		hasMore: true,
+		nextCursor: 'cursor-1'
+	},
+	[contractorDoula.staffId]: {
+		items: [inCare(30, 'Quinn Dunmore', contractorDoula), inCare(31, 'Rana Saleh', contractorDoula)],
+		hasMore: false
+	}
+};
+
 /**
- * The roster and both histories, by path.
+ * The roster, both histories and the care, by path.
  */
 export function respond(path: string): Response {
+	if (path.includes('/clients')) {
+		const doula = new URL(path, 'https://example.test').searchParams.get('doula');
+		return jsonResponse(careOf[doula ?? ''] ?? { items: [], hasMore: false });
+	}
 	if (path.includes('/work-state-history')) {
-		return jsonResponse(workStateHistories[subjectOf(path)]);
+		return jsonResponse(workStateHistories[subjectOf(path)] ?? { memberSince: '2026-01-01T00:00:00Z', items: [], hasMore: false });
 	}
 	if (path.includes('/membership-history')) {
-		return jsonResponse(membershipHistories[subjectOf(path)]);
+		return jsonResponse(membershipHistories[subjectOf(path)] ?? { items: [], hasMore: false });
 	}
 	return jsonResponse(roster);
+}
+
+function respondWithDoulas(path: string): Response {
+	return path.endsWith('/staff') ? jsonResponse(noNpiRoster) : respond(path);
 }
 
 const owner = defined(roster.members[0]);
@@ -158,13 +218,29 @@ export const asContractor: RouteVariant = {
 	readyText: contractor.name
 };
 
+export const asBusyDoula: RouteVariant = {
+	name: "A Staff member's page, for a Doula on many Clients",
+	params: { practiceId: 'practice-1', staffId: busyDoula.staffId },
+	url: `https://example.test/practices/practice-1/staff/${busyDoula.staffId}`,
+	respond: respondWithDoulas,
+	readyText: busyDoula.name
+};
+
+export const asContractorDoula: RouteVariant = {
+	name: "A Staff member's page, for a contractor Doula on two Clients",
+	params: { practiceId: 'practice-1', staffId: contractorDoula.staffId },
+	url: `https://example.test/practices/practice-1/staff/${contractorDoula.staffId}`,
+	respond: respondWithDoulas,
+	readyText: contractorDoula.name
+};
+
 export const fixture: RouteFixture = {
 	name: "A Staff member's page",
 	component: Page,
 	params: { practiceId: 'practice-1', staffId: owner.staffId },
 	url: `https://example.test/practices/practice-1/staff/${owner.staffId}`,
 	pageData: rosterFixture.pageData,
-	variants: [asContractor],
+	variants: [asContractor, asBusyDoula, asContractorDoula],
 	respond,
 	readyText: owner.name
 };
