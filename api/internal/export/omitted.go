@@ -76,4 +76,5 @@ var notExported = map[string]string{
 	"staff_name_events":                             "no screen shows an Owner a Staff member's name changes",
 	"staff.name":                                    "staff.csv carries first_name and last_name",
 	"staff.created_at":                              "when the person's own login was made; staff.csv carries when they joined",
+	"staff.unsent_key":                              "a key that opens what a person has not sent yet, never the Practice's record",
 }
