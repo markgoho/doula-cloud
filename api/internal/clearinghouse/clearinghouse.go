@@ -104,7 +104,12 @@ type Error struct {
 	Kind    ErrorKind
 	Status  int
 	Message string
+	cause   error
 }
+
+// Unwrap is what the call failed with when no answer came. Its text can hold a
+// URL, so Error leaves it out.
+func (e *Error) Unwrap() error { return e.cause }
 
 func (e *Error) Error() string {
 	if e.Status != 0 {

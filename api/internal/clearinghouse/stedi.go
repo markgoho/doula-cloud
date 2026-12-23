@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/tls"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -157,14 +159,36 @@ func (s *Stedi) do(ctx context.Context, rq request, out any) error {
 	return nil
 }
 
-// transportError never carries the cause's text: a URL can hold an id, and
-// nothing here should reach a log with a person's data in it.
+// transportError names the fault and never carries the cause's text: a URL can
+// hold an id, and nothing here should reach a log with a person's data in it.
 func transportError(err error) *Error {
 	var netErr net.Error
 	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()) {
-		return &Error{Kind: Timeout, Message: "no answer in time"}
+		return &Error{Kind: Timeout, Message: "no answer in time", cause: err}
 	}
-	return &Error{Kind: Unavailable, Message: "could not be reached"}
+	return &Error{Kind: Unavailable, Message: "could not be reached: " + connectionFault(err), cause: err}
+}
+
+func connectionFault(err error) string {
+	if errno, ok := errors.AsType[syscall.Errno](err); ok {
+		return errno.Error()
+	}
+	if _, ok := errors.AsType[*net.DNSError](err); ok {
+		return "its address was not found"
+	}
+	if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
+		return "its certificate was not trusted"
+	}
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return "it closed the connection"
+	}
+	if errors.Is(err, context.Canceled) {
+		return "the request was canceled"
+	}
+	if sent, ok := errors.AsType[*url.Error](err); ok {
+		err = sent.Err
+	}
+	return fmt.Sprintf("the request failed with a %T", err)
 }
 
 func statusError(status int) *Error {
