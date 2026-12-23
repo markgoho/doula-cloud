@@ -19,7 +19,7 @@
 
 <span class="asked-by">
 	<span>Asked by</span>
-	<span class="who"><StaffName {staffId} {name} />{#if roles.length > 0}<span>,&#32;{rolesInWords(roles)}</span>{/if}</span>
+	<StaffName {staffId} {name} after={roles.length > 0 ? `, ${rolesInWords(roles)}` : ''} />
 	<span class="when">{@render when()}</span>
 </span>
 
@@ -30,13 +30,6 @@
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 0 var(--space-2);
-			min-inline-size: 0;
-		}
-
-		.who {
-			display: inline-flex;
-			flex-wrap: wrap;
-			align-items: center;
 			min-inline-size: 0;
 		}
 

@@ -141,6 +141,13 @@ func TestPracticeSchedule_ListsEveryScheduledVisitSoonestFirst(t *testing.T) {
 	}
 
 	first := page.Items[0]
+	var clientID string
+	if err := f.DB.Admin.QueryRow(`SELECT client_id FROM engagements WHERE id = $1`, f.engagementA).Scan(&clientID); err != nil {
+		t.Fatalf("read client id: %v", err)
+	}
+	if first.ClientID != clientID {
+		t.Errorf("clientId = %q, want %q", first.ClientID, clientID)
+	}
 	if first.EngagementID != f.engagementA {
 		t.Errorf("engagementId = %q, want %q", first.EngagementID, f.engagementA)
 	}

@@ -28,6 +28,7 @@ const visit = (
 ): ScheduledVisit => ({
 	visitId: `visit-${number}`,
 	engagementId: `eng-${number}`,
+	clientId: `client-${clientName}`,
 	clientName,
 	...staff,
 	scheduledAt,

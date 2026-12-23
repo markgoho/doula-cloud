@@ -3786,6 +3786,7 @@ export interface VisitScheduleResponse {
 export interface VisitScheduledVisit {
 	visitId: string;
 	engagementId: string;
+	clientId: string;
 	clientName: string;
 	staffId: string;
 	staffName: string;

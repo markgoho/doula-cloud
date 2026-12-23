@@ -4,12 +4,13 @@
 	interface Properties {
 		staffId: string;
 		name: string;
+		after?: string;
 	}
 
-	let { staffId, name }: Properties = $props();
+	let { staffId, name, after = '' }: Properties = $props();
 </script>
 
-<span class="staff-name"><Avatar size="xs" personId={staffId} pictureOf={staffId} /><span class="name">{name}</span></span>
+<span class="staff-name"><Avatar size="xs" personId={staffId} pictureOf={staffId} /><span class="name">{name}{after}</span></span>
 
 <style>
 	@layer components {
