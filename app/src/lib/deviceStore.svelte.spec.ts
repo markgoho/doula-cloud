@@ -120,6 +120,17 @@ describe('the session ends by itself', () => {
 		expect(await didKeepUnsent('draft-2', NOTE)).toBe(false);
 	});
 
+	it('keeps nothing that was being kept unsent as the secret expired', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
+		vi.spyOn(crypto.subtle, 'encrypt').mockImplementationOnce((...parameters) => {
+			expireSecret();
+			return encrypt(...parameters);
+		});
+
+		expect(await didKeepUnsent('draft-1', NOTE)).toBe(false);
+	});
+
 	it('is deleted at the next open, with no request made', async () => {
 		const fetched = vi.spyOn(globalThis, 'fetch');
 		await signedInWith(allowed('staff-1', 'e-1'));
@@ -211,6 +222,18 @@ describe('signing out', () => {
 
 		expect(count).toHaveBeenCalled();
 		expect(await engagementsKept()).toEqual(['e-1']);
+	});
+
+	it('leaves nothing that was being kept unsent as it happened', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
+		vi.spyOn(crypto.subtle, 'encrypt').mockImplementationOnce(async (...parameters) => {
+			await forgetAtSignOut(SECRET);
+			return encrypt(...parameters);
+		});
+
+		expect(await didKeepUnsent('draft-1', NOTE)).toBe(false);
+		expect(await rawRows('unsent')).toEqual([]);
 	});
 
 	it('stopped half way, leaves nothing readable, and the next open finishes it', async () => {

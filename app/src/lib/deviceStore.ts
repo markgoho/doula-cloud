@@ -187,7 +187,6 @@ async function openDatabase(isMade: boolean): Promise<IDBDatabase | undefined> {
 }
 
 interface Stores {
-	transaction: IDBTransaction;
 	holder: IDBObjectStore;
 	kept: IDBObjectStore;
 	unsent: IDBObjectStore;
@@ -210,7 +209,6 @@ async function inOneTransaction<T>(
 		transaction.addEventListener('abort', () => reject(new Error('nothing was kept', { cause: transaction.error })));
 		const [result] = await Promise.all([
 			work({
-				transaction,
 				holder: transaction.objectStore(HOLDER),
 				kept: transaction.objectStore(KEPT),
 				unsent: transaction.objectStore(UNSENT)
@@ -352,8 +350,10 @@ export async function didKeepUnsent(id: string, value: unknown): Promise<boolean
 		if (current === undefined) return false;
 		const { staffId } = current.holder;
 		const sealed = await seal(await unsentKeyOf(current), unsentPlace(staffId, id), value);
-		return inOneTransaction({ isMade: false }, async ({ unsent }) => {
-			await answerTo(unsent.put({ staffId, id, ...sealed } satisfies UnsentRow));
+		return inOneTransaction({ isMade: false }, async (stores) => {
+			const holder = await holderIn(stores);
+			if (holder?.session !== current.holder.session || deviceSecret() !== current.secret) return false;
+			stores.unsent.put({ staffId, id, ...sealed } satisfies UnsentRow);
 			return true;
 		});
 	});

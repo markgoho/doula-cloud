@@ -33,6 +33,7 @@ For each system: what ePHI it holds, how it gets there, how it is protected toda
 | S8 | Cloud Storage `doula-cloud-site-data` | The public Practice-page bundle: what a Practice chose to publish. Private bucket, no versioning, no soft delete | `terraform/storage.tf` (#3341) |
 | S9 | Stedi (from the production upgrade) | Eligibility requests and responses, claims, acknowledgments, remittances, for the transactions it translates. Retention is Stedi's, not read here | `docs/research/hipaa-role-on-the-claims-route.md` |
 | S10 | The founder's workstation (WSL on `garoffice-wsl`, a Mac) and any worktree | `.env.local` holds a real account-level Mailgun key (`docs/environment.md`, "Mailgun"); gcloud and Cloud SQL credentials; local Postgres with synthetic data only | `docs/environment.md`; ADR-0034 (apply runs from the laptop) |
+| S11 | The browser of each Staff member who is a Doula on an Engagement | An encrypted copy of what #1930 and #1931 keep about the Clients of their granted Attachments. Today that is each Client's name. Nothing on a Client's own device | ADR-0059 as amended 2026-12-23; `app/src/lib/deviceStore.ts` |
 
 ### In motion
 
@@ -72,6 +73,7 @@ Rating is likelihood / impact. "Owner" is the founder for every finding (ADR-004
 | R-15 | **CI or a worktree touches production.** The deploy identity can reach Cloud SQL for migrations | T9 | Low / High | Only `trunk` push runs migrate and deploy (project memory); least roles on `github-action@` (`terraform/iam.tf`); ADR-0064 | Confirm CI jobs for pull requests hold no production credential. Migrations carry schema, never ePHI |
 | R-16 | **Availability: a claim deadline lost to an outage.** A Claim has a filing window and two correction tries | S1, T3 | Low / Medium | Uptime checks and alerts (`terraform/monitoring.tf`); outbox with retries (ADR-0010) | The founder's one-person on-call limit (ADR-0049) is a recorded design choice; the Claim view shows the deadline so no outage silently costs a claim |
 | R-17 | **A vendor's own breach.** Stedi, Google or Mailgun is breached | S9, T4 | Low / High | Stedi BAA v2.1 reports within 5 business days; Google BAA | The breach procedure budgets for exactly that delay. Stedi's SOC 2 Type II and HITRUST r2 are claimed on its Trust Center and not read here |
+| R-18 | **A Staff member's device is lost, shared or copied with Clients on it.** The app keeps an encrypted copy so a doula can read it with no signal (#1930) | S11 | Medium / Medium | The key comes from a cookie that ends with the 12-hour session, so the copy cannot be read afterwards, with no signal too; it is deleted at sign-out and at the next open; only granted Attachments are kept; an ended Attachment, an ended Membership, an Erasure and a Practice Deletion delete at the next sync; nothing on the portal (ADR-0059) | A device held unlocked during a live session shows what the person can see, and a profile copied during one can be read. Ending the person's sessions stops an online device at its next request, and an offline one at the session's expiry. The policies' device duties (screen lock, disk encryption) cover the rest |
 
 ## What is not in this analysis
 
@@ -90,4 +92,4 @@ Every finding above is fixed, or accepted in writing by the founder on this page
 | R-2 | Fix: delete `doula-cloud.firebasestorage.app` after confirming it holds no objects; correct the research note. Done 2026-12-17 | 2026-12-17 | Nothing uses Firebase Storage and its rules deny all |
 | R-3 | Accept: keep the public IP with no authorized networks and client-certificate authentication | 2026-12-17 | No network is authorized; a connection needs a client certificate |
 | R-6 | Fix: server-enforced TOTP for every Staff member of a Practice that has sent an eligibility check or claim, no Owner override | 2026-12-17 | MFA on all access to ePHI; an Owner switch can be left off |
-| R-4, R-5, R-7 to R-17 | Open: each is fixed or accepted in writing here before the first covered Practice | | |
+| R-4, R-5, R-7 to R-18 | Open: each is fixed or accepted in writing here before the first covered Practice | | |
