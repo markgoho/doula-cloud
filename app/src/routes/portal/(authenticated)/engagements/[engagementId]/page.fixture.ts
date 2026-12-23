@@ -148,6 +148,19 @@ export const visitRequest = {
 	askableDays
 };
 
+/*
+ * #3934: an item at its longest, one unbroken run the Client added, and one a
+ * Doula with a long name added that is already done.
+ */
+export const visitList = {
+	items: [
+		{ itemId: 'item-1', text: `https://example.org/${'car-seat-'.repeat(19)}`, isYours: true, isDone: false },
+		{ itemId: 'item-2', text: 'Night feeds', isYours: false, addedBy: 'Marguerite Ashworth-Delacroix-Whitfield', isDone: true }
+	],
+	canAdd: true,
+	hasEnded: false
+};
+
 export const fixture: RouteFixture = {
 	name: 'The Client-portal Engagement hub',
 	component: Page,
@@ -165,6 +178,7 @@ export const fixture: RouteFixture = {
 	respond: (path) => {
 		if (path.includes('/activity')) return jsonResponse({ items: activity, hasMore: false });
 		if (path.includes('/visit-request')) return jsonResponse(visitRequest);
+		if (path.includes('/visit-list')) return jsonResponse(visitList);
 		if (path.includes('/visits')) return jsonResponse({ items: visits, hasMore: false });
 		return jsonResponse(detail);
 	},

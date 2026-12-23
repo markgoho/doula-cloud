@@ -23,7 +23,7 @@ func TestList_BothSidesReadWhoAddedEachItem(t *testing.T) {
 	next := e.planned(day, 0)
 	e.clientAdds("  How the car   seat goes in ")
 	e.MoveClockTo(now.Add(time.Minute))
-	e.staffAdds(feeding)
+	e.staffAddsNightFeeds()
 
 	list := e.portalList()
 	if !list.CanAdd || list.HasEnded || len(list.Items) != 2 {
@@ -183,7 +183,7 @@ func TestList_AnEarlierPageCarriesItsOwnDoneItemsAndNoOpenOne(t *testing.T) {
 func TestClient_ChangesAndRemovesOnlyWhatTheyAdded(t *testing.T) {
 	e := newEnv(t)
 	e.planned(day, 0)
-	mine, theirs := e.clientAdds(carSeat), e.staffAdds(feeding)
+	mine, theirs := e.clientAdds(carSeat), e.staffAddsNightFeeds()
 	change := func(text, was string) reqtest.Option {
 		return reqtest.JSON(visitlist.ChangeInput{Text: text, Was: was})
 	}
@@ -240,7 +240,7 @@ func TestLedger_SaysWhoDidWhatAndNeverTheWords(t *testing.T) {
 	next := e.planned(day, 0)
 	mine, removed := e.clientAdds(carSeat).ItemID, e.clientAdds("Something private").ItemID
 	reqtest.ExpectStatus(t, http.MethodPut, e.portalURL("/"+mine), http.StatusOK, e.AsClient, reqtest.JSON(visitlist.ChangeInput{Text: hospital, Was: carSeat}))
-	theirs := e.staffAdds(feeding).ItemID
+	theirs := e.staffAddsNightFeeds().ItemID
 	e.done(theirs)
 	e.done(theirs)
 	e.cancel(next)
@@ -280,7 +280,7 @@ func TestAdd_ARepeatedRequestAddsOneItem(t *testing.T) {
 	if first, again := e.clientAdds(carSeat, key), e.clientAdds(carSeat, key); first != again {
 		t.Fatalf("repeat = %+v, want %+v", again, first)
 	}
-	if first, again := e.staffAdds(feeding, key), e.staffAdds(feeding, key); first.ItemID != again.ItemID {
+	if first, again := e.staffAddsNightFeeds(key), e.staffAddsNightFeeds(key); first.ItemID != again.ItemID {
 		t.Fatalf("repeat = %+v, want %+v", again, first)
 	}
 
@@ -323,7 +323,7 @@ func TestAdd_IsRefusedOnceTheListIsFull(t *testing.T) {
 func TestAdd_RefusesWordsItCannotTake(t *testing.T) {
 	e := newEnv(t)
 	e.planned(day, 0)
-	for text, message := range map[string]string{" \n ": visitlist.MsgNoText, strings.Repeat("é", 201): visitlist.MsgTextLength} {
+	for text, message := range map[string]string{"   ": visitlist.MsgNoText, strings.Repeat("é", 201): visitlist.MsgTextLength} {
 		got := refuse(t, http.MethodPost, e.portalURL(""), http.StatusUnprocessableEntity, e.AsClient, words(text))
 		if got.Code != apierr.CodeInvalidArgument || got.Details["text"] != message {
 			t.Fatalf("error = %+v, want %q", got, message)

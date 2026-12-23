@@ -1101,7 +1101,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 						// #281: this fixture's two rows carry the two Visit types the
 						// screen renders with a different label -- 'birth' shares
 						// postpartum's label-lookup path, so it earns no third row.
-						type: 'postpartum'
+						type: 'postpartum',
+						// #3934: the list on the next Visit, an open item at its longest and one done.
+						takesListItems: true,
+						listItems: [
+							{ itemId: 'item-1', text: `https://example.org/${'car-seat-'.repeat(19)}`, addedBy: 'Anne-Marie Ochieng-Whitfield', addedAt: '2026-12-17T15:00:00Z' },
+							{ itemId: 'item-2', text: 'Night feeds', addedBy: 'Jordan Reyes', addedAt: '2026-12-17T15:00:00Z', doneBy: 'Jordan Reyes', doneAt: '2026-12-18T15:00:00Z' }
+						]
 					},
 					{
 						visitId: 'visit-2',

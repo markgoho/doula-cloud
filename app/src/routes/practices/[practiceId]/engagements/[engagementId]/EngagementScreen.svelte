@@ -646,6 +646,7 @@
 	// The BFF's own "next" (#2755), over every Visit and not the rows loaded.
 	let nextVisit = $state<Visit | undefined>();
 	let upcomingVisits = $state<Visit[]>([]);
+	let waitingListItems = $state<Visit['listItems']>();
 	// The BFF's own "last" (#2991): the newest Visit that has happened, named
 	// in the state line so the notes a Doula wrote last time are one press away.
 	let lastVisit = $state<Visit | undefined>();
@@ -1245,6 +1246,7 @@
 				nextVisit = first.next;
 				lastVisit = first.last;
 				upcomingVisits = first.upcoming;
+				waitingListItems = first.waitingListItems;
 				visits.reset({ ...first, items: first.earlier });
 				drawnVisits = first.earlier.length;
 			},
@@ -2679,6 +2681,7 @@ if (contractBilling) {
 		{reference}
 		{visits}
 		upcoming={upcomingVisits}
+		{waitingListItems}
 		{visitsLoad}
 		{lastVisit}
 		{doulas}

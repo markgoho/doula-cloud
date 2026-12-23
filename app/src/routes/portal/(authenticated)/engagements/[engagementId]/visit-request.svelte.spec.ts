@@ -43,6 +43,7 @@ function setup(state: unknown, handler?: Handler, record: unknown = detail, visi
 			const body = typeof init?.body === 'string' ? (JSON.parse(bodyText(init)) as Record<string, unknown>) : undefined;
 			return Promise.resolve(handler?.(method, body) ?? answer(500));
 		}
+		if (path.includes('/visit-list')) return Promise.resolve(answer(200, { items: [], canAdd: false, hasEnded: false }));
 		if (path.includes('/activity')) return Promise.resolve(answer(200, { items: [], hasMore: false }));
 		if (path.includes('/visits')) return Promise.resolve(answer(200, { items: visitItems, hasMore: false }));
 		return Promise.resolve(answer(200, record));

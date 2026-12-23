@@ -1,0 +1,74 @@
+import { describe, expect, it, vi } from 'vitest';
+import { jsonResponse } from './testResponse.js';
+import {
+	ListMovedOn,
+	addPortalItem,
+	addStaffItem,
+	changePortalItem,
+	loadVisitList,
+	markItemDone,
+	portalItems,
+	removePortalItem,
+	staffItems
+} from './visitList.js';
+
+const reference = { practiceId: 'p1', engagementId: 'e1' };
+const list = '/api/portal/engagements/e1/visit-list';
+
+const busy = () => Promise.resolve(jsonResponse({ code: 'X', message: 'The service is busy' }, 500));
+
+describe('the acts', () => {
+	it('sends each to its own route, and keys the ones apiFetch does not', async () => {
+		const fetcher = vi.fn((_path: string, _init?: RequestInit) => Promise.resolve(jsonResponse({ itemId: 'i1' })));
+
+		await addPortalItem(fetcher, 'e1', 'Night feeds');
+		await changePortalItem(fetcher, 'e1', 'i1', { text: 'Naps', was: 'Night feeds' });
+		await removePortalItem(fetcher, 'e1', 'i1');
+		await addStaffItem(fetcher, reference, 'Car seat');
+		await markItemDone(fetcher, reference, 'i1');
+
+		expect(fetcher.mock.calls.map(([path, init]) => [init?.method, path, init?.body])).toEqual([
+			['POST', list, '{"text":"Night feeds"}'],
+			['PUT', `${list}/i1`, '{"text":"Naps","was":"Night feeds"}'],
+			['DELETE', `${list}/i1`, undefined],
+			['POST', '/api/practices/p1/engagements/e1/visit-list', '{"text":"Car seat"}'],
+			['PUT', '/api/practices/p1/engagements/e1/visit-list/i1/done', undefined]
+		]);
+		expect(new Headers(fetcher.mock.calls[1]?.[1]?.headers).get('Idempotency-Key')).toBeTruthy();
+	});
+
+	it.each([404, 409])('says the list moved on for a %i', async (status) => {
+		const fetcher = () => Promise.resolve(jsonResponse({ code: 'X', message: 'That item was already removed' }, status));
+		await expect(removePortalItem(fetcher, 'e1', 'i1')).rejects.toThrow(new ListMovedOn('That item was already removed'));
+	});
+
+	it('throws any other refusal, and a refused read, as they are', async () => {
+		await expect(addPortalItem(busy, 'e1', 'x')).rejects.not.toBeInstanceOf(ListMovedOn);
+		await expect(loadVisitList(busy, 'e1')).rejects.toThrow('The service is busy');
+	});
+});
+
+describe('the items as drawn', () => {
+	it('lets a Client change only an open item of their own', () => {
+		const items = [
+			{ itemId: '1', text: 'a', isYours: true, isDone: false },
+			{ itemId: '2', text: 'b', isYours: true, isDone: true },
+			{ itemId: '3', text: 'c', isYours: false, addedBy: 'Priya Raman', isDone: false }
+		];
+		const drawn = portalItems({ items, canAdd: true, hasEnded: false });
+		expect(drawn.map(({ facts, canChange }) => [facts, canChange])).toEqual([
+			[['Added by you'], true],
+			[['Added by you'], false],
+			[['Added by Priya Raman'], false]
+		]);
+	});
+
+	it('tells Staff who added and who finished each, and when', () => {
+		const open = { itemId: '1', text: 'a', addedBy: 'Jordan Client', addedAt: '2020-12-18T03:00:00Z' };
+		const drawn = staffItems([open, { ...open, doneBy: 'Priya Raman', doneAt: '2020-12-19T15:00:00Z' }], 'America/New_York');
+		expect(drawn.map(({ facts, canMarkDone }) => [facts, canMarkDone])).toEqual([
+			[['Added by Jordan Client, Dec 17, 2020'], true],
+			[['Added by Jordan Client, Dec 17, 2020', 'Marked done by Priya Raman, Dec 19, 2020'], false]
+		]);
+	});
+});

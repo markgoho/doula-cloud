@@ -68,7 +68,7 @@ const appRoot = fileURLToPath(new URL('../../', import.meta.url));
 // A Staff member reads the style guide, so these are not Client-read for
 // `copy.secondPerson.usage.spec.ts`; but their demo lines stand for what a
 // Client reads, and a copy that kept the old capitals would teach them.
-const CLIENT_REGISTER_DEMOS = 'src/routes/style-guide/{document-page,sign-contract,portal-*,visit-request-drawer}/+page.svelte';
+const CLIENT_REGISTER_DEMOS = 'src/routes/style-guide/{document-page,sign-contract,portal-*,visit-request-drawer,visit-list}/+page.svelte';
 const clientRead = new Set(globFiles([...CLIENT_READ, CLIENT_REGISTER_DEMOS], { cwd: appRoot }));
 const isClientRead = (file: string) => clientRead.has(file);
 

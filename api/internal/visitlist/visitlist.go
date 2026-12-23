@@ -52,7 +52,7 @@ type AddInput struct {
 
 func cleanText(w http.ResponseWriter, raw string) (string, bool) {
 	text := strings.Join(strings.Fields(raw), " ")
-	msg := ""
+	var msg string
 	switch n := utf8.RuneCountInString(text); {
 	case n == 0:
 		msg = MsgNoText

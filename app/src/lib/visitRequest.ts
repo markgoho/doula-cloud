@@ -14,8 +14,8 @@ import { nonEmptyOf, type NonEmpty } from './nonEmpty.js';
 import type { VisitrequestRequest, VisitrequestTimeOfDay } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
-import { CONNECTION_PROBLEM, refusalError } from './formErrors.js';
-import { IDEMPOTENCY_KEY_HEADER, newIdempotencyKey } from './idempotencyKey.js';
+import { refusalError } from './formErrors.js';
+import { sendKeyed } from './keyedSend.js';
 
 export type TimeOfDay = VisitrequestTimeOfDay;
 
@@ -67,32 +67,8 @@ export async function loadVisitRequest(fetcher: Fetcher, engagementId: string): 
 	return { ...state, askableDays };
 }
 
-/*
- * A key per act: the same act sent again while the last attempt has not
- * settled carries the same key, so a retry after a dropped connection replays
- * the first result on the BFF. `apiFetch` keys a POST by itself; a PUT and a
- * DELETE are keyed here. Settled on any answer below 500.
- */
-const pendingKeys = new Map<string, string>();
-
 async function send(fetcher: Fetcher, method: 'POST' | 'PUT' | 'DELETE', engagementId: string, input?: VisitRequestInput): Promise<Response> {
-	const [path, init] = routeRequest(SEND[method], { engagementId });
-	const body = input ? JSON.stringify(input) : undefined;
-	const identity = `${method} ${path} ${body ?? ''}`;
-	const headers: Record<string, string> = {};
-	if (body) headers['Content-Type'] = 'application/json';
-	if (method !== 'POST') {
-		const key = pendingKeys.get(identity) ?? newIdempotencyKey();
-		pendingKeys.set(identity, key);
-		headers[IDEMPOTENCY_KEY_HEADER] = key;
-	}
-	let response: Response;
-	try {
-		response = await fetcher(path, { ...init, headers, body });
-	} catch {
-		throw new Error(CONNECTION_PROBLEM);
-	}
-	if (response.status < 500) pendingKeys.delete(identity);
+	const response = await sendKeyed(fetcher, routeRequest(SEND[method], { engagementId }), input);
 	if (response.status === 409) {
 		const refusal = await refusalError(response);
 		throw new RequestMovedOn(refusal.message);

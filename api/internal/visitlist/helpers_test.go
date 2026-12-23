@@ -92,9 +92,9 @@ func (e *env) clientAdds(text string, opts ...reqtest.Option) visitlist.PortalIt
 	return reqtest.Expect[visitlist.PortalItem](e.T, http.MethodPost, e.portalURL(""), http.StatusCreated, append([]reqtest.Option{e.AsClient, words(text)}, opts...)...)
 }
 
-func (e *env) staffAdds(text string, opts ...reqtest.Option) visitlist.Item {
+func (e *env) staffAddsNightFeeds(opts ...reqtest.Option) visitlist.Item {
 	e.T.Helper()
-	return reqtest.Expect[visitlist.Item](e.T, http.MethodPost, e.staffURL(""), http.StatusCreated, append([]reqtest.Option{e.SignedIn, words(text)}, opts...)...)
+	return reqtest.Expect[visitlist.Item](e.T, http.MethodPost, e.staffURL(""), http.StatusCreated, append([]reqtest.Option{e.SignedIn, words(feeding)}, opts...)...)
 }
 
 func (e *env) done(itemID string) visitlist.Item {

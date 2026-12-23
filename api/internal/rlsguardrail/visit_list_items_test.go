@@ -45,9 +45,9 @@ func TestRLS_GuardrailVisitListItemsAClientWritesOnlyTheirOwnOpenOnes(t *testing
 		defer func() { _ = tx.Rollback() }()
 		res, err := tx.ExecContext(t.Context(), query, args...)
 		if err != nil {
-			return 0, err
+			return 0, err //nolint:wrapcheck // the test reads the policy's own refusal
 		}
-		return res.RowsAffected()
+		return res.RowsAffected() //nolint:wrapcheck // as above
 	}
 	for _, c := range []struct {
 		name, client, item string
