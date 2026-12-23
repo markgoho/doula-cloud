@@ -54,11 +54,8 @@
 	 * that the reader did not cause.
 	 */
 	import { PORTAL_DOOR_LINE } from '#lib/portalDoor.js';
-	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { apiFetch } from '#lib/api.js';
-	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
-	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
+	import { signOutTo } from '#lib/signOutTo.js';
 	import DoorLink from '#lib/components/atoms/DoorLink.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import AvatarMenu from '#lib/components/molecules/AvatarMenu.svelte';
@@ -117,30 +114,8 @@
 	 * `/no-practice`, which re-probes the session in its own `onMount`, `/`
 	 * answers in a `load`, so this refreshes what that cached.
 	 */
-	async function signOutTo(login: '/(signed-out)/login' | '/portal/(signed-out)/login'): Promise<SignOutOutcome> {
-		const outcome = await signOutOfSession({
-			// No Practice or Engagement chosen, so no scoped push subscription
-			// to unregister.
-			pushOwner: undefined,
-			// apiFetch, not apiFetchWithSession: an end-session request that
-			// has already cleared the cookie must not read as an expired
-			// session and navigate on its own, since a failed sign-out is
-			// reported in place.
-			fetcher: apiFetch,
-			unregisterPush: unregisterPushSubscription
-		});
-		if (outcome.ok) {
-			// `+page.ts`'s own load resolved this session; signing out changes
-			// nothing SvelteKit tracks, so without this a Back to `/` would
-			// redraw the still-signed-in answer it cached.
-			await refreshAll();
-			await goto(resolve(login));
-		}
-		return outcome;
-	}
-
-	const signOutOfClientSession = () => signOutTo('/portal/(signed-out)/login');
-	const signOutOfStaffSession = () => signOutTo('/(signed-out)/login');
+	const signOutOfClientSession = () => signOutTo('/portal/(signed-out)/login', { isLoadStale: true });
+	const signOutOfStaffSession = () => signOutTo('/(signed-out)/login', { isLoadStale: true });
 </script>
 
 {#snippet doors()}

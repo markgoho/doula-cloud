@@ -15,7 +15,10 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const signOutOfSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));
+vi.mock('#lib/signOut.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/signOut.js')>()),
+	signOutOfSession
+}));
 
 async function setup(subject: RouteFixture | typeof bothDue = fixture) {
 	Object.assign(pageState, toPageState({ ...fixture, ...subject }));
@@ -133,10 +136,11 @@ describe('The agreement screen (#1549)', () => {
 	it('signs out to the login screen', async () => {
 		signOutOfSession.mockResolvedValue({ ok: true });
 		await setup();
+		const landing = captureLanding(goto);
 
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
+		await vi.waitFor(() => expect(landing).toEqual({ href: '/login', message: 'Signed out' }));
 		expect(signOutOfSession).toHaveBeenCalledWith(
 			expect.objectContaining({ pushOwner: { practiceId: 'practice-1' } })
 		);

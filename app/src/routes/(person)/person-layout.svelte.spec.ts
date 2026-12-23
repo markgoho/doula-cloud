@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
+import { captureLanding } from '#lib/testOutcome.js';
 import Layout from './+layout.svelte';
 import { resetAccountSession } from './session.svelte.js';
 // The skip link parks itself off-screen with a transform written in
@@ -17,10 +18,13 @@ import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const goto = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto }));
+vi.mock('$app/navigation', () => ({ goto, refreshAll: vi.fn() }));
 
 const signOutOfSession = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
-vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));
+vi.mock('#lib/signOut.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/signOut.js')>()),
+	signOutOfSession
+}));
 
 const session = {
 	staffId: 'staff-1',
@@ -158,14 +162,15 @@ describe('the account route layout', () => {
 
 	it('signs out without an unregister -- /account never carries a Practice', async () => {
 		const { avatar } = await renderLayout();
+		const landing = captureLanding(goto);
 
 		await avatar.click();
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
+		await vi.waitFor(() => expect(landing).toEqual({ href: '/login', message: 'Signed out' }));
 		expect(signOutOfSession).toHaveBeenCalledWith(
 			expect.objectContaining({ pushOwner: undefined, fetcher: apiFetch })
 		);
-		expect(goto).toHaveBeenCalledWith('/login');
 	});
 
 	it('stays put and reports a sign-out that failed', async () => {

@@ -3,10 +3,9 @@
 	import { afterNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
+	import { apiFetchWithSession } from '#lib/api.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
-	import { type PushOwner, unregisterPushSubscription } from '#lib/pushRegistration.js';
-		import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
+	import { signOutTo } from '#lib/signOutTo.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
@@ -193,29 +192,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		}))
 	);
 
-	function pushOwner(): PushOwner | undefined {
-		return practiceId === undefined ? undefined : { practiceId };
-	}
-
 	let feedback = $state<StaffFeedback>();
-
-	async function handleSignOut(): Promise<SignOutOutcome> {
-		const outcome = await signOutOfSession({
-			// Every authenticated Staff screen sits under
-			// practices/[practiceId], so the push unregister endpoint gets its
-			// scope straight off the route; a screen without one skips the
-			// unregister rather than blocking sign-out (#152).
-			pushOwner: pushOwner(),
-			// apiFetch, not apiFetchWithSession: that helper's 401 handling
-			// would navigate to the login screen on a failure sign-out is
-			// supposed to report in place, and an end-session request that has
-			// already cleared the cookie must not read as an expired session.
-			fetcher: apiFetch,
-			unregisterPush: unregisterPushSubscription
-		});
-		if (outcome.ok) await goto(resolve('/(signed-out)/login'));
-		return outcome;
-	}
 </script>
 
 <Link href="#main" label="Skip to main content" variant="skip" />
@@ -236,7 +213,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	email={session?.email}
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}
-	signOut={handleSignOut}
+	signOut={() => signOutTo('/(signed-out)/login', { pushOwner: practiceId === undefined ? undefined : { practiceId } })}
 >
 	<!--
 		Keyed on the Practice (#2272): a move from one Practice's screen to

@@ -31,6 +31,7 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
 	import PageTitle from '#lib/components/PageTitle.svelte';
@@ -42,6 +43,12 @@
 		 * the route (#467). Nothing renders here when it is absent.
 		 */
 		errorSummary?: Snippet;
+		/**
+		 * What the act that led here did: "Signed out" (#4110). A status
+		 * `Notice` before the <h1>, focused on arrival, the same as
+		 * `QuestionPage`'s own `outcome`.
+		 */
+		outcome?: string;
 		/**
 		 * Everything under the title: the credentials form, a second step,
 		 * a Notice, a picker. A single region because the eight routes this
@@ -77,7 +84,7 @@
 		backHref?: string;
 	}
 
-	let { title, errorSummary, content, lede, backHref }: Properties = $props();
+	let { title, errorSummary, outcome, content, lede, backHref }: Properties = $props();
 </script>
 
 <PageTitle page={title} isError={Boolean(errorSummary)} />
@@ -93,6 +100,10 @@
 				<stack-l space="var(--space-group)">
 					{#if errorSummary}
 						{@render errorSummary()}
+					{/if}
+
+					{#if outcome}
+						<Notice variant="status" message={outcome} isFocusedOnAppear />
 					{/if}
 
 					{#if lede}

@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { SIGN_OUT_FAILED_MESSAGE } from '#lib/signOut.js';
+import { captureLanding } from '#lib/testOutcome.js';
 import { inReaderZone } from '#lib/testZone.js';
 import type { RootLanding } from './+page.js';
 import Page from './+page.svelte';
@@ -35,10 +36,11 @@ afterEach(() => {
 // true in rather than trusting the runner's (#1982).
 inReaderZone('America/New_York');
 
-async function signOutAndExpectLanding(landing: string) {
+async function signOutAndExpectLanding(href: string) {
 	signOutOfSession.mockResolvedValue({ ok: true });
+	const landing = captureLanding(goto);
 	await testPage.getByRole('button', { name: 'Sign out' }).click();
-	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(landing));
+	await vi.waitFor(() => expect(landing).toEqual({ href, message: 'Signed out' }));
 	expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ pushOwner: undefined }));
 	expect(refreshAll).toHaveBeenCalled();
 }
@@ -300,7 +302,7 @@ describe('/+page.svelte', () => {
 		// The portal's own login screen, not the Staff one (#153).
 		await signOutAndExpectLanding('/portal/login');
 
-		expect(goto).toHaveBeenCalledWith('/portal/login');
+		expect(goto).toHaveBeenCalledOnce();
 	});
 
 	it('offers a signed-out visitor no sign-out', async () => {

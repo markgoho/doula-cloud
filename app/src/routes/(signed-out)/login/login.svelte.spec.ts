@@ -9,6 +9,7 @@ import { afterSessionEnded, fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
 import { expectOrdinaryLoginForm } from '#testing/loginForm.js';
+import { gotoWithOutcome } from '#lib/outcome.js';
 import { defined } from '#testing/defined.js';
 import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
 
@@ -33,7 +34,14 @@ Object.assign(pageState, toPageState(fixture));
 
 const goto = vi.hoisted(() => vi.fn());
 const preloadCode = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto, preloadCode }));
+const arrival = vi.hoisted(() => ({ arrived: undefined as (() => void) | undefined }));
+vi.mock('$app/navigation', () => ({
+	goto,
+	preloadCode,
+	afterNavigate: (callback: () => void) => {
+		arrival.arrived = callback;
+	}
+}));
 
 vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
 vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
@@ -584,5 +592,47 @@ describe('Staff login -- the exchange carries the Staff session (#2434)', () => 
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`/practices/${firstMembership.practiceId}`));
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith('/api/staff/session');
+	});
+});
+
+const SESSION_ENDED = 'For your security, we signed you out. Sign in again to continue.';
+
+async function setupAfterSignOut({ hasSessionEnded = false } = {}) {
+	apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
+	if (hasSessionEnded) Object.assign(pageState, toPageState({ ...fixture, ...afterSessionEnded }));
+	await render(Page, {});
+	goto.mockImplementationOnce(async () => arrival.arrived?.());
+	await gotoWithOutcome(pageState.url.pathname, 'Signed out');
+	return testPage.getByRole('status');
+}
+
+describe('Staff login -- after Sign out (#4110)', () => {
+	it('says it in a focused status, with the form ready under it', async () => {
+		const status = await setupAfterSignOut();
+
+		await expect.element(status).toHaveTextContent('Signed out');
+		await expect.element(status).toHaveFocus();
+		await expect.element(testPage.getByLabelText('Email address')).toBeVisible();
+	});
+
+	it('shows it alone when the session had also ended by itself, and still after a refused submit', async () => {
+		const status = await setupAfterSignOut({ hasSessionEnded: true });
+
+		await expect.element(status).toHaveTextContent('Signed out');
+		expect(testPage.getByText(SESSION_ENDED).elements()).toHaveLength(0);
+
+		await testPage.getByRole('button', { name: 'Sign in' }).click();
+		await expect.element(testPage.getByRole('link', { name: 'Enter your password' })).toBeVisible();
+		await expect.element(testPage.getByText('Signed out')).not.toBeInTheDocument();
+		expect(testPage.getByText(SESSION_ENDED).elements()).toHaveLength(0);
+	});
+
+	it('does not say it again when the person comes back to the page', async () => {
+		const status = await setupAfterSignOut();
+		await expect.element(status).toBeVisible();
+
+		arrival.arrived?.();
+
+		await expect.element(status).not.toBeInTheDocument();
 	});
 });

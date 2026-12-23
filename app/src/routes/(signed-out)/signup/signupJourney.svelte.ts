@@ -28,12 +28,9 @@
  * would cost more than that.
  */
 
-import { refreshAll } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { apiFetch } from '#lib/api.js';
-import { gotoWithOutcome } from '#lib/outcome.js';
-import { unregisterPushSubscription } from '#lib/pushRegistration.js';
-import { SIGNED_OUT_MESSAGE, signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
+import { signOutTo } from '#lib/signOutTo.js';
+import type { SignOutOutcome } from '#lib/signOutOutcome.js';
 import type { JourneyStep } from '#lib/components/organisms/StepRail.types.js';
 import type { FormError } from '#lib/formSubmission.svelte.js';
 import { CHANGE_QUERY } from '#lib/intakeJourney.js';
@@ -46,18 +43,8 @@ import { TIMEZONE_NEEDED, detectTimezone } from '#lib/timezones.js';
  * layout's read runs again first, so the first page asks for the address
  * and password it asks anyone else for as it says she is signed out.
  */
-export async function signOutFromSignup(): Promise<SignOutOutcome> {
-	const outcome = await signOutOfSession({
-		// No Practice, so no push subscription scope to unregister.
-		pushOwner: undefined,
-		fetcher: apiFetch,
-		unregisterPush: unregisterPushSubscription
-	});
-	if (outcome.ok) {
-		await refreshAll();
-		await gotoWithOutcome(resolve('/(signed-out)/signup'), SIGNED_OUT_MESSAGE);
-	}
-	return outcome;
+export function signOutFromSignup(): Promise<SignOutOutcome> {
+	return signOutTo('/(signed-out)/signup', { isLoadStale: true });
 }
 
 /**

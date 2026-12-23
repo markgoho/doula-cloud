@@ -41,6 +41,9 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 	// sessionEnded flag, which is api.ts's "your session expired under you"
 	// path, not this one.
 	await expect(page).toHaveURL(/\/login$/);
+	const signedOut = page.getByRole('status').filter({ hasText: 'Signed out' });
+	await expect(signedOut).toBeVisible();
+	await expect(signedOut).toBeFocused();
 
 	// The cookie was the browser's only credential, so it is gone with the
 	// session.
@@ -58,6 +61,7 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 	await refused;
 	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 	await expect(page.getByText('For your security, we signed you out.')).toHaveCount(0);
+	await expect(signedOut).toHaveCount(0);
 	// #4315: the address follows the redirect, not only the screen.
 	await expect(page).toHaveURL(new RegExp(String.raw`/login\?returnTo=%2Fpractices%2F${practiceId}$`));
 
@@ -72,6 +76,10 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 	await page.getByRole('button', { name: /Your account/ }).first().click();
 	await page.getByRole('button', { name: 'Sign out' }).first().click();
 	await expect(page).toHaveURL(/\/login$/);
+	await expect(signedOut).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+	await expect(signedOut).toHaveCount(0);
 
 	// Going back to an authenticated screen bounces to login, carrying the
 	// address to come back to. She signed out herself, so nothing says she

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
+import { captureLanding } from '#lib/testOutcome.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
 import '#lib/styles/app.css';
@@ -34,13 +35,17 @@ const afterNavigateCallbacks = vi.hoisted(() => [] as ((navigation: { to: { url:
 vi.mock('$app/navigation', () => ({
 	goto,
 	invalidate,
+	refreshAll: vi.fn(),
 	afterNavigate: (callback: (navigation: { to: { url: URL } }) => void) => {
 		afterNavigateCallbacks.push(callback);
 	}
 }));
 
 const signOutOfSession = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
-vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));
+vi.mock('#lib/signOut.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/signOut.js')>()),
+	signOutOfSession
+}));
 
 // One read left in the component itself: `/api/staff/session` for the
 // person behind the avatar menu and the Memberships behind the Practice
@@ -162,16 +167,17 @@ describe('Staff authenticated layout', () => {
 
 	it('signs out of the current Practice and lands on the Staff login screen', async () => {
 		await setup();
+		const landing = captureLanding(goto);
 
 		const signOutButton = await openAvatarMenu();
 		await signOutButton.click();
 
+		await vi.waitFor(() => expect(landing).toEqual({ href: '/login', message: 'Signed out' }));
 		expect(signOutOfSession).toHaveBeenCalledWith(
 			expect.objectContaining({
 				pushOwner: { practiceId: 'practice-1' }
 			})
 		);
-		expect(goto).toHaveBeenCalledWith('/login');
 	});
 
 	it('signs out without an unregister when the route carries no Practice', async () => {

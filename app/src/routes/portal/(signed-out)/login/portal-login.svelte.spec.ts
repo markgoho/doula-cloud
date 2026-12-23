@@ -1,6 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { gotoWithOutcome } from '#lib/outcome.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../../routeFixture.js';
@@ -29,7 +30,13 @@ Object.assign(pageState, toPageState(fixture));
 // probe; the sign-in form's own submit flow is unchanged and untouched
 // here.
 
-vi.mock('$app/navigation', () => import('#testing/routePage.js'));
+const arrival = vi.hoisted(() => ({ arrived: undefined as (() => void) | undefined }));
+vi.mock('$app/navigation', async () => ({
+	...(await import('#testing/routePage.js')),
+	afterNavigate: (callback: () => void) => {
+		arrival.arrived = callback;
+	}
+}));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
@@ -190,6 +197,35 @@ describe('Client-portal login -- the session-ended notice (#757)', () => {
 
 		await expect.element(testPage.getByText(/we have sent a sign-in link/i)).toBeVisible();
 		expect(testPage.getByText(NOTICE).elements()).toHaveLength(0);
+	});
+});
+
+async function setupAfterSignOut({ hasSessionEnded = false } = {}) {
+	await setupSessionEnded({ hasSessionEnded });
+	goto.mockImplementationOnce(async () => arrival.arrived?.());
+	await gotoWithOutcome(pageState.url.pathname, 'Signed out');
+	return testPage.getByRole('status');
+}
+
+describe('Client-portal login -- after Sign out (#4110)', () => {
+	it('says it in a focused status, with the form ready under it', async () => {
+		const status = await setupAfterSignOut();
+
+		await expect.element(status).toHaveTextContent('Signed out');
+		await expect.element(status).toHaveFocus();
+		await expect.element(testPage.getByLabelText('Email address')).toBeVisible();
+	});
+
+	it('shows it alone when the session had also ended by itself, and still after a refused submit', async () => {
+		const status = await setupAfterSignOut({ hasSessionEnded: true });
+
+		await expect.element(status).toHaveTextContent('Signed out');
+		expect(testPage.getByText(/For your security/).elements()).toHaveLength(0);
+
+		await testPage.getByRole('button', { name: 'Send me a sign-in link' }).click();
+		await expect.element(testPage.getByRole('link', { name: 'Enter your email address' })).toBeVisible();
+		await expect.element(testPage.getByText('Signed out')).not.toBeInTheDocument();
+		expect(testPage.getByText(/For your security/).elements()).toHaveLength(0);
 	});
 });
 

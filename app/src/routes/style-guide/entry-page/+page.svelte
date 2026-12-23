@@ -5,6 +5,7 @@
 		hasError?: boolean;
 		isPickerShown?: boolean;
 		hasLede?: boolean;
+		hasOutcome?: boolean;
 	}
 
 	/*
@@ -17,7 +18,9 @@
 		{ name: 'Entry page, with errors', props: { hasError: true } },
 		{ name: 'Entry page, with the Practice picker', props: { isPickerShown: true } },
 		// #2025: the one line under the title that says which door this is.
-		{ name: 'Entry page, with a lede', props: { hasLede: true } }
+		{ name: 'Entry page, with a lede', props: { hasLede: true } },
+		// #4110: what a sign-in page says after Sign out.
+		{ name: 'Entry page, with an outcome', props: { hasOutcome: true } }
 	];
 </script>
 
@@ -44,7 +47,7 @@
 	let email = $state('anne-marie.ochieng-whitfield@highland-midwifery-group.example.org');
 	let password = $state('');
 
-	let { hasError = false, isPickerShown = false, hasLede = false }: Properties = $props();
+	let { hasError = false, isPickerShown = false, hasLede = false, hasOutcome = false }: Properties = $props();
 
 	const noop = () => {};
 </script>
@@ -109,6 +112,7 @@
 <EntryPage
 	title="Sign in"
 	lede={hasLede ? 'For doulas and practice owners.' : undefined}
+	outcome={hasOutcome ? 'Signed out' : undefined}
 	errorSummary={hasError ? errorSummary : undefined}
 	{content}
 />

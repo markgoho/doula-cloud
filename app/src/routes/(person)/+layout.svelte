@@ -42,14 +42,12 @@
 	 * both need, so mounting together on every visit to /account costs one
 	 * request, not two.
 	 */
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
+	import { apiFetchWithSession } from '#lib/api.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
-	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
-	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
+	import { signOutTo } from '#lib/signOutTo.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
 	import StaffShell from '#lib/components/organisms/StaffShell.svelte';
@@ -80,19 +78,6 @@
 	});
 
 	let feedback = $state<StaffFeedback>();
-
-	async function handleSignOut(): Promise<SignOutOutcome> {
-		const outcome = await signOutOfSession({
-			// /account never carries a Practice, so there is no push
-			// subscription scope to unregister here (contrast
-			// practices/+layout.svelte's pushUnsubscribeURL()).
-			pushOwner: undefined,
-			fetcher: apiFetch,
-			unregisterPush: unregisterPushSubscription
-		});
-		if (outcome.ok) await goto(resolve('/(signed-out)/login'));
-		return outcome;
-	}
 </script>
 
 <Link href="#main" label="Skip to main content" variant="skip" />
@@ -111,7 +96,7 @@
 	{email}
 	accountHref={resolve('/(person)/account')}
 	onOpenFeedback={() => feedback?.open()}
-	signOut={handleSignOut}
+	signOut={() => signOutTo('/(signed-out)/login')}
 >
 	{@render children()}
 </StaffShell>
