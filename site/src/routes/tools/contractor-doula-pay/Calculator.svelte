@@ -76,6 +76,7 @@ changes a field, and nothing leaves the page.
 		<RadioGroup
 			name="split"
 			legend="How the contractor is paid"
+			isInline
 			options={[
 				{ value: 'percent', label: 'A percentage of the fee' },
 				{ value: 'flat', label: 'A flat amount for each client' }
