@@ -93,6 +93,7 @@ func TestAmounts_AreLeftOutForAContractorOnEveryElectronicResponse(t *testing.T)
 				{ControlNumber: "1", PaidCents: upstateRate},
 				{ControlNumber: "2", Adjustments: []clearinghouse.Adjustment{{GroupCode: "CO", ReasonCode: limitCode, AmountCents: 12_000}}},
 			}})
+			noAmount(t, "Activity", e.reply(http.MethodGet, e.PracticeURL("/activity"), http.StatusOK))
 			paid := e.reply(http.MethodGet, url, http.StatusOK)
 			wantsAmounts(t, reader, "the Claim paid in part", paid, `"paidCents"`, "Paid in part ($", "for this service has been reached")
 			wantsAmounts(t, reader, "the list paid in part", e.reply(http.MethodGet, e.base(), http.StatusOK), "Paid in part ($")
