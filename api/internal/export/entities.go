@@ -395,14 +395,15 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_line.csv",
-			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged.",
+			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged. The Payer period, name, NPI, minutes, region, rate and amounts are empty until the version is sent.",
 			header:      []string{"id", colVersionID, colClaimID, "version", colPosition, colVisitID, "service_date", colPayerID, "program_id", "payer_period_id", "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at"},
 			query: `SELECT l.id::text, l.version_id::text, v.claim_id::text, v.version::text, l.position::text, l.visit_id::text, l.service_date::text,
-			               l.payer_id, l.program_id, l.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
-			               l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, l.rendering_name, l.rendering_npi, l.minutes::text, l.region, l.region_place,
-			               l.rate_cents::text, l.rate_effective_from::text, l.expected_cents::text, l.charge_cents::text, l.limits::text,
+			               l.payer_id, l.program_id, sent.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
+			               l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, sent.rendering_name, sent.rendering_npi, sent.minutes::text, sent.region, sent.region_place,
+			               sent.rate_cents::text, sent.rate_effective_from::text, sent.expected_cents::text, sent.charge_cents::text, l.limits::text,
 			               l.practitioner_attested_by::text, l.practitioner_attested_at::text
 			          FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id
+			          LEFT JOIN claim_lines sent ON sent.id = l.id AND v.status = 'frozen'
 			         WHERE l.practice_id = $1
 			         ORDER BY v.claim_id, v.version, l.position`,
 		},
