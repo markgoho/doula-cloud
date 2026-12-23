@@ -125,6 +125,14 @@ Export was previously this ADR's own "stated prerequisite in product terms, not 
 
 Point 2 above wrote the forfeit as one `credit_ledger` row for the whole balance, naming no lot. That took the balance to zero and left every lot reading as unspent, so a refund or a consumption after finalization could still draw on a lot and take the balance below zero. The forfeit is now one `forfeit` row per lot that still holds Credits, each naming its lot through `drawn_lot_id` and taking exactly what that lot holds, all at the finalization's own instant (`billing.Forfeit`, migration 00176). The ledger still sums to zero for a fully forfeited Practice, and the act still carries its own who and when. What changes is that every Credit that leaves the ledger now names the lot it left, so the sum of what a Practice's lots hold is its balance, and the database refuses any draw that would take a lot below zero.
 
+## Amendment, 2026-12-23: enrollment tasks and their PDFs are kept ([#4396](https://github.com/markgoho/doula-cloud/issues/4396))
+
+A Practice's payer enrollments (`payer_enrollments`), the tasks the clearinghouse set for them (`payer_enrollment_tasks`) and the signed PDF a Staff member uploaded for a task came after the table list above, which does not name them. They are kept at finalization, locked with the rest of the Practice.
+
+This follows from what is already decided here. Finalization does only what this record lists: it erases each Client, finishes each hold, empties the returned claim files, deletes the requests that were never added, forfeits the balance and stamps the row. A Practice's own fields are not touched, because it is a business and not a person. An enrollment is the Practice's own record with a payer. It names no Client, and no Erasure reaches it. A file goes where its row goes: a Signed PDF and a Message attachment stay because `contracts` and `messages` do, so an enrollment task's PDF stays because its task does.
+
+The scheduled sweep of stored files leaves a PDF that a task names. `TestSweep_AfterAnErasureOrAFinalDeletionOnlyNamedObjectsStay` in `api/internal/storedobject` checks after a finalization that the task still names its PDF and that the PDF is still stored.
+
 ## Considered and rejected
 
 **Refusing Erasure outright while a Medicaid claim is unexpired ([#1094](https://github.com/markgoho/doula-cloud/issues/1094)).** Simpler to build and worse to read: a Client who asks is told "no" for six to ten years, and her Practice's own non-billed data about her stays too, which no regulation asks for. Holding only the claim-carried fields, and running everything else exactly as before, was chosen instead.

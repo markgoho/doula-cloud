@@ -51,6 +51,7 @@ type store struct {
 	stuck    bool
 	unlisted bool
 	cutOff   bool
+	listed   int
 }
 
 func (s *store) Put(ctx context.Context, path, contentType string, r io.Reader) error {
@@ -71,11 +72,13 @@ func (s *store) Delete(ctx context.Context, path string) error {
 	return s.MemoryStore.Delete(ctx, path) //nolint:wrapcheck // a test double
 }
 
-func (s *store) List(ctx context.Context, prefix string) ([]string, error) {
+func (s *store) List(ctx context.Context, prefix, from string, limit int) ([]string, error) {
 	if s.unlisted {
 		return nil, errors.New("the store cannot list")
 	}
-	return s.MemoryStore.List(ctx, prefix) //nolint:wrapcheck // a test double
+	paths, err := s.MemoryStore.List(ctx, prefix, from, limit)
+	s.listed += len(paths)
+	return paths, err //nolint:wrapcheck // a test double
 }
 
 type env struct {
@@ -102,7 +105,7 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 
 func (e *env) stored() []string {
 	e.T.Helper()
-	paths, err := e.store.MemoryStore.List(e.T.Context(), "")
+	paths, err := e.store.MemoryStore.List(e.T.Context(), "", "", 1_000_000)
 	if err != nil {
 		e.T.Fatal(err)
 	}
@@ -349,9 +352,16 @@ func TestSweep_RefusedOutsideTheWorkerDoorAndWhenTheStoreCannotList(t *testing.T
 	e := newEnv(t)
 	beside := e.keep(e.messageBeside())
 
-	if err := e.sweepFails(storedobject.MessageAttachments, testdb.Practice(e.Practice.ID)); err == nil || !strings.Contains(err.Error(), "only by the scheduled sweep") {
+	if err := e.sweepFails(storedobject.MessageAttachments, testdb.Practice(e.Practice.ID)); err == nil || !strings.Contains(err.Error(), "row-level security") {
 		t.Errorf("sweep = %v, want it refused", err)
 	}
+	func() {
+		tx := e.DB.BeginAs(t, testdb.Practice(e.Practice.ID))
+		defer func() { _ = tx.Rollback() }()
+		if _, err := tx.ExecContext(t.Context(), `SELECT unnamed_objects($1::text[])`, []string{beside}); err == nil || !strings.Contains(err.Error(), "only by the scheduled sweep") {
+			t.Errorf("unnamed_objects = %v, want it refused", err)
+		}
+	}()
 	e.store.unlisted = true
 	if err := e.sweepFails(storedobject.MessageAttachments); err == nil {
 		t.Error("sweep = nil, want the store's failure")
@@ -388,6 +398,11 @@ func TestSweep_AfterAnErasureOrAFinalDeletionOnlyNamedObjectsStay(t *testing.T) 
 			tc.goes(e)
 			if n := testdb.Scalar[int](t, e.DB.Admin, tc.done); n != 1 {
 				t.Fatal("it did not finish")
+			}
+			for i, u := range uploads[1:] {
+				if got := testdb.Scalar[string](t, e.DB.Admin, u.named); got != named[i] {
+					t.Errorf("%s: the row names %q, want it to go on naming %q", u.name, got, named[i])
+				}
 			}
 			for _, u := range uploads[1:] {
 				e.sweeps(u.prefix)

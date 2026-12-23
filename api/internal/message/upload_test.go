@@ -11,7 +11,7 @@ import (
 
 func (e *env) storedAttachments() []string {
 	e.T.Helper()
-	paths, err := e.store.List(e.T.Context(), "messages/")
+	paths, err := e.store.List(e.T.Context(), "messages/", "", 100)
 	if err != nil {
 		e.T.Fatalf("list the store: %v", err)
 	}

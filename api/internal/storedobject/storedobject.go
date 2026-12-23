@@ -29,6 +29,10 @@ const (
 
 const discardTimeout = 10 * time.Second
 
+// PageSize is how many objects one run of a Sweeper reads: the most GCS gives
+// for one list request.
+const PageSize = 1000
+
 // Put uploads r to path, which must never have been used before, and holds
 // path until tx ends so that Sweeper leaves it alone meanwhile. The caller
 // saves the row that names path on the same tx, and calls Discard if it
@@ -57,7 +61,8 @@ func Discard(ctx context.Context, tx *sql.Tx, store objectstore.ObjectStore, pat
 	}
 }
 
-// Sweeper deletes every object under Prefix that no row names. It is an
+// Sweeper deletes the objects under Prefix that no row names, one page of the
+// bucket a run, and starts again after the last page. It is an
 // outbox.Processor on the drain, as idempotency.Sweeper is. unnamed_objects
 // decides which those are, and never answers with one whose upload is still
 // under way.
@@ -71,9 +76,22 @@ type Sweeper struct {
 // database can find the objects to restore with it (docs/infrastructure.md,
 // "Recovery point"). A path holds ids and no name.
 func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO stored_object_sweeps (prefix) VALUES ($1) ON CONFLICT DO NOTHING`, s.Prefix); err != nil {
+		return fmt.Errorf("storedobject: start sweeping %s: %w", s.Prefix, err)
+	}
+	var from string
+	err := tx.QueryRowContext(ctx, `SELECT next_path FROM stored_object_sweeps WHERE prefix = $1 FOR UPDATE SKIP LOCKED`, s.Prefix).Scan(&from)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil // another drain is on this page
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("storedobject: read where %s was left: %w", s.Prefix, err)
+	}
+
 	// Listed before the database is asked, so every path here was uploaded
 	// under a lock the question then finds held or let go.
-	stored, err := s.Store.List(ctx, s.Prefix)
+	stored, err := s.Store.List(ctx, s.Prefix, from, PageSize)
 	if err != nil {
 		return fmt.Errorf("storedobject: list: %w", err)
 	}
@@ -89,5 +107,19 @@ func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 		}
 		log.Printf("storedobject: deleted %s, which no row names", path)
 	}
-	return failed
+	if failed != nil || len(unnamed) > 0 {
+		// unnamed_objects gives at most 200, so this page may hold more. The
+		// next run reads it again.
+		return failed
+	}
+
+	next := ""
+	if len(stored) == PageSize {
+		next = stored[PageSize-1]
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE stored_object_sweeps SET next_path = $2 WHERE prefix = $1`, s.Prefix, next); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("storedobject: note where %s was left: %w", s.Prefix, err)
+	}
+	return nil
 }
