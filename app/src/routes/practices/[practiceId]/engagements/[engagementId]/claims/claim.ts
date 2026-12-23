@@ -17,6 +17,7 @@ import type {
 
 export type {
 	ClaimCorrection,
+	ClaimLate,
 	ClaimLine,
 	ClaimProblem,
 	ClaimStanding,
@@ -170,6 +171,8 @@ What the sender states to let a Claim through a check that did not answer, or wi
 export interface SendStatements {
 	coverageConfirmedElsewhere: boolean;
 	paymentTrackedElsewhere: boolean;
+	delayReason?: string;
+	delayEndedOn?: string;
 }
 
 export async function sendClaim(reference: ClaimReference, statements: SendStatements): Promise<ClaimResult> {

@@ -76,14 +76,11 @@ type RegionArea struct {
 // was told, and CorrectionTries is how many corrections the payer accepts
 // before the claim cannot be sent again.
 type Filing struct {
-	TimelyDays      int `json:"timelyDays,omitempty"`
-	FinalMonths     int `json:"finalMonths,omitempty"`
-	CorrectionDays  int `json:"correctionDays,omitempty"`
-	CorrectionTries int `json:"correctionTries,omitempty"`
-	// ReviewRoute is what a person does when the claim can no longer be sent
-	// again, in plain words, absent where the file names none.
-	ReviewRoute string `json:"reviewRoute,omitempty"`
-	Source      string `json:"source"`
+	TimelyDays      int    `json:"timelyDays,omitempty"`
+	FinalMonths     int    `json:"finalMonths,omitempty"`
+	CorrectionDays  int    `json:"correctionDays,omitempty"`
+	CorrectionTries int    `json:"correctionTries,omitempty"`
+	Source          string `json:"source"`
 }
 
 // DenialSend is how a payer takes a claim it denied when it is sent again.
@@ -240,7 +237,7 @@ func (f *Filing) TimelyBy(dateOfService string) (string, bool) {
 	if f == nil || f.TimelyDays == 0 {
 		return "", false
 	}
-	return shift(dateOfService, 0, 0, f.TimelyDays)
+	return shift(dateOfService, 0, f.TimelyDays)
 }
 
 // FinalBy is the last day a claim for a date of service can be payable at all.
@@ -248,7 +245,7 @@ func (f *Filing) FinalBy(dateOfService string) (string, bool) {
 	if f == nil || f.FinalMonths == 0 {
 		return "", false
 	}
-	return shift(dateOfService, 0, f.FinalMonths, 0)
+	return monthsAfter(dateOfService, f.FinalMonths)
 }
 
 // CorrectBy is the last day to send a correction, counted from the day the
@@ -257,7 +254,7 @@ func (f *Filing) CorrectBy(notified string) (string, bool) {
 	if f == nil || f.CorrectionDays == 0 {
 		return "", false
 	}
-	return shift(notified, 0, 0, f.CorrectionDays)
+	return shift(notified, 0, f.CorrectionDays)
 }
 
 // Until is the day the records behind a claim may stop being kept, counted
@@ -270,15 +267,15 @@ func (r *Retention) Until(paidOn, dateOfService string) (string, bool) {
 	if r.From == FromService {
 		from = dateOfService
 	}
-	return shift(from, r.Years, 0, 0)
+	return shift(from, r.Years, 0)
 }
 
-func shift(date string, years, months, days int) (string, bool) {
+func shift(date string, years, days int) (string, bool) {
 	parsed, err := time.Parse(time.DateOnly, date)
 	if err != nil {
 		return "", false
 	}
-	return parsed.AddDate(years, months, days).Format(time.DateOnly), true
+	return parsed.AddDate(years, 0, days).Format(time.DateOnly), true
 }
 
 func (l Limit) validate() error {
@@ -332,6 +329,9 @@ func (p Payer) validateClaimsFacts() error {
 			f.TimelyDays+f.FinalMonths+f.CorrectionDays+f.CorrectionTries == 0 || !listed(f.Source) {
 			return fail("filing", "needs a window it states and a source the payer lists")
 		}
+	}
+	if reason := p.validateLateClaims(listed); reason != "" {
+		return fmt.Errorf("payer rates: %s %s", p.ID, reason)
 	}
 	if a := p.AfterDenial; a != nil {
 		if (a.Send != SendOriginal && a.Send != SendReplacement) || !listed(a.Source) {
@@ -392,8 +392,9 @@ func (f File) validateProgram(p Payer) error {
 
 // inherit gives each Managed Care plan the program's region rule, standing
 // order, billing provider rules, not-covered list and unmodeled limits, so a plan answers every
-// lookup the program does. Filing and AfterDenial are not inherited: a plan's
-// own deadlines and its rule for a denied claim are not published.
+// lookup the program does. Filing, LateClaims, LateReview and AfterDenial are
+// not inherited: a plan's own deadlines and its rule for a denied claim are not
+// published.
 func (f File) inherit() {
 	for index, p := range f.Payers {
 		if p.Kind != KindManagedCare {

@@ -3,6 +3,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import VoidClaim from './VoidClaim.svelte';
@@ -41,6 +42,21 @@
 		return facts;
 	});
 
+	const reviewRows = $derived.by(() => {
+		if (standing.state !== 'cannot_send_again') return [];
+		const review = standing.review;
+		if (!review) return [{ label: 'Review or appeal', value: 'None on record' }];
+		return [
+			{ label: 'Review', value: review.name },
+			{ label: 'For', value: review.for },
+			{ label: 'Needs', value: review.needs },
+			review.requestBy
+				? { label: 'Ask by', value: formatCalendarDay(review.requestBy) }
+				: { label: 'Time to ask', value: `${review.days} days from the date of that denial` },
+			...review.sendTo.map((address, index) => ({ label: index === 0 ? 'Send to' : 'Or', value: address }))
+		];
+	});
+
 	function stepFor(code: string): ClaimStep {
 		if (code === 'refile') return 'refile';
 		return code === 'correct' ? 'correct' : 'check-status';
@@ -66,6 +82,9 @@
 	{/if}
 	{#if standingFacts.length > 0}
 		<RecordFacts facts={standingFacts} isPacked />
+	{/if}
+	{#if reviewRows.length > 0}
+		<SummaryList rows={reviewRows} />
 	{/if}
 	{#if action}
 		{#if isButton}

@@ -144,10 +144,10 @@ var seedStatements = []string{
 	     '{"m":"zz:claim_lines.limits"}', 100, 100, 100)`,
 	`INSERT INTO claim_visits (practice_id, claim_id, visit_id) VALUES ({practice}, {id15}, {id12})`,
 	`INSERT INTO claim_submissions (practice_id, claim_id, version_id, created_at, requested_by, status, dead_letter_reason, last_error,
-	     clearinghouse_claim_id, clearinghouse_submission_id, outcome, answered_at, problems)
+	     clearinghouse_claim_id, clearinghouse_submission_id, outcome, answered_at, problems, delay_reason, delay_ended_on)
 	 VALUES ({practice}, {id15}, {id16}, {time}, {staff}, 'dead_lettered', {dead}, 'zz:claim_submissions.last_error',
 	     'zz:claim_submissions.clearinghouse_claim_id', 'zz:claim_submissions.clearinghouse_submission_id', 'not_sent', {time},
-	     '["zz:claim_submissions.problems"]')`,
+	     '["zz:claim_submissions.problems"]', 'zz:claim_submissions.delay_reason', '2027-05-20')`,
 	`INSERT INTO claim_files (id, practice_id, kind, transaction_id, received_at, contents, raw)
 	 VALUES ({id19}, {practice}, 'remittance', 'zz:claim_files.transaction_id', {time},
 	     '{"patientControlNumber":"{pcn}","m":"zz:claim_files.contents"}', 'zz:claim_files.raw')`,

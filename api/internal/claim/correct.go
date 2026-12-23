@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json/v2"
-	"errors"
 	"net/http"
 	"regexp"
 	"slices"
@@ -34,6 +33,9 @@ const (
 	MsgModifierShape    = "Each modifier is two letters or digits, and a line takes four at most"
 	maxReasonLength     = 500
 	labelCannotSend     = "Can't be sent again"
+	labelCannotSendYet  = "Can't be sent"
+	labelCorrectBy      = "Correct by"
+	labelNotSent        = "Not sent"
 	diffVersion         = "version"
 	diffFrom            = "from"
 	diffFrequency       = "frequencyCode"
@@ -87,51 +89,25 @@ func correctionsSpent(ctx context.Context, tx *sql.Tx, claimID string) (int, err
 	return spent, wrap(err)
 }
 
-func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, filing *payerrates.Filing, today string) (Standing, error) {
-	var paidOn string
-	err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(p.paid_on, p.received_at::date)::text FROM claim_payments p
-		  WHERE p.version_id = (SELECT corrects_version_id FROM claim_versions WHERE id = $1)
-		  ORDER BY p.received_at DESC, p.id DESC LIMIT 1`, in.versionID).Scan(&paidOn)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return st, wrap(err)
-	}
+func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, payer payerrates.Payer, today string) (Standing, error) {
 	spent, err := correctionsSpent(ctx, tx, in.claimID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
 	}
-	st.State, st.Label = StateNotSent, "Not sent"
-	if filing != nil && filing.CorrectionTries > 0 {
-		left := max(filing.CorrectionTries-spent, 0)
+	if payer.Filing != nil && payer.Filing.CorrectionTries > 0 {
+		left := max(payer.Filing.CorrectionTries-spent, 0)
 		st.TriesLeft = &left
 	}
-	if by, ok := filing.CorrectBy(paidOn); ok {
-		st.Deadline = &StatusDeadline{Label: "Correct by", Date: by}
-		if by < today {
-			return cannotSendCorrection(st, "The time to correct this Claim ended on "+prettyDate(by)+".", filing), nil
-		}
+	if st.State == StateCannotSend {
+		return st, nil
 	}
 	if st.TriesLeft != nil && *st.TriesLeft == 0 {
-		return cannotSendCorrection(st, "The payer accepts a set number of corrections of a Claim, and this one has used them.", filing), nil
+		return cannotSend(st, labelCannotSend, triesSpent(payer.Filing), reviewOf(payer, in.lines, today, returned{})), nil
 	}
+	st.State, st.Label = StateNotSent, labelNotSent
 	st.Action = &StatusAction{Code: ActionSend, Text: "Send the correction"}
 	return st, nil
-}
-
-func reviewRoute(filing *payerrates.Filing) string {
-	if filing == nil || filing.ReviewRoute == "" {
-		// coverage:ignore reason: only a payer whose filing window carries no review route reaches this, and the one payer a Claim can reach today names it
-		return ""
-	}
-	return " " + filing.ReviewRoute
-}
-
-func cannotSendCorrection(st Standing, why string, filing *payerrates.Filing) Standing {
-	st.State, st.Label, st.Reason = StateCannotSend, labelCannotSend, why+reviewRoute(filing)
-	st.Action, st.Deadline = nil, nil
-	return st
 }
 
 func loadCorrection(ctx context.Context, tx *sql.Tx, versionID string) (*Correction, error) {
@@ -361,7 +337,7 @@ func sendWithdrawal(ctx context.Context, w apierr.Reply[View], r *http.Request, 
 		internalError(w)
 		return
 	}
-	if err := queueSubmission(ctx, c, view, nil); err != nil {
+	if err := queueSubmission(ctx, c, view, nil, nil); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return

@@ -1,0 +1,133 @@
+package payerrates
+
+import (
+	"slices"
+	"time"
+)
+
+// LateUse is which sending of a Claim a delay reason may be given for.
+type LateUse string
+
+// The three sendings: a Claim's first, one the payer denied or returned that
+// goes again as an original, and the correction of a paid one.
+const (
+	LateFirst      LateUse = "first"
+	LateResent     LateUse = "resent"
+	LateCorrection LateUse = "correction"
+)
+
+// LateSend is how a claim with a delay reason reaches the payer.
+type LateSend string
+
+// LatePaper is a reason the payer takes only on paper, and LateUnsupported one
+// it takes with a fact a Claim here does not hold. Both are listed for a
+// person to read, and neither is one a Claim is sent with.
+const (
+	LateElectronic  LateSend = "electronic"
+	LatePaper       LateSend = "paper"
+	LateUnsupported LateSend = "unsupported"
+)
+
+// DelayReason is one reason a payer accepts for a claim past its filing
+// window. Days count from the day the delay ended, which the sender gives, or
+// from the payer's own answer where FromAnswer is true.
+type DelayReason struct {
+	Code  string    `json:"code"`
+	Label string    `json:"label"`
+	Send  LateSend  `json:"send"`
+	Fits  []LateUse `json:"fits"`
+	// Show is what the payer expects the Practice to have on file.
+	Show       string `json:"show,omitempty"`
+	DateLabel  string `json:"dateLabel,omitempty"`
+	FromAnswer bool   `json:"fromAnswer,omitempty"`
+	Days       int    `json:"days,omitempty"`
+	// FirstClaimOnly is true where the payer refuses the reason once the
+	// provider has sent it any claim for the same person.
+	FirstClaimOnly bool   `json:"firstClaimOnly,omitempty"`
+	Source         string `json:"source"`
+}
+
+// LateClaims is what a payer asks of a claim past its filing window. A payer
+// with a window and no LateClaims has not said, so its late claims are not
+// sent.
+type LateClaims struct {
+	// TimelinessCode is the adjustment code of a denial for lateness.
+	TimelinessCode string        `json:"timelinessCode"`
+	RecordsYears   int           `json:"recordsYears"`
+	Source         string        `json:"source"`
+	Reasons        []DelayReason `json:"reasons"`
+}
+
+// LateReview is where a person asks a payer to pay a claim past its final
+// window.
+type LateReview struct {
+	Name string `json:"name"`
+	// For is the only cause of delay the payer considers, and Needs what has
+	// to come first.
+	For    string   `json:"for"`
+	Needs  string   `json:"needs"`
+	Days   int      `json:"days"`
+	SendTo []string `json:"sendTo"`
+	Source string   `json:"source"`
+}
+
+// EndsOn is the last day a claim may be sent with the reason, counted from the
+// day the delay ended.
+func (r DelayReason) EndsOn(ended string) (string, bool) {
+	return shift(ended, 0, r.Days)
+}
+
+// Electronic is the reason a Claim may be sent with under a code.
+func (l *LateClaims) Electronic(code string) (DelayReason, bool) {
+	if l == nil {
+		return DelayReason{}, false
+	}
+	at := slices.IndexFunc(l.Reasons, func(r DelayReason) bool { return r.Code == code && r.Send == LateElectronic })
+	if at < 0 {
+		return DelayReason{}, false
+	}
+	return l.Reasons[at], true
+}
+
+func (r DelayReason) valid() bool {
+	if r.Code == "" || r.Label == "" || len(r.Fits) == 0 {
+		return false
+	}
+	for _, use := range r.Fits {
+		if use != LateFirst && use != LateResent && use != LateCorrection {
+			return false
+		}
+	}
+	return r.Send == LatePaper || r.Send == LateUnsupported || (r.Send == LateElectronic && r.Show != "" && r.Days > 0 && (r.DateLabel == "") == r.FromAnswer)
+}
+
+func (p Payer) validateLateClaims(listed func(string) bool) string {
+	if l := p.LateClaims; l != nil {
+		if l.TimelinessCode == "" || l.RecordsYears <= 0 || len(l.Reasons) == 0 || !listed(l.Source) {
+			return "lateClaims needs a timeliness code, the years records are kept, a reason and a source the payer lists"
+		}
+		for _, r := range l.Reasons {
+			if !r.valid() || !listed(r.Source) {
+				return "lateClaims reason " + r.Code + " is not one a Claim can be checked against, or cites a source the payer does not list"
+			}
+		}
+	}
+	if r := p.LateReview; r != nil && (r.Name == "" || r.For == "" || r.Needs == "" || r.Days <= 0 || len(r.SendTo) == 0 || !listed(r.Source)) {
+		return "lateReview needs a name, what it is for, what comes first, its days, where it goes and a source the payer lists"
+	}
+	return ""
+}
+
+// monthsAfter keeps to the end of a shorter month: two years from February 29
+// is February 28.
+func monthsAfter(date string, months int) (string, bool) {
+	parsed, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return "", false
+	}
+	moved := parsed.AddDate(0, months, 0)
+	if moved.Day() != parsed.Day() {
+		moved = moved.AddDate(0, 0, -moved.Day())
+	}
+	return moved.Format(time.DateOnly), true
+}

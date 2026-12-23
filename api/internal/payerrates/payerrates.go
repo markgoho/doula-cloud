@@ -86,6 +86,8 @@ type Payer struct {
 	RegionRule    *RegionRule    `json:"regionRule,omitempty"`
 	Filing        *Filing        `json:"filing,omitempty"`
 	AfterDenial   *AfterDenial   `json:"afterDenial,omitempty"`
+	LateClaims    *LateClaims    `json:"lateClaims,omitempty"`
+	LateReview    *LateReview    `json:"lateReview,omitempty"`
 	Retention     *Retention     `json:"retention,omitempty"`
 	StandingOrder *StandingOrder `json:"standingOrder,omitempty"`
 	// BillingProvider is what the payer asks of whoever bills for a doula.

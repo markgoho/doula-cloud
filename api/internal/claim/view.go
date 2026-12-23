@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/superbill"
 )
 
 var errNoClaim = errors.New("claim: no such claim")
@@ -112,12 +113,26 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			v.Submission = &sub
 		}
 	}
-	if v.ClaimStatus, err = deriveStatus(ctx, tx, statusInput{
+	in := statusInput{
 		practiceID: practiceID, claimID: claimID, versionID: v.VersionID, versionStatus: v.Status, frequency: v.FrequencyCode,
 		follows: v.follows, lines: v.Lines, submission: v.Submission,
-	}); err != nil {
+	}
+	if v.ClaimStatus, err = deriveStatus(ctx, tx, in); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
+	}
+	canGo := v.Status == StatusDraft || (v.Submission != nil && v.Submission.CanSendAgain)
+	if canGo && len(v.Lines) > 0 && v.ClaimStatus.State != StateCannotSend {
+		today, err := superbill.PracticeToday(ctx, tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, wrap(err)
+		}
+		payer, _ := payerrates.Must().Payer(v.Lines[0].PayerID)
+		if v.Late, err = loadLate(ctx, tx, payer, in, today); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
 	}
 	if a := v.ClaimStatus.Action; a != nil && a.Code == ActionCheckStatus {
 		if payer, _ := payerrates.Must().Payer(v.Lines[0].PayerID); !takesStatusCheck(payer) {

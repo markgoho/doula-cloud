@@ -39,7 +39,7 @@ func (e *env) deliver(eventID, resource, transactionID string) int {
 	handler := webhookarrival.Record(e.DB.App, webhookarrival.Stedi,
 		clearinghouse.WebhookHandler(e.DB.App, e.fake, webhookKey, clearinghouse.Test, e.registry))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		handler.ServeHTTP(w, r.WithContext(clock.Into(r.Context(), func() time.Time { return today })))
+		handler.ServeHTTP(w, r.WithContext(clock.Into(r.Context(), func() time.Time { return e.now })))
 	}))
 	e.T.Cleanup(srv.Close)
 	body := []byte(`{"id":"evt","object":"v1.event","environment":"TEST","created":"2027-03-20T15:59:00Z","type":"transaction.processed",` +
@@ -48,7 +48,7 @@ func (e *env) deliver(eventID, resource, transactionID string) int {
 	if err != nil {
 		e.T.Fatal(err)
 	}
-	header, err := clearinghouse.SignWebhook(webhookKey, eventID, today, body)
+	header, err := clearinghouse.SignWebhook(webhookKey, eventID, e.now, body)
 	if err != nil {
 		e.T.Fatal(err)
 	}
@@ -351,7 +351,7 @@ func TestStatus_APaymentPastTheCorrectionWindowCannotBeSentAgain(t *testing.T) {
 
 	st := e.read(v.ClaimID).ClaimStatus
 	if st.State != claim.StateCannotSend || st.Label != "Can't be sent again" || st.Action != nil || st.Deadline != nil ||
-		!strings.Contains(st.Reason, "Two Year Claim Review") || !strings.HasPrefix(st.Reason, "The time to correct this Claim ended on Mar 2, 2027.") || !strings.Contains(st.Reason, "time limit for filing has passed") {
+		st.Review != nil || strings.Contains(st.Reason, "Two Year") || !strings.HasPrefix(st.Reason, "The time to correct this Claim ended on Mar 2, 2027.") || !strings.Contains(st.Reason, "time limit for filing has passed") {
 		t.Fatalf("status = %+v", st)
 	}
 }
@@ -375,7 +375,7 @@ func TestStatus_ACorrectedClaimThatUsedEveryTryCannotBeSentAgain(t *testing.T) {
 	e.remit("TRN-6", paying("CORRECTION000003", 0))
 
 	st := e.read(v.ClaimID).ClaimStatus
-	if st.State != claim.StateCannotSend || !strings.Contains(st.Reason, "accepts 2 corrections") {
+	if st.State != claim.StateCannotSend || st.Review != nil || !strings.Contains(st.Reason, "accepts 2 corrections") {
 		t.Fatalf("status = %+v", st)
 	}
 }

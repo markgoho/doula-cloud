@@ -154,6 +154,9 @@ type View struct {
 	// Correction is what the person opening a sent Claim as a correction needs:
 	// the version it replaces and the field the payer named (#3476).
 	Correction *Correction `json:"correction,omitempty"`
+	// Late is the question a Claim past the payer's filing window asks before
+	// it is sent (#3864), absent on one that is in time or cannot be sent now.
+	Late *Late `json:"late,omitempty"`
 
 	follows bool
 }
