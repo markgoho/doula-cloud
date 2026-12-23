@@ -33,7 +33,7 @@ import { employmentTypeLabel, roleLabel } from './roles.js';
 The title of every action a write site records: what happened, in a person's words, naming nobody.
 */
 const TITLES = {
-	engagement_created: 'Care started',
+	engagement_created: 'Work started',
 	care_phase_changed: 'Care phase changed',
 	engagement_completed: 'Care ended',
 	engagement_reopened: 'Care reopened',

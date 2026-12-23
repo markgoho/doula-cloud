@@ -1067,6 +1067,36 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await expect.element(before.getByText(/^From\s*Intake\s*to\s*Active$/)).toBeVisible();
 	});
 
+	it('tells work starting apart from care starting (#4115)', async () => {
+		const by = { actorKind: 'staff', actorName: 'Maya Torres' };
+		await setup(
+			fixtureDetail,
+			jsonResponse({
+				items: [
+					{
+						...by,
+						id: 'care',
+						action: 'care_phase_changed',
+						createdAt: '2031-03-02T17:00:00Z',
+						facts: {
+							kind: 'change',
+							values: { statusBefore: 'intake', statusAfter: 'active', causedBy: 'visit_logged', visitScheduledAt: '2031-03-07T17:00:00Z' }
+						}
+					},
+					{ ...by, id: 'work', action: 'engagement_created', createdAt: '2031-03-01T17:00:00Z', facts: { kind: 'care', values: { kind: 'birth' } } }
+				],
+				hasMore: false
+			})
+		);
+		await openSection('Activity');
+
+		const entries = testPage.getByRole('region', { name: 'Activity', exact: true }).getByRole('listitem');
+		await expect.element(entries.filter({ hasText: 'Work started' }).getByText('Birth', { exact: true })).toBeVisible();
+		await expect.element(entries.filter({ hasText: 'Care started' }).getByText('Visit added Mar 7, 2031')).toBeVisible();
+		const newestFirst = entries.elements().map((entry) => /Work started|Care started/.exec(entry.textContent)?.[0]);
+		expect(newestFirst).toEqual(['Care started', 'Work started']);
+	});
+
 	it('shows who changed a fact, from what, to what (#1423)', async () => {
 		await setup(
 			fixtureDetail,

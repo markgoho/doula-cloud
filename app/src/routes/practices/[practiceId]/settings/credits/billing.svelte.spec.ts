@@ -201,11 +201,11 @@ describe('Credits history', () => {
 	it('opens the care a Credit was spent on, and gives an erased Client no name and no link', async () => {
 		await renderBilling();
 
-		const link = testPage.getByRole('link', { name: /^Care started, Anne-Marie/ });
+		const link = testPage.getByRole('link', { name: /^Work started, Anne-Marie/ });
 		await expect.element(link).toBeVisible();
 		await expect.element(link).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1');
-		expect(testPage.getByRole('link', { name: /Care started/ }).elements()).toHaveLength(1);
-		await expect.element(testPage.getByText('Care started', { exact: true }).last()).toBeVisible();
+		expect(testPage.getByRole('link', { name: /Work started/ }).elements()).toHaveLength(1);
+		await expect.element(testPage.getByText('Work started', { exact: true }).last()).toBeVisible();
 	});
 
 	it('says there is no history yet', async () => {
