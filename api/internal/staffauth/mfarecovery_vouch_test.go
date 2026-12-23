@@ -62,7 +62,7 @@ func TestVouchHandler_Refuses(t *testing.T) {
 		{name: "a stale sign-in", verifier: authntest.Verifier{UID: vouchOwnerUID, AuthTime: time.Now().Add(-time.Hour)}, bearer: freshToken, confirm: true, want: http.StatusUnauthorized},
 		{name: "a token for someone else", verifier: authntest.Verifier{UID: "someone-else", AuthTime: time.Now()}, bearer: "someone-elses-token", confirm: true, want: http.StatusUnauthorized},
 		{name: "no confirmation", verifier: freshOwner(), bearer: freshToken, want: http.StatusBadRequest},
-		{name: "a Doula", verifier: freshOwner(), doula: true, bearer: freshToken, confirm: true, want: http.StatusForbidden,
+		{name: "a Doula vouches", verifier: freshOwner(), doula: true, bearer: freshToken, confirm: true, want: http.StatusForbidden,
 			target: func(e *env, _ fixture.StaffRecord) string { return e.Staff.ID }},
 		{name: "a staff id that is not a uuid", verifier: freshOwner(), bearer: freshToken, confirm: true, want: http.StatusBadRequest,
 			target: func(*env, fixture.StaffRecord) string { return notAUUID }},

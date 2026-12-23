@@ -63,7 +63,7 @@ func TestEndSessionsHandler_Refuses(t *testing.T) {
 		target func(e *env) (practiceID, staffID string)
 		want   int
 	}{
-		{"a Doula", false, func(e *env) (string, string) { return e.Practice.ID, e.Staff.ID }, http.StatusForbidden},
+		{"a Doula asks", false, func(e *env) (string, string) { return e.Practice.ID, e.Staff.ID }, http.StatusForbidden},
 		{"an Owner at a different Practice", true, func(e *env) (string, string) {
 			other := fixture.Practice(e.T, e.DB)
 			return other.ID, fixture.Staff(e.T, e.DB, other).ID

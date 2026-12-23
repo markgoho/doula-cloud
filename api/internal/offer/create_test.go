@@ -548,7 +548,7 @@ func TestCreateHandler_ClearedSuppressionAllowsEmailTargetOffer(t *testing.T) {
 // must not send one to somebody an Owner has invited as an Owner.
 func TestCreateHandler_AdminLeavesAnOwnersInvitationAlone(t *testing.T) {
 	f := newFixture(t)
-	testdb.SeedStaffAtPractice(t, f.db, f.practiceID, "uid-admin", []string{"admin"}, employeeType)
+	testdb.SeedStaffAtPractice(t, f.db, f.practiceID, "uid-admin", []string{adminRole}, employeeType)
 	if _, err := f.db.Admin.ExecContext(t.Context(),
 		`INSERT INTO practice_invitations (practice_id, address, roles, employment_type, token_digest, invited_by, expires_at)
 		 VALUES ($1, $2, '{owner}', 'employee', 'mailed', $3, now() + interval '1 day')`, f.practiceID, testAddress, f.ownerID); err != nil {

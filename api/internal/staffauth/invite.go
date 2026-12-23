@@ -170,10 +170,11 @@ func invite(ctx context.Context, tx *sql.Tx, practiceID string, actor Reader, ad
 }
 
 // ErrInvitedAsOwner is MintInvitation's refusal to rewrite an Owner's
-// Invitation for somebody who is not an Owner, and MsgInvitedAsOwner is the
-// sentence both of its callers answer with.
+// Invitation for somebody who is not an Owner.
 var ErrInvitedAsOwner = errors.New("staffauth: address holds a pending invitation as owner")
 
+// MsgInvitedAsOwner is what both of MintInvitation's callers answer
+// ErrInvitedAsOwner with.
 const MsgInvitedAsOwner = "This address already has an invitation as an Owner. Ask an owner of this Practice to change it."
 
 // MintInvitation upserts the pending practice_invitations row for address
