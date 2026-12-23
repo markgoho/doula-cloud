@@ -32,7 +32,8 @@ describe('requestInvoicesExport', () => {
 
 	it('leaves out an order and a period the list does not have', async () => {
 		const fetcher = vi.fn(async () => new Response(''));
-		await requestInvoicesExport(fetcher, 'practice-1', { view: 'all', search: '', order: '', isMine: false, doula: '' });
+		const result = await requestInvoicesExport(fetcher, 'practice-1', { view: 'all', search: '', order: '', isMine: false, doula: '' });
+		expect(result).toMatchObject({ filename: 'invoices.csv' });
 		expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ body: JSON.stringify({ view: 'all', search: '' }) }));
 	});
 

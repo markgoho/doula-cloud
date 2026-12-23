@@ -484,6 +484,14 @@ describe('Visits (#478)', () => {
 		await expect.element(page.getByText('Tue Apr 20, 11:00am')).toBeVisible();
 	});
 
+	it('says who is coming is to be confirmed where the doula was taken off (#2596)', async () => {
+		const later = { ...visits[0], visitId: 'visit-later', scheduledAt: '2027-04-20T15:00:00Z', doulaName: '' };
+
+		await setupVisits({ items: [later, ...visits] });
+
+		await expect.element(page.getByText('To be confirmed', { exact: true })).toBeVisible();
+	});
+
 	it('says when a Visit ends, on the card and in the list (#3935)', async () => {
 		await page.viewport(1440, 900);
 		const night = { ...visits[0], visitId: 'visit-night', scheduledAt: '2027-02-19T03:00:00Z', scheduledEndAt: '2027-02-19T11:00:00Z' };
