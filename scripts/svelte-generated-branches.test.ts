@@ -142,6 +142,29 @@ describe('dropCompilerBranches', () => {
   });
 });
 
+/**
+ * A stand-in for the members a test of generateCoverage alone never calls.
+ */
+const unused = {
+  createCoverageMap: () => fakeMap([]),
+  generateReports: async () => {},
+  getUntestedFiles: async () => [],
+  mergeReports: async () => {},
+  reportThresholds: async () => {},
+};
+
+function fakeMap(names: string[]) {
+  const files = new Set(names);
+  return {
+    files: () => [...files],
+    merge: (other: unknown) => {
+      for (const file of (other as { files(): string[] }).files())
+        files.add(file);
+    },
+    fileCoverageFor: () => ({ data: { branchMap: {}, b: {} } }),
+  };
+}
+
 describe('withoutSvelteCompilerBranches', () => {
   test('filters .svelte files after the provider generates coverage, and leaves other files and members alone', async () => {
     const directory = await mkdtemp(`${tmpdir()}/svelte-branches-`);
@@ -176,9 +199,11 @@ describe('withoutSvelteCompilerBranches', () => {
     };
     const coverageMap = {
       files: () => Object.keys(coverage),
+      merge: () => {},
       fileCoverageFor: (file: string) => coverage[file]!,
     };
     const provider = {
+      ...unused,
       generateCoverage: async (_options: { allTestsRun?: boolean }) =>
         coverageMap,
     };
@@ -194,5 +219,66 @@ describe('withoutSvelteCompilerBranches', () => {
     expect(result).toBe(coverageMap);
     expect(coverage[svelteFile]!.data.b).toEqual({});
     expect(coverage[tsFile]!.data.b).toEqual({ '0': [1, 0] });
+  });
+});
+
+describe('coverage over CI shards (#4091)', () => {
+  const ON_DISK = ['one.ts', 'two.ts', 'untested.ts'];
+
+  function fakeProvider(tested: string[], shard?: object) {
+    const reported: string[][] = [];
+    const judged: string[][] = [];
+    const provider = {
+      ctx: { config: { shard } },
+      createCoverageMap: () => fakeMap([]),
+      getUntestedFiles: async (covered: string[]) =>
+        ON_DISK.filter((file) => !covered.includes(file)),
+      async generateCoverage({ allTestsRun }: { allTestsRun?: boolean }) {
+        const map = fakeMap(tested);
+        if (!allTestsRun) return map;
+        const untested = await provider.getUntestedFiles(map.files());
+        map.merge(fakeMap(untested));
+        return map;
+      },
+      async generateReports(map: { files(): string[] }) {
+        reported.push(map.files());
+      },
+      mergeReports: async (_maps: unknown[]) => {},
+      async reportThresholds(map: { files(): string[] }) {
+        judged.push(map.files());
+      },
+    };
+    const wrapped = withoutSvelteCompilerBranches({
+      getProvider: () => provider,
+    });
+    return { provider: wrapped.getProvider(), reported, judged };
+  }
+
+  test('a shard adds no file it did not load, and judges no threshold', async () => {
+    const shard = fakeProvider(['one.ts'], { index: 1, count: 2 });
+    const provider = await shard.provider;
+    const map = await provider.generateCoverage({ allTestsRun: true });
+    await provider.reportThresholds(map);
+
+    expect(map.files()).toEqual(['one.ts']);
+    expect(shard.judged).toEqual([]);
+  });
+
+  test('a whole run still adds every untested file and judges it', async () => {
+    const whole = fakeProvider(['one.ts']);
+    const provider = await whole.provider;
+    const map = await provider.generateCoverage({ allTestsRun: true });
+    await provider.reportThresholds(map);
+
+    expect(map.files()).toEqual(['one.ts', 'two.ts', 'untested.ts']);
+    expect(whole.judged).toHaveLength(1);
+  });
+
+  test('the merge adds the file no shard loaded, once', async () => {
+    const merge = fakeProvider([]);
+    const provider = await merge.provider;
+    await provider.mergeReports([fakeMap(['one.ts']), fakeMap(['two.ts'])]);
+
+    expect(merge.reported).toEqual([['one.ts', 'two.ts', 'untested.ts']]);
   });
 });

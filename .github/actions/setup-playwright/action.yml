@@ -1,0 +1,116 @@
+name: Set up Playwright's Chromium
+description: >-
+  Installs the headless Chromium that the app's Playwright version pins, and
+  the OS libraries it links against, from caches where they hit. Used by
+  every job that opens a browser with the app's Playwright, after the app's
+  node_modules are in place.
+# scripts/ci-affected.ts reads a path in this file as one every gated job
+# depends on, so name no directory outside a comment.
+runs:
+  using: composite
+  steps:
+    # Keyed on the resolved @playwright/test version, not
+    # hashFiles('app/bun.lock') -- any unrelated dep bump changes that
+    # hash and throws away the cache entry for no reason. No
+    # restore-keys fallback: a stale-version hit would pair old browser
+    # binaries with the current OS libraries. The key carries
+    # a "shell" tag because it caches chromium-headless-shell only (see
+    # the install step below), not the full Chromium browser -- reusing
+    # the old "playwright-" key would silently serve stale full-browser
+    # cache entries from before this switch.
+    - name: Resolve Playwright version
+      id: playwright-version
+      shell: bash
+      working-directory: app
+      run: |
+        version=$(grep -oP '"@playwright/test@\K[0-9.]+(?=")' bun.lock | head -1)
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "image=${ImageOS}-${ImageVersion}" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright browsers
+      id: playwright-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-shell-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+    # The .deb files of Chromium's OS libraries, so that the step below
+    # asks no Ubuntu mirror on a hit (#1667). Keyed on the runner image
+    # version too, because a cached package can stop matching the base
+    # packages when the image changes. The script fills the directory
+    # after a mirror install, and makes it only when apt left packages.
+    - name: Cache Playwright OS packages
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/playwright-debs
+        key: playwright-debs-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
+
+    # The OS libraries Chromium links against live outside the cached
+    # path, so every fresh runner needs them, on a cache hit and on a
+    # miss alike. This step runs before the download below, and runs
+    # every time (#1661). The download step passes no `--with-deps`:
+    # that flag starts a root `apt-get` through `sudo` with none of the
+    # bounds below, so the apt work goes only through this script.
+    #
+    # scripts/install-playwright-deps.sh is the one retry loop for this
+    # step (also used by the `site` job and gcp-dashboard-ci.yml, #1655).
+    # Its header holds the full reasoning; in short:
+    #  - apt can hang against an unresponsive mirror (azure.archive.
+    #    ubuntu.com stalled for 17+ minutes and ate the whole job budget),
+    #    so each attempt has an outer `timeout 180`;
+    #  - that `timeout` runs as `runner` and cannot signal the root
+    #    `apt-get` Playwright starts through `sudo`, so the orphan kept the
+    #    dpkg lock and retries 2 and 3 failed in about a second on it (run
+    #    37025325343). The script now waits up to 240s between attempts
+    #    until no apt-get/dpkg process or dpkg lock holder is left (the
+    #    orphan in that run needed about 220s past the 180s bound), and
+    #    apt's own DPkg::Lock::Timeout (120s) backs that up;
+    #  - apt bounds itself too: Acquire::http(s)::Timeout 30s (idle
+    #    connection) and Acquire::Retries 3 (per file). The idle timeout
+    #    does not end a slow but live download; the 180s `timeout` does;
+    #  - when the wait ends with apt still held, the step stops and names
+    #    the holder: a retry would die on /var/lib/apt/lists/lock, which
+    #    DPkg::Lock::Timeout does not cover (run 37031423643, #1667);
+    #  - a hit on "Cache Playwright OS packages" installs from the cached
+    #    .deb files with `dpkg --install` and asks no mirror (#1667);
+    #  - the whole step stops after 540s (TOTAL_BUDGET).
+    #
+    # The job timeout holds the worst case of both install steps: 540s
+    # for this step, plus 3 download attempts of 120s, plus 2 gaps of 30s
+    # (540 + 360 + 60 = 960s, 16 minutes). Every job that runs them
+    # carries a 20-minute job timeout, which leaves four minutes for the
+    # steps before these two.
+    - name: Install Playwright OS dependencies
+      shell: bash
+      working-directory: app
+      run: bash ../scripts/install-playwright-deps.sh
+
+    # --only-shell installs chromium-headless-shell instead of full
+    # Chromium -- roughly half the download/cache size. Headless runs
+    # (both Playwright e2e and the vitest browser tests, see
+    # vite.config.ts) use the headless shell by default and neither
+    # pins a `channel:`, so the full browser is never actually needed.
+    # Retried with a 30s gap: cdn.playwright.dev intermittently 403s
+    # runner IPs with a geo-block ("not available in your location"),
+    # and Playwright's own 3 retries fire within seconds of each other,
+    # too fast for the CDN edge to recover.
+    #
+    # Each attempt is capped at `timeout 120`, so a stalled CDN ends
+    # inside the attempt, not at the job timeout. That cap is safe here
+    # because nothing in this command runs under `sudo`: without
+    # `--with-deps` the download is one unprivileged process, so
+    # `timeout` can stop all of it, and no root `apt-get` is left behind
+    # (the orphan problem the OS dependency script exists to handle).
+    - name: Install Playwright browsers
+      shell: bash
+      working-directory: app
+      run: |
+        for attempt in 1 2 3; do
+          if timeout 120 bunx --bun playwright install --only-shell chromium; then
+            exit 0
+          fi
+          echo "Browser install attempt ${attempt} failed; retrying in 30s..."
+          sleep 30
+        done
+        exit 1
+      if: steps.playwright-cache.outputs.cache-hit != 'true'

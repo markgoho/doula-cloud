@@ -7,7 +7,8 @@
 //
 // playwright.config.ts runs these files in their own project, with one
 // worker, after every other spec has finished (`dependencies`), and keeps
-// them out of the parallel project. jump() (simulation/clock.ts) and
+// them out of the parallel project. In CI they have a stack of their own
+// and wait for nothing (#4091). jump() (simulation/clock.ts) and
 // restartAPI() (stack.ts) call requireClockProject, so a new spec that
 // jumps without being listed here fails at the jump, not at another
 // spec's sign-in.

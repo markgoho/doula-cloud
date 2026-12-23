@@ -64,7 +64,7 @@ func TestResponses_ARemittanceRepeatedUnderANewEventAppliesOnce(t *testing.T) {
 }
 
 func TestResponses_ARemittanceWithAClaimNoPracticeHoldsKeepsNoRawFile(t *testing.T) {
-	e := newEnv(t)
+	e := serialEnvAs(t, ownerDoula())
 	v := e.sent()
 	var logged bytes.Buffer
 	original := log.Writer()

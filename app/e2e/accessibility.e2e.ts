@@ -378,6 +378,8 @@ const SIGNED_OUT_ROUTES: Route[] = [
 ];
 
 test.describe('Archetype A -- the screens a person meets signed out', () => {
+	test.describe.configure({ mode: 'parallel' });
+
 	for (const route of SIGNED_OUT_ROUTES) {
 		test(route.key, async ({ page }) => {
 			await scan(page, route);
@@ -1392,6 +1394,11 @@ async function makeAgreementDue(page: Page, practiceId: string) {
 // none of these scans depends on any other having run. Each row is its
 // own test, for the budget the comment above `enterSession` gives.
 test.describe('Archetypes B, C, D, E, F, G -- the Staff side', () => {
+	// No row reads what another did, so the rows spread over the workers and
+	// over CI's shards, each group with a seed of its own (#4091). The
+	// portal's rows below depend on their order and stay in one worker.
+	test.describe.configure({ mode: 'parallel' });
+
 	let seed: StaffSeed;
 
 	test.beforeAll(async ({ request }) => {

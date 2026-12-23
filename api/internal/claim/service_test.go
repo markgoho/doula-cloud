@@ -304,16 +304,17 @@ func TestRefill_Refusals(t *testing.T) {
 			t.Fatalf("a refused fill changed the line to %s", got)
 		}
 	})
-	t.Run("a stranger, no role, and a missing line", func(t *testing.T) {
+	t.Run("a stranger, and a missing line", func(t *testing.T) {
 		e := newEnv(t)
 		v := e.draft(e.visit(visitDay, 45))
 		e.refill(v, 0, http.StatusForbidden, e.As(e.Colleague()))
 		missing := v
 		missing.Lines = []claim.Line{{LineID: noSuchID}}
 		e.refill(missing, 0, http.StatusNotFound)
-
-		none := newEnvAs(t, []fixture.StaffOption{fixture.NoRole()})
-		none.refill(missing, 0, http.StatusForbidden)
+	})
+	t.Run("no role", func(t *testing.T) {
+		e := newEnvAs(t, []fixture.StaffOption{fixture.NoRole()})
+		e.refill(claim.View{ClaimID: noSuchID, Lines: []claim.Line{{LineID: noSuchID}}}, 0, http.StatusForbidden)
 	})
 }
 

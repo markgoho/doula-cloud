@@ -71,7 +71,11 @@ func (e *env) tickingClock() time.Time {
 // Engagement. A test breaks one thing and reads the Problem it names.
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	return newEnvAs(t, []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName(doulaName)}, opts...)
+	return newEnvAs(t, ownerDoula(), opts...)
+}
+
+func ownerDoula() []fixture.StaffOption {
+	return []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName(doulaName)}
 }
 
 // running is the tests already parallel: a test may want two Practices.
@@ -80,12 +84,18 @@ var running sync.Map
 // newEnvAs is newEnv with a different Staff member at the screen. An Owner
 // who is not her accepts the agreement. The test then runs beside the others:
 // each has its own database, and one after another they pass go test's
-// 10-minute limit on a CI runner.
+// 10-minute limit on a CI runner. A test that changes something the
+// whole process shares, such as the logger's output, uses serialEnvAs.
 func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
 	t.Helper()
 	if _, again := running.LoadOrStore(t, true); !again {
 		t.Parallel()
 	}
+	return serialEnvAs(t, staff, opts...)
+}
+
+func serialEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
+	t.Helper()
 	fake := clearinghouse.NewFake()
 	registry := clearinghouse.NewRegistry()
 	off := &atomic.Bool{}
@@ -317,14 +327,16 @@ func TestDraft_ANassauClientOfABrooklynPracticeIsPricedForTheRestOfTheState(t *t
 
 func TestDraft_WithNoClientZIPNamesTheMissingZIP(t *testing.T) {
 	for _, zip := range []string{"NULL", "''", "'Brooklyn'"} {
-		e := newEnv(t)
-		e.Exec(`UPDATE clients SET address_postal_code = `+zip+` WHERE id = $1`, e.Engagement.Client.ID)
+		t.Run(zip, func(t *testing.T) {
+			e := newEnv(t)
+			e.Exec(`UPDATE clients SET address_postal_code = `+zip+` WHERE id = $1`, e.Engagement.Client.ID)
 
-		v := e.draft(e.visit(visitDay, 45))
-		e.wantCodes(v, claim.CodeClientZIPMissing)
-		if v.Lines[0].Region != "" || v.Lines[0].RateCents != nil || v.Lines[0].RegionPlace != nil {
-			t.Fatalf("zip %s: priced with no region: %+v", zip, v.Lines[0])
-		}
+			v := e.draft(e.visit(visitDay, 45))
+			e.wantCodes(v, claim.CodeClientZIPMissing)
+			if v.Lines[0].Region != "" || v.Lines[0].RateCents != nil || v.Lines[0].RegionPlace != nil {
+				t.Fatalf("priced with no region: %+v", v.Lines[0])
+			}
+		})
 	}
 }
 
@@ -653,13 +665,14 @@ func TestWho_Acts(t *testing.T) {
 			reqtest.Header("Idempotency-Key", "no-role-refile"))
 		reqtest.ExpectStatus(t, http.MethodPut, e.base()+"/00000000-0000-0000-0000-000000000000/lines/00000000-0000-0000-0000-000000000000/practitioner-attestation", http.StatusForbidden, e.SignedIn)
 	})
-	t.Run("a contractor Doula only where she holds an Attachment", func(t *testing.T) {
+	t.Run("a contractor Doula not where she holds no Attachment", func(t *testing.T) {
 		e := newEnvAs(t, []fixture.StaffOption{fixture.Doula(), fixture.Contractor()})
 		e.draftRefused(http.StatusNotFound, e.visit(visitDay, 45))
 		reqtest.ExpectStatus(t, http.MethodGet, e.base(), http.StatusNotFound, e.SignedIn)
-
-		attached := newEnvAs(t, []fixture.StaffOption{fixture.Doula(), fixture.Contractor()}, fixture.Attached())
-		attached.draft(attached.visit(visitDay, 45))
+	})
+	t.Run("a contractor Doula where she holds an Attachment", func(t *testing.T) {
+		e := newEnvAs(t, []fixture.StaffOption{fixture.Doula(), fixture.Contractor()}, fixture.Attached())
+		e.draft(e.visit(visitDay, 45))
 	})
 }
 
