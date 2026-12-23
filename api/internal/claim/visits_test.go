@@ -2,10 +2,12 @@ package claim_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
 	"doula-cloud/api/internal/claim"
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
 )
@@ -73,6 +75,54 @@ func TestVisits_ANoRoleStaffMemberIsRefused(t *testing.T) {
 func TestDraft_RefusesAVisitThatHasNotHappenedYet(t *testing.T) {
 	e := newEnv(t)
 	e.draftRefused(http.StatusConflict, e.visit("2027-04-30", 45))
+}
+
+var twoAM = today.Add(-10 * time.Hour)
+
+// goesOn moves a Visit to 10pm to 6am, with no length recorded.
+func (e *env) goesOn(visitID string) {
+	e.T.Helper()
+	e.Exec(`UPDATE visits SET started_at = NULL, duration_minutes = NULL, scheduled_at = $2, scheduled_end_at = $3 WHERE id = $1`,
+		visitID, twoAM.Add(-4*time.Hour), twoAM.Add(4*time.Hour))
+}
+
+func TestSend_At2amRefusesAVisitMovedSinceTheClaimWasDrafted(t *testing.T) {
+	e := newEnv(t, fixture.At(twoAM))
+	id := e.visit(visitDay, 45)
+	v := e.draft(id)
+	e.goesOn(id)
+
+	if got := codes(e.read(v.ClaimID)); !slices.Contains(got, string(claim.ReasonNotYet)) || slices.Contains(got, claim.CodeVisitChanged) {
+		t.Fatalf("problems = %v, want not_yet and no offer to fill the line again", got)
+	}
+	e.refill(v, 0, http.StatusOK)
+	if got := e.read(v.ClaimID).Lines[0].ServiceDate; got != visitDay {
+		t.Fatalf("the line was filled again to %s while its Visit goes on", got)
+	}
+	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
+
+	e.Exec(`UPDATE visits SET started_at = scheduled_at, duration_minutes = 180 WHERE id = $1`, id)
+	if got := codes(e.read(v.ClaimID)); slices.Contains(got, string(claim.ReasonNotYet)) {
+		t.Fatalf("problems = %v, want the Visit over once its length is recorded", got)
+	}
+}
+
+func TestSend_At2amRefusesToSendAgainAVisitMovedSinceItWasFrozen(t *testing.T) {
+	e := newEnv(t, fixture.At(twoAM))
+	id := e.visit(visitDay, 45)
+	v := e.draft(id)
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 401, Message: msgDown})
+	e.drain()
+	e.goesOn(id)
+
+	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
+	if n := e.submissions("pending"); n != 0 {
+		t.Fatalf("pending = %d, want nothing queued while the Visit goes on", n)
+	}
+
+	e.Exec(`UPDATE visits SET started_at = scheduled_at, duration_minutes = 180 WHERE id = $1`, id)
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 }
 
 func TestDraft_RefusesAVisitStillGoingOnUntilItsLengthIsRecorded(t *testing.T) {

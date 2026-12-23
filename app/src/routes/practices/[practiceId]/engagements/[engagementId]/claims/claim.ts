@@ -89,7 +89,7 @@ export function problemLink(
 	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
 	if (['enrollment_not_live', 'remittance_not_live'].includes(code) && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
-	if (['no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
+	if (['not_yet', 'no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
 	if (code === 'no_birth_day') return { href: hrefs.birthOutcome, label: 'Open Birth outcome' };
 	if (code === 'payer_not_confirmed' && !isAmbientContractor(session) && (isOwnerOrAdmin(session) || isDoula(session))) {
 		return { href: hrefs.payer, label: 'Check eligibility' };

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -40,7 +41,27 @@ const MsgVisitOnAnotherSuperbill = "A Visit on these lines is already on another
 // and asked of the Client's own insurer.
 const MsgVisitOnAClaim = "A Visit on these lines is already on a Claim."
 
+// MsgVisitNotOver is the refusal of a line for a Visit whose care is not over
+// (visit.Moment.Given, #4087), when the lines are saved and when the Superbill
+// is issued.
+const MsgVisitNotOver = "A Visit on these lines is not over yet."
+
+const detailVisitNotOver = "This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits"
+
 const maxLines = 200
+
+const visitTimesColumns = `COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.scheduled_end_at`
+
+type visitTimes struct {
+	start      *time.Time
+	minutes    *int
+	plannedEnd *time.Time
+}
+
+// given is false for a Visit with no start, which draftedLines leaves out too.
+func (t visitTimes) given(now time.Time) bool {
+	return t.start != nil && visit.Moment{Start: *t.start, Minutes: t.minutes, PlannedEnd: t.plannedEnd}.Given(now)
+}
 
 // Line is one line of a Superbill as a Staff member reads it.
 type Line struct {
@@ -591,22 +612,27 @@ func withUnits(lines []LineRequest) []LineRequest {
 	return out
 }
 
-// checkReferences refuses a line whose Visit is not on this Engagement or is
-// already on another Superbill that is not void, and one whose doula is not a
-// member of this Practice.
+// checkReferences refuses a line whose Visit is not on this Engagement, is not
+// over, or is already on a Claim or another Superbill that is not void, and one
+// whose doula is not a member of this Practice.
 func checkReferences(w http.ResponseWriter, r *http.Request, c staffauth.Call, superbillID string, lines []LineRequest) bool {
 	for i, l := range lines {
 		if l.VisitID != nil {
-			var onThisEngagement bool
-			if err := c.Tx.QueryRowContext(r.Context(),
-				`SELECT EXISTS (SELECT 1 FROM visits WHERE id = $1 AND engagement_id = $2)`, *l.VisitID, c.EngagementID,
-			).Scan(&onThisEngagement); err != nil {
+			var times visitTimes
+			err := c.Tx.QueryRowContext(r.Context(),
+				`SELECT `+visitTimesColumns+` FROM visits v WHERE v.id = $1 AND v.engagement_id = $2`, *l.VisitID, c.EngagementID,
+			).Scan(&times.start, &times.minutes, &times.plannedEnd)
+			if errors.Is(err, sql.ErrNoRows) {
+				lineError(w, i, "visitId", "Choose a Visit on this Engagement")
+				return false
+			}
+			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				internalError(w)
 				return false
 			}
-			if !onThisEngagement {
-				lineError(w, i, "visitId", "Choose a Visit on this Engagement")
+			if !times.given(clock.Now(r.Context())) {
+				refuse(w, MsgVisitNotOver, lineKey(i, "visitId"), detailVisitNotOver)
 				return false
 			}
 			var elsewhere bool

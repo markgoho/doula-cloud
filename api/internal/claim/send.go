@@ -118,7 +118,7 @@ func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 			refuse(w, view.ClaimStatus.Reason)
 			return
 		}
-		if !statementHolds(ctx, w, c, view) {
+		if !statementHolds(ctx, w, c, view) || !visitsOver(ctx, w, c, view) {
 			return
 		}
 		late, ok := delayGiven(ctx, w, c, view, req)
@@ -132,6 +132,27 @@ func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 		}
 	}
 	writeView(w, r, c)
+}
+
+// visitsOver refuses to send again a Claim with a Visit that was moved after
+// the version was frozen and is not over now. A withdrawal bills no care.
+func visitsOver(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view View) bool {
+	if view.FrequencyCode == FrequencyVoid {
+		return true
+	}
+	visits, err := loadVisitRows(ctx, c.Tx, c.EngagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	for _, l := range view.Lines {
+		if isNotOver(ctx, visits, l.VisitID) {
+			refuse(w, MsgVisitNotYet)
+			return false
+		}
+	}
+	return true
 }
 
 func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c staffauth.Call, elig *engagement.Eligibility, view View, req SendRequest) {

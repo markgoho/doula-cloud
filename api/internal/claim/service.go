@@ -11,6 +11,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visit"
@@ -126,12 +127,22 @@ func checkVisits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res
 	}
 	for i := range v.Lines {
 		l := &v.Lines[i]
+		if isNotOver(ctx, all, l.VisitID) {
+			res.add(string(ReasonNotYet), reasonWords[ReasonNotYet], l.LineID)
+			continue
+		}
 		at := slices.IndexFunc(all, func(o visitFound) bool { return o.opt.VisitID == l.VisitID })
 		if at >= 0 && !l.loginDeleted {
 			checkVisit(res, f, all, all[at].row, l, v.isCorrection())
 		}
 	}
 	return nil
+}
+
+func isNotOver(ctx context.Context, visits []visitFound, visitID string) bool {
+	return slices.ContainsFunc(visits, func(o visitFound) bool {
+		return o.opt.VisitID == visitID && !o.row.moment.Given(clock.Now(ctx))
+	})
 }
 
 func checkVisit(res *Result, f engagementFacts, all []visitFound, row visitRow, l *Line, isCorrection bool) {
