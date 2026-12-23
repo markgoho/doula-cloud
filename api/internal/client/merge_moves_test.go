@@ -376,3 +376,38 @@ func TestMergeHandler_EnteredInErrorDoesNotCountAsAttached(t *testing.T) {
 
 	requireMergedInto(t, e.DB, typoID, realID)
 }
+
+// An absorbed record's key goes with the survivor's, through two merges and
+// under the hold a submitted Claim leaves (#3985).
+func TestErase_ShredsEveryKeyOfATwiceMergedRecordUnderAHold(t *testing.T) {
+	e := newEraseEnv(t)
+	middleID := e.attachedClient("Twice Merged", "middle@example.com")
+	firstID := e.attachedClient("Twice Merged", "first@example.com")
+	e.submitClaim("", "accepted")
+	e.setCreatedAt(e.ClientID, "2023-01-01T00:00:00Z")
+	e.setCreatedAt(middleID, "2024-01-01T00:00:00Z")
+	e.setCreatedAt(firstID, "2025-01-01T00:00:00Z")
+	e.mergeOK(firstID, client.MergeRequest{GivenName: "Twice Merged", OtherClientID: middleID})
+	e.mergeOK(middleID, client.MergeRequest{GivenName: "Twice Merged", OtherClientID: e.ClientID})
+	for _, id := range []string{e.ClientID, middleID, firstID} {
+		if !hasDataKey(t, e.DB, id) {
+			t.Fatalf("record %s has no key before the erasure", id)
+		}
+	}
+
+	tx := e.DB.BeginAs(t, testdb.Practice(e.Practice.ID))
+	absorbed, err := client.AbsorbedRecords(t.Context(), tx, []string{e.ClientID, middleID})
+	_ = tx.Rollback()
+	if err != nil || len(absorbed[e.ClientID]) != 2 || len(absorbed[middleID]) != 1 {
+		t.Fatalf("absorbed = %v, %v, want both records under the kept one", absorbed, err)
+	}
+
+	if got := e.erasureResponse(); got.Held == nil {
+		t.Fatal("Held = nil, want the submitted Claim to hold")
+	}
+	for _, id := range []string{e.ClientID, middleID, firstID} {
+		if hasDataKey(t, e.DB, id) {
+			t.Errorf("record %s keeps its key after the erasure", id)
+		}
+	}
+}

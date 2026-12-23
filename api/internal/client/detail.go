@@ -310,7 +310,7 @@ func listMergedRecords(ctx context.Context, tx *sql.Tx, clientID string) ([]Merg
 		   JOIN clients c ON c.id = a.id
 		   LEFT JOIN staff s ON s.id = c.merged_by_staff_id
 		  ORDER BY a.depth, c.merged_at`,
-		clientID,
+		[]string{clientID},
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

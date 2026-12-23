@@ -41,8 +41,7 @@ func recordSealedFactAs(ctx context.Context, tx *sql.Tx, practiceID, engagementI
 		// coverage:ignore reason: the caller has checked the Client's standing, so the key exists
 		return fmt.Errorf("engagement: seal %s: %w", action, err)
 	}
-	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, action, sealed); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, action, sealed, activity.SealedFrom(raw)); err != nil {
 		return fmt.Errorf("engagement: record %s: %w", action, err)
 	}
 	return nil

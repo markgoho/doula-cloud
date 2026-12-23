@@ -91,6 +91,12 @@ type recordConfig struct {
 	about           map[string]string
 	id              string
 	at              time.Time
+	unsealed        jsontext.Value
+}
+
+// SealedFrom hands Record the diff as it read before it was sealed, so the record it opens is checked there.
+func SealedFrom(plain jsontext.Value) RecordOption {
+	return func(c *recordConfig) { c.unsealed = plain }
 }
 
 // WithID is Entry.ID for a caller of RecordOnEngagement.
@@ -218,7 +224,11 @@ func Record(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) erro
 		}
 	}
 
-	if err := checkTargetNamed(e.SubjectKind, e.Action, diff); err != nil {
+	named := diff
+	if cfg.unsealed != nil {
+		named = cfg.unsealed
+	}
+	if err := checkTargetNamed(e.SubjectKind, e.Action, named); err != nil {
 		return err
 	}
 

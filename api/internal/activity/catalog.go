@@ -98,9 +98,6 @@ type Kind struct {
 	Readers Readers
 	Group   Group
 	Opens   Target
-	// OpensNothingWithoutID has an entry that does not name the record Opens
-	// needs open nothing, where Record would otherwise refuse it.
-	OpensNothingWithoutID bool
 	// OpensVisit has an entry whose diff names a Visit open that Visit in
 	// place of Opens.
 	OpensVisit bool
@@ -140,7 +137,7 @@ func IDKey(target Target) string { return targetIDKeys[target] }
 func checkTargetNamed(subjectKind, action string, diff []byte) error {
 	kind, _ := KindOf(subjectKind, action)
 	key := IDKey(kind.Opens)
-	if key == "" || kind.OpensNothingWithoutID {
+	if key == "" {
 		return nil
 	}
 	var fields map[string]any
@@ -249,11 +246,6 @@ func (k Kind) orVisit() Kind {
 	return k
 }
 
-func (k Kind) opensNothingWithoutID() Kind {
-	k.OpensNothingWithoutID = true
-	return k
-}
-
 func (k Kind) small() Kind {
 	k.Small = true
 	return k
@@ -358,21 +350,21 @@ var catalog = map[string]Kind{
 	string(ActionClaimDrafted):             money(staffOnly, TargetClaim),
 	string(ActionClaimDraftDeleted):        money(staffOnly, TargetClaim),
 	string(ActionBirthAttestationRecorded): money(staffOnly, TargetClaim),
-	string(ActionClaimSubmitted):           money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionClaimSubmitted):           money(staffOnly, TargetClaim),
 	string(ActionEligibilityOverride):      money(staffOnly, TargetEngagement),
-	string(ActionRemittanceOverride):       money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionDelayReasonGiven):         money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionClaimNotSent):             money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionClaimSendFailed):          money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionClaimFileReceived):        money(staffOnly, TargetClaim).small().opensNothingWithoutID(),
-	string(ActionClaimStatusChecked):       money(staffOnly, TargetClaim).small().opensNothingWithoutID(),
-	string(ActionClaimRefiled):             money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionClaimCorrected):           money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionClaimLineChanged):         money(staffOnly, TargetClaim).small().opensNothingWithoutID(),
-	string(ActionClaimCorrectionDiscarded): money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionClaimVoided):              money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionClaimPayerChanged):        money(staffOnly, TargetClaim).opensNothingWithoutID(),
-	string(ActionClaimVisitsRemoved):       money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionRemittanceOverride):       money(staffOnly, TargetClaim),
+	string(ActionDelayReasonGiven):         money(staffOnly, TargetClaim),
+	string(ActionClaimNotSent):             money(staffOnly, TargetClaim),
+	string(ActionClaimSendFailed):          money(staffOnly, TargetClaim),
+	string(ActionClaimFileReceived):        money(staffOnly, TargetClaim).small(),
+	string(ActionClaimStatusChecked):       money(staffOnly, TargetClaim).small(),
+	string(ActionClaimRefiled):             money(staffOnly, TargetClaim),
+	string(ActionClaimCorrected):           money(staffOnly, TargetClaim),
+	string(ActionClaimLineChanged):         money(staffOnly, TargetClaim).small(),
+	string(ActionClaimCorrectionDiscarded): money(staffOnly, TargetClaim),
+	string(ActionClaimVoided):              money(staffOnly, TargetClaim),
+	string(ActionClaimPayerChanged):        money(staffOnly, TargetClaim),
+	string(ActionClaimVisitsRemoved):       money(staffOnly, TargetClaim),
 	string(ActionEligibilityChecked):       money(staffOnly, TargetEngagement).with(DetailPayer),
 	string(ActionInvoiceMedicaidOverride):  money(insideOnly, TargetNothing).with(DetailChange, "service"),
 
