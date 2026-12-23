@@ -55,7 +55,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { backupBirths } from '#lib/findBackup.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
-	import { axisLabels, barSegments, isHole, shortDay, spanWords, type BarSegment } from '#lib/onCallBar.js';
+	import { axisLabels, barScale, barSegments, isHole, shortDay, spanWords, type BarSegment } from '#lib/onCallBar.js';
 	import { doulaLanes, tonightOf, type LaneItem } from '#lib/onCallTimeline.js';
 	import { fitLabel, fontOf, forgetMeasured, nameCandidates, repeatedFirstNames } from '#lib/textFit.js';
 	import { hueOfPerson } from '#lib/personHue.js';
@@ -410,15 +410,13 @@
 	const isEmpty = $derived(roster !== undefined && roster.windows.length === 0);
 	const noDueRows = $derived(isBirthsShown ? (roster?.noWindow ?? []) : []);
 	const hasDuePin = $derived(births.some((birth) => birth.due && birth.due.day >= roster!.from && birth.due.day <= roster!.to));
-	const axis = $derived(roster ? axisLabels(roster.from, roster.to, today) : []);
-	let timelineWidth = $state(0);
-	const AXIS_ROOM = 512;
+	const AXIS_LABEL_IN_REM = 4;
 	const LABEL_ROOM_IN_REM = 2.25;
 	let trackWidth = $state(0);
 	let timelineElement = $state<HTMLElement>();
 	let measure = $state.raw({ font: '', rem: 16 });
 	$effect(() => {
-		if (!timelineElement || !roster || timelineWidth === 0) return;
+		if (!timelineElement || !roster || trackWidth === 0) return;
 		const element = timelineElement;
 		const read = () => {
 			forgetMeasured();
@@ -439,7 +437,8 @@
 			.map(([id, own]) => ({ id, label: own[0]!.label, days: own.map((item) => spanWords(item.start, item.end)) }))
 			.toArray();
 	};
-	const axisShown = $derived(timelineWidth > 0 && timelineWidth < AXIS_ROOM ? axis.filter((_, index) => index % 2 === 0) : axis);
+	const scale = $derived(roster && barScale(isBirthsShown ? births.flatMap((birth) => birth.segments) : [], roster.from, roster.to, trackWidth));
+	const axis = $derived(roster && scale ? axisLabels(roster.from, roster.to, today, scale, { lane: trackWidth, label: AXIS_LABEL_IN_REM * measure.rem }) : []);
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
 		if (!data) return undefined;
@@ -516,7 +515,7 @@
 		<div class="client"></div>
 		<div class="track" bind:clientWidth={trackWidth}>
 			<div class="axis">
-				{#each axisShown as label (label.day)}
+				{#each axis as label (label.day)}
 					<span style:inset-inline-start="min({label.left}%, calc(100% - 3.5rem))">{label.label}</span>
 				{/each}
 			</div>
@@ -651,6 +650,7 @@
 							{isSolo}
 							due={birth.due}
 							isPinOnly
+							{scale}
 							{fillLabel}
 							onFill={isOwnerView ? (segment) => fill(birth.row, segment) : undefined}
 						/>
@@ -750,7 +750,7 @@
 	<stack-l space="var(--space-section)">
 		{#if data?.tonight && hasTonight}{@render tonightSection()}{/if}
 
-		<section class="timeline" bind:clientWidth={timelineWidth} bind:this={timelineElement}>
+		<section class="timeline" bind:this={timelineElement}>
 			{#if isSolo}
 				<Heading level={2} text="Births" />
 			{:else}

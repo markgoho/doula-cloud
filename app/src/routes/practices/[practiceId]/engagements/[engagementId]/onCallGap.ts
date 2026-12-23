@@ -46,13 +46,14 @@ export function gapCover(onCall: EngagementOnCall, timeZone: string, today: stri
 	if (first) {
 		const [last = first] = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt));
 		const isInForce = new Date(first.startsAt) <= now;
+		const firstDay = dayIn(new Date(first.startsAt), timeZone);
 		const ends = clockOrDay(last.endsAt, timeZone, today, now);
 		const when = isInForce
 			? `Until ${ends}`
-			: `${dayIn(new Date(first.startsAt), timeZone) === today ? 'Tonight' : scheduledVisitParts(first.startsAt, timeZone, now).day.replace(/,$/, '')}, ${scheduledVisitParts(first.startsAt, timeZone, now).clock} to ${ends}`;
+			: `${firstDay === today ? 'Tonight' : scheduledVisitParts(first.startsAt, timeZone, now).day.replace(/,$/, '')}, ${scheduledVisitParts(first.startsAt, timeZone, now).clock} to ${ends}`;
 		return {
 			when,
-			start: dayIn(new Date(first.startsAt), timeZone),
+			start: firstDay < today ? today : firstDay,
 			end: dayIn(new Date(new Date(last.endsAt).getTime() - 1), timeZone),
 			gapIds: out.map((gap) => gap.id),
 			gaps: out

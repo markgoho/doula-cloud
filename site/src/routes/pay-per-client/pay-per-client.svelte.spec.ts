@@ -51,7 +51,7 @@ describe('/pay-per-client (#3088)', () => {
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'its fee' }))
-			.toHaveAttribute('href', 'https://stripe.com/pricing');
+			.toHaveAttribute('href', 'https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral');
 	});
 
 	it('says what a Credit covers', async () => {

@@ -10,22 +10,22 @@ export default defineSearchPage({
 	updated: counts.ranOn,
 	sources: [
 		{
-			url: 'https://npiregistry.cms.hhs.gov/api-page',
+			url: 'https://npiregistry.cms.hhs.gov/api-page?utm_source=doula.cloud&utm_medium=referral',
 			title: 'NPPES NPI Registry API',
 			checked: counts.ranOn
 		},
 		{
-			url: 'https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv',
+			url: 'https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv?utm_source=doula.cloud&utm_medium=referral',
 			title: 'NUCC Health Care Provider Taxonomy code set, version 26.1',
 			checked: '2026-12-10'
 		},
 		{
-			url: 'https://download.cms.gov/nppes/NPI_Files.html',
+			url: 'https://download.cms.gov/nppes/NPI_Files.html?utm_source=doula.cloud&utm_medium=referral',
 			title: 'NPPES data dissemination, the monthly full file',
 			checked: '2026-12-10'
 		},
 		{
-			url: 'https://www.health.ny.gov/health_care/medicaid/program/doula/directory/directory.htm',
+			url: 'https://www.health.ny.gov/health_care/medicaid/program/doula/directory/directory.htm?utm_source=doula.cloud&utm_medium=referral',
 			title: 'NYS Medicaid Fee-for-Service Doula Directory',
 			checked: '2026-12-09'
 		}

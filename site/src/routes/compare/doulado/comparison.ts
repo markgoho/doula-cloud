@@ -5,9 +5,9 @@ import type { Comparison } from '../comparison.js';
 export const comparison: Comparison = {
 	tool: 'Doulado',
 	sources: {
-		home: { url: 'https://doulado.co/', title: 'Doulado home page and pricing' },
-		baa: { url: 'https://help.doulado.co/article/47-getting-a-signed-baa', title: 'Getting a signed BAA' },
-		payments: { url: 'https://help.doulado.co/article/423-payment-processing', title: 'Payment processing' }
+		home: { url: 'https://doulado.co/?utm_source=doula.cloud&utm_medium=referral', title: 'Doulado home page and pricing' },
+		baa: { url: 'https://help.doulado.co/article/47-getting-a-signed-baa?utm_source=doula.cloud&utm_medium=referral', title: 'Getting a signed BAA' },
+		payments: { url: 'https://help.doulado.co/article/423-payment-processing?utm_source=doula.cloud&utm_medium=referral', title: 'Payment processing' }
 	},
 	facts: [
 		{

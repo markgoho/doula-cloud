@@ -2546,6 +2546,7 @@ export interface SuperbillDraftView {
 	voidedByName?: string;
 	voidReason?: string;
 	lines: SuperbillLine[];
+	visitLines: SuperbillVisitLine[];
 	amountPaidCents: number;
 	onLinesCents: number;
 	onOtherSuperbillsCents: number;
@@ -2644,6 +2645,19 @@ export interface SuperbillSummary {
 	voidReason?: string;
 	lineCount: number;
 	totalCents: number;
+}
+
+export interface SuperbillVisitLine {
+	visitId: string;
+	serviceDate: string;
+	serviceType: SuperbillServiceType;
+	procedureCode: string;
+	units: number;
+	placeOfService: string;
+	diagnosisCode: string;
+	chargeCents: number;
+	staffId: string;
+	staffName: string;
 }
 
 export type TemplatefieldType = 'short_text' | 'long_text' | 'single_select' | 'multi_select' | 'checkbox' | 'section_header';

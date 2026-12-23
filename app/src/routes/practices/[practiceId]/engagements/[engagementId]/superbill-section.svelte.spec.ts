@@ -188,7 +188,7 @@ describe('Charges typed as dollars', () => {
 
 describe('What a Superbill is missing', () => {
 	const line = { lineId: 'l1', serviceDate: '2027-03-01', serviceType: 'prenatal', procedureCode: 'T1032', units: 4, placeOfService: '12', diagnosisCode: 'Z32.2', chargeCents: 5000 } as const;
-	const draft = { superbillId: 's', engagementId: 'e', status: 'draft', createdAt: '', amountPaidCents: 0, onLinesCents: 0, onOtherSuperbillsCents: 0, leftCents: 0, options } as const;
+	const draft = { superbillId: 's', engagementId: 'e', status: 'draft', createdAt: '', visitLines: [], amountPaidCents: 0, onLinesCents: 0, onOtherSuperbillsCents: 0, leftCents: 0, options } satisfies Omit<SuperbillPreview['draft'], 'lines'>;
 	const complete: SuperbillPreview = {
 		draft: { ...draft, lines: [{ ...line, staffId: 'd1', staffName: 'Ana', staffNpi: '1234567893' }] },
 		client: { givenName: 'Nadia', dateOfBirth: '1991-05-04', addressLine1: '1 Main St' },
