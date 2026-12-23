@@ -62,9 +62,9 @@ func TestAnInvoiceOnAVoidedContractIsOwedOnEveryScreen(t *testing.T) {
 			contractStatus: contractVoided, lineStatus: open, lineCents: 60000,
 		},
 		"Newer Sent": {
-			contracts: []owedContract{voidedLate, {"sent", nil}},
+			contracts: []owedContract{voidedLate, {contractSent, nil}},
 			cents:     60000, count: 1, lateDays: 12, attention: client.AttentionOverdue,
-			contractStatus: "sent", lineStatus: open, lineCents: 60000,
+			contractStatus: contractSent, lineStatus: open, lineCents: 60000,
 		},
 		"Newer Signed": {
 			contracts: []owedContract{voidedLate, {contractSigned, []owedInvoice{{open, 20000, 30}, {paid, 99900, -20}}}},

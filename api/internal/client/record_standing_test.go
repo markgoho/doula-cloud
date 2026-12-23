@@ -66,7 +66,7 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 			if len(open.Doulas) != 2 || open.Doulas[0].Name == "" {
 				t.Fatalf("doulas = %+v, want both Doulas by name", open.Doulas)
 			}
-			if open.Contract == nil || open.Contract.State != "sent" || open.Contract.SentAt == nil || open.Contract.SignedAt != nil {
+			if open.Contract == nil || open.Contract.State != contractSent || open.Contract.SentAt == nil || open.Contract.SignedAt != nil {
 				t.Fatalf("open contract = %+v, want sent with the day it was sent", open.Contract)
 			}
 			if finished.Contract == nil || finished.Contract.State != contractSigned || finished.Contract.SignedAt == nil || finished.Contract.SentAt != nil {
