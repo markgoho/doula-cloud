@@ -152,10 +152,41 @@ describe('Claims', () => {
 
 		await expect.element(testPage.getByText('Individual doula, Anne-Marie Ochieng-Whitfield')).toBeVisible();
 		await expect.element(testPage.getByText('1245319599')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Date signed')).not.toBeInTheDocument();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Change' }))
 			.toHaveAttribute('href', '/practices/practice-1/settings/billing-details');
 		await expect.element(testPage.getByText(/To bill for this doula, enter a group's NPI/).last()).toBeVisible();
+	});
+
+	it("adds and removes a date for the group's own Certification Statement", async () => {
+		await setup();
+		const added = { signedOn: '2027-03-01', dueOn: '2028-03-01', dates: ['2027-03-01', '2027-01-20', '2026-02-02'] };
+		answerNext('PUT', `${path}/certification-statement`, jsonResponse({ ...grid, groupCertification: added }));
+		answerNext('DELETE', `${path}/certification-statement/2027-03-01`, jsonResponse(grid));
+
+		await expect.element(testPage.getByRole('heading', { name: "Your group's New York Certification Statement" })).toBeVisible();
+		await expect.element(testPage.getByText('Jan 20, 2028', { exact: true })).toBeVisible();
+		await testPage.getByLabelText('Date signed').fill('2027-03-01');
+		await testPage.getByRole('button', { name: 'Add date' }).click();
+
+		await expect.element(testPage.getByText('Mar 1, 2028', { exact: true })).toBeVisible();
+		expect(sentJson(sent('PUT')[1])).toEqual({ signedOn: '2027-03-01' });
+		await testPage.getByRole('button', { name: 'Remove' }).first().click();
+		await expect.element(testPage.getByText('Jan 20, 2028', { exact: true })).toBeVisible();
+	});
+
+	it("says why the group's date is refused", async () => {
+		await setup();
+		answerNext(
+			'PUT',
+			`${path}/certification-statement`,
+			jsonResponse({ code: 'INVALID_ARGUMENT', message: 'The date could not be saved', details: { signedOn: 'Enter the date signed' } }, 400)
+		);
+
+		await testPage.getByRole('button', { name: 'Add date' }).click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter the date signed' })).toBeVisible();
 	});
 
 	it('says a failed read of the grid, and keeps the agreement', async () => {

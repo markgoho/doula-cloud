@@ -80,6 +80,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Profile pictures', files: ['staff.csv'] },
 			{ name: 'Invitations', files: ['staff_invitation.csv'] },
 			{ name: 'Program enrollments', files: ['program_enrollment.csv'] },
+			{ name: 'Certification Statements', files: ['certification_statement.csv'] },
 			{ name: 'Offers', files: ['engagement_offer.csv'] },
 			{ name: 'Doulas on each Engagement', files: ['engagement_attachment.csv'] },
 			{ name: 'Fee payments', files: ['doula_fee_payment.csv'] }

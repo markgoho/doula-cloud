@@ -303,7 +303,7 @@ func VoidHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		if !statementHolds(ctx, w, c, view) {
+		if !statementHolds(ctx, w, c, view, false) {
 			return
 		}
 		versionID, ok := insertResubmission(ctx, w, c, view, paid.versionID, FrequencyVoid, paid.payerNumber)

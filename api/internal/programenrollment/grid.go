@@ -37,16 +37,19 @@ type Grid struct {
 	// with.
 	Columns []Program `json:"columns"`
 	Rows    []GridRow `json:"rows"`
+	// GroupCertification is the group's own Certification Statement, there only
+	// where the Practice bills as a group a program that asks for one.
+	GroupCertification *Certification `json:"groupCertification,omitempty"`
 }
 
 type doulaFacts struct {
-	staffID, name, signedOn, npi string
-	enrollments                  map[string]*Enrollment
+	staffID, name, npi string
+	enrollments        map[string]*Enrollment
 }
 
 func scanDoulas(ctx context.Context, tx *sql.Tx, practiceID string) ([]doulaFacts, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT pm.staff_id, s.name, COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''), COALESCE(s.npi, '')
+		`SELECT pm.staff_id, s.name, COALESCE(s.npi, '')
 		   FROM practice_memberships pm JOIN staff s ON s.id = pm.staff_id
 		  WHERE pm.practice_id = $1 AND 'doula' = ANY (pm.roles)
 		  ORDER BY s.name, pm.staff_id`, practiceID)
@@ -58,7 +61,7 @@ func scanDoulas(ctx context.Context, tx *sql.Tx, practiceID string) ([]doulaFact
 	var out []doulaFacts
 	for rows.Next() {
 		d := doulaFacts{enrollments: map[string]*Enrollment{}}
-		if err := rows.Scan(&d.staffID, &d.name, &d.signedOn, &d.npi); err != nil {
+		if err := rows.Scan(&d.staffID, &d.name, &d.npi); err != nil {
 			// coverage:ignore reason: plain columns always scan
 			return nil, fmt.Errorf("programenrollment: scan doula: %w", err)
 		}
@@ -109,6 +112,15 @@ func anyEnrolled(doulas []doulaFacts, payerID string) bool {
 	return false
 }
 
+// asksGroupStatement says whether a program asks the Practice's group, as the
+// billing provider, for a Certification Statement of its own.
+func asksGroupStatement(f payerrates.File, b Biller) bool {
+	return b.signsAsGroup() && slices.ContainsFunc(Programs(f), func(p Program) bool {
+		payer, _ := f.Payer(p.PayerID)
+		return payer.CertificationStatement != nil && payer.CertificationStatement.Group != nil
+	})
+}
+
 // BuildGrid reads every doula of the Practice against every program, each
 // cell derived by the same rule Ready answers.
 func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error) {
@@ -128,19 +140,29 @@ func BuildGrid(ctx context.Context, tx *sql.Tx, practiceID string) (Grid, error)
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Grid{}, err
 	}
+	file, err := loadStatements(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Grid{}, err
+	}
+	group := file.group[biller.NPI]
 	grid := Grid{Today: on, Biller: biller, Columns: columns(f, doulas), Rows: []GridRow{}}
+	if asksGroupStatement(f, biller) {
+		c := group.certification()
+		grid.GroupCertification = &c
+	}
 	for _, d := range doulas {
 		row := GridRow{
 			StaffID:       d.staffID,
 			Name:          d.name,
 			Cells:         []Cell{},
-			Certification: Certification{SignedOn: d.signedOn, DueOn: DueOn(d.signedOn)},
+			Certification: file.doula[d.staffID].certification(),
 		}
 		for _, col := range grid.Columns {
 			payer, _ := f.Payer(col.PayerID)
 			e := d.enrollments[col.PayerID]
 			cell := Cell{PayerID: col.PayerID, Status: CellNone,
-				Readiness: evaluate(payer, facts{enrollment: e, signedOn: d.signedOn, biller: biller, doulaNPI: d.npi}, on, on)}
+				Readiness: evaluate(payer, facts{enrollment: e, doula: file.doula[d.staffID], group: group, biller: biller, doulaNPI: d.npi}, on, on)}
 			if e != nil {
 				cell.Status = CellStatus(e.Status)
 			}

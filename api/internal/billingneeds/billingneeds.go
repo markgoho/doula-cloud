@@ -20,6 +20,8 @@ import (
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/personname"
+	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -33,6 +35,9 @@ const (
 	// DateCertificationStatement is a doula's Certification Statement
 	// renewal, one year after she signed it.
 	DateCertificationStatement DateKind = "certification_statement"
+	// DateGroupCertificationStatement is the same date for the Practice's own
+	// group. It has no StaffID or DoulaName.
+	DateGroupCertificationStatement DateKind = "group_certification_statement"
 	// DateRevalidation is a Program enrollment's revalidation date.
 	DateRevalidation DateKind = "revalidation"
 )
@@ -130,7 +135,8 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) (Re
 }
 
 // readChecks lists, earliest Payer first, each Payer a check can run for now
-// and never has: on open work, not ended, with a live eligibility enrollment.
+// and never has: on open work, not ended, with a live eligibility enrollment
+// and no lapsed Certification Statement in the way.
 // A payer is asked about a date only up to the end of the current month in
 // the Practice's zone.
 func readChecks(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) ([]Check, error) {
@@ -176,6 +182,11 @@ func readChecks(ctx context.Context, tx *sql.Tx, practiceID string, now time.Tim
 	}
 	_ = rows.Close()
 
+	today, err := practicetimezone.Today(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("billingneeds: practice today: %w", err)
+	}
 	live := map[string]bool{}
 	for _, payerID := range payerIDs {
 		if _, asked := live[payerID]; asked {
@@ -185,6 +196,12 @@ func readChecks(ctx context.Context, tx *sql.Tx, practiceID string, now time.Tim
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return nil, fmt.Errorf("billingneeds: eligibility enrollment: %w", err)
 		}
+		stops, err := programenrollment.CheckStops(ctx, tx, practiceID, payerID, string(today))
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, fmt.Errorf("billingneeds: certification statement: %w", err)
+		}
+		live[payerID] = live[payerID] && stops == ""
 	}
 	out := slices.DeleteFunc(found, func(check Check) bool { return !live[payerIDs[check.ID]] })
 	return out[:min(len(out), listLimit)], nil
@@ -267,24 +284,24 @@ func readRejections(ctx context.Context, tx *sql.Tx, practiceID string) ([]Rejec
 
 // readDates lists, soonest first, every date due within Window days of
 // today in the Practice's own zone (ADR-0036), and every one already past.
-// A Certification Statement renews one year after it was signed; an ended
+// A Certification Statement renews one year after the newest was signed; an ended
 // Program enrollment has no revalidation to ask for.
 func readDates(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) ([]DueDate, error) {
 	rows, err := tx.QueryContext(ctx,
 		`WITH today AS (SELECT timezone(timezone, $2::timestamptz)::date AS d FROM practices WHERE id = $1),
 		      dates AS (
-		SELECT 'certification_statement' AS kind, pm.staff_id, '' AS payer_id,
-		       (pm.certification_statement_signed_on + INTERVAL '1 year')::date AS due_on
-		  FROM practice_memberships pm
-		 WHERE pm.practice_id = $1 AND pm.certification_statement_signed_on IS NOT NULL
+		SELECT CASE WHEN staff_id IS NULL THEN 'group_certification_statement' ELSE 'certification_statement' END AS kind,
+		       staff_id, '' AS payer_id, due_on
+		  FROM certification_statements_due
+		 WHERE practice_id = $1
 		UNION ALL
 		SELECT 'revalidation', pm.staff_id, pe.payer_id, pe.revalidation_due
 		  FROM program_enrollments pe
 		  JOIN practice_memberships pm ON pm.id = pe.membership_id
 		 WHERE pe.practice_id = $1 AND pe.revalidation_due IS NOT NULL AND pe.status <> 'ended')
-		SELECT d.kind, d.staff_id, s.name, d.payer_id, to_char(d.due_on, 'YYYY-MM-DD'), d.due_on - today.d
+		SELECT d.kind, COALESCE(d.staff_id::text, ''), COALESCE(s.name, ''), d.payer_id, to_char(d.due_on, 'YYYY-MM-DD'), d.due_on - today.d
 		  FROM dates d CROSS JOIN today
-		  JOIN staff s ON s.id = d.staff_id
+		  LEFT JOIN staff s ON s.id = d.staff_id
 		 WHERE d.due_on - today.d <= $3::int
 		 ORDER BY d.due_on, s.name, d.kind
 		 LIMIT $4::int`, practiceID, now, Window, listLimit)

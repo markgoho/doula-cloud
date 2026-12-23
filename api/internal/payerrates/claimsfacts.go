@@ -153,6 +153,19 @@ type BillingProvider struct {
 // plan does not take it from its program: a plan's Claim goes to the plan.
 type CertificationStatement struct {
 	Source string `json:"source"`
+	// Group is set where a group that bills signs one of its own, and it must
+	// be current as well as the doula's.
+	Group *Sourced `json:"group,omitempty"`
+	// ServiceDate is set where a statement must also cover the date of service.
+	ServiceDate *Sourced `json:"serviceDate,omitempty"`
+	// Eligibility is set where an Eligibility check needs the billing
+	// provider's statement.
+	Eligibility *Sourced `json:"eligibility,omitempty"`
+}
+
+// Sourced is a rule that is on because a source says so.
+type Sourced struct {
+	Source string `json:"source"`
 }
 
 // PlaceOfService is how a payer takes a Visit held in one place: the CMS place
@@ -421,8 +434,12 @@ func (p Payer) validateClaimsFacts() error {
 			return fail("billingProvider", "needs a rule and a source the payer lists")
 		}
 	}
-	if s := p.CertificationStatement; s != nil && !listed(s.Source) {
-		return fail("certificationStatement", "needs a source the payer lists")
+	if s := p.CertificationStatement; s != nil {
+		for _, rule := range []*Sourced{{Source: s.Source}, s.Group, s.ServiceDate, s.Eligibility} {
+			if rule != nil && !listed(rule.Source) {
+				return fail("certificationStatement", "needs a source the payer lists for each rule")
+			}
+		}
 	}
 	places := map[string]bool{}
 	for _, place := range p.PlacesOfService {

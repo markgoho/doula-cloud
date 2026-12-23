@@ -823,7 +823,7 @@
       "group": "ny-who",
       "rule": "A Certification Statement lasts one year",
       "where": [
-        "programenrollment/programenrollment.go"
+        "programenrollment/statement.go"
       ],
       "code": [
         "programenrollment.DueOn=1",
@@ -838,15 +838,15 @@
     {
       "id": "N40",
       "group": "ny-who",
-      "rule": "The statement must be current on the day a Claim, a correction, a withdrawal or a status check is sent, whatever the date of service",
+      "rule": "A statement must be current on the day a Claim, a correction, a withdrawal or a status check is sent",
       "where": [
-        "programenrollment/programenrollment.go",
+        "programenrollment/statement.go",
         "claim/statement.go"
       ],
       "facts": [
         "medicaid-ny.certificationStatement"
       ],
-      "pin": "3d3644e16456",
+      "pin": "450957f47232",
       "code": [
         "programenrollment.ReasonNoCertification",
         "claim.errStatementLapsed"
@@ -855,7 +855,7 @@
       "quote": "\"In order to have access to any electronic transaction with eMedNY, the ETIN has to be up to date and active.\"; \"NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867), which reverses [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 3. eMedNY has a second edit that this does not cover: \"one edit requires the ETIN and provider combination on a claim to be valid on the date of service\" ([OSC], page 11). One stored date cannot show a gap between two statements: [#4000](https://github.com/markgoho/doula-cloud/issues/4000). Q-EMED-7"
+      "note": "Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867), which reverses [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 3. The date of service is a second rule: N40b"
     },
     {
       "id": "N40a",
@@ -863,35 +863,65 @@
       "rule": "A doula who has left the Practice is not held to a current statement; the Claim shows that it was not checked",
       "where": [
         "claim/departed.go",
-        "programenrollment/programenrollment.go"
+        "programenrollment/statement.go"
       ],
       "source": "[TPG] §3.2",
       "quote": "\"NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A.\"",
       "tag": "inferred",
       "scope": "hardcoded",
-      "note": "The sentence names the billing provider, which for a group is not the doula. No source says what a former member's lapsed statement does to the group's claim. The Practice cannot renew it. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-11",
+      "note": "The sentence names the billing provider, which for a group is not the doula. No source says what a former member's lapsed statement does to the group's claim. The Practice cannot renew it. The group's own is still checked: N41. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-11",
       "allowed": {
         "because": "Refusing would stop every correction for care already given, on a paper the Practice cannot renew. The Claim names what was not checked, and a refusal comes back as a denial that can be read. Asked in Q-EMED-11.",
         "until": "2027-03-31"
       }
     },
     {
-      "id": "N41",
+      "id": "N40b",
       "group": "ny-who",
-      "rule": "Only the doula's own statement is checked, not the group's",
+      "rule": "A statement must also cover the date of service of a Claim, a correction or a Claim sent again. A withdrawal and a status check are not held to it",
       "where": [
-        "claim/statement.go",
-        "claim/check.go"
+        "programenrollment/statement.go",
+        "claim/statement.go"
       ],
-      "source": "[TPG] §2.2.2, [OSC]",
-      "quote": "\"A notarized Certification Statement must be submitted for each enrolled Provider ID and ETIN combination.\"; \"If the rendering provider's ETIN is present on the claim and passes the affiliation check, the billing provider's ETIN affiliation does not need to pass the check.\"",
+      "facts": [
+        "medicaid-ny.certificationStatement.serviceDate"
+      ],
+      "pin": "591e558dd453",
+      "code": [
+        "programenrollment.ReasonCertificationGap",
+        "programenrollment.ReasonGroupGap"
+      ],
+      "source": "[OSC] pages 11 and 12",
+      "quote": "\"one edit requires the ETIN and provider combination on a claim to be valid on the date of service\"; \"this edit uses the date of service to determine whether the ETIN affiliation is active.\"",
       "tag": "inferred",
-      "scope": "hardcoded",
-      "note": "A group signs its own as well. What a lapsed group statement does while the doula's is current is not settled: the guide asks for a certified billing provider, and the audit says the edit can pass without one. For an individual the doula is the billing provider. [#3999](https://github.com/markgoho/doula-cloud/issues/3999). Q-EMED-2",
+      "scope": "data",
+      "note": "The edit is quoted. That a renewal does not reach back over a gap is not stated. A statement can be dated \"anytime within the past 11 months\" ([ETIN]), so one dated on or before the day closes the gap, and one dated after it is taken not to. Every date is kept, so an earlier statement still covers its own year. A withdrawal asks for no payment for the day. [#4000](https://github.com/markgoho/doula-cloud/issues/4000). Q-EMED-7",
       "allowed": {
-        "because": "The state's own audit says the edit passes on the rendering provider's statement alone. Checking the group's too is #3999. Asked in Q-EMED-2.",
+        "because": "It is the strict reading: it holds back a Claim the edit is described as refusing, says which day is not covered, and never sends one on a guess. Asked in Q-EMED-7.",
         "until": "2027-03-31"
       }
+    },
+    {
+      "id": "N41",
+      "group": "ny-who",
+      "rule": "A group that bills has a statement of its own, held to N40 and N40b beside the doula's",
+      "where": [
+        "programenrollment/statement.go",
+        "claim/check.go"
+      ],
+      "facts": [
+        "medicaid-ny.certificationStatement.group"
+      ],
+      "pin": "5f88a75cd66e",
+      "code": [
+        "programenrollment.ReasonGroupNoCertification",
+        "programenrollment.ReasonGroupExpired"
+      ],
+      "source": "[TPG] §2.2.2, [PAE], [ETIN]",
+      "quote": "\"A notarized Certification Statement must be submitted for each enrolled Provider ID and ETIN combination.\"; \"The Billing Provider is not certified with the Electronic Transmitter Identification Number (ETIN).\"; \"These “Front-end” rejections stop the claims from being adjudicated or paid.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Was missing until [#3999](https://github.com/markgoho/doula-cloud/issues/3999). The rejection comes before the edit of which [OSC] says \"If the rendering provider's ETIN is present on the claim and passes the affiliation check, the billing provider's ETIN affiliation does not need to pass the check.\" That the doula in a group needs one too is [ETIN]: \"The billing provider's NPI, the group NPI, and the rendering provider's NPI.\" For an individual the doula is the billing provider and there is no group. Q-EMED-2"
     },
     {
       "id": "N42",
@@ -1687,6 +1717,31 @@
       "tag": "quoted",
       "scope": "generic",
       "note": "Stedi's fix for 57, \"Invalid/Missing Date(s) of Service\", names the same range of dates"
+    },
+    {
+      "id": "E14",
+      "group": "eligibility",
+      "rule": "An eligibility check to New York fee-for-service needs the statement of the provider it names: the group's, or the individual doula's",
+      "where": [
+        "programenrollment/statement.go",
+        "engagement/eligibility.go"
+      ],
+      "facts": [
+        "medicaid-ny.certificationStatement.eligibility"
+      ],
+      "pin": "d81b241c0e08",
+      "code": [
+        "engagement.reasonStatementLapsed"
+      ],
+      "source": "[ETIN], [MU-2018], [x12-CG], [BAT]",
+      "quote": "\"any electronic transaction with eMedNY\"; \"It is important to recertify your ETIN annually in order to prevent any interruption in services such as eligibility verification\"; \"This MMIS-ID must be currently certified with the ETIN in GS02.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "Whose is not stated outright. The first two speak to the provider. The companion guide asks for the certification of the entity in GS02, the submitter, which through a clearinghouse is the clearinghouse, and [BAT] says its rule \"does not apply to real time transactions\". [#4001](https://github.com/markgoho/doula-cloud/issues/4001). Q-EMED-13",
+      "allowed": {
+        "because": "The check is refused before it is asked, so it is not charged for, and the Practice needs the same statement before any Claim can go. Asked in Q-EMED-13.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "S1",
@@ -3888,6 +3943,7 @@
     {
       "because": "Says why a Program enrollment form could not be saved",
       "code": [
+        "programenrollment.MsgNoGroup",
         "programenrollment.msgCertRefused",
         "programenrollment.msgDateInvalid",
         "programenrollment.msgGroupInvalid",
@@ -3897,6 +3953,7 @@
         "programenrollment.msgRevalBeforeStart",
         "programenrollment.msgSaveRefused",
         "programenrollment.msgSignedInFuture",
+        "programenrollment.msgSignedRequired",
         "programenrollment.msgStartRequired",
         "programenrollment.msgStatusInvalid",
         "programenrollment.msgUnknownProgram"
@@ -4023,6 +4080,27 @@
       "by": "New York State Comptroller",
       "title": "audit 2019-S-72",
       "url": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2022-19s72.pdf"
+    },
+    {
+      "key": "PAE",
+      "by": "eMedNY",
+      "title": "Pre-Adjudication Edits on Rejected Claims",
+      "url": "https://itf.www.emedny.org/Listserv/eMedNYGeneralUpdates/Pre-Adjudication_Edits_On_Rejected_Claims_-_8-13-14.pdf",
+      "detail": "August 13, 2014, \"Invalid Provider and ETIN Combination - 837P\""
+    },
+    {
+      "key": "BAT",
+      "by": "eMedNY",
+      "title": "Announcement of Requirement for Certified ETIN on All Batch Submissions",
+      "url": "https://itf.www.emedny.org/Listserv/eMedNYGeneralUpdates/Annou_Req_Cert_ETIN_All_Batch_Sub6-3-11.pdf",
+      "detail": "June 3, 2011"
+    },
+    {
+      "key": "MU-2018",
+      "by": "New York State Department of Health",
+      "title": "Medicaid Update",
+      "url": "https://healthweb-back.health.ny.gov/health_care/medicaid/program/update/2018/2018-09.htm",
+      "detail": "September 2018"
     },
     {
       "key": "x12-CG",

@@ -771,3 +771,29 @@ func SeedClaim(t *testing.T, db *DB, practiceID, engagementID string) string {
 		 VALUES ($1, $2, 1, '1', upper(substr(md5($3), 1, 17))) RETURNING id`, practiceID, claimID, claimID)
 	return claimID
 }
+
+// SignStatements makes dates the Certification Statements on file for a
+// doula, or for the group the Practice bills as when staffID is empty, in
+// place of any already there.
+func SignStatements(t *testing.T, db *DB, practiceID, staffID string, dates ...string) {
+	t.Helper()
+	for _, step := range []struct {
+		query string
+		args  []any
+	}{
+		{`DELETE FROM certification_statements cs
+		   WHERE cs.practice_id = $1 AND cs.membership_id IS NOT DISTINCT FROM
+		         (SELECT id FROM practice_memberships WHERE practice_id = $1 AND staff_id = NULLIF($2, '')::uuid)`, []any{practiceID, staffID}},
+		{`INSERT INTO certification_statements (practice_id, membership_id, group_npi, signed_on)
+		  SELECT p.id, pm.id, CASE WHEN $2 = '' THEN p.billing_npi END, d.signed_on
+		    FROM practices p
+		    LEFT JOIN practice_memberships pm ON pm.practice_id = p.id AND pm.staff_id = NULLIF($2, '')::uuid
+		    CROSS JOIN unnest(string_to_array($3, ',')::date[]) AS d(signed_on)
+		   WHERE p.id = $1`, []any{practiceID, staffID, strings.Join(dates, ",")}},
+	} {
+		if _, err := db.Admin.ExecContext(t.Context(), step.query, step.args...); err != nil {
+			// coverage:ignore reason: fixture write failure, not exercised by the happy-path test
+			t.Fatalf("testdb: sign statements: %v", err)
+		}
+	}
+}

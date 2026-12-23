@@ -33,6 +33,26 @@ func (e *env) sentFor(second fixture.StaffRecord) claim.View {
 	return e.read(v.ClaimID)
 }
 
+func (e *env) partPaidFor(second fixture.StaffRecord) claim.View {
+	e.T.Helper()
+	v := e.sentFor(second)
+	e.remit("TRN-1", paying(v.PatientControlNumber, 5000))
+	return v
+}
+
+func afterAPartPayment(t *testing.T, run func(*env, claim.View)) {
+	t.Helper()
+	for how, departure := range departures {
+		t.Run(how, func(t *testing.T) {
+			e := newEnv(t)
+			second := e.secondDoula()
+			v := e.partPaidFor(second)
+			departure.leave(e, second)
+			run(e, v)
+		})
+	}
+}
+
 func (e *env) wantFiledUnderSecond() clearinghouse.ClaimSubmission {
 	e.T.Helper()
 	filed := e.lastSubmission()
@@ -132,14 +152,13 @@ func TestDepartedDoula_TheEnrollmentIsJudgedOnTheDateOfService(t *testing.T) {
 			[]string{"doula_not_started"}, "Enrollment starts March 15, 2027"},
 		"revalidation fell due after the care":          {`UPDATE program_enrollments SET revalidation_due = '2027-03-12' WHERE membership_id = (SELECT id FROM practice_memberships WHERE staff_id = $1)`, nil, ""},
 		"the enrollment ended after the Claim was sent": {`UPDATE program_enrollments SET status = 'ended' WHERE membership_id = (SELECT id FROM practice_memberships WHERE staff_id = $1)`, nil, ""},
-		"the Certification Statement lapsed":            {`UPDATE practice_memberships SET certification_statement_signed_on = '2026-01-05' WHERE staff_id = $1`, nil, ""},
+		"the Certification Statement lapsed":            {`UPDATE certification_statements SET signed_on = '2026-01-05' WHERE membership_id = (SELECT id FROM practice_memberships WHERE staff_id = $1)`, nil, ""},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
 			second := e.secondDoula()
-			v := e.sentFor(second)
-			e.remit("TRN-1", paying(v.PatientControlNumber, 5000))
+			v := e.partPaidFor(second)
 			e.Exec(tc.change, second.ID)
 			e.EndMembership(second)
 
@@ -213,8 +232,7 @@ func TestDepartedDoula_WhatNobodyCanAddAnyMoreIsSaidPlainly(t *testing.T) {
 func TestDepartedDoula_OneBackOnStaffIsStillJudgedByTheEnrollmentOfThatDay(t *testing.T) {
 	e := newEnv(t)
 	second := e.secondDoula()
-	v := e.sentFor(second)
-	e.remit("TRN-1", paying(v.PatientControlNumber, 5000))
+	v := e.partPaidFor(second)
 	e.EndMembership(second)
 	e.Exec(`INSERT INTO practice_memberships (practice_id, staff_id, roles, employment_type) VALUES ($1, $2, '{doula}', 'employee')`, e.Practice.ID, second.ID)
 	e.enrollDoula(second.ID, medicaidNY)
@@ -234,8 +252,7 @@ func TestDepartedDoula_AnIndividualsOwnClaimIsCorrectedUnderThatNPI(t *testing.T
 			e := newEnv(t)
 			second := e.secondDoula()
 			e.Exec(`UPDATE practices SET billing_npi = $1 WHERE id = $2`, secondNPI, e.Practice.ID)
-			v := e.sentFor(second)
-			e.remit("TRN-1", paying(v.PatientControlNumber, 5000))
+			v := e.partPaidFor(second)
 			departure.leave(e, second)
 
 			e.wantCodes(e.correct(v.ClaimID))
@@ -276,26 +293,19 @@ func TestDepartedDoula_AWithdrawnClaimsVisitCanBeBilledAgain(t *testing.T) {
 }
 
 func TestDepartedDoula_AChangedVisitStillUpdatesItsCorrection(t *testing.T) {
-	for how, departure := range departures {
-		t.Run(how, func(t *testing.T) {
-			e := newEnv(t)
-			second := e.secondDoula()
-			v := e.sentFor(second)
-			e.remit("TRN-1", paying(v.PatientControlNumber, 5000))
-			departure.leave(e, second)
-			draft := e.correct(v.ClaimID)
-			e.Exec(`UPDATE visits SET started_at = '2027-03-11T15:00:00Z' WHERE id = $1`, draft.Lines[0].VisitID)
-			e.wantCodes(e.read(v.ClaimID), claim.CodeVisitChanged)
+	afterAPartPayment(t, func(e *env, v claim.View) {
+		draft := e.correct(v.ClaimID)
+		e.Exec(`UPDATE visits SET started_at = '2027-03-11T15:00:00Z' WHERE id = $1`, draft.Lines[0].VisitID)
+		e.wantCodes(e.read(v.ClaimID), claim.CodeVisitChanged)
 
-			reqtest.ExpectStatus(t, http.MethodPut, e.base()+"/"+v.ClaimID+"/lines/"+draft.Lines[0].LineID+"/from-visit", http.StatusOK, e.SignedIn)
+		reqtest.ExpectStatus(e.T, http.MethodPut, e.base()+"/"+v.ClaimID+"/lines/"+draft.Lines[0].LineID+"/from-visit", http.StatusOK, e.SignedIn)
 
-			got := e.read(v.ClaimID)
-			e.wantCodes(got)
-			if got.Lines[0].ServiceDate != dayAfter {
-				t.Fatalf("line = %+v", got.Lines[0])
-			}
-		})
-	}
+		got := e.read(v.ClaimID)
+		e.wantCodes(got)
+		if got.Lines[0].ServiceDate != dayAfter {
+			e.T.Fatalf("line = %+v", got.Lines[0])
+		}
+	})
 }
 
 func TestDepartedDoula_ABirthAttestedOnASentClaimStaysAttested(t *testing.T) {
@@ -330,4 +340,21 @@ func TestDepartedDoula_ABirthAttestedOnASentClaimStaysAttested(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDepartedDoula_TheGroupsOwnStatementIsStillAskedFor(t *testing.T) {
+	afterAPartPayment(t, func(e *env, v claim.View) {
+		e.signGroupStatement("2026-03-15")
+		e.wantCodes(e.correct(v.ClaimID), codeGroupExpired)
+		e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
+
+		e.signGroupStatement(signedAfter)
+		e.wantCodes(e.read(v.ClaimID), codeGroupGap)
+
+		e.signGroupStatement("2027-01-05")
+		e.wantCodes(e.read(v.ClaimID))
+		e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+		e.drain()
+		e.wantFiledUnderSecond()
+	})
 }

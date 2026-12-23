@@ -29,14 +29,13 @@ type Reminders struct{}
 
 // reminderSelect finds the people still owed a reminder. $1 is now, $2 and
 // $3 the two lead times. A date already past is not reminded: the Overview
-// block carries it.
+// block carries it. A group's own statement has no doula, so it goes to the
+// Owners and Admins alone.
 const reminderSelect = `WITH due AS (
-	SELECT pm.practice_id, 'certification_statement' AS source, pm.id AS subject_id, pm.staff_id AS doula_id,
-	       (pm.certification_statement_signed_on + INTERVAL '1 year')::date AS due_on,
+	SELECT cs.practice_id, 'certification_statement' AS source, cs.subject_id, cs.staff_id AS doula_id, cs.due_on,
 	       timezone(p.timezone, $1::timestamptz)::date AS today
-	  FROM practice_memberships pm
-	  JOIN practices p ON p.id = pm.practice_id
-	 WHERE pm.certification_statement_signed_on IS NOT NULL
+	  FROM certification_statements_due cs
+	  JOIN practices p ON p.id = cs.practice_id
 	UNION ALL
 	SELECT pe.practice_id, 'revalidation', pe.id, pm.staff_id, pe.revalidation_due,
 	       timezone(p.timezone, $1::timestamptz)::date
@@ -53,7 +52,7 @@ INSERT INTO billing_date_reminders (practice_id, source, subject_id, due_on, lea
 SELECT w.practice_id, w.source, w.subject_id, w.due_on, w.lead_days, r.staff_id, $1
   FROM windowed w
   CROSS JOIN LATERAL (
-	SELECT w.doula_id AS staff_id
+	SELECT w.doula_id AS staff_id WHERE w.doula_id IS NOT NULL
 	UNION
 	SELECT pm.staff_id FROM practice_memberships pm
 	 WHERE pm.practice_id = w.practice_id AND pm.roles && ARRAY['owner', 'admin']::practice_role[]

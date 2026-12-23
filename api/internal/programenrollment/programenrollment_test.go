@@ -41,6 +41,7 @@ func newEnv(t *testing.T) *env {
 	s.Exec(`UPDATE practices SET billing_npi = $1 WHERE id = $2`, groupNPI, s.Practice.ID)
 	e := &env{Scene: s, doula: s.Colleague(fixture.Doula(), fixture.StaffName(doulaName))}
 	e.npi(e.doula.ID, doulaNPI)
+	testdb.SignStatements(t, s.DB, s.Practice.ID, "", startDate)
 	return e
 }
 
@@ -97,6 +98,11 @@ func (e *env) sign(who reqtest.Option, staffID, signedOn string) programenrollme
 	e.T.Helper()
 	return reqtest.Expect[programenrollment.Record](e.T, http.MethodPut, e.certURL(staffID), http.StatusOK, who,
 		reqtest.JSON(programenrollment.CertificationRequest{SignedOn: signedOn}))
+}
+
+func (e *env) unsign(who reqtest.Option, staffID, signedOn string) programenrollment.Record {
+	e.T.Helper()
+	return reqtest.Expect[programenrollment.Record](e.T, http.MethodDelete, e.certURL(staffID)+"/"+signedOn, http.StatusOK, who)
 }
 
 func (e *env) acts(action string) int {
@@ -232,14 +238,14 @@ func TestRefusals_NameTheFieldAndSaveNothing(t *testing.T) {
 		{"active without a start", programenrollment.PutRequest{Status: statusActive, ProviderID: "1", GroupNPI: groupNPI}, "effectiveFrom"},
 		{"a start that is not a date", programenrollment.PutRequest{Status: statusApplied, EffectiveFrom: "soon"}, "effectiveFrom"},
 		{"a revalidation that is not a date", programenrollment.PutRequest{Status: statusApplied, RevalidationDue: "later"}, "revalidationDue"},
-		{"a revalidation before the start", programenrollment.PutRequest{Status: statusApplied, EffectiveFrom: "2027-02-01", RevalidationDue: "2027-01-01"}, "revalidationDue"},
+		{"a revalidation before the start", programenrollment.PutRequest{Status: statusApplied, EffectiveFrom: renewedOn, RevalidationDue: "2027-01-01"}, "revalidationDue"},
 		{"active without a group", programenrollment.PutRequest{Status: statusActive, ProviderID: "1", EffectiveFrom: startDate}, "groupNpi"},
 		{"a group NPI that fails the check", programenrollment.PutRequest{Status: statusApplied, GroupNPI: "1234567890"}, "groupNpi"},
 	}
 	e := newEnv(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			expectField(t, http.MethodPut, e.enrollmentURL(e.doula.ID, program), http.StatusBadRequest, apierr.CodeInvalidArgument, tc.field,
+			expectField(t, e.enrollmentURL(e.doula.ID, program), tc.field,
 				e.As(e.doula), reqtest.JSON(tc.req))
 		})
 	}
@@ -301,15 +307,16 @@ func TestCertification_RecordedClearedAndRefused(t *testing.T) {
 	if got := e.acts("certification_statement_recorded"); got != 1 {
 		t.Fatalf("activity rows after saving the same date = %d, want 1", got)
 	}
-	cleared := e.sign(e.As(e.doula), e.doula.ID, "")
+	cleared := e.unsign(e.As(e.doula), e.doula.ID, "2027-01-15")
+	e.unsign(e.As(e.doula), e.doula.ID, "2027-01-15")
 	if cleared.Certification.SignedOn != "" || cleared.Certification.DueOn != "" {
 		t.Fatalf("certification = %+v, want cleared", cleared.Certification)
 	}
-	if got := e.acts("certification_statement_recorded"); got != 2 {
-		t.Fatalf("activity rows = %d, want 2", got)
+	if got := e.acts("certification_statement_removed"); got != 1 {
+		t.Fatalf("activity rows for the removal = %d, want 1", got)
 	}
-	for _, bad := range []string{"yesterday", "2027-03-11"} {
-		expectField(t, http.MethodPut, e.certURL(e.doula.ID), http.StatusBadRequest, apierr.CodeInvalidArgument, "signedOn",
+	for _, bad := range []string{"", "yesterday", "2027-03-11"} {
+		expectField(t, e.certURL(e.doula.ID), "signedOn",
 			e.As(e.doula), reqtest.JSON(programenrollment.CertificationRequest{SignedOn: bad}))
 	}
 }
@@ -333,6 +340,7 @@ func TestReady_NeedsAnActiveEnrollmentTheGroupAndACurrentStatement(t *testing.T)
 		t.Fatalf("enrolled, no statement = %v", got)
 	}
 	e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2027-01-16")
 	if got := e.ready(program, on); !got.Ready || len(got.Reasons) != 0 {
 		t.Fatalf("everything in place = %+v, want ready", got)
 	}
@@ -342,13 +350,17 @@ func TestReady_NeedsAnActiveEnrollmentTheGroupAndACurrentStatement(t *testing.T)
 	if got := e.readySent(program, on, "2028-01-15"); !got.Ready {
 		t.Fatalf("sent on the renewal date = %+v, want ready", got)
 	}
-	if got := e.readySent(program, "2028-01-16", on); !got.Ready {
-		t.Fatalf("care dated after the statement lapses = %+v, want the date of service to have no part in it", got)
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", startDate)
+	if got := codes(e.readySent(program, "2027-01-14", on)); len(got) != 1 || got[0] != programenrollment.ReasonCertificationGap {
+		t.Fatalf("care the day before it was signed = %v, want no statement to cover it", got)
 	}
+	e.sign(e.As(e.doula), e.doula.ID, "2026-12-01")
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2026-12-01")
 	if got := codes(e.ready(program, "2027-01-01")); len(got) != 1 || got[0] != programenrollment.ReasonNotStarted {
 		t.Fatalf("before the effective date = %v", got)
 	}
 	e.Exec(`UPDATE practices SET billing_npi = $1 WHERE id = $2`, otherGroupNPI, e.Practice.ID)
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", startDate)
 	if got := codes(e.ready(program, on)); len(got) != 1 || got[0] != programenrollment.ReasonNoGroup {
 		t.Fatalf("a different group = %v, want no group affiliation", got)
 	}
@@ -403,10 +415,11 @@ func TestADoulaAloneWithAGroupsNPIIsStillLinkedToIt(t *testing.T) {
 	e.npi(s.Staff.ID, doulaNPI)
 	e.billingNPI(groupNPI)
 
-	expectField(t, http.MethodPut, e.enrollmentURL(s.Staff.ID, program), http.StatusBadRequest, apierr.CodeInvalidArgument, "groupNpi",
+	expectField(t, e.enrollmentURL(s.Staff.ID, program), "groupNpi",
 		s.SignedIn, reqtest.JSON(activeWithNoGroup()))
 	rec := e.put(s.SignedIn, s.Staff.ID, program, activeNY())
 	e.sign(s.SignedIn, s.Staff.ID, "2027-01-15")
+	testdb.SignStatements(t, s.DB, s.Practice.ID, "", startDate)
 
 	if rec.Biller.BillsAs != programenrollment.BillsAsGroup || rec.Biller.Name != "" {
 		t.Fatalf("biller = %+v, want a group, whatever the number of Staff", rec.Biller)
@@ -545,6 +558,7 @@ func TestEveryProgramIsInTheRatesFileWithAClearinghouse(t *testing.T) {
 func TestTheActionsAreMembershipActions(t *testing.T) {
 	want := map[activity.MembershipAction]bool{
 		activity.ActionProgramEnrollmentRecorded: false, activity.ActionCertificationStatementRecorded: false,
+		activity.ActionCertificationStatementRemoved: false,
 	}
 	for _, a := range activity.MembershipActions() {
 		if _, ok := want[a]; ok {
@@ -565,11 +579,11 @@ func expectForbidden(t *testing.T, method, url string, opts ...reqtest.Option) {
 	}
 }
 
-func expectField(t *testing.T, method, url string, status int, code apierr.Code, field string, opts ...reqtest.Option) {
+func expectField(t *testing.T, url, field string, opts ...reqtest.Option) {
 	t.Helper()
-	got := apierrtest.Expect(t, method, url, status, opts...)
-	if got.Code != code || got.Details[field] == "" {
-		t.Fatalf("error = %+v, want %q with a message under %q", got, code, field)
+	got := apierrtest.Expect(t, http.MethodPut, url, http.StatusBadRequest, opts...)
+	if got.Code != apierr.CodeInvalidArgument || got.Details[field] == "" {
+		t.Fatalf("error = %+v, want %q with a message under %q", got, apierr.CodeInvalidArgument, field)
 	}
 }
 
@@ -595,7 +609,8 @@ func TestStatementStops_AsksOnlyThePayerWithTheRuleAndJudgesTheDayOfSending(t *t
 	e := newEnv(t)
 	stops := func(staffID, payerID, sentOn string) string {
 		t.Helper()
-		reason, stopped, err := programenrollment.StatementStops(t.Context(), e.DB.BeginAdmin(t), e.Practice.ID, staffID, payerID, sentOn)
+		reason, stopped, err := programenrollment.StatementStops(t.Context(), e.DB.BeginAdmin(t), e.Practice.ID,
+			programenrollment.Sending{StaffID: staffID, PayerID: payerID, SentOn: sentOn})
 		if err != nil {
 			t.Fatalf("StatementStops: %v", err)
 		}
@@ -609,6 +624,7 @@ func TestStatementStops_AsksOnlyThePayerWithTheRuleAndJudgesTheDayOfSending(t *t
 		t.Fatalf("with no date = %q", got)
 	}
 	e.sign(e.As(e.doula), e.doula.ID, "2027-01-15")
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2027-01-20")
 	for sentOn, want := range map[string]string{"2028-01-14": "", "2028-01-16": programenrollment.ReasonCertificationExpired} {
 		if got := stops(e.doula.ID, program, sentOn); got != want {
 			t.Fatalf("sent %s = %q, want %q", sentOn, got, want)

@@ -205,6 +205,8 @@ var practiceSeedStatements = []string{
 	 VALUES ({practice}, 'payer', 'claims', 'live', {time}, {time})`,
 	`INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status)
 	 SELECT {practice}, id, 'payer', 'applied' FROM practice_memberships WHERE practice_id = {practice} AND staff_id = {staff}`,
+	`INSERT INTO certification_statements (practice_id, membership_id, signed_on)
+	 SELECT {practice}, id, '2026-01-02' FROM practice_memberships WHERE practice_id = {practice} AND staff_id = {staff}`,
 	`INSERT INTO client_field_templates (practice_id) VALUES ({practice})`,
 	`INSERT INTO contract_templates (practice_id, prose) VALUES ({practice}, 'Terms')`,
 	`INSERT INTO staff_work_state_events (staff_id, work_state, actor_staff_id) VALUES ({staff}, 'NY', {staff})`,

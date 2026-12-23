@@ -172,6 +172,7 @@ const TITLES = {
 	credentials_changed: 'NPI or certification changed',
 	program_enrollment_recorded: 'Program enrollment recorded',
 	certification_statement_recorded: 'Certification Statement recorded',
+	certification_statement_removed: 'Certification Statement removed',
 	picture_added: 'Picture added',
 	picture_changed: 'Picture changed',
 	picture_removed: 'Picture removed',
@@ -215,7 +216,9 @@ const TITLES = {
 	payer_enrollment_status_changed: 'Payer enrollment status changed',
 	enrollment_task_assigned: 'Enrollment task assigned',
 	enrollment_task_uploaded: 'Enrollment form uploaded',
-	enrollment_task_closed: 'Enrollment task closed'
+	enrollment_task_closed: 'Enrollment task closed',
+	group_certification_statement_recorded: "Group's Certification Statement recorded",
+	group_certification_statement_removed: "Group's Certification Statement removed"
 } satisfies Record<ActivityAction, string>;
 
 const TITLE_OF: Partial<Record<string, string>> = TITLES;

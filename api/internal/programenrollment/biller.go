@@ -27,7 +27,16 @@ type Biller struct {
 	NPI string `json:"npi"`
 	// Name is the individual's name, empty for a group.
 	Name string `json:"name"`
+	// staffID is the individual's, empty for a group.
+	staffID string
+	// departed is set when the billing NPI is one a doula of this Practice gave
+	// care under and no member holds: that doula has left.
+	departed bool
 }
+
+// signsAsGroup says a group is the billing provider and so signs a
+// Certification Statement of its own. A departed doula's NPI is not a group's.
+func (b Biller) signsAsGroup() bool { return b.BillsAs == BillsAsGroup && !b.departed }
 
 // loadBiller reads the Biller. doulaNPIOnFile says whether there is a doula's
 // NPI to compare with: with none, a billing NPI nobody holds is not known to be
@@ -35,10 +44,12 @@ type Biller struct {
 func loadBiller(ctx context.Context, tx *sql.Tx, practiceID string, doulaNPIOnFile bool) (Biller, error) {
 	b := Biller{BillsAs: BillsAsUnknown}
 	if err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(p.billing_npi, ''),
-		        COALESCE((SELECT s.name FROM practice_memberships pm JOIN staff s ON s.id = pm.staff_id
-		                   WHERE pm.practice_id = p.id AND s.npi = p.billing_npi ORDER BY s.id LIMIT 1), '')
-		   FROM practices p WHERE p.id = $1`, practiceID).Scan(&b.NPI, &b.Name); err != nil {
+		`SELECT COALESCE(p.billing_npi, ''), COALESCE(who.name, ''), COALESCE(who.id::text, ''),
+		        who.id IS NULL AND EXISTS (SELECT 1 FROM claim_lines cl WHERE cl.practice_id = p.id AND cl.rendering_npi = p.billing_npi)
+		   FROM practices p
+		   LEFT JOIN LATERAL (SELECT s.name, s.id FROM practice_memberships pm JOIN staff s ON s.id = pm.staff_id
+		                       WHERE pm.practice_id = p.id AND s.npi = p.billing_npi ORDER BY s.id LIMIT 1) who ON true
+		  WHERE p.id = $1`, practiceID).Scan(&b.NPI, &b.Name, &b.staffID, &b.departed); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return b, fmt.Errorf("programenrollment: read biller: %w", err)
 	}

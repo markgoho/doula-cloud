@@ -151,6 +151,11 @@ const (
 	ActionEnrollmentTaskAssigned PracticeAction = "enrollment_task_assigned"
 	ActionEnrollmentTaskUploaded PracticeAction = "enrollment_task_uploaded"
 	ActionEnrollmentTaskClosed   PracticeAction = "enrollment_task_closed"
+
+	// The group's own Certification Statement (#3999), added to the file or
+	// taken off it. Diff signedOn.
+	ActionGroupCertificationStatementRecorded PracticeAction = "group_certification_statement_recorded"
+	ActionGroupCertificationStatementRemoved  PracticeAction = "group_certification_statement_removed"
 )
 
 // SubjectMembership is the subject_kind every write site that touches
@@ -274,10 +279,12 @@ const (
 	// Diff names the program (payerId), the status it now has and the
 	// fields that moved, never her ID or the group's NPI.
 	// ActionCertificationStatementRecorded records the date she signed New
-	// York's Certification Statement (#3468) -- diff signedOn, empty when
-	// the date was cleared.
+	// York's Certification Statement (#3468), and
+	// ActionCertificationStatementRemoved one taken off the file (#4000) --
+	// diff signedOn.
 	ActionProgramEnrollmentRecorded      MembershipAction = "program_enrollment_recorded"
 	ActionCertificationStatementRecorded MembershipAction = "certification_statement_recorded"
+	ActionCertificationStatementRemoved  MembershipAction = "certification_statement_removed"
 
 	// ActionPictureAdded, ActionPictureChanged and ActionPictureRemoved
 	// record a person adding, replacing or removing their own picture on
@@ -303,6 +310,7 @@ func MembershipActions() []MembershipAction {
 		ActionCredentialsChanged,
 		ActionProgramEnrollmentRecorded,
 		ActionCertificationStatementRecorded,
+		ActionCertificationStatementRemoved,
 		ActionPictureAdded,
 		ActionPictureChanged,
 		ActionPictureRemoved,

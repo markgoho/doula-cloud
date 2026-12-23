@@ -71,7 +71,10 @@ const RECORD = 'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollme
 const GRID = 'GET /api/practices/{practiceId}/billing-setup/program-enrollments' as const;
 
 const SAVE_ENROLLMENT = 'PUT /api/practices/{practiceId}/staff/{staffId}/program-enrollments/{payerId}' as const;
-const SAVE_CERTIFICATION = 'PUT /api/practices/{practiceId}/staff/{staffId}/certification-statement' as const;
+const ADD_CERTIFICATION = 'PUT /api/practices/{practiceId}/staff/{staffId}/certification-statement' as const;
+const REMOVE_CERTIFICATION = 'DELETE /api/practices/{practiceId}/staff/{staffId}/certification-statement/{signedOn}' as const;
+const ADD_GROUP_CERTIFICATION = 'PUT /api/practices/{practiceId}/billing-setup/certification-statement' as const;
+const REMOVE_GROUP_CERTIFICATION = 'DELETE /api/practices/{practiceId}/billing-setup/certification-statement/{signedOn}' as const;
 
 export async function loadEnrollmentRecord(
 	fetcher: Fetcher,
@@ -107,18 +110,25 @@ export function saveEnrollment(
 	);
 }
 
-export function saveCertification(
-	fetcher: Fetcher,
-	practiceId: string,
-	staffId: string,
-	signedOn: string
-): Promise<Response> {
-	return fetcher(
-		...routeRequest(SAVE_CERTIFICATION, { practiceId, staffId }, {
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ signedOn })
-		})
-	);
+const signed = (signedOn: string): RequestInit => ({
+	headers: { 'Content-Type': 'application/json' },
+	body: JSON.stringify({ signedOn })
+});
+
+export function addCertification(fetcher: Fetcher, practiceId: string, staffId: string, signedOn: string): Promise<Response> {
+	return fetcher(...routeRequest(ADD_CERTIFICATION, { practiceId, staffId }, signed(signedOn)));
+}
+
+export function removeCertification(fetcher: Fetcher, practiceId: string, staffId: string, signedOn: string): Promise<Response> {
+	return fetcher(...routeRequest(REMOVE_CERTIFICATION, { practiceId, staffId, signedOn }));
+}
+
+export function addGroupCertification(fetcher: Fetcher, practiceId: string, signedOn: string): Promise<Response> {
+	return fetcher(...routeRequest(ADD_GROUP_CERTIFICATION, { practiceId }, signed(signedOn)));
+}
+
+export function removeGroupCertification(fetcher: Fetcher, practiceId: string, signedOn: string): Promise<Response> {
+	return fetcher(...routeRequest(REMOVE_GROUP_CERTIFICATION, { practiceId, signedOn }));
 }
 
 /**

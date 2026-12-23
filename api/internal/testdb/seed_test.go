@@ -881,3 +881,20 @@ func TestSeedClaim(t *testing.T) {
 		t.Fatalf("versions = %d, want 1", n)
 	}
 }
+
+func TestSignStatements(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, "sign-statements", []string{doulaRole}, "employee")
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE practices SET billing_npi = '1234567893' WHERE id = $1`, practiceID); err != nil {
+		t.Fatal(err)
+	}
+	testdb.SignStatements(t, db, practiceID, staffID, "2025-01-05")
+	testdb.SignStatements(t, db, practiceID, "", "2026-02-01")
+	testdb.SignStatements(t, db, practiceID, staffID, "2026-01-05", "2027-01-05")
+
+	got := testdb.Scalar[string](t, db.Admin,
+		`SELECT string_agg(COALESCE(group_npi, 'doula') || ' ' || signed_on, ', ' ORDER BY signed_on) FROM certification_statements WHERE practice_id = $1`, practiceID)
+	if want := "doula 2026-01-05, 1234567893 2026-02-01, doula 2027-01-05"; got != want {
+		t.Fatalf("statements = %q, want %q", got, want)
+	}
+}

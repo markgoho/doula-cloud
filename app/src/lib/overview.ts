@@ -12,7 +12,7 @@ import { dayIn } from './zonedTime.js';
 import type { Offer } from './offer.js';
 import type { BackupBirth } from './findBackup.js';
 import type { BillingNeeds } from './billingNeeds.js';
-import { chargeLine, chargeName, checkLine, dateLine, rejectionLine, taskLine } from './billingNeeds.js';
+import { chargeLine, chargeName, checkLine, dateLine, dateName, rejectionLine, taskLine } from './billingNeeds.js';
 import { addDays } from './dayRange.js';
 import { loadPracticeSchedule, type ScheduledVisit } from './visitSchedule.js';
 
@@ -328,7 +328,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 			needs.push({ kind: 'billing', source: 'check', key: check.engagementId, id: `billing-check-${check.id}`, name: check.clientName, status: checkLine(check), tone: 'attention', lead: { icon: 'clipboard-text' } });
 		}
 		for (const date of input.billing.dates) {
-			needs.push({ kind: 'billing', source: 'date', key: `${date.kind}-${date.staffId}-${date.payerName}`, staffId: date.staffId, id: `billing-date-${date.kind}-${date.staffId}-${date.payerName}`, name: date.doulaName, status: dateLine(date).replace(`${date.doulaName}: `, ''), tone: date.daysLeft < 0 ? 'overdue' : 'attention', lead: { icon: 'clipboard-text' } });
+			needs.push({ kind: 'billing', source: 'date', key: `${date.kind}-${date.staffId}-${date.payerName}`, staffId: date.staffId || undefined, id: `billing-date-${date.kind}-${date.staffId}-${date.payerName}`, name: dateName(date), status: dateLine(date), tone: date.daysLeft < 0 ? 'overdue' : 'attention', lead: { icon: 'clipboard-text' } });
 		}
 	}
 

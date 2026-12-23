@@ -258,7 +258,8 @@ func TestLate_AWithdrawalNeedsNoReasonAndHasNoLastDay(t *testing.T) {
 	e := newEnv(t)
 	paid := e.partlyPaid()
 	e.moveTo(time.Date(2029, 6, 20, 16, 0, 0, 0, time.UTC))
-	e.Exec(`UPDATE practice_memberships SET certification_statement_signed_on = '2029-01-05'`)
+	e.signStatement("2029-01-05")
+	e.signGroupStatement("2029-01-05")
 
 	e.void(paid.ClaimID, http.StatusOK, reasonWithdraw)
 	e.drain()

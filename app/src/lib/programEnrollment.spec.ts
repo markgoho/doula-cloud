@@ -6,7 +6,10 @@ import {
 	cellSummary,
 	loadEnrollmentRecord,
 	loadGrid,
-	saveCertification,
+	addCertification,
+	addGroupCertification,
+	removeCertification,
+	removeGroupCertification,
 	saveEnrollment,
 	type GridCell
 } from './programEnrollment.js';
@@ -42,11 +45,26 @@ describe('programEnrollment', () => {
 			revalidationDue: '',
 			groupNpi: ''
 		});
-		await saveCertification(fetcher, 'p1', 's1', '2027-01-02');
+		await addCertification(fetcher, 'p1', 's1', '2027-01-02');
 
 		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/p1/staff/s1/program-enrollments/medicaid-ny');
 		expect(sentRequests(fetcher)[0]?.[1]?.method).toBe('PUT');
 		expect(sentJson(sentRequests(fetcher)[1]?.[1])).toEqual({ signedOn: '2027-01-02' });
+	});
+
+	it('adds and removes a certification date for a doula and for the group', async () => {
+		const fetcher = vi.fn().mockResolvedValue(ok({}));
+
+		await removeCertification(fetcher, 'p1', 's1', '2027-01-02');
+		await addGroupCertification(fetcher, 'p1', '2027-01-03');
+		await removeGroupCertification(fetcher, 'p1', '2027-01-03');
+
+		expect(sentRequests(fetcher).map(([path, init]) => `${init?.method} ${path}`)).toEqual([
+			'DELETE /api/practices/p1/staff/s1/certification-statement/2027-01-02',
+			'PUT /api/practices/p1/billing-setup/certification-statement',
+			'DELETE /api/practices/p1/billing-setup/certification-statement/2027-01-03'
+		]);
+		expect(sentJson(sentRequests(fetcher)[1]?.[1])).toEqual({ signedOn: '2027-01-03' });
 	});
 
 	it('says a Practice bills as an individual by name, or as a group', () => {

@@ -81,7 +81,7 @@ export interface ClaimProblemLink {
 /**
 Where a reason a Claim cannot be sent is settled, for a person who may open
 it: the server's code says which reason it is, never its words. Only an Owner
-accepts the agreement; an Owner or Admin reaches the payer enrollment and the claim charges; whoever
+accepts the agreement; an Owner or Admin reaches the payer enrollment, the group's Certification Statement and the claim charges; whoever
 may record who pays checks eligibility. Whoever opens the Claim may open the Visits and the Birth outcome.
 Anyone else gets no link.
 */
@@ -92,6 +92,7 @@ export function problemLink(
 ): ClaimProblemLink | undefined {
 	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
 	if (['enrollment_not_live', 'remittance_not_live'].includes(code) && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
+	if (code.startsWith('group_') && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open Claims' };
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
 	if (['not_yet', 'no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
 	if (code === 'no_birth_day') return { href: hrefs.birthOutcome, label: 'Open Birth outcome' };

@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
+	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -50,6 +51,7 @@ const (
 	reasonLaterMonth          = "later_month"
 	reasonNoCheckForThatPayer = "not_a_checked_payer"
 	reasonClientErased        = "client_erased"
+	reasonStatementLapsed     = "statement_lapsed"
 )
 
 // EligibilityEnrollment says whether a Practice's enrollment with a payer is
@@ -281,6 +283,14 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 	}
 	if opens, waits := checkOpens(today, date); waits {
 		return CheckResult{}, &RefusedError{Reason: reasonLaterMonth, Message: "This Payer can be checked from " + payerDay(opens.Format(time.DateOnly)) + "."}
+	}
+	stops, err := programenrollment.CheckStops(ctx, tx, who.practiceID, payerID, today.Format(time.DateOnly))
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return CheckResult{}, fmt.Errorf("engagement: certification statement: %w", err)
+	}
+	if stops != "" {
+		return CheckResult{}, &RefusedError{Reason: reasonStatementLapsed, Message: stops + ", then check again."}
 	}
 	row := checkRow{who: who, period: period, payerID: payerID, date: date.Format(time.DateOnly), at: clock.Now(ctx)}
 	if last == "" || !dob.Valid {
