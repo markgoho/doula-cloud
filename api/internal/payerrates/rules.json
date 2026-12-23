@@ -4111,7 +4111,8 @@
       "because": "Finds the mailing a correction names, and reads its day at noon so no time zone moves it",
       "code": [
         "claim.MsgMailingNotFound",
-        "claim.asOf=12"
+        "claim.asOf=12",
+        "claim.errAnswered"
       ]
     },
     {
