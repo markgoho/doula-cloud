@@ -129,8 +129,7 @@ const WORKTREE_PROJECT_PATTERN = new RegExp(
  * HEARTBEAT_STALE_MS/isHeartbeatFresh below is the second signal that
  * closes that gap: `e2e/stack.ts`'s startStack/stopStack keep a file
  * beside the worktree's `.port-offset` fresh for exactly as long as the
- * stack is actually being used, the same heartbeat shape
- * `scripts/gate-lock.ts` already uses for its own lock. It only ever
+ * stack is actually being used. It only ever
  * ADDS liveness on top of the quiet check, never replaces it: an offset
  * is live if either signal says so, and a killed session simply stops
  * writing the heartbeat, so an orphaned stack still ages into
@@ -160,8 +159,7 @@ export const REAP_THRESHOLD_MS = 15 * 60 * 1000;
 export const QUIET_MS = 30 * 60 * 1000;
 // Five heartbeats' worth of silence -- comfortably past a slow tick from
 // event-loop pressure, the same "generously above anything a live run
-// could produce" reasoning REAP_THRESHOLD_MS above and gate-lock.ts's own
-// STALE_LOCK_MS both use. Derived from the writer's own interval so this
+// could produce" reasoning REAP_THRESHOLD_MS above uses. Derived from the writer's own interval so this
 // can never be set shorter than the beat that is supposed to satisfy it.
 export const HEARTBEAT_STALE_MS = E2E_HEARTBEAT_INTERVAL_MS * 5;
 

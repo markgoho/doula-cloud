@@ -14,7 +14,7 @@ const appPackage = await readJson<{ scripts: Record<string, string> }>(
 
 const coverageCommand = 'test:unit:coverage';
 
-describe('where the app coverage gate runs (#3189)', () => {
+describe('where the app coverage gate runs (#3189, #4256)', () => {
   test('a commit does not run it', () => {
     expect(preCommit).not.toContain(coverageCommand);
   });
@@ -28,19 +28,14 @@ describe('where the app coverage gate runs (#3189)', () => {
     expect(preCommit).toContain('env -u GIT_DIR bun run lint:staged');
   });
 
-  test('a push runs it under gate-lock, resolved from $0 with a -f guard', () => {
-    expect(prePush).toContain('gate_lock="$(dirname "$0")/../gate-lock.ts"');
-    expect(prePush).toContain('if [ -f "$gate_lock" ]');
-    expect(prePush).toContain(
-      `bun "$gate_lock" -- bun run --cwd app ${coverageCommand}`
-    );
+  test('a push does not run it either (#4256)', () => {
+    expect(prePush).not.toContain('--cwd app');
+    expect(prePush).not.toContain(coverageCommand);
   });
 
-  test('a push runs it only when the branch changes app/ against origin/trunk', () => {
-    expect(prePush).toContain(
-      "git diff --name-only origin/trunk...HEAD -- 'app/*'"
-    );
-    expect(prePush).toContain('if [ -n "$changed_app" ]');
+  test('a push runs the duplication check and the API message gate', () => {
+    expect(prePush).toContain('bun run dupes:check || exit 1');
+    expect(prePush).toContain('go -C api test ./internal/apierr/ || exit 1');
   });
 });
 

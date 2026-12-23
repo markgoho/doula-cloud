@@ -8,7 +8,7 @@
 1. **`api/` (Go)**: blocks any commit that stages an unformatted `.go` file, prompting to run `gofmt -w <file>` on it.
 2. **`app/` (SvelteKit)**: if any `app/*` files are staged, runs `bun run --cwd app check` (`svelte-check`) and `bun run --cwd app lint:staged`, blocking commits with broken imports, type errors, or lint failures -- including `@stylistic/quotes`, #1232's single-quote rule, since app/'s formatting gate rides this same step rather than a step of its own. See "Formatting: which trees are gated, and by what" below, and "App lint: three passes" for what each pass runs. `bun lint` keeps no cache, so the hook lints only the staged files (under a second for a typical commit); `bun run --cwd app lint` is the whole tree, about 10 seconds, and is what CI's `app-lint` job runs.
 2b. **`site/` and `ops/` (SvelteKit)**: if any `site/*` or `ops/*` files are staged, runs `env -u GIT_DIR bun run --cwd <project> lint:staged` for that project, which runs both lint passes over the staged files only (#3779). No typecheck step: a type error here is `bun run check`'s, in CI. See "Site and ops lint" below.
-3. **`app/` unit suite and coverage gate** is not a commit step: it runs at push (see below). Until #3189 it ran here and cost a commit about three minutes, once per commit, for a result only a branch's last commit needs.
+3. **`app/` unit suite and coverage gate** is not a commit step, and since #4256 it is not a push step either: CI runs it (see below).
 
 4. **`.claude/hooks/` and `scripts/` (the repo's own tooling), formatting**: if any `.ts` file in either tree is staged, runs `bun fmt --check` (Bun's Prettier-compatible formatter, which reads `.prettierrc`) over exactly those staged files, blocking a commit that stages one which is not formatted. See "Formatting: which trees are gated, and by what" below for what the rule is and why these two trees needed a gate of their own.
 4b. **`.claude/hooks/` and `scripts/`, lint**: under the same condition, runs `bun run lint:staged` at the repo root, which lints the staged files of both trees with `scripts/lint/oxlint.config.ts` (#3736). See "Tooling lint" below.
@@ -19,9 +19,9 @@
 1. **Duplication**: `bun run dupes:check`, the CI `format` job's "Check for new duplicated code" step. It reads only the branch's changed files and takes well under a second when none is scanned code.
 2. **The API message gate**: when the branch changes a `.go` file under `api/` against `origin/trunk`, `go -C api test ./internal/apierr/`, which holds `TestMessagesOpenWithACapital` and its ceiling. It needs no database. The rest of the Go suite starts Postgres and stays with CI and with whoever is about to open the PR.
 
-3. **`app/` unit suite and coverage gate**: when the branch changes anything under `app/` against `origin/trunk`, `bun run --cwd app test:unit:coverage`, under `scripts/gate-lock.ts` (see "Only one session runs this step at a time" below). This is where the design brief's smoothness gates live (see [`app-unit.md`](app-unit.md)) and where `indent.usage.spec.ts` checks app/'s tab-indentation rule -- the brief's own argument is that a commitment nobody measures decays, and a push is still before CI. It takes 120 to 190s alone and has measured 418s under a second session's load, so give the `git push` call a long timeout. The Playwright e2e suite deliberately stays out: it builds the app and starts Postgres, the object store, the BFF and the Auth emulator — it is costed in [`e2e.md`](e2e.md)'s "What the e2e suite costs, and why its workers are capped", which is where to look before running it beside anything else. See "The memory this gate costs, and why the browser pool is capped" below for where its memory goes.
+Both are here because PR #2850 passed the pre-commit hook and then failed CI on exactly these two.
 
-Steps 1 and 2 are here because PR #2850 passed the pre-commit hook and then failed CI on exactly these two.
+**`app/`'s unit suite and 100% coverage gate do not run on a push** ([#4256](https://github.com/markgoho/doula-cloud/issues/4256)). Run the specs your change affects before you push; CI runs all of them, and the required `app` check fails if one does. From #3189 to #4256 the hook ran the whole suite, one push at a time across the machine. On 2026-12-23 one push waited about 10 minutes for its turn and then ran for 651 seconds, while CI, which had to pass anyway, runs the same tests over three shards in about 3 minutes ([#4091](https://github.com/markgoho/doula-cloud/issues/4091)).
 
 The CI jobs are the actual enforcement backstop regardless of whether the local hook is enabled — required PR status checks reject a push that would have failed it (see [`docs/agents/worktree-flow-reference.md`](../agents/worktree-flow-reference.md), "Enforcement").
 
@@ -145,11 +145,11 @@ A marker with no reason fails like no marker. "Not converted yet" is not a reaso
 
 A PR that changes only `docs/` or a root `*.md` file skips CI's `api` and `app` jobs ([#1466](https://github.com/markgoho/doula-cloud/issues/1466)), so the specs that read `docs/` cannot live only inside `app`'s suite. CI's `docs` job runs them on every PR: `app/src/lib/prose.usage.spec.ts`, `adrNumbers.usage.spec.ts`, `testPlans.usage.spec.ts` and `spelling.usage.spec.ts`. To run the same set locally, from `app/`: `bunx vitest --run --project server src/lib/prose.usage.spec.ts src/lib/adrNumbers.usage.spec.ts src/lib/testPlans.usage.spec.ts src/lib/spelling.usage.spec.ts`. A new spec that reads `docs/` goes on that job's list in `.github/workflows/ci.yml`; the rules for the skip itself are in [`docs/agents/worktree-flow-reference.md`](../agents/worktree-flow-reference.md), "Enforcement".
 
-## The memory this gate costs, and why the browser pool is capped
+## The memory the `app/` unit suite costs, and why its browser pool is capped
 
-The gate above is the heaviest thing this repo runs locally, and the reason is not obvious from its name: `app/vite.config.ts` runs its `client` project in **browser mode**, so `test:unit:coverage` starts headless Chromium. The browsers belong to the pre-push gate, not to the e2e suite the gate deliberately excludes.
+The whole suite with coverage is the heaviest unit run on a local machine, and the reason is not obvious from its name: `app/vite.config.ts` runs its `client` project in **browser mode**, so `test:unit:coverage` starts headless Chromium. No hook runs it since #4256; a person or a session still can.
 
-Vitest sizes that pool as `Math.min(12, ncpu - 1)` — a guard against the main thread choking, with nothing in it that asks what memory is free, and nothing that knows how many other sessions are doing the same thing. Several Claude sessions run against this repo at once ([`docs/agents/worktree-flow.md`](../agents/worktree-flow.md)), each free to commit whenever it likes. On a 24 GB machine whose non-repo residents (a browser, the `claude` processes, the Podman VM) already come to ~10 GB, two uncapped gates at ~7 GB each do not fit, and the harness kills the commit with "system is running low on memory". That was [#935](https://github.com/markgoho/doula-cloud/issues/935).
+Vitest sizes that pool as `Math.min(12, ncpu - 1)` — a guard against the main thread choking, with nothing in it that asks what memory is free, and nothing that knows how many other sessions are doing the same thing. Several Claude sessions run against this repo at once ([`docs/agents/worktree-flow.md`](../agents/worktree-flow.md)). On a 24 GB machine whose non-repo residents (a browser, the `claude` processes, the Podman VM) already come to ~10 GB, two uncapped runs at ~7 GB each did not fit, and the harness killed the commit that ran one with "system is running low on memory". That was [#935](https://github.com/markgoho/doula-cloud/issues/935).
 
 So the `client` project pins `maxWorkers` to `Math.min(6, availableParallelism() - 1)`. Measured on an idle 14-CPU machine:
 
@@ -170,79 +170,13 @@ Two things to know before you change it:
 - **`--maxWorkers` on the command line will not override this.** The browser pool reads the project's own `maxWorkers`, not the root config's. A run with `--maxWorkers=4` still spawns 12 renderers. Edit the `client` project in `app/vite.config.ts`.
 - **The `server` project carries `sequence: { groupOrder: 1 }` because of this cap.** Vitest refuses two projects that share a `groupOrder` but disagree on `maxWorkers`. Splitting them is a second memory win, not a formality: the Node forks no longer overlap the Chromium renderers, so the run has one peak instead of two stacked together.
 
-### Only one session runs this step at a time
+### Two runs at once
 
-Capping one run does not coordinate several. Two concurrent gates fit (~10 GB of headroom used); three do not, because roughly 3.5 GB per gate is fixed cost that no worker count removes — so lowering the cap further buys no third run, and only admission control does. Up to 19 worktrees run at once ([`docs/agents/worktree-flow-reference.md`](../agents/worktree-flow-reference.md)), each free to commit whenever it likes, so three at once is the ordinary case rather than the edge one. That was [#936](https://github.com/markgoho/doula-cloud/issues/936).
+Nothing holds one run back while another works. Two at once were measured on 2026-12-22 ([#4042](https://github.com/markgoho/doula-cloud/issues/4042)) on 16 CPUs and 47 GB: at least 21 GB stayed free, but each run took 1.4 to 2 times as long, because one alone already keeps the load average near 16. So run the specs you need by path, and leave the whole suite to CI.
 
-`scripts/gate-lock.ts` wraps the `test:unit:coverage` step in a machine-wide exclusive lock: `bun scripts/gate-lock.ts -- <command>`. A second session waits and says so — one line naming the holding worktree, its pid, how long it has been running, and how many pushes are ahead in the queue, repeated every 15 seconds so the push reads as queued rather than hung. `gofmt`, `check` and `lint` are cheap and stay unlocked. The wrapped command runs from `scripts/hooks/pre-push` since #3189.
+### When a run is killed for memory
 
-The lock is a directory created with a non-recursive `mkdir`, which is the atomic test-and-set; macOS ships no `flock` binary, which is why this is a bun script and not a shell one-liner. It lives in the **git common directory** (`$(git rev-parse --git-common-dir)/pre-commit-gate.lock`), which every worktree of this checkout resolves to the same path — a per-worktree `.git` would give each session a private lock and coordinate nothing.
-
-**Waiters are served in the order they arrived** ([#4042](https://github.com/markgoho/doula-cloud/issues/4042)). Each one creates an empty file in `pre-commit-gate.lock.queue`, beside the lock, named `<number>-<pid>` and numbered one past the highest there. Only the waiter with no live ticket ahead of it tries for the lock. The order comes from the number, never from a clock. A ticket goes when its waiter takes the lock or is interrupted (`SIGINT`, `SIGTERM`, `SIGHUP`), and the next waiter to poll removes the ticket of a process that is gone. A ticket whose pid was reused, or whose process is suspended, looks alive, so the waiter behind it removes it after the lock has stood free for 30 seconds with that ticket at the head. The queue decides only who may try: the lock's `mkdir` still decides who runs, so a wrong queue can cost a push its turn but cannot start a second run.
-
-The number of runs allowed at once is `MAX_CONCURRENT_RUNS` in the script, which is one ("Two at once, measured" below says why). `GATE_LOCK_LIMIT` in a push's environment overrides it for that push, which still waits for its turn in the queue. With a limit of two, the second run holds `pre-commit-gate.lock-2`, and the waiter at the head takes whichever is free.
-
-**Every path through it fails open**, because a gate that wedges every commit is worse than the memory pressure it prevents:
-
-- **The owner is gone.** The holder's pid is checked with signal 0 on every poll; a killed session's lock is reclaimed at once, with no waiting on any threshold. `EPERM` counts as alive — only `ESRCH` proves a process dead.
-- **The lock has gone quiet.** A holder touches the lock directory every 5 seconds for as long as its command runs, so `STALE_LOCK_MS` (5 minutes) measures *abandonment*, not duration — 60 consecutive missed beats. Without the heartbeat this would be a run-time limit, and a gate queued behind two others on a pressured machine would have its lock taken while it was demonstrably still working. It only ever fires on a lock this script did not finish writing; a holder that was killed is caught by the liveness check above, which needs no threshold.
-- **Reclaiming is single-winner.** A stale lock is taken by `rename`, not `rm -rf`. Two waiters that both judge the same lock stale would otherwise both end up running — the first removes it and takes a fresh one, the second deletes *that* and takes one too. Only one rename can succeed; the loser gets `ENOENT` and goes round the loop. For the same reason a holder releases its lock only on positive proof that the lock is still the one it took (an owner file naming its own pid), never on the absence of proof. The directory's inode is the obvious cheaper receipt and does not work: APFS reuses the inode a removed directory just gave up.
-- **The queue is unusable.** A queue directory that cannot be created, read or written: the waiter prints `gate-lock: waiting without a place in the queue (…)` and polls for the lock in no order, which is what every waiter did before #4042. A name in there that is not a ticket is ignored, and a waiter whose own ticket was removed puts it back under the same number.
-- **The wrapper itself is optional.** `scripts/hooks/pre-push` resolves it from `$0` (the hook's absolute path in the main checkout, since `core.hooksPath` is absolute) rather than the committing worktree's cwd, and runs the step unwrapped if the file is not there. A worktree branched before this landed still commits.
-- **Anything unexpected.** No git directory, an unwritable parent, a lock that cannot be reasoned about: the wrapper prints `gate-lock: running without the lock (…)` and runs the command.
-
-**Landing this is not the same as switching it on.** `core.hooksPath` is absolute into the main checkout, so every worktree runs *main's* `scripts/hooks/pre-commit` and therefore *main's* `scripts/gate-lock.ts`. Until main's own tree carries both, the hook's `-f` fallback runs the step unwrapped everywhere — by design, but it means the lock starts working only once main's `trunk` has fast-forwarded past the merge. `.claude/hooks/sync-trunk.ts` does that on `SessionStart`, so in practice it is live from each session's next start.
-
-Two escape hatches, for when you do not want to wait:
-
-```sh
-# Run this push's gate with no lock at all.
-SKIP_GATE_LOCK=1 git push
-
-# Clear a lock by hand. Almost never needed -- a dead owner is reclaimed
-# on the next poll and a stale one after 5 minutes -- but this is the
-# command if you want it gone now.
-rm -rf "$(git rev-parse --git-common-dir)/pre-commit-gate.lock"
-```
-
-The queue needs no clearing by hand. Deleting its directory is harmless: each live waiter puts its ticket back.
-
-Measured on the same 14-CPU / 24 GB machine as the table above, warm, sampling every 500 ms. The full record, including how the run was driven, is on [#936](https://github.com/markgoho/doula-cloud/issues/936).
-
-| | Peak whole gate | Peak Chromium | Renderer processes | Free-memory floor |
-| --- | --- | --- | --- | --- |
-| One gate | 6.00 GB | 4.78 GB | 12 | 34% |
-| **Three concurrent gates, locked** | **7.33 GB** | **6.22 GB** | **12** | **34%** |
-| Three concurrent gates, unlocked | ~18 GB (projected) | ~14 GB | 36 | — |
-
-Three sessions committing at once cost about a fifth more than one, not three times — they run one after another, finishing at +21s, +43s and +78s, each waiting on the previous one's lock. The overshoot above a single gate is the tail of one run's browsers exiting while the next starts, and the number that matters is the free-memory floor: identical at one gate and three.
-
-The unlocked row was deliberately **not** reproduced. Doing so means intentionally exhausting memory on a machine with other live agent sessions mid-commit, and the figure is already known from the per-gate one: ~18 GB against the ~10.5 GB of non-repo residents #936 measured is well past 24 GB, the same arithmetic that killed a commit at two *uncapped* gates in #935.
-
-**Do not read the renderer count as a worker count.** A single capped gate was observed at both 6 and 12 `--type=renderer` processes across runs of the same command, so the number does not map one-to-one onto the `maxWorkers` cap of 6 and the reason for the spread was not chased down. Compare it against the one-gate row above, never against the cap. [#937](https://github.com/markgoho/doula-cloud/issues/937) sized Playwright's workers without it for exactly this reason — it took the worker count from Playwright's own `Running N tests using M workers` line and the cost from sampled RSS, and [`e2e.md`](e2e.md)'s "What the e2e suite costs, and why its workers are capped" is what that measured.
-
-### Two at once, measured: the limit stays at one
-
-The table above is from a 24 GB machine. Work has since moved to one with 16 CPUs and 47 GB for WSL, so two gates at once was measured there on 2026-12-22 ([#4042](https://github.com/markgoho/doula-cloud/issues/4042)). Other sessions were working throughout, so the load average is part of each row. Each pair is one run started with `SKIP_GATE_LOCK=1` beside the real push that held the lock, and the two did not start together.
-
-| | Run time | Peak memory of one gate | Load average | Failed tests |
-| --- | --- | --- | --- | --- |
-| One alone, first | 242s | 6.4 GB | 16 | 0 |
-| One alone, second | 244s | 7.0 GB | 14 | 0 |
-| Pair 1 | 475s, and 334s for the push it overlapped for 68% of its run | 6.6 GB and 7.9 GB | 32 to 38 | 0 |
-| Pair 2 | 396s, and 372s for the push it overlapped for 81% of its run | 7.6 GB and 7.0 GB | 19 to 30 | 0 |
-
-- **Memory is no longer the limit.** At least 21 GB stayed available through both pairs.
-- **CPU is.** One gate alone already keeps the load average near the 16 CPUs. Counting only the time they overlapped, the two pairs did 1.11 and 1.19 times the work of one gate alone, and each run took 1.4 to 2 times as long.
-- **Reliability is not shown.** No test failed, but four runs cannot show that failures stay as rare. The failures seen under load are spec timeouts, and a run at half speed is closer to every timeout. One failed push costs a whole extra run, so about one more failure in seven would cancel the gain. #4118 later traced the bursts of these timeouts to the disk, not the CPU: Chromium kept its shared memory in files under `/tmp`, and a busy disk stopped every page's frames for seconds at a time. `app/vite.config.ts` now keeps it in `/dev/shm`, except on CI, where the runner caps `/dev/shm` for each user (#2190). This table was measured before that change.
-
-A gain that small also makes the wait longer for a pair of pushes: they finish at about 243s and 486s one after the other, and both at about 400s together. So `MAX_CONCURRENT_RUNS` stays at one. Measure again if the gate gets lighter on CPU or the machine gets more of them.
-
-The memory columns come from two instruments: the run started for the measurement was in its own cgroup (anonymous and shared memory), and the real pushes were sampled every 3 seconds as the proportional set size of their process tree. A real push counts as having no failed test because its `git push` went through.
-
-### When a commit is killed for memory
-
-The failure looks like a hung or killed commit, not a test failure, so check the machine rather than the diff:
+The failure looks like a hung or killed command, not a test failure, so check the machine rather than the diff:
 
 ```sh
 # What the test browsers are costing right now. `grep -i chrome` is no use
