@@ -239,10 +239,23 @@ func TestNewYorkSendsALateClaimOnlyWithAReasonItTakesElectronically(t *testing.T
 			t.Errorf("reason %s = %+v, %v", code, reason, ok)
 		}
 	}
-	for _, code := range []string{"", "2", "3", "5", "6", "7", "10", "11", "15"} {
+	for _, code := range []string{"", "2", "3", "5", "6", "7", "10", "11", "11A", "15"} {
 		if _, ok := late.Electronic(code); ok {
 			t.Errorf("reason %q can be sent", code)
 		}
+	}
+	for code, days := range map[string]int{"2": 30, "3": 30, "7": 30, "11A": 60, "11B": 60, "11C": 60, "15": 30} {
+		if reason, ok := late.OnPaper(code, false); !ok || reason.Days != days {
+			t.Errorf("paper reason %s = %+v, %v", code, reason, ok)
+		}
+	}
+	first, _ := late.OnPaper("11A", false)
+	correction, _ := late.OnPaper("11A", true)
+	if first.Label == correction.Label {
+		t.Errorf("box 11A reads %q for a first Claim and a correction", first.Label)
+	}
+	if _, ok := late.OnPaper("11B", true); ok {
+		t.Error("an audit's replacement Claim is offered for a correction")
 	}
 	reason, _ := late.Electronic("8")
 	if by, ok := reason.EndsOn("2027-05-10"); !ok || by != "2027-06-09" {
@@ -251,6 +264,9 @@ func TestNewYorkSendsALateClaimOnlyWithAReasonItTakesElectronically(t *testing.T
 	var silent *payerrates.LateClaims
 	if _, ok := silent.Electronic("8"); ok {
 		t.Error("a payer with no rule for a late claim took a reason")
+	}
+	if _, ok := silent.OnPaper("2", false); ok {
+		t.Error("a payer with no rule for a late claim took a reason on paper")
 	}
 }
 
@@ -442,8 +458,10 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a rule for a denied claim from an unlisted page": withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
 		"a filing window of no days":                      withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
 		"late claims with no reason":                      withFact(`"lateClaims":{"timelinessCode":"29","recordsYears":6,"source":"https://s.example","reasons":[]}`),
-		"a delay reason with no words":                    withFact(lateReason(`"code":"8","send":"paper","fits":["first"]`)),
-		"a delay reason for an unknown sending":           withFact(lateReason(`"code":"8","label":"L","send":"paper","fits":["second"]`)),
+		"a delay reason with no words":                    withFact(lateReason(`"code":"8","send":"electronic","fits":["first"],"show":"S","dateLabel":"D","days":30`)),
+		"a delay reason for an unknown sending":           withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["second"],"show":"S","dateLabel":"D","days":30`)),
+		"a delay reason sent an unknown way":              withFact(lateReason(`"code":"8","label":"L","send":"fax","fits":["first"],"show":"S","dateLabel":"D","days":30`)),
+		"a paper delay reason with no form or address":    withFact(lateReason(`"code":"2","label":"L","send":"paper","fits":["first"],"show":"S","dateLabel":"D","days":30`)),
 		"an electronic delay reason with no days":         withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","dateLabel":"D"`)),
 		"a delay reason that counts from nothing":         withFact(lateReason(`"code":"8","label":"L","send":"electronic","fits":["first"],"show":"S","days":30`)),
 		"a review with no address":                        withFact(`"lateReview":{"name":"R","for":"F","needs":"N","days":60,"sendTo":[],"source":"https://s.example"}`),

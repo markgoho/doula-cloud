@@ -65,9 +65,19 @@ type Submission struct {
 	OverriddenAt   *time.Time       `json:"eligibilityOverriddenAt,omitempty"`
 	// DelayReason is the reason a late Claim went with, in plain words.
 	DelayReason string `json:"delayReason,omitempty"`
+	// MailedOn is the day the Practice mailed the Claim itself, present only on
+	// one that went on paper. RequestedBy then recorded that, on RecordedOn
+	// (#4040).
+	MailedOn   string `json:"mailedOn,omitempty"`
+	RecordedOn string `json:"recordedOn,omitempty"`
 }
 
+// loadSubmission is a version's newest send, or its mailing on paper, which is
+// recorded only for one that did not go electronically.
 func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []Line) (Submission, bool, error) {
+	if mailed, found, err := loadMailing(ctx, tx, versionID, lines); err != nil || found {
+		return mailed, found, err
+	}
 	var s Submission
 	var status string
 	var outcome sql.NullString

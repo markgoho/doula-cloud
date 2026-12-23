@@ -2,12 +2,15 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import { formatCalendarDay } from '#lib/dates.js';
 	import { EMPTY_DATE_PARTS, joinCalendarDay, type DateField, type DateParts } from '#lib/intakeDate.js';
 	import DelayReason, { NONE_FITS } from './DelayReason.svelte';
-	import { sendClaim, type ClaimDraft, type ClaimReference } from '../claim.js';
+	import MailClaim from './MailClaim.svelte';
+	import { recordMailing, sendClaim, type ClaimDraft, type ClaimLateReason, type ClaimReference, type ClaimResult } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
@@ -32,6 +35,11 @@
 
 	const late = $derived(claim.late);
 	const isUnfit = $derived(late !== undefined && (late.reasons.length === 0 || delayReason === NONE_FITS));
+	const paperReason = $derived(late?.reasons.find((reason) => reason.code === delayReason && reason.onPaper));
+	const heading = $derived.by(() => {
+		if (claim.status === 'draft') return 'Send this Claim';
+		return claim.submission?.mailedOn ? 'Mailed to the payer' : 'Sent to the clearinghouse';
+	});
 
 	function chooseReason(code: string) {
 		delayReason = code;
@@ -66,12 +74,25 @@
 		refusal = '';
 		const delay = delayStated();
 		if (!delay) return;
+		await settle(
+			sendClaim(reference, {
+				coverageConfirmedElsewhere: isUnanswered && isConfirmedElsewhere,
+				paymentTrackedElsewhere: isWithoutRemittance && isTrackedElsewhere,
+				...delay
+			})
+		);
+	}
+
+	async function record(mailedOn: string) {
+		refusal = '';
+		const delay = delayStated();
+		if (!delay?.delayReason || !delay.delayEndedOn) return;
+		await settle(recordMailing(reference, { delayReason: delay.delayReason, delayEndedOn: delay.delayEndedOn, mailedOn }));
+	}
+
+	async function settle(write: Promise<ClaimResult>) {
 		isSending = true;
-		const result = await sendClaim(reference, {
-			coverageConfirmedElsewhere: isUnanswered && isConfirmedElsewhere,
-			paymentTrackedElsewhere: isWithoutRemittance && isTrackedElsewhere,
-			...delay
-		});
+		const result = await write;
 		isSending = false;
 		if ('claim' in result) {
 			isConfirmedElsewhere = false;
@@ -99,12 +120,16 @@
 	{/if}
 {/snippet}
 
+{#snippet mailing(reason: ClaimLateReason)}
+	<MailClaim {claim} {reason} isRecording={isSending} onRecord={record} />
+{/snippet}
+
 <section class="send" aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-	<Heading level={2} variant="section" id="send-claim" text={claim.status === 'draft' ? 'Send this Claim' : 'Sent to the clearinghouse'} />
+	<Heading level={2} variant="section" id="send-claim" text={heading} />
 	{#if claim.status === 'draft'}
 		<Text text="A sent Claim cannot be changed." />
 		{@render delayQuestion(true)}
-		{#if isUnanswered}
+		{#if isUnanswered && !paperReason}
 			<Notice variant="error" message="The eligibility check did not answer, so coverage could not be confirmed." />
 			<LabeledField label="I confirmed this Client's coverage another way" orientation="inline">
 				{#snippet children(control)}
@@ -112,7 +137,7 @@
 				{/snippet}
 			</LabeledField>
 		{/if}
-		{#if isWithoutRemittance}
+		{#if isWithoutRemittance && !paperReason}
 			<LabeledField label="I will track this payment outside DoulaCloud" orientation="inline">
 				{#snippet children(control)}
 					<Checkbox {...control} checked={isTrackedElsewhere} onChange={(checked) => (isTrackedElsewhere = checked)} />
@@ -122,7 +147,9 @@
 		{#if refusal}
 			<Notice variant="error" message={refusal} />
 		{/if}
-		{#if !isUnfit}
+		{#if paperReason}
+			{@render mailing(paperReason)}
+		{:else if !isUnfit}
 			<div>
 				<Button label="Send this Claim" loading={isSending} onClick={send} />
 			</div>
@@ -131,6 +158,13 @@
 		{@const submission = claim.submission}
 		{#if submission.status === 'sending'}
 			<Text text="Sending. This can take a few minutes." />
+		{:else if submission.mailedOn}
+			<SummaryList
+				rows={[
+					{ label: 'Mailed', value: formatCalendarDay(submission.mailedOn) },
+					{ label: 'Recorded by', value: `${submission.requestedByName}, ${formatCalendarDay(submission.recordedOn ?? submission.mailedOn)}` }
+				]}
+			/>
 		{:else if submission.status === 'sent'}
 			<Text text="Sent." />
 		{:else if submission.status === 'not_sent'}
@@ -146,7 +180,9 @@
 			{#if refusal}
 				<Notice variant="error" message={refusal} />
 			{/if}
-			{#if submission.canSendAgain && !isUnfit}
+			{#if paperReason}
+				{@render mailing(paperReason)}
+			{:else if submission.canSendAgain && !isUnfit}
 				<div>
 					<Button label="Send again" loading={isSending} onClick={send} />
 				</div>

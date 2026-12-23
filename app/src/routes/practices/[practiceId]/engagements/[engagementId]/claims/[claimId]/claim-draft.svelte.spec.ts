@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { practiceSession, toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { correctionDraft, departedBirth, draft, fixture, lateDraft, notSent, paidByLine, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
+import { correctionDraft, departedBirth, draft, fixture, lateDraft, mailed, notSent, paidByLine, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -345,13 +345,54 @@ describe('The Claim draft screen (#3473)', () => {
 			await answering(lateDraft);
 			await page.getByRole('radio', { name: 'None of these' }).click();
 			await expect.element(page.getByText("Can't be sent: no delay reason fits")).toBeVisible();
-			await expect.element(page.getByRole('list', { name: "Reasons DoulaCloud can't send" }).getByText('A court case')).toBeVisible();
 			await expect.element(send()).not.toBeInTheDocument();
 		});
 
 		it('asks again before a Claim that failed goes again, and offers nothing where the payer has no rule', async () => {
-			await answering({ ...sendFailed, late: { ...lateDraft.late, reasons: [], unsentReasons: [] } });
+			await answering({ ...sendFailed, late: { ...lateDraft.late, reasons: [] } });
 			await expect.element(page.getByText("Can't be sent: no delay reason fits")).toBeVisible();
+			await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+		});
+
+		it('gives what to mail for a reason that goes on paper, and records the day it was mailed', async () => {
+			await setup((_path, init) => jsonResponse(init?.method === 'POST' ? mailed : { ...lateDraft, problems: [...unanswered.problems, ...withoutRemittance.problems] }));
+			await page.getByRole('radio', { name: 'A court case' }).click();
+
+			await expect.element(send()).not.toBeInTheDocument();
+			await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
+			await expect.element(page.getByText('eMedNY Delay Reason Code Form, box 2 only')).toBeVisible();
+			await expect.element(page.getByText('PCN-1')).toBeVisible();
+			await expect.element(page.getByText('Within 30 days of the day the case let you send the Claim', { exact: true })).toBeVisible();
+			await expect.element(page.getByRole('link', { name: /^Open the eMedNY Delay Reason Code Form/ })).toBeVisible();
+
+			const record = page.getByRole('button', { name: 'Record the mailing' });
+			await record.click();
+			await expect.element(page.getByText('Enter the day you mailed it')).toBeVisible();
+			await page.getByLabelText('Day you mailed it').fill('2027-06-09');
+			await record.click();
+			await expect.element(page.getByText('Enter this date')).toBeVisible();
+			expect(posted()).toBeUndefined();
+
+			const ended = page.getByRole('group', { name: 'Day the case let you send the Claim' });
+			await ended.getByLabelText('Month').fill('5');
+			await ended.getByLabelText('Day').fill('20');
+			await ended.getByLabelText('Year').fill('2027');
+			await record.click();
+
+			await expect.element(page.getByRole('heading', { name: 'Mailed to the payer' })).toBeVisible();
+			await expect.element(page.getByText(`${longDoula}, Jun 12, 2027`)).toBeVisible();
+			expect(posted()?.[0]).toMatch(/\/claims\/claim-1\/mailed$/);
+			expect(sentJson(posted()?.[1])).toEqual({ delayReason: '2', delayEndedOn: '2027-05-20', mailedOn: '2027-06-09' });
+		});
+
+		it("gives the payer's number for the Claim withdrawn, or where it is, and the one a correction replaces", async () => {
+			await answering({ ...sendFailed, late: { ...lateDraft.late, paper: { ...lateDraft.late!.paper!, correctsNumber: '2706098765432109' } } });
+			await page.getByRole('radio', { name: 'An audit told you to withdraw a Claim and send a new one' }).click();
+			await expect.element(page.getByText('2707012345678901')).toBeVisible();
+			await expect.element(page.getByText('X in box A, then 2706098765432109')).toBeVisible();
+
+			await page.getByRole('radio', { name: 'You withdrew a Claim that had the wrong member ID or NPI' }).click();
+			await expect.element(page.getByText("On the payer's remittance")).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
 		});
 

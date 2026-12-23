@@ -33,8 +33,8 @@ const (
 )
 
 // submittedClaimLines picks the lines of every frozen Claim version the
-// clearinghouse took (or still has queued) on an Engagement of the Client in
-// $1. A version the clearinghouse's own edits refused, or whose send gave up,
+// clearinghouse took (or still has queued), or the Practice mailed on paper, on
+// an Engagement of the Client in $1. A version the clearinghouse's own edits refused, or whose send gave up,
 // was never submitted to a payer and holds nothing. A Claim withdrawn or
 // reversed since was submitted all the same, and holds (#3919).
 const submittedClaimLines = `
@@ -43,7 +43,12 @@ const submittedClaimLines = `
 	JOIN claims c ON c.id = v.claim_id
 	JOIN engagements e ON e.id = c.engagement_id
 	WHERE e.client_id = $1
-	  AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND ` + submitted + `)`
+	  AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = v.id)`
+
+// claimSends is every send of a Claim version that reached its payer or still
+// can: at is empty while one is queued.
+const claimSends = `(SELECT s.claim_id, s.version_id, s.sent_at AS at, s.created_at FROM claim_submissions s WHERE ` + submitted + `
+	UNION ALL SELECT f.claim_id, f.version_id, f.recorded_at, f.recorded_at FROM claim_paper_filings f)`
 
 // filedSpellings picks, for each Claim of the Client in $1 a payer was sent,
 // the Eligibility check whose spelling of the name and date of birth the Claim
@@ -51,9 +56,9 @@ const submittedClaimLines = `
 // time of that send. A Claim still queued goes with the newest of all (#4072).
 const filedSpellings = `
 	SELECT filed.id, sent.claim_id, sent.payer_period_id
-	  FROM (SELECT c.id AS claim_id, l.payer_period_id, (SELECT max(s.sent_at) FROM claim_submissions s
-	                 WHERE s.claim_id = c.id AND ` + submitted + `
-	                   AND s.sent_at <= COALESCE((SELECT h.held_at FROM client_erasure_holds h WHERE h.client_id = $1), 'infinity')) AS at` + submittedClaimLines + `
+	  FROM (SELECT c.id AS claim_id, l.payer_period_id, (SELECT max(s.at) FROM ` + claimSends + ` s
+	                 WHERE s.claim_id = c.id
+	                   AND s.at <= COALESCE((SELECT h.held_at FROM client_erasure_holds h WHERE h.client_id = $1), 'infinity')) AS at` + submittedClaimLines + `
 	         GROUP BY c.id, l.payer_period_id) sent
 	  JOIN LATERAL (SELECT k.id FROM eligibility_checks k
 	                 WHERE k.payer_period_id = sent.payer_period_id AND k.reported_last_name IS NOT NULL AND k.checked_at <= COALESCE(sent.at, 'infinity')
@@ -62,8 +67,8 @@ const filedSpellings = `
 const submitted = `s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent'`
 
 // billedDay is the last day the Claim was sent, in the Practice's zone ($2).
-const billedDay = `(SELECT max((COALESCE(s.sent_at, s.created_at) AT TIME ZONE $2)::date) FROM claim_submissions s
-	  WHERE s.claim_id = c.id AND ` + submitted + `)::text`
+const billedDay = `GREATEST((SELECT max((COALESCE(s.at, s.created_at) AT TIME ZONE $2)::date) FROM ` + claimSends + ` s WHERE s.claim_id = c.id),
+	(SELECT max(f.mailed_on) FROM claim_paper_filings f WHERE f.claim_id = c.id))::text`
 
 // paymentDay is the day of the Claim's last remittance, whatever it paid.
 const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(` + claimmoney.PaymentDay + `)
@@ -80,7 +85,7 @@ const decided = `(c.paid_on IS NOT NULL
 	OR (NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.claim_id = c.id)
 	    AND EXISTS (SELECT 1 FROM claim_acknowledgments a WHERE a.claim_id = c.id AND NOT a.accepted
 	                 AND a.version_id = (SELECT n.id FROM claim_versions n WHERE n.claim_id = c.id AND n.status = 'frozen'
-	                                       AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = n.id AND ` + submitted + `)
+	                                       AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = n.id)
 	                                      ORDER BY n.version DESC LIMIT 1))))`
 
 type submittedClaim struct {

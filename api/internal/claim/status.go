@@ -447,6 +447,9 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		st.Since = prettyDate(string(practicetimezone.DayOf(*since, in.zone)))
 	}
 	st.Reason = "The payer has the Claim and has not paid it yet."
+	if sub.MailedOn != "" {
+		st.Since, st.Reason = prettyDate(sub.MailedOn), "You mailed this Claim, and the payer has not answered it yet."
+	}
 	if asked {
 		st.Reason = last.words(in.zone)
 	}

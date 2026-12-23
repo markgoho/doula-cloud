@@ -300,6 +300,12 @@ var dataTables = []DataTable{
 		ExportFile: "claim_line.csv",
 	},
 	{
+		Name:       "claim_paper_filings",
+		Kept:       map[string][]string{billingRecord: {"delay_reason"}},
+		Stays:      followsRow,
+		ExportFile: "claim_paper_filing.csv",
+	},
+	{
 		Name:       "claim_payer_answers",
 		Erased:     []string{"call_reference", "spoke_to"},
 		Kept:       map[string][]string{closedSet: {"answer"}},
