@@ -120,6 +120,7 @@ func PageHandler() apierr.Endpoint[ListResponse] {
 }
 
 func serveVisits(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call, cursor string) {
+	ctx := r.Context()
 	var next, last *Visit
 	upcoming := []Visit{}
 	page, ok := pagecursor.FetchFrom(w, cursor, "invalid cursor", pageSize,
@@ -128,26 +129,26 @@ func serveVisits(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call
 			// it types against the same Practice's day (#953). The zone comes
 			// from practicetimezone, which owns it for every calendar-day
 			// comparison in the BFF rather than only for this one (#1166).
-			zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
+			zone, err := practicetimezone.Load(ctx, c.Tx, c.PracticeID)
 			if err != nil {
 				return nil, err //nolint:wrapcheck // Fetch turns any error into the 500
 			}
 			if after == nil {
 				// #2755: the first page also names the Visit that is next.
-				if next, err = nextVisit(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+				if next, err = nextVisit(ctx, c.Tx, c.EngagementID, zone); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, err
 				}
-				if last, err = lastVisit(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+				if last, err = lastVisit(ctx, c.Tx, c.EngagementID, zone); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, err
 				}
-				if upcoming, err = upcomingVisits(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+				if upcoming, err = upcomingVisits(ctx, c.Tx, c.EngagementID, zone); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, err
 				}
 			}
-			return listEarlierVisits(r.Context(), c.Tx, c.EngagementID, after, zone)
+			return listEarlierVisits(ctx, c.Tx, c.EngagementID, after, zone)
 		},
 		func(v Visit) (time.Time, string) { return *v.ScheduledAt, v.VisitID })
 	if !ok {
@@ -155,7 +156,7 @@ func serveVisits(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call
 	}
 
 	resp := ListResponse{Upcoming: upcoming, Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Next: next, Last: last}
-	if err := addLists(r.Context(), c.Tx, c.EngagementID, &resp, cursor == ""); err != nil {
+	if err := addLists(ctx, c.Tx, c.EngagementID, &resp, cursor == ""); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return

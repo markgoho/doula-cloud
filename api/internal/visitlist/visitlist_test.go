@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/visitlist"
@@ -188,7 +189,8 @@ func TestList_AnEarlierPageCarriesItsOwnDoneItemsAndNoOpenOne(t *testing.T) {
 			ListItems []visitlist.Item `json:"listItems"`
 		} `json:"items"`
 		WaitingListItems []visitlist.Item `json:"waitingListItems"`
-	}](t, http.MethodGet, e.PracticeURL("/engagements/"+e.Engagement.ID+"/visits?cursor="+*first.NextCursor), http.StatusOK, e.SignedIn)
+	}](t, http.MethodPost, e.PracticeURL("/engagements/"+e.Engagement.ID+"/visits/list"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(pagecursor.ListRequest{Cursor: *first.NextCursor}))
 	last := second.Items[len(second.Items)-1]
 	if last.VisitID != oldest || len(last.ListItems) != 1 || last.ListItems[0].Text != carSeat || len(second.WaitingListItems) != 0 {
 		t.Fatalf("second page = %+v", second)
