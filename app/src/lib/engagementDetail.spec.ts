@@ -29,6 +29,7 @@ import {
 	recordBirthOutcome,
 	parseDurationMinutes,
 	saveVisitNotes,
+	saveVisitPlace,
 	saveVisitTiming,
 	saveVisitType,
 	scheduleVisit,
@@ -38,6 +39,8 @@ import {
 	takeOffDoula,
 	takeOffWords,
 	visitDoulaText,
+	visitPlaceLabel,
+	visitPlaces,
 	visitTimingText,
 	visitTypeLabel,
 	yourFeeRows,
@@ -733,6 +736,34 @@ describe('saveVisitType', () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
 
 		await expect(saveVisitType(fetcher, reference, 'visit-1', 'birth')).rejects.toThrow('nope');
+	});
+});
+
+describe('saveVisitPlace', () => {
+	it('sends the place', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({}));
+
+		await saveVisitPlace(fetcher, reference, 'visit-1', 'video_home');
+
+		expect(fetcher).toHaveBeenCalledWith(`${base}/visits/visit-1/place`, {
+			method: 'PATCH',
+			headers: { 'Content-Type': 'application/json' },
+			body: '{"place":"video_home"}'
+		});
+	});
+
+	it('throws a refusal', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
+
+		await expect(saveVisitPlace(fetcher, reference, 'visit-1', 'home')).rejects.toThrow('nope');
+	});
+});
+
+describe('visitPlaceLabel', () => {
+	it('names each place once, and prints one it has not met as stored', () => {
+		expect(new Set(visitPlaces.map((place) => place.label)).size).toBe(10);
+		expect(visitPlaceLabel('phone_away')).toBe('Phone, with the Client away from home');
+		expect(visitPlaceLabel('something-new')).toBe('something-new');
 	});
 });
 

@@ -172,6 +172,7 @@ export interface ClaimCorrection {
 	ofVersion: number;
 	namedField?: ClaimNamedField;
 	namedBecause?: string;
+	placesOfService: string[];
 }
 
 export interface ClaimLate {
@@ -233,7 +234,7 @@ export interface ClaimProblem {
 	overridable: boolean;
 }
 
-export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable' | 'no_start' | 'no_length' | 'no_birth_day' | 'not_birth_day';
+export type ClaimReasonCode = 'not_yet' | 'not_yours' | 'on_claim' | 'on_superbill' | 'no_payer' | 'payer_not_billable' | 'no_start' | 'no_length' | 'no_birth_day' | 'not_birth_day' | 'no_place';
 
 export interface ClaimReview {
 	name: string;
@@ -2623,6 +2624,7 @@ export interface Visit {
 	notes?: string;
 	startedAt?: string;
 	durationMinutes?: number;
+	place?: VisitPlace;
 	type: VisitType;
 	isOffEngagement: boolean;
 }
@@ -2688,6 +2690,13 @@ export interface VisitOverlapResponse {
 	message: string;
 	details?: Record<string, string>;
 	overlaps?: VisitOverlap[];
+}
+
+export type VisitPlace = 'home' | 'office' | 'hospital' | 'hospital_not_admitted' | 'birth_center' | 'elsewhere' | 'video_home' | 'video_away' | 'phone_home' | 'phone_away';
+
+export interface VisitPlaceResponse {
+	visitId: string;
+	place?: VisitPlace;
 }
 
 export interface VisitPracticeScheduleResponse {
@@ -2954,6 +2963,7 @@ export interface BffRoutes {
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status': EngagementTransitionResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitReassignResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes': VisitNotesResponse;
+	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/place': VisitPlaceResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitScheduleResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/timing': VisitTimingResponse;
 	'PATCH /api/practices/{practiceId}/staff/{staffId}/membership': StaffauthUpdateMembershipResponse;

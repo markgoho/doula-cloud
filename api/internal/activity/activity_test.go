@@ -247,6 +247,8 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionDueDateChanged,
 		// #3870: a Visit's type has no Client word.
 		activity.ActionVisitTypeSet,
+		// #3865: where a Visit happened is there for the Claim.
+		activity.ActionVisitPlaceSet,
 		// #2066: the Care Plan is staff-only, never shown in the portal.
 		activity.ActionCarePlanEdited,
 		// #2133: and so is its start.

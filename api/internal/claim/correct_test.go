@@ -210,7 +210,7 @@ func TestEditLine_RefusesWhatNoLineMayHold(t *testing.T) {
 	paid := e.partlyPaid()
 	line := e.correct(paid.ClaimID).Lines[0].LineID
 	zero, hundred := 0, 100
-	badPlace, badDiagnosis := "99", "Z00.0"
+	badPlace, badDiagnosis := "50", "Z00.0"
 	tooMany, badModifier := []string{"AA", "BB", "CC", "DD", "EE"}, []string{"A"}
 	for name, body := range map[string]claim.LineEdit{
 		"no units":           {Units: &zero},

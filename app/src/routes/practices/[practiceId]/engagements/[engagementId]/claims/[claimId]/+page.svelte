@@ -187,10 +187,11 @@
 								<li>{note}</li>
 							{/each}
 						</ul>
-						{#if isCorrection && !isClosed}
+						{#if isCorrection && claim.correction && !isClosed}
 							<CorrectionLine
 								{line}
 								position={index + 1}
+								placesOfService={claim.correction.placesOfService}
 								{reference}
 								onChange={(next) => (draft = next)}
 							/>

@@ -726,8 +726,8 @@ export function seedClaimsBillingFacts(practiceId: string, staffId: string, clie
 export function seedKeptVisit(engagementId: string, staffId: string, daysAgo: number, minutes: number): string {
 	const day = querySQLValue(`SELECT to_char((sim.now() AT TIME ZONE 'America/New_York')::date - ${daysAgo}, 'YYYY-MM-DD')`);
 	execSQL(
-		`INSERT INTO visits (engagement_id, staff_id, scheduled_at, started_at, duration_minutes)
-		 VALUES (${sqlLiteral(engagementId)}, ${sqlLiteral(staffId)}, '${day} 15:00:00+00', '${day} 15:00:00+00', ${minutes})`
+		`INSERT INTO visits (engagement_id, staff_id, scheduled_at, started_at, duration_minutes, place)
+		 VALUES (${sqlLiteral(engagementId)}, ${sqlLiteral(staffId)}, '${day} 15:00:00+00', '${day} 15:00:00+00', ${minutes}, 'home')`
 	);
 	return day;
 }

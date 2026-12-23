@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"doula-cloud/api/internal/activity"
@@ -23,10 +24,7 @@ type billed struct {
 	service   ServiceID
 	date      string
 	diagnosis string
-}
-
-func (b billed) words(code string) string {
-	return code + ", " + b.diagnosis + ", on " + friendlyDay(b.date)
+	place     visit.Place
 }
 
 func typeOf(f engagementFacts, m visit.Moment) visit.Type {
@@ -48,19 +46,24 @@ func settle(f engagementFacts, v visitRow) (billed, ReasonCode) {
 	if t == visit.TypePostpartum {
 		b.diagnosis = diagnosisPostpartum
 	}
+	if v.place != nil {
+		b.place = *v.place
+	}
 	couldBeBirth := t == visit.TypeBirth || m.Recorded == nil && f.kind != "postpartum"
 	if couldBeBirth && m.Minutes == nil && couldReachBirth(f, m) {
 		return b, ReasonNoLength
 	}
-	if t != visit.TypeBirth {
-		return b, ""
+	if t == visit.TypeBirth {
+		b.service = serviceBirth
+		switch {
+		case f.endedOn == nil:
+			return b, ReasonNoBirthDay
+		case b.date != *f.endedOn:
+			return b, ReasonNotBirthDay
+		}
 	}
-	b.service = serviceBirth
-	switch {
-	case f.endedOn == nil:
-		return b, ReasonNoBirthDay
-	case b.date != *f.endedOn:
-		return b, ReasonNotBirthDay
+	if v.place == nil {
+		return b, ReasonNoPlace
 	}
 	return b, ""
 }
@@ -73,13 +76,13 @@ func couldReachBirth(f engagementFacts, m visit.Moment) bool {
 	return m.StartDay(f.zone) < *f.endedOn && start.AddDate(0, 0, visit.MaxDays).Format(time.DateOnly) >= *f.endedOn
 }
 
-const visitMoment = `COALESCE(v.started_at, v.scheduled_at) IS NOT NULL, COALESCE(v.started_at, v.scheduled_at, v.created_at), v.duration_minutes, v.recorded_type`
+const visitMoment = `COALESCE(v.started_at, v.scheduled_at) IS NOT NULL, COALESCE(v.started_at, v.scheduled_at, v.created_at), v.duration_minutes, v.recorded_type, v.place`
 
 func loadVisit(ctx context.Context, tx *sql.Tx, engagementID, visitID string) (visitRow, error) {
 	v := visitRow{id: visitID}
 	err := tx.QueryRowContext(ctx, `SELECT v.staff_id, s.npi, `+visitMoment+`
 		   FROM visits v JOIN staff s ON s.id = v.staff_id WHERE v.id = $1 AND v.engagement_id = $2`, visitID, engagementID,
-	).Scan(&v.staffID, &v.npi, &v.hasStart, &v.moment.Start, &v.moment.Minutes, &v.moment.Recorded)
+	).Scan(&v.staffID, &v.npi, &v.hasStart, &v.moment.Start, &v.moment.Minutes, &v.moment.Recorded, &v.place)
 	return v, err //nolint:wrapcheck // the caller tells a missing Visit from a failure
 }
 
@@ -135,15 +138,18 @@ func checkVisit(res *Result, f engagementFacts, all []visitFound, row visitRow, 
 		res.add(string(reason), reasonWords[reason], l.LineID)
 		return
 	}
-	if now.service != l.ServiceID || now.date != l.ServiceDate || (!isCorrection && now.diagnosis != l.DiagnosisCode) {
-		payer, _ := payerrates.Must().Payer(l.PayerID)
-		code := l.ProcedureCode
-		if service, ok := payer.Service(string(now.service)); ok {
-			code = service.Codes[0]
-		}
-		res.add(CodeVisitChanged, "The Visit now bills as "+now.words(code)+". Update this line from the Visit", l.LineID)
+	payer, _ := payerrates.Must().Payer(l.PayerID)
+	fresh, ok := newLine(f, payer, periodRow{}, row, now)
+	if !ok {
+		// coverage:ignore reason: a line's payer lists both services and every place, so only a rates-file edit reaches this
 		return
 	}
+	agrees := isCorrection || (fresh.DiagnosisCode == l.DiagnosisCode && fresh.PlaceOfService == l.PlaceOfService && slices.Equal(fresh.Modifiers, l.Modifiers))
+	if fresh.ServiceID != l.ServiceID || fresh.ServiceDate != l.ServiceDate || !agrees {
+		res.add(CodeVisitChanged, "The Visit now bills as "+fresh.words()+". Update this line from the Visit", l.LineID)
+		return
+	}
+	checkPlace(res, payer, now, l)
 	if l.ServiceID != serviceBirth {
 		return
 	}
@@ -237,5 +243,17 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 }
 
 func (l Line) words() string {
-	return billed{date: l.ServiceDate, diagnosis: l.DiagnosisCode}.words(l.ProcedureCode)
+	return strings.Join(append([]string{l.ProcedureCode}, l.Modifiers...), " ") + ", " + l.DiagnosisCode + ", on " + friendlyDay(l.ServiceDate) +
+		", place " + l.PlaceOfService
+}
+
+func checkPlace(res *Result, payer payerrates.Payer, now billed, l *Line) {
+	place, _ := payer.PlaceFor(string(now.place))
+	if slices.Contains(place.NotFor, string(now.service)) {
+		res.add(CodePlaceNotPaid, place.Because, l.LineID)
+		return
+	}
+	if place.Warning != "" && !slices.Contains(res.Warnings, place.Warning) {
+		res.Warnings = append(res.Warnings, place.Warning)
+	}
 }

@@ -931,6 +931,18 @@
       "standingOrder": {"from": "2024-06-10", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "billingProvider": {"groupAffiliation": true, "individualOwnServicesOnly": true, "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "certificationStatement": {"source": "https://www.emedny.org/info/etin/"},
+      "placesOfService": [
+        {"visit": "home", "code": "12", "source": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf"},
+        {"visit": "office", "code": "11", "source": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets"},
+        {"visit": "hospital", "code": "21", "source": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets"},
+        {"visit": "hospital_not_admitted", "code": "22", "source": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets"},
+        {"visit": "birth_center", "code": "25", "source": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets"},
+        {"visit": "elsewhere", "code": "99", "source": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets"},
+        {"visit": "video_home", "code": "10", "modifiers": ["95"], "notFor": ["birth"], "because": "New York Medicaid pays for a birth by video or phone only in an illness, an emergency or a precipitous birth, and DoulaCloud cannot send that Claim yet. If someone was there in person, change where it happened under Visits", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf"},
+        {"visit": "video_away", "code": "02", "modifiers": ["95"], "notFor": ["birth"], "because": "New York Medicaid pays for a birth by video or phone only in an illness, an emergency or a precipitous birth, and DoulaCloud cannot send that Claim yet. If someone was there in person, change where it happened under Visits", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf"},
+        {"visit": "phone_home", "code": "10", "modifiers": ["93"], "notFor": ["birth"], "because": "New York Medicaid pays for a birth by video or phone only in an illness, an emergency or a precipitous birth, and DoulaCloud cannot send that Claim yet. If someone was there in person, change where it happened under Visits", "warning": "New York Medicaid pays for a Visit by phone only when the Client could not use video and wanted the phone.", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf"},
+        {"visit": "phone_away", "code": "02", "modifiers": ["93"], "notFor": ["birth"], "because": "New York Medicaid pays for a birth by video or phone only in an illness, an emergency or a precipitous birth, and DoulaCloud cannot send that Claim yet. If someone was there in person, change where it happened under Visits", "warning": "New York Medicaid pays for a Visit by phone only when the Client could not use video and wanted the phone.", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf"}
+      ],
       "notCovered": [
         "Medical and healthcare-related services, including case management, that require a license",
         "Services outside the level of training and certification the doula has attained",
@@ -947,8 +959,7 @@
       ],
       "unmodeled": [
         {"text": "A visit that is not kept is not reimbursed.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
-        {"text": "Two visits in one day are paid only when one is a perinatal visit and the other is the labor and delivery encounter.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
-        {"text": "The labor and delivery encounter is in person, except for illness or a precipitous birth.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"}
+        {"text": "Two visits in one day are paid only when one is a perinatal visit and the other is the labor and delivery encounter.", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"}
       ],
       "sources": [
         {"url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Fee_Schedule.xlsx", "title": "Doula fee schedule", "checked": "2026-12-10"},
@@ -958,6 +969,9 @@
         {"url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf", "title": "Doula Services Professional Billing Guidelines", "checked": "2026-12-10"}
       ],
       "claimSources": [
+        {"url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf", "title": "Doula Services Professional Billing Guidelines, Field 24B", "checked": "2026-12-22"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf", "title": "NYS Medicaid FFS Telehealth Policy Manual, July 2026, sections 4.2, 9.2, 9.3 and 9.6", "checked": "2026-12-22"},
+        {"url": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets", "title": "CMS Place of Service Code Set", "checked": "2026-12-22"},
         {"url": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf", "title": "Doula Services Policy Manual", "checked": "2026-12-15"},
         {"url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf", "title": "Information for All Providers, General Billing", "checked": "2026-12-22"},
         {"url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf", "title": "FAQs on Delayed Claim Submission, file dated 2021-01-06", "checked": "2026-12-22"},

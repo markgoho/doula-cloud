@@ -141,6 +141,22 @@ type CertificationStatement struct {
 	Source string `json:"source"`
 }
 
+// PlaceOfService is how a payer takes a Visit held in one place: the CMS place
+// of service code and the modifiers a line carries for it.
+type PlaceOfService struct {
+	// Visit is the place as the Visit records it (visit.Place).
+	Visit     string   `json:"visit"`
+	Code      string   `json:"code"`
+	Modifiers []string `json:"modifiers,omitempty"`
+	// NotFor is the services a Claim cannot bill from this place, and Because
+	// says why to the person who meets it.
+	NotFor  []string `json:"notFor,omitempty"`
+	Because string   `json:"because,omitempty"`
+	// Warning is a condition of payment the check shows and never refuses on.
+	Warning string `json:"warning,omitempty"`
+	Source  string `json:"source"`
+}
+
 // Unmodeled is a limit the model cannot express yet. It is recorded with its
 // source and a check that meets it warns and never refuses.
 type Unmodeled struct {
@@ -185,7 +201,11 @@ func (f File) Adjustment(kind AdjustmentKind, code string) (Adjustment, bool) {
 	return Adjustment{}, false
 }
 
-var fiveDigits = regexp.MustCompile(`^\d{5}`)
+var (
+	fiveDigits   = regexp.MustCompile(`^\d{5}`)
+	placeCode    = regexp.MustCompile(`^\d{2}$`)
+	modifierCode = regexp.MustCompile(`^[A-Z0-9]{2}$`)
+)
 
 // ZIP5 is the five-digit ZIP code at the start of a postal code, or empty when
 // there is none, so "14604-1234" and " 14604 " are both "14604".
@@ -213,6 +233,26 @@ func (p Payer) RegionFor(postalCode string) string {
 		return p.Regions[0]
 	}
 	return ""
+}
+
+// PlaceFor is how the payer takes a Visit held in a place.
+func (p Payer) PlaceFor(visitPlace string) (PlaceOfService, bool) {
+	at := slices.IndexFunc(p.PlacesOfService, func(o PlaceOfService) bool { return o.Visit == visitPlace })
+	if at < 0 {
+		return PlaceOfService{}, false
+	}
+	return p.PlacesOfService[at], true
+}
+
+// PlaceCodes is every place of service code the payer's file names, once each
+// and in order.
+func (p Payer) PlaceCodes() []string {
+	codes := make([]string, 0, len(p.PlacesOfService))
+	for _, place := range p.PlacesOfService {
+		codes = append(codes, place.Code)
+	}
+	slices.Sort(codes)
+	return slices.Compact(codes)
 }
 
 // StandingOrderOn is whether a standing order covers the recommendation for a
@@ -356,6 +396,20 @@ func (p Payer) validateClaimsFacts() error {
 	if s := p.CertificationStatement; s != nil && !listed(s.Source) {
 		return fail("certificationStatement", "needs a source the payer lists")
 	}
+	places := map[string]bool{}
+	for _, place := range p.PlacesOfService {
+		if place.Visit == "" || places[place.Visit] || !placeCode.MatchString(place.Code) || !listed(place.Source) {
+			return fail("placesOfService", "needs each place once, with a two-digit code and a source the payer lists")
+		}
+		places[place.Visit] = true
+		if slices.ContainsFunc(place.Modifiers, func(m string) bool { return !modifierCode.MatchString(m) }) {
+			return fail("placesOfService", "has a modifier for "+place.Visit+" that is not two letters or digits")
+		}
+		unlisted := func(id string) bool { _, ok := p.Service(id); return !ok }
+		if (len(place.NotFor) > 0) != (place.Because != "") || slices.ContainsFunc(place.NotFor, unlisted) {
+			return fail("placesOfService", "refuses "+place.Visit+" without a reason, or for a service the payer does not list")
+		}
+	}
 	for _, limit := range p.Unmodeled {
 		if limit.Text == "" || !listed(limit.Source) {
 			return fail("unmodeled", "needs its text and a source the payer lists")
@@ -392,7 +446,8 @@ func (f File) validateProgram(p Payer) error {
 
 // inherit gives each Managed Care plan the program's region rule, standing
 // order, billing provider rules, not-covered list and unmodeled limits, so a plan answers every
-// lookup the program does. Filing, LateClaims, LateReview and AfterDenial are
+// lookup the program does, and the program's places of service where the plan
+// states none of its own. Filing, LateClaims, LateReview and AfterDenial are
 // not inherited: a plan's own deadlines and its rule for a denied claim are not
 // published.
 func (f File) inherit() {
@@ -403,6 +458,9 @@ func (f File) inherit() {
 		program, _ := f.Payer(p.Program)
 		p.RegionRule, p.StandingOrder, p.NotCovered, p.Unmodeled = program.RegionRule, program.StandingOrder, program.NotCovered, program.Unmodeled
 		p.BillingProvider = program.BillingProvider
+		if p.PlacesOfService == nil {
+			p.PlacesOfService = program.PlacesOfService
+		}
 		f.Payers[index] = p
 	}
 }

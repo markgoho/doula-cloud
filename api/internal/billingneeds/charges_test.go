@@ -34,8 +34,8 @@ func (e *env) medicaidWork(plan string) fixture.EngagementRecord {
 func (e *env) visit(engagementID, day string) string {
 	e.T.Helper()
 	return testdb.Scalar[string](e.T, e.DB.Admin,
-		`INSERT INTO visits (engagement_id, staff_id, started_at, duration_minutes)
-		 VALUES ($1, $2, ($3 || 'T15:00:00Z')::timestamptz, 45) RETURNING id::text`, engagementID, e.doula.ID, day)
+		`INSERT INTO visits (engagement_id, staff_id, started_at, duration_minutes, place)
+		 VALUES ($1, $2, ($3 || 'T15:00:00Z')::timestamptz, 45, 'home') RETURNING id::text`, engagementID, e.doula.ID, day)
 }
 
 func (e *env) endPregnancy(engagementID, day string) {
