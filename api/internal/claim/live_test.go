@@ -50,6 +50,26 @@ func (e *env) wantStored(versionID, region, zip string, expected int) {
 	}
 }
 
+func TestDraft_ABlankInTheBillingDetailsOrTheClientsAddressHoldsTheClaim(t *testing.T) {
+	for name, tc := range map[string]struct{ blank, code, text string }{
+		"the billing details": {`UPDATE practices SET billing_name = NULL, billing_address_line1 = NULL, billing_ein = NULL, billing_phone = NULL WHERE id = $1`,
+			claim.CodeBillingDetailsMissing, "Billing details needed: billing name, EIN, billing address, phone number. An Owner or Admin adds them in Settings, Billing details"},
+		"the Client's address": {`UPDATE clients SET address_line1 = NULL, address_locality = ' ', address_region = NULL WHERE practice_id = $1`,
+			claim.CodeClientAddressMissing, "Client address needed: street, city, state"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			e.Exec(tc.blank, e.Practice.ID)
+			v := e.readyDraft()
+			e.wantCodes(v, tc.code)
+			if v.Problems[0].Text != tc.text {
+				t.Errorf("text = %q", v.Problems[0].Text)
+			}
+			e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
+		})
+	}
+}
+
 func TestDraft_AZIPAddedAfterItPricesTheLineAndIsWhatTheSendFreezes(t *testing.T) {
 	e := newEnv(t)
 	e.setZIP("")

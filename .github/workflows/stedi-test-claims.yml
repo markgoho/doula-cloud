@@ -8,8 +8,15 @@
 # The key is version 1 of `doula-cloud-stedi-api-key`, the test key. `latest`
 # is the production key: never read it here. Three things hold that: this
 # workflow's grant in terraform/secrets.tf reaches version 1 and no other, the
-# version is pinned below, and testClaimsOnly in api/internal/claim marks every
-# claim `usageIndicator` T, which Stedi refuses from a production key.
+# version is pinned below, and testClaimsOnly in api/internal/claim sends the
+# late claim first, marked `usageIndicator` T, and lets no other claim out until
+# Stedi took it. Stedi documents a 403 for that mark under a production key. The
+# first refusal of any claim ends the run.
+#
+# What remains: the other six claims are tests by the key alone, because Stedi's
+# current endpoint has no field for a mark. If version 1 were a production key
+# and Stedi took the marked claim all the same, they would go out as real
+# claims, for a made-up person, to Stedi's own test payer.
 #
 # A failure opens a trunk-red issue: trunk-red.yml watches this workflow by its
 # `name:`. Two weeks with no run at all fails the `scheduled-alive` job in the

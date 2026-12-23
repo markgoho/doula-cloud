@@ -15,45 +15,85 @@ import (
 
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
-	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/visit"
 )
 
-var errNotATestClaim = errors.New("only a claim submission to Stedi goes out, and only as a test")
+var (
+	errNotATestClaim = errors.New("only a claim submission to Stedi goes out")
+	errNoTestProof   = errors.New("no claim marked as a test has been accepted, or one was refused since")
+)
 
-// stediSubmissions are the two endpoints the adapter files a claim at.
-var stediSubmissions = map[string]bool{
-	"claims.us.stedi.com/2025-03-07/professional-claim-submissions":                             true,
-	"healthcare.us.stedi.com/2024-04-01/change/medicalnetwork/professionalclaims/v3/submission": true,
+const (
+	currentSubmission = "claims.us.stedi.com/2025-03-07/professional-claim-submissions"
+	olderSubmission   = "healthcare.us.stedi.com/2024-04-01/change/medicalnetwork/professionalclaims/v3/submission"
+)
+
+// testClaimsOnly lets out nothing but claims. Only Stedi's older endpoint takes
+// a mark that a claim is a test, and by its documentation it answers a
+// production key's with a 403. So a claim to the other endpoint, which is a
+// test by its key alone, goes out only after a marked one was accepted, and
+// nothing goes out after a refusal.
+type testClaimsOnly struct {
+	next              http.RoundTripper
+	refused           func(status int, body []byte)
+	isTestKey, isDone bool
 }
 
-// testClaimsOnly marks each claim as a test, which Stedi refuses from a
-// production key with a 403, and lets nothing else out.
-type testClaimsOnly struct{ next http.RoundTripper }
-
-func (o testClaimsOnly) RoundTrip(r *http.Request) (*http.Response, error) {
-	if r.Method != http.MethodPost || r.URL.Scheme != "https" || !stediSubmissions[r.URL.Host+r.URL.Path] {
+func (o *testClaimsOnly) RoundTrip(r *http.Request) (*http.Response, error) {
+	to := r.URL.Host + r.URL.Path
+	if r.Method != http.MethodPost || r.URL.Scheme != "https" || (to != currentSubmission && to != olderSubmission) {
 		return nil, errNotATestClaim
 	}
-	sent := map[string]any{}
-	if err := json.UnmarshalRead(r.Body, &sent); err != nil {
-		return nil, fmt.Errorf("read the claim: %w", err)
+	if o.isDone || (to == currentSubmission && !o.isTestKey) {
+		return nil, errNoTestProof
 	}
-	sent["usageIndicator"] = "T"
-	marked, err := json.Marshal(sent)
-	if err != nil {
-		return nil, fmt.Errorf("mark the claim: %w", err)
+	if to == olderSubmission {
+		sent := map[string]any{}
+		if err := json.UnmarshalRead(r.Body, &sent); err != nil {
+			return nil, fmt.Errorf("read the claim: %w", err)
+		}
+		sent["usageIndicator"] = "T"
+		marked, err := json.Marshal(sent)
+		if err != nil {
+			return nil, fmt.Errorf("mark the claim: %w", err)
+		}
+		r = r.Clone(r.Context())
+		r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(marked)), int64(len(marked))
 	}
-	r = r.Clone(r.Context())
-	r.Body, r.ContentLength = io.NopCloser(bytes.NewReader(marked)), int64(len(marked))
 	resp, err := o.next.RoundTrip(r)
 	if err != nil {
+		o.isDone = true
 		return nil, fmt.Errorf("send the claim: %w", err)
 	}
+	if resp.StatusCode < http.StatusMultipleChoices {
+		o.isTestKey = o.isTestKey || to == olderSubmission
+		return resp, nil
+	}
+	o.isDone = true
+	body, err := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if err != nil {
+		return nil, fmt.Errorf("read the refusal: %w", err)
+	}
+	o.refused(resp.StatusCode, body)
+	resp.Body = io.NopCloser(bytes.NewReader(body))
 	return resp, nil
 }
 
-type sentClaims struct{ bodies []string }
+// fileEach files the claims in order and stops at the first that is refused.
+func fileEach(claims []testClaim, file func(testClaim) bool) bool {
+	for _, c := range claims {
+		if !file(c) {
+			return false
+		}
+	}
+	return true
+}
+
+type sentClaims struct {
+	bodies []string
+	status int
+}
 
 func (s *sentClaims) RoundTrip(r *http.Request) (*http.Response, error) {
 	body, err := io.ReadAll(r.Body)
@@ -61,48 +101,107 @@ func (s *sentClaims) RoundTrip(r *http.Request) (*http.Response, error) {
 		return nil, fmt.Errorf("read: %w", err)
 	}
 	s.bodies = append(s.bodies, string(body))
-	return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Request: r}, nil
+	return &http.Response{StatusCode: s.status, Body: io.NopCloser(strings.NewReader(`{"message":"why"}`)), Request: r}, nil
 }
 
-func TestTestClaimsOnly_MarksEachClaimAndLetsNothingElseOut(t *testing.T) {
-	out := &sentClaims{}
-	client := &http.Client{Transport: testClaimsOnly{out}}
-	for url := range stediSubmissions {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "https://"+url, strings.NewReader(`{"usageIndicator":"P"}`))
-		if err != nil {
-			t.Fatal(err)
-		}
-		resp, err := client.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		reqtest.RequireStatus(t, resp, http.StatusOK)
-		_ = resp.Body.Close()
-	}
-	if len(out.bodies) != 2 || out.bodies[0] != `{"usageIndicator":"T"}` || out.bodies[1] != out.bodies[0] {
-		t.Fatalf("sent %v", out.bodies)
-	}
+type guarded struct {
+	t       *testing.T
+	stedi   *sentClaims
+	client  *http.Client
+	refusal string
+}
 
-	for _, url := range []string{"https://enrollments.us.stedi.com/2024-09-01/enrollments", "http://claims.us.stedi.com/2025-03-07/professional-claim-submissions"} {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, strings.NewReader(`{}`))
-		if err != nil {
+func newGuarded(t *testing.T) *guarded {
+	g := &guarded{t: t, stedi: &sentClaims{status: http.StatusOK}}
+	g.client = &http.Client{Transport: &testClaimsOnly{next: g.stedi, refused: func(_ int, body []byte) { g.refusal = string(body) }}}
+	return g
+}
+
+func (g *guarded) post(url string) error {
+	g.t.Helper()
+	req, err := http.NewRequestWithContext(g.t.Context(), http.MethodPost, url, strings.NewReader(`{"a":1}`))
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	resp, err := g.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("post: %w", err)
+	}
+	_ = resp.Body.Close()
+	return nil
+}
+
+func TestTestClaimsOnly_AnUnmarkedClaimWaitsForAMarkedOneToBeAccepted(t *testing.T) {
+	g := newGuarded(t)
+	if err := g.post("https://" + currentSubmission); !errors.Is(err, errNoTestProof) || len(g.stedi.bodies) != 0 {
+		t.Fatalf("an unmarked claim went first: %v, %v", err, g.stedi.bodies)
+	}
+	for _, to := range []string{olderSubmission, currentSubmission} {
+		if err := g.post("https://" + to); err != nil {
 			t.Fatal(err)
 		}
-		if resp, err := client.Do(req); !errors.Is(err, errNotATestClaim) {
-			if err == nil {
-				_ = resp.Body.Close()
+	}
+	if len(g.stedi.bodies) != 2 || !strings.Contains(g.stedi.bodies[0], `"usageIndicator":"T"`) || g.stedi.bodies[1] != `{"a":1}` {
+		t.Fatalf("sent %v", g.stedi.bodies)
+	}
+}
+
+func TestTestClaimsOnly_NothingGoesOutAfterARefusal(t *testing.T) {
+	for name, accepted := range map[string]int{"the marked claim is refused": 0, "a later claim is refused": 1} {
+		t.Run(name, func(t *testing.T) {
+			g := newGuarded(t)
+			for range accepted {
+				if err := g.post("https://" + olderSubmission); err != nil {
+					t.Fatal(err)
+				}
 			}
+			g.stedi.status = http.StatusForbidden
+			if err := g.post("https://" + olderSubmission); err != nil || g.refusal != `{"message":"why"}` {
+				t.Fatalf("refusal = %q, %v, want Stedi's own words", g.refusal, err)
+			}
+			g.stedi.status = http.StatusOK
+			for _, to := range []string{olderSubmission, currentSubmission} {
+				if err := g.post("https://" + to); !errors.Is(err, errNoTestProof) {
+					t.Errorf("%s: %v", to, err)
+				}
+			}
+			if len(g.stedi.bodies) != accepted+1 {
+				t.Errorf("sent %v", g.stedi.bodies)
+			}
+		})
+	}
+}
+
+func TestTestClaimsOnly_LetsNothingButAClaimOut(t *testing.T) {
+	g := newGuarded(t)
+	for _, url := range []string{"https://enrollments.us.stedi.com/2024-09-01/enrollments", "http://" + olderSubmission} {
+		if err := g.post(url); !errors.Is(err, errNotATestClaim) || len(g.stedi.bodies) != 0 {
 			t.Errorf("%s went out: %v", url, err)
 		}
 	}
-	if len(out.bodies) != 2 {
-		t.Errorf("sent %v", out.bodies)
+}
+
+func TestTestClaims_TheMarkedOneIsFiledFirstAndARefusalStopsTheRest(t *testing.T) {
+	for refusedAt := range testClaims {
+		filed := 0
+		isAllTaken := fileEach(testClaims, func(testClaim) bool {
+			filed++
+			return filed <= refusedAt
+		})
+		if isAllTaken || filed != refusedAt+1 {
+			t.Errorf("claim %d refused: %d filed", refusedAt+1, filed)
+		}
+	}
+	for i, c := range testClaims {
+		if isMarked := c.built(t).DelayReasonCode != ""; isMarked != (i == 0) {
+			t.Errorf("claim %d, %s: marked = %v", i+1, c.name, isMarked)
+		}
 	}
 }
 
 // testClaim is one kind of claim filed in Stedi's test mode. What the mode
-// needs is put over what the builder made: its mock NPI and subscriber, and a
-// recent day of care.
+// needs is put over what the builder made: its mock NPI, subscriber and payer,
+// and a recent day of care.
 type testClaim struct {
 	name, letter string
 	daysAgo      int
@@ -110,7 +209,13 @@ type testClaim struct {
 	is           func(clearinghouse.ClaimSubmission) bool
 }
 
+// testClaims has the marked claim first: testClaimsOnly lets no other out until
+// Stedi took it.
 var testClaims = []testClaim{
+	{"a late claim with a delay reason", "D", 100, func(e *env) {
+		e.send(e.lateDraft().ClaimID, http.StatusOK, eligibilityDelay())
+		e.drain()
+	}, func(s clearinghouse.ClaimSubmission) bool { return s.DelayReasonCode == codeEligibility }},
 	{"a group's claim", "G", 7, func(e *env) { e.sent() },
 		func(s clearinghouse.ClaimSubmission) bool { return s.Lines[0].RenderingNPI != "" }},
 	{"a Doula billing alone", "I", 7, func(e *env) { e.asIndividual(); e.sent() },
@@ -125,10 +230,6 @@ var testClaims = []testClaim{
 		func(s clearinghouse.ClaimSubmission) bool {
 			return s.Lines[0].Modifiers[0] == "93" && s.Lines[0].PlaceOfService == "02"
 		}},
-	{"a late claim with a delay reason", "D", 100, func(e *env) {
-		e.send(e.lateDraft().ClaimID, http.StatusOK, eligibilityDelay())
-		e.drain()
-	}, func(s clearinghouse.ClaimSubmission) bool { return s.DelayReasonCode == codeEligibility }},
 	{"a correction", "C", 7, func(e *env) { e.correctAndSend(e.partlyPaid()) },
 		func(s clearinghouse.ClaimSubmission) bool { return s.Resubmission != nil && !s.Resubmission.Void }},
 	{"a void", "W", 7, func(e *env) {
@@ -141,6 +242,7 @@ const mockNPI = "1999999984"
 
 func asMock(c clearinghouse.ClaimSubmission, kind testClaim) clearinghouse.ClaimSubmission {
 	c.BillingProvider.NPI = mockNPI
+	c.PayerID, c.PayerName, c.MemberID = "STEDI", "Stedi Test Payer", "STEDI_PAID_AETNA12345"
 	c.Subscriber = clearinghouse.Person{FirstName: "Jane", LastName: "Doe"}
 	c.DateOfBirth = "2004-04-04"
 	lines := make([]clearinghouse.ClaimLine, len(c.Lines))
@@ -187,7 +289,7 @@ func TestTestClaims_AreOneOfEachKindAndNameNobody(t *testing.T) {
 	for _, c := range testClaims {
 		t.Run(c.name, func(t *testing.T) {
 			got := c.built(t)
-			if len(got.PatientControlNumber) > 17 || got.BillingProvider.NPI != mockNPI || got.Subscriber.LastName != "Doe" {
+			if len(got.PatientControlNumber) > 17 || got.BillingProvider.NPI != mockNPI || got.Subscriber.LastName != "Doe" || got.PayerID != "STEDI" {
 				t.Errorf("claim = %+v", got)
 			}
 		})

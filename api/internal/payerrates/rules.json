@@ -3642,6 +3642,17 @@
       ]
     },
     {
+      "choice": "No Claim with a blank in the Practice's billing details or the Client's street, city or state: the clearinghouse refuses the whole request",
+      "where": [
+        "claim/check.go"
+      ],
+      "recordedIn": "[#3703](https://github.com/markgoho/doula-cloud/issues/3703)",
+      "code": [
+        "claim.CodeBillingDetailsMissing",
+        "claim.CodeClientAddressMissing"
+      ]
+    },
+    {
       "choice": "No Claim without the Client's ZIP, or without a rate from a payer that prints one",
       "where": [
         "claim/check.go"
@@ -3886,6 +3897,7 @@
         "clearinghouse.documentPolls=40",
         "clearinghouse.errNotConfigured",
         "clearinghouse.maxDocumentBytes=20",
+        "clearinghouse.maxRefusedFields=20",
         "clearinghouse.maxResponseBytes=20",
         "clearinghouse.maxResponseBytes=8",
         "clearinghouse.msgNotJSON",

@@ -706,7 +706,7 @@ export function seedClaimsBillingFacts(practiceId: string, staffId: string, clie
 		        billing_address_line1 = '1 Main Street', billing_address_locality = 'Rochester', billing_address_region = 'NY',
 		        billing_address_postal_code = '14604', billing_phone = '585-555-0100' WHERE id = ${practice};
 		 UPDATE staff SET npi = '${CLAIMS_DOULA_NPI}' WHERE id = ${staff};
-		 UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_postal_code = '14604' WHERE id = ${sqlLiteral(clientId)};
+		 UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_line1 = '2 Test Street', address_locality = 'Rochester', address_region = 'NY', address_postal_code = '14604' WHERE id = ${sqlLiteral(clientId)};
 		 UPDATE practice_memberships SET roles = array_append(roles, 'doula'::practice_role)
 		  WHERE practice_id = ${practice} AND staff_id = ${staff};
 		 INSERT INTO certification_statements (practice_id, membership_id, signed_on)

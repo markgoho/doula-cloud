@@ -449,6 +449,7 @@ These are DoulaCloud's design. No payer states them and none needs to, so they a
 | The first code of a service is the one billed | claim/draft.go | the code; New York has one code for each service |
 | A payment is compared with our rate on the date of service. A plan line has none, so any payment above zero reads as paid | claim/status.go, claimmoney/claimmoney.go | [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
 | No Claim without the business associate agreement | claim/check.go | [#3409](https://github.com/markgoho/doula-cloud/issues/3409) |
+| No Claim with a blank in the Practice's billing details or the Client's street, city or state: the clearinghouse refuses the whole request | claim/check.go | [#3703](https://github.com/markgoho/doula-cloud/issues/3703) |
 | No Claim without the Client's ZIP, or without a rate from a payer that prints one | claim/check.go | [#3702](https://github.com/markgoho/doula-cloud/issues/3702) |
 | A correction's units are 1 to 99 | claim/correct.go | [#3383](https://github.com/markgoho/doula-cloud/issues/3383) |
 | A member ID is up to 64 letters, digits or dashes. New York's is 8 characters, "in the format AANNNNNA", and that is not checked | engagement/payer.go | the code |
