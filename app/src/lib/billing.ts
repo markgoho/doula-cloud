@@ -37,7 +37,7 @@ const ORIGIN_LABELS: Record<string, string> = {
 	signup_bonus: 'Welcome credits',
 	founding_grant: 'Founding member credits',
 	purchase: 'Purchase',
-	consumption: 'Care started',
+	consumption: 'Work started',
 	refund: 'Refund',
 	forfeit: 'Forfeited'
 };
@@ -50,7 +50,7 @@ export function originLabel(origin: string): string {
 }
 
 /** A ledger row's title: its origin, then the Client whose care a spent
- * Credit went to, "Care started, Nora Achebe" (#3651). */
+ * Credit went to, "Work started, Nora Achebe" (#3651). */
 export function ledgerTitle(entry: LedgerEntry): string {
 	const label = originLabel(entry.origin);
 	return entry.clientName ? `${label}, ${entry.clientName}` : label;

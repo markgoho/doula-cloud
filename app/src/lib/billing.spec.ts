@@ -90,7 +90,7 @@ describe('originLabel', () => {
 
 	it('names the other three origins in words rather than enum values', () => {
 		expect(originLabel('purchase')).toBe('Purchase');
-		expect(originLabel('consumption')).toBe('Care started');
+		expect(originLabel('consumption')).toBe('Work started');
 		expect(originLabel('refund')).toBe('Refund');
 		expect(originLabel('forfeit')).toBe('Forfeited');
 	});
@@ -111,12 +111,12 @@ describe('ledgerTitle and ledgerHref', () => {
 	const erased: LedgerEntry = { origin: 'consumption', quantity: -1, createdAt: '2026-10-02T00:00:00Z' };
 
 	it('names whose care a spent Credit went to and opens that care', () => {
-		expect(ledgerTitle(named)).toBe('Care started, Nora Achebe');
+		expect(ledgerTitle(named)).toBe('Work started, Nora Achebe');
 		expect(ledgerHref('practice-1', named)).toBe('/practices/practice-1/engagements/eng-1');
 	});
 
 	it('says what happened with no name and no link where the Client is erased', () => {
-		expect(ledgerTitle(erased)).toBe('Care started');
+		expect(ledgerTitle(erased)).toBe('Work started');
 		expect(ledgerHref('practice-1', erased)).toBeUndefined();
 	});
 });

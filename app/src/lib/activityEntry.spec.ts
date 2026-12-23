@@ -360,6 +360,11 @@ describe('entryView', () => {
 		expect(failed.isSmall).toBe(true);
 	});
 
+	it('titles a new Engagement as work, with its kind of care (#4115)', () => {
+		const created = entryView(entry({ action: 'engagement_created', facts: { kind: 'care', values: { kind: 'postpartum' } } }), { here, zone: ZONE, now: NOW });
+		expect(created).toMatchObject({ title: 'Work started', value: { fact: 'Postpartum' } });
+	});
+
 	it('titles care a Visit started, and keeps the title of a move with no cause', () => {
 		const phases = { statusBefore: 'intake', statusAfter: 'active' };
 		const caused = { ...phases, causedBy: 'visit_logged', visitScheduledAt: '2026-12-20T15:00:00Z' };
