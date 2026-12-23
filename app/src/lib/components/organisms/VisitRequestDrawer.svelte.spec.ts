@@ -55,7 +55,7 @@ describe('VisitRequestDrawer', () => {
 	});
 
 	it('hands a request answered meanwhile to the screen', async () => {
-		apiFetchWithSession.mockResolvedValue(Response.json({ code: 'CONFLICT', message: 'One already waits' }, { status: 409 }));
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ code: 'CONFLICT', message: 'One already waits' }, 409));
 		const { onMovedOn } = await setup();
 		await page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').first().click();
 		await page.getByRole('button', { name: 'Ask for a visit' }).last().click();

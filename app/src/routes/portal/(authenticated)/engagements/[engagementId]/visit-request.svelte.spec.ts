@@ -1,9 +1,9 @@
-// jscpd:ignore-start -- the module mocks every route spec of this kind opens with, and a Response stand-in
+// jscpd:ignore-start -- the module mocks every route spec of this kind opens with
 import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
-import { bodyText } from '#lib/testResponse.js';
+import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import Hub from './+page.svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../routeFixture.js';
@@ -22,15 +22,6 @@ vi.mock('$app/navigation', () => ({ invalidate: vi.fn(() => Promise.resolve()) }
 const waiting = visitRequest.request;
 const asking = { canAsk: true, askableDays };
 
-function answer(status: number, body: unknown = {}): Response {
-	return {
-		ok: status < 400,
-		status,
-		headers: new Headers(),
-		json: () => Promise.resolve(body),
-		text: () => Promise.resolve(JSON.stringify(body))
-	} as Response;
-}
 
 type Handler = (method: string, body: Record<string, unknown> | undefined) => Response | Promise<Response>;
 
@@ -40,14 +31,14 @@ function setup(state: unknown, handler?: Handler, record: unknown = detail, visi
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const method = init?.method ?? 'GET';
 		if (path.includes('/visit-request')) {
-			if (method === 'GET') return Promise.resolve(answer(200, state));
+			if (method === 'GET') return Promise.resolve(jsonResponse(state));
 			const body = typeof init?.body === 'string' ? (JSON.parse(bodyText(init)) as Record<string, unknown>) : undefined;
-			return Promise.resolve(handler?.(method, body) ?? answer(500));
+			return Promise.resolve(handler?.(method, body) ?? jsonResponse({}, 500));
 		}
-		if (path.includes('/visit-list')) return Promise.resolve(answer(200, { items: [], canAdd: false, hasEnded: false }));
-		if (path.includes('/activity')) return Promise.resolve(answer(200, { items: [], hasMore: false }));
-		if (path.includes('/visits')) return Promise.resolve(answer(200, { items: visitItems, hasMore: false }));
-		return Promise.resolve(answer(200, record));
+		if (path.includes('/visit-list')) return Promise.resolve(jsonResponse({ items: [], canAdd: false, hasEnded: false }));
+		if (path.includes('/activity')) return Promise.resolve(jsonResponse({ items: [], hasMore: false }));
+		if (path.includes('/visits')) return Promise.resolve(jsonResponse({ items: visitItems, hasMore: false }));
+		return Promise.resolve(jsonResponse(record));
 	});
 }
 
@@ -69,7 +60,7 @@ describe('A Client asks for a visit', () => {
 		setup(asking, (method, body) => {
 			expect(method).toBe('POST');
 			expect(body).toEqual({ days: days(1, 2), timesOfDay: ['morning'], note: 'Early is easier' });
-			return answer(201, { ...waiting, days: days(1, 2), timesOfDay: ['morning'], note: 'Early is easier' });
+			return jsonResponse({ ...waiting, days: days(1, 2), timesOfDay: ['morning'], note: 'Early is easier' }, 201);
 		});
 		await render(Hub);
 		await page.getByRole('button', { name: 'Ask for a visit' }).click();
@@ -119,7 +110,7 @@ describe('A Client asks for a visit', () => {
 
 	it('puts a refusal beside the question it is about', async () => {
 		setup(asking, () =>
-			answer(422, { code: 'INVALID_ARGUMENT', message: 'Invalid', details: { note: 'Use 500 characters or fewer for the note' } })
+			jsonResponse({ code: 'INVALID_ARGUMENT', message: 'Invalid', details: { note: 'Use 500 characters or fewer for the note' } }, 422)
 		);
 		await render(Hub);
 		await askForTheSecondDay();
@@ -138,7 +129,7 @@ describe('A Client asks for a visit', () => {
 		setup(asking);
 		const base = apiFetchWithSession.getMockImplementation()!;
 		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-			path.includes('/visit-request') ? Promise.resolve(answer(500, { message: 'The service is busy' })) : base(path, init)
+			path.includes('/visit-request') ? Promise.resolve(jsonResponse({ message: 'The service is busy' }, 500)) : base(path, init)
 		);
 		await render(Hub);
 		await expect.element(page.getByRole('alert').getByText('The service is busy')).toBeVisible();
@@ -147,12 +138,12 @@ describe('A Client asks for a visit', () => {
 
 async function setupAnsweredFirst() {
 	let reads = 0;
-	setup(visitRequest, () => answer(409, { code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }));
+	setup(visitRequest, () => jsonResponse({ code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }, 409));
 	const base = apiFetchWithSession.getMockImplementation()!;
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		if (path.includes('/visit-request') && (init?.method ?? 'GET') === 'GET') {
 			reads += 1;
-			return Promise.resolve(answer(200, reads > 1 ? asking : visitRequest));
+			return Promise.resolve(jsonResponse(reads > 1 ? asking : visitRequest));
 		}
 		return base(path, init);
 	});
@@ -165,7 +156,7 @@ describe('A Client changes or cancels her request', () => {
 		setup({ ...visitRequest, request: stale }, (method, body) => {
 			expect(method).toBe('PUT');
 			expect(body?.days).toEqual([askableDays[2]]);
-			return answer(200, { ...stale, days: [askableDays[2]], changedAt: '2026-12-17T16:00:00Z' });
+			return jsonResponse({ ...stale, days: [askableDays[2]], changedAt: '2026-12-17T16:00:00Z' });
 		});
 		await render(Hub);
 		await expect.element(page.getByText('You asked for a visit')).toBeVisible();
@@ -179,7 +170,7 @@ describe('A Client changes or cancels her request', () => {
 	it('cancels it and offers the ask again', async () => {
 		setup(visitRequest, (method) => {
 			expect(method).toBe('DELETE');
-			return answer(204);
+			return jsonResponse({}, 204);
 		});
 		await render(Hub);
 		await page.getByRole('button', { name: 'Cancel the request' }).click();
@@ -188,7 +179,7 @@ describe('A Client changes or cancels her request', () => {
 	});
 
 	it('says why when the cancel fails', async () => {
-		setup(visitRequest, () => answer(500, {}));
+		setup(visitRequest, () => jsonResponse({}, 500));
 		await render(Hub);
 		await page.getByRole('button', { name: 'Cancel the request' }).click();
 		await expect.element(page.getByRole('alert')).toBeVisible();

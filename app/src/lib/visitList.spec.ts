@@ -44,7 +44,7 @@ describe('the acts', () => {
 	});
 
 	it.each([404, 409])('says the list moved on for a %i', async (status) => {
-		const fetcher = () => Promise.resolve(Response.json({ code: 'X', message: 'That item was already removed' }, { status }));
+		const fetcher = () => Promise.resolve(jsonResponse({ code: 'X', message: 'That item was already removed' }, status));
 		await expect(removePortalItem(fetcher, 'e1', 'i1')).rejects.toThrow(new ListMovedOn('That item was already removed'));
 	});
 

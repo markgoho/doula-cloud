@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bodyText } from './testResponse.js';
+import { bodyText, jsonResponse } from './testResponse.js';
 import {
 	RequestMovedOn,
 	askForVisit,
@@ -14,18 +14,6 @@ import {
 	stillAskable
 } from './visitRequest.js';
 
-// jscpd:ignore-start -- a Response stand-in, as the hub spec has
-function reply(status: number, body: unknown = {}): Response {
-	return {
-		ok: status < 400,
-		status,
-		headers: new Headers(),
-		json: () => Promise.resolve(body),
-		text: () => Promise.resolve(JSON.stringify(body))
-	} as Response;
-}
-
-// jscpd:ignore-end
 
 const input = { days: ['2026-12-22'], timesOfDay: ['morning' as const], note: '' };
 
@@ -76,23 +64,23 @@ describe('how a day is said', () => {
 
 describe('the requests it sends', () => {
 	it('reads her state', async () => {
-		const fetcher = vi.fn().mockResolvedValue(reply(200, { canAsk: true, askableDays: ['2026-12-17'] }));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ canAsk: true, askableDays: ['2026-12-17'] }));
 		await expect(loadVisitRequest(fetcher, 'e1')).resolves.toEqual({ canAsk: true, askableDays: ['2026-12-17'], request: undefined });
 		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/e1/visit-request');
 	});
 
 	it('refuses a read that lists no day to ask for', async () => {
-		const fetcher = vi.fn().mockResolvedValue(reply(200, { canAsk: true, askableDays: [] }));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ canAsk: true, askableDays: [] }));
 		await expect(loadVisitRequest(fetcher, 'e1')).rejects.toThrow('no day to ask for');
 	});
 
 	it('refuses a read that is refused', async () => {
-		const fetcher = vi.fn().mockResolvedValue(reply(403, { message: 'No' }));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'No' }, 403));
 		await expect(loadVisitRequest(fetcher, 'e1')).rejects.toThrow('No');
 	});
 
 	it('asks with a POST and no key of its own', async () => {
-		const fetcher = vi.fn().mockResolvedValue(reply(201, { id: 'r1' }));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ id: 'r1' }, 201));
 		await expect(askForVisit(fetcher, 'e1', input)).resolves.toEqual({ id: 'r1' });
 		const init = fetcher.mock.calls[0]?.[1] as RequestInit;
 		expect(init.method).toBe('POST');
@@ -104,8 +92,8 @@ describe('the requests it sends', () => {
 		const fetcher = vi
 			.fn()
 			.mockRejectedValueOnce(new TypeError('offline'))
-			.mockResolvedValueOnce(reply(200, { id: 'r1' }))
-			.mockResolvedValueOnce(reply(200, { id: 'r1' }));
+			.mockResolvedValueOnce(jsonResponse({ id: 'r1' }))
+			.mockResolvedValueOnce(jsonResponse({ id: 'r1' }));
 		await expect(changeVisitRequest(fetcher, 'e1', input)).rejects.toThrow('We could not reach the service');
 		await changeVisitRequest(fetcher, 'e1', input);
 		await changeVisitRequest(fetcher, 'e1', input);
@@ -115,7 +103,7 @@ describe('the requests it sends', () => {
 	});
 
 	it('cancels with a DELETE and keeps the key through a server error', async () => {
-		const fetcher = vi.fn().mockResolvedValueOnce(reply(503, { message: 'Down' })).mockResolvedValueOnce(reply(204));
+		const fetcher = vi.fn().mockResolvedValueOnce(jsonResponse({ message: 'Down' }, 503)).mockResolvedValueOnce(jsonResponse({}, 204));
 		await expect(cancelVisitRequest(fetcher, 'e1')).rejects.toThrow('Down');
 		await cancelVisitRequest(fetcher, 'e1');
 		const [first, second] = fetcher.mock.calls.map((call) => call[1] as { method: string; headers: Record<string, string> });
@@ -124,7 +112,7 @@ describe('the requests it sends', () => {
 	});
 
 	it('tells a request already answered from any other refusal', async () => {
-		const moved = vi.fn().mockResolvedValue(reply(409, { code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }));
+		const moved = vi.fn().mockResolvedValue(jsonResponse({ code: 'VISIT_REQUEST_NOT_WAITING', message: 'That request was already answered' }, 409));
 		await expect(cancelVisitRequest(moved, 'e1')).rejects.toBeInstanceOf(RequestMovedOn);
 		await expect(cancelVisitRequest(moved, 'e1')).rejects.toThrow('That request was already answered');
 	});
