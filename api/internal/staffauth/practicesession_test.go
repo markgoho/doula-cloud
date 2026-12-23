@@ -2,9 +2,11 @@ package staffauth_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -78,6 +80,30 @@ func TestPracticeSessionHandler_HasClients(t *testing.T) {
 	}
 	if !e.practiceSessionAs(contractor).HasClients {
 		t.Fatal("hasClients = false for a contractor with no attachment, want the Practice's answer")
+	}
+}
+
+// TestPracticeSessionHandler_Flags proves the session names each Flag that
+// is on for this Practice (#2732), and none that is on only for another.
+func TestPracticeSessionHandler_Flags(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	other := testdb.SeedPractice(t, e.DB, "Another Practice")
+	list := func(practiceID string) {
+		t.Helper()
+		if _, err := e.DB.Admin.ExecContext(t.Context(), `INSERT INTO flag_practices VALUES ($1, $2)`, flag.Example.Key(), practiceID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list(other)
+
+	if got := e.practiceSession().Flags; len(got) != 0 {
+		t.Fatalf("flags = %v, want none", got)
+	}
+
+	list(e.Practice.ID)
+
+	if got := e.practiceSession().Flags; !slices.Equal(got, []flag.Key{flag.Example.Key()}) {
+		t.Fatalf("flags = %v, want %q", got, flag.Example.Key())
 	}
 }
 

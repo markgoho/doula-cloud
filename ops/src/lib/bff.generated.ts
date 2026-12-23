@@ -176,6 +176,49 @@ export interface FeedbackSummary {
 	issue: IssueStatus;
 }
 
+export interface FlagEveryoneChangedDetails {
+	requestKey: string;
+	flag: string;
+	on: boolean;
+}
+
+export interface FlagList {
+	items: FlagRow[];
+}
+
+export interface FlagPracticeChangedDetails {
+	requestKey: string;
+	flag: string;
+	on: boolean;
+}
+
+export interface FlagRow {
+	key: Key;
+	description: string;
+	issue: number;
+	onForEveryone: boolean;
+	practiceCount: number;
+	segmentCount: number;
+}
+
+export interface FlagSegmentChangedDetails {
+	requestKey: string;
+	flag: string;
+	segmentId: string;
+	segmentName: string;
+	on: boolean;
+}
+
+export interface FlagView {
+	key: Key;
+	description: string;
+	issue: number;
+	onForEveryone: boolean;
+	practices: ListedPractice[];
+	segments: SegmentRow[];
+	otherSegments: SegmentRow[];
+}
+
 export interface ForTestingView {
 	practiceName: string;
 	forTesting: boolean;
@@ -227,6 +270,8 @@ export interface IssueStatus {
 	deadLetterReason?: DeadLetterReason;
 }
 
+export type Key = 'example';
+
 export type LegalDocumentKey = 'terms' | 'privacy';
 
 export interface LegalPublication {
@@ -268,6 +313,12 @@ export interface LegalVersionPublishedDetails {
 	material: boolean;
 }
 
+export interface ListedPractice {
+	id: string;
+	name: string;
+	deleted: boolean;
+}
+
 export interface LogOwner {
 	id: string;
 	name?: string;
@@ -279,7 +330,7 @@ export interface LogPage {
 	hasMore: boolean;
 }
 
-export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent;
+export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted;
 
 export interface LogRowClearinghouseNoticeSent {
 	id: string;
@@ -306,6 +357,33 @@ export interface LogRowFeedbackRead {
 	subject?: LogSubject;
 	action: 'feedback_read';
 	details: Record<string, never>;
+}
+
+export interface LogRowFlagEveryoneChanged {
+	id: string;
+	at: string;
+	operator: string;
+	subject?: LogSubject;
+	action: 'flag_everyone_changed';
+	details: FlagEveryoneChangedDetails;
+}
+
+export interface LogRowFlagPracticeChanged {
+	id: string;
+	at: string;
+	operator: string;
+	subject?: LogSubject;
+	action: 'flag_practice_changed';
+	details: FlagPracticeChangedDetails;
+}
+
+export interface LogRowFlagSegmentChanged {
+	id: string;
+	at: string;
+	operator: string;
+	subject?: LogSubject;
+	action: 'flag_segment_changed';
+	details: FlagSegmentChangedDetails;
 }
 
 export interface LogRowFoundingGrant {
@@ -378,6 +456,42 @@ export interface LogRowSecondFactorCleared {
 	subject?: LogSubject;
 	action: 'second_factor_cleared';
 	details: SecondFactorClearedDetails;
+}
+
+export interface LogRowSegmentCreated {
+	id: string;
+	at: string;
+	operator: string;
+	subject?: LogSubject;
+	action: 'segment_created';
+	details: SegmentCreatedDetails;
+}
+
+export interface LogRowSegmentDeleted {
+	id: string;
+	at: string;
+	operator: string;
+	subject?: LogSubject;
+	action: 'segment_deleted';
+	details: SegmentDeletedDetails;
+}
+
+export interface LogRowSegmentPracticeChanged {
+	id: string;
+	at: string;
+	operator: string;
+	subject?: LogSubject;
+	action: 'segment_practice_changed';
+	details: SegmentPracticeChangedDetails;
+}
+
+export interface LogRowSegmentRenamed {
+	id: string;
+	at: string;
+	operator: string;
+	subject?: LogSubject;
+	action: 'segment_renamed';
+	details: SegmentRenamedDetails;
 }
 
 export interface LogRowSignIn {
@@ -617,6 +731,55 @@ export interface SecondFactorStaff {
 	practiceNames: string[];
 }
 
+export interface SegmentCreatedDetails {
+	requestKey: string;
+	segmentId: string;
+	name: string;
+}
+
+export interface SegmentDeleted {
+	name: string;
+}
+
+export interface SegmentDeletedDetails {
+	requestKey: string;
+	segmentId: string;
+	name: string;
+	practiceIds: string[];
+}
+
+export interface SegmentList {
+	items: SegmentRow[];
+}
+
+export interface SegmentPracticeChangedDetails {
+	requestKey: string;
+	segmentId: string;
+	segmentName: string;
+	in: boolean;
+}
+
+export interface SegmentRenamedDetails {
+	requestKey: string;
+	segmentId: string;
+	before: string;
+	name: string;
+}
+
+export interface SegmentRow {
+	id: string;
+	name: string;
+	practiceCount: number;
+	flags: Key[];
+}
+
+export interface SegmentView {
+	id: string;
+	name: string;
+	flags: Key[];
+	practices: ListedPractice[];
+}
+
 export type SenderKind = 'staff' | 'client';
 
 export interface SessionView {
@@ -725,6 +888,8 @@ export interface BffRoutes {
 	'GET /api/disputes': OpenDisputeList;
 	'GET /api/feedback': FeedbackPage;
 	'GET /api/feedback/{feedbackId}': FeedbackPiece;
+	'GET /api/flags': FlagList;
+	'GET /api/flags/{flagKey}': FlagView;
 	'GET /api/health': Health;
 	'GET /api/legal-versions': LegalVersionList;
 	'GET /api/legal-versions/{document}/{version}': LegalVersionCheck;
@@ -736,6 +901,8 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/for-testing': ForTestingView;
 	'GET /api/practices/{practiceId}/founding-grant': FoundingGrantCheck;
 	'GET /api/practices/{practiceId}/refund': RefundCheck;
+	'GET /api/segments': SegmentList;
+	'GET /api/segments/{segmentId}': SegmentView;
 	'GET /api/session': SessionView;
 	'GET /api/signup-gate': SignupGateState;
 	'GET /api/staff': StaffLookupResult;
@@ -743,12 +910,19 @@ export interface BffRoutes {
 	'GET /api/system': SystemView;
 	'POST /api/clearinghouse-notices/{noticeId}/sent': ClearinghouseNoticeSent;
 	'POST /api/costs/lines': EnteredCostLine;
+	'POST /api/flags/{flagKey}/everyone': FlagView;
+	'POST /api/flags/{flagKey}/practices': FlagView;
+	'POST /api/flags/{flagKey}/segments': FlagView;
 	'POST /api/internal/check': CheckResult;
 	'POST /api/legal-versions/{document}/{version}/publications': LegalPublication;
 	'POST /api/practices/{practiceId}/deletion': DeletionResult;
 	'POST /api/practices/{practiceId}/for-testing': ForTestingView;
 	'POST /api/practices/{practiceId}/founding-grants': FoundingGrantResult;
 	'POST /api/practices/{practiceId}/refunds': RefundResult;
+	'POST /api/segments': SegmentView;
+	'POST /api/segments/{segmentId}/deletion': SegmentDeleted;
+	'POST /api/segments/{segmentId}/name': SegmentView;
+	'POST /api/segments/{segmentId}/practices': SegmentView;
 	'POST /api/session': SessionView;
 	'POST /api/session/step-up': void;
 	'POST /api/signup-allowlist': SignupAddressResult;

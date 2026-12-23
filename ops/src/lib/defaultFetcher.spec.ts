@@ -3,6 +3,19 @@ import { postAct } from './act.ts';
 import { readNotices, recordNoticeSent } from './clearinghouseNotices.ts';
 import { readDormantPractices } from './dormantPractices.ts';
 import { readFeedback, readFeedbackPiece } from './feedback.ts';
+import {
+	readFlag,
+	readFlags,
+	readSegment,
+	readSegments,
+	sendFlagEveryone,
+	sendFlagPractice,
+	sendFlagSegment,
+	sendSegment,
+	sendSegmentDeletion,
+	sendSegmentName,
+	sendSegmentPractice
+} from './flags.ts';
 import { readForTestingCheck, sendForTesting } from './forTesting.ts';
 import { readDeletionCheck, sendDeletion } from './practiceDeletion.ts';
 import { readFoundingGrantCheck, sendFoundingGrant } from './foundingGrant.ts';
@@ -24,6 +37,17 @@ const calls: [string, () => Promise<unknown>][] = [
 	['readFeedback', () => readFeedback('all', undefined)],
 	['readFeedbackPiece', () => readFeedbackPiece('f1')],
 	['readFoundingGrantCheck', () => readFoundingGrantCheck('p1')],
+	['readFlags', () => readFlags()],
+	['readFlag', () => readFlag('example')],
+	['sendFlagEveryone', () => sendFlagEveryone('example', true, 'key')],
+	['sendFlagPractice', () => sendFlagPractice('example', 'p1', true, 'key')],
+	['sendFlagSegment', () => sendFlagSegment('example', 's1', true, 'key')],
+	['readSegments', () => readSegments()],
+	['readSegment', () => readSegment('s1')],
+	['sendSegment', () => sendSegment('Founding', 'key')],
+	['sendSegmentName', () => sendSegmentName('s1', 'Founding', 'key')],
+	['sendSegmentPractice', () => sendSegmentPractice('s1', 'p1', true, 'key')],
+	['sendSegmentDeletion', () => sendSegmentDeletion('s1', 'key')],
 	['readForTestingCheck', () => readForTestingCheck('p1')],
 	['sendForTesting', () => sendForTesting('p1', true, 'key')],
 	['readDeletionCheck', () => readDeletionCheck('p1')],

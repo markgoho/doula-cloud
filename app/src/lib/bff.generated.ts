@@ -2174,6 +2174,8 @@ export interface FeepaymentView {
 	recordedAt: string;
 }
 
+export type FlagKey = 'example';
+
 export interface HandoffListResponse {
 	items: HandoffNote[];
 	nextCursor?: string;
@@ -3401,6 +3403,7 @@ export interface StaffauthPracticeSessionResponse {
 	timezone: string;
 	onCallChangesAt: string;
 	pictures?: StaffauthPictureReference[];
+	flags?: FlagKey[];
 }
 
 export interface StaffauthRoster {

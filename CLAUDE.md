@@ -88,6 +88,10 @@ Every line a person reads on the marketing site, and the copy documents it is tr
 
 Every variable the BFF reads, and what it holds locally, in CI, and on Cloud Run — including the Stripe test-mode setup and its two webhook surfaces. See `docs/environment.md`.
 
+### Flags
+
+Turning work on or off in production for everyone, one Practice, or a Segment, from ops. Read before adding or removing a Flag, or gating anything behind one. See `docs/flags.md`.
+
 ### API design
 
 Go BFF HTTP endpoint standards (DTOs, contract stability, idempotency, cursor pagination, rate limits, error structures). See `docs/api-design.md`.

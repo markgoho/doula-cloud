@@ -15,6 +15,8 @@ const SECTIONS = [
 	['Reset two-factor authentication', '/staff'],
 	['Signup allowlist', '/signup-allowlist'],
 	['Signup gate', '/signup-gate'],
+	['Flags', '/flags'],
+	['Segments', '/segments'],
 	['Legal versions', '/legal-versions'],
 	['Stedi notices', '/stedi-notices'],
 	['System', '/system'],

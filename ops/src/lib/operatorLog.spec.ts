@@ -147,6 +147,28 @@ describe('logDetail', () => {
 		);
 	});
 
+	it('says which Flag changed, for whom, and from what to what', () => {
+		const flag = { flag: 'example', requestKey: 'k' };
+		expect(logDetail(row('flag_everyone_changed', { ...flag, on: true }))).toBe('example, from off to on for everyone');
+		expect(logDetail(row('flag_everyone_changed', { ...flag, on: false }))).toBe('example, from on to off for everyone');
+		expect(logDetail(row('flag_practice_changed', { ...flag, on: true }))).toBe('example, Practice added');
+		expect(logDetail(row('flag_practice_changed', { ...flag, on: false }))).toBe('example, Practice removed');
+		const segment = { ...flag, segmentId: 's-1', segmentName: 'Founding' };
+		expect(logDetail(row('flag_segment_changed', { ...segment, on: true }))).toBe('example, Founding added');
+		expect(logDetail(row('flag_segment_changed', { ...segment, on: false }))).toBe('example, Founding removed');
+	});
+
+	it('says what became of a Segment', () => {
+		const segment = { segmentId: 's-1', requestKey: 'k' };
+		expect(logDetail(row('segment_created', { ...segment, name: 'Founding' }))).toBe('Founding');
+		expect(logDetail(row('segment_renamed', { ...segment, before: 'Founding', name: 'First ten' }))).toBe('From Founding to First ten');
+		expect(logDetail(row('segment_practice_changed', { ...segment, segmentName: 'Founding', in: true }))).toBe('Founding, Practice added');
+		expect(logDetail(row('segment_practice_changed', { ...segment, segmentName: 'Founding', in: false }))).toBe(
+			'Founding, Practice removed'
+		);
+		expect(logDetail(row('segment_deleted', { ...segment, name: 'Founding', practiceIds: ['p-1'] }))).toBe('Founding, 1 Practice in it');
+	});
+
 	it('has nothing more to say about a sign-in', () => {
 		expect(logDetail(row('sign_in', {}))).toBeUndefined();
 	});
