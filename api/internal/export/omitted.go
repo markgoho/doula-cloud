@@ -49,11 +49,10 @@ var notExported = map[string]string{
 	"webhook_arrivals":                      platformOwn,
 	"welcome_credits_outbox":                sendQueue,
 
-	"payer_enrollment_tasks.task_id":           clearinghouse,
-	"payer_enrollment_tasks.form_download_url": clearinghouse,
-	"payer_enrollment_tasks.document_id":       clearinghouse,
-	"payer_enrollment_tasks.form_document_id":  clearinghouse,
-	"payer_enrollment_tasks.signed_copy_path":  "points at stored content, which the export leaves out (#288)",
+	"payer_enrollment_tasks.task_id":          clearinghouse,
+	"payer_enrollment_tasks.links":            clearinghouse,
+	"payer_enrollment_tasks.document_id":      clearinghouse,
+	"payer_enrollment_tasks.signed_copy_path": "points at stored content, which the export leaves out (#288)",
 
 	"practice_invitations.token_digest":             secret,
 	"practice_memberships.requests_seen_through":    bookkeeping,

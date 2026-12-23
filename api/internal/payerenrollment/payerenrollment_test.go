@@ -477,7 +477,7 @@ func TestWebhook_TasksTheClearinghouseReportsAreKeptForTheTaskScreen(t *testing.
 	e, fake := filedEnv(t)
 	id := e.enrollmentOf(clearinghouse.TransactionClaims)
 	task := clearinghouse.EnrollmentTask{ID: "tsk-1", ResponsibleParty: clearinghouse.TaskForProvider, Instructions: "Sign the form",
-		Fields: []clearinghouse.TaskField{{Key: formKey, Type: clearinghouse.FieldDocument}}, FormDownloadURL: formURL}
+		Fields: []clearinghouse.TaskField{{Key: formKey, Type: clearinghouse.FieldDocument}}, Links: []clearinghouse.TaskLink{{Label: portalLabel, URL: portalURL}}}
 	clearinghouse.Script(fake, clearinghouse.MethodRetrieveEnrollment,
 		clearinghouse.Enrollment{ID: id, Status: clearinghouse.EnrollmentProviderAction, Tasks: []clearinghouse.EnrollmentTask{task}}, nil)
 	task.Complete = true

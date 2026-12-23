@@ -19,8 +19,16 @@ export const task: EnrollmentTask = {
 	transactionType: 'remittance',
 	instructions:
 		'Print the enrollment agreement, have the billing provider sign and date every page where it is marked, and upload the signed PDF. The payer returns an agreement that is unsigned, undated or missing a page.',
-	formUrl: 'https://forms.example.test/provider-portal',
-	hasForm: true,
+	links: [
+		{
+			label: 'Provider Portal for Highmark Blue Cross Blue Shield of Western New York Electronic Data Interchange',
+			url: 'https://forms.example.test/provider-portal',
+			documentId: ''
+		},
+		{ label: 'https://forms.example.test/electronic-remittance-advice/enrollment-instructions-2027.html', url: 'https://forms.example.test/instructions', documentId: '' },
+		{ label: 'Electronic Remittance Advice Enrollment Agreement and Provider Attestation Template', url: '', documentId: 'doc-1' },
+		{ label: 'W-9 Template', url: '', documentId: 'doc-2' }
+	],
 	questions: [{ key: 'SIGNED_AGREEMENT', type: 'document', label: 'Signed Provider Agreement', description: '' }],
 	canComplete: true,
 	asksForDocument: true,
@@ -57,7 +65,7 @@ export const mixed: EnrollmentTask = {
 export const instructionsOnly: EnrollmentTask = {
 	...task,
 	instructions: 'Sign in to the payer’s portal and name the clearinghouse as your submitter.',
-	hasForm: false,
+	links: [],
 	questions: [],
 	asksForDocument: false
 };

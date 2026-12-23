@@ -293,6 +293,15 @@ type TaskField struct {
 	Description string
 }
 
+// TaskLink is one link a task carries, under the clearinghouse's own label. It
+// has a URL anyone can open, or the DocumentID of a document the clearinghouse
+// holds, for DownloadEnrollmentDocument.
+type TaskLink struct {
+	Label      string
+	URL        string
+	DocumentID string
+}
+
 // EnrollmentTask is a step on an enrollment someone must take.
 type EnrollmentTask struct {
 	ID               string
@@ -300,10 +309,8 @@ type EnrollmentTask struct {
 	Complete         bool
 	Instructions     string
 	Fields           []TaskField
-	// FormDownloadURL is a public link the task carries. FormDocumentID is a
-	// form the clearinghouse holds, for DownloadEnrollmentDocument.
-	FormDownloadURL   string
-	FormDocumentID    string
+	// Links are every link the task carries, in the clearinghouse's order.
+	Links             []TaskLink
 	RequestedDocument string
 }
 

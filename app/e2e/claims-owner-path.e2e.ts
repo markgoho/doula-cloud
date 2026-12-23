@@ -122,7 +122,7 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 								ResponsibleParty: 'provider',
 								Instructions: 'Sign the form and send it back.',
 								Fields: [{ Key: 'signed_form', Type: 'document' }],
-								FormDownloadURL: 'https://example.com/form.pdf',
+								Links: [{ Label: 'Enrollment Form', URL: 'https://example.com/form.pdf' }],
 								RequestedDocument: 'Signed enrollment form'
 							}
 						]

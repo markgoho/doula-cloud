@@ -74,7 +74,10 @@ const SIGNED_FORM_TASK = {
 	ResponsibleParty: 'provider',
 	Instructions: 'Sign the form and send it back.',
 	Fields: [{ Key: 'signed_form', Type: 'document' }],
-	FormDownloadURL: 'https://example.com/form.pdf',
+	Links: [
+		{ Label: 'Provider Portal', URL: 'https://example.com/portal' },
+		{ Label: 'Enrollment Form', DocumentID: 'doc_e2e_form' },
+	],
 	RequestedDocument: 'Signed enrollment form',
 };
 

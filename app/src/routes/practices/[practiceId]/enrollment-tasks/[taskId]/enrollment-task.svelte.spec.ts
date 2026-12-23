@@ -55,13 +55,15 @@ function choose(file: File) {
 const send = () => testPage.getByRole('button', { name: 'Send signed form' }).click();
 
 describe('the enrollment task screen', () => {
-	it('shows the clearinghouse’s instructions and the form to download', async () => {
+	it('shows the clearinghouse’s instructions and every link under its own label', async () => {
 		await setup();
 
 		await expect.element(testPage.getByText(/have the billing provider sign and date every page/)).toBeVisible();
+		const [portal, , form] = task.links;
 		await expect
-			.element(testPage.getByRole('link', { name: 'Open the clearinghouse’s link (opens in new tab)' }))
-			.toHaveAttribute('href', task.formUrl);
+			.element(testPage.getByRole('link', { name: `${defined(portal).label} (opens in new tab)` }))
+			.toHaveAttribute('href', defined(portal).url);
+		await expect.element(testPage.getByRole('button', { name: `Download ${defined(form).label}` })).toBeVisible();
 		await expect.element(testPage.getByText('Bartholomew Featherstonehaugh-Cholmondeley').first()).toBeVisible();
 		expect(apiFetchWithSession).toHaveBeenCalledWith(taskPath);
 	});
@@ -129,18 +131,18 @@ describe('the enrollment task screen', () => {
 		expect(testPage.getByRole('button', { name: /^(Send|Mark)/ }).elements()).toHaveLength(0);
 	});
 
-	it('downloads the form the clearinghouse holds, and says when it could not', async () => {
+	it('downloads the document whose button was pressed, and says when it could not', async () => {
 		await setup();
 		apiFetchWithSession.mockResolvedValueOnce(new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' })));
-		const button = testPage.getByRole('button', { name: 'Download the form' });
+		const button = testPage.getByRole('button', { name: 'Download W-9 Template' });
 		await button.click();
-		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledWith(`${taskPath}/form`));
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledWith(`${taskPath}/documents/doc-2`));
 
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ code: 'BAD_GATEWAY', message: 'DoulaCloud could not get the form from the clearinghouse' }, 502)
+			jsonResponse({ code: 'BAD_GATEWAY', message: 'DoulaCloud could not get this document from the clearinghouse' }, 502)
 		);
 		await button.click();
-		await expect.element(testPage.getByText('DoulaCloud could not get the form from the clearinghouse')).toBeVisible();
+		await expect.element(testPage.getByText('DoulaCloud could not get this document from the clearinghouse')).toBeVisible();
 	});
 
 	it('refuses what is not a PDF, an empty file and a file over 10MB before sending', async () => {

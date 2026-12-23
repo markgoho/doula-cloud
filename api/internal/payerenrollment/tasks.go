@@ -10,6 +10,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -53,8 +54,8 @@ const (
 	msgSendFailed     = "DoulaCloud could not send this to the clearinghouse. Try again in a few minutes"
 	msgTaskRefused    = "The clearinghouse did not take this. An earlier step may still be open. Try again tomorrow, and contact DoulaCloud support if it happens again"
 	msgCannotComplete = "DoulaCloud cannot complete this task. Contact DoulaCloud support"
-	msgNoForm         = "This task has no form to download"
-	msgFormFailed     = "DoulaCloud could not get the form from the clearinghouse. Try again in a few minutes"
+	msgNoDocument     = "That document was not found on this task"
+	msgDocumentFailed = "DoulaCloud could not get this document from the clearinghouse. Try again in a few minutes"
 )
 
 // Person is a Staff member as a task names her.
@@ -71,6 +72,15 @@ type TaskQuestion struct {
 	Description string `json:"description"`
 }
 
+// TaskLink is one link a task carries, under the clearinghouse's own label.
+type TaskLink struct {
+	Label string `json:"label"`
+	// URL is a public page, empty for a document the clearinghouse holds.
+	URL string `json:"url"`
+	// DocumentID names a document DocumentHandler answers, empty for a page.
+	DocumentID string `json:"documentId"`
+}
+
 // Task is one clearinghouse task that needs a person, as its screen reads it.
 type Task struct {
 	ID              string `json:"id"`
@@ -78,11 +88,8 @@ type Task struct {
 	TransactionType string `json:"transactionType"`
 	// Instructions are the clearinghouse's words, as it wrote them.
 	Instructions string `json:"instructions"`
-	// FormURL is a public link the task carries, empty when it has none.
-	FormURL string `json:"formUrl"`
-	// HasForm is true when the clearinghouse holds a form for the task, which
-	// FormHandler answers.
-	HasForm bool `json:"hasForm"`
+	// Links are every link the task carries, in the clearinghouse's order.
+	Links []TaskLink `json:"links"`
 	// Questions are the task's fields. Every one needs an answer.
 	Questions []TaskQuestion `json:"questions"`
 	// CanComplete is false when the task asks for something DoulaCloud cannot
@@ -100,7 +107,6 @@ type Task struct {
 
 	enrollmentID    string
 	clearinghouseID string
-	formDocumentID  string
 }
 
 // ReassignRequest names who the task goes to.
@@ -118,8 +124,8 @@ type taskDiff struct {
 }
 
 const selectTasks = `
-SELECT t.id, COALESCE(e.payer_id, ''), COALESCE(e.transaction_type, ''), t.instructions, t.form_download_url,
-       t.enrollment_id, t.task_id, t.form_document_id, t.fields, t.complete,
+SELECT t.id, COALESCE(e.payer_id, ''), COALESCE(e.transaction_type, ''), t.instructions, t.links,
+       t.enrollment_id, t.task_id, t.fields, t.complete,
        COALESCE(t.assigned_to::text, ''), COALESCE(a.name, ''), t.assigned_at,
        COALESCE(t.uploaded_by::text, ''), COALESCE(u.name, ''), t.uploaded_at,
        COALESCE(t.signed_copy_name, ''), t.completed_at
@@ -135,11 +141,12 @@ func scanTask(scan func(...any) error) (Task, error) {
 		payerID, assignedID, uploadedID     string
 		assignedName, uploadedName          string
 		assignedAt, uploadedAt, completedAt sql.NullTime
-		rawFields                           []byte
+		rawFields, rawLinks                 []byte
 		fields                              []clearinghouse.TaskField
+		links                               []clearinghouse.TaskLink
 	)
-	if err := scan(&t.ID, &payerID, &t.TransactionType, &t.Instructions, &t.FormURL,
-		&t.enrollmentID, &t.clearinghouseID, &t.formDocumentID, &rawFields, &t.IsComplete,
+	if err := scan(&t.ID, &payerID, &t.TransactionType, &t.Instructions, &rawLinks,
+		&t.enrollmentID, &t.clearinghouseID, &rawFields, &t.IsComplete,
 		&assignedID, &assignedName, &assignedAt, &uploadedID, &uploadedName, &uploadedAt, &t.FileName, &completedAt); err != nil {
 		return Task{}, err
 	}
@@ -147,8 +154,15 @@ func scanTask(scan func(...any) error) (Task, error) {
 		// coverage:ignore reason: syncTasks wrote the column from the same type
 		return Task{}, fmt.Errorf("payerenrollment: read task fields: %w", err)
 	}
+	if err := json.Unmarshal(rawLinks, &links); err != nil {
+		// coverage:ignore reason: syncTasks wrote the column from the same type
+		return Task{}, fmt.Errorf("payerenrollment: read task links: %w", err)
+	}
 	t.ask(fields)
-	t.HasForm = t.formDocumentID != ""
+	t.Links = make([]TaskLink, 0, len(links))
+	for _, l := range links {
+		t.Links = append(t.Links, TaskLink(l))
+	}
 	if p, ok := payerrates.Must().Payer(payerID); ok {
 		t.PayerName = p.Name
 	}
@@ -380,29 +394,32 @@ func TaskHandler() apierr.Endpoint[Task] {
 	}, staffauth.PathID("task", "taskId"))
 }
 
-// FormHandler answers the form the clearinghouse holds for a task, which only
-// a call with DoulaCloud's own key can read.
-func FormHandler(client clearinghouse.Client) apierr.Endpoint[apierr.Blob] {
+// DocumentHandler answers a document the clearinghouse holds for a task, which
+// only a call with DoulaCloud's own key can read. That key reads every
+// Practice's documents, so the id must be one of the task's own links.
+func DocumentHandler(client clearinghouse.Client) apierr.Endpoint[apierr.Blob] {
 	return staffauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c staffauth.Call) {
 		t, ok := workable(w, r, c, "")
 		if !ok {
 			return
 		}
-		if !t.HasForm {
-			apierr.WriteError(w, msgNoForm, http.StatusNotFound)
+		id := r.PathValue("documentId")
+		at := slices.IndexFunc(t.Links, func(l TaskLink) bool { return l.DocumentID == id })
+		if at < 0 {
+			apierr.WriteError(w, msgNoDocument, http.StatusNotFound)
 			return
 		}
-		pdf, err := client.DownloadEnrollmentDocument(r.Context(), t.formDocumentID)
+		pdf, err := client.DownloadEnrollmentDocument(r.Context(), t.Links[at].DocumentID)
 		if err == nil && http.DetectContentType(pdf) != pdfType {
 			err = errors.New("the document is not a PDF")
 		}
 		if err != nil {
-			log.Printf("payerenrollment: reading the form of task %s: %v", t.ID, err)
-			apierr.WriteError(w, msgFormFailed, http.StatusBadGateway)
+			log.Printf("payerenrollment: reading a document of task %s: %v", t.ID, err)
+			apierr.WriteError(w, msgDocumentFailed, http.StatusBadGateway)
 			return
 		}
 		w.Header().Set("Content-Type", pdfType)
-		w.Header().Set("Content-Disposition", `attachment; filename="enrollment-form.pdf"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="enrollment-document.pdf"`)
 		_, _ = w.Write(pdf)
 	}, staffauth.PathID("task", "taskId"))
 }
