@@ -3,7 +3,6 @@ package claim_test
 import (
 	"net/http"
 	"testing"
-	"time"
 
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
@@ -144,11 +143,7 @@ func TestMailed_NeedsNoClearinghouseEnrollment(t *testing.T) {
 
 func TestMailed_AClaimThatDidNotGetThroughCanGoOnPaper(t *testing.T) {
 	e := newEnv(t)
-	v := e.readyDraft()
-	e.moveTo(day90)
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	e.moveTo(day91)
-	e.drain()
+	v := e.waitedPastDay90()
 
 	e.mail(v.ClaimID, http.StatusOK, courtMailing())
 
@@ -159,23 +154,20 @@ func TestMailed_AClaimThatDidNotGetThroughCanGoOnPaper(t *testing.T) {
 
 func TestMailed_ACorrectionNamesThePaidClaimAndUsesATry(t *testing.T) {
 	e := newEnv(t)
-	paid := e.partlyPaid()
-	e.moveTo(time.Date(2027, 6, 20, 16, 0, 0, 0, time.UTC))
-	e.Exec(`UPDATE claim_payments SET paid_on = '2027-06-01'`)
-	draft := e.correct(paid.ClaimID)
+	draft := e.lateCorrection()
 	if draft.Late.Paper.CorrectsNumber == "" || reasonOf(t, draft, boxCorrected).Label != labelCorrected {
 		t.Fatalf("late = %+v", draft.Late)
 	}
 	left := *draft.ClaimStatus.TriesLeft
 
-	e.mail(paid.ClaimID, http.StatusOK, claim.MailingRequest{DelayReason: boxCorrected, DelayEndedOn: "2027-06-01", MailedOn: "2027-06-19"})
+	e.mail(draft.ClaimID, http.StatusOK, claim.MailingRequest{DelayReason: boxCorrected, DelayEndedOn: "2027-06-01", MailedOn: "2027-06-19"})
 
-	got := e.read(paid.ClaimID)
+	got := e.read(draft.ClaimID)
 	if got.Submission.DelayReason != labelCorrected {
 		t.Fatalf("submission = %+v", got.Submission)
 	}
 	e.remit("TRN-P2", remitted("4", got.PatientControlNumber, "TCN-9", 0, otherDenial))
-	if after := e.read(paid.ClaimID).ClaimStatus.TriesLeft; after == nil || *after != left-1 {
+	if after := e.read(draft.ClaimID).ClaimStatus.TriesLeft; after == nil || *after != left-1 {
 		t.Fatalf("corrections left = %v, want %d", after, left-1)
 	}
 }
