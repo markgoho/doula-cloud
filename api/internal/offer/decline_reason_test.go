@@ -27,11 +27,21 @@ func practiceSideOffer(t *testing.T, f fixture, session, offerID string) offer.S
 	return offer.Summary{}
 }
 
+// newDecline is an open Offer to the Doula, and the Doula's own answer to it.
+func newDecline(t *testing.T) (f fixture, offerID string, expectDecline func(reason string, want int)) {
+	t.Helper()
+	f = newFixture(t)
+	offerID = f.makeOffer(t, offerBody(f.doulaID, 45000))
+	return f, offerID, func(reason string, want int) {
+		t.Helper()
+		body := offer.DeclineRequest{Reason: reason}
+		expectStatus(t, do(t, http.MethodPost, f.offerURL(offerID, "decline"), f.doulaSession, body), want)
+	}
+}
+
 func TestDeclineHandler_KeepsTheReasonForAnOwnerAndAnAdminAlone(t *testing.T) {
-	f := newFixture(t)
-	offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
-	expectStatus(t, do(t, http.MethodPost, f.offerURL(offerID, "decline"), f.doulaSession,
-		offer.DeclineRequest{Reason: "  " + declineReason + "\n"}), http.StatusOK)
+	f, offerID, expectDecline := newDecline(t)
+	expectDecline("  "+declineReason+"\n", http.StatusOK)
 
 	testdb.SeedStaffAtPractice(t, f.db, f.practiceID, "uid-admin", []string{adminRole}, employeeType)
 	for name, session := range map[string]string{"owner": f.ownerSession, "admin": seedSessionFor(t, f.db, "uid-admin")} {
@@ -53,11 +63,9 @@ func TestDeclineHandler_KeepsTheReasonForAnOwnerAndAnAdminAlone(t *testing.T) {
 }
 
 func TestDeclineHandler_ARepeatKeepsTheFirstReason(t *testing.T) {
-	f := newFixture(t)
-	offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
-	declineURL := f.offerURL(offerID, "decline")
-	expectStatus(t, do(t, http.MethodPost, declineURL, f.doulaSession, offer.DeclineRequest{Reason: declineReason}), http.StatusOK)
-	expectStatus(t, do(t, http.MethodPost, declineURL, f.doulaSession, offer.DeclineRequest{Reason: "Another"}), http.StatusOK)
+	f, offerID, expectDecline := newDecline(t)
+	expectDecline(declineReason, http.StatusOK)
+	expectDecline("Another", http.StatusOK)
 
 	if got := practiceSideOffer(t, f, f.ownerSession, offerID).DeclineReason; got != declineReason {
 		t.Fatalf("reason = %q, want the first one", got)
@@ -71,8 +79,7 @@ func TestDeclineHandler_ARepeatKeepsTheFirstReason(t *testing.T) {
 }
 
 func TestDeclineHandler_RefusesAReasonOverTheLimitAndDeclinesNothing(t *testing.T) {
-	f := newFixture(t)
-	offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
+	f, offerID, expectDecline := newDecline(t)
 	declineURL := f.offerURL(offerID, "decline")
 
 	var refused apierr.APIError
@@ -87,29 +94,27 @@ func TestDeclineHandler_RefusesAReasonOverTheLimitAndDeclinesNothing(t *testing.
 	}
 
 	longest := strings.Repeat("é", offer.MaxDeclineReasonRunes)
-	expectStatus(t, do(t, http.MethodPost, declineURL, f.doulaSession, offer.DeclineRequest{Reason: longest}), http.StatusOK)
+	expectDecline(longest, http.StatusOK)
 	if got := practiceSideOffer(t, f, f.ownerSession, offerID).DeclineReason; got != longest {
 		t.Fatalf("reason = %d bytes, want all %d", len(got), len(longest))
 	}
 }
 
 func TestDeclineHandler_ABlankReasonIsNone(t *testing.T) {
-	f := newFixture(t)
-	offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
-	expectStatus(t, do(t, http.MethodPost, f.offerURL(offerID, "decline"), f.doulaSession, offer.DeclineRequest{Reason: " \n "}), http.StatusOK)
+	f, offerID, expectDecline := newDecline(t)
+	expectDecline(" \n ", http.StatusOK)
 	if got := practiceSideOffer(t, f, f.ownerSession, offerID); got.State != stateDeclined || got.DeclineReason != "" {
 		t.Fatalf("offer = %+v, want declined with no reason", got)
 	}
 }
 
 func TestDeclineHandler_AnErasedClientsOfferKeepsNoReason(t *testing.T) {
-	f := newFixture(t)
-	offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
+	f, offerID, expectDecline := newDecline(t)
 	if _, err := f.db.Admin.ExecContext(t.Context(),
 		`UPDATE engagement_offers SET client_first_initial = NULL, client_area = NULL, due_date = NULL WHERE id = $1`, offerID); err != nil {
 		t.Fatal(err)
 	}
-	expectStatus(t, do(t, http.MethodPost, f.offerURL(offerID, "decline"), f.doulaSession, offer.DeclineRequest{Reason: declineReason}), http.StatusOK)
+	expectDecline(declineReason, http.StatusOK)
 	if got := practiceSideOffer(t, f, f.ownerSession, offerID); got.State != stateDeclined || got.DeclineReason != "" {
 		t.Fatalf("offer = %+v, want declined with no reason", got)
 	}
