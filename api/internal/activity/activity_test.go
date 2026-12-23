@@ -303,4 +303,17 @@ func TestRecordOnEngagement_MarshalsItsDiffAndTakesACallersID(t *testing.T) {
 	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM activity WHERE diff->>'kindAfter' = 'bytes'`); n != 1 {
 		t.Fatalf("rows with the bytes written as they are = %d, want 1", n)
 	}
+
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for _, diff := range []any{nil, jsontext.Value(`{"kindAfter": "value"}`)} {
+		if err := inTx(t, db.Admin, func(tx *sql.Tx) error {
+			return activity.RecordOnEngagement(t.Context(), tx, p.ID, staff.ID, activity.StaffActor(staff.ID),
+				activity.ActionKindChanged, diff, activity.At(at))
+		}); err != nil {
+			t.Fatalf("RecordOnEngagement: %v", err)
+		}
+	}
+	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM activity WHERE created_at = $1 AND diff::text IN ('{}', '{"kindAfter": "value"}')`, at); n != 2 {
+		t.Fatalf("rows at the named instant = %d, want 2", n)
+	}
 }
