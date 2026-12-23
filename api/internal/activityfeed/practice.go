@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/activityopen"
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
@@ -422,14 +423,14 @@ const sameRun = `f.practice_id = a.practice_id AND f.subject_kind = a.subject_ki
 	  AND f.action = a.action AND f.actor_kind = a.actor_kind
 	  AND f.actor_staff_id IS NOT DISTINCT FROM a.actor_staff_id AND f.actor_client_id IS NOT DISTINCT FROM a.actor_client_id
 	  AND f.diff ->> 'notice' IS NOT DISTINCT FROM a.diff ->> 'notice'
-	  AND COALESCE(f.diff ->> 'contractId', f.diff ->> 'invoiceId', f.diff ->> 'visitId', f.diff ->> 'offerId', f.diff ->> 'superbillId', f.diff ->> 'claimId')
-	      IS NOT DISTINCT FROM COALESCE(a.diff ->> 'contractId', a.diff ->> 'invoiceId', a.diff ->> 'visitId', a.diff ->> 'offerId', a.diff ->> 'superbillId', a.diff ->> 'claimId')`
+	  AND COALESCE(f.diff ->> 'contractId', f.diff ->> 'invoiceId', f.diff ->> 'visitId', f.diff ->> 'offerId', f.diff ->> 'superbillId', CASE WHEN $7::boolean THEN f.diff ->> 'claimId' END)
+	      IS NOT DISTINCT FROM COALESCE(a.diff ->> 'contractId', a.diff ->> 'invoiceId', a.diff ->> 'visitId', a.diff ->> 'offerId', a.diff ->> 'superbillId', CASE WHEN $7::boolean THEN a.diff ->> 'claimId' END)`
 
 const (
 	dayStart    = `(date_trunc('day', a.created_at AT TIME ZONE $5) AT TIME ZONE $5)`
 	dayEnd      = `((date_trunc('day', a.created_at AT TIME ZONE $5) + interval '1 day') AT TIME ZONE $5)`
 	afterCursor = `
-	  AND (a.created_at, a.id) < ($7::timestamptz, $8::uuid)`
+	  AND (a.created_at, a.id) < ($8::timestamptz, $9::uuid)`
 )
 
 func practiceQuery(cursor string) string {
@@ -456,11 +457,14 @@ type narrowing struct {
 	subjects []string
 	zone     string
 	pageSize int
+	// claims is whether the reader may read Claims. One who may not gets
+	// entries about two Claims folded as one.
+	claims bool
 }
 
 // query is the text n reads and its arguments.
 func (n narrowing) query(practiceID string) (string, []any) {
-	args := []any{practiceID, nullable(n.actions), sql.NullString{String: n.actor, Valid: n.actor != ""}, smallActions, n.zone, nullable(n.subjects)}
+	args := []any{practiceID, nullable(n.actions), sql.NullString{String: n.actor, Valid: n.actor != ""}, smallActions, n.zone, nullable(n.subjects), n.claims}
 	if n.after == nil {
 		return listPracticeActivityQuery, args
 	}
@@ -504,6 +508,7 @@ type rawEntry struct {
 // A folded run is gated as one: every row of it shares the subject and
 // the action the gate decides by.
 func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practiceID string, n narrowing) (PracticeListResponse, error) {
+	n.claims = claim.MayRead(reader)
 	rows, err := queryBatch(ctx, tx, practiceID, n)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {

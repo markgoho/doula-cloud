@@ -19,7 +19,8 @@ const diffAfter = "after"
 // (ADR-0027), so Erasure shreds it with the rest of her history. Ensure makes
 // a key for a Client who predates it. A Client erased since gets
 // clientkey.ErrNoKey back, which callers prevent by checking her standing
-// first, and a sealed fact is never written in the clear instead.
+// first, and a sealed fact is never written in the clear instead. A Claim's id
+// stays beside the envelope, so the feed folds and opens by it (ADR-0027).
 func recordSealedFact(ctx context.Context, tx *sql.Tx, practiceID, engagementID, clientID, actorStaffID string, action activity.EngagementAction, diff map[string]any) error {
 	return recordSealedFactAs(ctx, tx, practiceID, engagementID, clientID, activity.StaffActor(actorStaffID), action, diff)
 }
@@ -41,7 +42,11 @@ func recordSealedFactAs(ctx context.Context, tx *sql.Tx, practiceID, engagementI
 		// coverage:ignore reason: the caller has checked the Client's standing, so the key exists
 		return fmt.Errorf("engagement: seal %s: %w", action, err)
 	}
-	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, action, sealed, activity.SealedFrom(raw)); err != nil {
+	var beside []activity.RecordOption
+	if claimID, ok := diff[activity.DiffKeyClaimID].(string); ok {
+		beside = append(beside, activity.About(activity.DiffKeyClaimID, claimID))
+	}
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, action, sealed, beside...); err != nil {
 		return fmt.Errorf("engagement: record %s: %w", action, err)
 	}
 	return nil
