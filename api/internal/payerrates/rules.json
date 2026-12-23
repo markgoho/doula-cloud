@@ -1153,7 +1153,8 @@
       "shown": {
         "as": "Last day it can be paid",
         "says": "24 months from the date of service"
-      }
+      },
+      "note": "Past it a Claim goes only to be denied, for the Two Year Claim Review (N52a)"
     },
     {
       "id": "N48",
@@ -1231,12 +1232,58 @@
       "facts": [
         "medicaid-ny.lateReview"
       ],
-      "pin": "7ee561f5fa3f",
+      "pin": "b0ce85828087",
       "source": "[GB]",
       "quote": "\"The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department\"; \"within 60 days of the date on the remittance advice\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "Was wrong until [#3866](https://github.com/markgoho/doula-cloud/issues/3866), which reverses [#3383](https://github.com/markgoho/doula-cloud/issues/3383). [DF]: \"There is no appeal process.\" The review wants the state's own denial first, and DoulaCloud does not send a Claim that old"
+      "note": "Was wrong until [#3866](https://github.com/markgoho/doula-cloud/issues/3866), which reverses [#3383](https://github.com/markgoho/doula-cloud/issues/3383). [DF]: \"There is no appeal process.\" The review wants the state's own denial first, and N52a sends the Claim for it"
+    },
+    {
+      "id": "N52a",
+      "group": "ny-time",
+      "rule": "A Claim over two years old goes for the denial the review needs, once the sender states which of the two causes applies and its date, within 60 days of that date",
+      "where": [
+        "claim/late.go"
+      ],
+      "code": [
+        "claim.MsgReviewCauseNeeded"
+      ],
+      "source": "[GB]",
+      "quote": "\"All claims aged over two years after the date of service must be submitted directly to the fiscal agent within 60 days of the date of the court order or Medicaid system change allowing the payable claim submission. Those claims will be automatically denied\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "[DF] agrees: \"These claims would be submitted through normal processing\". [FOD-7000] counts the 60 days from \"the date submission came within\" the provider's control instead; the guide names two dates a person can give, so those are asked for. Built by [#4041](https://github.com/markgoho/doula-cloud/issues/4041)"
+    },
+    {
+      "id": "N52b",
+      "group": "ny-time",
+      "rule": "A Claim for care billed before on a Claim that was withdrawn is not sent for the review",
+      "where": [
+        "claim/late.go"
+      ],
+      "source": "[GB]",
+      "quote": "\"The new claim will not be considered as an agency error and, therefore, will not qualify for a waiver of the two-year regulation.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "So the delay reasons that name a withdrawn claim, 11B and 11C, are not offered past two years"
+    },
+    {
+      "id": "N52c",
+      "group": "ny-time",
+      "rule": "A Claim sent for the review still carries a delay reason, and its only days are the 60 from the cause",
+      "where": [
+        "claim/late.go"
+      ],
+      "source": "[GB]",
+      "quote": "\"All timely submission rules apply.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words are about a claim billed again after a void. No source says if a claim sent only to be denied needs the code, or if the reason's own 30 days apply beside the 60. Q-EMED-16",
+      "allowed": {
+        "because": "The Claim is denied whatever it carries, and that denial is what it is sent for. The review reads the documents, not the code. Asked in Q-EMED-16.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "N53",
@@ -4265,6 +4312,13 @@
       "title": "FAQs on Delayed Claim Submission",
       "url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf",
       "detail": "file dated January 6, 2021"
+    },
+    {
+      "key": "FOD-7000",
+      "by": "eMedNY",
+      "title": "Submitting Claims over Two Years Old",
+      "url": "https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7000_Subm_Claims_over_2_Years_Old_7-15-11.pdf",
+      "detail": "the review form; it takes requests by fax and email, so it is later than the date in its address"
     },
     {
       "key": "FOD-7001",

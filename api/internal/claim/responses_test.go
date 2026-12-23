@@ -385,13 +385,13 @@ func TestStatus_ACorrectedClaimThatUsedEveryTryCannotBeSentAgain(t *testing.T) {
 	}
 }
 
-func TestStatus_AClaimPastItsLastPayableDayCannotBeSentAgain(t *testing.T) {
+func TestStatus_AClaimPastItsLastPayableDayGoesOnlyForTheReview(t *testing.T) {
 	e := newEnv(t)
 	v := e.readyDraft()
 	e.Exec(`UPDATE claim_lines SET service_date = '2024-01-01'`)
 
 	st := e.read(v.ClaimID).ClaimStatus
-	if st.State != claim.StateCannotSend || st.Action != nil || !strings.Contains(st.Reason, "last day this care could be paid for was Jan 1, 2026") {
+	if st.State != claim.StateNotSent || st.Review == nil || !strings.Contains(st.Reason, "last day this care could be paid for was Jan 1, 2026. The payer will deny this Claim") {
 		t.Fatalf("status = %+v", st)
 	}
 }

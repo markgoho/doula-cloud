@@ -21,8 +21,10 @@ const (
 	MsgDelayDateNeeded   = "Enter the date the delay ended"
 	MsgDelayDateFuture   = "The date the delay ended must be today or in the past"
 	MsgDelayOnPaper      = "This reason goes on paper. Mail the Claim, then record it"
+	MsgReviewCauseNeeded = "Choose what caused the delay"
 	fieldDelayReason     = "delayReason"
 	fieldDelayEndedOn    = "delayEndedOn"
+	fieldReviewCause     = "reviewCause"
 )
 
 var (
@@ -41,6 +43,19 @@ type Late struct {
 	// Paper is what a Claim mailed with one of the paper reasons needs, absent
 	// where none is offered.
 	Paper *LatePaper `json:"paper,omitempty"`
+	// ForReview is set on a Claim past the final window too, which goes only to
+	// get the denial the payer's review needs (#4041).
+	ForReview *LateForReview `json:"forReview,omitempty"`
+}
+
+// LateForReview is what the sender states about a Claim sent to be denied: one
+// of Causes and its date, Days or fewer ago. That date is then the only one
+// asked for, whatever the delay reason.
+type LateForReview struct {
+	Review string                 `json:"review"`
+	Days   int                    `json:"days"`
+	Causes []payerrates.LateCause `json:"causes"`
+	route  *payerrates.LateReview
 }
 
 // LateReason is a delay reason the Claim may be sent with. AnsweredOn is the
@@ -74,13 +89,18 @@ type Review struct {
 	SendTo    []string `json:"sendTo"`
 }
 
-type delay struct{ code, endedOn string }
+// delay is why a late Claim goes and the day that delay ended. cause is set on
+// one sent for the payer's review, and endedOn is then the cause's date.
+type delay struct{ code, endedOn, cause string }
 
 // sendWindow is what the payer's deadlines say about sending a version: the
-// date to show, and why it can no longer go, empty while it can.
+// date to show, and why it can no longer go, empty while it can. forReview is
+// set on one that can go only to be denied, and noReview on one the payer's
+// review does not take.
 type sendWindow struct {
-	deadline *StatusDeadline
-	closed   string
+	deadline            *StatusDeadline
+	closed              string
+	forReview, noReview bool
 }
 
 func isPastFinal(filing *payerrates.Filing, lines []Line, today string) (string, bool) {
@@ -98,16 +118,26 @@ func correctionClosed(by string) string {
 
 // windowOf reads the payer's deadlines for a version nobody has decided yet. A
 // withdrawal has none. A correction of a paid Claim is bound by the days from
-// the payer's answer, and any other sending by the final window too.
-func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, filing *payerrates.Filing, today string) (sendWindow, error) {
+// the payer's answer, and any other sending by the final window too, past which
+// it goes only for the payer's review.
+func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, payer payerrates.Payer, today string) (sendWindow, error) {
 	var w sendWindow
+	filing := payer.Filing
 	if in.frequency == FrequencyVoid {
 		return w, nil
 	}
 	final, over := isPastFinal(filing, in.lines, today)
 	if over && in.frequency != FrequencyCorrection {
-		w.closed = finalClosed(final)
-		return w, nil
+		isTaken, err := reviewTakes(ctx, tx, payer, in)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return w, err
+		}
+		if !isTaken {
+			w.closed, w.noReview = finalClosed(final), true
+			return w, nil
+		}
+		w.forReview = true
 	}
 	if in.follows {
 		answered, err := correctedAnswer(ctx, tx, in.practiceID, in.versionID)
@@ -116,7 +146,7 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, filing *payerrate
 			return w, err
 		}
 		if by, ok := filing.CorrectBy(answered); ok {
-			if in.frequency != FrequencyCorrection && final != "" {
+			if in.frequency != FrequencyCorrection && final != "" && !over {
 				by = min(by, final)
 			}
 			w.deadline = &StatusDeadline{Label: labelCorrectBy, Date: by}
@@ -126,6 +156,9 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, filing *payerrate
 		}
 		return w, nil
 	}
+	if w.forReview {
+		return w, nil
+	}
 	if timely, ok := filing.TimelyBy(earliestService(in.lines)); ok {
 		w.deadline = &StatusDeadline{Label: "Send by", Date: timely}
 		if today > timely {
@@ -133,6 +166,26 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, filing *payerrate
 		}
 	}
 	return w, nil
+}
+
+const withdrawnBefore = `
+SELECT EXISTS (
+  SELECT 1 FROM claim_versions w
+    JOIN claim_lines wl ON wl.version_id = w.id
+    JOIN claim_lines l ON l.visit_id = wl.visit_id
+   WHERE l.version_id = $1 AND w.claim_id <> $2 AND w.frequency_code = '` + FrequencyVoid + `' AND w.status = 'frozen')`
+
+// reviewTakes is whether the payer's review considers a Claim past the final
+// window. It takes no care billed again after its Claim was withdrawn.
+func reviewTakes(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput) (bool, error) {
+	if payer.LateReview == nil {
+		// coverage:ignore reason: New York is the only payer with a final window, and it has a review
+		return false, nil
+	}
+	var wasWithdrawn bool
+	err := tx.QueryRowContext(ctx, withdrawnBefore, in.versionID, in.claimID).Scan(&wasWithdrawn)
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	return !wasWithdrawn, wrap(err)
 }
 
 // correctedAnswer is the day the payer answered the version this one follows.
@@ -229,8 +282,13 @@ func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in status
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
 	}
+	if _, over := isPastFinal(payer.Filing, in.lines, today); over && use != payerrates.LateCorrection {
+		route := payer.LateReview
+		late.ForReview = &LateForReview{Review: route.Name, Days: route.SendDays, Causes: route.Causes, route: route}
+	}
 	for _, r := range rules.Reasons {
-		if !slices.Contains(r.Fits, use) || (r.FirstClaimOnly && isKnown) {
+		isWithdrawnBarred := late.ForReview != nil && r.NumberLabel != ""
+		if !slices.Contains(r.Fits, use) || (r.FirstClaimOnly && isKnown) || isWithdrawnBarred {
 			continue
 		}
 		offered := LateReason{Code: r.Code, Label: r.Label, Show: r.Show, Days: r.Days, DateLabel: r.DateLabel,
@@ -241,6 +299,9 @@ func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in status
 				continue
 			}
 			offered.AnsweredOn = answered
+		}
+		if late.ForReview != nil {
+			offered.Days, offered.DateLabel, offered.AnsweredOn = late.ForReview.Days, "", ""
 		}
 		late.Reasons = append(late.Reasons, offered)
 	}
@@ -272,7 +333,29 @@ func (l *Late) answer(req SendRequest, today string) (given *delay, field, messa
 	if wrong != "" {
 		return nil, fieldDelayReason, wrong
 	}
-	return chosen.holds(req.DelayEndedOn, today, today)
+	return l.holds(chosen, delay{endedOn: req.DelayEndedOn, cause: req.ReviewCause}, today, today)
+}
+
+// holds checks the dates a Claim goes on, counted to the day it goes: the
+// reason's own, or the cause's on one that goes for the payer's review.
+func (l *Late) holds(chosen LateReason, stated delay, goes, today string) (given *delay, field, message string) {
+	if l.ForReview == nil {
+		return chosen.holds(stated.endedOn, goes, today)
+	}
+	if _, ok := l.ForReview.route.Cause(stated.cause); !ok {
+		return nil, fieldReviewCause, MsgReviewCauseNeeded
+	}
+	by, ok := l.ForReview.route.SendBy(stated.endedOn)
+	switch {
+	case !ok:
+		return nil, fieldDelayEndedOn, MsgDelayDateNeeded
+	case stated.endedOn > today:
+		return nil, fieldDelayEndedOn, MsgDelayDateFuture
+	case goes > by:
+		return nil, fieldDelayEndedOn, fmt.Sprintf("A Claim can go for %d days after this date. They ended on %s", l.ForReview.Days, prettyDate(by))
+	}
+	stated.code = chosen.Code
+	return &stated, "", ""
 }
 
 // holds checks the date a delay ended against the reason's days, counted to the
@@ -307,7 +390,7 @@ func filingHold(ctx context.Context, tx *sql.Tx, in statusInput, given delay) er
 		return wrap(err)
 	}
 	payer, _ := payerrates.Must().Payer(in.lines[0].PayerID)
-	window, err := windowOf(ctx, tx, in, payer.Filing, today)
+	window, err := windowOf(ctx, tx, in, payer, today)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -323,7 +406,14 @@ func filingHold(ctx context.Context, tx *sql.Tx, in statusInput, given delay) er
 	if !ok {
 		return errLate
 	}
-	if by, ok := reason.EndsOn(given.endedOn); !ok || today > by {
+	endsOn := reason.EndsOn
+	if window.forReview {
+		if _, ok := payer.LateReview.Cause(given.cause); !ok {
+			return errWindowClosed
+		}
+		endsOn = payer.LateReview.SendBy
+	}
+	if by, ok := endsOn(given.endedOn); !ok || today > by {
 		return errLate
 	}
 	return nil

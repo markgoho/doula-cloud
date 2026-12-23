@@ -181,14 +181,21 @@ func TestMailed_ACorrectionNamesThePaidClaimAndUsesATry(t *testing.T) {
 	}
 }
 
-func TestMailed_AReplacementGivesTheWithdrawnClaimsNumber(t *testing.T) {
-	e := newEnv(t)
+// billedAgain is a new draft for care whose first Claim was paid, then
+// withdrawn.
+func (e *env) billedAgain() claim.View {
+	e.T.Helper()
 	paid := e.partlyPaid()
 	e.void(paid.ClaimID, http.StatusOK, reasonWithdraw)
 	e.drain()
 	e.acknowledge(e.read(paid.ClaimID).PatientControlNumber, accepted())
+	return e.draft(testdb.Scalar[string](e.T, e.DB.Admin, `SELECT id::text FROM visits`))
+}
+
+func TestMailed_AReplacementGivesTheWithdrawnClaimsNumber(t *testing.T) {
+	e := newEnv(t)
+	second := e.billedAgain()
 	number := testdb.Scalar[string](t, e.DB.Admin, `SELECT payer_claim_number FROM claim_versions WHERE frequency_code = '8'`)
-	second := e.draft(testdb.Scalar[string](t, e.DB.Admin, `SELECT id::text FROM visits`))
 	e.moveTo(day91)
 
 	v := e.read(second.ClaimID)

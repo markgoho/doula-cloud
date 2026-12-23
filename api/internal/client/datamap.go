@@ -301,7 +301,7 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "claim_paper_filings",
-		Kept:       map[string][]string{billingRecord: {"delay_reason"}},
+		Kept:       map[string][]string{billingRecord: {"delay_reason", "review_cause"}},
 		Stays:      followsRow,
 		ExportFile: "claim_paper_filing.csv",
 	},
@@ -329,7 +329,7 @@ var dataTables = []DataTable{
 	{
 		Name:       "claim_submissions",
 		Erased:     []string{"problems"},
-		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome"}, retryState: {"last_error"}},
+		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome", "review_cause"}, retryState: {"last_error"}},
 		Stays:      followsRow,
 		ExportFile: "claim_submission.csv",
 		Omitted:    map[string][]string{retryState: {"attempt_count", "next_attempt_at", "last_error", "dead_lettered_at"}},

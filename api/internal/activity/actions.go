@@ -740,6 +740,10 @@ const (
 	// Payer's filing window (#3864), and the day that delay ended.
 	ActionRemittanceOverride EngagementAction = "remittance_override"
 	ActionDelayReasonGiven   EngagementAction = "delay_reason_given"
+	// ActionReviewCauseStated records which cause the payer's late review
+	// considers a person said applies to a Claim past its final window (#4041),
+	// and that cause's date, sealed under the Client's key.
+	ActionReviewCauseStated EngagementAction = "review_cause_stated"
 	// ActionClaimMailed records a person writing down that a Claim was mailed to
 	// its payer on paper (#4040): the day, the reason it was late and the day
 	// that delay ended, sealed under the Client's key. DoulaCloud sent nothing.

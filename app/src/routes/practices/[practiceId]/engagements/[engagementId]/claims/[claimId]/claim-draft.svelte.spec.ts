@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { practiceSession, toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { correctionDraft, departedBirth, draft, fixture, lateDraft, mailed, notSent, paidByLine, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
+import { correctionDraft, departedBirth, draft, fixture, lateDraft, mailed, notSent, pastTwoYears, withPayer, paidByLine, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -383,6 +383,39 @@ describe('The Claim draft screen (#3473)', () => {
 			await expect.element(page.getByText(`${longDoula}, Jun 12, 2027`)).toBeVisible();
 			expect(posted()?.[0]).toMatch(/\/claims\/claim-1\/mailed$/);
 			expect(sentJson(posted()?.[1])).toEqual({ delayReason: '2', delayEndedOn: '2027-05-20', mailedOn: '2027-06-09' });
+		});
+
+		it('asks a Claim past two years for its cause and that date, and sends both', async () => {
+			await setup((_path, init) => jsonResponse(init?.method === 'POST' ? withPayer : pastTwoYears));
+			await send().click();
+			await expect.element(page.getByText('Choose what caused the delay')).toBeVisible();
+
+			await page.getByRole('radio', { name: 'An error by the state' }).click();
+			await page.getByRole('radio', { name: 'You did not know the Client had Medicaid' }).click();
+			await send().click();
+			await expect.element(page.getByText('Enter this date')).toBeVisible();
+			expect(posted()).toBeUndefined();
+
+			const on = page.getByRole('group', { name: "Day Medicaid's system was corrected" });
+			await on.getByLabelText('Month').fill('2');
+			await on.getByLabelText('Day').fill('1');
+			await on.getByLabelText('Year').fill('2029');
+			await send().click();
+
+			await vi.waitFor(() => expect(sentJson(posted()?.[1])).toMatchObject({ delayReason: '1', delayEndedOn: '2029-02-01', reviewCause: 'state_error' }));
+		});
+
+		it('counts a mailed Claim past two years from its cause', async () => {
+			await answering(pastTwoYears);
+			await page.getByRole('radio', { name: 'A court case' }).click();
+			await expect.element(page.getByText('Within 60 days of the date of the cause')).toBeVisible();
+			await page.getByRole('radio', { name: 'A court order to pay' }).click();
+			await expect.element(page.getByText('Within 60 days of the date of the court order')).toBeVisible();
+			const on = page.getByRole('group', { name: 'Date of the court order' });
+			await on.getByLabelText('Month').fill('2');
+			await on.getByLabelText('Day').fill('1');
+			await on.getByLabelText('Year').fill('2029');
+			await expect.element(page.getByText('By Apr 2, 2029')).toBeVisible();
 		});
 
 		it("gives the payer's number for the Claim withdrawn, or where it is, and the one a correction replaces", async () => {

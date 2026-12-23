@@ -51,6 +51,8 @@ type MailingRequest struct {
 	DelayReason  string `json:"delayReason"`
 	DelayEndedOn string `json:"delayEndedOn"`
 	MailedOn     string `json:"mailedOn"`
+	// ReviewCause is as on SendRequest.
+	ReviewCause string `json:"reviewCause,omitempty"`
 }
 
 const withdrawnNumber = `
@@ -89,15 +91,15 @@ func (l *Late) addPaper(ctx context.Context, tx *sql.Tx, rules payerrates.LateCl
 
 func loadMailing(ctx context.Context, tx *sql.Tx, versionID string, lines []Line) (Submission, bool, error) {
 	s := Submission{Status: SubmissionSent}
-	var practiceID, code string
+	var practiceID, code, cause, endedOn string
 	var isCorrection bool
 	err := tx.QueryRowContext(ctx,
-		`SELECT f.practice_id, f.mailed_on::text, f.recorded_at, COALESCE(s.name, $2), f.delay_reason, v.frequency_code = $3
+		`SELECT f.practice_id, f.mailed_on::text, f.recorded_at, COALESCE(s.name, $2), f.delay_reason, v.frequency_code = $3, COALESCE(f.review_cause, ''), f.delay_ended_on::text
 		   FROM claim_paper_filings f
 		   JOIN claim_versions v ON v.id = f.version_id
 		   LEFT JOIN staff s ON s.id = f.recorded_by AND s.deleted_at IS NULL
 		  WHERE f.version_id = $1`, versionID, activity.DepartedStaffName, FrequencyCorrection).
-		Scan(&practiceID, &s.MailedOn, &s.RequestedAt, &s.RequestedBy, &code, &isCorrection)
+		Scan(&practiceID, &s.MailedOn, &s.RequestedAt, &s.RequestedBy, &code, &isCorrection, &cause, &endedOn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return s, false, nil
 	}
@@ -115,6 +117,7 @@ func loadMailing(ctx context.Context, tx *sql.Tx, versionID string, lines []Line
 		payer, _ := payerrates.Must().Payer(lines[0].PayerID)
 		reason, _ := payer.LateClaims.OnPaper(code, isCorrection)
 		s.DelayReason = reason.Label
+		s.nameCause(payer, cause, endedOn)
 	}
 	return s, true, nil
 }
@@ -200,7 +203,7 @@ func (l *Late) mailed(req MailingRequest, today string) (given *delay, field, me
 	case req.MailedOn > today:
 		return nil, fieldMailedOn, MsgMailedOnFuture
 	}
-	given, field, message = chosen.holds(req.DelayEndedOn, req.MailedOn, today)
+	given, field, message = l.holds(chosen, delay{endedOn: req.DelayEndedOn, cause: req.ReviewCause}, req.MailedOn, today)
 	if message == "" && req.MailedOn < given.endedOn {
 		return nil, fieldMailedOn, MsgMailedOnEarly
 	}
@@ -209,11 +212,15 @@ func (l *Late) mailed(req MailingRequest, today string) (given *delay, field, me
 
 func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, mailedOn string) error {
 	if _, err := c.Tx.ExecContext(ctx,
-		`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		c.PracticeID, view.ClaimID, view.VersionID, given.code, given.endedOn, mailedOn, c.StaffID, clock.Now(ctx)); err != nil {
+		`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at, review_cause)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''))`,
+		c.PracticeID, view.ClaimID, view.VersionID, given.code, given.endedOn, mailedOn, c.StaffID, clock.Now(ctx), given.cause); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
+	}
+	if err := recordCause(ctx, c, view, given); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
 	}
 	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimMailed,
 		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffFrequency: view.FrequencyCode,

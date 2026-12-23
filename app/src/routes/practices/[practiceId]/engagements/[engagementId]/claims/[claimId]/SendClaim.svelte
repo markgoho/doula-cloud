@@ -10,7 +10,8 @@
 	import { EMPTY_DATE_PARTS, joinCalendarDay, type DateField, type DateParts } from '#lib/intakeDate.js';
 	import DelayReason, { NONE_FITS } from './DelayReason.svelte';
 	import MailClaim from './MailClaim.svelte';
-	import { recordMailing, sendClaim, type ClaimDraft, type ClaimLateReason, type ClaimReference, type ClaimResult } from '../claim.js';
+	import ReviewCause from './ReviewCause.svelte';
+	import { arrivalWords, recordMailing, sendClaim, type ClaimDraft, type ClaimLateReason, type ClaimReference, type ClaimResult } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
@@ -26,8 +27,10 @@
 	let isSending = $state(false);
 	let refusal = $state('');
 	let delayReason = $state<string>();
+	let reviewCause = $state<string>();
 	let delayEnded = $state<DateParts>({ ...EMPTY_DATE_PARTS });
 	let reasonError = $state<string>();
+	let causeError = $state<string>();
 	let dateError = $state<{ message: string; fields?: DateField[] }>();
 
 	const isUnanswered = $derived(claim.problems.some((problem) => problem.overridable && problem.code === 'payer_not_confirmed'));
@@ -36,6 +39,8 @@
 	const late = $derived(claim.late);
 	const isUnfit = $derived(late !== undefined && (late.reasons.length === 0 || delayReason === NONE_FITS));
 	const paperReason = $derived(late?.reasons.find((reason) => reason.code === delayReason && reason.onPaper));
+	const forReview = $derived(late?.forReview);
+	const causeDateLabel = $derived(forReview?.causes.find((cause) => cause.code === reviewCause)?.dateLabel);
 	const heading = $derived.by(() => {
 		if (claim.status === 'draft') return 'Send this Claim';
 		return claim.submission?.mailedOn ? 'Mailed to the payer' : 'Sent to the clearinghouse';
@@ -43,31 +48,42 @@
 
 	function chooseReason(code: string) {
 		delayReason = code;
-		delayEnded = { ...EMPTY_DATE_PARTS };
 		reasonError = undefined;
+		if (forReview) return;
+		delayEnded = { ...EMPTY_DATE_PARTS };
 		dateError = undefined;
 	}
 
-	function delayStated(): { delayReason?: string; delayEndedOn?: string } | undefined {
+	function chooseCause(code: string) {
+		reviewCause = code;
+		delayEnded = { ...EMPTY_DATE_PARTS };
+		causeError = undefined;
+		dateError = undefined;
+	}
+
+	function dateStated(label: string): string | undefined {
+		const ended = joinCalendarDay(delayEnded, label);
+		if (ended.ok && ended.value !== '') return ended.value;
+		dateError = ended.ok ? { message: 'Enter this date' } : ended;
+		return undefined;
+	}
+
+	function delayStated(): { delayReason?: string; delayEndedOn?: string; reviewCause?: string } | undefined {
 		reasonError = undefined;
+		causeError = undefined;
 		dateError = undefined;
 		if (!late) return {};
+		if (forReview && !causeDateLabel) causeError = 'Choose what caused the delay';
+		const causeOn = causeDateLabel && dateStated(causeDateLabel);
 		const reason = late.reasons.find((offered) => offered.code === delayReason);
 		if (!reason) {
 			reasonError = 'Choose why this Claim is late';
 			return undefined;
 		}
+		if (forReview) return causeOn ? { delayReason: reason.code, delayEndedOn: causeOn, reviewCause } : undefined;
 		if (!reason.dateLabel) return { delayReason: reason.code };
-		const ended = joinCalendarDay(delayEnded, reason.dateLabel);
-		if (!ended.ok) {
-			dateError = ended;
-			return undefined;
-		}
-		if (ended.value === '') {
-			dateError = { message: 'Enter this date' };
-			return undefined;
-		}
-		return { delayReason: reason.code, delayEndedOn: ended.value };
+		const ended = dateStated(reason.dateLabel);
+		return ended ? { delayReason: reason.code, delayEndedOn: ended } : undefined;
 	}
 
 	async function send() {
@@ -87,7 +103,7 @@
 		refusal = '';
 		const delay = delayStated();
 		if (!delay?.delayReason || !delay.delayEndedOn) return;
-		await settle(recordMailing(reference, { delayReason: delay.delayReason, delayEndedOn: delay.delayEndedOn, mailedOn }));
+		await settle(recordMailing(reference, { ...delay, delayReason: delay.delayReason, delayEndedOn: delay.delayEndedOn, mailedOn }));
 	}
 
 	async function settle(write: Promise<ClaimResult>) {
@@ -106,6 +122,17 @@
 </script>
 
 {#snippet delayQuestion(isEndShown: boolean)}
+	{#if forReview}
+		<ReviewCause
+			{forReview}
+			chosen={reviewCause}
+			onChoose={chooseCause}
+			causeOn={delayEnded}
+			onCauseOn={(parts) => (delayEnded = parts)}
+			{causeError}
+			{dateError}
+		/>
+	{/if}
 	{#if late}
 		<DelayReason
 			{late}
@@ -121,7 +148,7 @@
 {/snippet}
 
 {#snippet mailing(reason: ClaimLateReason)}
-	<MailClaim {claim} {reason} isRecording={isSending} onRecord={record} />
+	<MailClaim {claim} {reason} arrives={arrivalWords(reason.days, reason.dateLabel ?? causeDateLabel ?? 'Date of the cause', delayEnded)} isRecording={isSending} onRecord={record} />
 {/snippet}
 
 <section class="send" aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
@@ -190,6 +217,9 @@
 		{/if}
 		{#if submission.delayReason}
 			<Text text="Reason it was late: {submission.delayReason}" />
+		{/if}
+		{#if submission.reviewCause && submission.reviewCauseOn}
+			<Text text="Cause for the review: {submission.reviewCause}, {formatCalendarDay(submission.reviewCauseOn)}" />
 		{/if}
 		{#if submission.eligibilityOverriddenByName}
 			<Text text="{submission.eligibilityOverriddenByName} confirmed this Client's coverage another way." />

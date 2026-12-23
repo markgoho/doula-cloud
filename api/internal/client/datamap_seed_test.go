@@ -155,10 +155,10 @@ var seedStatements = []string{
 	     '{"m":"zz:claim_lines.limits"}', 100, 100, 100)`,
 	`INSERT INTO claim_visits (practice_id, claim_id, visit_id, live, withdrawal) VALUES ({practice}, {id15}, {id12}, false, 'refused')`,
 	`INSERT INTO claim_submissions (practice_id, claim_id, version_id, created_at, requested_by, status, dead_letter_reason, last_error,
-	     clearinghouse_claim_id, clearinghouse_submission_id, outcome, answered_at, problems, delay_reason, delay_ended_on)
+	     clearinghouse_claim_id, clearinghouse_submission_id, outcome, answered_at, problems, delay_reason, delay_ended_on, review_cause)
 	 VALUES ({practice}, {id15}, {id16}, {time}, {staff}, 'dead_lettered', {dead}, 'zz:claim_submissions.last_error',
 	     'zz:claim_submissions.clearinghouse_claim_id', 'zz:claim_submissions.clearinghouse_submission_id', 'not_sent', {time},
-	     '["zz:claim_submissions.problems"]', 'zz:claim_submissions.delay_reason', '2027-05-20')`,
+	     '["zz:claim_submissions.problems"]', 'zz:claim_submissions.delay_reason', '2027-05-20', 'zz:claim_submissions.review_cause')`,
 	`INSERT INTO claim_files (id, practice_id, kind, transaction_id, received_at, contents, raw)
 	 VALUES ({id19}, {practice}, 'remittance', 'zz:claim_files.transaction_id', {time},
 	     '{"patientControlNumber":"{pcn}","messages":[{"message":"zz:claim_files.contents"}]}', 'zz:claim_files.raw')`,
@@ -171,8 +171,8 @@ var seedStatements = []string{
 	`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
 	 VALUES ({practice}, {id20}, {id17}, 'zz:claim_payment_lines.control_number', 100, '[{"description":"zz:claim_payment_lines.adjustments"}]',
 	     '["zz:claim_payment_lines.remark_codes"]')`,
-	`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at)
-	 VALUES ({practice}, {id15}, gen_random_uuid(), 'zz:claim_paper_filings.delay_reason', '2027-05-20', '2027-06-01', {staff}, {time})`,
+	`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at, review_cause)
+	 VALUES ({practice}, {id15}, gen_random_uuid(), 'zz:claim_paper_filings.delay_reason', '2027-05-20', '2027-06-01', {staff}, {time}, 'zz:claim_paper_filings.review_cause')`,
 	`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, answer, spoke_to, call_reference, answered_on, recorded_by, recorded_at)
 	 VALUES ({practice}, {id15}, {id16}, 'denied', 'zz:claim_payer_answers.spoke_to', 'zz:claim_payer_answers.call_reference', '2027-01-01', {staff}, {time})`,
 	`INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, category, category_code,

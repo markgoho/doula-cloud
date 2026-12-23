@@ -3,6 +3,8 @@ import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import { formatCalendarDay } from '#lib/dates.js';
+import { addDays } from '#lib/dayRange.js';
+import { joinCalendarDay, type DateParts } from '#lib/intakeDate.js';
 import { formatMoney } from '#lib/money.js';
 import { readRoute, routePath, routeRequest, type RouteParameters } from '#lib/bffRoute.js';
 import type {
@@ -25,6 +27,7 @@ import type {
 export type {
 	ClaimCorrection,
 	ClaimLate,
+	ClaimLateForReview,
 	ClaimLateReason,
 	ClaimLine,
 	ClaimNextPayer,
@@ -210,22 +213,34 @@ Records a late Claim the Practice mailed to its payer itself. It sends nothing.
 */
 export async function recordMailing(
 	reference: ClaimReference,
-	mailing: { delayReason: string; delayEndedOn: string; mailedOn: string }
+	mailing: { delayReason: string; delayEndedOn: string; mailedOn: string; reviewCause?: string }
 ): Promise<ClaimResult> {
 	return change(MAILED, reference, asJson(mailing));
 }
 
 const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 
-export function delayDaysWords({ days, dateLabel, answeredOn, onPaper }: ClaimLateReason): string {
+/**
+A reason on a Claim sent for the payer's review has no days of its own.
+*/
+export function delayDaysWords({ days, dateLabel, answeredOn, onPaper }: ClaimLateReason): string[] {
+	if (!answeredOn && !dateLabel) return onPaper ? ['By mail'] : [];
 	const from = answeredOn ? formatCalendarDay(answeredOn) : `the ${inSentence(dateLabel ?? '')}`;
-	return `${onPaper ? 'By mail, to arrive' : 'Send'} within ${days} days of ${from}`;
+	return [`${onPaper ? 'By mail, to arrive' : 'Send'} within ${days} days of ${from}`];
+}
+
+/**
+When a mailed Claim has to reach the payer: the day itself once the date it counts from is known.
+*/
+export function arrivalWords(days: number, countsFrom: string, from: DateParts): string {
+	const day = joinCalendarDay(from, countsFrom);
+	return day.ok && day.value !== '' ? `By ${formatCalendarDay(addDays(day.value, days))}` : `Within ${days} days of the ${inSentence(countsFrom)}`;
 }
 
 /**
 What goes in the envelope with a late Claim its payer takes only on paper, in the order it is packed.
 */
-export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper, reason: ClaimLateReason): { label: string; value: string }[] {
+export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper, reason: ClaimLateReason, arrives: string): { label: string; value: string }[] {
 	return [
 		{ label: 'Claim form, on top', value: `${paper.form}, signed` },
 		{ label: 'Order the form from', value: paper.orderFrom },
@@ -234,7 +249,7 @@ export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper,
 		{ label: 'Cover form, behind it', value: `${paper.cover}, box ${reason.code} only` },
 		...(reason.numberLabel ? [{ label: reason.numberLabel, value: reason.number ?? "On the payer's remittance" }] : []),
 		...(reason.attach ? [{ label: 'Proof, last', value: reason.show }] : []),
-		{ label: 'Must arrive', value: `Within ${reason.days} days of the ${inSentence(reason.dateLabel ?? '')}` },
+		{ label: 'Must arrive', value: arrives },
 		...paper.mailTo.map((address, index) => ({ label: index === 0 ? 'Mail to' : 'Or mail to', value: address }))
 	];
 }

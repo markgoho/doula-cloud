@@ -65,11 +65,21 @@ type Submission struct {
 	OverriddenAt   *time.Time       `json:"eligibilityOverriddenAt,omitempty"`
 	// DelayReason is the reason a late Claim went with, in plain words.
 	DelayReason string `json:"delayReason,omitempty"`
+	// ReviewCause is what caused the delay of a Claim sent for the payer's
+	// review, and ReviewCauseOn its date (#4041).
+	ReviewCause   string `json:"reviewCause,omitempty"`
+	ReviewCauseOn string `json:"reviewCauseOn,omitempty"`
 	// MailedOn is the day the Practice mailed the Claim itself, present only on
 	// one that went on paper. RequestedBy then recorded that, on RecordedOn
 	// (#4040).
 	MailedOn   string `json:"mailedOn,omitempty"`
 	RecordedOn string `json:"recordedOn,omitempty"`
+}
+
+func (s *Submission) nameCause(payer payerrates.Payer, code, on string) {
+	if cause, ok := payer.LateReview.Cause(code); ok {
+		s.ReviewCause, s.ReviewCauseOn = cause.Label, on
+	}
 }
 
 // loadSubmission is a version's newest send, or its mailing on paper, which is
@@ -82,16 +92,16 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 	var status string
 	var outcome sql.NullString
 	var problems []byte
-	var by, overrideBy, late sql.NullString
+	var by, overrideBy, late, cause, endedOn sql.NullString
 	err := tx.QueryRowContext(ctx,
 		`SELECT o.status::text, o.outcome, o.created_at, o.answered_at, o.problems,
 		        CASE WHEN o.requested_by IS NOT NULL THEN COALESCE(rs.name, $2) END,
-		        CASE WHEN o.override_by IS NOT NULL THEN COALESCE(os.name, $2) END, o.override_at, o.delay_reason
+		        CASE WHEN o.override_by IS NOT NULL THEN COALESCE(os.name, $2) END, o.override_at, o.delay_reason, o.review_cause, o.delay_ended_on::text
 		   FROM claim_submissions o
 		   LEFT JOIN staff rs ON rs.id = o.requested_by AND rs.deleted_at IS NULL
 		   LEFT JOIN staff os ON os.id = o.override_by AND os.deleted_at IS NULL
 		  WHERE o.version_id = $1 ORDER BY o.created_at DESC, (o.status::text = 'dead_lettered'), o.id DESC LIMIT 1`, versionID, activity.DepartedStaffName,
-	).Scan(&status, &outcome, &s.RequestedAt, &s.AnsweredAt, &problems, &by, &overrideBy, &s.OverriddenAt, &late)
+	).Scan(&status, &outcome, &s.RequestedAt, &s.AnsweredAt, &problems, &by, &overrideBy, &s.OverriddenAt, &late, &cause, &endedOn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return s, false, nil
 	}
@@ -104,6 +114,7 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 		payer, _ := payerrates.Must().Payer(lines[0].PayerID)
 		reason, _ := payer.LateClaims.Electronic(late.String)
 		s.DelayReason = reason.Label
+		s.nameCause(payer, cause.String, endedOn.String)
 	}
 	switch {
 	case status == "dead_lettered":
@@ -147,7 +158,7 @@ type pendingSubmission struct {
 }
 
 const submissionClaimQuery = `SELECT o.id, o.practice_id, o.claim_id, o.version_id, o.attempt_count,
-	          COALESCE(o.delay_reason, ''), COALESCE(o.delay_ended_on::text, '')
+	          COALESCE(o.delay_reason, ''), COALESCE(o.delay_ended_on::text, ''), COALESCE(o.review_cause, '')
 	   FROM claim_submissions o
 	  WHERE ` + outbox.ClaimDueAliasO + `
 	  ORDER BY o.next_attempt_at
@@ -156,7 +167,7 @@ const submissionClaimQuery = `SELECT o.id, o.practice_id, o.claim_id, o.version_
 
 func scanSubmission(rows *sql.Rows) (pendingSubmission, error) {
 	var p pendingSubmission
-	err := rows.Scan(&p.id, &p.practiceID, &p.claimID, &p.versionID, &p.attemptCount, &p.delay.code, &p.delay.endedOn)
+	err := rows.Scan(&p.id, &p.practiceID, &p.claimID, &p.versionID, &p.attemptCount, &p.delay.code, &p.delay.endedOn, &p.delay.cause)
 	// coverage:ignore reason: DB scan failure, not exercised by unit tests
 	return p, wrap(err)
 }
