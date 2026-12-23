@@ -335,7 +335,9 @@ var dataTables = []DataTable{
 		ExportFile: "claim_version.csv",
 	},
 	{
-		Name: "claim_visits", Stays: followsRow, ExportFile: "claim_visit.csv",
+		Name:  "claim_visits",
+		Kept:  map[string][]string{closedSet: {"withdrawal"}},
+		Stays: followsRow, ExportFile: "claim_visit.csv",
 	},
 	noticeTable("contract_notice_outbox"),
 	outboxTable("coverage_gap_outbox", nil),

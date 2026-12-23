@@ -214,8 +214,13 @@
 						<RuleSources summary="Rules and sources for line {index + 1}" rules={rulesBehind(line)} />
 						{#if line.nowOnClaimId}
 							<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId: line.nowOnClaimId })} label="Open the new Claim for line {index + 1}" />
+						{:else if line.isOnSuperbill}
+							<Text text="On a Superbill" />
 						{:else if line.isRemoved}
 							<Text text="Removed from this Claim" />
+						{/if}
+						{#if line.paidOnClaimId}
+							<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId: line.paidOnClaimId })} label="Open the earlier Claim for line {index + 1}" />
 						{/if}
 						{#if isCorrection && claim.correction && !isClosed}
 							<CorrectionLine

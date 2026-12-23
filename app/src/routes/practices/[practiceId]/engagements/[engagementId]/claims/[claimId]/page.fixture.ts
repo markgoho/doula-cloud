@@ -317,6 +317,14 @@ export const closed: ClaimDraft = {
 
 export const closedByRemoval: ClaimDraft = { ...closed, lines: [line(1, { isRemoved: true })] };
 
+export const stillPaidElsewhere: ClaimDraft = {
+	...draft,
+	lines: [line(1, { paidOnClaimId: 'claim-0' })],
+	problems: [{ code: 'visit_still_paid', text: 'The payer has not accepted the withdrawal of an earlier Claim for this Visit', lineId: 'line-1', overridable: false }]
+};
+
+export const onSuperbill: ClaimDraft = { ...withdrawalRefused, lines: [line(1, { isOnSuperbill: true })] };
+
 export const paidNoPayerToSend: ClaimDraft = {
 	...voidable,
 	removable: { visits: [{ serviceDate: '2027-03-01', payerKind: 'tricare' }], withdrawFirst: true }
@@ -517,6 +525,20 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, closed',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(closed);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a Visit an earlier Claim is still paid for',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(stillPaidElsewhere);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a refused withdrawal whose Visit is on a Superbill',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(onSuperbill);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

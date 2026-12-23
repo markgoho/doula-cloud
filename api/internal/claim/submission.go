@@ -239,7 +239,7 @@ func accountRefused(err error) bool {
 // error before the send is a failed read, and is tried again.
 var unfileable = []error{
 	errNoClearinghousePayer, errNoCharge, errNoRenderingNPI, errNoRenderingName, errNoLines, errStatementLapsed,
-	errWindowClosed, errLate, errClientErased,
+	errWindowClosed, errLate, errClientErased, errVisitStillPaid,
 }
 
 func giveUp(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pendingSubmission, cause error) error {
@@ -273,6 +273,7 @@ var (
 	errNoRenderingNPI       = errors.New("claim: a line has no NPI for its Doula")
 	errNoRenderingName      = errors.New("claim: a line has no name for its Doula")
 	errNoLines              = errors.New("claim: a version has no lines")
+	errVisitStillPaid       = errors.New("claim: an earlier Claim for a Visit is still paid")
 	errStatementLapsed      = errors.New("claim: a Certification Statement is not on file for this Claim")
 )
 
@@ -329,6 +330,9 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	req.MemberID, req.Gender, req.Subscriber, req.DateOfBirth, req.SubscriberAddress = sub.memberID, sub.gender, sub.name, sub.dateOfBirth, sub.address
 
 	for i, l := range lines {
+		if l.PaidOnClaimID != nil && frequency != FrequencyVoid {
+			return req, errVisitStillPaid
+		}
 		if l.ChargeCents == nil {
 			return req, errNoCharge
 		}

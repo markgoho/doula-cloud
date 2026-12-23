@@ -37,7 +37,10 @@ SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l
        l.rate_effective_from::text, l.limits,
        CASE WHEN doula.attested THEN l.practitioner_attested_at END,
        CASE WHEN doula.attested THEN COALESCE(ab.name, $2) END,
-       COALESCE(held.record_id::text, '')
+       COALESCE(held.record_id::text, ''),
+       (SELECT paid.claim_id FROM claim_visits paid WHERE paid.visit_id = l.visit_id AND paid.withdrawal = 'refused' AND held.record_id = c.id
+         ORDER BY paid.id LIMIT 1),
+       held.id IS NULL AND EXISTS (SELECT 1 FROM claim_visits own WHERE own.claim_id = c.id AND own.visit_id = l.visit_id AND own.withdrawal = 'refused')
   FROM claim_lines l
   JOIN claim_versions v ON v.id = l.version_id
   JOIN claims c ON c.id = v.claim_id
@@ -72,7 +75,7 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 		var liveZIP sql.NullString
 		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceID, &l.ProcedureCode, &modifiers, &l.Units, &l.PlaceOfService,
 			&l.DiagnosisCode, &l.RenderingStaffID, &l.loginDeleted, &l.RenderingName, &l.filingName, &l.RenderingNPI, &l.RenderingHasLeft, &l.wasFiled, &l.SentUnderName, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &liveZIP, &l.Region,
-			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.AttestedByName, &l.holder); err != nil {
+			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.AttestedByName, &l.holder, &l.PaidOnClaimID, &l.IsOnSuperbill); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -119,7 +122,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	for i := range v.Lines {
 		if l := &v.Lines[i]; l.holder != "" && l.holder != claimID {
 			l.NowOnClaimID = &l.holder
-		} else if l.holder == "" && v.Status == StatusFrozen && v.FrequencyCode != FrequencyVoid {
+		} else if l.holder == "" && !l.IsOnSuperbill && v.Status == StatusFrozen && v.FrequencyCode != FrequencyVoid {
 			l.IsRemoved = true
 		}
 	}
