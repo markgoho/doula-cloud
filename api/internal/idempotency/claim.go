@@ -31,7 +31,8 @@ var errInFlight = errors.New("idempotency: a request with this key is still runn
 // request ends the claim: the commit that stores its answer, a rollback, or
 // a lost connection. It is not a row in idempotency_keys, because that
 // row's foreign key would hold a share lock on the Practice for the whole
-// request, against every act that locks the Practice (billing.ConsumeCredit).
+// request, against every act that takes the Practice FOR UPDATE
+// (billing.PostPurchaseHandler).
 //
 // lookup must run after this, in a statement of its own, to see what the
 // request before it committed.

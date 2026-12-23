@@ -179,20 +179,31 @@ func invite(ctx context.Context, tx *sql.Tx, clientID string) (resp InviteRespon
 		return InviteResponse{}, http.StatusConflict, apierr.CodeConflict, "this client already has portal access"
 
 	case !TransitionReinvite.Allows(state):
-		newID := uuid.NewString()
+		// An invitation another request made since the read above is met on
+		// client_portal_users_one_open_invite_per_client, and this one is
+		// then TransitionReinvite on it.
+		var portalUserID string
+		var inserted bool
 		inviteToken := uuid.NewString()
-		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO client_portal_users (id, client_id, state, invite_token, invite_token_expires_at) VALUES ($1, $2, $3, $4, $5)`,
-			newID, clientID, string(TransitionInvite.To), inviteToken, expiresAt,
-		); err != nil {
+		if err := tx.QueryRowContext(ctx,
+			`INSERT INTO client_portal_users (id, client_id, state, invite_token, invite_token_expires_at) VALUES ($1, $2, $3, $4, $5)
+			 ON CONFLICT (client_id) WHERE state IN ('invited', 'refused')
+			 DO UPDATE SET state = $3, invite_token = $4, invite_token_expires_at = $5, access_refused_at = NULL
+			 RETURNING id, xmax = 0`,
+			uuid.NewString(), clientID, string(TransitionInvite.To), inviteToken, expiresAt,
+		).Scan(&portalUserID, &inserted); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return InviteResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
 		}
-		if err := queueOutboxSend(ctx, tx, newID); err != nil {
+		if err := queueOutboxSend(ctx, tx, portalUserID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return InviteResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
 		}
-		return InviteResponse{ClientPortalUserID: newID, InviteToken: inviteToken}, http.StatusCreated, "", ""
+		status := http.StatusOK
+		if inserted {
+			status = http.StatusCreated
+		}
+		return InviteResponse{ClientPortalUserID: portalUserID, InviteToken: inviteToken}, status, "", ""
 
 	default:
 		inviteToken := uuid.NewString()
