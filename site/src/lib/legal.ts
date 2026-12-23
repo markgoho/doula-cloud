@@ -90,7 +90,7 @@ export const PRIVACY: LegalDocument = {
 			effective: '2027-01-01',
 			material: false,
 			change:
-				'Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on.'
+				'Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on. Says what happens when a client shares their care with one other person: what we hold about that person, what they see, and how it ends.'
 		}
 	]
 };

@@ -86,6 +86,8 @@ Your practice decides what it records. That can include your name, contact detai
 
 You sign in to your practice's portal with a link we email to you. There is no password.
 
+You can share your care with one other person from your practice's portal. We then hold the name and email address you type for that person. The section "If someone shares their care with you" says what they see.
+
 When you pay an invoice, the payment form comes from Stripe, and your card details go straight to Stripe. We never see or store a card number. Stripe receives your name and email address with each invoice, and collects information about your device to prevent fraud.
 
 **To see, correct or erase your record, ask your practice.** It is your practice's record, and your practice decides. If your practice does not answer you, write to us at [hello@doula.cloud](mailto:hello@doula.cloud). We cannot change a practice's record ourselves, but we will send your request to your practice and ask it to answer you.
@@ -93,6 +95,18 @@ When you pay an invoice, the payment form comes from Stripe, and your card detai
 When your practice erases your record, your name, contact details, address, date of birth and the details it recorded about you in its own fields are removed, Stripe's customer record of you is deleted, and the history of changes to those details becomes unreadable. What was written in messages, contracts and notes stays, because those are your practice's own records of the care it gave and what it charged.
 
 You can tell us what you think of DoulaCloud through Feedback in the portal. It comes to us, never to your practice. We keep what you send, with the name and version of your browser, and erase it when your practice erases your record or is deleted. If more than one practice keeps a record of you, Feedback you sent from a portal page that is not about one practice is erased when the last of them erases your record.
+
+## If someone shares their care with you
+
+A client of a practice can invite you to follow their care in the practice's portal. The client gives us your name and your email address, and we email you an invite. The email does not say who sent it.
+
+You sign in with a link we email to you, never with the client's login. You can read the client's visits, due date and birth plan, the names of their doulas, and the practice's number for urgent calls. If the client says so, you can also read their messages with the practice and write your own, under your name. You never see a contract, an invoice or a payment.
+
+The practice can see your name, whether you have joined, and whether you can read messages. It cannot see your email address.
+
+The client can remove you at any time. Your access ends at once, and we delete your email address. Your name stays in the practice's record of who had access, and on any message you wrote, until the practice erases the client's record. If nothing else in DoulaCloud uses your login, we delete that too.
+
+**To be removed, ask the client.** If that is not possible, write to us at [hello@doula.cloud](mailto:hello@doula.cloud).
 
 ## If you send a request to a practice
 
@@ -207,7 +221,7 @@ Email [hello@doula.cloud](mailto:hello@doula.cloud). That address reaches a pers
 
 ## Version history
 
-1. January 1, 2027. Not a material change. Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on.
+1. January 1, 2027. Not a material change. Says a practice started from one of our links keeps the label in that link, to count where practices come from, and that every page of doula.cloud runs a script of ours that passes the label on. Says what happens when a client shares their care with one other person: what we hold about that person, what they see, and how it ends.
 2. December 17, 2026. Not a material change. Says a person who works at a practice can add a picture of themselves, who sees it, and how it is deleted.
 3. December 11, 2026. Not a material change. Adds what happens to a request sent to a practice through its request link, says which pages run a script and how long an IP address is kept, and no longer mentions a waitlist question the form stopped asking.
 4. October 27, 2026. Not a material change. Says the waitlist keeps whether you asked to be in the pilot.
@@ -252,6 +266,9 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | If you are a client of a practice | What erasure removes, that Stripe's Customer is deleted, that her history of changes becomes unreadable, and that free text stays. | ADR-0027 (redact in place; crypto-shredding; free text is not scrubbed; the Stripe Customer is deleted). The Medicaid hold in ADR-0031's amendment is not built (#335), so the policy does not describe it; the version that builds it adds it. |
 | If you are a client of a practice | A Client can send Feedback from the portal; it goes to DoulaCloud, never to her Practice. | `clientauth.FeedbackHandler`, mounted as `POST /api/portal/feedback` in `api/internal/clientauth/mount.go` ("any signed-in Client sends a piece of Feedback from any portal screen"); `PortalFeedback` in `app/src/routes/portal/(authenticated)/+layout.svelte`. `GLOSSARY.md` **Feedback**: "no Staff member reads it and a Practice's export leaves it out". |
 | If you are a client of a practice | Her Feedback is erased when her record is erased, and when her Practice is deleted; a piece sent from a portal page with no single Engagement goes when the last Practice with a record of her erases it. | `client.Erase` calls `eraseFeedback` (`erase_client_feedback`, 00121) for the record and for each record merged into it (`api/internal/client/erase.go`); the Portal Account branch calls `erase_portal_account_feedback` only when `portal_account_reaches_a_live_client` is false. Practice Deletion reaches both through the same cascade: `api/internal/practicedeletion/outbox_test.go`, `TestWorker_FinalizeDestroysClientFeedbackAndLeavesStaffFeedback`. Decided on #1525 and #1501 Q3. |
+| If someone shares their care with you | The Client gives the name and address; the invite names nobody; the person signs in with their own login; what they read, and that no Contract, Invoice or Payment reaches them. | ADR-0083. Checked 2026-12-23: `api/internal/supportperson`, `api/internal/portalinvite/outbox.go` (`supportInviteText`), `api/internal/clientauth` (`OpenToSupportPerson`) and the test that walks every portal route. |
+| If someone shares their care with you | The Practice sees the name, the state and the Messages setting, never the address. | ADR-0083. Checked 2026-12-23: `api/internal/engagement/detail.go`. |
+| If someone shares their care with you | Removal is immediate, clears the address, keeps the name, and deletes a login nothing else uses. | ADR-0083. Checked 2026-12-23: `api/internal/supportperson` and its tests. |
 | If you visit this site | The site sets no cookies. A page with the waitlist form runs our utm-filling script, the home page runs Pirsch's, the three calculators and the request page run a script of ours, and apart from the label script below no page runs another. | `site/src/routes/+layout.ts` (`csr = false`); `site/src/routes/+page.svelte` (the Pirsch tag in `<svelte:head>`); `site/src/lib/components/WaitlistCard.svelte` (the inline script), which the home page and other marketing pages render; the `csr = true` in `site/src/routes/tools/*/+page.ts` and `site/src/routes/p/[slug]/request/+page.ts` (`grep -rn "export const csr" site/src/routes`, checked 2026-12-22). The calculators fetch nothing: `grep -rn "fetch(" site/src/routes/tools` finds none. ADR-0016; ADR-0051; ADR-0070; ADR-0082. |
 | If you send a request to a practice | What is collected: name, email address, optional phone number and message; the IP address only for rate limiting, kept up to a day. | `api/internal/consultationrequest` (`Fields`, the limits, `BucketRetention = 24 * time.Hour` in `sweep.go`); `rate_limit_buckets` and `rate_limit_refusals` are swept for this endpoint's names; ADR-0070, "The abuse boundary". |
 | If you send a request to a practice | Only the practice's Owners and Admins read it; the practice decides and DoulaCloud stores it for her. | ADR-0070, "Who sees it" (`staffauth.OwnerAndAdmin`) and "Privacy" (the founder's ruling of 2026-12-11). |

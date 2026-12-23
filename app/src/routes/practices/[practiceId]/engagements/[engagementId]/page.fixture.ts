@@ -266,6 +266,8 @@ export const detail: EngagementDetail = {
 	],
 	canAttachSelf: false,
 	canAddDoulas: true,
+	// #4243: the one other person the Client shares this care with.
+	supportPerson: { name: 'Bartholomew Featherstonehaugh-Castellanos', state: 'accepted', seesMessages: true },
 	// #2003: the reader's own agreed fee. She is an Owner who is a
 	// contractor Doula on this Engagement, the person ADR-0008's amendment
 	// on #1625 still offers work with a fee, so the Contract section's

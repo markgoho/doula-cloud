@@ -189,6 +189,7 @@ describe.each(WIDTHS)('the record while it loads, at %ipx', (width) => {
 		onCallWindow: { from: daysFromNow(-7), to: daysFromNow(35) },
 		birthOutcome: undefined,
 		pregnancyEndedOn: undefined,
+		supportPerson: undefined,
 		doulas: [
 			{ staffId: 'staff-1', name: 'Priya Raman', openVisits: 0 },
 			{ staffId: 'staff-2', name: 'Bethany Kroll', openVisits: 0 }

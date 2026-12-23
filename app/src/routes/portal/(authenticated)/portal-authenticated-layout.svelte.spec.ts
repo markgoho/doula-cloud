@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { PRIVACY_LINK_AFTER_MAIN, readPrivacyLink } from '#lib/testPrivacyLink.js';
 import { inReaderZone } from '#lib/testZone.js';
+import type { PortalSupportAccess } from '#lib/bff.generated.js';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
@@ -30,6 +31,7 @@ const pageState = vi.hoisted(() => ({
 		clientName?: string;
 		createdAt?: string;
 		offersBirthPlan?: boolean;
+		supportAccess?: PortalSupportAccess;
 	},
 	route: { id: '/portal/(authenticated)/engagements/[engagementId]' } as { id: string | null }
 }));
@@ -65,13 +67,18 @@ interface SetupOptions {
 	 * default so every existing test here keeps seeing the same five nav
 	 * items it always has. */
 	offersBirthPlan?: boolean;
+	/**
+	Set when a person the care is shared with is signed in (#4243).
+	*/
+	supportAccess?: PortalSupportAccess;
 }
 
 async function setup({
 	outcome = { ok: true },
 	pathname = '/portal/engagements/engagement-1',
 	identityUnknown = false,
-	offersBirthPlan = true
+	offersBirthPlan = true,
+	supportAccess
 }: SetupOptions = {}) {
 	// Wide, where her account is at the foot of the nav; the narrow form is
 	// PortalShell's own spec.
@@ -84,7 +91,8 @@ async function setup({
 				practiceTimezone: 'America/New_York',
 				clientName: 'Tasha Bell',
 				createdAt: '2026-03-12T20:00:00Z',
-				offersBirthPlan
+				offersBirthPlan,
+				supportAccess
 			};
 	goto.mockReset();
 	refreshAll.mockReset();
@@ -159,7 +167,7 @@ describe('Client portal authenticated layout', () => {
 	 * inside the hub, and a nav item pointing at a section of another page
 	 * is a nav item that lies about where it goes.
 	 */
-	it.each(['Your care', 'Messages', 'Birth plan', 'Contract', 'Invoices', 'Notifications'])('offers %s', async (label) => {
+	it.each(['Your care', 'Messages', 'Birth plan', 'Contract', 'Invoices', 'Notifications', 'Share your care'])('offers %s', async (label) => {
 		await setup();
 
 		await expect.element(page.getByRole('link', { name: label }).first()).toBeVisible();
@@ -338,5 +346,59 @@ describe('the Feedback drawer (#1528, #3441)', () => {
 		await setup();
 
 		expect(page.getByText(/refreshing|out of date/i).elements()).toHaveLength(0);
+	});
+});
+
+const places = () => {
+	const nav = page.getByRole('navigation', { name: "Tasha's care" }).first();
+	return nav.getByRole('link').elements().map((link) => link.textContent.trim());
+};
+
+const sentFeedback = () => apiFetchWithSession.mock.calls.find((call: unknown[]) => call[0] === '/api/portal/feedback');
+
+describe('a person the care is shared with (#4243, ADR-0083)', () => {
+	const alex: PortalSupportAccess = { id: 'support-1', name: 'Alex Rivera', seesMessages: true };
+	const hub = '/portal/engagements/engagement-1';
+	it('is offered whose care it is, the messages and the birth plan, under their own name', async () => {
+		await setup({ supportAccess: alex });
+
+		await expect.element(page.getByText('Alex Rivera').first()).toBeVisible();
+		expect(places()).toEqual(["Tasha's care", 'Messages', 'Birth plan']);
+	});
+
+	it('is offered no messages the Client did not share', async () => {
+		await setup({ supportAccess: { ...alex, seesMessages: false }, offersBirthPlan: false });
+
+		await expect.element(page.getByText('Alex Rivera').first()).toBeVisible();
+		expect(places()).toEqual(["Tasha's care"]);
+	});
+
+	it.each(['contract', 'invoices', 'invoices/invoice-1', 'notifications', 'share-care'])('is drawn no %s page', async (place) => {
+		await setup({ supportAccess: alex, pathname: `${hub}/${place}` });
+
+		await expect.element(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: "Go to Tasha's care" })).toHaveAttribute('href', hub);
+		await expect.element(page.getByText('portal child content')).not.toBeInTheDocument();
+	});
+
+	it('is asked for no notifications, and has none to end at sign-out', async () => {
+		await setup({ supportAccess: alex });
+
+		await openAccountMenu();
+		await signOutButtonOf().click();
+
+		expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ pushOwner: undefined }));
+		expect(registerPushSubscriptionIfEnabled).not.toHaveBeenCalled();
+	});
+
+	it('sends feedback that names no Engagement', async () => {
+		await setup({ supportAccess: alex });
+
+		await openFeedbackFromMenu();
+		await page.getByLabelText('Something is not working').click();
+		await page.getByRole('button', { name: 'Send feedback' }).click();
+
+		await expect.poll(sentFeedback).toBeDefined();
+		expect(JSON.parse((sentFeedback()![1] as RequestInit).body as string)).not.toHaveProperty('engagementId');
 	});
 });

@@ -38,6 +38,7 @@
 		attachmentPreviewURLs,
 		ownSide,
 		readerSenderType,
+		readerSupportPersonId,
 		earlierLabel = 'Load older messages',
 		replyLabel = 'Message',
 		cannotSendReason,
@@ -50,9 +51,15 @@
 		showsFaces = false
 	}: Properties = $props();
 
-	function senderOf(message: Message): string {
-		return message.senderType === readerSenderType ? 'You' : message.senderName;
+	function isFrom(side: Message['senderType'] | undefined, message: Message): boolean {
+		return message.senderType === side && message.supportPersonId === readerSupportPersonId;
 	}
+
+	function senderOf(message: Message): string {
+		return isFrom(readerSenderType, message) ? 'You' : message.senderName;
+	}
+
+	const authorOf = (message: Message | undefined) => message?.supportPersonId ?? message?.senderId;
 
 	// The day names each separator; a run is one sender's Messages in a row
 	// on one day. Its sender and the times it spans are said once, under its
@@ -63,12 +70,12 @@
 			const following = messages[index + 1];
 			const dayOf = (each: Message) => dayIn(new Date(each.createdAt), timeZone);
 			const isNewDay = !previous || dayOf(previous) !== dayOf(message);
-			const isRunStart = isNewDay || previous.senderId !== message.senderId;
-			const isRunEnd = !following || dayOf(following) !== dayOf(message) || following.senderId !== message.senderId;
+			const isRunStart = isNewDay || authorOf(previous) !== authorOf(message);
+			const isRunEnd = !following || dayOf(following) !== dayOf(message) || authorOf(following) !== authorOf(message);
 			let runStart = message;
 			for (let back = index - 1; back >= 0; back--) {
 				const earlier = messages[back];
-				if (earlier?.senderId !== runStart.senderId || dayOf(earlier) !== dayOf(message)) break;
+				if (!earlier || authorOf(earlier) !== authorOf(runStart) || dayOf(earlier) !== dayOf(message)) break;
 				runStart = earlier;
 			}
 			return {
@@ -238,7 +245,7 @@
 				{/if}
 				<li
 					class="message"
-					class:own={message.senderType === ownSide}
+					class:own={isFrom(ownSide, message)}
 					class:run-start={isRunStart}
 					class:run-end={isRunEnd}
 					tabindex="-1"
@@ -278,8 +285,8 @@
 					{/if}
 				</li>
 				{#if isRunEnd}
-					<li class="run-meta" class:own={message.senderType === ownSide} aria-hidden="true"
-						>{#if showsFaces && message.senderType !== ownSide}<Avatar
+					<li class="run-meta" class:own={isFrom(ownSide, message)} aria-hidden="true"
+						>{#if showsFaces && !isFrom(ownSide, message)}<Avatar
 								size="xs"
 								personId={message.senderName}
 								pictureOf={message.senderPicture || undefined}

@@ -180,3 +180,28 @@ describe('the Client-portal sign-out-everywhere control', () => {
 		expect(goto).not.toHaveBeenCalled();
 	});
 });
+
+async function setupShared() {
+	Object.assign(pageState, toPageState(fixture));
+	pageState.data = { ...pageState.data, supportAccess: { id: 'support-1', name: 'Alex Rivera', seesMessages: false } };
+	await setup();
+}
+
+describe('the sign-in address of a person the care is shared with (#4243)', () => {
+	it('says nothing about contact details no Practice holds', async () => {
+		await setupShared();
+
+		await expect.element(page.getByText('This is your own address, for signing in.')).toBeVisible();
+		expect(page.getByText(/your Practice holds/).elements()).toHaveLength(0);
+	});
+
+	it('signs out of every device with no notifications to end', async () => {
+		await setupShared();
+
+		await signOutEverywhereButton().click();
+		await signOutEverywhereDialog().getByRole('button', { name: 'Sign out of every device' }).click();
+
+		await expect.poll(() => goto.mock.calls.length).toBe(1);
+		expect(unregisterPushSubscription).not.toHaveBeenCalled();
+	});
+});

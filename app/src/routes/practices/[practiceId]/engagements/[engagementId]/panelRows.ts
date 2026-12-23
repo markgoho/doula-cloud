@@ -6,6 +6,7 @@
  * line states the screen already holds.
  */
 import type { PanelRow } from '#lib/components/molecules/RecordPanels.types.js';
+import type { SupportpersonStaffView } from '#lib/bff.generated.js';
 import type { LineState } from './sectionLines.js';
 import type { SectionHeading } from './sectionOrder.js';
 
@@ -77,4 +78,13 @@ export function gistOf(rows: readonly PanelRow[], fallback?: string): { text: st
 		return { text, tone: hot.tone };
 	}
 	return fallback ? { text: fallback } : undefined;
+}
+
+/**
+The one other person the Client shares their care with (ADR-0083), as Staff read it: a name and what that person can open. Only the Client changes it.
+*/
+export function sharedCareRow(person: SupportpersonStaffView): PanelRow {
+	const opens = person.seesMessages ? 'Can see care and Messages' : 'Can see care';
+	const value = { invited: 'Invited by Client', expired: 'Client invite expired', accepted: opens }[person.state];
+	return { name: person.name, icon: 'user', value };
 }

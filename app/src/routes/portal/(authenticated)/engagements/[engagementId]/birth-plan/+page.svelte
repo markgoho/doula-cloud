@@ -116,6 +116,7 @@
 					place, focused only when she has just pressed it -- a plan she
 					confirmed on an earlier visit announces nothing on arrival.
 				-->
+				{#if !page.data.supportAccess}
 				<div class="no-print">
 					{#if instance.clientAcknowledgedAt}
 						<Notice
@@ -134,6 +135,7 @@
 						</stack-l>
 					{/if}
 				</div>
+				{/if}
 			{/if}
 		{/snippet}
 	</DocumentPage>

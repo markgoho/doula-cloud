@@ -230,8 +230,8 @@
 						href={resolve('/portal/(authenticated)/engagements/[engagementId]', {
 							engagementId: engagement.engagementId
 						})}
-						label={engagement.practiceName}
-						description={`${engagementWhen(engagement, engagement.practiceTimezone)}, ${engagementStatusLabel(engagement.status)}`}
+						label={engagement.careOf ? `${engagement.careOf}'s care` : engagement.practiceName}
+						description={`${engagement.careOf ? `${engagement.practiceName}, ` : ''}${engagementWhen(engagement, engagement.practiceTimezone)}, ${engagementStatusLabel(engagement.status)}`}
 						variant="row"
 					/>
 				</li>

@@ -156,6 +156,9 @@ site/src/lib/legalTexts.ts, all in one commit.
 	</p>
 	<p>You sign in to your practice's portal with a link we email to you. There is no password.</p>
 	<p>
+		You can share your care with one other person from your practice's portal. We then hold the name and email address you type for that person. The section "If someone shares their care with you" says what they see.
+	</p>
+	<p>
 		When you pay an invoice, the payment form comes from Stripe, and your card details go straight to
 		Stripe. We never see or store a card number. Stripe receives your name and email address with each
 		invoice, and collects information about your device to prevent fraud.
@@ -179,6 +182,25 @@ site/src/lib/legalTexts.ts, all in one commit.
 		erase it when your practice erases your record or is deleted. If more than one practice keeps a
 		record of you, Feedback you sent from a portal page that is not about one practice is erased when
 		the last of them erases your record.
+	</p>
+</PageSection>
+
+<PageSection heading="If someone shares their care with you">
+	<p>
+		A client of a practice can invite you to follow their care in the practice's portal. The client gives us your name and your email address, and we email you an invite. The email does not say who sent it.
+	</p>
+	<p>
+		You sign in with a link we email to you, never with the client's login. You can read the client's visits, due date and birth plan, the names of their doulas, and the practice's number for urgent calls. If the client says so, you can also read their messages with the practice and write your own, under your name. You never see a contract, an invoice or a payment.
+	</p>
+	<p>
+		The practice can see your name, whether you have joined, and whether you can read messages. It cannot see your email address.
+	</p>
+	<p>
+		The client can remove you at any time. Your access ends at once, and we delete your email address. Your name stays in the practice's record of who had access, and on any message you wrote, until the practice erases the client's record. If nothing else in {PRODUCT_NAME} uses your login, we delete that too.
+	</p>
+	<p>
+		<strong>To be removed, ask the client.</strong> If that is not possible, write to us at
+		<a href="mailto:hello@doula.cloud">hello@doula.cloud</a>.
 	</p>
 </PageSection>
 

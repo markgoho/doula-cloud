@@ -206,6 +206,7 @@
 		{attachmentPreviewURLs}
 		ownSide="client"
 		readerSenderType="client"
+		readerSupportPersonId={page.data.supportAccess?.id}
 		showsFaces
 		{sentConfirmation}
 		aboveReply={urgentCall}

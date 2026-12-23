@@ -83,7 +83,7 @@
 	import InvoicesPane from './InvoicesPane.svelte';
 	import { InvoicesSection } from './invoicesSection.svelte.js';
 	import { OnCallSection } from './onCallSection.svelte.js';
-	import { gistOf, rowWords } from './panelRows.js';
+	import { gistOf, rowWords, sharedCareRow } from './panelRows.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
 	import { VisitsSection } from './visitsSection.svelte.js';
@@ -1127,7 +1127,8 @@
 			...(endedOn && birthOutcome.birthOutcome === 'loss'
 				? [{ name: 'Pregnancy ended', icon: 'bookmark-simple' as const, href: '#birth-outcome', value: formatCalendarDayNear(endedOn, timeZone) }]
 				: []),
-			...CARE_HEADINGS.flatMap((heading) => panelRow(heading))
+			...CARE_HEADINGS.flatMap((heading) => panelRow(heading)),
+			...(detail.supportPerson ? [sharedCareRow(detail.supportPerson)] : [])
 		];
 		const billingRows = BILLING_HEADINGS.flatMap((heading) => panelRow(heading));
 		const doulaFacts = attachedDoulas.length > 0 ? attachedDoulas : (displayStatus === 'completed' ? (detail.pastDoulas ?? []).map((name) => ({ staffId: undefined, name })) : []);

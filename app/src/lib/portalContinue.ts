@@ -21,7 +21,7 @@ import { decidePortalLanding } from './portalLanding.js';
  * second press, sent only once the BFF's warning has been read.
  */
 export function postContinue(
-	route: 'POST /api/portal/accept-invite' | 'POST /api/portal/magic-link',
+	route: 'POST /api/portal/accept-invite' | 'POST /api/portal/support-person/accept' | 'POST /api/portal/magic-link',
 	body: object,
 	isConfirmed: boolean
 ): Promise<Response> {

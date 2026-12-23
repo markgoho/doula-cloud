@@ -211,3 +211,11 @@ describe('Client-portal Birth Plan names the screen in every state (#1574)', () 
 	});
 });
 
+it('shows a person the care is shared with the plan, and not the Client\'s own act on it (#4243)', async () => {
+	pageState.data = { ...pageState.data, supportAccess: { id: 'support-1', name: 'Alex Rivera', seesMessages: false } };
+	await setup();
+
+	await expect.element(page.getByRole('button', { name: 'Print' })).toBeVisible();
+	expect(page.getByRole('button', { name: "I've read this" }).elements()).toHaveLength(0);
+	expect(page.getByText(/You confirmed/).elements()).toHaveLength(0);
+});

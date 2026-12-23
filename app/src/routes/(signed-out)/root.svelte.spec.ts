@@ -229,6 +229,14 @@ describe('/+page.svelte', () => {
 			.toHaveAccessibleDescription('Started Mar 12, 2026, Care ended');
 	});
 
+	it('names whose care a door opens when it is shared, with the Practice under it (#4243)', async () => {
+		await setup({ data: portalPickerData });
+
+		await expect
+			.element(testPage.getByRole('link', { name: "Anne-Marie Ochieng-Whitfield's care" }))
+			.toHaveAccessibleDescription('Rooted Birth Collective, Started May 12, 2026, Ongoing');
+	});
+
 	it('names who is signed in on the Client chooser, and signs her out to the Client login', async () => {
 		await setup({ data: portalPickerData });
 

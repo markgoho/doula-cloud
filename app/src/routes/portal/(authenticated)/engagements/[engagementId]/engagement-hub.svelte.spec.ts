@@ -5,7 +5,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import Hub from './+page.svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
-import { askableDays, createdAt, detail, fixture, practiceName, visits } from './page.fixture.js';
+import { asSharedWith, askableDays, createdAt, detail, fixture, practiceName, sharedDetail, visits } from './page.fixture.js';
 import { isEngagementReadNew, noteEngagementRead } from '#lib/portalEngagementRead.js';
 import { pictureAddress } from '#lib/personPictures.svelte.js';
 import { engagementLabel } from '#lib/clientRegister.js';
@@ -605,5 +605,57 @@ describe('Client portal Engagement hub, the Engagement read (#2587)', () => {
 		await setupReturn(detail, 500);
 		await expect.element(page.getByRole('alert').last()).toBeVisible();
 		expect(invalidate).not.toHaveBeenCalled();
+	});
+});
+
+async function setupShared(change: Partial<typeof sharedDetail> = {}, fresh: Partial<typeof sharedDetail> = {}) {
+	const shared = { ...fixture, ...asSharedWith };
+	const read = { ...sharedDetail, ...change };
+	Object.assign(pageState, toPageState({ ...shared, pageData: { ...asSharedWith.pageData, ...read } }));
+	invalidate.mockClear();
+	apiFetchWithSession.mockReset();
+	apiFetchWithSession.mockImplementation((path: string) =>
+		Promise.resolve(jsonResponse(path.includes('/visits') ? { items: visits, hasMore: false } : { ...read, ...fresh }))
+	);
+	await render(Hub);
+	await expect.element(page.getByRole('heading', { name: 'Next visit' })).toBeVisible();
+}
+
+describe('the hub, as a person the care is shared with (#4243, ADR-0083)', () => {
+	it('names whose care it is, with the visits, the doulas, the urgent number and the birth plan', async () => {
+		await setupShared();
+
+		await expect.element(page.getByRole('heading', { level: 1, name: "Anne-Marie's care" })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Doulas', exact: true })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Call (585) 555-0142' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Birth plan, ready to read' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Send a message' })).toBeVisible();
+	});
+
+	it('draws no contract, invoice, request, list or activity, and asks the BFF for none', async () => {
+		await setupShared();
+
+		expect(page.getByRole('link', { name: /contract|invoice/i }).elements()).toHaveLength(0);
+		expect(page.getByRole('heading', { name: 'Needs you' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Ask for a visit' }).elements()).toHaveLength(0);
+		expect(page.getByText('Everything that has happened').elements()).toHaveLength(0);
+		const asked = apiFetchWithSession.mock.calls.map(([path]) => path.split('?', 1)[0]);
+		expect(new Set(asked)).toEqual(new Set(['/api/portal/engagements/engagement-1', '/api/portal/engagements/engagement-1/visits']));
+	});
+
+	it('offers no message and no empty card where neither is shared', async () => {
+		await setupShared({
+			supportAccess: { ...sharedDetail.supportAccess, seesMessages: false },
+			offersBirthPlan: false
+		});
+
+		expect(page.getByRole('link', { name: 'Send a message' }).elements()).toHaveLength(0);
+		expect(page.getByRole('region', { name: "Anne-Marie's care" }).elements()).toHaveLength(0);
+	});
+
+	it('reads the layout again when messages were taken back meanwhile', async () => {
+		await setupShared({}, { supportAccess: { ...sharedDetail.supportAccess, seesMessages: false } });
+
+		await expect.poll(() => invalidate.mock.calls.length).toBe(1);
 	});
 });

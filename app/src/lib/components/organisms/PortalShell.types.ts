@@ -12,7 +12,11 @@ export interface Properties {
 	switcherLabel: string;
 	navItems: PortalNavItem[];
 	/**
-	The one name the portal knows the Client by (#1537).
+	What the places are about: "Your care", or whose care it is for a person it is shared with.
+	*/
+	navLabel?: string;
+	/**
+	The one name the portal knows the person signed in by (#1537).
 	*/
 	name: string;
 	accountHref?: string;

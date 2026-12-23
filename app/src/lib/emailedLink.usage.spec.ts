@@ -61,7 +61,7 @@ const linkPages = files.filter((file) => file.endsWith('.svelte') && readSource(
 
 describe('every page that keeps an emailed token forgets it', () => {
 	it('finds the pages', () => {
-		expect(linkPages).toHaveLength(7);
+		expect(linkPages).toHaveLength(8);
 	});
 
 	it.each(linkPages)('%s', (file) => {

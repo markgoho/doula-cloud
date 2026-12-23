@@ -33,6 +33,7 @@ describe('portal signed-out route group', () => {
 	it('holds every screen a Client can reach with no session', () => {
 		expect(existsSync(new URL('(signed-out)/login/+page.svelte', portalRoot))).toBe(true);
 		expect(existsSync(new URL('(signed-out)/accept-invite/+page.svelte', portalRoot))).toBe(true);
+		expect(existsSync(new URL('(signed-out)/accept-support-invite/+page.svelte', portalRoot))).toBe(true);
 		/*
 		 * #619's confirmation screen belongs here rather than under the
 		 * authenticated group: the link arrives in the *new* mailbox, which
