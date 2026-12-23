@@ -22,8 +22,8 @@ type Masthead struct {
 	// ADR-0017 keeps for a Contract and an Invoice, and a Birth Plan handed
 	// to a hospital is a document too.
 	ClientName string `json:"clientName"`
-	// Doulas names every Doula on the Engagement, in the order each was
-	// put on it: the set the Engagement hub's Doula row names (#2355).
+	// Doulas names every Doula on the Engagement (#2355), by name, as the
+	// portal home does (#3932), so the order hints at no primary.
 	// Empty, never null, while nobody is on it, and once care has ended.
 	Doulas []string `json:"doulas"`
 	// PracticeName is the Practice's own name, as it stands today.
@@ -119,7 +119,7 @@ func loadMasthead(ctx context.Context, tx *sql.Tx, engagementID string) (masthea
 // engagement_attachments itself is out of a Client-portal transaction's
 // reach.
 func loadDoulaNames(ctx context.Context, tx *sql.Tx, engagementID string) ([]string, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT name FROM engagement_doula_names($1)`, engagementID)
+	rows, err := tx.QueryContext(ctx, `SELECT name FROM engagement_doula_names($1) ORDER BY lower(name), name`, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("plans: read masthead doulas: %w", err)
