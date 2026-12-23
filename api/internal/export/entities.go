@@ -15,6 +15,7 @@ const actionPracticeDataExported = string(activity.ActionPracticeDataExported)
 // two entities share a meaning beyond the name.
 const (
 	colCreatedAt          = "created_at"
+	colBody               = "body"
 	colProcedureCode      = "procedure_code"
 	colPayerID            = "payer_id"
 	colCreatedByStaff     = "created_by_staff_id"
@@ -196,7 +197,7 @@ func entities() []entity {
 		{
 			file:        "visit_list_item.csv",
 			description: "Every item on the lists kept for a next Visit, with who added it and the Visit it was done for. An item with no added_by_staff_id was added by the Client. The items of a Client who was erased are already gone.",
-			header:      []string{"id", colEngagementID, "body", "added_at", "added_by_staff_id", "changed_at", "done_at", "done_by_staff_id", colVisitID},
+			header:      []string{"id", colEngagementID, colBody, "added_at", "added_by_staff_id", "changed_at", "done_at", "done_by_staff_id", colVisitID},
 			query: `SELECT id::text, engagement_id::text, body, added_at::text, added_by_staff_id::text, changed_at::text,
 			               done_at::text, done_by_staff_id::text, done_visit_id::text
 			          FROM visit_list_items WHERE practice_id = $1
@@ -255,7 +256,7 @@ func entities() []entity {
 		{
 			file:        "handoff_note.csv",
 			description: "Every handoff note a Staff member left on a piece of work for whoever took over.",
-			header:      []string{"id", colEngagementID, "author_staff_id", "body", colCreatedAt},
+			header:      []string{"id", colEngagementID, "author_staff_id", colBody, colCreatedAt},
 			query: `SELECT id::text, engagement_id::text, author_staff_id::text, body, created_at::text
 			          FROM engagement_handoff_notes WHERE practice_id = $1
 			         ORDER BY created_at, id`,
@@ -520,7 +521,7 @@ func entities() []entity {
 			// was.
 			file:        "message.csv",
 			description: "Every Message sent on a piece of work's thread. Attachment content itself is out of scope; the filename, type and size still say what it was.",
-			header:      []string{"id", colEngagementID, "sender_type", "sender_id", "body", "attachment_filename", "attachment_content_type", "attachment_byte_size", colCreatedAt},
+			header:      []string{"id", colEngagementID, "sender_type", "sender_id", colBody, "attachment_filename", "attachment_content_type", "attachment_byte_size", colCreatedAt},
 			query: `SELECT m.id::text, m.engagement_id::text, m.sender_type::text, m.sender_id::text, m.body,
 			               m.attachment_filename, m.attachment_content_type, m.attachment_byte_size::text,
 			               m.created_at::text
