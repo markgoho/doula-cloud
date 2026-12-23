@@ -13,19 +13,20 @@ export interface HoursScreen {
 
 export class HoursSection {
 	readonly #screen: HoursScreen;
-	readonly #read = new SectionState<EngagementHours | undefined>(undefined);
 
 	readonly #line = $derived.by((): LineState => {
 		let read: ReadStatus = 'loading';
-		if (this.#read.error) read = 'failed';
-		else if (this.#read.hasSettled) read = 'ready';
-		const { balances = [], missing = [], ended = false } = this.#read.value ?? {};
+		if (this.read.error) read = 'failed';
+		else if (this.read.hasSettled) read = 'ready';
+		const { balances = [], missing = [], ended = false } = this.read.value ?? {};
 		return hoursLine({ read, balances, missingCount: missing.length, isEnded: ended });
 	});
 
+	readonly read = new SectionState<EngagementHours | undefined>(undefined);
+
 	load = async (): Promise<void> => {
 		if (!this.#screen.facts.opened.hasHours) return;
-		await this.#read.load(() => loadHours(apiFetchWithSession, this.#screen.reference()), 'We could not load the Hours.', { hold: 'hours' });
+		await this.read.load(() => loadHours(apiFetchWithSession, this.#screen.reference()), 'We could not load the Hours.', { hold: 'hours' });
 	};
 
 	recordLength = async (visitId: string, durationMinutes: number): Promise<void> => {
@@ -41,22 +42,6 @@ export class HoursSection {
 	constructor(screen: HoursScreen) {
 		this.#screen = screen;
 		screen.facts.reads({ hours: () => this.load() });
-	}
-
-	get hours(): EngagementHours | undefined {
-		return this.#read.value;
-	}
-
-	get hasSettled(): boolean {
-		return this.#read.hasSettled;
-	}
-
-	get isOutOfDate(): boolean {
-		return this.#read.isOutOfDate;
-	}
-
-	get error(): string {
-		return this.isOutOfDate ? '' : this.#read.error;
 	}
 
 	get line(): LineState {

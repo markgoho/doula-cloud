@@ -23,7 +23,7 @@
 	import OutOfDateNotice from './OutOfDateNotice.svelte';
 
 	interface Properties {
-		section: Pick<HoursSection, 'hours' | 'hasSettled' | 'isOutOfDate' | 'error' | 'load' | 'recordLength' | 'setKind'>;
+		section: Pick<HoursSection, 'read' | 'load' | 'recordLength' | 'setKind'>;
 		timeZone: string;
 		isClientErased: boolean;
 		loadFailure: Snippet<[string, () => void]>;
@@ -34,7 +34,7 @@
 	const acted = actStatus();
 	let kindError = $state('');
 
-	const hours = $derived(section.hours);
+	const hours = $derived(section.read.value);
 	const rows = $derived(
 		(hours?.visits ?? []).map((visit): HourVisit => ({
 			visitId: visit.visitId,
@@ -98,11 +98,11 @@
 	</MenuButton>
 {/snippet}
 
-{#if section.error}
+{#if section.read.errorInPlace}
 	{@render loadFailure('the Hours', () => void section.load())}
 {:else if hours}
 	<stack-l space="var(--space-6)">
-		<OutOfDateNotice what="Hours" isOutOfDate={section.isOutOfDate} onRetry={section.load} />
+		<OutOfDateNotice what="Hours" isOutOfDate={section.read.isOutOfDate} onRetry={section.load} />
 		{#if acted.message}
 			<Notice variant="status" message={acted.message} isFocusedOnAppear />
 		{/if}
@@ -113,7 +113,7 @@
 		{#if hours.missing.length > 0}
 			<StatusCardList>
 				{#each hours.missing as visit (visit.visitId)}
-					<MissingLength {visit} {timeZone} canRecord={!isClientErased && !section.isOutOfDate} onRecord={recordLength} />
+					<MissingLength {visit} {timeZone} canRecord={!isClientErased && !section.read.isOutOfDate} onRecord={recordLength} />
 				{/each}
 			</StatusCardList>
 		{/if}
@@ -136,7 +136,7 @@
 
 			<stack-l space="var(--space-4)">
 				<Heading level={3} text="Visits that used hours" />
-				<HourVisits visits={rows} noun="Visits" act={hours.tellsOvernight && !isClientErased && !section.isOutOfDate ? kindMenu : undefined} />
+				<HourVisits visits={rows} noun="Visits" act={hours.tellsOvernight && !isClientErased && !section.read.isOutOfDate ? kindMenu : undefined} />
 			</stack-l>
 		{/if}
 	</stack-l>
