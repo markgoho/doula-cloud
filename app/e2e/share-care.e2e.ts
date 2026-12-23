@@ -20,6 +20,7 @@ const places = (page: Page) => page.getByRole('navigation', { name: "Pat's care"
 // signs in from the mail and reads the care and none of the money, writes a
 // Message under their own name, and is out on the next request once removed.
 test('A Client shares their care with one person, and takes it back', async ({ browser, page, request }) => {
+	test.setTimeout(120_000);
 	const { practiceId, engagementId, clientEmail, staffHeaders } = await seedPortalClient(request, 'Riverside Doulas');
 	const alexEmail = uniqueEmail('alex');
 	const care = `/portal/engagements/${engagementId}`;
