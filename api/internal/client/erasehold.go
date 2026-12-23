@@ -353,16 +353,9 @@ func heldMemberIDs(ctx context.Context, tx *sql.Tx, clientID string) ([]string, 
 // staffauth.Middleware.
 func HoldHandler() apierr.Endpoint[Hold] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Hold], r *http.Request, c staffauth.Call) {
-		if _, ok := lookupErasedAt(w, r, c.Tx, c.ID("clientId"), c.PracticeID, false); !ok {
-			return
+		if _, ok := lookupErasedAt(w, r, c.Tx, c.ID("clientId"), c.PracticeID, false); ok {
+			writeHold(w, r, c)
 		}
-		hold, err := readHold(r.Context(), c.Tx, c.PracticeID, c.ID("clientId"), false)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		w.JSON(http.StatusOK, hold)
 	}, staffauth.PathID("client", "clientId"))
 }
 
