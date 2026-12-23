@@ -67,12 +67,6 @@ export const portalInviteStatusLabel: Record<Exclude<PortalAccessState, 'invited
 export const refusedInviteWayOn =
 	"Combine the two records: save this Client's details, and you will be asked whether the other record is the same person.";
 
-/** Whether subject's accept was refused because her login already
- * reaches another Client at this Practice (#2522). */
-export function isRefusedInvite(subject: PortalInviteSubject): boolean {
-	return subject.portalInviteStatus === 'refused';
-}
-
 /** #785: the same two failed deliveries read differently once the
  * address is suppressed (ADR-0029). `portalInviteDeliveryLabel` predates
  * #733's send-time guard and was correct when it was written: a
@@ -126,13 +120,6 @@ export function portalInviteStatusText(subject: PortalInviteSubject): string {
 	return labels[status] ?? 'Never invited';
 }
 
-/** Whether subject has never been sent a portal invite at all -- the
- * #255 precondition PostSendContractHandler enforces server-side, and
- * the Engagement page's own Contract-section block mirrors client-side. */
-export function hasNeverBeenInvited(subject: PortalInviteSubject): boolean {
-	return !subject.portalInviteStatus;
-}
-
 /** Whether subject has already accepted her portal invite -- #255's
  * "do not offer a portal invite to a Client who has already accepted
  * one". */
@@ -146,6 +133,36 @@ export function hasAcceptedPortalInvite(subject: PortalInviteSubject): boolean {
 export function canReachPortal(subject: PortalInviteSubject): boolean {
 	if (subject.portalInviteStatus === 'accepted') return true;
 	return subject.portalInviteStatus === 'invited' && !hasFailedDelivery(subject);
+}
+
+/**
+The Client's record and the Engagement both say this of a blocked address.
+*/
+export const blockedAddressReason = 'This address refused mail from DoulaCloud.';
+
+export interface SignInSubject extends PortalInviteSubject {
+	isErased: boolean;
+	hasEmail: boolean;
+}
+
+/**
+ * What can be done about a Client's sign-in from an Engagement (#4117).
+ * `offer` is the invite the BFF would take: a new one, or one in place of
+ * an invite that is still open or was refused.
+ */
+export type SignInInvite =
+	| { state: 'signedIn' | 'erased' | 'noEmail' | 'blocked'; offer: 'none' }
+	| { state: 'neverInvited' | 'lapsed'; offer: 'new' }
+	| { state: 'live' | 'otherRecord'; offer: 'again' };
+
+export function signInInvite(subject: SignInSubject): SignInInvite {
+	if (hasAcceptedPortalInvite(subject)) return { state: 'signedIn', offer: 'none' };
+	if (subject.isErased) return { state: 'erased', offer: 'none' };
+	if (!subject.hasEmail) return { state: 'noEmail', offer: 'none' };
+	if (subject.emailSuppressed) return { state: 'blocked', offer: 'none' };
+	if (!subject.portalInviteStatus) return { state: 'neverInvited', offer: 'new' };
+	if (subject.portalInviteStatus === 'refused') return { state: 'otherRecord', offer: 'again' };
+	return canReachPortal(subject) ? { state: 'live', offer: 'again' } : { state: 'lapsed', offer: 'new' };
 }
 
 /**

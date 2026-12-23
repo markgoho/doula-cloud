@@ -26,6 +26,7 @@
 		invite,
 		inviteControl,
 		inviteRefusal,
+		blockedAddress,
 		inviteResult,
 		loadFailure
 	}: Properties = $props();
@@ -139,12 +140,14 @@
 							.map((key) => mergeFieldLabel(key))
 							.join(', ')}.`}
 					/>
+				{:else if invite.signIn.state === 'blocked'}
+					<div class="own-row">{@render blockedAddress()}</div>
 				{:else if invite.draftBlock}
 					<Notice variant="info" message={invite.draftBlock} />
 					{@render inviteRefusal()}
 				{/if}
 				<cluster-l space="var(--space-3)">
-					{#if section.missingFields.length === 0 && invite.draftBlock && invite.hasEmail && !invite.isRefused}
+					{#if section.missingFields.length === 0 && invite.signIn.offer === 'new'}
 						{@render inviteControl()}
 					{/if}
 					{#if section.missingFields.length === 0 && invite.canReach}
@@ -209,24 +212,26 @@
 			<Notice variant="error" message={section.error} />
 		{/if}
 		{@render contractRateBlock()}
-		{#if invite.block}
+		{#if invite.signIn.state !== 'signedIn'}
 			<!--
 				#2146: a Client signs in the portal, so before there is a
 				Contract the section says so and offers the invite beside
-				Create, in the words the Draft's Send gate and the header
-				already use. With no email address, the reason it cannot be
-				sent takes the invite's place.
+				Create, or says why it cannot be sent.
 			-->
-			{#if invite.hasNeverInvited && invite.hasEmail}
+			{#if invite.signIn.state === 'neverInvited'}
 				<EmptyState message={`No Contract yet. ${invite.firstName} has no sign-in yet.`} />
 			{:else}
 				<EmptyState message="No Contract yet." />
-				<Notice variant="info" message={invite.block} />
+				{#if invite.block}
+					<Notice variant="info" message={invite.block} />
+				{:else}
+					{@render blockedAddress()}
+				{/if}
 			{/if}
 			{@render inviteRefusal()}
-			{#if invite.hasEmail || section.canCreate}
+			{#if invite.signIn.offer !== 'none' || section.canCreate}
 				<cluster-l space="var(--space-3)">
-					{#if invite.hasEmail}
+					{#if invite.signIn.offer !== 'none'}
 						{@render inviteControl()}
 					{/if}
 					{#if section.canCreate}
@@ -247,6 +252,10 @@
 
 <style>
 	@layer components {
+		.own-row {
+			flex-basis: 100%;
+		}
+
 		.fee-note {
 			display: block;
 			color: var(--color-on-surface-muted);

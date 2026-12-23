@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { AgreedFee } from '#lib/engagementDetail.js';
+import type { SignInInvite } from '#lib/portalInvite.js';
 import type { ContractSection } from './contractSection.svelte.js';
 import type { PageData } from './$types';
 
@@ -46,18 +47,17 @@ export interface Properties {
 	*/
 	invite: {
 		firstName?: string;
+		signIn: SignInInvite;
 		/**
 		Why a Contract cannot reach this Client yet, if it cannot.
 		*/
 		block?: string;
 		draftBlock?: string;
-		hasNeverInvited: boolean;
-		hasEmail: boolean;
-		isRefused: boolean;
 		canReach: boolean;
 	};
 	inviteControl: Snippet;
 	inviteRefusal: Snippet;
+	blockedAddress: Snippet;
 	inviteResult: Snippet;
 	loadFailure: Snippet<[string, () => void]>;
 }

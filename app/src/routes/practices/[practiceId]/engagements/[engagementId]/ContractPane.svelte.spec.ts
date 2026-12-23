@@ -23,13 +23,12 @@ const ContractPane = componentOf<Properties>(ContractPaneComponent);
 
 const inviteControl = createRawSnippet(() => ({ render: () => '<button type="button">Invite Anne-Marie to sign in</button>' }));
 const inviteRefusal = createRawSnippet(() => ({ render: () => '<span></span>' }));
+const blockedAddress = createRawSnippet(() => ({ render: () => '<p>Email address blocked</p>' }));
 const inviteResult = createRawSnippet(() => ({ render: () => '<span></span>' }));
 
-const reachable = {
+const reachable: Properties['invite'] = {
 	firstName: 'Anne-Marie',
-	hasNeverInvited: false,
-	hasEmail: true,
-	isRefused: false,
+	signIn: { state: 'signedIn', offer: 'none' },
 	canReach: true
 };
 
@@ -43,6 +42,7 @@ async function setup({ section, properties }: PaneSetup<Properties> = {}) {
 		invite: reachable,
 		inviteControl,
 		inviteRefusal,
+		blockedAddress,
 		inviteResult,
 		loadFailure,
 		...properties
@@ -176,22 +176,33 @@ describe('the Contract pane on a Draft', () => {
 	});
 
 	it('withholds Send while the Client cannot be reached, and offers the invite (#255)', async () => {
-		await setup({ properties: { invite: { ...reachable, canReach: false, draftBlock: 'Invite this Client first.' } } });
+		await setup({ properties: { invite: { ...reachable, signIn: { state: 'lapsed', offer: 'new' }, canReach: false, draftBlock: 'Invite this Client first.' } } });
 
 		await expect.element(page.getByText('Invite this Client first.')).toBeVisible();
 		await expect.element(button('Invite Anne-Marie to sign in')).toBeVisible();
 		expect(send().elements()).toHaveLength(0);
 	});
 
-	it.each([
-		['has no email address', { hasEmail: false }],
-		['signs in through another record', { isRefused: true }]
-	])('offers the invite only where it can be sent: the Client %s', async (_name, state) => {
-		const invite = { ...reachable, canReach: false, draftBlock: 'It cannot be sent.', ...state };
+	it.each<[string, Properties['invite']['signIn']]>([
+		['has no email address', { state: 'noEmail', offer: 'none' }],
+		['signs in through another record', { state: 'otherRecord', offer: 'again' }]
+	])('offers the invite only where it can be sent: the Client %s', async (_name, signIn) => {
+		const invite = { ...reachable, signIn, canReach: false, draftBlock: 'It cannot be sent.' };
 		await setup({ properties: { invite } });
 
 		await expect.element(page.getByText('It cannot be sent.')).toBeVisible();
 		expect(button('Invite Anne-Marie to sign in').elements()).toHaveLength(0);
+	});
+
+	it.each([
+		['withholds Send', false, 0],
+		['still sends where an open invite can be accepted', true, 1]
+	])('says a blocked address is blocked, offers no invite, and %s (#4117)', async (_name, canReach, count) => {
+		await setup({ properties: { invite: { ...reachable, signIn: { state: 'blocked', offer: 'none' }, canReach } } });
+
+		await expect.element(page.getByText('Email address blocked')).toBeVisible();
+		expect(button('Invite Anne-Marie to sign in').elements()).toHaveLength(0);
+		expect(send().elements()).toHaveLength(count);
 	});
 
 	it('changes the merge fields as a form that saves or cancels (#2004)', async () => {
@@ -368,10 +379,10 @@ describe('the Contract pane once voided', () => {
 });
 
 describe('the Contract pane with no Contract and a Client who cannot sign yet (#2146)', () => {
-	const invite = { ...reachable, canReach: false, block: 'Invite this Client first.' };
+	const invite: Properties['invite'] = { ...reachable, canReach: false, block: 'Invite this Client first.' };
 
 	it('says the Client has no sign-in yet, with the invite beside Create', async () => {
-		await setup({ section: { contract: undefined }, properties: { invite: { ...invite, hasNeverInvited: true } } });
+		await setup({ section: { contract: undefined }, properties: { invite: { ...invite, signIn: { state: 'neverInvited', offer: 'new' } } } });
 
 		await expect.element(page.getByText('No Contract yet. Anne-Marie has no sign-in yet.')).toBeVisible();
 		await expect.element(button('Invite Anne-Marie to sign in')).toBeVisible();
@@ -381,11 +392,22 @@ describe('the Contract pane with no Contract and a Client who cannot sign yet (#
 	it('says why in a notice where no invite can be sent and nothing can be created', async () => {
 		await setup({
 			section: { contract: undefined, canCreate: false },
-			properties: { invite: { ...invite, hasEmail: false } }
+			properties: { invite: { ...invite, signIn: { state: 'noEmail', offer: 'none' } } }
 		});
 
 		await expect.element(page.getByText('Invite this Client first.')).toBeVisible();
 		expect(create().elements()).toHaveLength(0);
+		expect(button('Invite Anne-Marie to sign in').elements()).toHaveLength(0);
+	});
+
+	it('says a blocked address is blocked, with Create and no invite (#4117)', async () => {
+		await setup({
+			section: { contract: undefined },
+			properties: { invite: { ...reachable, signIn: { state: 'blocked', offer: 'none' }, canReach: false } }
+		});
+
+		await expect.element(page.getByText('Email address blocked')).toBeVisible();
+		await expect.element(create()).toBeVisible();
 		expect(button('Invite Anne-Marie to sign in').elements()).toHaveLength(0);
 	});
 });
