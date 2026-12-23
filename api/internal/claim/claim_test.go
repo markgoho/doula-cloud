@@ -82,9 +82,11 @@ func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOp
 		fixture.AlsoMounting(fixture.Routes(claimsagreement.Mount)),
 	}, opts...)
 	e := &env{Scene: fixture.NewScene(t, mounts, all...), fake: fake, registry: registry, eligibilityOff: off, now: today}
-	e.Exec(`UPDATE practices SET billing_npi = $1, billing_address_locality = 'Brooklyn' WHERE id = $2`, groupNPI, e.Practice.ID)
+	e.Exec(`UPDATE practices SET billing_npi = $1, billing_name = 'Test Doulas LLC', billing_ein = '123456789', billing_phone = '585-555-0100',
+	        billing_address_line1 = '1 Test Street', billing_address_locality = 'Brooklyn', billing_address_region = 'NY', billing_address_postal_code = '11201' WHERE id = $2`, groupNPI, e.Practice.ID)
 	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, doulaNPI, e.Staff.ID)
-	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_postal_code = '14604' WHERE id = $1`, e.Engagement.Client.ID)
+	e.Exec(`UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_line1 = '2 Test Street', address_locality = 'Rochester', address_region = 'NY',
+	        address_postal_code = '14604' WHERE id = $1`, e.Engagement.Client.ID)
 	e.enrollDoula(e.Staff.ID, "medicaid-ny")
 	e.signGroupStatement("2027-01-05")
 	e.Exec(`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at, live_from)

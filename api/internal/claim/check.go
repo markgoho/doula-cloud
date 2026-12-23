@@ -6,12 +6,15 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/superbill"
 )
@@ -28,6 +31,8 @@ const (
 	CodePayerUnsupported       = "payer_unsupported"
 	CodeRenderingNPIMissing    = "rendering_npi_missing"
 	CodeClientZIPMissing       = "client_zip_missing"
+	CodeClientAddressMissing   = "client_address_missing"
+	CodeBillingDetailsMissing  = "billing_details_missing"
 	CodeNoRate                 = "no_rate"
 	CodeNoCharge               = "no_charge"
 	CodeNoDuration             = "no_duration"
@@ -89,6 +94,10 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 	if len(v.Lines) == 0 {
 		return res, nil
 	}
+	if err := checkParties(ctx, tx, practiceID, v.ClaimID, &res); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return res, err
+	}
 	file := payerrates.Must()
 	first := v.Lines[0]
 	payer, _ := file.Payer(first.PayerID)
@@ -123,6 +132,37 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 		}
 	}
 	return res, nil
+}
+
+// checkParties refuses a Claim that could not name the Practice or the Client
+// in full: the clearinghouse takes none with a blank in either.
+func checkParties(ctx context.Context, tx *sql.Tx, practiceID, claimID string, res *Result) error {
+	billing, err := practicebilling.Read(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if missing := payerenrollment.Missing(billing); len(missing) > 0 {
+		res.add(CodeBillingDetailsMissing, "Billing details needed: "+strings.Join(missing, ", ")+". An Owner or Admin adds them in Settings, Billing details", "")
+	}
+	id, err := client.ReadClaimIdentity(ctx, tx, claimID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if id.Erased {
+		return nil
+	}
+	var missing []string
+	for _, part := range [...]struct{ value, name string }{{id.Line1, "street"}, {id.Locality, "city"}, {id.Region, "state"}} {
+		if strings.TrimSpace(part.value) == "" {
+			missing = append(missing, part.name)
+		}
+	}
+	if len(missing) > 0 {
+		res.add(CodeClientAddressMissing, "Client address needed: "+strings.Join(missing, ", "), "")
+	}
+	return nil
 }
 
 // checkRemittance refuses a Claim whose payment could not come back here: only

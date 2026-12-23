@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -654,6 +655,21 @@ func TestStedi_ADelayedClaimThatFailsAnEditIsAnAnswerAndABadRequestIsNot(t *test
 		if got, err := s.SubmitClaim(context.Background(), delayedClaim()); err == nil || clearinghouse.IsRetryable(err) {
 			t.Errorf("%d: got = %+v, %v, want a refusal", status, got, err)
 		}
+	}
+}
+
+func TestStedi_ARefusedRequestNamesItsFieldsAndNeverRepeatsWhatTheyHeld(t *testing.T) {
+	many := strings.Repeat(`{"path":"/insured/name","message":"Tessa Nguyen"},{"path":"/Tessa Nguyen","message":"x"},`, 3)
+	for i := range 30 {
+		many += fmt.Sprintf(`{"path":"/serviceLines/%d/units","message":"x"},`, i)
+	}
+	s, _ := stediServer(t, map[string]reply{claimRoute: {400, `{"message":"for Tessa Nguyen","errors":[` + strings.TrimSuffix(many, ",") + `]}`}})
+	_, err := s.SubmitClaim(context.Background(), clearinghouse.ClaimSubmission{})
+	if err == nil || clearinghouse.IsRetryable(err) || !strings.Contains(err.Error(), "refused the request for /insured/name, /serviceLines/0/units, ") {
+		t.Fatalf("err = %v, want the refused fields", err)
+	}
+	if strings.Contains(err.Error(), "Tessa") || strings.Count(err.Error(), "/insured/name") != 1 || strings.Contains(err.Error(), "/serviceLines/19/") {
+		t.Errorf("err = %v", err)
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -140,7 +141,7 @@ func (s *Stedi) do(ctx context.Context, rq request, out any) error {
 		return transportError(err)
 	}
 	if resp.StatusCode >= http.StatusBadRequest && (!rq.answers400 || resp.StatusCode != http.StatusBadRequest) {
-		return statusError(resp.StatusCode)
+		return refusedBy(resp.StatusCode, raw)
 	}
 	if rawOut, ok := out.(*[]byte); ok {
 		*rawOut = raw
@@ -174,6 +175,34 @@ func statusError(status int) *Error {
 	default:
 		return &Error{Kind: Refused, Status: status, Message: "the clearinghouse refused the request"}
 	}
+}
+
+var stediFieldPath = regexp.MustCompile(`^(/[A-Za-z0-9]{1,40}){1,8}$`)
+
+const maxRefusedFields = 20
+
+// refusedBy is statusError with the fields Stedi's schema refused. It names
+// them and leaves out Stedi's own words, which can repeat what a field held.
+func refusedBy(status int, raw []byte) *Error {
+	e := statusError(status)
+	var answer struct {
+		Errors []struct {
+			Path string `json:"path"`
+		} `json:"errors"`
+	}
+	if e.Kind != Refused || json.Unmarshal(raw, &answer) != nil {
+		return e
+	}
+	var fields []string
+	for _, refused := range answer.Errors {
+		if len(fields) < maxRefusedFields && stediFieldPath.MatchString(refused.Path) && !slices.Contains(fields, refused.Path) {
+			fields = append(fields, refused.Path)
+		}
+	}
+	if len(fields) > 0 {
+		e.Message += " for " + strings.Join(fields, ", ")
+	}
+	return e
 }
 
 func stediDate(d string) Date {
