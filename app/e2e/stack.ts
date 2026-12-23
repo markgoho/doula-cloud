@@ -391,7 +391,7 @@ function runMigrations() {
 // caller of sqlLiteral in this file controls its own input (this test
 // run's prior API/emulator calls, or a hardcoded role name), not
 // external input.
-function execSQL(sql: string) {
+export function execSQL(sql: string) {
 	execFileSync(
 		CONTAINER_ENGINE,
 		[...COMPOSE_ARGS, 'exec', '-T', 'db', 'psql', '-U', 'app', '-d', 'app', '-v', 'ON_ERROR_STOP=1', '-c', sql],

@@ -18,7 +18,7 @@ const { tsFileRules, rules, ...base } = oxlintBase({ js, ts, unicorn, globals })
 
 export default {
 	...base,
-	ignorePatterns: ['oxlint.config.ts'],
+	ignorePatterns: ['oxlint.config.ts', 'scripts/prototype-help-*.ts'] /* PROTOTYPE (#4303), branch only */,
 	rules: {
 		...rules,
 		// #1232: app/ is single-quoted. Indentation is indent.usage.spec.ts's (docs/testing/gates.md, "Formatting").
