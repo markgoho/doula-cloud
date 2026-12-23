@@ -252,6 +252,19 @@ func TestMailings_ACorrectionMailedInTimeIsRecordedAfterItsSixtyDays(t *testing.
 	e.wantPaid(v.ClaimID, v.PatientControlNumber)
 }
 
+func TestMailings_ADeniedClaimMailedAgainInTimeIsRecordedAfterTwoYears(t *testing.T) {
+	e := newEnv(t)
+	draft := e.correct(e.deniedOn(inTimeCause, otherDenial).ClaimID)
+	e.moveSigned(time.Date(2029, 5, 5, 16, 0, 0, 0, time.UTC))
+	if q := e.read(draft.ClaimID).Mailing; q == nil || q.LastDay != lastDayOfCare {
+		t.Fatalf("mailing = %+v", q)
+	}
+
+	e.mail(draft.ClaimID, http.StatusOK, claim.MailingRequest{DelayReason: boxCourt, DelayEndedOn: inTimeCause, MailedOn: inTimeMailing})
+
+	e.wantPaid(draft.ClaimID, e.read(draft.ClaimID).PatientControlNumber)
+}
+
 func TestMailings_ACorrectionWithNoTriesLeftIsNotOffered(t *testing.T) {
 	e := newEnv(t)
 	draft := e.lateCorrection()
