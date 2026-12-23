@@ -207,6 +207,12 @@ describe('the search', () => {
 	});
 });
 
+function expectNextPage(body: Record<string, string>) {
+	const [path, init] = defined(apiFetchWithSession.mock.calls.at(-1));
+	expect(path).toBe(`/api/practices/${practiceId}/invoices/list`);
+	expect(sentJson(init)).toEqual(body);
+}
+
 describe('more of a group', () => {
 	it('loads the next page of that group alone, under its own view', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([{ ...late, id: 'inv-9', clientName: 'Cleo' }])));
@@ -215,7 +221,7 @@ describe('more of a group', () => {
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
 		await expect.element(testPage.getByRole('link', { name: /Cleo/ })).toBeVisible();
-		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/practices/${practiceId}/invoices?overdue=true&cursor=cursor-1`);
+		expectNextPage({ view: 'overdue', search: '', cursor: 'cursor-1' });
 	});
 
 	it('says the page did not load, with the rows still there', async () => {
@@ -356,7 +362,7 @@ describe('whose Invoices the list shows (#3763)', () => {
 		await expect.element(row(/persephone/)).toHaveAttribute('href', `/practices/${practiceId}/invoices?doula=staff-2&invoice=inv-2`);
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 		await expect.element(row(/Cleo/)).toBeVisible();
-		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/practices/${practiceId}/invoices?overdue=true&doula=staff-2&cursor=cursor-1`);
+		expectNextPage({ view: 'overdue', search: '', cursor: 'cursor-1', doula: 'staff-2' });
 	});
 
 	it('says nothing matched, with the way to every Invoice, and keeps the filter', async () => {

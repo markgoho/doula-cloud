@@ -101,14 +101,14 @@ const (
 var viewQueries = map[string]string{viewWhole: "", unpaidView: unpaidView + "=true", viewOverdue: viewOverdue + "=true"}
 
 // TestGetPracticeInvoicesHandler_EveryOrderPagesWithoutSkipOrRepeat walks
-// each order across the page boundary on each view, through the GET and the
-// POST, and requires the rows in the order's own sequence: sorted by the
+// each order across the page boundary on each view, from the GET's first page
+// and from the POST's, and requires the rows in the order's own sequence: sorted by the
 // key, then by id in the key's direction, with the first page full so a run
 // of ties straddles the cursor.
 func TestGetPracticeInvoicesHandler_EveryOrderPagesWithoutSkipOrRepeat(t *testing.T) {
 	e := newEnv(t)
 	book := e.seedOrderBook()
-	orders := []string{"sent-newest", orderOldest, "due-earliest", "due-latest", orderLarge, "amount-smallest"}
+	orders := []string{orderNewest, orderOldest, orderEarliest, orderLatest, orderLarge, orderSmall}
 
 	for view, query := range viewQueries {
 		for _, order := range orders {
@@ -139,9 +139,9 @@ func TestGetPracticeInvoicesHandler_AnEmptyOrderIsTheViewsOwn(t *testing.T) {
 	book := e.seedOrderBook()
 	for view, query := range viewQueries {
 		t.Run(view, func(t *testing.T) {
-			own := "sent-newest"
+			own := orderNewest
 			if view != viewWhole {
-				own = "due-earliest"
+				own = orderEarliest
 			}
 			want := orderedBy(book, view, own)
 			if got := rowIDs(e.walkPracticeInvoices(query)); !slices.Equal(got, want) {
@@ -161,7 +161,7 @@ func TestGetPracticeInvoicesHandler_TotalsDoNotDependOnTheOrder(t *testing.T) {
 	e.seedOrderBook()
 	want := e.practiceInvoices()
 	want.Items, want.NextCursor, want.ClientsCanPay = nil, nil, false
-	for _, order := range []string{orderOldest, "due-latest", "amount-largest"} {
+	for _, order := range []string{orderOldest, orderLatest, orderLarge} {
 		got := e.practiceInvoices("order=" + order)
 		got.Items, got.NextCursor, got.ClientsCanPay = nil, nil, false
 		if !reflect.DeepEqual(got, want) {
@@ -202,22 +202,17 @@ func TestGetPracticeInvoicesHandler_ACursorIsBoundToItsViewAndOrder(t *testing.T
 	}
 	byAmount := cursorOf("order=" + orderLarge)
 	byDefault := cursorOf()
-	byExplicit := cursorOf("order=sent-newest")
+	byExplicit := cursorOf("order=" + orderNewest)
 	unpaidByDue := cursorOf("unpaid=true")
 
-	e.expect(http.MethodGet, practiceInvoicesPath("order=amount-smallest", "cursor="+byAmount), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("cursor="+byAmount), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("unpaid=true", "order="+orderLarge, "cursor="+byAmount), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("order=sent-newest", "cursor="+byDefault), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("cursor="+byExplicit), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("overdue=true", "cursor="+unpaidByDue), http.StatusBadRequest)
-	e.expect(http.MethodGet, practiceInvoicesPath("cursor="+unpaidByDue), http.StatusBadRequest)
-
-	e.postRefused("/invoices/list", http.StatusBadRequest, reqtest.JSON(payments.PracticeInvoicesListRequest{Order: "amount-smallest", Cursor: byAmount}))
-	refusal := e.postRefused("/invoices/list", http.StatusBadRequest, reqtest.JSON(payments.PracticeInvoicesListRequest{View: "unpaid", Cursor: byDefault}))
-	if refusal.Message != "invalid cursor" {
-		t.Errorf("a cursor of another view is refused in the words the other lists use, got %q", refusal.Message)
-	}
+	e.refusesCursor(byAmount, "order="+orderSmall)
+	e.refusesCursor(byAmount)
+	e.refusesCursor(byAmount, "unpaid=true", "order="+orderLarge)
+	e.refusesCursor(byDefault, "order="+orderNewest)
+	e.refusesCursor(byExplicit)
+	e.refusesCursor(unpaidByDue, "overdue=true")
+	e.refusesCursor(unpaidByDue)
+	e.refusesCursor(byDefault, "unpaid=true")
 }
 
 // TestGetPracticeInvoicesHandler_AMalformedKeyedCursorReturns400 proves a
@@ -230,11 +225,11 @@ func TestGetPracticeInvoicesHandler_AMalformedKeyedCursorReturns400(t *testing.T
 		"time not a time":     pagecursor.EncodeKeyed("all:sent-oldest", []string{"soon"}, "id"),
 	} {
 		t.Run(name, func(*testing.T) {
-			order := "amount-largest"
+			order := orderLarge
 			if strings.Contains(name, "time") {
 				order = orderOldest
 			}
-			e.expect(http.MethodGet, practiceInvoicesPath("order="+order, "cursor="+cursor), http.StatusBadRequest)
+			e.refusesCursor(cursor, "order="+order)
 		})
 	}
 }

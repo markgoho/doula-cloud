@@ -761,7 +761,7 @@ describe('loadPracticeInvoices', () => {
 		expect(result).toEqual(body);
 	});
 
-	it('passes a cursor through for the next page', async () => {
+	it('sends the cursor of the next page in a POST body, never in the address (#4122)', async () => {
 		const fetcher = vi
 			.fn()
 			.mockResolvedValue(
@@ -770,7 +770,11 @@ describe('loadPracticeInvoices', () => {
 
 		await loadPracticeInvoices(fetcher, 'practice-1', 'a+b/c=');
 
-		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/invoices?cursor=a%2Bb%2Fc%3D');
+		expect(fetcher).toHaveBeenCalledExactlyOnceWith('/api/practices/practice-1/invoices/list', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ view: 'all', search: '', cursor: 'a+b/c=' })
+		});
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
