@@ -75,11 +75,10 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 	timezone: isOwnerOrAdmin,
 	// clientfieldtemplate/mount.go: OwnerAndAdmin.
 	clientFields: isOwnerOrAdmin,
-	// plans/mount.go: OwnerOnly (#1407). Every Staff role reads them
-	// (ADR-0008); only an Owner changes them (#2244).
-	planTemplates: isOwner,
-	carePlan: isOwner,
-	birthPlan: isOwner,
+	// plans/mount.go: OwnerAndAdmin. Every Staff role reads them (ADR-0008).
+	planTemplates: isOwnerOrAdmin,
+	carePlan: isOwnerOrAdmin,
+	birthPlan: isOwnerOrAdmin,
 	// contracts/mount.go: OwnerOnly.
 	contractTemplate: isOwner,
 	// oncall/mount.go: OwnerAndAdmin.

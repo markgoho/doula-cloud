@@ -93,8 +93,8 @@
 		{#if template.state.status === 'failed'}
 			<Notice variant="error" message={template.state.message} />
 		{/if}
-		<!-- #2244: the PUT is OwnerOnly (#1407). Anyone else reads the
-			questions, with nothing to open and no add, and is told why. -->
+		<!-- #2244: a reader the PUT refuses gets nothing to open and no add,
+			and is told why. -->
 		{#if template.state.status === 'loaded'}
 			<PracticeQuestionList
 				questions={template.state.value}
@@ -103,7 +103,7 @@
 			/>
 		{/if}
 		{#if !canChange}
-			<Text text="Only an Owner can change these" tone="muted" />
+			<Text text="Only an Owner or Admin can change these" tone="muted" />
 		{/if}
 	</stack-l>
 {/snippet}

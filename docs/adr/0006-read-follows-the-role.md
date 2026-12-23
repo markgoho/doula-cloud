@@ -4,6 +4,8 @@
 
 > **Amended 2026-12-23 on [#4250](https://github.com/markgoho/doula-cloud/issues/4250): an Admin may change the roster.** "Changing the roster stays Owner-only", below, no longer holds. [The amendment](#amendment-2026-12-23--an-admin-does-most-roster-work) says what an Admin may do and what stays with an Owner.
 
+> **Amended 2026-12-23 on [#4388](https://github.com/markgoho/doula-cloud/issues/4388): an Admin changes the plan questions.** "Only the Owner may edit it", below, holds only for the Contract's terms. [The amendment](#amendment-2026-12-23--an-admin-changes-the-plan-questions) has the rule.
+
 DoulaCloud's permission model checks who you are when you try to **change** something and almost never when you try to **look** at something. `RequireOwner` (`api/internal/staffauth/roles.go:63`) is the only role gate in the codebase, and it sits on write handlers — invite, role assignment, session revocation, Stripe Connect. `staffauth.Middleware` confirms only that a membership exists; it never reads what roles that membership holds. Every `GET` behind it is therefore open to any Staff member of the Practice.
 
 Drafting the practice-side journey maps turned that up three times in one pass: an Admin reads every filled Care Plan (`plans/template.go`), a Doula reads any Engagement's Contract amount and Invoice history for Clients who are not hers, and any Staff member reads the Practice's credit balance and purchase ledger (`billing/balance.go:86`) while buying credits is gated to an Owner or an Admin (`billing/purchase.go:33`, corrected from Owner-only by [ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)). Those are not three defects. They are one unwritten rule, and this ADR writes it.
@@ -32,7 +34,7 @@ The Staff roster is readable by an **Admin** and not by a Doula. This one cell w
 
 **And an Admin may record a Visit.** That follows from the paragraph above rather than adding to it — the roster is hers precisely so she can pick a Doula, and the picking is the point. It is stated here because [#274](https://github.com/markgoho/doula-cloud/issues/274) asked for it in so many words after finding the opposite in the code: the Visit writes were gated on the Doula role, so the screen offered the assignment to the one person whose job the glossary says it is and the API then refused her. The rule in full — who may log a Visit for herself, who may name a colleague, and who may set a Visit's date — is a write rule, so it lives in ADR-0008's write table with the rest of them, and [#268](https://github.com/markgoho/doula-cloud/issues/268) put it there.
 
-Templates are readable by everyone because a Template holds no person's information: it is the Practice's own blank stationery, and only the Owner may edit it. Gating the read protects nothing and costs a rule to test.
+Templates are readable by everyone because a Template holds no person's information: it is the Practice's own blank stationery, and at the time only the Owner could edit it. Gating the read protects nothing and costs a rule to test.
 
 "Staff-only" on the Care Plan means **not the Client**. It does not exclude a non-doula Admin. That reading was genuinely open — `GLOSSARY.md` could have been drawing a line between the office and the birth room — and it is settled the other way: one Practice is one team, and splitting the two plan types would add a rule the pilot agency never asked for.
 
@@ -101,4 +103,10 @@ Two more rules follow from it:
 - **A recovery code stops working when the person it is for becomes an Owner.** Otherwise an Admin could ask for a code while the person was a Doula, and use it on an Owner.
 - **Changes to one Practice's Memberships happen one at a time.** Two Owners who each took the role off the other at the same moment could have left the Practice with no Owner.
 
-**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the claims agreement, saying that Medicaid does not cover an Invoice's service, and the Practice's name, website, request link and templates.
+**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the claims agreement, saying that Medicaid does not cover an Invoice's service, and the Practice's name, website, request link and Contract template.
+
+## Amendment, 2026-12-23 — an Admin changes the plan questions
+
+Decided by the founder on 2026-12-23 and built on [#4388](https://github.com/markgoho/doula-cloud/issues/4388). An Owner or an Admin changes the Care Plan and Birth Plan questions. Only an Owner changes the Contract's terms. A Doula changes neither, and every Staff member still reads all three.
+
+The route and the `plan_templates` row policies both hold the plan rule. The `contract_templates` row policies stay Owner-only.

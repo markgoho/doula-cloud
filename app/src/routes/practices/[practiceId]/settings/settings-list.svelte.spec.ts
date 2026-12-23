@@ -108,7 +108,8 @@ describe('the Settings list', () => {
 		await expect.element(rowFor('Timezone')).toHaveAttribute('href', '/practices/practice-1/settings/timezone');
 		await expect.element(rowFor('Rates')).toHaveAttribute('href', '/practices/practice-1/settings/rates');
 		await expect.element(rowFor('Activity')).toBeVisible();
-		for (const ownerOnly of ['Practice name', 'Website', 'Contract', 'Care Plan', 'Two-factor authentication', 'Delete this Practice']) {
+		await expect.element(rowFor('Care Plan')).toBeVisible();
+		for (const ownerOnly of ['Practice name', 'Website', 'Contract', 'Two-factor authentication', 'Delete this Practice']) {
 			expect(rowFor(ownerOnly).query()).toBeNull();
 		}
 	});

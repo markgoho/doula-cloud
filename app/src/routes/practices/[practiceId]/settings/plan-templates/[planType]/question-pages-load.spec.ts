@@ -10,7 +10,7 @@ vi.mock('$app/paths', () => ({
 
 /*
  * #2244: a question's own page and "What kind of answer" both end in a
- * save that plans/mount.go refuses to anyone but an Owner (#1407). The
+ * save that plans/mount.go refuses to a Doula. The
  * list draws no way in for anyone else, and this load sends someone who
  * arrives by address anyway to the list, which she may read.
  */
@@ -24,8 +24,12 @@ describe('plan-templates/[planType]/+layout.ts load (#2244)', () => {
 		await expect(run(['owner'])).resolves.toEqual({});
 	});
 
-	it.each([[['admin']], [['doula']]])('sends %j to the list, on the plan type she came for', async (roles) => {
-		await expect(run(roles)).rejects.toMatchObject({
+	it('lets an Admin through', async () => {
+		await expect(run(['admin'])).resolves.toEqual({});
+	});
+
+	it('sends a Doula to the list, on the plan type she came for', async () => {
+		await expect(run(['doula'])).rejects.toMatchObject({
 			status: 307,
 			location: '/practices/practice-1/settings/plan-templates?plan=birth_plan'
 		});

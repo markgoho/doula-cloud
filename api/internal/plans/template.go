@@ -79,12 +79,9 @@ func GetTemplateHandler() apierr.Endpoint[TemplateResponse] {
 	}, planTypeGate())
 }
 
-// PutTemplateHandler lets a Practice Owner replace the full field list of
-// its Plan Template for :planType. Owner-only is enforced at the mount
-// (plans.Mount, staffauth.OwnerOnly), not here -- #1407 moved this
-// handler's own reader.Has("owner") check to that declaration, so a
-// forgotten declaration fails the binary at startup rather than silently
-// admitting every Staff member. Must be mounted through
+// PutTemplateHandler lets an Owner or an Admin replace the full field list
+// of the Practice's Plan Template for :planType. The role rule is enforced
+// at the mount (plans.Mount, staffauth.OwnerAndAdmin), not here. Must be mounted through
 // idempotency.Router.ExemptGated.
 func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {

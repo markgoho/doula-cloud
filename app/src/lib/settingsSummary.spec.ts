@@ -105,14 +105,15 @@ describe('the Settings index values', () => {
 		expect(MAY_CHANGE.delete({ roles: ['admin'] })).toBe(false);
 	});
 
-	// #2244: plans/mount.go's PUT is OwnerOnly (#1407), so the Plan
-	// Templates are the Owner's to change, as the Contract Template is.
-	it('gives the Plan Templates and the Contract Template to an Owner alone', () => {
-		for (const key of ['planTemplates', 'carePlan', 'birthPlan', 'contractTemplate'] as const) {
+	it('gives the plans to an Owner and an Admin, and the Contract Template to an Owner alone', () => {
+		for (const key of ['planTemplates', 'carePlan', 'birthPlan'] as const) {
 			expect(MAY_CHANGE[key]({ roles: ['owner'] })).toBe(true);
-			expect(MAY_CHANGE[key]({ roles: ['admin'] })).toBe(false);
+			expect(MAY_CHANGE[key]({ roles: ['admin'] })).toBe(true);
 			expect(MAY_CHANGE[key]({ roles: ['doula'] })).toBe(false);
 		}
+		expect(MAY_CHANGE.contractTemplate({ roles: ['owner'] })).toBe(true);
+		expect(MAY_CHANGE.contractTemplate({ roles: ['admin'] })).toBe(false);
+		expect(MAY_CHANGE.contractTemplate({ roles: ['doula'] })).toBe(false);
 	});
 });
 
@@ -166,7 +167,7 @@ describe('loadSettingsSummary', () => {
 		expect(shownSettings({ roles: ['doula'] })).toEqual(['carePlan', 'birthPlan', 'contractTemplate']);
 		expect(shownSettings({ roles: ['owner'] })).toContain('delete');
 		expect(shownSettings({ roles: ['owner'] })).not.toContain('planTemplates');
-		expect(shownSettings({ roles: ['admin'] })).not.toContain('carePlan');
+		expect(shownSettings({ roles: ['admin'] })).toContain('carePlan');
 	});
 
 	it('shows the number for urgent calls as a person reads it (#3933)', async () => {
