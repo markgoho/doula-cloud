@@ -175,7 +175,7 @@ describe('the timeline of births', () => {
 		await setup({ data: { ...data, now: new Date('2026-11-15T07:00:00Z'), roster: { ...roster, windows: [dueToday] } } });
 
 		await expect.element(testPage.getByRole('status')).toHaveTextContent(/Nov 14 to Dec 13/);
-		await expect.element(testPage.getByRole('list', { name: /Due today/ })).toBeInTheDocument();
+		await expect.element(testPage.getByRole('group', { name: /Due today/ })).toBeVisible();
 	});
 
 	it('stands each date over the day it names at 320px, though another birth has the short gap', async () => {
