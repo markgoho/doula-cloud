@@ -80,7 +80,7 @@ func TestEachNewYorkManagedCarePlanFollowsTheProgramAndPublishesNoRate(t *testin
 		if minutes, ok := perinatal.MinimumMinutes(); !ok || minutes != 30 {
 			t.Errorf("%s perinatal minimum = %d, %v", plan.ID, minutes, ok)
 		}
-		if plan.Retention == nil || plan.Retention.Years != 10 || plan.Retention.From != payerrates.FromService {
+		if plan.Retention == nil || plan.Retention.Years != 10 || len(plan.Retention.From) != 1 || plan.Retention.From[0].Event != payerrates.FromService {
 			t.Errorf("%s retention = %+v, want ten years from the date of service", plan.ID, plan.Retention)
 		}
 	}
@@ -247,24 +247,33 @@ func TestNewYorkSendsALateClaimOnlyWithAReasonItTakesElectronically(t *testing.T
 	}
 }
 
-func TestRetentionCountsFromPaymentForFeeForServiceAndFromServiceForManagedCare(t *testing.T) {
+func TestRetentionCountsFromTheLatestDayFeeForServiceNamesAndFromServiceForManagedCare(t *testing.T) {
 	ffs := newYork(t).Retention
 	plan := mustPayer(t, "mmc-ny-fidelis").Retention
 
-	if got, ok := ffs.Until("2027-02-01", "2027-01-05"); !ok || got != "2033-02-01" {
-		t.Errorf("FFS Until = %q, %v, want six years from payment", got, ok)
+	const early, middle, late = "2027-01-05", "2027-02-01", "2027-06-30"
+	for name, days := range map[string]payerrates.ClaimDays{
+		"payment": {Service: early, Billed: middle, Payment: late},
+		"billed":  {Service: early, Billed: late, Payment: middle},
+		"service": {Service: late, Billed: early, Payment: middle},
+		"unpaid":  {Service: early, Billed: late},
+	} {
+		if got, ok := ffs.Until(days); !ok || got != "2033-06-30" {
+			t.Errorf("%s last: FFS Until = %q, %v, want six years from the latest day", name, got, ok)
+		}
 	}
-	if got, ok := plan.Until("2027-02-01", "2027-01-05"); !ok || got != "2037-01-05" {
+	waiting := payerrates.ClaimDays{Service: early, Billed: middle, AwaitingPayment: true}
+	if got, ok := plan.Until(waiting); !ok || got != "2037-01-05" {
 		t.Errorf("MMC Until = %q, %v, want ten years from service", got, ok)
 	}
-	if _, ok := ffs.Until("", "2027-01-05"); ok {
+	if _, ok := ffs.Until(waiting); ok {
 		t.Error("a retention counted from a payment that has not happened gave a date")
 	}
-	if _, ok := ffs.Until("not a date", ""); ok {
+	if _, ok := ffs.Until(payerrates.ClaimDays{Service: "not a date"}); ok {
 		t.Error("Until accepted a date that is not a date")
 	}
 	var silent *payerrates.Retention
-	if _, ok := silent.Until("2027-02-01", "2027-01-05"); ok {
+	if _, ok := silent.Until(waiting); ok {
 		t.Error("no Retention still gave a date")
 	}
 }
@@ -356,8 +365,10 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a billing provider rule from an unlisted page":       withFact(`"billingProvider":{"groupAffiliation":true,"source":"https://elsewhere.example"}`),
 		"a statement rule from an unlisted page":              withFact(`"certificationStatement":{"source":"https://elsewhere.example"}`),
 		"a standing order dated badly":                        withFact(`"standingOrder":{"from":"June","source":"https://s.example"}`),
-		"a retention counted from nothing":                    withFact(`"retention":{"years":6,"from":"whenever","source":"https://s.example"}`),
-		"a retention of no years":                             withFact(`"retention":{"years":0,"from":"payment","source":"https://s.example"}`),
+		"a retention counted from nothing":                    withFact(`"retention":{"years":6,"from":[]}`),
+		"a retention counted from an unknown day":             withFact(`"retention":{"years":6,"from":[{"event":"whenever","source":"https://s.example"}]}`),
+		"a retention start from a page the payer omits":       withFact(`"retention":{"years":6,"from":[{"event":"billed","source":"https://elsewhere.example"}]}`),
+		"a retention of no years":                             withFact(`"retention":{"years":0,"from":[{"event":"payment","source":"https://s.example"}]}`),
 		"a rule for a denied claim that is neither way":       withFact(`"afterDenial":{"send":"fax","source":"https://s.example"}`),
 		"a rule for a denied claim from an unlisted page":     withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
 		"a filing window of no days":                          withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),

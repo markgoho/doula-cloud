@@ -83,12 +83,12 @@ func TestErase_AReturnedFileIsKeptUnderTheHoldAndErasedWhenAnOwnerFinishes(t *te
 func TestErase_AReturnedFileNoHoldCoversIsErasedWithTheClient(t *testing.T) {
 	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
 	e := newEraseEnv(t, fixture.At(now))
-	e.submitClaimThenReverseIt()
-	reversed := e.returned("835-reversed", "PCN3479")
+	e.submitClaim("", "not_sent")
+	unheld := e.returned("835-unheld", "PCN3479")
 
 	e.erase()
 
-	e.requireFile(reversed, &now)
+	e.requireFile(unheld, &now)
 	if n := e.countedFiles("erased"); n != 1 {
 		t.Errorf("the Erasure counts %d files, want 1", n)
 	}
@@ -110,12 +110,6 @@ func TestErase_AnotherClaimOfTheClientsKeepsTheFileItSharesUnderItsHold(t *testi
 	e.requireFile(shared, nil)
 }
 
-func (e *eraseEnv) submitClaimThenReverseIt() {
-	e.T.Helper()
-	e.submitClaim("", "accepted")
-	e.remitted("22", "2026-12-20", 0)
-}
-
 func (e *eraseEnv) inTx(act func(tx *sql.Tx)) {
 	e.T.Helper()
 	tx, err := e.DB.Admin.BeginTx(e.T.Context(), nil)
@@ -132,7 +126,7 @@ func (e *eraseEnv) inTx(act func(tx *sql.Tx)) {
 func TestEraseArrivedClaimFile_EmptiesOnlyAFileOfAnErasedClientWithNoOpenHold(t *testing.T) {
 	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
 	e := newEraseEnv(t, fixture.At(now))
-	e.submitClaimThenReverseIt()
+	e.submitClaim("", "not_sent")
 	arrive := func(fileID string) (erased bool) {
 		e.inTx(func(tx *sql.Tx) {
 			var err error

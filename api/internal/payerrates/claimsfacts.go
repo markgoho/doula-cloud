@@ -100,20 +100,34 @@ type AfterDenial struct {
 	Source string     `json:"source"`
 }
 
-// Counted names the date a retention period counts from.
+// Counted names a date a retention period counts from.
 type Counted string
 
 // The dates a retention period counts from.
 const (
-	FromPayment Counted = "payment"
 	FromService Counted = "service"
+	FromBilled  Counted = "billed"
+	FromPayment Counted = "payment"
 )
 
-// Retention is how long a payer requires the records behind a claim kept.
-type Retention struct {
-	Years  int     `json:"years"`
-	From   Counted `json:"from"`
+// RetentionStart is one date a payer counts from, and where it says so.
+type RetentionStart struct {
+	Event  Counted `json:"event"`
 	Source string  `json:"source"`
+}
+
+// Retention is how long a payer requires the records behind a claim kept,
+// counted from the latest of its From dates.
+type Retention struct {
+	Years int              `json:"years"`
+	From  []RetentionStart `json:"from"`
+}
+
+// ClaimDays are the days a retention period can count from. AwaitingPayment
+// is a claim still with the payer, whose payment day is not known.
+type ClaimDays struct {
+	Service, Billed, Payment string
+	AwaitingPayment          bool
 }
 
 // StandingOrder records that a statewide order satisfies the practitioner
@@ -298,16 +312,27 @@ func (f *Filing) CorrectBy(notified string) (string, bool) {
 }
 
 // Until is the day the records behind a claim may stop being kept, counted
-// from the day it was paid or the date of service as the payer says.
-func (r *Retention) Until(paidOn, dateOfService string) (string, bool) {
+// from the latest of the days the payer names. It has none while the payer
+// counts from a payment still to come.
+func (r *Retention) Until(days ClaimDays) (string, bool) {
 	if r == nil {
 		return "", false
 	}
-	from := paidOn
-	if r.From == FromService {
-		from = dateOfService
+	var latest string
+	for _, start := range r.From {
+		switch start.Event {
+		case FromService:
+			latest = max(latest, days.Service)
+		case FromBilled:
+			latest = max(latest, days.Billed)
+		case FromPayment:
+			if days.AwaitingPayment {
+				return "", false
+			}
+			latest = max(latest, days.Payment)
+		}
 	}
-	return shift(from, r.Years, 0)
+	return shift(latest, r.Years, 0)
 }
 
 func shift(date string, years, days int) (string, bool) {
@@ -379,8 +404,11 @@ func (p Payer) validateClaimsFacts() error {
 		}
 	}
 	if r := p.Retention; r != nil {
-		if r.Years <= 0 || (r.From != FromPayment && r.From != FromService) || !listed(r.Source) {
-			return fail("retention", "needs years, payment or service to count from, and a source the payer lists")
+		unusable := func(s RetentionStart) bool {
+			return !slices.Contains([]Counted{FromService, FromBilled, FromPayment}, s.Event) || !listed(s.Source)
+		}
+		if r.Years <= 0 || len(r.From) == 0 || slices.ContainsFunc(r.From, unusable) {
+			return fail("retention", "needs years, and service, billed or payment to count from, each with a source the payer lists")
 		}
 	}
 	if o := p.StandingOrder; o != nil {

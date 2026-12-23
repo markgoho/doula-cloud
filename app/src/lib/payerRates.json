@@ -927,7 +927,7 @@
       ]},
       "lateReview": {"name": "Two Year Claim Review", "for": "A delay caused by an error of the Department of Health, a local district or another state agent, or a court order to pay", "needs": "The payer's denial of the Claim as over two years old, and proof of the error or the order", "days": 60, "sendTo": ["New York State Department of Health, Two Year Claim Review, 1 Commerce Plaza, Room 1206, Albany, NY 12260", "Fax 518-473-6708", "pend@health.ny.gov"], "source": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf"},
       "afterDenial": {"send": "original", "source": "https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*"},
-      "retention": {"years": 6, "from": "payment", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 6, "from": [{"event": "service", "source": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3"}, {"event": "billed", "source": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3"}, {"event": "payment", "source": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf"}]},
       "standingOrder": {"from": "2024-06-10", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "billingProvider": {"groupAffiliation": true, "individualOwnServicesOnly": true, "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "certificationStatement": {"source": "https://www.emedny.org/info/etin/"},
@@ -977,7 +977,8 @@
         {"url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf", "title": "FAQs on Delayed Claim Submission, file dated 2021-01-06", "checked": "2026-12-22"},
         {"url": "https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf", "title": "Guide to Timely Billing, August 9, 2018", "checked": "2026-12-22"},
         {"url": "https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*", "title": "eMedNY HIPAA Support FAQs, GB01, Adjustments and Voids", "checked": "2026-12-22"},
-        {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm", "title": "Doula provider manual, record retention", "checked": "2026-09-05"},
+        {"url": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3", "title": "18 NYCRR 517.3, Audit and record retention", "checked": "2026-12-22"},
+        {"url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf", "title": "Information for All Providers, General Policy, record keeping", "checked": "2026-12-22"},
         {"url": "https://www.emedny.org/info/etin/", "title": "eMedNY, ETIN Information", "checked": "2026-12-22"},
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
         {"url": "https://www.huduser.gov/hudapi/public/usps?type=2&query=NY&year=2026&quarter=3", "title": "HUD USPS ZIP Code Crosswalk, ZIP to county, 2026 quarter 3", "checked": "2026-12-22"},
@@ -1005,7 +1006,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "141641028", "claims": "141641028", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1033,7 +1034,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "10323", "claims": "10323", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1061,7 +1062,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "11315", "claims": "11315", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1089,7 +1090,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "80141", "claims": "80141", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1117,7 +1118,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "803", "claims": "803", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "notes": ["Stedi lists 803 as Anthem Blue Cross Blue Shield of New York. Whether that id carries the HealthPlus Medicaid plan is not confirmed."],
       "sources": [],
       "claimSources": [
@@ -1146,7 +1147,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "246", "claims": "246", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "notes": ["Stedi lists 246 as Highmark Blue Cross Blue Shield (NY), Medicaid and CHP, and 55204 for the plan's other lines. Confirm which carries a Medicaid member on the first production eligibility response."],
       "sources": [],
       "claimSources": [
@@ -1175,7 +1176,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "55247", "claims": "55247", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "NOT_SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1203,7 +1204,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "95308", "claims": "95308", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "ENROLLMENT_REQUIRED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1231,7 +1232,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "13265", "claims": "13265", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1259,7 +1260,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "16146", "claims": "16146", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1287,7 +1288,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "14165", "claims": "14165", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
@@ -1315,7 +1316,7 @@
       "pools": [],
       "clearinghouse": {"eligibility": "87726", "claims": "87726", "source": "https://payers.us.stedi.com/2024-04-01/public/payers",
         "transactionSupport": {"eligibilityCheck": "SUPPORTED", "claimStatus": "SUPPORTED", "professionalClaimSubmission": "SUPPORTED", "claimPayment": "ENROLLMENT_REQUIRED"}},
-      "retention": {"years": 10, "from": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"},
+      "retention": {"years": 10, "from": [{"event": "service", "source": "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm"}]},
       "sources": [],
       "claimSources": [
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},

@@ -26,15 +26,15 @@
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
 | New York fee-for-service | 59 | 44 | 1 | 14 | 0 | 1 |
-| New York Managed Care | 12 | 5 | 0 | 7 | 0 | 0 |
+| New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 13 | 9 | 0 | 4 | 0 | 0 |
 | Sending, responses and money | 14 | 11 | 0 | 3 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **213** | **147** | **1** | **54** | **11** | **16** |
+| **All** | **213** | **146** | **1** | **55** | **11** | **16** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 110 of 176.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 109 of 176.
 
 ## New York Medicaid, fee-for-service
 
@@ -119,7 +119,7 @@
 | N55 | A correction or a withdrawal names the last paid version's number | claim/decision.go, `lastPaid` | [DF] | "Provider-initiated adjustments would use the most recent paid TCN number." | quoted | generic | After a denied adjustment too: "You would adjust the original paid claim TCN number since that is the only paid claim in eMedNY." A number from an acknowledgment is never used. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | N56 | Only a Claim with a payment standing, even one of zero, can be withdrawn with frequency 8 | claim/decision.go, `canVoid` | [TG] | "Only previously paid claims can be voided" | quoted | generic | [DF]: "a provider can void any paid claim even if the paid amount is zero". Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | N57 | A Claim refused before the payer decided it goes again as frequency 1, with the same control number | claim/refile.go:25-76 | [ST-RE] | "Same PCN as original submission", in the row for "Pre-adjudication (all payers)"; "Professional/Dental: 1 (Admit thru Discharge Claim)" for the frequency code | quoted | generic | |
-| N58 | Records are kept 6 years from payment | rates.json:914, payerrates/claimsfacts.go:194 | [DM] | "FFS records must be maintained for six years following the date of payment" | quoted | data | 18 NYCRR 504.3(a) counts from the service. Payment is later, so the longer rule is the one kept |
+| N58 | Records are kept 6 years from the latest of the last date of service, the last day the Claim was sent, and the date of payment | rates.json, `retention`; client/erasehold.go | 18 NYCRR 517.3(b)(1); [GPOL] | "for a period of six years from the date the care, services or supplies were furnished or billed, whichever is later"; "for six years following the date of payment" | quoted | data | Read again 2026-12-22 for [#3919](https://github.com/markgoho/doula-cloud/issues/3919), which reverses part of [#3479](https://github.com/markgoho/doula-cloud/issues/3479): a Claim no payer accepted counted from the service alone. The regulation was read in Cornell's copy; the state's page refused an automated request. 517.3(c): notice of an audit "shall toll the six-year period", so no timer erases. What counts as billed is in [Our own choices](#our-own-choices) |
 | N59 | The Client is never billed the difference | payments/medicaid_block.go | [PM] §13.2.3 | "Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered." | quoted | generic | 42 CFR 447.15 says it for every state |
 
 ## New York Medicaid Managed Care, 12 plans
@@ -136,7 +136,7 @@
 | M4 | Each plan pays for 8 visits and 1 birth, 30 minutes at least | rates.json:953-1278, payerrates/claimsfacts.go:273-297 | [PM] §4 | "New York State Medicaid covers doula services for Medicaid fee-for-service (FFS) and Medicaid Managed Care (MMC) members" | inferred | data | The benefit is the same. That no plan has a rule of its own is not stated. Q-PLAN |
 | M5 | A plan has no filing window on file, so no deadline is shown | payerrates/claimsfacts.go:303-312 | none | none | inferred | data | Right to leave blank. Each plan's window has to be asked for. Q-PLAN |
 | M6 | A denied plan Claim is not sent again until the plan's rule is in the file; a paid one is replaced, with no limit on tries | claim/decision.go, `resendOf` | [ST-RE] | "Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide." | inferred | data | No plan's rule was found, and a wrong guess is a second denial, so the Claim says what to ask the plan. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). Q-PLAN |
-| M7 | Records are kept 10 years from the service | rates.json, `retention` on each plan | [DM] | "MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service" | quoted | data | For a minor: 10 years, or 3 years after majority if later |
+| M7 | Records are kept 10 years from the service | rates.json, `retention` on each plan | [DM] | "MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service" | inferred | data | "May require": each plan's contract sets the period, and none has been read. The page refused an automated request on 2026-12-22 ([#3919](https://github.com/markgoho/doula-cloud/issues/3919)), so the quote is from an earlier pass. For a minor: 10 years, or 3 years after majority if later. Q-PLAN |
 | M8 | The doula needs an enrollment with the plan, with the group's NPI on it where the Practice bills as a group | rates.json:917, programenrollment/programenrollment.go:213 | [PM] §15 | the plan pays only where the doula is enrolled in fee-for-service, contracted with the plan, and billing the plan | inferred | data | The contract is stated. That the plan ties the doula to the group by NPI is not. Q-PLAN |
 | M9 | A plan Claim does not need the New York Certification Statement | rates.json, `certificationStatement` on `medicaid-ny` only | [ETIN], [PM] §15 | "any electronic transaction with eMedNY"; "The doula, doula-only group, or multi-professional group is required to begin billing the MMC member's plan" | inferred | data | Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867). No source says a plan's Claim depends on it, and a plan's Claim does not go to eMedNY. No source says in so many words that it does not |
 | M10 | A Claim to a plan needs a live claims enrollment at the clearinghouse only where the plan asks for one | rates.json, `clearinghouse.transactionSupport` on each payer | [ST-PAY] | `professionalClaimSubmission`: `SUPPORTED` for 11 of the 12, `ENROLLMENT_REQUIRED` for Independent Health; `claimPayment`: `ENROLLMENT_REQUIRED` for all 12 | quoted | data | Was wrong for 11 plans until [#3868](https://github.com/markgoho/doula-cloud/issues/3868), which also stopped asking the 12 for an eligibility enrollment and 11 for a status one. Compared with the list each week by `payer-support.yml`. A send with no live remittance enrollment needs the sender's statement; that rule is ours |
@@ -339,6 +339,7 @@ These are DoulaCloud's design. No payer states them and none needs to, so they a
 | A member ID is up to 64 letters, digits or dashes. New York's is 8 characters, "in the format AANNNNNA", and that is not checked | engagement/payer.go:495-502 | the code |
 | A date due is shown 60 days ahead | billingneeds/billingneeds.go:183-200 | [#3382](https://github.com/markgoho/doula-cloud/issues/3382) |
 | A Superbill offers T1032, T1033, S9445, 99600 and 59899, with no rate and no limit | rates.json:1717-1754 | [ADR-0075](../adr/0075-a-superbill-is-rendered-never-stored-holds-no-insurance-identifier-uses-a-fixed-diagnosis-list-and-never-passes-what-was-paid.md) |
+| A Claim is billed on each day it was sent, or queued to be. One rejected, denied, corrected, withdrawn or reversed was billed; one the clearinghouse refused, or whose send never got through, was not. A remittance that paid nothing counts like a payment. A Claim the payer has never decided has no end date; one decided once and then sent again has one, from its last send | client/erasehold.go | [#3919](https://github.com/markgoho/doula-cloud/issues/3919) |
 | The idempotency key is the control number and the version | claim/subscriber.go:16-21 | [#3474](https://github.com/markgoho/doula-cloud/issues/3474) |
 
 ## A contractor in a group
@@ -438,7 +439,7 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 
 The provider line for each plan is in [MC].
 
-- **Q-PLAN** (M3, M4, M5, M6, M8): "For doula services to a Medicaid member: Which codes, modifiers and places of service do you accept? What are your visit limits? What do you pay in New York City and in the rest of the state? How long after the date of service can a claim be filed, and how long after a denial can it be corrected? Is a denied claim sent again as frequency 1 or 7? How do you link a doula to a group?"
+- **Q-PLAN** (M3, M4, M5, M6, M7, M8): "For doula services to a Medicaid member: Which codes, modifiers and places of service do you accept? What are your visit limits? What do you pay in New York City and in the rest of the state? How long after the date of service can a claim be filed, and how long after a denial can it be corrected? Is a denied claim sent again as frequency 1 or 7? How do you link a doula to a group? How many years must a doula keep a member's records, and from which day: the service, the claim or the payment?"
 
 ### Stedi
 
@@ -474,6 +475,7 @@ Support, from the Practice-facing Stedi account.
 - **PM**: eMedNY, [Doula Services Policy Manual](https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf), March 2026
 - **BG**: eMedNY, [Doula Services Professional Billing Guidelines](https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf), January 2024
 - **GB**: eMedNY, [Information for All Providers, General Billing](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf), June 9, 2025
+- **GPOL**: eMedNY, [Information for All Providers, General Policy](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf), version 2022-2, December 30, 2022
 - **GP837**: eMedNY, [General Professional Billing Guidelines](https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf), January 2022, the entries for CLM05-3 and REF F8
 - **TG**: eMedNY, [Guide to Timely Billing](https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf), 2018
 - **DF**: eMedNY, [FAQs on Delayed Claim Submission](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf), file dated January 6, 2021
@@ -508,6 +510,7 @@ Support, from the Practice-facing Stedi account.
 [PM]: https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf
 [BG]: https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf
 [GB]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf
+[GPOL]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf
 [GP837]: https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf
 [TG]: https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf
 [DF]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf

@@ -46,8 +46,8 @@ func TestRemittance_ForAClientErasedUnderAHoldIsAppliedAndItsFileKept(t *testing
 		t.Errorf("paid_on = %v, want the payment recorded so the hold can end", paidOn)
 	}
 	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.PracticeURL("/clients/"+e.Engagement.Client.ID+"/erasure-hold"), http.StatusOK, e.SignedIn)
-	if hold.Until == nil || *hold.Until != "2033-03-18" {
-		t.Errorf("hold until = %v, want six years from the payment", hold.Until)
+	if hold.Until == nil || *hold.Until != "2033-03-20" {
+		t.Errorf("hold = %+v, want six years from the day it was sent, two days after the payment's date", hold)
 	}
 	if n := e.filesKeptAsReceived(); n != 1 {
 		t.Errorf("files kept as received = %d, want 1 under the hold", n)
@@ -58,23 +58,23 @@ func TestRemittance_ForAClientErasedUnderAHoldIsAppliedAndItsFileKept(t *testing
 	reqtest.ExpectStatus(t, http.MethodGet, e.PracticeURL("/activity?engagement="+e.Engagement.ID), http.StatusOK, e.SignedIn)
 }
 
-func TestRemittance_ForAClientErasedWithNothingHeldIsAppliedAndItsFileErasedOnArrival(t *testing.T) {
+func TestRemittance_ForAClientWhoseHoldIsFinishedIsAppliedAndItsFileErasedOnArrival(t *testing.T) {
 	e := newEnv(t, fixture.AlsoMounting(fixture.Routes(client.Mount)))
 	v := e.sent()
-	reversal := paying(v.PatientControlNumber, 0)
-	reversal.StatusCode = "22"
-	e.remit("TRN-1", reversal)
-	if held := e.eraseClient().Held; held != nil {
-		t.Fatalf("held = %+v, want nothing held for a reversed Claim", held)
+	e.eraseClient()
+	if _, err := e.DB.Admin.ExecContext(t.Context(),
+		`UPDATE client_erasure_holds SET finished_at = now(), finished_by = $1, given_name = NULL, family_name = NULL, preferred_name = NULL, date_of_birth = NULL,
+		        address_line1 = NULL, address_line2 = NULL, address_locality = NULL, address_region = NULL, address_postal_code = NULL`, e.Staff.ID); err != nil {
+		t.Fatal(err)
 	}
 
-	e.remit("TRN-2", reversal)
+	e.remit("TRN-1", paying(v.PatientControlNumber, 9375))
 
-	if e.count("claim_payments") != 2 {
-		t.Error("the second remittance was not applied")
+	if e.count("claim_payments") != 1 {
+		t.Error("the remittance was not applied")
 	}
 	if n := e.filesKeptAsReceived(); n != 0 {
-		t.Errorf("files kept as received = %d, want none for an erased Client", n)
+		t.Errorf("files kept as received = %d, want none once the hold is finished", n)
 	}
 	if erased := e.lastArrival("fileErased"); erased == nil || *erased != "true" {
 		t.Errorf("fileErased = %v, want the entry to say the file was emptied", erased)

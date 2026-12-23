@@ -859,11 +859,11 @@ describe('Held records', () => {
 			hold: { held: true, until: '2032-12-10', canFinish: true }
 		});
 
-		await expect.element(testPage.getByText(/kept until Dec 10, 2032/)).toBeVisible();
+		await expect.element(testPage.getByRole('definition').filter({ hasText: 'Dec 10, 2032' })).toBeVisible();
 		await testPage.getByRole('button', { name: /^Finish deleting .*records$/ }).click();
 		await testPage.getByRole('button', { name: 'Finish deleting', exact: true }).click();
 
-		await expect.element(testPage.getByText(/kept until Dec 10, 2032/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('definition').filter({ hasText: 'Dec 10, 2032' })).not.toBeInTheDocument();
 	});
 
 });

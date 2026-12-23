@@ -19,14 +19,14 @@ describe('Held records', () => {
 	it('says what is kept and until when, with no button before then', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText(/kept until Dec 10, 2032/)).toBeVisible();
+		await expect.element(testPage.getByRole('definition').filter({ hasText: 'Dec 10, 2032' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: /Finish deleting/ })).not.toBeInTheDocument();
 	});
 
-	it('says the time counts from payment while the claim is unpaid', async () => {
+	it('gives no date while the claim is unpaid', async () => {
 		await setup({ hold: { held: true, awaitingPayment: true, canFinish: false } });
 
-		await expect.element(testPage.getByText(/counts from the day the claim is paid/)).toBeVisible();
+		await expect.element(testPage.getByText('Claim not paid')).toBeVisible();
 	});
 
 	it('finishes after the dialog once the period has ended', async () => {

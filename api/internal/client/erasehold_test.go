@@ -47,8 +47,51 @@ func (e *eraseEnv) submitClaim(paidOn, outcome string) (periodID string) {
 		        recommendation_source = 'https://example.org/standing-order' WHERE id = $1`, versionID, e.Staff.ID)
 	mustExec(e.T, db,
 		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, requested_by, status, created_at, sent_at, outcome, answered_at)
-		 VALUES ($1, $2, $3, $4, 'sent', now(), now(), $5, now())`, e.Practice.ID, claimID, versionID, e.Staff.ID, outcome)
+		 VALUES ($1, $2, $3, $4, 'sent', $6, $6, $5, $6)`, e.Practice.ID, claimID, versionID, e.Staff.ID, outcome, serviceDayNoon)
 	return periodID
+}
+
+// serviceDayNoon is when the seeded Claim was sent: the day of its Visit.
+var serviceDayNoon = time.Date(2026, 12, 1, 17, 0, 0, 0, time.UTC)
+
+func (e *eraseEnv) sentAt(at time.Time) {
+	e.T.Helper()
+	mustExec(e.T, e.DB.Admin, `UPDATE claim_submissions SET created_at = $1, sent_at = $1`, at)
+}
+
+// sendAgain adds a later version of the seeded Claim, sent at the instant with
+// the outcome.
+func (e *eraseEnv) sendAgain(at time.Time, outcome string) {
+	e.T.Helper()
+	db := e.DB.Admin
+	mustExec(e.T, db,
+		`INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number, corrects_version_id, payer_claim_number)
+		 SELECT practice_id, claim_id, 2, '7', 'AGAIN3919', id, 'ICN-1' FROM claim_versions WHERE patient_control_number = 'PCN3479'`)
+	mustExec(e.T, db,
+		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, answered_at)
+		 SELECT practice_id, claim_id, id, 'sent', $1, $1, $2, $1 FROM claim_versions WHERE patient_control_number = 'AGAIN3919'`, at, outcome)
+	mustExec(e.T, db, `UPDATE claim_versions SET status = 'frozen', frozen_at = $1 WHERE patient_control_number = 'AGAIN3919'`, at)
+}
+
+func (e *eraseEnv) requireHeldUntil(got *client.HeldSummary, want string) {
+	e.T.Helper()
+	if got == nil || got.Until == nil || *got.Until != want || got.AwaitingPayment {
+		e.T.Fatalf("Held = %+v, want it to end on %s", got, want)
+	}
+}
+
+func (e *eraseEnv) refuseFinish(at time.Time, until string) {
+	e.T.Helper()
+	e.MoveClockTo(at)
+	if refused := reqtest.Expect[apierr.APIError](e.T, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, e.As(e.Staff)); !strings.Contains(refused.Message, until) {
+		e.T.Errorf("refusal at %s = %q, want it to name %s", at, refused.Message, until)
+	}
+}
+
+func (e *eraseEnv) finish(at time.Time) {
+	e.T.Helper()
+	e.MoveClockTo(at)
+	reqtest.ExpectStatus(e.T, http.MethodPost, e.holdURL()+"/finish", http.StatusOK, e.As(e.Staff))
 }
 
 func mustExec(t *testing.T, db *sql.DB, query string, args ...any) {
@@ -102,7 +145,7 @@ func (e *eraseEnv) withdraw() {
 		 SELECT practice_id, claim_id, 2, '8', 'VOID3476', id, 'ICN-1' FROM claim_versions WHERE patient_control_number = 'PCN3479'`)
 	mustExec(e.T, e.DB.Admin,
 		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, answered_at)
-		 SELECT practice_id, claim_id, id, 'sent', now(), now(), 'accepted', now() FROM claim_versions WHERE patient_control_number = 'VOID3476'`)
+		 SELECT practice_id, claim_id, id, 'sent', $1, $1, 'accepted', $1 FROM claim_versions WHERE patient_control_number = 'VOID3476'`, serviceDayNoon.AddDate(0, 0, 9))
 	mustExec(e.T, e.DB.Admin, `UPDATE claim_versions SET status = 'frozen', frozen_at = now() WHERE patient_control_number = 'VOID3476'`)
 }
 
@@ -150,25 +193,21 @@ func TestErase_AClaimWhosePayerRejectedTheWithdrawalStillHolds(t *testing.T) {
 	}
 }
 
-func TestErase_AVoidedClaimHoldsNothing(t *testing.T) {
+func TestErase_AWithdrawnClaimCountsFromTheDayItWasLastSent(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
 	e.withdraw()
 	e.answer("VOID3476", true)
 
-	if got := e.erasureResponse(); got.Held != nil {
-		t.Errorf("Held = %+v, want nothing held for a Claim whose withdrawal the payer accepted", got.Held)
-	}
+	e.requireHeldUntil(e.erasureResponse().Held, "2032-12-10")
 }
 
-func TestErase_AClaimThePayerReversedHoldsNothing(t *testing.T) {
+func TestErase_AClaimThePayerReversedCountsFromTheReversal(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
 	e.remitted("22", "2026-12-20", 0)
 
-	if got := e.erasureResponse(); got.Held != nil {
-		t.Errorf("Held = %+v, want nothing held for a reversed Claim", got.Held)
-	}
+	e.requireHeldUntil(e.erasureResponse().Held, "2032-12-20")
 }
 
 func TestErase_AClaimWhosePaymentWasReplacedStillHolds(t *testing.T) {
@@ -207,15 +246,79 @@ func TestErase_AClaimNeverPaidCountsFromItsFinalRemittance(t *testing.T) {
 	}
 }
 
-func TestErase_AClaimThePayerNeverAcceptedCountsFromTheLastDateOfService(t *testing.T) {
+func TestErase_AClaimSentLateAndNeverAcceptedIsHeldSixYearsFromTheDayItWasSent(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2027, 6, 1, 12, 0, 0, 0, time.UTC)))
+	e.submitClaim("", "accepted")
+	lateOnMay15InNewYork := time.Date(2027, 5, 16, 2, 30, 0, 0, time.UTC)
+	e.sentAt(lateOnMay15InNewYork)
+	e.answer("PCN3479", false)
+	file := e.returned("277-late", "PCN3479")
+
+	e.requireHeldUntil(e.erasureResponse().Held, "2033-05-15")
+
+	sixYearsFromService := time.Date(2032, 12, 1, 12, 0, 0, 0, time.UTC)
+	e.refuseFinish(sixYearsFromService, "May 15, 2033")
+	stillMay14InNewYork := time.Date(2033, 5, 15, 3, 0, 0, 0, time.UTC)
+	e.refuseFinish(stillMay14InNewYork, "May 15, 2033")
+	e.requireFile(file, nil)
+
+	end := time.Date(2033, 5, 15, 5, 0, 0, 0, time.UTC)
+	e.finish(end)
+	e.requireFile(file, &end)
+}
+
+func TestErase_ARejectedClaimWhoseNextSendTheClearinghouseRefusedKeepsItsDate(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")
 	e.answer("PCN3479", false)
+	e.sendAgain(time.Date(2027, 2, 1, 17, 0, 0, 0, time.UTC), "not_sent")
 
-	got := e.erasureResponse()
-	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-01" || got.Held.AwaitingPayment {
-		t.Fatalf("Held = %+v, want it to end on 2032-12-01, six years from the last date of service", got.Held)
+	e.requireHeldUntil(e.erasureResponse().Held, "2032-12-01")
+}
+
+func TestErase_AQueuedClaimHoldsOpenEnded(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	mustExec(t, e.DB.Admin, `UPDATE claim_submissions SET status = 'pending', sent_at = NULL, outcome = NULL, answered_at = NULL`)
+
+	if got := e.erasureResponse(); got.Held == nil || !got.Held.AwaitingPayment {
+		t.Errorf("Held = %+v, want open-ended while the send is queued", got.Held)
 	}
+}
+
+func TestFinishErasure_ASendOrAPaymentAfterTheErasureMovesTheEnd(t *testing.T) {
+	cases := map[string]func(e *eraseEnv){
+		"a correction sent": func(e *eraseEnv) { e.sendAgain(time.Date(2028, 1, 10, 17, 0, 0, 0, time.UTC), "accepted") },
+		"a payment":         func(e *eraseEnv) { e.remitted("1", "2028-01-10", 9375) },
+	}
+	for name, later := range cases {
+		t.Run(name, func(t *testing.T) {
+			e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)))
+			e.submitClaim("2026-12-10", "accepted")
+			e.requireHeldUntil(e.erasureResponse().Held, "2032-12-10")
+
+			later(e)
+
+			e.refuseFinish(time.Date(2032, 12, 10, 12, 0, 0, 0, time.UTC), "January 10, 2034")
+			e.finish(time.Date(2034, 1, 10, 12, 0, 0, 0, time.UTC))
+		})
+	}
+}
+
+func TestFinishErasure_APaymentAfterTheFinishReopensNothing(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)))
+	e.submitClaim("2026-12-10", "accepted")
+	e.erase()
+	finishedAt := time.Date(2032, 12, 10, 12, 0, 0, 0, time.UTC)
+	e.finish(finishedAt)
+
+	e.remitted("1", "2032-12-11", 100)
+
+	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, e.As(e.Staff))
+	if hold.Held || hold.FinishedAt == nil || !hold.FinishedAt.Equal(finishedAt) || hold.Until != nil {
+		t.Errorf("hold = %+v, want it to stay finished", hold)
+	}
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, e.As(e.Staff))
 }
 
 func TestErase_AClaimStillWithThePayerHoldsOpenEnded(t *testing.T) {

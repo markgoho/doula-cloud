@@ -271,7 +271,7 @@ func EraseEligibilityHandler() apierr.Endpoint[EraseEligibility] {
 				return
 			}
 			out.UnsettledInvoices = unsettled
-			claims, err := submittedClaims(r.Context(), c.Tx, clientID)
+			claims, err := submittedClaims(r.Context(), c.Tx, c.PracticeID, clientID)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

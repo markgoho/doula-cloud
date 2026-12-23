@@ -14,13 +14,13 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 )
 
 // The wording the Client is told where fields are held, fixed by ADR-0031's
 // amendment (#1094). The second form is the same sentence for a Claim not yet
-// paid, when the day it ends is not known: the retention period counts from
-// the payment.
+// paid, when the day it ends is not known.
 const (
 	heldNoticeDated = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until %s. After that date, your doula can finish deleting them too."
 	heldNoticeOpen  = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until the period the law sets ends, which counts from the day the claim is paid. After that date, your doula can finish deleting them too."
@@ -34,53 +34,54 @@ const (
 // submittedClaimLines picks the lines of every frozen Claim version the
 // clearinghouse took (or still has queued) on an Engagement of the Client in
 // $1. A version the clearinghouse's own edits refused, or whose send gave up,
-// never reached a payer and holds nothing, and neither does a Claim whose
-// withdrawal (frequency code 8) the payer accepted: a 277CA accepting it, or
-// an 835 for it or reversing the Claim. A payer also reverses a payment it is
-// replacing with another, and that Claim is still paid; one sent again since
-// the reversal is with the payer.
+// was never submitted to a payer and holds nothing. A Claim withdrawn or
+// reversed since was submitted all the same, and holds (#3919).
 const submittedClaimLines = `
 	FROM claim_lines l
 	JOIN claim_versions v ON v.id = l.version_id AND v.status = 'frozen'
 	JOIN claims c ON c.id = v.claim_id
 	JOIN engagements e ON e.id = c.engagement_id
 	WHERE e.client_id = $1
-	  AND EXISTS (SELECT 1 FROM claim_submissions s
-	               WHERE s.version_id = v.id AND s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent')
-	  AND NOT EXISTS (SELECT 1 FROM claim_versions w
-	                   WHERE w.claim_id = c.id AND w.frequency_code = '8' AND w.status = 'frozen'
-	                     AND (EXISTS (SELECT 1 FROM claim_acknowledgments a WHERE a.version_id = w.id AND a.accepted)
-	                          OR EXISTS (SELECT 1 FROM claim_payments p WHERE p.version_id = w.id)))
-	  AND NOT (EXISTS (SELECT 1 FROM claim_payments p JOIN claim_versions r ON r.id = p.version_id
-	                    WHERE p.claim_id = c.id AND p.status_code = '22'
-	                      AND NOT EXISTS (SELECT 1 FROM claim_versions n WHERE n.claim_id = c.id AND n.version > r.version
-	                                         AND n.frequency_code <> '8' AND n.status = 'frozen'))
-	           AND (SELECT sum(p.paid_cents) FROM claim_payments p WHERE p.claim_id = c.id) <= 0)`
+	  AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND ` + submitted + `)`
 
-// outcomeDate is the day a Claim's retention period counts from when no
-// payment was made: the date of a final remittance that paid nothing, else,
-// where the payer never accepted the Claim and nothing came after, the last
-// date of service. An empty result is a Claim still with the payer.
-const outcomeDate = `COALESCE(c.paid_on::text,
-	(SELECT max(COALESCE(p.paid_on, p.received_at::date))::text FROM claim_payments p
-	  WHERE p.claim_id = c.id AND p.paid_cents = 0 AND p.status_code IN ('1', '2', '3', '4')),
-	CASE WHEN NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.claim_id = c.id)
-	      AND EXISTS (SELECT 1 FROM claim_acknowledgments a
-	                   WHERE a.claim_id = c.id AND NOT a.accepted
-	                     AND a.version_id = (SELECT n.id FROM claim_versions n WHERE n.claim_id = c.id AND n.status = 'frozen'
-	                                          ORDER BY n.version DESC LIMIT 1))
-	     THEN max(l.service_date)::text END, '')`
+const submitted = `s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent'`
+
+// billedDay is the last day the Claim was sent, in the Practice's zone ($2).
+const billedDay = `(SELECT max((COALESCE(s.sent_at, s.created_at) AT TIME ZONE $2)::date) FROM claim_submissions s
+	  WHERE s.claim_id = c.id AND ` + submitted + `)::text`
+
+// paymentDay is the day of the Claim's last remittance, whatever it paid.
+const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(COALESCE(p.paid_on, (p.received_at AT TIME ZONE $2)::date))
+	  FROM claim_payments p WHERE p.claim_id = c.id))::text, '')`
+
+// decided is whether the payer has finished with the Claim: it paid, said it
+// pays nothing, reversed the Claim, took its withdrawal, or rejected the
+// newest version it was sent.
+const decided = `(c.paid_on IS NOT NULL
+	OR EXISTS (SELECT 1 FROM claim_payments p JOIN claim_versions pv ON pv.id = p.version_id WHERE p.claim_id = c.id
+	            AND (p.status_code = '22' OR pv.frequency_code = '8' OR (p.paid_cents = 0 AND p.status_code IN ('1', '2', '3', '4'))))
+	OR EXISTS (SELECT 1 FROM claim_acknowledgments a JOIN claim_versions w ON w.id = a.version_id
+	            WHERE a.claim_id = c.id AND a.accepted AND w.frequency_code = '8')
+	OR (NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.claim_id = c.id)
+	    AND EXISTS (SELECT 1 FROM claim_acknowledgments a WHERE a.claim_id = c.id AND NOT a.accepted
+	                 AND a.version_id = (SELECT n.id FROM claim_versions n WHERE n.claim_id = c.id AND n.status = 'frozen'
+	                                       AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = n.id AND ` + submitted + `)
+	                                      ORDER BY n.version DESC LIMIT 1))))`
 
 type submittedClaim struct {
-	payerID     string
-	paidOn      string
-	lastService string
+	payerID string
+	days    payerrates.ClaimDays
 }
 
-func submittedClaims(ctx context.Context, tx *sql.Tx, clientID string) ([]submittedClaim, error) {
+func submittedClaims(ctx context.Context, tx *sql.Tx, practiceID, clientID string) ([]submittedClaim, error) {
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
+		return nil, fmt.Errorf("client: read submitted claims: %w", err)
+	}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT c.id, l.payer_id, `+outcomeDate+`, max(l.service_date)::text`+submittedClaimLines+`
-		 GROUP BY c.id, l.payer_id, c.paid_on ORDER BY c.id`, clientID)
+		`SELECT l.payer_id, max(l.service_date)::text, `+billedDay+`, `+paymentDay+`, NOT `+decided+submittedClaimLines+`
+		 GROUP BY c.id, l.payer_id, c.paid_on ORDER BY c.id`, clientID, zone.String())
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("client: read submitted claims: %w", err)
@@ -88,9 +89,8 @@ func submittedClaims(ctx context.Context, tx *sql.Tx, clientID string) ([]submit
 	defer func() { _ = rows.Close() }()
 	var out []submittedClaim
 	for rows.Next() {
-		var id string
 		var sc submittedClaim
-		if err := rows.Scan(&id, &sc.payerID, &sc.paidOn, &sc.lastService); err != nil {
+		if err := rows.Scan(&sc.payerID, &sc.days.Service, &sc.days.Billed, &sc.days.Payment, &sc.days.AwaitingPayment); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan submitted claim: %w", err)
 		}
@@ -104,8 +104,9 @@ func submittedClaims(ctx context.Context, tx *sql.Tx, clientID string) ([]submit
 }
 
 // holdEnd is the day the latest of the Claims' retention periods ends, from
-// the payer's own rule in the rates file. A Claim whose period counts from a
-// payment not yet made, or whose payer states no period, keeps the hold open.
+// the payer's own rule in the rates file. It is computed on every read, so a
+// later send or payment moves it. A Claim whose period counts from a payment
+// not yet made, or whose payer states no period, keeps the hold open.
 func holdEnd(claims []submittedClaim) (until string, open bool) {
 	file := payerrates.Must()
 	for _, c := range claims {
@@ -113,7 +114,7 @@ func holdEnd(claims []submittedClaim) (until string, open bool) {
 		if !ok {
 			return "", true
 		}
-		end, ok := payer.Retention.Until(c.paidOn, c.lastService)
+		end, ok := payer.Retention.Until(c.days)
 		if !ok {
 			return "", true
 		}
@@ -144,7 +145,7 @@ func summarize(claims []submittedClaim) HeldSummary {
 // no Claim was submitted on one of her Engagements: nothing is held for a
 // Practice that merely could have billed.
 func holdClaimFields(ctx context.Context, tx *sql.Tx, practiceID, clientID string, now time.Time) (*HeldSummary, error) {
-	claims, err := submittedClaims(ctx, tx, clientID)
+	claims, err := submittedClaims(ctx, tx, practiceID, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
@@ -192,7 +193,7 @@ type Hold struct {
 	MemberIDs       []string    `json:"memberIds,omitempty"`
 }
 
-func readHold(ctx context.Context, tx *sql.Tx, clientID string, forUpdate bool) (Hold, error) {
+func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forUpdate bool) (Hold, error) {
 	query := `SELECT held_at, finished_at, given_name, family_name, preferred_name, date_of_birth::text,
 	                 address_line1, address_line2, address_locality, address_region, address_postal_code
 	            FROM client_erasure_holds WHERE client_id = $1`
@@ -218,16 +219,39 @@ func readHold(ctx context.Context, tx *sql.Tx, clientID string, forUpdate bool) 
 		return out, nil
 	}
 	out.Fields = &f
-	claims, err := submittedClaims(ctx, tx, clientID)
+	if forUpdate {
+		if err := lockClaims(ctx, tx, clientID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return Hold{}, err
+		}
+	}
+	zone, err := practicetimezone.Load(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
+		return Hold{}, fmt.Errorf("client: read hold: %w", err)
+	}
+	claims, err := submittedClaims(ctx, tx, practiceID, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Hold{}, err
 	}
 	summary := summarize(claims)
 	out.Until, out.AwaitingPayment, out.Notice = summary.Until, summary.AwaitingPayment, summary.Notice
-	out.CanFinish = summary.Until != nil && clock.Now(ctx).UTC().Format(time.DateOnly) >= *summary.Until
+	out.CanFinish = summary.Until != nil && clock.Now(ctx).In(zone).Format(time.DateOnly) >= *summary.Until
 	out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID)
 	return out, err
+}
+
+// lockClaims holds off a send or a payment on the Client's Claims until the
+// caller's transaction ends, so a hold is never finished on a date one of
+// them is moving.
+func lockClaims(ctx context.Context, tx *sql.Tx, clientID string) error {
+	if _, err := tx.ExecContext(ctx,
+		`SELECT c.id FROM claims c JOIN engagements e ON e.id = c.engagement_id WHERE e.client_id = $1 ORDER BY c.id FOR UPDATE OF c`, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("client: lock claims: %w", err)
+	}
+	return nil
 }
 
 func heldMemberIDs(ctx context.Context, tx *sql.Tx, clientID string) ([]string, error) {
@@ -250,7 +274,7 @@ func HoldHandler() apierr.Endpoint[Hold] {
 		if _, ok := lookupErasedAt(w, r, c.Tx, c.ID("clientId"), c.PracticeID, false); !ok {
 			return
 		}
-		hold, err := readHold(r.Context(), c.Tx, c.ID("clientId"), false)
+		hold, err := readHold(r.Context(), c.Tx, c.PracticeID, c.ID("clientId"), false)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -272,7 +296,7 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 		if _, ok := lookupErasedAt(w, r, c.Tx, clientID, c.PracticeID, false); !ok {
 			return
 		}
-		hold, err := readHold(ctx, c.Tx, clientID, true)
+		hold, err := readHold(ctx, c.Tx, c.PracticeID, clientID, true)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -300,7 +324,7 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		finished, err := readHold(ctx, c.Tx, clientID, false)
+		finished, err := readHold(ctx, c.Tx, c.PracticeID, clientID, false)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

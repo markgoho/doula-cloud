@@ -3,8 +3,8 @@
 	import { formatCalendarDay } from '#lib/dates.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import Text from '#lib/components/atoms/Text.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 
 	interface Properties {
 		hold: ErasureHold;
@@ -17,15 +17,16 @@
 
 	let isConfirmOpen = $state(false);
 
-	const keptUntil = $derived(
+	const facts: RecordFact[] = $derived([
+		{ label: 'Kept', value: 'Name, date of birth, address, member ID' },
+		{ label: 'Why', value: 'Medicaid claim' },
 		hold.until
-			? `${name}'s name, date of birth, address and member ID are kept until ${formatCalendarDay(hold.until)}, because a Medicaid claim was sent for ${name}'s care.`
-			: `${name}'s name, date of birth, address and member ID are kept because a Medicaid claim was sent for ${name}'s care. The time counts from the day the claim is paid.`
-	);
+			? { label: 'Kept until', value: formatCalendarDay(hold.until), datetime: hold.until }
+			: { label: 'Kept until', value: 'No date yet', more: 'Claim not paid' }
+	]);
 </script>
 
-<Text text={keptUntil} />
-<Text text="Nothing deletes them on its own. After that date you can finish deleting them." />
+<RecordFacts {facts} />
 {#if error}
 	<Notice variant="error" message={error} />
 {/if}
