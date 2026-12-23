@@ -801,6 +801,28 @@ describe('the Practice landing page', () => {
 			await expect.element(testPage.getByText(/^Charlene Boateng-Okonkwo declined, /)).toBeVisible();
 		});
 
+		it('says why a birth nobody covers has no Doula, on its one row', async () => {
+			const window = tonightRoster.windows.find(({ clientName }) => clientName === 'Morgan Grier')!;
+			await choose('Morgan Grier', 'No Doula, login deleted', {
+				'no-doula-yet': jsonResponse({
+					items: [
+						{
+							reason: 'login_deleted',
+							engagementId: window.engagementId,
+							clientName: window.clientName,
+							kind: 'birth',
+							name: '',
+							at: '2026-10-30T15:00:00Z'
+						}
+					],
+					hasMore: false
+				})
+			});
+
+			await expect.element(testPage.getByText(/^Login deleted, /)).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Morgan Grier/ }).elements()).toHaveLength(0);
+		});
+
 		it('names the days she is away with no backup', async () => {
 			await choose('January 10 and 11', 'Away, no backup', {}, { roles: ['owner', 'doula'] });
 
