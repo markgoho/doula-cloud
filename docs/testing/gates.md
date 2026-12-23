@@ -180,7 +180,7 @@ The lock is a directory created with a non-recursive `mkdir`, which is the atomi
 
 **Waiters are served in the order they arrived** ([#4042](https://github.com/markgoho/doula-cloud/issues/4042)). Each one creates an empty file in `pre-commit-gate.lock.queue`, beside the lock, named `<number>-<pid>` and numbered one past the highest there. Only the waiter with no live ticket ahead of it tries for the lock. The order comes from the number, never from a clock. A ticket goes when its waiter takes the lock or is interrupted (`SIGINT`, `SIGTERM`, `SIGHUP`), and the next waiter to poll removes the ticket of a process that is gone. A ticket whose pid was reused, or whose process is suspended, looks alive, so the waiter behind it removes it after the lock has stood free for 30 seconds with that ticket at the head. The queue decides only who may try: the lock's `mkdir` still decides who runs, so a wrong queue can cost a push its turn but cannot start a second run.
 
-The number of runs allowed at once is `MAX_CONCURRENT_RUNS` in the script, which is one. `GATE_LOCK_LIMIT` in a push's environment overrides it for that push, which still waits for its turn in the queue. With a limit of two, the second run holds `pre-commit-gate.lock-2`, and the waiter at the head takes whichever is free.
+The number of runs allowed at once is `MAX_CONCURRENT_RUNS` in the script, which is one ("Two at once, measured" below says why). `GATE_LOCK_LIMIT` in a push's environment overrides it for that push, which still waits for its turn in the queue. With a limit of two, the second run holds `pre-commit-gate.lock-2`, and the waiter at the head takes whichever is free.
 
 **Every path through it fails open**, because a gate that wedges every commit is worse than the memory pressure it prevents:
 
@@ -220,6 +220,25 @@ Three sessions committing at once cost about a fifth more than one, not three ti
 The unlocked row was deliberately **not** reproduced. Doing so means intentionally exhausting memory on a machine with other live agent sessions mid-commit, and the figure is already known from the per-gate one: ~18 GB against the ~10.5 GB of non-repo residents #936 measured is well past 24 GB, the same arithmetic that killed a commit at two *uncapped* gates in #935.
 
 **Do not read the renderer count as a worker count.** A single capped gate was observed at both 6 and 12 `--type=renderer` processes across runs of the same command, so the number does not map one-to-one onto the `maxWorkers` cap of 6 and the reason for the spread was not chased down. Compare it against the one-gate row above, never against the cap. [#937](https://github.com/markgoho/doula-cloud/issues/937) sized Playwright's workers without it for exactly this reason — it took the worker count from Playwright's own `Running N tests using M workers` line and the cost from sampled RSS, and [`e2e.md`](e2e.md)'s "What the e2e suite costs, and why its workers are capped" is what that measured.
+
+### Two at once, measured: the limit stays at one
+
+The table above is from a 24 GB machine. Work has since moved to one with 16 CPUs and 47 GB for WSL, so two gates at once was measured there on 2026-12-22 ([#4042](https://github.com/markgoho/doula-cloud/issues/4042)). Other sessions were working throughout, so the load average is part of each row. Each pair is one run started with `SKIP_GATE_LOCK=1` beside the real push that held the lock, and the two did not start together.
+
+| | Run time | Peak memory of one gate | Load average | Failed tests |
+| --- | --- | --- | --- | --- |
+| One alone, first | 242s | 6.4 GB | 16 | 0 |
+| One alone, second | 244s | 7.0 GB | 14 | 0 |
+| Pair 1 | 475s, and 334s for the push it overlapped for 68% of its run | 6.6 GB and 7.9 GB | 32 to 38 | 0 |
+| Pair 2 | 396s, and 372s for the push it overlapped for 81% of its run | 7.6 GB and 7.0 GB | 19 to 30 | 0 |
+
+- **Memory is no longer the limit.** At least 21 GB stayed available through both pairs.
+- **CPU is.** One gate alone already keeps the load average near the 16 CPUs. Counting only the time they overlapped, the two pairs did 1.11 and 1.19 times the work of one gate alone, and each run took 1.4 to 2 times as long.
+- **Reliability is not shown.** No test failed, but four runs cannot show that failures stay as rare. The failures seen under load are spec timeouts, and a run at half speed is closer to every timeout. One failed push costs a whole extra run, so about one more failure in seven would cancel the gain.
+
+A gain that small also makes the wait longer for a pair of pushes: they finish at about 243s and 486s one after the other, and both at about 400s together. So `MAX_CONCURRENT_RUNS` stays at one. Measure again if the gate gets lighter on CPU or the machine gets more of them.
+
+The memory columns come from two instruments: the run started for the measurement was in its own cgroup (anonymous and shared memory), and the real pushes were sampled every 3 seconds as the proportional set size of their process tree. A real push counts as having no failed test because its `git push` went through.
 
 ### When a commit is killed for memory
 
