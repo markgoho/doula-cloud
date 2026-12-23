@@ -200,7 +200,7 @@ describe('activityWords', () => {
 		[
 			entry({
 				event: 'joined',
-				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 1, portalAccounts: 0, revokedInvitations: 2, notes: 0 }
+				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 1, portalAccounts: 0, revokedInvitations: 2, notes: 0, telehealthConsents: 0 }
 			}),
 			'Joined with another record. Moved here: 1 consultation request, 2 invitations to sign in withdrawn'
 		],
@@ -209,14 +209,14 @@ describe('activityWords', () => {
 				event: 'joined',
 				changed: ['email'],
 				added: ['email'],
-				moved: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 2 }
+				moved: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 2, telehealthConsents: 0 }
 			}),
 			'Joined with another record. Email address added. Moved here: 1 piece of care, 2 notes'
 		],
 		[
 			entry({
 				event: 'joined',
-				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0 }
+				moved: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0 }
 			}),
 			'Joined with another record'
 		],

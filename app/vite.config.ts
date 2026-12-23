@@ -127,9 +127,11 @@ export default defineConfig({
 						// Shared memory in /dev/shm, not files in /tmp (#4118): on a
 						// busy disk those files stopped every page's frames for up to
 						// 20s. A container needs more than its default 64MB of it.
+						// Not on CI: the runner caps /dev/shm for each user, and this
+						// suite needs more than the cap (#2190). It uses TMPDIR there.
 						provider: playwright({
 							contextOptions: { reducedMotion: 'reduce' },
-							launchOptions: { ignoreDefaultArgs: ['--disable-dev-shm-usage'] }
+							launchOptions: { ignoreDefaultArgs: process.env.CI ? [] : ['--disable-dev-shm-usage'] }
 						}),
 						instances: [{ browser: 'chromium', headless: true }]
 					},

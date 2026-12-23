@@ -267,6 +267,7 @@ func asMock(c clearinghouse.ClaimSubmission, kind testClaim) clearinghouse.Claim
 
 func (e *env) sentFrom(place visit.Place) {
 	e.T.Helper()
+	e.consent(visitDay)
 	id := e.visit(visitDay, 45)
 	e.setPlace(id, place)
 	v := e.draft(id)

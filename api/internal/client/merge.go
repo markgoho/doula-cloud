@@ -353,6 +353,7 @@ func (m *movedCounts) of(table string) *int {
 		"engagement_requests":   &m.EngagementRequests,
 		"consultation_requests": &m.ConsultationRequests,
 		"client_notes":          &m.Notes,
+		"telehealth_consents":   &m.TelehealthConsents,
 	}[table]
 }
 
@@ -374,7 +375,8 @@ type movedCounts struct {
 	RevokedInvitations int `json:"revokedInvitations"`
 	// Notes counts the Staff-only notes that follow the woman to the
 	// surviving record (#2754): both records' notes are kept.
-	Notes int `json:"notes"`
+	Notes              int `json:"notes"`
+	TelehealthConsents int `json:"telehealthConsents"`
 }
 
 // moveAttachments re-points everything that follows the woman from the

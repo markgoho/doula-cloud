@@ -21,30 +21,31 @@ import (
 
 // The codes a Problem carries. A Claim is sent only when it has none.
 const (
-	CodeAgreementRequired      = "claims_agreement_required"
-	CodeEnrollmentNotLive      = "enrollment_not_live"
-	CodeRemittanceNotLive      = "remittance_not_live"
-	CodeNoPayer                = "no_payer"
-	CodePayerChanged           = "payer_changed"
-	CodePayerNotConfirmed      = "payer_not_confirmed"
-	CodePayerNotCovered        = "payer_not_covered"
-	CodePayerUnsupported       = "payer_unsupported"
-	CodeRenderingNPIMissing    = "rendering_npi_missing"
-	CodeClientZIPMissing       = "client_zip_missing"
-	CodeClientAddressMissing   = "client_address_missing"
-	CodeBillingDetailsMissing  = "billing_details_missing"
-	CodeNoRate                 = "no_rate"
-	CodeNoCharge               = "no_charge"
-	CodeNoDuration             = "no_duration"
-	CodeUnderMinimum           = "under_minimum"
-	CodeLimitExceeded          = "limit_exceeded"
-	CodeBirthAttestationNeeded = "birth_attestation_missing"
-	CodeVisitChanged           = "visit_changed"
-	CodeBirthUnclear           = "birth_unclear"
-	CodePlaceNotPaid           = "place_not_paid"
-	CodeRecommendationNeeded   = "recommendation_needed"
-	CodeLoginDeleted           = "login_deleted"
-	codeDoulaPrefix            = "doula_"
+	CodeAgreementRequired       = "claims_agreement_required"
+	CodeEnrollmentNotLive       = "enrollment_not_live"
+	CodeRemittanceNotLive       = "remittance_not_live"
+	CodeNoPayer                 = "no_payer"
+	CodePayerChanged            = "payer_changed"
+	CodePayerNotConfirmed       = "payer_not_confirmed"
+	CodePayerNotCovered         = "payer_not_covered"
+	CodePayerUnsupported        = "payer_unsupported"
+	CodeRenderingNPIMissing     = "rendering_npi_missing"
+	CodeClientZIPMissing        = "client_zip_missing"
+	CodeClientAddressMissing    = "client_address_missing"
+	CodeBillingDetailsMissing   = "billing_details_missing"
+	CodeNoRate                  = "no_rate"
+	CodeNoCharge                = "no_charge"
+	CodeNoDuration              = "no_duration"
+	CodeUnderMinimum            = "under_minimum"
+	CodeLimitExceeded           = "limit_exceeded"
+	CodeBirthAttestationNeeded  = "birth_attestation_missing"
+	CodeVisitChanged            = "visit_changed"
+	CodeBirthUnclear            = "birth_unclear"
+	CodePlaceNotPaid            = "place_not_paid"
+	CodeRecommendationNeeded    = "recommendation_needed"
+	CodeTelehealthConsentNeeded = "telehealth_consent_needed"
+	CodeLoginDeleted            = "login_deleted"
+	codeDoulaPrefix             = "doula_"
 
 	pregnancyWindowDays = 300
 )
@@ -122,6 +123,12 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 	}
 	if v.Status == StatusDraft && v.FrequencyCode != FrequencyVoid {
 		if err := checkVisits(ctx, tx, practiceID, v, &res); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return res, err
+		}
+	}
+	if v.FrequencyCode != FrequencyVoid {
+		if err := checkTelehealthConsent(ctx, tx, v.EngagementID, &res); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return res, err
 		}

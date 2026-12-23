@@ -102,6 +102,11 @@ var dataTables = []DataTable{
 		ExportFile: "client_note.csv",
 	},
 	{
+		Name: "telehealth_consents", Moves: true,
+		Kept:       map[string][]string{closedSet: {"given"}},
+		ExportFile: "telehealth_consent.csv",
+	},
+	{
 		Name:        portalUsers,
 		Erased:      []string{"identity_uid"},
 		Moves:       true,
