@@ -152,6 +152,7 @@ function inCare(index: number, name: string, doula: { staffId: string; name: str
 		name,
 		email: '',
 		hasWork: true,
+		standing: 'live',
 		emailSuppressed: false,
 		careGroup: 'ongoing',
 		openEngagements: [

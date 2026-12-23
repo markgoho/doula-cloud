@@ -552,7 +552,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 	function respond(soloAssignees = assignees) {
 		apiFetchWithSession.mockImplementation(async (url: string, init?: RequestInit) => {
-			if (url.endsWith('/clients') || url.endsWith('/clients/list')) return jsonResponse(clients);
+			if (url.endsWith('/clients?live=true') || url.endsWith('/clients/list')) return jsonResponse(clients);
 			if (url.endsWith('/visit-assignees')) return jsonResponse(soloAssignees);
 			if (url.endsWith('/visits') && init?.method === 'POST') return jsonResponse({ visitId: 'v-new', staffId: 'staff-2', notifiedStaffIds: [] }, 201);
 			if (url.endsWith('/schedule') && init?.method === 'PATCH') return jsonResponse({ visitId: 'visit-5' });
@@ -665,6 +665,30 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Client C Birth' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Client D Birth' })).not.toBeInTheDocument();
 		expect(sent('POST').body).toMatchObject({ name: 'client c' });
+	});
+
+	it('offers no erased Client, and says nobody matches a search that finds only one', async () => {
+		const erased = { ...clients.items[0], clientId: 'erased', name: 'Erased Client', standing: 'erased', openEngagements: [{ engagementId: 'eng-erased', kind: 'birth', engagementStatus: 'active' }] };
+		const many = Array.from({ length: 11 }, (_, index) => ({
+			...clients.items[0],
+			clientId: `m${index}`,
+			openEngagements: [{ engagementId: `eng-m${index}`, kind: 'birth', engagementStatus: 'active' }]
+		}));
+		apiFetchWithSession.mockImplementation(async (url: string, init?: RequestInit) => {
+			const isLive = init?.method === 'POST' ? (JSON.parse(init.body as string) as { live: boolean }).live : url.endsWith('?live=true');
+			const live = init?.method === 'POST' ? [] : many;
+			return jsonResponse({ items: isLive ? live : [erased, ...live], hasMore: false });
+		});
+		await setup();
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+		const drawer = testPage.getByRole('dialog', { name: 'Add a Visit' });
+		await expect.element(drawer.getByRole('button', { name: 'Quinn Dunmore Birth' }).first()).toBeVisible();
+		expect(drawer.getByText('Erased Client').elements()).toHaveLength(0);
+
+		await drawer.getByRole('searchbox', { name: 'Client' }).fill('erased');
+		await vi.advanceTimersByTimeAsync(250);
+
+		await expect.element(drawer.getByText('No Clients in care match')).toBeVisible();
 	});
 
 	it('says the Clients did not load, and reads them again', async () => {

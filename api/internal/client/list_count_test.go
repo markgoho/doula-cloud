@@ -38,7 +38,7 @@ func listRequest(t *testing.T, query string) client.ListRequest {
 	on := func(key string) bool { return q.Get(key) == "true" }
 	return client.ListRequest{
 		All: on("all"), Mine: on("mine"), Owes: on("owes"),
-		NoContract: on("noContract"), Needs: on("needs"),
+		NoContract: on("noContract"), Needs: on("needs"), Live: on("live"),
 		Care: q.Get("care"), Doula: q.Get("doula"), Due: q.Get("due"), DueFrom: q.Get("dueFrom"), DueTo: q.Get("dueTo"),
 		Order: q.Get("order"), Cursor: q.Get("cursor"),
 	}

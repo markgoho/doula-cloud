@@ -35,6 +35,7 @@ type clientsExportScope struct {
 	Owes       bool   `json:"owes,omitzero"`
 	NoContract bool   `json:"noContract,omitzero"`
 	Needs      bool   `json:"needs,omitzero"`
+	Live       bool   `json:"live,omitzero"`
 	Care       string `json:"care,omitzero"`
 	DoulaID    string `json:"doulaId,omitzero"`
 	Due        string `json:"due,omitzero"`
@@ -78,7 +79,7 @@ func ExportHandler() apierr.Endpoint[apierr.Blob] {
 		return csvexport.File{
 			Body: writeClientsCSV(list),
 			Diff: clientsExportScope{
-				All: req.All, Mine: req.Mine, Owes: req.Owes, NoContract: req.NoContract, Needs: req.Needs, Care: req.Care, DoulaID: req.Doula,
+				All: req.All, Mine: req.Mine, Owes: req.Owes, NoContract: req.NoContract, Needs: req.Needs, Live: req.Live, Care: req.Care, DoulaID: req.Doula,
 				Due: req.Due, DueFrom: req.DueFrom, DueTo: req.DueTo, Order: req.Order,
 				Rows: len(list), Searched: req.Name != "",
 			},
