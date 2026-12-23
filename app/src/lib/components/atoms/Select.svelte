@@ -156,6 +156,13 @@
 			border-radius: var(--radius-pill);
 		}
 
+		/* A name still being read keeps the room of one, so the row does not
+		   wrap or move when it arrives. */
+		select.pill:has(option:checked:empty) {
+			min-inline-size: min(100%, 12ch + 2 * var(--space-4));
+			min-block-size: max(var(--hit-target-min), 1lh + 2 * var(--space-2) + 2 * var(--border-thin));
+		}
+
 		select.pill:hover {
 			background-color: var(--color-surface-container-highest);
 		}
