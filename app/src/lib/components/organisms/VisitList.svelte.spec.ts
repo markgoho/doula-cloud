@@ -99,6 +99,13 @@ describe('changing', () => {
 		expect(onChange).toHaveBeenCalledWith('1', { text: 'Car seat, back row', was: 'Car seat' });
 	});
 
+	it('shows no other wording for an item emptied by mistake', async () => {
+		await setup();
+		await changeTo('');
+		await expect.element(page.getByText('Enter an item')).toBeVisible();
+		await expect.element(page.getByText('Now: Car seat')).not.toBeInTheDocument();
+	});
+
 	it('cancels back to the control that opened it', async () => {
 		await setup();
 		await button('Change: Car seat').click();

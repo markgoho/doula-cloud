@@ -192,7 +192,7 @@ const rowSelect = `SELECT i.id, i.body, i.added_at, i.added_by_staff_id::text, a
 	 WHERE i.engagement_id = $1 AND `
 
 func readRows(ctx context.Context, tx *sql.Tx, where string, args ...any) ([]row, error) {
-	rows, err := tx.QueryContext(ctx, rowSelect+where+` ORDER BY i.added_at, i.id`, args...)
+	rows, err := tx.QueryContext(ctx, rowSelect+where+` ORDER BY i.done_at IS NOT NULL, i.added_at, i.id`, args...)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("visitlist: read items: %w", err)

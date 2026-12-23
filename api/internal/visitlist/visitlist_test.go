@@ -45,6 +45,18 @@ func TestList_BothSidesReadWhoAddedEachItem(t *testing.T) {
 	}
 }
 
+func TestList_WhatIsDoneComesLast(t *testing.T) {
+	e := newEnv(t)
+	next := e.planned(day, 0)
+	first := e.clientAdds(carSeat)
+	e.MoveClockTo(now.Add(time.Minute))
+	e.clientAdds(feeding)
+	e.done(first.ItemID)
+
+	requireTexts(t, "the Client's list", e.clientReads(), feeding, carSeat)
+	requireTexts(t, "the Visit", e.onVisit(next), feeding, carSeat)
+}
+
 func TestList_AStaffMemberWhoLeftIsStillAccountedFor(t *testing.T) {
 	e := newEnv(t, fixture.SignedInAs(fixture.Owner()))
 	e.planned(day, 0)

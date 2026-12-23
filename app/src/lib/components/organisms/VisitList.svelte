@@ -50,6 +50,7 @@
 	let openForm = $state('');
 	let draft = $state('');
 	let was = $state('');
+	let hasNewerWords = $state(false);
 	let refocused = $state('');
 	let busyItem = $state('');
 	let said = $state('');
@@ -61,6 +62,7 @@
 		openForm = form;
 		draft = text;
 		was = text;
+		hasNewerWords = false;
 		refocused = '';
 		said = '';
 		problem = '';
@@ -100,7 +102,10 @@
 					list?.focus();
 					return;
 				}
-				if (now) was = now.text;
+				if (now) {
+					was = now.text;
+					hasNewerWords = true;
+				}
 				return [{ message: error_.message, targetId: fieldId }];
 			}
 		}, orThrownErrors({ text: fieldId }));
@@ -158,11 +163,11 @@
 			{#each items as item (item.id)}
 				<li>
 					{#if openForm === item.id}
-						{@render itemForm('Change the item', 'Save', was === item.text && submission.errors.length > 0 ? `Now: ${item.text}` : undefined)}
+						{@render itemForm('Change the item', 'Save', hasNewerWords ? `Now: ${was}` : undefined)}
 					{:else}
 						<span class="words">{item.text}</span>
 						{#if item.isDone}
-							<Badge label="Done" variant="neutral" />
+							<Badge label="Done" variant="success" />
 						{/if}
 						{#each item.facts as fact (fact)}
 							<span class="fact">{fact}</span>
