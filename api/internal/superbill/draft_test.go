@@ -544,8 +544,34 @@ func TestReplacingLines_RefusesAVisitAlreadyOnAClaim(t *testing.T) {
 	}
 }
 
+func TestReplacingLines_At2amRefusesAVisitThatIsNotOver(t *testing.T) {
+	e := newEnv(t, fixture.At(twoAM))
+	draft := e.startDraft()
+	goingOn := e.visitUntil(twoAM.Add(-4*time.Hour), twoAM.Add(4*time.Hour))
+	toCome := e.visitAt(twoAM.Add(time.Hour))
+	undated := testdb.Scalar[string](t, e.DB.Admin,
+		`INSERT INTO visits (engagement_id, staff_id) VALUES ($1, $2) RETURNING id`, e.Engagement.ID, e.Staff.ID)
+	onVisit := func(id string) superbill.LineRequest {
+		line := goodLine()
+		line.VisitID = &id
+		return line
+	}
+
+	for name, id := range map[string]string{"going on": goingOn, "to come": toCome, "with no start": undated} {
+		t.Run(name, func(t *testing.T) {
+			body := reqtest.ExpectBody(t, http.MethodPut, e.linesURL(draft.SuperbillID), http.StatusConflict, e.SignedIn,
+				reqtest.JSON(superbill.ReplaceLinesRequest{Lines: []superbill.LineRequest{goodLine(), onVisit(id)}}))
+			wantNotOver(t, body, "lines[1].visitId")
+		})
+	}
+
+	e.Exec(`UPDATE visits SET started_at = scheduled_at, duration_minutes = 180 WHERE id = $1`, goingOn)
+	if got := e.replace(draft.SuperbillID, goodLine(), onVisit(goingOn)); len(got.Lines) != 2 {
+		t.Fatalf("lines = %d, want both saved once the Visit's length is recorded", len(got.Lines))
+	}
+}
+
 func TestStartingADraft_At2amLeavesOutTheVisitStillGoingOn(t *testing.T) {
-	twoAM := time.Date(2027, 3, 20, 6, 0, 0, 0, time.UTC)
 	e := newEnv(t, fixture.At(twoAM))
 	tenPM, sixAM := twoAM.Add(-4*time.Hour), twoAM.Add(4*time.Hour)
 	goingOn := e.visitAt(tenPM)

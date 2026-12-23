@@ -49,6 +49,7 @@
 	}
 
 	const FIELD_SUFFIXES = {
+		visitId: 'visit',
 		serviceType: 'type',
 		procedureCode: 'code',
 		modifier: 'modifier',
@@ -235,9 +236,13 @@
 							{/if}
 							{#each lines as line, index (index)}
 								{@const dateRefusal = dateGroupRefusal(submission.errors, `line-${index}-date`)}
-								<section class="line" aria-label="Line {index + 1}">
+								{@const visitError = submission.errorFor(`line-${index}-visit`)}
+								<section class="line" aria-label="Line {index + 1}" id="line-{index}-visit" tabindex="-1">
 									<stack-l space="var(--space-3)">
 										<Heading level={2} variant="card" text="Line {index + 1}{doulaOf(line) ? `, ${doulaOf(line)}` : ''}" />
+										{#if visitError}
+											<Notice variant="error" message={visitError} />
+										{/if}
 										<DateFields
 											legend="Date of service"
 											hint="For example, 4 23 2027 for April 23, 2027."
