@@ -2,6 +2,7 @@ package payments
 
 import (
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"time"
 )
 
@@ -20,7 +21,7 @@ import (
 // practiceDay is the calendar day at falls on in loc, in paidOnLayout
 // form.
 func practiceDay(at time.Time, loc *time.Location) string {
-	return at.In(loc).Format(paidOnLayout)
+	return string(practicetimezone.DayOf(at, loc))
 }
 
 // invoicePaidOn is the day an Invoice was paid, or nil when it is not
@@ -43,7 +44,7 @@ func invoicePaidOn(paidAt sql.NullTime, recordedByHand bool, loc *time.Location)
 	}
 	day := practiceDay(paidAt.Time, loc)
 	if recordedByHand {
-		day = paidAt.Time.UTC().Format(paidOnLayout)
+		day = string(practicetimezone.DayOf(paidAt.Time, time.UTC))
 	}
 	return &day
 }

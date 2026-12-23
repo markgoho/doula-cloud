@@ -8,6 +8,7 @@ package staffnotice
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/ianazone"
 	"fmt"
 	"time"
 
@@ -171,7 +172,12 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 				return "", "", "", outbox.ErrAlreadyDone
 			}
 			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/offers"
-			subject, text = offerReceivedSubject, offerReceivedText(link, inZone(expiresAt, p.timezone))
+			expires, err := inZone(expiresAt, p.timezone)
+			if err != nil {
+				// coverage:ignore reason: a stored zone that will not load, not exercised by unit tests
+				return "", "", "", err
+			}
+			subject, text = offerReceivedSubject, offerReceivedText(link, expires)
 		case KindPutOnEngagement:
 			on, err := stillOn(ctx, tx, p.subjectID, p.recipientID)
 			if err != nil {
@@ -478,13 +484,11 @@ func billingDateDoula(ctx context.Context, tx *sql.Tx, subjectID string) (string
 	return staffID, nil
 }
 
-// inZone is t in the Practice's own zone (ADR-0036), or UTC for a zone
-// this binary cannot load.
-func inZone(t time.Time, zone string) time.Time {
-	loc, err := time.LoadLocation(zone)
+// inZone is t in the Practice's own zone (ADR-0036).
+func inZone(t time.Time, zone string) (time.Time, error) {
+	loc, err := ianazone.Parse(zone)
 	if err != nil {
-		// coverage:ignore reason: practices.timezone is validated on write, so an unloadable zone is not seeded by any test
-		return t.UTC()
+		return time.Time{}, fmt.Errorf("staffnotice: load practice zone: %w", err)
 	}
-	return t.In(loc)
+	return t.In(loc), nil //nolint:forbidigo // the email prints the clock time the Offer expires
 }

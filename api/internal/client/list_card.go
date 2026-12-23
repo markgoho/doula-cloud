@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"fmt"
 	"strings"
 	"time"
@@ -238,8 +239,7 @@ func attachCardFacts(ctx context.Context, tx *sql.Tx, practiceID string, list []
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("client: read on-call start week: %w", err)
 	}
-	now := filters.now.In(zone)
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	today := practicetimezone.DayOf(filters.now, zone).Time()
 	args := filters.attentionArgs(false)[1:]
 	for i := range list {
 		list[i].CareGroup = careGroupOf(list[i].sortAt, today, startWeek)

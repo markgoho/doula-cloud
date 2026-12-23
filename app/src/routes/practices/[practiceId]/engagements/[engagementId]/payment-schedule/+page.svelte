@@ -10,7 +10,6 @@
 	import {
 		MEDICAID_REFUSAL,
 		billingModeOptions,
-		calendarDayIn,
 		cardPaymentsRefusal,
 		cardPaymentsWait,
 		formatAmount,
@@ -22,6 +21,7 @@
 		type BillingMode,
 		type RaiseBlock
 	} from '#lib/invoice.js';
+	import { dayIn } from '#lib/zonedTime.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
 		MAX_SCHEDULE_PARTS,
@@ -177,7 +177,7 @@
 		event.preventDefault();
 		filled = '';
 		await submission.run(async () => {
-			const today = calendarDayIn(session.timezone, new Date());
+			const today = dayIn(new Date(), session.timezone);
 			const errors = [...modeErrors(), ...scheduleErrors(parts, { leftCents, today, dueDate })];
 			if (errors.length > 0) return errors;
 			holdSchedule({ engagementId, parts: $state.snapshot(parts), leftCents, billingMode: chosenMode });

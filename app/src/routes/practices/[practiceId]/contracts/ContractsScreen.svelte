@@ -23,7 +23,8 @@
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
 	import { isDoulaNamed, isNarrowed, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
-	import { calendarDayIn, formatAmount } from '#lib/invoice.js';
+	import { formatAmount } from '#lib/invoice.js';
+	import { dayIn } from '#lib/zonedTime.js';
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { loadUntilFound } from '#lib/loadUntilFound.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
@@ -184,7 +185,7 @@
 	});
 
 	function didRemind(contract: ContractListItem, reminded: { reminded?: { at?: string }; canRemindOn?: string; remindWithheld?: ContractListItem['remindWithheld'] }) {
-		contract.remindedOn = calendarDayIn(timeZone, new Date(reminded.reminded?.at ?? Date.now()));
+		contract.remindedOn = dayIn(new Date(reminded.reminded?.at ?? Date.now()), timeZone);
 		for (const { contract: item } of entries) {
 			if (item.clientId !== contract.clientId || item.status !== 'sent') continue;
 			item.canRemind = false;

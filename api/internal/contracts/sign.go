@@ -82,7 +82,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 
 		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, values), signature{
 			fullLegalName: req.FullLegalName,
-			signedAt:      signedAt.In(signer.zone),
+			signedAt:      signedAt.In(signer.zone), //nolint:forbidigo // the signed PDF prints the clock time
 		})
 		if err != nil {
 			// coverage:ignore reason: renderContractPDF only fails on an internal fpdf encoding error, not exercised by unit tests

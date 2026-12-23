@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"fmt"
 	"net/http"
 	"time"
@@ -21,8 +22,8 @@ const monthLayout = "2006-01"
 const msgMonthNotClosed = "Choose a month that has ended, written as YYYY-MM."
 
 func monthOf(t time.Time) time.Time {
-	t = t.In(businessZone)
-	return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, businessZone)
+	year, month, _ := practicetimezone.DayOf(t, businessZone).Time().Date()
+	return time.Date(year, month, 1, 0, 0, 0, 0, businessZone)
 }
 
 // The month asked for, or the last one that has ended; the current month is refused: no figure for it is shown anywhere.

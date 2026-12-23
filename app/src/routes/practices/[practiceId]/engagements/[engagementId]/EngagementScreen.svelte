@@ -3052,7 +3052,7 @@ if (contractBilling) {
 		<Notice variant="error" message={paymentTermsState.error} />
 	{/if}
 
-	<!-- #1280: InvoiceSection's own todayIsoDate reads "today" in
+	<!-- #1280: InvoiceSection reads "today" in
 	     practiceTimezone with no UTC fallback (ADR-0036's own rule for a
 	     zone that will not load), so it waits here for a real zone name
 	     rather than mounting with '' and throwing on its own first date

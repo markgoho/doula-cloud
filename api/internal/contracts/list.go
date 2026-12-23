@@ -343,17 +343,17 @@ func (q listQuery) readRows(ctx context.Context, tx *sql.Tx, practiceID string, 
 			return nil, fmt.Errorf("contracts: scan list row: %w", err)
 		}
 		item.ClientName = personname.Full(givenName, preferredName.String, familyName.String)
-		item.SteppedOn = item.steppedAt.In(zone).Format(dayLayout)
+		item.SteppedOn = string(practicetimezone.DayOf(item.steppedAt, zone))
 		if sentAt.Valid {
-			item.sentOn = sentAt.Time.In(zone).Format(dayLayout)
+			item.sentOn = string(practicetimezone.DayOf(sentAt.Time, zone))
 			if item.Status == StatusSent {
 				days := practiceDaysBetween(sentAt.Time, now, zone)
 				item.DaysWaiting = &days
 				if openedAt.Valid {
-					item.OpenedOn = openedAt.Time.In(zone).Format(dayLayout)
+					item.OpenedOn = string(practicetimezone.DayOf(openedAt.Time, zone))
 				}
 				if remindedAt.Valid {
-					item.RemindedOn = remindedAt.Time.In(zone).Format(dayLayout)
+					item.RemindedOn = string(practicetimezone.DayOf(remindedAt.Time, zone))
 				}
 			}
 		}
@@ -424,12 +424,5 @@ func (q listQuery) count(ctx context.Context, tx *sql.Tx, practiceID string) (in
 // practiceDaysBetween is how many whole calendar days of loc lie between
 // from and to: 0 when both fall on one day.
 func practiceDaysBetween(from, to time.Time, loc *time.Location) int {
-	return int(civilDay(to, loc).Sub(civilDay(from, loc)) / (24 * time.Hour))
-}
-
-// civilDay is at's calendar day in loc as UTC midnight of that day, so two of
-// them subtract to a whole number of 24-hour days.
-func civilDay(at time.Time, loc *time.Location) time.Time {
-	year, month, day := at.In(loc).Date()
-	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+	return practicetimezone.DayOf(to, loc).DaysSince(practicetimezone.DayOf(from, loc))
 }

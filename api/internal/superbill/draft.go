@@ -203,12 +203,8 @@ func lockedDraft(w http.ResponseWriter, r *http.Request, c staffauth.Call, notDr
 
 // PracticeToday is the Practice's current date, which a Claim reads too.
 func PracticeToday(ctx context.Context, tx *sql.Tx, practiceID string) (string, error) {
-	zone, err := practicetimezone.Load(ctx, tx, practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return "", wrap(err)
-	}
-	return clock.Now(ctx).In(zone).Format(time.DateOnly), nil
+	day, err := practicetimezone.Today(ctx, tx, practiceID)
+	return string(day), wrap(err)
 }
 
 // PostDraftHandler starts a Superbill draft on an Engagement with one line

@@ -1,6 +1,7 @@
 package oncall
 
 import (
+	"doula-cloud/api/internal/practicetimezone"
 	"net/http"
 	"time"
 
@@ -59,7 +60,7 @@ func (q rosterQuery) includesToday() bool {
 func parseRosterQuery(w http.ResponseWriter, r *http.Request, zone *time.Location) (rosterQuery, bool) {
 	query := r.URL.Query()
 	now := clock.Now(r.Context())
-	today := now.In(zone).Format(dateLayout)
+	today := string(practicetimezone.DayOf(now, zone))
 	q := rosterQuery{rng: Window{Start: today}, today: today, now: now, staffID: query.Get(paramStaffID)}
 	details := map[string]string{}
 

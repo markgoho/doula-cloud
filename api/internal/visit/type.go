@@ -1,6 +1,10 @@
 package visit
 
-import "time"
+import (
+	"time"
+
+	"doula-cloud/api/internal/practicetimezone"
+)
 
 // Type is a Visit's derived type, the closed set the wire carries.
 type Type string
@@ -16,12 +20,6 @@ const (
 	TypePostpartum Type = "postpartum"
 )
 
-// dateLayout matches engagement.dateLayout: the plain YYYY-MM-DD shape
-// every date-only column in the BFF is read and compared as (outcome.go,
-// detail.go's due_date), so no timezone-bearing time.Time ever enters a
-// date comparison by accident.
-const dateLayout = "2006-01-02"
-
 // Moment is what a Visit itself says about its type.
 type Moment struct {
 	// Start is when the Visit is best known to have begun: its recorded start,
@@ -35,7 +33,7 @@ type Moment struct {
 
 // StartDay is the Practice's calendar day the Visit began on.
 func (m Moment) StartDay(zone *time.Location) string {
-	return m.Start.In(zone).Format(dateLayout)
+	return string(practicetimezone.DayOf(m.Start, zone))
 }
 
 // Reaches reports whether the Visit was still going on day or later. A Visit
@@ -45,7 +43,7 @@ func (m Moment) Reaches(day string, zone *time.Location) bool {
 		return m.StartDay(zone) >= day
 	}
 	last := m.Start.Add(time.Duration(*m.Minutes)*time.Minute - time.Microsecond)
-	return last.In(zone).Format(dateLayout) >= day
+	return string(practicetimezone.DayOf(last, zone)) >= day
 }
 
 // ServiceDay is the day a billing line for the Visit carries: the day the

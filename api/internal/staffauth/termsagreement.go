@@ -56,7 +56,7 @@ func agreementDueFrom(ctx context.Context) []DueVersion {
 // started at now, oldest first within each document. dueAgreementQuery
 // picks which of them, if any, a Practice is asked about.
 func dueCandidates(docs []legal.Document, now time.Time) []DueVersion {
-	today := now.UTC().Format(time.DateOnly)
+	today := now.UTC().Format(time.DateOnly) // utcday:ignore: a Platform document takes effect on one day, not a Practice's
 	var candidates []DueVersion
 	for _, doc := range docs {
 		for _, v := range doc.Versions {

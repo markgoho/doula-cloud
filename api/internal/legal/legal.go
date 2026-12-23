@@ -109,7 +109,7 @@ func (d Document) Coming(at time.Time) []Version {
 // started compares dates as text: Effective is YYYY-MM-DD, which sorts
 // the way the dates do, and at's date in UTC is the day that has begun.
 func started(v Version, at time.Time) bool {
-	return v.Effective <= at.UTC().Format(time.DateOnly)
+	return v.Effective <= at.UTC().Format(time.DateOnly) // utcday:ignore: a Platform document takes effect on one day, not a Practice's
 }
 
 // Terms is the Terms of Service, at doula.cloud/terms.

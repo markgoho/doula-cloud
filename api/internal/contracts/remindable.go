@@ -172,12 +172,13 @@ func remindRules(ctx context.Context, tx *sql.Tx, targets []remindTarget, zone *
 		clientIDs[i], contractIDs[i] = t.ClientID, t.ContractID
 	}
 	now := clock.Now(ctx)
+	today := practicetimezone.DayOf(now, zone)
 	reached, err := clientsReach(ctx, tx, clientIDs, now)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	emailed, err := clientsEmailedSince(ctx, tx, clientIDs, startOfDay(now, zone))
+	emailed, err := clientsEmailedSince(ctx, tx, clientIDs, today.Start(zone))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
@@ -187,7 +188,7 @@ func remindRules(ctx context.Context, tx *sql.Tx, targets []remindTarget, zone *
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	tomorrow := startOfDay(now, zone).AddDate(0, 0, 1).Format(dayLayout)
+	tomorrow := string(today.AddDays(1))
 	for _, t := range targets {
 		switch r := reached[t.ClientID]; {
 		case r.withheld != "":

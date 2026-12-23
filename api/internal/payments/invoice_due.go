@@ -3,6 +3,7 @@ package payments
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"fmt"
 	"time"
 
@@ -65,8 +66,7 @@ func requestedDueDay(ctx context.Context, tx *sql.Tx, engagementID string, req C
 }
 
 func notBeforeToday(day, now time.Time, zone *time.Location) (*time.Time, *invoiceRefusal, error) {
-	year, month, d := now.In(zone).Date()
-	if day.Before(time.Date(year, month, d, 0, 0, 0, 0, time.UTC)) {
+	if day.Before(practicetimezone.DayOf(now, zone).Time()) {
 		return nil, badField(msgDueOnPast, fieldDueOn, detailDueOnPast), nil
 	}
 	return &day, nil, nil

@@ -3,6 +3,7 @@ package oncall
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/practicetimezone"
 	"fmt"
 	"time"
 
@@ -205,7 +206,7 @@ func loadEngagements(ctx context.Context, tx *sql.Tx, practiceID string, setting
 			// The first row of each Engagement carries its earliest
 			// Attachment (the ORDER BY), which is what the grant-date
 			// rule opens on.
-			granted := doula.attachedAt.In(settings.zone).Format(dateLayout)
+			granted := string(practicetimezone.DayOf(doula.attachedAt, settings.zone))
 			if !staffID.Valid {
 				granted = filter.unattendedOn
 			}

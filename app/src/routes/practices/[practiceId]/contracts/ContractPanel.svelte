@@ -24,7 +24,8 @@
 	} from '#lib/contract.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
 	import { kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
-	import { calendarDayIn, formatAmount } from '#lib/invoice.js';
+	import { formatAmount } from '#lib/invoice.js';
+	import { dayIn } from '#lib/zonedTime.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -129,7 +130,7 @@
 			);
 			const { remindedOn } = contract;
 			if (remindedOn) {
-				const isToday = remindedOn === calendarDayIn(timeZone, new Date());
+				const isToday = remindedOn === dayIn(new Date(), timeZone);
 				list.push({ label: 'Reminded', icon: 'chat-circle', value: isToday ? 'Reminded today' : `Reminded ${formatDay(remindedOn)}`, datetime: remindedOn });
 			}
 		}
