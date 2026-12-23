@@ -132,7 +132,7 @@ func TestDepartedDoula_TheEnrollmentIsJudgedOnTheDateOfService(t *testing.T) {
 			[]string{"doula_not_started"}, "Enrollment starts March 15, 2027"},
 		"revalidation fell due after the care":          {`UPDATE program_enrollments SET revalidation_due = '2027-03-12' WHERE membership_id = (SELECT id FROM practice_memberships WHERE staff_id = $1)`, nil, ""},
 		"the enrollment ended after the Claim was sent": {`UPDATE program_enrollments SET status = 'ended' WHERE membership_id = (SELECT id FROM practice_memberships WHERE staff_id = $1)`, nil, ""},
-		"the Certification Statement lapsed":            {`UPDATE practice_memberships SET certification_statement_signed_on = '2026-01-05' WHERE staff_id = $1`, nil, ""},
+		"the Certification Statement lapsed":            {`UPDATE certification_statements SET signed_on = '2026-01-05' WHERE membership_id = (SELECT id FROM practice_memberships WHERE staff_id = $1)`, nil, ""},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -328,6 +328,31 @@ func TestDepartedDoula_ABirthAttestedOnASentClaimStaysAttested(t *testing.T) {
 			if by := again.Lines[0].AttestedByName; by == nil || *by != departure.shown {
 				t.Fatalf("attested by = %v", by)
 			}
+		})
+	}
+}
+
+func TestDepartedDoula_TheGroupsOwnStatementIsStillAskedFor(t *testing.T) {
+	for how, departure := range departures {
+		t.Run(how, func(t *testing.T) {
+			e := newEnv(t)
+			second := e.secondDoula()
+			v := e.sentFor(second)
+			e.remit("TRN-1", paying(v.PatientControlNumber, 5000))
+			departure.leave(e, second)
+
+			e.signGroupStatement("2026-03-15")
+			e.wantCodes(e.correct(v.ClaimID), codeGroupExpired)
+			e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
+
+			e.signGroupStatement(signedAfter)
+			e.wantCodes(e.read(v.ClaimID), codeGroupGap)
+
+			e.signGroupStatement("2027-01-05")
+			e.wantCodes(e.read(v.ClaimID))
+			e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+			e.drain()
+			e.wantFiledUnderSecond()
 		})
 	}
 }
