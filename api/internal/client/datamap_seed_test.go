@@ -86,9 +86,11 @@ var seedStatements = []string{
 	 VALUES ({id9}, {engagement}, {staff}, '2026-01-01Z', '2026-01-02Z', {staff}, 'zz:engagement_coverage_gaps.reason')`,
 	`INSERT INTO coverage_gap_outbox (practice_id, gap_id, requested_by_staff_id, last_error) VALUES ({practice}, {id9}, {staff}, 'zz:coverage_gap_outbox.last_error')`,
 	`INSERT INTO engagement_offers (id, engagement_id, staff_id, employment_type, offered_by, expires_at, amount_cents, terms,
-	     client_first_initial, client_area, due_date, access_code_digest)
+	     client_first_initial, client_area, due_date, access_code_digest,
+	     state, decided_at, decided_by, decided_by_kind, decline_reason)
 	 VALUES ({id10}, {engagement}, {staff}, 'contractor', {staff}, '2027-01-01Z', 100, 'zz:engagement_offers.terms',
-	     'zz:engagement_offers.client_first_initial', 'zz:engagement_offers.client_area', '2026-09-09', 'zz:engagement_offers.access_code_digest')`,
+	     'zz:engagement_offers.client_first_initial', 'zz:engagement_offers.client_area', '2026-09-09', 'zz:engagement_offers.access_code_digest',
+	     'declined', '2026-12-01Z', {staff}, 'staff', 'zz:engagement_offers.decline_reason')`,
 	`INSERT INTO engagement_offer_outbox (offer_id, last_error, access_code)
 	 VALUES ({id10}, 'zz:engagement_offer_outbox.last_error', 'zz:engagement_offer_outbox.access_code')`,
 	`INSERT INTO messages (id, engagement_id, sender_type, sender_id, body, attachment_object_path, attachment_content_type, attachment_filename, attachment_byte_size)

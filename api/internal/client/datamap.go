@@ -193,7 +193,7 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "engagement_offers",
-		Erased:     []string{"client_first_initial", "client_area", "due_date"},
+		Erased:     []string{"client_first_initial", "client_area", "due_date", "decline_reason"},
 		Kept:       map[string][]string{contractual: {"terms"}, credential: {"access_code_digest"}},
 		Stays:      followsEngagement,
 		ExportFile: "engagement_offer.csv",
