@@ -21,7 +21,14 @@
 	import { replaceState } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { invoiceFacts, loadClientInvoice, type ClientInvoice } from '#lib/clientInvoice.js';
+	import { BlobDownload } from '#lib/blobDownload.js';
+	import {
+		downloadClientPaymentReceipt,
+		invoiceFacts,
+		loadClientInvoice,
+		paymentReceiptFilename,
+		type ClientInvoice
+	} from '#lib/clientInvoice.js';
 	import { loadClientPayment, type ClientPaymentRead } from '#lib/clientPayment.js';
 	import { formatMoney } from '#lib/money.js';
 	import {
@@ -29,8 +36,11 @@
 		byHandPaymentNotice,
 		cardPaymentsNotSetUpNotice,
 		INVOICES_HEADING,
-		PAYMENT_ON_ITS_WAY_MESSAGE
+		PAYMENT_ON_ITS_WAY_MESSAGE,
+		PAYMENT_RECEIPT_DOWNLOAD_FAILED,
+		PAYMENT_RECEIPT_DOWNLOAD_LABEL
 	} from '#lib/clientRegister.js';
+	import Button from '#lib/components/atoms/Button.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -41,6 +51,7 @@
 
 	const invoiceRead = new PageRead<ClientInvoice>({ hold: 'portal-invoice', holdSearch: [] });
 	const invoice = $derived(invoiceRead.value);
+	const receiptPdf = new BlobDownload();
 	// What the Payment Element mounts with, or the Practice's setup in the
 	// way (#2039), or the server's own sentence for why this Invoice cannot
 	// be paid here. Read fresh on every visit: the secret is a credential
@@ -102,6 +113,13 @@
 		}
 	}
 
+	const downloadReceipt = (paid: ClientInvoice) =>
+		receiptPdf.start(
+			() => downloadClientPaymentReceipt(apiFetchWithSession, page.params.engagementId!, paid.id),
+			paymentReceiptFilename(paid),
+			PAYMENT_RECEIPT_DOWNLOAD_FAILED
+		);
+
 	/** Stripe says her payment is on its way: the page says so where the
 	 * Element was, as it will once the webhook has recorded it. */
 	function markProcessing() {
@@ -125,6 +143,20 @@
 		     so `invoice` is a loaded Invoice here. -->
 		{#if invoice}
 			<SummaryList rows={invoiceFacts(invoice)} />
+			{#if invoice.status === 'paid'}
+				<div>
+					<Button
+						label={PAYMENT_RECEIPT_DOWNLOAD_LABEL}
+						icon="file-text"
+						variant="secondary"
+						onClick={() => downloadReceipt(invoice)}
+						loading={receiptPdf.isBusy}
+					/>
+				</div>
+				{#if receiptPdf.error}
+					<Notice variant="error" message={receiptPdf.error} />
+				{/if}
+			{/if}
 			{#if invoice.status === 'open'}
 				{#if invoice.billingMode === 'stripe' && invoice.paymentProcessing}
 					<Notice variant="status" message={PAYMENT_ON_ITS_WAY_MESSAGE} />

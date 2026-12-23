@@ -181,7 +181,7 @@ func TestCatalog_AClientReadsExactlyThese(t *testing.T) {
 		"care_phase_changed", "engagement_completed", "engagement_created",
 		"contract_amount_overridden", "contract_amount_repriced", "contract_created", "contract_priced",
 		"contract_sent", "contract_signed", "contract_voided",
-		"invoice_paid", "invoice_payment_failed", "invoice_payment_processing", "invoice_raised",
+		"invoice_paid", "invoice_payment_failed", "invoice_payment_processing", "invoice_raised", "invoice_receipt_downloaded",
 		"invoice_voided", "invoice_written_off",
 		"payment_recorded", "payment_refunded", "payment_reversed",
 		"portal_account_linked", "portal_account_provisioned", "portal_invite_sent",

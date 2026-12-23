@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachment"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffnotice"
 	"doula-cloud/api/internal/superbillnotice"
@@ -147,7 +148,7 @@ func claimReference(ctx context.Context, tx *sql.Tx, practiceID string) (string,
 
 // freeze fills every column the PDF prints, lines and Payments first: the
 // immutability triggers let a draft's change and refuse an issued one's.
-func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, reference, issuedOn string, payments []standingPayment) error {
+func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, reference, issuedOn string, payments []paymentstanding.Row) error {
 	client, err := readClient(ctx, tx, c.EngagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -290,10 +291,10 @@ func linesTotal(lines []issuableLine) int64 {
 	return total
 }
 
-func paymentsAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, lines []issuableLine) (payments []standingPayment, total int64, err error) {
-	if payments, err = readStandingPayments(ctx, tx, engagementID); err != nil {
+func paymentsAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, lines []issuableLine) (payments []paymentstanding.Row, total int64, err error) {
+	if payments, err = paymentstanding.OnEngagement(ctx, tx, engagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, 0, err
+		return nil, 0, wrap(err)
 	}
 	if total, err = IssuedChargesCents(ctx, tx, engagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -302,7 +303,7 @@ func paymentsAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, line
 	return payments, total + linesTotal(lines), nil
 }
 
-func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, payments []standingPayment) (DraftView, error) {
+func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, payments []paymentstanding.Row) (DraftView, error) {
 	reference, err := claimReference(ctx, tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

@@ -78,7 +78,7 @@ const refundWebhookFile = "payments/refund_webhook.go"
 // standing. Each must read it from here.
 var readers = []string{
 	"payments/invoice.go", "payments/client.go", "payments/practice_invoices.go",
-	"payments/payment_acts.go",
+	"payments/payment_acts.go", "payments/receipt.go",
 	"feepayment/feepayment.go", "offer/list.go", "superbill/payments.go",
 }
 

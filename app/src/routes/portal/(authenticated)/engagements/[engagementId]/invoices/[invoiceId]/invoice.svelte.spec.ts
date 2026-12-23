@@ -1,6 +1,6 @@
 import { defined } from '#testing/defined.js';
-import { page } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import {
@@ -11,11 +11,13 @@ import {
 	byHandInvoice,
 	fixture,
 	invoice,
+	paidReturnedInvoice,
 	payment,
 	paymentRefusal
 } from './page.fixture.js';
 import Page from './+page.svelte';
 import { BANK_PAYMENT_BOUNCED_MESSAGE } from '#lib/clientRegister.js';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
 // root layout. See invoices.svelte.spec.ts's identical import.
@@ -471,6 +473,68 @@ describe('coming back from a payment method that left the page (#2225)', () => {
 		await expect.element(page.getByRole('button', { name: 'Pay $3,350.00' })).toBeVisible();
 		expect(replaceState).not.toHaveBeenCalled();
 		expect(stripeDouble.stripe.retrievePaymentIntent).not.toHaveBeenCalled();
+	});
+});
+
+const receiptButton = () => page.getByRole('button', { name: 'Download payment receipt (PDF)' });
+const receiptPath = '/api/portal/engagements/engagement-1/invoices/invoice-1/receipt';
+
+async function setupReceipt(receipt: () => Promise<Response>) {
+	const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+	onTestFinished(() => clicked.mockRestore());
+	await setupInvoice((path) => (path === receiptPath ? receipt() : jsonResponse(paidReturnedInvoice)));
+	return { clicked };
+}
+
+describe('the payment receipt of a paid Invoice (#3981)', () => {
+	it('downloads under the Invoice number, from the keyboard', async () => {
+		const { clicked } = await setupReceipt(() => Promise.resolve(new Response('%PDF')));
+		await expect.element(receiptButton()).toBeVisible();
+
+		await userEvent.tab();
+		await expect.element(receiptButton()).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+
+		await vi.waitFor(() => expect(clicked).toHaveBeenCalledTimes(1));
+		expect((clicked.mock.contexts[0] as HTMLAnchorElement).download).toBe(
+			`payment-receipt-${paidReturnedInvoice.reference}.pdf`
+		);
+		expect(apiFetchWithSession).toHaveBeenCalledWith(receiptPath);
+		expect(page.getByRole('alert').elements()).toHaveLength(0);
+	});
+
+	it.each([
+		['with no signal', () => Promise.reject(new TypeError('Failed to fetch')), CONNECTION_PROBLEM],
+		[
+			'when the server refuses',
+			() => Promise.resolve(Response.json({ code: 'FAILED_PRECONDITION', message: 'Not paid.' }, { status: 409 })),
+			'Not paid.'
+		],
+		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the test is of a non-Error rejection
+		['when no reason came back', () => Promise.reject('down'), 'We could not download your payment receipt. Try again.']
+	])('says why it did not download %s, and can be pressed again', async (_when, receipt, words) => {
+		const { clicked } = await setupReceipt(receipt);
+
+		await receiptButton().click();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent(words);
+		await expect.element(receiptButton()).toBeEnabled();
+		expect(clicked).not.toHaveBeenCalled();
+	});
+
+	it.each(['open', 'void', 'uncollectible'] as const)('is not offered on an Invoice that is %s', async (status) => {
+		await setupInvoice(() => jsonResponse({ ...byHandInvoice, status }));
+
+		await expect.element(page.getByRole('heading', { level: 1, name: `Invoice ${invoice.reference}` })).toBeVisible();
+		expect(receiptButton().elements()).toHaveLength(0);
+	});
+
+	it('fits at 320px', async () => {
+		await page.viewport(320, 640);
+		await setupInvoice(asPaidAndReturned.respond);
+
+		await expect.element(receiptButton()).toBeVisible();
+		expect(sidewaysScroll()).toBeLessThanOrEqual(0);
 	});
 });
 

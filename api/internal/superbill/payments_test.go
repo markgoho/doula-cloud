@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/pdftext"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/superbill"
@@ -263,7 +264,7 @@ func manyPayments(n int) superbill.Frozen {
 	f := frozen(superbill.FrozenLine{ServiceDate: firstDay, ServiceType: superbill.Prenatal, ProcedureCode: procedureVisit,
 		Units: 4, PlaceOfService: "12", DiagnosisCode: diagnosisInstruction, ChargeCents: 15000, StaffName: new("Maya Okonkwo"), StaffNPI: new(npi)})
 	f.AmountPaidCents = 0
-	card := superbill.CardPayment
+	card := paymentstanding.Card
 	for i := range n {
 		p := superbill.FrozenPayment{PaidOn: time.Date(2026, 9, 1+7*i, 0, 0, 0, 0, time.UTC).Format(time.DateOnly), Method: &card, AmountCents: 7500}
 		if i%9 == 8 {

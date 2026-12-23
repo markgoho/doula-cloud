@@ -92,6 +92,7 @@ const TITLES = {
 	invoice_medicaid_override: 'Medicaid check overridden',
 	invoice_notice_sent: 'Invoice email sent',
 	invoice_paid: 'Invoice paid',
+	invoice_receipt_downloaded: 'Payment receipt downloaded',
 	invoice_payment_failed: 'Payment failed',
 	invoice_payment_processing: 'Payment on its way',
 	payment_recorded: 'Payment recorded',

@@ -1,16 +1,14 @@
 package superbill
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/money"
-	"doula-cloud/api/internal/pdffont"
+	"doula-cloud/api/internal/moneydoc"
 	"doula-cloud/api/internal/personname"
 )
 
@@ -19,11 +17,8 @@ import (
 const Taxonomy = "374J00000X"
 
 const (
-	pdfTitle       = "Superbill"
-	pdfContentType = "application/pdf"
-	calendarDay    = "Jan 2, 2006"
-	notProvided    = "not provided"
-	blankLine      = "______________________________"
+	pdfTitle  = "Superbill"
+	blankLine = "______________________________"
 )
 
 var placeOfServiceNames = map[string]string{
@@ -52,59 +47,22 @@ func PlaceOfServiceLabel(code string) string {
 // Filename is the download's name.
 func (f Frozen) Filename() string { return "superbill-" + f.Reference + ".pdf" }
 
-func orNotProvided(s *string) string {
-	if s == nil || *s == "" {
-		return notProvided
-	}
-	return *s
-}
-
-func day(s string) string {
-	t, err := time.Parse(time.DateOnly, s)
-	if err != nil {
-		// coverage:ignore reason: a frozen date is a date column's own text, so it always parses
-		return s
-	}
-	return t.Format(calendarDay)
-}
-
-func addressLine(parts ...*string) string {
-	var kept []string
-	for _, p := range parts {
-		if p != nil && *p != "" {
-			kept = append(kept, *p)
-		}
-	}
-	return strings.Join(kept, ", ")
-}
-
-func addressLines(line1, line2, locality, region, postal *string) []string {
-	var out []string
-	if s := addressLine(line1, line2); s != "" {
-		out = append(out, s)
-	}
-	if s := addressLine(locality, region, postal); s != "" {
-		out = append(out, s)
-	}
-	return out
-}
-
 // Text is the document, one string per printed line, in the order the PDF
 // prints them. RenderPDF draws each as its own paragraph, so a test reads
 // what a payer reads.
 func (f Frozen) Text() []string {
 	p := f.Provider
-	out := []string{pdfTitle, "Reference: " + f.Reference, "Issued: " + day(f.IssuedOn), "", "Provider"}
-	out = append(out, orNotProvided(p.BillingName))
-	out = append(out, addressLines(p.AddressLine1, p.AddressLine2, p.AddressLocality, p.AddressRegion, p.AddressPostalCode)...)
-	out = append(out, "Phone: "+orNotProvided(p.Phone), "EIN: "+orNotProvided(p.EIN), "Billing NPI: "+orNotProvided(p.NPI))
+	out := []string{pdfTitle, "Reference: " + f.Reference, "Issued: " + moneydoc.Day(f.IssuedOn), "", "Provider"}
+	out = append(out, moneydoc.OrNotProvided(p.BillingName))
+	out = append(out, moneydoc.AddressLines(p.AddressLine1, p.AddressLine2, p.AddressLocality, p.AddressRegion, p.AddressPostalCode)...)
+	out = append(out, "Phone: "+moneydoc.OrNotProvided(p.Phone), "EIN: "+moneydoc.OrNotProvided(p.EIN), "Billing NPI: "+moneydoc.OrNotProvided(p.NPI))
 	out = append(out, "", "Patient", personname.Legal(f.Client.GivenName, derefString(f.Client.FamilyName)))
 	if f.Client.DateOfBirth != nil {
-		out = append(out, "Date of birth: "+day(*f.Client.DateOfBirth))
+		out = append(out, "Date of birth: "+moneydoc.Day(*f.Client.DateOfBirth))
 	} else {
-		out = append(out, "Date of birth: "+notProvided)
+		out = append(out, "Date of birth: "+moneydoc.NotProvided)
 	}
-	out = append(out, addressLines(f.Client.AddressLine1, f.Client.AddressLine2, f.Client.AddressLocality, f.Client.AddressRegion, f.Client.AddressPostalCode)...)
+	out = append(out, moneydoc.AddressLines(f.Client.AddressLine1, f.Client.AddressLine2, f.Client.AddressLocality, f.Client.AddressRegion, f.Client.AddressPostalCode)...)
 	out = append(out, "", "Insurer: "+blankLine, "Member ID: "+blankLine, "Group number: "+blankLine, "", "Services")
 	for _, l := range f.Lines {
 		out = append(out, l.text()...)
@@ -113,7 +71,7 @@ func (f Frozen) Text() []string {
 	if len(f.Payments) > 0 {
 		out = append(out, "Payments")
 		for _, p := range f.Payments {
-			out = append(out, p.text())
+			out = append(out, moneydoc.PaymentLine(p))
 		}
 		out = append(out, "")
 	}
@@ -130,14 +88,6 @@ func derefString(s *string) string {
 	return *s
 }
 
-func (p FrozenPayment) text() string {
-	what := "Refund"
-	if p.Method != nil {
-		what = paymentMethodNames[*p.Method]
-	}
-	return day(p.PaidOn) + " | " + what + " | " + money.Dollars(p.AmountCents)
-}
-
 func (l FrozenLine) text() []string {
 	code := l.ProcedureCode
 	if l.Modifier != nil && *l.Modifier != "" {
@@ -148,11 +98,11 @@ func (l FrozenLine) text() []string {
 		units = "unit"
 	}
 	out := []string{
-		fmt.Sprintf("%s | %s | %s | %d %s | %s", day(l.ServiceDate), serviceTypeNames[l.ServiceType], code, l.Units, units, money.Dollars(l.ChargeCents)),
+		fmt.Sprintf("%s | %s | %s | %d %s | %s", moneydoc.Day(l.ServiceDate), serviceTypeNames[l.ServiceType], code, l.Units, units, money.Dollars(l.ChargeCents)),
 		"Place of service: " + PlaceOfServiceLabel(l.PlaceOfService) + " | Diagnosis: " + l.DiagnosisCode,
 	}
 	if l.StaffName != nil {
-		out = append(out, "Provider: "+*l.StaffName+" | NPI: "+orNotProvided(l.StaffNPI)+" | Taxonomy: "+Taxonomy)
+		out = append(out, "Provider: "+*l.StaffName+" | NPI: "+moneydoc.OrNotProvided(l.StaffNPI)+" | Taxonomy: "+Taxonomy)
 		if l.StaffCertification != nil && *l.StaffCertification != "" {
 			out = append(out, "Certification: "+*l.StaffCertification)
 		}
@@ -160,52 +110,30 @@ func (l FrozenLine) text() []string {
 	return out
 }
 
-const (
-	headingHeight = 8
-	lineHeight    = 6
-	gapHeight     = 3
-
-	totalPaidLabel = "Total paid for the whole course of care: "
-)
-
-// keepWithNext starts a new page when height does not fit on this one, so a
-// heading is never the last thing on a page, nor the total paid the first.
-func keepWithNext(pdf *pdffont.Doc, height float64) {
-	_, page := pdf.GetPageSize()
-	_, bottom := pdf.GetAutoPageBreak()
-	if pdf.GetY()+height > page-bottom {
-		pdf.AddPage()
-	}
-}
+const totalPaidLabel = "Total paid for the whole course of care: "
 
 // RenderPDF draws the frozen Superbill, fresh on every call and never
 // stored. Staff and the portal both call it on LoadFrozen's answer, so the
 // same Superbill gives the same bytes.
 func RenderPDF(f Frozen) ([]byte, error) {
-	pdf := pdffont.New()
-	lines := f.Text()
-	for i, line := range lines {
+	text := f.Text()
+	lines := make([]moneydoc.Line, len(text))
+	for i, line := range text {
+		lines[i].Text = line
 		switch {
 		case i == 0:
-			pdf.Paragraph(pdffont.Bold, 18, 10, line)
+			lines[i].Style = moneydoc.Title
 		case line == "Provider" || line == "Patient" || line == "Services" || line == "Payments":
-			keepWithNext(pdf, headingHeight+2*lineHeight)
-			pdf.Paragraph(pdffont.Bold, 13, headingHeight, line)
+			lines[i].Style = moneydoc.Heading
 		case line == "":
-			pdf.Ln(gapHeight)
+			lines[i].Style = moneydoc.Gap
 		default:
-			if i+2 < len(lines) && strings.HasPrefix(lines[i+2], totalPaidLabel) {
-				keepWithNext(pdf, 2*lineHeight+gapHeight)
-			}
-			pdf.Paragraph(pdffont.Regular, 11, lineHeight, line)
+			lines[i].KeepNext = i+2 < len(text) && strings.HasPrefix(text[i+2], totalPaidLabel)
 		}
 	}
-	var buf bytes.Buffer
-	if err := pdf.Output(&buf); err != nil {
-		// coverage:ignore reason: fpdf.Output only fails on an internal encoding error from content this package builds, not exercised by unit tests
-		return nil, fmt.Errorf("superbill: render pdf: %w", err)
-	}
-	return buf.Bytes(), nil
+	body, err := moneydoc.Render(lines)
+	// coverage:ignore reason: moneydoc.Render only fails on an internal fpdf encoding error, not exercised by unit tests
+	return body, wrap(err)
 }
 
 // ServePDF writes the Superbill as an inline PDF download.
@@ -216,9 +144,7 @@ func ServePDF(w http.ResponseWriter, f Frozen) {
 		internalError(w)
 		return
 	}
-	w.Header().Set("Content-Type", pdfContentType)
-	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", f.Filename()))
-	_, _ = w.Write(body)
+	moneydoc.Serve(w, f.Filename(), body)
 }
 
 // WriteNotRendered answers a Superbill LoadFrozen would not hand over: 404
