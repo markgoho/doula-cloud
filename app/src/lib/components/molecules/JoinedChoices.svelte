@@ -34,8 +34,10 @@
 	 * The box clips its parts to its rounded corners, and the ring of a
 	 * chosen part is a square one: where a part sits in a corner it takes that
 	 * corner's radius, so the ring follows it. Only the browser knows which
-	 * parts reach a corner of a row that wrapped, so it is measured; the
-	 * stylesheet holds the answer for a column and a row that did not wrap.
+	 * parts reach a corner of a row that wrapped, so it is measured, on the
+	 * parts too since a late font can rewrap them inside a box of the same
+	 * size; the stylesheet holds the answer for a column and a row that did not
+	 * wrap.
 	 */
 	function markCorners(joined: HTMLElement) {
 		const edge = 1;
@@ -57,10 +59,13 @@
 	$effect(() => {
 		const joined = box!;
 		const place = () => markCorners(joined);
-		place();
 		const resized = new ResizeObserver(place);
-		resized.observe(joined);
-		const changed = new MutationObserver(place);
+		const watch = () => {
+			for (const element of [joined, ...joined.children]) resized.observe(element);
+			place();
+		};
+		watch();
+		const changed = new MutationObserver(watch);
 		changed.observe(joined, { childList: true });
 		return () => {
 			resized.disconnect();

@@ -74,6 +74,9 @@ afterEach(() => {
 	Object.assign(pageState, toPageState(fixture));
 });
 
+const noRequests = { ...queue, items: [], total: 0 };
+const listOrQueue = (contracts: Parameters<typeof pageOf>[0], matched: typeof queue) => async (path: string) =>
+	jsonResponse(path.includes('void-requests') ? matched : pageOf(contracts));
 const sentName = item(1).clientName;
 async function searchLongBookFor(text: string) {
 	await setup({ props: { ...ownerProperties, ...longBook.props } });
@@ -566,30 +569,52 @@ describe('a typed name', () => {
 	});
 
 	it('is read again when the Doula changes', async () => {
-		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([item(2)])));
+		apiFetchWithSession.mockImplementation(listOrQueue([item(2)], noRequests));
 		const book = longBook.props as { data: ContractGroupsData };
 		const screen = await setup({ props: { ...ownerProperties, ...book } });
 		await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill('quinn');
-		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(4));
 
 		await screen.rerender({ data: { ...book.data, doula: 'staff-2' } });
 
-		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(6));
-		expect(sentJson(defined(apiFetchWithSession.mock.calls[5])[1])).toMatchObject({ search: 'quinn', doula: 'staff-2' });
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(8));
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[7])[1])).toMatchObject({ search: 'quinn', doula: 'staff-2' });
 	});
 
 	it('is read by a POST per group, with the name and whose list it is in the body and in no address', async () => {
-		const second = item(2);
-		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([second])));
+		apiFetchWithSession.mockImplementation(listOrQueue([item(2)], noRequests));
 		const book = longBook.props as { data: ContractGroupsData };
 		await setup({ props: { ...ownerProperties, data: { ...book.data, doula: 'staff-2' } } });
 		await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill('quinn');
 
-		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
-		const views = apiFetchWithSession.mock.calls.map(([, init]) => (sentJson(init) as { view: string }).view).toSorted((a, b) => a.localeCompare(b));
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(4));
+		const views = apiFetchWithSession.mock.calls.filter(([path]) => path.endsWith('/contracts/list')).map(([, init]) => (sentJson(init) as { view: string }).view).toSorted((a, b) => a.localeCompare(b));
 		expect(views).toEqual(['', 'signed', 'voided']);
 		expect(defined(apiFetchWithSession.mock.calls[0])[0]).toBe('/api/practices/practice-1/contracts/list');
 		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toMatchObject({ search: 'quinn', doula: 'staff-2' });
+		const [, init] = defined(apiFetchWithSession.mock.calls.find(([path]) => path === '/api/practices/practice-1/contracts/void-requests/list'));
+		expect(sentJson(init)).toMatchObject({ search: 'quinn', doula: 'staff-2', mine: false, cursor: '' });
+	});
+
+	it('narrows "To decide" and counts it, pages it under the name, and restores it once cleared (#4437)', async () => {
+		const matched = { ...queue, items: [{ ...defined(queue.items[0]), requestId: 'found', clientName: 'Quinn Found' }], hasMore: true, nextCursor: 'next', total: 2 };
+		apiFetchWithSession.mockImplementation(async (path, init) =>
+			path.includes('void-requests') && (sentJson(init) as { cursor: string }).cursor ? jsonResponse(noRequests) : listOrQueue([item(2)], matched)(path)
+		);
+		await searchLongBookFor('quinn');
+
+		await expect.element(row(/Quinn Found/)).toBeVisible();
+		await expect.element(testPage.getByRole('status').getByText('3 Contracts, 2 to decide')).toBeInTheDocument();
+		const waiting = new RegExp(defined(queue.items[0]).clientName);
+		await expect.element(row(waiting)).not.toBeInTheDocument();
+
+		apiFetchWithSession.mockClear();
+		await testPage.getByRole('button', { name: 'Load more' }).first().click();
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toMatchObject({ search: 'quinn', cursor: 'next' });
+
+		await testPage.getByRole('button', { name: 'Clear search' }).first().click();
+		await expect.element(row(/Quinn Found/)).not.toBeInTheDocument();
 	});
 
 	it('says nothing matched and clears the search', async () => {
