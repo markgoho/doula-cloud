@@ -8,6 +8,7 @@ import (
 	"go/types"
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,6 +21,10 @@ import (
 // A day that is UTC on purpose says so with practicetimezone.DayOf(at,
 // time.UTC), or carries utcDayMarker where the package cannot import that.
 const utcDayMarker = "utcday:ignore"
+
+// A timestamptz column cast straight to a date takes the day in the database
+// session's zone. Such a column's name ends _at, _since or _after.
+var sessionZoneDay = regexp.MustCompile(`(?i)\b\w+_(?:at|since|after)\b\)*\s*::\s*date\b`)
 
 var dayLayouts = []string{"time.DateOnly", "dateLayout", "dayLayout", "paidOnLayout", `"2006-01-02"`}
 
@@ -34,6 +39,14 @@ func utcDays(fset *token.FileSet, file *ast.File) []int {
 	}
 	var lines []int
 	ast.Inspect(file, func(n ast.Node) bool {
+		if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING {
+			for _, at := range sessionZoneDay.FindAllStringIndex(lit.Value, -1) {
+				line := fset.Position(lit.Pos()).Line + strings.Count(lit.Value[:at[0]], "\n")
+				if !marked[line] {
+					lines = append(lines, line)
+				}
+			}
+		}
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
 			return true
@@ -94,6 +107,9 @@ func f() {
 	_ = v.Effective <= at.UTC().Format(time.DateOnly) // ` + utcDayMarker + `: a Platform day
 	_ = at.UTC().Format(time.RFC3339)
 	_ = day.Format(time.DateOnly)
+	_ = ` + "`" + `SELECT 1,
+		COALESCE(p.paid_on, p.received_at::date)` + "`" + `
+	_ = "SELECT (p.received_at AT TIME ZONE $2)::date, $1::timestamptz"
 }
 `
 	fset := token.NewFileSet()
@@ -101,7 +117,7 @@ func f() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := utcDays(fset, file), []int{4, 5, 6}; !slices.Equal(got, want) {
+	if got, want := utcDays(fset, file), []int{4, 5, 6, 11}; !slices.Equal(got, want) {
 		t.Fatalf("lines = %v, want %v", got, want)
 	}
 }

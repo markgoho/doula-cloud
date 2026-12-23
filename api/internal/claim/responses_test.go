@@ -75,9 +75,14 @@ func (e *env) acknowledge(pcn string, statuses ...clearinghouse.StatusMessage) {
 
 func (e *env) remit(trace string, claims ...clearinghouse.RemittedClaim) {
 	e.T.Helper()
+	e.remitOn(paidDay, trace, claims...)
+}
+
+func (e *env) remitOn(paidOn clearinghouse.Date, trace string, claims ...clearinghouse.RemittedClaim) {
+	e.T.Helper()
 	id := fmt.Sprintf("835-%d", deliveries.Add(1))
 	clearinghouse.Script(e.fake, clearinghouse.MethodRetrieveRemittance,
-		clearinghouse.Remittance{TraceNumber: trace, PayerName: "MEDICAID NY", PaidOn: paidDay, Claims: claims, Raw: []byte(`{"era":true}`)}, nil)
+		clearinghouse.Remittance{TraceNumber: trace, PayerName: "MEDICAID NY", PaidOn: paidOn, Claims: claims, Raw: []byte(`{"era":true}`)}, nil)
 	if code := e.deliver(id, "transaction.x12.835", id); code != http.StatusOK {
 		e.T.Fatalf("remittance delivery = %d", code)
 	}
@@ -499,5 +504,39 @@ func TestStatus_TheSinceDateIsThePracticesDay(t *testing.T) {
 
 	if got := e.read(v.ClaimID).ClaimStatus.Since; got != "Mar 21, 2027" {
 		t.Errorf("Since = %q, want the day it was in Kiritimati", got)
+	}
+}
+
+// 02:00 UTC on April 2 is still April 1 in New York.
+func undatedRemittance(t *testing.T, paid int64) (*env, claim.View) {
+	t.Helper()
+	e := newEnv(t)
+	v := e.sentAndEnrolled()
+	e.moveTo(time.Date(2027, 4, 2, 2, 0, 0, 0, time.UTC))
+	e.remitOn("", "TRN-U1", remitted("1", v.PatientControlNumber, payerNumber, paid, "45"))
+	return e, e.read(v.ClaimID)
+}
+
+func TestRemittance_WithNoPaidDateIsDatedByThePracticesDay(t *testing.T) {
+	e, v := undatedRemittance(t, 999999)
+
+	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT paid_on::text FROM claims WHERE id = $1`, v.ClaimID); got != "2027-04-01" {
+		t.Errorf("claims.paid_on = %s, want the Practice's day", got)
+	}
+	if got := v.ClaimStatus.Reason; !strings.Contains(got, "on Apr 1, 2027") {
+		t.Errorf("Reason = %q, want it paid on Apr 1", got)
+	}
+}
+
+func TestRemittance_WithNoPaidDateCountsTheCorrectionFromThePracticesDay(t *testing.T) {
+	e, v := undatedRemittance(t, 5000)
+	// 60 days after April 1.
+	const by = "2027-05-31"
+
+	if got := v.ClaimStatus.Deadline; got == nil || got.Date != by {
+		t.Errorf("deadline = %+v, want %s", got, by)
+	}
+	if got := e.correct(v.ClaimID).ClaimStatus.Deadline; got == nil || got.Date != by {
+		t.Errorf("deadline of the correction = %+v, want %s", got, by)
 	}
 }
