@@ -23,6 +23,10 @@ const (
 	keyAmount    = "amountCents"
 	keyAfter     = "after"
 	none         = `null`
+
+	anAdmin     = "an Admin"
+	anEmployee  = "an employed Doula"
+	aContractor = "a contractor Doula"
 )
 
 type book struct {
@@ -138,9 +142,9 @@ func TestResolve_OpensOnlyWhatTheReadersOwnReadWouldServe(t *testing.T) {
 		reader staffauth.Reader
 		opens  []bool
 	}{
-		"a contractor Doula":     {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), []bool{false, false, true, false, true}},
-		"an employed Doula":      {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), []bool{true, false, true, false, true}},
-		"an Admin":               {staffauth.NewReader(b.memberID, []string{adminRole}, employee), []bool{true, true, true, false, true}},
+		aContractor:              {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), []bool{false, false, true, false, true}},
+		anEmployee:               {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), []bool{true, false, true, false, true}},
+		anAdmin:                  {staffauth.NewReader(b.memberID, []string{adminRole}, employee), []bool{true, true, true, false, true}},
 		"Staff holding no role":  {staffauth.NewReader(b.memberID, nil, employee), []bool{true, false, false, false, true}},
 		"the Owner, for the MFA": {owner(b), []bool{true, true, true, true, true}},
 	} {
@@ -272,10 +276,10 @@ func TestResolve_AVoidedSuperbillsReasonIsReadFromTheSuperbill(t *testing.T) {
 		reader staffauth.Reader
 		want   string
 	}{
-		"the Owner":          {owner(b), held},
-		"an Admin":           {staffauth.NewReader(b.memberID, []string{adminRole}, employee), held},
-		"an employed Doula":  {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), none},
-		"a contractor Doula": {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), none},
+		"the Owner": {owner(b), held},
+		anAdmin:     {staffauth.NewReader(b.memberID, []string{adminRole}, employee), held},
+		anEmployee:  {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), none},
+		aContractor: {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), none},
 	} {
 		if got := detailFor(tc.reader); got != tc.want {
 			t.Errorf("%s: detail = %s, want %s", name, got, tc.want)
@@ -373,9 +377,9 @@ func TestResolve_ADeclinedOffersReasonIsSaidToWhoeverMayReadTheOffer(t *testing.
 		reads  bool
 	}{
 		"the Owner":             {owner(b), true},
-		"an Admin":              {staffauth.NewReader(b.memberID, []string{adminRole}, employee), true},
-		"an employed Doula":     {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), false},
-		"a contractor Doula":    {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), false},
+		anAdmin:                 {staffauth.NewReader(b.memberID, []string{adminRole}, employee), true},
+		anEmployee:              {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), false},
+		aContractor:             {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), false},
 		"Staff holding no role": {staffauth.NewReader(b.memberID, nil, employee), false},
 	} {
 		said := b.resolve(t, tc.reader, entries...)
@@ -383,7 +387,7 @@ func TestResolve_ADeclinedOffersReasonIsSaidToWhoeverMayReadTheOffer(t *testing.
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := `null`
+		want := none
 		if tc.reads {
 			want = `{"kind":"decline","values":{"reason":"I am away that week"}}`
 		}

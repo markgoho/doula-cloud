@@ -1,4 +1,4 @@
-# 00283 — the reason on a declined Offer
+# 00285 — the reason on a declined Offer
 
 ## ADD CONSTRAINT ... CHECK
 
