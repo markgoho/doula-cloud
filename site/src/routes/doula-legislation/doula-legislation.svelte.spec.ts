@@ -268,11 +268,24 @@ describe('/doula-legislation/<place>/<bill> (#3256)', () => {
 		return render(PageInLayout, {
 			page: BillPage,
 			pageProperties: {
-				data: { place, bill, page: billPage(place, bill, fixtureSnapshot), source: fixtureSnapshot.source },
+				data: {
+					place,
+					bill,
+					page: billPage(place, bill, fixtureSnapshot),
+					placePage: jurisdictionPage(place, fixtureSnapshot),
+					source: fixtureSnapshot.source
+				},
 				params: { place: place.slug, bill: bill.slug }
 			}
 		} as never);
 	}
+
+	it('has its place above it in its breadcrumb data (#4336)', async () => {
+		await renderBill(ny, 'S8622');
+		expect(document.head.querySelector('script[type="application/ld+json"]')?.textContent).toContain(
+			'"position":3,"name":"Bills about doulas in New York"'
+		);
+	});
 
 	it("shows the stage, last action, sponsor, history newest first and the legislature's link", async () => {
 		await renderBill(ny, 'S8622');

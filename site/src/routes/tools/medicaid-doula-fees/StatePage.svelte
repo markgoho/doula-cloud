@@ -26,6 +26,7 @@ which is the only part that needs a script, and [state] passes nothing.
 		MEDICAID_FEES_PATH,
 		stateName
 	} from '#lib/medicaidFees.js';
+	import hub from './search.js';
 	import type { StateData } from './stateData.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
@@ -44,7 +45,7 @@ which is the only part that needs a script, and [state] passes nothing.
 	const maximums = $derived(fees.regions.map((region) => maximumCents(fees, region.id) ?? 0));
 </script>
 
-<SearchPageFrame page={data.page} isIndexed={fees.status !== 'unconfirmed'}>
+<SearchPageFrame page={data.page} isIndexed={fees.status !== 'unconfirmed'} parents={[hub]}>
 	{#each fees.intro as paragraph (paragraph)}
 		<p>{paragraph}</p>
 	{/each}

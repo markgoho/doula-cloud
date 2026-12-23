@@ -18,6 +18,7 @@ Pirsch on the home page only.
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import { searchPageUrl, sectionOf, type SearchPage } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
+	import { searchPageStructuredData, structuredDataTag } from '#lib/structuredData.js';
 
 	interface Properties {
 		page: SearchPage;
@@ -27,9 +28,12 @@ Pirsch on the home page only.
 		children: Snippet;
 		// The site's search pages, which a related path is looked up in.
 		pages?: SearchPage[];
+		// The pages between this one's section and itself, for its
+		// breadcrumb data (#4336).
+		parents?: SearchPage[];
 	}
 
-	let { page, isIndexed = true, children, pages = searchPages }: Properties = $props();
+	let { page, isIndexed = true, children, pages = searchPages, parents = [] }: Properties = $props();
 
 	const related = $derived(
 		(page.related ?? []).flatMap((path) => pages.filter((candidate) => candidate.path === path))
@@ -37,6 +41,7 @@ Pirsch on the home page only.
 
 	// A comparison page sends no referrer to a page it cites (#4247, ADR-0069).
 	const sourceLinkType = $derived(sectionOf(page.path) === 'compare' ? 'noreferrer' : undefined);
+	const structuredData = $derived(structuredDataTag(searchPageStructuredData(page, parents)));
 	const description = $derived(page.description.trim());
 	const sources = $derived(
 		(page.sources ?? []).map((source) => {
@@ -52,6 +57,10 @@ Pirsch on the home page only.
 	<meta name="description" content={description} />
 	<meta name="robots" content={isIndexed ? 'index, follow' : 'noindex, follow'} />
 	<link rel="canonical" href={searchPageUrl(page.path)} />
+	{#if isIndexed}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeForScript escapes every "<" -->
+		{@html structuredData}
+	{/if}
 </svelte:head>
 
 <ReadingPage title={page.title} titleLead={page.titleLead} updated={page.updated}>

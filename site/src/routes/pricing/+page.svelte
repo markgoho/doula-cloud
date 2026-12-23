@@ -5,6 +5,7 @@
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { plainPageStructuredData, structuredDataTag } from '#lib/structuredData.js';
 
 	const terms = versionInForce(TERMS, new Date());
 	const price = creditPriceForCopy(terms);
@@ -12,10 +13,12 @@
 	const two = creditPriceForCopy(terms, 2);
 	const title = `What ${PRODUCT_NAME} costs`;
 	const description = `${price} for each birth you take on. Your first three are free. There's no monthly fee.`;
+	const structuredData = structuredDataTag(plainPageStructuredData({ path: '/pricing', title, description }));
 </script>
 
 <svelte:head>
 	<title>{title}</title>
+	<link rel="canonical" href="{SITE_ORIGIN}/pricing" />
 	<meta name="description" content={description} />
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{SITE_ORIGIN}/pricing" />
@@ -23,6 +26,8 @@
 	<meta property="og:description" content={description} />
 	<meta property="og:image" content="{SITE_ORIGIN}/social-card.png" />
 	<meta name="twitter:card" content="summary_large_image" />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeForScript escapes every "<" -->
+	{@html structuredData}
 </svelte:head>
 
 <MarketingPage>

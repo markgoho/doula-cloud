@@ -36,6 +36,14 @@ describe('SearchPageFrame (#3082)', () => {
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, follow');
 	});
 
+	it('carries its JSON-LD when it is indexed, and none when it is not (#4336)', async () => {
+		const { rerender } = await render(SearchPageFrame, { page: fixture, children: body });
+		const selector = 'script[type="application/ld+json"]';
+		expect(document.head.querySelector(selector)?.textContent).toContain('https://doula.cloud/tools/fee-fixture');
+		await rerender({ isIndexed: false });
+		expect(document.head.querySelector(selector)).toBeNull();
+	});
+
 	it('carries no analytics tag (ADR-0016)', async () => {
 		await render(SearchPageFrame, { page: fixture, children: body });
 		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();

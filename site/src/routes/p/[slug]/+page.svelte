@@ -13,20 +13,22 @@ support contact, and a refund or cancellation position. Nothing is
 optional -- scripts/sync-practice-pages.ts refuses to write a page missing
 any of it, so there is no `if` around a required block.
 
-Every value she typed is printed with `{...}`, never `{@html}`, so Svelte
-escapes it for the context it lands in. That is the whole defense against a
-cancellation policy with an angle bracket in it, and the spec beside this
-file is what holds it in place.
+Every value she typed is printed with `{...}`, so Svelte escapes it for the
+context it lands in. The one `{@html}` is the JSON-LD (#4336), where
+serializeForScript escapes every opening angle bracket. The spec beside this
+file holds both in place.
 -->
 <script lang="ts">
 	import PageSection from '#lib/components/PageSection.svelte';
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { metaDescription } from '#lib/practicePage.js';
 	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { practiceStructuredData, structuredDataTag } from '#lib/structuredData.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
 	const page = $derived(data.page);
+	const structuredData = $derived(structuredDataTag(practiceStructuredData(page)));
 </script>
 
 <svelte:head>
@@ -35,6 +37,8 @@ file is what holds it in place.
 	     hidden one would fail the job it exists to do. -->
 	<meta name="description" content={metaDescription(page.serviceDescription)} />
 	<link rel="canonical" href="{SITE_ORIGIN}/p/{page.slug}" />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeForScript escapes every "<" -->
+	{@html structuredData}
 </svelte:head>
 
 <!-- data-practice-page is what #443's probe looks for after a deploy. A

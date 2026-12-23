@@ -21,6 +21,7 @@ and linked.
 		searchPageUrl,
 		type SearchPage
 	} from '#lib/searchPage.js';
+	import { indexStructuredData, structuredDataTag } from '#lib/structuredData.js';
 
 	interface Properties {
 		pages: SearchPage[];
@@ -39,12 +40,17 @@ and linked.
 	);
 
 	const updated = $derived(pages.map((page) => page.updated).toSorted((a, b) => b.localeCompare(a))[0]);
+	const structuredData = $derived(structuredDataTag(indexStructuredData({ path, title, updated })));
 </script>
 
 <svelte:head>
 	<title>{`${title} | ${PRODUCT_NAME}`}</title>
 	<link rel="canonical" href={searchPageUrl(path)} />
 	<meta name="robots" content={pages.length === 0 ? 'noindex, nofollow' : 'index, follow'} />
+	{#if pages.length > 0}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeForScript escapes every "<" -->
+		{@html structuredData}
+	{/if}
 </svelte:head>
 
 <ReadingPage {title} {updated}>
