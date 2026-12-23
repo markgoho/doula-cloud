@@ -60,7 +60,7 @@
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
-	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarDayThisYear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatVisitClock } from '#lib/dates.js';
+	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatVisitClock } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -71,7 +71,6 @@
 		contractLine,
 		kindOfCareLine,
 		doulaFeesLine,
-		invoicesLine,
 		messagesLine,
 		offersLine,
 		planLine,
@@ -103,6 +102,8 @@
 	import CarePlanPane from './CarePlanPane.svelte';
 	import OnCallPane from './OnCallPane.svelte';
 	import OnCallGap from './OnCallGap.svelte';
+	import InvoicesPane from './InvoicesPane.svelte';
+	import { InvoicesSection } from './invoicesSection.svelte.js';
 	import { OnCallSection } from './onCallSection.svelte.js';
 	import { gistOf, rowWords } from './panelRows.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
@@ -135,7 +136,6 @@
 	} from '#lib/contract.js';
 	import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
-	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
 	import ClaimsSection from './ClaimsSection.svelte';
 	import type { ClaimSummary } from './claims/claim.js';
@@ -144,32 +144,7 @@
 	import { loadSuperbills, type SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { actStatus, provideActStatus, type ActStatus } from '#lib/actStatus.svelte.js';
-	import {
-		loadInvoices,
-		loadContractorInvoices,
-		createInvoice,
-		loadBillingMode,
-		loadMedicaidBlock,
-		type MedicaidBlock,
-		recordPayment,
-		reversePayment,
-		refundPayment,
-		voidInvoice,
-		writeOffInvoice,
-		loadPaymentTerms,
-		type BillingMode,
-		billingAfterRaising,
-		type ContractBilling,
-		type ContractorInvoice,
-		type ContractorOpenSummary,
-		formatAmount,
-		type OwedSummary,
-		type Invoice,
-		type InvoiceDueChoice,
-		type PaymentMethod,
-		type RecordPaymentInput,
-		type RefundPaymentInput
-	} from '#lib/invoice.js';
+	import type { RecordPaymentInput } from '#lib/invoice.js';
 	import { loadRates, type Rate } from '#lib/rates.js';
 	import { ratesHrefFrom } from '#lib/ratesAddress.js';
 	import OfferSection from '#lib/components/organisms/OfferSection.svelte';
@@ -255,15 +230,7 @@
 	const timeZone = $derived(data.session.timezone);
 	const canReadContractMoney = $derived(!isAmbientContractor(data.session));
 
-	// InvoiceSection's Owner branch (#270): only an Owner gets the link to
-	// the Payments settings screen, matching PostConnectHandler's own
-	// Owner-only gate.
 	const isPracticeOwner = $derived(isOwner(data.session));
-	const paymentsSettingsHref = $derived(
-		resolve('/practices/[practiceId]/settings/payments', { practiceId: page.params.practiceId! })
-	);
-	// #2240: an Invoices list row links here with `#invoice-<id>`.
-	const landOnInvoiceId = $derived(/^#invoice-(.+)$/.exec(page.url.hash)?.[1]);
 	const isLandingOnContract = $derived(/^#(contract|void-request)-/.test(page.url.hash));
 
 	// #280: the Birth Plan's own address -- a reading and taking-away
@@ -644,15 +611,6 @@
 	const canClientReachPortal = $derived(canReachPortal(clientPortalState));
 	const isClientErased = $derived(isErased(detail?.clientStanding ? { standing: detail.clientStanding } : undefined));
 	const hasClientEmailOnFile = $derived(detail?.clientHasEmail ?? true);
-	// InvoiceSection's own standing check (#270) -- defaults true so an
-	// in-flight load never flashes the "cannot pay" Notice before
-	// `detail` resolves, the same reasoning hasClientEmailOnFile above
-	// already uses. Named canClientsPay, word order swapped from the wire
-	// field's clientsCanPay, only because unicorn/consistent-boolean-name
-	// requires a local boolean binding to start with "can"/"is"/etc; the
-	// prop it's passed into below is still clientsCanPay.
-	const canClientsPay = $derived(detail?.clientsCanPay ?? true);
-
 	// #2004: a Client reads a Message only through her portal account, so
 	// until she has accepted an invite the thread offers no form and says
 	// why, and what opens it. Drawing only: the same words the drawing's
@@ -800,41 +758,7 @@
 			: `Your Practice has no ${displayKind} rate yet, so you cannot create a Contract. Ask an owner or admin to set one.`
 	);
 
-	// Named invoicesState for the same reason as contractState above.
-	const invoicesState = new SectionState<Invoice[]>([]);
-	const invoices = $derived(invoicesState.value);
-	// #2094: a contractor's rows, dates and status with no money, read
-	// from the same route in a shape of their own.
-	const contractorInvoicesState = new SectionState<ContractorInvoice[]>([]);
-	// #2829: what the Contract has billed, read with the list. A money
-	// reader gets the figures; a contractor only whether any is left.
-	let contractBilling = $state<ContractBilling | undefined>();
-	let hasUnbilledForContractor = $state(true);
-	let contractorOpen = $state<ContractorOpenSummary>({ openCount: 0, overdueCount: 0 });
-	// What every open Invoice adds up to (#2755), the BFF's sum for a money reader.
-	let owed = $state<OwedSummary | undefined>();
-	const invoicesError = $derived(invoicesState.error || contractorInvoicesState.error);
-
-	// #271: undefined until this Practice has chosen a billing rail --
-	// InvoiceSection itself decides what to render for that, from the
-	// same standing fact clientsCanPay already is.
-	const billingModeState = new SectionState<BillingMode | undefined>(undefined);
-	// #3478: whether a Medicaid Payer refuses Invoices here. A read that
-	// fails leaves it unset; the BFF refuses the Invoice all the same.
-	let medicaidBlock = $state<MedicaidBlock>();
-	const billingMode = $derived(billingModeState.value);
-	// An empty list that has not been read is not "No Invoices yet.", and a
-	// billing mode that has not been read is not "Create Invoice".
-	const isInvoicesSettled = $derived(
-		(canReadContractMoney ? invoicesState.hasSettled : contractorInvoicesState.hasSettled) &&
-			billingModeState.hasSettled
-	);
-
 	const practiceTimezone = $derived(timeZone);
-	// #2828: the Practice's payment terms, the answer Create Invoice's due
-	// question has chosen. 0 until read; real terms are at least a day.
-	const paymentTermsState = new SectionState(0);
-	const paymentTermsDays = $derived(paymentTermsState.value);
 
 	// Offers on this Engagement (#317). Owner/Admin only at the BFF, so a
 	// Doula's load simply fails and the section stays hidden -- the read
@@ -1094,32 +1018,6 @@
 	 * Visit or a Message re-reads its fact in place.
 	 */
 	const todayInZone = $derived(dayIn(new Date(), timeZone));
-
-	// The Invoices section's first line (#2755): what is owed, in the BFF's
-	// sum; a reader served no money is told how many Invoices are open and
-	// when the next is due, never an amount (ADR-0008).
-	const invoiceStateLine = $derived.by((): { text: string; isOverdue: boolean } | undefined => {
-		if (invoicesError || !isInvoicesSettled) return undefined;
-		if (canReadContractMoney) {
-			if (!owed) return undefined;
-			if (owed.overdueCents > 0) {
-				const since = owed.oldestOverdueOn ? ` since ${formatCalendarDayThisYear(owed.oldestOverdueOn, timeZone)}` : '';
-				return { text: `${formatAmount(owed.overdueCents)} overdue${since}.`, isOverdue: true };
-			}
-			if (owed.owedCents > 0) {
-				const due = owed.nextDueOn ? `, due ${formatCalendarDayThisYear(owed.nextDueOn, timeZone)}` : '';
-				return { text: `${formatAmount(owed.owedCents)} owed${due}.`, isOverdue: false };
-			}
-			return { text: 'Nothing owed.', isOverdue: false };
-		}
-		const { openCount, overdueCount, nextDueOn } = contractorOpen;
-		if (openCount === 0) return { text: 'No Invoice is open.', isOverdue: false };
-		const noun = openCount === 1 ? 'Invoice' : 'Invoices';
-		const late = overdueCount > 0 ? `, ${overdueCount} overdue` : '';
-		const next = nextDueOn ? `, next due ${formatCalendarDayThisYear(nextDueOn, timeZone)}` : '';
-		return { text: `${openCount} ${noun} open${late}${next}.`, isOverdue: overdueCount > 0 };
-	});
-
 
 	async function loadVisits() {
 		let drawnVisits = 0;
@@ -1506,147 +1404,6 @@
 		triggerBlobDownload(blob, 'signed-contract.pdf');
 	}
 
-	async function loadInvoicesSection() {
-		// #2094: a contractor reads each Invoice's dates and status and never
-		// its money (ADR-0008, amended 2026-10-26), so the BFF answers her
-		// with rows of their own; everyone else reads the list with money.
-		if (canReadContractMoney) {
-			await invoicesState.load(
-				() => loadInvoices(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
-				'We could not load the Invoices.',
-				{
-					hold: 'invoices',
-					select: (read) => read.invoices,
-					apply: (read) => {
-						contractBilling = read.billing;
-						owed = read.owed;
-					}
-				}
-			);
-		} else {
-			await contractorInvoicesState.load(
-				() => loadContractorInvoices(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!),
-				'We could not load the Invoices.',
-				{
-					hold: 'contractor-invoices',
-					select: (read) => read.invoices,
-					apply: (read) => {
-						hasUnbilledForContractor = read.hasUnbilled;
-						contractorOpen = read.open;
-					}
-				}
-			);
-		}
-		// #271: read alongside the Invoice list itself -- InvoiceSection
-		// needs to know the current mode (or its absence) before it can
-		// decide whether to show the "ask once" form.
-		await billingModeState.load(
-			() => loadBillingMode(apiFetchWithSession, page.params.practiceId!),
-			'We could not load how this Practice bills.',
-			{ hold: 'billing-mode' }
-		);
-		await loadMedicaidBlockRead();
-	}
-
-	async function loadMedicaidBlockRead() {
-		try {
-			medicaidBlock = await loadMedicaidBlock(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
-		} catch {
-			medicaidBlock = undefined;
-		}
-	}
-
-	// A new Invoice splices into the list, but what is owed is the BFF's sum
-	// over every open Invoice, so the fact reads it again; a read that fails
-	// says so rather than keep a figure the Invoice has made wrong.
-	async function refreshOwed() {
-		try {
-			const read = await loadInvoices(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
-			owed = read.owed;
-		} catch {
-			owed = undefined;
-		}
-	}
-
-	async function loadPaymentTermsSection() {
-		await paymentTermsState.load(() => loadPaymentTerms(apiFetchWithSession, page.params.practiceId!), 'We could not load the payment terms.', {
-			hold: 'payment-terms',
-			select: (terms) => terms.netDays
-		});
-	}
-
-	// Reported by InvoiceSection's onCreate prop. No catch here, same as
-	// the original: a refused create is left to the component the same way
-	// Void Contract is (see above). #270 removed the old connectRequired
-	// gate this used to route on -- InvoiceSection now decides whether to
-	// show the form at all from canClientsPay, a standing fact read up
-	// front, so a create attempt reaching this function is always the
-	// happy path or a genuine error. #2829: amountCents is what the form
-	// asked, and absent for a contractor, whose Invoice bills what is left.
-	async function handleCreateInvoice(
-		chosenBillingMode?: BillingMode,
-		due?: InvoiceDueChoice,
-		amountCents?: number,
-		notCoveredService?: string
-	) {
-		const invoice = await createInvoice(
-			apiFetchWithSession,
-			page.params.practiceId!,
-			page.params.engagementId!,
-			chosenBillingMode,
-			due,
-			amountCents,
-			notCoveredService
-		);
-		// #2002: a contractor's 201 names no amount (RaisedInvoice), so her
-		// new row is read back in her own shape (#2094) rather than spliced.
-		billingModeState.value = invoice.billingMode;
-		if (canReadContractMoney && 'amountCents' in invoice) {
-			invoicesState.value = [invoice, ...invoicesState.value];
-			if (contractBilling) {
-				contractBilling = billingAfterRaising(contractBilling, invoice.amountCents);
-			}
-			void facts.changed('invoiceRaised');
-		} else {
-			await facts.changed('invoiceRaised');
-		}
-	}
-
-	// #271: reported by InvoiceSection's onRecordPayment/onVoidInvoice/
-	// onWriteOffInvoice props. Each reloads the Invoice list on success --
-	// unlike handleCreateInvoice's own in-place splice, a status/paid_at
-	// flip is easier to re-fetch than to reconstruct from the Payment or
-	// transition response alone.
-	async function handleRecordPayment(
-		invoiceId: string,
-		input: { method: PaymentMethod; note?: string; paidOn: string }
-	) {
-		await recordPayment(apiFetchWithSession, page.params.practiceId!, invoiceId, input);
-		await facts.changed('paymentChanged');
-	}
-
-	async function handleReversePayment(invoiceId: string, paymentId: string, reason: string) {
-		await reversePayment(apiFetchWithSession, page.params.practiceId!, invoiceId, paymentId, reason);
-		await facts.changed('paymentChanged');
-	}
-
-	// #1009: reloads the section afterwards, as every other money write
-	// here does -- the Invoice's refundedCents is the BFF's to sum.
-	async function handleRefundPayment(invoiceId: string, paymentId: string, input: RefundPaymentInput) {
-		await refundPayment(apiFetchWithSession, page.params.practiceId!, invoiceId, paymentId, input);
-		await facts.changed('paymentChanged');
-	}
-
-	async function handleVoidInvoice(invoiceId: string) {
-		await voidInvoice(apiFetchWithSession, page.params.practiceId!, invoiceId);
-		await facts.changed('invoiceClosed');
-	}
-
-	async function handleWriteOffInvoice(invoiceId: string) {
-		await writeOffInvoice(apiFetchWithSession, page.params.practiceId!, invoiceId);
-		await facts.changed('invoiceClosed');
-	}
-
 	// The roster, Offers and Doula fees reads are all Owner/Admin, and are
 	// asked for only by one (#2601): a Doula is never sent to be refused,
 	// so the section is left out rather than shown broken. The module
@@ -1700,6 +1457,14 @@
 		giveDueDate: () => openAct('due'),
 		putDoulaOn: focusDoulaChange,
 		say: (message) => recordActed.say(message)
+	});
+
+	const invoices = new InvoicesSection({
+		facts,
+		session: () => data.session,
+		reference: () => reference,
+		isContractRead: () => isContractLoaded,
+		contractStatus: () => contract?.status
 	});
 
 	// #2755: the sections' order, settled from the Engagement read alone so
@@ -1777,9 +1542,6 @@
 		const latestOffer = openOffers.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
 		const fees = doulaFeesState.value ?? [];
 		const newestActivity = activity.items[0];
-		let invoicesRead: ReadStatus = 'ready';
-		if (invoicesError || (canReadContractMoney && isInvoicesSettled && !owed)) invoicesRead = 'failed';
-		else if (!isInvoicesSettled) invoicesRead = 'loading';
 		return {
 			'On call': onCall.line,
 			'Birth outcome': birthOutcomeLine({
@@ -1810,15 +1572,7 @@
 				sentOn: contract?.sent ? formatInstantDay(contract.sent.at) : undefined,
 				hasOpenVoidRequest: (contract?.voidRequests ?? []).some((request) => request.status === 'open')
 			}),
-			Invoices: invoicesLine({
-				read: invoicesRead,
-				hasInvoices: detail.hasInvoices,
-				isContractRead: isContractLoaded,
-				isContractSigned: contract !== undefined && contract.status !== 'draft' && contract.status !== 'sent',
-				owed: canReadContractMoney ? owed : undefined,
-				open: canReadContractMoney ? undefined : contractorOpen,
-				formatDay
-			}),
+			Invoices: invoices.line,
 			Payer: payerLine({
 				read: payerRead.state.status === 'loaded' ? 'ready' : (payerRead.state.status === 'failed' ? 'failed' : 'loading'),
 				current: payerInForce && {
@@ -2035,12 +1789,8 @@
 		activity: loadActivity,
 		attachmentPreviews: () => refreshAttachmentPreviews(messages),
 		doulaFees: loadDoulaFeesSection,
-		invoices: loadInvoicesSection,
-		medicaidBlock: loadMedicaidBlockRead,
 		messages: loadMessages,
 		offers: refreshOffers,
-		// A contractor's new row carries no amount to splice, so the list is read.
-		owed: () => (canReadContractMoney ? refreshOwed() : loadInvoicesSection()),
 		rates: loadRatesWhenStartable,
 		roster: loadRoster,
 		superbills: refreshSuperbills,
@@ -2069,8 +1819,7 @@
 			loadMessages(),
 			...planSections.map((section) => loadPlan(section.type)),
 			loadContractSection(),
-			loadInvoicesSection(),
-			loadPaymentTermsSection(),
+			invoices.load(),
 			loadRosterThenOffers(),
 			onCall.load(),
 			loadDoulaFeesSection(),
@@ -2826,18 +2575,17 @@
 {/snippet}
 
 {#snippet invoicesSection()}
-	<!--
-		#2146: the section stands before there is a Contract, as drawn, so
-		the reader learns where money will appear and what it waits for. No
-		action: there is nothing to raise an Invoice against yet.
-	-->
-	{#if !isContractLoaded}
-		<Skeleton label="Loading the Invoices" />
-	{:else if contract && contract.status !== 'draft' && contract.status !== 'sent'}
-		{@render invoicesBody(contract.status)}
-	{:else}
-		<Text text="Invoices start once {detail.clientName} signs the Contract." />
-	{/if}
+	<InvoicesPane
+		section={invoices}
+		session={data.session}
+		{reference}
+		clientName={detail.clientName}
+		clientsCanPay={detail.clientsCanPay ?? true}
+		engagementKind={detail.kind}
+		engagementDueDate={displayDueDate}
+		createRefusal={erasedBecause('no Invoice can be created')}
+		{loadFailure}
+	/>
 {/snippet}
 
 {#snippet payerSection()}
@@ -2850,67 +2598,6 @@
 
 {#snippet claimsSection()}
 	<ClaimsSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={claimsRead} />
-{/snippet}
-
-{#snippet invoicesBody(contractStatus: string)}
-	{#if invoicesError}
-		{@render loadFailure('the Invoices', loadInvoicesSection)}
-	{/if}
-	{#if billingModeState.error}
-		<Notice variant="error" message={billingModeState.error} />
-	{/if}
-	{#if paymentTermsState.error}
-		<Notice variant="error" message={paymentTermsState.error} />
-	{/if}
-
-	<!-- #1280: InvoiceSection reads "today" in
-	     practiceTimezone with no UTC fallback (ADR-0036's own rule for a
-	     zone that will not load), so it waits here for a real zone name
-	     rather than mounting with '' and throwing on its own first date
-	     computation. A still-loading or failed read leaves this gap
-	     blank; the Notice above already says why. -->
-	{#if invoiceStateLine && !canReadContractMoney}
-		<p class="state-line" class:overdue={invoiceStateLine.isOverdue}>
-			{#if invoiceStateLine.isOverdue}<Icon name="warning-circle" size={16} />{/if}
-			{invoiceStateLine.text}
-		</p>
-	{/if}
-	{#if paymentTermsDays > 0 && isInvoicesSettled && !invoicesError}
-		<stack-l class="frame invoices-table">
-		<InvoiceSection
-			{invoices}
-			{contractStatus}
-			clientName={detail.clientName}
-			{billingMode}
-			clientsCanPay={canClientsPay}
-			createRefusal={erasedBecause('no Invoice can be created')}
-			isOwner={isPracticeOwner}
-			isOwnerOrAdmin={isPracticeOwnerOrAdmin}
-			canReadInvoiceMoney={canReadContractMoney}
-			contractorInvoices={contractorInvoicesState.value}
-			billing={contractBilling}
-			{owed}
-			hasUnbilled={hasUnbilledForContractor}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind={detail.kind}
-			engagementDueDate={displayDueDate}
-			{paymentsSettingsHref}
-			paymentScheduleHref={resolve('/practices/[practiceId]/engagements/[engagementId]/payment-schedule', { practiceId: page.params.practiceId!, engagementId: page.params.engagementId! })}
-			{landOnInvoiceId}
-			onCreate={handleCreateInvoice}
-			{medicaidBlock}
-			onCreateNotCovered={(service) => handleCreateInvoice(undefined, undefined, undefined, service)}
-			onRecordPayment={handleRecordPayment}
-			onReversePayment={handleReversePayment}
-			onRefundPayment={handleRefundPayment}
-			onVoidInvoice={handleVoidInvoice}
-			onWriteOffInvoice={handleWriteOffInvoice}
-		/>
-		</stack-l>
-	{:else if !paymentTermsState.error && !invoicesError}
-		<Skeleton label="Loading the Invoices" />
-	{/if}
 {/snippet}
 
 {#snippet offersSection()}
@@ -3260,38 +2947,10 @@
 		color: var(--color-on-surface-variant);
 	}
 
-	/* A section's first line where its state needs a tone beside the words
-	   (the Invoices'; red is for overdue, DESIGN.md's One Meaning Per Hue). */
-	.state-line {
-		margin: 0;
-		max-inline-size: var(--measure);
-		font-size: var(--text-body-size);
-		line-height: var(--text-body-leading);
-	}
-
-	.state-line.overdue {
-		color: var(--color-error);
-	}
-
-	.state-line > :global(svg) {
-		vertical-align: text-bottom;
-		margin-inline-end: var(--space-1);
-	}
-
 	.start-note {
 		margin: 0;
 		max-inline-size: var(--measure);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
-
-	.invoices-table {
-		/* tokens:ignore -- the figures strip and the Invoice cards end at one edge, the width a contractor's table needs. */
-		max-inline-size: 45.5rem;
-	}
-
-	.invoices-table > :global(*:not(.frame, .column, .strip, dialog)) {
-		max-inline-size: var(--measure);
-	}
-
 </style>

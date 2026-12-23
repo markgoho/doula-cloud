@@ -1,0 +1,43 @@
+import type { Snippet } from 'svelte';
+import type { PageData } from './$types';
+import type { InvoicesSection } from './invoicesSection.svelte.js';
+
+export interface Properties {
+	section: Pick<
+		InvoicesSection,
+		| 'canReadMoney'
+		| 'isContractRead'
+		| 'signedContractStatus'
+		| 'contractorStateLine'
+		| 'error'
+		| 'billingModeError'
+		| 'paymentTermsError'
+		| 'isReady'
+		| 'invoices'
+		| 'contractorInvoices'
+		| 'billingMode'
+		| 'billing'
+		| 'owed'
+		| 'hasUnbilled'
+		| 'paymentTermsDays'
+		| 'medicaidBlock'
+		| 'reload'
+		| 'create'
+		| 'recordPayment'
+		| 'reversePayment'
+		| 'refundPayment'
+		| 'voidInvoice'
+		| 'writeOffInvoice'
+	>;
+	session: PageData['session'];
+	reference: { practiceId: string; engagementId: string };
+	clientName: string;
+	clientsCanPay: boolean;
+	engagementKind: string;
+	engagementDueDate?: string;
+	/**
+	Why no Invoice can be raised for this Client at all.
+	*/
+	createRefusal?: string;
+	loadFailure: Snippet<[string, () => void]>;
+}

@@ -87,6 +87,14 @@
 		await read.load(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
 	}
 
+	let isRetrying = $state(false);
+
+	async function retry() {
+		isRetrying = true;
+		await read.refresh(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
+		isRetrying = false;
+	}
+
 	async function start() {
 		if (isStarting) return;
 		isStarting = true;
@@ -110,6 +118,10 @@
 	{:else if read.state.status === 'failed'}
 		<Notice variant="error" message={read.state.message} />
 	{:else if list}
+		{#if read.refreshError || isRetrying}
+			<Notice variant="error" message="The Superbills may be out of date. They could not be refreshed." />
+			<div><Button label="Try again" variant="secondary" onClick={retry} loading={isRetrying} /></div>
+		{/if}
 		{#if list.outOfDate}
 			<Notice
 				variant="info"

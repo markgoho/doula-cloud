@@ -1,0 +1,292 @@
+import { apiFetchWithSession } from '#lib/api.js';
+import { formatCalendarDayNear, formatCalendarDayThisYear } from '#lib/dates.js';
+import {
+	billingAfterRaising,
+	createInvoice,
+	loadBillingMode,
+	loadContractorInvoices,
+	loadInvoices,
+	loadMedicaidBlock,
+	loadPaymentTerms,
+	recordPayment,
+	refundPayment,
+	reversePayment,
+	voidInvoice,
+	writeOffInvoice,
+	type BillingMode,
+	type ContractBilling,
+	type ContractorInvoice,
+	type ContractorOpenSummary,
+	type Invoice,
+	type InvoiceDueChoice,
+	type MedicaidBlock,
+	type OwedSummary,
+	type PaymentMethod,
+	type RefundPaymentInput
+} from '#lib/invoice.js';
+import { isAmbientContractor } from '#lib/roles.js';
+import { SectionState } from '#lib/sectionState.svelte.js';
+import type { PageData } from './$types';
+import type { EngagementFacts } from './engagementFacts.svelte.js';
+import { invoicesLine, type LineState, type ReadStatus } from './sectionLines.js';
+
+export interface InvoicesScreen {
+	facts: Pick<EngagementFacts, 'current' | 'changed' | 'reads'>;
+	session: () => PageData['session'];
+	reference: () => { practiceId: string; engagementId: string };
+	/**
+	The Contract's read, which decides whether there is anything to invoice yet.
+	*/
+	isContractRead: () => boolean;
+	contractStatus: () => string | undefined;
+}
+
+const LOAD_FAILURE = 'We could not load the Invoices.';
+
+export class InvoicesSection {
+	readonly #screen: InvoicesScreen;
+	readonly #invoices = new SectionState<Invoice[]>([]);
+	// A contractor reads each Invoice's dates and status and never its money (ADR-0008), in rows of their own.
+	readonly #contractorInvoices = new SectionState<ContractorInvoice[]>([]);
+	readonly #billingMode = new SectionState<BillingMode | undefined>(undefined);
+	readonly #paymentTerms = new SectionState(0);
+	#billing = $state<ContractBilling | undefined>();
+	#owed = $state<OwedSummary | undefined>();
+	#hasUnbilled = $state(true);
+	#contractorOpen = $state<ContractorOpenSummary>({ openCount: 0, overdueCount: 0 });
+	#medicaidBlock = $state<MedicaidBlock>();
+
+	readonly #signedContractStatus = $derived.by(() => {
+		const status = this.#screen.contractStatus();
+		return status === 'draft' || status === 'sent' ? undefined : status;
+	});
+
+	readonly #line = $derived.by((): LineState => {
+		const { timezone } = this.#screen.session();
+		const canReadMoney = this.canReadMoney;
+		let read: ReadStatus = 'ready';
+		if (this.error || (canReadMoney && this.#isSettled && !this.#owed)) read = 'failed';
+		else if (!this.#isSettled) read = 'loading';
+		return invoicesLine({
+			read,
+			hasInvoices: this.#screen.facts.current.hasInvoices,
+			isContractRead: this.isContractRead,
+			isContractSigned: this.#signedContractStatus !== undefined,
+			owed: canReadMoney ? this.#owed : undefined,
+			open: canReadMoney ? undefined : this.#contractorOpen,
+			formatDay: (day) => formatCalendarDayNear(day, timezone)
+		});
+	});
+
+	// A money reader's sums are the three figures over the table, so only a contractor is told in a line.
+	readonly #contractorStateLine = $derived.by((): { text: string; isOverdue: boolean } | undefined => {
+		if (this.canReadMoney || this.error || !this.#isSettled) return;
+		const { openCount, overdueCount, nextDueOn } = this.#contractorOpen;
+		if (openCount === 0) return { text: 'No Invoice is open.', isOverdue: false };
+		const noun = openCount === 1 ? 'Invoice' : 'Invoices';
+		const late = overdueCount > 0 ? `, ${overdueCount} overdue` : '';
+		const next = nextDueOn ? `, next due ${formatCalendarDayThisYear(nextDueOn, this.#screen.session().timezone)}` : '';
+		return { text: `${openCount} ${noun} open${late}${next}.`, isOverdue: overdueCount > 0 };
+	});
+
+	create = async (
+		chosenBillingMode?: BillingMode,
+		due?: InvoiceDueChoice,
+		amountCents?: number,
+		notCoveredService?: string
+	): Promise<void> => {
+		const { practiceId, engagementId } = this.#screen.reference();
+		const invoice = await createInvoice(
+			apiFetchWithSession,
+			practiceId,
+			engagementId,
+			chosenBillingMode,
+			due,
+			amountCents,
+			notCoveredService
+		);
+		this.#billingMode.value = invoice.billingMode;
+		// A contractor's 201 names no amount, so the new row is read back rather than spliced.
+		if (this.canReadMoney && 'amountCents' in invoice) {
+			this.#invoices.value = [invoice, ...this.#invoices.value];
+			if (this.#billing) this.#billing = billingAfterRaising(this.#billing, invoice.amountCents);
+			void this.#screen.facts.changed('invoiceRaised');
+		} else {
+			await this.#screen.facts.changed('invoiceRaised');
+		}
+	};
+
+	recordPayment = async (invoiceId: string, input: { method: PaymentMethod; note?: string; paidOn: string }): Promise<void> => {
+		await recordPayment(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId, input);
+		await this.#screen.facts.changed('paymentChanged');
+	};
+
+	reversePayment = async (invoiceId: string, paymentId: string, reason: string): Promise<void> => {
+		await reversePayment(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId, paymentId, reason);
+		await this.#screen.facts.changed('paymentChanged');
+	};
+
+	refundPayment = async (invoiceId: string, paymentId: string, input: RefundPaymentInput): Promise<void> => {
+		await refundPayment(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId, paymentId, input);
+		await this.#screen.facts.changed('paymentChanged');
+	};
+
+	voidInvoice = async (invoiceId: string): Promise<void> => {
+		await voidInvoice(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId);
+		await this.#screen.facts.changed('invoiceClosed');
+	};
+
+	writeOffInvoice = async (invoiceId: string): Promise<void> => {
+		await writeOffInvoice(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId);
+		await this.#screen.facts.changed('invoiceClosed');
+	};
+
+	constructor(screen: InvoicesScreen) {
+		this.#screen = screen;
+		screen.facts.reads({
+			invoices: () => this.reload(),
+			medicaidBlock: () => this.#loadMedicaidBlock(),
+			// A contractor's new row carries no amount to splice, so the list is read.
+			owed: () => (this.canReadMoney ? this.#refreshOwed() : this.reload())
+		});
+	}
+
+	get #isSettled(): boolean {
+		const list = this.canReadMoney ? this.#invoices : this.#contractorInvoices;
+		return list.hasSettled && this.#billingMode.hasSettled;
+	}
+
+	async #loadPaymentTerms(): Promise<void> {
+		const { practiceId } = this.#screen.reference();
+		await this.#paymentTerms.load(() => loadPaymentTerms(apiFetchWithSession, practiceId), 'We could not load the payment terms.', {
+			hold: 'payment-terms',
+			select: (terms) => terms.netDays
+		});
+	}
+
+	async #loadMedicaidBlock(): Promise<void> {
+		const { practiceId, engagementId } = this.#screen.reference();
+		try {
+			this.#medicaidBlock = await loadMedicaidBlock(apiFetchWithSession, practiceId, engagementId);
+		} catch {
+			this.#medicaidBlock = undefined;
+		}
+	}
+
+	// What is owed is the BFF's sum over every open Invoice; a read that fails says so rather than keep a stale figure.
+	async #refreshOwed(): Promise<void> {
+		const { practiceId, engagementId } = this.#screen.reference();
+		try {
+			const read = await loadInvoices(apiFetchWithSession, practiceId, engagementId);
+			this.#owed = read.owed;
+		} catch {
+			this.#owed = undefined;
+		}
+	}
+
+	async load(): Promise<void> {
+		await Promise.all([this.reload(), this.#loadPaymentTerms()]);
+	}
+
+	/**
+	Everything but the payment terms, which no act on the record changes.
+	*/
+	async reload(): Promise<void> {
+		const { practiceId, engagementId } = this.#screen.reference();
+		if (this.canReadMoney) {
+			await this.#invoices.load(() => loadInvoices(apiFetchWithSession, practiceId, engagementId), LOAD_FAILURE, {
+				hold: 'invoices',
+				select: (read) => read.invoices,
+				apply: (read) => {
+					this.#billing = read.billing;
+					this.#owed = read.owed;
+				}
+			});
+		} else {
+			await this.#contractorInvoices.load(() => loadContractorInvoices(apiFetchWithSession, practiceId, engagementId), LOAD_FAILURE, {
+				hold: 'contractor-invoices',
+				select: (read) => read.invoices,
+				apply: (read) => {
+					this.#hasUnbilled = read.hasUnbilled;
+					this.#contractorOpen = read.open;
+				}
+			});
+		}
+		await this.#billingMode.load(() => loadBillingMode(apiFetchWithSession, practiceId), 'We could not load how this Practice bills.', {
+			hold: 'billing-mode'
+		});
+		await this.#loadMedicaidBlock();
+	}
+
+	get canReadMoney(): boolean {
+		return !isAmbientContractor(this.#screen.session());
+	}
+
+	get isContractRead(): boolean {
+		return this.#screen.isContractRead();
+	}
+
+	/**
+	The Contract's status once it can be invoiced against; a Draft and a Sent one cannot.
+	*/
+	get signedContractStatus(): string | undefined {
+		return this.#signedContractStatus;
+	}
+
+	get line(): LineState {
+		return this.#line;
+	}
+
+	get contractorStateLine(): { text: string; isOverdue: boolean } | undefined {
+		return this.#contractorStateLine;
+	}
+
+	get error(): string {
+		return this.#invoices.error || this.#contractorInvoices.error;
+	}
+
+	get billingModeError(): string {
+		return this.#billingMode.error;
+	}
+
+	get paymentTermsError(): string {
+		return this.#paymentTerms.error;
+	}
+
+	// An unread list is not "No Invoices yet.", and an unread billing mode is not "Create Invoice".
+	get isReady(): boolean {
+		return this.#paymentTerms.value > 0 && this.#isSettled && !this.error;
+	}
+
+	get invoices(): Invoice[] {
+		return this.#invoices.value;
+	}
+
+	get contractorInvoices(): ContractorInvoice[] {
+		return this.#contractorInvoices.value;
+	}
+
+	get billingMode(): BillingMode | undefined {
+		return this.#billingMode.value;
+	}
+
+	get billing(): ContractBilling | undefined {
+		return this.#billing;
+	}
+
+	get owed(): OwedSummary | undefined {
+		return this.#owed;
+	}
+
+	get hasUnbilled(): boolean {
+		return this.#hasUnbilled;
+	}
+
+	get paymentTermsDays(): number {
+		return this.#paymentTerms.value;
+	}
+
+	get medicaidBlock(): MedicaidBlock | undefined {
+		return this.#medicaidBlock;
+	}
+}

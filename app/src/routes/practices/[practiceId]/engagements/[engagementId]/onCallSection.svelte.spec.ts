@@ -5,10 +5,11 @@ import { onCallScreen } from '#testing/onCallSection.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
-import { bodyText, jsonResponse } from '#lib/testResponse.js';
+import { jsonResponse } from '#lib/testResponse.js';
 import { EngagementFacts } from './engagementFacts.svelte.js';
 import { OnCallSection, type OnCallScreen } from './onCallSection.svelte.js';
 import { detail, onCallPanel } from './page.fixture.js';
+import { sent, settle } from '#testing/sectionCalls.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -80,14 +81,6 @@ async function returned() {
 	await section.load();
 	return { section, answer };
 }
-
-const sent = () =>
-	apiFetchWithSession.mock.calls.map(([path, init]) => [init?.method ?? 'GET', path, typeof init?.body === 'string' ? (JSON.parse(bodyText(init)) as unknown) : undefined]);
-
-const settle = () =>
-	new Promise((done) => {
-		setTimeout(done, 20);
-	});
 
 // jscpd:ignore-start -- the frozen clock each on-call spec sets for itself
 beforeEach(() => {

@@ -1,0 +1,434 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiFetchWithSession } from '#testing/apiMock.js';
+import { invoicesScreen } from '#testing/invoicesSection.js';
+import type { EngagementSummary } from '#lib/engagementDetail.js';
+import { noteWrite } from '#lib/heldReads.svelte.js';
+import type { Invoice } from '#lib/invoice.js';
+import { jsonResponse } from '#lib/testResponse.js';
+import { EngagementFacts } from './engagementFacts.svelte.js';
+import { InvoicesSection, type InvoicesScreen } from './invoicesSection.svelte.js';
+import { contractorInvoices, detail, session } from './page.fixture.js';
+import { sent, settle } from '#testing/sectionCalls.js';
+
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
+vi.mock('$app/state', () => import('#testing/routePage.js'));
+
+const base = '/api/practices/practice-1';
+const list = `${base}/engagements/engagement-1/contract/invoices`;
+const terms = `${base}/payments/payment-terms`;
+const mode = `${base}/payments/billing-mode`;
+const block = `${list}/medicaid-block`;
+
+const contractor = { ...session, roles: ['doula'], isContractor: true };
+
+const open: Invoice = {
+	id: 'invoice-1',
+	contractId: 'contract-1',
+	status: 'open',
+	amountCents: 50_000,
+	currency: 'usd',
+	createdAt: '2026-11-01T15:00:00Z',
+	raisedOn: '2026-11-01',
+	dueOn: '2026-12-01',
+	reference: 'INV-0001',
+	billingMode: 'by_hand',
+	refundedCents: 0,
+	refundableCents: 0,
+	reversible: false,
+	daysOverdue: 0,
+	paymentProcessing: false
+};
+
+const moneyRead = {
+	items: [open],
+	hasMore: false,
+	contractBilling: { priceCents: 200_000, billedCents: 50_000, unbilledCents: 150_000 },
+	owed: { owedCents: 50_000, overdueCents: 0, nextDueOn: '2099-12-01' }
+};
+
+const contractorRead = {
+	items: contractorInvoices,
+	hasMore: false,
+	hasUnbilled: false,
+	openCount: 5,
+	overdueCount: 2,
+	nextDueOn: '2099-12-01'
+};
+
+type Answer = (path: string, init?: RequestInit) => Response | Promise<Response> | undefined;
+
+const money: Answer = (path) => {
+	if (path === terms) return jsonResponse({ netDays: 30 });
+	if (path === mode) return jsonResponse({ billingMode: 'by_hand' });
+	if (path === block) return jsonResponse({ blocked: false, canOverride: true });
+	if (path === list) return jsonResponse(moneyRead);
+};
+
+interface SetupOptions {
+	engagement?: Partial<EngagementSummary>;
+	answer?: Answer;
+	screen?: Partial<InvoicesScreen>;
+}
+
+function setup({ engagement, answer, screen }: SetupOptions = {}) {
+	apiFetchWithSession.mockImplementation(async (path: string, init?: RequestInit) =>
+		(await answer?.(path, init)) ?? money(path) ?? jsonResponse({})
+	);
+	const current = { ...detail, hasInvoices: true, ...engagement };
+	const facts = new EngagementFacts(
+		() => current,
+		() => Promise.resolve(current)
+	);
+	const changed = vi.spyOn(facts, 'changed');
+	const section = new InvoicesSection(invoicesScreen({ facts, ...screen }));
+	return { section, facts, changed };
+}
+
+const asked = () => apiFetchWithSession.mock.calls.map(([path]) => path);
+
+beforeEach(() => {
+	apiFetchWithSession.mockReset();
+	noteWrite(`${base}/between-cases`);
+});
+
+describe('InvoicesSection reads', () => {
+	it('reads the terms, the list, how the Practice bills and the Medicaid block, and says what is owed', async () => {
+		const { section } = setup();
+		expect(section.isReady).toBe(false);
+
+		await section.load();
+
+		expect(asked()).toEqual(expect.arrayContaining([list, block, mode, terms]));
+		expect(asked()).toHaveLength(4);
+		expect(section.isReady).toBe(true);
+		expect(section.invoices).toEqual([open]);
+		expect(section.contractorInvoices).toEqual([]);
+		expect(section.billing).toEqual(moneyRead.contractBilling);
+		expect(section.owed).toEqual(moneyRead.owed);
+		expect(section.billingMode).toBe('by_hand');
+		expect(section.paymentTermsDays).toBe(30);
+		expect(section.medicaidBlock).toEqual({ blocked: false, canOverride: true });
+		expect(section.hasUnbilled).toBe(true);
+		expect(section.contractorStateLine).toBeUndefined();
+		expect(section.line).toEqual({ words: '$500.00 owed', label: '$500.00 owed, due Dec 1, 2099' });
+	});
+
+	it.each([
+		[
+			{ owedCents: 40_000, overdueCents: 40_000, oldestOverdueOn: '2020-11-01' },
+			{ words: '$400.00 overdue', label: '$400.00 overdue since Nov 1, 2020', tone: 'error' }
+		],
+		[{ owedCents: 0, overdueCents: 0 }, { words: 'Nothing owed' }]
+	])('words the line from what is owed: %o', async (owed, line) => {
+		const { section } = setup({ answer: (path) => (path === list ? jsonResponse({ ...moneyRead, owed }) : undefined) });
+
+		await section.load();
+
+		expect(section.line).toEqual(line);
+	});
+
+	it('says the Invoices could not be read, never nothing owed', async () => {
+		const { section } = setup({ answer: (path) => (path === list ? jsonResponse('down', 500) : undefined) });
+
+		await section.load();
+
+		expect(section.error).toBe('down');
+		expect(section.isReady).toBe(false);
+		expect(section.line).toMatchObject({ words: 'Could not be read' });
+	});
+
+	it('says how this Practice bills and its payment terms could not be read', async () => {
+		const { section } = setup({
+			answer: (path) => (path === mode || path === terms ? jsonResponse('down', 500) : undefined)
+		});
+
+		await section.load();
+
+		expect(section.billingModeError).toBe('down');
+		expect(section.paymentTermsError).toBe('down');
+		expect(section.isReady).toBe(false);
+	});
+
+	it('leaves the Medicaid block unset when it cannot be read', async () => {
+		const { section } = setup({ answer: (path) => (path === block ? jsonResponse('down', 500) : undefined) });
+
+		await section.load();
+
+		expect(section.medicaidBlock).toBeUndefined();
+		expect(section.isReady).toBe(true);
+	});
+
+	it.each([
+		[false, undefined, { pending: true }],
+		[true, 'draft', { words: 'After the Contract is signed' }],
+		[true, 'sent', { words: 'After the Contract is signed' }],
+		[true, undefined, { words: 'After the Contract is signed' }]
+	])('waits on the Contract: read %s, status %s', (isRead, status, line) => {
+		const { section } = setup({ screen: { isContractRead: () => isRead, contractStatus: () => status } });
+
+		expect(section.isContractRead).toBe(isRead);
+		expect(section.signedContractStatus).toBeUndefined();
+		expect(section.line).toEqual(line);
+	});
+
+	it.each([
+		[false, { words: 'Nothing owed' }],
+		[true, { pending: true }]
+	])('words the line while the list is out, with an Invoice on file %s', (hasInvoices, line) => {
+		const { section } = setup({ engagement: { hasInvoices } });
+
+		expect(section.signedContractStatus).toBe('signed');
+		expect(section.line).toEqual(line);
+	});
+
+	it('reads a contractor her own rows and never the money list', async () => {
+		const { section } = setup({
+			screen: { session: () => contractor },
+			answer: (path) => (path === list ? jsonResponse(contractorRead) : undefined)
+		});
+
+		await section.load();
+
+		expect(section.canReadMoney).toBe(false);
+		expect(section.contractorInvoices).toEqual(contractorInvoices);
+		expect(section.invoices).toEqual([]);
+		expect(section.owed).toBeUndefined();
+		expect(section.billing).toBeUndefined();
+		expect(section.hasUnbilled).toBe(false);
+		expect(section.line).toEqual({ words: '5 open, 2 overdue', label: '5 open, 2 overdue, due Dec 1, 2099', tone: 'error' });
+		expect(section.contractorStateLine).toEqual({
+			text: '5 Invoices open, 2 overdue, next due Dec 1, 2099.',
+			isOverdue: true
+		});
+	});
+
+	it.each([
+		[{ openCount: 0, overdueCount: 0, nextDueOn: undefined }, 'No Invoice is open.'],
+		[{ openCount: 1, overdueCount: 0, nextDueOn: undefined }, '1 Invoice open.']
+	])('tells a contractor what is open: %o', async (counts, text) => {
+		const { section } = setup({
+			screen: { session: () => contractor },
+			answer: (path) => (path === list ? jsonResponse({ ...contractorRead, ...counts }) : undefined)
+		});
+
+		await section.load();
+
+		expect(section.contractorStateLine).toEqual({ text, isOverdue: false });
+	});
+
+	it('gives a contractor no line of counts when her rows could not be read', async () => {
+		const { section } = setup({
+			screen: { session: () => contractor },
+			answer: (path) => (path === list ? jsonResponse('down', 500) : undefined)
+		});
+
+		await section.load();
+
+		expect(section.error).toBe('down');
+		expect(section.contractorStateLine).toBeUndefined();
+		expect(section.line).toMatchObject({ words: 'Could not be read' });
+	});
+
+	it('draws what it last read while the new read is out, and drops the answer a write overtook', async () => {
+		await setup().section.load();
+		const answer = Promise.withResolvers<Response>();
+		const { section } = setup({ answer: (path) => (path === list ? answer.promise : undefined) });
+
+		await section.load();
+		expect(section.invoices).toEqual([open]);
+		expect(section.owed).toEqual(moneyRead.owed);
+
+		noteWrite(`${base}/invoices/invoice-1/payments`);
+		answer.resolve(jsonResponse({ ...moneyRead, items: [] }));
+		await settle();
+
+		expect(section.invoices).toEqual([open]);
+	});
+
+	it.each([
+		['invoiceClosed' as const, [list, mode, block]],
+		['paymentChanged' as const, [list, mode, block]],
+		['contractVoided' as const, [list, mode, block]],
+		['payerChanged' as const, [block]]
+	])('is read again after %s, and never the payment terms', async (change, paths) => {
+		const { facts } = setup();
+
+		await facts.changed(change);
+		await settle();
+
+		expect(asked()).toEqual(paths);
+	});
+});
+
+describe('InvoicesSection raising an Invoice', () => {
+	const raised: Invoice = { ...open, id: 'invoice-2', amountCents: 100_000 };
+
+	const raising =
+		(reread: () => Response): Answer =>
+		(path, init) => {
+			if (path !== list) return;
+			if (init?.method === 'POST') return jsonResponse(raised, 201);
+			return reread();
+		};
+
+	it('sends the amount, adds the row and what it billed, and reads what is owed again', async () => {
+		let isRaised = false;
+		const { section, changed } = setup({
+			answer: raising(() =>
+				jsonResponse(isRaised ? { ...moneyRead, owed: { owedCents: 150_000, overdueCents: 0 } } : moneyRead)
+			)
+		});
+		await section.load();
+		apiFetchWithSession.mockClear();
+		isRaised = true;
+
+		await section.create('by_hand', { dueOn: '2099-12-01' }, 100_000);
+
+		expect(sent()[0]).toEqual(['POST', list, { billingMode: 'by_hand', amountCents: 100_000, dueOn: '2099-12-01' }]);
+		expect(section.invoices).toEqual([raised, open]);
+		expect(section.billing).toEqual({ priceCents: 200_000, billedCents: 150_000, unbilledCents: 50_000 });
+		expect(changed).toHaveBeenCalledWith('invoiceRaised');
+		await vi.waitFor(() => expect(section.owed).toEqual({ owedCents: 150_000, overdueCents: 0 }));
+	});
+
+	it('still reports the Invoice as raised when what is owed cannot be read again, and keeps no stale figure', async () => {
+		let isRaised = false;
+		const { section } = setup({
+			answer: raising(() => (isRaised ? jsonResponse('down', 500) : jsonResponse(moneyRead)))
+		});
+		await section.load();
+		isRaised = true;
+
+		await expect(section.create()).resolves.toBeUndefined();
+
+		await vi.waitFor(() => expect(section.owed).toBeUndefined());
+		expect(section.invoices).toEqual([raised, open]);
+		expect(section.line).toMatchObject({ words: 'Could not be read' });
+	});
+
+	it('splices a row in with no billing to add it to', async () => {
+		const { section } = setup({
+			answer: raising(() => jsonResponse({ ...moneyRead, contractBilling: undefined }))
+		});
+		await section.load();
+
+		await section.create();
+
+		expect(section.invoices).toEqual([raised, open]);
+		expect(section.billing).toBeUndefined();
+	});
+
+	it("reads a contractor's rows back, since the answer names no amount", async () => {
+		const { section } = setup({
+			screen: { session: () => contractor },
+			answer: (path, init) => {
+				if (path !== list) return;
+				if (init?.method === 'POST') return jsonResponse({ id: 'invoice-9', status: 'open', billingMode: 'stripe' }, 201);
+				return jsonResponse(contractorRead);
+			}
+		});
+		await section.load();
+		apiFetchWithSession.mockClear();
+
+		await section.create();
+
+		expect(sent().map(([method, path]) => [method, path])).toEqual([
+			['POST', list],
+			['GET', list],
+			['GET', mode],
+			['GET', block]
+		]);
+		expect(section.invoices).toEqual([]);
+	});
+
+	it('sends the service an Owner says Medicaid does not cover', async () => {
+		const { section } = setup({ answer: raising(() => jsonResponse(moneyRead)) });
+
+		await section.create(undefined, undefined, undefined, 'Lactation visit');
+
+		expect(sent()[0]).toEqual(['POST', list, { notCoveredService: 'Lactation visit' }]);
+	});
+
+	it('throws a refusal and reads nothing', async () => {
+		const { section, changed } = setup({
+			answer: (path, init) =>
+				path === list && init?.method === 'POST'
+					? jsonResponse({ code: 'failed_precondition', message: 'No Contract is signed.' }, 409)
+					: undefined
+		});
+
+		await expect(section.create()).rejects.toThrow('No Contract is signed.');
+
+		expect(changed).not.toHaveBeenCalled();
+		expect(sent()).toHaveLength(1);
+	});
+});
+
+describe('InvoicesSection acts on an Invoice', () => {
+	const invoice = `${base}/invoices/invoice-1`;
+	const acts = [
+		{
+			name: 'records a Payment',
+			change: 'paymentChanged',
+			act: (section: InvoicesSection) => section.recordPayment('invoice-1', { method: 'check', paidOn: '2026-11-20' }),
+			request: ['POST', `${invoice}/payments`, { method: 'check', paidOn: '2026-11-20' }]
+		},
+		{
+			name: 'reverses a Payment',
+			change: 'paymentChanged',
+			act: (section: InvoicesSection) => section.reversePayment('invoice-1', 'payment-1', 'The check bounced'),
+			request: ['POST', `${invoice}/payments/payment-1/reverse`, { reason: 'The check bounced' }]
+		},
+		{
+			name: 'refunds a Payment',
+			change: 'paymentChanged',
+			act: (section: InvoicesSection) => section.refundPayment('invoice-1', 'payment-1', { amountCents: 500 }),
+			request: ['POST', `${invoice}/payments/payment-1/refund`, { amountCents: 500 }]
+		},
+		{
+			name: 'voids an Invoice',
+			change: 'invoiceClosed',
+			act: (section: InvoicesSection) => section.voidInvoice('invoice-1'),
+			request: ['POST', `${invoice}/void`, {}]
+		},
+		{
+			name: 'writes off an Invoice',
+			change: 'invoiceClosed',
+			act: (section: InvoicesSection) => section.writeOffInvoice('invoice-1'),
+			request: ['POST', `${invoice}/write-off`, {}]
+		}
+	];
+
+	it.each(acts)('$name, then reads the list again', async ({ change, act, request }) => {
+		const { section, changed } = setup();
+
+		await act(section);
+
+		expect(sent()[0]).toEqual(request);
+		expect(changed).toHaveBeenCalledWith(change);
+		expect(asked()).toContain(list);
+	});
+
+	it.each(acts)('$name, and reports it done when the list cannot be read again', async ({ act }) => {
+		const { section } = setup({
+			answer: (path, init) => (path === list && !init?.method ? jsonResponse('down', 500) : undefined)
+		});
+
+		await expect(act(section)).resolves.toBeUndefined();
+
+		expect(section.error).toBe('down');
+		expect(apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+	});
+
+	it.each(acts)('throws the refusal and reads nothing when it $name and is refused', async ({ act }) => {
+		const { section, changed } = setup({
+			answer: (_path, init) =>
+				init?.method === 'POST' ? jsonResponse({ code: 'permission_denied', message: 'Not yours.' }, 403) : undefined
+		});
+
+		await expect(act(section)).rejects.toThrow('Not yours.');
+
+		expect(changed).not.toHaveBeenCalled();
+		expect(sent()).toHaveLength(1);
+	});
+});

@@ -3,7 +3,7 @@ import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
-import { bodyText, jsonResponse } from '#lib/testResponse.js';
+import { jsonResponse } from '#lib/testResponse.js';
 import { findDuplicateIds } from '#lib/duplicateIds.js';
 import Page from './EngagementScreen.svelte';
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, the only
@@ -2324,18 +2324,6 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('shows the Invoices section with one line and no action', async () => {
-		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
-		await openSection('Invoices');
-
-		const invoices =testPage.getByRole('region', { name: 'Invoices', exact: true });
-		await expect
-			.element(invoices.getByText(`Invoices start once ${fixtureDetail.clientName} signs the Contract.`))
-			.toBeVisible();
-		expect(invoices.getByRole('button').elements()).toHaveLength(0);
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' }).first()).toHaveAttribute('href', '#invoices');
-	});
-
 	it('shows the Superbills section to an Owner whatever state the Contract is in', async () => {
 		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
 		await openSection('Superbills');
@@ -4533,6 +4521,24 @@ async function setupMoney(
 
 const contractorReader = sessionFor(['doula'], 'staff-9', true);
 
+const openInvoice = {
+	id: 'invoice-open',
+	contractId: 'contract-1',
+	status: 'open',
+	amountCents: 50_000,
+	currency: 'usd',
+	createdAt: '2026-11-01T15:00:00Z',
+	raisedOn: '2026-11-01',
+	dueOn: '2099-12-01',
+	reference: 'INV-0001',
+	billingMode: 'by_hand',
+	refundedCents: 0,
+	refundableCents: 0,
+	reversible: false,
+	daysOverdue: 0,
+	paymentProcessing: false
+};
+
 function invoiceListReads(): unknown[] {
 	return apiFetchWithSession.mock.calls.filter(
 		([path, init]) => String(path).endsWith('/contract/invoices') && init?.method !== 'POST'
@@ -4609,130 +4615,45 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		expect(invoiceListReads()).toHaveLength(1);
 });
 
-	it('lets a contractor raise an Invoice, tells her it worked, and reads her rows again', async () => {
-		await setupMoney(contractorReader, fixtureDetail, (path, init) =>
-			path.endsWith('/contract/invoices') && init?.method === 'POST'
-				? jsonResponse({ id: 'invoice-9', status: 'open', billingMode: 'stripe' }, 201)
-				: undefined
-		);
-		await openSection('Invoices');
-
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		expect(invoiceListReads()).toHaveLength(2);
-	});
-
-	it('shows an Owner what the Contract has billed, and sends the amount typed for a balance (#2829)', async () => {
-		const contractBilling = { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 };
+	it('records a Payment from the placed section, says so, and reads the list again', async () => {
 		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
-			if (path.endsWith('/contract/invoices') && init?.method !== 'POST') {
-				return jsonResponse({ items: [], hasMore: false, contractBilling, owed: { owedCents: 0, overdueCents: 0 } });
-			}
-			return path.endsWith('/contract/invoices')
-				? jsonResponse(
-						{
-							id: 'invoice-new',
-							contractId: 'contract-1',
-							status: 'open',
-							amountCents: 123_456,
-							currency: 'usd',
-							createdAt: '2026-11-10T15:00:00Z',
-							raisedOn: '2026-11-10',
-							dueOn: '2026-12-10',
-							reference: 'INV-0004',
-							billingMode: 'stripe',
-							refundedCents: 0,
-							refundableCents: 0,
-							reversible: false,
-							daysOverdue: 0
-						},
-						201
-					)
-				: undefined;
-		});
-		await openSection('Invoices');
-
-		await expect.element(testPage.getByText('of the $4,500.00 fee').first()).toBeVisible();
-		await expect.element(testPage.getByText('$1,750.00', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('$2,750.00', { exact: true })).toBeVisible();
-		await testPage.getByRole('region', { name: 'Invoices', exact: true }).getByRole('button', { name: 'Change' }).click();
-		const amount = testPage.getByLabelText('Amount to bill (USD)');
-		await expect.element(amount).toHaveValue(2750);
-		await amount.fill('1234.56');
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
-		expect(JSON.parse(bodyText(post![1] as RequestInit))).toMatchObject({ amountCents: 123_456 });
-		await expect.element(testPage.getByText('$2,984.56', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('$1,515.44', { exact: true })).toBeVisible();
-	});
-
-	it('says what is owed could not be read when the re-read after a new Invoice fails, never the figure it had', async () => {
-		const contractBilling = { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 };
-		let reads = 0;
-		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
+			if (path.endsWith('/payments') && init?.method === 'POST') return jsonResponse({}, 201);
 			if (!path.endsWith('/contract/invoices')) return;
-			if (init?.method !== 'POST') {
-				reads += 1;
-				return reads === 1
-					? jsonResponse({ items: [], hasMore: false, contractBilling, owed: { owedCents: 5000, overdueCents: 0 } })
-					: jsonResponse('down', 500);
-			}
-			return jsonResponse(
-				{
-					id: 'invoice-new',
-					contractId: 'contract-1',
-					status: 'open',
-					amountCents: 123_456,
-					currency: 'usd',
-					createdAt: '2026-11-10T15:00:00Z',
-					raisedOn: '2026-11-10',
-					dueOn: '2026-12-10',
-					reference: 'INV-0004',
-					billingMode: 'stripe',
-					refundedCents: 0,
-					refundableCents: 0,
-					reversible: false,
-					daysOverdue: 0
-				},
-				201
-			);
+			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
 		});
 		await openSection('Invoices');
 
-		await expect.element(line(/^Invoices/)).toBeVisible();
-		await testPage.getByRole('region', { name: 'Invoices', exact: true }).getByRole('button', { name: 'Change' }).click();
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
+		await testPage.getByRole('button', { name: 'Record payment' }).click();
+		await testPage.getByRole('radio', { name: 'Check' }).click();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Confirm and record' }).click();
 
-		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		await backToPanels();
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).toHaveAccessibleDescription(/could not be read/i);
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
+		await expect.element(testPage.getByRole('status').filter({ hasText: /recorded/ })).toBeVisible();
+		await vi.waitFor(() => expect(invoiceListReads()).toHaveLength(2));
 	});
 
-	it('reads and lists the Invoices for an Owner, with no contractor line', async () => {
-		await setupMoney(sessionFor(['owner']));
+	it('still says a Payment is recorded when the Superbills cannot be read again, and says so there (#4100)', async () => {
+		let isRecorded = false;
+		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
+			if (path.endsWith('/payments') && init?.method === 'POST') {
+				isRecorded = true;
+				return jsonResponse({}, 201);
+			}
+			if (path.endsWith('/superbills')) return isRecorded ? jsonResponse('down', 500) : undefined;
+			if (!path.endsWith('/contract/invoices')) return;
+			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
+		});
 		await openSection('Invoices');
 
-		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
-		await expect.element(testPage.getByText(/You contract for this Practice/)).not.toBeInTheDocument();
-		expect(invoiceListReads()).toHaveLength(1);
-	});
+		await testPage.getByRole('button', { name: 'Record payment' }).click();
+		await testPage.getByRole('radio', { name: 'Check' }).click();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Confirm and record' }).click();
 
-	it.each([
-		['an Owner', ['owner']],
-		['an Admin', ['admin']]
-	])('draws no answer for %s while the Invoices read is still out', async (_name, roles) => {
-		await setupMoney(sessionFor(roles), fixtureDetail, (path) =>
-			path.endsWith('/contract/invoices') ? new Promise<Response>(() => {}) : undefined
-		);
-		await openSection('Invoices');
-
-		await expect.element(testPage.getByRole('status', { name: 'Loading the Invoices' })).toBeVisible();
-		await expect.element(testPage.getByText('No Invoices yet.')).not.toBeInTheDocument();
-		await expect.element(testPage.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('status').filter({ hasText: /recorded/ })).toBeVisible();
+		await openSection('Superbills');
+		await expect.element(testPage.getByText('The Superbills may be out of date. They could not be refreshed.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 });
 
@@ -5225,36 +5146,6 @@ describe('the ledger is read again after an act (#2331)', () => {
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract saved.' })).toBeVisible();
 		await vi.waitFor(() => expect(activityReads()).toHaveLength(2));
 	});
-
-	it('reads the ledger again once an Invoice is raised', async () => {
-		await setupMoney(contractorReader, fixtureDetail, (path, init) =>
-			path.endsWith('/contract/invoices') && init?.method === 'POST'
-				? jsonResponse({ id: 'invoice-9', status: 'open', billingMode: 'stripe' }, 201)
-				: undefined
-		);
-		await openSection('Invoices');
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(1));
-
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(testPage.getByText('Invoice created.')).toBeVisible();
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(2));
-	});
-
-	it('leaves the ledger as it was when raising an Invoice is refused', async () => {
-		await setupMoney(contractorReader, fixtureDetail, (path, init) =>
-			path.endsWith('/contract/invoices') && init?.method === 'POST'
-				? jsonResponse({ message: 'The Contract is not signed yet.' }, 409)
-				: undefined
-		);
-		await openSection('Invoices');
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(1));
-
-		await testPage.getByRole('button', { name: 'Create Invoice' }).click();
-
-		await expect.element(testPage.getByText('The Contract is not signed yet.')).toBeVisible();
-		expect(activityReads()).toHaveLength(1);
-	});
 });
 
 // #3148: a Practice that fell to one Doula, with a Visit still booked under the one who left.
@@ -5650,29 +5541,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		expect(testPage.getByRole('link', { name: /^Visits.*Next / }).elements()).toHaveLength(0);
 	});
 
-	it('says what is owed and when it is due, in the neutral way', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract/invoices')
-				? Promise.resolve(
-						jsonResponse({
-							items: [],
-							hasMore: false,
-							contractBilling: { priceCents: 450_000, billedCents: 120_000, unbilledCents: 330_000 },
-							owed: { owedCents: 120_000, overdueCents: 0, nextDueOn: '2099-12-01' }
-						})
-					)
-				: undefined
-		);
-
-		await expect
-			.element(line(/^Invoices/))
-			.toHaveAttribute('href', '#invoices');
-		await openSection('Invoices');
-		// #3034: the Invoices section says it first, as three figures.
-		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' })).toBeVisible();
-		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('Due Dec 1, 2099')).toBeVisible();
-	});
-
 	it('says what is overdue and since when', async () => {
 		await renderWithFixtureResponder((path) =>
 			path.endsWith('/contract/invoices')
@@ -5694,35 +5562,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await expect.element(testPage.getByRole('region', { name: 'Invoices', exact: true }).getByText('$400.00 overdue since Nov 1, 2020')).toBeVisible();
 	});
 
-	it('says nothing is owed', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract/invoices')
-				? Promise.resolve(
-						jsonResponse({
-							items: [],
-							hasMore: false,
-							contractBilling: { priceCents: 450_000, billedCents: 0, unbilledCents: 450_000 },
-							owed: { owedCents: 0, overdueCents: 0 }
-						})
-					)
-				: undefined
-		);
-
-		await expect.element(line(/^Invoices/)).toBeVisible();
-		await openSection('Invoices');
-		await expect.element(testPage.getByRole('term').filter({ hasText: 'Owed' })).toBeVisible();
-		await expect.element(testPage.getByText('$0.00', { exact: true }).first()).toBeVisible();
-	});
-
-	it('says what is owed could not be read, never nothing owed', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract/invoices') ? Promise.resolve(jsonResponse('down', 500)) : undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).toHaveAccessibleDescription(/could not be read/i);
-		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
-	});
-
 	it('draws no Owed fact for a contractor, whose Invoices carry no money', async () => {
 		await testPage.viewport(3200, 900);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('not available', 403));
@@ -5733,7 +5572,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await expect.element(line(/^Visits/)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Invoices' })).not.toHaveAccessibleDescription(/\$/);
 	});
-
 });
 
 // #2755: the Messages, Activity and failure states the record's sections open with.
