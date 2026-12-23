@@ -160,6 +160,12 @@ describe('saveAnswers', () => {
 		await expect(saved).rejects.toMatchObject({ conflicts: ['f1'], answers: { f1: 'Alex' } });
 	});
 
+	it('reads a refusal with no saved answers as none saved', async () => {
+		const { saved } = save(jsonResponse({ code: 'CONFLICT', message: 'Answers changed.', conflicts: ['f1'] }, 409));
+
+		await expect(saved).rejects.toMatchObject({ answers: {} });
+	});
+
 	it.each([
 		['field f1 requires a string answer', 400],
 		['That is already being saved.', 409]
