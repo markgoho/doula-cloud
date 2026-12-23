@@ -405,8 +405,8 @@ func canonical(a Answer) any {
 // validateChanges is validateAnswers over what a request asks for, where a
 // cleared answer still has to name a question of the Plan.
 func validateChanges(fields []Field, asked Answers) string {
-	for id := range asked {
-		if labelOf(fields, id) == "" {
+	for id, answer := range asked {
+		if answer == nil && labelOf(fields, id) == "" {
 			return "unknown field id: " + id
 		}
 	}
