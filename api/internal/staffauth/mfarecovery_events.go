@@ -10,7 +10,8 @@ import (
 )
 
 // AuthEventReason mirrors staff_auth_event_reason (00062) -- which of
-// #615's recovery paths caused an enrollment removal. The third path,
+// #615's recovery paths caused an enrollment removal, or which other act on
+// the login the row records. The third recovery path,
 // 'support', is a Platform operator's act and is written by doula-ops
 // alone (#2483), so it has no constant here.
 type AuthEventReason string
@@ -30,6 +31,11 @@ const (
 	// above because nobody else acted and nothing was lost -- she still
 	// held the factor and chose to drop it.
 	AuthEventRemoved AuthEventReason = "removed"
+	// AuthEventRecoveryWithoutSecondFactor is #4180: a recovery code spent
+	// when no factor was enrolled, so the sessions ended and nothing was
+	// removed. actor_staff_id is the vouching Owner for an issued code and
+	// the person herself for a saved one.
+	AuthEventRecoveryWithoutSecondFactor AuthEventReason = "recovery_without_second_factor"
 )
 
 // clearEnrollmentAndRecord is where #615's Staff-side recovery paths
@@ -64,6 +70,24 @@ func clearEnrollmentAndRecord(ctx context.Context, tx *sql.Tx, accounts authn.Ac
 		return fmt.Errorf("staffauth: record auth event: %w", err)
 	}
 	return nil
+}
+
+// recoverAccount is what a spent recovery code does. With a factor enrolled
+// it clears the factor and records the removal under reason. With none, it
+// ends the sessions and records that alone, and sends no notice of a removal.
+func recoverAccount(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, staffID, identityUID string, reason AuthEventReason, actorStaffID string) error {
+	enrolled, err := holdsSecondFactor(ctx, accounts, identityUID)
+	if err != nil {
+		return err
+	}
+	if enrolled {
+		return clearEnrollmentAndRecord(ctx, tx, accounts, staffID, identityUID, reason, actorStaffID)
+	}
+	if err := endAllSessionsAndNotify(ctx, tx, identityUID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffauth: end sessions after recovery: %w", err)
+	}
+	return recordAuthEvent(ctx, tx, staffID, AuthEventRecoveryWithoutSecondFactor, actorStaffID)
 }
 
 // recordAuthEvent writes one staff_auth_events row (00062).

@@ -1,6 +1,7 @@
 package staffauth_test
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -78,7 +80,7 @@ func TestVouchHandler_Refuses(t *testing.T) {
 				role = fixture.Doula()
 			}
 			e := newVouchEnv(t, []fixture.StaffOption{role}, tc.verifier)
-			colleague := e.Colleague()
+			colleague := e.enrolledColleague()
 			staffID := colleague.ID
 			if tc.target != nil {
 				staffID = tc.target(e, colleague)
@@ -88,6 +90,78 @@ func TestVouchHandler_Refuses(t *testing.T) {
 			e.requireNothingIssued()
 		})
 	}
+}
+
+// enrolledColleague is a Staff member who set up a second factor. One who has
+// lost the phone looks the same: Identity Platform still holds the enrollment.
+func (e *env) enrolledColleague() fixture.StaffRecord {
+	e.T.Helper()
+	colleague := e.Colleague()
+	e.accounts.Seed(colleague.UID, "colleague@example.test", true)
+	e.accounts.EnrollTOTP(colleague.UID)
+	return colleague
+}
+
+// vouchUnderKey sends one vouch for staffID under a fixed Idempotency-Key and
+// returns the refusal it requires.
+func (e *env) vouchUnderKey(staffID string, want int) apierr.APIError {
+	e.T.Helper()
+	return reqtest.Expect[apierr.APIError](e.T, http.MethodPost, e.PracticeURL("/staff/"+staffID+"/mfa-recovery/vouch"), want, e.SignedIn, confirmed,
+		reqtest.Header("Authorization", "Bearer "+freshToken), reqtest.Header("Idempotency-Key", "vouch-key"))
+}
+
+func TestVouchHandler_RefusesAMemberWithNoSecondFactor(t *testing.T) {
+	e := newVouchEnv(t, []fixture.StaffOption{fixture.Owner()}, freshOwner())
+	target := e.Colleague()
+	e.accounts.Seed(target.UID, "colleague@example.test", true)
+
+	for range 2 {
+		got := e.vouchUnderKey(target.ID, http.StatusConflict)
+		if got.Code != apierr.CodeFailedPrecondition || !strings.Contains(got.Message, "nothing to recover") {
+			t.Fatalf("refusal = %+v, want FAILED_PRECONDITION saying there is nothing to recover", got)
+		}
+	}
+	e.requireNothingIssued()
+}
+
+func TestVouchHandler_FailedCheckIssuesNothingAndCanBeRetried(t *testing.T) {
+	e := newVouchEnv(t, []fixture.StaffOption{fixture.Owner()}, freshOwner())
+	target := e.enrolledColleague()
+
+	e.accounts.Err = errors.New("identity platform unreachable")
+	got := e.vouchUnderKey(target.ID, http.StatusBadGateway)
+	if !strings.Contains(got.Message, "Try again") {
+		t.Fatalf("message = %q, want it to say to try again", got.Message)
+	}
+	e.requireNothingIssued()
+
+	e.accounts.Err = nil
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/staff/"+target.ID+"/mfa-recovery/vouch"), http.StatusNoContent, e.SignedIn, confirmed,
+		reqtest.Header("Authorization", "Bearer "+freshToken), reqtest.Header("Idempotency-Key", "vouch-key"))
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM auth_tokens WHERE identity_uid = $1`, target.UID); n != 1 {
+		t.Fatalf("codes after the retry = %d, want 1", n)
+	}
+}
+
+func TestGetMFARecoveryHandler(t *testing.T) {
+	path := func(e *env, staffID string) string { return e.PracticeURL("/staff/" + staffID + "/mfa-recovery") }
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	enrolled, without := e.enrolledColleague(), e.Colleague()
+
+	for staffID, want := range map[string]bool{enrolled.ID: true, without.ID: false} {
+		if got := reqtest.Expect[staffauth.MFARecoveryResponse](t, http.MethodGet, path(e, staffID), http.StatusOK, e.SignedIn); got.HasSecondFactor != want {
+			t.Errorf("hasSecondFactor = %v, want %v", got.HasSecondFactor, want)
+		}
+	}
+
+	elsewhere := fixture.Staff(t, e.DB, fixture.Practice(t, e.DB))
+	reqtest.ExpectStatus(t, http.MethodGet, path(e, elsewhere.ID), http.StatusNotFound, e.SignedIn)
+
+	e.accounts.Err = errors.New("identity platform unreachable")
+	reqtest.ExpectStatus(t, http.MethodGet, path(e, enrolled.ID), http.StatusBadGateway, e.SignedIn)
+
+	admin := newEnv(t, signedInAs(fixture.Admin()))
+	reqtest.ExpectStatus(t, http.MethodGet, path(admin, admin.Colleague().ID), http.StatusForbidden, admin.SignedIn)
 }
 
 // requireNothingIssued fails unless a refused vouch left no code, no record
@@ -133,7 +207,7 @@ func TestVouchHandler_RefusesTheOwnersOwnAccount(t *testing.T) {
 // target's.
 func TestVouchHandler_Success(t *testing.T) {
 	e := newVouchEnv(t, []fixture.StaffOption{fixture.Owner()}, freshOwner())
-	target := e.Colleague()
+	target := e.enrolledColleague()
 
 	e.vouch(target.ID, freshToken, true, http.StatusNoContent)
 

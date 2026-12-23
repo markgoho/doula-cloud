@@ -2510,6 +2510,10 @@ export interface StaffauthMFAImpactResponse {
 	withoutSecondFactor: number;
 }
 
+export interface StaffauthMFARecoveryResponse {
+	hasSecondFactor: boolean;
+}
+
 export interface StaffauthMembership {
 	practiceId: string;
 	practiceName: string;
@@ -3158,6 +3162,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/staff': StaffauthRoster;
 	'GET /api/practices/{practiceId}/staff/{staffId}/enrollment-tasks': PayerenrollmentTask[];
 	'GET /api/practices/{practiceId}/staff/{staffId}/membership-history': StaffauthMembershipHistory;
+	'GET /api/practices/{practiceId}/staff/{staffId}/mfa-recovery': StaffauthMFARecoveryResponse;
 	'GET /api/practices/{practiceId}/staff/{staffId}/picture': Blob;
 	'GET /api/practices/{practiceId}/staff/{staffId}/program-enrollments': ProgramenrollmentRecord;
 	'GET /api/practices/{practiceId}/staff/{staffId}/work-state-history': StaffauthWorkStateHistory;

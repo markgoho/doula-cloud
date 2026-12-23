@@ -33,6 +33,7 @@
 		type StaffSummary,
 		type WorkStateChange
 	} from '#lib/staff.js';
+	import { hasSecondFactorToRecover } from '#lib/mfaRecovery.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { hasClockTime } from '#lib/dates.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
@@ -121,7 +122,21 @@
 	let isOnlyOwner = $state(false);
 	let isAddOpen = $state(false);
 
+	// #4180: the link is offered only where a code has something to clear.
+	// A read that failed offers it too, because the vouch asks again.
+	let isRecoveryOffered = $state(false);
+
+	async function readRecovery() {
+		if (!route.isOwner || route.isOwnRecord) return;
+		try {
+			isRecoveryOffered = await hasSecondFactorToRecover(apiFetchWithSession, route.practiceId, route.staffId);
+		} catch {
+			isRecoveryOffered = true;
+		}
+	}
+
 	onMount(async () => {
+		void readRecovery();
 		void clients.list.ask();
 		void workStateHistory.ask();
 		void membershipHistory.ask();
@@ -382,8 +397,7 @@
 		{ label: 'Employment type', value: 'Employee', action: route.isOwner ? 'Change' : undefined },
 		{ label: 'Works from', value: 'New York, self-reported Oct 31, 2026' }
 	]}
-	actions={route.isOwner && !route.isOwnRecord ? actions : undefined}
-	loadingActions={route.isOwner && !route.isOwnRecord ? actions : undefined}
+	actions={isRecoveryOffered ? actions : undefined}
 	sections={[
 		{ heading: 'Clients', content: clientsSection, aside: member && canBeAdded(member) ? addToClient : undefined },
 		{ heading: 'Activity', content: activitySection },

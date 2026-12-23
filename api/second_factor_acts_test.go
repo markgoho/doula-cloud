@@ -81,6 +81,7 @@ func TestSecondFactorActs_RefusedWithoutASecondFactor(t *testing.T) {
 
 				deps := testDeps()
 				deps.DB = db.App
+				deps.AccountManager = authntest.NewFakeAccountManager()
 				deps.Verifier = authntest.Verifier{UID: ownerUID, AuthTime: time.Now()} //nolint:forbidigo // #773: a test's recent sign-in, not a production request path
 				mux, _, _ := routes(deps)
 				srv := httptest.NewServer(mux)

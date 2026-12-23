@@ -221,6 +221,6 @@ func vouchedCodeCopy(subjectName, code string) (subject, text string) {
 	return "DoulaCloud: account recovery code", "Hello,\n\n" +
 		"You approved an account-recovery request for " + subjectName + ".\n\n" +
 		"Recovery code: " + code + "\n\n" +
-		"Give this code to " + subjectName + " directly -- it lets her sign back in and set up a new authenticator. It expires in 24 hours and can be used once.\n\n" +
+		"Give this code to " + subjectName + " directly, to sign back in and set up a new authenticator app. It expires in 24 hours and can be used once. If you asked for more than one code, only the newest one works.\n\n" +
 		"If you didn't approve this, reply to this email right away.\n"
 }

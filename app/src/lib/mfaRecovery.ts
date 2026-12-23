@@ -12,7 +12,7 @@
  * said and never a sentence invented here -- the spend endpoint in
  * particular answers a wrong code and an unknown address identically
  * (#168), and this module must not undo that by branching on which one it
- * thinks it saw. `throwRefusal` below is the one reader all three share.
+ * thinks it saw. `throwRefusal` below is the one reader they all share.
  */
 import type { Fetcher } from './fetcher.js';
 
@@ -20,12 +20,13 @@ import { refusalMessage } from './formErrors.js';
 import type { StaffauthRotateSavedCodesResponse } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
+const READ = 'GET /api/practices/{practiceId}/staff/{staffId}/mfa-recovery' as const;
 const VOUCH = 'POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch' as const;
 const ROTATE = 'POST /api/staff/mfa-recovery/saved-codes/rotate' as const;
 const SPEND = 'POST /api/staff/mfa-recovery/spend' as const;
 
 /**
- * Throws whatever the BFF said, for the three calls below that all report
+ * Throws whatever the BFF said, for the calls below that all report
  * a refusal the same way. `refusalMessage` rather than `refusalError`:
  * none of these endpoints sends `APIError.details`, so there is no field
  * map to carry, and this is the reader that turns a bodyless 5xx into
@@ -33,6 +34,19 @@ const SPEND = 'POST /api/staff/mfa-recovery/spend' as const;
  */
 async function throwRefusal(response: Response): Promise<never> {
 	throw new Error(await refusalMessage(response));
+}
+
+/**
+ * Whether a Staff member has a second factor for a recovery code to clear.
+ * Owner-only server-side, as the vouch is.
+ */
+export async function hasSecondFactorToRecover(fetcher: Fetcher, practiceId: string, staffId: string): Promise<boolean> {
+	const response = await fetcher(...routeRequest(READ, { practiceId, staffId }));
+	if (!response.ok) {
+		await throwRefusal(response);
+	}
+	const body = await readRoute(READ, response);
+	return body.hasSecondFactor;
 }
 
 /**

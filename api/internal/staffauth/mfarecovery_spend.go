@@ -16,10 +16,10 @@ import (
 )
 
 // msgMFARecoveryInvalid is the one message #615's spend endpoint ever
-// returns for a failure -- an unknown address, a wrong code, or a code
-// that was never issued to that address are the same outcome, per
+// returns for a failure -- an unknown address, a wrong code, an expired
+// one, or one a second vouch replaced are the same outcome, per
 // #168's account-enumeration rule.
-const msgMFARecoveryInvalid = "this code is invalid or has expired"
+const msgMFARecoveryInvalid = "That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works."
 
 // SpendMFARecoveryRequest is the body of a recovery-code spend: the
 // account address and the code, decimal or opaque, either an
@@ -103,7 +103,7 @@ func SpendMFARecoveryHandler(accounts authn.AccountManager, db *sql.DB) apierr.E
 			return
 		}
 
-		if err := clearEnrollmentAndRecord(r.Context(), tx, accounts, staffID, identityUID, reason, actorStaffID); err != nil {
+		if err := recoverAccount(r.Context(), tx, accounts, staffID, identityUID, reason, actorStaffID); err != nil {
 			// coverage:ignore reason: DB/Admin SDK failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
