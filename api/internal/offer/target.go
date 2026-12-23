@@ -118,13 +118,16 @@ func resolveStaffTarget(ctx context.Context, tx *sql.Tx, practiceID, actorStaffI
 			map[string]string{"staffId": MsgTargetIsSender}
 	}
 
+	// The Membership is held FOR SHARE until the Offer is sent (#4124): a
+	// change of roles waits, and then finds the Offer.
 	var isDoula bool
 	var employmentType, address string
 	err = tx.QueryRowContext(ctx,
 		`SELECT $1 = ANY(pm.roles), pm.employment_type::text, s.email
 		   FROM practice_memberships pm
 		   JOIN staff s ON s.id = pm.staff_id
-		  WHERE pm.practice_id = $2 AND pm.staff_id = $3`,
+		  WHERE pm.practice_id = $2 AND pm.staff_id = $3
+		    FOR SHARE OF pm`,
 		doulaRole, practiceID, staffID,
 	).Scan(&isDoula, &employmentType, &address)
 	if errors.Is(err, sql.ErrNoRows) {

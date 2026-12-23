@@ -83,7 +83,7 @@ export interface ActivitypageStamp {
 	by: string;
 }
 
-export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING' | 'VISIT_OVERLAP' | 'ALREADY_IN_A_PRACTICE' | 'CURSOR_IN_URL' | 'IDEMPOTENCY_KEY_REUSED' | 'IDEMPOTENCY_KEY_IN_FLIGHT' | 'CONTRACT_CHANGED';
+export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING' | 'VISIT_OVERLAP' | 'ALREADY_IN_A_PRACTICE' | 'CURSOR_IN_URL' | 'IDEMPOTENCY_KEY_REUSED' | 'IDEMPOTENCY_KEY_IN_FLIGHT' | 'CONTRACT_CHANGED' | 'OFFER_STILL_OPEN' | 'DOULA_ROLE_REQUIRED';
 
 export interface ApihelloResponse {
 	message: string;
@@ -2686,6 +2686,24 @@ export interface StaffauthNameResponse {
 	lastName: string;
 }
 
+export interface StaffauthOpenOffer {
+	offerId: string;
+	engagementId: string;
+	engagementKind: EngagementkindKind;
+	clientName: string;
+}
+
+export interface StaffauthOpenOfferConflict {
+	offers: StaffauthOpenOffer[];
+}
+
+export interface StaffauthOpenOfferResponse {
+	code: ApierrCode;
+	message: string;
+	details?: Record<string, string>;
+	conflict: StaffauthOpenOfferConflict;
+}
+
 export interface StaffauthPictureReference {
 	staffId: string;
 	version: string;
@@ -3173,15 +3191,20 @@ export interface WebsiteResponse {
 The other bodies a route is declared to send, under another role or status.
 */
 export interface BffAlsoBodies {
+	'DELETE /api/practices/{practiceId}/staff/{staffId}/membership': StaffauthOpenOfferResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsContractorInvoicesResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansAnswerConflictResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitOverlapResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitOverlapResponse;
+	'PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership': StaffauthOpenOfferResponse;
+	'PATCH /api/practices/{practiceId}/staff/{staffId}/membership': StaffauthOpenOfferResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractChangedResponse;
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitOverlapResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitOverlapResponse;
+	'POST /api/practices/{practiceId}/staff/invitations': StaffauthOpenOfferResponse;
+	'POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke': StaffauthOpenOfferResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientEditConflictResponse;
 }
 

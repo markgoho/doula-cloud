@@ -66,6 +66,30 @@ function expectNoQuestion() {
 	expect(testPage.getByRole('button', { name: 'Save' }).elements()).toHaveLength(0);
 }
 
+const openOffers = {
+	code: 'OFFER_STILL_OPEN',
+	message: 'Withdraw the open Offers before you take away the Doula role.',
+	details: { roles: 'Withdraw the open Offers before you take away the Doula role' },
+	conflict: {
+		offers: [
+			{ offerId: 'offer-1', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Millie Boyd' },
+			{ offerId: 'offer-2', engagementId: 'engagement-2', engagementKind: 'postpartum', clientName: 'Dana Pruitt' }
+		]
+	}
+};
+
+async function expectOpenOffers(firstRoleId: string) {
+	await expect.element(testPage.getByRole('link', { name: openOffers.details.roles })).toHaveAttribute('href', `#${firstRoleId}`);
+	await expect.element(testPage.getByRole('alert').filter({ hasText: openOffers.details.roles }).last()).toBeVisible();
+	await expect
+		.element(testPage.getByRole('link', { name: 'Millie Boyd, Birth' }))
+		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#offers');
+	await expect
+		.element(testPage.getByRole('link', { name: 'Dana Pruitt, Postpartum' }))
+		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-2#offers');
+	expect(goto).not.toHaveBeenCalled();
+}
+
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
@@ -119,6 +143,16 @@ describe('the roles question', () => {
 
 		await expect.element(testPage.getByText('a practice must keep at least one Owner')).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('links each open Offer beside the question when they hold the Doula role', async () => {
+		await setup({ fixture: rolesFixture, variant: onContractor({ name: 'on a contractor' }), saveResponse: jsonResponse(openOffers, 409) });
+
+		await testPage.getByRole('checkbox', { name: 'Admin' }).click();
+		await testPage.getByRole('checkbox', { name: 'Doula' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expectOpenOffers('membership-roles-owner');
 	});
 
 	it("lets an Admin change another member's roles, with every role but Owner to give", async () => {

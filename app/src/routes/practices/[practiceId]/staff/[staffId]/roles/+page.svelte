@@ -35,6 +35,7 @@
 		employmentType = member.employmentType;
 	}}
 	{validate}
+	fieldIds={{ roles: rolesFieldId }}
 	next={() => ({ roles, employmentType })}
 	outcome={(member, saved) => `${member.name}'s roles are now ${rolesLabel(saved.roles)}.`}
 >
@@ -45,6 +46,7 @@
 			value={roles}
 			onChange={(chosen) => (roles = chosen)}
 			error={submission.errorFor(rolesFieldId)}
+			errorLinks={submission.linksFor(rolesFieldId)}
 		/>
 	{/snippet}
 </MembershipQuestion>

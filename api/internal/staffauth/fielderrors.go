@@ -21,6 +21,8 @@ package staffauth
 // under.
 const fieldEmail = "email"
 
+const fieldRoles = "roles"
+
 // fieldWorkState is the workState json tag, which three of this
 // package's refusals key their Details under -- signup, the account
 // page's own correction, and invitation acceptance.

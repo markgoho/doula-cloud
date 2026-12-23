@@ -10,8 +10,9 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadInvitation, updateInvitation, type InvitationSummary } from '#lib/staff.js';
 	import { canActOnRoster, isOwnerOrAdmin, membershipSummary, rolesToGive, rosterRefusal, type EmploymentType } from '#lib/roles.js';
+	import { orOpenOffers } from '#lib/openOffers.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
-	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
+	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -57,7 +58,7 @@
 			const { invitationId, address } = invitation!;
 			await updateInvitation(apiFetchWithSession, practiceId, invitationId, roles, employmentType);
 			await gotoWithOutcome(backHref, `The invitation to ${address} is now ${membershipSummary(roles, employmentType)}.`);
-		}, orThrownMessage);
+		}, orOpenOffers(practiceId, { roles: rolesFieldId }));
 	}
 </script>
 
@@ -83,6 +84,7 @@
 		{rolesName}
 		employmentTypeName="invitation-employment-type"
 		rolesError={submission.errorFor(rolesFieldId)}
+		rolesErrorLinks={submission.linksFor(rolesFieldId)}
 		onRolesChange={(next) => (roles = next)}
 		onEmploymentTypeChange={(next) => (employmentType = next)}
 	/>

@@ -13,10 +13,12 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { refusalErrors } from '#lib/formErrors.js';
+	import { OpenOffersRefusal, orOpenOffers, rolesRefusal } from '#lib/openOffers.js';
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
 	import type { PracticeSession } from '../+layout.js';
 	import { rosterHref } from '../staff/[staffId]/member.js';
 
+	const INVITE = 'POST /api/practices/{practiceId}/staff/invitations';
 	const title = 'Invite a Staff member';
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const canInvite = $derived(isOwnerOrAdmin(session));
@@ -84,7 +86,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 
 			const response = await apiFetchWithSession(
 				...routeRequest(
-					'POST /api/practices/{practiceId}/staff/invitations',
+					INVITE,
 					{ practiceId: page.params.practiceId! },
 					{
 						headers: { 'Content-Type': 'application/json' },
@@ -93,6 +95,8 @@ import { routeRequest } from '#lib/bffRoute.js';
 				)
 			);
 			if (!response.ok) {
+				const refusal = await rolesRefusal(INVITE, response.clone());
+				if (refusal instanceof OpenOffersRefusal) return refusal;
 				return await refusalErrors(response, inviteFieldIds);
 			}
 
@@ -100,7 +104,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 			email = '';
 			roles = [];
 			employmentType = undefined;
-		}, orServiceProblem);
+		}, orOpenOffers(page.params.practiceId!, inviteFieldIds, orServiceProblem));
 	}
 </script>
 
@@ -130,6 +134,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		{rolesName}
 		{employmentTypeName}
 		rolesError={submission.errorFor(rolesFieldId)}
+		rolesErrorLinks={submission.linksFor(rolesFieldId)}
 		employmentTypeError={submission.errorFor(employmentTypeFieldId)}
 		onRolesChange={(next) => (roles = next)}
 		onEmploymentTypeChange={(next) => (employmentType = next)}

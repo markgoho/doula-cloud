@@ -213,6 +213,15 @@ const (
 	// because the same route's other 409 is a Contract no longer waiting for a
 	// signature.
 	CodeContractChanged Code = "CONTRACT_CHANGED"
+	// CodeOfferStillOpen is #4124's 409 on taking the Doula role, the
+	// Membership or the Invitation away from someone who holds an open Offer.
+	// Nothing is changed, and the body's conflict is the Offers to withdraw
+	// first. Its own code, because each of those routes has another 409.
+	CodeOfferStillOpen Code = "OFFER_STILL_OPEN"
+	// CodeDoulaRoleRequired is #4124's 409 on accepting an Offer without the
+	// Doula role. A 409 and not a 403: the person may read and decline the
+	// Offer, and an Owner or an Admin can give the role back.
+	CodeDoulaRoleRequired Code = "DOULA_ROLE_REQUIRED"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

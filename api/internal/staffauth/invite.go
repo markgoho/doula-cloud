@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
+	"slices"
 	"strings"
 	"time"
 
@@ -117,7 +119,11 @@ func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr
 			return
 		}
 
-		resp, status, msg, details := invite(r.Context(), tx, practiceID, c.Reader, address, invited)
+		resp, offers, status, msg, details := invite(r.Context(), tx, practiceID, c.Reader, address, invited)
+		if len(offers) > 0 {
+			writeOpenOffers(w, offers, actTakeDoulaRole, fieldRoles)
+			return
+		}
 		if status != http.StatusCreated && status != http.StatusOK {
 			apierr.Write(w, status, apierr.CodeForStatus(status), msg, details)
 			return
@@ -125,7 +131,7 @@ func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr
 		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.StaffInvite))
 
 		apierr.WriteJSON(w, status, resp)
-	}))
+	})).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // invite creates the Invitation, or -- if this address already has a
@@ -134,27 +140,49 @@ func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr
 // differ from the first attempt. Rotating rather than inserting is what
 // practice_invitations_one_pending (00039) enforces, so two concurrent
 // invites to one address cannot both win.
-func invite(ctx context.Context, tx *sql.Tx, practiceID string, actor Reader, address string, invited membership) (InviteResponse, int, string, map[string]string) {
+//
+// It answers the open Offers, and leaves the Invitation as it was, when the
+// rotation would take the Doula role off an Invitation that carries them. The
+// write comes first because it is what waits for an Offer being sent to the
+// same address, and the savepoint takes it back.
+func invite(ctx context.Context, tx *sql.Tx, practiceID string, actor Reader, address string, invited membership) (InviteResponse, []OpenOffer, int, string, map[string]string) {
 	alreadyMember, err := AddressHoldsMembership(ctx, tx, practiceID, address)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return InviteResponse{}, http.StatusInternalServerError, apierr.MsgInternalError, nil
+		return InviteResponse{}, nil, http.StatusInternalServerError, apierr.MsgInternalError, nil
 	}
 	if alreadyMember {
 		// The refusal names the field it is about (#488): the Owner typed
 		// this address into one control, and the summary entry has to be
 		// able to send her back to it.
-		return InviteResponse{}, http.StatusConflict, MsgMembershipAlreadyHeld + ".",
+		return InviteResponse{}, nil, http.StatusConflict, MsgMembershipAlreadyHeld + ".",
 			map[string]string{fieldEmail: MsgMembershipAlreadyHeld}
 	}
 
+	if _, err := tx.ExecContext(ctx, `SAVEPOINT staff_invite`); err != nil {
+		// coverage:ignore reason: savepoint failure, not exercised by unit tests
+		return InviteResponse{}, nil, http.StatusInternalServerError, apierr.MsgInternalError, nil
+	}
 	invitationID, token, expiresAt, rotating, err := MintInvitation(ctx, tx, practiceID, actor, address, invited.rolesLiteral, invited.employmentType)
 	if errors.Is(err, ErrInvitedAsOwner) {
-		return InviteResponse{}, http.StatusForbidden, MsgInvitedAsOwner, map[string]string{fieldEmail: MsgInvitedAsOwner}
+		return InviteResponse{}, nil, http.StatusForbidden, MsgInvitedAsOwner, map[string]string{fieldEmail: MsgInvitedAsOwner}
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return InviteResponse{}, http.StatusInternalServerError, apierr.MsgInternalError, nil
+		return InviteResponse{}, nil, http.StatusInternalServerError, apierr.MsgInternalError, nil
+	}
+	if rotating && !slices.Contains(invited.roles, roleDoula) {
+		offers, err := openOffers(ctx, tx, practiceID, invitationID)
+		if err == nil && len(offers) > 0 {
+			_, err = tx.ExecContext(ctx, `ROLLBACK TO SAVEPOINT staff_invite`)
+		}
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return InviteResponse{}, nil, http.StatusInternalServerError, apierr.MsgInternalError, nil
+		}
+		if len(offers) > 0 {
+			return InviteResponse{}, offers, http.StatusConflict, "", nil
+		}
 	}
 	status := http.StatusCreated
 	if rotating {
@@ -163,10 +191,10 @@ func invite(ctx context.Context, tx *sql.Tx, practiceID string, actor Reader, ad
 
 	if err := staffinvite.Queue(ctx, tx, invitationID, token); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return InviteResponse{}, http.StatusInternalServerError, apierr.MsgInternalError, nil
+		return InviteResponse{}, nil, http.StatusInternalServerError, apierr.MsgInternalError, nil
 	}
 
-	return InviteResponse{InvitationID: invitationID, ExpiresAt: expiresAt.UTC().Format(time.RFC3339)}, status, "", nil
+	return InviteResponse{InvitationID: invitationID, ExpiresAt: expiresAt.UTC().Format(time.RFC3339)}, nil, status, "", nil
 }
 
 // ErrInvitedAsOwner is MintInvitation's refusal to rewrite an Owner's
@@ -315,6 +343,10 @@ func UpdateInvitationHandler() apierr.Endpoint[UpdateInvitationResponse] {
 		if !requireRosterAuthority(w, c.Reader, splitRoles(previous.roles), next.roles) {
 			return
 		}
+		if endsDoulaRole(splitRoles(previous.roles), next.roles) &&
+			!requireNoOpenOffer(w, r, c, invitationID, actTakeDoulaRole, fieldRoles) {
+			return
+		}
 
 		if _, ok := dbtx.ExecRows(ctx, w, c.Tx,
 			`UPDATE practice_invitations
@@ -345,7 +377,7 @@ func UpdateInvitationHandler() apierr.Endpoint[UpdateInvitationResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, UpdateInvitationResponse{InvitationID: invitationID, Roles: next.roles, EmploymentType: next.employmentType})
-	}, PathID("invitation", "invitationId")))
+	}, PathID("invitation", "invitationId"))).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // lockInvitation reads the Invitation the request names, at the caller's
@@ -398,7 +430,8 @@ func RevokeInvitationHandler() apierr.Endpoint[apierr.NoBody] {
 		now := clock.Now(ctx)
 
 		pending, ok := lockInvitation(w, r, c, staffinvitation.TransitionRevoke, now)
-		if !ok || !requireRosterAuthority(w, c.Reader, splitRoles(pending.roles)) {
+		if !ok || !requireRosterAuthority(w, c.Reader, splitRoles(pending.roles)) ||
+			!requireNoOpenOffer(w, r, c, invitationID, actRevokeInvitation, "") {
 			return
 		}
 
@@ -422,7 +455,7 @@ func RevokeInvitationHandler() apierr.Endpoint[apierr.NoBody] {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("invitation", "invitationId"), Confirmed()))
+	}, PathID("invitation", "invitationId"), Confirmed())).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // NormalizeAddress is the one spelling of an email address this package

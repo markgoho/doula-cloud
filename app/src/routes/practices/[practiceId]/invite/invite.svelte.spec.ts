@@ -82,6 +82,28 @@ describe('invite a Staff member screen', () => {
 			.toHaveAttribute('href', '#invite-roles-admin');
 	});
 
+	it('links the open Offer beside the roles when the address was invited as a Doula and holds one', async () => {
+		const refusal = 'Withdraw the open Offer before you take away the Doula role';
+		await setup({
+			response: jsonResponse(
+				{
+					code: 'OFFER_STILL_OPEN',
+					message: `${refusal}.`,
+					details: { roles: refusal },
+					conflict: { offers: [{ offerId: 'offer-1', engagementId: 'engagement-1', engagementKind: 'birth', clientName: 'Millie Boyd' }] }
+				},
+				409
+			)
+		});
+
+		await fillAndSubmit('lena@example.com', { role: 'Admin' });
+
+		await expect.element(testPage.getByRole('link', { name: refusal })).toHaveAttribute('href', '#invite-roles-owner');
+		await expect
+			.element(testPage.getByRole('link', { name: 'Millie Boyd, Birth' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#offers');
+	});
+
 	it('tells a Doula who can invite, with a way back to Staff and no form', async () => {
 		const { container } = await setup({ variant: asDoula });
 

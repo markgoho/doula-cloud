@@ -48,10 +48,25 @@ type DecisionResponse struct {
 // the second one true -- two accepts of two different Offer rows would
 // otherwise each pass their own TransitionAccept guard.
 //
+// The Doula role is read here, under the lock a change of roles waits for,
+// and not off the caller's Reader (#4124): it can have gone since the Offer
+// was sent, or since this request began.
+//
 // Must be mounted behind staffauth.Middleware.
 func AcceptHandler() apierr.Endpoint[DecisionResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call) {
-		decide(w, r, c, accept)
+		isDoula, err := lockDoulaRole(r.Context(), c.Tx, c.PracticeID, c.StaffID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		decide(w, r, c, func(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, apierr.Code, string) {
+			if !isDoula {
+				return refuseWithoutDoulaRole(ctx, tx, offerID)
+			}
+			return accept(ctx, tx, practiceID, engagementID, offerID, staffID)
+		})
 	}, staffauth.PathID("offer", "offerId"))
 }
 
@@ -80,7 +95,7 @@ func DeclineHandler() apierr.Endpoint[DecisionResponse] {
 		if !ok {
 			return
 		}
-		decide(w, r, c, func(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, string) {
+		decide(w, r, c, func(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, apierr.Code, string) {
 			return decline(ctx, tx, practiceID, engagementID, offerID, staffID, reason)
 		})
 	}, staffauth.PathID("offer", "offerId"))
@@ -116,23 +131,65 @@ func storeDeclineReason(ctx context.Context, tx *sql.Tx, offerID, reason string)
 
 // decide is the shape accept and decline share: lock the Engagement the
 // Offer sits under, run the decision, answer.
-func decide(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call, run func(context.Context, *sql.Tx, string, string, string, string) (DecisionResponse, int, string)) {
+func decide(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call, run func(context.Context, *sql.Tx, string, string, string, string) (DecisionResponse, int, apierr.Code, string)) {
 	offerID := c.ID("offerId")
 	engagementID, status, msg := lockOwnOffer(r.Context(), c.Tx, offerID, c.StaffID)
 	if status != http.StatusOK {
 		apierr.WriteError(w, msg, status)
 		return
 	}
-	resp, status, msg := run(r.Context(), c.Tx, c.PracticeID, engagementID, offerID, c.StaffID)
+	resp, status, code, msg := run(r.Context(), c.Tx, c.PracticeID, engagementID, offerID, c.StaffID)
 	if status != http.StatusOK {
-		apierr.WriteError(w, msg, status)
+		apierr.Write(w, status, code, msg, nil)
 		return
 	}
 	apierr.WriteJSON(w, http.StatusOK, resp)
 }
 
+// MsgDoulaRoleRequired is what a person who no longer holds the Doula role
+// is told on accepting an Offer that is still open.
+const MsgDoulaRoleRequired = "You need the Doula role to accept this Offer. Ask an Owner or an Admin of this Practice to add it."
+
+// lockDoulaRole reports whether staffID holds the Doula role, and holds the
+// Membership FOR SHARE so that a change to it waits for this transaction. It
+// comes before the Engagement's lock, the order an Offer takes them in as it
+// is sent.
+func lockDoulaRole(ctx context.Context, tx *sql.Tx, practiceID, staffID string) (isDoula bool, err error) {
+	err = tx.QueryRowContext(ctx,
+		`SELECT $1 = ANY(roles::text[]) FROM practice_memberships WHERE practice_id = $2 AND staff_id = $3 FOR SHARE`,
+		doulaRole, practiceID, staffID,
+	).Scan(&isDoula)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("offer: lock the Doula role: %w", err)
+	}
+	return isDoula, nil
+}
+
+// refuseWithoutDoulaRole answers an acceptance by somebody who is not a
+// Doula. A closed Offer says that it is closed, as it does to a Doula.
+func refuseWithoutDoulaRole(ctx context.Context, tx *sql.Tx, offerID string) (DecisionResponse, int, apierr.Code, string) {
+	state, err := currentState(ctx, tx, offerID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return failed()
+	}
+	if ok, refusal := TransitionAccept.Check(state); !ok {
+		return DecisionResponse{}, http.StatusConflict, apierr.CodeConflict, refusal
+	}
+	return DecisionResponse{}, http.StatusConflict, apierr.CodeDoulaRoleRequired, MsgDoulaRoleRequired
+}
+
+func failed() (DecisionResponse, int, apierr.Code, string) {
+	// coverage:ignore reason: every caller is a DB failure, not exercised by unit tests
+	return DecisionResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError
+}
+
 // accept runs the whole acceptance in one locked window.
-func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, string) {
+func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, apierr.Code, string) {
 	now := clock.Now(ctx)
 	var amountCents sql.NullInt64
 	var terms sql.NullString
@@ -141,15 +198,15 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 		now, staffID, offerID,
 	).Scan(&amountCents, &terms)
 	if errors.Is(err, sql.ErrNoRows) {
-		return DecisionResponse{}, http.StatusConflict, refusal(ctx, tx, TransitionAccept, offerID)
+		return DecisionResponse{}, http.StatusConflict, apierr.CodeConflict, refusal(ctx, tx, TransitionAccept, offerID)
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
 	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionOfferAccepted, nil, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
 
 	// Every other open Offer on this Engagement loses, named to the
@@ -164,17 +221,17 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
 	for _, supersededOfferID := range supersededIDs {
 		diff, err := json.Marshal(map[string]string{"supersededOfferId": supersededOfferID, "acceptedOfferId": offerID})
 		if err != nil {
 			// coverage:ignore reason: a map of strings always marshals cleanly, not exercised by unit tests
-			return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+			return failed()
 		}
 		if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionOfferSuperseded, diff, activity.About(activity.DiffKeyOfferID, supersededOfferID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+			return failed()
 		}
 	}
 
@@ -182,7 +239,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 	// opened by her agreement, not by the Practice reaching in.
 	if err := attachmentstate.Grant(ctx, tx, engagementID, staffID, staffID, nullableInt64(amountCents), nullableString(terms), now); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
 
 	// Read through her own reach, which the Attachment above has just
@@ -196,7 +253,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 		engagementID,
 	).Scan(&kind, &givenName, &preferredName, &familyName); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
 
 	return DecisionResponse{
@@ -205,7 +262,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 		EngagementID:   engagementID,
 		EngagementKind: engagementkind.Kind(kind),
 		ClientName:     personname.Full(givenName, preferredName.String, familyName.String),
-	}, http.StatusOK, ""
+	}, http.StatusOK, "", ""
 }
 
 // decline turns the Offer down, and says yes a second time to a repeat of
@@ -213,35 +270,35 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 // Offer already accepted, withdrawn, superseded, or expired -- is a 409,
 // because those are real disagreements about what happened, not a
 // re-sent click. A repeat keeps the first decline's reason.
-func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID, reason string) (DecisionResponse, int, string) {
+func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID, reason string) (DecisionResponse, int, apierr.Code, string) {
 	result, err := tx.ExecContext(ctx,
 		TransitionDecline.update(`id = $3 AND staff_id = $2`, ""),
 		clock.Now(ctx), staffID, offerID,
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
 	rows, err := result.RowsAffected()
 	if err != nil {
 		// coverage:ignore reason: driver RowsAffected failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
 	if rows == 0 {
 		if state, err := currentState(ctx, tx, offerID); err == nil && state == StateDeclined {
-			return DecisionResponse{OfferID: offerID, State: StateDeclined}, http.StatusOK, ""
+			return DecisionResponse{OfferID: offerID, State: StateDeclined}, http.StatusOK, "", ""
 		}
-		return DecisionResponse{}, http.StatusConflict, refusal(ctx, tx, TransitionDecline, offerID)
+		return DecisionResponse{}, http.StatusConflict, apierr.CodeConflict, refusal(ctx, tx, TransitionDecline, offerID)
 	}
 	if err := storeDeclineReason(ctx, tx, offerID, reason); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
 	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionOfferDeclined, nil, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return failed()
 	}
-	return DecisionResponse{OfferID: offerID, State: StateDeclined}, http.StatusOK, ""
+	return DecisionResponse{OfferID: offerID, State: StateDeclined}, http.StatusOK, "", ""
 }
 
 // lockOwnOffer finds the Engagement an Offer belongs to, takes a row lock

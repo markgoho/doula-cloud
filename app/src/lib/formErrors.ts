@@ -28,6 +28,16 @@ export interface FormError {
 	 * still mark its own control.
 	 */
 	href?: string;
+	/**
+	 * What to settle first, on other pages: drawn under the message at the
+	 * control, one link each.
+	 */
+	links?: readonly ErrorLink[];
+}
+
+export interface ErrorLink {
+	href: string;
+	label: string;
 }
 
 /**

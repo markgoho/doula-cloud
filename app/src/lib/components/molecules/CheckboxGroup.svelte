@@ -15,6 +15,7 @@
 	 * the two kinds of question on one form read as one product.
 	 */
 	import type { HTMLInputAttributes } from 'svelte/elements';
+	import type { ErrorLink } from '../../formErrors.js';
 	import Checkbox from '../atoms/Checkbox.svelte';
 	import ChoiceGroup from './ChoiceGroup.svelte';
 
@@ -47,6 +48,7 @@
 		/* The refusal for the group, which belongs to the question rather
 		   than to any one box -- GOV.UK's position, under the legend. */
 		error?: string;
+		errorLinks?: readonly ErrorLink[];
 		/*
 		Whose data this is, handed to every box (#469).
 		*/
@@ -61,7 +63,7 @@
 
 	const generatedName = $props.id();
 
-	let { legend, hint, name = generatedName, options, value, onChange, error, autocomplete, isGrid = false }: Properties<T> = $props();
+	let { legend, hint, name = generatedName, options, value, onChange, error, errorLinks, autocomplete, isGrid = false }: Properties<T> = $props();
 
 	const isRow = $derived(!isGrid && options.every((option) => !option.description && option.label.length <= longestShortAnswer));
 
@@ -99,7 +101,7 @@
 	</div>
 {/snippet}
 
-<ChoiceGroup {legend} {hint} {error} {name}>
+<ChoiceGroup {legend} {hint} {error} {errorLinks} {name}>
 	{@render boxes()}
 </ChoiceGroup>
 

@@ -6,6 +6,8 @@
 	 * question on one form keep one rhythm.
 	 */
 	import type { Snippet } from 'svelte';
+	import Link from '../atoms/Link.svelte';
+	import type { ErrorLink } from '../../formErrors.js';
 
 	interface Properties {
 		legend?: string;
@@ -16,11 +18,15 @@
 		isLegendHidden?: boolean;
 		hint?: string;
 		error?: string;
+		/*
+		 * Where the refusal is settled, when that is on other pages.
+		 */
+		errorLinks?: readonly ErrorLink[];
 		name: string;
 		children: Snippet;
 	}
 
-	let { legend, isLegendHidden = false, hint, error, name, children }: Properties = $props();
+	let { legend, isLegendHidden = false, hint, error, errorLinks = [], name, children }: Properties = $props();
 
 	const errorId = $derived(`${name}-error`);
 	const hintId = $derived(`${name}-hint`);
@@ -30,6 +36,13 @@
 {#snippet errorMessage()}
 	{#if error}
 		<p id={errorId} class="error" role="alert">{error}</p>
+		{#if errorLinks.length > 0}
+			<ul class="error-links">
+				{#each errorLinks as link, index (index)}
+					<li><Link href={link.href} label={link.label} variant="error" /></li>
+				{/each}
+			</ul>
+		{/if}
 	{/if}
 {/snippet}
 
@@ -80,6 +93,15 @@
 			margin: 0 0 var(--space-label);
 			color: var(--color-error);
 			font-size: var(--text-body-sm-size);
+		}
+
+		.error-links {
+			display: grid;
+			gap: var(--space-2);
+			margin: 0 0 var(--space-4);
+			padding: 0;
+			list-style: none;
+			overflow-wrap: anywhere;
 		}
 	}
 </style>
