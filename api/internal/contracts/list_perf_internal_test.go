@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"database/sql"
+	"fmt"
 	"os"
 	"regexp"
 	"strconv"
@@ -21,8 +22,9 @@ var executionTime = regexp.MustCompile(`Execution Time: ([0-9.]+) ms`)
 // role, under row security, every view in every order has to run under a
 // generous ceiling after JIT is off, as the handler's transaction leaves it.
 // Row security keeps the planner off any index on status, so the plan sorts
-// the Practice's Contracts and the ceiling is the whole assertion. It
-// seeds thousands of rows, so it runs only when asked:
+// the Practice's Contracts and the ceiling is the whole assertion. The page,
+// the count and the export are priced again narrowed to one Doula, with half
+// the care completed (#4119). It seeds thousands of rows, so it runs only when asked:
 //
 //	RUN_PERF_TEST=1 go test ./internal/contracts/ -run TestListQueryPlanAtScale -v
 //
@@ -59,7 +61,8 @@ func TestListQueryPlanAtScale(t *testing.T) {
 		practiceID, rowCount); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	if _, err := db.Admin.ExecContext(t.Context(), `ANALYZE clients, engagements, contracts`); err != nil {
+	doula := seedCareAtScale(t, db, practiceID, rowCount)
+	if _, err := db.Admin.ExecContext(t.Context(), `ANALYZE clients, engagements, contracts, staff, practice_memberships, engagement_attachments`); err != nil {
 		t.Fatalf("analyze: %v", err)
 	}
 
@@ -74,18 +77,71 @@ func TestListQueryPlanAtScale(t *testing.T) {
 			sort, _ := resolveSort(order, view)
 			q := listQuery{statuses: view.statuses, sort: sort}
 			query, args := q.pageQuery(practiceID, nil, listPageSize+1)
-
-			plan := explain(t, tx, query, args)
-			m := executionTime.FindStringSubmatch(plan)
-			if m == nil {
-				t.Fatalf("no execution time in plan:\n%s", plan)
-			}
-			millis, _ := strconv.ParseFloat(m[1], 64)
-			t.Logf("view %q order %q: %.1f ms", viewName, order, millis)
-			if millis > maxListExecutionMillis {
-				t.Errorf("view %q order %q ran %.1f ms, ceiling %d ms:\n%s", viewName, order, millis, maxListExecutionMillis, plan)
-			}
+			requireQuick(t, tx, fmt.Sprintf("view %q order %q", viewName, order), query, args)
 		}
+	}
+
+	all, _ := resolveView(viewAll)
+	newest, _ := resolveSort(orderNewest, all)
+	for name, q := range map[string]listQuery{
+		"the whole book": {},
+		"one Doula":      {doula: doula},
+		"You":            {mine: true, staffID: doula},
+		"a contractor":   {ambient: true, staffID: doula},
+	} {
+		q.statuses, q.sort = all.statuses, newest
+		page, pageArgs := q.pageQuery(practiceID, nil, listPageSize+1)
+		requireQuick(t, tx, "the page, "+name, page, pageArgs)
+		count, countArgs := q.countQuery(practiceID)
+		requireQuick(t, tx, "the count, "+name, count, countArgs)
+		export, exportArgs := q.pageQuery(practiceID, nil, 0)
+		requireQuick(t, tx, "the export, "+name, export, exportArgs)
+	}
+}
+
+// seedCareAtScale puts one of fourteen Doulas on each of the Practice's
+// Engagements, completes half of them, and adds another Practice's 20,000
+// ended Attachments, which the same table holds. It returns one Doula.
+func seedCareAtScale(t *testing.T, db *testdb.DB, practiceID string, engagements int) string {
+	t.Helper()
+	doulas := make([]string, 14)
+	for i := range doulas {
+		doulas[i] = testdb.SeedStaffAtPractice(t, db, practiceID, fmt.Sprintf("contracts-perf-doula-%d", i), []string{"doula"}, "employee")
+	}
+	elsewhere, stranger := testdb.SeedStaffAtNewPractice(t, db, "contracts-perf-stranger", []string{"doula"}, "employee")
+	for _, step := range []struct {
+		query string
+		args  []any
+	}{
+		{`WITH c AS (INSERT INTO clients (practice_id, given_name) SELECT $1, 'Perf' FROM generate_series(1, $2::int) RETURNING id)
+		  INSERT INTO engagements (client_id, practice_id, status, kind) SELECT id, $1, 'active', 'birth' FROM c`, []any{elsewhere, engagements * 4}},
+		{`UPDATE engagements SET status = 'completed', ending_reason = 'care_complete', birth_outcome = 'unknown'
+		   WHERE practice_id = $1 OR id IN (SELECT id FROM engagements WHERE practice_id = $2 ORDER BY id LIMIT $3)`, []any{elsewhere, practiceID, engagements / 2}},
+		{`INSERT INTO engagement_attachments (engagement_id, staff_id, origin, attached_by, ended_at, ended_by, ended_reason)
+		  SELECT e.id, d.id, 'granted', d.id,
+		         CASE WHEN e.status = 'completed' THEN now() END, CASE WHEN e.status = 'completed' THEN d.id END,
+		         CASE WHEN e.status = 'completed' THEN 'engagement_completed'::attachment_ending END
+		    FROM (SELECT id, status, practice_id, row_number() OVER (ORDER BY created_at, id) AS n FROM engagements) e
+		    CROSS JOIN LATERAL (SELECT CASE WHEN e.practice_id = $1 THEN $2::uuid ELSE ($3::uuid[])[e.n % 14 + 1] END AS id) d`, []any{elsewhere, stranger, doulas}},
+	} {
+		if _, err := db.Admin.ExecContext(t.Context(), step.query, step.args...); err != nil {
+			t.Fatalf("seed care: %v", err)
+		}
+	}
+	return doulas[0]
+}
+
+func requireQuick(t *testing.T, tx *sql.Tx, what, query string, args []any) {
+	t.Helper()
+	plan := explain(t, tx, query, args)
+	m := executionTime.FindStringSubmatch(plan)
+	if m == nil {
+		t.Fatalf("no execution time in plan:\n%s", plan)
+	}
+	millis, _ := strconv.ParseFloat(m[1], 64)
+	t.Logf("%s: %.1f ms", what, millis)
+	if millis > maxListExecutionMillis {
+		t.Errorf("%s ran %.1f ms, ceiling %d ms:\n%s", what, millis, maxListExecutionMillis, plan)
 	}
 }
 
