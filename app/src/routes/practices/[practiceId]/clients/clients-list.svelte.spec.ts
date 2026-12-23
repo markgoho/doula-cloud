@@ -477,7 +477,7 @@ describe('the Name field', () => {
 		await setup();
 		await search().fill('Zelda Fitzgerald');
 
-		await testPage.getByRole('button', { name: 'Search' }).click();
+		await testPage.getByRole('button', { name: 'Search', exact: true }).click();
 
 		expect(goto).toHaveBeenCalledWith(base, { state: { clientsName: 'Zelda Fitzgerald' } });
 	});
@@ -1311,5 +1311,43 @@ describe('while a newer filter loads', () => {
 
 		slow.resolve(jsonResponse({ items: [clientAt(3)], hasMore: false }));
 		await expect.element(cardLink(clientAt(3).name)).toBeVisible();
+	});
+});
+
+const clearSearch = () => testPage.getByRole('button', { name: 'Clear search' });
+
+describe('clearing the Client search', () => {
+
+	it('empties a name that was only typed, asks for nothing, and keeps focus in the field', async () => {
+		await setup();
+		await search().fill('Ear');
+
+		await clearSearch().click();
+
+		await expect.element(search()).toHaveValue('');
+		await expect.element(search()).toHaveFocus();
+		await expect.element(clearSearch()).not.toBeInTheDocument();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('goes back to the whole list for an applied name, with the name in no address', async () => {
+		pageState.state = { clientsName: 'Early' };
+		await setup();
+		await expect.element(search()).toHaveValue('Early');
+
+		await clearSearch().click();
+
+		expect(goto).toHaveBeenCalledWith(base, { state: { clientsName: '' }, replaceState: false, reset: false });
+		await expect.element(search()).toHaveFocus();
+	});
+
+	it('has one button named "Search", 44px at least', async () => {
+		await setup();
+		const button = testPage.getByRole('button', { name: 'Search', exact: true });
+
+		await expect.element(button).toBeVisible();
+		const box = button.element().getBoundingClientRect();
+		expect(box.width).toBeGreaterThanOrEqual(44);
+		expect(box.height).toBeGreaterThanOrEqual(44);
 	});
 });

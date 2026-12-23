@@ -618,9 +618,11 @@ describe('adding a Doula to a Client from the page', () => {
 
 	// Five rows and a search, so the Drawer never scrolls at 320px; the name typed goes in a body.
 	it('shows the first five and finds the rest by name, with nothing to scroll at 320px', async () => {
-		const others = herCare.items.map((client, index) => ({
-			...client,
-			openEngagements: [{ ...client.openEngagements![0]!, engagementId: `free-${index}`, doulaIds: ['staff-9'] }]
+		const others = Array.from({ length: 11 }, (_, index) => ({
+			...freeClient,
+			clientId: `c-${index}`,
+			name: `Client ${index}`,
+			openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: `free-${index}`, doulaIds: ['staff-9'] }]
 		}));
 		await setup({
 			variant: asBusyDoula,
@@ -643,6 +645,23 @@ describe('adding a Doula to a Client from the page', () => {
 		expect(requests('Imani')).toHaveLength(0);
 	});
 
+	it('draws ten with no search, since a list gains one past ten', async () => {
+		const others = Array.from({ length: 10 }, (_, index) => ({
+			...freeClient,
+			clientId: `c-${index}`,
+			name: `Client ${index}`,
+			openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: `free-${index}` }]
+		}));
+		await setup({ variant: asBusyDoula, answer: picking(...others) });
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+		const drawer = testPage.getByRole('dialog');
+
+		await expect.element(drawer.getByRole('button', { name: 'Client 9' })).toBeVisible();
+		await expect.element(drawer.getByRole('searchbox', { name: 'Find a Client by name' })).not.toBeInTheDocument();
+		await expect.element(drawer.getByText(/shown/)).not.toBeInTheDocument();
+	});
+
 	it('reads past a page of Clients the Doula already has', async () => {
 		await setup({
 			variant: asBusyDoula,
@@ -659,7 +678,7 @@ describe('adding a Doula to a Client from the page', () => {
 
 	it('offers no erased Client, and says nobody matches a search that finds only one', async () => {
 		const erased = { ...freeClient, clientId: 'erased', name: 'Erased Client', standing: 'erased', openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: 'erased-care' }] };
-		const others = Array.from({ length: 6 }, (_, index) => ({ ...freeClient, clientId: `c-${index}`, name: `Client ${index}`, openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: `free-${index}` }] }));
+		const others = Array.from({ length: 11 }, (_, index) => ({ ...freeClient, clientId: `c-${index}`, name: `Client ${index}`, openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: `free-${index}` }] }));
 		await setup({
 			variant: asBusyDoula,
 			answer: (path, init) => {
@@ -675,7 +694,7 @@ describe('adding a Doula to a Client from the page', () => {
 		expect(drawer.getByText('Erased Client').elements()).toHaveLength(0);
 		await drawer.getByRole('searchbox', { name: 'Find a Client by name' }).fill('erased');
 
-		await expect.element(drawer.getByText('No other Clients in care match')).toBeVisible();
+		await expect.element(drawer.getByRole('paragraph').getByText('No other Clients in care match')).toBeVisible();
 	});
 
 	it('says when there is nobody left to add, and when the read failed', async () => {

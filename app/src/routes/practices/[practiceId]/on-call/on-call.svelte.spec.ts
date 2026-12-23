@@ -261,13 +261,27 @@ describe('the timeline of births', () => {
 		await expect.element(testPage.getByText(/weeks, due Nov 20/)).toBeVisible();
 	});
 
-	it('opens the handoff view of each birth in one press, due date or none', async () => {
+	it('has one link under each name, to the birth, where Handoff is', async () => {
+		await setup();
+
+		await expect.element(testPage.getByRole('link', { name: 'Bea Okafor' }).first()).toBeVisible();
+		expect(testPage.getByRole('link', { name: /Handoff/ }).elements()).toHaveLength(0);
+	});
+
+	it('opens “Change days” from a stretch of the bar, for an Owner', async () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Handoff, Anne-Marie Ochieng-Whitfield' }).first())
-			.toHaveAttribute('href', expect.stringMatching(/\/engagements\/[^/]+\/handoff$/));
-		await expect.element(testPage.getByRole('link', { name: 'Handoff, Dot Nakamura' }).first()).toBeVisible();
+			.element(testPage.getByRole('link', { name: /^Change days, / }).first())
+			.toHaveAttribute('href', expect.stringMatching(/\/engagements\/[^/]+\/on-call-days$/));
+	});
+
+	it('draws a plain bar for a Doula', async () => {
+		asVariant(asDoula);
+		await setup();
+
+		await expect.element(testPage.getByRole('list', { name: /^Births on call/ })).toBeVisible();
+		expect(testPage.getByRole('link', { name: /^Change days/ }).elements()).toHaveLength(0);
 	});
 
 	it('says in words who is on call for each stretch, and where nobody is, to a reader who cannot fill it', async () => {
