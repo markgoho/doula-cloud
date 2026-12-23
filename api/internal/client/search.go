@@ -408,7 +408,7 @@ func latestCare(ctx context.Context, tx *sql.Tx, engagements []EngagementSummary
 	if latest == nil {
 		return nil, nil //nolint:nilnil // no care yet is this function's real answer
 	}
-	names, err := engagementDoulaNames(ctx, tx, latest)
+	names, _, err := CareDoulas(ctx, tx, latest.EngagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
@@ -429,14 +429,14 @@ func allCareDoulaNames(ctx context.Context, tx *sql.Tx, engagements []Engagement
 	seen := map[string]bool{}
 	names := []string{}
 	for i := range ordered {
-		held, err := engagementDoulaNames(ctx, tx, &ordered[i])
+		held, ids, err := CareDoulas(ctx, tx, ordered[i].EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return nil, err
 		}
-		for _, name := range held {
-			if !seen[name] {
-				seen[name] = true
+		for j, name := range held {
+			if !seen[ids[j]] {
+				seen[ids[j]] = true
 				names = append(names, name)
 			}
 		}
@@ -444,23 +444,21 @@ func allCareDoulaNames(ctx context.Context, tx *sql.Tx, engagements []Engagement
 	return names, nil
 }
 
-const engagementDoulaNamesQuery = `SELECT ` + DoulaAgg + `
-	  FROM engagement_attachments ea
-	  JOIN engagements e ON e.id = ea.engagement_id
-	  JOIN staff s ON s.id = ea.staff_id
-	 WHERE ea.engagement_id = $1 AND ` + CareDoulaExpr
+const careDoulasQuery = `SELECT (SELECT ` + CareDoulasExpr + ` FROM engagements e WHERE e.id = $1)`
 
-func engagementDoulaNames(ctx context.Context, tx *sql.Tx, e *EngagementSummary) ([]string, error) {
+// CareDoulas reads the Doulas of one Engagement, as CareDoulasExpr names them,
+// and the ids beside them.
+func CareDoulas(ctx context.Context, tx *sql.Tx, engagementID string) (names, ids []string, err error) {
 	var doulas sql.NullString
-	if err := tx.QueryRowContext(ctx, engagementDoulaNamesQuery, e.EngagementID).Scan(&doulas); err != nil {
+	if err := tx.QueryRowContext(ctx, careDoulasQuery, engagementID).Scan(&doulas); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("client: read care doulas: %w", err)
+		return nil, nil, fmt.Errorf("client: read care doulas: %w", err)
 	}
-	names := []string{}
-	if doulas.Valid {
-		names, _ = SplitDoulas(doulas.String)
+	if !doulas.Valid {
+		return []string{}, nil, nil
 	}
-	return names, nil
+	names, ids = SplitDoulas(doulas.String)
+	return names, ids, nil
 }
 
 func waitingRequestKinds(ctx context.Context, tx *sql.Tx, clientID string) ([]engagementkind.Kind, error) {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
@@ -953,7 +954,7 @@ const doulaNameSeparator = "\x1f"
 // DoulaAgg is the SQL that joins a Practice's Doulas on an Engagement as
 // "<id><RS><name>" entries, in the order a list reads them. The id lets a
 // screen call the reader "You"; SplitDoulas reads it back.
-const DoulaAgg = `string_agg(s.id::text || E'\x1e' || s.name, E'\x1f' ORDER BY s.last_name, s.first_name)`
+const DoulaAgg = `string_agg(s.id::text || E'\x1e' || s.name, E'\x1f' ORDER BY s.last_name, s.first_name, s.id)`
 
 // CareDoulaExpr is whether the attachment ea is a Doula of the Engagement e:
 // one on it now, or, once it completed, one completing it took off.
@@ -962,6 +963,15 @@ const CareDoulaExpr = `CASE WHEN e.status = 'completed' THEN ` + CompletionEnded
 // CompletionEndedExpr is whether completing the Engagement is what ended the
 // attachment ea.
 const CompletionEndedExpr = `(ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed')`
+
+// CareDoulasExpr is the DoulaAgg of the Engagement e: each of its Doulas once,
+// however many times it completed, and activity.DepartedStaffName for one
+// whose staff row the reader can no longer reach.
+const CareDoulasExpr = `(SELECT ` + DoulaAgg + `
+	          FROM (SELECT DISTINCT ea.staff_id AS id, COALESCE(st.name, '` + activity.DepartedStaffName + `') AS name, st.last_name, st.first_name
+	                  FROM engagement_attachments ea
+	                  LEFT JOIN staff st ON st.id = ea.staff_id
+	                 WHERE ea.engagement_id = e.id AND ` + CareDoulaExpr + `) s)`
 
 // SplitDoulas reads a DoulaAgg value back into names and the ids beside them.
 func SplitDoulas(joined string) (names, ids []string) {

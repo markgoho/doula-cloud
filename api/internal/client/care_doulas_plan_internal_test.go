@@ -22,7 +22,8 @@ func standingArgs(clientID string) []any {
 }
 
 // TestCareDoulaReads_PlanStaysSmall guards the cost of planning the reads that
-// name the Doulas of completed care, for search and for the Client record.
+// name the Doulas of completed care: one for search and the Engagement record,
+// one for the Client record.
 func TestCareDoulaReads_PlanStaysSmall(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Care Doulas Plan Practice")
@@ -33,7 +34,7 @@ func TestCareDoulaReads_PlanStaysSmall(t *testing.T) {
 		args        []any
 		ceiling     int
 	}{
-		{"search's care Doulas", engagementDoulaNamesQuery, []any{practiceID}, maxSearchDoulasSubplans},
+		{"one Engagement's Doulas", careDoulasQuery, []any{practiceID}, maxSearchDoulasSubplans},
 		{"the Client record's care", standingQuery, standingArgs(practiceID), maxStandingSubplans},
 	} {
 		if p := testdb.ExplainPlan(t, tx, read.what, read.query, read.args); p.Subplans > read.ceiling {
@@ -71,7 +72,7 @@ func TestCareDoulaReadsAtScale(t *testing.T) {
 	clientID := testdb.Scalar[string](t, db.Admin, `SELECT client_id FROM engagements ORDER BY id LIMIT 1`)
 	engagementID := testdb.Scalar[string](t, db.Admin, `SELECT id FROM engagements ORDER BY id LIMIT 1`)
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
-	explainWithinCeiling(t, tx, "search's care Doulas", engagementDoulaNamesQuery, []any{engagementID})
+	explainWithinCeiling(t, tx, "one Engagement's Doulas", careDoulasQuery, []any{engagementID})
 	explainWithinCeiling(t, tx, "the Client record's care", standingQuery, standingArgs(clientID))
 }
 
@@ -89,7 +90,7 @@ func TestCareDoulaReads_ReadTheAttachmentIndex(t *testing.T) {
 		query string
 		args  []any
 	}{
-		"search's care Doulas":     {engagementDoulaNamesQuery, []any{practiceID}},
+		"one Engagement's Doulas":  {careDoulasQuery, []any{practiceID}},
 		"the Client record's care": {standingQuery, standingArgs(practiceID)},
 	} {
 		var plan string
