@@ -55,9 +55,11 @@ func TestRunAsRosterWorker_RunsTwoPassesEachInItsOwnTransaction(t *testing.T) {
 	passes := map[string]bool{}
 	db.RunAsRosterWorker(t, func(ctx context.Context, tx *sql.Tx) error {
 		var id string
-		err := tx.QueryRowContext(ctx, `SELECT pg_current_xact_id()::text`).Scan(&id)
+		if err := tx.QueryRowContext(ctx, `SELECT pg_current_xact_id()::text`).Scan(&id); err != nil {
+			return fmt.Errorf("read the transaction id: %w", err)
+		}
 		passes[id] = true
-		return err
+		return nil
 	})
 
 	if len(passes) != 2 {
