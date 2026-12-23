@@ -133,13 +133,17 @@ func decide(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call,
 
 // recordAnswer writes the Activity entry for the Doula's own yes or no.
 func recordAnswer(ctx context.Context, tx *sql.Tx, action activity.EngagementAction, practiceID, engagementID, offerID, staffID string) error {
-	return activity.Record(ctx, tx, activity.Entry{
+	if err := activity.Record(ctx, tx, activity.Entry{
 		PracticeID:  practiceID,
 		SubjectKind: activity.SubjectEngagement,
 		SubjectID:   engagementID,
 		Action:      string(action),
 		Actor:       activity.StaffActor(staffID),
-	}, activity.About(activity.DiffKeyOfferID, offerID))
+	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("offer: record the answer: %w", err)
+	}
+	return nil
 }
 
 // accept runs the whole acceptance in one locked window.
