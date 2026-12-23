@@ -63,9 +63,9 @@ export function isHomeScreenRequiredForPush(): boolean {
 export type PushOwner = { practiceId: string } | { engagementId: string };
 
 const PRACTICE_SUBSCRIBE = 'POST /api/practices/{practiceId}/push-subscriptions' as const;
-const PRACTICE_UNSUBSCRIBE = 'DELETE /api/practices/{practiceId}/push-subscriptions' as const;
+const PRACTICE_UNSUBSCRIBE = 'POST /api/practices/{practiceId}/push-subscriptions/unregister' as const;
 const PORTAL_SUBSCRIBE = 'POST /api/portal/engagements/{engagementId}/push-subscriptions' as const;
-const PORTAL_UNSUBSCRIBE = 'DELETE /api/portal/engagements/{engagementId}/push-subscriptions' as const;
+const PORTAL_UNSUBSCRIBE = 'POST /api/portal/engagements/{engagementId}/push-subscriptions/unregister' as const;
 const PORTAL_PREFERENCE = 'GET /api/portal/engagements/{engagementId}/notification-preference' as const;
 
 /**
@@ -195,8 +195,10 @@ export async function registerPushSubscriptionIfEnabled(
  */
 /* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, which headless Vitest/Chromium does not give a subscription to drive */
 function unsubscribeRequest(owner: PushOwner, endpoint: string): [path: string, init?: RequestInit] {
-	const query = new URLSearchParams({ endpoint });
-	return routeRequest('practiceId' in owner ? PRACTICE_UNSUBSCRIBE : PORTAL_UNSUBSCRIBE, owner, undefined, query);
+	return routeRequest('practiceId' in owner ? PRACTICE_UNSUBSCRIBE : PORTAL_UNSUBSCRIBE, owner, {
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ endpoint })
+	});
 }
 
 export async function unregisterPushSubscription(

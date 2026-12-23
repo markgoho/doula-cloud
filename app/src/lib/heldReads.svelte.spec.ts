@@ -101,7 +101,7 @@ describe('noteWrite', () => {
 		'/api/practices/p-1/clients/search',
 		'/api/staff/accept-invite/lookup',
 		'/api/practices/p-1/push-subscriptions',
-		'/api/practices/p-1/push-subscriptions/endpoint',
+		'/api/practices/p-1/push-subscriptions/unregister',
 		'/api/practices/p-1/my-engagement-requests/seen',
 		'/api/practices/p-1/clients/export?all=true',
 		'/api/staff/feedback'

@@ -129,7 +129,7 @@ func newAgreementServer(t *testing.T, db *testdb.DB, at time.Time) *agreementSer
 	g.Get("/api/practices/{practiceId}/deletion", staffauth.AnyStaff, ok)
 	g.GatedWrite("POST /api/practices/{practiceId}/deletion", staffauth.AnyStaff, ok)
 	g.GatedWrite("DELETE /api/practices/{practiceId}/deletion", staffauth.AnyStaff, ok)
-	g.GatedWrite("DELETE /api/practices/{practiceId}/push-subscriptions", staffauth.AnyStaff, ok)
+	g.GatedWrite("POST /api/practices/{practiceId}/push-subscriptions/unregister", staffauth.AnyStaff, ok)
 	g.GatedWrite("POST /api/practices/{practiceId}/push-subscriptions", staffauth.AnyStaff, ok)
 	s.srv = httptest.NewServer(clock.Middleware(func() time.Time { return s.now })(mux))
 	t.Cleanup(s.srv.Close)
@@ -272,7 +272,7 @@ func TestAgreementGate_LeavesExportDeletionAndSignOutOpen(t *testing.T) {
 		{http.MethodGet, deletionPath},
 		{http.MethodPost, deletionPath},
 		{http.MethodDelete, deletionPath},
-		{http.MethodDelete, "/push-subscriptions"},
+		{http.MethodPost, "/push-subscriptions/unregister"},
 	} {
 		resp := s.do(route.method, session, practiceID, route.suffix)
 		_ = resp.Body.Close()

@@ -112,6 +112,14 @@ A cursor is encoded, not encrypted: anyone can decode it. A URL is written to th
 3. **The POST is a read.** It is mounted exempt from `Idempotency-Key`, writes nothing and attaches no one. Where it takes nothing but the cursor, its body is `pagecursor.ListRequest`.
 4. **A new cursor-paged list in `doula-api` is named in `api/cursor_guardrail_test.go`** with what its cursor holds, or the build fails. Its own test decodes the cursor of a full page in every order, with `api/internal/pagecursortest`.
 
+### A credential is not in a URL
+
+The request log keeps a URL's path and query, and the page that made the request (#4012).
+
+1. **A token, a code, a secret or a push endpoint goes in a request body**, never in a path or a query string. A read that needs one is a POST.
+2. **An emailed link carries its token in the fragment** (`/verify-email#token=...`), which a browser does not send to a server. The page reads it with `openEmailedLink` (`app/src/lib/emailedLink.svelte.ts`), takes it off the address bar and sends it in a body.
+3. **`api/credential_url_guardrail_test.go` and `app/src/lib/emailedLink.usage.spec.ts` fail the build** on a new one. An exception is named there with its reason.
+
 ### Ordering
 
 A list a reader can reorder (#2869) takes the order as a query parameter and keeps the cursor honest about it.

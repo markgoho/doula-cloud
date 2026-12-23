@@ -13,6 +13,7 @@ interface Address {
 	readonly origin: string;
 	readonly pathname: string;
 	readonly searchParams: { get(name: string): string | null };
+	readonly hash: string;
 }
 
 /**
@@ -43,17 +44,16 @@ const PRIOR_LINK_PARAM = 'priorLink';
 /**
 address naming a portal sign-in link that expired or was used (#2534). The
 token is only a handle: the BFF looks up the page it stored for that link,
-for the account asking, so nothing here names an address.
+for the account asking, so nothing here names an address. It rides in the
+fragment, which no server is sent (#4012).
 */
 export function withPriorLink(address: string, token: string): string {
-	const url = new URL(address, 'https://origin.invalid');
-	url.searchParams.set(PRIOR_LINK_PARAM, token);
-	return `${url.pathname}${url.search}`;
+	return `${address}#${new URLSearchParams({ [PRIOR_LINK_PARAM]: token })}`;
 }
 
 // The dead sign-in link url names, or `undefined`.
 export function readPriorLink(url: Address): string | undefined {
-	return url.searchParams.get(PRIOR_LINK_PARAM) || undefined;
+	return new URLSearchParams(url.hash.slice(1)).get(PRIOR_LINK_PARAM) || undefined;
 }
 
 /**

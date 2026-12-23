@@ -1789,7 +1789,7 @@ describe("the Client's portal-invite state and the Contract section's block (#25
 		await expect
 			.element(contractRegion().getByRole('status').filter({ hasText: /is invited to sign in\./ }))
 			.toHaveFocus();
-		await expect.element(contractRegion().getByText(/accept-invite\?token=token-1/)).toBeVisible();
+		await expect.element(contractRegion().getByText(/accept-invite#token=token-1/)).toBeVisible();
 		expect(inviteButton().elements()).toHaveLength(0);
 		expect(contractRegion().getByText(/before sending the Contract/).elements()).toHaveLength(0);
 
@@ -4950,7 +4950,7 @@ describe('the Messages section (#2004)', () => {
 		await expect
 			.element(messagesSection().getByRole('status').filter({ hasText: /is invited to sign in\./ }))
 			.toHaveFocus();
-		await expect.element(messagesSection().getByText(/accept-invite\?token=token-1/)).toBeVisible();
+		await expect.element(messagesSection().getByText(/accept-invite#token=token-1/)).toBeVisible();
 		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 	});
 

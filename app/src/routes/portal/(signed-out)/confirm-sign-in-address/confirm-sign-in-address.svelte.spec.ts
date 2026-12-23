@@ -14,6 +14,7 @@ import { pageState } from '#testing/routePage.js';
  * spec and the continuum sweep describe one screen.
  */
 vi.mock('$app/state', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 vi.mock('$app/paths', () => ({ resolve: (route: string) => route }));
 vi.mock('#lib/api.js', () => import('#testing/apiMockOrigin.js'));
 
@@ -90,7 +91,7 @@ describe('confirming a changed Client sign-in address', () => {
 	});
 
 	it('falls back to a plain line when the link carries no address', async () => {
-		await setup({ url: 'https://example.test/portal/confirm-sign-in-address?token=address-change-token-1' });
+		await setup({ url: 'https://example.test/portal/confirm-sign-in-address#token=address-change-token-1' });
 
 		await expect
 			.element(page.getByText('Confirm that you want to use this address to sign in to DoulaCloud.'))

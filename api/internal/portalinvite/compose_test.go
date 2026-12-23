@@ -35,7 +35,7 @@ func TestCompose_UnclaimedInviteWithEmailSendsWithLink(t *testing.T) {
 	if subject != inviteSubject {
 		t.Fatalf("subject = %q, want %q", subject, inviteSubject)
 	}
-	wantLink := testComposeAppBaseURL + "/portal/accept-invite?token=11111111-1111-1111-1111-111111111111"
+	wantLink := testComposeAppBaseURL + "/portal/accept-invite#token=11111111-1111-1111-1111-111111111111"
 	if !strings.Contains(text, wantLink) {
 		t.Fatalf("text %q does not contain link %q", text, wantLink)
 	}

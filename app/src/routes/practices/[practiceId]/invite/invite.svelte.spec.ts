@@ -139,7 +139,7 @@ describe('invite a Staff member screen', () => {
 		await expect
 			.element(testPage.getByText('An email with a link to join is on its way to lena@example.com.'))
 			.toBeVisible();
-		await expect.element(testPage.getByText('accept-invite?token=')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('accept-invite#token=')).not.toBeInTheDocument();
 	});
 
 	// #425: the page is a FormPage instance, not hand-rolled layout. The

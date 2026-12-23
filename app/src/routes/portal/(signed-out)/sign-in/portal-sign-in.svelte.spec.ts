@@ -135,7 +135,7 @@ describe('Redeeming a sign-in link over a live Staff session (#610)', () => {
 		// #2534: the dead link is the handle the BFF reads its page back by.
 		await expect
 			.element(testPage.getByRole('link', { name: 'Ask for a new sign-in link' }))
-			.toHaveAttribute('href', '/portal/login?priorLink=magic-link-token-1');
+			.toHaveAttribute('href', '/portal/login#priorLink=magic-link-token-1');
 		expect(testPage.getByRole('button', { name: 'Continue' }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('button', { name: 'Continue and sign out' }).elements()).toHaveLength(
 			0
@@ -168,7 +168,7 @@ describe('Where a sign-in link leads (#2025)', () => {
 	it('says what Continue does when the link carries no address', async () => {
 		Object.assign(
 			pageState,
-			toPageState({ ...fixture, url: 'https://example.test/portal/(signed-out)/sign-in?token=magic-link-token-1' })
+			toPageState({ ...fixture, url: 'https://example.test/portal/(signed-out)/sign-in#token=magic-link-token-1' })
 		);
 
 		await render(Page, {});

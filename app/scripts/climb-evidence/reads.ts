@@ -1342,7 +1342,7 @@ await section(16, 'portal check', async () => {
 		staffReads.noteStrings = noteTexts.size;
 		staffReads.sample = needles.slice(0, 6).map((n) => n.slice(0, 50));
 		const link = await mintPortalLink(apiContext, DEMO_CLIENT_EMAIL);
-		const token = new URL(link).searchParams.get('token')!;
+		const token = new URLSearchParams(new URL(link).hash.slice(1)).get('token')!;
 		const { sessionCookieFrom } = await import('../../e2e/auth');
 		const accepted = await apiContext.post(`${API_URL}/api/portal/magic-link`, { data: { token } });
 		if (!accepted.ok()) throw new Error(`portal sign-in answered ${accepted.status()}`);

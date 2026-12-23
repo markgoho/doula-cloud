@@ -214,7 +214,7 @@ test('An Owner vouches for a locked-out doula, and the code reaches her and nobo
 		// token is in neither -- so there is nothing left here to assert.
 		const token = await readStaffInviteToken(request, invitationId);
 
-		await page.goto(`/accept-invite?token=${token}`);
+		await page.goto(`/accept-invite#token=${token}`);
 		const [doulaFirstName, ...doulaLastName] = doulaName.split(' ');
 		await page.getByLabel('First name').fill(defined(doulaFirstName));
 		await page.getByLabel('Last name').fill(doulaLastName.join(' '));

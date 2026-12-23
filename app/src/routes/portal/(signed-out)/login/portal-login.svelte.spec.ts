@@ -223,7 +223,7 @@ describe('Client-portal login -- the page she asked for (#2496)', () => {
 	it('sends the dead link with the request, and no address of its own', async () => {
 		Object.assign(
 			pageState,
-			toPageState({ ...fixture, url: 'https://example.test/portal/login?priorLink=dead-token-1' })
+			toPageState({ ...fixture, url: 'https://example.test/portal/login#priorLink=dead-token-1' })
 		);
 		apiFetch.mockImplementation(toApiResponder(fixture));
 		const request = vi.fn(async () => jsonResponse({}, 202));
@@ -257,7 +257,7 @@ describe('Client-portal login -- the page she asked for (#2496)', () => {
 async function setupSignedInWithPriorLink(priorLink: () => Promise<Response>) {
 	Object.assign(
 		pageState,
-		toPageState({ ...fixture, url: 'https://example.test/portal/login?priorLink=dead-token-1' })
+		toPageState({ ...fixture, url: 'https://example.test/portal/login#priorLink=dead-token-1' })
 	);
 	apiFetch.mockImplementation(async (path: string) =>
 		path === '/api/portal/session' ? jsonResponse(session) : priorLink()

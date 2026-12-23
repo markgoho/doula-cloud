@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '#lib/appState.svelte.js';
+	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import { resolve } from '$app/paths';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { probeSession } from '#lib/api.js';
@@ -18,7 +18,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 
-	const token = page.url.searchParams.get('token') ?? '';
+	const { token } = openEmailedLink();
 
 	// #2025: `unusable` is the link's own fault -- not complete, expired or
 	// used -- and offers the way to a new one; `failed` is ours, and a

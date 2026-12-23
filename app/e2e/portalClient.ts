@@ -110,7 +110,7 @@ export async function followMagicLink(
 
 	await page.goto(`${MAILBOX_URL}/inbox/${encodeURIComponent(email)}`);
 	await page.getByRole('link', { name: MAGIC_LINK_SUBJECT }).click();
-	await page.getByRole('link', { name: /\/portal\/sign-in\?token=/ }).click();
+	await page.getByRole('link', { name: /\/portal\/sign-in#token=/ }).click();
 }
 
 function signInMails<T extends { subject: string }>(inbox: T[]): T[] {
@@ -128,7 +128,7 @@ async function followNthMagicLink(page: Page, request: APIRequestContext, email:
 		.toBeGreaterThanOrEqual(nth);
 	const links = signInMails(await readMailbox(request, email));
 	await page.goto(`${MAILBOX_URL}/inbox/${encodeURIComponent(email)}/${defined(links[nth - 1]).id}`);
-	await page.getByRole('link', { name: /\/portal\/sign-in\?token=/ }).click();
+	await page.getByRole('link', { name: /\/portal\/sign-in#token=/ }).click();
 }
 
 /**

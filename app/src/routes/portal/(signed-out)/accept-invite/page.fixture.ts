@@ -23,7 +23,7 @@ export const fixture: RouteFixture = {
 	name: 'Accepting a Client-portal invite',
 	component: Page,
 	params: {},
-	url: 'https://example.test/portal/(signed-out)/accept-invite?token=invite-token-1',
+	url: 'https://example.test/portal/(signed-out)/accept-invite#token=invite-token-1',
 	readyText: 'Accept your invite',
 	variants: [linkNotComplete]
 };

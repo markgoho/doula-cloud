@@ -221,22 +221,22 @@ func verificationStaffIsLive(ctx context.Context, tx *sql.Tx, identityUID string
 // address files the saved password under the wrong name and does
 // nothing else.
 //
-// It rides in the fragment, not the query string (#1827). A browser
-// never sends a fragment to a server or puts it in a Referer, so the
-// address stays out of hosting and proxy request logs, and only the
-// page that reads it ever sees it. QueryEscape is still the right
+// The token and the address ride in the fragment, not the query string
+// (#1827, #4012). A browser never sends a fragment to a server or puts
+// it in a Referer, so both stay out of request logs, and only the page
+// that reads them ever sees them. QueryEscape is still the right
 // escaping: the screen parses the fragment with URLSearchParams, its
-// inverse. The token stays in the query string.
+// inverse.
 func tokenMailCopy(kind TokenMailKind, appBaseURL, token, recipient string) (subject, text string) {
 	switch kind {
 	case KindPasswordReset:
-		link := appBaseURL + "/reset-password?token=" + token + "#email=" + url.QueryEscape(recipient)
+		link := appBaseURL + "/reset-password#token=" + token + "&email=" + url.QueryEscape(recipient)
 		return "Reset your DoulaCloud password", "Hello,\n\n" +
 			"We received a request to reset your DoulaCloud password.\n\n" +
 			link + "\n\n" +
 			"This link expires in one hour. If you didn't request this, you can safely ignore this email -- your password has not been changed.\n"
 	case KindEmailVerification:
-		link := appBaseURL + "/verify-email?token=" + token
+		link := appBaseURL + "/verify-email#token=" + token
 		return "Verify your email address", "Hello,\n\n" +
 			"Please verify your email address for DoulaCloud.\n\n" +
 			link + "\n\n" +

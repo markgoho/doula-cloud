@@ -2098,7 +2098,7 @@
 		acted.clear();
 		const isSent = await portalInvite.mutate(async () => {
 			const created = await sendPortalInvite(apiFetchWithSession, reference);
-			return `${location.origin}/portal/accept-invite?token=${created.inviteToken}`;
+			return `${location.origin}/portal/accept-invite#token=${created.inviteToken}`;
 		}, 'We could not send the invitation to sign in.');
 		if (!isSent) return;
 		// #255: a fresh invite is always pending, never suppressed, which

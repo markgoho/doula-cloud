@@ -94,15 +94,24 @@ func deleteSubscription(r *http.Request, tx *sql.Tx, ownerType, ownerID, endpoin
 	return nil
 }
 
-// requireEndpointQueryParam reads the "endpoint" query parameter a
-// DELETE-unregister request carries, shared by the Staff and
-// Client-portal unregister handlers. Writes its own error response and
-// returns ok=false if missing.
-func requireEndpointQueryParam(w http.ResponseWriter, r *http.Request) (string, bool) {
-	endpoint := r.URL.Query().Get("endpoint")
-	if endpoint == "" {
-		apierr.WriteError(w, "endpoint is required", http.StatusBadRequest)
+// UnsubscribeRequest is the body of an unregister request. The endpoint is
+// not in the URL, which is written to the request log: it is the address a
+// push to this device is sent to (#4012).
+type UnsubscribeRequest struct {
+	Endpoint string `json:"endpoint"`
+}
+
+// decodeUnsubscribeRequest reads the endpoint an unregister request names,
+// shared by the Staff and Client-portal handlers. Writes its own error
+// response and returns ok=false if there is none.
+func decodeUnsubscribeRequest(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var req UnsubscribeRequest
+	if !apierr.DecodeJSON(w, r, &req) {
 		return "", false
 	}
-	return endpoint, true
+	if req.Endpoint == "" {
+		apierr.WriteError(w, "Endpoint is required", http.StatusBadRequest)
+		return "", false
+	}
+	return req.Endpoint, true
 }

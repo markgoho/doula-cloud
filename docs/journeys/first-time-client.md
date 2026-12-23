@@ -2,7 +2,7 @@
 
 - **Persona**: [first-time-client.md](../personas/first-time-client.md)
 - **Goal**: one thread with her doula, and her preferences written down somewhere she can hand to a hospital
-- **Entry point**: a portal invitation link, accepted at `/portal/accept-invite?token=…`
+- **Entry point**: a portal invitation link, accepted at `/portal/accept-invite#token=…`
 - **Done looks like**: a portal account, a signed Contract, a Birth Plan she has read and printed, a thread with traffic both ways, and an Engagement that reflects where she actually is
 
 She is the full-arc Client: the only Persona who walks every client-facing screen the product has. Where her path crosses Nadia Haddad's, Nadia's map was walked first ([loss-client.md](loss-client.md)).
@@ -30,7 +30,7 @@ She is the full-arc Client: the only Persona who walks every client-facing scree
 **Thinking**: "Is this real?" **Pain points**: there is no email infrastructure at all (`portalinvite/invite.go`, InviteResponse doc comment), so the invite endpoint hands Maya a raw one-time token and Maya pastes a URL into a text message. Hannah, who is pregnant and reading everything, receives an unbranded link with a token in it from a small business, and has no way to verify it. This is **RA-G1**'s root and **PR-G7**'s shape, in the population where a phishing-shaped link lands hardest — cited, not re-filed.
 
 - **1.1** — Maya calls `POST /api/practices/{id}/engagements/{id}/portal-invite` from the Engagement page and gets back `{clientPortalUserId, inviteToken}`.
-- **1.2** — Maya sends `…/portal/accept-invite?token=<token>` by hand.
+- **1.2** — Maya sends `…/portal/accept-invite#token=<token>` by hand.
 
 ### Stage 2 — Making an account
 
@@ -44,7 +44,7 @@ She is the full-arc Client: the only Persona who walks every client-facing scree
 * **Cold**: yes (Paradox of the Active User)
 * **320px**: yes (ADR-0024)
 
-- **2.1** — Open `/portal/accept-invite?token=…`. With no token the page shows "Missing invite token" and nothing else.
+- **2.1** — Open `/portal/accept-invite#token=…`. With no token the page shows "Missing invite token" and nothing else.
 - **2.2** — Press **Continue** (`POST /api/portal/accept-invite`). The session cookie is set on that response (#145).
 - **2.3** — `GET /api/portal/session` → one Engagement → redirect straight to it.
 

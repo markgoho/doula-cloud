@@ -18,14 +18,14 @@ func Mount(_ *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	ir.Exempt("POST /api/practices/{practiceId}/push-subscriptions",
 		"upsert; registering the same endpoint again is a no-op update, not a duplicate row",
 		false, RegisterHandler())
-	ir.Exempt("DELETE /api/practices/{practiceId}/push-subscriptions",
+	ir.Exempt("POST /api/practices/{practiceId}/push-subscriptions/unregister",
 		"delete; a retry after the first succeeds deletes nothing further",
 		false, UnregisterHandler())
 
 	ir.PortalExempt("POST /api/portal/engagements/{engagementId}/push-subscriptions",
 		"upsert; registering the same endpoint again is a no-op update, not a duplicate row",
 		ClientRegisterHandler().Through(clientauth.Middleware(db)))
-	ir.PortalExempt("DELETE /api/portal/engagements/{engagementId}/push-subscriptions",
+	ir.PortalExempt("POST /api/portal/engagements/{engagementId}/push-subscriptions/unregister",
 		"delete; a retry after the first succeeds deletes nothing further",
 		ClientUnregisterHandler().Through(clientauth.Middleware(db)))
 }

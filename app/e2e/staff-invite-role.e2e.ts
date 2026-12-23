@@ -53,7 +53,7 @@ test('A Doula invited via the Staff invite route is refused an Owner-only action
 
 	// Accepting is walked through the real screen too (#437's two-step
 	// form): a brand-new person, asked everything on the one screen (#2238).
-	await page.goto(`/accept-invite?token=${inviteToken}`);
+	await page.goto(`/accept-invite#token=${inviteToken}`);
 	await expect(page.getByText(`Your invite to join as a Doula was sent to ${doulaEmail}.`)).toBeVisible();
 	await page.getByLabel('First name').fill('Robin');
 	await page.getByLabel('Last name').fill('Doula');

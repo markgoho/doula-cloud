@@ -344,7 +344,7 @@ const SIGNED_OUT_ROUTES: Route[] = [
 	{
 		key: 'reset-password',
 		archetype: 'A',
-		url: `/reset-password?token=${LINK_TOKEN}`,
+		url: `/reset-password#token=${LINK_TOKEN}`,
 		h1: 'Reset your password'
 	},
 	{
@@ -357,21 +357,21 @@ const SIGNED_OUT_ROUTES: Route[] = [
 	{
 		key: 'portal/accept-invite',
 		archetype: 'A',
-		url: `/portal/accept-invite?token=${LINK_TOKEN}`,
+		url: `/portal/accept-invite#token=${LINK_TOKEN}`,
 		h1: 'Accept your invite',
 		reach: (page) => expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 	},
 	{
 		key: 'portal/sign-in',
 		archetype: 'A',
-		url: `/portal/sign-in?token=${LINK_TOKEN}`,
+		url: `/portal/sign-in#token=${LINK_TOKEN}`,
 		h1: /^Sign in$/,
 		reach: (page) => expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 	},
 	{
 		key: 'portal/confirm-sign-in-address',
 		archetype: 'A',
-		url: `/portal/confirm-sign-in-address?token=${LINK_TOKEN}`,
+		url: `/portal/confirm-sign-in-address#token=${LINK_TOKEN}`,
 		h1: 'Confirm your sign-in address',
 		reach: (page) => expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 	}
@@ -536,7 +536,7 @@ test('Archetype A -- the verify-first step and its link, for an Owner whose emai
 		email,
 		'Verify your email address'
 	);
-	const linkToken = /\/verify-email\?token=(\S+)/.exec(message.text)?.[1];
+	const linkToken = /\/verify-email#token=(\S+)/.exec(message.text)?.[1];
 	expect(linkToken, `no verification link in the mail:\n${message.text}`).toBeTruthy();
 
 	// The link opened in the browser she signed up in, so she is still
@@ -546,7 +546,7 @@ test('Archetype A -- the verify-first step and its link, for an Owner whose emai
 	await scan(page, {
 		key: 'verify-email (signed in)',
 		archetype: 'A',
-		url: `/verify-email?token=${linkToken}`,
+		url: `/verify-email#token=${linkToken}`,
 		h1: 'Verify your email',
 		reach: async (reaching) => {
 			await expect(reaching.getByText('Your email address is verified.')).toBeVisible();

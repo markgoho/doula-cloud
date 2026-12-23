@@ -182,7 +182,7 @@ func TestWorker_MailsAClientWithOnlyAnInvitationThatInvitation(t *testing.T) {
 	if len(sent) != 1 {
 		t.Fatalf("sent %d messages, want 1", len(sent))
 	}
-	link := appBaseURL + "/portal/accept-invite?token=" + token
+	link := appBaseURL + "/portal/accept-invite#token=" + token
 	if !strings.Contains(sent[0].Text, "\n"+link+"\n") {
 		t.Fatalf("text = %q, want her invitation %q", sent[0].Text, link)
 	}
