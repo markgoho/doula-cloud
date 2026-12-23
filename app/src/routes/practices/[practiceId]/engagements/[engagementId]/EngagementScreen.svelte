@@ -400,13 +400,15 @@
 			if (date.value === '') {
 				return [{ message: 'Enter the due date', targetId: dateFieldId(DUE_DATE_NAME, 'month') }];
 			}
-			dueTooFar = undefined;
 			let result;
 			try {
 				result = await changeEngagementDueDate(apiFetchWithSession, reference, date.value, shouldOverride);
 			} catch (error) {
 				const isOverridable = isPracticeOwnerOrAdmin && error instanceof RefusalError && error.code === 'DUE_DATE_TOO_FAR';
-				if (!isOverridable) throw error;
+				if (!isOverridable) {
+					dueTooFar = undefined;
+					throw error;
+				}
 				dueTooFar = { date: date.value, message: error.message };
 				return [];
 			}
@@ -415,6 +417,10 @@
 			recordActed.say(`The due date is now ${formatCalendarDay(result.dueDate)}.`);
 		}, orThrownErrors(dueFieldIds));
 		if (saved) await facts.changed('dueDateChanged', { dueDate: saved });
+		if (dueTooFar && !saved) {
+			await tick();
+			document.querySelector<HTMLElement>(`#${dueFieldIds.dueDate}`)?.focus();
+		}
 	}
 
 	// #1598: who is on this Engagement. The BFF decides both halves -- the
@@ -1426,12 +1432,13 @@
 					/>
 					{#if dueTooFar}
 						<WarningText message={dueTooFar.message} />
-						<cluster-l space="var(--space-3)">
-							<Button label="Save this date anyway" type="button" size="sm" variant="destructive" loading={dueSubmission.isSubmitting} onClick={() => saveDueDate(true)} />
-						</cluster-l>
 					{/if}
 					<cluster-l space="var(--space-3)">
-						<Button label="Save due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />
+						{#if dueTooFar}
+							<Button label="Save this date anyway" type="button" size="sm" variant="destructive" loading={dueSubmission.isSubmitting} onClick={() => saveDueDate(true)} />
+						{:else}
+							<Button label="Save due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />
+						{/if}
 						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('due')} />
 					</cluster-l>
 				</StackedForm>
