@@ -12,9 +12,9 @@ describe('PriceBill (#284)', () => {
 		await setup();
 		await expect.element(testPage.getByRole('table', { name: 'What you pay' })).toBeVisible();
 		for (const row of [
-			'Your first three clients $0',
-			'Each client after that $20',
-			'A month when you take on no new client $0',
+			'Your first three births $0',
+			'Each birth after that $20',
+			"A month when you don't take on anyone $0",
 			'Every feature Included'
 		]) {
 			await expect.element(testPage.getByRole('row', { name: row })).toBeVisible();
@@ -23,8 +23,8 @@ describe('PriceBill (#284)', () => {
 
 	it('prints the amounts it is given and types none of its own', async () => {
 		await setup({ price: '$25', nothing: '$0.00' });
-		await expect.element(testPage.getByRole('row', { name: 'Each client after that $25' })).toBeVisible();
-		await expect.element(testPage.getByRole('row', { name: 'Your first three clients $0.00' })).toBeVisible();
+		await expect.element(testPage.getByRole('row', { name: 'Each birth after that $25' })).toBeVisible();
+		await expect.element(testPage.getByRole('row', { name: 'Your first three births $0.00' })).toBeVisible();
 	});
 
 	it('says sales tax is added, in the foot', async () => {

@@ -91,7 +91,7 @@ For Capterra's description field and G2's product description. Plain text, no fo
 >
 > You can ask another doula in your practice to take a client. That doula accepts or declines.
 >
-> A Credit is $20. One Credit covers your work with one client for one baby. You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged. Your first three clients are free. You can set up your practice without a credit card.
+> A Credit is $20. One Credit covers one birth, with the visits before and after it. You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged. Your first three births are free. You can set up your practice without a credit card.
 >
 > In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 >
@@ -121,12 +121,12 @@ The founder chooses from the form's own list. Naming the category on this page b
 
 | Field | Entry |
 |---|---|
-| Pricing line | A Credit is $20. One Credit covers your work with one client for one baby. Your first three clients are free. |
-| Model | Per client. One Credit starts work with one client for one baby |
+| Pricing line | A Credit is $20. One Credit covers one birth, with the visits before and after it. Your first three births are free. |
+| Model | Per birth. One Credit starts work on one birth, or on postpartum care sold on its own |
 | Starting price | $20, for one Credit. "Starting at" can stay off, because there is no higher tier: "There's one price and no plans" (`pricing-page.md`) |
 | Billing cadence | None. Credits are bought one or more at a time, whenever the practice needs them. Leave the cadence empty |
-| Free options | Free trial: yes. Free version: no. Three free Credits at signup, with no card and no end date, because a Credit doesn't expire. That's a trial counted in clients, not days. Decided on 2026-12-11: "free version" would say the product can be used for free with no limit, and it can't |
-| Free-trial text | Your first three clients are free. You can set up your practice without a credit card. |
+| Free options | Free trial: yes. Free version: no. Three free Credits at signup, with no card and no end date, because a Credit doesn't expire. That's a trial counted in births, not days. Decided on 2026-12-11: "free version" would say the product can be used for free with no limit, and it can't |
+| Free-trial text | Your first three births are free. You can set up your practice without a credit card. |
 | Plans or editions | One edition, named "Credit". It holds every feature, because there are no plans |
 | Sales tax | Sales tax is added where it applies. Add it to the pricing footer, because the Terms state it |
 | Pricing list upload | None. The pricing page is the whole list |

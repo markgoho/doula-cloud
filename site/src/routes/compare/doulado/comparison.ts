@@ -50,7 +50,7 @@ export const comparison: Comparison = {
 	better: [
 		"If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA. DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim.",
 		"Doulado has booking pages where a client picks a time, and lead forms. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.",
-		'Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many clients a year it takes for a flat price to cost less.'
+		'Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many births a year it takes for a flat price to cost less.'
 	],
 	fit: [
 		"Doulado's pricing page lists Team Management on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay."

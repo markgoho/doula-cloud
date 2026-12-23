@@ -55,7 +55,7 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 
 ## What DoulaCloud does
 
-The same list as on [the HoneyBook page](compare-honeybook.md), word for word, starting "Each new client is $20."
+The same list as on [the HoneyBook page](compare-honeybook.md), word for word, starting "$20 for each birth you take on."
 
 ## Where Dubsado is the better pick
 
@@ -66,16 +66,16 @@ Dubsado has a scheduler on Premier and form templates. DoulaCloud has a request 
 Dubsado has a mobile app. DoulaCloud has no app in an app store and runs in the browser.
 
 
-A flat price can be cheaper than a price per client. Here is the arithmetic at $20 a Credit.
+A flat price can be cheaper than a price for each birth. Here is the arithmetic at $20 a Credit.
 
-- Dubsado Starter is $335 a year. Up to 16 clients a year cost less on DoulaCloud. From 17 clients a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
-- Dubsado Premier is $525 a year. Up to 26 clients a year cost less on DoulaCloud. From 27 clients a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
+- Dubsado Starter is $335 a year. Up to 16 births a year cost less on DoulaCloud. From 17 births a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
+- Dubsado Premier is $525 a year. Up to 26 births a year cost less on DoulaCloud. From 27 births a year DoulaCloud costs the same or more. Dubsado pricing, checked on December 11, 2026.
 
-These are list prices before tax. Your first three clients are free. You get them once. In your first year, add three clients to each count above.
+These are list prices before tax. Your first three births are free. You get them once. In your first year, add three births to each count above.
 
 ## Where DoulaCloud may fit
 
-You pay $20 when you take on a client. If you don't take on anyone in a month, you won't be charged. [More on the price](/pay-per-client).
+$20 for each birth you take on. If you don't take on anyone in a month, you won't be charged. [More on the price](/pay-per-client).
 
 Dubsado's pricing page says 3 additional users are free, then it is $25 a month for 4 to 10 users. In DoulaCloud, adding another doula to your practice doesn't change what you pay.
 

@@ -11,7 +11,7 @@ The page inventory, the header, the footer and how the price is printed are in [
 - **It agrees with the Terms of Service.** Every fact here is in [`terms-of-service-page.md`](terms-of-service-page.md), "What a Credit costs", "Refunds" and "Your practice is the merchant". The Terms bind, and this page is the plain account of them. A change to one is checked against the other.
 - **The price is the first line** under the page's heading ([ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md)).
 - **The price is printed, never typed** ([#1841](https://github.com/markgoho/doula-cloud/issues/1841)). "$40" below is two Credits, and the page prints it as twice the price.
-- **What a Credit covers is said in the agreement's sentence,** and the copy says "client", never "family" (`message.md`, "The copy says client").
+- **What a Credit covers is said in the agreement's sentence,** and since 2026-12-22 (#4022) the copy says "birth" for what is paid for, never "family" or "client" (`message.md`, "The price is said per birth").
 - **The refund is the support page's rule.** This page gives the short form and links to [`/support`](support-page.md) for the whole of it.
 
 ## The page's other strings
@@ -19,7 +19,7 @@ The page inventory, the header, the footer and how the price is printed are in [
 | Where | Words |
 |---|---|
 | `<title>` | What DoulaCloud costs |
-| Meta description | A DoulaCloud Credit is $20 and covers your work with one client for one baby. A new practice starts with three free Credits, and you only pay when you take on a client. |
+| Meta description | $20 for each birth you take on. Your first three are free. There's no monthly fee. |
 | `og:title` | What DoulaCloud costs |
 | `og:description` | The meta description |
 
@@ -29,7 +29,7 @@ The social card is the home page's.
 
 # What DoulaCloud costs
 
-A Credit is $20. One Credit covers your work with one client for one baby.
+A Credit is $20. One Credit covers one birth, with the visits before and after it.
 
 Sales tax is added where it applies.
 
@@ -41,23 +41,23 @@ Beside it, the bill, the same one the [home page](home-page.md) carries.
 
 Adding a client doesn't use a Credit. You use one when you start work with a client.
 
-One Credit covers the visits before the birth, the birth, and the visits after it.
+Adding more visits doesn't cost extra.
 
-If you sell postpartum care on its own and start it separately, that's a second Credit. A client who comes back for another baby is a new Credit.
+Postpartum care you sell on its own is $20 too. If you start it separately from a birth you took on, that's another $20, even for the same baby. A past client's next baby is another $20.
 
 ## A new practice gets three free Credits
 
-They're there when you set up your practice. I'll only ask for a credit card when you buy your first Credit.
+They're there when you set up your practice. You can use them for births or for postpartum care on its own. I'll only ask for a credit card when you buy your first Credit.
 
 ## Buying Credits
 
 Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one.
 
-Say you take on two clients in a month once your first three are used. That's two Credits, $40.
+Say you take on two births in a month once your first three are used. That's two Credits, $40.
 
 ## Adding doulas to your practice
 
-The price is per client, so adding another doula to your practice doesn't change what you pay.
+The price is for each birth, so adding another doula to your practice doesn't change what you pay.
 
 ## Every feature is included
 
@@ -101,11 +101,13 @@ Or write to me at hello@doula.cloud.
 
 | Part | What it is doing | The record |
 |---|---|---|
-| "A Credit is $20. One Credit covers one client engagement…" | The agreement's first sentence, word for word, as the first line. It puts plain words beside "Credit" | `message.md`; ADR-0042; `copy-review.md`, R14 |
+| "A Credit is $20. One Credit covers one birth…" | The agreement's first sentence, word for word, as the first line. It puts plain words beside "Credit" | `message.md`; ADR-0042; `copy-review.md`, R14 |
+| "Adding more visits doesn't cost extra." | A Credit is for the Engagement, however many Visits it holds | [#4022](https://github.com/markgoho/doula-cloud/issues/4022); `GLOSSARY.md`, **Credit**; the Terms, "What a Credit costs" |
+| "Postpartum care you sell on its own is $20 too… that's another $20, even for the same baby. A past client's next baby is another $20." | Each is its own Engagement, so nobody reads the price as per client or postpartum care as included | [#4022](https://github.com/markgoho/doula-cloud/issues/4022); [ADR-0017](../adr/0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md); [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
 | "DoulaCloud is software for running a doula practice." | The page is indexed, so a reader may land here first. The category, in `message.md`'s words | `positioning.md`, part 5; ADR-0044 |
 | When you use a Credit | A Credit locks when the Engagement is created. The Terms: "Birth and postpartum engagements cost the same". A Visit's type is derived as prenatal, birth or postpartum inside one Engagement, so one Engagement holds all three. A Client who comes back for another baby starts a new Engagement, and an Engagement declares one kind, birth or postpartum, so postpartum care sold apart is a second one only if the Practice starts it | `GLOSSARY.md`, **Credit**, **Engagement**, **Visit**; the Terms; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |
 | A new practice gets three free Credits | Three Credits at signup, and the card at the first purchase | ADR-0042 |
-| "Say you take on two clients in a month once your first three are used. That's two Credits, $40…" | #868 asked what surrounds a $20 unit price so that it reads as a month's cost. This is arithmetic and says nothing about how many clients a doula has | #868, "Things to settle" |
+| "Say you take on two births in a month once your first three are used. That's two Credits, $40…" | #868 asked what surrounds a $20 unit price so that it reads as a month's cost. This is arithmetic and says nothing about how many clients a doula has | #868, "Things to settle" |
 | "Sales tax is added where it applies." | The Terms: "plus sales tax where it applies". A price page that left it out would show a total the checkout does not | The Terms |
 | Adding doulas to your practice | Answers whether a second doula costs extra ([#3766](https://github.com/markgoho/doula-cloud/issues/3766)). The heading and the sentence are `/pay-per-client`'s, word for word. "Seat" is our word and is not on the page | [`positioning.md`](../marketing/positioning.md), part 2, "No subscription, no seat price, no minimum"; ADR-0042, "One price, every feature, nothing sold beside it"; [`pay-per-client-page.md`](pay-per-client-page.md) |
 | Every feature is included | The Terms: "That is the one price, and every feature is included in it" | The Terms; ADR-0042 |
