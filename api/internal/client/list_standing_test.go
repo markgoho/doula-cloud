@@ -11,24 +11,30 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+// erasedName is what an erasure leaves in place of a Client's name.
+const erasedName = "Erased Client"
+
 // TestListHandler_StandingPerReader: every reader's list still shows an
 // erased Client with open care and says so, giving back nothing the erasure
 // removed, and ?live=true leaves that Client out of the rows and the count
 // (#4127). A contractor's list stays her own under both.
 func TestListHandler_StandingPerReader(t *testing.T) {
 	for name, reader := range map[string]struct {
-		roles      []string
-		employment string
-		isNarrowed bool
+		role         string
+		isContractor bool
 	}{
-		"Owner":            {[]string{ownerRole}, "employee", false},
-		"Admin":            {[]string{"admin"}, "employee", false},
-		"employed Doula":   {[]string{doulaRole}, "employee", false},
-		"contractor Doula": {[]string{doulaRole}, "contractor", true},
+		"Owner":            {ownerRole, false},
+		"Admin":            {"admin", false},
+		"employed Doula":   {doulaRole, false},
+		"contractor Doula": {doulaRole, true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			db := testdb.New(t)
-			practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, "staff-list-standing", reader.roles, reader.employment)
+			employment := "employee"
+			if reader.isContractor {
+				employment = "contractor"
+			}
+			practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, "staff-list-standing", []string{reader.role}, employment)
 			live, liveCare := testdb.SeedEngagementInStatus(t, db, practiceID, "Live Hers", "live@example.com", "active")
 			erased, erasedCare := testdb.SeedEngagementInStatus(t, db, practiceID, "Gone Hers", "gone@example.com", "active")
 			other, _ := testdb.SeedEngagementInStatus(t, db, practiceID, "Live Other", "other@example.com", "active")
@@ -39,7 +45,7 @@ func TestListHandler_StandingPerReader(t *testing.T) {
 			defer srv.Close()
 
 			wantAll, wantLive := []string{live, erased, other}, []string{live, other}
-			if reader.isNarrowed {
+			if reader.isContractor {
 				wantAll, wantLive = []string{live, erased}, []string{live}
 			}
 
@@ -49,7 +55,7 @@ func TestListHandler_StandingPerReader(t *testing.T) {
 				want := clientstanding.Live
 				if item.ClientID == erased {
 					want = clientstanding.Erased
-					if item.Name != "Erased Client" || item.Email != "" || len(item.OpenEngagements) != 1 {
+					if item.Name != erasedName || item.Email != "" || len(item.OpenEngagements) != 1 {
 						t.Errorf("erased row = %q, %q, %d open Engagements; want the redacted name, no email and its open care", item.Name, item.Email, len(item.OpenEngagements))
 					}
 				}
@@ -62,10 +68,10 @@ func TestListHandler_StandingPerReader(t *testing.T) {
 			wantExactly(t, "live", page.Items, wantLive...)
 			wantClientCount(t, page, len(wantLive))
 
-			page = listByNameResponse(t, srv.URL, session, practiceID, client.ListRequest{Live: true, Name: "erased"})
+			page = listByNameResponse(t, srv.URL, session, practiceID, client.ListRequest{Live: true, Name: erasedName})
 			wantExactly(t, "live, by a name only the erased Client has", page.Items)
 			wantClientCount(t, page, 0)
-			wantExactly(t, "by that name", listByName(t, srv.URL, session, practiceID, client.ListRequest{Name: "erased"}), erased)
+			wantExactly(t, "by that name", listByName(t, srv.URL, session, practiceID, client.ListRequest{Name: erasedName}), erased)
 		})
 	}
 }
