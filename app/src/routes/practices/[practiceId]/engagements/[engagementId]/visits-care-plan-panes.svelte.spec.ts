@@ -642,25 +642,27 @@ async function renderCarePlan(onSaveAnswer: () => Promise<SaveResult>, error = '
 	await testPage.viewport(1280, 900);
 	const onDismiss = vi.fn();
 	await render(CarePlanPane, {
-		instance: {
-			engagementId: 'engagement-1',
-			planType: 'care_plan',
-			fields: planFields,
-			answers: { music: 'Quiet' }
+		section: {
+			instance: {
+				engagementId: 'engagement-1',
+				planType: 'care_plan',
+				fields: planFields,
+				answers: { music: 'Quiet' }
+			},
+			isRead: true,
+			isUnread: false,
+			error,
+			isBusy: false,
+			load: async () => {},
+			start: async () => {},
+			saveAnswer: onSaveAnswer,
+			dismissError: onDismiss
 		},
-		isLoaded: true,
-		isLoadFailed: false,
-		error,
-		isBusy: false,
 		clientName: 'Millie Boyd',
 		timeZone: 'America/New_York',
 		isClientErased: false,
 		erasedBecause: () => '',
-		loadFailure: failure,
-		onRetry: vi.fn(),
-		onStart: vi.fn(),
-		onSaveAnswer,
-		onDismiss
+		loadFailure: failure
 	});
 	return { onDismiss };
 }

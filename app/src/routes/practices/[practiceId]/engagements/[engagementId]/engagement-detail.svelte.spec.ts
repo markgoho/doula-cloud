@@ -2381,25 +2381,6 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await expect.element(planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' })).toBeVisible();
 	});
 
-	// #3032: the Care Plan is a briefing: every question, answered or not,
-	// and no whole-plan form.
-	it('reads every question of the Care Plan, answered or not, with no editor open', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
-
-		const section = planSection('Care Plan');
-		await expect.element(section.getByText(`Only Staff see this; ${fixtureDetail.clientName} never does.`)).toBeVisible();
-		await expect.element(section.getByRole('heading', { level: 3, name: 'Labor' })).toBeVisible();
-		await expect.element(section.getByText('Music', { exact: true })).toBeVisible();
-		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
-		await expect.element(section.getByText('Lighting', { exact: true })).toBeVisible();
-		await expect.element(section.getByRole('button', { name: 'Change: Music' })).toBeVisible();
-		await expect.element(section.getByRole('button', { name: 'Add' })).toBeVisible();
-		expect(section.getByRole('textbox').elements()).toHaveLength(0);
-		expect(section.getByRole('button', { name: 'Change the Care Plan' }).elements()).toHaveLength(0);
-		expect(section.getByRole('button', { name: 'Show the whole Care Plan' }).elements()).toHaveLength(0);
-	});
-
 	it('saves one Care Plan answer on its own, puts it back, and says Saved. under it with focus', async () => {
 		const saved: { fieldId: string; answer: unknown }[] = [];
 		await setupPlans(
@@ -2431,202 +2412,6 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		await expect.element(section.getByRole('status')).toHaveFocus();
 	});
 
-	it('clears a Care Plan answer saved empty', async () => {
-		const saved: unknown[] = [];
-		await setupPlans({ care_plan: planOf('care_plan') }, undefined, undefined, {}, (_fieldId, body) => {
-			saved.push(body.answer);
-			return jsonResponse(planOf('care_plan', { answers: {} }));
-		});
-		await openSection('Care Plan');
-		const section = planSection('Care Plan');
-
-		await section.getByRole('button', { name: 'Change: Music' }).click();
-		await testPage.getByLabelText('Music').fill('');
-		await testPage.getByRole('button', { name: 'Save' }).click();
-
-		// eslint-disable-next-line unicorn/no-null -- the BFF's wire shape for clearing an answer
-		expect(saved).toEqual([null]);
-		await expect.element(section.getByRole('button', { name: 'Add' }).first()).toBeVisible();
-	});
-
-	it('cancels a Care Plan answer on Escape, keeps the answer, and returns focus to its pencil', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
-		const section = planSection('Care Plan');
-
-		await section.getByRole('button', { name: 'Change: Music' }).click();
-		await expect.element(testPage.getByLabelText('Music')).toHaveFocus();
-		await userEvent.keyboard('{Escape}');
-
-		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
-		await expect.element(section.getByRole('button', { name: 'Change: Music' })).toHaveFocus();
-		expect(testPage.getByLabelText('Music').elements()).toHaveLength(0);
-	});
-
-	it('opens one Care Plan answer at a time', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') });
-		await openSection('Care Plan');
-		const section = planSection('Care Plan');
-
-		await section.getByRole('button', { name: 'Change: Music' }).click();
-		await section.getByRole('button', { name: 'Add' }).click();
-
-		await expect.element(testPage.getByLabelText('Lighting')).toBeVisible();
-		expect(testPage.getByLabelText('Music').elements()).toHaveLength(0);
-	});
-
-	it('keeps a Care Plan answer open beside the refusal when its save is refused, and drops it on Cancel', async () => {
-		await setupPlans({ care_plan: planOf('care_plan') }, undefined, undefined, {}, () =>
-			jsonResponse('answers do not match the plan', 400)
-		);
-		await openSection('Care Plan');
-		const section = planSection('Care Plan');
-
-		await section.getByRole('button', { name: 'Change: Music' }).click();
-		await testPage.getByRole('button', { name: 'Save' }).click();
-
-		await expect.element(testPage.getByText('answers do not match the plan').first()).toBeVisible();
-		await expect.element(testPage.getByLabelText('Music')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Cancel' }).click();
-		expect(testPage.getByText('answers do not match the plan').elements()).toHaveLength(0);
-	});
-
-	// #3029: the whole Birth Plan, each part folded behind its name and how
-	// many of its questions are answered.
-	it('folds the Birth Plan into its parts, each opening to its answers and the questions left', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') });
-		await openSection('Birth Plan');
-
-		const section = planSection('Birth Plan');
-		await expect.element(section.getByText('1 of 2 answered')).toBeVisible();
-		await expect.element(section.getByText('Quiet', { exact: true })).not.toBeVisible();
-		await section.getByText('Labor', { exact: true }).click();
-
-		await expect.element(section.getByText('Music', { exact: true })).toBeVisible();
-		await expect.element(section.getByText('Quiet', { exact: true })).toBeVisible();
-		await expect.element(section.getByText('Not answered: Lighting')).toBeVisible();
-		expect(section.getByRole('textbox').elements()).toHaveLength(0);
-	});
-
-	it("says by the Client's name whether the Birth Plan has been read", async () => {
-		await setupPlans({
-			birth_plan: planOf('birth_plan'),
-			care_plan: planOf('care_plan')
-		});
-		await openSection('Birth Plan');
-
-		await expect
-			.element(planSection('Birth Plan').getByText(`${fixtureDetail.clientName} has not read it yet`))
-			.toBeVisible();
-		await openSection('Care Plan');
-		expect(planSection('Care Plan').getByText(/has not read it yet/).elements()).toHaveLength(0);
-	});
-
-	it('says when the Client read the Birth Plan', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan', { clientAcknowledgedAt: '2026-10-03T15:00:00Z' }) });
-		await openSection('Birth Plan');
-
-		await expect
-			.element(planSection('Birth Plan').getByText(`${fixtureDetail.clientName} read it on Oct 3, 2026`))
-			.toBeVisible();
-	});
-
-	it('links the Birth Plan to its own page, for printing it for the hospital (#280)', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') });
-		await openSection('Birth Plan');
-
-		await expect
-			.element(testPage.getByRole('link', { name: 'Print or save as a PDF' }))
-			.toHaveAttribute(
-				'href',
-				`/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}/birth-plan`
-			);
-		expect(testPage.getByRole('button', { name: 'Download Birth Plan (PDF)' }).elements()).toHaveLength(0);
-	});
-
-	// #2277, #2317: ADR-0015's create side, as the BFF answers it.
-	const expected = { kind: 'birth' as const, birthOutcome: undefined, pregnancyEndedOn: undefined, offersBirthPlanToStart: true };
-
-	it('offers to start the Birth Plan while the birth is still expected', async () => {
-		await setupPlans({}, undefined, undefined, expected);
-		await openSection('Birth Plan');
-
-		await expect.element(planSection('Birth Plan').getByText('The Birth Plan is not started yet.')).toBeVisible();
-		await expect.element(planSection('Birth Plan').getByRole('button', { name: 'Start the Birth Plan' })).toBeVisible();
-	});
-
-	it('offers no Birth Plan on postpartum care', async () => {
-		await setupPlans({}, undefined, undefined, {
-			...expected,
-			kind: 'postpartum',
-			offersBirthPlanToStart: false,
-			offersBirthPlan: false
-		});
-		await openSection('Birth Plan');
-
-		await expect.element(planSection('Birth Plan').getByText('No Birth Plan. This is postpartum care.')).toBeVisible();
-		expect(planSection('Birth Plan').getByRole('button').elements()).toHaveLength(0);
-		await openSection('Care Plan');
-		await expect.element(planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' })).toBeVisible();
-	});
-
-	it.each([
-		['a live birth', true],
-		['a loss', false]
-	])('offers no new Birth Plan once %s is recorded', async (_outcome, offersBirthPlan) => {
-		await setupPlans({}, undefined, undefined, { offersBirthPlanToStart: false, offersBirthPlan });
-		await openSection('Birth Plan');
-
-		await expect
-			.element(planSection('Birth Plan').getByText('No Birth Plan. The birth outcome is recorded.'))
-			.toBeVisible();
-		expect(planSection('Birth Plan').getByRole('button').elements()).toHaveLength(0);
-	});
-
-	it('shows a Birth Plan the Client is not shown, and says so, with no hospital print', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') }, undefined, undefined, {
-			birthOutcome: 'loss',
-			offersBirthPlanToStart: false,
-			offersBirthPlan: false
-		});
-		await openSection('Birth Plan');
-
-		await expect
-			.element(planSection('Birth Plan').getByText(`Not shown to ${fixtureDetail.clientName}`))
-			.toBeVisible();
-		expect(planSection('Birth Plan').getByText(/has not read it yet/).elements()).toHaveLength(0);
-		expect(testPage.getByRole('link', { name: 'Print or save as a PDF' }).elements()).toHaveLength(0);
-		await expect.element(planSection('Birth Plan').getByText('1 of 2 answered')).toBeVisible();
-	});
-
-	it('says why a Start from a page opened before the outcome was recorded is refused', async () => {
-		const refusal = "A Birth Plan can't be started now: the birth outcome is recorded.";
-		await setupPlans(
-			{},
-			undefined,
-			() => jsonResponse({ code: 'conflict', message: refusal }, 409),
-			expected
-		);
-		await openSection('Birth Plan');
-
-		await planSection('Birth Plan').getByRole('button', { name: 'Start the Birth Plan' }).click();
-
-		await expect.element(planSection('Birth Plan').getByText(refusal)).toBeVisible();
-	});
-
-	it('says a Birth Plan is not started, and starts it at its questions', async () => {
-		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {} })), expected);
-		await openSection('Birth Plan');
-
-		await expect.element(planSection('Birth Plan').getByText('The Birth Plan is not started yet.')).toBeVisible();
-		await planSection('Birth Plan').getByRole('button', { name: 'Start the Birth Plan' }).click();
-
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Birth Plan' })).toHaveFocus();
-		// #2106: the Plan's own groups sit one level under the form's heading.
-		await expect.element(testPage.getByRole('heading', { level: 4, name: 'Labor' })).toBeVisible();
-		await expect.element(testPage.getByLabelText('Music')).toHaveValue('');
-	});
-
 	// #3032: a new Care Plan lands on its briefing, every question showing Add.
 	it('starts a Care Plan on its briefing, not on a form', async () => {
 		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {} })));
@@ -2641,38 +2426,19 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 		expect(testPage.getByRole('heading', { name: 'Change the Care Plan' }).elements()).toHaveLength(0);
 	});
 
-	it('refuses a failed start of the Care Plan beside its start button', async () => {
-		await setupPlans({}, undefined, () => jsonResponse('the Practice has no Care Plan template', 404));
+	it('keeps what was typed in either Plan while another section is open', async () => {
+		await setupPlans({ birth_plan: planOf('birth_plan'), care_plan: planOf('care_plan') });
+		await openSection('Birth Plan');
+		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
+		await planSection('Birth Plan').getByLabelText('Lighting').fill('Low');
 		await openSection('Care Plan');
+		await planSection('Care Plan').getByRole('button', { name: 'Change: Music' }).click();
+		await planSection('Care Plan').getByLabelText('Music').fill('Loud');
 
-		await planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' }).click();
-
-		await expect.element(planSection('Care Plan').getByText('the Practice has no Care Plan template')).toBeVisible();
-	});
-
-	// #2133: a Plan started and left unsaved still says who started it.
-	it('says who started a Plan, from the start itself, until its first save', async () => {
-		const started = { at: '2026-10-26T15:00:00Z', by: 'Renata Alvarez' };
-		await setupPlans({}, undefined, (planType) => jsonResponse(planOf(planType, { answers: {}, started })));
+		await openSection('Birth Plan');
+		await expect.element(planSection('Birth Plan').getByLabelText('Lighting')).toHaveValue('Low');
 		await openSection('Care Plan');
-
-		await planSection('Care Plan').getByRole('button', { name: 'Start the Care Plan' }).click();
-
-		await expect.element(planSection('Care Plan').getByText(/Started Oct 26, 2026 by Renata Alvarez\./)).toBeVisible();
-		expect(planSection('Care Plan').getByText(/Last changed/).elements()).toHaveLength(0);
-	});
-
-	it('names the last save, not the start, once a Plan is saved', async () => {
-		await setupPlans({
-			care_plan: planOf('care_plan', {
-				started: { at: '2026-10-20T15:00:00Z', by: 'Renata Alvarez' },
-				lastEdited: { at: '2026-10-24T15:00:00Z', by: 'Priya Raman' }
-			})
-		});
-		await openSection('Care Plan');
-
-		await expect.element(planSection('Care Plan').getByText(/Last changed Oct 24, 2026 by Priya Raman\./)).toBeVisible();
-		expect(planSection('Care Plan').getByText(/Started/).elements()).toHaveLength(0);
+		await expect.element(planSection('Care Plan').getByLabelText('Music')).toHaveValue('Loud');
 	});
 
 	it('saves what was typed, returns to the facts, and says so, focused', async () => {
@@ -2697,31 +2463,6 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 			.toBeVisible();
 	});
 
-	it('keeps the Birth Plan as it was on Cancel', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') });
-		await openSection('Birth Plan');
-
-		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
-		await testPage.getByLabelText('Lighting').fill('Low');
-		await testPage.getByRole('button', { name: 'Cancel' }).click();
-
-		await expect.element(planSection('Birth Plan').getByText('1 of 2 questions answered')).toBeVisible();
-		// #2103: back on the opener, not on the page.
-		await expect.element(planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' })).toHaveFocus();
-		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
-		await expect.element(testPage.getByLabelText('Lighting')).toHaveValue('');
-	});
-
-	it('keeps the Birth Plan form open beside the refusal when a save is refused', async () => {
-		await setupPlans({ birth_plan: planOf('birth_plan') }, () => jsonResponse('answers do not match the plan', 400));
-		await openSection('Birth Plan');
-
-		await planSection('Birth Plan').getByRole('button', { name: 'Change the Birth Plan' }).click();
-		await testPage.getByRole('button', { name: 'Save Birth Plan' }).click();
-
-		await expect.element(testPage.getByText('answers do not match the plan')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Save Birth Plan' })).toBeVisible();
-	});
 });
 
 /*

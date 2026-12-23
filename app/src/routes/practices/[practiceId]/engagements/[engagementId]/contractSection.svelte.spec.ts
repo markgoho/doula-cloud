@@ -8,8 +8,8 @@ import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { Rate } from '#lib/rates.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { sent, settle } from '#testing/sectionCalls.js';
+import { sectionFacts } from '#testing/sectionFacts.js';
 import { ContractSection, type ContractScreen } from './contractSection.svelte.js';
-import { EngagementFacts } from './engagementFacts.svelte.js';
 import { contract as signed, detail } from './page.fixture.js';
 import type { LineState } from './sectionLines.js';
 
@@ -41,12 +41,7 @@ function setup({ stored = draftOf(), rateCard = birthRate, engagement, answer, s
 		return jsonResponse(asked === rates ? { rates: rateCard } : stored);
 	});
 	const current: EngagementSummary = { ...detail, kind: 'birth', hasContract: true, ...engagement };
-	const facts = new EngagementFacts(
-		() => current,
-		() => Promise.resolve(current)
-	);
-	const changed = vi.spyOn(facts, 'changed');
-	const acted = { say: vi.fn(), clear: vi.fn() };
+	const { facts, changed, acted } = sectionFacts(current);
 	const section = new ContractSection(contractScreen({ facts, acted, ...screen }));
 	return { section, facts, changed, acted };
 }
