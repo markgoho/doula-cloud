@@ -95,9 +95,8 @@ export default defineConfig({
 					// -- a guard against the main thread choking, with nothing
 					// in it that asks what memory is free. On a 14-CPU laptop
 					// that is 12 headless Chromium renderers and a ~7GB peak,
-					// and every commit pays it (see scripts/hooks/pre-commit).
-					// Two sessions committing at once exhausted 24GB of RAM and
-					// the harness killed the commit -- #935. Six renderers peak
+					// for each run. Two sessions running it at once exhausted
+					// 24GB of RAM and a commit was killed -- #935. Six renderers peak
 					// at ~4.9GB and finish *faster* than twelve, because twelve
 					// oversubscribes 14 cores. `--maxWorkers` on the command
 					// line cannot override this: the pool reads the project's
@@ -107,11 +106,8 @@ export default defineConfig({
 					// 4-vCPU runner already resolves to 3, and a bare 6 would
 					// *raise* the parallelism there.
 					//
-					// Lowering this further buys no third concurrent gate:
-					// ~3.5GB per run is fixed cost no worker count removes.
-					// scripts/gate-lock.ts is what coordinates sessions with
-					// each other -- #936, and docs/testing/gates.md's "Only one
-					// session runs this step at a time".
+					// Lowering this further buys little: ~3.5GB per run is fixed
+					// cost no worker count removes (docs/testing/gates.md).
 					maxWorkers: BROWSER_WORKERS,
 					// The cascade layer order, before any spec imports a
 					// component (#1856): the setup file says why.

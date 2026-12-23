@@ -21,7 +21,7 @@ import (
 // Invoice she cannot have. RLS returns zero rows for another Client's
 // Invoice and for one that does not exist, and a malformed id reaches the
 // same words, so the three are indistinguishable to her (#1011).
-const msgClientInvoiceNotFound = "invoice not found"
+const msgClientInvoiceNotFound = "Invoice not found."
 
 // ClientInvoiceView is one Invoice as its Client reads it (#1011). It is
 // a separate type from InvoiceView, not a narrowing of it: what a Client

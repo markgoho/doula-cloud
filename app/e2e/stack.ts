@@ -131,9 +131,7 @@ const HEARTBEAT_PATH = PORT_OFFSET_ROOT ? e2eHeartbeatPath(PORT_OFFSET_ROOT) : u
 let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
 
 // Touches the heartbeat file's mtime forward. Best-effort: a write that
-// fails here just loses this one signal, the same way a heartbeat write
-// failing in scripts/gate-lock.ts loses only its own lock's protection --
-// neither may ever throw out of a stack bring-up or teardown.
+// fails here just loses this one signal; it may never throw out of a stack bring-up or teardown.
 function touchHeartbeat(): void {
 	if (!HEARTBEAT_PATH) return;
 	try {

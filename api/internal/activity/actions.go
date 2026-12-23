@@ -657,6 +657,10 @@ const (
 	// for each Invoice a sent mail told her about, as the system; the diff names which. Kept from a Client, though not from a contractor: the mail names no amount.
 	ActionInvoiceNoticeSent EngagementAction = "invoice_notice_sent"
 
+	// ActionInvoiceReceiptDownloaded records a Client downloading the payment
+	// receipt of a paid Invoice (#3981). Always a ClientActor.
+	ActionInvoiceReceiptDownloaded EngagementAction = "invoice_receipt_downloaded"
+
 	// ActionPaymentRecorded records a manually recorded Payment (#271) --
 	// a check, a bank transfer, or cash, never money Stripe itself moved
 	// (that stays ActionInvoicePaid, unchanged). Always a StaffActor: an

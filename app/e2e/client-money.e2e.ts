@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { bffUrl } from './bffUrl';
-import { seedInvoice } from './stack';
+import { readFile } from 'node:fs/promises';
+import { seedCashPayment, seedInvoice } from './stack';
 import { enterPractice } from './auth';
 import { openSection } from './recordSection';
 import { refundCashPayment, seedIssuedSuperbill } from './superbill';
@@ -43,6 +44,25 @@ test('a Client walks from the hub to an Invoice and back', async ({ page, reques
 
 	await page.getByRole('navigation', { name: 'Your care' }).getByRole('link', { name: 'Your care', exact: true }).click();
 	await expect(page).toHaveURL(new RegExp(`/portal/engagements/${engagementId}$`));
+});
+
+test('a Client downloads the payment receipt of a paid Invoice, and her record says so', async ({ page, request }) => {
+	const { practiceId, engagementId, clientEmail } = await seedPortalClient(request, 'Riverside Doulas');
+	const invoiceId = seedInvoice(practiceId, engagementId, { status: 'paid', amountCents: 90_000, reference: 'INV-0005' });
+	seedCashPayment(invoiceId, 90_000);
+
+	await signInPortalClient(page, request, clientEmail);
+	await page.goto(`/portal/engagements/${engagementId}/invoices/${invoiceId}`);
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Download payment receipt (PDF)' }).click();
+	const file = await download;
+
+	expect(file.suggestedFilename()).toBe('payment-receipt-INV-0005.pdf');
+	const pdf = await readFile(await file.path());
+	expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+	await page.goto(`/portal/engagements/${engagementId}`);
+	await page.getByText('Everything that has happened').click();
+	await expect(page.getByText('Your payment receipt was downloaded.')).toBeVisible();
 });
 
 // #3394: a paid Invoice, an Owner issues a Superbill, and the Client

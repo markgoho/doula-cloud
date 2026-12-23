@@ -4,15 +4,17 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+
+	"doula-cloud/api/internal/paymentstanding"
 )
 
 // AmountPaidCents is what the Client has paid on an Engagement's Invoices,
 // net of Refunds and reversed Payments: the sum of the rows an issued
-// Superbill prints (readStandingPayments), so the two cannot disagree.
+// Superbill prints (paymentstanding.OnEngagement), so the two cannot disagree.
 func AmountPaidCents(ctx context.Context, tx *sql.Tx, engagementID string) (int64, error) {
-	payments, err := readStandingPayments(ctx, tx, engagementID)
+	payments, err := paymentstanding.OnEngagement(ctx, tx, engagementID)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	return sumPayments(payments), err
+	return sumPayments(payments), wrap(err)
 }
 
 // IssuedChargesCents is what an Engagement's issued Superbills charge, every
