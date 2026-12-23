@@ -231,7 +231,7 @@ func TestPayerAnswer_NamesTheFieldAtFault(t *testing.T) {
 		"a reference too long":  {"reference", func(r *claim.PayerAnswerRequest) { r.Reference = strings.Repeat("a", 101) }},
 		"no day":                {dayField, func(r *claim.PayerAnswerRequest) { r.AnsweredOn = "" }},
 		"a day still to come":   {dayField, func(r *claim.PayerAnswerRequest) { r.AnsweredOn = "2027-03-21" }},
-		"before the remittance": {dayField, func(r *claim.PayerAnswerRequest) { r.AnsweredOn = "2027-03-01" }},
+		"before the remittance": {dayField, func(r *claim.PayerAnswerRequest) { r.AnsweredOn = earlyVisitDay }},
 	} {
 		body := spoken(claim.AnswerDenied)
 		c.change(&body)

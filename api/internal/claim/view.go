@@ -175,10 +175,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			v.Submission = &sub
 		}
 	}
-	in := statusInput{
-		practiceID: practiceID, claimID: claimID, versionID: v.VersionID, versionStatus: v.Status, frequency: v.FrequencyCode,
-		follows: v.follows, lines: v.Lines, submission: v.Submission,
-	}
+	in := v.input(practiceID)
 	if v.ClaimStatus, err = deriveStatus(ctx, tx, in); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
@@ -209,6 +206,10 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			return v, err
 		}
 	}
+	if v.Mailing, err = loadMailingQuestion(ctx, tx, v, in, canGo); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
 	if a := v.ClaimStatus.Action; a != nil && a.Code == ActionCheckStatus && len(v.Lines) > 0 {
 		if payer, _ := payerrates.Must().Payer(v.Lines[0].PayerID); !takesStatusCheck(payer) {
 			v.ClaimStatus.Action = nil
@@ -226,6 +227,13 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		}
 	}
 	return v, nil
+}
+
+func (v View) input(practiceID string) statusInput {
+	return statusInput{
+		practiceID: practiceID, claimID: v.ClaimID, versionID: v.VersionID, versionStatus: v.Status, frequency: v.FrequencyCode,
+		follows: v.follows, lines: v.Lines, submission: v.Submission,
+	}
 }
 
 // fillCharges gives each line of a draft the Practice's charge as it stands

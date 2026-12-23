@@ -112,7 +112,7 @@ func TestLate_IsNotSentWithoutAReasonThatHolds(t *testing.T) {
 		"a resend's reason":          {DelayReason: codeRejected, DelayEndedOn: letterDay},
 		"no date":                    {DelayReason: codeEligibility},
 		"a date that is not one":     {DelayReason: codeEligibility, DelayEndedOn: "May"},
-		"a date still to come":       {DelayReason: codeEligibility, DelayEndedOn: "2027-06-10"},
+		"a date still to come":       {DelayReason: codeEligibility, DelayEndedOn: afterOrderDay},
 		"a delay that ended 31 days": {DelayReason: codeEligibility, DelayEndedOn: "2027-05-09"},
 	} {
 		t.Run(name, func(*testing.T) { e.send(v.ClaimID, http.StatusBadRequest, body) })
@@ -152,7 +152,7 @@ func TestLate_AReasonGivenForAClaimInTimeIsNotRecorded(t *testing.T) {
 	e := newEnv(t)
 	v := e.readyDraft()
 
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{DelayReason: codeEligibility, DelayEndedOn: "2027-03-01"})
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{DelayReason: codeEligibility, DelayEndedOn: earlyVisitDay})
 	e.drain()
 
 	if e.activityCount("delay_reason_given") != 0 || e.lastSubmission().DelayReasonCode != "" {
@@ -218,7 +218,7 @@ func TestLate_ADeniedClaimMayGoAgainAsOneThePayerDenied(t *testing.T) {
 	e.correct(v.ClaimID)
 
 	draft := e.wantOffered(v.ClaimID, codeEnrollment, codeEligibility, codeRejected)
-	if last := draft.Late.Reasons[2]; last.AnsweredOn != "2027-06-01" || last.DateLabel != "" || last.Days != 60 {
+	if last := draft.Late.Reasons[2]; last.AnsweredOn != denialDay || last.DateLabel != "" || last.Days != 60 {
 		t.Fatalf("reason 9 = %+v, want the payer's own date", last)
 	}
 	if draft.ClaimStatus.Deadline.Label != labelCorrect || draft.ClaimStatus.Deadline.Date != "2027-07-31" {

@@ -97,9 +97,10 @@ type delay struct{ code, endedOn, cause string }
 // date to show, and why it can no longer go, empty while it can. forReview is
 // set on one that can go only to be denied, and noReview on one the payer's
 // review does not take.
+// lastDay is the last day it could go in time, set once that has passed.
 type sendWindow struct {
 	deadline            *StatusDeadline
-	closed              string
+	closed, lastDay     string
 	forReview, noReview bool
 }
 
@@ -128,6 +129,7 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, payer payerrates.
 	}
 	final, over := isPastFinal(filing, in.lines, today)
 	if over && in.frequency != FrequencyCorrection {
+		w.lastDay = final
 		isTaken, err := reviewTakes(ctx, tx, payer, in)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -151,7 +153,10 @@ func windowOf(ctx context.Context, tx *sql.Tx, in statusInput, payer payerrates.
 			}
 			w.deadline = &StatusDeadline{Label: labelCorrectBy, Date: by}
 			if by < today {
-				w.closed = correctionClosed(by)
+				w.closed, w.lastDay = correctionClosed(by), by
+				if over && in.frequency != FrequencyCorrection {
+					w.lastDay = min(by, final)
+				}
 			}
 		}
 		return w, nil
@@ -207,12 +212,12 @@ func correctedAnswer(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	return on, wrap(err)
 }
 
-// returnedOn is the day the payer last returned any version of a Claim before
-// deciding it, empty when it never has.
-func returnedOn(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (string, error) {
+// returnedOn is the day the payer last returned an earlier version of a Claim
+// before deciding it, empty when it never has.
+func returnedOn(ctx context.Context, tx *sql.Tx, practiceID, claimID, versionID string) (string, error) {
 	var at time.Time
 	err := tx.QueryRowContext(ctx,
-		`SELECT received_at FROM claim_acknowledgments WHERE claim_id = $1 AND NOT accepted ORDER BY received_at DESC LIMIT 1`, claimID).Scan(&at)
+		`SELECT received_at FROM claim_acknowledgments WHERE claim_id = $1 AND version_id <> $2 AND NOT accepted ORDER BY received_at DESC LIMIT 1`, claimID, versionID).Scan(&at)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
@@ -265,7 +270,7 @@ func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in status
 		use = payerrates.LateResent
 		answered, err = correctedAnswer(ctx, tx, in.practiceID, in.versionID)
 	default:
-		if answered, err = returnedOn(ctx, tx, in.practiceID, in.claimID); answered != "" {
+		if answered, err = returnedOn(ctx, tx, in.practiceID, in.claimID, in.versionID); answered != "" {
 			use = payerrates.LateResent
 		}
 	}

@@ -118,6 +118,7 @@ const TITLES = {
 	remittance_override: 'Claim sent without payment details',
 	delay_reason_given: 'Late Claim reason given',
 	claim_mailed: 'Claim mailed on paper',
+	claim_mailing_corrected: 'Claim mailing corrected',
 	review_cause_stated: 'Late review cause given',
 	claim_exception_stated: 'Video or phone reason given',
 	claim_not_sent: 'Claim not sent',
@@ -520,6 +521,20 @@ function payerValue(values: Record<string, unknown>, zone: string): ActivityValu
 	return was && was !== payer ? { was, now: fact } : { fact };
 }
 
+/**
+One side of a corrected mailing: only what the correction changed.
+*/
+function mailingSide(values: Record<string, unknown>, side: 'Before' | 'After', zone: string): string {
+	const day = (key: string) => {
+		const value = text(values[`${key}${side}`]);
+		return value && formatCalendarDayThisYear(value, zone);
+	};
+	const mailedOn = day('mailedOn');
+	const delayEndedOn = day('delayEndedOn');
+	const parts = [mailedOn && `mailed ${mailedOn}`, text(values[`delayReason${side}`]), text(values[`reviewCause${side}`]), delayEndedOn && `delay ended ${delayEndedOn}`];
+	return parts.filter(Boolean).join(', ') || 'no cause for the review';
+}
+
 const EXPORTS: Record<string, (values: Record<string, unknown>) => string | undefined> = {
 	invoices_exported: invoicesExportedDetail,
 	clients_exported: clientsExportedDetail,
@@ -578,6 +593,9 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 		}
 		case 'payer': {
 			return payerValue(values, zone);
+		}
+		case 'mailing': {
+			return { was: mailingSide(values, 'Before', zone), now: mailingSide(values, 'After', zone) };
 		}
 		case 'gap': {
 			const fact = gapValue(values, zone);

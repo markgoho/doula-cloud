@@ -2,7 +2,6 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -41,10 +40,7 @@
 	const paperReason = $derived(late?.reasons.find((reason) => reason.code === delayReason && reason.onPaper));
 	const forReview = $derived(late?.forReview);
 	const causeDateLabel = $derived(forReview?.causes.find((cause) => cause.code === reviewCause)?.dateLabel);
-	const heading = $derived.by(() => {
-		if (claim.status === 'draft') return 'Send this Claim';
-		return claim.submission?.mailedOn ? 'Mailed to the payer' : 'Sent to the clearinghouse';
-	});
+	const heading = $derived(claim.status === 'draft' ? 'Send this Claim' : 'Sent to the clearinghouse');
 
 	function chooseReason(code: string) {
 		delayReason = code;
@@ -185,13 +181,6 @@
 		{@const submission = claim.submission}
 		{#if submission.status === 'sending'}
 			<Text text="Sending. This can take a few minutes." />
-		{:else if submission.mailedOn}
-			<SummaryList
-				rows={[
-					{ label: 'Mailed', value: formatCalendarDay(submission.mailedOn) },
-					{ label: 'Recorded by', value: `${submission.requestedByName}, ${formatCalendarDay(submission.recordedOn ?? submission.mailedOn)}` }
-				]}
-			/>
 		{:else if submission.status === 'sent'}
 			<Text text="Sent." />
 		{:else if submission.status === 'not_sent'}

@@ -48,7 +48,7 @@ const submittedClaimLines = `
 // claimSends is every send of a Claim version that reached its payer or still
 // can: at is empty while one is queued.
 const claimSends = `(SELECT s.claim_id, s.version_id, s.sent_at AS at, s.created_at FROM claim_submissions s WHERE ` + submitted + `
-	UNION ALL SELECT f.claim_id, f.version_id, f.recorded_at, f.recorded_at FROM claim_paper_filings f)`
+	UNION ALL SELECT f.claim_id, f.version_id, f.recorded_at, f.recorded_at FROM claim_paper_filings f WHERE f.corrects_id IS NULL)`
 
 // filedSpellings picks, for each Claim of the Client in $1 a payer was sent,
 // the Eligibility check whose spelling of the name and date of birth the Claim
@@ -66,9 +66,12 @@ const filedSpellings = `
 
 const submitted = `s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent'`
 
-// billedDay is the last day the Claim was sent, in the Practice's zone ($2).
-const billedDay = `GREATEST((SELECT max((COALESCE(s.at, s.created_at) AT TIME ZONE $2)::date) FROM ` + claimSends + ` s WHERE s.claim_id = c.id),
-	(SELECT max(f.mailed_on) FROM claim_paper_filings f WHERE f.claim_id = c.id))::text`
+// billedDay is the last day the Claim was sent, in the Practice's zone ($2). A
+// Claim mailed on paper was sent on the day it was mailed, whenever that was
+// recorded, and a mailing corrected since says nothing (#4232).
+const billedDay = `GREATEST((SELECT max((COALESCE(s.sent_at, s.created_at) AT TIME ZONE $2)::date) FROM claim_submissions s WHERE s.claim_id = c.id AND ` + submitted + `),
+	(SELECT max(f.mailed_on) FROM claim_paper_filings f
+	  WHERE f.claim_id = c.id AND NOT EXISTS (SELECT 1 FROM claim_paper_filings n WHERE n.corrects_id = f.id)))::text`
 
 // paymentDay is the day of the Claim's last remittance, whatever it paid.
 const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(` + claimmoney.PaymentDay + `)

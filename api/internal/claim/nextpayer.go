@@ -238,7 +238,7 @@ func draftForNextPayer(ctx context.Context, c staffauth.Call, from View, lines [
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return View{}, err
 	}
-	moved := map[string]any{diffClaimID: from.ClaimID, diffVersionID: from.VersionID, diffLineCount: len(lines), "toClaimId": claimID, "payerId": lines[0].PayerID}
+	moved := map[string]any{diffClaimID: from.ClaimID, diffVersionID: from.VersionID, diffLineCount: len(lines), "toClaimId": claimID, diffPayerID: lines[0].PayerID}
 	if from.Version == 1 && from.Status == StatusDraft && len(lines) == len(from.Lines) {
 		moved[diffClaimID], moved["fromClaimId"] = claimID, from.ClaimID
 	}

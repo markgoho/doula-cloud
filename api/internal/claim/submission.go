@@ -74,6 +74,9 @@ type Submission struct {
 	// (#4040).
 	MailedOn   string `json:"mailedOn,omitempty"`
 	RecordedOn string `json:"recordedOn,omitempty"`
+	// Mailings is every time the Practice mailed this version, the newest
+	// first. The fields above are the first one's (#4232).
+	Mailings []Mailing `json:"mailings,omitempty"`
 }
 
 func (s *Submission) nameCause(payer payerrates.Payer, code, on string) {
@@ -82,8 +85,8 @@ func (s *Submission) nameCause(payer payerrates.Payer, code, on string) {
 	}
 }
 
-// loadSubmission is a version's newest send, or its mailing on paper, which is
-// recorded only for one that did not go electronically.
+// loadSubmission is a version's newest send, or its newest mailing on paper,
+// which is recorded only for one that did not go electronically.
 func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []Line) (Submission, bool, error) {
 	if mailed, found, err := loadMailing(ctx, tx, versionID, lines); err != nil || found {
 		return mailed, found, err

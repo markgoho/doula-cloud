@@ -18,9 +18,11 @@
 	import CorrectionLine from './CorrectionLine.svelte';
 	import DeleteDraft from './DeleteDraft.svelte';
 	import LineException from './LineException.svelte';
+	import MailingForm from './MailingForm.svelte';
+	import Mailings from './Mailings.svelte';
 	import NextPayer from './NextPayer.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { attestClaimLine, daysLeftWords, deleteClaimDraft, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import { attestClaimLine, daysLeftWords, deleteClaimDraft, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, recordPastMailing, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -62,6 +64,7 @@
 	const isCorrection = $derived(draft?.status === 'draft' && draft.correction !== undefined);
 	const isFirstDraft = $derived(draft?.status === 'draft' && draft.version === 1);
 	const isClosed = $derived(draft?.claimStatus.state === 'cannot_send_again');
+	const mailings = $derived(draft?.submission?.mailings);
 	const named = $derived(draft?.correction?.namedField);
 	const isEveryDoulaGone = $derived(draft?.lines.every((line) => line.renderingHasLeft));
 	const namedHelp = $derived(named && !(named === 'rendering' && isEveryDoulaGone) ? namedFieldHelp[named] : undefined);
@@ -271,8 +274,20 @@
 						<Notice variant="error" message={dropError} />
 					{/if}
 				{/if}
-				{#if !isClosed || (claim.submission?.status === 'sent' && claim.submission.reviewCause)}
+				{#if mailings}
+					<Mailings {claim} {mailings} {reference} onChange={(next) => (draft = next)} />
+				{:else if !isClosed || (claim.submission?.status === 'sent' && claim.submission.reviewCause)}
 					<SendClaim {claim} {reference} onChange={(next) => (draft = next)} reload={reloadClaim} />
+				{/if}
+				{#if claim.mailing?.lastDay && !mailings}
+					<MailingForm
+						id="past-mailing"
+						summary="Record a mailing from {formatCalendarDay(claim.mailing.lastDay)} or earlier"
+						button="Record the mailing"
+						question={claim.mailing}
+						write={(stated) => recordPastMailing(reference, stated)}
+						onChange={(next) => (draft = next)}
+					/>
 				{/if}
 				{#if isFirstDraft}
 					<DeleteDraft {reference} onDeleted={openEngagement} />

@@ -607,9 +607,9 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_paper_filing.csv",
-			description: "Every Claim version this Practice mailed to its payer on paper, as a Staff member recorded it: the reason it was late, by the box on the payer's form, the day that delay ended, the day it was mailed, and on a Claim over two years old which cause was stated. DoulaCloud sent none of these.",
-			header:      []string{"id", colClaimID, colVersionID, "delay_reason", "delay_ended_on", "mailed_on", colRecordedByStaff, colRecordedAt, "review_cause"},
-			query: `SELECT id::text, claim_id::text, version_id::text, delay_reason, delay_ended_on::text, mailed_on::text, recorded_by::text, recorded_at::text, review_cause
+			description: "Every Claim version this Practice mailed to its payer on paper, as a Staff member recorded it: the reason it was late, by the box on the payer's form, the day that delay ended, the day it was mailed, and on a Claim over two years old which cause was stated. A row with corrects_id puts right what the row it names said about the same mailing. DoulaCloud sent none of these.",
+			header:      []string{"id", colClaimID, colVersionID, "delay_reason", "delay_ended_on", "mailed_on", colRecordedByStaff, colRecordedAt, "review_cause", "corrects_id"},
+			query: `SELECT id::text, claim_id::text, version_id::text, delay_reason, delay_ended_on::text, mailed_on::text, recorded_by::text, recorded_at::text, review_cause, corrects_id::text
 			          FROM claim_paper_filings WHERE practice_id = $1
 			         ORDER BY claim_id, recorded_at, id`,
 		},

@@ -37,6 +37,7 @@ const (
 
 	diffClaimID   = "claimId"
 	diffLineCount = "lineCount"
+	diffPayerID   = "payerId"
 	diffLineID    = "lineId"
 	maxVisits     = 50
 
@@ -192,6 +193,10 @@ type View struct {
 	// Late is the question a Claim past the payer's filing window asks before
 	// it is sent (#3864), absent on one that is in time or cannot be sent now.
 	Late *Late `json:"late,omitempty"`
+	// Mailing is what recording a mailing asks where Late does not say it: on a
+	// Claim that can no longer go but may have been mailed in time, and on one
+	// already mailed (#4232).
+	Mailing *MailingQuestion `json:"mailing,omitempty"`
 	// NextPayers are the Payers that cover Visits on this Claim now in place of
 	// its own (#4080), absent while its own Payer has yet to answer.
 	NextPayers []NextPayer `json:"nextPayers,omitempty"`

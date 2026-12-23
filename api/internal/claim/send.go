@@ -206,7 +206,7 @@ func sendDraft(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 	}
 	if slices.ContainsFunc(view.Problems, func(p Problem) bool { return p.Code == CodeRemittanceNotLive }) {
 		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionRemittanceOverride,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "payerId": view.Lines[0].PayerID}); err != nil {
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffPayerID: view.Lines[0].PayerID}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

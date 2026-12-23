@@ -65,6 +65,9 @@ const (
 	DetailGap    DetailKind = "gap"
 	// DetailPayer is who pays, opened from a sealed diff (engagement.PayerFacts).
 	DetailPayer DetailKind = "payer"
+	// DetailMailing is what a mailing said before and says now, opened from a
+	// sealed diff (claim.MailingFacts).
+	DetailMailing DetailKind = "mailing"
 	// DetailDecline is a declined Offer's reason, read off the Offer itself
 	// (activityopen): an entry is never edited, so a copy in its diff would
 	// outlive the Client's erasure.
@@ -356,6 +359,7 @@ var catalog = map[string]Kind{
 	string(ActionRemittanceOverride):       money(staffOnly, TargetClaim),
 	string(ActionDelayReasonGiven):         money(staffOnly, TargetClaim),
 	string(ActionClaimMailed):              money(staffOnly, TargetClaim),
+	string(ActionClaimMailingCorrected):    money(staffOnly, TargetClaim).with(DetailMailing),
 	string(ActionReviewCauseStated):        money(staffOnly, TargetClaim),
 	string(ActionClaimExceptionStated):     money(staffOnly, TargetClaim),
 	string(ActionClaimNotSent):             money(staffOnly, TargetClaim),

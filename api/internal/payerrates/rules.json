@@ -1145,22 +1145,45 @@
     {
       "id": "N46d",
       "group": "ny-time",
-      "rule": "A mailed Claim is counted from the day the Practice mailed it, on or after the day the delay ended and within the reason's days",
+      "rule": "A mailed Claim is counted from the day the Practice mailed it, on or after the last Visit and the day the delay ended and within the reason's days. One mailed by its last day can be recorded after that day",
       "where": [
-        "claim/mailing.go"
+        "claim/mailing.go",
+        "claim/mailings.go"
       ],
       "code": [
         "claim.MsgNoMailingToRecord",
         "claim.MsgMailedOnFuture",
-        "claim.MsgMailedOnEarly"
+        "claim.MsgMailedOnEarly",
+        "claim.MsgMailedOnBeforeCare"
       ],
       "source": "[540.6](a)(4)",
       "quote": "\"upon its receipt by the department or its fiscal agent\"",
       "tag": "inferred",
       "scope": "generic",
-      "note": "The regulation counts the day the claim arrives, which nobody here can see. The screen says it must arrive within the days, and the record keeps the day it was mailed",
+      "note": "The regulation counts the day the claim arrives, which nobody here can see. The screen says it must arrive within the days, and the record keeps the day it was mailed. Every check is made as of that day, whenever it is recorded: the payer's days, the Claim's Problems and the Certification Statements ([#4232](https://github.com/markgoho/doula-cloud/issues/4232))",
       "allowed": {
         "because": "It only records what the Practice already did, and the screen states the stricter rule. A claim that arrives late is denied by the payer, and the Claim then shows that.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N46e",
+      "group": "ny-time",
+      "rule": "A mailed Claim the payer has not answered can be mailed again under the same number, within the reason's days and before the Claim's last day, and its standing counts from the newest mailing. It uses no resubmission",
+      "where": [
+        "claim/mailings.go"
+      ],
+      "code": [
+        "claim.MsgNoSecondMailing",
+        "claim.MsgMailedThatDay"
+      ],
+      "source": "[GB]",
+      "quote": "\"If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days of the date of notification\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words are about a claim the payer answered. No source read says what to do about a paper claim that never got an answer, so a second mailing is held to the same days as the first. Q-EMED-17",
+      "allowed": {
+        "because": "It only records what the Practice already did, and holds it to the stricter reading. If both arrive, the payer decides one and denies the other as a duplicate, and either answer finds the Claim by its number.",
         "until": "2027-03-31"
       }
     },
@@ -4084,6 +4107,14 @@
     }
   ],
   "notRules": [
+    {
+      "because": "Finds the mailing a correction names, and reads its day at noon so no time zone moves it",
+      "code": [
+        "claim.MsgMailingNotFound",
+        "claim.asOf=12",
+        "claim.errAnswered"
+      ]
+    },
     {
       "because": "Asks for what a person must say about a Client's consent",
       "code": [
