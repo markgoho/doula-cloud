@@ -83,6 +83,7 @@ The restore drill and the storage cost of the transaction logs are recorded on #
 - `/_app/immutable/` is `public, max-age=31536000, immutable`, since a file's name changes whenever its content does.
 - A missing path under `/_app/` is a `404`, not the shell as `200 text/html`, which the browser would run as a broken module.
 - Text files of 1 KiB or more are sent brotli or gzip, by what the browser accepts, as Hosting did. `Strict-Transport-Security: max-age=31536000` (no `preload`, no `includeSubDomains`) is on every response from a service with `WEB_ROOT` set, the API's included.
+- `Referrer-Policy: no-referrer` is on the same responses ([#4012](https://github.com/markgoho/doula-cloud/issues/4012)). A browser still sends `Origin` on a `fetch` under it, which is what `api/internal/csrf` checks, but sends `Origin: null` on a plain HTML form's POST, so the app and ops must not post one. The marketing site has such forms, so `firebase.json` sets `strict-origin-when-cross-origin` there.
 - The apps recover from skew they can still meet: `kit.version.pollInterval` (60 seconds) with `updated` makes the next navigation a full page load, and `app/src/lib/versionSkew.ts` reloads once, guarded for 30 seconds in `sessionStorage`, when a chunk fails to preload (`app/src/hooks.client.ts`, `ops/src/hooks.client.ts`).
 
 ## What stays by hand

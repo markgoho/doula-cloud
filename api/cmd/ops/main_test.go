@@ -71,6 +71,23 @@ func TestNewServer_ListensOnPORTWithThePoolCappedAtTheOpsShare(t *testing.T) {
 	}
 }
 
+func TestNewServer_SendsNoReferrerOnThePagesItServes(t *testing.T) {
+	env := map[string]string{tenantVar: testTenant, "WEB_ROOT": t.TempDir()}
+	server, db, err := newServer(t.Context(), envOf(env), fakeFactory, fakeAccounts)
+	if err != nil {
+		t.Fatalf("newServer: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+
+	for _, path := range []string{"/", "/api/session"} {
+		w := httptest.NewRecorder()
+		server.Handler.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+		if got := w.Header().Get("Referrer-Policy"); got != "no-referrer" {
+			t.Errorf("%s Referrer-Policy = %q, want no-referrer", path, got)
+		}
+	}
+}
+
 func TestNewServer_DefaultsToCloudRunsPort(t *testing.T) {
 	server, db, err := newServer(t.Context(), envOf(map[string]string{tenantVar: testTenant}), fakeFactory, fakeAccounts)
 	if err != nil {

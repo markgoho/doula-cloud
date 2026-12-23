@@ -18,7 +18,12 @@ import (
 	"doula-cloud/api/internal/httpcompress"
 )
 
-const hstsValue = "max-age=31536000"
+const (
+	hstsValue = "max-age=31536000"
+	// referrerPolicyValue is no-referrer and not same-origin: Cloud Run logs
+	// the referring page of a request to our own origin too (#4012).
+	referrerPolicyValue = "no-referrer"
+)
 
 var contentTypes = map[string]string{
 	".css":         "text/css; charset=utf-8",
@@ -83,9 +88,9 @@ func Mount(apiHandler, staticHandler http.Handler) http.Handler {
 }
 
 // MountDir mounts static files from dir alongside apiHandler when dir is
-// non-empty, and sends Strict-Transport-Security on every response, API
-// included; otherwise it returns apiHandler unchanged. Local dev and e2e
-// leave WEB_ROOT unset so Vite serves the frontend.
+// non-empty, and sends Strict-Transport-Security and Referrer-Policy on every
+// response, API included; otherwise it returns apiHandler unchanged. Local dev
+// and e2e leave WEB_ROOT unset so Vite serves the frontend.
 func MountDir(apiHandler http.Handler, dir string) http.Handler {
 	dir = strings.TrimSpace(dir)
 	if dir == "" {
@@ -94,6 +99,7 @@ func MountDir(apiHandler http.Handler, dir string) http.Handler {
 	mounted := Mount(apiHandler, New(os.DirFS(dir)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Strict-Transport-Security", hstsValue)
+		w.Header().Set("Referrer-Policy", referrerPolicyValue)
 		mounted.ServeHTTP(w, r)
 	})
 }
