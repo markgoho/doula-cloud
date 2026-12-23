@@ -19,7 +19,7 @@ var sealedColumns = regexp.MustCompile(`\bmember_id\b|\bclient_erasure_holds\b|\
 
 // openers are the names that hand out a sealed value without a query of their
 // own: a shared column list, and the one unseal that records nothing.
-var openers = []string{"payerColumns", "claimIdentityQuery", "claimFilesQuery", "OpenUnrecorded"}
+var openers = []string{"payerColumns", "claimIdentityQuery", "claimFilesQuery", "waitingFiles", "OpenUnrecorded"}
 
 const (
 	records  = "records the read"
@@ -33,7 +33,10 @@ const (
 // and what keeps the record of reads whole there. A new one fails the test
 // below until it is listed: record the read, or say why there is none.
 var readers = map[string]string{
+	"claim.loadWaiting":                "applied to its own Claim as on arrival, and no reader is given it",
+	"claim.markWaiting":                noValue,
 	"claim.storeFile":                  written,
+	"claim.waitingFiles":               shared,
 	"claimcharge.draftServices":        noValue,
 	"client.ClaimHeld":                 noValue,
 	"client.ReadClaimIdentity":         records,
