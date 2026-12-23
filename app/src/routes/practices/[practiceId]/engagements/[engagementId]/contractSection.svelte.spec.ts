@@ -1,0 +1,400 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiFetchWithSession } from '#testing/apiMock.js';
+import { contractScreen, draftOf } from '#testing/contractSection.js';
+import { defined } from '#testing/defined.js';
+import type { Contract } from '#lib/contract.js';
+import type { EngagementSummary } from '#lib/engagementDetail.js';
+import { noteWrite } from '#lib/heldReads.svelte.js';
+import type { Rate } from '#lib/rates.js';
+import { jsonResponse } from '#lib/testResponse.js';
+import { sent, settle } from '#testing/sectionCalls.js';
+import { ContractSection, type ContractScreen } from './contractSection.svelte.js';
+import { EngagementFacts } from './engagementFacts.svelte.js';
+import { contract as signed, detail } from './page.fixture.js';
+
+vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
+vi.mock('$app/state', () => import('#testing/routePage.js'));
+
+const base = '/api/practices/practice-1';
+const path = `${base}/engagements/engagement-1/contract`;
+const rates = `${base}/rates`;
+
+const birthRate: Rate[] = [{ kind: 'birth', amountCents: 150_000 }, { kind: 'postpartum' }];
+const noRates: Rate[] = [{ kind: 'birth' }, { kind: 'postpartum' }];
+const voided: Contract = { ...signed, status: 'voided' };
+
+type Answer = (path: string, init?: RequestInit) => Response | Promise<Response> | undefined;
+
+interface SetupOptions {
+	stored?: Contract;
+	rateCard?: Rate[];
+	engagement?: Partial<EngagementSummary>;
+	answer?: Answer;
+	screen?: Partial<ContractScreen>;
+}
+
+function setup({ stored = draftOf(), rateCard = birthRate, engagement, answer, screen }: SetupOptions = {}) {
+	apiFetchWithSession.mockImplementation(async (asked: string, init?: RequestInit) => {
+		const overridden = await answer?.(asked, init);
+		if (overridden) return overridden;
+		return jsonResponse(asked === rates ? { rates: rateCard } : stored);
+	});
+	const current: EngagementSummary = { ...detail, kind: 'birth', hasContract: true, ...engagement };
+	const facts = new EngagementFacts(
+		() => current,
+		() => Promise.resolve(current)
+	);
+	const changed = vi.spyOn(facts, 'changed');
+	const acted = { say: vi.fn(), clear: vi.fn() };
+	const section = new ContractSection(contractScreen({ facts, acted, ...screen }));
+	return { section, facts, changed, acted };
+}
+
+async function loaded(options?: SetupOptions) {
+	const set = setup(options);
+	await set.section.load();
+	apiFetchWithSession.mockClear();
+	return set;
+}
+
+const refusing = (suffix: string, message: string): Answer => (asked, init) =>
+	init?.method && asked.endsWith(suffix) ? jsonResponse(message, 409) : undefined;
+
+const submit = () => new SubmitEvent('submit', { cancelable: true });
+
+const asked = () => apiFetchWithSession.mock.calls.map(([called]) => called);
+
+beforeEach(() => {
+	apiFetchWithSession.mockReset();
+	noteWrite(`${base}/between-cases`);
+});
+
+describe('ContractSection reads', () => {
+	it('reads the Contract, and no rates while one stands', async () => {
+		const { section } = setup();
+		expect(section.isRead).toBe(false);
+		expect(section.line).toEqual({ pending: true });
+
+		await section.load();
+
+		expect(asked()).toEqual([path]);
+		expect(section.isRead).toBe(true);
+		expect(section.status).toBe('draft');
+		expect(section.line).toEqual({ words: 'Draft, not sent', tone: 'warning' });
+		expect(section.feeRows).toEqual([{ label: 'Fee', value: defined(signed.values.price) }]);
+		expect(section.editableFields).not.toContain('price');
+		expect(section.missingFields).toEqual([]);
+		expect(section.canCreate).toBe(false);
+		expect(section.isRateMissing).toBe(false);
+	});
+
+	it('asks for no Contract where the Engagement has none, and reads the rates', async () => {
+		const { section } = setup({ engagement: { hasContract: false } });
+
+		await section.load();
+
+		expect(asked()).toEqual([rates]);
+		expect(section.isRead).toBe(true);
+		expect(section.line).toEqual({ words: 'None yet' });
+		expect(section.canCreate).toBe(true);
+		expect(section.missingFields).toEqual([]);
+		expect(section.editableFields).toEqual([]);
+		expect(section.feeRows).toEqual([]);
+		expect(section.isEarlierPdf).toBe(false);
+	});
+
+	it('says there is no rate for the kind of care', async () => {
+		const { section } = setup({ engagement: { hasContract: false }, rateCard: noRates });
+
+		await section.load();
+
+		expect(section.kind).toBe('birth');
+		expect(section.isRateMissing).toBe(true);
+		expect(section.canCreate).toBe(false);
+	});
+
+	it('moves the block with the kind of care, with no second read', async () => {
+		const { section, facts } = setup({ engagement: { hasContract: false } });
+		await section.load();
+		apiFetchWithSession.mockClear();
+
+		await facts.changed('planChanged', { kind: 'postpartum' });
+
+		expect(section.isRateMissing).toBe(true);
+		expect(section.canCreate).toBe(false);
+		expect(asked()).not.toContain(rates);
+	});
+
+	it('creates none for an erased Client', async () => {
+		const { section } = setup({ engagement: { hasContract: false, clientStanding: 'erased' } });
+
+		await section.load();
+
+		expect(section.canCreate).toBe(false);
+	});
+
+	it('says the rates could not be read, and creates none', async () => {
+		const { section } = setup({
+			engagement: { hasContract: false },
+			answer: (called) => (called === rates ? jsonResponse('rates are down', 500) : undefined)
+		});
+
+		await section.load();
+
+		expect(section.ratesError).toBe('rates are down');
+		expect(section.canCreate).toBe(false);
+	});
+
+	it('says the Contract could not be read, never that there is none, and reads it again on request', async () => {
+		let isDown = true;
+		const { section } = setup({
+			answer: () => (isDown ? jsonResponse('contract is down', 500) : undefined)
+		});
+
+		await section.load();
+
+		expect(section.isUnread).toBe(true);
+		expect(section.error).toBe('contract is down');
+		expect(section.line).toMatchObject({ words: expect.stringMatching(/could not be read/i) as unknown });
+
+		isDown = false;
+		await section.load();
+
+		expect(section.isUnread).toBe(false);
+		expect(section.status).toBe('draft');
+	});
+
+	it.each<[string, Contract, string]>([
+		['signed', { ...signed, voidRequests: [] }, 'Signed '],
+		['signed with a void asked for', signed, 'Void requested'],
+		['sent', draftOf({ status: 'sent', sent: signed.sent }), 'Sent '],
+		['voided', voided, 'Voided']
+	])('words the line for a Contract that is %s', async (_name, stored, words) => {
+		const { section } = await loaded({ stored });
+
+		expect(section.line).toMatchObject({ words: expect.stringMatching(`^${words}`) as unknown });
+	});
+
+	it('draws what it last read while the new read is out, but not over an open form', async () => {
+		await loaded();
+		const answered = Promise.withResolvers<Response>();
+		const { section } = setup({ answer: () => answered.promise });
+
+		await section.load();
+		expect(section.status).toBe('draft');
+		section.openForm();
+		answered.resolve(jsonResponse(draftOf({ status: 'sent' })));
+		await settle();
+
+		expect(section.status).toBe('draft');
+	});
+
+	it.each<[string, Contract, boolean]>([
+		['a Draft beside an earlier one with a signed PDF', draftOf({ hasSignedPdf: true, earlier: signed.earlier }), true],
+		['a sent one beside an earlier one', draftOf({ status: 'sent', hasSignedPdf: true, earlier: signed.earlier }), true],
+		['a Draft with no earlier one', draftOf({ hasSignedPdf: true, earlier: undefined }), false],
+		['a signed one', signed, false]
+	])('knows whose the signed PDF is on %s', async (_name, stored, isEarlier) => {
+		const { section } = await loaded({ stored });
+
+		expect(section.isEarlierPdf).toBe(isEarlier);
+	});
+
+	it.each([
+		['an Owner', ['owner'], false, true, true],
+		['an Admin', ['admin'], false, true, true],
+		['an employed Doula', ['doula'], false, false, true],
+		['a contractor Doula', ['doula'], true, false, false]
+	])('lets %s decide and read money by role', (_name, roles, isContractor, canDecide, canReadMoney) => {
+		const { section } = setup({
+			screen: { session: () => ({ ...contractScreen({ facts: setup().facts }).session(), roles, isContractor }) }
+		});
+
+		expect(section.canDecide).toBe(canDecide);
+		expect(section.canReadMoney).toBe(canReadMoney);
+	});
+});
+
+describe('ContractSection writes', () => {
+	it('creates a Draft and opens its merge fields, then says the Contract changed', async () => {
+		const { section, changed, acted } = await loaded({ engagement: { hasContract: false } });
+
+		await section.create();
+
+		expect(sent()[0]).toEqual(['POST', path, undefined]);
+		expect(section.isFormOpen).toBe(true);
+		expect(section.draft).toEqual(draftOf().values);
+		expect(acted.clear).toHaveBeenCalled();
+		expect(changed).toHaveBeenCalledWith('contractChanged');
+	});
+
+	it('creates a Draft with nothing to fill in without opening a form', async () => {
+		const { section } = await loaded({
+			engagement: { hasContract: false },
+			stored: draftOf({ mergeFields: [], values: {} })
+		});
+
+		await section.create();
+
+		expect(section.isFormOpen).toBe(false);
+	});
+
+	it('cancels a change and keeps what was saved', async () => {
+		const { section } = await loaded();
+		section.openForm();
+		section.changeValue('scope_of_service', 'Something else');
+
+		section.cancelForm();
+
+		expect(section.isFormOpen).toBe(false);
+		expect(section.isOpenerRefocused).toBe(true);
+		section.openForm();
+		expect(section.draft.scope_of_service).toBe(draftOf().values.scope_of_service);
+		expect(section.isOpenerRefocused).toBe(false);
+	});
+
+	it('saves the edited fields without the price, closes the form and says so', async () => {
+		const { section, changed, acted } = await loaded();
+		section.openForm();
+		section.changeValue('scope_of_service', 'Two Visits');
+
+		await section.save(submit());
+
+		const [method, , body] = defined(sent()[0]);
+		expect(method).toBe('PUT');
+		expect(body).toMatchObject({ values: { scope_of_service: 'Two Visits' } });
+		expect((body as { values: object }).values).not.toHaveProperty('price');
+		expect(section.isFormOpen).toBe(false);
+		expect(acted.say).toHaveBeenCalledWith('Contract saved.');
+		expect(changed).toHaveBeenCalledWith('contractChanged');
+	});
+
+	it('sends the Contract and says so', async () => {
+		const { section, changed, acted } = await loaded({
+			answer: (called) => (called.endsWith('/send') ? jsonResponse(draftOf({ status: 'sent' })) : undefined)
+		});
+
+		await section.send();
+
+		expect(sent()[0]).toEqual(['POST', `${path}/send`, undefined]);
+		expect(section.status).toBe('sent');
+		expect(acted.say).toHaveBeenCalledWith('Contract sent.');
+		expect(changed).toHaveBeenCalledWith('contractChanged');
+	});
+
+	it('sends once on a double press, and is busy while it is out', async () => {
+		const answered = Promise.withResolvers<Response>();
+		const { section } = await loaded({ answer: (called) => (called.endsWith('/send') ? answered.promise : undefined) });
+
+		const first = section.send();
+		const second = section.send();
+		expect(section.isBusy).toBe(true);
+		answered.resolve(jsonResponse(draftOf({ status: 'sent' })));
+		await Promise.all([first, second]);
+
+		expect(asked().filter((called) => called.endsWith('/send'))).toHaveLength(1);
+		expect(section.isBusy).toBe(false);
+	});
+
+	it.each([
+		['create', '/contract', (section: ContractSection) => section.create()],
+		['save', '/contract', (section: ContractSection) => section.save(submit())],
+		['send', '/send', (section: ContractSection) => section.send()]
+	])('says why a %s was refused, and reports no change', async (_name, suffix, act) => {
+		const { section, changed, acted } = await loaded({ answer: refusing(suffix, 'contract is no longer a draft') });
+
+		await act(section);
+
+		expect(section.error).toBe('contract is no longer a draft');
+		expect(acted.say).not.toHaveBeenCalled();
+		expect(changed).not.toHaveBeenCalled();
+	});
+
+	it.each<[string, string, (section: ContractSection) => Promise<void>, unknown]>([
+		['remind', '/remind', (section) => section.remind(), undefined],
+		['void', '/void', (section) => section.voidContract(), undefined],
+		['ask to void', '/void-request', (section) => section.requestVoid('Moved away'), { reason: 'Moved away' }],
+		[
+			'decline a void request',
+			'/void-request/void-request-1/decline',
+			(section) => section.declineVoidRequest('void-request-1', 'Still on'),
+			{ reason: 'Still on' }
+		]
+	])('takes the answer of a %s', async (_name, suffix, act, body) => {
+		const { section, changed } = await loaded({
+			stored: signed,
+			answer: (called) => (called === `${path}${suffix}` ? jsonResponse(voided) : undefined)
+		});
+
+		await act(section);
+
+		expect(sent()[0]).toEqual(['POST', `${path}${suffix}`, body]);
+		expect(section.status).toBe('voided');
+		expect(changed).toHaveBeenCalledOnce();
+	});
+
+	it.each<[string, (section: ContractSection) => Promise<void>]>([
+		['remind', (section) => section.remind()],
+		['void', (section) => section.voidContract()],
+		['ask to void', (section) => section.requestVoid('Moved away')],
+		['decline a void request', (section) => section.declineVoidRequest('void-request-1', 'Still on')]
+	])('throws a refused %s to the Button that asked, and reports no change', async (_name, act) => {
+		const { section, changed } = await loaded({ stored: signed, answer: refusing('', 'contract is not signed') });
+
+		await expect(act(section)).rejects.toThrow('contract is not signed');
+		expect(changed).not.toHaveBeenCalled();
+		expect(section.status).toBe('signed');
+	});
+
+	it('writes nothing to void where there is no Contract', async () => {
+		const { section, changed } = setup({ engagement: { hasContract: false } });
+
+		await section.voidContract();
+		await section.requestVoid('Moved away');
+		await section.declineVoidRequest('void-request-1', 'Still on');
+
+		expect(asked()).toEqual([]);
+		expect(changed).not.toHaveBeenCalled();
+	});
+
+	it('reads the rates after a void, and only once', async () => {
+		const { section, changed } = await loaded({
+			stored: signed,
+			answer: (called) => (called.endsWith('/void') ? jsonResponse(voided) : undefined)
+		});
+
+		await section.voidContract();
+		await section.voidContract();
+
+		expect(changed).toHaveBeenCalledWith('contractVoided');
+		expect(asked().filter((called) => called === rates)).toHaveLength(1);
+		expect(section.canCreate).toBe(true);
+	});
+
+	it('reports a void as made when the rates cannot be read after it', async () => {
+		const { section } = await loaded({
+			stored: signed,
+			answer: (called) => {
+				if (called === rates) return jsonResponse('rates are down', 500);
+				return called.endsWith('/void') ? jsonResponse(voided) : undefined;
+			}
+		});
+
+		await section.voidContract();
+
+		expect(section.status).toBe('voided');
+		expect(section.error).toBe('');
+		expect(section.ratesError).toBe('rates are down');
+	});
+
+	it('downloads the signed PDF', async () => {
+		const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+		const { section } = setup({ answer: () => new Response(new Blob(['%PDF-1.4']), { status: 200 }) });
+
+		await section.downloadSignedPdf();
+
+		expect(asked()).toEqual([`${path}/pdf`]);
+		expect(clicked).toHaveBeenCalled();
+		clicked.mockRestore();
+	});
+});

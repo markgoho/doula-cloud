@@ -22,7 +22,7 @@ import {
 	onCallPanel,
 	session
 } from './page.fixture.js';
-import { REMIND_WITHHELD_WORDS, type Contract, type RemindWithheld } from '#lib/contract.js';
+import { type Contract } from '#lib/contract.js';
 import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
 import { OUTCOME_KEPT_ON_COMPLETED } from '#lib/engagementDetail.js';
 import type { Rate } from '#lib/rates.js';
@@ -36,6 +36,7 @@ import { defined } from '#testing/defined.js';
 import { followTheRecordAddress, openSection as openRecordSection } from '#testing/recordAddress.svelte.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { draftOf } from '#testing/contractSection.js';
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 /*
@@ -1688,25 +1689,6 @@ function pdfBlobResponse(): Response {
 // #255: the Client's portal-invite state, shown as standing information
 // on the summary, and the Contract section's own block while she has
 // never been invited.
-/*
- * The fixture's Contract, back in draft (#885). A draft is not this
- * route's happy path -- the fixture ships the signed Contract, the one
- * status that renders the section's own controls -- so it is written as a
- * departure from the fixture rather than as a second Contract of its own
- * (`.claude/rules/svelte-tests.md`). The two fields only a signed
- * Contract can carry are dropped rather than overwritten: a draft has no
- * price change to report and no void to have been asked for. hasSignedPdf
- * goes back to false with them: an Engagement whose only Contract is this
- * Draft has no signed PDF anywhere, and leaving the fixture's true would
- * put a download control into every test below that means a plain Draft.
- */
-function draftOf(overrides: Partial<Contract> = {}): Contract {
-	const draft: Contract = { ...fixtureContract, status: 'draft', hasSignedPdf: false };
-	delete draft.amountChangedAt;
-	delete draft.voidRequests;
-	return { ...draft, ...overrides };
-}
-
 describe("the Client's portal-invite state and the Contract section's block (#255)", () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
@@ -1847,130 +1829,6 @@ function mockContract(contract: Contract) {
 	respondFromFixture((path) => (path.endsWith('/contract') ? jsonResponse(contract) : undefined));
 }
 
-// #2004: the Contract's text is behind a disclosure, closed.
-async function openContractText() {
-	await testPage.getByText('Read the Contract text').click();
-}
-
-describe("the Contract's merge-field completeness block and filled-text render (#258)", () => {
-	beforeEach(() => {
-		apiFetchWithSession.mockReset();
-	});
-
-	// clientPortalInviteStatus: 'accepted' throughout, so #255's own block
-	// never engages here -- this block is only about #258's own precondition.
-	it('renders the Contract prose with merge values substituted, on the Staff side', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf()),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		// The substitution is what is asserted, so the expected text is
-		// built from the fixture's own values rather than restated: the
-		// two placeholders either side of "between … and …" have to have
-		// been replaced by the Practice's name and the Client's. The text is
-		// behind its disclosure, closed (#2004).
-		await openContractText();
-		await expect
-			.element(
-				testPage.getByText(
-					`between ${fixtureContract.values.practice_name} and ${fixtureContract.values.client_name}`,
-					{ exact: false }
-				)
-			)
-			.toBeVisible();
-	});
-
-	it('withholds Send Contract and names the blank fields while any merge field is unfilled', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf({ values: { ...fixtureContract.values, practice_name: '' } })),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await expect
-			.element(
-				testPage.getByText(/fill in every merge field before sending the contract\. missing: practice name\./i)
-			)
-			.toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Send Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('enables Send Contract once every merge field has a value', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf()),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-	});
-
-	// #1776: a Practice's template can hold no merge field at all. The BFF
-	// answers such a Contract with `mergeFields: []`, and the page must
-	// render it with nothing to fill in rather than fail.
-	it('renders a Contract whose prose holds no merge field, with Send Contract enabled', async () => {
-		const prose = 'This agreement has no fields to fill in.';
-		await setupWithContract(
-			() => mockContract(draftOf({ prose, mergeFields: [], values: {} })),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await openContractText();
-		await expect.element(testPage.getByText(prose)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-		expect(testPage.getByText(/fill in every merge field/i).elements()).toHaveLength(0);
-	});
-});
-
-// #1876: Save sends only the merge fields ContractForm offers for editing,
-// and price is never one of them, so a Draft with no other merge field has
-// nothing to save. The page must not offer a Save control that does nothing.
-describe('the Save Contract control on a Draft with no editable merge field (#1876)', () => {
-	beforeEach(() => {
-		apiFetchWithSession.mockReset();
-	});
-
-	it('does not offer Save Contract when the Draft holds no merge field', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf({ prose: 'This agreement has no fields to fill in.', mergeFields: [], values: {} })),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-		expect(testPage.getByRole('button', { name: 'Save Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('does not offer Save Contract when price is the only merge field', async () => {
-		await setupWithContract(
-			() =>
-				mockContract(
-					draftOf({ prose: 'The fee is {{price}}.', mergeFields: ['price'], values: { price: '$1,200.00' } })
-				),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('button', { name: 'Send Contract' })).toBeEnabled();
-		expect(testPage.getByRole('button', { name: 'Save Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('offers Save Contract when the Draft holds an editable merge field, once its change is opened', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf()),
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-
-		await expect.element(testPage.getByRole('button', { name: 'Save Contract' })).toBeVisible();
-	});
-});
-
 // #2004: the Contract is facts first; a Draft's merge fields are a form
 // only when asked, which edits a copy, and a save or a send returns to
 // the facts with a status that takes focus.
@@ -1980,33 +1838,6 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 	});
 
 	const accepted = { ...fixtureDetail, clientPortalInviteStatus: 'accepted' as const };
-
-	it('shows the status and fee as rows and no field, with the text behind a closed disclosure', async () => {
-		await setupWithContract(() => mockContract(draftOf()), accepted);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
-		await expect.element(testPage.getByText(defined(fixtureContract.values.price))).toBeVisible();
-		expect(testPage.getByRole('textbox', { name: 'Scope of service' }).elements()).toHaveLength(0);
-		await expect.element(testPage.getByText('Read the Contract text')).toBeVisible();
-	});
-
-	it('opens the merge fields with the form heading focused, and Cancel keeps what was saved', async () => {
-		await setupWithContract(() => mockContract(draftOf()), accepted);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Draft Contract' })).toHaveFocus();
-		await testPage.getByLabelText('Scope of service').fill('Something else');
-		await testPage.getByRole('button', { name: 'Cancel' }).click();
-		// #2103: back on the opener, not on the page.
-		await expect.element(testPage.getByRole('button', { name: 'Change the Draft Contract' })).toHaveFocus();
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-
-		await expect
-			.element(testPage.getByLabelText('Scope of service'))
-			.toHaveValue(fixtureContract.values.scope_of_service);
-	});
 
 	it('saves only the edited fields, returns to the facts and says so, focused', async () => {
 		await setupWithContract(() => {
@@ -2031,98 +1862,6 @@ describe('the Contract read first, and its change only when asked (#2004)', () =
 		const sent = JSON.parse((put![1] as RequestInit).body as string) as { values: Record<string, string> };
 		expect(sent.values.scope_of_service).toBe('Two visits');
 		expect(sent.values).not.toHaveProperty('price');
-	});
-
-	it('keeps the form open beside the refusal when a save is refused', async () => {
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-				if (path.endsWith('/contract') && init?.method === 'PUT') {
-					return Promise.resolve(jsonResponse('contract is no longer a draft', 409));
-				}
-				if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftOf()));
-				return respond(path);
-			});
-		}, accepted);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-		await testPage.getByRole('button', { name: 'Save Contract' }).click();
-
-		await expect.element(testPage.getByText('contract is no longer a draft')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Save Contract' })).toBeVisible();
-	});
-
-	it('sends the Contract and says so, focused', async () => {
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string) => {
-				if (path.endsWith('/contract/send')) return Promise.resolve(jsonResponse(draftOf({ status: 'sent' })));
-				if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftOf()));
-				return respond(path);
-			});
-		}, accepted);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Send Contract' }).click();
-
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract sent.' })).toHaveFocus();
-		await expect.element(contractRegion().getByText(`Waiting for ${accepted.clientName}`)).toBeVisible();
-	});
-
-	it('sends a sent Contract again and shows the latest send and the first one (#2951)', async () => {
-		const sentLongAgo = { at: '2020-01-02T15:00:00Z', by: 'Dee Whitlock' };
-		const reminded = { at: new Date().toISOString(), by: 'Dee Whitlock', delivery: 'queued' as const };
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string) => {
-				if (path.endsWith('/contract/remind')) {
-					return Promise.resolve(jsonResponse(draftOf({ status: 'sent', sent: sentLongAgo, reminded, canRemindOn: '2099-01-02' })));
-				}
-				if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftOf({ status: 'sent', sent: sentLongAgo, canRemind: true })));
-				return respond(path);
-			});
-		}, accepted);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Send it again' }).click();
-
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Sent again.' })).toBeVisible();
-		await expect.element(testPage.getByText(/^First sent /)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
-	});
-
-	it.each(Object.entries(REMIND_WITHHELD_WORDS))('says why Remind is withheld: %s (#2981)', async (reason, words) => {
-		const sentLongAgo = { at: '2020-01-02T15:00:00Z', by: 'Dee Whitlock' };
-		await setupWithContract(() => {
-			const respond = toApiResponder(fixture);
-			apiFetchWithSession.mockImplementation((path: string) =>
-				path.endsWith('/contract')
-					? Promise.resolve(jsonResponse(draftOf({ status: 'sent', sent: sentLongAgo, remindWithheld: reason as RemindWithheld })))
-					: respond(path)
-			);
-		}, accepted);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText(words.sentence)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Send it again' })).not.toBeInTheDocument();
-	});
-
-	it('opens a new Draft at its merge fields', async () => {
-		await setupWithContract(() => {
-			mockNoContract(birthRateOnly);
-			const fromFixture = apiFetchWithSession.getMockImplementation()!;
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-				path.endsWith('/contract') && init?.method === 'POST'
-					? Promise.resolve(jsonResponse(draftOf()))
-					: fromFixture(path, init)
-			);
-		}, fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Create a Draft Contract' }).click();
-
-		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Draft Contract' })).toHaveFocus();
 	});
 });
 
@@ -2216,50 +1955,10 @@ const birthRateOnly: Rate[] = [
 	{ kind: 'birth', amountCents: 150_000 },
 	{ kind: 'postpartum' }
 ];
-const noRates: Rate[] = [
-	{ kind: 'birth' },
-	{ kind: 'postpartum' }
-];
 
 describe('Create Draft Contract with no rate for the Engagement kind (#1885)', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
-	});
-
-	it('withholds Create Draft Contract and links an Owner to the Rates page', async () => {
-		await setupWithContract(() => mockNoContract(noRates), fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await expect
-			.element(testPage.getByText('Your Practice has no birth rate yet, so you cannot create a Contract.'))
-			.toBeVisible();
-		await expect
-			.element(testPage.getByRole('link', { name: 'Set the birth rate' }))
-			.toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('tells a Doula who can set the rate, with no link to a page the Doula cannot use', async () => {
-		await setupWithContract(() => mockNoContract(noRates), fixtureDetail, sessionFor(['doula']));
-		await openSection('Contract');
-
-		await expect
-			.element(
-				testPage.getByText(
-					'Your Practice has no birth rate yet, so you cannot create a Contract. Ask an owner or admin to set one.'
-				)
-			)
-			.toBeVisible();
-		expect(testPage.getByRole('link', { name: 'Set the birth rate' }).elements()).toHaveLength(0);
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('offers Create Draft Contract when the Engagement kind has a rate', async () => {
-		await setupWithContract(() => mockNoContract(birthRateOnly), fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
-		expect(testPage.getByText(/no birth rate yet/i).elements()).toHaveLength(0);
 	});
 
 	it('moves the block when the kind changes to one with no rate, with no second read', async () => {
@@ -2289,18 +1988,6 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 		await expect
 			.element(testPage.getByRole('link', { name: 'Set the postpartum rate' }))
 			.toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
-	});
-
-	it('withholds Create Draft Contract and shows the refusal when the rates do not load', async () => {
-		await setupWithContract(
-			() => mockNoContract(jsonResponse('rates are down', 500)),
-			fixtureDetail,
-			ownerSession
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('rates are down')).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
 	});
 });
@@ -2341,18 +2028,6 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 			.toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
-	});
-
-	it('offers no Contract to create for an erased Client (#2990)', async () => {
-		await setupWithContract(
-			() => mockNoContract(birthRateOnly),
-			{ ...fixtureDetail, clientStanding: 'erased', clientHasEmail: false },
-			ownerSession
-		);
-		await openSection('Contract');
-
-		await expect.element(contractRegion().getByText('No Contract yet.')).toBeVisible();
-		expect(contractRegion().getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
 	});
 
 	it('says an erased Client was erased in the empty Contract section, once (#2994)', async () => {
@@ -2417,14 +2092,6 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
 		expect(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 		expect(contractRegion().getByText(/portal/).elements()).toHaveLength(0);
-	});
-
-	it('shows no action row with no email address and no rate', async () => {
-		await setupWithContract(() => mockNoContract(noRates), { ...fixtureDetail, clientHasEmail: false }, ownerSession);
-		await openSection('Contract');
-
-		await expect.element(contractRegion().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.')).toBeVisible();
-		expect(contractRegion().getByRole('button').elements()).toHaveLength(0);
 	});
 });
 
@@ -2555,118 +2222,6 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
 		await expect.element(testPage.getByText(/^Aug 14(, 2026)? as Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
 	});
-
-	it('fetches the pdf path when an Owner clicks download', async () => {
-		await setupWithRoles(['owner'], pdfBlobResponse());
-		await openSection('Contract');
-		await testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
-
-		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/engagements/engagement-1/contract/pdf');
-	});
-
-	it('reports a failed pdf fetch in words (#305 is what fails this locally/in CI)', async () => {
-		await setupWithRoles(['owner'], new Response('signed PDF not found', { status: 500 }));
-		await openSection('Contract');
-		await testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
-
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('signed PDF not found');
-	});
-});
-
-// #1119: the page passes the Contract's own hasSignedPdf through to
-// ContractStatus, so the control follows the PDF rather than the status.
-// Voiding a Contract used to take the Practice's copy of it off the
-// screen, while the endpoint went on serving it (#299).
-describe('the Contract PDF download survives a void (#1119)', () => {
-	beforeEach(() => {
-		apiFetchWithSession.mockReset();
-	});
-
-	it('offers the download on a voided Contract whose signed PDF still exists', async () => {
-		await setupWithContract(
-			() => mockContract({ ...fixtureContract, status: 'voided', hasSignedPdf: true }),
-			fixtureDetail,
-			session
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('No longer active')).toBeVisible();
-		await expect
-			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
-			.toBeVisible();
-	});
-
-	it('offers no download on a voided Contract that was never signed', async () => {
-		await setupWithContract(
-			() => mockContract({ ...fixtureContract, status: 'voided', hasSignedPdf: false }),
-			fixtureDetail,
-			session
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('No longer active')).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
-	});
-});
-
-// #1229: a fresh Draft (created after #72's recreate-after-void flow)
-// beside an older signed-and-voided Contract used to read "Status: draft"
-// next to the download control with nothing saying the PDF is the earlier
-// Contract's, not the Draft's -- a reader could only conclude the Draft
-// had somehow been signed.
-describe('a recreated Draft names the PDF as a previous Contract\'s (#1229)', () => {
-	beforeEach(() => {
-		apiFetchWithSession.mockReset();
-	});
-
-	it('names the earlier Contract on a fresh Draft beside an older signed-and-voided one', async () => {
-		await setupWithContract(
-			() => mockContract(draftOf({ hasSignedPdf: true })),
-			fixtureDetail,
-			session
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
-		await expect
-			.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE))
-			.toBeVisible();
-		await expect
-			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
-			.toBeVisible();
-	});
-
-	it('puts the earlier Contract’s PDF and its notice under "Earlier Contract", not among the Draft’s acts', async () => {
-		await setupWithContract(
-			() =>
-				mockContract(
-					draftOf({
-						hasSignedPdf: true,
-						earlier: [{ id: 'earlier-1', voidedAt: '2026-11-09T15:00:00Z', voidedBy: 'Dee Whitlock', voidedByErasure: false }]
-					})
-				),
-			fixtureDetail,
-			session
-		);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('heading', { name: 'Earlier Contract' })).toBeVisible();
-		expect(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE).elements()).toHaveLength(1);
-		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(1);
-		const heading = testPage.getByRole('heading', { name: 'Earlier Contract' }).element();
-		const button = testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).element();
-		expect(heading.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-	});
-
-	it('adds no notice on a plain Draft with no signed PDF anywhere on the Engagement', async () => {
-		await setupWithContract(() => mockContract(draftOf()), fixtureDetail, session);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('Not sent yet')).toBeVisible();
-		await expect
-			.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE))
-			.not.toBeInTheDocument();
-	});
 });
 
 /*
@@ -2700,27 +2255,6 @@ function mockVoidedThenNext(rates: Rate[], first: Contract = voidedSigned) {
 describe('a voided Contract offers the next one (#2260)', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
-	});
-
-	it.each([
-		{ reader: 'an Owner', readerSession: ownerSession },
-		{ reader: 'an employee Doula', readerSession: sessionFor(['doula']) }
-	])('offers $reader Create a Draft Contract beside the voided one', async ({ readerSession }) => {
-		await setupWithContract(() => mockVoidedThenNext(birthRateOnly), fixtureDetail, readerSession);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText('No longer active')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
-	});
-
-	it('withholds it with the reason when the Engagement kind has no rate', async () => {
-		await setupWithContract(() => mockVoidedThenNext(noRates), fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await expect
-			.element(testPage.getByText('Your Practice has no birth rate yet, so you cannot create a Contract.'))
-			.toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
 	});
 
 	it('voids a signed Contract, starts the next Draft, and names the signed PDF as the earlier one', async () => {
@@ -2757,24 +2291,6 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		// with the page, then again after each act.
 		const activityCalls = apiFetchWithSession.mock.calls.filter(([path]) => String(path).includes('/activity'));
 		expect(activityCalls).toHaveLength(3);
-	});
-
-	it('keeps the voided Contract and says why when the next one is refused', async () => {
-		await setupWithContract(() => {
-			mockVoidedThenNext(birthRateOnly);
-			const voidedFirst = apiFetchWithSession.getMockImplementation()!;
-			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
-				path.endsWith('/contract') && init?.method === 'POST'
-					? Promise.resolve(jsonResponse('a Contract that is not voided already exists', 409))
-					: voidedFirst(path, init)
-			);
-		}, fixtureDetail, ownerSession);
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Create a Draft Contract' }).click();
-
-		await expect.element(testPage.getByText('a Contract that is not voided already exists')).toBeVisible();
-		await expect.element(testPage.getByText('No longer active')).toBeVisible();
 	});
 });
 
@@ -4568,14 +4084,6 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await expect.element(testPage.getByText('Read the Contract text')).not.toBeInTheDocument();
 	});
 
-	it('keeps the Contracts a voided one replaced as history under their own anchors (#2958)', async () => {
-		await setupMoney(session);
-		await openSection('Contract');
-
-		await expect.element(testPage.getByRole('heading', { name: 'Earlier Contract' })).toBeVisible();
-		await expect.element(testPage.getByText('Jul 2, 2026 by Anne-Marie Ochieng-Whitfield')).toBeVisible();
-	});
-
 	it('shows a contractor the terms she accepted beside her fee (#2269)', async () => {
 		await setupMoney(contractorReader, {
 			...fixtureDetail,
@@ -4585,14 +4093,6 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 
 		await expect.element(testPage.getByText('Your terms', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText('Backup for the birth, on call from 38 weeks.')).toBeVisible();
-	});
-
-	it('draws no fee row for a reader the BFF sends no fee', async () => {
-		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, yourFee: undefined });
-		await openSection('Contract');
-
-		await expect.element(testPage.getByText(/^Aug 14(, 2026)? as Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
-		await expect.element(testPage.getByText('Your fee')).not.toBeInTheDocument();
 	});
 
 	it("shows a contractor each Invoice's date and status, and says what she does not see, as information (#2094)", async () => {
@@ -5111,41 +4611,6 @@ describe('the ledger is read again after an act (#2331)', () => {
 		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract sent.' })).toBeVisible();
 		await vi.waitFor(() => expect(activityReads()).toHaveLength(2));
 	});
-
-	it('leaves the ledger as it was when sending the Contract is refused', async () => {
-		await setupSendContract(() => jsonResponse('contract is no longer a draft', 409));
-		await openSection('Contract');
-
-		await testPage.getByRole('button', { name: 'Send Contract' }).click();
-
-		await expect.element(testPage.getByText('contract is no longer a draft')).toBeVisible();
-		expect(activityReads()).toHaveLength(1);
-	});
-
-	it('reads the ledger again once the Contract is saved (#2520)', async () => {
-		await setupWithContract(
-			() => {
-				const respond = toApiResponder(fixture);
-				apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-					if (path.endsWith('/contract') && init?.method === 'PUT') {
-						return Promise.resolve(jsonResponse(draftOf()));
-					}
-					if (path.endsWith('/contract')) return Promise.resolve(jsonResponse(draftOf()));
-					return respond(path);
-				});
-			},
-			{ ...fixtureDetail, clientPortalInviteStatus: 'accepted' }
-		);
-		await openSection('Contract');
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(1));
-
-		await testPage.getByRole('button', { name: 'Change the Draft Contract' }).click();
-		await testPage.getByLabelText('Scope of service').fill('Two prenatal Visits and the birth');
-		await testPage.getByRole('button', { name: 'Save Contract' }).click();
-
-		await expect.element(testPage.getByRole('status').filter({ hasText: 'Contract saved.' })).toBeVisible();
-		await vi.waitFor(() => expect(activityReads()).toHaveLength(2));
-	});
 });
 
 // #3148: a Practice that fell to one Doula, with a Visit still booked under the one who left.
@@ -5439,34 +4904,6 @@ describe('the header status line, and the facts at a glance (#2755)', () => {
 		await renderWithFixtureResponder();
 
 		await expect.element(testPage.getByRole('link', { name: 'Contract' })).toHaveAccessibleDescription(/Void requested/);
-	});
-
-	it('says on the Contract line when it was signed, with no void asked for', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract')
-				? Promise.resolve(jsonResponse({ ...fixtureContract, voidRequests: [] }))
-				: undefined
-		);
-
-		await expect
-			.element(line(/^Contract/))
-			.toHaveAttribute('href', '#contract');
-	});
-
-	it('says the Contract could not be read, never a state it did not read', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract') ? Promise.resolve(jsonResponse('down', 500)) : undefined
-		);
-
-		await expect.element(testPage.getByRole('link', { name: 'Contract' })).toHaveAccessibleDescription(/could not be read/i);
-	});
-
-	it('says there is no Contract yet', async () => {
-		await renderWithFixtureResponder((path) =>
-			path.endsWith('/contract') ? Promise.resolve(jsonResponse('none', 404)) : undefined
-		);
-
-		await expect.element(line(/^Contract/)).toBeVisible();
 	});
 
 	it("says the next Visit from the Visits read's own next, with who it is with", async () => {
