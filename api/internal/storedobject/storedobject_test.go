@@ -24,6 +24,7 @@ import (
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/push"
@@ -89,7 +90,7 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 		message.Mount(g, ir, app, e.store, push.NewFakePusher())
 		payerenrollment.Mount(g, ir, clearinghouse.NewFake(), nil, clearinghouse.NewRegistry(), e.store)
-		staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, nil, e.store)
+		staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, nil, e.store, offer.WithdrawForDeparture)
 		client.Mount(g, ir)
 	}
 	if len(opts) == 0 {
