@@ -970,7 +970,6 @@ export interface ClientSearchMatch {
 	latestCare?: ClientLatestCare;
 	careDoulaNames?: string[];
 	waitingRequestKinds?: EngagementkindKind[];
-	erasedAt?: string;
 }
 
 export interface ClientSearchResponse {

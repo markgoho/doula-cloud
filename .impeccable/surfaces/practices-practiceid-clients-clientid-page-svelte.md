@@ -125,7 +125,7 @@ Read 2026-12-10 by an Opus agent from each product's own page: `client-record-ca
 | S18 | A whole name finds the person | Build | A defect both readings and the research missed until reading 2: "Camille Boyd" typed in Name finds nobody, because the whole string is matched against each name column on its own (`search.go:49`, `match.go:74`). The Clients list's Name filter finds her. Each word typed must be found in one of the name columns |
 | S19 | Searching, refused and offline are said | Build | Missing from the first table (reading 1). The button shows it is searching; a refused search says so and keeps what was typed; with no connection the page says a search needs one (ADR-0059) |
 | S20 | Clear the search | Declined | no job on record; a new search replaces the last one, and the boxes are four |
-| S21 | Erased and merged records in results | Have it, checked | A merged record is never a result and an erased one is (`match.go:71`, `standing IN ('live', 'erased')`); the rubric checks an erased result says it is erased |
+| S21 | Erased and merged records in results | Have it, checked | A merged record is never a result and an erased one is (`match.go:71`, `standing IN ('live', 'erased')`); the rubric checks an erased result says it is erased. Changed 2026-12-23 (#4177): the search now only joins two records, so an erased record is not a result either |
 
 The nine pages under the record sit on the question-page pattern, whose own baseline is #2759's; this climb's blocks for them are in the rubric.
 

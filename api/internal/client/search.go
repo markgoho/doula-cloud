@@ -74,7 +74,6 @@ type SearchMatch struct {
 	CareDoulaNames []string `json:"careDoulaNames,omitempty"`
 	// WaitingRequestKinds is the kind of each request for care that waits for approval, as the Clients list's own PendingRequestKinds reads it.
 	WaitingRequestKinds []engagementkind.Kind `json:"waitingRequestKinds,omitempty"`
-	ErasedAt            *time.Time            `json:"erasedAt,omitempty"`
 }
 
 // SearchResponse is the best searchLimit matches and how many more matched.
@@ -134,16 +133,13 @@ func searchWords(box string) []string {
 type searchCandidate struct {
 	id                                         string
 	dob, email, phone                          string
-	erasedAt                                   sql.NullTime
 	foldedGiven, foldedFamily, foldedPreferred string
 	matched                                    []SearchBox
 	partialName, legalName, full               bool
 	wordsFound                                 int
 }
 
-const erasedSearchWord = "erased"
-
-// SearchClients ranks the Practice's live and erased Clients against the typed boxes.
+// SearchClients ranks the Practice's live Clients against the typed boxes. An erased one is never a result, since nothing may be joined with it (ADR-0017).
 func SearchClients(ctx context.Context, tx *sql.Tx, practiceID string, req SearchRequest) (SearchResponse, error) {
 	words := searchWords(req.Name)
 	dob := strings.TrimSpace(req.DateOfBirth)
@@ -265,13 +261,6 @@ func (c *searchCandidate) score(words []string, dob, email, phoneWanted string) 
 	if len(words) > 0 {
 		found, legal := 0, 0
 		for _, word := range words {
-			if c.erasedAt.Valid {
-				if word == erasedSearchWord {
-					found++
-					legal++
-				}
-				continue
-			}
 			if strings.Contains(c.foldedGiven, word) || strings.Contains(c.foldedFamily, word) || strings.Contains(c.foldedPreferred, word) {
 				found++
 			}
@@ -301,10 +290,10 @@ func (c *searchCandidate) score(words []string, dob, email, phoneWanted string) 
 
 func readSearchCandidates(ctx context.Context, tx *sql.Tx, practiceID string, scanAll bool, dob, email, phoneKeyWanted string) ([]searchCandidate, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT id, given_name, family_name, preferred_name, date_of_birth::text, email, phone, erased_at
+		`SELECT id, given_name, family_name, preferred_name, date_of_birth::text, email, phone
 		 FROM clients
 		 WHERE practice_id = $1
-		   AND standing IN ('live', 'erased')
+		   AND standing = 'live'
 		   AND ($2 OR (
 		       (NULLIF($3, '')::date IS NOT NULL AND date_of_birth = NULLIF($3, '')::date)
 		    OR ($4 <> '' AND lower(email) = $4)
@@ -325,7 +314,7 @@ func readSearchCandidates(ctx context.Context, tx *sql.Tx, practiceID string, sc
 		var c searchCandidate
 		var given string
 		var family, pref, dobText, mail, tel sql.NullString
-		if err := rows.Scan(&c.id, &given, &family, &pref, &dobText, &mail, &tel, &c.erasedAt); err != nil {
+		if err := rows.Scan(&c.id, &given, &family, &pref, &dobText, &mail, &tel); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan search candidate: %w", err)
 		}
@@ -378,9 +367,6 @@ func loadSearchMatches(ctx context.Context, tx *sql.Tx, ranked []searchCandidate
 	for _, cand := range ranked {
 		m := records[cand.id]
 		m.Matched, m.PartialName, m.MatchedLegalName = cand.matched, cand.partialName, cand.legalName
-		if cand.erasedAt.Valid {
-			m.ErasedAt = &cand.erasedAt.Time
-		}
 		engagements, err := ListEngagementsForClient(ctx, tx, cand.id)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

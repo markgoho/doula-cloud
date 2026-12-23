@@ -462,8 +462,7 @@ export type ClientLatestCare = BffClientLatestCare;
 /** One search result -- mirrors client.SearchMatch (#2754). `matched` names
  * each box that matched in full; `partialName` is set when only some Name
  * words were found; `matchedLegalName` when the Name matched on the given
- * and family name alone; `erasedAt` for an erased Client, who stays a
- * result. */
+ * and family name alone. An erased Client is never a result. */
 export type ClientSearchMatch = BffClientSearchMatch;
 
 /** The search's body -- mirrors client.SearchResponse: the best 20 and how

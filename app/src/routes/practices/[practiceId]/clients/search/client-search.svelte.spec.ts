@@ -430,14 +430,12 @@ describe('a result and its failures (#2754)', () => {
 			.toBeVisible();
 	});
 
-	it('says an erased match was erased, in place of its care', async () => {
-		await setup({
-			search: { matches: [{ ...adaMatch, erasedAt: '2026-12-02T15:00:00Z', latestCare: undefined }], moreCount: 0 }
-		});
-		await searchByName('Ada');
+	it('says no Clients match, with no link to the join page, when only an erased record would have', async () => {
+		await setup();
+		await searchByName('Erased');
 
-		await expect.element(testPage.getByText('Erased Dec 2, 2026')).toBeVisible();
-		await expect.element(testPage.getByText('Matched')).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'No Clients match.' })).toHaveFocus();
+		expect(testPage.getByRole('link').elements().filter((link) => link.getAttribute('href')?.includes('/details/duplicate'))).toEqual([]);
 	});
 
 	it('keeps what was typed and says so when the search is refused', async () => {

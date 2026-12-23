@@ -248,56 +248,53 @@ func TestSearchHandler_PhoneIsFoundInAnyShapeItWasStoredOrTyped(t *testing.T) {
 	}
 }
 
-func TestSearchHandler_KeepsErasedClientsAndNeverMergedOnes(t *testing.T) {
+func TestSearchHandler_ReturnsLiveClientsAndNeverAnErasedOrMergedOne(t *testing.T) {
 	c := newCast(t)
-	live := c.seedPerson(t, person{Given: erasedClientName})
-	erased := c.seedPerson(t, person{Given: erasedClientName})
-	merged := c.seedPerson(t, person{Given: erasedClientName})
-	if _, err := c.DB.Admin.ExecContext(t.Context(), `UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, erased); err != nil {
+	twin := person{Given: erasedClientName, DOB: sampleDOB, Email: "twin@example.com", Phone: "+15855550188"}
+	live, erased, merged := c.seedPerson(t, twin), c.seedPerson(t, twin), c.seedPerson(t, twin)
+	onlyErased := c.seedPerson(t, person{Given: "Colette", DOB: "1991-02-03", Email: "colette@example.com", Phone: "+15855550177"})
+	// The other columns are left filled, so the read itself has to leave the erased rows out.
+	if _, err := c.DB.Admin.ExecContext(t.Context(), `UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id IN ($1, $2)`, erased, onlyErased); err != nil {
 		t.Fatalf("erase: %v", err)
 	}
 	if _, err := c.DB.Admin.ExecContext(t.Context(), `UPDATE clients SET merged_into = $2, merged_at = now() WHERE id = $1`, merged, live); err != nil {
 		t.Fatalf("merge: %v", err)
 	}
-	srv, session := c.serve(t, c.OwnerUID)
-	defer srv.Close()
-	got := c.search(t, srv.URL, session, client.SearchRequest{Name: eventErased})
-	if len(got.Matches) != 2 {
-		t.Fatalf("matches = %v, want the live one and the erased one, never the merged one", ids(got.Matches))
-	}
-	byID := map[string]client.SearchMatch{}
-	for _, m := range got.Matches {
-		byID[m.ID] = m
-	}
-	if byID[erased].ErasedAt == nil || byID[live].ErasedAt != nil {
-		t.Fatalf("erasedAt = %v / %v, want it on the erased result only", byID[erased].ErasedAt, byID[live].ErasedAt)
+	for _, reader := range []struct{ name, uid string }{{ownerRole, c.OwnerUID}, {adminRole, c.AdminUID}, {castEmployee, c.EmployeeUID}} {
+		t.Run(reader.name, func(t *testing.T) {
+			srv, session := c.serve(t, reader.uid)
+			defer srv.Close()
+			for _, req := range []client.SearchRequest{{Name: eventErased}, {Name: erasedClientName}, {DateOfBirth: twin.DOB}, {Email: twin.Email}, {Phone: twin.Phone}} {
+				if got := c.search(t, srv.URL, session, req); !slices.Equal(ids(got.Matches), []string{live}) || got.MoreCount != 0 {
+					t.Errorf("search %+v = %v and %d more, want the live Client only", req, ids(got.Matches), got.MoreCount)
+				}
+			}
+			for _, req := range []client.SearchRequest{{Name: "Colette"}, {DateOfBirth: "1991-02-03"}, {Email: "colette@example.com"}, {Phone: "+15855550177"}} {
+				if got := c.search(t, srv.URL, session, req); got.Matches == nil || len(got.Matches) != 0 || got.MoreCount != 0 {
+					t.Errorf("search %+v = %v and %d more, want nobody", req, ids(got.Matches), got.MoreCount)
+				}
+			}
+		})
 	}
 }
 
-func TestSearchHandler_FindsAnErasedClientOnlyByTheWordErased(t *testing.T) {
+func TestSearchHandler_PagesStayFullAmongErasedClients(t *testing.T) {
 	c := newCast(t)
-	erased := c.seedPerson(t, person{Given: erasedClientName})
-	live := c.seedPerson(t, person{Given: "Alana", Family: "Clientele"})
-	if _, err := c.DB.Admin.ExecContext(t.Context(), `UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, erased); err != nil {
-		t.Fatalf("erase: %v", err)
+	smiths := c.seedSmiths(t, 35)
+	for i := 0; i < 30; i += 3 {
+		if _, err := c.DB.Admin.ExecContext(t.Context(), `UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, smiths[i]); err != nil {
+			t.Fatalf("erase: %v", err)
+		}
 	}
 	srv, session := c.serve(t, c.OwnerUID)
 	defer srv.Close()
-	for _, typed := range []string{"a", "Client", "ased", "Er"} {
-		got := c.search(t, srv.URL, session, client.SearchRequest{Name: typed})
-		for _, m := range got.Matches {
-			if m.ID == erased {
-				t.Errorf("search %q listed the erased record, want it found only by %q", typed, eventErased)
-			}
-		}
+	first := c.search(t, srv.URL, session, client.SearchRequest{Name: querySmith})
+	if len(first.Matches) != 20 || first.MoreCount != 5 || first.NextCursor == nil {
+		t.Fatalf("first page = %d matches and %d more, want a full 20 and 5", len(first.Matches), first.MoreCount)
 	}
-	got := c.search(t, srv.URL, session, client.SearchRequest{Name: "a"})
-	if len(got.Matches) != 1 || got.Matches[0].ID != live {
-		t.Fatalf("search a = %v, want the live Alana only", ids(got.Matches))
-	}
-	got = c.search(t, srv.URL, session, client.SearchRequest{Name: "ERASED"})
-	if len(got.Matches) != 1 || got.Matches[0].ID != erased {
-		t.Fatalf("search ERASED = %v, want the erased record", ids(got.Matches))
+	second := c.search(t, srv.URL, session, client.SearchRequest{Name: querySmith, Cursor: *first.NextCursor})
+	if len(second.Matches) != 5 || second.MoreCount != 0 || second.NextCursor != nil {
+		t.Fatalf("second page = %d matches and %d more, want the last 5", len(second.Matches), second.MoreCount)
 	}
 }
 

@@ -84,12 +84,6 @@ describe('matchFacts', () => {
 		expect(valueOf(facts, 'Waiting for approval')).toBe('Birth and Postpartum');
 		expect(valueOf(facts, 'Care')).toBeUndefined();
 	});
-
-	it('says an erased record was erased, and nothing else of it', () => {
-		expect(matchFacts(match({ erasedAt: '2026-12-02T15:00:00Z', latestCare: birth }), eastern)).toEqual([
-			{ label: 'Erased', value: 'Dec 2, 2026' }
-		]);
-	});
 });
 
 describe('addedMoreLine', () => {

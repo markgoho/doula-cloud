@@ -501,6 +501,8 @@ A Client record is **attached** when it has an Engagement, an Engagement Request
 
 Absorbing is one act and it is recorded on **both** rows, per `CLAUDE.md`'s standing audit expectation: the survivor records what changed and where it came from, the absorbed row records where it went, and both name the staff member and the time. An erased Client is never offered as a merge target — ADR-0027 already refuses an edit to her.
 
+**Added 2026-12-23 ([#4177](https://github.com/markgoho/doula-cloud/issues/4177)):** "Find the same Client", the search for joining two records, returns live records only, so an erased one is never a result there. The Clients list still finds an erased Client by the word "Erased".
+
 The build is [#814](https://github.com/markgoho/doula-cloud/issues/814).
 
 ## Superseded in part by ADR-0040: a Client record merges, and the Engagement moves with her
