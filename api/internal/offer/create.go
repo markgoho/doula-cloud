@@ -83,8 +83,7 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 		}
 		area, err := resolveClientArea(r.Context(), tx, engagementID, strings.TrimSpace(req.ClientArea))
 		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			writeEngagementErr(w, err)
 			return
 		}
 		req.ClientArea = area
@@ -135,7 +134,6 @@ func resolveClientArea(ctx context.Context, tx *sql.Tx, engagementID, provided s
 		 JOIN engagements e ON e.client_id = c.id WHERE e.id = $1`,
 		engagementID,
 	).Scan(&locality); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests -- requireOpenEngagement already proved the Engagement (and therefore its Client) exists
 		return "", fmt.Errorf("offer: resolve client area: %w", err)
 	}
 	return locality.String, nil
