@@ -214,7 +214,7 @@ func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []
 			apierr.WriteError(w, MsgOwnVisitsOnly, http.StatusForbidden)
 			return nil, false
 		}
-		if v.moment.Start.After(clock.Now(ctx)) {
+		if !v.moment.Given(clock.Now(ctx)) {
 			refuse(w, MsgVisitNotYet)
 			return nil, false
 		}

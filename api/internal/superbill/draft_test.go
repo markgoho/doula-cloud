@@ -3,6 +3,7 @@ package superbill_test
 import (
 	"encoding/json/v2"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -540,5 +541,27 @@ func TestReplacingLines_RefusesAVisitAlreadyOnAClaim(t *testing.T) {
 		reqtest.JSON(superbill.ReplaceLinesRequest{Lines: []superbill.LineRequest{line}}))
 	if !strings.Contains(string(body), superbill.MsgVisitOnAClaim) {
 		t.Fatalf("body %s, want it to name the Claim", body)
+	}
+}
+
+func TestStartingADraft_At2amLeavesOutTheVisitStillGoingOn(t *testing.T) {
+	twoAM := time.Date(2027, 3, 20, 6, 0, 0, 0, time.UTC)
+	e := newEnv(t, fixture.At(twoAM))
+	tenPM, sixAM := twoAM.Add(-4*time.Hour), twoAM.Add(4*time.Hour)
+	goingOn := e.visitAt(tenPM)
+	noEnd := e.visitAt(tenPM.Add(time.Minute))
+	recorded := e.visitAt(tenPM.Add(2 * time.Minute))
+	leftEarly := e.visitAt(twoAM.Add(time.Hour))
+	e.Exec(`UPDATE visits SET scheduled_end_at = $1 WHERE id IN ($2, $3, $4)`, sixAM, goingOn, recorded, leftEarly)
+	e.Exec(`UPDATE visits SET started_at = scheduled_at, duration_minutes = 180 WHERE id = $1`, recorded)
+	e.Exec(`UPDATE visits SET started_at = $2, duration_minutes = 60 WHERE id = $1`, leftEarly, twoAM.Add(-2*time.Hour))
+
+	got := []string{}
+	for _, l := range e.startDraft().Lines {
+		got = append(got, *l.VisitID)
+	}
+
+	if want := []string{noEnd, recorded, leftEarly}; !slices.Equal(got, want) {
+		t.Fatalf("offered %v, want %v and not %s, which ends at 6am", got, want, goingOn)
 	}
 }

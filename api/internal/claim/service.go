@@ -76,13 +76,13 @@ func couldReachBirth(f engagementFacts, m visit.Moment) bool {
 	return m.StartDay(f.zone) < *f.endedOn && start.AddDate(0, 0, visit.MaxDays).Format(time.DateOnly) >= *f.endedOn
 }
 
-const visitMoment = `COALESCE(v.started_at, v.scheduled_at) IS NOT NULL, COALESCE(v.started_at, v.scheduled_at, v.created_at), v.duration_minutes, v.recorded_type, v.place`
+const visitMoment = `COALESCE(v.started_at, v.scheduled_at) IS NOT NULL, COALESCE(v.started_at, v.scheduled_at, v.created_at), v.duration_minutes, v.recorded_type, v.scheduled_end_at, v.place`
 
 func loadVisit(ctx context.Context, tx *sql.Tx, engagementID, visitID string) (visitRow, error) {
 	v := visitRow{id: visitID}
 	err := tx.QueryRowContext(ctx, `SELECT v.staff_id, s.id IS NULL, s.npi, `+visitMoment+`
 		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL WHERE v.id = $1 AND v.engagement_id = $2`, visitID, engagementID,
-	).Scan(&v.staffID, &v.loginDeleted, &v.npi, &v.hasStart, &v.moment.Start, &v.moment.Minutes, &v.moment.Recorded, &v.place)
+	).Scan(&v.staffID, &v.loginDeleted, &v.npi, &v.hasStart, &v.moment.Start, &v.moment.Minutes, &v.moment.Recorded, &v.moment.PlannedEnd, &v.place)
 	return v, err //nolint:wrapcheck // the caller tells a missing Visit from a failure
 }
 
