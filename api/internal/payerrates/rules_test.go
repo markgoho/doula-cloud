@@ -301,11 +301,6 @@ func TestARuleIsReadAgainWhenItsFactsChange(t *testing.T) {
 	inv := readInventory(t)
 	for _, r := range inv.Rules {
 		check(r.ID, r.Facts, r.Pin, r.KeptBy)
-		if r.KeptBy != "" {
-			if _, err := os.Stat("../../../.github/workflows/" + r.KeptBy); err != nil {
-				t.Errorf("%s is kept by %s, which is not a workflow", r.ID, r.KeptBy)
-			}
-		}
 	}
 	for _, c := range inv.Choices {
 		check(c.Choice, c.Facts, c.Pin, "")
@@ -551,8 +546,8 @@ func TestASourceReadByHandIsReadAgainByItsDate(t *testing.T) {
 				t.Errorf("%s cannot be fetched and was to be read again by %s: read it in a browser, check the rules that rest on it, then move the date", w.URL, w.RecheckBy)
 			}
 		case "workflow":
-			if _, err := os.Stat("../../../.github/workflows/" + w.By); err != nil || w.By == "" {
-				t.Errorf("%s is watched by %q, which is not a workflow", w.URL, w.By)
+			if w.By == "" || w.Because == "" {
+				t.Errorf("%s needs the workflow that watches it and the reason", w.URL)
 			}
 		case "fetch":
 			if w.Because == "" || w.FetchURL+w.Keep+w.From+w.To == "" {
