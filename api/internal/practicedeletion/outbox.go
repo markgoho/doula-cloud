@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/client"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/outbox"
 )
 
@@ -23,6 +24,8 @@ const (
 	actFinalize act = "finalize"
 )
 
+const table = "practice_deletion_outbox"
+
 // enqueue writes one practice_deletion_outbox row, due at dueAt.
 // InitiateHandler calls this twice, once per act, in the same
 // transaction as the practices row it updates.
@@ -30,12 +33,21 @@ const (
 // uniqueness the table already enforces, rather than inserting a fresh
 // row: a restore-then-reinitiate must move the existing pending row's
 // deadline forward, not collide with it or leave a stale one behind for
-// the skip-at-send recheck to fire early against.
+// the skip-at-send recheck to fire early against. A reminder the last
+// deletion still owed one Owner is skipped: its date is no longer true.
 func enqueue(ctx context.Context, tx *sql.Tx, practiceID string, a act, dueAt time.Time) error {
+	if err := (outbox.Worker{Table: table}).SkipPending(ctx, tx,
+		`SELECT id FROM practice_deletion_outbox
+		 WHERE practice_id = $1 AND act = $2 AND status = 'pending' AND recipient_staff_id IS NOT NULL FOR UPDATE`,
+		outbox.SkipPracticeRestored, clock.Now(ctx), practiceID, a,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return markErr(err)
+	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO practice_deletion_outbox (practice_id, act, next_attempt_at)
 		 VALUES ($1, $2, $3)
-		 ON CONFLICT (practice_id, act) WHERE status = 'pending'
+		 ON CONFLICT (practice_id, act) WHERE status = 'pending' AND recipient_staff_id IS NULL
 		 DO UPDATE SET next_attempt_at = EXCLUDED.next_attempt_at, attempt_count = 0, last_error = NULL`,
 		practiceID, a, dueAt,
 	); err != nil {
@@ -73,25 +85,21 @@ func reminderText(link string, finalizeOn practicetimezone.Day) string {
 // mailing the day-23 reminder to every current Owner, and running the
 // day-30 finalization. Hand-written rather than outbox.MailWorker[R] for
 // the same reason billing.Worker is: finalize sends no mail at all, and
-// reminder's recipients are resolved live rather than carried on the
-// row, the same "multi-recipient SendAll kind" shape low_credit_outbox
-// already uses.
+// reminder goes to every Owner through outbox.SendToRoster.
 type Worker struct {
 	outbox.Mailer
 }
 
 func (w Worker) inner() outbox.Worker {
-	return w.Worker("practice_deletion_outbox")
+	return w.Worker(table)
 }
 
 type pendingRow struct {
-	id           string
-	practiceID   string
-	act          act
-	attemptCount int
+	outbox.RosterRow
+	act act
 }
 
-const claimQuery = `SELECT id, practice_id, act::text, attempt_count
+const claimQuery = `SELECT id, attempt_count, practice_id, recipient_staff_id, act::text
 	 FROM practice_deletion_outbox
 	 WHERE ` + outbox.ClaimDue + `
 	 ORDER BY next_attempt_at
@@ -99,15 +107,9 @@ const claimQuery = `SELECT id, practice_id, act::text, attempt_count
 	 FOR UPDATE SKIP LOCKED`
 
 func scanRow(rows *sql.Rows) (pendingRow, error) {
-	var r pendingRow
 	var a string
-	err := rows.Scan(&r.id, &r.practiceID, &a, &r.attemptCount)
-	r.act = act(a)
-	if err != nil {
-		// coverage:ignore reason: DB scan failure, not exercised by unit tests
-		return r, fmt.Errorf("practicedeletion: scan outbox row: %w", err)
-	}
-	return r, nil
+	r, err := outbox.ScanRoster(rows, &a)
+	return pendingRow{RosterRow: r, act: act(a)}, markErr(err)
 }
 
 // ProcessPending performs every due reminder or finalization within tx.
@@ -136,29 +138,28 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r 
 // the skip-at-send recheck the package doc describes. A skip marks the
 // row skipped with nothing mailed, and says which of the two it was.
 func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r pendingRow, now time.Time) error {
-	state, err := readDeletionState(ctx, tx, r.practiceID, false)
+	state, err := readDeletionState(ctx, tx, r.PracticeID, false)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
 	if reason, moot := state.skip(); moot {
-		return markErr(inner.MarkSkipped(ctx, tx, r.id, reason, now))
+		return markErr(inner.MarkSkipped(ctx, tx, r.ID, reason, now))
 	}
 	if state.forTesting {
-		return markErr(inner.MarkSkipped(ctx, tx, r.id, outbox.SkipPracticeForTesting, now))
+		return markErr(inner.MarkSkipped(ctx, tx, r.ID, outbox.SkipPracticeForTesting, now))
 	}
 
-	_, emails, err := outbox.OwnerRecipients(ctx, tx, r.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("practicedeletion: %w", err)
-	}
-	finalizeOn, err := practicetimezone.On(ctx, tx, r.practiceID, state.finalizeAt.Time)
+	finalizeOn, err := practicetimezone.On(ctx, tx, r.PracticeID, state.finalizeAt.Time)
 	if err != nil {
 		return markErr(err)
 	}
-	link := w.AppBaseURL + "/practices/" + r.practiceID + "/settings/delete"
-	return markErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, reminderSubject, reminderText(link, finalizeOn)))
+	return markErr(inner.SendToRoster(ctx, tx, r.RosterRow, now, outbox.RosterMail{
+		Roster:  outbox.OwnerRecipients,
+		Carried: "act",
+		Subject: reminderSubject,
+		Text:    reminderText(w.AppBaseURL+"/practices/"+r.PracticeID+"/settings/delete", finalizeOn),
+	}))
 }
 
 // skip is the recheck both acts make: a Practice restored since the row
@@ -181,20 +182,20 @@ func (s deletionState) skip() (outbox.SkipReason, bool) {
 // the cascade, the same reason client.EraseHandler locks a Client's own
 // row -- nothing else may observe a half-finalized Practice.
 func (w Worker) performFinalize(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r pendingRow, now time.Time) error {
-	state, err := readDeletionState(ctx, tx, r.practiceID, true)
+	state, err := readDeletionState(ctx, tx, r.PracticeID, true)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
 	if reason, moot := state.skip(); moot {
-		return markErr(inner.MarkSkipped(ctx, tx, r.id, reason, now))
+		return markErr(inner.MarkSkipped(ctx, tx, r.ID, reason, now))
 	}
 
-	if err := finalize(ctx, tx, r.practiceID, now); err != nil {
+	if err := finalize(ctx, tx, r.PracticeID, now); err != nil {
 		// coverage:ignore reason: every step finalize takes fails only on a DB query failure, not exercised by unit tests
 		return err
 	}
-	return markErr(inner.MarkSent(ctx, tx, r.id, now))
+	return markErr(inner.MarkSent(ctx, tx, r.ID, now))
 }
 
 // finalize is the act itself: every Client still on file is erased

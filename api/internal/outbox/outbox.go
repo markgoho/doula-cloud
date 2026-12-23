@@ -258,53 +258,6 @@ func (w Worker) MarkFailed(ctx context.Context, tx *sql.Tx, id string, attemptCo
 		nextAttempt, now.Add(BackoffSchedule[nextAttempt-1]), sendErr.Error())
 }
 
-// SendAll mails the same subject/text to every address, stopping at the
-// first failure, and marks id accordingly -- sent once every attempted
-// address succeeded, skipped (SkipNoRecipients) when addresses is empty
-// (a Practice with nobody left to notify, e.g. billing/payments'
-// owner-resolution kinds), failed otherwise. Only the multi-recipient
-// kinds (billing's low-credit, payments' payout and payment-received) use
-// this; single-recipient kinds call w.Sender.Send directly.
-//
-// A suppressed address (ADR-0029) is skipped rather than treated as a
-// failure: one owner who complained must not cost the Practice's other
-// owners a Notification they never objected to. Only if *every* address
-// was suppressed does the row dead-letter, so the reason is on the row
-// instead of the send looking like a success with nothing sent.
-func (w Worker) SendAll(ctx context.Context, tx *sql.Tx, id string, attemptCount int, now time.Time, addresses []string, subject, text string) error {
-	var sendErr error
-	var suppressedErr error
-	suppressed := 0
-	for _, addr := range addresses {
-		err := w.Sender.Send(ctx, mail.Message{
-			To:      addr,
-			From:    w.From,
-			ReplyTo: w.ReplyTo,
-			Subject: subject,
-			Text:    text,
-		})
-		if errors.Is(err, mail.ErrSuppressed) {
-			suppressed++
-			suppressedErr = err
-			continue
-		}
-		if err != nil {
-			sendErr = err
-			break
-		}
-	}
-	if sendErr != nil {
-		return w.MarkFailed(ctx, tx, id, attemptCount, sendErr, now)
-	}
-	if suppressed > 0 && suppressed == len(addresses) {
-		return w.MarkDeadLetteredNow(ctx, tx, id, suppressedErr.Error())
-	}
-	if len(addresses) == 0 {
-		return w.MarkSkipped(ctx, tx, id, SkipNoRecipients, now)
-	}
-	return w.MarkSent(ctx, tx, id, now)
-}
-
 // SendOne mails msg as the row's only message. It marks the row sent and runs
 // alongside, when given, before it mails, so the mail is the last thing that
 // can fail before the commit: a database error after a mail has gone would

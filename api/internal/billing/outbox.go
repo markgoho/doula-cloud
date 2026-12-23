@@ -62,7 +62,8 @@ func ShouldQueueOutOfCreditsNotification(ctx context.Context, tx *sql.Tx, practi
 // must not survive), so the queued row needs its own, separately
 // committed write to survive that rollback. ON CONFLICT DO NOTHING
 // guards the race between two concurrent requests that both observed a
-// zero balance before either's rollback ran. enq is ADR-0013's Cloud
+// zero balance before either's rollback ran, and nothing is queued while
+// any Owner's own row is still waiting to be sent. enq is ADR-0013's Cloud
 // Tasks nudge; unlike portalinvite.InviteHandler and
 // staffauth.EndSessionsHandler, this write commits on its own (the
 // ExecContext above, autocommitted), so the nudge fires immediately
@@ -72,8 +73,9 @@ func ShouldQueueOutOfCreditsNotification(ctx context.Context, tx *sql.Tx, practi
 // already due.
 func QueueOutOfCreditsNotification(ctx context.Context, db *sql.DB, practiceID string, enq tasknudge.Enqueuer) error {
 	if _, err := db.ExecContext(ctx,
-		`INSERT INTO low_credit_outbox (practice_id) VALUES ($1)
-		 ON CONFLICT (practice_id) WHERE status = 'pending' DO NOTHING`,
+		`INSERT INTO low_credit_outbox (practice_id)
+		 SELECT $1::uuid WHERE NOT EXISTS (SELECT 1 FROM low_credit_outbox WHERE practice_id = $1 AND status = 'pending')
+		 ON CONFLICT (practice_id) WHERE status = 'pending' AND recipient_staff_id IS NULL DO NOTHING`,
 		practiceID,
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -87,10 +89,9 @@ func QueueOutOfCreditsNotification(ctx context.Context, db *sql.DB, practiceID s
 // half of ADR-0010's outbox (outbox.Worker.HandlePending owns the claim/retry/
 // dead-letter machinery every mail kind shares).
 //
-// Hand-written rather than built on outbox.MailWorker[R] (#839): it is
-// one of the three multi-recipient SendAll kinds, mailing every Owner
-// the Practice currently has rather than one fixed address a Compose
-// function could return. outbox.Mailer is still embedded, so no field
+// Hand-written rather than built on outbox.MailWorker[R] (#839): it mails
+// every Owner the Practice currently has, through outbox.SendToRoster,
+// rather than one fixed address a Compose function could return. outbox.Mailer is still embedded, so no field
 // here redeclares Sender, Now, AppBaseURL, From or ReplyTo.
 type Worker struct {
 	outbox.Mailer
@@ -100,22 +101,15 @@ func (w Worker) inner() outbox.Worker {
 	return w.Worker("low_credit_outbox")
 }
 
-type pendingRow struct {
-	id           string
-	practiceID   string
-	attemptCount int
-}
-
-const claimQuery = `SELECT id, practice_id, attempt_count
+const claimQuery = `SELECT id, attempt_count, practice_id, recipient_staff_id
 	 FROM low_credit_outbox
 	 WHERE ` + outbox.ClaimDue + `
 	 ORDER BY next_attempt_at
 	 LIMIT $1
 	 FOR UPDATE SKIP LOCKED`
 
-func scanRow(rows *sql.Rows) (pendingRow, error) {
-	var r pendingRow
-	err := rows.Scan(&r.id, &r.practiceID, &r.attemptCount)
+func scanRow(rows *sql.Rows) (outbox.RosterRow, error) {
+	r, err := outbox.ScanRoster(rows)
 	return r, wrapOutboxErr(err)
 }
 
@@ -130,22 +124,16 @@ func wrapOutboxErr(err error) error {
 	return fmt.Errorf("billing: %w", err)
 }
 
-// ProcessPending sends every due low_credit_outbox row within tx,
-// resolving the Practice's current Owners at send time (not stored on
-// the row) and mailing each of them separately. A row is marked sent
-// once every resolved Owner has been mailed without error; a Practice
-// with zero Owners at send time is marked skipped with nothing to mail
-// (outbox.SkipNoRecipients) -- there is no one left to notify.
+// ProcessPending sends every due low_credit_outbox row within tx, to the
+// Practice's Owners at the first attempt (outbox.SendToRoster).
 func (w Worker) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 	return wrapOutboxErr(w.inner().HandlePending(ctx, tx, claimQuery, scanRow, w.send))
 }
 
-func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r pendingRow, now time.Time) error {
-	_, emails, err := outbox.OwnerRecipients(ctx, tx, r.practiceID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("billing: %w", err)
-	}
-	link := w.AppBaseURL + "/practices/" + r.practiceID + "/billing"
-	return wrapOutboxErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, lowCreditSubject, lowCreditText(link)))
+func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, r outbox.RosterRow, now time.Time) error {
+	return wrapOutboxErr(inner.SendToRoster(ctx, tx, r, now, outbox.RosterMail{
+		Roster:  outbox.OwnerRecipients,
+		Subject: lowCreditSubject,
+		Text:    lowCreditText(w.AppBaseURL + "/practices/" + r.PracticeID + "/billing"),
+	}))
 }

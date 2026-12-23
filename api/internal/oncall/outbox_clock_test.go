@@ -53,5 +53,5 @@ func TestGapNoticeWorker_GapStillOpenUntilEndsAtOnTheWorkerClock(t *testing.T) {
 // fix its clock.
 func (e noticeEnv) runWorkerWith(w oncall.GapNoticeWorker) {
 	e.T.Helper()
-	e.DB.RunAsWorker(e.T, w.ProcessPending)
+	e.DB.RunAsRosterWorker(e.T, w.ProcessPending)
 }

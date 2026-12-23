@@ -169,6 +169,25 @@ func TestInitiateHandler_ReinitiateAfterRestoreMovesTheSamePendingRow(t *testing
 	}
 }
 
+// One Owner's mail of the first deletion is still waiting when the Practice
+// is restored and deleted again: it is skipped, and only the new reminder
+// goes.
+func TestInitiateHandler_ReinitiateSkipsAReminderStillOwedToOneOwner(t *testing.T) {
+	e := newEnv(t, fixture.Owner())
+	e.initiate()
+	owed := testdb.Scalar[string](t, e.DB.Admin,
+		`UPDATE practice_deletion_outbox SET recipient_staff_id = $2 WHERE practice_id = $1 AND act = 'reminder' RETURNING id`, e.Practice.ID, e.Staff.ID)
+	e.restore()
+
+	e.initiate()
+
+	pendingOutboxRow(t, e.DB, e.Practice.ID, "reminder")
+	if got := testdb.Scalar[string](t, e.DB.Admin,
+		`SELECT status::text || ':' || COALESCE(skip_reason::text, '') FROM practice_deletion_outbox WHERE id = $1`, owed); got != restoredSkip {
+		t.Fatalf("the first deletion's reminder is %s, want %s", got, restoredSkip)
+	}
+}
+
 func TestStatusHandler_ReadsPendingAndUnsettledState(t *testing.T) {
 	e := newEnv(t, fixture.Owner())
 	testdb.SeedUnsettledInvoice(t, e.DB, e.Practice.ID)

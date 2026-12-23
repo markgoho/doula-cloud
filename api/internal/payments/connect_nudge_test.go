@@ -235,33 +235,22 @@ func TestConnectNudgeWorker_MailsEveryOwnerAndNamesNobody(t *testing.T) {
 		}
 	}
 
-	// #917's "to whom": the roster this attempt resolved, written onto the
-	// row so it is still answerable after the roster moves.
-	notified := testdb.Scalar[int](t, e.DB.Admin, `SELECT cardinality(notified_owner_staff_ids) FROM connect_nudge_outbox WHERE practice_id = $1`,
-		e.Practice.ID)
-	if notified != 2 {
-		t.Fatalf("notified_owner_staff_ids holds %d ids, want 2 (the two Owners mailed)", notified)
-	}
-	everyIDIsAnOwner := testdb.Scalar[bool](t, e.DB.Admin, `SELECT NOT EXISTS (
-			SELECT 1 FROM connect_nudge_outbox o, unnest(o.notified_owner_staff_ids) AS notified_id
-			WHERE o.practice_id = $1
-			  AND NOT EXISTS (
-				SELECT 1 FROM practice_memberships pm
-				WHERE pm.practice_id = $1 AND pm.staff_id = notified_id AND 'owner' = ANY(pm.roles)
-			  )
-		 )`, e.Practice.ID)
-	if !everyIDIsAnOwner {
-		t.Fatal("notified_owner_staff_ids names somebody who is not an Owner of this Practice")
+	// #917's "to whom": a row for each Owner mailed, each naming who asked.
+	recorded := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM connect_nudge_outbox o
+			JOIN practice_memberships pm ON pm.practice_id = o.practice_id AND pm.staff_id = o.recipient_staff_id AND 'owner' = ANY(pm.roles)
+			WHERE o.practice_id = $1 AND o.status = 'sent' AND o.requested_by_staff_id = $2`, e.Practice.ID, e.Staff.ID)
+	if rows := connectNudgeRowCount(t, e.DB, e.Practice.ID); recorded != 2 || rows != 2 {
+		t.Fatalf("%d of %d rows record an Owner mailed, want 2 of 2", recorded, rows)
 	}
 }
 
 // TestConnectNudgeWorker_SendsNothingWhenThereIsNobodyToTell proves a row
-// is marked sent with nothing mailed in the two cases the send finds
+// is marked skipped with nothing mailed in the two cases the send finds
 // nothing to do. The first is the send-time recheck: a retry can be a day
 // after the press (ADR-0010's backoff), and no Owner should be told to do
 // something already done. The second mirrors the payout worker's own case:
-// SendAll marks a row sent when there is nobody left to notify, rather
-// than retrying an empty recipient list five times.
+// a row with nobody left to notify is resolved, rather than retried five
+// times.
 func TestConnectNudgeWorker_SendsNothingWhenThereIsNobodyToTell(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -289,21 +278,5 @@ func TestConnectNudgeWorker_SendsNothingWhenThereIsNobodyToTell(t *testing.T) {
 				t.Fatalf("status = %q, want %s (marked skipped with nothing to mail)", status, testOutboxStatusSkipped)
 			}
 		})
-	}
-}
-
-// TestConnectNudgeWorker_ZeroOwnersRecordsAnEmptyRoster proves nobody
-// addressed is an empty array rather than NULL: a different fact from a
-// row no attempt has reached yet.
-func TestConnectNudgeWorker_ZeroOwnersRecordsAnEmptyRoster(t *testing.T) {
-	e, _ := nudgeEnv(t)
-	e.nudge()
-
-	runWorker(t, e.DB, newTestConnectNudgeWorker(&mail.FakeSender{}))
-
-	notified := testdb.Scalar[int](t, e.DB.Admin, `SELECT cardinality(notified_owner_staff_ids) FROM connect_nudge_outbox WHERE practice_id = $1`,
-		e.Practice.ID)
-	if notified != 0 {
-		t.Fatalf("notified_owner_staff_ids holds %d ids, want an empty array", notified)
 	}
 }

@@ -43,7 +43,7 @@ func seedLowCreditOutboxRow(t *testing.T, db *testdb.DB, practiceID string, atte
 // drives it, behind its trusted session var and without HTTP.
 func runLowCreditWorker(t *testing.T, db *testdb.DB, w billing.Worker) {
 	t.Helper()
-	db.RunAsWorker(t, w.ProcessPending)
+	db.RunAsRosterWorker(t, w.ProcessPending)
 }
 
 func lowCreditOutboxRowState(t *testing.T, db *testdb.DB, id string) (status string, attemptCount int) {
@@ -103,6 +103,14 @@ func TestQueueOutOfCreditsNotification(t *testing.T) {
 		seed func(t *testing.T, db *testdb.DB, practiceID string)
 	}{
 		{name: "inserts a pending row", seed: func(*testing.T, *testdb.DB, string) {}},
+		{
+			name: "one Owner's own pending row is left alone",
+			seed: func(t *testing.T, db *testdb.DB, practiceID string) {
+				ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "queue-owner", []string{ownerRole}, "employee")
+				testdb.Scalar[string](t, db.Admin,
+					`INSERT INTO low_credit_outbox (practice_id, recipient_staff_id) VALUES ($1, $2) RETURNING id`, practiceID, ownerID)
+			},
+		},
 		{
 			name: "an existing pending row is left alone",
 			seed: func(t *testing.T, db *testdb.DB, practiceID string) {

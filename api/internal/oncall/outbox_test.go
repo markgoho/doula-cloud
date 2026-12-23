@@ -1,6 +1,7 @@
 package oncall_test
 
 import (
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -9,6 +10,7 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/oncall"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -75,8 +77,23 @@ func TestGapNoticeWorker_MailsEveryOwnerAndAdminAndNamesNothing(t *testing.T) {
 	if got := e.noticeStatus(); got != statusSent {
 		t.Fatalf("status = %q, want sent", got)
 	}
-	if n := e.count(`SELECT count(*) FROM coverage_gap_outbox WHERE gap_id = $1 AND cardinality(notified_staff_ids) = 2`, e.GapID); n != 1 {
-		t.Fatal("the row does not record the two people it addressed")
+	if n := e.count(`SELECT count(*) FROM coverage_gap_outbox WHERE gap_id = $1 AND status = 'sent' AND recipient_staff_id IN ($2, $3)`, e.GapID, e.Admin.ID, e.Staff.ID); n != 2 {
+		t.Fatal("the rows do not record the two people mailed")
+	}
+}
+
+func TestGapNotice_ASecondSaveWaitsForTheMailStillOwedToOnePerson(t *testing.T) {
+	e := newNoticeEnv(t)
+	e.Exec(`UPDATE coverage_gap_outbox SET recipient_staff_id = $1`, e.Admin.ID)
+	gap := gapBody(e.Doula.ID, nil)
+	starts := time.Now().Add(2 * time.Hour).Truncate(time.Second)
+	ends := starts.Add(4 * time.Hour)
+	gap.StartsAt, gap.EndsAt = &starts, &ends
+
+	reqtest.ExpectStatus(t, http.MethodPut, e.gapsURL()+"/"+e.GapID, http.StatusOK, e.SignedIn, reqtest.JSON(gap))
+
+	if n := e.count(`SELECT count(*) FROM coverage_gap_outbox WHERE gap_id = $1`, e.GapID); n != 1 {
+		t.Fatalf("%d notices, want the one still waiting", n)
 	}
 }
 
