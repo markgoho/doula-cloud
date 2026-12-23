@@ -58,15 +58,15 @@
 	const PLUS = 24;
 	const HIT_TARGET = 44;
 	let scopeElement = $state<HTMLElement>();
-	let measure = $state.raw({ font: '', sides: SIDES_IN_REM * 16 });
+	let measure = $state.raw({ font: '', sides: SIDES_IN_REM * 16, width: 0 });
 	$effect(() => {
-		if (laneWidth === 0) return;
 		const element = scopeElement!;
 		const read = () => {
 			forgetMeasured();
 			measure = {
 				font: fontOf(element.querySelector('.segment') ?? element),
-				sides: SIDES_IN_REM * Number(getComputedStyle(document.documentElement).fontSize.replace('px', ''))
+				sides: SIDES_IN_REM * Number(getComputedStyle(document.documentElement).fontSize.replace('px', '')),
+				width: laneWidth
 			};
 		};
 		read();
