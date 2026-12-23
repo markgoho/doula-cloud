@@ -11,6 +11,17 @@
       "public": "site/build",
       "cleanUrls": true,
       "trailingSlash": false,
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            }
+          ]
+        }
+      ],
       "redirects": [
         {
           "source": "/pilot-terms",
