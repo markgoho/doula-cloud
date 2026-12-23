@@ -98,10 +98,16 @@ describe('the Contract pane before there is a Contract', () => {
 		expect(create().elements()).toHaveLength(0);
 	});
 
-	it('shows why the rates could not be read, and creates none', async () => {
-		await setup({ section: { contract: undefined, ratesError: 'rates are down', canCreate: false } });
+	it.each([
+		['before there is a Contract', undefined],
+		['beside a voided one', { ...signed, status: 'voided' as const }]
+	])('offers the rates again where they could not be read %s, and creates none', async (_name, contract) => {
+		const loadRates = vi.fn(async () => {});
+		await setup({ section: { contract, isRatesUnread: true, canCreate: false, loadRates } });
 
-		await expect.element(page.getByText('rates are down')).toBeVisible();
+		await button('Could not load the rates').click();
+
+		expect(loadRates).toHaveBeenCalled();
 		expect(create().elements()).toHaveLength(0);
 	});
 

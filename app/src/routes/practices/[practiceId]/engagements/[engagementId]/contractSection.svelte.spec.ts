@@ -131,16 +131,36 @@ describe('ContractSection reads', () => {
 		expect(section.canCreate).toBe(false);
 	});
 
-	it('says the rates could not be read, and creates none', async () => {
+	it('says the rates could not be read, and creates none until a retry reads them', async () => {
+		let answer: Response | Promise<Response> | undefined = jsonResponse('rates are down', 500);
 		const { section } = setup({
 			engagement: { hasContract: false },
-			answer: (called) => (called === rates ? jsonResponse('rates are down', 500) : undefined)
+			answer: (called) => (called === rates ? answer : undefined)
 		});
 
 		await section.load();
 
-		expect(section.ratesError).toBe('rates are down');
+		expect(section.isRatesUnread).toBe(true);
 		expect(section.canCreate).toBe(false);
+
+		const retried = Promise.withResolvers<Response>();
+		answer = retried.promise;
+		const retrying = section.loadRates();
+
+		expect(section.isRatesUnread).toBe(true);
+		expect(section.canCreate).toBe(false);
+
+		retried.resolve(jsonResponse('rates are still down', 500));
+		await retrying;
+
+		expect(section.isRatesUnread).toBe(true);
+		expect(section.canCreate).toBe(false);
+
+		answer = undefined;
+		await section.loadRates();
+
+		expect(section.isRatesUnread).toBe(false);
+		expect(section.canCreate).toBe(true);
 	});
 
 	it('says the Contract could not be read, never that there is none, and reads it again on request', async () => {
@@ -392,7 +412,7 @@ describe('ContractSection writes', () => {
 
 		expect(section.status).toBe('voided');
 		expect(section.error).toBe('');
-		expect(section.ratesError).toBe('rates are down');
+		expect(section.isRatesUnread).toBe(true);
 	});
 
 	it('downloads the signed PDF', async () => {

@@ -178,6 +178,18 @@ export class ContractSection {
 		triggerBlobDownload(blob, 'signed-contract.pdf');
 	};
 
+	loadRates = async (): Promise<void> => {
+		const { practiceId } = this.#screen.reference();
+		await this.#rates.load(
+			async () => {
+				const { rates } = await loadRates(apiFetchWithSession, practiceId);
+				return rates;
+			},
+			'We could not load the rates.',
+			{ hold: 'rates' }
+		);
+	};
+
 	constructor(screen: ContractScreen) {
 		this.#screen = screen;
 		screen.facts.reads({ rates: () => this.#loadRatesWhenStartable() });
@@ -193,15 +205,7 @@ export class ContractSection {
 		const contract = this.#contract.value;
 		const isStartable = contract === undefined || contract.status === 'voided';
 		if (!isStartable || this.#rates.value !== undefined) return;
-		const { practiceId } = this.#screen.reference();
-		await this.#rates.load(
-			async () => {
-				const { rates } = await loadRates(apiFetchWithSession, practiceId);
-				return rates;
-			},
-			'We could not load the rates.',
-			{ hold: 'rates' }
-		);
+		await this.loadRates();
 	}
 
 	async load(): Promise<void> {
@@ -295,8 +299,10 @@ export class ContractSection {
 		return this.#screen.facts.current.kind;
 	}
 
-	get ratesError(): string {
-		return this.#rates.error;
+	// Holds through a retry, so the way to read them again stays on the page.
+	get isRatesUnread(): boolean {
+		const { value, error, isBusy, hasSettled } = this.#rates;
+		return error !== '' || (value === undefined && isBusy && hasSettled);
 	}
 
 	get isRateMissing(): boolean {
