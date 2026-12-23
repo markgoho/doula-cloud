@@ -253,6 +253,14 @@ func entities() []entity {
 			         ORDER BY v.created_at`,
 		},
 		{
+			file:        "handoff_note.csv",
+			description: "Every handoff note a Staff member left on a piece of work for whoever took over.",
+			header:      []string{"id", colEngagementID, "author_staff_id", "body", colCreatedAt},
+			query: `SELECT id::text, engagement_id::text, author_staff_id::text, body, created_at::text
+			          FROM engagement_handoff_notes WHERE practice_id = $1
+			         ORDER BY created_at, id`,
+		},
+		{
 			file:        "plan_template.csv",
 			description: "The questions every birth plan and care plan starts from.",
 			header:      []string{"id", "plan_type", colFields, colCreatedAt},

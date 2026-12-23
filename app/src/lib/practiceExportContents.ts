@@ -32,6 +32,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Engagements', files: ['engagement.csv'] },
 			{ name: 'Engagement requests', files: ['engagement_request.csv'] },
 			{ name: 'Visits and visit notes', files: ['visit.csv'] },
+			{ name: 'Handoff notes', files: ['handoff_note.csv'] },
 			{ name: 'Visit requests', files: ['visit_request.csv'] },
 			{ name: 'Lists for the next Visit', files: ['visit_list_item.csv'] },
 			{ name: 'Birth Plans', files: PLAN_FILES },

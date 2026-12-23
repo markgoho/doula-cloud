@@ -249,6 +249,8 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionVisitTypeSet,
 		// #3865: where a Visit happened is there for the Claim.
 		activity.ActionVisitPlaceSet,
+		// #3931: a handoff note is staff-only.
+		activity.ActionHandoffNoteAdded,
 		// #2066: the Care Plan is staff-only, never shown in the portal.
 		activity.ActionCarePlanEdited,
 		// #2133: and so is its start.

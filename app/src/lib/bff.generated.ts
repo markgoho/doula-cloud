@@ -1422,6 +1422,20 @@ export interface FeepaymentView {
 	recordedAt: string;
 }
 
+export interface HandoffListResponse {
+	items: HandoffNote[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
+export interface HandoffNote {
+	id: string;
+	body: string;
+	authorName: string;
+	authorId: string;
+	createdAt: string;
+}
+
 export type MailsuppressCause = 'bounce' | 'complaint';
 
 export interface MailsuppressListResponse {
@@ -2946,6 +2960,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block': PaymentsMedicaidBlock;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/pdf': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/doula-fees': FeepaymentListResponse;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes': HandoffListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages': MessageListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/offers': OfferListResponse;
@@ -3100,6 +3115,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps': OncallGap;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/doula-fees/{attachmentId}/payments': FeepaymentView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/doula-fees/{attachmentId}/payments/{paymentId}/reverse': FeepaymentView;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes': HandoffNote;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/messages': Message;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/offers': OfferCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods': EngagementPayerPeriod;

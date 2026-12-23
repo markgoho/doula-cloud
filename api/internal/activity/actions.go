@@ -627,6 +627,10 @@ const (
 	// or clearing it (#3865), with the place it had and the one it has.
 	ActionVisitPlaceSet EngagementAction = "visit_place_set"
 
+	// ActionHandoffNoteAdded records a Staff member leaving a handoff note
+	// (#3931). Its Diff is empty: the note's words stay on the note.
+	ActionHandoffNoteAdded EngagementAction = "handoff_note_added"
+
 	// ActionBirthPlanAcknowledged records a Client confirming she has
 	// read her Birth Plan (#301, v1: acknowledgment only -- she cannot
 	// edit a field or suggest a change). Always a ClientActor: it is her
@@ -1027,6 +1031,8 @@ var staffingActions = map[EngagementAction]bool{
 	ActionVisitTypeSet: true,
 	// #3865: where a Visit happened is there for the Claim, and the Client was there.
 	ActionVisitPlaceSet: true,
+	// #3931: a handoff note is staff-only.
+	ActionHandoffNoteAdded: true,
 	// #2066: the Care Plan is staff-only.
 	ActionCarePlanEdited: true,
 	// #2133: so is the fact that it was started.
