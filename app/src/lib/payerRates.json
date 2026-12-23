@@ -940,6 +940,7 @@
         "source": "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf"
       },
       "standingOrders": [{"from": "2024-06-10", "to": "2026-06-09", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"}, {"from": "2026-06-10", "to": "2027-06-09", "source": "https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm"}],
+      "writtenRecommendation": {"holds": ["The Client's first and last name", "The Client's date of birth", "The practitioner's first and last name", "The practitioner's license number", "The day of the recommendation", "The practitioner's signature"], "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "billingProvider": {"groupAffiliation": true, "individualOwnServicesOnly": true, "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "certificationStatement": {"source": "https://www.emedny.org/info/etin/", "group": {"source": "https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf"}, "serviceDate": {"source": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf"}, "eligibility": {"source": "https://www.emedny.org/info/etin/"}},
       "placesOfService": [

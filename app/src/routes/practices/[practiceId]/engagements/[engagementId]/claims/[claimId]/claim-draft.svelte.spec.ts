@@ -236,12 +236,15 @@ describe('The Claim draft screen (#3473)', () => {
 			await expect.element(page.getByRole('link', { name: 'Open Visits' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visits');
 		});
 
-		it('links a missing telehealth consent to the Client record (#4071)', async () => {
-			await setup(() => jsonResponse({ ...readyDraft, problems: [{ code: 'telehealth_consent_needed', text: 'No telehealth consent on record', overridable: false }] }));
+		it.each([
+			['telehealth_consent_needed', 'Open telehealth consent', '#telehealth-consent'],
+			['recommendation_needed', 'Open written recommendation', '#written-recommendation']
+		])('links %s to the Client record (#4071, #4201)', async (code, label, hash) => {
+			await setup(() => jsonResponse({ ...readyDraft, problems: [{ code, text: 'None on record', overridable: false }] }));
 
 			await expect
-				.element(page.getByRole('link', { name: 'Open telehealth consent' }))
-				.toHaveAttribute('href', '/practices/practice-1/clients/client-1#telehealth-consent');
+				.element(page.getByRole('link', { name: label }))
+				.toHaveAttribute('href', `/practices/practice-1/clients/client-1${hash}`);
 		});
 
 		it('is updated from the Visit, and says so', async () => {

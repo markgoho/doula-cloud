@@ -1030,26 +1030,47 @@
     {
       "id": "N44",
       "group": "ny-who",
-      "rule": "From 2024-06-10 through 2027-06-09 a standing order stands in for a recommendation; a Visit on any other day needs a written one, and its Claim is not sent",
+      "rule": "From 2024-06-10 through 2027-06-09 a standing order stands in for a recommendation; a Visit on any other day needs a written one on record, with the practitioner's name, license number and the day it was signed, or its Claim is not sent",
       "where": [
         "payerrates/claimsfacts.go",
-        "claim/check.go",
-        "claim/send.go"
+        "claim/recommendation.go",
+        "client/recommendation.go"
       ],
       "facts": [
-        "medicaid-ny.standingOrders"
+        "medicaid-ny.standingOrders",
+        "medicaid-ny.writtenRecommendation"
       ],
       "code": [
         "claim.CodeRecommendationNeeded",
         "payerrates.OrdersToRead=14",
         "payerrates.OrdersToRead=45"
       ],
-      "pin": "87eeb1b418b4",
-      "source": "[PM] §12.3, [SO]",
-      "quote": "\"A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health.\"; \"Effective Date of Order: June 10, 2026\"; \"This non-patient-specific standing order shall remain in effect for one year.\"",
+      "pin": "dd152d033a32",
+      "source": "[PM] §12.1, §12.2, §12.3, [SO]",
+      "quote": "\"Doula services are a preventative health service, and as such, must be recommended by a physician or other licensed practitioner of the healing arts\"; \"recommendation for doula services includes the following\", which lists \"Medicaid member's first and last name.\", \"Medicaid member's date of birth.\", \"Licensed practitioner's first and last name.\", \"Licensed practitioner's license number.\", \"Date of recommendation; and\", \"Licensed practitioner's signature.\"; \"A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health.\"; \"Effective Date of Order: June 10, 2026\"; \"This non-patient-specific standing order shall remain in effect for one year.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The last two quotes are the order in effect now, a reissue. One year from June 10, 2026 is read as ending with June 9, 2027. The days before it rest on the manual, which in March 2026 still says \"On and After June 10, 2024\". A renewed order is a new row. A Claim names no ordering provider: [BG] says \"Leave this field blank.\" for Name of Referring Physician, 2310A NM1. A test fails until a person has read the order's page 45 days before its last day, 14 days before it, and after it. Built by [#4085](https://github.com/markgoho/doula-cloud/issues/4085)"
+      "note": "The last two quotes are the order in effect now, a reissue. One year from June 10, 2026 is read as ending with June 9, 2027. The days before it rest on the manual, which in March 2026 still says \"On and After June 10, 2024\". A renewed order is a new row. A Claim names no ordering provider: [BG] says \"Leave this field blank.\" for Name of Referring Physician, 2310A NM1. A test fails until a person has read the order's page 45 days before its last day, 14 days before it, and after it. The Client's name and date of birth are on the Client's record already, and the signed paper stays with the Practice. A Managed Care plan takes the rule from the program with the standing orders. Built by [#4201](https://github.com/markgoho/doula-cloud/issues/4201) and [#4085](https://github.com/markgoho/doula-cloud/issues/4085)"
+    },
+    {
+      "id": "N44a",
+      "group": "ny-who",
+      "rule": "A written recommendation counts when it was signed on or before the first Visit of the pregnancy, under New York Medicaid, that no standing order covers. One recommendation covers one pregnancy and the year after it, and the one recorded last stands",
+      "where": [
+        "claim/recommendation.go"
+      ],
+      "code": [
+        "claim.pregnancyRecommendations=sql 365"
+      ],
+      "source": "[PM] §12.2, §12.3, Appendix A",
+      "quote": "\"You must obtain a recommendation prior to the initiation of doula services for the services to be covered by Medicaid\"; \"for the duration of the pregnancy and up until 12 months postpartum.\"; \"or use the standing order in place of the individual licensed practitioner recommendation requirement.\" None says what a Client needs whose care began under an order that has since ended",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "The order stood in for the paper from the first Visit to the order's last day, so the paper is asked for by the first Visit after it. For a Client with no Visit under an order that is the first Visit of all. The same pregnancy is the window the Visit limits use, 300 days. Q-DOH-7",
+      "allowed": {
+        "because": "Read strictly, a Client in care when an order ends could never be billed for again, which the manual does not say. A recommendation signed after an uncovered Visit stops every such line, so none is sent on a guess. Asked in Q-DOH-7.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "N45",
@@ -4113,6 +4134,19 @@
         "claim.MsgMailingNotFound",
         "claim.asOf=12",
         "claim.errAnswered"
+      ]
+    },
+    {
+      "because": "Asks for what a person copies from a signed recommendation, and bounds how long it is",
+      "code": [
+        "client.MsgLicenseNumberLong",
+        "client.MsgLicenseNumberNeeded",
+        "client.MsgPractitionerNameLong",
+        "client.MsgPractitionerNameNeeded",
+        "client.MsgSignedDayFuture",
+        "client.MsgSignedDayNeeded",
+        "client.maxLicenseNumber=40",
+        "client.maxPractitionerName=200"
       ]
     },
     {

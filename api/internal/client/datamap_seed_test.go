@@ -39,6 +39,8 @@ var seedStatements = []string{
 	 VALUES ({practice}, {client}, {client}, {staff}, '{"m":"zz:client_notes.body"}', {time})`,
 	`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, given, recorded_by, recorded_at)
 	 VALUES ({practice}, {client}, '2026-01-02', 'spoken', {staff}, {time})`,
+	`INSERT INTO written_recommendations (id, practice_id, client_id, practitioner_name, license_number, signed_on, recorded_by, recorded_at)
+	 VALUES ({id21}, {practice}, {client}, 'zz:written_recommendations.practitioner_name', 'zz:written_recommendations.license_number', '2026-01-02', {staff}, {time})`,
 	`INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ('{login}', 'zz:portal_accounts.sign_in_address')`,
 	`INSERT INTO client_portal_users (id, client_id, state, identity_uid) VALUES ({id1}, {client}, 'accepted', '{login}')`,
 	`INSERT INTO engagements (id, client_id, practice_id, kind, status, due_date, ending_note)
@@ -143,9 +145,9 @@ var seedStatements = []string{
 	     'zz:eligibility_checks.reported_first_name', 'zz:eligibility_checks.reported_last_name', '1990-04-05', {staff})`,
 	`INSERT INTO claims (id, practice_id, engagement_id, created_by) VALUES ({id15}, {practice}, {engagement}, {staff})`,
 	`INSERT INTO claim_versions (id, practice_id, claim_id, version, frequency_code, status, frozen_at, frozen_by, patient_control_number,
-	     payer_claim_number, corrects_version_id, recommendation_basis, recommendation_source, created_by)
+	     payer_claim_number, corrects_version_id, recommendation_basis, recommendation_source, written_recommendation_id, created_by)
 	 VALUES ({id16}, {practice}, {id15}, 2, '7', 'frozen', {time}, {staff}, '{pcn}', 'zz:claim_versions.payer_claim_number', gen_random_uuid(),
-	     'standing_order', 'zz:claim_versions.recommendation_source', {staff})`,
+	     'order_and_written', 'zz:claim_versions.recommendation_source', {id21}, {staff})`,
 	`INSERT INTO claim_lines (id, practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
 	     procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, rendering_name, region, region_place, limits,
 	     rate_cents, expected_cents, charge_cents, in_person_exception, exception_stated_by, exception_stated_at)
@@ -230,7 +232,7 @@ func seedDataTables(t *testing.T, db *testdb.DB, practiceID, staffID string, mor
 		"{engagement}", "'e1000000-0000-4000-8000-000000000001'",
 		"{login}", seedLogin, "{email}", seedEmail, "{pcn}", seedPCN, "{time}", seedTime, "{dead}", seedDeadCause,
 	}
-	for i := 20; i > 0; i-- {
+	for i := 21; i > 0; i-- {
 		n := strings.Repeat("0", 12-len(itoa(i))) + itoa(i)
 		pairs = append(pairs, "{id"+itoa(i)+"}", "'a1000000-0000-4000-8000-"+n+"'")
 	}

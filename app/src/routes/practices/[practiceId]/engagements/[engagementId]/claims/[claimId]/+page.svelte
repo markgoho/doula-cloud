@@ -40,13 +40,15 @@
 	const reference = $derived({ practiceId, engagementId, claimId });
 	const engagementHref = $derived(resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId }));
 	const session = $derived((page.data as { session: PracticeSession }).session);
+	const clientHref = $derived(resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: data.clientId }));
 	const hrefs = $derived({
 		billingSetup: resolve('/practices/[practiceId]/settings/billing-setup', { practiceId }),
 		claimCharges: resolve('/practices/[practiceId]/settings/claim-charges', { practiceId }),
 		payer: `${engagementHref}#payer`,
 		visits: `${engagementHref}#visits`,
 		birthOutcome: `${engagementHref}#birth-outcome`,
-		telehealthConsent: `${resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: data.clientId })}#telehealth-consent`
+		telehealthConsent: `${clientHref}#telehealth-consent`,
+		writtenRecommendation: `${clientHref}#written-recommendation`
 	});
 	const heading = $derived(`Claim for ${data.clientDisplayName}`);
 

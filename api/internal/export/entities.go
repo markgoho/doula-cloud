@@ -240,6 +240,14 @@ func entities() []entity {
 			         ORDER BY recorded_at, id`,
 		},
 		{
+			file:        "written_recommendation.csv",
+			description: "Every practitioner's written recommendation for doula care recorded for a Client: the practitioner's name and license number, the day it was signed, who recorded it and when. The newest one of a pregnancy stands. It stays after an erasure, with the record of care.",
+			header:      []string{"id", colClientID, "practitioner_name", "license_number", "signed_on", colRecordedByStaff, colRecordedAt},
+			query: `SELECT id::text, client_id::text, practitioner_name, license_number, signed_on::text, recorded_by::text, recorded_at::text
+			          FROM written_recommendations WHERE practice_id = $1
+			         ORDER BY recorded_at, id`,
+		},
+		{
 			file:        "client_field_template.csv",
 			description: "The extra questions this Practice asks every Client, beyond the standard ones.",
 			header:      []string{"id", "practice_id", colFields, colCreatedAt, colUpdatedAt},
@@ -544,9 +552,9 @@ func entities() []entity {
 		{
 			file:        "claim_version.csv",
 			description: "Every version of every Claim: the original, a correction (frequency code 7) or a withdrawal (8), its patient control number, who froze it for sending and when, and the recommendation it relied on.",
-			header:      []string{"id", colClaimID, colVersion, "frequency_code", colStatus, "patient_control_number", "corrects_version_id", colPayerClaimNumber, "recommendation_basis", "recommendation_source", colCreatedAt, colCreatedByStaff, "frozen_at", "frozen_by_staff_id"},
+			header:      []string{"id", colClaimID, colVersion, "frequency_code", colStatus, "patient_control_number", "corrects_version_id", colPayerClaimNumber, "recommendation_basis", "recommendation_source", "written_recommendation_id", colCreatedAt, colCreatedByStaff, "frozen_at", "frozen_by_staff_id"},
 			query: `SELECT id::text, claim_id::text, version::text, frequency_code, status, patient_control_number, corrects_version_id::text,
-			               payer_claim_number, recommendation_basis, recommendation_source, created_at::text, created_by::text, frozen_at::text,
+			               payer_claim_number, recommendation_basis, recommendation_source, written_recommendation_id::text, created_at::text, created_by::text, frozen_at::text,
 			               frozen_by::text
 			          FROM claim_versions WHERE practice_id = $1
 			         ORDER BY claim_id, version`,

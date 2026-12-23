@@ -22,7 +22,7 @@ const preview: MergePreview = {
 		{ fieldId: 'f4', label: 'Empty', value: '' },
 		{ fieldId: 'f5', label: 'Number', value: 4 }
 	],
-	moves: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 2, revokedInvitations: 0, notes: 0, telehealthConsents: 0 },
+	moves: { engagements: 1, engagementRequests: 0, consultationRequests: 0, portalAccounts: 2, revokedInvitations: 0, notes: 0, telehealthConsents: 0, writtenRecommendations: 0 },
 	waitingInviteRevoked: false
 };
 
@@ -44,33 +44,33 @@ describe('loadMergePreview', () => {
 describe('movedWords', () => {
 	it('names what moves and leaves out what is zero', () => {
 		expect(movedWords(preview.moves)).toBe('1 piece of care, 2 portal sign-ins');
-		expect(movedWords({ engagements: 2, engagementRequests: 1, consultationRequests: 0, portalAccounts: 1, revokedInvitations: 0, notes: 0, telehealthConsents: 0 })).toBe(
+		expect(movedWords({ engagements: 2, engagementRequests: 1, consultationRequests: 0, portalAccounts: 1, revokedInvitations: 0, notes: 0, telehealthConsents: 0, writtenRecommendations: 0 })).toBe(
 			'2 pieces of care, 1 request, 1 portal sign-in'
 		);
 	});
 
 	it('counts notes, so a join that moves only notes does not say nothing moves', () => {
-		expect(movedWords({ engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 3, telehealthConsents: 0 })).toBe('3 notes');
-		expect(movedWords({ engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 1, telehealthConsents: 2 })).toBe('1 note, telehealth consent');
+		expect(movedWords({ engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 3, telehealthConsents: 0, writtenRecommendations: 0 })).toBe('3 notes');
+		expect(movedWords({ engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 1, telehealthConsents: 2, writtenRecommendations: 1 })).toBe('1 note, telehealth consent, written recommendation');
 	});
 
 	it.each([
 		[1, '1 consultation request'],
 		[2, '2 consultation requests']
 	])('names the consultation requests a join moves, singular and plural (%i)', (n, words) => {
-		expect(movedWords({ engagements: 0, engagementRequests: 0, consultationRequests: n, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0 })).toBe(words);
+		expect(movedWords({ engagements: 0, engagementRequests: 0, consultationRequests: n, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0, writtenRecommendations: 0 })).toBe(words);
 	});
 
 	it.each([
 		[1, '1 invitation to sign in withdrawn'],
 		[2, '2 invitations to sign in withdrawn']
 	])('names the invitations a join withdrew only when asked (%i)', (n, words) => {
-		const moves = { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: n, notes: 0, telehealthConsents: 0 };
+		const moves = { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: n, notes: 0, telehealthConsents: 0, writtenRecommendations: 0 };
 		expect(movedWords(moves, { isNamingWithdrawn: true })).toBe(words);
 		expect(movedWords(moves)).toBe('None');
 	});
 
 	it('says none when nothing moves', () => {
-		expect(movedWords({ engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0 })).toBe('None');
+		expect(movedWords({ engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0, writtenRecommendations: 0 })).toBe('None');
 	});
 });

@@ -40,6 +40,8 @@ const (
 	eventNoteRemoved eventType = "note_removed"
 	// eventTelehealthConsent is a Client agreeing to Visits by video or phone (#4071).
 	eventTelehealthConsent eventType = "telehealth_consent_recorded"
+	// eventRecommendation is a practitioner's written recommendation noted from its paper (#4201).
+	eventRecommendation eventType = "written_recommendation_recorded"
 	// eventErasureFinished is an Owner finishing an Erasure that held fields
 	// for a submitted Claim (#3479). Plaintext like eventErased: no value.
 	eventErasureFinished eventType = "erasure_finished"

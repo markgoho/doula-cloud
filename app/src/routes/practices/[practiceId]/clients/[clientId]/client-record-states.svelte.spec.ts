@@ -277,6 +277,16 @@ describe('coming from a Claim that needs telehealth consent (#4071)', () => {
 	});
 });
 
+describe('coming from a Claim that needs a written recommendation (#4201)', () => {
+	it('opens Details with focus on it', async () => {
+		atSection('written-recommendation');
+		await setupRecord();
+
+		await expect.element(testPage.getByRole('region', { name: 'Written recommendation' })).toHaveFocus();
+		await expect.element(testPage.getByText('F-304918-01')).toBeVisible();
+	});
+});
+
 describe('coming back from a question page', () => {
 	afterEach(() => history.replaceState(undefined, '', location.pathname + location.search));
 

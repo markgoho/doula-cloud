@@ -36,6 +36,21 @@ func (c *cast) exec(t *testing.T, statement string, args ...any) {
 	}
 }
 
+func wantRefused(t *testing.T, status int, raw, want string) {
+	t.Helper()
+	if status != http.StatusBadRequest || !strings.Contains(raw, want) {
+		t.Errorf("%d %s, want %q", status, raw, want)
+	}
+}
+
+func (c *cast) refusesOnceErased(t *testing.T, clientID string, record func() int) {
+	t.Helper()
+	c.exec(t, `UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, clientID)
+	if status := record(); status != http.StatusConflict {
+		t.Errorf("recording on an erased record answers %d, want %d", status, http.StatusConflict)
+	}
+}
+
 func TestTelehealthConsent_IsAskedForWhereThePayerAsksAndShowsWhoRecordedIt(t *testing.T) {
 	c := newCast(t)
 	clientID := c.notesClient(t)
@@ -78,12 +93,10 @@ func TestTelehealthConsent_RefusesABlankOrFutureDayAndAnErasedRecord(t *testing.
 		client.MsgConsentDayFuture:   {Given: client.ConsentSpoken, AgreedOn: "2999-01-01"},
 	} {
 		status, _, raw := c.recordConsent(t, c.OwnerUID, clientID, req)
-		if status != http.StatusBadRequest || !strings.Contains(raw, want) {
-			t.Errorf("%+v: %d %s, want %q", req, status, raw, want)
-		}
+		wantRefused(t, status, raw, want)
 	}
-	c.exec(t, `UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, clientID)
-	if status, _, raw := c.recordConsent(t, c.OwnerUID, clientID, client.TelehealthConsentRequest{AgreedOn: consentDay, Given: client.ConsentSpoken}); status != http.StatusConflict {
-		t.Errorf("erased: %d %s", status, raw)
-	}
+	c.refusesOnceErased(t, clientID, func() int {
+		status, _, _ := c.recordConsent(t, c.OwnerUID, clientID, client.TelehealthConsentRequest{AgreedOn: consentDay, Given: client.ConsentSpoken})
+		return status
+	})
 }

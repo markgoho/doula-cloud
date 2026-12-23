@@ -11,6 +11,19 @@ export const detail: ClientDetail = {
 	portalInviteDelivery: 'bounced',
 	emailSuppressed: true,
 	can: { changeDetails: true, startWork: true, join: true },
+	recommendation: {
+		payerName: 'New York Medicaid',
+		holds: ["The Client's first and last name", "The practitioner's signature"],
+		standingOrder: { lastDay: '2027-06-09', coversToday: true },
+		onRecord: {
+			recommendationId: 'recommendation-1',
+			practitionerName: 'Bartholomew Featherstonehaugh-Montgomery',
+			licenseNumber: 'F-304918-01',
+			signedOn: '2026-11-30',
+			recordedByName: 'Anne-Marie Ochieng-Whitfield',
+			recordedAt: '2026-12-03T15:00:00Z'
+		}
+	},
 	telehealthConsent: {
 		payerName: 'New York Medicaid',
 		tell: [
