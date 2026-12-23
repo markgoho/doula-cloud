@@ -37,19 +37,26 @@ func TestCreditGate_OnlyApprovalCreatesAnEngagement(t *testing.T) {
 	}
 }
 
+// gatedPractice serves the real route table over a Practice, and signs in as
+// its Owner, whose address is verified.
+func gatedPractice(t *testing.T, opts ...fixture.PracticeOption) (*testdb.DB, fixture.PracticeRecord, string, reqtest.Option) {
+	t.Helper()
+	db := testdb.New(t)
+	accounts := authntest.NewFakeAccountManager()
+	mux := routedServer(t, db, func(d *Deps) { d.AccountManager = accounts })
+	practice := fixture.Practice(t, db, opts...)
+	owner := fixture.Staff(t, db, practice, fixture.Founder())
+	accounts.Seed(testdb.Scalar[string](t, db.Admin, `SELECT identity_uid FROM staff WHERE id = $1`, owner.ID), "owner@example.com", true)
+	return db, practice, mux.URL, reqtest.Session(fixture.Session(t, db, owner))
+}
+
 // TestCreditGate_NoCreditsMeansNoCare signs in as the Owner of a Practice
 // with no Credits, through the real route table. A Client can be added; an
 // Engagement cannot be started, and with no Engagement every write that
 // belongs to one is refused.
 func TestCreditGate_NoCreditsMeansNoCare(t *testing.T) {
-	db := testdb.New(t)
-	accounts := authntest.NewFakeAccountManager()
-	mux := routedServer(t, db, func(d *Deps) { d.AccountManager = accounts })
-	practice := fixture.Practice(t, db)
-	owner := fixture.Staff(t, db, practice, fixture.Founder())
-	accounts.Seed(testdb.Scalar[string](t, db.Admin, `SELECT identity_uid FROM staff WHERE id = $1`, owner.ID), "owner@example.com", true)
-	as := reqtest.Session(fixture.Session(t, db, owner))
-	base := mux.URL + "/api/practices/" + practice.ID
+	db, practice, origin, as := gatedPractice(t)
+	base := origin + "/api/practices/" + practice.ID
 	send := func(method, url, body string, want func(int) bool) {
 		t.Helper()
 		resp := reqtest.Do(t, method, url, as, reqtest.RawJSON([]byte(body)),
@@ -80,7 +87,7 @@ func TestCreditGate_NoCreditsMeansNoCare(t *testing.T) {
 			open, end := strings.Index(path, "{"), strings.Index(path, "}")
 			path = path[:open] + uuid.NewString() + path[end+1:]
 		}
-		send(route.Method, mux.URL+path, `{}`, func(got int) bool { return got >= 400 && got < 500 })
+		send(route.Method, origin+path, `{}`, func(got int) bool { return got >= 400 && got < 500 })
 	}
 	if swept == 0 {
 		t.Fatal("swept no Engagement writes -- did their path change?")
@@ -93,14 +100,8 @@ func TestCreditGate_NoCreditsMeansNoCare(t *testing.T) {
 // TestCreditGate_ADisputePausesNewWorkOnly starts one Engagement, opens a
 // dispute, and finds the next start refused and the first still in use.
 func TestCreditGate_ADisputePausesNewWorkOnly(t *testing.T) {
-	db := testdb.New(t)
-	accounts := authntest.NewFakeAccountManager()
-	mux := routedServer(t, db, func(d *Deps) { d.AccountManager = accounts })
-	practice := fixture.Practice(t, db, fixture.Credits(2))
-	owner := fixture.Staff(t, db, practice, fixture.Founder())
-	accounts.Seed(testdb.Scalar[string](t, db.Admin, `SELECT identity_uid FROM staff WHERE id = $1`, owner.ID), "owner@example.com", true)
-	as := reqtest.Session(fixture.Session(t, db, owner))
-	base := mux.URL + "/api/practices/" + practice.ID
+	db, practice, origin, as := gatedPractice(t, fixture.Credits(2))
+	base := origin + "/api/practices/" + practice.ID
 	send := func(method, path, body string, want int) {
 		t.Helper()
 		reqtest.ExpectStatus(t, method, base+path, want, as, reqtest.RawJSON([]byte(body)),
