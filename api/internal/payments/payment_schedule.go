@@ -80,7 +80,7 @@ func PostPaymentScheduleHandler(enq tasknudge.Enqueuer) apierr.Endpoint[PaymentS
 			badField(message, fieldParts, message).write(w)
 			return
 		}
-		_, billing, ok := lockedBilling(w, r, c, contractID, priceCents, CreateInvoiceRequest{})
+		_, billing, ok := raiseBilling(w, r, c, contractID, priceCents, CreateInvoiceRequest{})
 		if !ok {
 			return
 		}
