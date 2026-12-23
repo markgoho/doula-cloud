@@ -4,13 +4,12 @@
  * On call (`onCall.ts`) both read a list "from Fri Nov 13 to Sat Dec 12".
  *
  * A calendar day is `YYYY-MM-DD` and has no zone, so counting in days is
- * arithmetic on its own parts. Only "today" is read in the Practice's zone
- * (ADR-0036). Generic over the presets a screen offers: a view names its
+ * arithmetic on its own parts. "Today" is the caller's to say: the calendar
+ * day in the Practice's zone, or its on-call day (ADR-0036). Generic over the presets a screen offers: a view names its
  * preset as a number of days counted from today, or `THIS_WEEK`.
  */
 import { dayParts } from './dayParts.js';
 import { formatCalendarWeekdayDay } from './dates.js';
-import { dayIn } from './zonedTime.js';
 
 /**
  * Two calendar days, both included.
@@ -124,15 +123,14 @@ export function presetDays(preset: number, today: string): Days {
  * that are not a range carry their errors instead. */
 export function daysOf(
 	view: DaysView,
-	timeZone: string,
-	now: Date = new Date(),
+	today: string,
 	limits?: RangeLimits
 ): { days: Days; errors?: undefined } | { days?: undefined; errors: RangeErrors } {
 	if (view.chosen) {
 		const errors = rangeErrors(view.chosen.from, view.chosen.to, limits);
 		return Object.keys(errors).length > 0 ? { errors } : { days: view.chosen };
 	}
-	return { days: presetDays(view.preset, dayIn(now, timeZone)) };
+	return { days: presetDays(view.preset, today) };
 }
 
 export interface DaysStep<V extends DaysView> {
@@ -153,13 +151,12 @@ export interface DaysStep<V extends DaysView> {
 export function stepDays<V extends DaysView>(
 	view: V,
 	direction: -1 | 1,
-	timeZone: string,
-	now: Date,
+	today: string,
 	presets: readonly number[],
 	floor?: string,
 	limits?: RangeLimits
 ): DaysStep<V> | undefined {
-	const shown = daysOf(view, timeZone, now, limits).days;
+	const shown = daysOf(view, today, limits).days;
 	if (!shown) return undefined;
 	const length = daysIn(shown);
 	let from = addDays(shown.from, length * direction);
@@ -168,7 +165,6 @@ export function stepDays<V extends DaysView>(
 		if (from < floor) from = floor;
 	}
 	const days = { from, to: addDays(from, length - 1) };
-	const today = dayIn(now, timeZone);
 	for (const preset of presets) {
 		const read = presetDays(preset, today);
 		if (days.from === read.from && days.to === read.to) return { view: { ...view, preset, chosen: undefined }, days };

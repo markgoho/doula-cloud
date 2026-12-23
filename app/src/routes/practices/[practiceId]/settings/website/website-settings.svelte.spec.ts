@@ -55,7 +55,7 @@ async function setup({ website = undeclared, roles = ['owner'], websiteOk = true
 	// The Practice's name and the caller's roles come off page.data.session
 	// (#835), not a fetch this mock has to answer.
 	pageState.data = {
-		session: { practiceId: 'practice-1', practiceName: 'Rochester Doulas', roles, isContractor: false, timezone: 'America/New_York' }
+		session: { practiceId: 'practice-1', practiceName: 'Rochester Doulas', roles, isContractor: false, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 	};
 	const puts: Record<string, unknown>[] = [];
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {

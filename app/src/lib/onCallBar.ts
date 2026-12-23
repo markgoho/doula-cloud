@@ -1,6 +1,6 @@
 import { addDays } from '#lib/dayRange.js';
 import { soleOf, type NonEmpty } from '#lib/nonEmpty.js';
-import { dayIn } from '#lib/zonedTime.js';
+import { gapDays, type OnCallClock } from '#lib/onCallClock.js';
 import type { CoverageGap, DayRange } from '#lib/onCall.js';
 
 export interface BarDoula {
@@ -75,7 +75,7 @@ export interface BarOptions {
 	today: string;
 	from?: string;
 	to: string;
-	timeZone: string;
+	clock: OnCallClock;
 	clientHueId?: string;
 }
 
@@ -87,13 +87,6 @@ export function shortDay(day: string): string {
 }
 
 const dayKey = (staffIds: string[]) => staffIds.toSorted((a, b) => a.localeCompare(b)).join(',');
-
-export function gapDays(gap: BarGap, timeZone: string): DayRange {
-	const start = dayIn(new Date(gap.startsAt), timeZone);
-	const lastInstant = new Date(new Date(gap.endsAt).getTime() - 1);
-	const end = dayIn(lastInstant, timeZone);
-	return { start, end: end.localeCompare(start) < 0 ? start : end };
-}
 
 interface DatedGap {
 	gap: BarGap;
@@ -125,7 +118,7 @@ function holdersOn(day: string, doulas: readonly BarDoula[], gaps: readonly Date
 
 export function barSegments(source: BarSource, options: BarOptions): BarSegment[] {
 	const first = options.from ?? options.today;
-	const gaps = source.gaps.map((gap) => ({ gap, days: gapDays(gap, options.timeZone) }));
+	const gaps = source.gaps.map((gap) => ({ gap, days: gapDays(gap, options.clock) }));
 	const segments: BarSegment[] = [];
 	let open: { segment: BarSegment; key: string } | undefined;
 	for (let day = first; day <= options.to; day = addDays(day, 1)) {

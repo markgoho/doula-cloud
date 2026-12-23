@@ -8,14 +8,18 @@ import (
 	"doula-cloud/api/internal/reqtest"
 )
 
-func (e *env) putSettings(s oncall.Settings) {
+func practiceSettings(rule oncall.StartRule, week, grace int) oncall.PracticeSettings {
+	return oncall.PracticeSettings{StartRule: rule, StartWeek: week, GraceDays: grace, ChangesAt: "08:00"}
+}
+
+func (e *env) putSettings(s oncall.PracticeSettings) {
 	e.T.Helper()
 	reqtest.ExpectStatus(e.T, http.MethodPut, e.settingsURL(), http.StatusOK, e.SignedIn, reqtest.JSON(s))
 }
 
-func (e *env) settings() oncall.Settings {
+func (e *env) settings() oncall.PracticeSettings {
 	e.T.Helper()
-	return e.settingsRead().Settings
+	return e.settingsRead().PracticeSettings
 }
 
 func (e *env) settingsRead() oncall.SettingsResponse {
@@ -31,11 +35,11 @@ func (e *env) putRule(r oncall.RuleRequest, want int) {
 func TestSettings_AnOwnerReadsAndStatesTheRule(t *testing.T) {
 	e := newEnv(t)
 
-	if got := e.settings(); got != (oncall.Settings{StartRule: oncall.StartGestationalWeek, StartWeek: 37, GraceDays: 14}) {
-		t.Fatalf("default settings = %+v, want 37 weeks and 14 days", got)
+	if got := e.settings(); got != practiceSettings(oncall.StartGestationalWeek, 37, 14) {
+		t.Fatalf("default settings = %+v, want 37 weeks, 14 days and 8:00 AM", got)
 	}
 
-	want := oncall.Settings{StartRule: oncall.StartAttachmentGranted, StartWeek: 37, GraceDays: 10}
+	want := practiceSettings(oncall.StartAttachmentGranted, 37, 10)
 	e.putSettings(want)
 	e.putSettings(want)
 
@@ -51,7 +55,7 @@ func TestSettings_RefusesOutOfRangeValuesAndADoula(t *testing.T) {
 	e := newEnv(t)
 
 	got := reqtest.Expect[refusal](t, http.MethodPut, e.settingsURL(), http.StatusBadRequest, e.SignedIn,
-		reqtest.JSON(oncall.Settings{StartRule: "whenever", StartWeek: 12, GraceDays: 60}))
+		reqtest.JSON(practiceSettings("whenever", 12, 60)))
 	for _, field := range []string{fieldRule, fieldWeek, "graceDays"} {
 		if _, ok := got.Details[field]; !ok {
 			t.Errorf("no refusal under %q: %v", field, got.Details)

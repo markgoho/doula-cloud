@@ -2,7 +2,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadEngagementOnCall, type EngagementOnCall } from '#lib/onCall.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
-	import { dayIn } from '#lib/zonedTime.js';
+	import { onCallClockOf } from '#lib/onCallClock.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
@@ -40,7 +40,7 @@
 		);
 	});
 
-	const cover = $derived(onCall ? gapCover(onCall, session.timezone, dayIn(now, session.timezone), now) : undefined);
+	const cover = $derived(onCall ? gapCover(onCall, onCallClockOf(session), now) : undefined);
 </script>
 
 {#if isFailed}

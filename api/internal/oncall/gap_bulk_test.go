@@ -184,6 +184,7 @@ func TestBulkGap_AContractorSeesOnlyHerOwnBirths(t *testing.T) {
 func TestBulkGap_IsCutToHerOwnDays(t *testing.T) {
 	e := newEnv(t)
 	backup := e.backup()
+	e.Exec(`UPDATE practices SET on_call_changes_at = '00:00' WHERE id = $1`, e.Practice.ID)
 	from, to := "2026-10-18", "2026-10-17"
 	e.narrow(e.Doula.ID, oncall.Stretch{To: &to})
 	e.narrow(backup.ID, oncall.Stretch{From: &from})

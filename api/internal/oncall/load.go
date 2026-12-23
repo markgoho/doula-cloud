@@ -9,36 +9,35 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/activity"
-	"doula-cloud/api/internal/ianazone"
 	"doula-cloud/api/internal/personname"
 )
 
 // practiceSettings is everything the Practice itself contributes to a
-// window: its rule and the zone its calendar days are in (ADR-0036).
+// window: its rule and the clock its on-call days run by (ADR-0036).
 type practiceSettings struct {
-	rule Rule
-	zone *time.Location
+	rule  Rule
+	clock practicetimezone.OnCallClock
 }
 
-// loadPracticeSettings reads a Practice's on-call rule and zone in one
-// query. practices carries no RLS, so this reads by id on the request's
+// loadPracticeSettings reads a Practice's on-call rule and clock.
+// practices carries no RLS, so this reads by id on the request's
 // own tx, with the caller's practice id and never one off the body.
 func loadPracticeSettings(ctx context.Context, tx *sql.Tx, practiceID string) (practiceSettings, error) {
-	var zoneName, start string
+	var start string
 	var week, grace int
 	if err := tx.QueryRowContext(ctx,
-		`SELECT timezone, on_call_start_rule, on_call_start_week, on_call_grace_days
+		`SELECT on_call_start_rule, on_call_start_week, on_call_grace_days
 		   FROM practices WHERE id = $1`, practiceID,
-	).Scan(&zoneName, &start, &week, &grace); err != nil {
+	).Scan(&start, &week, &grace); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return practiceSettings{}, fmt.Errorf("oncall: read practice settings: %w", err)
 	}
-	zone, err := ianazone.Parse(zoneName)
+	clk, err := practicetimezone.LoadOnCallClock(ctx, tx, practiceID)
 	if err != nil {
-		// coverage:ignore reason: practices.timezone is only ever written through ianazone.Parse
-		return practiceSettings{}, fmt.Errorf("oncall: load practice timezone: %w", err)
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return practiceSettings{}, fmt.Errorf("oncall: read practice settings: %w", err)
 	}
-	return practiceSettings{rule: Rule{Start: StartRule(start), Week: week, GraceDays: grace}, zone: zone}, nil
+	return practiceSettings{rule: Rule{Start: StartRule(start), Week: week, GraceDays: grace}, clock: clk}, nil
 }
 
 // attachedDoula is one open, granted Attachment on an Engagement: who
@@ -211,7 +210,7 @@ func loadEngagements(ctx context.Context, tx *sql.Tx, practiceID string, setting
 			// The first row of each Engagement carries its earliest
 			// Attachment (the ORDER BY), which is what the grant-date
 			// rule opens on.
-			granted := string(practicetimezone.DayOf(doula.attachedAt, settings.zone))
+			granted := string(settings.clock.DayOf(doula.attachedAt))
 			if !staffID.Valid {
 				granted = filter.unattendedOn
 			}

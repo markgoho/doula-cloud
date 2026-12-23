@@ -52,6 +52,7 @@
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatInstant, formatPostpartum, weeksAlong } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
+	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
 	import {
@@ -840,6 +841,8 @@
 	 * Visit or a Message re-reads its fact in place.
 	 */
 	const todayInZone = $derived(dayIn(new Date(), timeZone));
+	const onCallClock = $derived(onCallClockOf(data.session));
+	const onCallToday = $derived(onCallDayOf(new Date(), onCallClock));
 
 	// A kind chosen quickly twice sends two reads; only the latest one's
 	// reply is drawn.
@@ -964,6 +967,7 @@
 			kind: facts.opened.kind,
 			birthOutcome: facts.opened.birthOutcome,
 			today: todayInZone,
+			onCallToday,
 			dueDate: facts.opened.dueDate,
 			onCallWindow: facts.opened.onCallWindow,
 			hasDoula: facts.opened.doulas.length > 0,

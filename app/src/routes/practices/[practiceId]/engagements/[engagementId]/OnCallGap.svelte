@@ -3,6 +3,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { holeTarget, loadAvailableDoulas, putOnCall, type AvailableDoula } from '#lib/availableDoulas.js';
 	import { saveGap, type EngagementOnCall } from '#lib/onCall.js';
+	import { onCallClockOf } from '#lib/onCallClock.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { formatScheduledVisit } from '#lib/dates.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -40,7 +41,7 @@
 	const hole = $derived(
 		holeTarget(
 			reference.practiceId,
-			session.timezone,
+			onCallClockOf(session),
 			{ engagementId: reference.engagementId, clientName, dueDate },
 			{ kind: 'nobody', start: cover.start, end: cover.end, gapIds: cover.gapIds }
 		)

@@ -47,6 +47,8 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Check your answers before issuing' })).toBeVisible();
 		await expect.element(page.getByText('Missing details')).not.toBeInTheDocument();
 		await expect.element(page.getByText('May 4, 1991')).toBeVisible();
+		await expect.element(page.getByText(/Mar \d+, 2027, /).first()).toBeVisible();
+		await expect.element(page.getByText(/\d{4}-\d{2}-\d{2}/)).not.toBeInTheDocument();
 	});
 
 	it("shows the Contract's price and what is not paid of it when they are included", async () => {

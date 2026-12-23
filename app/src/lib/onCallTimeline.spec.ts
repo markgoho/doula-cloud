@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CoverageGap, Roster, RosterWindow } from './onCall.js';
 import { doulaLanes, tonightOf } from './onCallTimeline.js';
 
-const EASTERN = 'America/New_York';
+const CLOCK = { timeZone: 'America/New_York', changesAt: '00:00' };
 const TODAY = '2026-12-17';
 
 function windowRow(overrides: Partial<RosterWindow> = {}): RosterWindow {
@@ -78,14 +78,14 @@ describe('who is on call tonight', () => {
 	});
 });
 
-const lanesOfPriya = (of: Roster) => doulaLanes(of, EASTERN, TODAY).find((lane) => lane.staffId === 'priya')!;
+const lanesOfPriya = (of: Roster) => doulaLanes(of, CLOCK, TODAY).find((lane) => lane.staffId === 'priya')!;
 
 describe('each Doula over the days', () => {
 	it('draws a Doula’s births from the same segments as each birth’s bar, so a covering Doula holds the birth too', () => {
 		const gap = away('priya', 'Priya Raman', '2026-12-20T05:00:00Z', '2026-12-22T05:00:00Z', { id: 'bethany', name: 'Bethany Kroll' });
 		const lanes = doulaLanes(
 			roster([windowRow({ gaps: [gap] })]),
-			EASTERN,
+			CLOCK,
 			TODAY
 		);
 
@@ -133,7 +133,7 @@ describe('each Doula over the days', () => {
 
 	it('draws time away once for the same days on two births, clipped to the days shown', () => {
 		const gap = away('priya', 'Priya Raman', '2026-12-10T05:00:00Z', '2026-12-18T05:00:00Z');
-		const lanes = doulaLanes(roster([windowRow({ gaps: [gap] }), windowRow({ engagementId: 'eng-2', gaps: [{ ...gap, id: 'gap-2' }] })]), EASTERN, TODAY);
+		const lanes = doulaLanes(roster([windowRow({ gaps: [gap] }), windowRow({ engagementId: 'eng-2', gaps: [{ ...gap, id: 'gap-2' }] })]), CLOCK, TODAY);
 
 		const items = lanes.find((lane) => lane.staffId === 'priya')!.items.filter((item) => item.kind === 'away');
 		const span = items.map((item) => [item.start, item.end]);
@@ -143,12 +143,12 @@ describe('each Doula over the days', () => {
 	it('leaves out time away that falls wholly outside the days shown', () => {
 		const gap = away('priya', 'Priya Raman', '2026-11-01T05:00:00Z', '2026-11-03T05:00:00Z');
 
-		const lanes = doulaLanes(roster([windowRow({ gaps: [gap] })]), EASTERN, TODAY);
+		const lanes = doulaLanes(roster([windowRow({ gaps: [gap] })]), CLOCK, TODAY);
 
 		expect(lanes[0]?.items.every((item) => item.kind === 'birth')).toBe(true);
 	});
 
 	it('has no row for a Doula with nothing in the days', () => {
-		expect(doulaLanes(roster([]), EASTERN, TODAY)).toEqual([]);
+		expect(doulaLanes(roster([]), CLOCK, TODAY)).toEqual([]);
 	});
 });

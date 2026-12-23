@@ -39,6 +39,7 @@ const sessionOf = (roles: string[], extra: Record<string, unknown> = {}) => ({
 	roles,
 	isContractor: false,
 	timezone: 'America/New_York',
+	onCallChangesAt: '08:00',
 	...extra
 });
 

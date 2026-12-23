@@ -74,7 +74,7 @@ type gapWrite struct {
 	actorID      string
 	isOwnerAdmin bool
 	engagement   engagementOnCall
-	zone         *time.Location
+	clock        practicetimezone.OnCallClock
 }
 
 // beginGapWrite resolves the request's state and the Engagement's live
@@ -123,7 +123,7 @@ func newGapWrite(call staffauth.Call, settings practiceSettings, e engagementOnC
 		actorID:      call.StaffID,
 		isOwnerAdmin: call.Reader.IsOwnerOrAdmin(),
 		engagement:   e,
-		zone:         settings.zone,
+		clock:        settings.clock,
 	}
 }
 
@@ -197,7 +197,7 @@ func (c gapWrite) check(req GapRequest) (gapFacts, map[string]string) {
 		details[fieldEndsAt] = MsgEndsAtRequired
 	}
 	if req.StartsAt != nil && req.EndsAt != nil {
-		windowFrom, windowTo := c.engagement.window.Bounds(c.zone)
+		windowFrom, windowTo := c.engagement.window.Bounds(c.clock)
 		switch {
 		case !req.EndsAt.After(*req.StartsAt):
 			details[fieldEndsAt] = MsgEndsBeforeStarts

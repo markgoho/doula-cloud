@@ -62,13 +62,19 @@ function eventFor(search = '', session: Partial<PracticeSession> = {}) {
 		params: { practiceId: 'practice-1' },
 		url: new URL(`https://example.test/practices/practice-1/on-call${search}`),
 		parent: async () => ({
-			session: { timezone: 'America/New_York', roles: ['owner'], staffId: 'staff-1', isContractor: false, ...session } as PracticeSession
+			session: { timezone: 'America/New_York', onCallChangesAt: '08:00', roles: ['owner'], staffId: 'staff-1', isContractor: false, ...session } as PracticeSession
 		})
 	});
 	return { depends, event };
 }
 
 const run = ({ event }: ReturnType<typeof eventFor>) => load(event);
+
+async function tonightAt(at: string) {
+	vi.setSystemTime(new Date(at));
+	const data = await loadedValue<OnCallPageData>(await run(eventFor('?days=tonight')));
+	return data.filters?.from;
+}
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'] });
@@ -117,6 +123,12 @@ describe('on-call/+page.ts load', () => {
 
 		expect(data.filters).toMatchObject({ from: '2026-10-03', to: '2026-10-03' });
 		expect(defined(fetchMock.mock.calls[0])[0]).toContain('from=2026-10-03&to=2026-10-03');
+	});
+
+	it('is still last night at 2am, and the new day once on call changes over', async () => {
+		setup(200);
+		expect(await tonightAt('2026-10-03T06:00:00Z')).toBe('2026-10-02');
+		expect(await tonightAt('2026-10-03T12:00:00Z')).toBe('2026-10-03');
 	});
 
 	it('asks for one Doula and the births that need cover', async () => {

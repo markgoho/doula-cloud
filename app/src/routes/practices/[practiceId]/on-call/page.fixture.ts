@@ -104,7 +104,7 @@ const windows: RosterWindow[] = [
 				staffId: staffIdOf(1),
 				staffName: doulaNames[1],
 				startsAt: '2026-11-24T22:00:00Z',
-				endsAt: '2026-11-25T10:00:00Z',
+				endsAt: '2026-11-25T14:00:00Z',
 				coveringStaffId: staffIdOf(2),
 				coveringStaffName: doulaNames[2]
 			})
@@ -380,8 +380,8 @@ export const asSoloOwner: RouteVariant<RouteParameters> = {
 						gap({
 							id: `away-${row.engagementId}`,
 							engagementId: row.engagementId,
-							startsAt: '2026-11-24T05:00:00Z',
-							endsAt: '2026-11-26T05:00:00Z'
+							startsAt: '2026-11-24T14:00:00Z',
+							endsAt: '2026-11-26T13:00:00Z'
 						})
 					],
 					tonight: { holders: [{ staffId: soloDoula.staffId, name: soloDoula.name }], isNobody: false }

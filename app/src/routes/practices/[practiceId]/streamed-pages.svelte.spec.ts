@@ -66,7 +66,8 @@ const session: PracticeSession = {
 	practiceName: 'Riverside Doula Collective',
 	roles: ['doula'],
 	isContractor: false,
-	timezone: 'America/New_York'
+	timezone: 'America/New_York',
+	onCallChangesAt: '08:00'
 };
 
 type Landing = { isLoaded: true } | { isLoaded: false; response?: Response };

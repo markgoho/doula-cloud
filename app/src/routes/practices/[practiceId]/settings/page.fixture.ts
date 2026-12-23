@@ -73,7 +73,7 @@ export function respond(path: string): Response {
 		'plan-templates/care_plan': { planType: 'care_plan', fields: [question('a'), question('b'), question('c')] },
 		'plan-templates/birth_plan': { planType: 'birth_plan', fields: [question('a')] },
 		'contract-template': { prose: 'These are the terms.' },
-		'on-call-settings': { startRule: 'attachment_granted', startWeek: 37, graceDays: 14 },
+		'on-call-settings': { startRule: 'attachment_granted', startWeek: 37, graceDays: 14, changesAt: '08:00' },
 		'payments/connect': {
 			status: 'payouts_restricted',
 			cardPaymentsStatus: 'active',

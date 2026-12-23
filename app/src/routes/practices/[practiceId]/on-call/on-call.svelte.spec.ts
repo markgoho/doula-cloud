@@ -170,13 +170,21 @@ describe('the timeline of births', () => {
 		expect(testPage.getByLabelText('Order').elements()).toHaveLength(0);
 	});
 
+	it('keeps last night’s days at 2am, while a birth due on the new date reads Due today', async () => {
+		const dueToday = { ...defined(roster.windows[0]), dueDate: '2026-11-15' };
+		await setup({ data: { ...data, now: new Date('2026-11-15T07:00:00Z'), roster: { ...roster, windows: [dueToday] } } });
+
+		await expect.element(testPage.getByRole('status')).toHaveTextContent(/Nov 14 to Dec 13/);
+		await expect.element(testPage.getByRole('list', { name: /Due today/ })).toBeInTheDocument();
+	});
+
 	it('stands each date over the day it names at 320px, though another birth has the short gap', async () => {
 		await testPage.viewport(320, 900);
 		asSolo();
 		const birth = defined(soloRoster.windows[0]);
 		const away = defined(birth.gaps[0]);
-		const other = { ...birth, engagementId: 'eng-9', clientName: 'Quinn Estrada', gaps: [{ ...away, id: 'away-9', startsAt: '2026-11-20T05:00:00Z', endsAt: '2026-11-21T05:00:00Z' }] };
-		const held = { ...birth, gaps: [{ ...away, startsAt: '2026-11-21T05:00:00Z', endsAt: '2026-12-04T05:00:00Z' }] };
+		const other = { ...birth, engagementId: 'eng-9', clientName: 'Quinn Estrada', gaps: [{ ...away, id: 'away-9', startsAt: '2026-11-20T14:00:00Z', endsAt: '2026-11-21T13:00:00Z' }] };
+		const held = { ...birth, gaps: [{ ...away, startsAt: '2026-11-21T14:00:00Z', endsAt: '2026-12-04T13:00:00Z' }] };
 		await setup({ data: { ...soloData, roster: { ...soloRoster, windows: [held, other] } } });
 
 		const date = testPage.getByText('Nov 21', { exact: true });

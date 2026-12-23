@@ -27,7 +27,7 @@ import { kindLabel } from './engagementRequest.js';
 import { hoursWords } from './rates.js';
 import { formatAmount } from './invoice.js';
 import { listWords, storedWords } from './onCallDays.js';
-import { onCallStartWords, type OnCallStart } from './onCallRule.js';
+import { changeoverWords, onCallStartWords, type OnCallStart } from './onCallRule.js';
 import { employmentTypeLabel, roleLabel } from './roles.js';
 
 /**
@@ -492,6 +492,10 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 	if (action === 'practice_rate_changed') return rateChange(values);
 	if (action === 'contract_hours_changed') return contractHours(values);
 	if (action === 'on_call_rule_changed') return { was: birthStart(values.before), now: birthStart(values.after) };
+	if (action === 'practice_on_call_changed') {
+		const [was, now] = [values.before, values.after].map((side) => text((side as { changesAt?: unknown } | undefined)?.changesAt));
+		return was && now && was !== now ? { was: `Changes over at ${changeoverWords(was)}`, now: changeoverWords(now) } : undefined;
+	}
 	if (action === 'practice_urgent_calls_changed') {
 		return { was: urgentCall(values.phoneBefore, values.lineBefore), now: urgentCall(values.phoneAfter, values.lineAfter) };
 	}

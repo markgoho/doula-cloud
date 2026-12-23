@@ -7,7 +7,7 @@ import AvailableDoulasDrawer from './AvailableDoulasDrawer.svelte';
 // jscpd:ignore-start -- the style-guide page declares the same hole and Staff member, which a spec cannot import from a route
 const hole: HoleTarget = {
 	practiceId: 'p',
-	timeZone: 'America/New_York',
+	clock: { timeZone: 'America/New_York', changesAt: '08:00' },
 	engagementId: 'casey',
 	clientName: 'Casey Estrada',
 	dueDate: '2026-12-16',

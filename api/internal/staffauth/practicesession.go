@@ -113,6 +113,11 @@ type PracticeSessionResponse struct {
 	// (#2867), with no read of its own. The stored name, which the write
 	// side already checked.
 	Timezone string `json:"timezone"`
+	// OnCallChangesAt is practices.on_call_changes_at as HH:MM (#4294), the
+	// time in Timezone one on-call day ends and the next begins. It rides
+	// beside the zone because the on-call pages ask which day it is before
+	// any read lands, and again when a page is left open past the changeover.
+	OnCallChangesAt string `json:"onCallChangesAt"`
 	// Pictures is the version of each Member's picture, for the Members who
 	// have one (#3671). The app draws a person's picture at
 	// /api/practices/{practiceId}/staff/{staffId}/picture?v=<version>
@@ -136,8 +141,9 @@ const rosterFactsQuery = `SELECT
 FROM practice_memberships WHERE practice_id = $1`
 
 // practiceQuery's third column is the billing mode, empty while none is
-// chosen; its fourth is the Practice's timezone.
-const practiceQuery = `SELECT name, ` + cardpayments.ClientsCanPayExpr + `, COALESCE(billing_mode::text, ''), timezone FROM practices WHERE id = $1`
+// chosen; its fourth is the Practice's timezone and
+// its fifth the time on call changes over.
+const practiceQuery = `SELECT name, ` + cardpayments.ClientsCanPayExpr + `, COALESCE(billing_mode::text, ''), timezone, to_char(on_call_changes_at, 'HH24:MI') FROM practices WHERE id = $1`
 
 // PracticeSessionHandler answers GET .../session: which Practice, which
 // roles, which employment type. Moved from routes_practice.go by #836 --
@@ -150,8 +156,8 @@ func PracticeSessionHandler() apierr.Endpoint[PracticeSessionResponse] {
 		var name string
 		var clientsCanPay bool
 		var billingMode billingmode.BillingMode
-		var timezone string
-		if err := tx.QueryRowContext(r.Context(), practiceQuery, practiceID).Scan(&name, &clientsCanPay, &billingMode, &timezone); err != nil {
+		var timezone, onCallChangesAt string
+		if err := tx.QueryRowContext(r.Context(), practiceQuery, practiceID).Scan(&name, &clientsCanPay, &billingMode, &timezone, &onCallChangesAt); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -195,6 +201,7 @@ func PracticeSessionHandler() apierr.Endpoint[PracticeSessionResponse] {
 			ClientsCanPay:        clientsCanPay,
 			BillingMode:          billingMode,
 			Timezone:             timezone,
+			OnCallChangesAt:      onCallChangesAt,
 			Pictures:             pictures,
 		}
 		w.JSON(http.StatusOK, resp)

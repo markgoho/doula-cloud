@@ -104,7 +104,7 @@
 				answers: [
 					...draft.lines.map((line, index) => ({
 						label: `Line ${index + 1}`,
-						value: `${line.serviceDate}, ${labelOf(draft.options.serviceTypes, line.serviceType)}, ${line.procedureCode}${line.modifier ? `-${line.modifier}` : ''}, ${line.units} ${line.units === 1 ? 'unit' : 'units'}, ${labelOf(draft.options.placesOfService, line.placeOfService)}, diagnosis ${line.diagnosisCode}, ${formatMoney(line.chargeCents, 'usd')}`,
+						value: `${formatCalendarDay(line.serviceDate)}, ${labelOf(draft.options.serviceTypes, line.serviceType)}, ${line.procedureCode}${line.modifier ? `-${line.modifier}` : ''}, ${line.units} ${line.units === 1 ? 'unit' : 'units'}, ${labelOf(draft.options.placesOfService, line.placeOfService)}, diagnosis ${line.diagnosisCode}, ${formatMoney(line.chargeCents, 'usd')}`,
 						changeHref: prepareHref,
 						changes: `line ${index + 1}`
 					})),

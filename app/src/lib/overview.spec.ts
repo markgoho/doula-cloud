@@ -17,7 +17,7 @@ const NOW = new Date('2026-12-16T15:00:00Z');
 const ZONE = 'America/New_York';
 
 function inputs(extra: Partial<NeedInputs> = {}): NeedInputs {
-	return { staffId: 'staff-1', timeZone: ZONE, now: NOW, ...extra };
+	return { staffId: 'staff-1', clock: { timeZone: ZONE, changesAt: '08:00' }, now: NOW, ...extra };
 }
 
 function window(extra: Record<string, unknown> = {}) {
@@ -68,19 +68,19 @@ describe('nameOnly', () => {
 
 describe('awayWords', () => {
 	it('names one day', () => {
-		expect(awayWords('2027-01-10T15:00:00Z', '2027-01-10T20:00:00Z', ZONE)).toBe('January 10');
+		expect(awayWords({ start: '2027-01-10', end: '2027-01-10' })).toBe('January 10');
 	});
 
 	it('names two neighboring days with "and"', () => {
-		expect(awayWords('2027-01-10T15:00:00Z', '2027-01-11T20:00:00Z', ZONE)).toBe('January 10 and 11');
+		expect(awayWords({ start: '2027-01-10', end: '2027-01-11' })).toBe('January 10 and 11');
 	});
 
 	it('names a span within a month', () => {
-		expect(awayWords('2027-01-10T15:00:00Z', '2027-01-14T20:00:00Z', ZONE)).toBe('January 10 to 14');
+		expect(awayWords({ start: '2027-01-10', end: '2027-01-14' })).toBe('January 10 to 14');
 	});
 
 	it('names a span across months', () => {
-		expect(awayWords('2027-01-30T15:00:00Z', '2027-02-02T20:00:00Z', ZONE)).toBe('January 30 to February 2');
+		expect(awayWords({ start: '2027-01-30', end: '2027-02-02' })).toBe('January 30 to February 2');
 	});
 });
 

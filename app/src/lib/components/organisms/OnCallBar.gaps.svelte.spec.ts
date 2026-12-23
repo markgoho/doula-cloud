@@ -36,7 +36,7 @@ async function setup({ gapDays, start = 0, end = 34, due, width = 270, fillLabel
 				endsAt: `${day(index + 1)}T05:00:00Z`
 			}))
 		},
-		{ today: from, to, timeZone: 'America/New_York' }
+		{ today: from, to, clock: { timeZone: 'America/New_York', changesAt: '00:00' } }
 	);
 	const onFill = vi.fn();
 	const { container } = await render(OnCallBar, {

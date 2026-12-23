@@ -446,8 +446,8 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 						staffId: 'staff-9',
 						secondFactor: false,
 						memberships: [
-							{ practiceId: 'practice-2', practiceName: 'Hilltop', roles: ['doula'], employmentType: 'employee', timezone: 'America/Denver' },
-							{ practiceId: 'practice-1', practiceName: 'Riverside', roles: ['doula'], employmentType: 'contractor', timezone: 'America/Chicago' }
+							{ practiceId: 'practice-2', practiceName: 'Hilltop', roles: ['doula'], employmentType: 'employee', timezone: 'America/Denver', onCallChangesAt: '08:00' },
+							{ practiceId: 'practice-1', practiceName: 'Riverside', roles: ['doula'], employmentType: 'contractor', timezone: 'America/Chicago', onCallChangesAt: '08:00' }
 						]
 					}
 				}
@@ -461,7 +461,8 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 					roles: ['doula'],
 					isContractor: true,
 					secondFactor: false,
-					timezone: 'America/Chicago'
+					timezone: 'America/Chicago',
+					onCallChangesAt: '08:00'
 				},
 				sessionRefused: true
 			});
@@ -475,7 +476,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 					body: {
 						staffId: 'staff-9',
 						memberships: [
-							{ practiceId: 'practice-1', practiceName: 'Riverside', roles: ['owner'], employmentType: 'employee', timezone: 'America/New_York' }
+							{ practiceId: 'practice-1', practiceName: 'Riverside', roles: ['owner'], employmentType: 'employee', timezone: 'America/New_York', onCallChangesAt: '08:00' }
 						]
 					}
 				}

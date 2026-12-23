@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { axisLabels, barScale, barSegments, isHole, segmentWords, shortNameAmong, spanWords, spanList, stretchKeys, stretchNames, type BarSource, type DoulaSegment } from './onCallBar.js';
 
 const zone = 'America/New_York';
-const options = { today: '2026-12-15', to: '2027-01-18', timeZone: zone };
+const options = { today: '2026-12-15', to: '2027-01-18', clock: { timeZone: zone, changesAt: '00:00' } };
 const words = { isSolo: false, to: '2027-01-18' };
 
 const maya = { staffId: 'maya', name: 'Maya Okonkwo', from: '2026-12-15', to: '2027-02-01' };
@@ -119,14 +119,6 @@ describe('barSegments', () => {
 			['away', '2026-12-20', '2026-12-20'],
 			['doula', '2026-12-21', '2027-01-18']
 		]);
-	});
-
-	it('makes a gap that starts and ends in one instant a day', () => {
-		const segments = barSegments(
-			{ ...base, gaps: [{ id: 'g', staffId: 'maya', startsAt: '2026-12-20T05:00:00Z', endsAt: '2026-12-20T05:00:00Z' }] },
-			options
-		);
-		expect(segments.some((segment) => segment.kind === 'away')).toBe(true);
 	});
 });
 

@@ -16,6 +16,8 @@ import (
 	"cmp"
 	"slices"
 	"time"
+
+	"doula-cloud/api/internal/practicetimezone"
 )
 
 // dateLayout is the plain YYYY-MM-DD shape every date column in the BFF
@@ -104,7 +106,7 @@ const (
 // WindowInput is every fact one Engagement's window is derived from, as
 // read off its row. Dates are YYYY-MM-DD text straight off `date`
 // columns; FirstGrantedOn is the earliest open, granted Attachment's
-// attached_at, already turned into a calendar day in the Practice's zone
+// attached_at, already turned into an on-call day of the Practice's
 // by the caller.
 type WindowInput struct {
 	Kind             string
@@ -115,7 +117,7 @@ type WindowInput struct {
 	Rule             Rule
 }
 
-// Window is an on-call window: two calendar days in the Practice's zone,
+// Window is an on-call window: two on-call days of the Practice's,
 // both inclusive.
 type Window struct {
 	Start string `json:"start"`
@@ -225,23 +227,10 @@ func holds(days []Window, rng Window) bool {
 	return slices.ContainsFunc(days, rng.Overlaps)
 }
 
-// Bounds turns w's two calendar days into the half-open instant range
-// they cover in zone: midnight at the start of the first day, to
-// midnight at the start of the day after the last.
-func (w Window) Bounds(zone *time.Location) (from, to time.Time) {
-	return DayStart(w.Start, zone), DayStart(w.End, zone).AddDate(0, 0, 1)
-}
-
-// DayStart is midnight at the start of day in zone. day is YYYY-MM-DD
-// and always one this package produced or validated; an unparseable one
-// is a programming error and reads as the zero time.
-func DayStart(day string, zone *time.Location) time.Time {
-	t, err := time.ParseInLocation(dateLayout, day, zone)
-	if err != nil {
-		// coverage:ignore reason: every caller passes a day this package produced or already validated
-		return time.Time{}
-	}
-	return t
+// Bounds turns w's two on-call days into the half-open instant range they
+// cover: the changeover that begins the first, to the one that ends the last.
+func (w Window) Bounds(clk practicetimezone.OnCallClock) (from, to time.Time) {
+	return clk.Start(practicetimezone.Day(w.Start)), clk.End(practicetimezone.Day(w.End))
 }
 
 // parseDate reads a YYYY-MM-DD column value as a UTC civil date. UTC here

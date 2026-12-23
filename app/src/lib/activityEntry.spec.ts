@@ -37,6 +37,8 @@ function entry(overrides: Partial<ActivityEntry> = {}): ActivityEntry {
 	};
 }
 
+const settingsChange = (before: unknown, after: unknown) => value({ kind: 'change', values: { before, after } }, 'practice_on_call_changed');
+
 describe('opensHref', () => {
 	const cases: [ActivityOpens, string | undefined][] = [
 		[{ kind: 'engagement', engagementId: 'e1' }, '/practices/p1/engagements/e1'],
@@ -260,6 +262,12 @@ describe('entryValue', () => {
 		expect(value({ kind: 'change', values: { roles: { from: 'doula', to: 'doula,admin' } } })).toEqual({ was: 'Doula', now: 'Doula, Admin' });
 		expect(value({ kind: 'change', values: { employmentType: { to: 'contractor' } } })).toEqual({ fact: 'Contractor' });
 		expect(value({ kind: 'change', values: { employmentType: {} } })).toBeUndefined();
+	});
+
+	it('reads the time on call changes over, and no value where only the rule moved', () => {
+		expect(settingsChange({ changesAt: '08:00' }, { changesAt: '19:30' })).toEqual({ was: 'Changes over at 8:00am', now: '7:30pm' });
+		expect(settingsChange({ graceDays: 14, changesAt: '08:00' }, { graceDays: 10, changesAt: '08:00' })).toBeUndefined();
+		expect(settingsChange(undefined, undefined)).toBeUndefined();
 	});
 
 	it('reads one birth’s on-call start, and the Practice’s rule where it has none', () => {

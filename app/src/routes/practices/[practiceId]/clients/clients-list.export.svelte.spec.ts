@@ -64,7 +64,7 @@ async function setup({ list = {}, isContractor = false }: Caller = {}) {
 			everyDoula: Promise.resolve([]),
 			canChooseDoula: false,
 			opensOnMine: false,
-			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor, timezone: 'America/New_York' }
+			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 		}
 	});
 }

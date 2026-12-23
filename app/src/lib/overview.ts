@@ -7,8 +7,10 @@ import type { ConsultationRequestItem } from './consultationRequest.js';
 import type { Fetcher } from './fetcher.js';
 import { formatAmount, loadPracticeInvoices, type PracticeInvoice } from './invoice.js';
 import { type Roster, type RosterWindow, type UnreachableGap } from './onCall.js';
+import { gapDays, type OnCallClock } from './onCallClock.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { dayIn } from './zonedTime.js';
+import type { OncallWindow } from './bff.generated.js';
 import type { Offer } from './offer.js';
 import type { BackupBirth } from './findBackup.js';
 import type { BillingNeeds } from './billingNeeds.js';
@@ -65,7 +67,7 @@ export interface WaitingMessage {
 
 export interface NeedInputs {
 	staffId: string;
-	timeZone: string;
+	clock: OnCallClock;
 	now: Date;
 	roster?: Roster;
 	noDoula?: readonly NoDoulaItem[];
@@ -107,11 +109,9 @@ function dayNumber(day: string): number {
 }
 
 /**
-The days a time away covers, as a person says them: "January 10 and 11".
+The on-call days a time away covers, as a person says them: "January 10 and 11".
 */
-export function awayWords(startsAt: string, endsAt: string, timeZone: string): string {
-	const from = dayIn(new Date(startsAt), timeZone);
-	const to = dayIn(new Date(endsAt), timeZone);
+export function awayWords({ start: from, end: to }: OncallWindow): string {
 	const month = monthName;
 	const number = dayNumber;
 	if (from === to) return `${month(from)} ${number(from)}`;
@@ -156,7 +156,8 @@ Client who wrote, overdue money, work with no Doula, an Offer, a Request, and
 the Contract that waits to be signed.
 */
 export function needsFrom(input: NeedInputs): Need[] {
-	const { timeZone, now } = input;
+	const { clock, now } = input;
+	const { timeZone } = clock;
 	const needs: Need[] = [];
 	const noDoulaEngagements = new Set((input.noDoula ?? []).map((item) => item.engagementId));
 	const away = input.roster?.doulas.find((doula) => doula.staffId === input.staffId)?.unreachable.filter((gap) => !gap.isCovered) ?? [];
@@ -170,15 +171,15 @@ export function needsFrom(input: NeedInputs): Need[] {
 	}
 	const awaySorted = [...awayGroups].toSorted(([a], [b]) => a.localeCompare(b));
 	for (const [key, gaps] of awaySorted) {
-		const first = gaps[0];
+		const days = gapDays(gaps[0], clock);
 		needs.push({
 			kind: 'away',
 			id: `away-${key}`,
-			name: awayWords(first.startsAt, first.endsAt, timeZone),
+			name: awayWords(days),
 			status: 'Away, no backup',
 			tone: 'attention',
 			lead: { icon: 'calendar-x' },
-			days: { from: dayIn(new Date(first.startsAt), timeZone), to: dayIn(new Date(first.endsAt), timeZone) },
+			days: { from: days.start, to: days.end },
 			gaps,
 			births: gaps.flatMap((gap) => {
 				const dueDate = input.roster?.windows.find((window) => window.engagementId === gap.engagementId)?.dueDate;
@@ -188,8 +189,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 						engagementId: gap.engagementId,
 						clientName: gap.clientName,
 						dueDate,
-						start: dayIn(new Date(gap.startsAt), timeZone),
-						end: dayIn(new Date(gap.endsAt), timeZone)
+						...gapDays(gap, clock)
 					}
 				];
 			})

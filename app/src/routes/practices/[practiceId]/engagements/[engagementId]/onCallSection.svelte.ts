@@ -4,7 +4,7 @@ import { formatCalendarDay, formatCalendarDayNear, weeksAlong } from '#lib/dates
 import { clearGap, loadEngagementOnCall, nobodyWhen, saveGap, type EngagementOnCall, type GapDraft } from '#lib/onCall.js';
 import { hasDoulaChoice } from '#lib/roles.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
-import { dayIn } from '#lib/zonedTime.js';
+import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 import type { PageData } from './$types';
 import type { EngagementFacts } from './engagementFacts.svelte.js';
 import { gapCover } from './onCallGap.js';
@@ -25,7 +25,7 @@ export class OnCallSection {
 	readonly #screen: OnCallScreen;
 	readonly #read = new SectionState<EngagementOnCall | undefined>(undefined);
 	#wasUnread = $state(false);
-	readonly #today = $derived.by(() => dayIn(new SvelteDate(Date.now()), this.session.timezone));
+	readonly #today = $derived.by(() => onCallDayOf(new SvelteDate(Date.now()), onCallClockOf(this.session)));
 	readonly #now = $derived.by(() => {
 		void this.panel;
 		return new SvelteDate(Date.now());
@@ -56,7 +56,7 @@ export class OnCallSection {
 	});
 
 	readonly #cover = $derived(
-		this.panel ? gapCover(this.panel, this.session.timezone, this.#today, this.#now) : undefined
+		this.panel ? gapCover(this.panel, onCallClockOf(this.session), this.#now) : undefined
 	);
 
 	coverDone = async (message: string): Promise<void> => {

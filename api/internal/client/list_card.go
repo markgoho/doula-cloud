@@ -142,9 +142,9 @@ type attentionExprs struct {
 // gapOnOwnDays is oncall's rule for a gap g on the Engagement ge2: time away
 // on days the Doula is not on call for leaves nothing to cover, and a Doula
 // with no stretches is on call for every day.
-const gapOnOwnDays = `COALESCE((SELECT bool_or(daterange(os.first_day, os.last_day, '[]') && daterange(
-				(g.starts_at AT TIME ZONE gp.timezone)::date,
-				((g.ends_at - interval '1 microsecond') AT TIME ZONE gp.timezone)::date, '[]'))
+var gapOnOwnDays = `COALESCE((SELECT bool_or(daterange(os.first_day, os.last_day, '[]') && daterange(
+				` + practicetimezone.SQLOnCallDay("g.starts_at", "gp") + `,
+				` + practicetimezone.SQLOnCallDay("g.ends_at - interval '1 microsecond'", "gp") + `, '[]'))
 			FROM engagement_attachments ga
 			JOIN on_call_stretches os ON os.attachment_id = ga.id
 			JOIN practices gp ON gp.id = os.practice_id
@@ -242,7 +242,7 @@ func attentionOf(reply, gap, noDoula, request, overdue, unsigned bool) Attention
 // attachCardFacts fills Attention and NextVisitAt for every row of list, in
 // one query keyed on the page's Client ids, and CareGroup from each row's key
 // and the Practice's on-call start week.
-func attachCardFacts(ctx context.Context, tx *sql.Tx, practiceID string, list []ListItem, filters listFilters, zone *time.Location) error {
+func attachCardFacts(ctx context.Context, tx *sql.Tx, practiceID string, list []ListItem, filters listFilters) error {
 	if len(list) == 0 {
 		return nil
 	}
@@ -251,7 +251,12 @@ func attachCardFacts(ctx context.Context, tx *sql.Tx, practiceID string, list []
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("client: read on-call start week: %w", err)
 	}
-	today := practicetimezone.DayOf(filters.now, zone).Time()
+	onCallClock, err := practicetimezone.LoadOnCallClock(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("client: read on-call changeover: %w", err)
+	}
+	today := onCallClock.DayOf(filters.now).Time()
 	args := filters.attentionArgs(false)[1:]
 	for i := range list {
 		list[i].CareGroup = careGroupOf(list[i].sortAt, today, startWeek)
