@@ -51,9 +51,7 @@ func TestHandler_ANoteThatWillNotOpenFailsTheExportAndRecordsNothing(t *testing.
 
 	reqtest.ExpectStatus(t, http.MethodGet, e.exportURL(), http.StatusInternalServerError, e.SignedIn)
 
-	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = 'practice_data_exported'`); n != 0 {
-		t.Fatalf("activity rows = %d, want none", n)
-	}
+	e.requireNoExportRecorded()
 }
 
 func TestHandler_ExportsHowCareEndedAndThePracticesTerms(t *testing.T) {
@@ -105,25 +103,12 @@ func TestNotificationPreferences_OnlyThePracticesOwnerReadsThemAsStaff(t *testin
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			tx, err := e.DB.App.BeginTx(t.Context(), nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer func() { _ = tx.Rollback() }()
-			if _, err := tx.ExecContext(t.Context(),
-				`SELECT set_config('app.current_practice_id', $1, true), set_config('app.current_staff_id', $2, true)`,
-				c.practiceID, c.staffID); err != nil {
-				t.Fatal(err)
-			}
+			tx := e.DB.BeginAs(t, testdb.Practice(c.practiceID), testdb.Staff(c.staffID))
 
 			if got := testdb.Scalar[int](t, tx, `SELECT count(*) FROM notification_preferences`); got != c.want {
 				t.Fatalf("rows read = %d, want %d", got, c.want)
 			}
-			changed, err := tx.ExecContext(t.Context(), `UPDATE notification_preferences SET muted = false`)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if n, _ := changed.RowsAffected(); n != 0 {
+			if n := testdb.RowsAffected(t, tx, `UPDATE notification_preferences SET muted = false`); n != 0 {
 				t.Fatalf("rows changed = %d, want none", n)
 			}
 		})
