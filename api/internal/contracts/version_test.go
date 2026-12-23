@@ -152,11 +152,19 @@ func (s *lateStore) Put(ctx context.Context, path, contentType string, r io.Read
 	return errors.New("the connection was lost")
 }
 
-func TestSign_ALateUploadDoesNotReplaceTheSignedPDF(t *testing.T) {
+// newLateSignature is a Sent Contract whose first signature failed at its
+// upload, which has not landed yet.
+func newLateSignature(t *testing.T) (*env, *lateStore) {
+	t.Helper()
 	store := &lateStore{MemoryStore: objectstore.NewMemoryStore()}
 	e := newEnv(t, withPortalLogin(), withStore(store))
 	e.seedContract(statusSent)
 	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusInternalServerError, e.AsClient, e.signing(firstSigner, true))
+	return e, store
+}
+
+func TestSign_ALateUploadDoesNotReplaceTheSignedPDF(t *testing.T) {
+	e, store := newLateSignature(t)
 	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient, e.signing(secondSigner, true))
 
 	store.land()

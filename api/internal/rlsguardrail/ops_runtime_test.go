@@ -57,6 +57,7 @@ var wantDefinerFunctions = map[string][]string{
 		"sweep_consultation_request_rate_limits(timestamp with time zone)",
 		"sweep_expired_idempotency_keys(timestamp with time zone)",
 		"sweep_webhook_arrivals(timestamp with time zone)",
+		"unnamed_signed_pdfs(text[])",
 	},
 	"ops_runtime": {
 		"ops_add_signup_address(text,boolean,uuid,timestamp with time zone)",

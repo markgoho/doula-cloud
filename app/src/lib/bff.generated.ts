@@ -3447,6 +3447,7 @@ export interface BffRoutes {
 	'POST /api/internal/claims/recurring-differences': ClaimDifferences;
 	'POST /api/internal/consultation-requests/expire-waiting': void;
 	'POST /api/internal/consultation-requests/sweep-rate-limits': void;
+	'POST /api/internal/contracts/sweep-signed-pdfs': void;
 	'POST /api/internal/feedback/process-issue-outbox': void;
 	'POST /api/internal/idempotency/sweep-expired-keys': void;
 	'POST /api/internal/notifications/process-connect-nudge-outbox': void;

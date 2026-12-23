@@ -58,15 +58,14 @@ resource "google_storage_bucket" "attachments" {
 # an object ACL would be ignored even if something set one.
 #
 # `roles/storage.objectUser`, on this bucket alone, rather than the narrower
-# `objectCreator` + `objectViewer` pair. `objectstore.GCSStore` exposes two
-# operations, `Put` and `Get`, and the narrow pair covers them right up until
-# `Put` writes a key that already exists — which it is documented to do, and
-# which `contracts.SignedPDFObjectPath` makes reachable, because that key is
-# derived from the contract rather than made unique per write. Overwriting an
-# object in a bucket with no versioning needs `storage.objects.delete` as
-# well as `.create`, so the narrow pair turns a re-signed contract into a
-# `403` at the moment it is written. `objectUser` is the narrowest predefined
-# role that covers create, read and the delete that an overwrite performs.
+# `objectCreator` + `objectViewer` pair, because the BFF deletes. A replaced
+# or removed profile picture is deleted (`staffauth/picture.go` and
+# `staffauth/logindeletion.go`, ADR-0080), and so is the document of a
+# signature that failed (`contracts/sign.go` and the sweep in
+# `contracts/sweep.go`, #4292). The sweep also lists. No caller overwrites:
+# every key `objectstore.GCSStore.Put` is given is new. `objectUser` is the
+# narrowest predefined role that covers create, read, list and delete. It also
+# grants update, move and restore, which nothing here uses.
 #
 # It is still an object-level role on one bucket: it cannot read the bucket's
 # IAM policy, change its configuration, or reach any other bucket in the
@@ -128,8 +127,9 @@ resource "google_storage_bucket" "site_data" {
 }
 
 # `github-action-733741680@` writes the bundle in one workflow and reads it in
-# the other. `objectUser`, as for `attachments`: replacing an object in a
-# bucket with no versioning needs `storage.objects.delete` as well as create.
+# the other. `objectUser`, because each run replaces the same object, and in a
+# bucket with no versioning that needs `storage.objects.delete` as well as
+# create.
 resource "google_storage_bucket_iam_member" "site_data_github_action_object_user" {
   bucket = google_storage_bucket.site_data.name
   member = google_service_account.github_action.member

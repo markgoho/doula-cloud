@@ -285,6 +285,11 @@ func (v MergeFieldValues) nonEmpty() MergeFieldValues {
 // through idempotency.Router.ExemptGated.
 func PostContractHandler() apierr.Endpoint[ContractResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call) {
+		if err := holdPracticeAndClient(r.Context(), c.Tx, c.EngagementID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 		// Before the merge fields are resolved: an erased record's
 		// would render as the placeholder name and nothing else.
 		if !clientstanding.ActCreateContract.RequireForEngagement(w, r, c.Tx, c.EngagementID) {
@@ -528,22 +533,33 @@ const (
 	// Lock order: the Practice, the Client, then the Contract, as Erasure and
 	// a Practice's final deletion take them. An Activity entry share-locks the
 	// Practice, so an act that locks a Contract takes that lock first: a Staff
-	// act in lockContract, a Client's in holdOwnRecord (#4240). The Client's
+	// act in holdPracticeAndClient, a Client's in holdOwnRecord (#4240). The Client's
 	// lock makes an Erasure wait before it looks for unpaid Invoices (#4248).
 	// NO KEY, because an Invoice, a notice or a void request being written
 	// holds a foreign-key share lock on the Contract (#4229).
 	lockContractRow = ` FOR NO KEY UPDATE`
 )
 
-func lockContract(ctx context.Context, tx *sql.Tx, engagementID string) (contractRow, error) {
+// holdPracticeAndClient is the start of lockContractRow's lock order. An act
+// that takes it before it reads the Client's standing cannot be overtaken by an
+// Erasure or a final deletion.
+func holdPracticeAndClient(ctx context.Context, tx *sql.Tx, engagementID string) error {
 	for _, hold := range []string{
 		`SELECT 1 FROM practices WHERE id = (SELECT practice_id FROM engagements WHERE id = $1) FOR KEY SHARE`,
 		`SELECT 1 FROM clients WHERE id = (SELECT client_id FROM engagements WHERE id = $1) FOR KEY SHARE`,
 	} {
 		if _, err := tx.ExecContext(ctx, hold, engagementID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return contractRow{}, fmt.Errorf("contracts: hold practice and client: %w", err)
+			return fmt.Errorf("contracts: hold practice and client: %w", err)
 		}
+	}
+	return nil
+}
+
+func lockContract(ctx context.Context, tx *sql.Tx, engagementID string) (contractRow, error) {
+	if err := holdPracticeAndClient(ctx, tx, engagementID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return contractRow{}, err
 	}
 	return scanContract(tx.QueryRowContext(ctx, currentContractQuery+lockContractRow, engagementID))
 }

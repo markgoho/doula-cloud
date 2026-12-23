@@ -41,6 +41,41 @@ func (e *raceEnv) seedSignedWithValues() {
 	e.Exec(`UPDATE contracts SET merge_field_values = '{"client_name":"Jamie"}' WHERE engagement_id = $1`, e.Engagement.ID)
 }
 
+func (e *raceEnv) drafts() act { return e.act(http.MethodPost, e.contractURL(""), e.as) }
+
+func (e *raceEnv) requireNoDraft() {
+	e.T.Helper()
+	if n := testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM contracts WHERE status = 'draft' OR merge_field_values <> '{}'`); n != 0 {
+		e.T.Errorf("Contracts still a Draft or holding merge values = %d, want none", n)
+	}
+}
+
+func TestCreate_AgainstAnErasure(t *testing.T) {
+	const holdClient = `SELECT 1 FROM clients WHERE id = (SELECT client_id FROM engagements WHERE id = $1) FOR UPDATE`
+	for _, erasedFirst := range []bool{false, true} {
+		t.Run(fmt.Sprintf("erased first %t", erasedFirst), func(t *testing.T) {
+			e := newRaceEnv(t)
+			e.readyToDraft(mergeFieldProse)
+			acts := []act{e.drafts(), e.erases()}
+			want := http.StatusCreated
+			if erasedFirst {
+				slices.Reverse(acts)
+				want = http.StatusConflict
+			}
+
+			got := e.race(holdClient, acts...)
+
+			if erasedFirst {
+				slices.Reverse(got)
+			}
+			if got[0].status != want || got[1].status != http.StatusOK {
+				t.Errorf("create = %s, Erasure = %s, want %d and 200", got[0], got[1], want)
+			}
+			e.requireNoDraft()
+		})
+	}
+}
+
 func TestActs_AgainstThePracticesFinalDeletion(t *testing.T) {
 	draft := func(e *raceEnv) { e.seedFilledDraft() }
 	for _, tc := range []struct {
@@ -50,6 +85,7 @@ func TestActs_AgainstThePracticesFinalDeletion(t *testing.T) {
 		want         int
 		afterDeleted int
 	}{
+		{"create", func(e *raceEnv) { e.readyToDraft(mergeFieldProse) }, (*raceEnv).drafts, http.StatusCreated, http.StatusConflict},
 		{"send", draft, func(e *raceEnv) act { return e.sends(e.as) }, http.StatusOK, http.StatusConflict},
 		{"edit", draft, func(e *raceEnv) act {
 			return e.act(http.MethodPut, e.contractURL(""), e.as, reqtest.RawJSON([]byte(`{"values":{"client_name":"New Name"}}`)))
@@ -87,6 +123,7 @@ func TestActs_AgainstThePracticesFinalDeletion(t *testing.T) {
 					t.Errorf("the final deletion did not finish: %s", testdb.Scalar[string](t, e.DB.Admin,
 						`SELECT COALESCE(last_error, '') FROM practice_deletion_outbox WHERE practice_id = $1`, e.Practice.ID))
 				}
+				e.requireNoDraft()
 			})
 		}
 	}

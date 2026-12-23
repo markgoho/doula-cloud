@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
+	"strings"
 	"sync"
 )
 
@@ -45,6 +47,20 @@ func (m *MemoryStore) Delete(_ context.Context, path string) error {
 	defer m.mu.Unlock()
 	delete(m.objects, path)
 	return nil
+}
+
+// List returns the sorted path of every object whose path starts with prefix.
+func (m *MemoryStore) List(_ context.Context, prefix string) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var paths []string
+	for path := range m.objects {
+		if strings.HasPrefix(path, prefix) {
+			paths = append(paths, path)
+		}
+	}
+	slices.Sort(paths)
+	return paths, nil
 }
 
 // Has reports whether an object is stored at path, for a test.
