@@ -208,6 +208,7 @@ const TITLES = {
 	practice_billing_details_changed: 'Billing details changed',
 	practice_claim_charges_changed: 'Claim charges changed',
 	practice_on_call_changed: 'On-call rule changed',
+	practice_contract_terms_changed: 'Contract terms changed',
 	practice_urgent_calls_changed: 'Number for urgent calls changed',
 	practice_data_exported: 'Practice data downloaded',
 	invoices_exported: 'Invoices downloaded',
