@@ -123,7 +123,14 @@ export default defineConfig({
 						// it would be, outside the test iframe -- a press that never
 						// arrived and still reported success. Motion is opt-in under
 						// `no-preference`, so every panel opens at rest.
-						provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
+						//
+						// Shared memory in /dev/shm, not files in /tmp (#4118): on a
+						// busy disk those files stopped every page's frames for up to
+						// 20s. A container needs more than its default 64MB of it.
+						provider: playwright({
+							contextOptions: { reducedMotion: 'reduce' },
+							launchOptions: { ignoreDefaultArgs: ['--disable-dev-shm-usage'] }
+						}),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: [
