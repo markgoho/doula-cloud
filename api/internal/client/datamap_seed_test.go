@@ -37,6 +37,8 @@ var seedStatements = []string{
 	     'zz:client_erasure_holds.address_region', 'zz:client_erasure_holds.address_postal_code')`,
 	`INSERT INTO client_notes (practice_id, client_id, sealed_under_client_id, author_staff_id, body, created_at)
 	 VALUES ({practice}, {client}, {client}, {staff}, '{"m":"zz:client_notes.body"}', {time})`,
+	`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, given, recorded_by, recorded_at)
+	 VALUES ({practice}, {client}, '2026-01-02', 'spoken', {staff}, {time})`,
 	`INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ('{login}', 'zz:portal_accounts.sign_in_address')`,
 	`INSERT INTO client_portal_users (id, client_id, state, identity_uid) VALUES ({id1}, {client}, 'accepted', '{login}')`,
 	`INSERT INTO engagements (id, client_id, practice_id, kind, status, due_date, ending_note)

@@ -128,6 +128,8 @@ var (
 	// ActChangeNote is client.NoteChangeHandler. Removing a note is an
 	// ending and not an Act.
 	ActChangeNote = Act{Does: "change a note"}
+	// ActRecordTelehealthConsent is client.TelehealthConsentHandler.
+	ActRecordTelehealthConsent = Act{Does: "record consent to telehealth"}
 	// ActRecordPayer is engagement.RecordPayerHandler (#3466): its Activity
 	// entry is sealed under the record's own key, which an erased record no
 	// longer has.
@@ -157,7 +159,7 @@ var Acts = []Act{
 	ActAddVisit, ActSendMessage,
 	ActCreateContract, ActSendContract, ActRemindContract,
 	ActAddHandoffNote, ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
-	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordPayer,
+	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordTelehealthConsent, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,
 	ActAddToVisitList, ActChangeVisitList,
 	ActDraftClaim, ActCheckEligibility,

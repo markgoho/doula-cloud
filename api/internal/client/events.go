@@ -38,6 +38,8 @@ const (
 	eventNoteAdded   eventType = "note_added"
 	eventNoteChanged eventType = "note_changed"
 	eventNoteRemoved eventType = "note_removed"
+	// eventTelehealthConsent is a Client agreeing to Visits by video or phone (#4071).
+	eventTelehealthConsent eventType = "telehealth_consent_recorded"
 	// eventErasureFinished is an Owner finishing an Erasure that held fields
 	// for a submitted Claim (#3479). Plaintext like eventErased: no value.
 	eventErasureFinished eventType = "erasure_finished"

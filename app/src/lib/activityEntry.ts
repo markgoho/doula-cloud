@@ -154,6 +154,7 @@ const TITLES = {
 	note_added: 'Note added',
 	note_changed: 'Note changed',
 	note_removed: 'Note removed',
+	telehealth_consent_recorded: 'Telehealth consent added',
 	portal_sign_in_address_changed: 'Sign-in address changed',
 	portal_sessions_ended: 'Signed out of every device',
 

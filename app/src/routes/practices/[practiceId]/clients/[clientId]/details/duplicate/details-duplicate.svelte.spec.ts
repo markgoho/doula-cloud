@@ -345,7 +345,7 @@ function answerJoin() {
 		openRecordIsKept: true,
 		facts: [],
 		questions: [],
-		moves: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0 },
+		moves: { engagements: 0, engagementRequests: 0, consultationRequests: 0, portalAccounts: 0, revokedInvitations: 0, notes: 0, telehealthConsents: 0 },
 		waitingInviteRevoked: false
 	};
 	apiFetchWithSession.mockImplementation(async (url: string) =>
