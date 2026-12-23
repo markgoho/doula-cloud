@@ -3,7 +3,7 @@ import {
 	canReachPortal,
 	clientSignInText,
 	hasAcceptedPortalInvite,
-	isBlockedInvite,
+	hasFailedDelivery,
 	portalInviteStatusText,
 	signInInvite,
 	type PortalAccessState,
@@ -70,30 +70,17 @@ describe('portalInviteStatusText', () => {
 	});
 });
 
-describe('isBlockedInvite', () => {
-	it('is false with no status at all', () => {
-		expect(isBlockedInvite({ emailSuppressed: true })).toBe(false);
+describe('hasFailedDelivery', () => {
+	it('is a live invite that bounced or was never sent', () => {
+		expect(hasFailedDelivery({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' })).toBe(true);
+		expect(hasFailedDelivery({ portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered' })).toBe(true);
 	});
 
-	it('is false when suppressed but the delivery is not one of the blocked pair', () => {
-		expect(isBlockedInvite({ portalInviteStatus: 'invited', portalInviteDelivery: 'pending', emailSuppressed: true })).toBe(
-			false
-		);
-	});
-
-	it('is false when the delivery is blocked-shaped but not suppressed', () => {
-		expect(isBlockedInvite({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced', emailSuppressed: false })).toBe(
-			false
-		);
-	});
-
-	it('is true for bounced/dead_lettered while suppressed', () => {
-		expect(isBlockedInvite({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced', emailSuppressed: true })).toBe(
-			true
-		);
-		expect(
-			isBlockedInvite({ portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered', emailSuppressed: true })
-		).toBe(true);
+	it('is no other invite', () => {
+		expect(hasFailedDelivery({})).toBe(false);
+		expect(hasFailedDelivery({ portalInviteStatus: 'invited' })).toBe(false);
+		expect(hasFailedDelivery({ portalInviteStatus: 'invited', portalInviteDelivery: 'complained', emailSuppressed: true })).toBe(false);
+		expect(hasFailedDelivery({ portalInviteStatus: 'accepted', portalInviteDelivery: 'bounced' })).toBe(false);
 	});
 });
 

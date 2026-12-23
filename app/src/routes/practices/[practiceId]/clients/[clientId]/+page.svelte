@@ -32,7 +32,7 @@
 	import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 	import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 	import { sendPortalInvite } from '#lib/engagementDetail.js';
-	import { isBlockedInvite } from '#lib/portalInvite.js';
+	import { hasFailedDelivery } from '#lib/portalInvite.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { isOffline } from '#lib/readWords.js';
 	import { practiceTimeZone, practiceZoneNote } from '#lib/practiceZone.js';
@@ -61,7 +61,7 @@
 	import HeldRecords from './HeldRecords.svelte';
 	import NotesSection from './NotesSection.svelte';
 	import QuestionsSection from './QuestionsSection.svelte';
-	import { callHrefOf, isInviteUndelivered, isUnderWay, mailHref } from './clientSections.js';
+	import { callHrefOf, isUnderWay, mailHref } from './clientSections.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: { data?: PageProperties['data'] } = $props();
@@ -264,7 +264,7 @@
 	});
 
 	const isHeldShown = $derived(isOwner && hold?.held === true);
-	const isUndelivered = $derived(detail ? isInviteUndelivered(detail, isBlockedInvite(detail)) : false);
+	const isUndelivered = $derived(detail ? hasFailedDelivery(detail) : false);
 	const hasCare = $derived((detail?.engagements.length ?? 0) > 0 || (detail?.requests.waiting.length ?? 0) > 0);
 
 	const reach = $derived.by((): RecordFact[] => {
@@ -474,6 +474,7 @@
 					{clientId}
 					{isEditable}
 					canActOnInvite={isEditable}
+					canOpenBlockedAddresses={isAdminish}
 					canJoin={detail.can.join}
 					hasCare={detail.engagements.length > 0}
 					{isInviteBusy}

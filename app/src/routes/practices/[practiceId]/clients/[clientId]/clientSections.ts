@@ -196,10 +196,6 @@ export function requestRows(request: EngagementRequestSummary, zone: string, rea
 	return rows;
 }
 
-export function isInviteUndelivered(detail: ClientDetail, isBlocked: boolean): boolean {
-	return detail.portalInviteStatus === 'invited' && (isBlocked || detail.portalInviteDelivery === 'bounced' || detail.portalInviteDelivery === 'dead_lettered');
-}
-
 const FACT_WORDS: readonly (readonly [keys: readonly string[], words: string])[] = [
 	[['givenName'], 'Given name'],
 	[['familyName'], 'Family name'],
