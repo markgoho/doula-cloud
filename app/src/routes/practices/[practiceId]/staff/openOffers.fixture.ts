@@ -1,6 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { expect } from 'vitest';
 import type { StaffauthOpenOfferResponse } from '#lib/bff.generated.js';
+import { roleLabel } from '#lib/roles.js';
 
 const refusal = 'Withdraw the open Offers before you take away the Doula role';
 
@@ -21,8 +22,8 @@ export const openOffers: StaffauthOpenOfferResponse = {
  * whose first box is `firstRoleId`.
  */
 export async function expectOpenOffersRefusal(firstRoleId: string) {
-	await testPage.getByRole('checkbox', { name: 'Admin' }).click();
-	await testPage.getByRole('checkbox', { name: 'Doula' }).click();
+	await testPage.getByRole('checkbox', { name: roleLabel('admin') }).click();
+	await testPage.getByRole('checkbox', { name: roleLabel('doula') }).click();
 	await testPage.getByRole('button', { name: 'Save' }).click();
 
 	await expect.element(testPage.getByRole('link', { name: refusal })).toHaveAttribute('href', `#${firstRoleId}`);
