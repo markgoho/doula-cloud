@@ -142,8 +142,10 @@
 				<details name={foldName} ontoggle={bringToTop}>
 					<summary>
 						<span class="marker"><Icon name="caret-down" size={16} /></span>
-						<span class="part-name">{part.name}</span>
-						<span class="count">{part.answered.length} of {part.answered.length + part.unanswered.length} answered</span>
+						<span class="part">
+							<span class="part-name">{part.name}</span>
+							<span class="count">{part.answered.length} of {part.answered.length + part.unanswered.length} answered</span>
+						</span>
 					</summary>
 					{@render answersOf(part)}
 				</details>
@@ -209,7 +211,6 @@
 
 		summary {
 			display: flex;
-			flex-wrap: wrap;
 			align-items: baseline;
 			column-gap: var(--space-2);
 			min-block-size: var(--hit-target-min);
@@ -224,8 +225,11 @@
 
 		.marker {
 			flex: none;
-			align-self: center;
+			align-self: start;
 			display: inline-flex;
+			align-items: center;
+			font-size: var(--text-subheading-size);
+			block-size: 1lh;
 			color: var(--color-on-surface-variant);
 		}
 
@@ -235,6 +239,14 @@
 
 		details[open] .marker :global(svg) {
 			transform: none;
+		}
+
+		.part {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			column-gap: var(--space-2);
+			min-inline-size: 0;
 		}
 
 		.part-name {
