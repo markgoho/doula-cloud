@@ -224,8 +224,6 @@ func (c gapWrite) isHersToHold(g gapFacts) bool {
 	})
 }
 
-// tellCover queues the mail to the Doula named to cover gapIDs, unless they
-// named themselves (#4357).
 func (c gapWrite) tellCover(ctx context.Context, coveringStaffID string, gapIDs ...string) error {
 	if err := staffnotice.QueueOnCall(ctx, c.tx, staffnotice.OnCall{
 		PracticeID:       c.practiceID,

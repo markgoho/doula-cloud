@@ -318,7 +318,6 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 				covers[*by].gapIDs = append(covers[*by].gapIDs, g.ID)
 			}
 		}
-		// One press, so one mail to each Doula named, however many births (#4357).
 		for staffID, cover := range covers {
 			if err := cover.write.tellCover(r.Context(), staffID, cover.gapIDs...); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -333,8 +332,6 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 	})
 }
 
-// coverWrite is the gaps one Doula was named to cover in one bulk act, and
-// the write of the first of those births, whose page the mail is queued on.
 type coverWrite struct {
 	write  gapWrite
 	gapIDs []string

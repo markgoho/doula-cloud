@@ -9,8 +9,6 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-// #4357: a Doula put on so as to be on call is mailed that, and not that a
-// client was added.
 func TestAttachDoulaHandler_OnCallQueuesTheOnCallNotice(t *testing.T) {
 	e := newAttachingEnv(t, fixture.OwnerCase, nil, withEngagement(fixture.Status(fixture.StatusActive)))
 
