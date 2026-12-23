@@ -188,6 +188,15 @@ describe('the timeline of births', () => {
 		await expect.element(testPage.getByText(/weeks, due Nov 20/)).toBeVisible();
 	});
 
+	it('opens the handoff view of each birth in one press, due date or none', async () => {
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Handoff, Anne-Marie Ochieng-Whitfield' }).first())
+			.toHaveAttribute('href', expect.stringMatching(/\/engagements\/[^/]+\/handoff$/));
+		await expect.element(testPage.getByRole('link', { name: 'Handoff, Dot Nakamura' }).first()).toBeVisible();
+	});
+
 	it('says in words who is on call for each stretch, and where nobody is, to a reader who cannot fill it', async () => {
 		asVariant(asDoula);
 		await setup();

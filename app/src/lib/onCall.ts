@@ -386,7 +386,7 @@ export function nobodyWhen(gaps: readonly CoverageGap[], now: Date): 'now' | 'to
  * birth that is on call tonight: the Doula holding it, the covering Doula and
  * whom she covers, or nobody.
  */
-export function tonightLine(window: RosterWindow, ownStaffId?: string, now?: Date): string | undefined {
+export function tonightLine(window: Pick<RosterWindow, 'tonight' | 'gaps'>, ownStaffId?: string, now?: Date): string | undefined {
 	const tonight = window.tonight;
 	if (!tonight) return undefined;
 	if (tonight.isNobody) return now && nobodyWhen(window.gaps, now) === 'now' ? 'Now: nobody' : 'Tonight: nobody';

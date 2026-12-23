@@ -341,6 +341,9 @@ describe('Staff Engagement detail summary', () => {
 
 		await expect.element(summaryCard().getByText(/^Started [A-Z]/)).toBeVisible();
 		await expect.element(summaryCard().getByRole('group', { name: 'Kind of care' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Handoff', exact: true }))
+			.toHaveAttribute('href', expect.stringMatching(/\/engagements\/[^/]+\/handoff$/));
 		await expect.element(testPage.getByRole('link', { name: 'Client record', exact: true })).toBeVisible();
 		expect(document.querySelector('#kind-of-care dl')).toBeNull();
 	});

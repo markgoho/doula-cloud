@@ -279,6 +279,13 @@
 		})
 	);
 
+	const handoffHref = $derived(
+		resolve('/practices/[practiceId]/engagements/[engagementId]/handoff', {
+			practiceId: page.params.practiceId!,
+			engagementId: page.params.engagementId!
+		})
+	);
+
 	// The reference every read on this page is about. Derived rather than
 	// captured, so a client-side navigation to a sibling Engagement is
 	// picked up by the reads below.
@@ -2615,6 +2622,7 @@ if (contractBilling) {
 	{#if !isClientErased}
 		<Link href="#messages" label="Message" ariaLabel="Message the Client" variant="outline" icon="chat-circle" onClick={handleMessageTheClient} />
 	{/if}
+	<Link href={handoffHref} label="Handoff" variant="outline" icon="handshake" />
 	<Link href={clientDetailHref()} label="Client record" variant="outline" icon="identification-card" />
 	{#if !isClientErased}
 		{#if callNumber && callAddress}

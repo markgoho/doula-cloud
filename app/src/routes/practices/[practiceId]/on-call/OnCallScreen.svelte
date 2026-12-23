@@ -367,6 +367,8 @@
 	const say = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
 	const engagementHref = (row: { engagementId: string }) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: row.engagementId });
+	const handoffHref = (row: { engagementId: string }) =>
+		resolve('/practices/[practiceId]/engagements/[engagementId]/handoff', { practiceId, engagementId: row.engagementId });
 	const birthHref = (row: { engagementId: string }) => `${engagementHref(row)}#on-call`;
 	$effect(() => {
 		rememberRecordNames((roster?.windows ?? []).map((row) => ({ engagementId: row.engagementId, name: row.clientName })));
@@ -618,6 +620,10 @@
 	</section>
 {/snippet}
 
+{#snippet handoff(row: { engagementId: string; clientName: string })}
+	<span class="handoff"><Link href={handoffHref(row)} label="Handoff" ariaLabel={`Handoff, ${row.clientName}`} /></span>
+{/snippet}
+
 {#snippet births_()}
 	{#if isEmpty}
 		<EmptyState message={emptyWords} action={emptyAction} />
@@ -626,13 +632,14 @@
 		<ol class="rows"aria-label={`Births on call (${births.length})`}>
 			{#each births as birth (birth.row.engagementId)}
 				<li class="row" id={rowDomId(birth.row.engagementId)}>
-					<div class="client">
+					<div class="client with-handoff">
 						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight, as on the Clients page, which the Link atom's underlined variants do not draw -->
 						<a class="name" href={birthHref(birth.row)} aria-label={rowLinkLabel(birth.row)}>{birth.row.clientName}</a>
 						{#if birth.weeks || birth.row.dueDate}
 							<span class="muted">{[birth.weeks, birth.row.dueDate ? `due ${shortDay(birth.row.dueDate)}` : ''].filter(Boolean).join(', ')}</span>
 						{/if}
 						{#if birth.row.ownStart}<span class="muted">{ownStartWords(birth.row.ownStart)}</span>{/if}
+						{@render handoff(birth.row)}
 					</div>
 					<div class="track">
 						<OnCallBar
@@ -656,10 +663,11 @@
 		<ul class="rows"aria-label="Births with no due date">
 			{#each noDueRows as row (row.engagementId)}
 				<li class="row">
-					<div class="client">
+					<div class="client with-handoff">
 						<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the Client's name is the row's link in the card's own plain weight -->
 						<a class="name" href={engagementHref(row)}>{row.clientName}</a>
 						<span class="muted">{row.doulas?.map((doula) => doula.name).join(', ') || NO_DOULA}</span>
+						{@render handoff(row)}
 					</div>
 					<div class="track">
 						<Link href={engagementHref(row)} label="Add due date" ariaLabel={`Add due date, ${row.clientName}`} variant="outline" icon="plus" />
@@ -808,8 +816,8 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-related);
-			/* tokens:ignore -- the name column's width, the longest Client name that wraps in two lines */
-			--name-column: 12.5rem;
+			/* tokens:ignore -- the name column's width, the longest Client name that wraps in two lines with its Handoff link beside it */
+			--name-column: 16rem;
 			min-inline-size: 0;
 		}
 
@@ -964,6 +972,23 @@
 			display: flex;
 			flex-direction: column;
 			min-inline-size: 0;
+		}
+
+		.with-handoff {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: var(--space-3);
+			align-content: center;
+		}
+
+		.with-handoff > :not(.handoff) {
+			grid-column: 1;
+		}
+
+		.handoff {
+			grid-column: 2;
+			grid-row: 1 / span 3;
+			align-self: center;
 		}
 
 		.who-row {
