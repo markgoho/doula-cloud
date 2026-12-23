@@ -176,7 +176,7 @@ describe('Tonight', () => {
 	it('names no Doula in a one-Doula Practice, and says Away with Find a backup', async () => {
 		asSolo();
 		const away = { ...defined(soloRoster.windows[0]), tonight: { holders: [], isNobody: true } };
-		const held = defined(soloRoster.windows[1]);
+		const held = { ...defined(soloRoster.windows[0]), engagementId: 'eng-9', clientName: 'Quinn Estrada' };
 		await setup({ data: { ...soloData, tonight: { ...soloRoster, windows: [away, held] } } });
 
 		const tonight = testPage.getByRole('heading', { name: 'Tonight', level: 2 });

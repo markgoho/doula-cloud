@@ -793,7 +793,7 @@ describe('the Practice landing page', () => {
 		it('names the birth nobody covers tonight, with the weeks along and the way to its record', async () => {
 			await choose('Morgan Grier', 'Nobody on call');
 
-			await expect.element(testPage.getByText('Nobody on call', { exact: true })).toBeVisible();
+			await expect.element(testPage.getByText('Nobody on call', { exact: true }).last()).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
 		});
 
