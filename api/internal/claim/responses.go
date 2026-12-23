@@ -63,7 +63,8 @@ func matchVersion(ctx context.Context, tx *sql.Tx, pcn string) (match, bool, err
 	err := tx.QueryRowContext(ctx,
 		`SELECT v.practice_id, v.claim_id, v.id FROM claim_versions v
 		  WHERE v.patient_control_number = $1 AND v.status = 'frozen'
-		    AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.status = 'sent' AND s.outcome IS DISTINCT FROM 'not_sent')
+		    AND (EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.status = 'sent' AND s.outcome IS DISTINCT FROM 'not_sent')
+		         OR EXISTS (SELECT 1 FROM claim_paper_filings f WHERE f.version_id = v.id))
 		  ORDER BY v.version DESC LIMIT 1`,
 		strings.ToUpper(strings.TrimSpace(pcn))).Scan(&m.practiceID, &m.claimID, &m.versionID)
 	if _, closeErr := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'false', true)`); closeErr != nil {

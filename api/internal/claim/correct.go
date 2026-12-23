@@ -71,7 +71,7 @@ type Correction struct {
 	PlacesOfService []string `json:"placesOfService"`
 }
 
-// correctionsSpent counts the corrections of a Claim the clearinghouse took,
+// correctionsSpent counts the corrections of a Claim that went to its payer,
 // a denied Claim sent again as an original among them: New York counts the
 // resubmissions of a claim it denied, whatever code they carry.
 // A correction filed again after a refusal keeps its number and counts once,
@@ -81,8 +81,8 @@ func correctionsSpent(ctx context.Context, tx *sql.Tx, claimID string) (int, err
 	err := tx.QueryRowContext(ctx,
 		`SELECT count(DISTINCT v.patient_control_number)::int FROM claim_versions v
 		  WHERE v.claim_id = $1 AND v.corrects_version_id IS NOT NULL AND v.frequency_code <> $2 AND v.status = 'frozen'
-		    AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.outcome = $3)`,
-		claimID, FrequencyVoid, outcomeAccepted).Scan(&spent)
+		    AND `+reachedPayer,
+		claimID, FrequencyVoid).Scan(&spent)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return spent, wrap(err)
 }

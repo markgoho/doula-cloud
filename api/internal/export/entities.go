@@ -604,6 +604,14 @@ func entities() []entity {
 			         ORDER BY claim_id, checked_at, id`,
 		},
 		{
+			file:        "claim_paper_filing.csv",
+			description: "Every Claim version this Practice mailed to its payer on paper, as a Staff member recorded it: the reason it was late, by the box on the payer's form, the day that delay ended, and the day it was mailed. DoulaCloud sent none of these.",
+			header:      []string{"id", colClaimID, colVersionID, "delay_reason", "delay_ended_on", "mailed_on", colRecordedByStaff, colRecordedAt},
+			query: `SELECT id::text, claim_id::text, version_id::text, delay_reason, delay_ended_on::text, mailed_on::text, recorded_by::text, recorded_at::text
+			          FROM claim_paper_filings WHERE practice_id = $1
+			         ORDER BY claim_id, recorded_at, id`,
+		},
+		{
 			file:        "claim_payer_answer.csv",
 			description: "What a payer said by phone about a Claim it paid $0.00 on, as a Staff member recorded it. The payer never sent these answers: the ones it sent are in claim_status_check.csv and claim_payment.csv.",
 			header:      []string{"id", colClaimID, colVersionID, "answer", "spoke_to", "call_reference", "answered_on", colRecordedByStaff, colRecordedAt},

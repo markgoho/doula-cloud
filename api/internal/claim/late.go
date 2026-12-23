@@ -20,6 +20,7 @@ const (
 	MsgDelayReasonUnfit  = "This reason does not fit this Claim. Choose another"
 	MsgDelayDateNeeded   = "Enter the date the delay ended"
 	MsgDelayDateFuture   = "The date the delay ended must be today or in the past"
+	MsgDelayOnPaper      = "This reason goes on paper. Mail the Claim, then record it"
 	fieldDelayReason     = "delayReason"
 	fieldDelayEndedOn    = "delayEndedOn"
 )
@@ -37,8 +38,9 @@ type Late struct {
 	// RecordsYears is how long the payer wants the proof of the delay kept.
 	RecordsYears int          `json:"recordsYears"`
 	Reasons      []LateReason `json:"reasons"`
-	// UnsentReasons are the payer's others, which DoulaCloud cannot send.
-	UnsentReasons []string `json:"unsentReasons"`
+	// Paper is what a Claim mailed with one of the paper reasons needs, absent
+	// where none is offered.
+	Paper *LatePaper `json:"paper,omitempty"`
 }
 
 // LateReason is a delay reason the Claim may be sent with. AnsweredOn is the
@@ -51,7 +53,14 @@ type LateReason struct {
 	Days       int    `json:"days"`
 	DateLabel  string `json:"dateLabel,omitempty"`
 	AnsweredOn string `json:"answeredOn,omitempty"`
-	reason     payerrates.DelayReason
+	// OnPaper is true where the Practice mails the Claim itself (#4040). Attach
+	// says Show goes with it, and NumberLabel and Number are the payer's claim
+	// number its form asks for, Number empty where no Claim here holds one.
+	OnPaper     bool   `json:"onPaper,omitzero"`
+	Attach      bool   `json:"attach,omitzero"`
+	NumberLabel string `json:"numberLabel,omitempty"`
+	Number      string `json:"number,omitempty"`
+	reason      payerrates.DelayReason
 }
 
 // Review is where a person asks for a Claim past the payer's final window to
@@ -172,11 +181,11 @@ SELECT EXISTS (
 
 const sentBefore = `
 SELECT EXISTS (
-  SELECT 1 FROM claim_submissions s
-    JOIN claims c ON c.id = s.claim_id
+  SELECT 1 FROM claims c
+    JOIN claim_versions v ON v.claim_id = c.id
     JOIN engagements e ON e.id = c.engagement_id
-    JOIN claim_lines l ON l.version_id = s.version_id
-   WHERE s.practice_id = $1 AND s.outcome = 'accepted' AND l.payer_id = $2
+    JOIN claim_lines l ON l.version_id = v.id
+   WHERE c.practice_id = $1 AND ` + reachedPayer + ` AND l.payer_id = $2
      AND e.client_id = (SELECT e2.client_id FROM claims c2 JOIN engagements e2 ON e2.id = c2.engagement_id WHERE c2.id = $3))`
 
 // loadLate is the question a Claim past its filing window asks, nil when it is
@@ -187,7 +196,7 @@ func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in status
 	if !ok || today <= timely || in.frequency == FrequencyVoid {
 		return nil, nil //nolint:nilnil // nil is the answer "not late", which a caller reads as such
 	}
-	late := &Late{WindowDays: payer.Filing.TimelyDays, EndedOn: timely, Reasons: []LateReason{}, UnsentReasons: []string{}}
+	late := &Late{WindowDays: payer.Filing.TimelyDays, EndedOn: timely, Reasons: []LateReason{}}
 	rules := payer.LateClaims
 	if rules == nil {
 		return late, nil
@@ -224,11 +233,8 @@ func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in status
 		if !slices.Contains(r.Fits, use) || (r.FirstClaimOnly && isKnown) {
 			continue
 		}
-		if r.Send != payerrates.LateElectronic {
-			late.UnsentReasons = append(late.UnsentReasons, r.Label)
-			continue
-		}
-		offered := LateReason{Code: r.Code, Label: r.Label, Show: r.Show, Days: r.Days, DateLabel: r.DateLabel, reason: r}
+		offered := LateReason{Code: r.Code, Label: r.Label, Show: r.Show, Days: r.Days, DateLabel: r.DateLabel,
+			OnPaper: r.Send == payerrates.LatePaper, Attach: r.Attach, NumberLabel: r.NumberLabel, reason: r}
 		if r.FromAnswer {
 			by, ok := r.EndsOn(answered)
 			if !ok || today > by || wasLate {
@@ -238,7 +244,19 @@ func loadLate(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in status
 		}
 		late.Reasons = append(late.Reasons, offered)
 	}
-	return late, nil
+	return late, late.addPaper(ctx, tx, *rules, in)
+}
+
+// chosen is the reason offered under a code, and what is wrong with the code.
+func (l *Late) chosen(code string) (LateReason, string) {
+	if code == "" {
+		return LateReason{}, MsgDelayReasonNeeded
+	}
+	at := slices.IndexFunc(l.Reasons, func(r LateReason) bool { return r.Code == code })
+	if at < 0 {
+		return LateReason{}, MsgDelayReasonUnfit
+	}
+	return l.Reasons[at], ""
 }
 
 // answer checks what the sender gave against what the Claim may be sent with.
@@ -247,28 +265,32 @@ func (l *Late) answer(req SendRequest, today string) (given *delay, field, messa
 	if l == nil {
 		return nil, "", ""
 	}
-	if req.DelayReason == "" {
-		return nil, fieldDelayReason, MsgDelayReasonNeeded
+	chosen, wrong := l.chosen(req.DelayReason)
+	if wrong == "" && chosen.OnPaper {
+		wrong = MsgDelayOnPaper
 	}
-	at := slices.IndexFunc(l.Reasons, func(r LateReason) bool { return r.Code == req.DelayReason })
-	if at < 0 {
-		return nil, fieldDelayReason, MsgDelayReasonUnfit
+	if wrong != "" {
+		return nil, fieldDelayReason, wrong
 	}
-	chosen := l.Reasons[at]
-	ended := chosen.AnsweredOn
-	if ended == "" {
-		ended = req.DelayEndedOn
+	return chosen.holds(req.DelayEndedOn, today, today)
+}
+
+// holds checks the date a delay ended against the reason's days, counted to the
+// day the Claim goes.
+func (r LateReason) holds(ended, goes, today string) (given *delay, field, message string) {
+	if r.AnsweredOn != "" {
+		ended = r.AnsweredOn
 	}
-	by, ok := chosen.reason.EndsOn(ended)
+	by, ok := r.reason.EndsOn(ended)
 	switch {
 	case !ok:
 		return nil, fieldDelayEndedOn, MsgDelayDateNeeded
 	case ended > today:
 		return nil, fieldDelayEndedOn, MsgDelayDateFuture
-	case today > by:
-		return nil, fieldDelayEndedOn, fmt.Sprintf("This reason lasts %d days. It ended on %s", chosen.Days, prettyDate(by))
+	case goes > by:
+		return nil, fieldDelayEndedOn, fmt.Sprintf("This reason lasts %d days. It ended on %s", r.Days, prettyDate(by))
 	}
-	return &delay{code: chosen.Code, endedOn: ended}, "", ""
+	return &delay{code: r.Code, endedOn: ended}, "", ""
 }
 
 // filingHold is why a queued version may no longer be filed: the days run on

@@ -48,13 +48,17 @@ func eligibilityDelay() claim.SendRequest {
 	return claim.SendRequest{DelayReason: codeEligibility, DelayEndedOn: letterDay}
 }
 
+// offered is the reasons a Claim may be sent with here, not the ones that go
+// on paper.
 func offered(v claim.View) []string {
 	if v.Late == nil {
 		return nil
 	}
 	reasons := []string{}
 	for _, r := range v.Late.Reasons {
-		reasons = append(reasons, r.Code)
+		if !r.OnPaper {
+			reasons = append(reasons, r.Code)
+		}
 	}
 	return reasons
 }
@@ -81,9 +85,6 @@ func TestLate_Day90AsksNothingAndDay91AsksWhy(t *testing.T) {
 	if got.Late.WindowDays != 90 || got.Late.EndedOn != timelyDay || got.Late.RecordsYears != 6 ||
 		got.ClaimStatus.Deadline.Label != labelNinety || got.ClaimStatus.Deadline.Date != timelyDay {
 		t.Fatalf("on day 91: late = %+v, deadline = %+v", got.Late, got.ClaimStatus.Deadline)
-	}
-	if !slices.Contains(got.Late.UnsentReasons, "A court case") || slices.Contains(got.Late.UnsentReasons, "Any other correction of a paid Claim") {
-		t.Fatalf("unsent reasons = %v", got.Late.UnsentReasons)
 	}
 }
 
@@ -248,8 +249,8 @@ func TestLate_ACorrectionOfAPaidClaimIsNeverSentAsDenied(t *testing.T) {
 	e.correct(paid.ClaimID)
 
 	draft := e.wantOffered(paid.ClaimID, codeEnrollment, codeEligibility)
-	if !slices.Contains(draft.Late.UnsentReasons, "Any other correction of a paid Claim") {
-		t.Fatalf("unsent reasons = %v", draft.Late.UnsentReasons)
+	if r := reasonOf(t, draft, boxCorrected); r.Label != labelCorrected {
+		t.Fatalf("reason 11A = %+v", r)
 	}
 	e.send(paid.ClaimID, http.StatusBadRequest, claim.SendRequest{DelayReason: codeRejected})
 }
