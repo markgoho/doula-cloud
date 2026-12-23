@@ -315,9 +315,9 @@ func TestStedi_ReadsAnEnrollmentWithItsTasks(t *testing.T) {
 		    {"key":"MEDICAID_ID","label":"Medicaid Provider Identifier","description":"As the state wrote it","fieldType":"TEXT"},
 		    {"key":"SIGNED_AGREEMENT","label":"Signed Provider Agreement","fieldType":"DOCUMENT"},
 		    {"key":"SEAL","label":"Notary seal","fieldType":"SIGNATURE"}],
-		    "links":[{"label":"Portal","url":"https://example.test/portal"},{"label":"More","url":"https://example.test/more"}]}}},
+		    "links":[{"label":"Portal","url":"https://example.test/portal"},{"label":"More","url":"https://example.test/more"},{"label":"Script","url":"javascript:alert(1)"},{"label":" ","url":"https://example.test/unnamed"}]}}},
 		  {"id":"t3","responsibleParty":"PROVIDER","isComplete":false,"definition":{"manualTask":{"instructions":"Sign","fields":[],
-		    "links":[{"label":"Portal","url":"https://example.test/portal"},{"label":"Form","url":"https://enrollments.us.stedi.com/2024-09-01/documents/doc-9/download"}]}}},
+		    "links":[{"label":"Portal","url":"https://example.test/portal"},{"label":"W-9 Template","url":"https://enrollments.us.stedi.com/2024-09-01/documents/doc-9/download"},{"url":"https://enrollments.us.stedi.com/2024-09-01/documents/doc-10/download"}]}}},
 		  {"id":"t2","responsibleParty":"STEDI","isComplete":true,"definition":{"manualTask":{"instructions":"Wait"}}}]}`}})
 	got, err := s.RetrieveEnrollment(context.Background(), enr1)
 	if err != nil {
@@ -332,7 +332,7 @@ func TestStedi_ReadsAnEnrollmentWithItsTasks(t *testing.T) {
 		t.Fatalf("tasks = %+v", got.Tasks)
 	}
 	first, held, second := got.Tasks[0], got.Tasks[1], got.Tasks[2]
-	if first.ResponsibleParty != clearinghouse.TaskForProvider || first.FormDownloadURL != "https://example.test/portal" || first.FormDocumentID != "" || first.Instructions != "Sign and upload" ||
+	if first.ResponsibleParty != clearinghouse.TaskForProvider || first.Instructions != "Sign and upload" ||
 		!slices.Equal(first.Fields, []clearinghouse.TaskField{
 			{Key: medicaidIDKey, Type: clearinghouse.FieldText, Label: "Medicaid Provider Identifier", Description: "As the state wrote it"},
 			{Key: agreementKey, Type: clearinghouse.FieldDocument, Label: "Signed Provider Agreement"},
@@ -340,8 +340,12 @@ func TestStedi_ReadsAnEnrollmentWithItsTasks(t *testing.T) {
 		}) {
 		t.Errorf("first task = %+v", first)
 	}
-	if held.FormDocumentID != "doc-9" || held.FormDownloadURL != "" {
-		t.Errorf("held task = %+v, want the document Stedi holds and no link a browser cannot open", held)
+	portal := clearinghouse.TaskLink{Label: "Portal", URL: "https://example.test/portal"}
+	if want := []clearinghouse.TaskLink{portal, {Label: "More", URL: "https://example.test/more"}, {Label: "example.test", URL: "https://example.test/unnamed"}}; !slices.Equal(first.Links, want) {
+		t.Errorf("first links = %+v, want %+v", first.Links, want)
+	}
+	if want := []clearinghouse.TaskLink{portal, {Label: "W-9 Template", DocumentID: "doc-9"}, {Label: "Form", DocumentID: "doc-10"}}; !slices.Equal(held.Links, want) {
+		t.Errorf("held links = %+v, want %+v", held.Links, want)
 	}
 	if second.ResponsibleParty != clearinghouse.TaskForClearinghouse || !second.Complete {
 		t.Errorf("second task = %+v", second)

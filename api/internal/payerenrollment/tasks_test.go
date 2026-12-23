@@ -6,6 +6,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -18,18 +19,20 @@ import (
 )
 
 const (
-	formURL   = "https://example.test/form.pdf"
-	errDown   = "down"
-	taskKey   = "tsk-1"
-	formKey   = "ENROLLMENT_FORM"
-	signedPDF = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"
+	portalLabel = "Provider Portal"
+	portalURL   = "https://example.test/portal"
+	docID       = "doc-9"
+	errDown     = "down"
+	taskKey     = "tsk-1"
+	formKey     = "ENROLLMENT_FORM"
+	signedPDF   = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"
 )
 
 func taskFor() clearinghouse.EnrollmentTask {
 	return clearinghouse.EnrollmentTask{
 		ID: taskKey, ResponsibleParty: clearinghouse.TaskForProvider, Instructions: "Sign the form and send it back",
-		Fields:          []clearinghouse.TaskField{{Key: formKey, Type: clearinghouse.FieldDocument}},
-		FormDownloadURL: formURL,
+		Fields: []clearinghouse.TaskField{{Key: formKey, Type: clearinghouse.FieldDocument}},
+		Links:  []clearinghouse.TaskLink{{Label: portalLabel, URL: portalURL}},
 	}
 }
 
@@ -103,8 +106,8 @@ func TestTask_LandsOnTheOwnerWithOneContentFreeNoticeAndAnActivityEntry(t *testi
 
 	task := reqtest.Expect[payerenrollment.Task](t, http.MethodGet, e.taskURL(taskID, ""), http.StatusOK, e.SignedIn)
 	if task.AssignedTo == nil || task.AssignedTo.StaffID != e.Staff.ID || task.Instructions != "Sign the form and send it back" ||
-		task.FormURL != formURL || !task.AsksForDocument || task.IsComplete || !task.CanComplete || task.HasForm || task.Questions[0].Label != formKey || task.PayerName == "" {
-		t.Fatalf("task = %+v, want an open task for the Owner with the clearinghouse's instructions and form", task)
+		!slices.Equal(task.Links, []payerenrollment.TaskLink{{Label: portalLabel, URL: portalURL}}) || !task.AsksForDocument || task.IsComplete || !task.CanComplete || task.Questions[0].Label != formKey || task.PayerName == "" {
+		t.Fatalf("task = %+v, want an open task for the Owner with the clearinghouse's instructions and link", task)
 	}
 	if got := e.count(`SELECT count(*) FROM staff_notice_outbox WHERE kind = 'enrollment_task_assigned' AND recipient_staff_id = $1 AND subject_id = $2`, e.Staff.ID, taskID); got != 1 {
 		t.Fatalf("notices = %d, want 1", got)
@@ -490,34 +493,38 @@ func TestComplete_ARefusalSaysAnEarlierStepMayBeOpen(t *testing.T) {
 	}
 }
 
-func TestForm_IsReadFromTheClearinghouseForWhoeverMayWorkTheTask(t *testing.T) {
+func TestDocument_IsReadFromTheClearinghouseForWhoeverMayWorkTheTask(t *testing.T) {
 	e, fake := filedEnv(t)
 	task := taskFor()
-	task.FormDownloadURL, task.FormDocumentID = "", "doc-9"
+	task.Links = append(task.Links, clearinghouse.TaskLink{Label: "W-9 Template", DocumentID: docID})
 	taskID := e.arrives(fake, task)
 	amy := e.Colleague(fixture.Doula(), fixture.StaffName("Amy Adams"))
-	if got := reqtest.Expect[payerenrollment.Task](t, http.MethodGet, e.taskURL(taskID, ""), http.StatusOK, e.SignedIn); !got.HasForm || got.FormURL != "" {
-		t.Fatalf("task = %+v, want a form to download", got)
+	if got := reqtest.Expect[payerenrollment.Task](t, http.MethodGet, e.taskURL(taskID, ""), http.StatusOK, e.SignedIn); !slices.Equal(got.Links, []payerenrollment.TaskLink{{Label: portalLabel, URL: portalURL}, {Label: "W-9 Template", DocumentID: docID}}) {
+		t.Fatalf("links = %+v, want the portal and the document, each under its own label", got.Links)
 	}
-	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusNotFound, e.As(amy))
+	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/documents/"+docID), http.StatusNotFound, e.As(amy))
 	if len(fake.Calls(clearinghouse.MethodDownloadEnrollmentDocument)) != 0 {
 		t.Fatal("a form was read for someone who may not work the task")
 	}
 
-	form := reqtest.ExpectBody(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusOK, e.SignedIn)
+	form := reqtest.ExpectBody(t, http.MethodGet, e.taskURL(taskID, "/documents/"+docID), http.StatusOK, e.SignedIn)
 
-	if !strings.HasPrefix(string(form), "%PDF") || fake.Calls(clearinghouse.MethodDownloadEnrollmentDocument)[0].Arg != "doc-9" {
+	if !strings.HasPrefix(string(form), "%PDF") || fake.Calls(clearinghouse.MethodDownloadEnrollmentDocument)[0].Arg != docID {
 		t.Fatalf("form = %q", form)
 	}
 	clearinghouse.Script(fake, clearinghouse.MethodDownloadEnrollmentDocument, []byte("<html>"), nil)
-	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusBadGateway, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/documents/"+docID), http.StatusBadGateway, e.SignedIn)
 	fake.Fail(clearinghouse.MethodDownloadEnrollmentDocument, &clearinghouse.Error{Kind: clearinghouse.Unavailable, Message: errDown})
-	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusBadGateway, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/documents/"+docID), http.StatusBadGateway, e.SignedIn)
 }
 
-func TestForm_ATaskWithNoneIsNotFound(t *testing.T) {
+func TestDocument_OneTheTaskDoesNotCarryIsNotFoundAndNotAskedFor(t *testing.T) {
 	e, fake := filedEnv(t)
 	taskID := e.taskArrives(fake)
 
-	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/form"), http.StatusNotFound, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodGet, e.taskURL(taskID, "/documents/someone-elses"), http.StatusNotFound, e.SignedIn)
+
+	if len(fake.Calls(clearinghouse.MethodDownloadEnrollmentDocument)) != 0 {
+		t.Fatal("a document the task does not carry was asked for")
+	}
 }

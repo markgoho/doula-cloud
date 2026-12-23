@@ -2,6 +2,7 @@ package clearinghouse
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json/v2"
 	"errors"
@@ -484,6 +485,20 @@ func stediDocumentID(link string) string {
 	return id
 }
 
+// stediTaskLink reads one link of a task. ok is false for a URL a browser must
+// not be given, which is any that is not http or https.
+func stediTaskLink(label, link string) (out TaskLink, ok bool) {
+	label = strings.TrimSpace(label)
+	if id := stediDocumentID(link); id != "" {
+		return TaskLink{Label: cmp.Or(label, "Form"), DocumentID: id}, true
+	}
+	parsed, err := url.Parse(link)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "https" && parsed.Scheme != "http") {
+		return TaskLink{}, false
+	}
+	return TaskLink{Label: cmp.Or(label, parsed.Host), URL: link}, true
+}
+
 // stediEnrollment is an enrollment as Stedi's Create, Update and Retrieve
 // Enrollment all answer it.
 type stediEnrollment struct {
@@ -518,7 +533,8 @@ type stediEnrollment struct {
 					Description string `json:"description"`
 				} `json:"fields"`
 				Links []struct {
-					URL string `json:"url"`
+					Label string `json:"label"`
+					URL   string `json:"url"`
 				} `json:"links"`
 			} `json:"manualTask"`
 		} `json:"definition"`
@@ -560,12 +576,8 @@ func (r stediEnrollment) enrollment() (Enrollment, error) {
 			task.Fields = append(task.Fields, TaskField{Key: f.Key, Type: kind, Label: f.Label, Description: f.Description})
 		}
 		for _, link := range t.Definition.ManualTask.Links {
-			if id := stediDocumentID(link.URL); id != "" {
-				task.FormDocumentID, task.FormDownloadURL = id, ""
-				break
-			}
-			if task.FormDownloadURL == "" {
-				task.FormDownloadURL = link.URL
+			if l, ok := stediTaskLink(link.Label, link.URL); ok {
+				task.Links = append(task.Links, l)
 			}
 		}
 		e.Tasks = append(e.Tasks, task)

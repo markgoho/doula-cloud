@@ -14,7 +14,7 @@ import type { FormError } from './formErrors.js';
 export type TaskPerson = PayerenrollmentPerson;
 
 /**
-`instructions` is the clearinghouse's own words; `formUrl` is a public link the task carries, and `hasForm` says the clearinghouse holds a form that `downloadForm` reads. `canComplete` is false when the task asks for something DoulaCloud cannot send.
+`instructions` is the clearinghouse's own words; a link has a public `url`, or the `documentId` of a document the clearinghouse holds that `downloadTaskDocument` reads. `canComplete` is false when the task asks for something DoulaCloud cannot send.
 */
 export type EnrollmentTask = PayerenrollmentTask;
 export type TaskQuestion = PayerenrollmentTaskQuestion;
@@ -22,7 +22,7 @@ export type TaskQuestion = PayerenrollmentTaskQuestion;
 const ALL = 'GET /api/practices/{practiceId}/billing-setup/enrollment-tasks' as const;
 const OF_STAFF = 'GET /api/practices/{practiceId}/staff/{staffId}/enrollment-tasks' as const;
 const ONE = 'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}' as const;
-const FORM = 'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}/form' as const;
+const DOCUMENT = 'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}/documents/{documentId}' as const;
 const COMPLETE = 'POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/completion' as const;
 const REASSIGN = 'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee' as const;
 
@@ -108,10 +108,10 @@ export async function loadTask(fetcher: Fetcher, practiceId: string, taskId: str
 }
 
 /**
-The form the clearinghouse holds for the task, for the browser to save.
+A document the clearinghouse holds for the task, for the browser to save.
 */
-export async function downloadForm(fetcher: Fetcher, practiceId: string, taskId: string): Promise<Blob> {
-	return fetchBlob(fetcher, routePath(FORM, { practiceId, taskId }));
+export async function downloadTaskDocument(fetcher: Fetcher, practiceId: string, taskId: string, documentId: string): Promise<Blob> {
+	return fetchBlob(fetcher, routePath(DOCUMENT, { practiceId, taskId, documentId }));
 }
 
 /**

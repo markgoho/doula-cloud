@@ -1,7 +1,8 @@
 <script lang="ts">
 	/*
 	 * One clearinghouse task that needs a person (#3470, spec #3461): the
-	 * clearinghouse's own instructions, the form to download and sign, and a
+	 * clearinghouse's own instructions, every link it gives under its own label
+	 * (#3916: a page opens in a new tab, a document it holds downloads), and a
 	 * field for each thing the task asks for, under the clearinghouse's own
 	 * label (#3860). They are sent together, and the task closes when the
 	 * clearinghouse takes them. DoulaCloud keeps a copy of a signed PDF and
@@ -20,7 +21,6 @@
 	import {
 		answerId,
 		completeTask,
-		downloadForm,
 		isText,
 		loadTask,
 		missingAnswers,
@@ -30,7 +30,6 @@
 		TASK_BLOCKED,
 		type EnrollmentTask
 	} from '#lib/enrollmentTasks.js';
-	import { BlobDownload } from '#lib/blobDownload.js';
 	import { FormSubmission, orServiceProblem, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import { transactionLabel, type TransactionType } from '#lib/payerEnrollments.js';
 	import { supportUrl } from '#lib/legal.js';
@@ -49,6 +48,7 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
+	import TaskDocument from './TaskDocument.svelte';
 
 	const fileId = 'enrollment-task-file';
 	const reassignId = 'enrollment-task-assignee';
@@ -62,7 +62,6 @@
 	const task = $derived(taskRead.value);
 	const upload = new FormSubmission();
 	const reassign = new FormSubmission();
-	const form = new BlobDownload();
 	let answers = $state<Record<string, string>>({});
 	let file = $state<File | undefined>();
 	let fileInputKey = $state(0);
@@ -117,9 +116,6 @@
 		}, orServiceProblem);
 	}
 
-	const saveForm = () =>
-		form.start(() => downloadForm(apiFetchWithSession, practiceId, taskId), 'enrollment-form.pdf', 'Failed to download the form');
-
 	const sendLabel = $derived(
 		task?.asksForDocument ? 'Send signed form' : ((task?.questions.length ?? 0) > 0 ? 'Send to the clearinghouse' : 'Mark as done')
 	);
@@ -163,15 +159,13 @@
 						: [])
 				]}
 			/>
-			{#if task.formUrl}
-				<Link href={task.formUrl} label="Open the clearinghouse’s link" />
-			{/if}
-			{#if task.hasForm}
-				<Button variant="secondary" label="Download the form" loading={form.isBusy} onClick={saveForm} />
-			{/if}
-			{#if form.error}
-				<Notice variant="error" message={form.error} />
-			{/if}
+			{#each task.links as link, index (index)}
+				{#if link.documentId}
+					<TaskDocument {practiceId} {taskId} documentId={link.documentId} label={link.label} />
+				{:else}
+					<Link href={link.url} label={link.label} />
+				{/if}
+			{/each}
 		</stack-l>
 	{/if}
 {/snippet}
