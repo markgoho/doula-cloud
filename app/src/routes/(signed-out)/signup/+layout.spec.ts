@@ -11,15 +11,18 @@ afterEach(() => {
 
 describe('/signup +layout.ts load (#3377)', () => {
 	it('reads who is signed in through the fetch it is passed', async () => {
-		const loadFetch = vi.fn<typeof fetch>(async () => jsonResponse(identity));
+		const loadFetch = vi.fn<typeof fetch>(async (input) =>
+			jsonResponse(urlText(input) === '/api/session' ? { signedInAs: 'staff' } : identity)
+		);
 
 		await expect(load(loadEvent(load, { fetch: loadFetch }))).resolves.toEqual({ identity });
-		expect(urlText(loadFetch.mock.calls[0]?.[0])).toMatch(/\/api\/staff\/identity$/);
+		expect(urlText(loadFetch.mock.calls[1]?.[0])).toMatch(/\/api\/staff\/identity$/);
 	});
 
-	it('is nobody when there is no session', async () => {
-		const loadFetch = vi.fn<typeof fetch>(async () => jsonResponse('no', 401));
+	it.each(['nobody', 'client'])('asks for no identity when the session is %s (#4291)', async (signedInAs) => {
+		const loadFetch = vi.fn<typeof fetch>(async () => jsonResponse({ signedInAs }));
 
 		await expect(load(loadEvent(load, { fetch: loadFetch }))).resolves.toEqual({ identity: undefined });
+		expect(loadFetch).toHaveBeenCalledTimes(1);
 	});
 });

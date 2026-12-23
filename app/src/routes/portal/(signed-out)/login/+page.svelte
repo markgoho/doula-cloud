@@ -72,7 +72,8 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	}
 
 	onMount(async () => {
-		const session = await probeSession('GET /api/portal/session');
+		const current = await probeSession('GET /api/session');
+		const session = current?.client;
 		if (!session) return;
 		const savedPage = returnTo ?? (await priorLinkPage());
 		if (savedPage) {

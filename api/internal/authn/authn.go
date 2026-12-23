@@ -275,6 +275,31 @@ func sessionCredential(w http.ResponseWriter, r *http.Request, db *sql.DB, popul
 	return uid, secondFactor, true
 }
 
+// CurrentSession is the one read of the session cookie that takes either
+// population and refuses nobody: found is false when the cookie is absent
+// or names no live session. It renews on the way through, as Begin does.
+// An error is a database failure, which a caller must not report as
+// signed out.
+func CurrentSession(w http.ResponseWriter, r *http.Request, db *sql.DB) (uid string, secondFactor, found bool, err error) {
+	cookie, err := r.Cookie(SessionCookieName)
+	if err != nil {
+		//nolint:nilerr // http.ErrNoCookie is "nobody is signed in", not a failure
+		return "", false, false, nil
+	}
+
+	now := clock.Now(r.Context())
+	uid, expiresAt, secondFactor, err := lookupSession(r.Context(), db, cookie.Value, now)
+	if errors.Is(err, errNoSession) {
+		return "", false, false, nil
+	}
+	if err != nil {
+		return "", false, false, err
+	}
+
+	renewIfStale(w, r, db, cookie.Value, uid, expiresAt, now)
+	return uid, secondFactor, true, nil
+}
+
 // idTokenCredential resolves the caller's identity from a Bearer ID
 // token, writing a 401 if the header is absent, malformed, or carries a
 // token Identity Platform rejects.

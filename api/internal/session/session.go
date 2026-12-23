@@ -1,7 +1,8 @@
 // Package session implements the two endpoints that bracket a browser
 // session (#144): exchanging a verified ID token for an HttpOnly session
-// cookie, and clearing that cookie on sign-out. Neither endpoint is
-// scoped to a Practice or an Engagement -- both serve the Staff
+// cookie, and clearing that cookie on sign-out; and the read that says
+// whose session it is (#4291). None is scoped to a Practice or an
+// Engagement -- they serve the Staff
 // population and the Client population, so this package sits alongside
 // staffauth and clientauth rather than inside either. The session itself
 // -- token, row, expiry -- belongs to authn (ADR-0004); this package is

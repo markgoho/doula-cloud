@@ -61,9 +61,14 @@ type SessionResponse struct {
 // one Client, which is the bug this handler exists to not have.
 func SessionHandler(db *sql.DB) apierr.Endpoint[SessionResponse] {
 	return apierr.Bind[SessionResponse](authn.Handler(db, authn.TierPortal, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
-		resp, status, msg := session(r, tx, uid)
-		if status != http.StatusOK {
-			apierr.WriteError(w, msg, status)
+		resp, found, err := ResolveSession(r.Context(), tx, uid)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if !found {
+			apierr.WriteError(w, "no matching client account", http.StatusNotFound)
 			return
 		}
 
@@ -71,16 +76,12 @@ func SessionHandler(db *sql.DB) apierr.Endpoint[SessionResponse] {
 	}))
 }
 
-func session(r *http.Request, tx *sql.Tx, identityUID string) (SessionResponse, int, string) {
-	ctx := r.Context()
-
-	found, err := setIdentityAndCheckClient(ctx, tx, identityUID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return SessionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
-	}
-	if !found {
-		return SessionResponse{}, http.StatusNotFound, "no matching client account"
+// ResolveSession is SessionHandler's read, for GET /api/session as well
+// (#4291). found is false when identityUID reaches no Client.
+func ResolveSession(ctx context.Context, tx *sql.Tx, identityUID string) (resp SessionResponse, found bool, err error) {
+	found, err = setIdentityAndCheckClient(ctx, tx, identityUID)
+	if err != nil || !found {
+		return SessionResponse{}, false, err
 	}
 
 	// Deliberately never sets app.current_client_id: #312's identity-tier
@@ -91,7 +92,7 @@ func session(r *http.Request, tx *sql.Tx, identityUID string) (SessionResponse, 
 	engagements, err := listEngagementsForIdentity(ctx, tx)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return SessionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return SessionResponse{}, false, err
 	}
 
 	// Read through portal_accounts_signin_lookup (00074), the same
@@ -101,10 +102,10 @@ func session(r *http.Request, tx *sql.Tx, identityUID string) (SessionResponse, 
 	var signInAddress string
 	if err := tx.QueryRowContext(ctx, `SELECT sign_in_address FROM portal_accounts WHERE identifier = $1`, identityUID).Scan(&signInAddress); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return SessionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
+		return SessionResponse{}, false, fmt.Errorf("clientauth: read sign-in address: %w", err)
 	}
 
-	return SessionResponse{SignInAddress: signInAddress, Engagements: engagements}, http.StatusOK, ""
+	return SessionResponse{SignInAddress: signInAddress, Engagements: engagements}, true, nil
 }
 
 // setIdentityAndCheckClient sets app.current_identity_uid -- the session

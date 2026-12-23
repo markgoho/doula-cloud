@@ -25,7 +25,7 @@ vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '', probeSession }));
 beforeEach(() => {
 	sessionStorage.clear();
 	probeSession.mockReset();
-	probeSession.mockResolvedValue(undefined);
+	probeSession.mockResolvedValue({ signedInAs: 'nobody' });
 });
 
 afterEach(() => {
@@ -61,7 +61,7 @@ describe('verifying an email address', () => {
 	// #1504: the Owner who signed up in this browser is still signed in, so
 	// the link goes to her Practice and says so, not to a login screen.
 	it('names where the link goes for a person who is signed in', async () => {
-		probeSession.mockResolvedValue({ staffId: 'staff-1' });
+		probeSession.mockResolvedValue({ signedInAs: 'staff', staff: { staffId: 'staff-1' } });
 		await setup({ token: 'token-1', respond: () => Promise.resolve(new Response(undefined, { status: 204 })) });
 
 		await expect.element(testPage.getByRole('link', { name: 'Go to your Practice' })).toHaveAttribute('href', '/');

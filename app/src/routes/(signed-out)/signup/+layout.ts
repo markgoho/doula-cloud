@@ -15,10 +15,12 @@ export interface SignupLayoutData {
  * address and a password again contradicts the page that sent her. This
  * reads who she is, so the first page can ask only what it does not know.
  *
- * `probeSession` reads "nobody", "a Portal session" and "cannot tell" as
- * the same `undefined`, which is the right answer for each: the journey
- * is the signed-out one it always was.
+ * Nobody, a Client and "cannot tell" all get the signed-out journey, and
+ * only a Staff session is asked for its identity, so a signed-out visit
+ * logs no 401 (#4291).
  */
 export const load: LayoutLoad = async ({ fetch }): Promise<SignupLayoutData> => {
+	const current = await probeSession('GET /api/session', fetch);
+	if (current?.signedInAs !== 'staff') return { identity: undefined };
 	return { identity: await probeSession('GET /api/staff/identity', fetch) };
 };

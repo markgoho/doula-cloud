@@ -90,7 +90,7 @@ async function submitCredentials(email = 'priya@example.com') {
 
 describe('Staff login -- the way back from a lost authenticator app (#694)', () => {
 	it('offers the recovery-code screen from the credentials step', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no session', 401));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		await setup();
 
 		await expect
@@ -99,7 +99,7 @@ describe('Staff login -- the way back from a lost authenticator app (#694)', () 
 	});
 
 	it('offers it again on the code challenge, the screen she is actually stuck on', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no session', 401));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		signInWithEmailAndPassword.mockRejectedValue({ code: 'auth/multi-factor-auth-required' });
 		getMultiFactorResolver.mockReturnValue({ hints: [{ uid: 'enrollment-1' }] });
 		await setup();
@@ -113,14 +113,14 @@ describe('Staff login -- the way back from a lost authenticator app (#694)', () 
 	});
 
 	it('states no password rule on a password she is only typing back in (#1813)', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no session', 401));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		await setup();
 
 		await expect.element(testPage.getByLabelText('Password')).not.toHaveAttribute('passwordrules');
 	});
 
 	it('says what a spent code did, since spending one mints no session', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no session', 401));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		pageState.url = new URL('https://example.test/login?codeSpent=true');
 		await setup();
 
@@ -138,14 +138,16 @@ describe('Staff login -- on-load session probe (#283)', () => {
 		// One Membership rather than the fixture's two, so this is a
 		// departure from it -- written as a spread rather than a fresh
 		// object that re-states the Membership fields it shares.
-		apiFetch.mockResolvedValue(jsonResponse({ ...session, memberships: [firstMembership] }));
+		apiFetch.mockResolvedValue(
+			jsonResponse({ signedInAs: 'staff', staff: { ...session, memberships: [firstMembership] } })
+		);
 
 		await setup();
 
 		await vi.waitFor(() =>
 			expect(goto).toHaveBeenCalledWith(`/practices/${firstMembership.practiceId}`)
 		);
-		expect(apiFetch).toHaveBeenCalledWith('/api/staff/session');
+		expect(apiFetch).toHaveBeenCalledWith('/api/session');
 	});
 
 	it('shows the Practice picker for a signed-in visitor with several memberships and no last-used one', async () => {
@@ -170,7 +172,7 @@ describe('Staff login -- on-load session probe (#283)', () => {
 	});
 
 	it('renders the ordinary login form for a signed-out visitor, with no session-ended messaging', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 
 		await setup();
 
@@ -180,7 +182,7 @@ describe('Staff login -- on-load session probe (#283)', () => {
 	});
 
 	it('loads the Overview code while she is still on the form (#2233)', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 
 		await setup();
 
@@ -189,23 +191,23 @@ describe('Staff login -- on-load session probe (#283)', () => {
 	});
 
 	it('falls back to the ordinary form when the probe reports no session, network failure included', async () => {
-		// probeSession itself swallows a thrown fetch and every non-OK
-		// response (see its own tests in api.spec.ts); from this screen's
-		// side, that failure is indistinguishable from "not signed in".
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetch.mockRejectedValue(new TypeError('Failed to fetch'));
 
 		await setup();
 
 		await expect.element(testPage.getByRole('button', { name: 'Sign in' })).toBeVisible();
 	});
 
-	it('never probes the Client-portal session', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+	it('leaves the form alone for a signed-in Client', async () => {
+		apiFetch.mockResolvedValue(
+			jsonResponse({ signedInAs: 'client', client: { signInAddress: 'tasha.bell@example.test', engagements: [] } })
+		);
 
 		await setup();
 
 		await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
-		expect(apiFetch).not.toHaveBeenCalledWith('/api/portal/session');
+		await expect.element(testPage.getByRole('button', { name: 'Sign in' })).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
 	});
 });
 
@@ -228,7 +230,7 @@ async function signIn() {
 
 describe('Staff login -- a credential that resolves to no Practice (#745)', () => {
 	it('sends an identity that is in neither population to the no-Practice screen', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		apiFetchWithSession.mockResolvedValue(jsonResponse('no matching staff account', 404));
 
 		await signIn();
@@ -239,10 +241,8 @@ describe('Staff login -- a credential that resolves to no Practice (#745)', () =
 	// A Client signing in at the Staff door is a different problem, and
 	// #610 owns it -- so the BFF's own refusal is left to stand.
 	it('leaves a Client-portal identity with the refusal it already gets', async () => {
-		apiFetch.mockImplementation(async (path: string) =>
-			path === '/api/portal/session'
-				? jsonResponse({ clientId: 'client-1', engagements: [] })
-				: jsonResponse('no matching staff session', 404)
+		apiFetch.mockImplementation(async () =>
+			jsonResponse({ signedInAs: 'client', client: { signInAddress: 'tasha.bell@example.test', engagements: [] } })
 		);
 		apiFetchWithSession.mockResolvedValue(jsonResponse('no matching staff account', 404));
 
@@ -257,7 +257,7 @@ describe('Staff login -- a credential that resolves to no Practice (#745)', () =
 	// The same screen, reached the other way: her last Membership was
 	// removed, so the session resolves to her and to no Practice at all.
 	it('sends a Staff member with no Membership left to the same screen', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		apiFetchWithSession.mockResolvedValue(
 			jsonResponse({ ...session, memberships: [], lastPracticeId: undefined })
 		);
@@ -270,7 +270,7 @@ describe('Staff login -- a credential that resolves to no Practice (#745)', () =
 
 describe('Staff login -- a password accepted for several Practices (#2027)', () => {
 	it('replaces the form with the chooser and moves focus to its heading', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		apiFetchWithSession.mockResolvedValue(jsonResponse(session));
 
 		await signIn();
@@ -384,7 +384,7 @@ describe('Staff login -- signing in over a live portal session (#610)', () => {
 	 * into the mock's call arguments to prove it.
 	 */
 	async function reachWarning() {
-		apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		signInWithEmailAndPassword.mockResolvedValue({
 			user: { getIdToken: () => Promise.resolve('id-token') }
 		});
@@ -467,7 +467,7 @@ describe('Staff login -- signing in over a live portal session (#610)', () => {
 async function setupSessionEnded({ hasSessionEnded = true } = {}) {
 	// Nothing is signed in on this screen in any of these -- the probe
 	// answers the way it does for a visitor whose session just ended.
-	apiFetch.mockResolvedValue(jsonResponse('no matching staff session', 404));
+	apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 	if (hasSessionEnded) Object.assign(pageState, toPageState({ ...fixture, ...afterSessionEnded }));
 
 	await render(Page, {});
@@ -483,7 +483,7 @@ function loginReturningTo(target: string): URL {
 
 async function signInReturningTo(target: string) {
 	pageState.url = loginReturningTo(target);
-	apiFetch.mockResolvedValue(jsonResponse('no session', 401));
+	apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 	signInWithEmailAndPassword.mockResolvedValue({ user: { getIdToken: async () => 'id-token' } });
 	vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, 200)));
 	apiFetchWithSession.mockResolvedValue(jsonResponse({ ...session, memberships: [firstMembership] }));
@@ -573,7 +573,7 @@ describe('Staff login -- the session-ended notice (#757)', () => {
  */
 describe('Staff login -- the exchange carries the Staff session (#2434)', () => {
 	it('lands her from the exchange alone, with no second session read', async () => {
-		apiFetch.mockResolvedValue(jsonResponse('no session', 401));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		signInWithEmailAndPassword.mockResolvedValue({ user: { getIdToken: async () => 'id-token' } });
 		vi.stubGlobal(
 			'fetch',

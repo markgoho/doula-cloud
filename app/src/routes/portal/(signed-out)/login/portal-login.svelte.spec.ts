@@ -82,14 +82,14 @@ describe('Client-portal login -- on-load session probe (#283)', () => {
 		// One Engagement rather than the fixture's two, so this is a
 		// departure from it -- written as a spread rather than a fresh
 		// object that re-states the Engagement fields it shares.
-		apiFetch.mockResolvedValue(jsonResponse({ ...session, engagements: [firstEngagement] }));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'client', client: { ...session, engagements: [firstEngagement] } }));
 
 		await setup();
 
 		await vi.waitFor(() =>
 			expect(goto).toHaveBeenCalledWith(`/portal/engagements/${firstEngagement.engagementId}`)
 		);
-		expect(apiFetch).toHaveBeenCalledWith('/api/portal/session');
+		expect(apiFetch).toHaveBeenCalledWith('/api/session');
 	});
 
 	// #312: the picker used to render inline, here, on the sign-in screen --
@@ -97,7 +97,7 @@ describe('Client-portal login -- on-load session probe (#283)', () => {
 	// which already probes both populations and renders the same list, so
 	// a signed-in visitor with several Engagements is sent there instead.
 	it('sends a signed-in visitor with several Engagements to the portal root, without rendering a picker of its own', async () => {
-		apiFetch.mockResolvedValue(jsonResponse(session));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'client', client: session }));
 
 		await setup();
 
@@ -128,13 +128,14 @@ describe('Client-portal login -- on-load session probe (#283)', () => {
 			.toBeVisible();
 	});
 
-	it('never probes the Staff session', async () => {
-		apiFetch.mockImplementation(toApiResponder(fixture));
+	it('leaves the form alone for a signed-in Staff member', async () => {
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'staff', staff: { memberships: [] } }));
 
 		await setup();
 
 		await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
-		expect(apiFetch).not.toHaveBeenCalledWith('/api/staff/session');
+		await expect.element(testPage.getByRole('button', { name: 'Send me a sign-in link' })).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
 	});
 });
 
@@ -241,7 +242,7 @@ describe('Client-portal login -- the page she asked for (#2496)', () => {
 	});
 
 	it('sends a visitor already signed in straight to that page', async () => {
-		apiFetch.mockResolvedValue(jsonResponse(session));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'client', client: session }));
 
 		await setupWithReturnTo();
 
@@ -260,7 +261,7 @@ async function setupSignedInWithPriorLink(priorLink: () => Promise<Response>) {
 		toPageState({ ...fixture, url: 'https://example.test/portal/login#priorLink=dead-token-1' })
 	);
 	apiFetch.mockImplementation(async (path: string) =>
-		path === '/api/portal/session' ? jsonResponse(session) : priorLink()
+		path === '/api/session' ? jsonResponse({ signedInAs: 'client', client: session }) : priorLink()
 	);
 	await render(Page, {});
 }
@@ -297,7 +298,7 @@ describe('Client-portal login -- a dead link, already signed in (#2536)', () => 
 	});
 
 	it('never asks without a dead link', async () => {
-		apiFetch.mockResolvedValue(jsonResponse(session));
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'client', client: session }));
 
 		await setup();
 

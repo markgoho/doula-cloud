@@ -61,7 +61,8 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 				await user.reload();
 				await user.getIdToken(true);
 			}
-			isSignedIn = (await probeSession('GET /api/staff/session')) !== undefined;
+			const current = await probeSession('GET /api/session');
+			isSignedIn = current?.staff !== undefined;
 			status = 'verified';
 		} catch {
 			errorMessage = SERVICE_PROBLEM;
