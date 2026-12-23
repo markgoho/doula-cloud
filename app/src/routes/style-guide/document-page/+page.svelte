@@ -46,6 +46,10 @@
 	/>
 {/snippet}
 
+{#snippet besideFailure()}
+	<Text text="For anything urgent, call (585) 555-0142" />
+{/snippet}
+
 <!-- The title is the Invoices heading until the Invoice "arrives", the way
      the portal Invoice route passes it. An Invoice has no empty state, so
      the empty variant shows the Contract's instead. -->
@@ -54,6 +58,7 @@
 	backHref="#"
 	backLabel="Back to {INVOICES_HEADING}"
 	{content}
+	{besideFailure}
 	read={shown === 'loading'
 		? { status: 'loading', label: 'Loading invoice' }
 		: (shown === 'loadError'

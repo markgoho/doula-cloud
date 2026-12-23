@@ -52,7 +52,7 @@ describe('Client-portal Birth Plan (#311)', () => {
 
 		const name = page.getByText('Anne-Marie Ochieng-Whitfield', { exact: true });
 		await expect.element(name).toBeVisible();
-		await expect.element(page.getByText('Persephone Abernathy-Castellanos, Lena Vasquez')).toBeVisible();
+		await expect.element(page.getByText('Lena Vasquez, Persephone Abernathy-Castellanos')).toBeVisible();
 		await expect.element(page.getByText('Highland Midwifery and Doula Group of the Finger Lakes')).toBeVisible();
 		await expect.element(page.getByText('Oct 27, 2026')).toBeVisible();
 		expect(name.element().closest('.no-print')).toBeNull();

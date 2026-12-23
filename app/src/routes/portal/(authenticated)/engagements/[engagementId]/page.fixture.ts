@@ -15,6 +15,7 @@
 import type { NonEmpty } from '#lib/nonEmpty.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RouteFixture } from '../../../../routeFixture.js';
+import { urgentCall } from './messages/page.fixture.js';
 import Page from './+page.svelte';
 
 export const practiceName =
@@ -53,6 +54,7 @@ export const detail = {
 	 * order, by name. No picture: the circle is the same size with one, and
 	 * its request would leave this fixture's mocked fetcher.
 	 */
+	...urgentCall,
 	doulas: [
 		{ name: 'Marguerite Ashworth-Delacroix-Whitfield' },
 		{ name: 'Priya Raman' }
