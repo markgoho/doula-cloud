@@ -248,7 +248,8 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
 	if open {
-		return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, "that person already has an open offer on this work", nil
+		msg, details := openOfferRefusal(target)
+		return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, msg, details
 	}
 	// An Offer to this target that has lapsed is not a duplicate, but its
 	// row still holds the slot in one_open_per_staff until the lapse is
@@ -315,6 +316,15 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 	}
 
 	return CreateResponse{OfferID: offerID, ExpiresAt: expiresAt.UTC().Format(time.RFC3339)}, http.StatusCreated, "", "", nil
+}
+
+// openOfferRefusal says who already holds an open Offer, against the field
+// the sender named the target in.
+func openOfferRefusal(target offerTarget) (string, map[string]string) {
+	if target.staffID.Valid {
+		return apierr.FieldDetails("staffId", "Select another Doula. This Doula already has an open Offer for this work.")
+	}
+	return apierr.FieldDetails("email", "Enter another email address. This one already has an open Offer for this work.")
 }
 
 // hasOpenOffer reports whether target already holds an Offer on

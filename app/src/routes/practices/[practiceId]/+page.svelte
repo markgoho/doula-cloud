@@ -245,10 +245,10 @@
 		void goto(itemHref(need), { reset: false });
 	}
 
-	async function answerOffer(offerId: string, action: 'accept' | 'decline'): Promise<OfferDecision> {
+	async function answerOffer(offerId: string, action: 'accept' | 'decline', reason?: string): Promise<OfferDecision> {
 		resolvedNote = '';
 		offerOutcome = undefined;
-		const decision = await decideOffer(apiFetchWithSession, practiceId, offerId, action);
+		const decision = await decideOffer(apiFetchWithSession, practiceId, offerId, action, reason);
 		chosenId = '';
 		noteFor = '';
 		resolvedIds = [...resolvedIds, offerNeedId(offerId)];

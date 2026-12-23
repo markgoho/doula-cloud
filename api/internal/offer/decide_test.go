@@ -110,7 +110,7 @@ func TestAcceptHandler_RefusesSomeoneElsesOffer(t *testing.T) {
 	expectStatus(t, do(t, http.MethodPost, f.offerURL("not-a-uuid", "accept"), f.doulaSession, nil), http.StatusBadRequest)
 }
 
-// A decline is durable and repeatable, carries no reason, and does not
+// A decline is durable and repeatable, needs no reason, and does not
 // bar the same Engagement being offered to her again.
 func TestDeclineHandler_IsRepeatableAndReoffered(t *testing.T) {
 	f := newFixture(t)

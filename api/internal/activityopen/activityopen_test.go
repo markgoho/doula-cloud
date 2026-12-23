@@ -23,6 +23,10 @@ const (
 	keyAmount    = "amountCents"
 	keyAfter     = "after"
 	none         = `null`
+
+	anAdmin     = "an Admin"
+	anEmployee  = "an employed Doula"
+	aContractor = "a contractor Doula"
 )
 
 type book struct {
@@ -138,9 +142,9 @@ func TestResolve_OpensOnlyWhatTheReadersOwnReadWouldServe(t *testing.T) {
 		reader staffauth.Reader
 		opens  []bool
 	}{
-		"a contractor Doula":     {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), []bool{false, false, true, false, true}},
-		"an employed Doula":      {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), []bool{true, false, true, false, true}},
-		"an Admin":               {staffauth.NewReader(b.memberID, []string{adminRole}, employee), []bool{true, true, true, false, true}},
+		aContractor:              {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), []bool{false, false, true, false, true}},
+		anEmployee:               {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), []bool{true, false, true, false, true}},
+		anAdmin:                  {staffauth.NewReader(b.memberID, []string{adminRole}, employee), []bool{true, true, true, false, true}},
 		"Staff holding no role":  {staffauth.NewReader(b.memberID, nil, employee), []bool{true, false, false, false, true}},
 		"the Owner, for the MFA": {owner(b), []bool{true, true, true, true, true}},
 	} {
@@ -272,10 +276,10 @@ func TestResolve_AVoidedSuperbillsReasonIsReadFromTheSuperbill(t *testing.T) {
 		reader staffauth.Reader
 		want   string
 	}{
-		"the Owner":          {owner(b), held},
-		"an Admin":           {staffauth.NewReader(b.memberID, []string{adminRole}, employee), held},
-		"an employed Doula":  {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), none},
-		"a contractor Doula": {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), none},
+		"the Owner": {owner(b), held},
+		anAdmin:     {staffauth.NewReader(b.memberID, []string{adminRole}, employee), held},
+		anEmployee:  {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), none},
+		aContractor: {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), none},
 	} {
 		if got := detailFor(tc.reader); got != tc.want {
 			t.Errorf("%s: detail = %s, want %s", name, got, tc.want)
@@ -350,5 +354,48 @@ func TestResolve_APageOfPracticeEntriesReadsNoEngagement(t *testing.T) {
 func TestRoutes_NamesEveryTargetAndSection(t *testing.T) {
 	if got := len(activityopen.Routes()); got != 25 {
 		t.Errorf("routes = %d, want one per target that opens and one per settings page", got)
+	}
+}
+
+func TestResolve_ADeclinedOffersReasonIsSaidToWhoeverMayReadTheOffer(t *testing.T) {
+	b := newBook(t)
+	declined := func(reason any) string {
+		return testdb.Scalar[string](t, b.db.Admin,
+			`INSERT INTO engagement_offers
+			     (engagement_id, staff_id, employment_type, client_first_initial, client_area, due_date, state,
+			      offered_by, expires_at, decided_at, decided_by, decided_by_kind, decline_reason)
+			 VALUES ($1, $2, 'employee', 'A', 'North side', '2027-02-14', 'declined', $3, now() + interval '7 days', now(), $2, 'staff', $4)
+			 RETURNING id`, b.engagementID, b.memberID, b.ownerID, reason)
+	}
+	entries := []activityopen.Entry{
+		b.on(string(activity.ActionOfferDeclined), map[string]any{activity.DiffKeyOfferID: declined("I am away that week")}),
+		b.on(string(activity.ActionOfferDeclined), map[string]any{activity.DiffKeyOfferID: declined(nil)}),
+		b.on(string(activity.ActionOfferDeclined), nil),
+	}
+	for name, tc := range map[string]struct {
+		reader staffauth.Reader
+		reads  bool
+	}{
+		"the Owner":             {owner(b), true},
+		anAdmin:                 {staffauth.NewReader(b.memberID, []string{adminRole}, employee), true},
+		anEmployee:              {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), false},
+		aContractor:             {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), false},
+		"Staff holding no role": {staffauth.NewReader(b.memberID, nil, employee), false},
+	} {
+		said := b.resolve(t, tc.reader, entries...)
+		got, err := json.Marshal(said[0].Detail, json.Deterministic(true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := none
+		if tc.reads {
+			want = `{"kind":"decline","values":{"reason":"I am away that week"}}`
+		}
+		if string(got) != want {
+			t.Errorf("%s: detail = %s, want %s", name, got, want)
+		}
+		if said[1].Detail != nil || said[2].Detail != nil {
+			t.Errorf("%s: %+v and %+v, want nothing where no reason was given", name, said[1].Detail, said[2].Detail)
+		}
 	}
 }

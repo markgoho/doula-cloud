@@ -27,8 +27,8 @@
 	// The list is reloaded rather than patched in place: accepting one
 	// Offer supersedes every other open Offer on the same Engagement, and
 	// those are rows this list may well be showing.
-	async function handleDecide(offerId: string, action: 'accept' | 'decline') {
-		const decision = await decideOffer(apiFetchWithSession, page.params.practiceId!, offerId, action);
+	async function handleDecide(offerId: string, action: 'accept' | 'decline', reason?: string) {
+		const decision = await decideOffer(apiFetchWithSession, page.params.practiceId!, offerId, action, reason);
 		// In place: the decision went through, so the inbox stays drawn and
 		// a failed re-read is said above it.
 		await inbox.refresh(readInbox, LOAD_FAILURE);

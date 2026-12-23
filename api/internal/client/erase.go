@@ -680,13 +680,15 @@ func redactContractMergeFields(ctx context.Context, tx *sql.Tx, clientID string)
 // redactOfferClientFields empties the initial, area and due date an
 // Offer copied from her at send (#2385): her own details sent to a
 // contractor, not a record of the Practice's work, so ADR-0027 redacts
-// them in place. engagements.due_date is the Practice's record and stays.
+// them in place. A decline's reason (#3328) is free text that can name her,
+// as a payment's note can, and goes with them. engagements.due_date is the Practice's record and stays.
 func redactOfferClientFields(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
 	return redactAll(ctx, tx, "offer client fields", clientID,
 		`UPDATE engagement_offers
-		    SET client_first_initial = NULL, client_area = NULL, due_date = NULL
+		    SET client_first_initial = NULL, client_area = NULL, due_date = NULL, decline_reason = NULL
 		  WHERE engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)
-		    AND (client_first_initial IS NOT NULL OR client_area IS NOT NULL OR due_date IS NOT NULL)`)
+		    AND (client_first_initial IS NOT NULL OR client_area IS NOT NULL OR due_date IS NOT NULL
+		         OR decline_reason IS NOT NULL)`)
 }
 
 // redactPaymentNotes empties the free-text note on every payments row

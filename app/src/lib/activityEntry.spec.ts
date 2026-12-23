@@ -249,6 +249,8 @@ describe('entryValue', () => {
 		expect(value({ kind: 'gap', values: { before: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-18T20:00:00Z' } } })).toEqual({
 			fact: 'Dec 16, 9:00am to Dec 18, 3:00pm'
 		});
+		expect(value({ kind: 'decline', values: { reason: 'I am away that week' } })).toEqual({ fact: 'I am away that week' });
+		expect(value({ kind: 'decline', values: {} })).toBeUndefined();
 		expect(value({ kind: 'gap', values: {} })).toBeUndefined();
 		expect(value({ kind: 'export', values: { count: 3 } }, 'nothing_exported')).toBeUndefined();
 		expect(value({ kind: 'export', values: { rows: 16, owes: true } }, 'clients_exported')).toEqual({ fact: '16 Clients: who owe money' });

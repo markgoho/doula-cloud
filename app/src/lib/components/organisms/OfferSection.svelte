@@ -18,6 +18,7 @@
 	import { tick, untrack } from 'svelte';
 	import {
 		formatFee,
+		heldOffer,
 		isOpen,
 		offerStateLabels,
 		offerStateVariants,
@@ -49,6 +50,7 @@
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 
 	let {
@@ -192,6 +194,7 @@
 				errors.push({ message: 'Select who to offer this work to', targetId: targetFieldId });
 			} else if (doulaFieldId !== undefined) {
 				if (!staffId) errors.push({ message: 'Select a Doula', targetId: doulaFieldId });
+				else if (hasOpenOffer(staffId)) errors.push({ message: DOULA_HOLDS_OPEN_OFFER, targetId: doulaFieldId });
 			} else if (email.trim() === '') {
 				errors.push({ message: 'Enter an email address', targetId: emailFieldId });
 			} else {
@@ -309,6 +312,22 @@
 		return dayOf(offer.decidedAt ?? offer.expiresAt);
 	}
 
+	// The BFF refuses a second open Offer to one Doula in these same words.
+	const DOULA_HOLDS_OPEN_OFFER = 'Select another Doula. This Doula already has an open Offer for this work.';
+
+	function hasOpenOffer(id: string): boolean {
+		const held = heldOffer(offers, id);
+		return held !== undefined && isOpen(held);
+	}
+
+	const doulaOptions = $derived(
+		roster.map((doula) => {
+			const held = heldOffer(offers, doula.staffId);
+			if (!held) return { value: doula.staffId, label: doula.name };
+			return { value: doula.staffId, label: `${doula.name} (${isOpen(held) ? 'Offer open' : 'declined'} ${answerDay(held)})` };
+		})
+	);
+
 	const offerName = (offer: Offer) => offer.targetName || offer.targetAddress || '';
 
 	// The open Offer and an accepted one stay cards; the closed ones are rows under "Earlier Offers".
@@ -417,6 +436,9 @@
 									{#if offer.amountCents !== undefined}<span class="earlier-fee">{formatFee(offer.amountCents)}</span>{/if}
 								</span>
 							</p>
+							{#if offer.declineReason}
+								<SummaryList rows={[{ label: 'Reason', value: offer.declineReason }]} isCompact />
+							{/if}
 							{#if offer.terms}
 								<details>
 									<summary><Icon name="file-text" size={20} /> Read the terms</summary>
@@ -484,7 +506,7 @@
 						{id}
 						{describedBy}
 						{invalid}
-						options={roster.map((doula) => ({ value: doula.staffId, label: doula.name }))}
+						options={doulaOptions}
 						placeholder="Choose a Doula"
 						value={staffId}
 						onChange={(value: string) => (staffId = value)}
@@ -495,7 +517,7 @@
 			<RadioGroup
 				legend="Doula"
 				name={doulaGroupName}
-				options={roster.map((doula) => ({ value: doula.staffId, label: doula.name }))}
+				options={doulaOptions}
 				value={staffId}
 				onChange={(value) => (staffId = value)}
 				error={offerSubmission.errorFor(doulaFieldId)}

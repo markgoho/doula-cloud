@@ -548,6 +548,10 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 			const reason = voided ? `Reason: ${voided}` : DISMISSAL_REASONS.find((known) => known.value === values.reason)?.label;
 			return reason ? { fact: reason } : undefined;
 		}
+		case 'decline': {
+			const reason = text(values.reason);
+			return reason ? { fact: reason } : undefined;
+		}
 		case 'payer': {
 			return payerValue(values, zone);
 		}

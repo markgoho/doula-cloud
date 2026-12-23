@@ -249,6 +249,59 @@ describe('OfferSection.svelte', () => {
 		expect(page.getByRole('button', { name: 'Withdraw', exact: true }).elements()).toHaveLength(1);
 	});
 
+	it('shows the reason on a declined Offer, and no Reason where none was given', async () => {
+		await setup({
+			offers: [{ ...declinedOffer, declineReason: 'I am at another birth that week' }, { ...declinedOffer, offerId: 'o-d' }],
+			isFormOpened: false
+		});
+
+		await expect.element(page.getByText('I am at another birth that week')).toBeVisible();
+		expect(page.getByText('Reason', { exact: true }).elements()).toHaveLength(1);
+	});
+
+	describe('a Doula who already holds an Offer for this work (#3328)', () => {
+		const held = [
+			{ ...openOffer, targetStaffId: 'staff-1' },
+			{ ...declinedOffer, targetStaffId: 'staff-2', targetName: 'Dana Okafor' }
+		];
+
+		it('is marked in the picker, and an open Offer stops a second one before it is sent', async () => {
+			const { onCreate } = await setup({ offers: held });
+			await chooseSomeoneHere();
+
+			await page.getByRole('radio', { name: 'Renata Alvarez (Offer open until Aug 7)' }).click();
+			await page.getByLabelText('Fee (USD)').fill('450');
+			await fillFactsAndSend();
+
+			await expect
+				.element(page.getByRole('link', { name: 'Select another Doula. This Doula already has an open Offer for this work.' }))
+				.toBeVisible();
+			expect(onCreate).not.toHaveBeenCalled();
+		});
+
+		it('can be offered it again after declining, and is named without the marker', async () => {
+			const { onCreate } = await setup({ offers: held });
+			await chooseSomeoneHere();
+
+			await page.getByRole('radio', { name: 'Dana Okafor (declined Aug 2)' }).click();
+			await fillFactsAndSend();
+
+			await expect.element(page.getByRole('status')).toHaveTextContent('Offer sent to Dana Okafor.');
+			expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'staff-2' }));
+		});
+
+		it('is marked in the select a long roster gets', async () => {
+			const doulas = employees(DOULA_RADIOS_MAX + 1);
+			await setup({ offers: held, doulas });
+			await chooseSomeoneHere();
+
+			await expect
+				.element(page.getByRole('option', { name: 'Doula Number1 (Offer open until Aug 7)' }))
+				.toBeInTheDocument(); // an option in a closed select has no box to be visible
+			expect(page.getByRole('option', { name: 'Doula Number3', exact: true }).elements()).toHaveLength(1);
+		});
+	});
+
 	it('draws no Earlier Offers heading while every Offer is open', async () => {
 		await setup({ offers: [openOffer], isFormOpened: false });
 

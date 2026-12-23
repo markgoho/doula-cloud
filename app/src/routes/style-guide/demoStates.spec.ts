@@ -16,6 +16,7 @@ const CLICK_ONLY: Readonly<Record<string, string>> = {
 		"surface's own picker inert. #1674 holds the check a modal needs.",
 	'confirm-dialog':
 		'The same top-layer modal as `dialog`, opened by the same kind of button. #1674.',
+	'decline-offer-dialog': 'The same top-layer modal as `dialog`, on `ConfirmDialog`. #1674.',
 	'landing-page':
 		'The switch steps through the three shorter greetings. They are shorter strings in the ' +
 		'same tree, and the page as it stands shows the longest, which is the one ADR-0025 asks ' +

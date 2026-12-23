@@ -64,6 +64,10 @@ const (
 	DetailGap    DetailKind = "gap"
 	// DetailPayer is who pays, opened from a sealed diff (engagement.PayerFacts).
 	DetailPayer DetailKind = "payer"
+	// DetailDecline is a declined Offer's reason, read off the Offer itself
+	// (activityopen): an entry is never edited, so a copy in its diff would
+	// outlive the Client's erasure.
+	DetailDecline DetailKind = "decline"
 )
 
 // Kind is what DoulaCloud decides about one action, once: its subject
@@ -316,7 +320,7 @@ var catalog = map[string]Kind{
 	string(ActionCoverageGapCleared):           doulas(TargetEngagement).with(DetailGap, keyBefore),
 	string(ActionOfferSent):                    doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
 	string(ActionOfferAccepted):                doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
-	string(ActionOfferDeclined):                doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionOfferDeclined):                doulas(TargetOffers).with(DetailDecline),
 	string(ActionOfferSuperseded):              doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
 	string(ActionOfferWithdrawn):               doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
 	string(ActionContractorFeePaid):            doulas(TargetDoulaFees).naming(DiffKeyAttachedStaffID),
