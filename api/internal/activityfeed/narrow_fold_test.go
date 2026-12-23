@@ -1,6 +1,7 @@
 package activityfeed_test
 
 import (
+	"encoding/json/jsontext"
 	"net/http"
 	"slices"
 	"strings"
@@ -204,5 +205,22 @@ func TestClientMomentsHandler_ReadsTheClientsLatestAcrossHerCare(t *testing.T) {
 		if entry.Opens != nil || entry.Facts != nil || strings.Contains(entry.SubjectName, "Moments") {
 			t.Errorf("an erased Client's %s reads %q, opens %+v, facts %+v; want none of her", entry.Action, entry.SubjectName, entry.Opens, entry.Facts)
 		}
+	}
+}
+
+func TestPracticeHandler_TwoDifferentInvoiceMailsNeverFoldIntoOne(t *testing.T) {
+	db := testdb.New(t)
+	p := fixture.Practice(t, db)
+	uid := fixture.Staff(t, db, p, fixture.Owner()).UID
+	e := fixture.Engagement(t, db, p)
+	for _, notice := range []string{"raised", "payment_received"} {
+		testdb.SeedActivityWithDiff(t, db, p.ID, activity.SubjectEngagement, e.ID, string(activity.ActionInvoiceNoticeSent), activity.SystemActor(),
+			jsontext.Value(`{"invoiceId":"00000000-0000-4000-8000-000000000001","notice":"`+notice+`"}`))
+	}
+	srv, session := newServer(t, db, uid)
+	defer srv.Close()
+	got := reqtest.Expect[activityfeed.PracticeListResponse](t, http.MethodGet, srv.URL+"/api/practices/"+p.ID+"/activity", http.StatusOK, reqtest.Session(session))
+	if len(got.Items) != 2 {
+		t.Fatalf("items = %d, want each mail on its own row", len(got.Items))
 	}
 }

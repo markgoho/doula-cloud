@@ -83,6 +83,40 @@ describe('titles', () => {
 const value = (facts: ActivityEntry['facts'], action = 'x') => entryValue(entry({ action, facts }), ZONE);
 const payer = (values: Record<string, unknown>) => value({ kind: 'payer', values });
 const care = (values: Record<string, unknown>) => value({ kind: 'change', values }, 'care_phase_changed');
+const named = (action: string, values: Record<string, unknown>) => value({ kind: 'change', values }, action);
+const onCall = (after: unknown) => named('on_call_narrowing_changed', { attachedStaffName: 'Priya Raman', after });
+
+describe('the values the retired detail sentence held (#3986)', () => {
+	it('gives the reason a Superbill was voided with, as a label and a value', () => {
+		expect(value({ kind: 'reason', values: { voidReason: 'Wrong dates' } }, 'superbill_voided')).toEqual({ fact: 'Reason: Wrong dates' });
+	});
+
+	it('says a refund was made in the Stripe account', () => {
+		expect(value({ kind: 'amount', values: { amountCents: -5000, origin: 'stripe_dashboard' } }, 'payment_refunded')).toEqual({
+			fact: "-$50.00, in this Practice's Stripe account"
+		});
+	});
+
+	it('names the Doula and the days on call now', () => {
+		expect(onCall({ from: '2026-12-20', to: '2026-12-24' })).toEqual({ fact: 'Priya Raman, Dec 20 to Dec 24' });
+		expect(onCall({ from: '2026-12-20' })).toEqual({ fact: 'Priya Raman, from Dec 20' });
+		expect(onCall({ to: '2026-12-24' })).toEqual({ fact: 'Priya Raman, last day Dec 24' });
+		expect(onCall({})).toEqual({ fact: 'Priya Raman, whole window' });
+		expect(onCall(undefined)).toEqual({ fact: 'Priya Raman, whole window' });
+		expect(named('on_call_narrowing_changed', {})).toBeUndefined();
+	});
+
+	it('says which mail went', () => {
+		expect(named('invoice_notice_sent', { notice: 'raised' })).toEqual({ fact: 'New Invoice' });
+		expect(named('invoice_notice_sent', { notice: 'payment_received' })).toEqual({ fact: 'Payment received' });
+		expect(named('invoice_notice_sent', {})).toBeUndefined();
+	});
+
+	it('names the service stated as not covered', () => {
+		expect(named('invoice_medicaid_override', { service: 'Overnight care' })).toEqual({ fact: 'Not covered: Overnight care' });
+		expect(named('invoice_medicaid_override', {})).toBeUndefined();
+	});
+});
 
 describe('entryValue', () => {
 	it('reads no facts as no value', () => {

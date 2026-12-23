@@ -34,6 +34,14 @@ describe('ActivityEntries.svelte', () => {
 		await expect.element(item.getByText('Priya Raman, 9:40am')).toHaveAttribute('datetime', '2026-12-16T14:40:00Z');
 	});
 
+	it('breaks an unbroken word in a value rather than widening past 320px', async () => {
+		await page.viewport(320, 640);
+		await setup({ entries: [entry('long', { value: { fact: `Reason: ${'x'.repeat(200)}` } })], size: 'moments' });
+
+		const list = page.getByRole('list').element();
+		expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+	});
+
 	it('leaves an entry that opens nothing plain, and draws a fact as it is', async () => {
 		await setup({ entries: [entry('b', { title: 'Clients downloaded', value: { fact: '16 Clients' } })], label: 'Activity' });
 

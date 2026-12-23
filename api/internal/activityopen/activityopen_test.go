@@ -20,6 +20,9 @@ const (
 	contractor   = "contractor"
 	unknownID    = "00000000-0000-4000-8000-000000000000"
 	departedName = activity.DepartedStaffName
+	keyAmount    = "amountCents"
+	keyAfter     = "after"
+	none         = `null`
 )
 
 type book struct {
@@ -95,7 +98,7 @@ func TestResolve_OpensWhatIsStillThereForTheOwner(t *testing.T) {
 		{b.on(string(activity.ActionCarePhaseChanged), nil), &activityopen.Opens{Kind: activity.TargetEngagement, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionOfferSent), map[string]any{"offerId": unknownID}), &activityopen.Opens{Kind: activity.TargetOffers, EngagementID: b.engagementID, OfferID: unknownID}},
 		{b.on(string(activity.ActionContractorFeePaid), nil), &activityopen.Opens{Kind: activity.TargetDoulaFees, EngagementID: b.engagementID}},
-		{b.on(string(activity.ActionSuperbillIssued), map[string]any{"superbillId": b.superbill}), &activityopen.Opens{Kind: activity.TargetSuperbill, EngagementID: b.engagementID, SuperbillID: b.superbill}},
+		{b.on(string(activity.ActionSuperbillIssued), map[string]any{activity.DiffKeySuperbillID: b.superbill}), &activityopen.Opens{Kind: activity.TargetSuperbill, EngagementID: b.engagementID, SuperbillID: b.superbill}},
 		{b.on(string(activity.ActionClaimSubmitted), map[string]any{"claimId": b.claim}), &activityopen.Opens{Kind: activity.TargetClaim, EngagementID: b.engagementID, ClaimID: b.claim}},
 		{b.on(string(activity.ActionCarePlanStarted), nil), &activityopen.Opens{Kind: activity.TargetCarePlan, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionBirthPlanStarted), nil), &activityopen.Opens{Kind: activity.TargetBirthPlan, EngagementID: b.engagementID}},
@@ -165,7 +168,7 @@ func TestResolve_AnErasedClientsEntriesOpenAndSayNothing(t *testing.T) {
 	b := newBook(t)
 	fixture.EraseClient(t, b.db, b.clientID)
 	said := b.resolve(t, owner(b),
-		b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: b.invoice, "amountCents": 75000}),
+		b.on(string(activity.ActionInvoiceRaised), map[string]any{activity.DiffKeyInvoiceID: b.invoice, keyAmount: 75000}),
 		activityopen.Entry{SubjectKind: activity.SubjectClient, SubjectID: b.clientID, Action: "note_added"},
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: unknownID, Action: string(activity.ActionDueDateChanged)},
 	)
@@ -180,7 +183,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 	b := newBook(t)
 	sealed, _ := json.Marshal(map[string]any{"v": 1, "enc": "abc"})
 	said := b.resolve(t, owner(b),
-		b.on(string(activity.ActionInvoiceRaised), map[string]any{"amountCents": 75000, "dueOn": "2027-01-14", "secret": "x"}),
+		b.on(string(activity.ActionInvoiceRaised), map[string]any{keyAmount: 75000, "dueOn": "2027-01-14", "secret": "x"}),
 		b.on(string(activity.ActionVisitReassigned), map[string]any{"assignedStaffIdBefore": b.memberID, "assignedStaffIdAfter": unknownID, activity.DiffKeyOverlapAllowed: true}),
 		b.on(string(activity.ActionDueDateChanged), map[string]any{"dueDateBefore": nil, "dueDateAfter": "2027-02-01"}),
 		activityopen.Entry{SubjectKind: activity.SubjectPractice, SubjectID: b.practiceID, Action: string(activity.ActionClientsExported), Diff: []byte(`{"rows":16,"needs":true}`)},
@@ -192,10 +195,9 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active", activity.DiffKeyCausedBy: activity.ActionVisitLogged, activity.DiffKeyVisitID: b.visit, activity.DiffKeyVisitScheduledAt: "2027-03-07T15:00:00Z"}),
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active"}),
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionPayerRecorded), Diff: sealed},
-		b.on(string(activity.ActionPayerRecorded), map[string]any{"after": map[string]any{"kind": "tricare", "memberId": "AB12345C"}}),
-		b.on(string(activity.ActionOnCallRuleChanged), map[string]any{"before": map[string]any{"startRule": nil, "startWeek": nil}, "after": map[string]any{"startRule": "gestational_week", "startWeek": 39}}),
+		b.on(string(activity.ActionPayerRecorded), map[string]any{keyAfter: map[string]any{"kind": "tricare", "memberId": "AB12345C"}}),
+		b.on(string(activity.ActionOnCallRuleChanged), map[string]any{"before": map[string]any{"startRule": nil, "startWeek": nil}, keyAfter: map[string]any{"startRule": "gestational_week", "startWeek": 39}}),
 	)
-	const none = `null`
 	want := []string{
 		`{"kind":"amount","values":{"amountCents":75000,"dueOn":"2027-01-14"}}`,
 		`{"kind":"doula","values":{"assignedStaffIdAfter":"` + unknownID + `","assignedStaffIdBefore":"` + b.memberID + `","assignedStaffNameAfter":"` + departedName + `","assignedStaffNameBefore":"Priya Raman","overlapAllowed":true}}`,
@@ -249,6 +251,91 @@ func TestResolve_ASealedPayerEntrySaysWhoPaysAndNeverTheMemberID(t *testing.T) {
 	}
 	if said[1].Detail != nil {
 		t.Errorf("an entry that names no Payer says %+v, want nothing", said[1].Detail)
+	}
+}
+
+func TestResolve_AVoidedSuperbillsReasonIsReadFromTheSuperbill(t *testing.T) {
+	b := newBook(t)
+	entry := b.on(string(activity.ActionSuperbillVoided), map[string]any{activity.DiffKeySuperbillID: b.superbill})
+	if _, err := b.db.Admin.ExecContext(t.Context(), `UPDATE superbills SET status = 'voided', voided_at = now(), void_reason = 'Wrong dates' WHERE id = $1`, b.superbill); err != nil {
+		t.Fatal(err)
+	}
+	detailFor := func(reader staffauth.Reader) string {
+		got, err := json.Marshal(b.resolve(t, reader, entry)[0].Detail, json.Deterministic(true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(got)
+	}
+	const held = `{"kind":"reason","values":{"voidReason":"Wrong dates"}}`
+	for name, tc := range map[string]struct {
+		reader staffauth.Reader
+		want   string
+	}{
+		"the Owner":          {owner(b), held},
+		"an Admin":           {staffauth.NewReader(b.memberID, []string{adminRole}, employee), held},
+		"an employed Doula":  {staffauth.NewReader(b.memberID, []string{doulaRole}, employee), none},
+		"a contractor Doula": {staffauth.NewReader(b.memberID, []string{doulaRole}, contractor), none},
+	} {
+		if got := detailFor(tc.reader); got != tc.want {
+			t.Errorf("%s: detail = %s, want %s", name, got, tc.want)
+		}
+	}
+	if _, err := b.db.Admin.ExecContext(t.Context(), `UPDATE superbills SET void_reason = NULL WHERE id = $1`, b.superbill); err != nil {
+		t.Fatal(err)
+	}
+	if got := detailFor(owner(b)); got != none {
+		t.Errorf("after the reason is blanked, detail = %s, want none", got)
+	}
+}
+
+func TestResolve_AnErasedClientsVoidedSuperbillSaysNothing(t *testing.T) {
+	b := newBook(t)
+	if _, err := b.db.Admin.ExecContext(t.Context(), `UPDATE superbills SET status = 'voided', voided_at = now(), void_reason = 'Wrong dates' WHERE id = $1`, b.superbill); err != nil {
+		t.Fatal(err)
+	}
+	fixture.EraseClient(t, b.db, b.clientID)
+	if got := b.resolve(t, owner(b), b.on(string(activity.ActionSuperbillVoided), map[string]any{activity.DiffKeySuperbillID: b.superbill}))[0].Detail; got != nil {
+		t.Errorf("an erased Client's entry carries %+v, want nothing", got)
+	}
+}
+
+func TestResolve_CarriesTheValuesTheDetailSentenceHeld(t *testing.T) {
+	b := newBook(t)
+	contractorDoula := staffauth.NewReader(b.memberID, []string{doulaRole}, contractor)
+	entries := []activityopen.Entry{
+		b.on(string(activity.ActionPaymentRefunded), map[string]any{keyAmount: -5000, "origin": activity.OriginStripeDashboard}),
+		b.on(string(activity.ActionOnCallNarrowingChanged), map[string]any{activity.DiffKeyAttachedStaffID: b.memberID, "before": nil, keyAfter: map[string]any{"from": "2027-01-02", "to": nil}}),
+		b.on(string(activity.ActionContractorFeePaid), map[string]any{activity.DiffKeyAttachedStaffID: b.memberID}),
+		b.on(string(activity.ActionContractorFeePaymentReversed), map[string]any{activity.DiffKeyAttachedStaffID: b.memberID}),
+		b.on(string(activity.ActionInvoiceMedicaidOverride), map[string]any{"service": "Overnight care", "from": "written"}),
+		b.on(string(activity.ActionInvoiceNoticeSent), map[string]any{"notice": "payment_received"}),
+	}
+	fee := `{"kind":"doula","values":{"attachedStaffId":"` + b.memberID + `","attachedStaffName":"Priya Raman"}}`
+	want := []string{
+		`{"kind":"amount","values":{"amountCents":-5000,"origin":"stripe_dashboard"}}`,
+		`{"kind":"change","values":{"after":{"from":"2027-01-02","to":null},"attachedStaffId":"` + b.memberID + `","attachedStaffName":"Priya Raman"}}`,
+		fee, fee,
+		`{"kind":"change","values":{"service":"Overnight care"}}`,
+		`{"kind":"change","values":{"notice":"payment_received"}}`,
+	}
+	for i, s := range b.resolve(t, owner(b), entries...) {
+		got, err := json.Marshal(s.Detail, json.Deterministic(true))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != want[i] {
+			t.Errorf("%s detail = %s, want %s", entries[i].Action, got, want[i])
+		}
+	}
+	if got := b.resolve(t, contractorDoula, entries[5])[0].Detail; got != nil {
+		t.Errorf("a contractor is told which mail: %+v", got)
+	}
+	fixture.EraseClient(t, b.db, b.clientID)
+	for i, s := range b.resolve(t, owner(b), entries...) {
+		if s.Detail != nil {
+			t.Errorf("%s: an erased Client's entry carries %+v", entries[i].Action, s.Detail)
+		}
 	}
 }
 
