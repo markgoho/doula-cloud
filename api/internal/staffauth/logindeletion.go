@@ -3,6 +3,7 @@ package staffauth
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -103,7 +104,7 @@ type ownMembership struct {
 // login belongs to no Practice, so app.current_practice_id starts unset
 // -- the window 00044's and 00101's policies are both scoped to. The
 // per-Practice writes below set and unset it around themselves.
-func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objectstore.ObjectStore) apierr.Endpoint[apierr.NoBody] {
+func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objectstore.ObjectStore, withdrawOffers OfferWithdrawer) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		if !RequireConfirmed(w, r) {
 			return
@@ -144,7 +145,7 @@ func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objects
 			return
 		}
 
-		memberships, err := listOwnMemberships(r.Context(), tx, staffID)
+		memberships, err := lockOwnMemberships(r.Context(), tx, staffID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -168,7 +169,7 @@ func DeleteLoginHandler(accounts authn.AccountManager, db *sql.DB, store objects
 			return
 		}
 
-		if err := endEveryMembership(r.Context(), tx, staffID, memberships); err != nil {
+		if err := endEveryMembership(r.Context(), tx, staffID, memberships, withdrawOffers); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -244,7 +245,7 @@ func lockOwnStaffRow(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid str
 	}
 	staffID, deletedAt := self.ID, self.DeletedAt
 	if deletedAt.Valid {
-		// coverage:ignore reason: reachable only by two genuinely concurrent deletions racing this row's FOR UPDATE lock -- a sequential second call finds the sentinel identity_uid instead and 404s above, and holds no live session to reach here with anyway
+		// coverage:ignore reason: reachable only by two genuinely concurrent deletions racing this row's lock -- a sequential second call finds the sentinel identity_uid instead and 404s above, and holds no live session to reach here with anyway
 		apierr.Write(w, http.StatusConflict, apierr.CodeConflict,
 			"this login has already been deleted", nil)
 		return "", false
@@ -252,16 +253,55 @@ func lockOwnStaffRow(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid str
 	return staffID, true
 }
 
-// listOwnMemberships reads every Membership she holds, across every
-// Practice. Admitted by 00033's trusted-worker policy, which the handler
-// set before calling: no per-Practice policy can answer a question whose
-// scope is a person.
-func listOwnMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]ownMembership, error) {
+// lockOwnMemberships takes the roster lock at every Practice she belongs to
+// and then her Membership there, and returns the Memberships as they are once
+// both are held: a demotion or a removal that was under way has finished, and
+// none can start (#4290). The Practices go in the order of their ids, so two
+// people who share two Practices and leave at one moment never each wait for
+// the other. No Membership can be added meanwhile, because joining a Practice
+// takes the lock on her own staff row that the caller holds (holdOwnRow).
+func lockOwnMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]ownMembership, error) {
+	practiceIDs, err := ownPracticeIDs(ctx, tx, staffID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	var out []ownMembership
+	for _, practiceID := range practiceIDs {
+		if err := setPracticeContext(ctx, tx, practiceID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		if err := lockRosterAt(ctx, tx, practiceID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+		m := ownMembership{practiceID: practiceID}
+		err := tx.QueryRowContext(ctx,
+			`SELECT array_to_string(roles, ','), employment_type::text
+			   FROM practice_memberships
+			  WHERE practice_id = $1 AND staff_id = $2
+			  FOR UPDATE`,
+			practiceID, staffID,
+		).Scan(&m.roles, &m.employmentType)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, fmt.Errorf("staffauth: lock own membership: %w", err)
+		}
+		out = append(out, m)
+	}
+	return out, setPracticeContext(ctx, tx, "")
+}
+
+// ownPracticeIDs names every Practice she belongs to, in id order. Admitted by
+// 00033's trusted-worker policy, which the handler set before calling: no
+// per-Practice policy can answer a question whose scope is a person.
+func ownPracticeIDs(ctx context.Context, tx *sql.Tx, staffID string) ([]string, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT practice_id, array_to_string(roles, ','), employment_type::text
-		   FROM practice_memberships
-		  WHERE staff_id = $1
-		  ORDER BY practice_id`,
+		`SELECT practice_id FROM practice_memberships WHERE staff_id = $1 ORDER BY practice_id`,
 		staffID,
 	)
 	if err != nil {
@@ -270,14 +310,14 @@ func listOwnMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]ownM
 	}
 	defer func() { _ = rows.Close() }()
 
-	var out []ownMembership
+	var out []string
 	for rows.Next() {
-		var m ownMembership
-		if err := rows.Scan(&m.practiceID, &m.roles, &m.employmentType); err != nil {
+		var id string
+		if err := rows.Scan(&id); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("staffauth: scan own membership: %w", err)
 		}
-		out = append(out, m)
+		out = append(out, id)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -354,7 +394,7 @@ func soleOwnerPractices(ctx context.Context, tx *sql.Tx, staffID string) ([]sole
 // 00044's before it, are scoped to the pre-Practice window, and leaving a
 // stale Practice id set would make the UPDATE that follows match zero
 // rows silently.
-func endEveryMembership(ctx context.Context, tx *sql.Tx, staffID string, memberships []ownMembership) error {
+func endEveryMembership(ctx context.Context, tx *sql.Tx, staffID string, memberships []ownMembership, withdrawOffers OfferWithdrawer) error {
 	for _, m := range memberships {
 		if err := setPracticeContext(ctx, tx, m.practiceID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -369,6 +409,13 @@ func endEveryMembership(ctx context.Context, tx *sql.Tx, staffID string, members
 		}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
+		}
+		// An Offer nobody is left to answer. RemoveMembershipHandler refuses
+		// over one, because the Owner removing her can withdraw it first; she
+		// cannot, and nothing of the Practice's may keep her here.
+		if err := withdrawOffers(ctx, tx, m.practiceID, staffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return fmt.Errorf("staffauth: withdraw own offers: %w", err)
 		}
 		// ADR-0008's Membership-ends trigger, as RemoveMembershipHandler
 		// makes it, with her as the one who ended them.
@@ -441,7 +488,7 @@ func redactStaffRow(ctx context.Context, tx *sql.Tx, staffID, uid string, now ti
 		return fmt.Errorf("staffauth: redact staff row: %w", err)
 	}
 	if affected != 1 {
-		// coverage:ignore reason: unreachable -- lockOwnStaffRow holds this row's FOR UPDATE lock and has already refused a deleted_at, so nothing can make this UPDATE miss. Named rather than ignored because a silent zero-rows UPDATE is exactly what an RLS policy that stops admitting this shape would look like.
+		// coverage:ignore reason: unreachable -- lockOwnStaffRow holds this row's lock and has already refused a deleted_at, so nothing can make this UPDATE miss. Named rather than ignored because a silent zero-rows UPDATE is exactly what an RLS policy that stops admitting this shape would look like.
 		return fmt.Errorf("staffauth: redact staff row: %d rows affected, want 1", affected)
 	}
 

@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -122,7 +123,7 @@ func newAgreementServer(t *testing.T, db *testdb.DB, at time.Time) *agreementSer
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	g.Get("/api/practices/{practiceId}/probe", staffauth.AnyStaff, ok)
 	g.Get("/api/practices/{practiceId}/export", staffauth.AnyStaff, ok)

@@ -59,6 +59,61 @@ func WithdrawHandler() apierr.Endpoint[DecisionResponse] {
 	}, staffauth.PathID("offer", "offerId"))
 }
 
+// withdrawnOnDeparture is what an Offer withdrawn by a departure says beside
+// its Activity entry.
+type withdrawnOnDeparture struct {
+	Reason string `json:"reason"`
+}
+
+// reasonLoginDeleted is the one departure that withdraws an Offer. The app
+// words it (activityEntry.ts).
+const reasonLoginDeleted = "login_deleted"
+
+// WithdrawForDeparture withdraws every Offer still open to staffID at
+// practiceID, as staffID, because they are deleting their login (#4290). An
+// Offer that had already lapsed is recorded as expired, as everywhere else.
+// The caller holds the Membership, which sending and accepting an Offer both
+// wait for. The Practice is named in the filter as well as in the context,
+// because login deletion reads as a trusted worker and sees every Practice.
+//
+// An Offer still riding a pending Invitation is left alone: it is to an email
+// address, not to this Staff member, and its link still works.
+func WithdrawForDeparture(ctx context.Context, tx *sql.Tx, practiceID, staffID string) error {
+	const theirs = `staff_id = $3 AND engagement_id IN (SELECT id FROM engagements WHERE practice_id = $4)`
+	now := clock.Now(ctx)
+	if _, err := tx.ExecContext(ctx, TransitionLapse.update(theirs, ""), now, nil, staffID, practiceID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("offer: record lapsed offers on departure: %w", err)
+	}
+	rows, err := tx.QueryContext(ctx, TransitionWithdraw.update(theirs, `id, engagement_id`), now, staffID, staffID, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("offer: withdraw on departure: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	engagementOf := map[string]string{}
+	for rows.Next() {
+		var offerID, engagementID string
+		if err := rows.Scan(&offerID, &engagementID); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return fmt.Errorf("offer: scan offer withdrawn on departure: %w", err)
+		}
+		engagementOf[offerID] = engagementID
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("offer: withdraw on departure: %w", err)
+	}
+	for offerID, engagementID := range engagementOf {
+		if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionOfferWithdrawn,
+			withdrawnOnDeparture{Reason: reasonLoginDeleted}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return fmt.Errorf("offer: record offer withdrawn on departure: %w", err)
+		}
+	}
+	return nil
+}
+
 // CloseOnCompletion is the Engagement-completes half of the lifecycle
 // (TransitionCloseOnCompletion): every Offer still open on engagementID
 // goes 'withdrawn', decided_by stays NULL, and decided_by_kind says it

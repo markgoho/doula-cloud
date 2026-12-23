@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/ianazone"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/plans"
 	"doula-cloud/api/internal/push"
 	"doula-cloud/api/internal/reqtest"
@@ -85,7 +86,7 @@ func newSignupServerWith(verifier authntest.Verifier, db *testdb.DB, others ...f
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, verifier, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+	staffauth.Mount(g, ir, db.App, verifier, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	for _, mount := range others {
 		mount(g, ir, db.App)
 	}

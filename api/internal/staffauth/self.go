@@ -85,15 +85,18 @@ func resolveSelf(ctx context.Context, tx *sql.Tx, identityUID string) (selfStaff
 	return querySelf(ctx, tx, identityUID, false)
 }
 
-// lockSelfRow is resolveSelf with the row locked FOR UPDATE, for the one
+// lockSelfRow is resolveSelf with the row locked, for the one
 // act that has to serialize against a concurrent copy of itself: login
 // deletion, where the lock is what makes the already-deleted check a
-// gate rather than a guess.
+// gate rather than a guess. It is FOR NO KEY UPDATE because deletion goes on
+// to wait for each Practice's roster lock (#4290), and whoever holds that one
+// may be writing a row that names this person: a foreign key waits for FOR
+// UPDATE, and each would then wait for the other.
 func lockSelfRow(ctx context.Context, tx *sql.Tx, identityUID string) (selfStaff, bool, error) {
 	return querySelf(ctx, tx, identityUID, true)
 }
 
-func querySelf(ctx context.Context, tx *sql.Tx, identityUID string, forUpdate bool) (selfStaff, bool, error) {
+func querySelf(ctx context.Context, tx *sql.Tx, identityUID string, locked bool) (selfStaff, bool, error) {
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_identity_uid', $1, true)`, identityUID); err != nil {
 		return selfStaff{}, false, fmt.Errorf("staffauth: set current identity uid: %w", err)
@@ -103,8 +106,8 @@ func querySelf(ctx context.Context, tx *sql.Tx, identityUID string, forUpdate bo
 	                 last_active_at IS NULL OR last_active_at < $2,
 	                 deleted_at
 	            FROM staff WHERE identity_uid = $1`
-	if forUpdate {
-		query += ` FOR UPDATE`
+	if locked {
+		query += ` FOR NO KEY UPDATE`
 	}
 
 	var self selfStaff
@@ -120,6 +123,21 @@ func querySelf(ctx context.Context, tx *sql.Tx, identityUID string, forUpdate bo
 		return selfStaff{}, false, fmt.Errorf("staffauth: resolve staff: %w", err)
 	}
 	return self, true, nil
+}
+
+// holdOwnRow locks the caller's own row for an act that gives them a
+// Membership, and reports whether it is still theirs. Login deletion holds
+// the same lock while it ends every Membership, so one of the two finishes
+// first: without it, a person could join a Practice, or found one, on a row
+// that no longer names anybody (#4290).
+func holdOwnRow(ctx context.Context, tx *sql.Tx, staffID string) (bool, error) {
+	var held bool
+	err := tx.QueryRowContext(ctx, `SELECT true FROM staff WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE`, staffID).Scan(&held)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("staffauth: hold own row: %w", err)
+	}
+	return held, nil
 }
 
 // requireSelf is the pre-Practice family's whole preamble, in one call:
@@ -156,7 +174,7 @@ func requireSelf(w http.ResponseWriter, r *http.Request, tx *sql.Tx, identityUID
 // lockOwnStaffRow needs the same refusal over lockSelfRow's result, and
 // the status and the message belong in one place even more than the
 // lookup does -- that pair is what the whole family is agreeing on.
-// Splitting it this way rather than threading a forUpdate bool through
+// Splitting it this way rather than threading a locked bool through
 // requireSelf keeps the lock out of the name every ordinary route reads.
 func refuseUnlessSelf(w http.ResponseWriter, self selfStaff, found bool, err error) (selfStaff, bool) {
 	if err != nil {

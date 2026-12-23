@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -28,7 +29,7 @@ func TestSignupHandler_EnqueuesTheWelcomeCreditsEmailOnce(t *testing.T) {
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{UID: "welcome-owner", Email: jamieEmail},
-		authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+		authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	srv := httptest.NewServer(clock.Middleware(func() time.Time { return signedUpAt })(mux))
 	defer srv.Close()
 

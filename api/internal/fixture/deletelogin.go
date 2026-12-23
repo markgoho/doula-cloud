@@ -8,6 +8,7 @@ import (
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -19,7 +20,7 @@ func noSuppression(context.Context, *sql.Tx, string) (bool, error) {
 }
 
 func mountStaffauth(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-	staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, noSuppression, objectstore.NewMemoryStore())
+	staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, noSuppression, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 }
 
 // DeleteLogin has who delete their own login through staffauth's own route,

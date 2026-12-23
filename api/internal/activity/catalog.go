@@ -401,7 +401,7 @@ var catalog = map[string]Kind{
 	string(ActionOfferAccepted):                doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
 	string(ActionOfferDeclined):                doulas(staffOnly, TargetOffers).with(DetailDecline),
 	string(ActionOfferSuperseded):              doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
-	string(ActionOfferWithdrawn):               doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionOfferWithdrawn):               doulas(staffOnly, TargetOffers).with(DetailReason, "reason"),
 	string(ActionContractorFeePaid):            doulas(insideOnly, TargetDoulaFees).naming(DiffKeyAttachedStaffID),
 	string(ActionContractorFeePaymentReversed): doulas(insideOnly, TargetDoulaFees).naming(DiffKeyAttachedStaffID),
 

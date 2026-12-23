@@ -45,12 +45,24 @@ func lockRoster(w http.ResponseWriter, r *http.Request, c Call) (Reader, bool) {
 	return actor, true
 }
 
-func lockedActor(ctx context.Context, c Call) (Reader, error) {
+// lockRosterAt is the roster lock itself: every act that can take the Owner
+// role away from a Practice holds it before it asks who else is an Owner.
+func lockRosterAt(ctx context.Context, tx *sql.Tx, practiceID string) error {
+	var locked bool
 	// FOR NO KEY UPDATE, as ConsumeCredit takes it: it does not wait for the
-	// share lock every foreign key to the Practice holds.
-	if _, err := c.Tx.ExecContext(ctx, `SELECT 1 FROM practices WHERE id = $1 FOR NO KEY UPDATE`, c.PracticeID); err != nil {
+	// share lock every foreign key to the Practice holds. The row is read
+	// back because a lock that row-level security hides locks nothing.
+	if err := tx.QueryRowContext(ctx, `SELECT true FROM practices WHERE id = $1 FOR NO KEY UPDATE`, practiceID).Scan(&locked); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return Reader{}, fmt.Errorf("staffauth: lock the roster: %w", err)
+		return fmt.Errorf("staffauth: lock the roster: %w", err)
+	}
+	return nil
+}
+
+func lockedActor(ctx context.Context, c Call) (Reader, error) {
+	if err := lockRosterAt(ctx, c.Tx, c.PracticeID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Reader{}, err
 	}
 	var roles string
 	err := c.Tx.QueryRowContext(ctx,

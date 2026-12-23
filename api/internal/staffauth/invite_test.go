@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/mailsuppress"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -48,7 +49,7 @@ func newInviteServer(t *testing.T, db *testdb.DB, uid string) (srv *httptest.Ser
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, authntest.NewFakeAccountManager(), enq,
 		func(ctx context.Context, tx *sql.Tx, address string) (bool, error) {
 			return mailsuppress.Active(ctx, tx, address)
-		}, objectstore.NewMemoryStore())
+		}, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	return httptest.NewServer(mux), authntest.SeedSession(t, db.App, uid), enq
 }
 

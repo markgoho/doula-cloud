@@ -8,6 +8,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/mailsuppress"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/session"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -37,5 +38,5 @@ func registerSessionRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d D
 	staffauth.Mount(g, ir, d.DB, d.Verifier, d.AccountManager, d.NudgeEnqueuer,
 		func(ctx context.Context, tx *sql.Tx, address string) (bool, error) {
 			return mailsuppress.Active(ctx, tx, address)
-		}, d.Store)
+		}, d.Store, offer.WithdrawForDeparture)
 }

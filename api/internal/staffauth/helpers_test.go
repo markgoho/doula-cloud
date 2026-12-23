@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -83,7 +84,7 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 		opt(&spec)
 	}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		staffauth.Mount(g, ir, app, spec.verifier, spec.accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, spec.store)
+		staffauth.Mount(g, ir, app, spec.verifier, spec.accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, spec.store, offer.WithdrawForDeparture)
 	}
 	return &env{Scene: fixture.NewScene(t, mount, spec.scene...), accounts: spec.accounts, store: spec.store}
 }
@@ -100,7 +101,7 @@ func staffauthMux(db *testdb.DB, verifier authn.Verifier, accounts authn.Account
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, verifier, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+	staffauth.Mount(g, ir, db.App, verifier, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	return mux
 }
 

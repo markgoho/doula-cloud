@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/portalaccount"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -137,7 +138,7 @@ func TestStaffFamilyRefusesAPortalSession(t *testing.T) {
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, authntest.NewFakeAccountManager(),
-		tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore())
+		tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
 	// jscpd:ignore-end
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
