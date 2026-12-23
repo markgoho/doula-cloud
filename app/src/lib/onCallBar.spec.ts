@@ -1,6 +1,7 @@
 import { defined } from '#testing/defined.js';
+import { coveredGap } from '#testing/coveredGap.js';
 import { describe, expect, it } from 'vitest';
-import { axisLabels, barSegments, dayShare, isHole, segmentSpan, segmentWords, spanWords, type BarSource } from './onCallBar.js';
+import { axisLabels, barSegments, dayShare, isHole, segmentSpan, segmentWords, shortNameAmong, spanWords, stretchKeys, stretchNames, type BarSource, type DoulaSegment } from './onCallBar.js';
 
 const zone = 'America/New_York';
 const options = { today: '2026-12-15', to: '2027-01-18', timeZone: zone };
@@ -195,5 +196,51 @@ describe('the words of a segment', () => {
 		expect(segmentWords(away, words)).toEqual({ label: 'Nobody', text: 'Nobody on call, Jan 10' });
 		const nobody = defined(barSegments({ ...base, doulas: [{ ...maya, to: '2026-12-23' }] }, options)[1]);
 		expect(segmentWords(nobody, words)).toEqual({ label: 'Nobody', text: 'Nobody on call, Dec 24 to Jan 18' });
+	});
+});
+
+describe('naming a stretch', () => {
+	it.each([
+		['Maya Okonkwo', ['Maya Okonkwo', 'Priya Raman'], 'Maya'],
+		['Maya Okonkwo', ['Maya Okonkwo', 'Maya Bell'], 'Maya O.'],
+		['Maya Okonkwo', ['Maya Okonkwo', 'Maya Ortega'], 'Maya Okonkwo']
+	])('shortens %s among %j to %s', (name, names, short) => {
+		expect(shortNameAmong(name, names)).toBe(short);
+	});
+
+	it('names everybody who shares a stretch', () => {
+		const segments = barSegments({ ...base, doulas: [maya, { ...maya, staffId: 'rowan', name: 'Rowan Petrosyan' }] }, options);
+		expect(stretchNames(segments[0] as DoulaSegment, segments)).toEqual(['Maya Okonkwo and Rowan Petrosyan', 'Maya and Rowan']);
+	});
+
+	it('gives a line to each Doula with an unnamed stretch, with every day held and never the days nobody holds', () => {
+		const segments = barSegments(
+			{
+				...base,
+				gaps: [
+					coveredGap('g1', '2026-12-18', '2026-12-19', 'joss', 'Joss Adeyemi'),
+					coveredGap('g2', '2026-12-22', '2026-12-23', 'priya', 'Priya Raman'),
+					coveredGap('g3', '2026-12-28', '2027-01-05', 'joss', 'Joss Adeyemi'),
+					{ id: 'g4', staffId: 'maya', startsAt: '2027-01-10T05:00:00Z', endsAt: '2027-01-11T05:00:00Z' }
+				]
+			},
+			options
+		);
+		expect(stretchKeys(segments, (segment) => segment.start !== segment.end)).toEqual([
+			{ id: 'joss', hueId: 'joss', name: 'Joss Adeyemi', days: ['Dec 18', 'Dec 28 to Jan 4'], isMost: false },
+			{ id: 'priya', hueId: 'priya', name: 'Priya Raman', days: ['Dec 22'], isMost: false }
+		]);
+	});
+
+	it('marks the Doula who holds the most of the bar', () => {
+		const segments = barSegments({ ...base, gaps: [coveredGap('g1', '2026-12-18', '2026-12-19', 'joss', 'Joss Adeyemi')] }, options);
+		expect(stretchKeys(segments, () => false).map((key) => [key.name, key.isMost])).toEqual([
+			['Maya Okonkwo', true],
+			['Joss Adeyemi', false]
+		]);
+	});
+
+	it('gives no line when every stretch is named', () => {
+		expect(stretchKeys(barSegments(base, options), () => true)).toEqual([]);
 	});
 });

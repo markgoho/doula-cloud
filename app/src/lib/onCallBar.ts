@@ -199,6 +199,65 @@ export function axisLabels(from: string, to: string, today: string): AxisLabel[]
 }
 
 const firstName = (name: string) => name.split(' ', 1).join('');
+const withInitial = (name: string) => `${firstName(name)} ${name.trim().split(/\s+/).at(-1)![0]}.`;
+
+/**
+The shortest form of a name that no other name on the bar shares: "Maya", then "Maya O.", then the whole name.
+*/
+export function shortNameAmong(name: string, names: readonly string[]): string {
+	const others = names.filter((each) => each !== name);
+	const isOwn = (form: (each: string) => string) => others.every((each) => form(each) !== form(name));
+	if (isOwn(firstName)) return firstName(name);
+	return isOwn(withInitial) ? withInitial(name) : name;
+}
+
+const isStretch = (segment: BarSegment): segment is DoulaSegment => segment.kind === 'doula';
+
+/**
+What a Doula's stretch may be named, longest first, with everybody who shares it in each form.
+*/
+export function stretchNames(segment: DoulaSegment, segments: readonly BarSegment[]): string[] {
+	const names = segments.filter((each) => isStretch(each)).flatMap((each) => each.holders.map((holder) => holder.name));
+	const own = segment.holders.map((holder) => holder.name);
+	return [own.join(' and '), own.map((name) => shortNameAmong(name, names)).join(' and ')];
+}
+
+export interface StretchKey {
+	id: string;
+	hueId?: string;
+	name: string;
+	days: string[];
+	/**
+	Whether nobody holds more of this bar.
+	*/
+	isMost: boolean;
+}
+
+export const stretchKeyId = (segment: BarSegment): string => dayKey(segment.holders.map((holder) => holder.staffId));
+
+/**
+One line for each Doula, or Doulas sharing, with a stretch the bar has no room to name: the whole name and every day held on this bar.
+*/
+export function stretchKeys(segments: readonly BarSegment[], isNamed: (segment: DoulaSegment) => boolean): StretchKey[] {
+	const stretches = segments.filter((each) => isStretch(each));
+	const unnamed = new Set(stretches.filter((each) => !isNamed(each)).map((each) => stretchKeyId(each)));
+	const held = Map.groupBy(stretches, (each) => stretchKeyId(each));
+	const daysIn = (each: readonly BarSegment[]) => each.reduce((sum, { start, end }) => sum + offsetOf(start, end) + 1, 0);
+	const most = held.entries().toArray().toSorted(([, a], [, b]) => daysIn(b) - daysIn(a))[0]?.[0];
+	return unnamed
+		.values()
+		.map((id) => {
+			const own = held.get(id)!;
+			return {
+				id,
+				hueId: own[0]!.hueId,
+				name: own[0]!.holders.map((holder) => holder.name).join(' and '),
+				days: own.map((each) => spanWords(each.start, each.end)),
+				isMost: id === most
+			};
+		})
+		.toArray();
+}
 
 export interface SegmentWords {
 	/**
