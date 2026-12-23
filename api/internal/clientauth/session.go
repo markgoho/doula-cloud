@@ -68,7 +68,7 @@ func SessionHandler(db *sql.DB) apierr.Endpoint[SessionResponse] {
 			return
 		}
 		if !found {
-			apierr.WriteError(w, "no matching client account", http.StatusNotFound)
+			apierr.WriteError(w, "No matching Client account", http.StatusNotFound)
 			return
 		}
 
