@@ -4214,6 +4214,12 @@
       "how": "manual",
       "because": "Indiana issues the whole fee schedule again often, so a change says nothing about doulas.",
       "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://www.hca.nm.gov/sites/default/files/rf/Fee%20for%20Service/Proposed%20Fee%20Schedules%20or%20Rates/Proposed%20Reproductive%20Health%20Benefits%20Rates",
+      "how": "manual",
+      "because": "hca.nm.gov answers GitHub's runners with 403.",
+      "recheckBy": "2027-06-25"
     }
   ],
   "indexes": [
