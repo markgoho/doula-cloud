@@ -4,6 +4,12 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 
+	interface Properties {
+		requestLink?: () => Promise<string>;
+	}
+
+	let { requestLink = () => requestVerificationLink(apiFetchWithSession) }: Properties = $props();
+
 	let isSending = $state(false);
 	let isSent = $state(false);
 	let problem = $state('');
@@ -12,7 +18,7 @@
 		isSent = false;
 		problem = '';
 		isSending = true;
-		problem = await requestVerificationLink(apiFetchWithSession);
+		problem = await requestLink();
 		isSent = problem === '';
 		isSending = false;
 	}
