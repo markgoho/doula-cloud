@@ -16,7 +16,13 @@
 // separately.
 
 import { self as worker } from '$app/service-worker';
-import { notificationFor, parsePushPayload, pushMessageFor, threadURLFor } from '#lib/push.js';
+import {
+	asPushPayload,
+	notificationFor,
+	notificationURLFor,
+	parsePushPayload,
+	pushMessageFor
+} from '#lib/push.js';
 
 // A page open before this service worker activates is otherwise never
 // "controlled" by it (the browser only starts controlling a client on
@@ -51,12 +57,10 @@ worker.addEventListener('push', (event: PushEvent) => {
 
 worker.addEventListener('notificationclick', (event: NotificationEvent) => {
 	event.notification.close();
-	// event.notification.data is exactly the PushPayload notificationFor
-	// attached above -- no re-parsing needed, just a runtime guard against
-	// a stale/malformed notification somehow surviving without one.
-	const data = event.notification.data as { engagementId?: unknown; practiceId?: unknown } | undefined;
-	if (typeof data?.engagementId !== 'string' || data.engagementId === '') return;
-	const practiceId = typeof data.practiceId === 'string' && data.practiceId !== '' ? data.practiceId : undefined;
+	// event.notification.data is the PushPayload notificationFor attached
+	// above, guarded against a stale or malformed notification.
+	const payload = asPushPayload(event.notification.data);
+	if (!payload) return;
 
-	event.waitUntil(worker.clients.openWindow(threadURLFor({ engagementId: data.engagementId, practiceId })));
+	event.waitUntil(worker.clients.openWindow(notificationURLFor(payload)));
 });

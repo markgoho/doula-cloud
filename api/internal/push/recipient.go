@@ -9,6 +9,10 @@ import (
 	"doula-cloud/api/internal/pgerr"
 )
 
+// KindContract is the payload "kind" of a push about a Contract. A payload
+// with no kind is about a Message.
+const KindContract = "contract"
+
 // NotifyMessageRecipient sends payload to every push subscription the
 // recipientType party ("staff" or "client") holds for engagementID,
 // synchronously and in-request. Every failure is logged under label and
