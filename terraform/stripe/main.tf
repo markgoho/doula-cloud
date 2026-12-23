@@ -47,7 +47,7 @@ locals {
 
 resource "stripe_product" "credit" {
   name        = "DoulaCloud Credit"
-  description = "Covers one birth, or postpartum care on its own."
+  description = "Each covers one birth, or postpartum care on its own."
   type        = "service"
   tax_code    = "txcd_10103001"
 
