@@ -239,16 +239,12 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 // the paid Claim, or the answer the draft was opened on was replaced by one that
 // settles nothing.
 func isAnsweredSince(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput, decisions []decision) (bool, error) {
-	if len(decisions) == 0 {
-		return true, nil
-	}
-	next := resendOf(payer, decisions)
-	if next.frequency != in.frequency {
+	if len(decisions) == 0 || resendOf(payer, decisions).frequency != in.frequency {
 		return true, nil
 	}
 	var names, corrects bool
 	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(payer_claim_number, '') = $3, COALESCE(corrects_version_id = $2, false) FROM claim_versions WHERE id = $1`,
-		in.versionID, decisions[0].versionID, next.payerNumber).Scan(&names, &corrects); err != nil {
+		in.versionID, decisions[0].versionID, resendOf(payer, decisions).payerNumber).Scan(&names, &corrects); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return false, wrap(err)
 	}
