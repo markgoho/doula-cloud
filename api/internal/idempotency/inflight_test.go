@@ -152,6 +152,20 @@ func (d inFlightDoor) send(ctx context.Context, key, body, hold string) <-chan a
 	return answered
 }
 
+// hold sends a request and returns once it is inside its handler.
+func (e *inFlightEnv) hold(ctx context.Context, door inFlightDoor, key, how string) (<-chan answer, held) {
+	answered := door.send(ctx, key, inFlightBody, how)
+	return answered, <-e.held
+}
+
+// requireReplay sends door's request again and wants the stored answer.
+func (d inFlightDoor) requireReplay(t *testing.T, key string, want answer) {
+	t.Helper()
+	if got := <-d.send(t.Context(), key, inFlightBody, ""); got != want {
+		t.Fatalf("a later retry = %+v, want the stored answer %+v", got, want)
+	}
+}
+
 // awaitWaiter returns once one request is waiting for a key's claim.
 func (e *inFlightEnv) awaitWaiter(t *testing.T) {
 	t.Helper()
@@ -194,8 +208,7 @@ func TestKeyInFlight_DuplicateWaitsAndReplays(t *testing.T) {
 	for _, door := range e.doors {
 		t.Run(door.name, func(t *testing.T) {
 			key := door.name
-			first := door.send(t.Context(), key, inFlightBody, holdThenAct)
-			h := <-e.held
+			first, h := e.hold(t.Context(), door, key, holdThenAct)
 			duplicate := door.send(t.Context(), key, inFlightBody, "")
 			e.awaitWaiter(t)
 
@@ -210,9 +223,7 @@ func TestKeyInFlight_DuplicateWaitsAndReplays(t *testing.T) {
 			if got := <-duplicate; got != want {
 				t.Fatalf("duplicate = %+v, want the first answer %+v", got, want)
 			}
-			if got := <-door.send(t.Context(), key, inFlightBody, ""); got != want {
-				t.Fatalf("a later retry = %+v, want the first answer %+v", got, want)
-			}
+			door.requireReplay(t, key, want)
 			e.requireOneAct(t, key)
 		})
 	}
@@ -223,8 +234,7 @@ func TestKeyInFlight_DuplicateWaitsAndReplays(t *testing.T) {
 func TestKeyInFlight_AnotherRequestUnderTheKeyIsRefused(t *testing.T) {
 	e := newInFlightEnv(t, longWait)
 	door := e.doors[0]
-	first := door.send(t.Context(), inFlightKey, inFlightBody, holdThenAct)
-	h := <-e.held
+	first, h := e.hold(t.Context(), door, inFlightKey, holdThenAct)
 	other := door.send(t.Context(), inFlightKey, `{"n":2}`, "")
 	e.awaitWaiter(t)
 	close(h.release)
@@ -260,8 +270,7 @@ func TestKeyInFlight_FirstRequestFails(t *testing.T) {
 				key := name + door.name
 				ctx, hangUp := context.WithCancel(t.Context())
 				defer hangUp()
-				first := door.send(ctx, key, inFlightBody, tc.hold)
-				h := <-e.held
+				first, h := e.hold(ctx, door, key, tc.hold)
 				duplicate := door.send(t.Context(), key, inFlightBody, "")
 				e.awaitWaiter(t)
 				tc.end(t, h, hangUp)
@@ -271,9 +280,7 @@ func TestKeyInFlight_FirstRequestFails(t *testing.T) {
 				}
 				want := <-duplicate
 				requireRan(t, want)
-				if got := <-door.send(t.Context(), key, inFlightBody, ""); got != want {
-					t.Fatalf("a later retry = %+v, want the duplicate's answer %+v", got, want)
-				}
+				door.requireReplay(t, key, want)
 				e.requireOneAct(t, key)
 			})
 		}
@@ -288,8 +295,7 @@ func TestKeyInFlight_StopsWaiting(t *testing.T) {
 	for _, door := range e.doors {
 		t.Run(door.name, func(t *testing.T) {
 			key := door.name
-			first := door.send(t.Context(), key, inFlightBody, holdThenAct)
-			h := <-e.held
+			first, h := e.hold(t.Context(), door, key, holdThenAct)
 
 			resp := reqtest.Do(t, http.MethodPost, door.url, reqtest.Session(door.session),
 				reqtest.Body(jsonType, []byte(inFlightBody)), reqtest.Header("Idempotency-Key", key))
@@ -302,9 +308,7 @@ func TestKeyInFlight_StopsWaiting(t *testing.T) {
 			close(h.release)
 			want := <-first
 			requireRan(t, want)
-			if got := <-door.send(t.Context(), key, inFlightBody, ""); got != want {
-				t.Fatalf("retry = %+v, want the first answer %+v", got, want)
-			}
+			door.requireReplay(t, key, want)
 			e.requireOneAct(t, key)
 		})
 	}
