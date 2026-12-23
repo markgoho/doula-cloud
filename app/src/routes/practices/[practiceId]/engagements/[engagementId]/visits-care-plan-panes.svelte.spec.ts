@@ -655,8 +655,13 @@ async function renderCarePlan(onSaveAnswer: () => Promise<SaveResult>, error = '
 			isBusy: false,
 			load: async () => {},
 			start: async () => {},
-			saveAnswer: onSaveAnswer,
-			dismissError: onDismiss
+			draft: {},
+			conflicts: [],
+			openAnswer: () => {},
+			changeAnswer: () => {},
+			useSaved: () => {},
+			closeAnswer: onDismiss,
+			saveAnswer: onSaveAnswer
 		},
 		clientName: 'Millie Boyd',
 		timeZone: 'America/New_York',

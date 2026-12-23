@@ -36,9 +36,6 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	ir.Exempt("PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}",
 		"writes a change only where the stored answer is not already it, so re-sending the same body writes and records nothing",
 		true, PatchInstanceHandler().Also(reflect.TypeFor[AnswerConflictResponse]()))
-	ir.Exempt("PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}",
-		"sets one answer to the body's value (or clears it); re-sending the same body is a no-op, and a retry records no second edit",
-		true, PutAnswerHandler())
 	// Rendered fresh on every request, never stored (#306): a Plan
 	// Instance has no "final" event the way a signed Contract does, so
 	// there is nothing to cache and no staleness to manage server-side.

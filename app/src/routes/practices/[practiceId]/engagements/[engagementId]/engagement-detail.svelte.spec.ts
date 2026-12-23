@@ -2332,16 +2332,11 @@ async function setupPlans(
 	plans: Partial<Record<'care_plan' | 'birth_plan', ReturnType<typeof planOf>>>,
 	onPatch?: (planType: string, body: { changes: unknown[] }) => Response,
 	onPost?: (planType: string) => Response,
-	detailOverride: Partial<Detail> = {},
-	onPutAnswer?: (fieldId: string, body: { answer: unknown }) => Response
+	detailOverride: Partial<Detail> = {}
 ) {
 	await testPage.viewport(3200, 900);
 	const respond = toApiResponder(fixture);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-		const answerId = /\/plans\/care_plan\/answers\/([^/]+)$/.exec(path)?.[1];
-		if (onPutAnswer && answerId && init?.method === 'PUT') {
-			return Promise.resolve(onPutAnswer(decodeURIComponent(answerId), sentJson(init) as { answer: unknown }));
-		}
 		const planType = /\/plans\/(care_plan|birth_plan)$/.exec(path)?.[1] as 'care_plan' | 'birth_plan' | undefined;
 		if (onPatch && planType && init?.method === 'PATCH') {
 			return Promise.resolve(onPatch(planType, sentJson(init) as { changes: unknown[] }));
@@ -2383,17 +2378,14 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 	});
 
 	it('saves one Care Plan answer on its own, puts it back, and says Saved. under it with focus', async () => {
-		const saved: { fieldId: string; answer: unknown }[] = [];
+		const saved: unknown[] = [];
 		await setupPlans(
 			{ care_plan: planOf('care_plan', { lastEdited: { at: '2026-10-24T15:00:00Z', by: 'Priya Raman' } }) },
-			undefined,
-			undefined,
-			{},
-			(fieldId, body) => {
-				saved.push({ fieldId, answer: body.answer });
+			(_planType, body) => {
+				saved.push(...body.changes);
 				return jsonResponse(
 					planOf('care_plan', {
-						answers: { music: 'Quiet', lights: body.answer },
+						answers: { music: 'Quiet', lights: 'Low' },
 						lastEdited: { at: '2026-12-01T15:00:00Z', by: 'Renata Alvarez' }
 					})
 				);
