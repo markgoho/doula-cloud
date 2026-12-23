@@ -9,6 +9,7 @@ export const WATCHED = [
   { file: 'nyc-zips.yml', maxDays: 45 },
   { file: 'payer-support.yml', maxDays: 15 },
   { file: 'claims-sources.yml', maxDays: 15 },
+  { file: 'claim-differences.yml', maxDays: 15 },
 ];
 const DAY = 86_400_000;
 

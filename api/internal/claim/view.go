@@ -142,6 +142,10 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	v.attachRules()
 	if v.Status == StatusFrozen {
 		v.Problems = []Problem{}
+		if err := v.attachPaid(ctx, tx); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
 		sub, found, err := loadSubmission(ctx, tx, v.VersionID, v.Lines)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

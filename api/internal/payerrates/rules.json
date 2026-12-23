@@ -69,7 +69,11 @@
       "source": "[FS]",
       "quote": "\"Perinatal Service: Prenatal or postpartum doula support (minimum of 30 minutes)\", in the T1032 row",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "against": [
+        "181",
+        "M51"
+      ]
     },
     {
       "id": "N2",
@@ -82,7 +86,11 @@
       "source": "[FS]",
       "quote": "\"Labor and Delivery: In-person doula support during labor and birth (no time minimum, must be present for the birth)\", in the T1033 row",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "against": [
+        "181",
+        "M51"
+      ]
     },
     {
       "id": "N3",
@@ -229,7 +237,10 @@
       "allowed": {
         "because": "The fee schedule prints both codes with no modifier, and the billing guidelines ask for one only where the code requires it. A missing one is a denial that names it, and the Claim can be sent again. Asked in Q-EMED-1.",
         "until": "2027-03-31"
-      }
+      },
+      "against": [
+        "4"
+      ]
     },
     {
       "id": "N10",
@@ -252,7 +263,12 @@
       "shown": {
         "as": "Limit in a pregnancy",
         "says": "8 perinatal visits and 1 birth"
-      }
+      },
+      "against": [
+        "119",
+        "151",
+        "N362"
+      ]
     },
     {
       "id": "N11",
@@ -316,7 +332,11 @@
       "quote": "\"Multiple visits are not allowed in the same day except for the following instances: A perinatal doula visit occurs early in the day, and a Labor & Delivery doula visit occurs later in the day\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The manual lists the reverse order too. The code could check this and only warns, on every Claim"
+      "note": "The manual lists the reverse order too. The code could check this and only warns, on every Claim",
+      "against": [
+        "97",
+        "N20"
+      ]
     },
     {
       "id": "N15",
@@ -408,7 +428,12 @@
       "quote": "\"Include ICD-10-CM diagnosis code Z32.2 or Z32.3 as appropriate.\"",
       "tag": "quoted",
       "scope": "hardcoded",
-      "note": "Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth"
+      "note": "Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth",
+      "against": [
+        "11",
+        "M76"
+      ],
+      "againstPayers": "*"
     },
     {
       "id": "N20",
@@ -429,7 +454,12 @@
       "allowed": {
         "because": "Both diagnoses are on the T1032 row, so either is one New York takes for a visit. Asked in Q-DOH-4.",
         "until": "2027-03-31"
-      }
+      },
+      "against": [
+        "11",
+        "M76"
+      ],
+      "againstPayers": "*"
     },
     {
       "id": "N21",
@@ -462,7 +492,11 @@
       "quote": "\"(E.g. 12 - patient's home)\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "A Visit says where it happened, and a Claim is refused until it does. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)"
+      "note": "A Visit says where it happened, and a Claim is refused until it does. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)",
+      "against": [
+        "5",
+        "M77"
+      ]
     },
     {
       "id": "N24",
@@ -480,7 +514,11 @@
       "allowed": {
         "because": "These are the national definitions of the places, and New York pays in \"hospital, clinic, or community settings\". Asked in Q-DOH-3.",
         "until": "2027-03-31"
-      }
+      },
+      "against": [
+        "5",
+        "M77"
+      ]
     },
     {
       "id": "N25",
@@ -515,7 +553,11 @@
       "quote": "\"Can be administered in-person or via telehealth according to current Medicaid telehealth policy.\"; \"95 and GT indicate audio-visual telehealth. Both modifiers are allowable per NYS Medicaid FFS guidance\"; \"All audio-only claims and encounters must include the \"93\" or \"FQ\" modifier unless modifiers are not allowable\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The manual says \"must\" for the place and for the phone modifier, and \"allowable\" for the video one. No source names T1032 beside a modifier, and a plan may add to the rule: Q-DOH-3. A phone visit shows a warning with the manual's conditions for one. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)"
+      "note": "The manual says \"must\" for the place and for the phone modifier, and \"allowable\" for the video one. No source names T1032 beside a modifier, and a plan may add to the rule: Q-DOH-3. A phone visit shows a warning with the manual's conditions for one. Built by [#3865](https://github.com/markgoho/doula-cloud/issues/3865)",
+      "against": [
+        "5",
+        "M77"
+      ]
     },
     {
       "id": "N27",
@@ -921,7 +963,10 @@
       "shown": {
         "as": "Time to send",
         "says": "90 days from the date of service"
-      }
+      },
+      "against": [
+        "29"
+      ]
     },
     {
       "id": "N46",
@@ -1243,7 +1288,12 @@
       "allowed": {
         "because": "The manual gives these codes for the benefit in both programs. The Practice's contract with the plan has the plan's own, and a line can be corrected. Asked in Q-PLAN.",
         "until": "2027-03-31"
-      }
+      },
+      "against": [
+        "181",
+        "M51",
+        "4"
+      ]
     },
     {
       "id": "M4",
@@ -1269,7 +1319,12 @@
       "shown": {
         "as": "Limit in a pregnancy",
         "says": "8 perinatal visits, each at least 30 minutes, and 1 birth"
-      }
+      },
+      "against": [
+        "119",
+        "151",
+        "N362"
+      ]
     },
     {
       "id": "M5",
@@ -1284,7 +1339,11 @@
       "allowed": {
         "because": "Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN.",
         "until": "2027-03-31"
-      }
+      },
+      "against": [
+        "29"
+      ],
+      "againstPayers": "mmc-ny-*"
     },
     {
       "id": "M6",
@@ -3664,6 +3723,19 @@
         "claim.MsgNotNextPayer",
         "claim.MsgWithdrawFirst"
       ]
+    },
+    {
+      "choice": "A payer settling a service differently from its rule is recurring at 3 Claims in 2 Practices, or 6 Claims in one, in 90 days",
+      "where": [
+        "claim/differences.go"
+      ],
+      "recordedIn": "[#3703](https://github.com/markgoho/doula-cloud/issues/3703)",
+      "code": [
+        "claim.recurringDays=90",
+        "claim.recurringClaims=3",
+        "claim.recurringPractices=2",
+        "claim.recurringClaimsOnePractice=6"
+      ]
     }
   ],
   "notRules": [
@@ -3828,6 +3900,13 @@
         "programenrollment.msgStartRequired",
         "programenrollment.msgStatusInvalid",
         "programenrollment.msgUnknownProgram"
+      ]
+    },
+    {
+      "because": "Keeps a payer's own words out of what the weekly comparison answers",
+      "code": [
+        "claim.codeOther",
+        "claim.reasonCode"
       ]
     }
   ],

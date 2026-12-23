@@ -591,9 +591,9 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_payment_line.csv",
-			description: "What a payer paid on each line of a Claim in a remittance: the Claim line it matched (empty when the payer returned a line DoulaCloud did not send), the amount, and the adjustment and remark codes as the payer sent them.",
-			header:      []string{"id", "payment_id", "claim_line_id", "control_number", colPaidCents, "adjustments", "remark_codes"},
-			query: `SELECT id::text, payment_id::text, line_id::text, control_number, paid_cents::text, adjustments::text, remark_codes::text
+			description: "What a payer paid on each line of a Claim in a remittance: the Claim line it matched (empty when the payer returned a line DoulaCloud did not send), the amount, the amount the payer says it allows where it says so, and the adjustment and remark codes as the payer sent them.",
+			header:      []string{"id", "payment_id", "claim_line_id", "control_number", colPaidCents, "allowed_cents", "adjustments", "remark_codes"},
+			query: `SELECT id::text, payment_id::text, line_id::text, control_number, paid_cents::text, allowed_cents::text, adjustments::text, remark_codes::text
 			          FROM claim_payment_lines WHERE practice_id = $1
 			         ORDER BY payment_id, id`,
 		},
