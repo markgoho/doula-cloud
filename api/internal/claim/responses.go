@@ -249,8 +249,7 @@ func applyRemittance(ctx context.Context, tx *sql.Tx, transactionID string, r cl
 		matched = append(matched, remitted{m: m, claim: c})
 	}
 	files := map[string]string{}
-	for i := range matched {
-		item := &matched[i]
+	for _, item := range reversalsFirst(matched) {
 		practiceID := item.m.practiceID
 		if err := scopeTo(ctx, tx, practiceID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -287,6 +286,20 @@ func applyRemittance(ctx context.Context, tx *sql.Tx, transactionID string, r cl
 		}
 	}
 	return recordRemitted(ctx, tx, matched, r)
+}
+
+// reversalsFirst is a remittance's claims in the payer's order, but with each
+// reversal ahead of the payment that replaces it, however the file lists them.
+func reversalsFirst(matched []remitted) []*remitted {
+	var reversals, others []*remitted
+	for i := range matched {
+		if matched[i].claim.StatusCode == reversalStatus {
+			reversals = append(reversals, &matched[i])
+		} else {
+			others = append(others, &matched[i])
+		}
+	}
+	return append(reversals, others...)
 }
 
 // recordRemitted settles each Claim's Visits once the whole remittance is

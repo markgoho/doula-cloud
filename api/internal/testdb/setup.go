@@ -197,10 +197,8 @@ func cloneDatabase(ctx context.Context, t *testing.T) string {
 	}
 	defer func() { _ = admin.Close() }()
 
-	// t.Parallel() isn't used anywhere in api/ today, so clones are
-	// currently serial within a package and this retry never fires --
-	// it's here so that changes independently in the future without
-	// reintroducing this flake.
+	// The claim package's tests run in parallel, so two clones can want the
+	// template at one moment.
 	const maxAttempts = 5
 	for attempt := 1; ; attempt++ {
 		_, err = admin.ExecContext(ctx, "CREATE DATABASE "+name+" TEMPLATE "+templateDB)

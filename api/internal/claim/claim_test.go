@@ -6,6 +6,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -55,6 +56,13 @@ type env struct {
 	eligibilityOff *atomic.Bool
 	// now is when the payer answers and the outbox drains; moveTo changes it.
 	now time.Time
+	// tick is how far the webhook's clock moves each time it is read.
+	tick time.Duration
+}
+
+func (e *env) tickingClock() time.Time {
+	e.now = e.now.Add(e.tick)
+	return e.now
 }
 
 // newEnv is an Owner who is also a Doula, at a Brooklyn Practice with a Rochester Client, ready to
@@ -66,10 +74,18 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	return newEnvAs(t, []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName(doulaName)}, opts...)
 }
 
+// running is the tests already parallel: a test may want two Practices.
+var running sync.Map
+
 // newEnvAs is newEnv with a different Staff member at the screen. An Owner
-// who is not her accepts the agreement.
+// who is not her accepts the agreement. The test then runs beside the others:
+// each has its own database, and one after another they pass go test's
+// 10-minute limit on a CI runner.
 func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
 	t.Helper()
+	if _, again := running.LoadOrStore(t, true); !again {
+		t.Parallel()
+	}
 	fake := clearinghouse.NewFake()
 	registry := clearinghouse.NewRegistry()
 	off := &atomic.Bool{}
