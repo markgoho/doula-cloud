@@ -20,6 +20,7 @@ test('a Client signs out of the care chooser to Client sign in', async ({ page, 
 	await page.getByRole('button', { name: 'Sign out' }).click();
 
 	await expect(page).toHaveURL(/\/portal\/login$/);
+	await expect(page.getByRole('status').filter({ hasText: 'Signed out' })).toBeFocused();
 	await page.goBack();
 	await expect(page.getByRole('heading', { name: 'Your care' })).toHaveCount(0);
 });
@@ -47,6 +48,7 @@ test('a Staff member signs out of the Practice chooser to Staff sign in', async 
 	await page.getByRole('button', { name: 'Sign out' }).click();
 
 	await expect(page).toHaveURL(/\/login$/);
+	await expect(page.getByRole('status').filter({ hasText: 'Signed out' })).toBeFocused();
 	await page.goBack();
 	await expect(page.getByRole('heading', { name: 'Choose a Practice' })).toHaveCount(0);
 });

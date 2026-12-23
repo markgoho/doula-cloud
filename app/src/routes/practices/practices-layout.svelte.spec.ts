@@ -39,8 +39,8 @@ vi.mock('$app/navigation', () => ({
 	}
 }));
 
-const signOutOfSession = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
-vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));
+const signOutTo = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
+vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
 // One read left in the component itself: `/api/staff/session` for the
 // person behind the avatar menu and the Memberships behind the Practice
@@ -104,8 +104,8 @@ async function setup({
 			}
 		: {};
 	goto.mockReset();
-	signOutOfSession.mockReset();
-	signOutOfSession.mockResolvedValue(outcome);
+	signOutTo.mockReset();
+	signOutTo.mockResolvedValue(outcome);
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockResolvedValue(
 		jsonResponse({ name: 'Mark Goho', firstName: 'Mark', lastName: 'Goho', email: 'mark@example.test', memberships }, staffSessionRefuses ? 403 : 200)
@@ -166,12 +166,7 @@ describe('Staff authenticated layout', () => {
 		const signOutButton = await openAvatarMenu();
 		await signOutButton.click();
 
-		expect(signOutOfSession).toHaveBeenCalledWith(
-			expect.objectContaining({
-				pushOwner: { practiceId: 'practice-1' }
-			})
-		);
-		expect(goto).toHaveBeenCalledWith('/login');
+		expect(signOutTo).toHaveBeenCalledWith('/(signed-out)/login', { pushOwner: { practiceId: 'practice-1' } });
 	});
 
 	it('signs out without an unregister when the route carries no Practice', async () => {
@@ -180,10 +175,7 @@ describe('Staff authenticated layout', () => {
 		const signOutButton = await openAvatarMenu();
 		await signOutButton.click();
 
-		expect(signOutOfSession).toHaveBeenCalledWith(
-			expect.objectContaining({ pushOwner: undefined })
-		);
-		expect(goto).toHaveBeenCalledWith('/login');
+		expect(signOutTo).toHaveBeenCalledWith('/(signed-out)/login', { pushOwner: undefined });
 	});
 
 	it('stays put and reports a sign-out that failed', async () => {

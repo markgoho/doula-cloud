@@ -60,6 +60,16 @@ describe('EntryPage.svelte', () => {
 		expect(summary.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
+	it('focuses what led here, above the title (#4110)', async () => {
+		await setup({ outcome: 'Signed out' });
+
+		const outcome = page.getByRole('status');
+		await expect.element(outcome).toHaveFocus();
+		await expect.element(outcome).toHaveTextContent('Signed out');
+		const title = page.getByRole('heading', { level: 1, name: 'Sign in' }).element();
+		expect(outcome.element().compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
 	// #2025: the one line that says where the person is, between the title
 	// and whatever the route asks for next.
 	it('renders the lede under the title and above the content', async () => {

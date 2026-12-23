@@ -27,6 +27,9 @@ test('a Client signs out and can no longer reach their Engagement', async ({ pag
 	// plain one, with no sessionEnded flag: that is api.ts's "your session
 	// expired under you" path, not a deliberate sign-out.
 	await expect(page).toHaveURL(/\/portal\/login$/);
+	const signedOut = page.getByRole('status').filter({ hasText: 'Signed out' });
+	await expect(signedOut).toBeVisible();
+	await expect(signedOut).toBeFocused();
 
 	// The cookie was the browser's only credential, so it is gone with the
 	// session.
@@ -46,6 +49,7 @@ test('a Client signs out and can no longer reach their Engagement', async ({ pag
 	const backToEngagement = new RegExp(String.raw`/portal/login\?returnTo=%2Fportal%2Fengagements%2F${engagementId}$`);
 	await page.goBack();
 	await expect(page).toHaveURL(backToEngagement);
+	await expect(signedOut).toHaveCount(0);
 	// #296: the hub's own `<h1>`. It has to be the heading the hub renders
 	// today, not the one it used to: a name nothing renders any more would
 	// pass this forever without proving the Engagement screen is gone.

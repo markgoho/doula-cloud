@@ -7,7 +7,7 @@
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
 import { postSignedOut } from '#lib/signedOutPost.js';
 	import { decidePortalLanding, type PortalSessionInfo } from '#lib/portalLanding.js';
-	import { didSessionEnd } from '#lib/sessionEnded.js';
+	import { SignOutArrival } from '#lib/signOutArrival.svelte.js';
 	import { readPriorLink, readReturnTo, sameOriginPath } from '#lib/returnTo.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -23,14 +23,10 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	/*
 	 * #757: `handleExpiredSession` (#lib/api.js) sends an ended Client
 	 * session to this screen flagged as such, exactly as it does the Staff
-	 * one, so this screen says why she is here for the same reason. Read
-	 * through `#lib/sessionEnded.js` (#1131), the one place that flag is
-	 * spelled, so this screen and the writer cannot drift apart.
-	 * `$derived` for the reason the Staff screen's own copy of this gives:
-	 * `page` is the seam, and a plain read would resolve once at init and
-	 * never see a drag-surface override.
+	 * one, so this screen says why she is here for the same reason. A
+	 * sign-out she pressed says "Signed out" instead (#4110).
 	 */
-	const hasSessionEnded = $derived(didSessionEnd(page.url));
+	const arrival = new SignOutArrival();
 	// #2496: the portal page she opened signed out. The BFF checks it again
 	// and binds it to the link it mails, so it survives another device.
 	const returnTo = $derived(readReturnTo(page.url));
@@ -105,6 +101,11 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 		});
 	});
 	const submission = form.submission;
+
+	function submit(event: SubmitEvent) {
+		arrival.clear();
+		return form.submit(event);
+	}
 </script>
 
 {#snippet errorSummary()}
@@ -124,7 +125,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 			one, the session that ended is no longer what the screen is
 			about, and two stacked notices say less than one.
 		-->
-		{#if hasSessionEnded}
+		{#if arrival.hasSessionEnded}
 			<Notice
 				variant="info"
 				message="For your security, we signed you out. Ask for a new sign-in link to continue."
@@ -132,7 +133,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 		{/if}
 
 		<!-- `novalidate`: this page refuses the submit, not the browser. -->
-		<StackedForm onSubmit={form.submit}>
+		<StackedForm onSubmit={submit}>
 			<EmailAddressField id={emailId} value={form.email} onInput={(value) => (form.email = value)} error={submission.errorFor(emailId)} />
 			<Button type="submit" label="Send me a sign-in link" loading={submission.isSubmitting} />
 		</StackedForm>
@@ -146,6 +147,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 <EntryPage
 	title="Sign in"
 	lede="For clients of a doula practice."
+	outcome={arrival.outcome}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{content}
 />

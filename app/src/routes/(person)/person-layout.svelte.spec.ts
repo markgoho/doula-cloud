@@ -12,15 +12,15 @@ import { resetAccountSession } from './session.svelte.js';
 // computes to none, and an unfocused skip link sits over the top bar --
 // where it swallows a click meant for the hamburger.
 import '#lib/styles/tokens.css';
-import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
+import { apiFetchWithSession } from '#testing/apiMock.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
 
-const signOutOfSession = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
-vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));
+const signOutTo = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
+vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
 const session = {
 	staffId: 'staff-1',
@@ -60,10 +60,9 @@ async function renderLayout({
 	await testPage.viewport(...viewport);
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation(() => Promise.resolve(sessionResponse));
-	apiFetch.mockReset();
 	goto.mockReset();
-	signOutOfSession.mockReset();
-	signOutOfSession.mockResolvedValue({ ok: true });
+	signOutTo.mockReset();
+	signOutTo.mockResolvedValue({ ok: true });
 	// loadAccountSession() memoizes its in-flight request at module scope
 	// (#474), so a fresh test needs a clean slate rather than replaying the
 	// previous test's fetch.
@@ -162,15 +161,12 @@ describe('the account route layout', () => {
 		await avatar.click();
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
-		expect(signOutOfSession).toHaveBeenCalledWith(
-			expect.objectContaining({ pushOwner: undefined, fetcher: apiFetch })
-		);
-		expect(goto).toHaveBeenCalledWith('/login');
+		expect(signOutTo).toHaveBeenCalledWith('/(signed-out)/login');
 	});
 
 	it('stays put and reports a sign-out that failed', async () => {
 		const { avatar } = await renderLayout();
-		signOutOfSession.mockResolvedValue({ ok: false, message: 'Sign-out failed.' });
+		signOutTo.mockResolvedValue({ ok: false, message: 'Sign-out failed.' });
 
 		await avatar.click();
 		await testPage.getByRole('button', { name: 'Sign out' }).click();

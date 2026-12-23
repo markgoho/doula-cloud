@@ -23,8 +23,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetch } from '#lib/api.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
-	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
-	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
+	import { signOutTo } from '#lib/signOutTo.js';
 	import { decideLanding, type SessionInfo } from '#lib/landing.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import SignOutButton from '#lib/components/molecules/SignOutButton.svelte';
@@ -60,18 +59,6 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		// answered by `/`, which owns where a person with one goes.
 		if (decideLanding(session).type !== 'no-practice') await goto(resolve('/(signed-out)'));
 	});
-
-	async function handleSignOut(): Promise<SignOutOutcome> {
-		const outcome = await signOutOfSession({
-			// No Practice, so no push subscription scope to unregister --
-			// same as /account's own layout.
-			pushOwner: undefined,
-			fetcher: apiFetch,
-			unregisterPush: unregisterPushSubscription
-		});
-		if (outcome.ok) await goto(resolve('/(signed-out)/login'));
-		return outcome;
-	}
 </script>
 
 {#snippet content()}
@@ -100,7 +87,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		</ul>
 	</stack-l>
 
-	<SignOutButton signOut={handleSignOut} />
+	<SignOutButton signOut={() => signOutTo('/(signed-out)/login')} />
 {/snippet}
 
 <EntryPage title="Your account is not part of a Practice" {content} />

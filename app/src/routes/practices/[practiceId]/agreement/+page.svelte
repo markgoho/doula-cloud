@@ -14,19 +14,17 @@
 	 * email only). What the screen does not stand in front of -- export,
 	 * deletion and sign out -- is one press away under it (ADR-0048).
 	 */
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
+	import { apiFetchWithSession } from '#lib/api.js';
 import { routeRequest } from '#lib/bffRoute.js';
 import { practiceExportHref } from '#lib/practiceExport.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { legalVersionUrl, privacyPolicyUrl, termsOfServiceUrl } from '#lib/legal.js';
-	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
 	import { hasSecondFactor as checkHasSecondFactor } from '#lib/roles.js';
-	import { signOutOfSession } from '#lib/signOut.js';
+	import { signOutTo } from '#lib/signOutTo.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -89,16 +87,8 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 
 	async function signOut() {
 		failure = '';
-		const outcome = await signOutOfSession({
-			pushOwner: { practiceId },
-			fetcher: apiFetch,
-			unregisterPush: unregisterPushSubscription
-		});
-		if (outcome.ok) {
-			await goto(resolve('/(signed-out)/login'));
-		} else {
-			failure = outcome.message;
-		}
+		const outcome = await signOutTo('/(signed-out)/login', { pushOwner: { practiceId } });
+		if (!outcome.ok) failure = outcome.message;
 	}
 </script>
 

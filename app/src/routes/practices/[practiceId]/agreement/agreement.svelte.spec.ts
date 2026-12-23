@@ -14,8 +14,8 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
-const signOutOfSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/signOut.js', () => ({ signOutOfSession }));
+const signOutTo = vi.hoisted(() => vi.fn());
+vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
 async function setup(subject: RouteFixture | typeof bothDue = fixture) {
 	Object.assign(pageState, toPageState({ ...fixture, ...subject }));
@@ -25,7 +25,7 @@ async function setup(subject: RouteFixture | typeof bothDue = fixture) {
 beforeEach(() => {
 	goto.mockReset();
 	apiFetchWithSession.mockReset();
-	signOutOfSession.mockReset();
+	signOutTo.mockReset();
 });
 
 describe('The agreement screen (#1549)', () => {
@@ -131,19 +131,16 @@ describe('The agreement screen (#1549)', () => {
 	});
 
 	it('signs out to the login screen', async () => {
-		signOutOfSession.mockResolvedValue({ ok: true });
+		signOutTo.mockResolvedValue({ ok: true });
 		await setup();
 
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
-		expect(signOutOfSession).toHaveBeenCalledWith(
-			expect.objectContaining({ pushOwner: { practiceId: 'practice-1' } })
-		);
+		expect(signOutTo).toHaveBeenCalledWith('/(signed-out)/login', { pushOwner: { practiceId: 'practice-1' } });
 	});
 
 	it('says so in place when sign-out fails', async () => {
-		signOutOfSession.mockResolvedValue({ ok: false, message: 'Sign-out failed. You are still signed in on this device.' });
+		signOutTo.mockResolvedValue({ ok: false, message: 'Sign-out failed. You are still signed in on this device.' });
 		await setup();
 
 		await testPage.getByRole('button', { name: 'Sign out' }).click();

@@ -15,7 +15,7 @@
 	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.js';
-	import { didSessionEnd } from '#lib/sessionEnded.js';
+	import { SignOutArrival } from '#lib/signOutArrival.svelte.js';
 	import { readReturnTo } from '#lib/returnTo.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -43,17 +43,9 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	 * (#lib/api.js) and the account screen's own second-factor removal
 	 * both send her here flagged as such, and without this she arrives at
 	 * a bare login form that says nothing about the session that ended
-	 * under her. Read through `#lib/sessionEnded.js` (#1131), the one
-	 * place that flag is spelled, so this screen and every writer cannot
-	 * drift apart.
-	 *
-	 * `$derived`, not a plain read: `page` here is the seam
-	 * (`#lib/appState.svelte.js`), whose per-property getters exist so a
-	 * rune tracks both the real page's own state and a drag-surface
-	 * override set after this component mounts. A plain read would
-	 * resolve once, at init, and never see either.
+	 * under her. A sign-out she pressed says "Signed out" instead (#4110).
 	 */
-	const hasSessionEnded = $derived(didSessionEnd(page.url));
+	const arrival = new SignOutArrival();
 
 	const emailId = 'login-email';
 	const passwordId = 'login-password';
@@ -118,6 +110,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	 * empty picker.
 	 */
 	async function land(session: SessionInfo) {
+		arrival.clear();
 		// #2259: the address she opened signed out, if it is one on this app.
 		const returnTo = readReturnTo(page.url);
 		if (returnTo) {
@@ -150,6 +143,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 		picker = undefined;
+		arrival.clear();
 
 		await submission.run(async () => {
 			const empty = findEmptyFields();
@@ -360,7 +354,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			about a session two steps ago and the screen is asking her
 			something else.
 		-->
-		{#if hasSessionEnded}
+		{#if arrival.hasSessionEnded}
 			<Notice
 				variant="info"
 				message="For your security, we signed you out. Sign in again to continue."
@@ -445,6 +439,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 <EntryPage
 	title="Sign in"
 	lede="For doulas, practice owners, and office staff."
+	outcome={arrival.outcome}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{content}
 />

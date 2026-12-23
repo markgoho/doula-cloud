@@ -9,6 +9,7 @@ import { afterSessionEnded, fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
 import { expectOrdinaryLoginForm } from '#testing/loginForm.js';
+import { expectSignedOutOverSessionEnded, expectSignedOutSaidOnce } from '#testing/signedOutStatus.js';
 import { defined } from '#testing/defined.js';
 import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
 
@@ -33,7 +34,7 @@ Object.assign(pageState, toPageState(fixture));
 
 const goto = vi.hoisted(() => vi.fn());
 const preloadCode = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto, preloadCode }));
+vi.mock('$app/navigation', async () => ({ ...(await import('#testing/arrival.js')), goto, preloadCode }));
 
 vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
 vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
@@ -584,5 +585,22 @@ describe('Staff login -- the exchange carries the Staff session (#2434)', () => 
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`/practices/${firstMembership.practiceId}`));
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith('/api/staff/session');
+	});
+});
+
+describe('Staff login -- after Sign out (#4110)', () => {
+	it('says it once, in a focused status', async () => {
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
+		await setup();
+
+		await expectSignedOutSaidOnce(goto);
+	});
+
+	it('says it in place of the session-ended notice, never beside it', async () => {
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
+		Object.assign(pageState, toPageState({ ...fixture, ...afterSessionEnded }));
+		await setup();
+
+		await expectSignedOutOverSessionEnded(goto, 'Sign in');
 	});
 });

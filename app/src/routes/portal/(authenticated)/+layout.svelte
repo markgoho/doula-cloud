@@ -1,17 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { heldReadState } from '#lib/heldReads.svelte.js';
-	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
-	import {
-		registerPushSubscriptionIfEnabled,
-		unregisterPushSubscription
-	} from '#lib/pushRegistration.js';
+	import { apiFetchWithSession } from '#lib/api.js';
+	import { registerPushSubscriptionIfEnabled } from '#lib/pushRegistration.js';
 	import { apiBaseURL } from '#lib/api.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
-	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
+	import { signOutTo } from '#lib/signOutTo.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
 	import { sendPortalFeedback } from '#lib/feedback.js';
 	import { SHARE_CARE_HEADING, careTitle, isOpenWhenShared } from '#lib/sharedCare.js';
@@ -193,38 +189,6 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	});
 
 	let feedback = $state<PortalFeedback>();
-
-	async function handleSignOut(): Promise<SignOutOutcome> {
-		const outcome = await signOutOfSession({
-			// Unconditional, unlike the Staff layout's: every authenticated
-			// portal screen sits under engagements/[engagementId], so the
-			// Engagement-scoped unregister endpoint always has its scope off
-			// the route -- there is no scope-less screen to guard against.
-			pushOwner: access ? undefined : { engagementId },
-			// apiFetch, not apiFetchWithSession: that helper's 401 handling
-			// would navigate to the login screen on a failure sign-out is
-			// supposed to report in place, and an end-session request that has
-			// already cleared the cookie must not read as an expired session.
-			fetcher: apiFetch,
-			unregisterPush: unregisterPushSubscription
-		});
-		// The portal login screen, not the Staff one: a Client sent to
-		// /login would be shown a door that is not theirs (#153).
-		if (outcome.ok) {
-			// engagements/[engagementId]/+layout.ts's load result is keyed on
-			// params alone (#487), so pressing Back to the exact URL it last
-			// resolved for would otherwise reuse that stale, still-signed-in
-			// data instead of re-checking the session -- SvelteKit skips a
-			// rerun when nothing it tracks has changed, and signing out
-			// changes nothing it tracks. `refreshAll` marks it (and every
-			// other active load) stale, so the next visit -- Back included --
-			// re-fetches and hits the same 401 the page's own reads already
-			// bounce on.
-			await refreshAll();
-			await goto(resolve('/portal/(signed-out)/login'));
-		}
-		return outcome;
-	}
 </script>
 
 <Link href="#main" label="Skip to main content" variant="skip" />
@@ -239,7 +203,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		engagementId
 	})}
 	onOpenFeedback={() => feedback?.open()}
-	signOut={handleSignOut}
+	signOut={() =>
+		signOutTo('/portal/(signed-out)/login', { pushOwner: access ? undefined : { engagementId }, isLoadStale: true })}
 >
 	{#if heldReadState.isOutOfDate}
 		<div class="out-of-date">
