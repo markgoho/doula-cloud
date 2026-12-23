@@ -51,8 +51,8 @@ the version started (ADR-0053, 2026-12-17 amendment).
 
 <PageSection heading="What a Credit costs">
 	<p>
-		One Credit starts one engagement — a single client relationship centered on one baby, from
-		intake through the end of care. Birth and postpartum engagements cost the same.
+		One Credit starts one engagement: a single client relationship centered on one birth, however
+		many babies, from intake through the end of care. Birth and postpartum engagements cost the same.
 	</p>
 	<p>
 		A Credit costs <strong>$20.00</strong>, plus sales tax where it applies. That is the one price,

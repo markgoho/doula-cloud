@@ -20,6 +20,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - [#819](https://github.com/markgoho/doula-cloud/issues/819): [the cardinality stands, and the schema now holds it at the pair](#amendment-2026-09-10-the-cardinality-stands-and-the-schema-now-holds-it-at-the-pair-819).
 - [#1423](https://github.com/markgoho/doula-cloud/issues/1423): [the audit record lives in `activity`](#amendment-2026-09-27-the-audit-record-lives-in-activity-1423); `engagement_events` no longer exists.
 - [#3870](https://github.com/markgoho/doula-cloud/issues/3870): [a Visit that runs into the day of the birth is the birth, and a Staff member can say what a Visit was](#amendment-2026-12-22-a-visit-that-runs-into-the-day-of-the-birth-is-the-birth-3870).
+- [#4251](https://github.com/markgoho/doula-cloud/issues/4251): [an Engagement is one birth, however many babies](#amendment-2026-12-23-an-engagement-is-one-birth-however-many-babies-4251).
 - [#813](https://github.com/markgoho/doula-cloud/issues/813), recorded in [ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md), not here: a merge moves an Engagement to the surviving Client, and a Client may be reached by more than one Portal Account.
 - [#3169](https://github.com/markgoho/doula-cloud/issues/3169), 2026-12-11, recorded in [ADR-0070](0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md), not here: a Practice's request link holds a **Consultation Request** from a person the Practice has not taken on. Nothing here changes: a Consultation Request is not an Engagement and not a Client, it locks no Credit, and `intake` is still never a lead.
 
@@ -620,3 +621,7 @@ The Visit type was derived from the day the Visit began. A labor that began at 1
 **A Staff member can record the type, and it wins.** The times cannot tell a false labor that ran past midnight from the birth, or a visit home that evening from the birth that morning. `visits.recorded_type` is null until someone who may write the Visit's notes sets it, and the change is an `activity` entry with both sides. A recorded type does not move when the day the pregnancy ended is corrected.
 
 **Two Visits can both be `birth` on one Engagement**, because two doulas can attend one birth. The limit of one paid birth in a pregnancy is the Claim's to hold, not the Visit's.
+
+## Amendment, 2026-12-23: an Engagement is one birth, however many babies ([#4251](https://github.com/markgoho/doula-cloud/issues/4251))
+
+The founder settled it: twins or more are one birth, one Engagement and one Credit. Where this document says "one baby", read "one birth"; where it says "a different baby" or "a second baby", read "a later birth". A later birth is a new Engagement and a new Credit. The freeze rule is unchanged.

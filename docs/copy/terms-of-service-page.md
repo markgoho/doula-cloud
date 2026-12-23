@@ -41,7 +41,7 @@ DoulaCloud is software a doula practice uses to run its business: its clients, e
 
 ## What a Credit costs
 
-One Credit starts one engagement — a single client relationship centered on one baby, from intake through the end of care. Birth and postpartum engagements cost the same.
+One Credit starts one engagement: a single client relationship centered on one birth, however many babies, from intake through the end of care. Birth and postpartum engagements cost the same.
 
 A Credit costs **$20.00**, plus sales tax where it applies. That is the one price, and every feature is included in it.
 

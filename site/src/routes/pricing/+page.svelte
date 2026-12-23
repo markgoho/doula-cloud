@@ -40,7 +40,7 @@
 
 	<EntrySection heading="When you use a Credit">
 		<p>Adding a client doesn't use a Credit. You use one when you start work with a client.</p>
-		<p>Adding more visits doesn't cost extra.</p>
+		<p>Adding more visits doesn't cost extra. Twins are one birth, so that's one Credit.</p>
 		<p>
 			Postpartum care you sell on its own is {price} too. If you start it separately from a birth you took on, that's
 			another {price}, even for the same baby. A past client's next baby is another {price}.

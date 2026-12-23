@@ -1002,7 +1002,7 @@ describe('the Practice landing page', () => {
 		it('draws the Credit sentence without a number when the balance cannot be read', async () => {
 			await setup({ clients: [], overrides: { ...firstRun, billing: refusal('No balance.') } });
 
-			await expect.element(testPage.getByText("1 of the Practice's Credits", { exact: false })).toBeVisible();
+			await expect.element(testPage.getByText(/for postpartum care on its own\.$/)).toBeVisible();
 		});
 
 		it('says every role she holds when she holds all of them', async () => {
