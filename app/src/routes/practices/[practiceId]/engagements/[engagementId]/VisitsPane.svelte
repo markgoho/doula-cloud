@@ -1,32 +1,24 @@
 <script lang="ts">
-	import { tick, untrack, type Snippet } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { actStatus } from '#lib/actStatus.svelte.js';
-	import { apiFetchWithSession } from '#lib/api.js';
-	import type { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import type { SectionState } from '#lib/sectionState.svelte.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import {
-		reassignVisit,
 		DURATION_MINUTES_ERROR,
 		parseDurationMinutes,
-		saveVisitNotes,
-		saveVisitPlace,
-		saveVisitTiming,
-		saveVisitType,
 		visitPlaceLabel,
 		visitPlaces,
 		visitTimingText,
 		visitTypeLabel,
 		type Visit
 	} from '#lib/engagementDetail.js';
-	import { assigneeBlock, unnameableHint, visitAssigneeOptions, type VisitAssignee } from '#lib/staff.js';
-	import { addStaffItem, changeStaffItem, markItemDone, removeStaffItem, staffItems } from '#lib/visitList.js';
+	import { assigneeBlock, unnameableHint, visitAssigneeOptions } from '#lib/staff.js';
+	import { staffItems } from '#lib/visitList.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
-	import { dayIn, instantFromWall, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
+	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import { isDoula } from '#lib/roles.js';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -48,62 +40,31 @@
 	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
 	import MoveVisitDrawer from '#lib/components/organisms/MoveVisitDrawer.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import { refusedAs, refusingFetcher } from '#lib/refusalView.js';
-	import type { PageData } from './$types';
-	import type { EngagementFacts } from './engagementFacts.svelte.js';
-
-	interface Properties {
-		session: PageData['session'];
-		reference: { practiceId: string; engagementId: string };
-		visits: PaginatedList<Visit>;
-		/**
-		Every Visit still to come and every unscheduled one, as the first page of the read names them. `visits` holds the Earlier run alone.
-		*/
-		upcoming: Visit[];
-		/**
-		The open items of the list for the next Visit (#3934), while no Visit is to come.
-		*/
-		waitingListItems?: Visit['listItems'];
-		visitsLoad: Pick<SectionState<unknown>, 'error' | 'hasSettled'>;
-		lastVisit: Visit | undefined;
-		doulas: VisitAssignee[] | undefined;
-		rosterError: string;
-		isClientErased: boolean;
-		isCareEnded: boolean;
-		erasedBecause: (consequence: string) => string | undefined;
-		loadFailure: Snippet<[string, () => void]>;
-		loadVisits: () => Promise<void>;
-		facts: Pick<EngagementFacts, 'changed'>;
-	}
+	import { refusedAs } from '#lib/refusalView.js';
+	import OutOfDateNotice from './OutOfDateNotice.svelte';
+	import type { Properties } from './VisitsPane.types.js';
 
 	let {
+		section,
 		session,
 		reference,
-		visits,
-		upcoming,
-		waitingListItems = [],
-		visitsLoad,
-		lastVisit,
 		doulas,
 		rosterError,
 		isClientErased,
 		isCareEnded,
 		erasedBecause,
-		loadFailure,
-		loadVisits,
-		facts
+		loadFailure
 	}: Properties = $props();
 
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
 	const timeZone = $derived(session.timezone);
 	const callerStaffId = $derived(session.staffId);
 	const erasedVisitsNote = $derived(erasedBecause('no Visit can be added'));
-	const refusing = refusingFetcher(apiFetchWithSession);
 
 	// Coming up from the read's own `upcoming`, the Earlier run from the paged
 	// items (#2755).
-	const comingVisits = $derived(upcoming);
-	const earlierVisits = $derived(visits.items);
+	const comingVisits = $derived(section.upcoming);
+	const earlierVisits = $derived(section.earlier.items);
 	const loadedVisits = $derived([...comingVisits, ...earlierVisits]);
 	const zoneHint = $derived(zoneNote(timeZone, readerTimeZone(), new Date()));
 	const visitsZoneNote = $derived(loadedVisits.some((visit) => visit.scheduledAt) ? zoneHint : undefined);
@@ -203,11 +164,11 @@
 	// on arrival, but repeatable.
 	async function showLastVisit(event: MouseEvent) {
 		event.preventDefault();
-		const target = lastVisit;
+		const target = section.lastVisit;
 		if (!target) return;
-		while (visits.hasMore && loadedVisits.every((visit) => visit.visitId !== target.visitId)) {
-			await visits.loadMore();
-			if (visits.loadMoreError) break;
+		while (section.earlier.hasMore && loadedVisits.every((visit) => visit.visitId !== target.visitId)) {
+			await section.earlier.loadMore();
+			if (section.earlier.loadMoreError) break;
 		}
 		await tick();
 		focusVisitEntry(target);
@@ -217,8 +178,8 @@
 	// entry it brought, so the Tab order does not skip what was added.
 	async function showEarlierVisits() {
 		const known = new Set(earlierVisits.map((visit) => visit.visitId));
-		await visits.loadMore();
-		if (visits.loadMoreError) return;
+		await section.earlier.loadMore();
+		if (section.earlier.loadMoreError) return;
 		await tick();
 		const firstNew = earlierVisits.find((visit) => !known.has(visit.visitId));
 		if (firstNew) focusVisitEntry(firstNew);
@@ -242,7 +203,7 @@
 	let arrivalPagesRead = 0;
 	let hasLandedOnVisit = false;
 	$effect(() => {
-		if (hasLandedOnVisit || !landOnVisitId || !visitsLoad.hasSettled) {
+		if (hasLandedOnVisit || !landOnVisitId || !section.hasSettled) {
 			return;
 		}
 		const visit = loadedVisits.find((row) => row.visitId === landOnVisitId);
@@ -250,9 +211,9 @@
 			// A Visit past the first page: read on, a page at a time, until it
 			// is there or the Visits run out. The cap stops a link that names
 			// a Visit this Engagement does not hold from reading them all.
-			if (visits.hasMore && !visits.isLoadingMore && !visits.loadMoreError && arrivalPagesRead < MAX_ARRIVAL_PAGES) {
+			if (section.earlier.hasMore && !section.earlier.isLoadingMore && !section.earlier.loadMoreError && arrivalPagesRead < MAX_ARRIVAL_PAGES) {
 				arrivalPagesRead += 1;
-				void visits.loadMore();
+				void section.earlier.loadMore();
 			}
 			return;
 		}
@@ -300,61 +261,34 @@
 		return INPUT_WIDTHS.find((width) => width >= longest) ?? 30;
 	}
 
-	/*
-	 * #1999: one Visit's change, sent as the writes its fields call for --
-	 * a field she left alone sends nothing. The writes are separate
-	 * endpoints (timing #3472, type #3870, place #3865, notes #251), so they go one after the
-	 * other, and a refusal stops the rest: what was already written stays
-	 * written, the rows are read again so they say so, and the form stays
-	 * open on what is left to send.
-	 */
+	// The sends, their order and what they make stale are the section's.
 	async function handleChangeVisit(event: SubmitEvent, visit: Visit) {
 		event.preventDefault();
-		const hasNewNotes = changeNotes !== (visit.notes ?? '');
-		const startedAt = changeStartedAt ? instantFromWall(changeStartedAt, timeZone).toISOString() : undefined;
-		const isStartChanged = changeStartedAt !== toDatetimeLocalValue(visit.startedAt, timeZone);
 		const duration = parseDurationMinutes(changeDuration);
 		if (duration.invalid) {
 			changeSubmission.errors = [{ message: DURATION_MINUTES_ERROR, targetId: changeFieldIds(visit).durationMinutes }];
 			return;
 		}
-		const isDurationChanged = (duration.minutes ?? undefined) !== visit.durationMinutes;
-		let hasWritten = false;
+		const edit = {
+			startedAt: changeStartedAt,
+			durationMinutes: duration.minutes ?? undefined,
+			type: changeType,
+			place: changePlace,
+			notes: changeNotes
+		};
 		let wasSaved = false;
 		changeForbidden = '';
-		await changeSubmission.run(
-			async () => {
-				if (isStartChanged || isDurationChanged) {
-					await saveVisitTiming(refusing, reference, visit.visitId, {
-						startedAt: isStartChanged ? startedAt : undefined,
-						durationMinutes: isDurationChanged ? duration.minutes : undefined,
-						clear: [
-							...(isStartChanged && !startedAt ? (['startedAt'] as const) : []),
-							...(isDurationChanged && duration.minutes === undefined ? (['durationMinutes'] as const) : [])
-						]
-					});
-					hasWritten = true;
-				}
-				if (changeType !== visit.type) {
-					await saveVisitType(refusing, reference, visit.visitId, changeType);
-					hasWritten = true;
-				}
-				if (changePlace && changePlace !== visit.place) {
-					await saveVisitPlace(refusing, reference, visit.visitId, changePlace);
-					hasWritten = true;
-				}
-				if (hasNewNotes) {
-					await saveVisitNotes(refusing, reference, visit.visitId, changeNotes);
-					hasWritten = true;
-				}
-				wasSaved = true;
-			},
-			refusedAs(changeFieldIds(visit), (message) => (changeForbidden = message))
-		);
-		if (wasSaved) openVisitForm();
-		if (!hasWritten) return;
-		await facts.changed('visitChanged');
-		if (wasSaved) {
+		const hasWritten = await section.change(visit, edit, async (send) => {
+			await changeSubmission.run(
+				async () => {
+					await send();
+					wasSaved = true;
+				},
+				refusedAs(changeFieldIds(visit), (message) => (changeForbidden = message))
+			);
+			if (wasSaved) openVisitForm();
+		});
+		if (wasSaved && hasWritten) {
 			visitsActed.say(
 				visit.scheduledAt
 					? `Visit saved: ${formatPlannedVisit(visit, timeZone)}.`
@@ -371,17 +305,18 @@
 		let emailed: string[] = [];
 		let wasSaved = false;
 		reassignForbidden = '';
-		await reassignSubmission.run(
-			async () => {
-				wasSaved = await overlap.save(newStaffId, async (allowOverlap) => {
-					emailed = await reassignVisit(apiFetchWithSession, reference, visit.visitId, { staffId: newStaffId, allowOverlap });
-				});
-			},
-			refusedAs({ staffId: reassignFieldId(visit) }, (message) => (reassignForbidden = message))
-		);
+		await section.reassign(visit.visitId, newStaffId, async (send) => {
+			await reassignSubmission.run(
+				async () => {
+					wasSaved = await overlap.save(newStaffId, async (allowOverlap) => {
+						emailed = await send(allowOverlap);
+					});
+				},
+				refusedAs({ staffId: reassignFieldId(visit) }, (message) => (reassignForbidden = message))
+			);
+			if (wasSaved) openVisitForm();
+		});
 		if (!wasSaved) return;
-		openVisitForm();
-		await facts.changed('visitReassigned');
 		const which = visit.scheduledAt
 			? `The Visit on ${formatPlannedVisit(visit, timeZone)}`
 			: 'The Visit that is not yet scheduled';
@@ -396,7 +331,8 @@
 	// it -- an Owner or Admin, who picks the colleague it is for, or a
 	// Doula, who logs her own. A reader who is neither is offered no
 	// control rather than a button that 403s.
-	const addOpener = $derived(canAddVisit ? { label: 'Add a Visit', onClick: openAdd } : undefined);
+	// Nor while the Visits are out of date: the last save may have added it already.
+	const addOpener = $derived(canAddVisit && !section.isOutOfDate ? { label: 'Add a Visit', onClick: openAdd } : undefined);
 
 	let isAddOpen = $state(false);
 
@@ -435,7 +371,7 @@
 	}
 
 	async function handleAdded({ staffId, emailed }: { staffId: string | undefined; emailed: string[] }) {
-		await facts.changed('visitAdded');
+		await section.saved('visitAdded');
 		// #2540: the same words a move uses when the Doula it names is emailed.
 		const told = staffId && emailed.includes(staffId) ? ` We emailed ${staffName(staffId)} to say so.` : '';
 		visitsActed.say(
@@ -470,7 +406,7 @@
 
 	async function handleMoved({ scheduledAt, scheduledEndAt }: { scheduledAt: string | undefined; scheduledEndAt: string | undefined }) {
 		const moved = movingVisit;
-		await facts.changed('visitMoved');
+		await section.saved('visitMoved');
 		visitsActed.say(
 			scheduledAt
 				? `Visit saved: ${formatPlannedVisit({ scheduledAt, scheduledEndAt }, timeZone)}.`
@@ -636,7 +572,7 @@
 			<span class="visit-who">{visitTypeLabel(visit.type)}, <VisitDoula name={visit.staffName} isOffEngagement={visit.isOffEngagement} /></span>
 		{/snippet}
 		{#snippet acts()}
-			{#if !isVisitFormOpen(visit)}
+			{#if !isVisitFormOpen(visit) && !section.isOutOfDate}
 				<Button
 					label={visit.scheduledAt ? 'Move' : 'Schedule'}
 					ariaLabel={actName(visit.scheduledAt ? 'Move the Visit' : 'Schedule the Visit', visit)}
@@ -676,7 +612,7 @@
 			{#if visit.notes}
 				<p class="visit-note">{visit.notes}</p>
 			{/if}
-			{#if visit.takesListItems || visit.listItems?.length}
+			{#if (visit.takesListItems && !section.isOutOfDate) || visit.listItems?.length}
 				{@render visitList(visit.listItems ?? [], Boolean(visit.takesListItems) && !isClientErased)}
 			{/if}
 		{/snippet}
@@ -691,29 +627,14 @@
 {/snippet}
 
 {#snippet visitList(items: NonNullable<Visit['listItems']>, canAdd: boolean, note?: string)}
+	{@const listed = staffItems(items, timeZone, callerStaffId)}
 	<VisitList
-		items={staffItems(items, timeZone, callerStaffId)}
+		items={section.isOutOfDate ? listed.map((item) => ({ ...item, canChange: false, canMarkDone: false })) : listed}
 		level={4}
 		{note}
-		{canAdd}
+		canAdd={canAdd && !section.isOutOfDate}
 		canChange={!isCareEnded}
-		onAdd={async (text) => {
-			await addStaffItem(apiFetchWithSession, reference, text);
-			await facts.changed('visitListChanged');
-		}}
-		onChange={async (itemId, words) => {
-			await changeStaffItem(apiFetchWithSession, reference, itemId, words);
-			await facts.changed('visitListChanged');
-		}}
-		onRemove={async (itemId) => {
-			await removeStaffItem(apiFetchWithSession, reference, itemId);
-			await facts.changed('visitListChanged');
-		}}
-		onMarkDone={async (itemId) => {
-			await markItemDone(apiFetchWithSession, reference, itemId);
-			await facts.changed('visitListChanged');
-		}}
-		onMovedOn={() => facts.changed('visitListMovedOn')}
+		{...section.listActs}
 	/>
 {/snippet}
 
@@ -728,16 +649,18 @@
 	<Notice variant="error" message={rosterError} />
 {/if}
 
-{#if !visitsLoad.error && visitsZoneNote}
+<OutOfDateNotice what="Visits" isOutOfDate={section.isOutOfDate} onRetry={() => section.load()} />
+
+{#if !section.error && visitsZoneNote}
 	<Text text={visitsZoneNote} tone="muted" />
 {/if}
 
-{#if !visitsLoad.hasSettled}
+{#if !section.hasSettled}
 	<!-- #2258: until the read lands the section says it is loading,
 	     never "No Visits yet.". -->
 	<Skeleton label="Loading the Visits" />
-{:else if visitsLoad.error}
-	{@render loadFailure('the Visits', loadVisits)}
+{:else if section.error}
+	{@render loadFailure('the Visits', () => section.load())}
 {:else}
 	{#if loadedVisits.length > 0}
 		<cluster-l space="var(--space-4)" align="center">
@@ -750,25 +673,28 @@
 				/>
 				{@render addSeveral()}
 			{/if}
-			{#if lastVisit?.scheduledAt}
+			{#if section.lastVisit?.scheduledAt}
 				<Link
-					href="#visit-{lastVisit.visitId}"
-					label="Last Visit: {formatCalendarWeekdayDay(dayIn(new Date(lastVisit.scheduledAt), timeZone), timeZone)}"
+					href="#visit-{section.lastVisit.visitId}"
+					label="Last Visit: {formatCalendarWeekdayDay(dayIn(new Date(section.lastVisit.scheduledAt), timeZone), timeZone)}"
 					onClick={showLastVisit}
 				/>
 			{/if}
 		</cluster-l>
 	{/if}
 	{#if visitsActed.message}
-		<Notice variant="status" message={visitsActed.message} isFocusedOnAppear={isSavedMessageFocused} />
+		<Notice variant="status" message={visitsActed.message} isFocusedOnAppear={isSavedMessageFocused || section.isOutOfDate} />
 	{/if}
 	{#if erasedVisitsNote}
 		<Notice variant="info" message={erasedVisitsNote} />
 	{/if}
 	{#if loadedVisits.length === 0}
-		<EmptyState message="No Visits yet." action={addOpener} />
-		{#if addOpener}
-			{@render addSeveral()}
+		<!-- A list out of date does not know it is empty. -->
+		{#if !section.isOutOfDate}
+			<EmptyState message="No Visits yet." action={addOpener} />
+			{#if addOpener}
+				{@render addSeveral()}
+			{/if}
 		{/if}
 	{:else}
 		{#if comingVisits.length > 0}
@@ -777,13 +703,13 @@
 					{@render visitEntry(visit)}
 				{/each}
 			</ul>
-		{:else}
+		{:else if !section.isOutOfDate}
 			<Text text="No Visit scheduled." />
 		{/if}
-		{#if waitingListItems.length > 0}
-			{@render visitList(waitingListItems, false, 'Kept for the next Visit')}
+		{#if section.waitingListItems.length > 0}
+			{@render visitList(section.waitingListItems, false, 'Kept for the next Visit')}
 		{/if}
-		{#if earlierVisits.length > 0 || visits.hasMore}
+		{#if earlierVisits.length > 0 || section.earlier.hasMore}
 			<Heading level={3} text="Earlier" />
 			{#if earlierVisits.length > 0}
 				<ul class="visit-log">
@@ -792,15 +718,15 @@
 					{/each}
 				</ul>
 			{/if}
-			{#if visits.loadMoreError}
-				<Notice variant="error" message={visits.loadMoreError} />
+			{#if section.earlier.loadMoreError}
+				<Notice variant="error" message={section.earlier.loadMoreError} />
 			{/if}
-			{#if visits.hasMore}
+			{#if section.earlier.hasMore}
 				<div>
 					<Button
-						label={visits.loadMoreError ? 'Try again' : 'Show earlier Visits'}
+						label={section.earlier.loadMoreError ? 'Try again' : 'Show earlier Visits'}
 						variant="secondary"
-						loading={visits.isLoadingMore}
+						loading={section.earlier.isLoadingMore}
 						onClick={showEarlierVisits}
 					/>
 				</div>

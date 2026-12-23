@@ -130,6 +130,16 @@ type ClaimDays struct {
 	AwaitingPayment          bool
 }
 
+// TelehealthConsent is a payer's rule that consent to telehealth is in the
+// Client's record by the first Visit in one of Places, and what the Client is
+// told before giving it. A Managed Care plan does not inherit it: New York
+// sends questions about a plan's documentation to the plan.
+type TelehealthConsent struct {
+	Places []string `json:"places"`
+	Tell   []string `json:"tell"`
+	Source string   `json:"source"`
+}
+
 // StandingOrder records that a statewide order satisfies the practitioner
 // recommendation for every member from one date of service through another.
 // Both days count.
@@ -282,6 +292,14 @@ func (p Payer) PlaceCodes() []string {
 	}
 	slices.Sort(codes)
 	return slices.Compact(codes)
+}
+
+// AsksConsentAt is whether the payer asks for consent to telehealth on a line
+// with a place of service code.
+func (p Payer) AsksConsentAt(code string) bool {
+	return p.TelehealthConsent != nil && slices.ContainsFunc(p.PlacesOfService, func(o PlaceOfService) bool {
+		return o.Code == code && slices.Contains(p.TelehealthConsent.Places, o.Visit)
+	})
 }
 
 // StandingOrderOn is the standing order that covers the recommendation for a
@@ -484,6 +502,12 @@ func (p Payer) validateClaimsFacts() error {
 		unlisted := func(id string) bool { _, ok := p.Service(id); return !ok }
 		if (len(place.NotFor) > 0) != (place.Because != "") || slices.ContainsFunc(place.NotFor, unlisted) {
 			return fail("placesOfService", "refuses "+place.Visit+" without a reason, or for a service the payer does not list")
+		}
+	}
+	if t := p.TelehealthConsent; t != nil {
+		unknown := func(place string) bool { return !places[place] }
+		if p.Kind != KindMedicaid || len(t.Places) == 0 || slices.ContainsFunc(t.Places, unknown) || len(t.Tell) == 0 || !listed(t.Source) {
+			return fail("telehealthConsent", "needs a Medicaid payer, places it lists, what the Client is told and a source the payer lists")
 		}
 	}
 	for _, limit := range p.Unmodeled {

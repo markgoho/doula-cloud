@@ -372,6 +372,20 @@ func TestNewYorkListsTheServicesItDoesNotCover(t *testing.T) {
 	}
 }
 
+func TestAsksConsentAt_IsForAPlaceTheRuleNamesAndNotForAPlan(t *testing.T) {
+	payer := newYork(t)
+	for code, want := range map[string]bool{"02": true, "10": true, "12": false, "99": false} {
+		if got := payer.AsksConsentAt(code); got != want {
+			t.Errorf("AsksConsentAt(%s) = %v, want %v", code, got, want)
+		}
+	}
+	for _, plan := range payerrates.Must().Payers {
+		if plan.Kind == payerrates.KindManagedCare && plan.AsksConsentAt("10") {
+			t.Errorf("%s asks for consent to telehealth, which its own manual has to say", plan.ID)
+		}
+	}
+}
+
 func TestAdjustmentTableExplainsTheCommonT1032AndT1033Codes(t *testing.T) {
 	file := payerrates.Must()
 
@@ -415,6 +429,7 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a statement rule from an unlisted page":              withFact(`"certificationStatement":{"source":"https://elsewhere.example"}`),
 		"a part of the statement rule from an unlisted page":  withFact(`"certificationStatement":{"source":"https://s.example","group":{"source":"https://elsewhere.example"}}`),
 		"a standing order dated badly":                        withFact(standingOrders(`"from":"June","to":"2025-06-09","source":"https://s.example"`)),
+		"consent to telehealth at a place the file lacks":     withFact(`"telehealthConsent":{"places":["video_home"],"tell":["a"],"source":"https://s.example"}`),
 		"a standing order with no last day":                   withFact(standingOrders(`"from":"2024-06-10","source":"https://s.example"`)),
 		"a standing order that ends before it starts":         withFact(standingOrders(`"from":"2024-06-10","to":"2024-06-09","source":"https://s.example"`)),
 		"two standing orders in effect together": withFact(standingOrders(`"from":"2024-06-10","to":"2025-06-09","source":"https://s.example"`,

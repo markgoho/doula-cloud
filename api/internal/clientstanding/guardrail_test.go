@@ -40,6 +40,7 @@ var gatedRoutes = map[string][]string{
 	"visitlist/portal.go":          {"ActAddToVisitList"},
 	"visitlist/change.go":          {"ActChangeVisitList"},
 	"claim/draft.go":               {"ActDraftClaim"},
+	"client/telehealth.go":         {"ActRecordTelehealthConsent"},
 	"claim/nextpayer.go":           {"ActDraftClaim"},
 	"engagement/eligibility.go":    {"ActCheckEligibility"},
 }
@@ -78,6 +79,7 @@ var writesUnderAClient = []string{
 	"INSERT INTO invoices",
 	"INSERT INTO engagement_handoff_notes",
 	"INSERT INTO client_notes",
+	"INSERT INTO telehealth_consents",
 	"INSERT INTO visit_requests",
 	"INSERT INTO visit_list_items",
 }

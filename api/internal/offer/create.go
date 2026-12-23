@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffinvite"
 	"doula-cloud/api/internal/staffnotice"
@@ -272,6 +273,10 @@ func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaf
 		engagementID, target.staffID, target.invitationID, target.employmentType, req.AmountCents, f.terms,
 		f.clientFirstInitial, f.clientArea, f.dueDate, actorStaffID, now, expiresAt, target.accessCodeDigest,
 	).Scan(&offerID); err != nil {
+		if pgerr.IsUniqueViolationOn(err, "engagement_offers_one_open_per_staff") || pgerr.IsUniqueViolationOn(err, "engagement_offers_one_open_per_invitation") {
+			msg, details := openOfferRefusal(target)
+			return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, msg, details
+		}
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
@@ -322,9 +327,9 @@ func openOfferRefusal(target offerTarget) (string, map[string]string) {
 
 // hasOpenOffer reports whether target already holds an Offer on
 // engagementID that is open at now (offer_open_at). 00030's two partial
-// unique indexes enforce this, but a constraint violation aborts the
-// transaction rather than producing a 409, so the readable answer is read
-// first -- the same reasoning checkFee gives. A lapsed Offer is not open
+// unique indexes enforce this, and create answers a violation of them the
+// same way; it is read first because a violation aborts the transaction,
+// and with it the stored answer to an Idempotency-Key. A lapsed Offer is not open
 // whether or not its lapse has been written down yet.
 func hasOpenOffer(ctx context.Context, tx *sql.Tx, engagementID string, target offerTarget, now time.Time) (bool, error) {
 	var open bool

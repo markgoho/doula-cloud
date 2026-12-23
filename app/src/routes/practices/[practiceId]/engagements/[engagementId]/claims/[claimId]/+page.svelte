@@ -42,7 +42,8 @@
 		claimCharges: resolve('/practices/[practiceId]/settings/claim-charges', { practiceId }),
 		payer: `${engagementHref}#payer`,
 		visits: `${engagementHref}#visits`,
-		birthOutcome: `${engagementHref}#birth-outcome`
+		birthOutcome: `${engagementHref}#birth-outcome`,
+		telehealthConsent: `${resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: data.clientId })}#telehealth-consent`
 	});
 	const heading = $derived(`Claim for ${data.clientDisplayName}`);
 

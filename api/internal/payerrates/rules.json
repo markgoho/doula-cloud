@@ -560,6 +560,44 @@
       ]
     },
     {
+      "id": "N26a",
+      "group": "ny-who",
+      "rule": "A Client's consent to telehealth is on record, given by the day of the first Visit by video or phone, before one is sent",
+      "where": [
+        "claim/telehealth.go",
+        "client/telehealth.go"
+      ],
+      "facts": [
+        "medicaid-ny.telehealthConsent"
+      ],
+      "pin": "008c2dcac787",
+      "code": [
+        "claim.CodeTelehealthConsentNeeded"
+      ],
+      "source": "[TH] §8",
+      "quote": "\"Written consent by the NYS Medicaid member is not required, but the provider must document informed consent in the chart of the patient before or during the first visit in which\"; \"Although some providers may choose to document informed consent to receive telehealth services using a form, it is not necessary to use a specific form.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Fee-for-service only. §9.19 sends a plan's documentation questions to the plan: \"Questions regarding MMC reimbursement or documentation requirements should be directed to the MMC Plan of the enrollee.\" The chart is the Client's record, so one consent covers every Engagement. No other payer in the file sets a telehealth consent rule of its own. [#4071](https://github.com/markgoho/doula-cloud/issues/4071)"
+    },
+    {
+      "id": "N26b",
+      "group": "ny-who",
+      "rule": "The day a Client agreed is what is compared, not the day it was typed in, and consent given after the first Visit by video or phone does not open the later ones",
+      "where": [
+        "claim/telehealth.go"
+      ],
+      "source": "[TH] §8",
+      "quote": "none that says what happens to later visits; the manual names only the first",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "A doula can note consent on paper at the Visit and type it in later, so the screen keeps both days. Q-DOH-5",
+      "allowed": {
+        "because": "The manual asks for the note by the first visit and says nothing of a late one, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5.",
+        "until": "2027-03-31"
+      }
+    },
+    {
       "id": "N27",
       "group": "ny-line",
       "rule": "The Visit that was still going on the day the pregnancy ended is the birth, whichever day it started, unless a Staff member gave it a type",
@@ -3854,6 +3892,14 @@
     }
   ],
   "notRules": [
+    {
+      "because": "Asks for what a person must say about a Client's consent",
+      "code": [
+        "client.MsgConsentDayFuture",
+        "client.MsgConsentDayNeeded",
+        "client.MsgConsentGivenNeeded"
+      ]
+    },
     {
       "because": "Asks for what a person must type about a call, and bounds how long it is",
       "code": [

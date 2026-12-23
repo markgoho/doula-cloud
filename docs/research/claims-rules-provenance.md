@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 63 | 46 | 1 | 16 | 0 | 0 |
+| New York fee-for-service | 65 | 47 | 1 | 17 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 17 | 13 | 0 | 4 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **221** | **150** | **1** | **59** | **11** | **15** |
+| **All** | **223** | **151** | **1** | **60** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 113 of 184.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 114 of 186.
 
 <!-- end -->
 
@@ -74,6 +74,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N18 | Only what is in `limits` is counted. A yearly limit, a shared pool and a dollar cap are never checked | All of New York's limits are for a pregnancy and are counted, so nothing is left out for a payer a Claim goes to. The states that need the rest are #3872. | 2027-03-31 |
 | N20 | Z32.2 before and at the birth, Z32.3 after | Both diagnoses are on the T1032 row, so either is one New York takes for a visit. Asked in Q-DOH-4. | 2027-03-31 |
 | N24 | An office is 11, a hospital 21 with the Client admitted and 22 without, a birth center 25, and anywhere else 99 | These are the national definitions of the places, and New York pays in "hospital, clinic, or community settings". Asked in Q-DOH-3. | 2027-03-31 |
+| N26b | The day a Client agreed is what is compared, not the day it was typed in, and consent given after the first Visit by video or phone does not open the later ones | The manual asks for the note by the first visit and says nothing of a late one, so a late one stops every line and none is sent on a guess. Asked in Q-DOH-5. | 2027-03-31 |
 | N27 | The Visit that was still going on the day the pregnancy ended is the birth, whichever day it started, unless a Staff member gave it a type | A Staff member can give the Visit a type, which overrides the times, and a Visit that could be either is held back instead of guessed (#3870). | 2027-03-31 |
 | N28 | The date of service is the day the Visit starts, in the Practice's time zone; for a birth that started on an earlier day, it is the day of the birth | The draft names both days, and the birth is the day the doula has to be there for. Asked in Q-EMED-4. | 2027-03-31 |
 | N30 | The taxonomy is 374J00000X | The code means doula in the national list, and Delaware's plan and Illinois print it. A payer that wants another says so in a rejection before it decides the Claim. Asked in Q-EMED-3. | 2027-03-31 |
@@ -170,6 +171,8 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 
 | # | Rule | Where | Source | Quote | Tag | Scope | Note |
 |---|---|---|---|---|---|---|---|
+| N26a | A Client's consent to telehealth is on record, given by the day of the first Visit by video or phone, before one is sent | rates.json, claim/telehealth.go, client/telehealth.go | [TH] §8 | "Written consent by the NYS Medicaid member is not required, but the provider must document informed consent in the chart of the patient before or during the first visit in which"; "Although some providers may choose to document informed consent to receive telehealth services using a form, it is not necessary to use a specific form." | quoted | data | Fee-for-service only. §9.19 sends a plan's documentation questions to the plan: "Questions regarding MMC reimbursement or documentation requirements should be directed to the MMC Plan of the enrollee." The chart is the Client's record, so one consent covers every Engagement. No other payer in the file sets a telehealth consent rule of its own. [#4071](https://github.com/markgoho/doula-cloud/issues/4071) |
+| N26b | The day a Client agreed is what is compared, not the day it was typed in, and consent given after the first Visit by video or phone does not open the later ones | claim/telehealth.go | [TH] §8 | none that says what happens to later visits; the manual names only the first | inferred | hardcoded | A doula can note consent on paper at the Visit and type it in later, so the screen keeps both days. Q-DOH-5 |
 | N34 | A Practice that bills as a group is the billing provider, with the group's NPI and EIN | claim/submission.go | [PM] §13.1.2 | "The Medicaid-enrolled doula-only group or multi-professional group may serve as the billing provider when the doula providing the services is enrolled in Medicaid and affiliated with that group." | quoted | generic |  |
 | N35 | The doula has an active enrollment on the date of service | programenrollment/programenrollment.go, claim/check.go | [PM] §13.3.1 | "All doulas must be enrolled in Medicaid as a fee-for-service/billing provider to bill Medicaid for their services" | quoted | generic | 42 CFR 455.410(b) asks the same of every state |
 | N35a | A doula who has left the Practice is judged by the enrollment and group on file the day the Membership ended, on the date of service, for a correction, a resend and a first Claim alike | programenrollment/programenrollment.go, claim/departed.go | [OPR], [OSC-72] | "This Provider was Not Certified/Eligible to be Paid For this Procedure/Service on this Date of Service"; "Formally remind facilities not to delete affiliations with providers in eMedNY who are no longer affiliated with the facility in order to maintain a record of the affiliation." | inferred | generic | Both sources judge the date of service, and both are about ordering, prescribing, referring and attending providers. Neither names a rendering doula in a group. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-10 |
@@ -488,14 +491,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 15 | 36 | 12 |
+| New York fee-for-service | 15 | 37 | 13 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 16 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **78** | **131** | **12** |
+| **All** | **78** | **132** | **13** |
 
 <!-- end -->
 
@@ -553,6 +556,8 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-DOH-2** (N7, N8): "You told us on December 17 that the member's ZIP code decides the rate. Which list of ZIP codes is priced as NYC? How is a ZIP priced that crosses the city line, such as 11001 or 11040? Which rate applies to a member whose address on file is outside New York State?"
 - **Q-DOH-3** (N24, N26): "We send T1032 by telehealth with place of service 10 or 02 and modifier 95 for video or 93 for audio only, as the Telehealth Policy Manual says. Does eMedNY take T1032 with those modifiers? For a doula visit that is not at the patient's home, are 11, 21, 22, 25 and 99 the places to use?" The telehealth manual's own contact is telehealth.policy@health.ny.gov, 518-473-2160.
 - **Q-DOH-4** (N5, N20): "Is Z32.2 the diagnosis for a prenatal T1032 visit and Z32.3 for a postpartum one? Have the T1032 and T1033 fees been the same since March 1, 2024?"
+
+- **Q-DOH-5** (N26b): "Telehealth Policy Manual section 8 asks for informed consent to be documented before or during the first telehealth visit. A doula had consent on the day of the first video visit and wrote it in the member's record a few days later. Can that visit be billed? If consent was not obtained until after the first video visit, can the later video visits be billed?"
 
 ### eMedNY Call Center
 

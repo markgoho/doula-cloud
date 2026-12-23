@@ -267,6 +267,16 @@ describe('History Load more, in the Details drawer', () => {
 	});
 });
 
+describe('coming from a Claim that needs telehealth consent (#4071)', () => {
+	it('opens Details with focus on the consent', async () => {
+		atSection('telehealth-consent');
+		await setupRecord();
+
+		await expect.element(testPage.getByRole('region', { name: 'Telehealth consent' })).toHaveFocus();
+		await expect.element(testPage.getByText('Spoken, Dec 2, 2026')).toBeVisible();
+	});
+});
+
 describe('coming back from a question page', () => {
 	afterEach(() => history.replaceState(undefined, '', location.pathname + location.search));
 

@@ -11,20 +11,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { PaginatedList } from '#lib/paginatedList.svelte.js';
-import { SectionState } from '#lib/sectionState.svelte.js';
 import { RefusalError } from '#lib/formErrors.js';
 import type { Visit } from '#lib/engagementDetail.js';
 import type { Field } from '#lib/planInstance.js';
 import type { VisitAssignee } from '#lib/staff.js';
 import '#lib/styles/app.css';
-import VisitsPane from './VisitsPane.svelte';
+import VisitsPaneComponent from './VisitsPane.svelte';
+import type { Properties as VisitsPaneProperties } from './VisitsPane.types.js';
 import CarePlanPane from './CarePlanPane.svelte';
 // jscpd:ignore-start -- the sibling Engagement specs' mock preamble: vi.mock is hoisted per file, so each spec writes its own
 import { toPageState } from '../../../../routeFixture.js';
 import { fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { componentOf } from '#testing/componentOf.js';
+import { loadedVisitsSection, visitOf as visit } from '#testing/visitsSection.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -34,15 +35,7 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 // jscpd:ignore-end
 
-const visit = (visitId: string, overrides: Partial<Visit> = {}): Visit => ({
-	visitId,
-	staffId: 'staff-1',
-	staffName: 'Anne-Marie Ochieng-Whitfield',
-	createdAt: '2026-08-05T00:00:00Z',
-	type: 'prenatal',
-	isOffEngagement: false,
-	...overrides
-});
+const VisitsPane = componentOf<VisitsPaneProperties>(VisitsPaneComponent);
 
 const coming = visit('coming', { scheduledAt: '2026-12-22T18:00:00Z', notes: 'Bring the birth ball.' });
 const unscheduled = visit('unscheduled', { staffName: 'Jordan Reyes', staffId: 'staff-2' });
@@ -59,39 +52,34 @@ async function renderVisits(
 		waitingListItems?: Visit['listItems'];
 		items?: Visit[];
 		hasMore?: boolean;
-		loadPage?: () => Promise<{ items: Visit[]; hasMore: boolean }>;
+		older?: Visit[];
 		doulas?: VisitAssignee[];
 		isCareEnded?: boolean;
 	} = {}
 ) {
 	await testPage.viewport(1280, 900);
-	const visits = new PaginatedList<Visit>({
-		first: { items: options.items ?? [earlier], hasMore: options.hasMore ?? false },
-		loadPage: options.loadPage ?? (() => Promise.resolve({ items: [], hasMore: false })),
-		failureMessage: 'We could not load more Visits.'
+	const { section, changed, stored } = await loadedVisitsSection({
+		first: {
+			upcoming: options.upcoming ?? [],
+			items: options.items ?? [earlier],
+			hasMore: options.hasMore ?? false,
+			nextCursor: options.hasMore ? 'older' : undefined,
+			waitingListItems: options.waitingListItems
+		},
+		older: () => jsonResponse({ upcoming: [], items: options.older ?? [], hasMore: false })
 	});
-	const visitsLoad = new SectionState<void>(undefined);
-	await visitsLoad.load(() => Promise.resolve(), '');
-	const loadVisits = vi.fn(() => Promise.resolve());
-	const changed = vi.fn<(change: string) => Promise<void>>(() => Promise.resolve());
 	await render(VisitsPane, {
+		section,
 		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York' },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
-		visits,
-		upcoming: options.upcoming ?? [],
-		waitingListItems: options.waitingListItems,
-		visitsLoad,
-		lastVisit: undefined,
 		doulas: options.doulas,
 		rosterError: '',
 		isClientErased: false,
 		isCareEnded: options.isCareEnded ?? false,
 		erasedBecause: () => '',
-		loadFailure: failure,
-		loadVisits,
-		facts: { changed }
+		loadFailure: failure
 	});
-	return { visits, loadVisits, changed };
+	return { section, changed, stored };
 }
 
 const twoDoulas: VisitAssignee[] = [
@@ -180,18 +168,15 @@ describe('Visits: Coming up and Earlier from the read', () => {
 
 	it('pages the Earlier run, leaving Coming up as it was, and focuses the first entry it brought', async () => {
 		const older = visit('older', { scheduledAt: '2026-09-01T15:00:00Z', notes: 'The first meeting.' });
-		await renderVisits({
-			upcoming: [coming],
-			items: [earlier],
-			hasMore: true,
-			loadPage: () => Promise.resolve({ items: [older], hasMore: false })
-		});
+		apiFetchWithSession.mockImplementation(() => jsonResponse({ upcoming: [], items: [older], hasMore: false }));
+		await renderVisits({ upcoming: [coming], items: [earlier], hasMore: true });
 
 		await testPage.getByRole('button', { name: 'Show earlier Visits' }).click();
 
 		await expect.element(testPage.getByText('The first meeting.')).toBeVisible();
 		await expect.element(testPage.getByText('Bring the birth ball.')).toBeVisible();
 		await expect.poll(() => document.activeElement?.id).toBe('visit-older');
+		expect(testPage.getByRole('button', { name: 'Show earlier Visits' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -278,6 +263,38 @@ describe('Visits: what a save says (20a)', () => {
 	});
 });
 
+describe('Visits: what the read did not bring', () => {
+	it('says "No Visits yet." with Add a Visit when the Engagement has none (#3030)', async () => {
+		await renderVisits({ upcoming: [], items: [] });
+
+		await expect.element(testPage.getByText('No Visits yet.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' })).toBeVisible();
+		expect(testPage.getByRole('heading', { name: 'Coming up' }).elements()).toHaveLength(0);
+	});
+
+	it('says an earlier page could not be read, and keeps the button to read it (#3030)', async () => {
+		apiFetchWithSession.mockImplementation(() => jsonResponse('the page is down', 500));
+		await renderVisits({ items: [earlier], hasMore: true });
+
+		await testPage.getByRole('button', { name: 'Show earlier Visits' }).click();
+
+		await expect.element(testPage.getByText('the page is down')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect.element(testPage.getByText('Walked through the plan.')).toBeVisible();
+	});
+
+	it('closes a change that changed nothing without sending anything', async () => {
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await expect.element(testPage.getByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+		expect(changed).not.toHaveBeenCalled();
+	});
+});
+
 describe('Visits: Move and Schedule (#3655)', () => {
 	it('offers Move on a Visit with a day and Schedule on one without, each named for its Visit', async () => {
 		await renderVisits({ upcoming: [coming, unscheduled], items: [earlier] });
@@ -314,6 +331,13 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		await moveTo('2026-12-30', '09:30', /^Schedule the Visit/);
 
 		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitMoved'));
+		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
+		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/unscheduled/schedule');
+		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-30T14:30:00.000Z' });
+		// The drawer closed, so the step is not offered a second time.
+		await expect.element(testPage.getByRole('button', { name: 'Schedule the Visit', exact: true })).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Visit saved: Wed Dec 30, 9:30am.')).toBeVisible();
 	});
 
 	it('clears the day from the Move drawer', async () => {
@@ -323,8 +347,11 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		await testPage.getByRole('button', { name: /^Move the Visit on/ }).click();
 		await testPage.getByRole('button', { name: 'Clear the day' }).click();
 
-		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({});
 		await expect.element(testPage.getByText('Visit saved. Not yet scheduled.')).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
+		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/coming/schedule');
+		expect(sentJson(init)).toEqual({});
 	});
 
 	it('names the day and time still missing and sends nothing', async () => {
@@ -380,9 +407,13 @@ describe('Visits: Add a Visit (#3655)', () => {
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 		await testPage.getByLabelText('Doula').selectOptions('Jordan Reyes');
+		await fillWhen('2027-05-20', '10:15');
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.')).toBeVisible();
+		const sent = apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
+		expect(sent.map(([path]) => path)).toEqual(['/api/practices/practice-1/engagements/engagement-1/visits']);
+		expect(sentJson(sent[0]![1])).toEqual({ scheduledAt: '2027-05-20T14:15:00.000Z', staffId: 'staff-2' });
 	});
 
 	it('asks for the time when a day is given alone', async () => {
@@ -395,11 +426,13 @@ describe('Visits: Add a Visit (#3655)', () => {
 	});
 
 	it('leaves the step open and its answers alone when the Visits are read again behind it', async () => {
-		const { visits } = await renderVisits({ upcoming: [coming], items: [] });
+		const { section, stored } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Add a Visit' }).first().click();
 		await testPage.getByLabelText('Day', { exact: true }).fill('2027-01-02');
-		visits.reset({ items: [earlier], hasMore: false });
+		apiFetchWithSession.mockImplementation(() => jsonResponse({ ...stored, upcoming: [], items: [earlier] }));
+		await section.load();
+		await expect.element(testPage.getByText('Walked through the plan.')).toBeInTheDocument();
 
 		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
 	});
@@ -458,6 +491,10 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		const link = testPage.getByRole('link', { name: 'That Visit cannot be added.' });
 		await expect.element(link).toHaveAttribute('href', '#add-visit-day');
 		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2027-01-02');
+		await testPage.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(link).not.toBeInTheDocument();
+		// #2103: back on the opener, not on the page.
+		await expect.element(testPage.getByRole('button', { name: 'Add a Visit' }).first()).toHaveFocus();
 	});
 
 	it('shows a 403 as one focused error Notice above the Buttons, with the drawer open and what was typed kept', async () => {
