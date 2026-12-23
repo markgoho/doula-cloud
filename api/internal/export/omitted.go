@@ -44,6 +44,7 @@ var notExported = map[string]string{
 	"staff_mfa_recovery_vouches":            secret,
 	"staff_notice_outbox":                   sendQueue,
 	"staff_token_mail_outbox":               sendQueue,
+	"stored_object_sweeps":                  bookkeeping,
 	"stripe_connect_status_history":         stripeCopy,
 	"stripe_webhook_events":                 platformOwn,
 	"webhook_arrivals":                      platformOwn,
