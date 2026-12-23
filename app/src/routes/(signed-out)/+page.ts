@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { probeSession } from '#lib/api.js';
+import { readSession } from '#lib/api.js';
+import { lostConnection } from '#lib/errorPage.js';
 import { decideLanding, type Membership } from '#lib/landing.js';
 import { decidePortalLanding, type Engagement } from '#lib/portalLanding.js';
 import type { PageLoad } from './$types';
@@ -23,7 +24,12 @@ export type RootLanding =
  * for a Client-portal user -- rather than a third copy of either decision.
  */
 export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
-	const current = await probeSession('GET /api/session', fetch);
+	let current: Awaited<ReturnType<typeof readSession<'GET /api/session'>>>;
+	try {
+		current = await readSession('GET /api/session', fetch);
+	} catch (error) {
+		if (lostConnection(error)) throw error;
+	}
 	if (current?.staff) {
 		const session = current.staff;
 		const landing = decideLanding(session);

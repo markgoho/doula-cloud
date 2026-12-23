@@ -4,6 +4,7 @@ import { signOut } from 'firebase/auth';
 import { getFirebaseAuth } from './firebase.js';
 import { forgetHeldReads, noteWrite } from './heldReads.svelte.js';
 import type { BffRoutes } from './bff.generated.js';
+import { answerWithin } from './answerWithin.js';
 import { readRoute, routePath } from './bffRoute.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keyRequest } from './idempotencyKey.js';
@@ -146,6 +147,16 @@ export async function isMFARequired(response: Response): Promise<boolean> {
 }
 
 /**
+How long a read waits for the service to begin its answer before the screen
+says it could not reach it (ADR-0059, position 2). Longer than the 10 seconds
+the slowest read's own upstream is given (`api/internal/npiregistry`), so an
+answer that is only slow still arrives; short enough that a signal which has
+gone does not leave a screen loading for good. A write has no limit: the
+service may have taken it, so giving up on it would say something false.
+*/
+export const READ_LIMIT_MS = 15_000;
+
+/**
 The same credentialed fetch with the 401 handling left off, for the
 calls that have to swallow their own failures instead of being sent to
 the login screen: registering this device for push (#61),
@@ -172,15 +183,21 @@ export async function apiFetch(
 	fetcher?: typeof globalThis.fetch
 ): Promise<Response> {
 	const keyed = keyRequest(path, init);
+	const isWrite = !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase());
+	const send = (signal = init.signal) =>
+		(fetcher ?? fetch)(apiBaseURL() + path, { ...keyed.init, credentials: 'include', signal });
 	let response: Response;
 	try {
-		response = await (fetcher ?? fetch)(apiBaseURL() + path, { ...keyed.init, credentials: 'include' });
+		response = await (isWrite
+			? send()
+			: answerWithin(READ_LIMIT_MS, new TypeError(CONNECTION_PROBLEM), (limit) =>
+					send(init.signal ? AbortSignal.any([init.signal, limit]) : limit)
+				));
 	} catch (error) {
 		if (error instanceof TypeError) throw new TypeError(CONNECTION_PROBLEM, { cause: error });
 		throw error;
 	}
 	keyed.settle(response);
-	const isWrite = !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase());
 	// This read answers 200 for nobody too, so `probeSession` reads its body.
 	const isWhoIsSignedIn = !isWrite && path === routePath('GET /api/session', {});
 	if (!isWhoIsSignedIn && response.ok) noteSessionHeld();
@@ -218,12 +235,24 @@ export async function probeSession<R extends SessionRoute>(
 	fetcher?: typeof globalThis.fetch
 ): Promise<BffRoutes[R] | undefined> {
 	try {
-		const response = await apiFetch(routePath<SessionRoute>(route, {}), {}, fetcher);
-		if (!response.ok) return undefined;
-		const body = await readRoute(route, response);
-		if ('signedInAs' in body && body.signedInAs !== 'nobody') noteSessionHeld();
-		return body;
+		return await readSession(route, fetcher);
 	} catch {
 		return undefined;
 	}
+}
+
+/**
+`probeSession` for the screen an open app starts on: a request that never
+reached the service throws, so the screen says so and does not offer a
+signed-in person the sign-in doors (#1929).
+*/
+export async function readSession<R extends SessionRoute>(
+	route: R,
+	fetcher?: typeof globalThis.fetch
+): Promise<BffRoutes[R] | undefined> {
+	const response = await apiFetch(routePath<SessionRoute>(route, {}), {}, fetcher);
+	if (!response.ok) return undefined;
+	const body = await readRoute(route, response);
+	if ('signedInAs' in body && body.signedInAs !== 'nobody') noteSessionHeld();
+	return body;
 }

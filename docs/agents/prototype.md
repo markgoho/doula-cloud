@@ -24,7 +24,7 @@ Run it locally with `bun run dev` in `app/`, then open `/prototype-<slug>`.
 
 Three branch-only changes make `vite build` emit one self-contained HTML file that routes on the hash, so it runs as an artifact:
 
-- `app/vite.config.ts`, inside `sveltekit({ ... })`: `output: { bundleStrategy: 'inline' }`, `router: { type: 'hash' }` and `serviceWorker: { register: false }`; and at the top level, `build: { assetsInlineLimit: 50_000_000 }`.
+- `app/vite.config.ts`, inside `sveltekit({ ... })`: `output: { bundleStrategy: 'inline' }` and `router: { type: 'hash' }`; and at the top level, `build: { assetsInlineLimit: 50_000_000 }`.
 - `app/src/app.html`, in `<head>`, a script that opens a bare load on the prototype: `if (!location.hash.startsWith('#/')) history.replaceState(null, '', '#/prototype-<slug>');`
 - Build with `bunx vite build` in `app/`. The file is `app/build/index.html`.
 

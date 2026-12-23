@@ -6,10 +6,12 @@
 	import '#lib/styles/app.css';
 
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
+	import { dev } from '$app/env';
 	import { updated } from '$app/state';
 	import { skewReloadHref } from '#lib/versionSkew.js';
 	import { poppedRedirectHref } from '#lib/poppedRedirect.js';
 	import { reloadRestoredPage } from '#lib/restoredPage.js';
+	import { startServiceWorker } from '#lib/startServiceWorker.js';
 
 	let { children } = $props();
 
@@ -26,6 +28,7 @@
 	onMount(() => {
 		registerLayoutPrimitives();
 		reloadRestoredPage(globalThis);
+		if (!dev) void startServiceWorker(navigator, () => void updated.check());
 	});
 </script>
 
