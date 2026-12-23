@@ -29,7 +29,7 @@ const doula = (staffId: string, ...stretches: [string, string][]): DoulaDraft =>
 });
 
 const held = (each: DoulaDraft) => daysHeld(WINDOW, each.stretches);
-const answers = (over: Partial<FillAnswers> = {}) => ({ first: 'maya', second: 'priya', turns: 'nights' as const, from: WINDOW.start, ...over });
+const answers = (over: Partial<FillAnswers> = {}) => ({ first: 'maya', second: 'priya', turns: 'days' as const, from: WINDOW.start, ...over });
 
 describe('the days a Doula holds', () => {
 	it('is every on-call day with no stretch, and each stretch cut to them in order otherwise', () => {
@@ -123,7 +123,7 @@ describe('two Doulas who alternate', () => {
 		expect(fillErrors({ first: '', second: '', turns: undefined, from: '' }, WINDOW)).toEqual({
 			first: 'Select who is on call first',
 			second: 'Select who is on call next',
-			turns: 'Select every other night or every other week',
+			turns: 'Select every other day or every other week',
 			from: 'Enter the day they start'
 		});
 		expect(fillErrors(answers({ second: 'maya' }), WINDOW)).toEqual({ second: 'Select a different Doula' });

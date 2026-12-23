@@ -63,17 +63,17 @@ describe('The on-call days screen (#4242)', () => {
 		await expect.element(page.getByText('Nov 11', { exact: true }).first()).toBeVisible();
 	});
 
-	it('fills in alternating nights for three Doulas, two of them chosen, and saves only those two', async () => {
+	it('fills in alternating days for three Doulas, two of them chosen, and saves only those two', async () => {
 		await setup(withThree);
 
 		await press('Fill in days');
 		await expect.element(page.getByRole('link', { name: 'Select who is on call first' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Select who is on call next' })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Select every other night or every other week' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Select every other day or every other week' })).toBeVisible();
 
 		await page.getByLabelText('On call first').selectOptions('Bo Ng');
 		await page.getByLabelText('On call next').selectOptions('Jordan Reyes');
-		await page.getByRole('radio', { name: 'Every other night' }).click();
+		await page.getByRole('radio', { name: 'Every other day' }).click();
 		await press('Fill in days');
 
 		await expect.element(page.getByText('35 days filled in, not saved')).toBeVisible();

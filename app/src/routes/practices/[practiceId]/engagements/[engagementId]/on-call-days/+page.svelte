@@ -103,7 +103,7 @@
 		await filling.run(async () => {
 			const answers = { first, second, turns, from };
 			const errors = fillErrors(answers, window!);
-			const targets = { ...fillIds, turns: radioFieldId(fillIds.turns, 'nights') };
+			const targets = { ...fillIds, turns: radioFieldId(fillIds.turns, 'days') };
 			const listed = (['first', 'second', 'turns', 'from'] as const).flatMap((key) => {
 				const message = errors[key];
 				return message ? [{ message, targetId: targets[key] }] : [];
@@ -185,12 +185,12 @@
 			legend="Take turns"
 			name={fillIds.turns}
 			options={[
-				{ value: 'nights', label: 'Every other night' },
+				{ value: 'days', label: 'Every other day' },
 				{ value: 'weeks', label: 'Every other week' }
 			]}
 			value={turns}
 			onChange={(value) => (turns = value)}
-			error={filling.errorFor(radioFieldId(fillIds.turns, 'nights'))}
+			error={filling.errorFor(radioFieldId(fillIds.turns, 'days'))}
 		/>
 		<LabeledField id={fillIds.from} label="Starting" error={filling.errorFor(fillIds.from)}>
 			{#snippet children({ id, describedBy, invalid })}

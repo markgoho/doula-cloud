@@ -114,11 +114,11 @@ describe('each Doula over the days', () => {
 		]);
 	});
 
-	it('keeps every night of one birth in one lane beside another birth', () => {
-		const nights = ['2026-12-18', '2026-12-20', '2026-12-22'].map((day) => ({ start: day, end: day }));
+	it('keeps every other day of one birth in one lane beside another birth', () => {
+		const everyOtherDay = ['2026-12-18', '2026-12-20', '2026-12-22'].map((day) => ({ start: day, end: day }));
 		const priya = lanesOfPriya(
 			roster([
-				windowRow({ onCall: [{ staffId: 'priya', name: 'Priya Raman', days: nights, narrowed: true }] }),
+				windowRow({ onCall: [{ staffId: 'priya', name: 'Priya Raman', days: everyOtherDay, narrowed: true }] }),
 				windowRow({ engagementId: 'eng-2', clientName: 'Casey Estrada', onCall: [{ staffId: 'priya', name: 'Priya Raman', days: [{ start: '2026-12-17', end: '2026-12-19' }], narrowed: true }] })
 			])
 		);

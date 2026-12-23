@@ -30,7 +30,7 @@ export interface DoulaDraft {
 	stretches: StretchDraft[];
 }
 
-export type Turns = 'nights' | 'weeks';
+export type Turns = 'days' | 'weeks';
 
 const ids = { last: 0 };
 
@@ -129,14 +129,14 @@ export interface FillAnswers {
 
 export const fillIds = { first: 'fill-first', second: 'fill-second', turns: 'fill-turns', from: 'fill-from' } as const;
 
-const DAYS_IN_A_TURN: Record<Turns, number> = { nights: 1, weeks: 7 };
+const DAYS_IN_A_TURN: Record<Turns, number> = { days: 1, weeks: 7 };
 
 export function fillErrors(answers: FillAnswers, window: OncallWindow): Partial<Record<keyof FillAnswers, string>> {
 	const errors: Partial<Record<keyof FillAnswers, string>> = {};
 	if (answers.first === '') errors.first = 'Select who is on call first';
 	if (answers.second === '') errors.second = 'Select who is on call next';
 	else if (answers.second === answers.first) errors.second = 'Select a different Doula';
-	if (answers.turns === undefined) errors.turns = 'Select every other night or every other week';
+	if (answers.turns === undefined) errors.turns = 'Select every other day or every other week';
 	const { from } = answers;
 	if (!isCalendarDay(from)) errors.from = 'Enter the day they start';
 	else if (from < window.start || from > window.end) errors.from = `Enter a day from ${spanWords(window.start, window.end)}`;

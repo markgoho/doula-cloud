@@ -51,7 +51,7 @@ describe('/doula-on-call-schedule (#3089)', () => {
 			.element(testPage.getByText("you can each see who's on call tonight", { exact: false }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText('The two of you can also alternate nights or weeks.', { exact: false }))
+			.element(testPage.getByText('The two of you can also alternate days or weeks.', { exact: false }))
 			.toBeVisible();
 		expect(document.body.textContent).not.toMatch(/family|families|portal/i);
 	});
