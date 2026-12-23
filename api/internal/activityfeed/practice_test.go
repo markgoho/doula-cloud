@@ -262,9 +262,11 @@ func TestPracticeHandler_MoneyTierAppliedPerRow(t *testing.T) {
 		activity.ActionInvoiceRaised, activity.ActionSuperbillVoided, activity.ActionPaymentRefunded,
 		activity.ActionInvoiceVoided, activity.ActionInvoiceWrittenOff, activity.ActionInvoiceMedicaidOverride,
 		activity.ActionContractorFeePaid, activity.ActionContractorFeePaymentReversed,
+		activity.ActionContractPriced, activity.ActionContractAmountOverridden, activity.ActionContractAmountRepriced,
 	} {
 		testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(action), activity.StaffActor(contractorID))
 	}
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectPractice, practiceID, string(activity.ActionPracticeRateChanged), activity.StaffActor(contractorID))
 
 	got := readFeed(t, db, contractorUID, practiceID)
 	if len(got.Items) != 1 || got.Items[0].Action != string(activity.ActionVisitLogged) {

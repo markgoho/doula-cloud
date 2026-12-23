@@ -9,7 +9,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RatesResponse } from '#lib/rates.js';
-import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
+import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
 export const rates: RatesResponse = {
@@ -41,12 +41,18 @@ export const fromContract: RouteVariant = {
 		jsonResponse(path.endsWith(`/engagements/${engagementId}`) ? { clientName: 'Wilhelmina-Alexandria' } : rates)
 };
 
+export const asContractor: RouteVariant = {
+	name: 'Rates, as a contractor',
+	pageData: { session: { ...practiceSession(['doula']).session, isContractor: true } }
+};
+
 export const fixture: RouteFixture = {
 	name: 'Rates',
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings/rates',
+	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(rates),
 	readyText: 'Rates',
-	variants: [fromContract, allWays]
+	variants: [fromContract, allWays, asContractor]
 };

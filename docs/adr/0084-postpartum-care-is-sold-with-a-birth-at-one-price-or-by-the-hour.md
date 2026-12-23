@@ -44,7 +44,7 @@ Everything below is the build's position.
 | Read a Contract's hours | Yes | Yes | Yes, on their own Engagements | Yes, once sent |
 | Read a Contract's rate and price | Yes | Yes | No | Yes, once sent |
 
-A contractor's row is [ADR-0008](0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md)'s: the BFF leaves the rates and the price out of what it sends. ADR-0008 also lets everyone at a Practice read its rate card, and that is unchanged. So a contractor can read what the Practice charges for an hour in general, and is never told what one Client agreed to. Whether a contractor should read the rate card at all is a question about ADR-0008, not about hours.
+A contractor's row is [ADR-0008](0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md)'s: the BFF leaves the rates and the price out of what it sends. Since [#4389](https://github.com/markgoho/doula-cloud/issues/4389) a contractor does not read the rate card either.
 
 **This narrows one line of ADR-0008**, which moved every write of money to the rate card. An employed Doula or a contractor who drafts a Contract sets its hours, and by the hour the hours move the price. They are saying how much care was agreed, which is the part of the Contract they already write; the rate stays the Practice's.
 

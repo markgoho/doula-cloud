@@ -283,6 +283,11 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
+		// A refusal of a named amount would say what is left to bill (#4389).
+		if c.Reader.IsAmbientContractor() && req.AmountCents != nil {
+			apierr.WriteError(w, msgAmountIsNotYours, http.StatusForbidden)
+			return
+		}
 		statement, billing, ok := raiseBilling(w, r, c, contractID, priceCents, req)
 		if !ok {
 			return

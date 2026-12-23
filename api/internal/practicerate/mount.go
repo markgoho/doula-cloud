@@ -6,8 +6,8 @@ import (
 )
 
 // Mount registers a Practice's rate card (#966): the GET every Staff
-// member reads, and the per-kind PUT and DELETE only an Owner or Admin
-// may reach.
+// member but a contractor reads (#4389, refused in the handler), and the
+// writes only an Owner or Admin may reach.
 // #990 moved that Owner-or-Admin rule from an in-handler check
 // (staffauth.RequireOwnerOrAdmin) to this ir.ExemptGated declaration, the
 // same move #970 made for Contract writes.

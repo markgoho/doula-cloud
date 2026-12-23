@@ -15,6 +15,7 @@ const fieldAmountCents = "amountCents"
 const (
 	msgAmountNotPositive = "Enter an amount more than $0.00."
 	msgNothingToBill     = "Every dollar of this Contract is already billed, so there is nothing left to bill."
+	msgAmountIsNotYours  = "You cannot choose the amount of this Invoice. It bills everything left on the Contract."
 
 	detailAmountNotPositive = "Amount must be more than $0.00"
 )

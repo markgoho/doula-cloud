@@ -3,6 +3,7 @@
  * hour. What a form asks, what it opens holding, and what it sends. The BFF
  * prices the hours; the price here is what the form shows before the save.
  */
+import type { ContractSoldAs } from './bff.generated.js';
 import type { Contract } from './contract.js';
 import type { FormError } from './formErrors.js';
 import {
@@ -62,14 +63,28 @@ const isByTheHour = (contract: Contract | undefined) => contract?.postpartumHour
 
 const flatCents = (card: RatesResponse | undefined, kind: EngagementKind) => card?.rates.find((rate) => rate.kind === kind)?.amountCents;
 
-export function termsOffer(kind: EngagementKind, contract: Contract | undefined, card: RatesResponse | undefined): TermsOffer {
+/**
+Which ways the Practice sells this care: read off the rate card, or as the BFF
+answers a reader who may not read it.
+*/
+export function soldOf(kind: EngagementKind, source: RatesResponse | ContractSoldAs | undefined): ContractSoldAs {
+	if (source && !('rates' in source)) return source;
+	return {
+		price: flatCents(source, kind) !== undefined,
+		hour: source?.postpartumHours.hourlyCents !== undefined,
+		overnight: source?.postpartumHours.overnightHourlyCents !== undefined
+	};
+}
+
+export function termsOffer(kind: EngagementKind, contract: Contract | undefined, source: RatesResponse | ContractSoldAs | undefined): TermsOffer {
+	const sold = soldOf(kind, source);
 	const isHeldByTheHour = isByTheHour(contract);
 	if (kind !== 'postpartum' && !isHeldByTheHour) return { soldBy: [], hasOvernight: false };
-	const isAtOnePrice = (contract !== undefined && !isHeldByTheHour) || flatCents(card, kind) !== undefined;
-	const isSoldByTheHour = isHeldByTheHour || card?.postpartumHours.hourlyCents !== undefined;
+	const isAtOnePrice = (contract !== undefined && !isHeldByTheHour) || sold.price;
+	const isSoldByTheHour = isHeldByTheHour || sold.hour;
 	return {
 		soldBy: [...(isAtOnePrice ? (['price'] as const) : []), ...(isSoldByTheHour ? (['hour'] as const) : [])],
-		hasOvernight: (isHeldByTheHour ? contract?.postpartumHours?.overnightMinutes : card?.postpartumHours.overnightHourlyCents) !== undefined
+		hasOvernight: isHeldByTheHour ? contract?.postpartumHours?.overnightMinutes !== undefined : sold.overnight
 	};
 }
 

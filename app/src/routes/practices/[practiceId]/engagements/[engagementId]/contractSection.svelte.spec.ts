@@ -10,7 +10,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { sent, settle } from '#testing/sectionCalls.js';
 import { sectionFacts } from '#testing/sectionFacts.js';
 import { ContractSection, type ContractScreen } from './contractSection.svelte.js';
-import { contract as signed, detail } from './page.fixture.js';
+import { contract as signed, detail, session } from './page.fixture.js';
 import type { LineState } from './sectionLines.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
@@ -602,5 +602,56 @@ describe('ContractSection on care sold by the hour (#4282)', () => {
 		expect(section.formErrors).toEqual([{ message: 'Enter the hours', targetId: 'contract-hours' }]);
 		section.cancelForm();
 		expect(section.formErrors).toEqual([]);
+	});
+});
+
+describe('ContractSection for a contractor (#4389)', () => {
+	const soldAs = `${path}/sold-as`;
+	const contractor = { session: () => ({ ...session, roles: ['doula'], isContractor: true }) };
+	const selling =
+		(sold: { price: boolean; hour: boolean; overnight: boolean }): Answer =>
+		(called) =>
+			called === soldAs ? jsonResponse(sold) : undefined;
+
+	it('asks what is sold, never the rates, and creates', async () => {
+		const { section } = setup({
+			engagement: { hasContract: false },
+			screen: contractor,
+			answer: selling({ price: true, hour: false, overnight: false })
+		});
+
+		await section.load();
+
+		expect(asked()).toEqual([soldAs]);
+		expect(section.canCreate).toBe(true);
+		expect(section.isRateMissing).toBe(false);
+		expect(section.error).toBe('');
+	});
+
+	it('asks for hours, and holds no rate, where care is sold by the hour', async () => {
+		const { section } = setup({
+			engagement: { hasContract: false, kind: 'postpartum' },
+			screen: contractor,
+			answer: selling({ price: false, hour: true, overnight: true })
+		});
+
+		await section.load();
+
+		expect(section.termsOffer).toEqual({ soldBy: ['hour'], hasOvernight: true });
+		expect(section.terms).toMatchObject({ price: '', hourlyRate: '', overnightRate: '' });
+		expect(section.canCreate).toBe(true);
+	});
+
+	it('creates none, and offers the read again, where what is sold could not be read', async () => {
+		const { section } = setup({
+			engagement: { hasContract: false },
+			screen: contractor,
+			answer: (called) => (called === soldAs ? jsonResponse({ message: 'down' }, 500) : undefined)
+		});
+
+		await section.load();
+
+		expect(section.isRatesUnread).toBe(true);
+		expect(section.canCreate).toBe(false);
 	});
 });

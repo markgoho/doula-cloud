@@ -1717,6 +1717,12 @@ export interface ContractResponse {
 	revision?: string;
 }
 
+export interface ContractSoldAs {
+	price: boolean;
+	hour: boolean;
+	overnight: boolean;
+}
+
 export interface ContractsClientGlance {
 	status: string;
 	signedAt?: string;
@@ -3858,6 +3864,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsListInvoicesResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block': PaymentsMedicaidBlock;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/pdf': Blob;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/sold-as': ContractSoldAs;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/doula-fees': FeepaymentListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes': HandoffListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages': MessageListResponse;
