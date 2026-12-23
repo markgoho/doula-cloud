@@ -11,7 +11,7 @@ describe('hasSecondFactorToRecover', () => {
 		expect(fetcher.mock.calls[0]?.[0]).toBe('/api/practices/practice-1/staff/staff-9/mfa-recovery');
 	});
 
-	it('throws what the endpoint said when it could not check', async () => {
+	it('throws when the endpoint could not check', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'Try again.' }, 502));
 
 		await expect(hasSecondFactorToRecover(fetcher, 'practice-1', 'staff-9')).rejects.toThrow(SERVICE_PROBLEM);
