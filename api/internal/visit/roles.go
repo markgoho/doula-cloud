@@ -221,8 +221,9 @@ func grantAssignee(w http.ResponseWriter, r *http.Request, c staffauth.Call, eng
 // she is not mailed twice for one act, and "added to a visit" otherwise.
 // The "added to a client" mail is attachment.Grant's, queued by
 // grantAssignee, so putOn queues nothing here. It reports whether she
-// has an email queued for this act.
-func queueAssigneeNotice(r *http.Request, c staffauth.Call, visitID, staffID string, putOn bool) (bool, error) {
+// has an email queued for this act. visitIDs is the whole set when several
+// Visits were put on her at once (#4051).
+func queueAssigneeNotice(r *http.Request, c staffauth.Call, visitID, staffID string, putOn bool, visitIDs ...string) (bool, error) {
 	if staffID == c.StaffID {
 		return false, nil
 	}
@@ -235,6 +236,7 @@ func queueAssigneeNotice(r *http.Request, c staffauth.Call, visitID, staffID str
 		Kind:             staffnotice.KindVisitReassignedTo,
 		SubjectID:        visitID,
 		TriggeredBy:      c.StaffID,
+		VisitIDs:         visitIDs,
 	}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return false, fmt.Errorf("visit: queue assignee notice: %w", err)

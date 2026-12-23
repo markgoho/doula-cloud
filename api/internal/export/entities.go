@@ -192,6 +192,15 @@ func entities() []entity {
 			         ORDER BY requested_at, id`,
 		},
 		{
+			file:        "visit_list_item.csv",
+			description: "Every item on the lists kept for a next Visit, with who added it and the Visit it was done for. An item with no added_by_staff_id was added by the Client. The items of a Client who was erased are already gone.",
+			header:      []string{"id", colEngagementID, "body", "added_at", "added_by_staff_id", "changed_at", "done_at", "done_by_staff_id", colVisitID},
+			query: `SELECT id::text, engagement_id::text, body, added_at::text, added_by_staff_id::text, changed_at::text,
+			               done_at::text, done_by_staff_id::text, done_visit_id::text
+			          FROM visit_list_items WHERE practice_id = $1
+			         ORDER BY added_at, id`,
+		},
+		{
 			// access_code_digest is key material (EraseHandler's own
 			// exclusion list applies just as much to an unused Offer) and
 			// is deliberately not selected here.

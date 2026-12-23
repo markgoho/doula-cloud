@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,6 +15,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/visitrequest"
@@ -232,6 +234,30 @@ func (p Plan) holds(at time.Time) bool {
 	return p.End != nil && at.After(*p.Start) && at.Before(*p.End)
 }
 
+func (p Plan) isOver(now time.Time) bool {
+	end := p.Start
+	if p.End != nil {
+		end = p.End
+	}
+	return !end.After(now)
+}
+
+// soonestReadsFirst gives each Visit's Activity entry an id. The entries share
+// one instant and every ledger reads the newest first, the highest id first
+// within an instant, so the soonest Visit takes the highest.
+func soonestReadsFirst(soonestFirst []plannedVisit) map[string]string {
+	ids := make([]string, len(soonestFirst))
+	for i := range ids {
+		ids[i] = uuid.NewString()
+	}
+	slices.SortFunc(ids, func(a, b string) int { return strings.Compare(b, a) })
+	byVisit := make(map[string]string, len(ids))
+	for i, v := range soonestFirst {
+		byVisit[v.id] = ids[i]
+	}
+	return byVisit
+}
+
 func staffName(ctx context.Context, tx *sql.Tx, staffID string) (string, error) {
 	var name string
 	if err := tx.QueryRowContext(ctx, `SELECT name FROM staff WHERE id = $1`, staffID).Scan(&name); err != nil {
@@ -246,6 +272,8 @@ func staffName(ctx context.Context, tx *sql.Tx, staffID string) (string, error) 
 // Notification and the Engagement's move to active on the soonest Visit. It
 // returns who was emailed.
 func addBatch(w http.ResponseWriter, r *http.Request, c staffauth.Call, visits []plannedVisit) (notified []string, ok bool) {
+	soonestFirst := slices.SortedStableFunc(slices.Values(visits), func(a, b plannedVisit) int { return a.plan.Start.Compare(*b.plan.Start) })
+	entryIDs := soonestReadsFirst(soonestFirst)
 	ids := make([]string, 0, len(visits))
 	for _, v := range visits {
 		if _, err := c.Tx.ExecContext(r.Context(),
@@ -260,14 +288,20 @@ func addBatch(w http.ResponseWriter, r *http.Request, c staffauth.Call, visits [
 		if len(visits) > 1 {
 			diff[activity.DiffKeyVisitsAddedTogether] = len(visits)
 		}
-		if !recordVisitActivity(w, r, c, c.EngagementID, v.id, activity.ActionVisitLogged, diff) {
+		if !recordVisitActivityAs(w, r, c, c.EngagementID, v.id, entryIDs[v.id], activity.ActionVisitLogged, diff) {
 			// coverage:ignore reason: recordVisitActivity only reports false on a DB write failure, not exercised by unit tests
 			return nil, false
 		}
 		ids = append(ids, v.id)
 	}
 
-	soonestFirst := slices.SortedStableFunc(slices.Values(visits), func(a, b plannedVisit) int { return a.plan.Start.Compare(*b.plan.Start) })
+	now := clock.Now(r.Context())
+	ahead := map[string][]string{}
+	for _, v := range soonestFirst {
+		if !v.plan.isOver(now) {
+			ahead[v.who.staffID] = append(ahead[v.who.staffID], v.id)
+		}
+	}
 	notified = []string{}
 	seen := map[string]bool{}
 	for _, v := range soonestFirst {
@@ -280,7 +314,14 @@ func addBatch(w http.ResponseWriter, r *http.Request, c staffauth.Call, visits [
 			// coverage:ignore reason: grantAssignee only reports false on a DB write failure, not exercised by unit tests
 			return nil, false
 		}
-		queued, err := queueAssigneeNotice(r, c, v.id, v.who.staffID, putOn)
+		toCome := ahead[v.who.staffID]
+		about := v.id
+		if len(toCome) > 0 {
+			about = toCome[0]
+		} else if !putOn {
+			continue
+		}
+		queued, err := queueAssigneeNotice(r, c, about, v.who.staffID, putOn, toCome...)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

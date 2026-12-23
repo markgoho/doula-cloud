@@ -77,6 +77,10 @@ type Entry struct {
 	// the server's clock.Now(ctx) (#1547's agreement at signup). Zero keeps
 	// the column's DEFAULT now(), which every other write site uses.
 	CreatedAt time.Time
+	// ID is the row's id, when its write site has to choose it: every reader
+	// orders rows of one instant by id, so several rows written together read
+	// in the order of their ids (#4051). Empty lets the database choose.
+	ID string
 }
 
 // RecordOption configures a Record call. ScopedTo is the only one.
@@ -228,10 +232,10 @@ func RecordID(ctx context.Context, tx *sql.Tx, e Entry, opts ...RecordOption) (s
 	var id string
 	err := tx.QueryRowContext(ctx,
 		`INSERT INTO activity
-		     (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, actor_client_id, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6::activity_actor_kind, $7, $8, coalesce($9, now()))
+		     (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id, actor_client_id, created_at, id)
+		 VALUES ($1, $2, $3, $4, $5, $6::activity_actor_kind, $7, $8, coalesce($9, now()), coalesce(NULLIF($10, '')::uuid, gen_random_uuid()))
 		 RETURNING id`,
-		e.PracticeID, e.SubjectKind, e.SubjectID, e.Action, []byte(diff), string(e.Actor.Kind), staffID, clientID, createdAt,
+		e.PracticeID, e.SubjectKind, e.SubjectID, e.Action, []byte(diff), string(e.Actor.Kind), staffID, clientID, createdAt, e.ID,
 	).Scan(&id)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {

@@ -98,6 +98,9 @@ type erasureScope struct {
 	// nobody can add a Visit for a Client who is gone. The days she asked
 	// for stay, as the Engagement's own dates do.
 	VisitRequests int `json:"visitRequests,omitzero"`
+	// VisitListItems counts the items on the list for a Visit (#3934) this
+	// erasure deleted, whoever added them.
+	VisitListItems int `json:"visitListItems,omitzero"`
 	// AbsorbedRecords counts the tombstoned records this erasure reached
 	// through her merged_into chain (#813): each one redacted and its own
 	// data key shredded. It is
@@ -379,6 +382,12 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		return ErasureResponse{}, err
 	}
 
+	visitListItems, err := eraseVisitListItems(ctx, tx, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ErasureResponse{}, err
+	}
+
 	noticeAddresses, err := redactNoticeAddresses(ctx, tx, clientID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -416,6 +425,7 @@ func erase(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor a
 		Superbills:                  superbills,
 		ConsultationRequestMessages: requestMessages,
 		VisitRequests:               visitRequests,
+		VisitListItems:              visitListItems,
 		NoticeAddresses:             noticeAddresses,
 		ClaimFiles:                  claimFiles,
 		AbsorbedRecords:             absorbed,
@@ -743,6 +753,13 @@ func redactVisitRequests(ctx context.Context, tx *sql.Tx, clientID string, now t
 		return 0, fmt.Errorf("client: count redacted visit requests: %w", err)
 	}
 	return int(n), nil
+}
+
+// eraseVisitListItems deletes every item on the list for a Visit under one of
+// clientID's Engagements (#3934), whoever added it.
+func eraseVisitListItems(ctx context.Context, tx *sql.Tx, clientID string) (int, error) {
+	return redactAll(ctx, tx, "visit list items", clientID,
+		`DELETE FROM visit_list_items WHERE engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
 }
 
 // redactNoticeAddresses empties the copy of her email address each notice to

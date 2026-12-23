@@ -22,6 +22,7 @@
 		type Visit
 	} from '#lib/engagementDetail.js';
 	import { assigneeBlock, unnameableHint, visitAssigneeOptions, type VisitAssignee } from '#lib/staff.js';
+	import { addStaffItem, markItemDone, staffItems } from '#lib/visitList.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
@@ -43,6 +44,7 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import VisitList from '#lib/components/organisms/VisitList.svelte';
 	import AddVisitDrawer from '#lib/components/organisms/AddVisitDrawer.svelte';
 	import MoveVisitDrawer from '#lib/components/organisms/MoveVisitDrawer.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
@@ -57,6 +59,10 @@
 		Every Visit still to come and every unscheduled one, as the first page of the read names them. `visits` holds the Earlier run alone.
 		*/
 		upcoming: Visit[];
+		/**
+		The open items of the list for the next Visit (#3934), while no Visit is to come.
+		*/
+		waitingListItems?: Visit['listItems'];
 		visitsLoad: Pick<SectionState<unknown>, 'error' | 'hasSettled'>;
 		lastVisit: Visit | undefined;
 		doulas: VisitAssignee[] | undefined;
@@ -76,6 +82,7 @@
 		reference,
 		visits,
 		upcoming,
+		waitingListItems = [],
 		visitsLoad,
 		lastVisit,
 		doulas,
@@ -186,6 +193,11 @@
 
 	const actName = (act: string, visit: Visit) =>
 		visit.scheduledAt ? `${act} on ${formatPlannedVisit(visit, timeZone)}` : `${act} not yet scheduled`;
+
+	async function afterListAct() {
+		await loadVisits();
+		await loadActivity();
+	}
 
 	const visitEntryId = (visit: Visit) => `visit-${visit.visitId}`;
 	const focusVisitEntry = (visit: Visit) => {
@@ -682,6 +694,9 @@
 			{#if visit.notes}
 				<p class="visit-note">{visit.notes}</p>
 			{/if}
+			{#if visit.takesListItems || visit.listItems?.length}
+				{@render visitList(visit.listItems ?? [], Boolean(visit.takesListItems) && !isClientErased)}
+			{/if}
 		{/snippet}
 		{#snippet form()}
 			{#if changingVisit?.visitId === visit.visitId}
@@ -691,6 +706,24 @@
 			{/if}
 		{/snippet}
 	</SwapEntry>
+{/snippet}
+
+{#snippet visitList(items: NonNullable<Visit['listItems']>, canAdd: boolean, note?: string)}
+	<VisitList
+		items={staffItems(items, timeZone)}
+		level={4}
+		{note}
+		{canAdd}
+		onAdd={async (text) => {
+			await addStaffItem(apiFetchWithSession, reference, text);
+			await afterListAct();
+		}}
+		onMarkDone={async (itemId) => {
+			await markItemDone(apiFetchWithSession, reference, itemId);
+			await afterListAct();
+		}}
+		onMovedOn={loadVisits}
+	/>
 {/snippet}
 
 {#snippet addSeveral()}
@@ -755,6 +788,9 @@
 			</ul>
 		{:else}
 			<Text text="No Visit scheduled." />
+		{/if}
+		{#if waitingListItems.length > 0}
+			{@render visitList(waitingListItems, false, 'Kept for the next Visit')}
 		{/if}
 		{#if earlierVisits.length > 0 || visits.hasMore}
 			<Heading level={3} text="Earlier" />

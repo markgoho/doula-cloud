@@ -63,6 +63,11 @@ const TITLES: Record<string, string> = {
 	visit_type_set: 'Visit type changed',
 	visit_place_set: 'Visit place changed',
 
+	visit_list_item_added: 'Visit list item added',
+	visit_list_item_changed: 'Visit list item changed',
+	visit_list_item_removed: 'Visit list item removed',
+	visit_list_item_done: 'Visit list item done',
+
 	visit_requested: 'Visit requested',
 	visit_request_changed: 'Visit request changed',
 	visit_request_canceled: 'Visit request canceled',

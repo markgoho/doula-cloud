@@ -75,6 +75,10 @@ type Notice struct {
 	Kind             Kind
 	SubjectID        string
 	TriggeredBy      string
+	// VisitIDs is every Visit a KindVisitReassignedTo notice covers, when
+	// they were added together (#4051). The mail is then about the soonest
+	// that is still the recipient's and still to come.
+	VisitIDs []string
 }
 
 // Queue writes a pending row for n in tx, the transaction that made the
@@ -85,10 +89,10 @@ func Queue(ctx context.Context, tx *sql.Tx, n Notice) error {
 	now := clock.Now(ctx)
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO staff_notice_outbox
-		     (practice_id, recipient_staff_id, kind, subject_id, triggered_by_staff_id, next_attempt_at, created_at)
-		 VALUES ($1, $2, $3::staff_notice_kind, $4, NULLIF($5, '')::uuid, $6, $6)
+		     (practice_id, recipient_staff_id, kind, subject_id, triggered_by_staff_id, next_attempt_at, created_at, visit_ids)
+		 VALUES ($1, $2, $3::staff_notice_kind, $4, NULLIF($5, '')::uuid, $6, $6, $7::uuid[])
 		 ON CONFLICT (kind, subject_id, recipient_staff_id) WHERE status = 'pending' DO NOTHING`,
-		n.PracticeID, n.RecipientStaffID, string(n.Kind), n.SubjectID, n.TriggeredBy, now,
+		n.PracticeID, n.RecipientStaffID, string(n.Kind), n.SubjectID, n.TriggeredBy, now, n.VisitIDs,
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("staffnotice: queue: %w", err)
@@ -120,6 +124,7 @@ type pendingRow struct {
 	isMember     bool
 	isContractor bool
 	timezone     string
+	isVisitSet   bool
 }
 
 const claimQuery = `SELECT o.id, o.attempt_count, o.id, o.practice_id, o.recipient_staff_id, o.kind::text, o.subject_id, s.email,
@@ -128,7 +133,8 @@ const claimQuery = `SELECT o.id, o.attempt_count, o.id, o.practice_id, o.recipie
 	        p.timezone,
 	        EXISTS (SELECT 1 FROM practice_memberships pm
 	                 WHERE pm.practice_id = o.practice_id AND pm.staff_id = o.recipient_staff_id
-	                   AND pm.employment_type = 'contractor' AND NOT ('owner' = ANY(pm.roles) OR 'admin' = ANY(pm.roles)))
+	                   AND pm.employment_type = 'contractor' AND NOT ('owner' = ANY(pm.roles) OR 'admin' = ANY(pm.roles))),
+	        o.visit_ids IS NOT NULL
 	   FROM staff_notice_outbox o
 	   JOIN staff s ON s.id = o.recipient_staff_id
 	   JOIN practices p ON p.id = o.practice_id
@@ -142,7 +148,7 @@ func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 	var p pendingRow
 	var kind string
 	if err := rows.Scan(&meta.ID, &meta.AttemptCount, &p.id, &p.practiceID, &p.recipientID, &kind, &p.subjectID,
-		&p.address, &p.isMember, &p.timezone, &p.isContractor); err != nil {
+		&p.address, &p.isMember, &p.timezone, &p.isContractor, &p.isVisitSet); err != nil {
 		// coverage:ignore reason: DB scan failure, not exercised by unit tests
 		return meta, p, fmt.Errorf("staffnotice: scan outbox row: %w", err)
 	}
@@ -195,6 +201,19 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + p.subjectID
 			subject, text = takenOffEngagementSubject, takenOffEngagementText(link, p.isContractor)
 		case KindVisitReassignedTo, KindVisitReassignedFrom:
+			if p.isVisitSet {
+				engagementID, visitID, err := soonestOfSet(ctx, tx, p.id, p.recipientID, now)
+				if err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					return "", "", "", err
+				}
+				if visitID == "" {
+					return "", "", "", outbox.ErrAlreadyDone
+				}
+				link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID + "#visit-" + visitID
+				subject, text = visitReassignedToSubject, visitReassignedToText(link)
+				break
+			}
 			engagementID, isHers, err := visitHolder(ctx, tx, p.subjectID, p.recipientID)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -353,6 +372,26 @@ func visitHolder(ctx context.Context, tx *sql.Tx, visitID, staffID string) (stri
 		return "", false, fmt.Errorf("staffnotice: read visit: %w", err)
 	}
 	return engagementID, holder == staffID, nil
+}
+
+// soonestOfSet reports the soonest Visit of noticeID's set that is staffID's
+// and not over at now, and the Engagement it is on, or neither when none is
+// left. Read through the same policy as visitHolder.
+func soonestOfSet(ctx context.Context, tx *sql.Tx, noticeID, staffID string, now time.Time) (engagementID, visitID string, err error) {
+	err = tx.QueryRowContext(ctx,
+		`SELECT v.engagement_id, v.id FROM staff_notice_outbox o
+		   JOIN visits v ON v.id = ANY(o.visit_ids)
+		  WHERE o.id = $1 AND v.staff_id = $2 AND COALESCE(v.scheduled_end_at, v.scheduled_at) > $3
+		  ORDER BY v.scheduled_at, v.id LIMIT 1`, noticeID, staffID, now,
+	).Scan(&engagementID, &visitID)
+	if err == sql.ErrNoRows {
+		return "", "", nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", "", fmt.Errorf("staffnotice: read soonest visit: %w", err)
+	}
+	return engagementID, visitID, nil
 }
 
 // voidRequestState reports the Engagement a void request is on and how it

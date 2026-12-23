@@ -59,6 +59,8 @@
 		type VisitRequest,
 		type VisitRequestState
 	} from '#lib/visitRequest.js';
+	import { addPortalItem, changePortalItem, loadVisitList, portalItems, removePortalItem, type PortalVisitList } from '#lib/visitList.js';
+	import VisitList from '#lib/components/organisms/VisitList.svelte';
 	import VisitRequestDrawer from '#lib/components/organisms/VisitRequestDrawer.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
@@ -87,6 +89,7 @@
 		activity: ListRead<ActivityEntry>;
 		visits: ListRead<PortalVisit>;
 		visitRequest: { state: VisitRequestState } | { error: string };
+		visitList: PortalVisitList | { error: string };
 	};
 	const care = new PageRead<HubRead>({ hold: 'portal-hub', holdSearch: [] });
 	const detail = $derived(care.value?.detail);
@@ -137,14 +140,23 @@
 		}
 	}
 
-	async function readVisitRequest(engagementId: string): Promise<HubRead['visitRequest']> {
+	async function orItsError<Read>(read: () => Promise<Read>, failure: string): Promise<Read | { error: string }> {
 		try {
-			return { state: await loadVisitRequest(apiFetchWithSession, engagementId) };
+			return await read();
 		} catch (error_) {
 			if (isRefusedRead(error_)) throw error_;
-			return { error: error_ instanceof Error ? error_.message : 'Failed to load your visit request' };
+			return { error: error_ instanceof Error ? error_.message : failure };
 		}
 	}
+
+	const readVisitRequest = (engagementId: string): Promise<HubRead['visitRequest']> =>
+		orItsError(
+			async () => ({ state: await loadVisitRequest(apiFetchWithSession, engagementId) }),
+			'Failed to load your visit request'
+		);
+
+	const readVisitList = (engagementId: string): Promise<HubRead['visitList']> =>
+		orItsError(() => loadVisitList(apiFetchWithSession, engagementId), 'Failed to load your list');
 
 	/*
 	 * Read here rather than by invalidating the layout: a link pressed while
@@ -191,17 +203,18 @@
 		// A refreshed read that never answered is the service's problem,
 		// said as such, rather than a Skeleton that stands for good.
 		await care.load(async () => {
-			const [detailRead, activityRead, visitsRead, requestRead] = await Promise.all([
+			const [detailRead, activityRead, visitsRead, requestRead, listRead] = await Promise.all([
 				readDetail(engagementId),
 				readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity'),
 				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits'),
-				readVisitRequest(engagementId)
+				readVisitRequest(engagementId),
+				readVisitList(engagementId)
 			]);
 			rememberPortalPictures(engagementId, [
 				detailRead.lastMessage?.senderPicture,
 				...detailRead.doulas.map((doula) => doula.picture)
 			]);
-			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead };
+			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead, visitList: listRead };
 		}, () => SERVICE_PROBLEM);
 	});
 
@@ -238,6 +251,18 @@
 	function setRequest(state: VisitRequestState) {
 		const read = care.value;
 		if (read) care.set({ ...read, visitRequest: { state } });
+	}
+
+	const visitList = $derived(care.value?.visitList);
+	const listError = $derived(visitList && 'error' in visitList ? visitList.error : '');
+	const shownList = $derived(
+		visitList && 'items' in visitList && (visitList.canAdd || visitList.items.length > 0) ? visitList : undefined
+	);
+
+	async function rereadList() {
+		const read = await readVisitList(page.params.engagementId!);
+		const current = care.value;
+		if (current) care.set({ ...current, visitList: read });
 	}
 
 	async function saved(request: VisitRequest) {
@@ -369,7 +394,7 @@
 				</section>
 			{/if}
 
-			{#if visitsError || next || askState?.request || askState?.canAsk || requestError}
+			{#if visitsError || next || askState?.request || askState?.canAsk || requestError || listError || shownList}
 				<section>
 					<Heading level={2} text={visitsError || next ? NEXT_VISIT_HEADING : VISITS_HEADING} />
 					{#if visitsError}
@@ -379,6 +404,32 @@
 						{#if zoneNote}
 							<Text text={zoneNote} tone="muted" />
 						{/if}
+					{/if}
+					{#if listError}
+						<Notice variant="error" message={listError} />
+					{:else if shownList}
+						<div class="kept">
+							<VisitList
+								items={portalItems(shownList)}
+								level={3}
+								note={next ? 'Questions and topics for this visit' : 'Kept for your next visit'}
+								canAdd={shownList.canAdd}
+								canChange={!shownList.hasEnded}
+								onAdd={async (text) => {
+									await addPortalItem(apiFetchWithSession, page.params.engagementId!, text);
+									await rereadList();
+								}}
+								onChange={async (itemId, words) => {
+									await changePortalItem(apiFetchWithSession, page.params.engagementId!, itemId, words);
+									await rereadList();
+								}}
+								onRemove={async (itemId) => {
+									await removePortalItem(apiFetchWithSession, page.params.engagementId!, itemId);
+									await rereadList();
+								}}
+								onMovedOn={rereadList}
+							/>
+						</div>
 					{/if}
 					{#if said}
 						<Notice variant="status" message={said.text} isFocusedOnAppear={said.isFocused} />
@@ -571,6 +622,12 @@
 			flex-direction: column;
 			align-items: flex-start;
 			gap: var(--space-4);
+			padding: var(--space-5);
+			border-radius: var(--radius-card);
+			background-color: var(--color-surface-container);
+		}
+
+		.kept {
 			padding: var(--space-5);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);

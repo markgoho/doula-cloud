@@ -741,6 +741,19 @@ func TestSeedVisitRequest(t *testing.T) {
 	}
 }
 
+// TestSeedVisitListItem proves the item lands open and the Client's own.
+func TestSeedVisitListItem(t *testing.T) {
+	db := testdb.New(t)
+	_, engagementID := testdb.SeedEngagement(t, db, testdb.SeedPractice(t, db, "Seed Visit List Item Test Practice"))
+
+	id := testdb.SeedVisitListItem(t, db, engagementID, "The car seat")
+
+	if got := testdb.Scalar[string](t, db.Admin,
+		`SELECT body FROM visit_list_items WHERE id = $1 AND engagement_id = $2 AND done_at IS NULL AND added_by_staff_id IS NULL`, id, engagementID); got != "The car seat" {
+		t.Fatalf("body = %q, want the text given", got)
+	}
+}
+
 // TestAttachPortalUser proves the client_portal_users row lands pointed
 // at the given Portal Account and Client -- the shape a multi-Practice
 // Portal Account's second (and later) row takes (#309, ADR-0015).

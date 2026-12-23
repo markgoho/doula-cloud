@@ -246,6 +246,13 @@ const CLIENT_ACTIVITY_PHRASES: Record<string, string> = {
 	visit_notes_edited: 'Notes on a visit were updated.',
 	visit_timing_recorded: "A visit's start and length were recorded.",
 
+	// The list for the next visit (#3934). Either side adds, so the first
+	// names nobody; the entry's own Who says which.
+	visit_list_item_added: 'An item was added to the list for your visit.',
+	visit_list_item_changed: 'You changed an item on the list for your visit.',
+	visit_list_item_removed: 'You removed an item from the list for your visit.',
+	visit_list_item_done: 'An item on the list for your visit was marked done.',
+
 	// Her asks for a visit. The last two are the Practice's: a visit added
 	// for her request, and a request it closed by a reply or by ending
 	// care. Neither says why, so each holds after a loss.

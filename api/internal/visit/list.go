@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/visitlist"
 )
 
 // pageSize is the fixed number of Visits returned per page, matching
@@ -53,6 +54,12 @@ type Visit struct {
 	// IsOffEngagement is true for a Visit not yet happened (future or undated) whose Doula has been taken
 	// off the Engagement (#2596, off_engagement.go).
 	IsOffEngagement bool `json:"isOffEngagement"`
+	// ListItems is the list kept for this Visit (#3934): the items done for
+	// it and, on the next Visit, every open one. TakesListItems is true on the
+	// next Visit alone, while care has not ended. ListHandler sets both on
+	// Upcoming and Items.
+	ListItems      []visitlist.Item `json:"listItems,omitempty"`
+	TakesListItems bool             `json:"takesListItems,omitzero"`
 }
 
 // ListResponse is the standard cursor-pagination envelope from
@@ -78,6 +85,9 @@ type ListResponse struct {
 	// which rows the first page held. Present on the first page only, and
 	// only where such a Visit exists.
 	Last *Visit `json:"last,omitempty"`
+	// WaitingListItems is every open item when no Visit is to come (#3934).
+	// They go on the next one added. On the first page only.
+	WaitingListItems []visitlist.Item `json:"waitingListItems,omitempty"`
 }
 
 // ListHandler lists Visits under an Engagement, regardless of which Doula
@@ -110,6 +120,7 @@ func PageHandler() apierr.Endpoint[ListResponse] {
 }
 
 func serveVisits(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call, cursor string) {
+	ctx := r.Context()
 	var next, last *Visit
 	upcoming := []Visit{}
 	page, ok := pagecursor.FetchFrom(w, cursor, "invalid cursor", pageSize,
@@ -118,26 +129,26 @@ func serveVisits(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call
 			// it types against the same Practice's day (#953). The zone comes
 			// from practicetimezone, which owns it for every calendar-day
 			// comparison in the BFF rather than only for this one (#1166).
-			zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
+			zone, err := practicetimezone.Load(ctx, c.Tx, c.PracticeID)
 			if err != nil {
 				return nil, err //nolint:wrapcheck // Fetch turns any error into the 500
 			}
 			if after == nil {
 				// #2755: the first page also names the Visit that is next.
-				if next, err = nextVisit(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+				if next, err = nextVisit(ctx, c.Tx, c.EngagementID, zone); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, err
 				}
-				if last, err = lastVisit(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+				if last, err = lastVisit(ctx, c.Tx, c.EngagementID, zone); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, err
 				}
-				if upcoming, err = upcomingVisits(r.Context(), c.Tx, c.EngagementID, zone); err != nil {
+				if upcoming, err = upcomingVisits(ctx, c.Tx, c.EngagementID, zone); err != nil {
 					// coverage:ignore reason: DB query failure, not exercised by unit tests
 					return nil, err
 				}
 			}
-			return listEarlierVisits(r.Context(), c.Tx, c.EngagementID, after, zone)
+			return listEarlierVisits(ctx, c.Tx, c.EngagementID, after, zone)
 		},
 		func(v Visit) (time.Time, string) { return *v.ScheduledAt, v.VisitID })
 	if !ok {
@@ -145,7 +156,51 @@ func serveVisits(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call
 	}
 
 	resp := ListResponse{Upcoming: upcoming, Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Next: next, Last: last}
+	if err := addLists(ctx, c.Tx, c.EngagementID, &resp, cursor == ""); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
 	w.JSON(http.StatusOK, resp)
+}
+
+// addLists puts each Visit's list on it (#3934).
+func addLists(ctx context.Context, tx *sql.Tx, engagementID string, resp *ListResponse, isFirstPage bool) error {
+	byID := map[string]*Visit{}
+	ids := []string{}
+	for _, run := range [][]Visit{resp.Upcoming, resp.Items} {
+		for i := range run {
+			byID[run[i].VisitID] = &run[i]
+			ids = append(ids, run[i].VisitID)
+		}
+	}
+	done, err := visitlist.ForVisits(ctx, tx, engagementID, ids)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("visit: read lists: %w", err)
+	}
+	for id, items := range done {
+		byID[id].ListItems = items
+	}
+	if !isFirstPage {
+		return nil
+	}
+	open, takesMore, err := visitlist.Open(ctx, tx, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("visit: read open list: %w", err)
+	}
+	var next *Visit
+	if resp.Next != nil {
+		next = byID[resp.Next.VisitID]
+	}
+	if next == nil {
+		resp.WaitingListItems = open
+		return nil
+	}
+	next.ListItems = append(open, next.ListItems...)
+	next.TakesListItems = takesMore
+	return nil
 }
 
 // listEarlierVisits is filtered by engagementID explicitly, on top of the RLS
@@ -210,8 +265,7 @@ const visitSelect = `SELECT v.id, v.staff_id, s.name, v.created_at, v.scheduled_
 // Engagement filter as the list.
 func nextVisit(ctx context.Context, tx *sql.Tx, engagementID string, zone *time.Location) (*Visit, error) {
 	list, err := queryVisits(ctx, tx, visitSelect+`
-		 WHERE v.engagement_id = $1 AND COALESCE(v.scheduled_end_at, v.scheduled_at) >= $2
-		 ORDER BY v.scheduled_at, v.id LIMIT 1`, []any{engagementID, clock.Now(ctx)}, zone)
+		 WHERE v.engagement_id = $1`+visitlist.ComingFirst, []any{engagementID, clock.Now(ctx)}, zone)
 	if err != nil || len(list) == 0 {
 		return nil, err
 	}

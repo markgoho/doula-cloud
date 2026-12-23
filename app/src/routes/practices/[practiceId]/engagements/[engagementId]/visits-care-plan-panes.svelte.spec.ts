@@ -56,6 +56,7 @@ const failure = createRawSnippet((what: () => string) => ({
 async function renderVisits(
 	options: {
 		upcoming?: Visit[];
+		waitingListItems?: Visit['listItems'];
 		items?: Visit[];
 		hasMore?: boolean;
 		loadPage?: () => Promise<{ items: Visit[]; hasMore: boolean }>;
@@ -82,6 +83,7 @@ async function renderVisits(
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 		visits,
 		upcoming: options.upcoming ?? [],
+		waitingListItems: options.waitingListItems,
 		visitsLoad,
 		lastVisit: undefined,
 		doulas: options.doulas,
@@ -727,5 +729,38 @@ describe('Care Plan: a refused save keeps what was typed and names the field (it
 		await expect
 			.element(testPage.getByRole('link', { name: 'We could not save the answer.' }))
 			.toHaveAttribute('href', expect.stringMatching(/-music$/));
+	});
+});
+
+const list = () => testPage.getByRole('group', { name: 'To go over' });
+
+describe('the list for the next Visit', () => {
+	const asked = { itemId: 'item-1', text: 'Night feeds', addedBy: 'Jordan Client', addedAt: '2026-12-17T15:00:00Z' };
+
+	it('is on the Visit that takes it, where Staff add to it and mark an item done', async () => {
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse(asked)));
+		const { loadVisits, loadActivity } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked] }, unscheduled] });
+		await expect.element(list().getByText(/^Added by Jordan Client, Dec 17/)).toBeVisible();
+
+		await list().getByRole('button', { name: 'Mark done: Night feeds' }).click();
+		await expect.element(list().getByText('Marked done')).toBeVisible();
+		await list().getByRole('button', { name: 'Add to the list' }).click();
+		await list().getByLabelText('Add to the list').fill('Car seat');
+		await list().getByRole('button', { name: 'Add', exact: true }).click();
+		await expect.element(list().getByText('Added', { exact: true })).toBeVisible();
+
+		expect(apiFetchWithSession.mock.calls.map(([path]) => path)).toEqual([
+			'/api/practices/practice-1/engagements/engagement-1/visit-list/item-1/done',
+			'/api/practices/practice-1/engagements/engagement-1/visit-list'
+		]);
+		expect(loadVisits).toHaveBeenCalledTimes(2);
+		expect(loadActivity).toHaveBeenCalledTimes(2);
+	});
+
+	it('shows what is waiting while no Visit is to come, with nothing to add', async () => {
+		await renderVisits({ waitingListItems: [asked] });
+		await expect.element(list().getByText('Kept for the next Visit')).toBeVisible();
+		await expect.element(list().getByRole('button', { name: 'Mark done: Night feeds' })).toBeVisible();
+		await expect.element(list().getByRole('button', { name: 'Add to the list' })).not.toBeInTheDocument();
 	});
 });

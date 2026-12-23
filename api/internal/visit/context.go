@@ -76,6 +76,12 @@ func lockVisit(w http.ResponseWriter, r *http.Request, tx *sql.Tx, query, visitI
 // writes the failure response itself and reports whether the request may
 // continue.
 func recordVisitActivity(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID, visitID string, action activity.EngagementAction, diff any) bool {
+	return recordVisitActivityAs(w, r, c, engagementID, visitID, "", action, diff)
+}
+
+// recordVisitActivityAs is recordVisitActivity for an entry whose id the
+// caller chooses.
+func recordVisitActivityAs(w http.ResponseWriter, r *http.Request, c staffauth.Call, engagementID, visitID, entryID string, action activity.EngagementAction, diff any) bool {
 	encoded, err := json.Marshal(diff)
 	if err != nil {
 		// coverage:ignore reason: every diff passed here is a map of strings, bools and times, which always marshals cleanly
@@ -83,6 +89,7 @@ func recordVisitActivity(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 		return false
 	}
 	if err := activity.Record(r.Context(), c.Tx, activity.Entry{
+		ID:          entryID,
 		PracticeID:  c.PracticeID,
 		SubjectKind: activity.SubjectEngagement,
 		SubjectID:   engagementID,

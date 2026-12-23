@@ -624,6 +624,21 @@ func SeedVisitRequest(t *testing.T, db *DB, engagementID string, days ...string)
 	return requestID
 }
 
+// SeedVisitListItem adds one open item the Client wrote to engagementID's list
+// for the next Visit (#3934).
+func SeedVisitListItem(t *testing.T, db *DB, engagementID, text string) (itemID string) {
+	t.Helper()
+	if err := db.Admin.QueryRowContext(t.Context(),
+		`INSERT INTO visit_list_items (practice_id, engagement_id, body, added_at)
+		 SELECT practice_id, id, $2, now() FROM engagements WHERE id = $1 RETURNING id`,
+		engagementID, text,
+	).Scan(&itemID); err != nil {
+		// coverage:ignore reason: fixture insert failure, not exercised by the happy-path test
+		t.Fatalf("testdb: seed visit list item for engagement %q: %v", engagementID, err)
+	}
+	return itemID
+}
+
 // SeedPortalUser mints a fresh Portal Account for identityUID and
 // attaches it to clientID -- the "a Client has an accepted portal user"
 // shape a half-dozen package tests each declared their own copy of.
