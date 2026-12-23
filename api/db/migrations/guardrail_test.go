@@ -4,8 +4,10 @@ import (
 	"embed"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // safetyFS holds the safety notes that attest to a row-dependent
@@ -361,13 +363,99 @@ func TestGrandfatheredListDoesNotGrow(t *testing.T) {
 }
 
 func TestNoTwoMigrationsShareAVersion(t *testing.T) {
-	seen := map[string]string{}
+	seen := map[int64]string{}
 	for _, name := range migrationFiles(t) {
-		version, _, _ := strings.Cut(name, "_")
+		prefix, _, _ := strings.Cut(name, "_")
+		version, err := strconv.ParseInt(prefix, 10, 64)
+		if err != nil {
+			t.Errorf("%s has no version: %v", name, err)
+			continue
+		}
 		if other, ok := seen[version]; ok {
-			t.Errorf("%s and %s share version %s: goose refuses to run either; rename the one that has not been applied to the next free number", other, name, version)
+			t.Errorf("%s and %s share version %d: goose refuses to run either; %s", other, name, version, renameToTimestamp)
 		}
 		seen[version] = name
+	}
+}
+
+// lastSequential is the highest five-digit version accepted. It is above
+// the highest one on trunk when #3946 landed so the pull requests then
+// open could keep theirs. It never goes up.
+const lastSequential = 299
+
+const (
+	timestampVersion  = "20060102150405"
+	timestampSkew     = time.Hour
+	renameToTimestamp = "rename the new one, giving it the output of `date -u +%Y%m%d%H%M%S` as its version"
+)
+
+func TestEveryNewMigrationIsVersionedByTimestamp(t *testing.T) {
+	now := time.Now()
+	for _, name := range migrationFiles(t) {
+		if problem := versionProblem(name, now); problem != "" {
+			t.Errorf("%s: %s; %s (docs/testing/api.md, \"Naming a migration\")", name, problem, renameToTimestamp)
+		}
+	}
+}
+
+func versionProblem(name string, now time.Time) string {
+	version, _, _ := strings.Cut(name, "_")
+	if len(version) == len("00001") {
+		n, err := strconv.Atoi(version)
+		if err != nil || n < 1 {
+			return "its version is not a number"
+		}
+		if n > lastSequential {
+			return fmt.Sprintf("sequential versions stop at %05d", lastSequential)
+		}
+		return ""
+	}
+	at, err := time.Parse(timestampVersion, version)
+	if err != nil || len(version) != len(timestampVersion) {
+		return "its version is not a 14-digit UTC timestamp"
+	}
+	if at.After(now.Add(timestampSkew)) {
+		return "its version is in the future"
+	}
+	return ""
+}
+
+func TestVersionProblem(t *testing.T) {
+	now := time.Date(2026, 12, 23, 4, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name    string
+		refused bool
+	}{
+		{"00001_first.sql", false},
+		{"00299_last_sequential.sql", false},
+		{"00300_next_number.sql", true},
+		{"99999_next_number.sql", true},
+		{"00000_zero.sql", true},
+		{"0029a_not_a_number.sql", true},
+		{"300_short.sql", true},
+		{"000300_six_digits.sql", true},
+		{"20261223040000_now.sql", false},
+		{"20261223045900_clock_a_little_ahead.sql", false},
+		{"20261223060000_local_time_ahead_of_utc.sql", true},
+		{"20261323040000_month_thirteen.sql", true},
+		{"20261223046000_minute_sixty.sql", true},
+		{"202612230400_no_seconds.sql", true},
+		{"20261223040000123_milliseconds.sql", true},
+		{"20261223040000.5_fraction.sql", true},
+		{"20261223040000.sql", true},
+		{"no_version.sql", true},
+	}
+	for _, c := range cases {
+		if got := versionProblem(c.name, now); (got != "") != c.refused {
+			t.Errorf("versionProblem(%q) = %q, want refused = %v", c.name, got, c.refused)
+		}
+	}
+}
+
+func TestSafetyNoteTakesTheMigrationsWholeName(t *testing.T) {
+	const want = "safety/20261223040000_example.md"
+	if got := safetyNotePath("20261223040000_example.sql"); got != want {
+		t.Errorf("safetyNotePath = %q, want %q", got, want)
 	}
 }
 

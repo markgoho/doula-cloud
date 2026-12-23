@@ -5,9 +5,19 @@ Testing is split by branch. Read the part for the tree you are changing; each se
 - **[Walk a screen locally](testing/walk-a-screen-locally.md)**: the Podman socket, the inline `DOCKER_HOST` form, one `app/` spec, `TZ=UTC`, the dev origin under a port offset, a seeded Staff member, Client and Engagement, signing in and landing on a Staff screen with a browser tool, and looking at it at 320px.
 - **[The standing test Practice on the deployed stack](testing/test-practice.md)**: the made-up Practice and its three Staff addresses, where the password and the Owner's authenticator secret are kept in Secret Manager, how to sign in, and the leftover walk accounts.
 - **[The pre-commit hook and the CI gates](testing/gates.md)**: "Pre-commit hook", "Formatting: which trees are gated, and by what", "Typecheck: which trees are gated, and by what", "`docs/`: the specs that read it run in their own CI job", "The memory this gate costs, and why the browser pool is capped" (with "Only one session runs this step at a time" and "When a commit is killed for memory"), "Coverage: 100% line coverage, with justified exceptions", and "Reading a failed CI run".
-- **[`api/` (Go)](testing/api.md)**: "lint with golangci-lint, matching CI exactly", "Toolchain versions: local must match CI exactly", "real Postgres for tests, container-engine-agnostic" (with "A due-time fixture must not compare two clocks"), "Reaping orphaned testcontainers", and "migrations via goose". Ryuk, testcontainers' own reaper, stays disabled locally because it is unreliable under rootless Podman; in its place every container a Go test starts carries the pid of its test process, and the `SessionStart` hook `.claude/hooks/testdb-reap.ts` removes one whose process is gone. "Reaping orphaned testcontainers" has the rule.
+- **[`api/` (Go)](testing/api.md)**: "lint with golangci-lint, matching CI exactly", "Toolchain versions: local must match CI exactly", "real Postgres for tests, container-engine-agnostic" (with "A due-time fixture must not compare two clocks"), "Reaping orphaned testcontainers", and "migrations via goose" (with "Naming a migration"). Ryuk, testcontainers' own reaper, stays disabled locally because it is unreliable under rootless Podman; in its place every container a Go test starts carries the pid of its test process, and the `SessionStart` hook `.claude/hooks/testdb-reap.ts` removes one whose process is gone. "Reaping orphaned testcontainers" has the rule.
 - **[The `app/` unit suite](testing/app-unit.md)**: "Smoothness: gated on causes, not on frame rate" and "Layout: the continuum check, and what a fixture owes it".
 - **[The `app/` e2e suite](testing/e2e.md)**: "What the e2e suite costs, and why its workers are capped", "Accessibility: axe on every archetype, and a keyboard walk beside it", "e2e stack" (with "Confirming a flake fixed"), "Reaping orphaned e2e stacks", "Stripe: fakes in CI, the Sandbox by hand", and "Logging in as Staff locally".
+
+## Naming a migration
+
+A new migration is `api/db/migrations/<version>_<name>.sql`, where `<version>` is the UTC time now, 14 digits, from this command:
+
+```sh
+date -u +%Y%m%d%H%M%S
+```
+
+Never take the number after the highest one. The full rule, and what it gives up, is in [`testing/api.md`](testing/api.md), "Naming a migration".
 
 ## The test database lives in memory
 
