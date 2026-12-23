@@ -339,7 +339,7 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(r.Context(), c, activity.ActionClaimDraftDeleted, map[string]any{diffClaimID: view.ClaimID, diffLineCount: len(view.Lines)}); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimDraftDeleted, map[string]any{diffClaimID: view.ClaimID, diffLineCount: len(view.Lines)}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -397,7 +397,7 @@ func AttestHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(r.Context(), c, activity.ActionBirthAttestationRecorded, map[string]any{diffClaimID: c.ID("claimId"), diffLineID: line.LineID}); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionBirthAttestationRecorded, map[string]any{diffClaimID: c.ID("claimId"), diffLineID: line.LineID}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

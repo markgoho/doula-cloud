@@ -288,8 +288,7 @@ const (
 )
 
 // MembershipActions returns every action a write site records against
-// SubjectMembership, sorted -- the same shape MoneyActions and
-// StaffingActions already give a caller, so a reader asserting "every
+// SubjectMembership, sorted -- so a reader asserting "every
 // Membership event reaches the feed" enumerates the write side's own
 // vocabulary rather than a hand-copied list of it (#1148).
 func MembershipActions() []MembershipAction {
@@ -387,21 +386,21 @@ const (
 	// ActionEngagementReopened records an Owner or Admin moving a
 	// completed Engagement back to active (ADR-0015's one correction
 	// move). Its diff carries both sides of the status and of the ending
-	// reason and note the move clears. In staffingActions below: see that
-	// map's own comment for why the three facts #1423 moved out of
-	// engagement_events stay off a Client's ledger.
+	// reason and note the move clears. Kept from a Client, as are the three facts
+	// #1423 moved out of engagement_events: ADR-0015 kept that audit off
+	// the portal.
 	ActionEngagementReopened EngagementAction = "engagement_reopened"
 
 	// ActionKindChanged records an Engagement's kind moving (#874,
 	// ADR-0015) -- diff kindBefore/kindAfter. Written by
-	// engagement.ChangeKindHandler. In staffingActions below.
+	// engagement.ChangeKindHandler. Kept from a Client.
 	ActionKindChanged EngagementAction = "kind_changed"
 
 	// ActionDueDateChanged records an Engagement's due date being set or
 	// moved after its Engagement Request was approved (#2013, ADR-0015)
 	// -- diff dueDateBefore (null for a first date) and dueDateAfter, two
 	// YYYY-MM-DD calendar days. Written by engagement.ChangeDueDateHandler.
-	// In staffingActions below, beside ActionKindChanged.
+	// Kept from a Client, beside ActionKindChanged.
 	ActionDueDateChanged EngagementAction = "due_date_changed"
 
 	// ActionBirthOutcomeRecorded records a birth outcome and the date the
@@ -409,14 +408,13 @@ const (
 	// birthOutcomeBefore/After and pregnancyEndedOnBefore/After. One
 	// action for all three, read off the diff: a null before is a first
 	// recording, a null after clears a value entered on the wrong
-	// Engagement. Written by engagement.RecordBirthOutcomeHandler. In
-	// staffingActions below: ADR-0015 rules the outcome "staff-only,
+	// Engagement. Written by engagement.RecordBirthOutcomeHandler. Kept from a Client: ADR-0015 rules the outcome "staff-only,
 	// never Client-facing".
 	ActionBirthOutcomeRecorded EngagementAction = "birth_outcome_recorded"
 
 	// ActionContractCreated, ActionContractSent, ActionContractSigned and
 	// ActionContractVoided name the Contract *entity*'s own lifecycle --
-	// not in moneyActions below (#972): an employed Doula performs three
+	// a contractor Doula reads them (#972): an employed Doula performs three
 	// of these four herself under #282, and a rule that hid a person's
 	// own act from her was incoherent. #967 gave a Contract's amount a
 	// real column, so none of these four carries a price in its diff any
@@ -430,13 +428,12 @@ const (
 	// being voided because its Client was erased (#2990), one entry per
 	// Contract, written by redact_client_record with the erasure's own
 	// actor and instant. Its own action, not ActionContractVoided, so it
-	// never reads as a Staff void. In staffingActions below: she is erased.
+	// never reads as a Staff void. Kept from a Client: she is erased.
 	ActionContractVoidedByErasure EngagementAction = "contract_voided_by_erasure"
 
 	// ActionContractEdited records a save that moved a Draft Contract's
 	// merge-field values (#2520); a save that moves none records nothing.
-	// The diff names the changed fields, never their values. In
-	// staffingActions below: she never reads a Draft, so nothing of hers
+	// The diff names the changed fields, never their values. Kept from a Client: she never reads a Draft, so nothing of hers
 	// changed until it is sent.
 	ActionContractEdited EngagementAction = "contract_edited"
 
@@ -445,8 +442,7 @@ const (
 	ActionContractOpened EngagementAction = "contract_opened"
 
 	// ActionContractReminded records a Staff member reminding the Client
-	// of her Sent Contract by email (#2951), one entry per reminder. In
-	// staffingActions below: the Practice's act of chasing, not a change
+	// of her Sent Contract by email (#2951), one entry per reminder. Kept from a Client: the Practice's act of chasing, not a change
 	// to anything of hers.
 	ActionContractReminded EngagementAction = "contract_reminded"
 
@@ -576,8 +572,7 @@ const (
 	// ActionVisitScheduled records a Visit's scheduled date/time being
 	// set, changed or cleared (#250) -- its own action, distinct from
 	// ActionVisitLogged (the row being typed) and ActionVisitReassigned
-	// (which Doula covers it). Deliberately absent from staffingActions
-	// below: unlike a reassignment, which names which Doula covers a
+	// (which Doula covers it). A Client reads it: unlike a reassignment, which names which Doula covers a
 	// Visit (a Practice roster fact), when a Visit happens is a fact
 	// about a Client's own care, the same footing ActionVisitLogged
 	// already stands on -- neither is excluded from her own portal
@@ -589,7 +584,7 @@ const (
 	// Two actions, not one with the plan in its diff (#2066): a Care Plan
 	// is "never shown in the Client portal" (GLOSSARY.md), so its save has
 	// to be left out of her ledger by the portal reader's own SQL, which
-	// excludes by action and reads no diff -- see staffingActions below.
+	// excludes by action and reads no diff -- see its Readers in catalog.go.
 	// The Birth Plan's save stays on her ledger: it is her document.
 	ActionCarePlanEdited  EngagementAction = "care_plan_edited"
 	ActionBirthPlanEdited EngagementAction = "birth_plan_edited"
@@ -599,15 +594,14 @@ const (
 	// (plans.PostInstanceHandler, #2133), so a Plan started and never
 	// saved still answers "who started this, and when?". One action per
 	// plan for #2066's reason: the Care Plan's start stays off her
-	// ledger by action (staffingActions below); her Birth Plan's start
+	// ledger by action (catalog.go); her Birth Plan's start
 	// stays on it.
 	ActionCarePlanStarted  EngagementAction = "care_plan_started"
 	ActionBirthPlanStarted EngagementAction = "birth_plan_started"
 
 	// ActionVisitNotesEdited records a Visit's free-text notes being
 	// written or re-written (#251) -- staff-only content (ADR-0006), but
-	// the action itself is not: deliberately absent from staffingActions
-	// below, the same footing ActionBirthPlanEdited already stands on.
+	// the action itself is not: a Client reads it, the same footing ActionBirthPlanEdited already stands on.
 	// A Client may see that her Visit's notes were updated; she does not
 	// see what they say, since Diff never carries the text (see notes.go).
 	ActionVisitNotesEdited EngagementAction = "visit_notes_edited"
@@ -620,7 +614,7 @@ const (
 	ActionVisitTimingRecorded EngagementAction = "visit_timing_recorded"
 
 	// ActionVisitTypeSet records a Staff member saying what a Visit was:
-	// prenatal, birth or postpartum (#3870). In staffingActions below: a
+	// prenatal, birth or postpartum (#3870). Kept from a Client: a
 	// Visit's type is never shown to a Client (GLOSSARY.md, Visit).
 	ActionVisitTypeSet EngagementAction = "visit_type_set"
 	// ActionVisitPlaceSet records a Staff member saying where a Visit happened,
@@ -651,8 +645,7 @@ const (
 
 	// ActionInvoiceNoticeSent records DoulaCloud emailing the Client that she
 	// has a new invoice, or that her card payment arrived (#3427). One entry
-	// for each Invoice a sent mail told her about, as the system; the diff names which. In staffingActions
-	// below, and in no money set: the mail names no amount.
+	// for each Invoice a sent mail told her about, as the system; the diff names which. Kept from a Client, though not from a contractor: the mail names no amount.
 	ActionInvoiceNoticeSent EngagementAction = "invoice_notice_sent"
 
 	// ActionPaymentRecorded records a manually recorded Payment (#271) --
@@ -670,8 +663,7 @@ const (
 	ActionInvoiceWrittenOff EngagementAction = "invoice_written_off"
 	// ActionSuperbillDraftStarted records a Staff member starting a
 	// Superbill draft on an Engagement (#3392). Its diff holds the lines
-	// drafted and no identity column. In moneyActions, and in
-	// staffingActions below: a draft has not been issued, so nothing of it
+	// drafted and no identity column. Kept from a contractor and from a Client: a draft has not been issued, so nothing of it
 	// reaches the Client.
 	ActionSuperbillDraftStarted EngagementAction = "superbill_draft_started"
 	// ActionSuperbillDraftDeleted records a Staff member deleting a draft;
@@ -680,16 +672,13 @@ const (
 	// ActionSuperbillIssued records an Owner or an Admin issuing a
 	// Superbill (#3393), and ActionSuperbillDownloaded someone downloading
 	// an issued one. The diff of each holds the reference, the total and
-	// the line count, and no identity column. Both are in moneyActions, so
-	// a Doula with Engagement reach does not read a total, and neither is in
-	// staffingActions, so the Client's ledger shows each in her own words.
+	// the line count, and no identity column. Both are kept from a contractor, so a Doula with Engagement reach does not read a total, and a Client reads both, so the Client's ledger shows each in her own words.
 	ActionSuperbillIssued     EngagementAction = "superbill_issued"
 	ActionSuperbillDownloaded EngagementAction = "superbill_downloaded"
 	// ActionSuperbillVoided records an Owner or an Admin voiding an issued
 	// Superbill (#3397). Its diff holds the reference, the total and the line
 	// count; the reason is free text a Staff member may have written about the
-	// Client, so it lives only on the Superbill, where Erasure blanks it. In
-	// moneyActions, and in staffingActions: a correction is the Practice's
+	// Client, so it lives only on the Superbill, where Erasure blanks it. Kept from a contractor and from a Client: a correction is the Practice's
 	// own business, and her portal list already dropped the Superbill.
 	ActionSuperbillVoided EngagementAction = "superbill_voided"
 
@@ -697,7 +686,7 @@ const (
 	// pays for an Engagement's care (#3466, #3381): a Payer recorded, replaced
 	// from a date, or given its last day. The first sealed Engagement actions:
 	// the diff carries a member ID, so it is sealed under the Client's key and
-	// activityopen opens it for Staff, never the member ID. Each is in staffingActions: the
+	// activityopen opens it for Staff, never the member ID. Each is kept from a Client: the
 	// Client reads one line about who pays, never the record of how it came to
 	// be.
 	ActionPayerRecorded EngagementAction = "payer_recorded"
@@ -707,21 +696,19 @@ const (
 	// asked for on a Payer (#3467): the outcome, the plan the payer named and
 	// the dates it reports, sealed under the Client's key like the Payer
 	// actions. The plan a check sets is recorded beside it as a payer_changed
-	// entry with DoulaCloud as the actor. In staffingActions.
+	// entry with DoulaCloud as the actor. Kept from a Client.
 	ActionEligibilityChecked EngagementAction = "eligibility_checked"
 	// ActionInvoiceMedicaidOverride records an Owner stating that an Invoice
 	// on an Engagement with a Medicaid Payer is for a service the program
 	// does not cover (#3478): the service, chosen from the program's list or
-	// written in. The Invoice raised under it carries this entry's id. In
-	// moneyActions, and in staffingActions: the Client reads the Invoice, not
+	// written in. The Invoice raised under it carries this entry's id. Kept from a contractor and from a Client: the Client reads the Invoice, not
 	// the Practice's reasoning for raising it.
 	ActionInvoiceMedicaidOverride EngagementAction = "invoice_medicaid_override"
 	// ActionClaimDrafted, ActionClaimDraftDeleted and
 	// ActionBirthAttestationRecorded record a Claim draft started from Visits,
 	// thrown away, and the rendering Doula attesting that a licensed
 	// practitioner attended the birth (#3473). Each diff holds ids and counts
-	// and no member ID or amount, so it stays plaintext. All three are in
-	// staffingActions: the Client never reads about a claim.
+	// and no member ID or amount, so it stays plaintext. All three are kept from a Client: the Client never reads about a claim.
 	ActionClaimDrafted             EngagementAction = "claim_drafted"
 	ActionClaimDraftDeleted        EngagementAction = "claim_draft_deleted"
 	ActionBirthAttestationRecorded EngagementAction = "birth_attestation_recorded"
@@ -732,7 +719,7 @@ const (
 	// ActionClaimSendFailed are DoulaCloud's own: the clearinghouse's edits
 	// refused the Claim, or the send never got through. Each diff holds ids,
 	// dates and the clearinghouse's words about the Claim, so it is sealed
-	// under the Client's key, and each is in staffingActions.
+	// under the Client's key, and each is kept from a Client.
 	//
 	// ActionRemittanceOverride records her sending a Claim while the Practice
 	// has no live remittance enrollment with the Payer (#3868), so its payment
@@ -752,8 +739,7 @@ const (
 	// the Claim stands. ActionClaimRefiled records a Claim the payer never
 	// adjudicated being made ready to file again after a fix, with the same
 	// patient control number. Each diff holds ids, amounts and the payer's
-	// words, so it is sealed under the Client's key, and each is in
-	// staffingActions.
+	// words, so it is sealed under the Client's key, and each is kept from a Client.
 	ActionClaimFileReceived  EngagementAction = "claim_file_received"
 	ActionClaimStatusChecked EngagementAction = "claim_status_checked"
 	ActionClaimRefiled       EngagementAction = "claim_refiled"
@@ -765,7 +751,7 @@ const (
 	// records her dropping the draft unsent. ActionClaimVoided records her
 	// withdrawing a sent Claim (frequency code 8), with the reason she gave.
 	// Each diff holds ids and her words, so it is sealed under the Client's
-	// key, and each is in staffingActions (#3476).
+	// key, and each is kept from a Client (#3476).
 	ActionClaimCorrected           EngagementAction = "claim_corrected"
 	ActionClaimLineChanged         EngagementAction = "claim_line_changed"
 	ActionClaimCorrectionDiscarded EngagementAction = "claim_correction_discarded"
@@ -853,13 +839,13 @@ const (
 	// ActionPortalInviteRefused records the accept ADR-0015 refuses
 	// (#2279): the caller's Portal Account already reaches another Client
 	// at this Practice, so this record's invite can never be accepted.
-	// Always a ClientActor. In staffingActions below: nothing of hers
+	// Always a ClientActor. Kept from a Client: nothing of hers
 	// changed, and the way on is the Practice's merge of the two records.
 	ActionPortalInviteRefused EngagementAction = "portal_invite_refused"
 
 	// #303: a Client's own push-notification preference change, recorded
 	// against her Engagement (notificationpref's PUT handler). Neither
-	// action belongs in moneyActions or staffingActions below -- it is
+	// action is kept from a contractor or a Client -- it is
 	// neither the Practice's price nor its roster -- so it surfaces on both
 	// the Client's own portal ledger and the Staff-side Engagement feed
 	// unfiltered.
@@ -871,7 +857,7 @@ const (
 	// action, so "when was cover arranged, and by whom" reads straight off
 	// the ledger. A narrowing is the part of the window one Doula is on
 	// call for; the rule is how this Engagement's window starts, where it
-	// departs from the Practice's. All five are in staffingActions below:
+	// departs from the Practice's. All five are kept from a Client:
 	// who is on call, and who cannot be reached, are the Practice's roster,
 	// not something of hers that changed.
 	ActionCoverageGapCreated     EngagementAction = "coverage_gap_created"
@@ -887,13 +873,13 @@ const (
 	// when, and the diff names the Doula, so "who attached her, and when"
 	// reads off the ledger. An Offer's acceptance and a Visit that names
 	// her write a granted Attachment too, and each already has its own
-	// action. In staffingActions below: who is on a birth is the roster.
+	// action. Kept from a Client: who is on a birth is the roster.
 	ActionDoulaAttached EngagementAction = "doula_attached"
 
 	// ActionDoulaTakenOff records an Owner or an Admin taking a Doula off
 	// an Engagement (#2596): the actor is who decided it, the row's
 	// created_at is when, and the diff names the Doula under the same key
-	// ActionDoulaAttached uses. In staffingActions below, for the same
+	// ActionDoulaAttached uses. Kept from a Client, for the same
 	// reason.
 	ActionDoulaTakenOff EngagementAction = "doula_taken_off"
 
@@ -911,196 +897,8 @@ const (
 	DiffKeyAttachedStaffID = "attachedStaffId"
 )
 
-// moneyActions is what ADR-0008's read table keeps off a contractor's
-// ledger: the Practice's price (Contract) and its Invoice/payment
-// history. It no longer keeps these off an employed Doula's, per #282 --
-// bypassesRestriction (api/internal/activitygate/gate.go) is what still
-// admits her. A contractor's own agreed fee is a different fact -- it
-// lives on the Offer she accepted, which is not in this set and stays on
-// her ledger.
-//
-// #972 removed ActionContractCreated, ActionContractSent,
-// ActionContractSigned and ActionContractVoided from this set: none of
-// the four carries a price any more (ActionContractPriced does), so
-// hiding the Contract *entity*'s own lifecycle from a contractor served
-// no purpose ADR-0008's money tier actually asks for -- only the price
-// itself does. ActionContractVoidRequested and ActionContractVoidDeclined
-// (#971) stay out for the same reason: neither carries a dollar figure.
-var moneyActions = map[EngagementAction]bool{
-	ActionContractPriced:           true,
-	ActionContractAmountOverridden: true,
-	ActionContractAmountRepriced:   true,
-	ActionInvoiceRaised:            true,
-	ActionInvoiceMedicaidOverride:  true,
-	ActionInvoicePaid:              true,
-	ActionInvoicePaymentFailed:     true,
-	ActionInvoicePaymentProcessing: true,
-	ActionPaymentRecorded:          true,
-	ActionInvoiceVoided:            true,
-	ActionInvoiceWrittenOff:        true,
-	ActionSuperbillDraftStarted:    true,
-	ActionSuperbillDraftDeleted:    true,
-	ActionSuperbillIssued:          true,
-	ActionSuperbillDownloaded:      true,
-	ActionSuperbillVoided:          true,
-	ActionPaymentReversed:          true,
-	ActionPaymentRefunded:          true,
-	// #2271: what the Practice paid one contractor is not another's to read.
-	ActionContractorFeePaid:            true,
-	ActionContractorFeePaymentReversed: true,
-}
-
-// MoneyActions returns every action ADR-0008 keeps Owner/Admin-only,
-// sorted for a deterministic query string. activitygate's engagement Rule
-// (api/internal/activitygate) adapts this into its RestrictedActions
-// -- never a hand-copied literal list, so the write side (which
-// names these actions) and the read side (which filters them) can never
-// drift apart.
-func MoneyActions() []EngagementAction {
-	out := make([]EngagementAction, 0, len(moneyActions))
-	for a := range moneyActions {
-		out = append(out, a)
-	}
-	slices.Sort(out)
-	return out
-}
-
-// staffingActions is what GLOSSARY.md's Activity entry keeps off a
-// Client's own portal ledger (#486): "she reads her own Activity ...
-// never who inside the Practice did what." The set is that whole
-// sentence, not the roster alone. An Offer is Doula staffing -- who was
-// asked, who accepted, who was bumped -- and a Visit reassignment is
-// which Doula covers it, not that a Visit happened; both are facts about
-// the Practice's own roster. A void request and its refusal (#971) are
-// the same sentence in its other framing: the Practice deliberating with
-// itself about her Contract, with nothing of hers changed either way
-// (#1096). The test that decides membership is whether something of hers
-// changed -- ActionContractVoided does, and stays on her ledger, so a
-// granted ask still reaches her as the void itself.
-//
-// Money actions (moneyActions above) are a different, Staff-role-only cut
-// and are deliberately absent here: GLOSSARY.md also says "her money", so
-// a Client keeps every Contract and Invoice entry on her own Engagement.
-//
-// Three members do not pass that test, and are here by a separate rule
-// (#1423). ActionEngagementReopened, ActionKindChanged and
-// ActionBirthOutcomeRecorded are the Practice's own record of how an
-// Engagement's mutable facts came to be, which ADR-0015 made "never
-// readable from a portal session -- the audit trail is the Practice's
-// record of its own acts". They lived in engagement_events (00090) for
-// that reason until #1423 folded that table into this one; listing them
-// here keeps them exactly as far from a Client as the dropped table did.
-// The birth outcome is also staff-only in its own right (ADR-0015, "The
-// birth outcome, and where it does not reach"). Completion and the intake
-// -> active move are not here: a Client already reads that her care began
-// and ended, and the portal's read carries no diff, so the ending reason
-// those rows now hold never reaches her.
-//
-// ActionCarePlanEdited is here by a third rule (#2066): the Care Plan is
-// staff-only and "never shown in the Client portal" (GLOSSARY.md,
-// ADR-0006), so even the fact that it changed stays off her ledger.
-// ActionCarePlanStarted stands on the same rule (#2133).
-var staffingActions = map[EngagementAction]bool{
-	ActionOfferSent:             true,
-	ActionOfferAccepted:         true,
-	ActionOfferDeclined:         true,
-	ActionOfferSuperseded:       true,
-	ActionOfferWithdrawn:        true,
-	ActionVisitReassigned:       true,
-	ActionContractVoidRequested: true,
-	ActionContractVoidDeclined:  true,
-	// #1093: who is on call and who cannot be reached is the roster.
-	ActionCoverageGapCreated:     true,
-	ActionCoverageGapUpdated:     true,
-	ActionCoverageGapCleared:     true,
-	ActionOnCallNarrowingChanged: true,
-	ActionOnCallRuleChanged:      true,
-	// #1596: who the Practice put on the birth is the roster.
-	ActionDoulaAttached: true,
-	// #2596: and who the Practice took off it.
-	ActionDoulaTakenOff: true,
-	// #1423: the Practice's own audit of an Engagement's mutable facts.
-	ActionEngagementReopened:   true,
-	ActionKindChanged:          true,
-	ActionBirthOutcomeRecorded: true,
-	// #2013: the due date is one more of those mutable facts. The Client
-	// reads her due date itself on her own care page; the record of who
-	// moved it, and from what, is the Practice's.
-	ActionDueDateChanged: true,
-	// #3870: a Visit's type has no Client word.
-	ActionVisitTypeSet: true,
-	// #3865: where a Visit happened is there for the Claim, and the Client was there.
-	ActionVisitPlaceSet: true,
-	// #3931: a handoff note is staff-only.
-	ActionHandoffNoteAdded: true,
-	// #2066: the Care Plan is staff-only.
-	ActionCarePlanEdited: true,
-	// #2133: so is the fact that it was started.
-	ActionCarePlanStarted: true,
-	// #2271: what the Practice paid its Doula is the Practice's own books.
-	ActionContractorFeePaid:            true,
-	ActionContractorFeePaymentReversed: true,
-	// #2279: a refused accept changes nothing of hers.
-	ActionPortalInviteRefused: true,
-	// #2520: a Draft she has not been sent.
-	ActionContractEdited: true,
-	ActionContractOpened: true,
-	// #2990: the Practice's own record of how an erasure closed a Contract.
-	ActionContractVoidedByErasure: true,
-	// #2951: and a Staff member's reminder to her, which is the Practice's act.
-	ActionContractReminded: true,
-	// #3427: the Practice's own record that DoulaCloud emailed her.
-	ActionInvoiceNoticeSent: true,
-	// #3392: a Superbill draft has not been issued to her.
-	ActionSuperbillDraftStarted: true,
-	ActionSuperbillDraftDeleted: true,
-	// #3397: a void is a correction the Practice makes to its own record.
-	ActionSuperbillVoided: true,
-	// #3466: who pays, with the member ID sealed in its diff, is the Practice's.
-	ActionPayerRecorded: true,
-	ActionPayerChanged:  true,
-	ActionPayerEnded:    true,
-	// #3467: an Eligibility check is the Practice's own business.
-	ActionEligibilityChecked: true,
-	// #3478: the Owner's statement behind an Invoice is the Practice's own.
-	ActionInvoiceMedicaidOverride: true,
-	// #3473: a Claim is between the Practice and the payer.
-	ActionClaimDrafted:             true,
-	ActionClaimDraftDeleted:        true,
-	ActionBirthAttestationRecorded: true,
-	// #3474: sending a Claim, and what became of it, is the Practice's.
-	ActionClaimSubmitted:      true,
-	ActionEligibilityOverride: true,
-	ActionRemittanceOverride:  true,
-	ActionDelayReasonGiven:    true,
-	ActionClaimNotSent:        true,
-	ActionClaimSendFailed:     true,
-	// #3475: what came back for a Claim, and asking for it, is the Practice's.
-	ActionClaimFileReceived:  true,
-	ActionClaimStatusChecked: true,
-	ActionClaimRefiled:       true,
-	// #3476: correcting and voiding a Claim is the Practice's.
-	ActionClaimCorrected:           true,
-	ActionClaimLineChanged:         true,
-	ActionClaimCorrectionDiscarded: true,
-	ActionClaimVoided:              true,
-}
-
-// StaffingActions returns every action GLOSSARY.md's Activity entry keeps
-// off a Client's own portal ledger, sorted for a deterministic query
-// string -- the same shape as MoneyActions, so a caller building a SQL exclusion
-// clause for the Client-portal reader never hand-copies the literal list.
-func StaffingActions() []EngagementAction {
-	out := make([]EngagementAction, 0, len(staffingActions))
-	for a := range staffingActions {
-		out = append(out, a)
-	}
-	slices.Sort(out)
-	return out
-}
-
 // BirthPlanActions returns every action that names a Birth Plan, sorted
-// for a deterministic query string. Unlike StaffingActions, these stay on
+// for a deterministic query string. Unlike the actions kept from a Client, these stay on
 // a Client's own ledger while her Engagement offers her a Birth Plan, and
 // leave it wherever engagement.OffersBirthPlan is false -- a loss, an
 // outcome never learned, a postpartum Engagement (#2219, #2277): GLOSSARY.md

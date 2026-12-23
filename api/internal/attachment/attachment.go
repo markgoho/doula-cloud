@@ -183,14 +183,7 @@ func Grant(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaff
 		// coverage:ignore reason: a map of strings always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("attachment: marshal doula attached diff: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionDoulaAttached),
-		Diff:        diff,
-		Actor:       activity.StaffActor(attachedBy),
-	}); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(attachedBy), activity.ActionDoulaAttached, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("attachment: record doula attached: %w", err)
 	}
@@ -236,14 +229,7 @@ func TakeOff(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaSta
 		// coverage:ignore reason: a map of strings always marshals cleanly, not exercised by unit tests
 		return false, fmt.Errorf("attachment: marshal doula taken off diff: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionDoulaTakenOff),
-		Diff:        diff,
-		Actor:       activity.StaffActor(endedBy),
-	}); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(endedBy), activity.ActionDoulaTakenOff, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return false, fmt.Errorf("attachment: record doula taken off: %w", err)
 	}

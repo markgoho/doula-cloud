@@ -187,13 +187,7 @@ func scanRequest(row scanner, extra ...any) (Request, error) {
 // Client asked.
 func record(ctx context.Context, tx *sql.Tx, practiceID, engagementID, requestID string, action activity.EngagementAction, actor activity.Actor, opts ...activity.RecordOption) error {
 	opts = append(opts, activity.ScopedTo(practiceID), activity.About(activity.DiffKeyVisitRequestID, requestID))
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Actor:       actor,
-	}, opts...); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, actor, action, nil, opts...); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("visitrequest: record %s: %w", action, err)
 	}

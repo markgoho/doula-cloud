@@ -1,6 +1,7 @@
 package activity
 
 import (
+	"encoding/json/v2"
 	"fmt"
 	"maps"
 	"slices"
@@ -70,14 +71,36 @@ const (
 	DetailDecline DetailKind = "decline"
 )
 
+// Readers is who, of those the subject's own gate lets through, reads an
+// action. The zero value is undecided, and neither a Client nor a contractor
+// reads it.
+type Readers uint8
+
+const (
+	everyone Readers = iota + 1
+	noContractor
+	staffOnly
+	insideOnly
+)
+
+// Client is whether the Client reads it on her own ledger.
+func (r Readers) Client() bool { return r == everyone || r == noContractor }
+
+// Contractor is whether a contractor Doula reads it (ADR-0008's money tier).
+func (r Readers) Contractor() bool { return r == everyone || r == staffOnly }
+
 // Kind is what DoulaCloud decides about one action, once: its subject
 // kind, its group, what it opens, which of its diff's values a Staff
 // reader is given, and whether it is a small change. Record refuses an
 // action with no Kind, so no action is written before these are decided.
 type Kind struct {
 	Subject string
+	Readers Readers
 	Group   Group
 	Opens   Target
+	// OpensNothingWithoutID has an entry that does not name the record Opens
+	// needs open nothing, where Record would otherwise refuse it.
+	OpensNothingWithoutID bool
 	// OpensVisit has an entry whose diff names a Visit open that Visit in
 	// place of Opens.
 	OpensVisit bool
@@ -100,6 +123,35 @@ func (k Kind) ClientPage() bool {
 	return (k.Subject == SubjectEngagement || k.Subject == SubjectClient) && !k.Small
 }
 
+var targetIDKeys = map[Target]string{
+	TargetContract:  DiffKeyContractID,
+	TargetInvoice:   DiffKeyInvoiceID,
+	TargetVisit:     DiffKeyVisitID,
+	TargetSuperbill: DiffKeySuperbillID,
+	TargetClaim:     DiffKeyClaimID,
+}
+
+// IDKey is the diff key naming the record target's page needs, and empty for
+// a target that needs none.
+func IDKey(target Target) string { return targetIDKeys[target] }
+
+// checkTargetNamed refuses an entry that does not name the record its action
+// opens.
+func checkTargetNamed(subjectKind, action string, diff []byte) error {
+	kind, _ := KindOf(subjectKind, action)
+	key := IDKey(kind.Opens)
+	if key == "" || kind.OpensNothingWithoutID {
+		return nil
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(diff, &fields); err == nil {
+		if id, ok := fields[key].(string); ok && id != "" {
+			return nil
+		}
+	}
+	return fmt.Errorf("activity: %q opens a %s and its diff has no %s", action, kind.Opens, key)
+}
+
 // KindOf is the Kind of action on a subjectKind subject, and false for an
 // action no Kind decides there.
 func KindOf(subjectKind, action string) (Kind, bool) {
@@ -107,7 +159,7 @@ func KindOf(subjectKind, action string) (Kind, bool) {
 		if action != templateChanged {
 			return Kind{}, false
 		}
-		return Kind{Subject: subjectKind, Group: GroupPractice, Opens: TargetNothing}, true
+		return Kind{Subject: subjectKind, Readers: staffOnly, Group: GroupPractice, Opens: TargetNothing}, true
 	}
 	k, ok := catalog[action]
 	if !ok || k.Subject != subjectKind {
@@ -147,31 +199,35 @@ func checkDecided(subjectKind, action string) error {
 	return nil
 }
 
-func care(opens Target) Kind { return Kind{Subject: SubjectEngagement, Group: GroupCare, Opens: opens} }
-func money(opens Target) Kind {
-	return Kind{Subject: SubjectEngagement, Group: GroupMoney, Opens: opens}
+func care(readers Readers, opens Target) Kind {
+	return Kind{Subject: SubjectEngagement, Readers: readers, Group: GroupCare, Opens: opens}
 }
-func doulas(opens Target) Kind {
-	return Kind{Subject: SubjectEngagement, Group: GroupDoulas, Opens: opens}
+
+func money(readers Readers, opens Target) Kind {
+	return Kind{Subject: SubjectEngagement, Readers: readers, Group: GroupMoney, Opens: opens}
+}
+
+func doulas(readers Readers, opens Target) Kind {
+	return Kind{Subject: SubjectEngagement, Readers: readers, Group: GroupDoulas, Opens: opens}
 }
 
 func clientKind(opens Target) Kind {
-	return Kind{Subject: SubjectClient, Group: GroupCare, Opens: opens}
+	return Kind{Subject: SubjectClient, Readers: staffOnly, Group: GroupCare, Opens: opens}
 }
 
 func request() Kind {
-	return Kind{Subject: SubjectConsultationRequest, Group: GroupCare, Opens: TargetConsultationRequest}
+	return Kind{Subject: SubjectConsultationRequest, Readers: staffOnly, Group: GroupCare, Opens: TargetConsultationRequest}
 }
 
 func member() Kind {
-	return Kind{Subject: SubjectMembership, Group: GroupDoulas, Opens: TargetStaff}
+	return Kind{Subject: SubjectMembership, Readers: staffOnly, Group: GroupDoulas, Opens: TargetStaff}
 }
 
 func practice(section string) Kind {
 	if section == "" {
-		return Kind{Subject: SubjectPractice, Group: GroupPractice, Opens: TargetNothing}
+		return Kind{Subject: SubjectPractice, Readers: staffOnly, Group: GroupPractice, Opens: TargetNothing}
 	}
-	return Kind{Subject: SubjectPractice, Group: GroupPractice, Opens: TargetSettings, Section: section}
+	return Kind{Subject: SubjectPractice, Readers: staffOnly, Group: GroupPractice, Opens: TargetSettings, Section: section}
 }
 
 func (k Kind) with(detail DetailKind, values ...string) Kind {
@@ -190,6 +246,11 @@ func (k Kind) naming(doulas ...string) Kind {
 
 func (k Kind) orVisit() Kind {
 	k.OpensVisit = true
+	return k
+}
+
+func (k Kind) opensNothingWithoutID() Kind {
+	k.OpensNothingWithoutID = true
 	return k
 }
 
@@ -226,106 +287,106 @@ var amountChange = []string{"amountCentsBefore", "amountCentsAfter"}
 // action is added here in the same change that writes it, or Record
 // refuses it.
 var catalog = map[string]Kind{
-	string(ActionEngagementCreated):         care(TargetEngagement).with(DetailCare, "kind"),
-	string(ActionEngagementCompleted):       care(TargetEngagement),
-	string(ActionEngagementReopened):        care(TargetEngagement),
-	string(ActionCarePhaseChanged):          care(TargetEngagement).orVisit().with(DetailChange, "statusBefore", "statusAfter", DiffKeyCausedBy, DiffKeyVisitScheduledAt),
-	string(ActionKindChanged):               care(TargetEngagement).with(DetailChange, "kindBefore", "kindAfter"),
-	string(ActionDueDateChanged):            care(TargetEngagement).with(DetailChange, "dueDateBefore", "dueDateAfter"),
-	string(ActionBirthOutcomeRecorded):      care(TargetEngagement).with(DetailChange, "birthOutcomeBefore", "birthOutcomeAfter", "pregnancyEndedOnBefore", "pregnancyEndedOnAfter"),
-	string(ActionVisitLogged):               care(TargetVisit).with(DetailDoula, DiffKeyVisitScheduledAt, DiffKeyVisitScheduledEndAt, DiffKeyOverlapAllowed, DiffKeyVisitsAddedTogether).naming("assignedStaffId"),
-	string(ActionVisitReassigned):           care(TargetVisit).with(DetailDoula, DiffKeyOverlapAllowed).naming(DiffKeyAssignedStaffIDBefore, DiffKeyAssignedStaffIDAfter),
-	string(ActionVisitRequested):            care(TargetEngagement),
-	string(ActionVisitRequestChanged):       care(TargetEngagement),
-	string(ActionVisitRequestCanceled):      care(TargetEngagement),
-	string(ActionVisitRequestAnswered):      care(TargetVisit),
-	string(ActionVisitRequestClosed):        care(TargetEngagement),
-	string(ActionVisitListItemAdded):        care(TargetEngagement).orVisit().small(),
-	string(ActionVisitListItemChanged):      care(TargetEngagement).orVisit().small(),
-	string(ActionVisitListItemRemoved):      care(TargetEngagement).orVisit().small(),
-	string(ActionVisitListItemDone):         care(TargetEngagement).orVisit().small(),
-	string(ActionVisitScheduled):            care(TargetVisit).with(DetailChange, "scheduledAtBefore", "scheduledAtAfter", "scheduledEndAtBefore", "scheduledEndAtAfter", DiffKeyOverlapAllowed),
-	string(ActionVisitNotesEdited):          care(TargetVisit).small(),
-	string(ActionVisitTimingRecorded):       care(TargetVisit).small(),
-	string(ActionVisitTypeSet):              care(TargetVisit).with(DetailChange, "visitTypeBefore", "visitTypeAfter"),
-	string(ActionVisitPlaceSet):             care(TargetVisit).with(DetailChange, "placeBefore", "placeAfter"),
-	string(ActionHandoffNoteAdded):          care(TargetEngagement),
-	string(ActionCarePlanStarted):           care(TargetCarePlan),
-	string(ActionCarePlanEdited):            care(TargetCarePlan).small(),
-	string(ActionBirthPlanStarted):          care(TargetBirthPlan),
-	string(ActionBirthPlanEdited):           care(TargetBirthPlan).small(),
-	string(ActionBirthPlanAcknowledged):     care(TargetBirthPlan),
-	string(ActionPortalInviteSent):          care(TargetEngagement),
-	string(ActionPortalAccountProvisioned):  care(TargetEngagement),
-	string(ActionPortalAccountLinked):       care(TargetEngagement),
-	string(ActionPortalInviteRefused):       care(TargetEngagement),
-	string(ActionPushNotificationsEnabled):  care(TargetNothing).small(),
-	string(ActionPushNotificationsDisabled): care(TargetNothing).small(),
+	string(ActionEngagementCreated):         care(everyone, TargetEngagement).with(DetailCare, "kind"),
+	string(ActionEngagementCompleted):       care(everyone, TargetEngagement),
+	string(ActionEngagementReopened):        care(staffOnly, TargetEngagement),
+	string(ActionCarePhaseChanged):          care(everyone, TargetEngagement).orVisit().with(DetailChange, "statusBefore", "statusAfter", DiffKeyCausedBy, DiffKeyVisitScheduledAt),
+	string(ActionKindChanged):               care(staffOnly, TargetEngagement).with(DetailChange, "kindBefore", "kindAfter"),
+	string(ActionDueDateChanged):            care(staffOnly, TargetEngagement).with(DetailChange, "dueDateBefore", "dueDateAfter"),
+	string(ActionBirthOutcomeRecorded):      care(staffOnly, TargetEngagement).with(DetailChange, "birthOutcomeBefore", "birthOutcomeAfter", "pregnancyEndedOnBefore", "pregnancyEndedOnAfter"),
+	string(ActionVisitLogged):               care(everyone, TargetVisit).with(DetailDoula, DiffKeyVisitScheduledAt, DiffKeyVisitScheduledEndAt, DiffKeyOverlapAllowed, DiffKeyVisitsAddedTogether).naming("assignedStaffId"),
+	string(ActionVisitReassigned):           care(staffOnly, TargetVisit).with(DetailDoula, DiffKeyOverlapAllowed).naming(DiffKeyAssignedStaffIDBefore, DiffKeyAssignedStaffIDAfter),
+	string(ActionVisitRequested):            care(everyone, TargetEngagement),
+	string(ActionVisitRequestChanged):       care(everyone, TargetEngagement),
+	string(ActionVisitRequestCanceled):      care(everyone, TargetEngagement),
+	string(ActionVisitRequestAnswered):      care(everyone, TargetVisit),
+	string(ActionVisitRequestClosed):        care(everyone, TargetEngagement),
+	string(ActionVisitListItemAdded):        care(everyone, TargetEngagement).orVisit().small(),
+	string(ActionVisitListItemChanged):      care(everyone, TargetEngagement).orVisit().small(),
+	string(ActionVisitListItemRemoved):      care(everyone, TargetEngagement).orVisit().small(),
+	string(ActionVisitListItemDone):         care(everyone, TargetEngagement).orVisit().small(),
+	string(ActionVisitScheduled):            care(everyone, TargetVisit).with(DetailChange, "scheduledAtBefore", "scheduledAtAfter", "scheduledEndAtBefore", "scheduledEndAtAfter", DiffKeyOverlapAllowed),
+	string(ActionVisitNotesEdited):          care(everyone, TargetVisit).small(),
+	string(ActionVisitTimingRecorded):       care(everyone, TargetVisit).small(),
+	string(ActionVisitTypeSet):              care(staffOnly, TargetVisit).with(DetailChange, "visitTypeBefore", "visitTypeAfter"),
+	string(ActionVisitPlaceSet):             care(staffOnly, TargetVisit).with(DetailChange, "placeBefore", "placeAfter"),
+	string(ActionHandoffNoteAdded):          care(staffOnly, TargetEngagement),
+	string(ActionCarePlanStarted):           care(staffOnly, TargetCarePlan),
+	string(ActionCarePlanEdited):            care(staffOnly, TargetCarePlan).small(),
+	string(ActionBirthPlanStarted):          care(everyone, TargetBirthPlan),
+	string(ActionBirthPlanEdited):           care(everyone, TargetBirthPlan).small(),
+	string(ActionBirthPlanAcknowledged):     care(everyone, TargetBirthPlan),
+	string(ActionPortalInviteSent):          care(everyone, TargetEngagement),
+	string(ActionPortalAccountProvisioned):  care(everyone, TargetEngagement),
+	string(ActionPortalAccountLinked):       care(everyone, TargetEngagement),
+	string(ActionPortalInviteRefused):       care(staffOnly, TargetEngagement),
+	string(ActionPushNotificationsEnabled):  care(everyone, TargetNothing).small(),
+	string(ActionPushNotificationsDisabled): care(everyone, TargetNothing).small(),
 
-	string(ActionContractCreated):          money(TargetContract),
-	string(ActionContractEdited):           money(TargetContract).small(),
-	string(ActionContractSent):             money(TargetContract),
-	string(ActionContractSigned):           money(TargetContract),
-	string(ActionContractOpened):           money(TargetContract).small(),
-	string(ActionContractReminded):         money(TargetContract),
-	string(ActionContractVoidedByErasure):  money(TargetNothing),
-	string(ActionContractVoided):           money(TargetContract),
-	string(ActionContractVoidRequested):    money(TargetContract),
-	string(ActionContractVoidDeclined):     money(TargetContract),
-	string(ActionContractPriced):           money(TargetContract).with(DetailAmount, "amountCentsAfter"),
-	string(ActionContractAmountOverridden): money(TargetContract).with(DetailChange, amountChange...),
-	string(ActionContractAmountRepriced):   money(TargetContract).with(DetailChange, amountChange...),
-	string(ActionInvoiceRaised):            money(TargetInvoice).with(DetailAmount, keyAmountCents, "dueOn", "part", "parts"),
-	string(ActionInvoicePaid):              money(TargetInvoice).with(DetailAmount, keyAmountCents, DiffKeyPaymentMethodType),
-	string(ActionInvoiceNoticeSent):        money(TargetInvoice).with(DetailChange, "notice").small(),
-	string(ActionInvoiceVoided):            money(TargetInvoice),
-	string(ActionInvoiceWrittenOff):        money(TargetInvoice),
-	string(ActionInvoicePaymentFailed):     money(TargetInvoice).with(DetailAmount, DiffKeyPaymentMethodType),
-	string(ActionInvoicePaymentProcessing): money(TargetInvoice).with(DetailAmount, DiffKeyPaymentMethodType).small(),
-	string(ActionPaymentRecorded):          money(TargetInvoice).with(DetailAmount, keyAmountCents, "method"),
-	string(ActionPaymentReversed):          money(TargetInvoice).with(DetailAmount, keyAmountCents, "method"),
-	string(ActionPaymentRefunded):          money(TargetInvoice).with(DetailAmount, keyAmountCents, "origin"),
-	string(ActionSuperbillDraftStarted):    money(TargetSuperbill),
-	string(ActionSuperbillDraftDeleted):    money(TargetSuperbill),
-	string(ActionSuperbillIssued):          money(TargetSuperbill).with(DetailAmount, "totalCents"),
-	string(ActionSuperbillDownloaded):      money(TargetSuperbill).small(),
-	string(ActionSuperbillVoided):          money(TargetSuperbill).with(DetailReason),
-	string(ActionPayerRecorded):            money(TargetEngagement).with(DetailPayer),
-	string(ActionPayerChanged):             money(TargetEngagement).with(DetailPayer),
-	string(ActionPayerEnded):               money(TargetEngagement).with(DetailPayer),
-	string(ActionClaimDrafted):             money(TargetClaim),
-	string(ActionClaimDraftDeleted):        money(TargetClaim),
-	string(ActionBirthAttestationRecorded): money(TargetClaim),
-	string(ActionClaimSubmitted):           money(TargetClaim),
-	string(ActionEligibilityOverride):      money(TargetEngagement),
-	string(ActionRemittanceOverride):       money(TargetClaim),
-	string(ActionDelayReasonGiven):         money(TargetClaim),
-	string(ActionClaimNotSent):             money(TargetClaim),
-	string(ActionClaimSendFailed):          money(TargetClaim),
-	string(ActionClaimFileReceived):        money(TargetClaim).small(),
-	string(ActionClaimStatusChecked):       money(TargetClaim).small(),
-	string(ActionClaimRefiled):             money(TargetClaim),
-	string(ActionClaimCorrected):           money(TargetClaim),
-	string(ActionClaimLineChanged):         money(TargetClaim).small(),
-	string(ActionClaimCorrectionDiscarded): money(TargetClaim),
-	string(ActionClaimVoided):              money(TargetClaim),
-	string(ActionEligibilityChecked):       money(TargetEngagement).with(DetailPayer),
-	string(ActionInvoiceMedicaidOverride):  money(TargetNothing).with(DetailChange, "service"),
+	string(ActionContractCreated):          money(everyone, TargetContract),
+	string(ActionContractEdited):           money(staffOnly, TargetContract).small(),
+	string(ActionContractSent):             money(everyone, TargetContract),
+	string(ActionContractSigned):           money(everyone, TargetContract),
+	string(ActionContractOpened):           money(staffOnly, TargetContract).small(),
+	string(ActionContractReminded):         money(staffOnly, TargetContract),
+	string(ActionContractVoidedByErasure):  money(staffOnly, TargetNothing),
+	string(ActionContractVoided):           money(everyone, TargetContract),
+	string(ActionContractVoidRequested):    money(staffOnly, TargetContract),
+	string(ActionContractVoidDeclined):     money(staffOnly, TargetContract),
+	string(ActionContractPriced):           money(noContractor, TargetContract).with(DetailAmount, "amountCentsAfter"),
+	string(ActionContractAmountOverridden): money(noContractor, TargetContract).with(DetailChange, amountChange...),
+	string(ActionContractAmountRepriced):   money(noContractor, TargetContract).with(DetailChange, amountChange...),
+	string(ActionInvoiceRaised):            money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, "dueOn", "part", "parts"),
+	string(ActionInvoicePaid):              money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, DiffKeyPaymentMethodType),
+	string(ActionInvoiceNoticeSent):        money(staffOnly, TargetInvoice).with(DetailChange, "notice").small(),
+	string(ActionInvoiceVoided):            money(noContractor, TargetInvoice),
+	string(ActionInvoiceWrittenOff):        money(noContractor, TargetInvoice),
+	string(ActionInvoicePaymentFailed):     money(noContractor, TargetInvoice).with(DetailAmount, DiffKeyPaymentMethodType),
+	string(ActionInvoicePaymentProcessing): money(noContractor, TargetInvoice).with(DetailAmount, DiffKeyPaymentMethodType).small(),
+	string(ActionPaymentRecorded):          money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, "method"),
+	string(ActionPaymentReversed):          money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, "method"),
+	string(ActionPaymentRefunded):          money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, "origin"),
+	string(ActionSuperbillDraftStarted):    money(insideOnly, TargetSuperbill),
+	string(ActionSuperbillDraftDeleted):    money(insideOnly, TargetSuperbill),
+	string(ActionSuperbillIssued):          money(noContractor, TargetSuperbill).with(DetailAmount, "totalCents"),
+	string(ActionSuperbillDownloaded):      money(noContractor, TargetSuperbill).small(),
+	string(ActionSuperbillVoided):          money(insideOnly, TargetSuperbill).with(DetailReason),
+	string(ActionPayerRecorded):            money(staffOnly, TargetEngagement).with(DetailPayer),
+	string(ActionPayerChanged):             money(staffOnly, TargetEngagement).with(DetailPayer),
+	string(ActionPayerEnded):               money(staffOnly, TargetEngagement).with(DetailPayer),
+	string(ActionClaimDrafted):             money(staffOnly, TargetClaim),
+	string(ActionClaimDraftDeleted):        money(staffOnly, TargetClaim),
+	string(ActionBirthAttestationRecorded): money(staffOnly, TargetClaim),
+	string(ActionClaimSubmitted):           money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionEligibilityOverride):      money(staffOnly, TargetEngagement),
+	string(ActionRemittanceOverride):       money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionDelayReasonGiven):         money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionClaimNotSent):             money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionClaimSendFailed):          money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionClaimFileReceived):        money(staffOnly, TargetClaim).small().opensNothingWithoutID(),
+	string(ActionClaimStatusChecked):       money(staffOnly, TargetClaim).small().opensNothingWithoutID(),
+	string(ActionClaimRefiled):             money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionClaimCorrected):           money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionClaimLineChanged):         money(staffOnly, TargetClaim).small().opensNothingWithoutID(),
+	string(ActionClaimCorrectionDiscarded): money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionClaimVoided):              money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionEligibilityChecked):       money(staffOnly, TargetEngagement).with(DetailPayer),
+	string(ActionInvoiceMedicaidOverride):  money(insideOnly, TargetNothing).with(DetailChange, "service"),
 
-	string(ActionDoulaAttached):                doulas(TargetEngagement).naming(DiffKeyAttachedStaffID),
-	string(ActionDoulaTakenOff):                doulas(TargetEngagement).naming(DiffKeyAttachedStaffID),
-	string(ActionOnCallNarrowingChanged):       doulas(TargetEngagement).with(DetailChange, keyAfter).naming(DiffKeyAttachedStaffID),
-	string(ActionOnCallRuleChanged):            doulas(TargetEngagement).with(DetailChange, keyBefore, keyAfter),
-	string(ActionCoverageGapCreated):           doulas(TargetEngagement).with(DetailGap, keyAfter),
-	string(ActionCoverageGapUpdated):           doulas(TargetEngagement).with(DetailGap, keyBefore, keyAfter),
-	string(ActionCoverageGapCleared):           doulas(TargetEngagement).with(DetailGap, keyBefore),
-	string(ActionOfferSent):                    doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
-	string(ActionOfferAccepted):                doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
-	string(ActionOfferDeclined):                doulas(TargetOffers).with(DetailDecline),
-	string(ActionOfferSuperseded):              doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
-	string(ActionOfferWithdrawn):               doulas(TargetOffers).naming(DiffKeyAttachedStaffID),
-	string(ActionContractorFeePaid):            doulas(TargetDoulaFees).naming(DiffKeyAttachedStaffID),
-	string(ActionContractorFeePaymentReversed): doulas(TargetDoulaFees).naming(DiffKeyAttachedStaffID),
+	string(ActionDoulaAttached):                doulas(staffOnly, TargetEngagement).naming(DiffKeyAttachedStaffID),
+	string(ActionDoulaTakenOff):                doulas(staffOnly, TargetEngagement).naming(DiffKeyAttachedStaffID),
+	string(ActionOnCallNarrowingChanged):       doulas(staffOnly, TargetEngagement).with(DetailChange, keyAfter).naming(DiffKeyAttachedStaffID),
+	string(ActionOnCallRuleChanged):            doulas(staffOnly, TargetEngagement).with(DetailChange, keyBefore, keyAfter),
+	string(ActionCoverageGapCreated):           doulas(staffOnly, TargetEngagement).with(DetailGap, keyAfter),
+	string(ActionCoverageGapUpdated):           doulas(staffOnly, TargetEngagement).with(DetailGap, keyBefore, keyAfter),
+	string(ActionCoverageGapCleared):           doulas(staffOnly, TargetEngagement).with(DetailGap, keyBefore),
+	string(ActionOfferSent):                    doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionOfferAccepted):                doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionOfferDeclined):                doulas(staffOnly, TargetOffers).with(DetailDecline),
+	string(ActionOfferSuperseded):              doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionOfferWithdrawn):               doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionContractorFeePaid):            doulas(insideOnly, TargetDoulaFees).naming(DiffKeyAttachedStaffID),
+	string(ActionContractorFeePaymentReversed): doulas(insideOnly, TargetDoulaFees).naming(DiffKeyAttachedStaffID),
 
 	"created":                                clientKind(TargetClient),
 	"updated":                                clientKind(TargetClient).small(),

@@ -167,7 +167,7 @@ func PostHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		if err := recordActivity(ctx, c, activity.ActionClaimDrafted, map[string]any{diffClaimID: claimID, diffLineCount: len(lines)}); err != nil {
+		if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimDrafted, map[string]any{diffClaimID: claimID, diffLineCount: len(lines)}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

@@ -49,13 +49,7 @@ func WithdrawHandler() apierr.Endpoint[DecisionResponse] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if err := activity.Record(r.Context(), tx, activity.Entry{
-			PracticeID:  practiceID,
-			SubjectKind: activity.SubjectEngagement,
-			SubjectID:   engagementID,
-			Action:      string(activity.ActionOfferWithdrawn),
-			Actor:       activity.StaffActor(actorStaffID),
-		}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), tx, practiceID, engagementID, activity.StaffActor(actorStaffID), activity.ActionOfferWithdrawn, nil, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

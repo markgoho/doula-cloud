@@ -232,14 +232,7 @@ func recordEngagementCreated(ctx context.Context, tx *sql.Tx, practiceID, engage
 		// coverage:ignore reason: a map of strings always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("engagementrequest: marshal engagement created diff: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionEngagementCreated),
-		Diff:        diff,
-		Actor:       activity.StaffActor(approverStaffID),
-	}); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(approverStaffID), activity.ActionEngagementCreated, diff); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("engagementrequest: record engagement created: %w", err)
 	}

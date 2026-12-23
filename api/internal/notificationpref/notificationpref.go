@@ -152,14 +152,7 @@ func recordPreferenceChange(ctx context.Context, tx *sql.Tx, engagementID, clien
 		return fmt.Errorf("notificationpref: marshal preference diff: %w", err)
 	}
 
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Diff:        diff,
-		Actor:       activity.ClientActor(clientID),
-	}, activity.ScopedTo(practiceID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.ClientActor(clientID), action, diff, activity.ScopedTo(practiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("notificationpref: record preference change: %w", err)
 	}

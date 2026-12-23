@@ -344,7 +344,7 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 		// a contractor too. The price this Contract was created with is
 		// recorded separately below, as ActionContractPriced, which
 		// stays in the money set.
-		if err := recordEngagementActivity(r.Context(), c, contractID, activity.ActionContractCreated, nil); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractCreated, nil, activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -360,7 +360,7 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if err := recordEngagementActivity(r.Context(), c, contractID, activity.ActionContractPriced, pricedDiff); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractPriced, pricedDiff, activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -457,7 +457,7 @@ func PutContractHandler() apierr.Endpoint[ContractResponse] {
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return
 			}
-			if err := recordEngagementActivity(r.Context(), c, ct.ID, activity.ActionContractEdited, diff); err != nil {
+			if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractEdited, diff, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return

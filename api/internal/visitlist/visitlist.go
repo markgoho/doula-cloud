@@ -155,13 +155,7 @@ func record(w http.ResponseWriter, r *http.Request, tx *sql.Tx, s standing, enga
 	if visitID != "" {
 		opts = append(opts, activity.About(activity.DiffKeyVisitID, visitID))
 	}
-	if err := activity.Record(r.Context(), tx, activity.Entry{
-		PracticeID:  s.practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(action),
-		Actor:       actor,
-	}, opts...); err != nil {
+	if err := activity.RecordOnEngagement(r.Context(), tx, s.practiceID, engagementID, actor, action, nil, opts...); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return false

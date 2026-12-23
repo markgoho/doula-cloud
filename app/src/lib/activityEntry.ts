@@ -10,7 +10,7 @@ import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { Fetcher } from './fetcher.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 import type { ActivityEntry, ActivityOpens } from './activityLedger.js';
-import type { ActivityGroup } from './bff.generated.js';
+import type { ActivityAction, ActivityGroup } from './bff.generated.js';
 
 import { activityIcon } from './activityLedger.js';
 import { actorWords } from './actorWords.js';
@@ -30,7 +30,7 @@ import { employmentTypeLabel, roleLabel } from './roles.js';
 /**
 The title of every action a write site records: what happened, in a person's words, naming nobody.
 */
-const TITLES: Record<string, string> = {
+const TITLES = {
 	engagement_created: 'Care started',
 	care_phase_changed: 'Care phase changed',
 	engagement_completed: 'Care ended',
@@ -212,7 +212,9 @@ const TITLES: Record<string, string> = {
 	enrollment_task_assigned: 'Enrollment task assigned',
 	enrollment_task_uploaded: 'Enrollment form uploaded',
 	enrollment_task_closed: 'Enrollment task closed'
-};
+} satisfies Record<ActivityAction, string>;
+
+const TITLE_OF: Partial<Record<string, string>> = TITLES;
 
 /**
 Every action the table words, sorted, for the usage spec and the PR's list.
@@ -225,7 +227,7 @@ export function titledActions(): string[] {
 The title for an action alone, or the action humanized for one this build has not met.
 */
 export function actionTitle(action: string): string {
-	return TITLES[action] ?? `${action.charAt(0).toUpperCase()}${action.slice(1).replaceAll('_', ' ')}`;
+	return TITLE_OF[action] ?? `${action.charAt(0).toUpperCase()}${action.slice(1).replaceAll('_', ' ')}`;
 }
 
 /**

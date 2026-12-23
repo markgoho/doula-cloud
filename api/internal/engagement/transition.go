@@ -183,7 +183,7 @@ const MsgBirthOutcomeFirst = "Record what happened to the pregnancy first. If th
 // reopening (completed -> active) writes ActionEngagementReopened. A
 // Client reads the first two on her portal ledger, never their diff; the
 // reopen is a correction the Practice makes to its own record, so it is
-// in activity.StaffingActions and never reaches her. Reaching
+// kept from a Client by activity's catalog and never reaches her. Reaching
 // 'completed' also runs ADR-0008's completion cascade (open Offers
 // withdrawn, open attachments ended) in the same transaction
 // CompleteHandler used to.
@@ -322,7 +322,7 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 			if isReopen {
 				action = activity.ActionEngagementReopened
 			}
-			if err := recordFact(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID, action, map[string]any{
+			if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), action, map[string]any{
 				"statusBefore":       current.status,
 				"statusAfter":        req.Status,
 				"endingReasonBefore": current.endingReason,

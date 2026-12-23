@@ -132,13 +132,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 // RLS policy needs the latter, so activity.ScopedTo widens it as part of
 // the one Record call below.
 func recordContractSigned(ctx context.Context, tx *sql.Tx, engagementID, contractID string, signer signingEngagement) error {
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  signer.practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionContractSigned),
-		Actor:       activity.ClientActor(signer.clientID),
-	}, activity.ScopedTo(signer.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, signer.practiceID, engagementID, activity.ClientActor(signer.clientID), activity.ActionContractSigned, nil, activity.ScopedTo(signer.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("contracts: record contract signed: %w", err)
 	}

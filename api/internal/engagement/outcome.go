@@ -196,7 +196,7 @@ func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 			return
 		}
 
-		if err := recordFact(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID, activity.ActionBirthOutcomeRecorded, map[string]any{
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionBirthOutcomeRecorded, map[string]any{
 			"birthOutcomeBefore":     current.outcome,
 			"birthOutcomeAfter":      req.BirthOutcome,
 			"pregnancyEndedOnBefore": current.endedOn,

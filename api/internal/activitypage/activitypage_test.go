@@ -78,7 +78,7 @@ func TestList_CarriesTheCallersOwnDiffAndRowID(t *testing.T) {
 	_, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Client", "activitypage-diff@example.com", "active")
 
 	testdb.SeedActivityWithDiff(t, db, practiceID, activity.SubjectEngagement, engagementID, "visit_logged",
-		activity.StaffActor(ownerID), jsontext.Value(`{"kind": "postpartum"}`))
+		activity.StaffActor(ownerID), jsontext.Value(`{"kind": "postpartum", "visitId": "v-1"}`))
 
 	tx := beginScopedTx(t, db, practiceID)
 	page, err := activitypage.List(t.Context(), tx, activitypage.Query{
@@ -93,7 +93,7 @@ func TestList_CarriesTheCallersOwnDiffAndRowID(t *testing.T) {
 	if len(page.Items) != 1 {
 		t.Fatalf("Items = %+v, want 1", page.Items)
 	}
-	if page.Items[0].diff != `{"kind": "postpartum"}` {
+	if page.Items[0].diff != `{"kind": "postpartum", "visitId": "v-1"}` {
 		t.Errorf("diff = %q, want the row's own diff", page.Items[0].diff)
 	}
 	if page.Items[0].id == "" {

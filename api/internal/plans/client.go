@@ -141,13 +141,7 @@ func recordBirthPlanAcknowledged(ctx context.Context, tx *sql.Tx, engagementID, 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("plans: resolve engagement for birth plan acknowledged: %w", err)
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionBirthPlanAcknowledged),
-		Actor:       activity.ClientActor(clientID),
-	}, activity.ScopedTo(practiceID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.ClientActor(clientID), activity.ActionBirthPlanAcknowledged, nil, activity.ScopedTo(practiceID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("plans: record birth plan acknowledged: %w", err)
 	}
