@@ -139,7 +139,7 @@
 		<p>
 			Each birth over the coming weeks: who is on call when, the due date as a pin, and any days
 			nobody is on call as a dashed orange gap. A gap is a button where a way to fill it is passed,
-			and its hit area is 44px even when the drawing is a day wide. The drawing is also its own text:
+			and a gap of a day is drawn 44px wide where the bar has the room, with nothing covered beside it. The drawing is also its own text:
 			a list of the same segments, in words.
 		</p>
 		<stack-l space="var(--space-3)">
