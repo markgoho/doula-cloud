@@ -83,8 +83,8 @@ January 2027, so the page asks for nothing else.
 			any of those days later.
 		</p>
 		<p>
-			Your practice picks the time on call changes over, so if you pick 8am, whoever has Monday night
-			is on call from 8am Monday to 8am Tuesday.
+			Your practice picks what time the next doula takes over. If you pick 8am, whoever has Monday
+			night is on call from 8am Monday to 8am Tuesday.
 		</p>
 		<p>
 			If one night doesn't work for you, record it with Add time away and pick the other doula to

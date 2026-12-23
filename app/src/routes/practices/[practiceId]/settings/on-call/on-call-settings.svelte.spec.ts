@@ -77,23 +77,8 @@ describe('the on-call rule screen', () => {
 		await expect.element(week()).toHaveAttribute('inputmode', 'numeric');
 		await expect.element(grace()).toHaveAttribute('type', 'text');
 		await expect.element(grace()).toHaveAttribute('inputmode', 'numeric');
-		await expect
-			.element(
-				testPage.getByText(
-					'From 20 to 42. 37 is the usual answer: on call opens three weeks before the due date.'
-				)
-			)
-			.toBeVisible();
-		await expect
-			.element(testPage.getByText('From 0 to 42. 14 covers a birth that comes after the due date.'))
-			.toBeVisible();
-		await expect
-			.element(
-				testPage.getByText(
-					"One birth can start differently. Change it in the On call section of that birth's page."
-				)
-			)
-			.toBeVisible();
+		await expect.element(testPage.getByText('From 20 to 42', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('From 0 to 42', { exact: true })).toBeVisible();
 	});
 
 	it('draws a skeleton and no 37 or 14 before the read lands', async () => {

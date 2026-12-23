@@ -182,7 +182,7 @@
 	<LabeledField
 		id={startWeekId}
 		label="Week of pregnancy"
-		hint="From 20 to 42. 37 is the usual answer: on call opens three weeks before the due date."
+		hint="From 20 to 42"
 		error={submission.errorFor(startWeekId)}
 		width={2}
 	>
@@ -212,7 +212,6 @@
 	<RadioGroup
 		name={startRuleId}
 		legend="When on call starts"
-		hint="One birth can start differently. Change it in the On call section of that birth's page."
 		options={startRuleOptions}
 		value={startRule}
 		onChange={(value) => (startRule = value)}
@@ -221,7 +220,7 @@
 	<LabeledField
 		id={graceDaysId}
 		label="Days on call after the due date"
-		hint="From 0 to 42. 14 covers a birth that comes after the due date."
+		hint="From 0 to 42"
 		error={submission.errorFor(graceDaysId)}
 		width={2}
 	>
