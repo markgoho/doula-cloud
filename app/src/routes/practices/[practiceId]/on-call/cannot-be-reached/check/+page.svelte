@@ -8,6 +8,7 @@
 	 */
 	import { goto } from '$app/navigation';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import type { ApierrCode } from '#lib/bff.generated.js';
 	import { cannotBeReachedDraft as draft } from '#lib/cannotBeReachedDraft.svelte.js';
 	import {
 		coverAnswer,
@@ -130,7 +131,7 @@
 				await gotoWithOutcome(journey.rosterHref, message, [ON_CALL_READ]);
 				draft.clear();
 			} catch (error) {
-				if (error instanceof RefusalError && error.status === 409) {
+				if (error instanceof RefusalError && error.code === ('FAILED_PRECONDITION' satisfies ApierrCode)) {
 					await backToCover();
 					return;
 				}

@@ -1,6 +1,8 @@
 import type { BffRoutes } from './bff.generated.js';
 import { routeRequest } from './bffRoute.js';
+import { isRoleRefusal } from './errorPage.js';
 import type { Fetcher } from './fetcher.js';
+import { refusalError } from './formErrors.js';
 import { sentPeriodWords } from './sentPeriod.js';
 
 type CsvExportRoute = Extract<keyof BffRoutes, `POST /api/practices/{practiceId}/${string}/export`>;
@@ -64,8 +66,10 @@ export async function requestCsvExport(
 			})
 		);
 		if (response.status === 429) return { refusal: tooManyDownloads(kind.plural, response.headers.get('Retry-After')) };
-		if (response.status === 403) return { refusal: `Your role cannot download ${kind.plural}.` };
-		if (!response.ok) return { refusal: exportFailedWords(kind.plural) };
+		if (!response.ok) {
+			const isRole = isRoleRefusal(await refusalError(response));
+			return { refusal: isRole ? `Your role cannot download ${kind.plural}.` : exportFailedWords(kind.plural) };
+		}
 		return {
 			blob: await response.blob(),
 			filename: exportFilename(response.headers.get('Content-Disposition'), kind.fallbackName),

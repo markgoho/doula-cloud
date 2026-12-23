@@ -62,6 +62,22 @@ describe('VisitRequestDrawer', () => {
 		await vi.waitFor(() => expect(onMovedOn).toHaveBeenCalledWith('One already waits'));
 	});
 
+	it('stays open with what was picked while the first press is still being saved', async () => {
+		apiFetchWithSession.mockImplementation(() =>
+			Promise.resolve(
+				Response.json({ code: 'IDEMPOTENCY_KEY_IN_FLIGHT', message: 'That is still being saved' }, { status: 409, headers: { 'Retry-After': '2' } })
+			)
+		);
+		const { onMovedOn } = await setup();
+		const day = page.getByRole('group', { name: 'Which days work?' }).getByRole('checkbox').first();
+		await day.click();
+		await page.getByRole('button', { name: 'Ask for a visit' }).last().click();
+		await expect.element(page.getByText('That is still being saved')).toBeVisible();
+		await expect.element(day).toBeChecked();
+		await expect.element(page.getByRole('button', { name: 'Ask for a visit' }).last()).toBeEnabled();
+		expect(onMovedOn).not.toHaveBeenCalled();
+	});
+
 	it('closes on Cancel', async () => {
 		await setup();
 		await page.getByRole('button', { name: 'Cancel' }).click();

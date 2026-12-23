@@ -17,10 +17,6 @@ import (
 	"doula-cloud/api/internal/apierr"
 )
 
-// maxFormBytes is the largest form a wrapped route takes: message's 10 MiB
-// attachment and its 64 KiB of form around it.
-const maxFormBytes = 10<<20 + 64<<10
-
 // formMemoryBytes is how much of a form is held in memory; the rest of a
 // file goes to a temporary file.
 const formMemoryBytes = 1 << 20
@@ -84,7 +80,7 @@ func hashBody(h hash.Hash, r *http.Request) error {
 // ParseMultipartForm finds it, so a file is read and held once.
 func hashForm(h hash.Hash, w http.ResponseWriter, r *http.Request) error {
 	sent := r.Body
-	r.Body = http.MaxBytesReader(w, sent, maxFormBytes)
+	r.Body = http.MaxBytesReader(w, sent, apierr.MaxFormBodyBytes)
 	if err := r.ParseMultipartForm(formMemoryBytes); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above
 		// A second parse would start partway through and could find a form
 		// in what is left.

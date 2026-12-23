@@ -7,6 +7,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { formatCalendarDay } from './dates.js';
+import { isRoleRefusal } from './errorPage.js';
 import { refusalError } from './formErrors.js';
 import { formatAmount, type PaymentMethod, type RecordPaymentInput } from './invoice.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
@@ -45,11 +46,10 @@ export async function loadDoulaFees(
 	engagementId: string
 ): Promise<DoulaFee[] | undefined> {
 	const response = await fetcher(routePath(LIST, { practiceId, engagementId }));
-	if (response.status === 403) {
-		return undefined;
-	}
 	if (!response.ok) {
-		throw await refusalError(response);
+		const refusal = await refusalError(response);
+		if (isRoleRefusal(refusal)) return undefined;
+		throw refusal;
 	}
 	const body = await readRoute(LIST, response);
 	return body.items;

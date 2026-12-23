@@ -20,16 +20,9 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// maxAttachmentBytes is the ~10MB attachment size cap from #56's
-// resolution. maxCreateRequestBytes adds headroom for the surrounding
-// multipart form fields/boundary so a request just over the attachment
-// cap is rejected as "too large", not misreported as a generic parse
-// failure.
 const (
-	maxAttachmentBytes    = 10 << 20
-	maxCreateRequestBytes = maxAttachmentBytes + 64<<10
-	attachmentFormField   = "attachment"
-	bodyFormField         = "body"
+	attachmentFormField = "attachment"
+	bodyFormField       = "body"
 )
 
 // The refusals a person can cause from the compose form, in GOV.UK's File
@@ -146,7 +139,7 @@ func decodeCreate(w http.ResponseWriter, r *http.Request, store objectstore.Obje
 // http.MaxBytesReader first so an oversized request is rejected while
 // parsing, before any of it reaches the ObjectStore.
 func decodeMultipartCreate(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, engagementID, messageID, internalErrorMsg string) (composed, bool) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxCreateRequestBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, apierr.MaxFormBodyBytes)
 	if err := r.ParseMultipartForm(1 << 20); err != nil { //nolint:gosec // bounded by the MaxBytesReader wrap above, not unbounded
 		// A request that trips MaxBytesReader is still "attachment too
 		// large" from the caller's point of view -- report the same 413
@@ -219,7 +212,7 @@ func validAttachmentContentType(contentType string) bool {
 // actually validated. On success, uploads the file to store under a path
 // scoped by engagementID/messageID.
 func validateAndStoreAttachment(w http.ResponseWriter, r *http.Request, store objectstore.ObjectStore, file multipart.File, header *multipart.FileHeader, engagementID, messageID, internalErrorMsg string) (*attachmentInfo, bool) {
-	if header.Size > maxAttachmentBytes {
+	if header.Size > apierr.MaxFormFileBytes {
 		apierr.WriteFieldError(w, http.StatusRequestEntityTooLarge, apierr.CodePayloadTooLarge, attachmentFormField, MsgAttachmentTooLarge)
 		return nil, false
 	}

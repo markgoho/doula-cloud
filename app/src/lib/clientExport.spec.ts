@@ -53,6 +53,13 @@ describe('requestClientsExport', () => {
 		const fetcher = vi.fn(async () => new Response('no', { status, headers }));
 		await expect(requestClientsExport(fetcher, 'practice-1', scope)).resolves.toEqual({ refusal });
 	});
+
+	it('does not blame the role for a locked Practice', async () => {
+		const fetcher = vi.fn(async () => Response.json({ code: 'PRACTICE_PENDING_DELETION', message: 'This Practice is being deleted' }, { status: 403 }));
+		await expect(requestClientsExport(fetcher, 'practice-1', scope)).resolves.toEqual({
+			refusal: 'Your Clients did not download. Nothing you saved is lost.'
+		});
+	});
 });
 
 describe('clientsExportedDetail', () => {
