@@ -42,8 +42,8 @@
 
 <!-- #1885: the reason a Contract cannot be created yet, before the click, and the way out. -->
 {#snippet contractRateBlock()}
-	{#if section.ratesError}
-		<Notice variant="error" message={section.ratesError} />
+	{#if section.isRatesUnread}
+		{@render loadFailure('the rates', section.loadRates)}
 	{:else if section.isRateMissing}
 		<Notice variant="info" message={noRateMessage} />
 		{#if section.canDecide}

@@ -68,7 +68,6 @@
 		doulaFeesLine,
 		messagesLine,
 		offersLine,
-		planLine,
 		superbillsLine,
 		claimsLine,
 		payerLine,
@@ -80,21 +79,9 @@
 	import type { ActivityGroup } from '#lib/bff.generated.js';
 	import { ACTIVITY_GROUPS, entryView, loadActivityPage } from '#lib/activityEntry.js';
 	import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
-	import PlanInstanceForm from '#lib/components/organisms/PlanInstanceForm.svelte';
-	import {
-		loadInstance,
-		createInstance,
-		saveAnswer,
-		saveAnswers,
-		setAnswer,
-		toggleMultiSelectOption,
-		planProgress,
-		type Answers,
-		type Field,
-		type Instance
-	} from '#lib/planInstance.js';
-	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 	import CarePlanPane from './CarePlanPane.svelte';
+	import BirthPlanPane from './BirthPlanPane.svelte';
+	import { PlanSection } from './planSection.svelte.js';
 	import ContractPane from './ContractPane.svelte';
 	import { ContractSection } from './contractSection.svelte.js';
 	import OnCallPane from './OnCallPane.svelte';
@@ -133,7 +120,6 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
-	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import Dialog from '#lib/components/molecules/Dialog.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
@@ -200,15 +186,6 @@
 
 	const isPracticeOwner = $derived(isOwner(data.session));
 	const isLandingOnContract = $derived(/^#(contract|void-request)-/.test(page.url.hash));
-
-	// #280: the Birth Plan's own address -- a reading and taking-away
-	// surface, distinct from this page's own editing form below.
-	const birthPlanHref = $derived(
-		resolve('/practices/[practiceId]/engagements/[engagementId]/birth-plan', {
-			practiceId: page.params.practiceId!,
-			engagementId: page.params.engagementId!
-		})
-	);
 
 	const handoffHref = $derived(
 		resolve('/practices/[practiceId]/engagements/[engagementId]/handoff', {
@@ -361,9 +338,6 @@
 		}
 		return result;
 	}
-
-	const NO_BIRTH_PLAN_ON_POSTPARTUM = 'No Birth Plan. This is postpartum care.';
-	const NO_BIRTH_PLAN_AFTER_OUTCOME = 'No Birth Plan. The birth outcome is recorded.';
 
 	// #874: what the Practice sold. ADR-0015:
 	// mutable in both directions while the pregnancy is still expected, so
@@ -671,28 +645,6 @@
 	// caller's session cookie, which a plain <img src> can't send.
 	const attachmentPreviewURLs = $state<Record<string, string>>({});
 	let unsubscribePushMessages: () => void = () => {};
-
-	type PlanType = 'care_plan' | 'birth_plan';
-	// The Engagement view's Care Plan and Birth Plan sections both render
-	// off this one list -- see planInstance.ts's doc comment: they're driven
-	// by the same generic Plan Instance API, parameterized by plan type.
-	const planSections: { type: PlanType; heading: string }[] = [
-		{ type: 'care_plan', heading: 'Care Plan' },
-		{ type: 'birth_plan', heading: 'Birth Plan' }
-	];
-	// One SectionState per plan type -- Care Plan and Birth Plan are two
-	// sections, not one, so a failure or a busy save in either never
-	// touches the other's.
-	const planState: Record<PlanType, SectionState<Instance | undefined>> = {
-		care_plan: new SectionState<Instance | undefined>(undefined),
-		birth_plan: new SectionState<Instance | undefined>(undefined)
-	};
-	// Distinct from planState[type].isBusy: this gates whether the section
-	// renders a Form or a Create button at all, and stays true once the
-	// first load has settled, success or failure.
-	const planLoaded = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
-	// A plan that exists and could not be read says so, never "not started".
-	const planLoadFailed = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
 
 	const practiceTimezone = $derived(timeZone);
 
@@ -1021,143 +973,6 @@
 		});
 	}
 
-	/** #301's Staff visibility (AC4), as the Birth Plan's read view says it
-	 * (#2004): whether the Client has read it since it last changed, by
-	 * her name. A Care Plan instance never carries clientAcknowledgedAt,
-	 * so only the Birth Plan draws this row. */
-	function birthPlanReadText(instance: Instance): string {
-		if (!detail.offersBirthPlan) return `Not shown to ${detail.clientName}`;
-		return instance.clientAcknowledgedAt
-			? `${detail.clientName} read it on ${formatInstant(instance.clientAcknowledgedAt, timeZone)}`
-			: `${detail.clientName} has not read it yet`;
-	}
-
-	// The Engagement read says whether each record exists (#2591), so a
-	// Plan or Contract not started is never asked for, which would log a 404.
-	async function loadPlan(planType: PlanType) {
-		const isStarted = planType === 'care_plan' ? detail.hasCarePlan : detail.hasBirthPlan;
-		if (isStarted) {
-			await planState[planType].load(
-				() => loadInstance(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, planType),
-				'We could not load the plan.',
-				{ hold: `plan ${planType}`, canRedraw: () => !shownPlanForms[planType] }
-			);
-		}
-		planLoaded[planType] = true;
-		planLoadFailed[planType] = isStarted && planState[planType].error !== '';
-	}
-
-	/*
-	 * #2004: a Plan is facts first -- how far it is answered and, for the
-	 * Birth Plan, whether the Client has read it -- and its questions
-	 * appear only when asked, the record-page pattern the Visits and On
-	 * call sections already follow. The open form edits a draft, so Cancel
-	 * leaves the Plan as it was; a save returns to the facts with a status
-	 * that takes focus.
-	 */
-	const shownPlanForms = $state<Record<PlanType, boolean>>({ care_plan: false, birth_plan: false });
-	const planDraft = $state<Record<PlanType, Answers>>({ care_plan: {}, birth_plan: {} });
-	const planSaved = actStatus();
-	// #2103: the Plan whose Cancel hands focus back to its "Change the …"
-	// opener, drawn again once the form has gone.
-	let refocusedPlanOpener = $state<PlanType | undefined>();
-
-	function openPlanForm(planType: PlanType) {
-		refocusedPlanOpener = undefined;
-		planDraft[planType] = { ...planState[planType].value?.answers };
-		planSaved.clear();
-		planState[planType].error = '';
-		shownPlanForms[planType] = true;
-	}
-
-	function cancelPlanForm(planType: PlanType) {
-		planState[planType].error = '';
-		shownPlanForms[planType] = false;
-		refocusedPlanOpener = planType;
-	}
-
-	// #3029: the Birth Plan's state as three ruled facts, in the same words
-	// the one line used.
-	function birthPlanFacts(instance: Instance): RecordFact[] {
-		const rows: RecordFact[] = [{ label: 'Answered', value: planProgress(instance.fields, instance.answers) }];
-		if (instance.lastEdited) {
-			rows.push({ label: 'Last changed', value: stampText(instance.lastEdited, timeZone), isGrowing: true });
-		} else if (instance.started) {
-			rows.push({ label: 'Started', value: stampText(instance.started, timeZone), isGrowing: true });
-		}
-		rows.push({ label: 'Read', value: birthPlanReadText(instance), isGrowing: true });
-		return rows;
-	}
-
-	// A new Birth Plan has nothing to read yet, so starting one opens its
-	// questions at once. A new Care Plan lands on its briefing, every
-	// question showing "Add".
-	async function handleStartPlan(planType: PlanType) {
-		const isStarted = await planState[planType].mutate(
-			() => createInstance(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, planType),
-			'We could not start the plan.'
-		);
-		if (!isStarted) return;
-		if (planType === 'birth_plan') openPlanForm(planType);
-		await facts.changed('planChanged');
-	}
-
-	// #3032: one Care Plan answer saved on its own, so the BFF keeps every
-	// other answer as a colleague last left it.
-	async function saveCarePlanAnswer(field: Field, value: FieldValue): Promise<boolean | RefusalError> {
-		let refusal: RefusalError | undefined;
-		const isSaved = await planState.care_plan.mutate(async () => {
-			try {
-				return await saveAnswer(
-					refusingFetcher(apiFetchWithSession),
-					page.params.practiceId!,
-					page.params.engagementId!,
-					'care_plan',
-					field.id,
-					value
-				);
-			} catch (error) {
-				if (error instanceof RefusalError) refusal = error;
-				throw error;
-			}
-		}, 'We could not save the answer.');
-		if (refusal) {
-			planState.care_plan.error = '';
-			return refusal;
-		}
-		if (isSaved) await facts.changed('planChanged');
-		return isSaved;
-	}
-
-	function handlePlanAnswerChange(planType: PlanType, fieldId: string, value: unknown) {
-		planDraft[planType] = setAnswer(planDraft[planType], fieldId, value);
-	}
-
-	function handlePlanToggleOption(planType: PlanType, fieldId: string, option: string) {
-		planDraft[planType] = toggleMultiSelectOption(planDraft[planType], fieldId, option);
-	}
-
-	// The saved Plan is the BFF's answer, so a Staff edit's cleared
-	// Birth Plan acknowledgment reads back at once.
-	async function handleSavePlan(event: SubmitEvent, planType: PlanType, heading: string) {
-		event.preventDefault();
-		const isSaved = await planState[planType].mutate(
-			() =>
-				saveAnswers(
-					apiFetchWithSession,
-					page.params.practiceId!,
-					page.params.engagementId!,
-					planType,
-					planDraft[planType]
-				),
-			'We could not save the plan.'
-		);
-		if (!isSaved) return;
-		shownPlanForms[planType] = false;
-		planSaved.say(`${heading} saved.`);
-		await facts.changed('planChanged');
-	}
-
 	// #2004: what a save or a send said, which the invite beside Send says through too.
 	const contractActed = actStatus();
 	const messagesActed = actStatus();
@@ -1216,6 +1031,11 @@
 		putDoulaOn: focusDoulaChange,
 		say: (message) => recordActed.say(message)
 	});
+
+	const planScreen = { facts, reference: () => reference, acted: actStatus() };
+	const planSaved = planScreen.acted;
+	const carePlan = new PlanSection('care_plan', planScreen);
+	const birthPlan = new PlanSection('birth_plan', planScreen);
 
 	const contract = new ContractSection({
 		facts,
@@ -1283,22 +1103,6 @@
 	const formatInstantDay = (instant: string) => formatDay(dayIn(new Date(instant), timeZone));
 	const formatVisitDay = (instant: string) => formatCalendarWeekdayDay(dayIn(new Date(instant), timeZone), timeZone);
 
-	function planReadStatus(planType: PlanType, hasInstance: boolean): ReadStatus {
-		if (planLoaded[planType]) return !hasInstance && planLoadFailed[planType] ? 'failed' : 'ready';
-		return 'loading';
-	}
-
-	function planLineFor(planType: PlanType, heading: 'Birth Plan' | 'Care Plan'): LineState {
-		const instance = planState[planType].value;
-		const read = planReadStatus(planType, Boolean(instance));
-		const isNotNeeded = planType === 'birth_plan' && !instance && !detail.offersBirthPlanToStart;
-		return planLine(heading, {
-			read,
-			progress: instance ? planProgress(instance.fields, instance.answers) : undefined,
-			notNeeded: isNotNeeded ? (displayKind === 'birth' ? 'outcome' : 'postpartum') : undefined
-		});
-	}
-
 	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
 	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
@@ -1313,7 +1117,7 @@
 				outcomeLabel: birthOutcome.birthOutcome ? birthOutcomeWords(birthOutcome.birthOutcome) : undefined,
 				endedOn: birthOutcome.pregnancyEndedOn ? formatDay(birthOutcome.pregnancyEndedOn) : undefined
 			}),
-			'Birth Plan': planLineFor('birth_plan', 'Birth Plan'),
+			'Birth Plan': birthPlan.line,
 			Visits: visitsLine({
 				read: readOf(visitsLoad.error, visitsLoad.hasSettled),
 				hasVisits: detail.hasVisits || visits.items.length + upcomingVisits.length > 0,
@@ -1328,7 +1132,7 @@
 				count: messages.length,
 				unansweredSince: unansweredAt ? formatActivityDay(unansweredAt, timeZone) : undefined
 			}),
-			'Care Plan': planLineFor('care_plan', 'Care Plan'),
+			'Care Plan': carePlan.line,
 			Contract: contract.line,
 			Invoices: invoices.line,
 			Payer: payerLine({
@@ -1574,7 +1378,8 @@
 		await Promise.all([
 			loadVisits(),
 			loadMessages(),
-			...planSections.map((section) => loadPlan(section.type)),
+			carePlan.load(),
+			birthPlan.load(),
 			contract.load(),
 			invoices.load(),
 			loadRosterThenOffers(),
@@ -2012,85 +1817,29 @@
 {/snippet}
 
 {#snippet birthPlanSection()}
-	{@const instance = planState.birth_plan.value}
-	{@const heading = 'Birth Plan'}
-	{#if planLoaded.birth_plan}
-		{#if planLoadFailed.birth_plan && !instance}
-			{@render loadFailure(`the ${heading}`, () => loadPlan('birth_plan'))}
-		{:else if instance && shownPlanForms.birth_plan}
-			<StackedForm onSubmit={(event) => handleSavePlan(event, 'birth_plan', heading)}>
-				<Heading level={3} text="Change the {heading}" focusOnAppearing />
-				{#if planState.birth_plan.error}
-					<Notice variant="error" message={planState.birth_plan.error} />
-				{/if}
-				<PlanInstanceForm
-					fields={instance.fields}
-					answers={planDraft.birth_plan}
-					onAnswerChange={(fieldId, value) => handlePlanAnswerChange('birth_plan', fieldId, value)}
-					onToggleOption={(fieldId, option) => handlePlanToggleOption('birth_plan', fieldId, option)}
-					headingLevel={4}
-				/>
-				<cluster-l space="var(--space-3)">
-					<Button label="Save {heading}" type="submit" loading={planState.birth_plan.isBusy} />
-					<Button label="Cancel" variant="secondary" onClick={() => cancelPlanForm('birth_plan')} />
-				</cluster-l>
-			</StackedForm>
-		{:else}
-			{#if planState.birth_plan.error}
-				<Notice variant="error" message={planState.birth_plan.error} />
-			{/if}
-			{#if instance}
-				<RecordFacts facts={birthPlanFacts(instance)} />
-				{#if planSaved.message}
-					<Notice variant="status" message={planSaved.message} isFocusedOnAppear />
-				{/if}
-				<!-- #3029: the Birth Plan is the whole plan, folded into its parts. -->
-				<PlanInstanceView fields={instance.fields} answers={instance.answers} headingLevel={3} isFolded />
-				<cluster-l space="var(--space-3)">
-					<!--
-						#280: the reading and taking-away surface -- its own
-						address. Editing stays here.
-					-->
-					{#if detail.offersBirthPlan}
-						<Link href={birthPlanHref} label="Print or save as a PDF" icon="file-text" variant="outline" />
-					{/if}
-					<Button
-						label="Change the {heading}"
-						variant="secondary"
-						onClick={() => openPlanForm('birth_plan')}
-						focusOnAppearing={refocusedPlanOpener === 'birth_plan'}
-					/>
-				</cluster-l>
-			{:else if !detail.offersBirthPlanToStart}
-				<EmptyState message={displayKind === 'birth' ? NO_BIRTH_PLAN_AFTER_OUTCOME : NO_BIRTH_PLAN_ON_POSTPARTUM} />
-			{:else}
-				<EmptyState
-					message={erasedBecause(`the ${heading} cannot be started`) ?? `The ${heading} is not started yet.`}
-					action={isClientErased ? undefined : { label: `Start the ${heading}`, onClick: () => handleStartPlan('birth_plan') }}
-				/>
-			{/if}
-		{/if}
-	{:else}
-		<Skeleton label="Loading the {heading}" />
-	{/if}
+	<BirthPlanPane
+		section={birthPlan}
+		{reference}
+		clientName={detail.clientName}
+		{timeZone}
+		kind={displayKind}
+		offersBirthPlan={detail.offersBirthPlan}
+		offersBirthPlanToStart={detail.offersBirthPlanToStart}
+		{isClientErased}
+		{erasedBecause}
+		savedMessage={planSaved.message}
+		{loadFailure}
+	/>
 {/snippet}
 
 {#snippet carePlanSection()}
 	<CarePlanPane
-		instance={planState.care_plan.value}
-		isLoaded={planLoaded.care_plan}
-		isLoadFailed={planLoadFailed.care_plan}
-		error={planState.care_plan.error}
-		isBusy={planState.care_plan.isBusy}
+		section={carePlan}
 		clientName={detail.clientName}
 		{timeZone}
 		{isClientErased}
 		{erasedBecause}
 		{loadFailure}
-		onRetry={() => loadPlan('care_plan')}
-		onStart={() => handleStartPlan('care_plan')}
-		onSaveAnswer={saveCarePlanAnswer}
-		onDismiss={() => (planState.care_plan.error = '')}
 	/>
 {/snippet}
 
