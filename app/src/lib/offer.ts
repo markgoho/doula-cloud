@@ -21,7 +21,7 @@ import type {
 	OfferState as BffOfferState,
 	OfferSummary
 } from './bff.generated.js';
-import { refusalError } from './formErrors.js';
+import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatCalendarMonth, formatInstantWithClock } from './dates.js';
 import { formatMoney } from './money.js';
 
@@ -222,6 +222,21 @@ export async function loadPreAccountOffer(
 		})
 	);
 	return readOrThrow(PRE_ACCOUNT, response);
+}
+
+/**
+ * The refusals of the two pre-account calls that no retry can change: no
+ * such Offer, one already answered, withdrawn or expired, and one whose
+ * code guesses are spent, which a new link replaces.
+ */
+const OFFER_OVER_CODES: ReadonlySet<string | undefined> = new Set(['NOT_FOUND', 'CONFLICT', 'OFFER_CODE_EXHAUSTED']);
+
+/**
+ * Whether a pre-account call failed because the emailed link has no
+ * further use, rather than for a wrong code or a failure of ours.
+ */
+export function isOfferOver(cause: unknown): boolean {
+	return cause instanceof RefusalError && OFFER_OVER_CODES.has(cause.code);
 }
 
 /** Declines an Offer with the same two credentials, without joining the

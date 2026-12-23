@@ -3,12 +3,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import { resolve } from '$app/paths';
-	import {
-		isUnusableLink,
-		LINK_EXPIRED_OR_USED,
-		LINK_NOT_COMPLETE,
-		refusalOrConfirmable
-	} from '#lib/formErrors.js';
+	import { LINK_EXPIRED_OR_USED, refusalOrConfirmable } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import { readRoute } from '#lib/bffRoute.js';
 import { landInPortal, postContinue } from '#lib/portalContinue.js';
@@ -20,7 +15,8 @@ import { landInPortal, postContinue } from '#lib/portalContinue.js';
 
 	// #2025: the address the link was mailed to, so the screen can say who
 	// is signing in.
-	const { token, address: signInAddress } = openEmailedLink();
+	const link = openEmailedLink();
+	const { token, address: signInAddress } = link;
 	const lede = signInAddress ? `You are signing in as ${signInAddress}.` : 'Continue to see your care.';
 
 	const submission = new FormSubmission();
@@ -46,7 +42,7 @@ import { landInPortal, postContinue } from '#lib/portalContinue.js';
 	async function handleContinue() {
 		await submission.run(async () => {
 			const response = await postContinue('POST /api/portal/magic-link', { token }, !!signOutWarning);
-			if (await isUnusableLink(response)) {
+			if (await link.isRefused(response)) {
 				isLinkUnusable = true;
 				return;
 			}
@@ -59,6 +55,7 @@ import { landInPortal, postContinue } from '#lib/portalContinue.js';
 				return refusal.errors;
 			}
 
+			link.forget();
 			// #2496: the page she opened signed out, bound to this link by the BFF.
 			const redeemed = await readRoute('POST /api/portal/magic-link', response);
 			const returnTo = sameOriginPath(redeemed.returnTo, page.url.origin);
@@ -83,7 +80,7 @@ import { landInPortal, postContinue } from '#lib/portalContinue.js';
 {#snippet content()}
 	{#if !token || isLinkUnusable}
 		<UnusableLink
-			message={token ? LINK_EXPIRED_OR_USED : LINK_NOT_COMPLETE}
+			message={token ? LINK_EXPIRED_OR_USED : link.noTokenMessage}
 			next={{
 				label: 'Ask for a new sign-in link',
 				href: token
