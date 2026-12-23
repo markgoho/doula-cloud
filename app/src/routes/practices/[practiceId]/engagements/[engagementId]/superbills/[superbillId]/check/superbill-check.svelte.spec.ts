@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { completePreview, fixture } from './page.fixture.js';
+import { completePreview, fixture, noNpiPreview } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
@@ -47,6 +47,29 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Check your answers before issuing' })).toBeVisible();
 		await expect.element(page.getByText('Missing details')).not.toBeInTheDocument();
 		await expect.element(page.getByText('May 4, 1991')).toBeVisible();
+	});
+
+	it("shows the Contract's price and what is not paid of it when they are included", async () => {
+		await setup(() => jsonResponse(completePreview));
+
+		await expect.element(page.getByText('Contract price', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('$9,999,999.00')).toBeVisible();
+		await expect.element(page.getByText('Contract price not paid', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('$9,995,499.00')).toBeVisible();
+	});
+
+	it("says the Contract's price is not included when it was not chosen", async () => {
+		await setup();
+
+		await expect.element(page.getByText('Not included')).toBeVisible();
+		await expect.element(page.getByText('$9,999,999.00')).not.toBeInTheDocument();
+	});
+
+	it("says why a chosen Contract's price will not be printed", async () => {
+		const contractPriceRefusal = 'There is no signed Contract on this Engagement, so its price cannot be on this Superbill.';
+		await setup(() => jsonResponse({ ...noNpiPreview, draft: { ...noNpiPreview.draft, includeContractPrice: true, contractPrice: undefined, contractPriceRefusal } }));
+
+		await expect.element(page.getByText(contractPriceRefusal)).toBeVisible();
 	});
 
 	it('issues and goes back to the Engagement with the reference', async () => {

@@ -31,7 +31,7 @@ func TestHandler_ExportCarriesSuperbillsWithTheirFrozenColumns(t *testing.T) {
 	e.Exec(`INSERT INTO superbill_payments (practice_id, superbill_id, position, payment_id, kind, paid_on, method, amount_cents)
 	 VALUES ($1, $2, 0, $3, 'payment', '2027-03-02', 'card', 10000)`, e.Practice.ID, superbillID, paymentID)
 	e.Exec(`UPDATE superbills SET status = 'issued', reference = 'SB-0001', issued_at = now(), issued_on = '2027-03-20', issued_by = $2,
-	        amount_paid_cents = 10000, client_given_name = 'Nadia', client_family_name = 'Haddad',
+	        amount_paid_cents = 10000, include_contract_price = true, contract_price_cents = 20000, client_given_name = 'Nadia', client_family_name = 'Haddad',
 	        provider_billing_name = 'Okonkwo Birth Support LLC', provider_ein = '123456789' WHERE id = $1`, superbillID, e.Staff.ID)
 
 	superbill := onlyRow(t, "superbill.csv", e.csvFile("superbill.csv"))
@@ -39,6 +39,7 @@ func TestHandler_ExportCarriesSuperbillsWithTheirFrozenColumns(t *testing.T) {
 
 	for column, want := range map[string]string{
 		"reference": "SB-0001", statusColumn: "issued", "issued_on": "2027-03-20", "amount_paid_cents": "10000",
+		"include_contract_price": "true", "contract_price_cents": "20000",
 		"client_given_name": "Nadia", "provider_billing_name": "Okonkwo Birth Support LLC", "provider_ein": "123456789",
 	} {
 		if got := superbill.get(column); got != want {

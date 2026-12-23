@@ -21,7 +21,7 @@ export const noNpiPreview: SuperbillPreview = {
 };
 
 export const completePreview: SuperbillPreview = {
-	draft: withNpi,
+	draft: { ...withNpi, includeContractPrice: true },
 	client: {
 		givenName: 'Anne-Marie',
 		familyName: 'Ochieng-Whitfield',

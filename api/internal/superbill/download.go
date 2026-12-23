@@ -57,7 +57,7 @@ func PDFHandler() apierr.Endpoint[apierr.Blob] {
 		if WriteNotRendered(w, err) {
 			return
 		}
-		if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillDownloaded, activityDiff(f.Reference, f.TotalCents(), len(f.Lines)), activity.About(activity.DiffKeySuperbillID, c.ID("superbillId"))); err != nil {
+		if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillDownloaded, activityDiff(f.Reference, f.TotalCents(), len(f.Lines), nil), activity.About(activity.DiffKeySuperbillID, c.ID("superbillId"))); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

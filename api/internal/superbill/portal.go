@@ -93,7 +93,7 @@ func PortalPDFHandler() apierr.Endpoint[apierr.Blob] {
 			internalError(w)
 			return
 		}
-		if err := wrap(activity.RecordOnEngagement(ctx, c.Tx, practiceID, c.EngagementID, activity.ClientActor(c.ClientID), activity.ActionSuperbillDownloaded, activityDiff(f.Reference, f.TotalCents(), len(f.Lines)), activity.ScopedTo(practiceID), activity.About(activity.DiffKeySuperbillID, c.ID("superbillId")))); err != nil {
+		if err := wrap(activity.RecordOnEngagement(ctx, c.Tx, practiceID, c.EngagementID, activity.ClientActor(c.ClientID), activity.ActionSuperbillDownloaded, activityDiff(f.Reference, f.TotalCents(), len(f.Lines), nil), activity.ScopedTo(practiceID), activity.About(activity.DiffKeySuperbillID, c.ID("superbillId")))); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

@@ -123,7 +123,13 @@ type DraftView struct {
 	OnLinesCents          int64       `json:"onLinesCents"`
 	OnOtherSuperbillCents int64       `json:"onOtherSuperbillsCents"`
 	LeftCents             int64       `json:"leftCents"`
-	Options               Options     `json:"options"`
+	// IncludeContractPrice is whether the document prints the Contract's
+	// price. ContractPrice is live on a draft and frozen after; a draft that
+	// could not print one has none, and ContractPriceRefusal says why.
+	IncludeContractPrice bool           `json:"includeContractPrice"`
+	ContractPrice        *ContractPrice `json:"contractPrice,omitempty"`
+	ContractPriceRefusal string         `json:"contractPriceRefusal,omitempty"`
+	Options              Options        `json:"options"`
 }
 
 // DoulaOption is a Doula a line may name.
@@ -184,9 +190,11 @@ type LineRequest struct {
 	StaffID        *string     `json:"staffId,omitempty"`
 }
 
-// ReplaceLinesRequest is the full set of lines a draft ends up with.
+// ReplaceLinesRequest is the full set of lines a draft ends up with, and
+// whether it prints the Contract's price, which it does not unless asked.
 type ReplaceLinesRequest struct {
-	Lines []LineRequest `json:"lines"`
+	Lines                []LineRequest `json:"lines"`
+	IncludeContractPrice bool          `json:"includeContractPrice,omitempty"`
 }
 
 func wrap(err error) error {
@@ -382,10 +390,13 @@ func insertLines(ctx context.Context, tx *sql.Tx, practiceID, superbillID string
 func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, error) {
 	v := DraftView{Lines: []Line{}, VisitLines: []VisitLine{}}
 	var practiceID string
+	var priceCents, paidCents *int64
 	if err := tx.QueryRowContext(ctx,
-		`SELECT s.id, s.practice_id, s.engagement_id, s.status::text, s.reference, s.created_at, s.voided_at, st.name, s.void_reason
+		`SELECT s.id, s.practice_id, s.engagement_id, s.status::text, s.reference, s.created_at, s.voided_at, st.name, s.void_reason,
+		        s.include_contract_price, s.contract_price_cents, s.amount_paid_cents
 		   FROM superbills s LEFT JOIN staff st ON st.id = s.voided_by WHERE s.id = $1`, superbillID,
-	).Scan(&v.SuperbillID, &practiceID, &v.EngagementID, &v.Status, &v.Reference, &v.CreatedAt, &v.VoidedAt, &v.VoidedByName, &v.VoidReason); err != nil {
+	).Scan(&v.SuperbillID, &practiceID, &v.EngagementID, &v.Status, &v.Reference, &v.CreatedAt, &v.VoidedAt, &v.VoidedByName, &v.VoidReason,
+		&v.IncludeContractPrice, &priceCents, &paidCents); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, wrap(err)
 	}
@@ -429,6 +440,14 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 	if v.AmountPaidCents, err = AmountPaidCents(ctx, tx, v.EngagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, wrap(err)
+	}
+	if v.Status == StatusDraft {
+		if v.ContractPrice, v.ContractPriceRefusal, err = contractPrice(ctx, tx, v.EngagementID, v.AmountPaidCents); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
+	} else if priceCents != nil {
+		v.ContractPrice = newContractPrice(*priceCents, *paidCents)
 	}
 	if v.OnOtherSuperbillCents, err = IssuedChargesCents(ctx, tx, v.EngagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -571,7 +590,8 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
 }
 
-// PutLinesHandler replaces a draft's lines with the ones sent.
+// PutLinesHandler replaces a draft's lines with the ones sent, and its choice
+// about the Contract's price.
 func PutLinesHandler() apierr.Endpoint[DraftView] {
 	return staffauth.HandlerOf(func(w apierr.Reply[DraftView], r *http.Request, c staffauth.Call) {
 		var req ReplaceLinesRequest
@@ -593,6 +613,20 @@ func PutLinesHandler() apierr.Endpoint[DraftView] {
 		}
 		superbillID := c.ID("superbillId")
 		if !checkReferences(w, r, c, superbillID, req.Lines) {
+			return
+		}
+		paid, err := AmountPaidCents(ctx, tx, c.EngagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if _, ok := chosenContractPrice(ctx, w, tx, c.EngagementID, req.IncludeContractPrice, paid); !ok {
+			return
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE superbills SET include_contract_price = $2 WHERE id = $1`, superbillID, req.IncludeContractPrice); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
 			return
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM superbill_lines WHERE superbill_id = $1`, superbillID); err != nil {

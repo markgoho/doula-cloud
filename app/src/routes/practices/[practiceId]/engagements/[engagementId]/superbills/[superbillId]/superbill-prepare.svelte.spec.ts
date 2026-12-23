@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { draft, emptyDraft, fixture, oneVisitDraft, severalVisitsDraft } from './page.fixture.js';
+import { NO_CONTRACT_PRICE, draft, emptyDraft, fixture, oneVisitDraft, refusedPriceDraft, severalVisitsDraft } from './page.fixture.js';
 import type { SuperbillDraft } from '../superbill.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
@@ -40,7 +40,7 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 
 function savedBody<Line>() {
 	const put = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'PUT');
-	return sentJson(defined(put)[1]) as { lines: Line[] };
+	return sentJson(defined(put)[1]) as { lines: Line[]; includeContractPrice: boolean };
 }
 
 describe('The Superbill prepare screen (#3392)', () => {
@@ -77,6 +77,50 @@ describe('The Superbill prepare screen (#3392)', () => {
 		expect(body.lines).toHaveLength(3);
 		expect(body.lines[0]).toMatchObject({ chargeCents: 5050, procedureCode: 'T1032' });
 		expect(body.lines[0]).not.toHaveProperty('units');
+	});
+
+	it("leaves the Contract's price off until its box is ticked, and sends the choice with the lines", async () => {
+		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse({ ...draft, includeContractPrice: true }) : toApiResponder(fixture)(path)));
+
+		const box = page.getByRole('checkbox', { name: "Include the Contract's price" });
+		await expect.element(box).not.toBeChecked();
+		await expect.element(box).toHaveAccessibleDescription('$9,999,999.00, not paid $9,995,499.00');
+		await box.click();
+		await page.getByRole('button', { name: 'Save lines' }).click();
+
+		await expect.element(page.getByText('Lines saved.')).toBeVisible();
+		expect(savedBody().includeContractPrice).toBe(true);
+		await expect.element(box).toBeChecked();
+	});
+
+	it('offers no box when there is no price to print', async () => {
+		await setup(answering({ ...draft, contractPrice: undefined, contractPriceRefusal: NO_CONTRACT_PRICE }));
+
+		await expect.element(page.getByRole('button', { name: 'Save lines' })).toBeVisible();
+		await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
+		await expect.element(page.getByText(NO_CONTRACT_PRICE)).not.toBeInTheDocument();
+	});
+
+	it('says why a chosen price can no longer be printed, and lets it be taken off', async () => {
+		await setup(answering(refusedPriceDraft));
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent(NO_CONTRACT_PRICE);
+		await page.getByRole('checkbox', { name: "Include the Contract's price" }).click();
+		await page.getByRole('button', { name: 'Save lines' }).click();
+
+		await vi.waitFor(() => expect(savedBody().includeContractPrice).toBe(false));
+	});
+
+	it('puts a refused price beside its box', async () => {
+		await setup((path, init) =>
+			init?.method === 'PUT'
+				? jsonResponse({ code: 'FAILED_PRECONDITION', message: NO_CONTRACT_PRICE, details: { includeContractPrice: NO_CONTRACT_PRICE } }, 409)
+				: toApiResponder(fixture)(path)
+		);
+
+		await page.getByRole('button', { name: 'Save lines' }).click();
+
+		await expect.element(page.getByRole('link', { name: NO_CONTRACT_PRICE })).toHaveAttribute('href', '#contract-price-include');
 	});
 
 	it('saves, then goes on to check the answers', async () => {

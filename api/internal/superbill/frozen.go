@@ -69,6 +69,8 @@ type Frozen struct {
 	// Payments is empty on a Superbill issued before #3980, which froze only
 	// the total.
 	Payments []FrozenPayment
+	// ContractPrice is nil on a Superbill that does not print it.
+	ContractPrice *ContractPrice
 }
 
 // TotalCents is the charges on every line.
@@ -114,19 +116,21 @@ func LoadFrozen(ctx context.Context, tx *sql.Tx, superbillID string) (Frozen, er
 	var client Client
 	var given, issuedOn *string
 	var ref *string
-	var paid *int64
+	var paid, price *int64
 	err := tx.QueryRowContext(ctx,
 		`SELECT id, engagement_id, status::text, reference, issued_on::text, amount_paid_cents,
 		        client_given_name, client_family_name, client_date_of_birth::text, client_address_line1,
 		        client_address_line2, client_address_locality, client_address_region, client_address_postal_code,
 		        provider_billing_name, provider_address_line1, provider_address_line2, provider_address_locality,
-		        provider_address_region, provider_address_postal_code, provider_phone, provider_ein, provider_npi
+		        provider_address_region, provider_address_postal_code, provider_phone, provider_ein, provider_npi,
+		        contract_price_cents
 		   FROM superbills WHERE id = $1`, superbillID,
 	).Scan(&f.SuperbillID, &f.EngagementID, &status, &ref, &issuedOn, &paid,
 		&given, &client.FamilyName, &client.DateOfBirth, &client.AddressLine1,
 		&client.AddressLine2, &client.AddressLocality, &client.AddressRegion, &client.AddressPostalCode,
 		&f.Provider.BillingName, &f.Provider.AddressLine1, &f.Provider.AddressLine2, &f.Provider.AddressLocality,
-		&f.Provider.AddressRegion, &f.Provider.AddressPostalCode, &f.Provider.Phone, &f.Provider.EIN, &f.Provider.NPI)
+		&f.Provider.AddressRegion, &f.Provider.AddressPostalCode, &f.Provider.Phone, &f.Provider.EIN, &f.Provider.NPI,
+		&price)
 	if errors.Is(err, sql.ErrNoRows) {
 		return f, ErrNotIssued
 	}
@@ -143,6 +147,9 @@ func LoadFrozen(ctx context.Context, tx *sql.Tx, superbillID string) (Frozen, er
 	client.GivenName = *given
 	f.Client = client
 	f.Reference, f.IssuedOn, f.AmountPaidCents = *ref, *issuedOn, *paid
+	if price != nil {
+		f.ContractPrice = newContractPrice(*price, *paid)
+	}
 	if f.Payments, err = readFrozenPayments(ctx, tx, superbillID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return f, err
