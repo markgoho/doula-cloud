@@ -90,7 +90,7 @@ func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *test
 	for name, cells := range map[string]map[string]string{
 		"claim.csv":                {"id": r.claim, "engagement_id": e.Engagement.ID, "paid_on": "2027-03-18"},
 		"claim_version.csv":        {"id": r.version, claimIDColumn: r.claim, "patient_control_number": "PCN1", statusColumn: "frozen", "recommendation_basis": "standing_order"},
-		"claim_line.csv":           {"id": r.line, versionIDColumn: r.version, claimIDColumn: r.claim, "service_id": "perinatal", "charge_cents": "12000"},
+		"claim_line.csv":           {"id": r.line, versionIDColumn: r.version, claimIDColumn: r.claim, "service_id": "perinatal", "region": "rest-of-state", "expected_cents": "9375", "charge_cents": "12000"},
 		"claim_visit.csv":          {claimIDColumn: r.claim, "live": yes},
 		"claim_submission.csv":     {versionIDColumn: r.version, statusColumn: "sent", "outcome": "accepted", "clearinghouse_claim_id": "CH-PCN1"},
 		"claim_acknowledgment.csv": {versionIDColumn: r.version, "accepted": yes, "payer_claim_number": "ICN-PCN1"},
@@ -112,6 +112,33 @@ func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *test
 	rawFile := "claim-files/" + r.file + ".json"
 	if !strings.Contains(files["claim_file.csv"], rawFile) || files[rawFile] != rawRemittance("PCN1") {
 		t.Errorf("%s = %q, want the remittance as received, named by claim_file.csv", rawFile, files[rawFile])
+	}
+}
+
+func TestHandler_AClaimLineNotSentYetIsExportedWithNoRate(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement())
+	r := seedClaim(t, e, e.Engagement, e.Staff.ID, "PCN1")
+	draft := scalar(t, e, `INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number)
+	        SELECT practice_id, claim_id, 2, '1', 'PCN2' FROM claim_versions WHERE id = $1 RETURNING id`, r.version)
+	e.Exec(`INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+	        procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents, charge_cents)
+	        SELECT practice_id, $2, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
+	               procedure_code, units, place_of_service, diagnosis_code, rendering_staff_id, region, expected_cents, charge_cents
+	          FROM claim_lines WHERE id = $1`, r.line, draft)
+
+	rows := parseCSV(t, e.archive()["claim_line.csv"])
+
+	if len(rows) != 3 {
+		t.Fatalf("rows = %d, want a header and a line of each version", len(rows))
+	}
+	line := onlyRow(t, "claim_line.csv", [][]string{rows[0], rows[2]})
+	if line.get(versionIDColumn) != draft {
+		t.Fatalf("line = %+v, want the draft's", line)
+	}
+	for _, column := range []string{"payer_period_id", "region", "expected_cents"} {
+		if got := line.get(column); got != "" {
+			t.Errorf("%s = %q, want nothing until it is sent", column, got)
+		}
 	}
 }
 

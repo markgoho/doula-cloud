@@ -261,7 +261,7 @@ func serviceDates(lines []Line) []string {
 }
 
 // freeze copies what a draft reads live (the Visit's minutes, the Doula's name
-// and NPI, and the Practice's charge) onto each line, then freezes the version with who and when.
+// and NPI, the Practice's charge, and the Payer period, region and rate) onto each line, then freezes the version with who and when.
 func freeze(ctx context.Context, c staffauth.Call, view View) error {
 	if len(view.Lines) == 0 {
 		// coverage:ignore reason: loadForSend refused a Claim with no lines earlier in this transaction
@@ -276,7 +276,10 @@ func freeze(ctx context.Context, c staffauth.Call, view View) error {
 			return wrap(err)
 		}
 		for _, l := range view.Lines {
-			if _, err := c.Tx.ExecContext(ctx, `UPDATE claim_lines SET charge_cents = $1 WHERE id = $2`, l.ChargeCents, l.LineID); err != nil {
+			if _, err := c.Tx.ExecContext(ctx,
+				`UPDATE claim_lines SET charge_cents = $2, payer_period_id = $3, region = $4, region_place = $5, rate_cents = $6,
+				        expected_cents = $7, rate_effective_from = $8 WHERE id = $1`,
+				l.LineID, l.ChargeCents, l.periodID, l.Region, l.RegionPlace, l.RateCents, l.ExpectedCents, l.RateEffectiveFrom); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return wrap(err)
 			}

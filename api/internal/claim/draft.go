@@ -93,8 +93,8 @@ func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, engagementID string)
 
 // newLine is a line filled from the rates file for a Visit's date of service:
 // the payer, service, code, modifiers, units, region, rate and limits in force
-// on that date, kept on the line so a later change to the file never rewrites
-// it.
+// on that date. The region and rate follow the Client's ZIP until the version
+// is sent (Line.price), and then never change.
 func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visitRow, b billed) (Line, bool) {
 	service, ok := payer.Service(string(b.service))
 	if !ok || len(service.Codes) == 0 {
@@ -107,27 +107,16 @@ func newLine(f engagementFacts, payer payerrates.Payer, period periodRow, v visi
 		return Line{}, false
 	}
 	program := payerrates.Must().ProgramOf(payer)
-	region := ""
-	if f.zip != "" {
-		region = payer.RegionFor(f.zip)
-	}
 	l := Line{
 		VisitID: v.id, ServiceDate: b.date, ServiceID: ServiceID(service.ID), ProcedureCode: service.Codes[0],
 		Modifiers: slices.Concat([]string{}, service.Modifiers, place.Modifiers), Units: 1, PlaceOfService: place.Code,
 		DiagnosisCode: b.diagnosis, RenderingStaffID: v.staffID, PayerID: payer.ID, PayerName: payer.Name,
-		Minutes: v.moment.Minutes, Region: region, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
-	}
-	if f.zip != "" {
-		l.RegionPlace = &f.zip
+		Minutes: v.moment.Minutes, Limits: append([]payerrates.Limit{}, service.Limits...), programID: program.ID, periodID: period.id,
 	}
 	if v.npi.Valid {
 		l.RenderingNPI = &v.npi.String
 	}
-	if rate, ok := service.RateOn(region, b.date); ok {
-		cents, from := rate.Cents, rate.EffectiveFrom
-		l.RateCents, l.RateEffectiveFrom = &cents, &from
-		l.ExpectedCents = &cents
-	}
+	l.price(payer, f.zip)
 	return l, true
 }
 

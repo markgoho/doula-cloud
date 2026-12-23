@@ -378,13 +378,18 @@ func (e *env) heldVisits(visitID string) int {
 	return testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM visit_billing_claims WHERE visit_id = $1`, visitID)
 }
 
-func TestVoid_RefusedByTheClearinghouseKeepsTheVisitsHeld(t *testing.T) {
-	e := newEnv(t)
+func (e *env) refusedWithdrawal() claim.View {
+	e.T.Helper()
 	v := e.partlyPaid()
 	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
 	clearinghouse.Script(e.fake, clearinghouse.MethodSubmitClaim, clearinghouse.SubmissionReceipt{Accepted: false, Problems: []string{zipProblem}}, nil)
-
 	e.drain()
+	return v
+}
+
+func TestVoid_RefusedByTheClearinghouseKeepsTheVisitsHeld(t *testing.T) {
+	e := newEnv(t)
+	v := e.refusedWithdrawal()
 
 	if e.heldVisits(v.Lines[0].VisitID) != 1 || e.read(v.ClaimID).ClaimStatus.State != claim.StateNotSent {
 		t.Fatal("a refused withdrawal freed the Visit or read as Withdrawn")
