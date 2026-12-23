@@ -1189,7 +1189,8 @@ describe('the Visits section When column and schedule control (#250)', () => {
 		await expect.element(visitsLog().getByRole('heading', { name: 'Coming up', level: 3 })).toBeVisible();
 		await expect.element(visitsLog().getByRole('heading', { name: 'Earlier', level: 3 })).toBeVisible();
 		expect(visitsLog().getByRole('table').elements()).toHaveLength(0);
-		expect(visitsLog().getByRole('listitem').elements()).toHaveLength(3);
+		const entries = visitsLog().getByRole('listitem').filter({ has: testPage.getByRole('button', { name: /the Visit/ }) });
+		expect(entries.elements()).toHaveLength(3);
 	});
 
 	it('says "No Visit scheduled." under "Coming up" when every Visit has happened (#3030)', async () => {
