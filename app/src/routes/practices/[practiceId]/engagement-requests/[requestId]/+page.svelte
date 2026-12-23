@@ -59,6 +59,8 @@
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import VerificationLink from '#lib/components/molecules/VerificationLink.svelte';
+	import { isUnverifiedRefusal } from '#lib/emailVerification.js';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -81,6 +83,8 @@
 	let decision = $state<'approve' | 'refuse' | undefined>();
 	let reason = $state('');
 	const submission = new FormSubmission();
+	// The last press was refused for an unverified address (#4319).
+	let isUnverified = $state(false);
 	// The empty-balance path is offered before the attempt as well as after
 	// it: the read already knows the balance, so an approver is told she
 	// must buy Credits rather than discovering it by pressing Approve.
@@ -188,6 +192,7 @@
 
 	async function handleDecide(event: SubmitEvent) {
 		event.preventDefault();
+		isUnverified = false;
 		await submission.run(async () => {
 			if (decision === undefined) {
 				return [{ message: 'Select whether you approve this work', targetId: decisionFieldId }];
@@ -200,7 +205,14 @@
 				await goto(clientHref(detail!.client.clientId));
 				return;
 			}
-			const result = await approveRequest(apiFetchWithSession, page.params.practiceId!, page.params.requestId!);
+			let result;
+			try {
+				result = await approveRequest(apiFetchWithSession, page.params.practiceId!, page.params.requestId!);
+			} catch (error) {
+				if (!isUnverifiedRefusal(error)) throw error;
+				isUnverified = true;
+				return [{ message: `Verify your email address to approve work with ${firstName(detail!.client)}.` }];
+			}
 			if (result.noCredits) {
 				// The BFF is what refuses, even on a balance the screen
 				// already read as empty: Credits bought in another tab since
@@ -231,6 +243,9 @@
 			{/if}
 			{#if submission.errors.length > 0}
 				<ErrorSummary errors={submission.errors} />
+			{/if}
+			{#if isUnverified}
+				<VerificationLink />
 			{/if}
 			<SummaryList rows={facts(detail)} />
 			<Link href={clientHref(detail.client.clientId)} label="View {firstName(detail.client)}'s record" />

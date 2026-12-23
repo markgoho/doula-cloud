@@ -6,11 +6,13 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachment"
+	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/staffauth"
@@ -21,6 +23,16 @@ import (
 // already been decided", the same 404-vs-409 split offer.errEngagementCompleted
 // draws.
 var errNotPending = errors.New("engagementrequest: request is not pending")
+
+var (
+	errEmailNotVerified = errors.New("engagementrequest: approver's email address is not verified")
+	errEmailUnchecked   = errors.New("engagementrequest: could not read the approver's account")
+)
+
+const (
+	msgEmailNotVerified = "Verify your email address to start work."
+	msgEmailUnchecked   = "We could not check your email address. Try again."
+)
 
 // ApproveResponse reports the Engagement approval created, alongside the
 // second-live-Engagement warning ADR-0017 shows at both request time and
@@ -49,11 +61,11 @@ const liveEngagementWarning = "this client already has live work"
 // staffauth.RequireOwnerOrAdmin, because a Doula is refused by the gate
 // before this runs. Widening or narrowing this route means editing its
 // role list in mount.go.
-func ApproveHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[ApproveResponse] {
+func ApproveHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enqueuer) apierr.Endpoint[ApproveResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ApproveResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, approverStaffID, requestID := c.Tx, c.PracticeID, c.StaffID, c.ID("requestId")
 
-		engagementID, warning, err := approve(r.Context(), tx, practiceID, requestID, approverStaffID)
+		engagementID, warning, err := approve(r.Context(), tx, accounts, practiceID, requestID, approverStaffID)
 		if err != nil {
 			writeApproveErr(w, r, db, enq, tx, practiceID, err)
 			return
@@ -97,6 +109,13 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 		// empty balance.
 		_ = tx.Rollback()
 		apierr.WriteError(w, refusal.Error(), http.StatusConflict)
+	case errors.Is(err, errEmailNotVerified):
+		_ = tx.Rollback()
+		apierr.Write(w, http.StatusConflict, apierr.CodeEmailNotVerified, msgEmailNotVerified, nil)
+	case errors.Is(err, errEmailUnchecked):
+		_ = tx.Rollback()
+		log.Printf("engagementrequest: %v", err)
+		apierr.WriteError(w, msgEmailUnchecked, http.StatusServiceUnavailable)
 	case errors.Is(err, billing.ErrNoCreditsRemaining):
 		// Read while the request tx (and its app.current_practice_id) is
 		// still live -- credit_ledger is practice-tier RLS, and this is
@@ -136,14 +155,18 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 // (attachment.Grant, #1596); where it says "No Doula yet", no Attachment
 // is written and the Engagement exists with nobody on it.
 //
+// A Practice that has never started an Engagement also needs the
+// approver's address verified (requireVerifiedForFirstEngagement).
+//
 // Returns sql.ErrNoRows when requestID does not exist at this Practice,
 // errNotPending when it exists but is no longer pending,
 // clientstanding.RefusalError when the Client record is no longer live and
 // doulaNotAttachableError when the Doula it names can no longer be
 // attached (nothing has been written at either point), and
 // billing.ErrNoCreditsRemaining unchanged when the Practice's balance is
-// empty -- callers branch on all five.
-func approve(ctx context.Context, tx *sql.Tx, practiceID, requestID, approverStaffID string) (engagementID string, warning bool, err error) {
+// empty -- callers branch on all of these, and on errEmailNotVerified and
+// errEmailUnchecked.
+func approve(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, practiceID, requestID, approverStaffID string) (engagementID string, warning bool, err error) {
 	var clientID, kind string
 	var state State
 	var dueDate, doula sql.NullString
@@ -176,6 +199,10 @@ func approve(ctx context.Context, tx *sql.Tx, practiceID, requestID, approverSta
 		if err := requireStillAttachable(ctx, tx, practiceID, doula.String); err != nil {
 			return "", false, err
 		}
+	}
+
+	if err := requireVerifiedForFirstEngagement(ctx, tx, accounts, practiceID, approverStaffID); err != nil {
+		return "", false, err
 	}
 
 	warning, err = hasLiveEngagement(ctx, tx, clientID)
@@ -220,6 +247,34 @@ func approve(ctx context.Context, tx *sql.Tx, practiceID, requestID, approverSta
 	}
 
 	return engagementID, warning, nil
+}
+
+// requireVerifiedForFirstEngagement refuses the Practice's first Engagement
+// while the approver's address is not verified (#4319). Identity Platform
+// is asked, not the request or the session's token, and only while the
+// Practice has never started one, so its outage stops no other approval.
+func requireVerifiedForFirstEngagement(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, practiceID, approverStaffID string) error {
+	var started bool
+	var uid string
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM engagements WHERE practice_id = $1), identity_uid
+		   FROM staff WHERE id = $2`,
+		practiceID, approverStaffID,
+	).Scan(&started, &uid); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("engagementrequest: read first engagement: %w", err)
+	}
+	if started {
+		return nil
+	}
+	account, err := accounts.GetAccount(ctx, uid)
+	if err != nil {
+		return fmt.Errorf("%w: %w", errEmailUnchecked, err)
+	}
+	if !account.EmailVerified {
+		return errEmailNotVerified
+	}
+	return nil
 }
 
 // recordEngagementCreated writes #476's activity row for the one path

@@ -72,7 +72,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	requestlink.Mount(g, ir, d.NudgeEnqueuer)
 	consultationrequest.MountStaff(g, ir)
 	client.Mount(g, ir)
-	engagementrequest.Mount(g, ir, d.DB, d.NudgeEnqueuer)
+	engagementrequest.Mount(g, ir, d.DB, d.AccountManager, d.NudgeEnqueuer)
 	engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(d.Clearinghouse, payerenrollment.Enrollment{})))
 	visit.Mount(g, ir, d.NudgeEnqueuer)
 	oncall.Mount(g, ir, d.NudgeEnqueuer)

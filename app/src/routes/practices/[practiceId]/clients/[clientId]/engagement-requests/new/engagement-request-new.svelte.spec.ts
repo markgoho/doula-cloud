@@ -482,6 +482,42 @@ describe('the Engagement Request screen', () => {
 		});
 	});
 
+	// #4319: a first start is refused until her address is verified.
+	it('keeps what she typed and sends the link again where her address is not verified', async () => {
+		await setup({
+			roles: ['owner'],
+			requestStatus: 409,
+			requestOutcome: { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email address to start work.' }
+		});
+
+		await chooseBirthDueMarch();
+		await testPage.getByLabelText('No Doula').click();
+		await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
+
+		await expect.element(testPage.getByText(`Verify your email address to start new work with ${clientName}.`)).toBeVisible();
+		await expect.element(testPage.getByLabelText('Due date')).toHaveValue('2027-03-01');
+		expect(sessionStorage.getItem(draftKey)).toContain('2027-03-01');
+		expect(goto).not.toHaveBeenCalled();
+
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({}, 202));
+		await testPage.getByRole('button', { name: 'Send a new verification link' }).click();
+
+		await expect.element(testPage.getByText('Verification link sent')).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenLastCalledWith('/api/staff/verify-email/request', expect.anything());
+	});
+
+	it('says why the link could not be sent', async () => {
+		await setup({ roles: ['owner'], requestStatus: 409, requestOutcome: { code: 'EMAIL_NOT_VERIFIED' } });
+		await chooseBirthDueMarch();
+		await testPage.getByLabelText('No Doula').click();
+		await testPage.getByRole('button', { name: `Start new work with ${clientName}` }).click();
+
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ message: 'Too many tries. Wait a minute.' }, 429));
+		await testPage.getByRole('button', { name: 'Send a new verification link' }).click();
+
+		await expect.element(testPage.getByText('Too many tries. Wait a minute.')).toBeVisible();
+	});
+
 	it('restores a saved draft on mount, the far side of the Buy Credits round trip', async () => {
 		sessionStorage.setItem(draftKey, JSON.stringify({ kind: 'postpartum', dueDate: '2027-06-15', note: 'Twins' }));
 

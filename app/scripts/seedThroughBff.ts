@@ -6,6 +6,7 @@ import { defined } from '../src/testing/defined';
 // trail are the ones the product itself makes.
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { sessionCookieFrom, signIn } from '../e2e/auth';
+import { verifyEmail } from '../e2e/mfa';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from '../e2e/ports';
 import { retryPastRateLimit } from '../e2e/rateLimit';
 
@@ -125,6 +126,8 @@ export async function signUpPractice(request: APIRequestContext, founder: Founde
 			timezone: 'America/New_York'
 		}
 	);
+	// A Practice's first Engagement needs a verified address (#4319).
+	await verifyEmail(request, localIdOf(idToken));
 	return { practiceId, staffId, idToken, owner: await signIn(request, API_URL, idToken) };
 }
 

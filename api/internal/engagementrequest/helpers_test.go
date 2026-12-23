@@ -1,10 +1,12 @@
 package engagementrequest_test
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
@@ -34,6 +36,18 @@ const (
 	zeroUUID = "00000000-0000-0000-0000-000000000000"
 )
 
+// accounts answers every approver's account as verified, until a test says
+// otherwise. Only GetAccount is asked of it.
+type accounts struct {
+	authn.AccountManager
+	unverified bool
+	err        error
+}
+
+func (a *accounts) GetAccount(context.Context, string) (authn.Account, error) {
+	return authn.Account{EmailVerified: !a.unverified}, a.err
+}
+
 // env is what a test in this package starts from: a Practice with this
 // package's whole surface mounted on a server, one Staff member at the
 // screen and a Client with no history. With no option she is an employee
@@ -43,6 +57,8 @@ type env struct {
 	*fixture.Scene
 	// Client is a Client at the Practice.
 	Client fixture.ClientRecord
+	// accounts is what Identity Platform answers about the approver.
+	accounts *accounts
 }
 
 type envOption = fixture.SceneOption
@@ -57,11 +73,12 @@ var funded = fixture.InPractice(fixture.Credits(3))
 // GatedRouter and idempotency.Router.
 func newEnv(t *testing.T, opts ...envOption) *env {
 	t.Helper()
+	identity := &accounts{}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		engagementrequest.Mount(g, ir, app, &tasknudge.FakeEnqueuer{})
+		engagementrequest.Mount(g, ir, app, identity, &tasknudge.FakeEnqueuer{})
 	}
 	s := fixture.NewScene(t, mount, opts...)
-	return &env{Scene: s, Client: fixture.Client(t, s.DB, s.Practice)}
+	return &env{Scene: s, Client: fixture.Client(t, s.DB, s.Practice), accounts: identity}
 }
 
 // requestURL is a Request's route plus tail, addressed the way the
