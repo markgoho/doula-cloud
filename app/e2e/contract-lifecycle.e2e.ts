@@ -76,8 +76,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 		.getByLabel('I have read this contract and I am signing it electronically')
 		.check();
 
-	// #4240: the Practice's rate changes while the contract is on her screen,
-	// so what she would sign is not what she read.
+	// #4240: the price changes while the contract is on the Client's screen.
 	const rate = await page.request.put(
 		bffPath('PUT /api/practices/{practiceId}/rates/{kind}', { practiceId, kind: 'birth' }),
 		{ data: { amountCents: 160_000 } }

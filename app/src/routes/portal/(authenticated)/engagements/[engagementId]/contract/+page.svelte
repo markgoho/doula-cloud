@@ -53,8 +53,6 @@
 		)
 	);
 
-	// The first version the page showed for signing. A refused signature or a
-	// held page's refresh can put a newer one in its place.
 	let openedVersion = $state<string>();
 	let isRefusedHere = $state(false);
 	const version = $derived(contract ? contractVersionKey(contract) : undefined);
@@ -127,9 +125,6 @@
 				<Notice variant="info" message={contractOpenedNotice(page.data.practiceName)} />
 			{/if}
 			{#if hasChanged}
-				<!-- Above the contract, so reading on from it is reading the
-				     contract again. It takes focus only when it answers her own
-				     press of Sign. -->
 				{#key version}
 					<Notice variant="warning" message={CONTRACT_CHANGED_NOTICE} isFocusedOnAppear={isRefusedHere} />
 				{/key}

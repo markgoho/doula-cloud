@@ -1,14 +1,8 @@
 -- +goose Up
--- #4240: which version of a Contract a Client read, and which one was signed.
--- A Contract is sent at version 1, and each later change to what the Client
--- reads (the text, a merge value, the amount) adds one. A Draft never moves
--- it: no Client reads a Draft. Nothing moves it once the Contract leaves
--- Sent, so a signed Contract keeps the version that was signed, through a
--- void and an Erasure.
+-- #4240: a Client's signature names the version of the Contract it was read
+-- at. Only a Sent Contract counts, so a signed one keeps the version signed.
 ALTER TABLE contracts ADD COLUMN version bigint NOT NULL DEFAULT 1;
 
--- A trigger, so that a write added later cannot forget to count, and no write
--- can set the number itself.
 -- +goose StatementBegin
 CREATE FUNCTION contracts_count_version() RETURNS trigger
     LANGUAGE plpgsql

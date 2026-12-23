@@ -14,9 +14,8 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-// finalDeletion is the worker's day-30 pass over the row queued for it. A
-// deadlock leaves the Practice standing, since the outbox keeps the failure
-// for a retry.
+// The outbox keeps a failure for a retry, so a deadlock here shows only as a
+// Practice left standing.
 func (e *raceEnv) finalDeletion() act {
 	return func() raceAnswer {
 		w := practicedeletion.Worker{Sender: &mail.FakeSender{}, Now: time.Now, AppBaseURL: "https://app.example.test", From: "a@b.test", ReplyTo: "support@b.test"}
@@ -35,7 +34,7 @@ func (e *raceEnv) asDeletionComesDue(held *sql.Tx) error {
 	return err //nolint:wrapcheck // raceBehind says what failed
 }
 
-func TestStaffActs_AgainstThePracticesFinalDeletion(t *testing.T) {
+func TestActs_AgainstThePracticesFinalDeletion(t *testing.T) {
 	signed := func(e *raceEnv) {
 		seedSignedContract(e.T, e.DB, e.Engagement.ID)
 		e.Exec(`UPDATE contracts SET merge_field_values = '{"client_name":"Jamie"}' WHERE engagement_id = $1`, e.Engagement.ID)
@@ -56,6 +55,7 @@ func TestStaffActs_AgainstThePracticesFinalDeletion(t *testing.T) {
 			return e.act(http.MethodPut, e.amountURL(), e.as, amounting(changedPriceCents))
 		}, http.StatusOK, http.StatusConflict},
 		{"void", signed, func(e *raceEnv) act { return e.voids(e.as) }, http.StatusOK, http.StatusOK},
+		{"signature", func(e *raceEnv) { e.seedContract(statusSent) }, (*raceEnv).firstSigns, http.StatusOK, http.StatusConflict},
 		{"void request", signed, (*raceEnv).asksForAVoid, http.StatusCreated, http.StatusCreated},
 	} {
 		for _, deletedFirst := range []bool{false, true} {
@@ -76,7 +76,7 @@ func TestStaffActs_AgainstThePracticesFinalDeletion(t *testing.T) {
 					slices.Reverse(got)
 				}
 				if got[0].status != want {
-					t.Errorf("Staff act = %s, want %d", got[0], want)
+					t.Errorf("act = %s, want %d", got[0], want)
 				}
 				if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM practices WHERE id = $1 AND deleted_at IS NOT NULL`, e.Practice.ID); n != 1 {
 					t.Errorf("the final deletion did not finish: %s", testdb.Scalar[string](t, e.DB.Admin,

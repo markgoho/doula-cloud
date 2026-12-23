@@ -344,9 +344,6 @@ export async function signContract(
 
 const CONTRACT_CHANGED: ApierrCode = 'CONTRACT_CHANGED';
 
-/**
-Which Contract, at which version, a Contract read is.
-*/
 export function contractVersionKey(contract: Pick<Contract, 'id' | 'version'>): string {
 	return `${contract.id}:${contract.version}`;
 }

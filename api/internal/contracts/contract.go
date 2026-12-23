@@ -103,9 +103,7 @@ type ContractResponse struct {
 	// replaced (#2958), newest first.
 	ID      string            `json:"id,omitempty"`
 	Earlier []EarlierContract `json:"earlier,omitempty"`
-	// Version is a Client read's: with ID, what the Client was shown, which
-	// a signature must name (#4240). It is read in the same statement as the
-	// terms it counts.
+	// Version is a Client read's: with ID, what a signature must name (#4240).
 	Version int64 `json:"version,omitzero"`
 }
 

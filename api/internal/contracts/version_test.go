@@ -89,8 +89,6 @@ func TestSign_AnotherContractThanTheOneShown(t *testing.T) {
 	}
 }
 
-// requireStatesVersion requires the row, the Activity entry and the Signed
-// PDF to name the version that was signed.
 func (e *raceEnv) requireStatesVersion(want int64) {
 	e.T.Helper()
 	if got := testdb.Scalar[int64](e.T, e.DB.Admin, `SELECT version FROM contracts WHERE engagement_id = $1`, e.Engagement.ID); got != want {
@@ -135,8 +133,7 @@ func TestContractVersion_CountsWhatAClientReads(t *testing.T) {
 	}
 }
 
-// lateStore loses the connection on its first upload, which lands only when
-// land is called.
+// lateStore refuses its first upload, which lands only when land is called.
 type lateStore struct {
 	*objectstore.MemoryStore
 
