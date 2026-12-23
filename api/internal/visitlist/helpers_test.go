@@ -149,10 +149,7 @@ func requireTexts(t *testing.T, where string, got []string, want ...string) {
 	}
 }
 
-func refuse(t *testing.T, method, url string, want int, opts ...reqtest.Option) apierr.APIError {
-	t.Helper()
-	return reqtest.Expect[apierr.APIError](t, method, url, want, opts...)
-}
+var refuse = reqtest.Expect[apierr.APIError]
 
 // ledger is each entry about the list, oldest first by action.
 func (e *env) ledger() []string {

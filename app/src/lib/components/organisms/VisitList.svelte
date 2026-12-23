@@ -188,15 +188,17 @@
 							<span class="fact">{fact}</span>
 						{/each}
 						{#if confirming === item.id}
-							<InPlaceConfirm
-								heading="Remove this item?"
-								headingLevel={4}
-								consequence="You cannot undo this."
-								confirmLabel="Remove"
-								onConfirm={() => act(item.id, onRemove, 'Removed')}
-								onCancel={() => keepItem(item.id)}
-								error={problem}
-							/>
+							<div class="confirm">
+								<InPlaceConfirm
+									heading="Remove this item?"
+									headingLevel={4}
+									consequence="You cannot undo this."
+									confirmLabel="Remove"
+									onConfirm={() => act(item.id, onRemove, 'Removed')}
+									onCancel={() => keepItem(item.id)}
+									error={problem}
+								/>
+							</div>
 						{:else if item.canChange || item.canMarkDone}
 							<div class="acts">
 								{#if item.canChange && canChange}
@@ -293,6 +295,11 @@
 		.fact {
 			color: var(--color-on-surface-variant);
 			overflow-wrap: anywhere;
+		}
+
+		.confirm {
+			inline-size: 100%;
+			padding-block-start: var(--space-3);
 		}
 
 		.acts {
