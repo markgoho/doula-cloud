@@ -207,6 +207,7 @@ describe('scheduled-alive', () => {
     expect(WATCHED.map(({ file }) => file)).toEqual([
       'nyc-zips.yml',
       'payer-support.yml',
+      'claims-sources.yml',
     ]);
   });
 

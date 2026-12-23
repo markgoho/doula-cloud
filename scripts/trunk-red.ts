@@ -113,6 +113,11 @@ const MEANING: Record<string, Meaning> = {
     whileOpen:
       'This job compares the NYC ZIP list in `rates.json` with HUD once a month. While this issue is open, **a ZIP that HUD has moved into or out of New York City can be priced at the wrong New York Medicaid rate**. An `HTTP 401` from HUD means that its token is refused: create a new one and add it as a new version of the secret, as docs/environment.md, "The NYC ZIP list", says. Anything else is possibly HUD being down, and a rerun settles it.',
   },
+  '.github/workflows/claims-sources.yml': {
+    unproven: 'the comparison of the claims rules with their sources has',
+    whileOpen:
+      'This job fetches every page a claims rule rests on once a week and compares it with the last copy. Red means that at least one page was not read, and the failed run names each one with the reason. While this issue is open, **a change to one of those pages is not seen**; the others were compared. A site that is down answers on a rerun. A page that has moved needs its new address in `rates.json` or `api/internal/payerrates/rules.json`. A page that refuses every run is marked `manual` there, with the reason and the day a person reads it again.',
+  },
   '.github/workflows/payer-support.yml': {
     unproven: "the comparison of rates.json with Stedi's payer list has",
     whileOpen:

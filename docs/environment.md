@@ -139,6 +139,25 @@ Each payer with a clearinghouse id in `api/internal/payerrates/rates.json` carri
 
 **`payer-support.yml` watches the list.** Each Monday it compares the four fields with Stedi's. A difference, or a payer that has left the list, opens or updates one assigned issue with the label `payer-support`, which names the payer, the field and both values. The run after the fix closes it. The list is public, so the job holds no secret. A failed run opens a `trunk-red` issue, and the `scheduled-alive` job in the nightly CI run fails when the last successful run is more than 15 days old. To compare by hand: `bun scripts/payer-support.ts`.
 
+### The sources of the claims rules
+
+`api/internal/payerrates/rules.json` is the inventory of every rule the claims code applies: what it is, where, what source backs it, and the tag that says how well ([`claims-rules-provenance.md`](research/claims-rules-provenance.md) is written from it). `claims-sources.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) watches the sources. It uses the workflow's own token and no secret.
+
+Each Monday it fetches every page that `rules.json` or `rates.json` names, once, with a browser's `User-Agent` and nothing that names us. A PDF or a spreadsheet is compared by its bytes, and a PDF saved again with the same words is not a change. A web page is compared by its text, without its menus. No model reads anything.
+
+| What it finds | What it does |
+| --- | --- |
+| A page with no last copy | Records a copy. The first run does this for all of them |
+| A page that changed | Opens an assigned issue with the label `claims-source`, which names the rules that rest on it and each quote that is gone. One open issue for each page: a later change updates it. A person closes it |
+| A document on a watched index page that the inventory does not list | Opens one issue for that index page, and closes it once each document is a source or is set aside with a reason |
+| A page it could not read, after three tries | Keeps the last copy, finishes the rest, then fails, and `trunk-red.yml` opens an issue |
+
+**The copies** are on the `data/claims-sources` branch, one commit for each run: `sources.json` has a hash for each page and the quotes found on it, and `text/` has the text of a government's own pages, so a commit there shows what changed. The text of any other site is not kept, because this repository is public.
+
+**A page that refuses a job** is listed under `watch` in `rules.json` as `manual`, with the reason and a `recheckBy` day. The job does not ask for it. The api tests fail once that day has passed, and the fix is to read the page in a browser, check its rules, and move the day.
+
+**To run it now:** `gh workflow run claims-sources.yml`. **By hand**, with no issue and no push: `bun scripts/claims-sources.ts <folder of the last copies> <folder to write>`; a folder that does not exist counts as no last copy. If the workflow has not passed for 15 days, the `scheduled-alive` job in the nightly CI run fails.
+
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 
 `csrf.WrapWithPublic` checks a state-changing request's `Origin` against `EXPECTED_ORIGINS` for every route except `/api/public/**`, and against `PUBLIC_ORIGINS` for that prefix alone ([ADR-0070](adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Neither list admits the other's origin: the marketing site posts the request form to the public endpoint and to nothing else, so a Lax `__session` cookie that rides a post from `https://doula.cloud` still reaches no app route. `https://doula.cloud` is never added to `EXPECTED_ORIGINS`. A request with no `Origin` header passes both checks, as it always has; the public handler reads no cookie. The post reaches the BFF through the one rewrite on the `site` Hosting target in `firebase.json`, `/api/public/**` to `doula-api` (#3178). App and ops no longer carry a Hosting target: `doula-api` and `doula-ops` serve their static bundles and `/api/*` themselves, behind the external Application Load Balancer for `app.doula.cloud` and `ops.doula.cloud` ([#3716](https://github.com/markgoho/doula-cloud/issues/3716), ADR-0056 as amended).
