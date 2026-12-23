@@ -66,7 +66,6 @@ async function renderListScreen(width: number, respond: NonNullable<typeof typic
 			hasAnyClient: Promise.resolve(true),
 			doulas: Promise.resolve(doulas),
 			everyDoula: Promise.resolve(doulas),
-			canChooseDoula: true,
 			opensOnMine: false,
 			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor: false, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 		}

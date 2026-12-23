@@ -61,8 +61,6 @@
 		/*
 		 * A filter's select, drawn as the chips beside it: a quiet tint and a
 		 * round end, as wide as its own text. A form field keeps the box.
-		 * The Clients list's and the Schedule's Doula filters are its two
-		 * consumers.
 		 */
 		pill?: boolean;
 	}
@@ -156,6 +154,13 @@
 			background-color: var(--color-surface-container-high);
 			border-color: transparent;
 			border-radius: var(--radius-pill);
+		}
+
+		/* A name still being read keeps the room of one, so the row does not
+		   wrap or move when it arrives. */
+		select.pill:has(option:checked:empty) {
+			min-inline-size: min(100%, 12ch + 2 * var(--space-4));
+			min-block-size: max(var(--hit-target-min), 1lh + 2 * var(--space-2) + 2 * var(--border-thin));
 		}
 
 		select.pill:hover {

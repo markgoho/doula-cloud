@@ -12,7 +12,7 @@ import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { goto, invalidate, pageState } from '#testing/routePage.js';
 import { snapshot } from '$app/navigation';
 import type { ListReturn } from '#lib/listReturn.js';
-import { toApiResponder, toPageState } from '../../../routeFixture.js';
+import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
 import { clients, fixture, typical } from './page.fixture.js';
 import { heldClientsName } from '#lib/clientsReturn.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -132,6 +132,8 @@ async function setup(
 	}: Caller = {}
 ) {
 	await testPage.viewport(1440, 900);
+	const roles = [...(canChooseDoula ? ['owner'] : []), ...(isDoula ? ['doula'] : [])];
+	pageState.data = { session: { ...practiceSession(roles).session, isContractor, hasOtherDoulas, hasMultipleDoulas: hasDoulaChoice } };
 	if (responder) apiFetchWithSession.mockImplementation(responder);
 	else if (response) apiFetchWithSession.mockResolvedValue(response);
 	else apiFetchWithSession.mockImplementation(toApiResponder(fixture));
@@ -146,7 +148,6 @@ async function setup(
 			hasAnyClient: Promise.resolve(hasAnyClient),
 			doulas: roster ?? Promise.resolve(doulas),
 			everyDoula: roster ?? Promise.resolve(everyDoula),
-			canChooseDoula,
 			opensOnMine,
 			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 		}
@@ -538,7 +539,6 @@ describe('the Name field', () => {
 					hasAnyClient: Promise.resolve(true),
 					doulas: Promise.resolve([]),
 					everyDoula: Promise.resolve([]),
-					canChooseDoula: false,
 					opensOnMine: false,
 					session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor: false, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 				}

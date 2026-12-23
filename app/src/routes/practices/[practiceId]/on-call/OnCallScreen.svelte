@@ -64,6 +64,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import DateStepper from '#lib/components/molecules/DateStepper.svelte';
+	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -102,7 +103,6 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Who is on call did not load.';
-	const ANY_DOULA = 'Any Doula';
 	const NO_DOULA = 'No Doula';
 	const UNKNOWN_DOULA = 'that Doula';
 
@@ -301,9 +301,6 @@
 	}
 
 	const doulaValue = $derived(view.isMine ? session.staffId! : view.doula);
-	function onDoulaChange(value: string) {
-		void change({ ...view, isMine: false, doula: value });
-	}
 
 	const isBirthsShown = $derived(view.by === 'births');
 	function onByChange(by: OnCallBy) {
@@ -355,13 +352,7 @@
 		await keepFocus();
 	}
 
-	const isDoulaFilterDrawn = $derived((isOwnerView && (hasDoulaChoice(session) || view.doula !== '')) || (canMine && hasDoulaChoice(session)));
-	const doulaOptions = $derived.by(() => {
-		const own = { value: session.staffId ?? '', label: 'You' };
-		const others = isOwnerView ? knownDoulas.filter((doula) => doula.staffId !== session.staffId).map((doula) => ({ value: doula.staffId, label: doula.name })) : [];
-		const list = isOwnerView && knownDoulas.some((doula) => doula.staffId === session.staffId) ? [own, ...others] : (isOwnerView ? others : [own]);
-		return [{ value: '', label: ANY_DOULA }, ...list];
-	});
+	const doulaChoices = $derived(knownDoulas.map((doula) => ({ value: doula.staffId, label: doula.name })));
 	const isCoverOffered = $derived(
 		hasDoulaChoice(session) || view.needsCover || (roster?.windows.some((window) => window.gaps.length > 0) ?? false)
 	);
@@ -569,9 +560,14 @@
 		{#if fromToday}
 			<Link href={onCallHref(basePath, fromToday)} label="Today" variant="outline" onClick={(event) => step(event, fromToday)} />
 		{/if}
-		{#if isDoulaFilterDrawn}
-			<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} disabled={isOwnerView && knownDoulas.length === 0} value={doulaValue} onChange={onDoulaChange} />
-		{/if}
+		<!-- "You" is written as the reader's own id, which "Add time away" carries on to its first question. -->
+		<DoulaFilter
+			{session}
+			doulas={doulaChoices}
+			isRosterLanded={knownDoulas.length > 0}
+			narrowing={view}
+			onChoose={({ isMine, doula }) => void change({ ...view, isMine: false, doula: isMine ? session.staffId! : doula })}
+		/>
 		{#if isNeedsCoverDrawn}
 			<CheckboxGroup
 				name="cover"

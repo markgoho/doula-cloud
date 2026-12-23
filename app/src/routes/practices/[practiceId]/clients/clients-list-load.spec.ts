@@ -173,13 +173,12 @@ describe('the Doulas the list can be narrowed to', () => {
 			{ value: 'staff-1', label: 'Kimiko Nakashima' },
 			{ value: 'staff-3', label: 'Lena Vasquez' }
 		]);
-		expect(result.canChooseDoula).toBe(true);
 	});
 
 	it('are not chosen by a Doula, and her list opens on Mine', async () => {
 		const { result } = await runLoad(['doula']);
 
-		expect(result).toMatchObject({ canChooseDoula: false, opensOnMine: true });
+		expect(result).toMatchObject({ opensOnMine: true });
 		await expect(result.everyDoula).resolves.toEqual([]);
 	});
 
