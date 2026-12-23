@@ -22,7 +22,6 @@ export interface Properties {
 		| 'load'
 		| 'recordGap'
 		| 'removeGap'
-		| 'saveDays'
 		| 'changed'
 		| 'coverDone'
 		| 'giveDueDate'

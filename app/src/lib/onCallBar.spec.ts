@@ -1,7 +1,7 @@
 import { defined } from '#testing/defined.js';
 import { coveredGap } from '#testing/coveredGap.js';
 import { describe, expect, it } from 'vitest';
-import { axisLabels, barScale, barSegments, isHole, segmentWords, shortNameAmong, spanWords, stretchKeys, stretchNames, type BarSource, type DoulaSegment } from './onCallBar.js';
+import { axisLabels, barScale, barSegments, isHole, segmentWords, shortNameAmong, spanWords, spanList, stretchKeys, stretchNames, type BarSource, type DoulaSegment } from './onCallBar.js';
 
 const zone = 'America/New_York';
 const options = { today: '2026-12-15', to: '2027-01-18', timeZone: zone };
@@ -11,6 +11,8 @@ const maya = { staffId: 'maya', name: 'Maya Okonkwo', from: '2026-12-15', to: '2
 const base: BarSource = { window: { start: '2026-12-01', end: '2027-02-01' }, doulas: [maya], gaps: [] };
 
 const awayGap = (id: string, start: string, end: string) => ({ id, staffId: 'maya', startsAt: `${start}T05:00:00Z`, endsAt: `${end}T05:00:00Z` });
+
+const span = (start: string, end = start) => ({ start, end });
 
 describe('barSegments', () => {
 	it('is one segment for one Doula on call the whole way', () => {
@@ -259,7 +261,7 @@ describe('naming a stretch', () => {
 			options
 		);
 		expect(stretchKeys(segments, (segment) => segment.start !== segment.end)).toEqual([
-			{ id: 'joss', hueId: 'joss', name: 'Joss Adeyemi', days: ['Dec 18', 'Dec 28 to Jan 4'], isMost: false },
+			{ id: 'joss', hueId: 'joss', name: 'Joss Adeyemi', days: ['Dec 18', '28 to Jan 4'], isMost: false },
 			{ id: 'priya', hueId: 'priya', name: 'Priya Raman', days: ['Dec 22'], isMost: false }
 		]);
 	});
@@ -270,6 +272,17 @@ describe('naming a stretch', () => {
 			['Maya Okonkwo', true],
 			['Joss Adeyemi', false]
 		]);
+	});
+
+	it('says a month once until it changes', () => {
+		expect(spanList([span('2026-10-09'), span('2026-10-11'), span('2026-10-13', '2026-10-15'), span('2026-10-30', '2026-11-02'), span('2026-11-04')])).toEqual([
+			'Oct 9',
+			'11',
+			'13 to 15',
+			'30 to Nov 2',
+			'4'
+		]);
+		expect(spanList([])).toEqual([]);
 	});
 
 	it('gives no line when every stretch is named', () => {

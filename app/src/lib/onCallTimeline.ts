@@ -2,7 +2,7 @@
  * What the On call page draws from a roster besides each birth's bar (#3669):
  * who holds each birth tonight, and each Doula's days as lanes.
  */
-import { barSegments, gapDays, spanWords } from '#lib/onCallBar.js';
+import { barDoulas, barSegments, gapDays, spanWords } from '#lib/onCallBar.js';
 import type { Roster, RosterWindow } from '#lib/onCall.js';
 
 export interface TonightHolderCard {
@@ -62,18 +62,24 @@ interface Placed {
 	text: string;
 }
 
+/**
+Every stretch of one birth goes in one lane, the first where none of them meets what is there.
+*/
 function inLanes(placed: Placed[]): { items: LaneItem[]; laneCount: number } {
-	const ends: string[] = [];
-	const items = placed
-		.toSorted((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.key.localeCompare(b.key))
-		.map((item) => {
-			let lane = ends.findIndex((end) => end < item.start);
-			if (lane === -1) lane = ends.length;
-			ends[lane] = item.end;
-			return { ...item, lane };
-		});
-	return { items, laneCount: Math.max(ends.length, 1) };
+	const lanes: Placed[][] = [];
+	const sorted = placed.toSorted((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.key.localeCompare(b.key));
+	const laneOf = new Map<string, number>();
+	for (const [group, own] of Map.groupBy(sorted, groupOf)) {
+		const isFree = (lane: Placed[]) => own.every((item) => lane.every((each) => each.end < item.start || item.end < each.start));
+		const found = lanes.findIndex((lane) => isFree(lane));
+		if (found === -1) lanes.push([...own]);
+		else lanes[found]!.push(...own);
+		laneOf.set(group, found === -1 ? lanes.length - 1 : found);
+	}
+	return { items: sorted.map((item) => ({ ...item, lane: laneOf.get(groupOf(item))! })), laneCount: lanes.length };
 }
+
+const groupOf = (item: Placed) => (item.kind === 'away' ? item.key : item.key.split(':', 1)[0]!);
 
 const byDay = (a: string, b: string) => a.localeCompare(b);
 
@@ -83,7 +89,7 @@ function birthItems(row: RosterWindow, roster: Roster, timeZone: string, today: 
 	const segments = barSegments(
 		{
 			window: row.window,
-			doulas: row.onCall.map((doula) => ({ staffId: doula.staffId, name: doula.name, from: doula.from, to: doula.to })),
+			doulas: barDoulas(row.onCall),
 			gaps: row.gaps
 		},
 		{ today, from: roster.from, to: roster.to, timeZone }

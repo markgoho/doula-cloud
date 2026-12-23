@@ -1,7 +1,7 @@
 import { SvelteDate } from 'svelte/reactivity';
 import { apiFetchWithSession } from '#lib/api.js';
 import { formatCalendarDay, formatCalendarDayNear, weeksAlong } from '#lib/dates.js';
-import { clearGap, loadEngagementOnCall, nobodyWhen, saveGap, saveNarrowing, type EngagementOnCall, type GapDraft } from '#lib/onCall.js';
+import { clearGap, loadEngagementOnCall, nobodyWhen, saveGap, type EngagementOnCall, type GapDraft } from '#lib/onCall.js';
 import { hasDoulaChoice } from '#lib/roles.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
 import { dayIn } from '#lib/zonedTime.js';
@@ -210,11 +210,6 @@ export class OnCallSection {
 	async removeGap(gapId: string): Promise<void> {
 		const { practiceId, engagementId } = this.reference;
 		await clearGap(apiFetchWithSession, practiceId, engagementId, gapId);
-	}
-
-	async saveDays(staffId: string, days: { from?: string; to?: string }): Promise<void> {
-		const { practiceId, engagementId } = this.reference;
-		await saveNarrowing(apiFetchWithSession, practiceId, engagementId, staffId, days);
 	}
 
 	async changed(): Promise<void> {

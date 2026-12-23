@@ -97,8 +97,10 @@ func TestDetailDoulas_LeavesOutWhoeverIsNotOnHerCare(t *testing.T) {
 func TestDetailDoulas_SaysNothingOfWhoIsPrimaryBackupOrOnCall(t *testing.T) {
 	e := newEnv(t, fixture.WithEngagement(fixture.DueDate("2027-06-15")))
 	primary, backup := e.putOn("Rowan Ellis"), e.putOn("Bethany Kroll")
-	e.Exec(`UPDATE engagement_attachments SET on_call_to = '2027-06-08' WHERE staff_id = $1`, primary.ID)
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2027-06-09' WHERE staff_id = $1`, backup.ID)
+	e.Exec(`INSERT INTO on_call_stretches (practice_id, attachment_id, first_day, last_day)
+	        SELECT e.practice_id, ea.id, CASE WHEN ea.staff_id = $2 THEN date '2027-06-09' END, CASE WHEN ea.staff_id = $1 THEN date '2027-06-08' END
+	          FROM engagement_attachments ea JOIN engagements e ON e.id = ea.engagement_id
+	         WHERE ea.staff_id IN ($1, $2)`, primary.ID, backup.ID)
 	e.Exec(`INSERT INTO engagement_coverage_gaps (engagement_id, staff_id, covering_staff_id, starts_at, ends_at, created_by)
 	        VALUES ($1, $2, $3, '2027-06-05T20:00:00Z', '2027-06-06T04:00:00Z', $2)`, e.Engagement.ID, primary.ID, backup.ID)
 

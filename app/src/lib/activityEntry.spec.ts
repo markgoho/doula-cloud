@@ -87,6 +87,8 @@ const care = (values: Record<string, unknown>) => value({ kind: 'change', values
 const named = (action: string, values: Record<string, unknown>) => value({ kind: 'change', values }, action);
 const onCall = (after: unknown) => named('on_call_narrowing_changed', { attachedStaffName: 'Priya Raman', after });
 
+const night = (day: string) => ({ from: day, to: day });
+
 describe('the values the retired detail sentence held (#3986)', () => {
 	it('gives the reason a Superbill was voided with, as a label and a value', () => {
 		expect(value({ kind: 'reason', values: { voidReason: 'Wrong dates' } }, 'superbill_voided')).toEqual({ fact: 'Reason: Wrong dates' });
@@ -103,11 +105,18 @@ describe('the values the retired detail sentence held (#3986)', () => {
 	});
 
 	it('names the Doula and the days on call now', () => {
-		expect(onCall({ from: '2026-12-20', to: '2026-12-24' })).toEqual({ fact: 'Priya Raman, Dec 20 to Dec 24' });
-		expect(onCall({ from: '2026-12-20' })).toEqual({ fact: 'Priya Raman, from Dec 20' });
-		expect(onCall({ to: '2026-12-24' })).toEqual({ fact: 'Priya Raman, last day Dec 24' });
-		expect(onCall({})).toEqual({ fact: 'Priya Raman, whole window' });
-		expect(onCall(undefined)).toEqual({ fact: 'Priya Raman, whole window' });
+		expect(onCall([{ from: '2026-12-20', to: '2026-12-24' }])).toEqual({ fact: 'Priya Raman, Dec 20 to Dec 24' });
+		expect(onCall([{ from: '2026-12-20' }])).toEqual({ fact: 'Priya Raman, from Dec 20' });
+		expect(onCall([{ to: '2026-12-24' }])).toEqual({ fact: 'Priya Raman, until Dec 24' });
+		expect(onCall([])).toEqual({ fact: 'Priya Raman, all on-call days' });
+		expect(onCall(undefined)).toEqual({ fact: 'Priya Raman, all on-call days' });
+	});
+
+	it('names every stretch a Doula holds now', () => {
+		expect(onCall([night('2026-12-20'), night('2026-12-22'), night('2027-01-02')])).toEqual({ fact: 'Priya Raman, Dec 20, 22, Jan 2' });
+		expect(onCall([{ to: '2026-12-20' }, night('2026-12-22'), { from: '2026-12-24' }])).toEqual({
+			fact: 'Priya Raman, until Dec 20, Dec 22, from Dec 24'
+		});
 		expect(named('on_call_narrowing_changed', {})).toBeUndefined();
 	});
 

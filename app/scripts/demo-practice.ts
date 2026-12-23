@@ -945,7 +945,8 @@ function tonight(now: Date): { startsAt: string; endsAt: string } {
 // narrowed to leave the last week with nobody. Priya is away tonight with
 // nobody covering tonight on Camille's birth, where Bethany takes over from
 // the due date. Imogen has a Doula and no due date, so no window yet. Tamsin
-// Reyes is due in 25 days with no Doula. Quinn Estrada has her own start rule
+// Reyes is due in 25 days with no Doula. Lucille Hartwell has Marisol and Joss
+// on alternating days. Quinn Estrada has her own start rule
 // and Tessa Moreau stays plainly Covered. Dee has changed the Practice's rule
 // twice, so its Activity holds two entries.
 async function seedOnCall(
@@ -959,8 +960,10 @@ async function seedOnCall(
 	const birth = (givenName: string, familyName: string) =>
 		tail.find((client) => client.kind === 'birth' && client.givenName === givenName && client.familyName === familyName)!;
 	const engagementPath = (engagementId: string) => `/api/practices/${practiceId}/engagements/${engagementId}`;
+	const setDays = (engagementId: string, doulas: readonly { staffId: string; stretches: readonly { from?: string; to?: string }[] }[]) =>
+		send(request, 'PUT', `${engagementPath(engagementId)}/on-call-days`, owner, { doulas });
 	const narrow = (engagementId: string, staffId: string, from: string | undefined, to: string | undefined) =>
-		send(request, 'PUT', `${engagementPath(engagementId)}/attachments/${staffId}/on-call`, owner, { from, to });
+		setDays(engagementId, [{ staffId, stretches: [{ from, to }] }]);
 	const gap = (engagementId: string, body: object) =>
 		send(request, 'POST', `${engagementPath(engagementId)}/coverage-gaps`, owner, body);
 
@@ -1022,6 +1025,23 @@ async function seedOnCall(
 	);
 
 	const tamsin = await addClient(request, roster, today, { givenName: 'Tamsin', familyName: 'Reyes', kind: 'birth', dueInDays: 25 });
+
+	const marisol = staffNamed(staff, 'marisol');
+	const joss = staffNamed(staff, 'joss');
+	const lucille = await addClient(
+		request,
+		roster,
+		today,
+		{ givenName: 'Lucille', familyName: 'Hartwell', kind: 'birth', dueInDays: 16 },
+		{ doulaStaffId: marisol.staffId }
+	);
+	await send(request, 'PUT', `${engagementPath(lucille.engagementId)}/attachments/${joss.staffId}`, owner);
+	const everyOtherDayFrom = (first: number) =>
+		Array.from({ length: Math.ceil((31 - first) / 2) }, (_, turn) => dayAfter(today, first + 2 * turn)).map((day) => ({ from: day, to: day }));
+	await setDays(lucille.engagementId, [
+		{ staffId: marisol.staffId, stretches: everyOtherDayFrom(-5) },
+		{ staffId: joss.staffId, stretches: everyOtherDayFrom(-4) }
+	]);
 	return { imogen, tamsin };
 }
 

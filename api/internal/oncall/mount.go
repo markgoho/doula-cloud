@@ -26,9 +26,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, enq tasknudge.Enque
 	ir.ExemptGated("PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule",
 		"full-replace UPDATE of one Engagement's start-rule override; re-sending the same body writes and records nothing",
 		true, staffauth.OwnerAndAdmin, PutRuleHandler())
-	ir.ExemptGated("PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}/on-call",
-		"full-replace UPDATE of one Doula's narrowing; re-sending the same body writes and records nothing",
-		true, staffauth.OwnerAndAdmin, PutNarrowingHandler())
+	ir.ExemptGated("PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-days",
+		"full replace of each named Doula's stretches; re-sending the same body writes and records nothing",
+		true, staffauth.OwnerAndAdmin, PutDaysHandler())
 
 	g.Get("/api/practices/{practiceId}/coverage-gaps/preview", staffauth.AnyStaff, PreviewGapsHandler())
 	ir.Replayable("POST /api/practices/{practiceId}/coverage-gaps", false, RecordGapsHandler(enq))

@@ -113,15 +113,10 @@ const asDoulaData = () => asDoula.props!.data as Data;
 
 const button = (name: string | RegExp) => testPage.getByRole('button', { name, exact: typeof name === 'string' });
 const visitPicker = () => testPage.getByRole('dialog', { name: 'Add a Visit' }).getByLabelText('Doula');
-const daysChange = (name: string) => button(`Change days for ${name}`);
+const awayOption = (name: string) => gapStaffField().getByRole('option', { name });
 const gapChange = () => button(/^Change when .+ cannot be reached, from /).first();
 const putOnCall = (name: string) => button(`Add, ${name}`);
 const recordGapOpener = () => button('Add time away').last();
-
-async function setupDays(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
-	await setupPane(extra, data);
-	await button('Change days').click();
-}
 
 async function setupAway(extra?: (path: string, init?: RequestInit) => Response | undefined, data?: Data) {
 	await setupPane(extra, data);
@@ -181,6 +176,13 @@ async function submitGap({
 	await testPage.getByRole('button', { name: 'Record this time' }).click();
 }
 
+async function expectAwayOffers(name: string) {
+	await openSection('On call');
+	await button('Add time away').first().click();
+	await recordGapOpener().click();
+	await expect.element(awayOption(name)).toBeInTheDocument();
+}
+
 describe('the on-call section after a Visit puts a Doula on the birth (#2568)', () => {
 	const onCallWithoutBo = { ...onCallPanel, doulas: [onCallPanel.doulas[0]] };
 
@@ -200,9 +202,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		await visitPicker().selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
-		await openSection('On call');
-		await button('Change days').click();
-		await expect.element(daysChange('Bo Ng')).toBeVisible();
+		await expectAwayOffers('Bo Ng');
 	});
 
 	it('lists the Doula a reassigned Visit attaches, without a reload', async () => {
@@ -221,9 +221,7 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('Jordan Reyes');
 		await testPage.getByRole('button', { name: 'Reassign the Visit', exact: true }).click();
 
-		await openSection('On call');
-		await button('Change days').click();
-		await expect.element(daysChange('Bo Ng')).toBeVisible();
+		await expectAwayOffers('Bo Ng');
 	});
 });
 
@@ -604,78 +602,10 @@ describe('the on-call section on a birth (#1093)', () => {
 		});
 	});
 
-	describe('Change days', () => {
-		it('lists each Doula with her days, and her Change opens the days form', async () => {
-			await setupDays();
-
-			await expect
-				.element(daysChange('Persephone Vandermeulen-Achterberg, CD(DONA)'))
-				.toHaveAccessibleName(/Change days for Persephone/);
-			await daysChange('Bo Ng').click();
-
-			await expect.element(testPage.getByLabelText('First day on call')).toHaveValue('2026-10-31');
-			await expect.element(testPage.getByLabelText('Last day on call')).toHaveValue('');
-		});
-
-		it('puts focus on the heading of a Doula’s days form, and Cancel hands back the list', async () => {
-			await setupDays();
-			await daysChange('Bo Ng').click();
-
-			await expect.element(testPage.getByRole('heading', { name: 'Change Bo Ng\'s on-call days' })).toBeVisible();
-			await testPage.getByLabelText('First day on call').fill('2026-10-20');
-			await button('Cancel').click();
-
-			await expect.element(daysChange('Bo Ng')).toBeVisible();
-			await daysChange('Bo Ng').click();
-			await expect.element(testPage.getByLabelText('First day on call')).toHaveValue('2026-10-31');
-		});
-
-		it('states one doula’s own on-call days, sends only hers, and says it is saved', async () => {
-			const puts: { path: string; body: unknown }[] = [];
-			await setupDays((path, init) => {
-				if (path.includes('/attachments/') && init?.method === 'PUT') {
-					puts.push({ path, body: sentBody(init) });
-					return jsonResponse({ from: '2026-10-20' });
-				}
-				return;
-			});
-
-			await daysChange('Bo Ng').click();
-			await testPage.getByLabelText('First day on call').fill('2026-10-20');
-			await button('Save on-call days').click();
-
-			await vi.waitFor(() => expect(puts).toHaveLength(1));
-			expect(defined(puts[0]).path).toContain('/attachments/staff-2/on-call');
-			expect(defined(puts[0]).body).toEqual({ from: '2026-10-20', to: undefined });
-			await expect.element(testPage.getByText('The on-call days for Bo Ng are saved.')).toBeVisible();
-			expect(testPage.getByLabelText('First day on call').query()).toBeNull();
-		});
-
-		it('keeps the dates open beside the refusal when the days are not saved', async () => {
-			await setupDays((path, init) =>
-				path.includes('/attachments/') && init?.method === 'PUT'
-					? jsonResponse({ code: 'invalid_argument', message: 'The first day must be inside the window.' }, 400)
-					: undefined
-			);
-
-			await daysChange('Bo Ng').click();
-			await button('Save on-call days').click();
-
-			await expect.element(testPage.getByText('The first day must be inside the window.')).toBeVisible();
-			await expect.element(testPage.getByLabelText('First day on call')).toBeVisible();
-		});
-
-		it('goes straight to the form where one Doula is on the birth', async () => {
-			await setupDays(answer({ ...onCallPanel, doulas: [onCallPanel.doulas[0]] }));
-
-			await expect.element(testPage.getByLabelText('First day on call')).toBeVisible();
-		});
-	});
-
 	it('draws a Doula who is not an Owner or an Admin no Change days, and Change and Clear only on her own gap', async () => {
 		await setupAway(undefined, asDoulaData());
 
-		expect(button('Change days').query()).toBeNull();
+		expect(testPage.getByRole('link', { name: 'Change days' }).query()).toBeNull();
 		// The fixture's reader is staff-1: gap-1 is hers, gap-2 is Bo Ng's.
 		expect(button(/^Change when .+ cannot be reached, from /).elements()).toHaveLength(1);
 		expect(button(/^Clear when .+ cannot be reached, from /).elements()).toHaveLength(1);
@@ -759,10 +689,10 @@ describe('the on-call section on a birth (#1093)', () => {
 	// with the Doulas who could take it and the act that fixes it.
 	describe('tonight, with nobody on call and a gap behind it', () => {
 		const doulas = [
-			{ staffId: 'staff-1', name: 'Priya Raman', onCallFrom: '2026-10-09', onCallTo: '2026-11-20', otherBirthsTonight: 0 },
-			{ staffId: 'staff-2', name: 'Bethany Kroll', onCallFrom: '2026-10-09', onCallTo: '2026-11-20', otherBirthsTonight: 2 },
-			{ staffId: 'staff-3', name: 'Cora Lin', onCallFrom: '2026-10-09', onCallTo: '2026-11-20', otherBirthsTonight: 1 },
-			{ staffId: 'staff-4', name: 'Dana Ortiz', onCallFrom: '2026-10-09', onCallTo: '2026-11-20', otherBirthsTonight: 0 }
+			{ staffId: 'staff-1', name: 'Priya Raman', stretches: [], onCall: [{ start: '2026-10-09', end: '2026-11-20' }], otherBirthsTonight: 0 },
+			{ staffId: 'staff-2', name: 'Bethany Kroll', stretches: [], onCall: [{ start: '2026-10-09', end: '2026-11-20' }], otherBirthsTonight: 2 },
+			{ staffId: 'staff-3', name: 'Cora Lin', stretches: [], onCall: [{ start: '2026-10-09', end: '2026-11-20' }], otherBirthsTonight: 1 },
+			{ staffId: 'staff-4', name: 'Dana Ortiz', stretches: [], onCall: [{ start: '2026-10-09', end: '2026-11-20' }], otherBirthsTonight: 0 }
 		];
 		const openGap = {
 			id: 'gap-9',

@@ -10,6 +10,13 @@ export interface BarDoula {
 	to: string;
 }
 
+/**
+One entry for each run of days a Doula holds.
+*/
+export function barDoulas(doulas: readonly { staffId: string; name: string; days: readonly DayRange[] }[]): BarDoula[] {
+	return doulas.flatMap(({ staffId, name, days }) => days.map(({ start, end }) => ({ staffId, name, from: start, to: end })));
+}
+
 export type BarGap = Pick<CoverageGap, 'id' | 'staffId' | 'startsAt' | 'endsAt' | 'coveringStaffId' | 'coveringStaffName'>;
 
 /**
@@ -302,7 +309,7 @@ export function stretchKeys(segments: readonly BarSegment[], isNamed: (segment: 
 				id,
 				hueId: own[0]!.hueId,
 				name: own[0]!.holders.map((holder) => holder.name).join(' and '),
-				days: own.map((each) => spanWords(each.start, each.end)),
+				days: spanList(own),
 				isMost: id === most
 			};
 		})
@@ -327,6 +334,23 @@ export interface WordsOptions {
 
 export function spanWords(start: string, end: string): string {
 	return start === end ? shortDay(start) : `${shortDay(start)} to ${shortDay(end)}`;
+}
+
+/**
+Several spans in as few words as they take, a month said once until it changes: "Oct 9", "11", "13 to 15", "Nov 1".
+*/
+export function spanList(spans: readonly DayRange[]): string[] {
+	let month = '';
+	const say = (day: string) => {
+		const [own, date] = shortDay(day).split(' ') as [string, string];
+		const words = own === month ? date : `${own} ${date}`;
+		month = own;
+		return words;
+	};
+	return spans.map(({ start, end }) => {
+		const first = say(start);
+		return start === end ? first : `${first} to ${say(end)}`;
+	});
 }
 
 export function segmentWords(segment: BarSegment, options: WordsOptions): SegmentWords {

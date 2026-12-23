@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"doula-cloud/api/internal/practicetimezone"
+	"encoding/json/v2"
 	"fmt"
 	"time"
 
@@ -41,12 +42,12 @@ func loadPracticeSettings(ctx context.Context, tx *sql.Tx, practiceID string) (p
 }
 
 // attachedDoula is one open, granted Attachment on an Engagement: who
-// she is, when she was attached, and her narrowing if she has one.
+// she is, when she was attached, and her stretches if she has any.
 type attachedDoula struct {
 	staffID    string
 	name       string
 	attachedAt time.Time
-	from, to   *string
+	stretches  []Stretch
 }
 
 // engagementOnCall is one Engagement as the window derivation needs it,
@@ -132,7 +133,9 @@ type engagementsFilter struct {
 const engagementsSelect = `SELECT e.id, e.status::text, cl.given_name, cl.preferred_name, cl.family_name,
 	       e.due_date::text, e.pregnancy_ended_on::text,
 	       e.on_call_start_rule::text, e.on_call_start_week,
-	       ea.staff_id, s.name, ea.attached_at, ea.on_call_from::text, ea.on_call_to::text
+	       ea.staff_id, s.name, ea.attached_at,
+	       (SELECT json_agg(json_build_object('from', st.first_day, 'to', st.last_day) ORDER BY st.first_day NULLS FIRST)
+	          FROM on_call_stretches st WHERE st.attachment_id = ea.id)
 	  FROM engagements e
 	  JOIN clients cl ON cl.id = e.client_id
 	  LEFT JOIN engagement_attachments ea
@@ -172,11 +175,11 @@ func loadEngagements(ctx context.Context, tx *sql.Tx, practiceID string, setting
 			doula                     attachedDoula
 			staffID                   sql.NullString
 			attachedAt                sql.NullTime
-			narrowFrom, narrowTo      sql.NullString
+			stretches                 []byte
 		)
 		if err := rows.Scan(&id, &status, &givenName, &preferredName, &familyName, &dueDate, &endedOn,
 			&overrideRule, &overrideWeek,
-			&staffID, &staffName, &attachedAt, &narrowFrom, &narrowTo); err != nil {
+			&staffID, &staffName, &attachedAt, &stretches); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("oncall: scan on-call engagement: %w", err)
 		}
@@ -187,8 +190,10 @@ func loadEngagements(ctx context.Context, tx *sql.Tx, practiceID string, setting
 			// coverage:ignore reason: an open Attachment ends with its Membership, so its staff row is always visible
 			doula.name = activity.DepartedStaffName
 		}
-		doula.from = nullString(narrowFrom)
-		doula.to = nullString(narrowTo)
+		if doula.stretches, err = decodeStretches(stretches); err != nil {
+			// coverage:ignore reason: the column is JSON this package's own query built
+			return nil, err
+		}
 
 		if len(out) == 0 || out[len(out)-1].id != id {
 			var week *int16
@@ -230,6 +235,18 @@ func loadEngagements(ctx context.Context, tx *sql.Tx, practiceID string, setting
 		return nil, fmt.Errorf("oncall: iterate on-call engagements: %w", err)
 	}
 	return out, nil
+}
+
+func decodeStretches(raw []byte) ([]Stretch, error) {
+	stretches := []Stretch{}
+	if raw == nil {
+		return stretches, nil
+	}
+	if err := json.Unmarshal(raw, &stretches); err != nil {
+		// coverage:ignore reason: the column is JSON this package's own query built
+		return nil, fmt.Errorf("oncall: decode on-call stretches: %w", err)
+	}
+	return stretches, nil
 }
 
 // Gap is one live coverage gap as the roster and the Engagement panel

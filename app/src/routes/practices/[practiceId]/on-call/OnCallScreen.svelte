@@ -55,7 +55,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { backupBirths } from '#lib/findBackup.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
-	import { axisLabels, barScale, barSegments, isHole, shortDay, spanWords, type BarSegment } from '#lib/onCallBar.js';
+	import { axisLabels, barDoulas, barScale, barSegments, isHole, shortDay, spanList, type BarSegment } from '#lib/onCallBar.js';
 	import { doulaLanes, tonightOf, type LaneItem } from '#lib/onCallTimeline.js';
 	import { fitLabel, fontOf, forgetMeasured, nameCandidates, repeatedFirstNames } from '#lib/textFit.js';
 	import { hueOfPerson } from '#lib/personHue.js';
@@ -398,7 +398,7 @@
 			segments: barSegments(
 				{
 					window: row.window,
-					doulas: row.onCall.map((doula) => ({ staffId: doula.staffId, name: doula.name, from: doula.from, to: doula.to })),
+					doulas: barDoulas(row.onCall),
 					gaps: row.gaps
 				},
 				{ today, from: roster!.from, to: roster!.to, timeZone, clientHueId: isSolo ? row.engagementId : undefined }
@@ -434,7 +434,7 @@
 		return Map.groupBy(items, (item) => item.key.split(':', 1)[0]!)
 			.entries()
 			.filter(([, own]) => own.some((item) => shownOn(item, repeated) === ''))
-			.map(([id, own]) => ({ id, label: own[0]!.label, days: own.map((item) => spanWords(item.start, item.end)) }))
+			.map(([id, own]) => ({ id, label: own[0]!.label, days: spanList(own) }))
 			.toArray();
 	};
 	const scale = $derived(roster && barScale(isBirthsShown ? births.flatMap((birth) => birth.segments) : [], roster.from, roster.to, trackWidth));
@@ -483,7 +483,7 @@
 		const segment = barSegments(
 			{
 				window: row.window,
-				doulas: row.onCall.map((doula) => ({ staffId: doula.staffId, name: doula.name, from: doula.from, to: doula.to })),
+				doulas: barDoulas(row.onCall),
 				gaps: row.gaps
 			},
 			{ today, from: today, to: today, timeZone }
@@ -699,12 +699,13 @@
 								{@const span = spanOf(item.start, item.end)}
 								{@const shown = shownOn(item, repeated)}
 								{@const isClipped = shown !== item.label}
-								<!-- a stretch that cannot show its whole name takes focus to say it -->
+								<!-- a stretch with part of its name takes focus to say it; one with none is written under the lane -->
 								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 								<li
 									class="item {item.kind}"
 									class:end={span.left > 50}
-									tabindex={isClipped ? 0 : undefined}
+									class:bare={shown === ''}
+									tabindex={isClipped && shown !== '' ? 0 : undefined}
 									style:--item-bg={item.kind === 'away' ? undefined : `var(--color-person-${hueOfPerson(lane.staffId)})`}
 									style:--item-fg={item.kind === 'away' ? undefined : `var(--color-on-person-${hueOfPerson(lane.staffId)})`}
 									style:inset-inline-start="{span.left}%"
@@ -1045,6 +1046,10 @@
 			color: var(--item-fg, var(--color-on-surface-variant));
 			font-weight: var(--font-weight-semibold);
 			white-space: nowrap;
+		}
+
+		.item.bare {
+			padding-inline: 0;
 		}
 
 		.item:focus-visible {

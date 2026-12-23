@@ -8,8 +8,10 @@ import type {
 import { formatGapTimes } from '#lib/coverageGap.js';
 import { formatCalendarDayNear, formatPlannedVisit, formatPostpartum } from '#lib/dates.js';
 import { coveringWords, personWords, tonightLine } from '#lib/onCall.js';
+import { listWords } from '#lib/onCallDays.js';
 import { dueLine } from '#lib/overview.js';
 import { answerWords, type Field, type Instance } from '#lib/planInstance.js';
+import { dayIn } from '#lib/zonedTime.js';
 
 type Pregnancy = Pick<EngagementDetail, 'dueDate' | 'birthOutcome' | 'pregnancyEndedOn'>;
 
@@ -69,7 +71,6 @@ export function whoIsOn(
 	timeZone: string,
 	now: Date
 ): WhoIsOn | undefined {
-	const near = (day: string) => formatCalendarDayNear(day, timeZone, now);
 	const named = onCall.doulas.map((doula) => ({ ...doula, words: personWords(doula.staffId, doula.name, readerId, true) }));
 	if (!onCall.window) {
 		if (!next && named.length === 0) return undefined;
@@ -81,10 +82,12 @@ export function whoIsOn(
 				: []
 		};
 	}
-	const days = named.map((doula) => ({
-		label: doula.words,
-		value: doula.onCallTo && doula.onCallFrom ? `${near(doula.onCallFrom)} to ${near(doula.onCallTo)}` : 'No on-call days'
-	}));
+	const today = dayIn(now, timeZone);
+	const days = named.map((doula) => {
+		const left = doula.onCall.filter(({ end }) => end >= today);
+		const none = doula.onCall.length > 0 ? 'No more on-call days' : 'No on-call days';
+		return { label: doula.words, value: listWords(left) || none };
+	});
 	const away = onCall.gaps
 		.filter((gap) => new Date(gap.endsAt) > now)
 		.map((gap) => ({

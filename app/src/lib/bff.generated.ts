@@ -1806,6 +1806,10 @@ export interface OncallBulkGapResponse {
 	gaps: OncallGap[];
 }
 
+export interface OncallDaysResponse {
+	doulas: OncallDoulaDays[];
+}
+
 export interface OncallDoulaAtOnce {
 	days: OncallWindow;
 	engagementIds: string[];
@@ -1815,6 +1819,11 @@ export interface OncallDoulaBirth {
 	engagementId: string;
 	clientName: string;
 	covering: boolean;
+}
+
+export interface OncallDoulaDays {
+	staffId: string;
+	stretches: OncallStretch[];
 }
 
 export interface OncallEffect {
@@ -1831,10 +1840,8 @@ export interface OncallEffectBirth {
 export interface OncallEngagementDoula {
 	staffId: string;
 	name: string;
-	from?: string;
-	to?: string;
-	onCallFrom?: string;
-	onCallTo?: string;
+	stretches: OncallStretch[];
+	onCall: OncallWindow[];
 	otherBirthsTonight: number;
 }
 
@@ -1883,11 +1890,6 @@ export interface OncallLastChanged {
 	at: string;
 }
 
-export interface OncallNarrowingResponse {
-	from?: string;
-	to?: string;
-}
-
 export interface OncallNextBirth {
 	engagementId: string;
 	clientName: string;
@@ -1920,8 +1922,7 @@ export interface OncallRosterDoula {
 export interface OncallRosterOnCall {
 	staffId: string;
 	name: string;
-	from: string;
-	to: string;
+	days: OncallWindow[];
 	narrowed: boolean;
 	atOnce?: OncallAtOnceBirth[];
 }
@@ -1988,6 +1989,11 @@ export interface OncallStaffReference {
 }
 
 export type OncallStartRule = 'gestational_week' | 'attachment_granted';
+
+export interface OncallStretch {
+	from?: string;
+	to?: string;
+}
 
 export interface OncallTonight {
 	holders: OncallHolder[];
@@ -3503,7 +3509,6 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/contract-template': ContractsTemplateResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me': EngagementAttachSelfResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}': EngagementAttachSelfResponse;
-	'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}/on-call': OncallNarrowingResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome': EngagementBirthOutcomeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}': ClaimView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit': ClaimView;
@@ -3514,6 +3519,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}': OncallGap;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date': EngagementDueDateChangeResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/kind': EngagementKindChangeResponse;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-days': OncallDaysResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule': OncallRuleResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': VisitlistItem;

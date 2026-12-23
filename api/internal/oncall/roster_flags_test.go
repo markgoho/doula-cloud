@@ -97,7 +97,7 @@ func TestRoster_TodayFollowsThePracticeZoneNotUTC(t *testing.T) {
 
 	got := e.rosterQuery("")
 
-	if got.Today != "2026-10-02" || got.From != "2026-10-02" {
+	if got.Today != octSecond || got.From != octSecond {
 		t.Errorf("today = %s, from = %s, want 2026-10-02 where it is already the next day", got.Today, got.From)
 	}
 }
@@ -202,7 +202,7 @@ func TestRoster_CoverNeededKeepsOnlyTheBirthsNeedingCover(t *testing.T) {
 	e := newEnv(t)
 	orphan := e.birthDue("Orla Unstaffed", "2026-10-20")
 	holed := e.birthDue("Holly Holed", tonightDue, e.Doula)
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-10' WHERE engagement_id = $1`, holed.ID)
+	e.stretch(holed.ID, "", "2026-10-10", "")
 	e.attachNewBirth("Zed Attached", e.Doula)
 
 	all := e.roster(octFirst, octLast)
@@ -222,7 +222,7 @@ func TestRoster_CoverNeededKeepsOnlyTheBirthsNeedingCover(t *testing.T) {
 func TestRoster_StaffIDKeepsTheBirthsADoulaIsOnCallForOrCoversAndNoFlagMoves(t *testing.T) {
 	e := newEnv(t)
 	backup := e.backup()
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-25' WHERE staff_id = $1`, backup.ID)
+	e.stretch("", backup.ID, "2026-10-25", "")
 	stranger := e.stranger()
 	elsewhere := e.birthDue("Elle Elsewhere", octTwentyEight, stranger)
 	e.gapOn(e.Birth.ID, e.Doula.ID, "2026-10-17T22:00:00Z", "2026-10-18T10:00:00Z", backup.ID)
@@ -263,7 +263,7 @@ func TestRoster_OrdersTonightFirstThenDueDateAndNeedingCoverFirstOnRequest(t *te
 	tonight := e.birthDue("Tessa Tonight", tonightDue, e.Doula)
 	later := e.birthDue("Lara Later", octFifth, e.Doula)
 	e.Exec(`UPDATE engagements SET on_call_start_rule = 'gestational_week', on_call_start_week = 40 WHERE id = $1`, later.ID)
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-10' WHERE engagement_id = $1`, later.ID)
+	e.stretch(later.ID, "", "2026-10-10", "")
 	query := "?from=" + octFirst + "&to=" + octLast
 
 	byDefault := e.rosterQuery(query)
@@ -281,10 +281,10 @@ func TestRoster_ABirthWithNobodyTonightComesBeforeTheOtherBirthsOfTonight(t *tes
 	e := newEnv(t)
 	tonight := e.birthDue("Tessa Tonight", tonightDue, e.Doula)
 	nobody := e.birthDue("Zed Nobody", tonightDue, e.Doula)
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-10' WHERE engagement_id = $1`, nobody.ID)
+	e.stretch(nobody.ID, "", "2026-10-10", "")
 	later := e.birthDue("Lara Later", octFifth, e.Doula)
 	e.Exec(`UPDATE engagements SET on_call_start_rule = 'gestational_week', on_call_start_week = 40 WHERE id = $1`, later.ID)
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-10' WHERE engagement_id = $1`, later.ID)
+	e.stretch(later.ID, "", "2026-10-10", "")
 	query := "?from=" + octFirst + "&to=" + octLast
 
 	got := e.rosterQuery(query)
@@ -300,7 +300,7 @@ func TestRoster_ABirthWithNobodyTonightComesBeforeTheOtherBirthsOfTonight(t *tes
 func TestRoster_TheSameExtentsReadTheSameUnderEveryRange(t *testing.T) {
 	e := newEnv(t)
 	nobody := e.birthDue("Zed Nobody", tonightDue, e.Doula)
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-10' WHERE engagement_id = $1`, nobody.ID)
+	e.stretch(nobody.ID, "", "2026-10-10", "")
 	second := e.birthDue("Quinn Second", octTwentyEight, e.Doula)
 
 	today, wide := e.roster(octFirst, octFirst), e.roster(octFirst, octLast)
@@ -360,7 +360,7 @@ func TestRoster_TonightNamesWhoHoldsTheBirth(t *testing.T) {
 
 	t.Run("a narrowing that starts later leaves nobody tonight", func(t *testing.T) {
 		e.Exec(`UPDATE engagement_coverage_gaps SET cleared_at = now(), cleared_by = $1`, e.Staff.ID)
-		e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-10' WHERE staff_id = $1`, e.Doula.ID)
+		e.stretch("", e.Doula.ID, "2026-10-10", "")
 		row := rowOf(t, e.rosterQuery(""), e.Birth.ID)
 		if row.Tonight == nil || !row.Tonight.IsNobody {
 			t.Errorf("tonight = %+v, want nobody", row.Tonight)
@@ -486,7 +486,7 @@ func TestRoster_FlagsADoulaOnTwoBirthsOnlyWhereHerDaysMeetInsideTheRange(t *test
 		t.Errorf("the Doula's atOnce = %+v, want the pair over %+v", pairs, shared)
 	}
 
-	e.Exec(`UPDATE engagement_attachments SET on_call_to = '2026-10-08' WHERE engagement_id = $1`, second.ID)
+	e.stretch(second.ID, "", "", "2026-10-08")
 	got = e.rosterQuery(query)
 	if len(rowOf(t, got, second.ID).OnCall[0].AtOnce) != 0 || len(rowOf(t, got, e.Birth.ID).OnCall[0].AtOnce) != 0 || len(doulaOf(t, got, e.Doula.ID).AtOnce) != 0 {
 		t.Error("two births whose days do not meet are flagged as at once")
@@ -496,7 +496,7 @@ func TestRoster_FlagsADoulaOnTwoBirthsOnlyWhereHerDaysMeetInsideTheRange(t *test
 func TestRoster_TheDoulaListSaysWhatEachDoulaDoesInTheRange(t *testing.T) {
 	e := newEnv(t)
 	backup := e.backup()
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-10-25' WHERE staff_id = $1`, backup.ID)
+	e.stretch("", backup.ID, "2026-10-25", "")
 	idle := e.stranger()
 	e.gapOn(e.Birth.ID, e.Doula.ID, "2026-10-17T22:00:00Z", "2026-10-18T10:00:00Z", backup.ID)
 	e.gapOn(e.Birth.ID, e.Doula.ID, "2026-10-12T22:00:00Z", "2026-10-13T10:00:00Z", "")

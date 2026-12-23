@@ -72,8 +72,8 @@ describe('answeredFields', () => {
 });
 
 describe('whoIsOn', () => {
-	const priya = { staffId: 'priya', name: 'Priya Raman', otherBirthsTonight: 0 };
-	const lena = { staffId: 'lena', name: 'Lena Vasquez', otherBirthsTonight: 0 };
+	const priya = { staffId: 'priya', name: 'Priya Raman', stretches: [], onCall: [], otherBirthsTonight: 0 };
+	const lena = { staffId: 'lena', name: 'Lena Vasquez', stretches: [], onCall: [], otherBirthsTonight: 0 };
 	const rule = { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } as const;
 	const base: OncallEngagementOnCall = { rule: { ...rule, overridden: false, practice: rule }, doulas: [], gaps: [] };
 	const next: Visit = { visitId: 'v', staffId: 'lena', staffName: 'Lena Vasquez', createdAt: '', scheduledAt: '2027-02-11T20:00:00Z', type: 'postpartum', isOffEngagement: false };
@@ -84,7 +84,7 @@ describe('whoIsOn', () => {
 			{
 				...base,
 				window: { start: '2027-02-08', end: '2027-03-15' },
-				doulas: [{ ...priya, onCallFrom: '2027-02-08', onCallTo: '2027-02-28' }, lena],
+				doulas: [{ ...priya, stretches: [], onCall: [{ start: '2027-02-08', end: '2027-02-28' }] }, lena],
 				gaps: [
 					{ ...gap, id: 'past', startsAt: '2027-02-08T14:00:00Z', endsAt: '2027-02-09T14:00:00Z' },
 					{ ...gap, id: 'next', startsAt: '2027-02-20T14:00:00Z', endsAt: '2027-02-21T14:00:00Z' }
@@ -100,7 +100,7 @@ describe('whoIsOn', () => {
 			title: 'On call',
 			line: 'Tonight: Priya Raman',
 			rows: [
-				{ label: 'Priya Raman', value: 'Feb 8 to Feb 28' },
+				{ label: 'Priya Raman', value: 'Feb 8 to 28' },
 				{ label: 'You', value: 'No on-call days' },
 				{ label: 'Priya Raman, away', value: 'Sat Feb 20, 9:00am to Sun Feb 21, 9:00am, nobody covering' }
 			]

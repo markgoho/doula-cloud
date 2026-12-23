@@ -122,6 +122,22 @@ func TestListHandler_NamesWhatNeedsSomeoneOnACardAndFiltersByIt(t *testing.T) {
 		gapEngagement, ownerID); err != nil {
 		t.Fatalf("seed gap: %v", err)
 	}
+	stretched := func(name string, startsOn, endsBefore int) string {
+		clientID, engagementID := covered(name)
+		if _, err := db.Admin.ExecContext(t.Context(),
+			`WITH p AS (SELECT id, timezone AS tz, (now() AT TIME ZONE timezone)::date AS today FROM practices WHERE id = $1),
+			      s AS (INSERT INTO on_call_stretches (practice_id, attachment_id, first_day, last_day)
+			            SELECT p.id, ea.id, p.today + n, p.today + n
+			              FROM p, engagement_attachments ea, unnest(ARRAY[2, 4]) n WHERE ea.engagement_id = $2)
+			 INSERT INTO engagement_coverage_gaps (engagement_id, staff_id, starts_at, ends_at, created_by)
+			 SELECT $2, $3, (p.today + $4::int)::timestamp AT TIME ZONE p.tz, (p.today + $5::int)::timestamp AT TIME ZONE p.tz, $3 FROM p`,
+			practiceID, engagementID, ownerID, startsOn, endsBefore); err != nil {
+			t.Fatalf("seed stretches and gap: %v", err)
+		}
+		return clientID
+	}
+	offDay := stretched("Off Day", 3, 4)
+	ownDay := stretched("Own Day", 4, 5)
 	unsigned, unsignedEngagement := covered("Unsigned")
 	seedClientContract(t, db, unsignedEngagement, "sent")
 	signed, signedEngagement := covered("Signed")
@@ -150,7 +166,7 @@ func TestListHandler_NamesWhatNeedsSomeoneOnACardAndFiltersByIt(t *testing.T) {
 		}
 	}
 	want := map[string]string{
-		fine: "", noDoula: "no-doula", reply: "reply", answered: "", gap: "gap",
+		fine: "", noDoula: "no-doula", reply: "reply", answered: "", gap: "gap", offDay: "", ownDay: "gap",
 		unsigned: "unsigned", signed: "", overdue: "overdue", request: "request", visit: "",
 	}
 	for id, attention := range want {
@@ -162,10 +178,10 @@ func TestListHandler_NamesWhatNeedsSomeoneOnACardAndFiltersByIt(t *testing.T) {
 		t.Fatalf("next visit = %v, want %v, the soonest still to come", visitAt, soon)
 	}
 
-	wantExactly(t, "needs you", listWith(t, srv.URL, session, practiceID, "?needs=true"), noDoula, reply, gap, unsigned, overdue, request)
-	wantExactly(t, "needs you, mine", listWith(t, srv.URL, session, practiceID, "?needs=true&mine=true"), reply, gap, unsigned, overdue, request)
-	if got := readClients(t, srv.URL, session, practiceID, "?needs=true"); got.ClientCount == nil || *got.ClientCount != 6 {
-		t.Fatalf("count = %v, want 6", got.ClientCount)
+	wantExactly(t, "needs you", listWith(t, srv.URL, session, practiceID, "?needs=true"), noDoula, reply, gap, ownDay, unsigned, overdue, request)
+	wantExactly(t, "needs you, mine", listWith(t, srv.URL, session, practiceID, "?needs=true&mine=true"), reply, gap, ownDay, unsigned, overdue, request)
+	if got := readClients(t, srv.URL, session, practiceID, "?needs=true"); got.ClientCount == nil || *got.ClientCount != 7 {
+		t.Fatalf("count = %v, want 7", got.ClientCount)
 	}
 }
 

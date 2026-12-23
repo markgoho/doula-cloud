@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -185,7 +186,8 @@ func (c gapWrite) insertGap(ctx context.Context, facts gapFacts) (string, error)
 }
 
 // recordSaved writes the gap action to the Engagement's Activity and,
-// where the saved gap has nobody covering it, queues the Notification.
+// where the saved gap is on its Doula's own days with nobody covering it,
+// queues the Notification.
 // It reports whether one was queued, which is when a handler nudges the
 // worker.
 func (c gapWrite) recordSaved(ctx context.Context, gapID string, action activity.EngagementAction, diff gapDiff, saved gapFacts) (bool, error) {
@@ -193,10 +195,18 @@ func (c gapWrite) recordSaved(ctx context.Context, gapID string, action activity
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return false, fmt.Errorf("oncall: record coverage gap: %w", err)
 	}
-	if saved.CoveringStaffID != nil {
+	if saved.CoveringStaffID != nil || !c.isHersToHold(saved) {
 		return false, nil
 	}
 	return queueGapNotice(ctx, c.tx, c.practiceID, gapID, c.actorID)
+}
+
+// isHersToHold reports whether the gap is on a day its Doula is on call.
+func (c gapWrite) isHersToHold(g gapFacts) bool {
+	days := daysOf(g.StartsAt, g.EndsAt, c.zone)
+	return slices.ContainsFunc(c.engagement.doulas, func(d attachedDoula) bool {
+		return d.staffID == g.StaffID && holds(c.engagement.window.Held(d.stretches), days)
+	})
 }
 
 // writeGap re-reads the saved gap and writes it as the response.

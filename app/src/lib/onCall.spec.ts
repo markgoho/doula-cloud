@@ -15,7 +15,6 @@ import {
 	rosterSearch,
 	rosterRangeErrors,
 	saveGap,
-	saveNarrowing,
 	TOO_MANY_DAYS,
 	tonightLine,
 	nobodyWhen,
@@ -53,7 +52,7 @@ function windowRow(overrides: Partial<RosterWindow> = {}): RosterWindow {
 		dueDate: '2026-10-30',
 		noDoula: false,
 		window: { start: '2026-10-09', end: '2026-11-13' },
-		onCall: [{ staffId: 'staff-1', name: 'Maya Primary', from: '2026-10-09', to: '2026-11-13', narrowed: false }],
+		onCall: [{ staffId: 'staff-1', name: 'Maya Primary', days: [{ start: '2026-10-09', end: '2026-11-13' }], narrowed: false }],
 		gaps: [],
 		unstaffedDays: [],
 		uncovered: false,
@@ -338,8 +337,8 @@ describe('who holds a birth tonight', () => {
 	it('names the holder when more than one Doula is on the birth', () => {
 		const two = windowRow({
 			onCall: [
-				{ staffId: 'staff-1', name: 'Maya Primary', from: '2026-10-09', to: '2026-10-20', narrowed: true },
-				{ staffId: 'staff-2', name: 'Bo Ng', from: '2026-10-21', to: '2026-11-13', narrowed: true }
+				{ staffId: 'staff-1', name: 'Maya Primary', days: [{ start: '2026-10-09', end: '2026-10-20' }], narrowed: true },
+				{ staffId: 'staff-2', name: 'Bo Ng', days: [{ start: '2026-10-21', end: '2026-11-13' }], narrowed: true }
 			],
 			tonight: tonightHeld
 		});
@@ -468,34 +467,6 @@ describe('the calls the screens make', () => {
 		await expect(
 			clearGap(refusing, 'practice-1', 'eng-1', 'gap-1')
 		).rejects.toThrow('not found');
-	});
-
-	it('states and clears a narrowing, and reports a refusal', async () => {
-		const ok = vi
-			.fn()
-			.mockResolvedValue(jsonResponse({ from: undefined, to: '2026-10-22' }));
-		await saveNarrowing(ok, 'practice-1', 'eng-1', 'staff-1', {
-			from: undefined,
-			to: '2026-10-22',
-		});
-		expect(ok).toHaveBeenCalledWith(
-			'/api/practices/practice-1/engagements/eng-1/attachments/staff-1/on-call',
-			{
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ from: undefined, to: '2026-10-22' }),
-			}
-		);
-
-		const refusing = vi
-			.fn()
-			.mockResolvedValue(jsonResponse('This doula is not on this birth.', 404));
-		await expect(
-			saveNarrowing(refusing, 'practice-1', 'eng-1', 'staff-9', {
-				from: undefined,
-				to: undefined,
-			})
-		).rejects.toThrow('not on this birth');
 	});
 });
 

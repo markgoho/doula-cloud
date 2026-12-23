@@ -329,16 +329,23 @@ func entities() []entity {
 		{
 			file:        "engagement_attachment.csv",
 			description: "Which Staff member is or was attached to which piece of work, and on what fee terms.",
-			header:      []string{"id", colEngagementID, colStaffID, "origin", "attached_by_staff_id", "attached_at", "ended_at", "ended_by_staff_id", "ended_reason", "fee_amount_cents", "fee_terms", "on_call_from", "on_call_to", "state"},
+			header:      []string{"id", colEngagementID, colStaffID, "origin", "attached_by_staff_id", "attached_at", "ended_at", "ended_by_staff_id", "ended_reason", "fee_amount_cents", "fee_terms", "state"},
 			query: `SELECT a.id::text, a.engagement_id::text, a.staff_id::text, a.origin::text,
 			               a.attached_by::text, a.attached_at::text, a.ended_at::text, a.ended_by::text, a.ended_reason::text,
 			               a.fee_amount_cents::text, a.fee_terms,
-			               a.on_call_from::text, a.on_call_to::text,
 			               a.state::text
 			          FROM engagement_attachments a
 			          JOIN engagements e ON e.id = a.engagement_id
 			         WHERE e.practice_id = $1
 			         ORDER BY a.attached_at`,
+		},
+		{
+			file:        "on_call_stretch.csv",
+			description: "Each run of days a Doula is on call for a birth. An empty day runs to that end of the birth's on-call days, and a Doula with no row is on call for all of them.",
+			header:      []string{"id", "attachment_id", "first_day", "last_day"},
+			query: `SELECT id::text, attachment_id::text, first_day::text, last_day::text
+			          FROM on_call_stretches WHERE practice_id = $1
+			         ORDER BY attachment_id, first_day NULLS FIRST`,
 		},
 		{
 			file:        "coverage_gap.csv",

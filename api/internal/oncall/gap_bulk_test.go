@@ -185,8 +185,8 @@ func TestBulkGap_IsCutToHerOwnDays(t *testing.T) {
 	e := newEnv(t)
 	backup := e.backup()
 	from, to := "2026-10-18", "2026-10-17"
-	e.narrow(e.Doula.ID, oncall.NarrowingRequest{To: &to})
-	e.narrow(backup.ID, oncall.NarrowingRequest{From: &from})
+	e.narrow(e.Doula.ID, oncall.Stretch{To: &to})
+	e.narrow(backup.ID, oncall.Stretch{From: &from})
 
 	mine := e.preview(e.SignedIn, e.Doula.ID)
 	if len(mine.Births) != 1 || !mine.Births[0].StartsAt.Equal(gapStart) {
@@ -211,7 +211,7 @@ func TestBulkGap_ABirthWhoseDaysMissTheTimeIsNotHit(t *testing.T) {
 	e := newEnv(t)
 	e.attachNewBirth("No Due Date", e.Doula)
 	after := "2026-12-02"
-	e.narrow(e.Doula.ID, oncall.NarrowingRequest{From: &after})
+	e.narrow(e.Doula.ID, oncall.Stretch{From: &after})
 
 	if got := e.preview(e.SignedIn, e.Doula.ID); len(got.Births) != 0 {
 		t.Fatalf("preview = %+v, want no birth: one has no days and the other starts later", got.Births)

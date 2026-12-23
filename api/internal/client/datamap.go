@@ -201,6 +201,9 @@ var dataTables = []DataTable{
 		ExportFile: "engagement_attachment.csv",
 	},
 	{
+		Name: "on_call_stretches", Stays: followsEngagement, ExportFile: "on_call_stretch.csv",
+	},
+	{
 		Name:       "engagement_coverage_gaps",
 		Kept:       map[string][]string{"why a Doula is away, not about the Client": {"reason"}},
 		Stays:      followsEngagement,

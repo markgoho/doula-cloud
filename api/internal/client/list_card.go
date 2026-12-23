@@ -139,6 +139,17 @@ type attentionExprs struct {
 	reply, gap, noDoula, overdue, unsigned string
 }
 
+// gapOnOwnDays is oncall's rule for a gap g on the Engagement ge2: time away
+// on days the Doula is not on call for leaves nothing to cover, and a Doula
+// with no stretches is on call for every day.
+const gapOnOwnDays = `COALESCE((SELECT bool_or(daterange(os.first_day, os.last_day, '[]') && daterange(
+				(g.starts_at AT TIME ZONE gp.timezone)::date,
+				((g.ends_at - interval '1 microsecond') AT TIME ZONE gp.timezone)::date, '[]'))
+			FROM engagement_attachments ga
+			JOIN on_call_stretches os ON os.attachment_id = ga.id
+			JOIN practices gp ON gp.id = os.practice_id
+			WHERE ga.engagement_id = ge2.id AND ga.staff_id = g.staff_id AND ga.state = 'granted'), true)`
+
 func attentionFor(now, cutoff, staff int) attentionExprs {
 	scoped := func(alias string) string {
 		return fmt.Sprintf(`($%[1]d::uuid IS NULL OR EXISTS (SELECT 1 FROM engagement_attachments sa
@@ -152,7 +163,8 @@ func attentionFor(now, cutoff, staff int) attentionExprs {
 		gap: fmt.Sprintf(`(SELECT count(*) FROM engagements ge2
 			JOIN engagement_coverage_gaps g ON g.engagement_id = ge2.id
 			WHERE ge2.client_id = c.id AND ge2.status <> 'completed' AND `+scoped("ge2")+`
-			  AND g.cleared_at IS NULL AND g.covering_staff_id IS NULL AND g.ends_at > $%d::timestamptz) > 0`, now),
+			  AND g.cleared_at IS NULL AND g.covering_staff_id IS NULL AND g.ends_at > $%d::timestamptz
+			  AND `+gapOnOwnDays+`) > 0`, now),
 		noDoula: `(SELECT count(*) FROM engagements ne2
 			WHERE ne2.client_id = c.id AND ne2.status <> 'completed' AND ` + scoped("ne2") + `
 			  AND (SELECT count(*) FROM engagement_attachments na WHERE na.engagement_id = ne2.id AND na.state = 'granted') = 0) > 0`,

@@ -12,7 +12,11 @@
 // Attachment, exactly as ADR-0006 and ADR-0008 already draw it.
 package oncall
 
-import "time"
+import (
+	"cmp"
+	"slices"
+	"time"
+)
 
 // dateLayout is the plain YYYY-MM-DD shape every date column in the BFF
 // is read and compared as (visit.dateLayout, engagement.dateLayout).
@@ -173,11 +177,9 @@ func WeekStart(due time.Time, week int) time.Time {
 	return due.AddDate(0, 0, -7*(fullTermWeeks-week))
 }
 
-// Effective is the part of w one Doula is on call for, given her
-// narrowing: the window itself where she has none, and the overlap of
-// the two where she does. An open bound on the narrowing runs to the
-// window's own edge. ok is false where the narrowing and the window do
-// not meet at all -- she is attached, and on call for none of it.
+// Effective is the part of w one Doula is on call for, given one
+// stretch: the overlap of the two. An open bound on the stretch runs to
+// the window's own edge. ok is false where the two do not meet at all.
 //
 // Every value is YYYY-MM-DD, which orders as text, so no parse is needed.
 func (w Window) Effective(from, to *string) (Window, bool) {
@@ -192,6 +194,35 @@ func (w Window) Effective(from, to *string) (Window, bool) {
 		return Window{}, false
 	}
 	return out, true
+}
+
+// Stretch is one run of days a Doula is on call for a birth, as an Owner
+// or an Admin stated it: both days inclusive, and an absent one open, so it
+// runs to that edge of the window.
+type Stretch struct {
+	From *string `json:"from,omitzero"`
+	To   *string `json:"to,omitzero"`
+}
+
+// Held is every run of days in w a Doula with these stretches is on call
+// for, earliest first: the whole of w where she has none. A stretch outside
+// w gives nothing, and one that crosses its edge is cut to it.
+func (w Window) Held(stretches []Stretch) []Window {
+	if len(stretches) == 0 {
+		return []Window{w}
+	}
+	held := []Window{}
+	for _, s := range stretches {
+		if days, ok := w.Effective(s.From, s.To); ok {
+			held = append(held, days)
+		}
+	}
+	slices.SortFunc(held, func(a, b Window) int { return cmp.Compare(a.Start, b.Start) })
+	return held
+}
+
+func holds(days []Window, rng Window) bool {
+	return slices.ContainsFunc(days, rng.Overlaps)
 }
 
 // Bounds turns w's two calendar days into the half-open instant range

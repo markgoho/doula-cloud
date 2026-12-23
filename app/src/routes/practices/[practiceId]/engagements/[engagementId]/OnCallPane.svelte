@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { FormSubmission, orThrownErrors } from '#lib/formSubmission.svelte.js';
 	import { addDays } from '#lib/dayRange.js';
 	import { soleOf } from '#lib/nonEmpty.js';
-	import { formatCalendarDayNear, formatCalendarWeekdayDay, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
+	import { formatCalendarDayNear, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { instantFromWall } from '#lib/zonedTime.js';
 	import { reasonHint } from '#lib/cannotBeReached.js';
 	import { hasOtherOwnerOrAdmin, hasOtherStaff, isOwnerOrAdmin } from '#lib/roles.js';
@@ -56,7 +57,6 @@
 	const timeZone = $derived(session.timezone);
 	const callerStaffId = $derived(session.staffId);
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(session));
-	const sayDay = (day: string) => formatCalendarWeekdayDay(day, timeZone, now);
 
 	const sayNear = (day: string) => formatCalendarDayNear(day, timeZone, now);
 
@@ -84,49 +84,13 @@
 	let gapBeingChangedId = $state<string | undefined>();
 	let confirmingClearId = $state<string | undefined>();
 	let clearError = $state('');
-	let onCallDaysError = $state('');
-	const narrowFrom = $state<Record<string, string>>({});
-	const narrowTo = $state<Record<string, string>>({});
 	const onCallActed = actStatus();
 
-	let isDaysOpen = $state(false);
-	let daysFor = $state<string | undefined>();
 	let isStartOpen = $state(false);
 	let isAwayOpen = $state(false);
 	let isGapFormOpen = $state(false);
 	let refocusedGapId = $state<string | undefined>();
 	let refocusedClearId = $state<string | undefined>();
-	let refocusedDaysId = $state<string | undefined>();
-
-	function resetNarrowing() {
-		const doulas = onCall?.doulas ?? [];
-		for (const doula of doulas) {
-			narrowFrom[doula.staffId] = doula.from ?? '';
-			narrowTo[doula.staffId] = doula.to ?? '';
-		}
-	}
-
-	function openDays() {
-		refocusedDaysId = undefined;
-		resetNarrowing();
-		onCallActed.clear();
-		onCallDaysError = '';
-		daysFor = soleOf(onCall?.doulas ?? [])?.staffId;
-		isDaysOpen = true;
-	}
-
-	function closeDays() {
-		isDaysOpen = false;
-		daysFor = undefined;
-		onCallDaysError = '';
-	}
-
-	function cancelDaysChange() {
-		refocusedDaysId = daysFor;
-		resetNarrowing();
-		if ((onCall?.doulas.length ?? 0) <= 1) closeDays();
-		else daysFor = undefined;
-	}
 
 	function openStart() {
 		onCallActed.clear();
@@ -270,22 +234,6 @@
 		}
 	}
 
-	async function saveOnCallDays(event: SubmitEvent, doula: { staffId: string; name: string }) {
-		event.preventDefault();
-		onCallDaysError = '';
-		try {
-			await section.saveDays(doula.staffId, {
-				from: narrowFrom[doula.staffId] === '' ? undefined : narrowFrom[doula.staffId],
-				to: narrowTo[doula.staffId] === '' ? undefined : narrowTo[doula.staffId]
-			});
-			closeDays();
-			await section.changed();
-			onCallActed.say(`The on-call days for ${doula.name} are saved.`);
-		} catch (error) {
-			onCallDaysError = error instanceof Error ? error.message : 'We could not save the on-call days.';
-		}
-	}
-
 	/* The BFF's own rule (`mayWriteFor`): an Owner or an Admin writes any
 	   gap, a Doula only the one that is about her. */
 	function canWriteGap(gap: CoverageGap): boolean {
@@ -411,29 +359,6 @@
 	</StackedForm>
 {/snippet}
 
-{#snippet daysForm(doula: { staffId: string; name: string })}
-	<StackedForm onSubmit={(event) => saveOnCallDays(event, doula)}>
-		<Heading level={3} text="Change {doula.name}'s on-call days" />
-		{#if onCallDaysError}
-			<Notice variant="error" message={onCallDaysError} />
-		{/if}
-		<LabeledField label="First day on call" hint="Leave it empty to start when the window does.">
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="date" value={narrowFrom[doula.staffId] ?? ''} onInput={(value) => (narrowFrom[doula.staffId] = value)} />
-			{/snippet}
-		</LabeledField>
-		<LabeledField label="Last day on call" hint="Leave it empty to end when the window does.">
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="date" value={narrowTo[doula.staffId] ?? ''} onInput={(value) => (narrowTo[doula.staffId] = value)} />
-			{/snippet}
-		</LabeledField>
-		<cluster-l space="var(--space-3)">
-			<Button type="submit" label="Save on-call days" />
-			<Button label="Cancel" variant="secondary" onClick={cancelDaysChange} />
-		</cluster-l>
-	</StackedForm>
-{/snippet}
-
 {#if section.isUnread}
 	{@render loadFailure('who is on call', () => void section.load())}
 {:else if onCall}
@@ -462,12 +387,12 @@
 	{#if ruleFacts.length > 0}<RecordFacts facts={ruleFacts} />{/if}
 
 	{#if canChangeStart || isAttachQuestion || canRecordGap || hasGaps}
-		<cluster-l class="quiet" space="var(--space-2)">
+		<cluster-l class="quiet" space="var(--space-2)" align="center">
 			{#if canChangeStart}
 				<Button label="Change start" variant="text" size="sm" onClick={openStart} />
 			{/if}
 			{#if canChangeDays}
-				<Button label="Change days" variant="text" size="sm" onClick={openDays} />
+				<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/on-call-days', reference)} label="Change days" />
 			{/if}
 			{#if isAttachQuestion && onCall.doulas.length > 0}
 				<Button label="Add a Doula" variant="text" size="sm" onClick={(event) => section.putDoulaOn(event)} />
@@ -485,32 +410,6 @@
 	<Drawer bind:open={isStartOpen} heading="Change start" description={clientName}>
 		{#if isStartOpen}
 			<OnCallStartForm {reference} {onCall} {timeZone} {now} onSaved={finishStart} onCancel={() => (isStartOpen = false)} />
-		{/if}
-	</Drawer>
-
-	<Drawer bind:open={() => isDaysOpen, (value) => (value ? (isDaysOpen = true) : closeDays())} heading="Change days" description={clientName} initialFocus={daysFor ? 'first-field' : 'panel'}>
-		{#if isDaysOpen}
-			{#if daysFor}
-				{@render daysForm({ staffId: daysFor, name: onCall.doulas.find((doula) => doula.staffId === daysFor)?.name ?? '' })}
-			{:else}
-				<ul class="rows">
-					{#each onCall.doulas as doula (doula.staffId)}
-						<li>
-							<span class="who">
-								<span class="name">{doula.name}</span>
-								<span class="fact">
-									{#if doula.onCallFrom && doula.onCallTo}
-										On call <time datetime={doula.onCallFrom}>{sayDay(doula.onCallFrom)}</time> to <time datetime={doula.onCallTo}>{sayDay(doula.onCallTo)}</time>
-									{:else}
-										Not on call for any of this window
-									{/if}
-								</span>
-							</span>
-							<Button label="Change" variant="secondary" size="sm" ariaLabel="Change days for {doula.name}" focusOnAppearing={refocusedDaysId === doula.staffId} onClick={() => (daysFor = doula.staffId)} />
-						</li>
-					{/each}
-				</ul>
-			{/if}
 		{/if}
 	</Drawer>
 

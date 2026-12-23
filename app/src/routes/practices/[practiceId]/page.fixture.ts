@@ -89,8 +89,7 @@ export const asOwner: RouteVariant = {
 const onCallDoula = (staffId: string, name: string) => ({
 	staffId,
 	name,
-	from: '2026-10-31',
-	to: '2026-10-31',
+	days: [{ start: '2026-10-31', end: '2026-10-31' }],
 	narrowed: false
 });
 const holds = (staffId: string, name: string) => ({ holders: [{ staffId, name }], isNobody: false });

@@ -89,7 +89,7 @@ const soloRoster = {
 		windows: [
 			{
 				...defined(roster.windows[1]),
-				onCall: [{ staffId: soloDoula.staffId, name: soloDoula.name, from: '2026-11-01', to: '2026-12-04', narrowed: false }],
+				onCall: [{ staffId: soloDoula.staffId, name: soloDoula.name, days: [{ start: '2026-11-01', end: '2026-12-04' }], narrowed: false }],
 				gaps: [
 					{
 						id: 'away-1',

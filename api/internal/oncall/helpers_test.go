@@ -39,7 +39,9 @@ const (
 	windowStart    = "2026-10-09"
 	windowEnd      = "2026-11-13"
 	octFirst       = "2026-10-01"
+	octSecond      = "2026-10-02"
 	octTwelfth     = "2026-10-12"
+	octThirteen    = "2026-10-13"
 	octFifteen     = "2026-10-15"
 	octTwenty      = "2026-10-20"
 	octTwentyTwo   = "2026-10-22"
@@ -148,8 +150,21 @@ func (e *env) ruleURL() string { return e.birthURL("/on-call-rule") }
 
 func (e *env) gapsURL() string { return e.birthURL("/coverage-gaps") }
 
-func (e *env) narrowURL(staffID string) string {
-	return e.birthURL("/attachments/" + staffID + "/on-call")
+func (e *env) daysURL() string { return e.birthURL("/on-call-days") }
+
+// stretch makes one run of days the only stretch of every granted Attachment
+// that matches, an empty id matching any and an empty day leaving that end
+// open.
+func (e *env) stretch(engagementID, staffID, first, last string) {
+	e.T.Helper()
+	e.Exec(`DELETE FROM on_call_stretches st USING engagement_attachments ea
+	         WHERE ea.id = st.attachment_id AND $1 IN ('', ea.engagement_id::text) AND $2 IN ('', ea.staff_id::text)`,
+		engagementID, staffID)
+	e.Exec(`INSERT INTO on_call_stretches (practice_id, attachment_id, first_day, last_day)
+	        SELECT e.practice_id, ea.id, NULLIF($3, '')::date, NULLIF($4, '')::date
+	          FROM engagement_attachments ea JOIN engagements e ON e.id = ea.engagement_id
+	         WHERE ea.state = 'granted' AND $1 IN ('', ea.engagement_id::text) AND $2 IN ('', ea.staff_id::text)`,
+		engagementID, staffID, first, last)
 }
 
 // nudges is how many times a write has nudged the worker since the test

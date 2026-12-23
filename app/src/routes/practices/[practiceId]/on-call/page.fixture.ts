@@ -42,7 +42,7 @@ const doulaNames = [
 const staffIdOf = (index: number) => `staff-${index + 1}`;
 
 function onCall(index: number, from: string, to: string, extra: Partial<RosterOnCall> = {}): RosterOnCall {
-	return { staffId: staffIdOf(index), name: defined(doulaNames[index]), from, to, narrowed: false, ...extra };
+	return { staffId: staffIdOf(index), name: defined(doulaNames[index]), days: [{ start: from, end: to }], narrowed: false, ...extra };
 }
 
 function gap(overrides: Partial<CoverageGap> & Pick<CoverageGap, 'id' | 'engagementId'>): CoverageGap {
@@ -257,7 +257,7 @@ const typicalWindows: RosterWindow[] = TYPICAL_CLIENTS.slice(0, 6).map((person, 
 		dueDate: new Date(Date.UTC(2026, 10, index * 4 + 20)).toISOString().slice(0, 10),
 		noDoula: false,
 		window: { start: `2026-11-${isTonight ? '04' : day}`, end: `2026-12-${String(index + 10).padStart(2, '0')}` },
-		onCall: [{ ...primary, from: '2026-11-04', to: '2026-12-10', narrowed: false }],
+		onCall: [{ ...primary, days: [{ start: '2026-11-04', end: '2026-12-10' }], narrowed: false }],
 		gaps:
 			index === 0
 				? [
@@ -375,7 +375,7 @@ export const asSoloOwner: RouteVariant<RouteParameters> = {
 				...roster,
 				windows: windows.slice(0, 2).map((row) => ({
 					...row,
-					onCall: [{ staffId: soloDoula.staffId, name: soloDoula.name, from: row.window.start, to: row.window.end, narrowed: false }],
+					onCall: [{ staffId: soloDoula.staffId, name: soloDoula.name, days: [{ start: row.window.start, end: row.window.end }], narrowed: false }],
 					gaps: [
 						gap({
 							id: `away-${row.engagementId}`,

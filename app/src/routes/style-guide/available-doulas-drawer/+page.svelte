@@ -52,7 +52,7 @@
 		engagementId: `birth-${staffId}`,
 		clientName: 'Another Client',
 		window: { start: '2026-12-01', end: '2027-01-30' },
-		onCall: [{ staffId, name: '', from: '2026-12-26', to: '2027-01-05', narrowed: false }],
+		onCall: [{ staffId, name: '', days: [{ start: '2026-12-26', end: '2027-01-05' }], narrowed: false }],
 		gaps: [],
 		unstaffedDays: [],
 		uncovered: false

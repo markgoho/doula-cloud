@@ -84,7 +84,7 @@ func TestRoster_TheNextBirthOfADoulaWhoTakesOverLaterStartsOnHerOwnDay(t *testin
 	e := newRosterEnv(t)
 	other := fixture.Staff(t, e.DB, e.Practice)
 	handoff := e.birthDue("Hana Handoff", "2026-12-20", e.Employee, other)
-	e.Exec(`UPDATE engagement_attachments SET on_call_from = '2026-12-15' WHERE engagement_id = $1 AND staff_id = $2`, handoff.ID, other.ID)
+	e.stretch(handoff.ID, other.ID, "2026-12-15", "")
 
 	got := readAs(e, emptyRangeQuery+"&staffId="+other.ID)
 

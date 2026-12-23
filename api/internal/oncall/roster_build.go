@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"doula-cloud/api/internal/practicetimezone"
 )
 
 // builtRow is one birth's roster row beside the days each Doula is on
@@ -14,7 +16,7 @@ import (
 // filtered.
 type builtRow struct {
 	row       RosterWindow
-	effective map[string]Window
+	effective map[string][]Window
 }
 
 // buildRoster assembles the roster for q from the Engagements filter
@@ -120,8 +122,8 @@ func nextBirthAfter(engagements []engagementOnCall, q rosterQuery) *NextBirth {
 		if q.staffID != "" {
 			start = ""
 			for _, d := range e.doulas {
-				if eff, ok := e.window.Effective(d.from, d.to); ok && d.staffID == q.staffID {
-					start = eff.Start
+				if d.staffID == q.staffID {
+					start = firstStartAfter(e.window.Held(d.stretches), q.rng.End)
 				}
 			}
 		}
@@ -134,6 +136,15 @@ func nextBirthAfter(engagements []engagementOnCall, q rosterQuery) *NextBirth {
 		}
 	}
 	return next
+}
+
+func firstStartAfter(days []Window, day string) string {
+	for _, d := range days {
+		if d.Start > day {
+			return d.Start
+		}
+	}
+	return ""
 }
 
 func staffRefs(doulas []attachedDoula) []StaffReference {
@@ -205,7 +216,7 @@ func compareDue(a, b *string) int {
 // part of the range, its gaps, its holes, and who holds it tonight. The
 // map beside it is each attached Doula's effective days, whether or not
 // they reach the range.
-func rosterWindow(e engagementOnCall, q rosterQuery, zone *time.Location, loaded []Gap) (RosterWindow, map[string]Window) {
+func rosterWindow(e engagementOnCall, q rosterQuery, zone *time.Location, loaded []Gap) (RosterWindow, map[string][]Window) {
 	row := RosterWindow{
 		EngagementID: e.id,
 		ClientName:   e.clientName,
@@ -218,21 +229,17 @@ func rosterWindow(e engagementOnCall, q rosterQuery, zone *time.Location, loaded
 	}
 
 	var effectives []Window
-	effective := map[string]Window{}
+	effective := map[string][]Window{}
 	for _, d := range e.doulas {
-		eff, ok := e.window.Effective(d.from, d.to)
-		if !ok {
-			continue
-		}
-		effectives = append(effectives, eff)
-		effective[d.staffID] = eff
-		if eff.Overlaps(q.rng) {
+		held := e.window.Held(d.stretches)
+		effectives = append(effectives, held...)
+		effective[d.staffID] = held
+		if inRange := meeting(held, q.rng); len(inRange) > 0 {
 			row.OnCall = append(row.OnCall, RosterOnCall{
 				StaffID:  d.staffID,
 				Name:     d.name,
-				From:     eff.Start,
-				To:       eff.End,
-				Narrowed: d.from != nil || d.to != nil,
+				Days:     inRange,
+				Narrowed: len(d.stretches) > 0,
 			})
 		}
 	}
@@ -243,12 +250,20 @@ func rosterWindow(e engagementOnCall, q rosterQuery, zone *time.Location, loaded
 	}
 	row.Uncovered = len(row.UnstaffedDays) > 0
 	for _, g := range row.Gaps {
-		if g.CoveringStaffID == nil {
+		if g.CoveringStaffID == nil && holds(effective[g.StaffID], daysOf(g.StartsAt, g.EndsAt, zone)) {
 			row.Uncovered = true
 		}
 	}
 	row.Tonight = tonightOf(e, q, zone, row.Gaps)
 	return row, effective
+}
+
+// daysOf is the calendar days in zone a half-open instant range touches.
+func daysOf(from, to time.Time, zone *time.Location) Window {
+	return Window{
+		Start: string(practicetimezone.DayOf(from, zone)),
+		End:   string(practicetimezone.DayOf(to.Add(-time.Nanosecond), zone)),
+	}
 }
 
 // gapsWithin keeps the gaps that overlap the birth's own days, without the
@@ -288,8 +303,7 @@ func tonightOf(e engagementOnCall, q rosterQuery, zone *time.Location, gaps []Ga
 		t.Holders = append(t.Holders, Holder{StaffID: id, Name: name, CoveringFor: coveringFor})
 	}
 	for _, d := range e.doulas {
-		eff, ok := e.window.Effective(d.from, d.to)
-		if !ok || q.today < eff.Start || q.today > eff.End {
+		if !holds(e.window.Held(d.stretches), Window{Start: q.today, End: q.today}) {
 			continue
 		}
 		cannotBeReached := false
@@ -321,9 +335,9 @@ func markAtOnce(built []builtRow, rng Window, today string) map[string][]DoulaAt
 	}
 	stays := map[string][]stay{}
 	for i, b := range built {
-		for staffID, eff := range b.effective {
-			if _, ok := intersect(eff, rng); ok {
-				stays[staffID] = append(stays[staffID], stay{row: i, days: Window{Start: max(eff.Start, today), End: eff.End}})
+		for staffID, held := range b.effective {
+			for _, days := range meeting(held, rng) {
+				stays[staffID] = append(stays[staffID], stay{row: i, days: Window{Start: max(days.Start, today), End: days.End}})
 			}
 		}
 	}
