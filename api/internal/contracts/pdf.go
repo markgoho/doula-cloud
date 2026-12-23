@@ -98,7 +98,8 @@ func (s signature) lines() []string {
 
 // termLines are the lines the Signed PDF prints for a Contract's postpartum
 // hours (#4282), and none for a Contract without them. The price is printed
-// with them where the prose does not name it.
+// with them where the prose does not name it. They come before the prose,
+// which commonly ends by agreeing to "the terms described above".
 func termLines(ct contractRow) []string {
 	var lines []string
 	for _, term := range ct.Hours.Terms(true) {
@@ -121,13 +122,13 @@ func termLines(ct contractRow) []string {
 // script prints as typed (#2359).
 func renderContractPDF(filledProse string, terms []string, sig signature) ([]byte, error) {
 	pdf := pdffont.New()
-	pdf.Paragraph(pdffont.Regular, 12, 8, filledProse)
 	if len(terms) > 0 {
-		pdf.Ln(8)
 		for _, line := range terms {
 			pdf.Paragraph(pdffont.Regular, 12, 8, line)
 		}
+		pdf.Ln(8)
 	}
+	pdf.Paragraph(pdffont.Regular, 12, 8, filledProse)
 	pdf.Ln(8)
 	for _, line := range sig.lines() {
 		pdf.Paragraph(pdffont.Regular, 12, 8, line)

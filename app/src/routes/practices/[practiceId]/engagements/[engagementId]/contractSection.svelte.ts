@@ -3,6 +3,7 @@ import type { ActStatus } from '#lib/actStatus.svelte.js';
 import { apiFetchWithSession } from '#lib/api.js';
 import { triggerBlobDownload } from '#lib/blobDownload.js';
 import {
+	CONTRACT_CHANGED,
 	createContract,
 	declineContractVoidRequest,
 	downloadSignedContractPdf,
@@ -14,13 +15,15 @@ import {
 	requestContractVoid,
 	saveContractValues,
 	sendContract,
-	setMergeFieldValue,
 	voidContract,
 	type Contract
 } from '#lib/contract.js';
+import { askedTerms, startingTerms, TERMS_FIELD_IDS, termsOffer, type ContractTerms, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
 import { formatCalendarDayNear } from '#lib/dates.js';
+import { errorsFromCause, isFormErrors, RefusalError, type FormError } from '#lib/formErrors.js';
+import { formatAmount } from '#lib/invoice.js';
 import { isErased } from '#lib/clientStanding.js';
-import { loadRates, type Rate } from '#lib/rates.js';
+import { loadRates, type RatesResponse } from '#lib/rates.js';
 import { isAmbientContractor, isOwnerOrAdmin } from '#lib/roles.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
 import { dayIn } from '#lib/zonedTime.js';
@@ -41,10 +44,13 @@ export interface ContractScreen {
 export class ContractSection {
 	readonly #screen: ContractScreen;
 	readonly #contract = new SectionState<Contract | undefined>(undefined);
-	readonly #rates = new SectionState<Rate[] | undefined>(undefined);
+	readonly #rates = new SectionState<RatesResponse | undefined>(undefined);
 	#isRead = $state(false);
 	#isFormOpen = $state(false);
-	#draft = $state<Record<string, string>>({});
+	#isStarting = $state(false);
+	#typedValues = $state<Record<string, string>>({});
+	#typedTerms = $state<Partial<TermsDraft>>({});
+	#formErrors = $state<FormError[]>([]);
 	#isOpenerRefocused = $state(false);
 
 	readonly #editableFields = $derived.by(() => {
@@ -57,10 +63,26 @@ export class ContractSection {
 		return contract ? missingMergeFieldKeys(contract.mergeFields, contract.values) : [];
 	});
 
-	readonly #feeRows = $derived.by((): { label: string; value: string }[] => {
-		const price = this.#contract.value?.values.price;
-		return price ? [{ label: 'Fee', value: price }] : [];
+	// Over what is stored, so a Draft that moved under the form keeps what was typed and takes the rest.
+	readonly #draft = $derived({ ...this.#contract.value?.values, ...this.#typedValues });
+
+	readonly #price = $derived.by(() => {
+		const cents = this.#contract.value?.amountCents;
+		return cents === undefined ? undefined : formatAmount(cents);
 	});
+
+	readonly #standing = $derived(this.#contract.value?.status === 'voided' ? undefined : this.#contract.value);
+
+	readonly #offer = $derived.by((): TermsOffer => {
+		const { soldBy, hasOvernight } = termsOffer(this.#screen.facts.current.kind, this.#standing, this.#rates.value);
+		const isAsked = soldBy.includes('hour') || isOwnerOrAdmin(this.#screen.session());
+		return { soldBy: isAsked ? soldBy : [], hasOvernight };
+	});
+
+	readonly #terms = $derived.by((): TermsDraft => ({
+		...startingTerms(this.#offer, this.#screen.facts.current.kind, this.#standing, this.#rates.value),
+		...this.#typedTerms
+	}));
 
 	readonly #line = $derived.by((): LineState => {
 		const contract = this.#contract.value;
@@ -78,45 +100,68 @@ export class ContractSection {
 	});
 
 	readonly #hasRate = $derived.by(() => {
-		const kind = this.#screen.facts.current.kind;
-		return typeof this.#rates.value?.find((rate) => rate.kind === kind)?.amountCents === 'number';
+		const { kind } = this.#screen.facts.current;
+		const card = this.#rates.value;
+		const isFlatSet = card?.rates.find((rate) => rate.kind === kind)?.amountCents !== undefined;
+		return isFlatSet || (kind === 'postpartum' && card?.postpartumHours.hourlyCents !== undefined);
 	});
 
 	// The new Draft's merge fields are what is left to do, so creating one opens them at once, where it has any.
-	create = async (): Promise<void> => {
+	#create = async (terms?: ContractTerms): Promise<void> => {
 		const { practiceId, engagementId } = this.#screen.reference();
 		const isCreated = await this.#contract.mutate(
-			() => createContract(apiFetchWithSession, practiceId, engagementId),
+			() => this.#refusable(() => createContract(apiFetchWithSession, practiceId, engagementId, terms)),
 			'We could not create the Contract.'
 		);
 		if (!isCreated) return;
 		if (this.#editableFields.length > 0) this.openForm();
+		else this.#isFormOpen = false;
 		await this.#screen.facts.changed('contractChanged');
 	};
 
+	// Care sold by the hour has hours to ask for before there is a Draft to hold them.
+	create = async (): Promise<void> => {
+		if (this.#offer.soldBy.includes('hour')) {
+			this.#open(true);
+			return;
+		}
+		await this.#create();
+	};
+
 	openForm = (): void => {
-		this.#isOpenerRefocused = false;
-		this.#draft = { ...this.#contract.value?.values };
-		this.#screen.acted.clear();
-		this.#contract.error = '';
-		this.#isFormOpen = true;
+		this.#open(false);
 	};
 
 	cancelForm = (): void => {
 		this.#contract.error = '';
+		this.#formErrors = [];
 		this.#isFormOpen = false;
 		this.#isOpenerRefocused = true;
 	};
 
 	changeValue = (key: string, value: string): void => {
-		this.#draft = setMergeFieldValue(this.#draft, key, value);
+		this.#typedValues = { ...this.#typedValues, [key]: value };
+	};
+
+	changeTerms = (change: Partial<TermsDraft>): void => {
+		this.#typedTerms = { ...this.#typedTerms, ...change };
 	};
 
 	save = async (event: SubmitEvent): Promise<void> => {
 		event.preventDefault();
-		const { practiceId, engagementId } = this.#screen.reference();
+		this.#formErrors = [];
+		this.#contract.error = '';
+		const asked = this.#offer.soldBy.length > 0 ? askedTerms(this.#terms, this.#offer, this.canDecide) : undefined;
+		if (isFormErrors(asked)) {
+			this.#formErrors = asked;
+			return;
+		}
+		if (this.#isStarting) {
+			await this.#create(asked);
+			return;
+		}
 		const isSaved = await this.#contract.mutate(
-			() => saveContractValues(apiFetchWithSession, practiceId, engagementId, editableValues(this.#draft)),
+			() => this.#refusable(() => this.#saveOver(asked)),
 			'We could not save the Contract.'
 		);
 		if (!isSaved) return;
@@ -181,10 +226,7 @@ export class ContractSection {
 	loadRates = async (): Promise<void> => {
 		const { practiceId } = this.#screen.reference();
 		await this.#rates.load(
-			async () => {
-				const { rates } = await loadRates(apiFetchWithSession, practiceId);
-				return rates;
-			},
+			() => loadRates(apiFetchWithSession, practiceId),
 			'We could not load the rates.',
 			{ hold: 'rates' }
 		);
@@ -192,7 +234,46 @@ export class ContractSection {
 
 	constructor(screen: ContractScreen) {
 		this.#screen = screen;
-		screen.facts.reads({ rates: () => this.#loadRatesWhenStartable() });
+		screen.facts.reads({ rates: () => this.#loadRatesWhenAsked() });
+	}
+
+	#open(isStarting: boolean): void {
+		this.#isStarting = isStarting;
+		this.#isOpenerRefocused = false;
+		this.#typedValues = {};
+		this.#typedTerms = {};
+		this.#formErrors = [];
+		this.#screen.acted.clear();
+		this.#contract.error = '';
+		this.#isFormOpen = true;
+	}
+
+	// A refusal named for a field is kept beside it; the section keeps the message either way.
+	async #refusable(write: () => Promise<Contract>): Promise<Contract> {
+		try {
+			return await write();
+		} catch (error_) {
+			if (error_ instanceof RefusalError && error_.details) this.#formErrors = errorsFromCause(error_, TERMS_FIELD_IDS);
+			throw error_;
+		}
+	}
+
+	async #saveOver(terms: ContractTerms | undefined): Promise<Contract> {
+		const { practiceId, engagementId } = this.#screen.reference();
+		const { revision } = this.#contract.value ?? {};
+		try {
+			return await saveContractValues(apiFetchWithSession, practiceId, engagementId, {
+				values: editableValues(this.#draft),
+				terms,
+				revision
+			});
+		} catch (error_) {
+			if (error_ instanceof RefusalError && error_.code === CONTRACT_CHANGED) {
+				this.#contract.value = await loadContract(apiFetchWithSession, practiceId, engagementId);
+				if (this.#contract.value?.status !== 'draft') this.#isFormOpen = false;
+			}
+			throw error_;
+		}
 	}
 
 	#dayOf(instant: string): string {
@@ -200,11 +281,12 @@ export class ContractSection {
 		return formatCalendarDayNear(dayIn(new SvelteDate(instant), timezone), timezone);
 	}
 
-	// The rates decide whether a Contract can be created, so they are read only while one can be: with none, or a voided one (#2260).
-	async #loadRatesWhenStartable(): Promise<void> {
-		const contract = this.#contract.value;
-		const isStartable = contract === undefined || contract.status === 'voided';
-		if (!isStartable || this.#rates.value !== undefined) return;
+	// The rates decide whether a Contract can be created, so they are read while one can be, with none or a voided one (#2260),
+	// and while a Draft for postpartum care can still change how it is sold.
+	async #loadRatesWhenAsked(): Promise<void> {
+		const contract = this.#standing;
+		const isAsked = contract === undefined || (contract.status === 'draft' && this.#screen.facts.current.kind === 'postpartum');
+		if (!isAsked || this.#rates.value !== undefined) return;
 		await this.loadRates();
 	}
 
@@ -218,7 +300,7 @@ export class ContractSection {
 			);
 		}
 		this.#isRead = true;
-		await this.#loadRatesWhenStartable();
+		await this.#loadRatesWhenAsked();
 	}
 
 	/**
@@ -281,8 +363,28 @@ export class ContractSection {
 		return this.#missingFields;
 	}
 
-	get feeRows(): { label: string; value: string }[] {
-		return this.#feeRows;
+	get price(): string | undefined {
+		return this.#price;
+	}
+
+	get isStarting(): boolean {
+		return this.#isStarting;
+	}
+
+	get formErrors(): FormError[] {
+		return this.#formErrors;
+	}
+
+	get terms(): TermsDraft {
+		return this.#terms;
+	}
+
+	get termsOffer(): TermsOffer {
+		return this.#offer;
+	}
+
+	get canChange(): boolean {
+		return this.#editableFields.length > 0 || this.#offer.soldBy.length > 0;
 	}
 
 	// A draft or a sent Contract has no PDF of its own, so a signed one here is an earlier Contract's (#1229).

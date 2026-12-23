@@ -13,6 +13,11 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+const (
+	nameSigned     = "signed one"
+	nameOverridden = "overridden"
+)
+
 func (e *env) hoursURL() string { return e.ratesURL() + "/postpartum-hours" }
 
 func (e *env) putHours(card carehours.Card) {
@@ -111,8 +116,6 @@ func (e *env) held(engagementID string) held {
 	return h
 }
 
-func num(n int64) *int64 { return &n }
-
 // seedHourly seeds a Contract for ten hours at $45.00, and ten more overnight
 // at $55.00 when overnight is set.
 func (e *env) seedHourly(status string, overridden, overnight bool) string {
@@ -131,17 +134,17 @@ func TestPutPostpartumHours_RepricesUnsignedHourlyContracts(t *testing.T) {
 	one := e.seedHourly("draft", false, false)
 	two := e.seedHourly("sent", false, true)
 	kept := map[string]string{
-		"signed":     e.seedHourly("signed", false, false),
-		"voided":     e.seedHourly("voided", false, false),
-		"overridden": e.seedHourly("draft", true, false),
+		nameSigned:     e.seedHourly("signed", false, false),
+		"voided":       e.seedHourly("voided", false, false),
+		nameOverridden: e.seedHourly("draft", true, false),
 	}
 
 	e.putHours(card(0, 5000, 6000))
 
-	if got, want := e.held(one), (held{num(600), nil, num(5000), nil, 50000}); !reflect.DeepEqual(got, want) {
+	if got, want := e.held(one), (held{new(int64(600)), nil, new(int64(5000)), nil, 50000}); !reflect.DeepEqual(got, want) {
 		t.Errorf("Contract at one rate = %+v, want 50000 and no overnight rate", got)
 	}
-	if got, want := e.held(two), (held{num(600), num(600), num(5000), num(6000), 110000}); !reflect.DeepEqual(got, want) {
+	if got, want := e.held(two), (held{new(int64(600)), new(int64(600)), new(int64(5000)), new(int64(6000)), 110000}); !reflect.DeepEqual(got, want) {
 		t.Errorf("Contract at two rates = %+v, want 110000", got)
 	}
 	if found, before, after := repriceActivityDiff(t, e.DB, two); !found || before != 100000 || after != 110000 {
@@ -166,15 +169,15 @@ func TestPutPostpartumHours_IncludedHoursReachUnsignedBirthContracts(t *testing.
 	draft := e.seedContract(fixture.KindBirth, "draft", false)
 	sent := e.seedContract(fixture.KindBirth, "sent", false)
 	kept := map[string]string{
-		"signed":     e.seedContract(fixture.KindBirth, "signed", false),
-		"overridden": e.seedContract(fixture.KindBirth, "draft", true),
-		"postpartum": e.seedContract(fixture.KindPostpartum, "draft", false),
+		nameSigned:     e.seedContract(fixture.KindBirth, "signed", false),
+		nameOverridden: e.seedContract(fixture.KindBirth, "draft", true),
+		"postpartum":   e.seedContract(fixture.KindPostpartum, "draft", false),
 	}
 
 	e.putHours(card(720, 0, 0))
 
 	for _, id := range []string{draft, sent} {
-		if got, want := e.held(id), (held{num(720), nil, nil, nil, 15000}); !reflect.DeepEqual(got, want) {
+		if got, want := e.held(id), (held{new(int64(720)), nil, nil, nil, 15000}); !reflect.DeepEqual(got, want) {
 			t.Errorf("birth Contract = %+v, want 720 minutes at the same price", got)
 		}
 	}

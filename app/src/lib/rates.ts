@@ -9,7 +9,8 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import type { EngagementkindKind, PracticerateRate, PracticerateRatesResponse } from './bff.generated.js';
+import { refusalError } from './formErrors.js';
+import type { CarehoursCard, EngagementkindKind, PracticerateRate, PracticerateRatesResponse } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
 /** An Engagement's kind, matching GLOSSARY.md's Engagement entry -- "birth"
@@ -22,9 +23,12 @@ export type Rate = PracticerateRate;
 
 export type RatesResponse = PracticerateRatesResponse;
 
+export type PostpartumHoursCard = CarehoursCard;
+
 const READ = 'GET /api/practices/{practiceId}/rates' as const;
 const SAVE = 'PUT /api/practices/{practiceId}/rates/{kind}' as const;
 const REMOVE = 'DELETE /api/practices/{practiceId}/rates/{kind}' as const;
+const SAVE_HOURS = 'PUT /api/practices/{practiceId}/rates/postpartum-hours' as const;
 
 /** Loads a Practice's rate card -- always both kinds, whether or not each
  * has a rate set. Throws with the response body text on a non-2xx
@@ -70,6 +74,60 @@ export async function removeRate(fetcher: Fetcher, practiceId: string, kind: Eng
 		throw new Error(await apiErrorMessage(response));
 	}
 	return readRoute(REMOVE, response);
+}
+
+/** Replaces the postpartum half of the rate card: a part left out is no
+ * longer sold. */
+export async function savePostpartumHours(
+	fetcher: Fetcher,
+	practiceId: string,
+	card: PostpartumHoursCard
+): Promise<PostpartumHoursCard> {
+	const response = await fetcher(
+		...routeRequest(SAVE_HOURS, { practiceId }, {
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(card)
+		})
+	);
+	if (!response.ok) throw await refusalError(response);
+	return readRoute(SAVE_HOURS, response);
+}
+
+const MINUTES_IN_AN_HOUR = 60;
+const QUARTERS_IN_AN_HOUR = 4;
+const MOST_HOURS = 10_000;
+
+/** Hours typed into a field as whole minutes, or undefined where they are
+ * not more than none, to the quarter, within what the BFF takes. */
+export function hoursToMinutes(hours: string): number | undefined {
+	const value = Number(hours);
+	const isTaken = Number.isSafeInteger(value * QUARTERS_IN_AN_HOUR) && value > 0 && value <= MOST_HOURS;
+	return isTaken ? value * MINUTES_IN_AN_HOUR : undefined;
+}
+
+export function minutesToHours(minutes: number): string {
+	return String(minutes / MINUTES_IN_AN_HOUR);
+}
+
+export function hoursWords(minutes: number): string {
+	return `${minutesToHours(minutes)} ${minutes === MINUTES_IN_AN_HOUR ? 'hour' : 'hours'}`;
+}
+
+const LEAST_HOURLY_CENTS = 100;
+const MOST_HOURLY_CENTS = 10_000_000;
+
+/**
+An hourly rate typed in dollars as cents, within what the BFF takes.
+*/
+export function hourlyToCents(dollars: string): number | undefined {
+	const cents = dollarsToCents(dollars);
+	return cents !== undefined && cents >= LEAST_HOURLY_CENTS && cents <= MOST_HOURLY_CENTS ? cents : undefined;
+}
+
+/** What the BFF will price minutes at, a half cent rounded up
+ * (carehours.Price), for a form to show before the save. */
+export function hoursPriceCents(minutes: number, centsPerHour: number): number {
+	return Math.floor((minutes * centsPerHour + MINUTES_IN_AN_HOUR / 2) / MINUTES_IN_AN_HOUR);
 }
 
 /** Parses a dollars-and-cents string typed into a form field into the

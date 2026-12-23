@@ -7,6 +7,8 @@ import (
 	"doula-cloud/api/internal/carehours"
 )
 
+const overnightLabel = "Postpartum hours, overnight"
+
 func TestPrice_RoundsToTheNearestCentHalfUp(t *testing.T) {
 	for _, tc := range []struct {
 		name                 string
@@ -66,14 +68,14 @@ func TestHours_Terms(t *testing.T) {
 		{
 			"two rates",
 			carehours.Hours{Minutes: new(int64(1440)), HourlyCents: new(int64(4500)), OvernightMinutes: new(int64(480)), OvernightHourlyCents: new(int64(5500))},
-			[]carehours.Term{{Label: "Postpartum hours, daytime", Value: "24 hours at $45.00 an hour"}, {Label: "Postpartum hours, overnight", Value: "8 hours at $55.00 an hour"}},
-			[]carehours.Term{{Label: "Postpartum hours, daytime", Value: "24 hours"}, {Label: "Postpartum hours, overnight", Value: "8 hours"}},
+			[]carehours.Term{{Label: "Postpartum hours, daytime", Value: "24 hours at $45.00 an hour"}, {Label: overnightLabel, Value: "8 hours at $55.00 an hour"}},
+			[]carehours.Term{{Label: "Postpartum hours, daytime", Value: "24 hours"}, {Label: overnightLabel, Value: "8 hours"}},
 		},
 		{
 			"overnight hours only",
 			carehours.Hours{Minutes: new(int64(0)), HourlyCents: new(int64(4500)), OvernightMinutes: new(int64(480)), OvernightHourlyCents: new(int64(5500))},
-			[]carehours.Term{{Label: "Postpartum hours, overnight", Value: "8 hours at $55.00 an hour"}},
-			[]carehours.Term{{Label: "Postpartum hours, overnight", Value: "8 hours"}},
+			[]carehours.Term{{Label: overnightLabel, Value: "8 hours at $55.00 an hour"}},
+			[]carehours.Term{{Label: overnightLabel, Value: "8 hours"}},
 		},
 	} {
 		if got := tc.hours.Terms(true); !slices.Equal(got, tc.with) {

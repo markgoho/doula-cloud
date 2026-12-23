@@ -21,6 +21,7 @@ const actionPracticeDataExported = string(activity.ActionPracticeDataExported)
 // two entities share a meaning beyond the name.
 const (
 	colCreatedAt          = "created_at"
+	colPracticeID         = "practice_id"
 	colVersion            = "version"
 	colBody               = "body"
 	colProcedureCode      = "procedure_code"
@@ -139,14 +140,14 @@ func entities() []entity {
 		{
 			file:        "practice_postpartum_hours.csv",
 			description: "The postpartum hours this Practice includes with a birth, and its hourly rates.",
-			header:      []string{"practice_id", "included_minutes", "hourly_cents", "overnight_hourly_cents"},
+			header:      []string{colPracticeID, "included_minutes", "hourly_cents", "overnight_hourly_cents"},
 			query: `SELECT practice_id::text, included_minutes::text, hourly_cents::text, overnight_hourly_cents::text
 			          FROM practice_postpartum_hours WHERE practice_id = $1`,
 		},
 		{
 			file:        "practice_website.csv",
 			description: "The website this Practice declares to Stripe -- her own URL, or a page published here.",
-			header:      []string{"practice_id", "mode", "own_url", "service_description", "cancellation_policy", "page_state", colCreatedAt, colUpdatedAt, "page_checked_at", "page_check_detail"},
+			header:      []string{colPracticeID, "mode", "own_url", "service_description", "cancellation_policy", "page_state", colCreatedAt, colUpdatedAt, "page_checked_at", "page_check_detail"},
 			query: `SELECT practice_id::text, mode, own_url, service_description, cancellation_policy,
 			               page_state::text, created_at::text, updated_at::text,
 			               page_checked_at::text, page_check_detail
@@ -260,7 +261,7 @@ func entities() []entity {
 		{
 			file:        "client_field_template.csv",
 			description: "The extra questions this Practice asks every Client, beyond the standard ones.",
-			header:      []string{"id", "practice_id", colFields, colCreatedAt, colUpdatedAt},
+			header:      []string{"id", colPracticeID, colFields, colCreatedAt, colUpdatedAt},
 			query: `SELECT id::text, practice_id::text, fields::text, created_at::text, updated_at::text
 			          FROM client_field_templates WHERE practice_id = $1`,
 		},

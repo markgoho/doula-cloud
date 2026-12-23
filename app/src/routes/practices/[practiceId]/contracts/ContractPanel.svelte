@@ -140,7 +140,7 @@
 			value: day ? `${kindLabel(contract.engagementKind)}, ${lead.toLowerCase()} ${day}` : kindLabel(contract.engagementKind)
 		});
 		if (isFeeShown && contract.amountCents !== undefined) {
-			list.push({ label: 'Fee', icon: 'coins', value: formatAmount(contract.amountCents) });
+			list.push({ label: 'Price', icon: 'coins', value: formatAmount(contract.amountCents) });
 		}
 		if (isDoulaShown) {
 			list.push({

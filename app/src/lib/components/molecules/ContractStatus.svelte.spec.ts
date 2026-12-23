@@ -54,15 +54,17 @@ async function setupSignedWithOpenRequest(onVoid: () => Promise<void>) {
 
 describe('ContractStatus.svelte', () => {
 	describe('the block', () => {
-		it('opens on Draft and puts the fee in its own row after Signed, with the day the price changed in it', async () => {
+		it('opens on Draft and puts the price in its own row after Signed, with the day the price changed in it', async () => {
 			await setup({
 				status: 'signed',
 				sent: SENT,
 				signed: SIGNED,
-				rows: [{ label: 'Fee', value: '$1,200.00' }],
+				price: '$1,200.00',
+				rows: [{ label: 'Postpartum hours', value: '24 hours at $50.00 an hour' }],
 				amountChangedAt: `${YEAR}-08-19T00:00:00Z`
 			});
 			await expect.element(page.getByText('$1,200.00')).toBeVisible();
+			await expect.element(page.getByText('24 hours at $50.00 an hour')).toBeVisible();
 			await expect.element(page.getByText('Price changed')).toBeVisible();
 			const steps = page.getByRole('list', { name: 'Where the Contract is' }).element();
 			const fee = page.getByText('$1,200.00').element();
@@ -73,9 +75,10 @@ describe('ContractStatus.svelte', () => {
 			await setup({
 				status: 'signed',
 				amountChangedAt: `${YEAR}-08-19T00:00:00Z`,
-				rows: []
+				rows: [{ label: 'Postpartum hours', value: '24 hours' }]
 			});
 			await expect.element(page.getByText('Price changed')).toBeVisible();
+			await expect.element(page.getByText('24 hours')).toBeVisible();
 		});
 
 		it('lists the contractor’s fee and terms as rows of the same block', async () => {

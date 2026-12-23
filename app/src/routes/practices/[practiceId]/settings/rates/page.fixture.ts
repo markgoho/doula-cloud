@@ -16,7 +16,20 @@ export const rates: RatesResponse = {
 	rates: [
 		{ kind: 'birth', amountCents: 250_000 },
 		{ kind: 'postpartum' }
-	]
+	],
+	postpartumHours: {}
+};
+
+export const allWays: RouteVariant = {
+	name: 'Rates, sold every way',
+	respond: () =>
+		jsonResponse({
+			rates: [
+				{ kind: 'birth', amountCents: 1_250_000 },
+				{ kind: 'postpartum', amountCents: 1_180_000 }
+			],
+			postpartumHours: { includedMinutes: 750, hourlyCents: 14_500, overnightHourlyCents: 15_550 }
+		} satisfies RatesResponse)
 };
 
 export const engagementId = '3f2b8c1e-5d4a-4b6f-9e7c-0a1b2c3d4e5f';
@@ -35,5 +48,5 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/settings/rates',
 	respond: () => jsonResponse(rates),
 	readyText: 'Rates',
-	variants: [fromContract]
+	variants: [fromContract, allWays]
 };

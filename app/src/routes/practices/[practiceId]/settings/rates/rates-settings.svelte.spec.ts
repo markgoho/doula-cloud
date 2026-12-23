@@ -8,7 +8,7 @@ import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
-import type { Rate } from '#lib/rates.js';
+import type { PostpartumHoursCard, Rate, RatesResponse } from '#lib/rates.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { engagementId, fixture, fromContract, rates } from './page.fixture.js';
@@ -22,6 +22,8 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 interface SetupOptions {
 	isLoadRefused?: boolean;
 	isPutRefused?: boolean;
+	hoursRefusal?: Record<string, string>;
+	card?: RatesResponse;
 	url?: string;
 	engagement?: () => Promise<Response>;
 }
@@ -31,11 +33,15 @@ interface SetupOptions {
 async function setup({
 	isLoadRefused = false,
 	isPutRefused = false,
+	hoursRefusal,
+	card = rates,
 	url = fixture.url,
 	engagement = () => Promise.resolve(fromContract.respond!(`/engagements/${engagementId}`))
 }: SetupOptions = {}) {
 	Object.assign(pageState, toPageState({ ...fixture, url }));
-	const stored: Rate[] = rates.rates.map((rate) => ({ ...rate }));
+	const stored: Rate[] = card.rates.map((rate) => ({ ...rate }));
+	let hours: PostpartumHoursCard = { ...card.postpartumHours };
+	const hourPuts: PostpartumHoursCard[] = [];
 	const puts: { kind: string; amountCents: number }[] = [];
 	const removals: string[] = [];
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
@@ -48,6 +54,12 @@ async function setup({
 		}
 		if (init?.method === 'PUT') {
 			if (isPutRefused) return Promise.resolve(jsonResponse({ message: 'amountCents must be a positive integer' }, 400));
+			if (path.endsWith('/postpartum-hours')) {
+				if (hoursRefusal) return Promise.resolve(jsonResponse({ code: 'INVALID_ARGUMENT', message: 'refused', details: hoursRefusal }, 400));
+				hours = JSON.parse(bodyText(init)) as PostpartumHoursCard;
+				hourPuts.push(hours);
+				return Promise.resolve(jsonResponse(hours));
+			}
 			const kind = path.split('/').at(-1)!;
 			const { amountCents } = JSON.parse(bodyText(init)) as { amountCents: number };
 			puts.push({ kind, amountCents });
@@ -55,10 +67,10 @@ async function setup({
 			return Promise.resolve(jsonResponse({ kind, amountCents }));
 		}
 		if (isLoadRefused) return Promise.resolve(jsonResponse({ message: 'could not load rates' }, 500));
-		return Promise.resolve(jsonResponse({ rates: stored }));
+		return Promise.resolve(jsonResponse({ rates: stored, postpartumHours: hours }));
 	});
 	await render(Page, {});
-	return { puts, removals };
+	return { puts, removals, hourPuts };
 }
 
 beforeEach(() => {
@@ -66,12 +78,15 @@ beforeEach(() => {
 });
 
 describe('Rates settings screen (#2030)', () => {
-	it('says what each rate is for, in dollars, and that postpartum may stay empty', async () => {
+	it('asks a Practice that only does births for one rate, with nothing about hourly rates (#4282)', async () => {
 		await setup();
 
 		await expect.element(testPage.getByLabelText('Birth rate')).toHaveValue(2500);
-		await expect.element(testPage.getByText(/A new birth Contract is drafted at this amount/)).toBeVisible();
-		await expect.element(testPage.getByText(/Leave it empty if you do not offer postpartum care/)).toBeVisible();
+		await expect.element(testPage.getByLabelText('Birth rate')).toHaveAccessibleDescription('In dollars');
+		await expect.element(ways('One price')).not.toBeChecked();
+		await expect.element(ways('By the hour')).not.toBeChecked();
+		expect(testPage.getByRole('spinbutton').elements()).toHaveLength(2);
+		expect(testPage.getByText(/daytime|overnight/i).elements()).toHaveLength(0);
 	});
 
 	it('saves on Enter, and says what was saved, "no rate" included', async () => {
@@ -81,7 +96,7 @@ describe('Rates settings screen (#2030)', () => {
 		testPage.getByLabelText('Birth rate').element().closest('form')!.requestSubmit();
 
 		await expect
-			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth $1,800.00, postpartum none.' }))
+			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth $1,800.00.' }))
 			.toBeVisible();
 		expect(puts).toEqual([{ kind: 'birth', amountCents: 180_000 }]);
 	});
@@ -89,10 +104,11 @@ describe('Rates settings screen (#2030)', () => {
 	it('refuses a value that is not a rate in the summary and beside its box, and sends nothing', async () => {
 		const { puts } = await setup();
 
-		await testPage.getByLabelText('Postpartum rate').fill('0');
+		await ways('One price').click();
+		await testPage.getByLabelText('Postpartum price').fill('0');
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		const message = 'Enter a postpartum rate greater than $0, or leave it empty';
+		const message = 'Enter a postpartum price greater than $0';
 		await expect.element(testPage.getByRole('link', { name: message })).toHaveAttribute('href', '#rate-postpartum');
 		await expect.element(testPage.getByRole('link', { name: message })).toBeVisible();
 		expect(puts).toEqual([]);
@@ -106,7 +122,7 @@ describe('Rates settings screen (#2030)', () => {
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect
-			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved. Birth none, postpartum none.' }))
+			.element(testPage.getByRole('status').filter({ hasText: 'Rates saved.' }))
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText('Birth rate')).toHaveDisplayValue('');
 		expect(puts).toEqual([]);
@@ -130,6 +146,91 @@ describe('Rates settings screen (#2030)', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
 	});
 });
+
+const field = (name: string) => testPage.getByLabelText(name, { exact: true });
+const saved = (words: string) => testPage.getByRole('status').filter({ hasText: words });
+
+describe('postpartum hours on the rate card (#4282)', () => {
+	const everyWay: RatesResponse = {
+		rates: [
+			{ kind: 'birth', amountCents: 250_000 },
+			{ kind: 'postpartum', amountCents: 180_000 }
+		],
+		postpartumHours: { includedMinutes: 720, hourlyCents: 4500, overnightHourlyCents: 5500 }
+	};
+	const INCLUDED = 'Postpartum hours included with a birth (optional)';
+	const OVERNIGHT = 'Overnight rate, per hour (optional)';
+
+	it('takes hours with a birth, and postpartum care sold both ways', async () => {
+		const { puts, hourPuts } = await setup();
+
+		await field(INCLUDED).fill('12');
+		await ways('One price').click();
+		await ways('By the hour').click();
+		await field('Postpartum price').fill('1800');
+		await field('Hourly rate').fill('45');
+		await field(OVERNIGHT).fill('55');
+		await expect.element(field('Daytime rate, per hour')).toHaveValue(45);
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect
+			.element(saved('Rates saved. Birth $2,500.00 with 12 postpartum hours, postpartum $1,800.00, postpartum $45.00 an hour, $55.00 overnight.'))
+			.toBeVisible();
+		expect(puts).toContainEqual({ kind: 'postpartum', amountCents: 180_000 });
+		expect(hourPuts).toEqual([everyWay.postpartumHours]);
+	});
+
+	it('opens on what is stored, and a way that is unticked is no longer sold', async () => {
+		const { removals, hourPuts } = await setup({ card: everyWay });
+
+		await expect.element(field(INCLUDED)).toHaveValue(12);
+		await expect.element(field(OVERNIGHT)).toHaveValue(55);
+		await ways('One price').click();
+		await ways('By the hour').click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect.element(saved('Rates saved. Birth $2,500.00 with 12 postpartum hours.')).toBeVisible();
+		expect(removals).toEqual(['postpartum']);
+		expect(hourPuts).toEqual([{ includedMinutes: 720 }]);
+	});
+
+	it('names every box it refuses, and sends nothing', async () => {
+		const { puts, hourPuts } = await setup();
+
+		await field('Birth rate').fill('0');
+		await field(INCLUDED).fill('12.1');
+		await ways('By the hour').click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		for (const [name, id] of [
+			['Enter a birth rate greater than $0, or leave it empty', 'rate-birth'],
+			['Enter the postpartum hours included with a birth, to the nearest quarter of an hour', 'rate-included-hours'],
+			['Enter an hourly rate of $1 or more', 'rate-hourly']
+		] as const) {
+			await expect.element(testPage.getByRole('link', { name })).toHaveAttribute('href', `#${id}`);
+		}
+
+		await field(OVERNIGHT).fill('0.5');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter a daytime rate of $1 or more' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Enter an overnight rate of $1 or more, or leave it empty' })).toBeVisible();
+		expect([...puts, ...hourPuts]).toEqual([]);
+	});
+
+	it("puts the server's refusal of the hours beside its box", async () => {
+		await setup({ hoursRefusal: { includedMinutes: 'Enter fewer hours' } });
+
+		await field(INCLUDED).fill('12');
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await expect.element(testPage.getByRole('link', { name: 'Enter fewer hours' })).toHaveAttribute('href', '#rate-included-hours');
+	});
+});
+
+function ways(name: string) {
+	return testPage.getByRole('group', { name: 'Postpartum care on its own (optional)' }).getByRole('checkbox', { name });
+}
 
 function wayBack() {
 	return testPage.getByRole('link', { name: "Wilhelmina-Alexandria's Contract" });

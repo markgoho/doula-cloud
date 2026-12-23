@@ -24,6 +24,7 @@ import { formatPhoneNumber } from './contactDetails.js';
 import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
 import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
+import { hoursWords } from './rates.js';
 import { formatAmount } from './invoice.js';
 import { listWords, storedWords } from './onCallDays.js';
 import { onCallStartWords, type OnCallStart } from './onCallRule.js';
@@ -51,6 +52,7 @@ const TITLES = {
 	contract_voided: 'Contract voided',
 	contract_voided_by_erasure: 'Contract voided on erasure',
 	contract_edited: 'Contract changed',
+	contract_hours_changed: 'Contract hours changed',
 	contract_priced: 'Contract price set',
 	contract_amount_overridden: 'Contract price changed',
 	contract_amount_repriced: 'Contract price matched to rates',
@@ -455,9 +457,40 @@ function namedFact(action: string, values: Record<string, unknown>, zone: string
 	return undefined;
 }
 
+const RATE_NAMES: Record<string, string> = {
+	birth: 'Birth',
+	postpartum: 'Postpartum price',
+	postpartum_included: 'Postpartum hours included with a birth',
+	postpartum_hourly: 'Postpartum hourly rate',
+	postpartum_overnight: 'Postpartum overnight rate'
+};
+
+const hours = (value: unknown): string | undefined => (typeof value === 'number' && value > 0 ? hoursWords(value) : undefined);
+
+function rateChange(values: Record<string, unknown>): ActivityValue {
+	const name = RATE_NAMES[text(values.kind) ?? ''] ?? 'Rate';
+	const was = cents(values.amountCentsBefore) ?? hours(values.minutesBefore);
+	const now = cents(values.amountCentsAfter) ?? hours(values.minutesAfter) ?? 'none';
+	return was ? { was: `${name} ${was}`, now } : { fact: `${name} ${now}` };
+}
+
+function contractHours(values: Record<string, unknown>): ActivityValue {
+	const side = (when: 'Before' | 'After') => {
+		const daytime = hours(values[`minutes${when}`]);
+		const isTold = typeof values[`overnightMinutes${when}`] === 'number';
+		const overnight = hours(values[`overnightMinutes${when}`]);
+		return isTold ? [daytime && `${daytime} daytime`, overnight && `${overnight} overnight`].filter(Boolean).join(', ') : daytime;
+	};
+	const was = side('Before');
+	const now = side('After') ?? 'none';
+	return was ? { was, now } : { fact: now };
+}
+
 function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
 	const fact = careCause(action, values, zone) ?? namedFact(action, values, zone);
 	if (fact) return { fact };
+	if (action === 'practice_rate_changed') return rateChange(values);
+	if (action === 'contract_hours_changed') return contractHours(values);
 	if (action === 'on_call_rule_changed') return { was: birthStart(values.before), now: birthStart(values.after) };
 	if (action === 'practice_urgent_calls_changed') {
 		return { was: urgentCall(values.phoneBefore, values.lineBefore), now: urgentCall(values.phoneAfter, values.lineAfter) };

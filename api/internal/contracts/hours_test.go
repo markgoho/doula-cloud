@@ -24,6 +24,8 @@ const (
 	repricedAction = "contract_amount_repriced"
 )
 
+const daytimeLabel = "Postpartum hours, daytime"
+
 func postpartumCare() envOption {
 	return viaScene(fixture.WithEngagement(fixture.Kind(fixture.KindPostpartum)))
 }
@@ -87,7 +89,7 @@ func TestPostContract_ByTheHour(t *testing.T) {
 		t.Errorf("price = %v %q, want 152000", out.AmountCents, out.Values[priceKey])
 	}
 	want := []carehours.Term{
-		{Label: "Postpartum hours, daytime", Value: "24 hours at $45.00 an hour"},
+		{Label: daytimeLabel, Value: "24 hours at $45.00 an hour"},
 		{Label: "Postpartum hours, overnight", Value: "8 hours at $55.00 an hour"},
 	}
 	if !slices.Equal(out.Terms, want) || out.PostpartumHours == nil || out.PostpartumHours.Included || out.Revision == "" {
@@ -146,7 +148,7 @@ func TestContract_AContractorReadsHoursAndNoRateOrPrice(t *testing.T) {
 	if err := json.Unmarshal(read.body, &out); err != nil {
 		t.Fatal(err)
 	}
-	if want := []carehours.Term{{Label: "Postpartum hours, daytime", Value: "25 hours"}, {Label: "Postpartum hours, overnight", Value: "8 hours"}}; !slices.Equal(out.Terms, want) {
+	if want := []carehours.Term{{Label: daytimeLabel, Value: "25 hours"}, {Label: "Postpartum hours, overnight", Value: "8 hours"}}; !slices.Equal(out.Terms, want) {
 		t.Errorf("Terms = %v, want %v", out.Terms, want)
 	}
 	if out.PostpartumHours.Minutes != 1500 || *out.PostpartumHours.OvernightMinutes != 480 {
@@ -237,6 +239,7 @@ func TestContracts_TheDatabaseRefusesAPriceItsHoursDoNotMake(t *testing.T) {
 		`postpartum_minutes = 0, overnight_minutes = 0, amount_cents = 0`,
 		`postpartum_minutes = -60, amount_cents = 39500`,
 	} {
+		//nolint:gosec // set is one of the constants above
 		if _, err := e.DB.Admin.ExecContext(t.Context(), `UPDATE contracts SET `+set+` WHERE engagement_id = $1`, e.Engagement.ID); err == nil {
 			t.Errorf("the database took %s", set)
 		}
@@ -262,20 +265,23 @@ func TestSign_AfterTheHourlyRatesChanged(t *testing.T) {
 	requireWon(t, got[0], http.StatusOK)
 	current := e.requireChanged(got[1], 2)
 	e.requireNothingSigned()
-	if want := (carehours.Term{Label: "Postpartum hours, daytime", Value: "24 hours at $50.00 an hour"}); len(current.Terms) != 2 || current.Terms[0] != want {
+	if want := (carehours.Term{Label: daytimeLabel, Value: "24 hours at $50.00 an hour"}); len(current.Terms) != 2 || current.Terms[0] != want {
 		t.Errorf("Contract to read again = %v, want %v", current.Terms, want)
 	}
-	requireWon(t, e.signsWhatWasShown(firstSigner, current)(), http.StatusOK)
+	requireWon(t, e.signsWhatWasShown(current)(), http.StatusOK)
 
 	requireWon(t, e.changesHourlyRates(carehours.Card{HourlyCents: new(int64(9000))})(), http.StatusOK)
 	if signed := e.contract(); *signed.AmountCents != 168000 || *signed.PostpartumHours.HourlyCents != 5000 {
 		t.Errorf("signed Contract = %+v, want it as it was signed", signed)
 	}
 	text := pdftext.Text(e.docs.puts[0])
-	for _, line := range []string{"at $1,680.00.", "Postpartum hours, daytime: 24 hours at $50.00 an hour", "Postpartum hours, overnight: 8 hours at $60.00 an hour"} {
-		if !strings.Contains(text, line) {
-			t.Errorf("Signed PDF = %q, want %q", text, line)
+	from := 0
+	for _, line := range []string{"Postpartum hours, daytime: 24 hours at $50.00 an hour", "Postpartum hours, overnight: 8 hours at $60.00 an hour", "at $1,680.00."} {
+		at := strings.Index(text[from:], line)
+		if at < 0 {
+			t.Fatalf("Signed PDF = %q, want %q after the first %d bytes", text, line, from)
 		}
+		from += at + len(line)
 	}
 }
 

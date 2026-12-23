@@ -19,13 +19,13 @@ const (
 	cardPrice     = 180000
 )
 
-func cents(n int64) *int64 { return &n }
+const plainProse = "Terms."
 
 func soldAllWays() rateCard {
 	return rateCard{
 		kind:        engagementkind.Postpartum,
-		amountCents: cents(cardPrice),
-		hours:       carehours.Card{IncludedMinutes: cents(720), HourlyCents: cents(cardHourly), OvernightHourlyCents: cents(cardOvernight)},
+		amountCents: new(int64(cardPrice)),
+		hours:       carehours.Card{IncludedMinutes: new(int64(720)), HourlyCents: new(int64(cardHourly)), OvernightHourlyCents: new(int64(cardOvernight))},
 	}
 }
 
@@ -61,9 +61,9 @@ func TestRateCardPrice(t *testing.T) {
 		now   *priced
 		want  *priced
 	}{
-		{"a birth takes its price and its included hours", birthCard(), nil, nil, agreedAs(carehours.Hours{Minutes: cents(720)}, cardPrice, false)},
+		{"a birth takes its price and its included hours", birthCard(), nil, nil, agreedAs(carehours.Hours{Minutes: new(int64(720))}, cardPrice, false)},
 		{
-			"postpartum sold at one price only", rateCard{kind: engagementkind.Postpartum, amountCents: cents(cardPrice)}, nil, nil,
+			"postpartum sold at one price only", rateCard{kind: engagementkind.Postpartum, amountCents: new(int64(cardPrice))}, nil, nil,
 			agreedAs(carehours.Hours{}, cardPrice, false),
 		},
 		{
@@ -71,11 +71,11 @@ func TestRateCardPrice(t *testing.T) {
 			agreedAs(carehours.Hours{}, cardPrice, false),
 		},
 		{
-			"a price of its own", soldAllWays(), &ContractTerms{SoldBy: SoldByPrice, AmountCents: cents(150000)}, nil,
+			"a price of its own", soldAllWays(), &ContractTerms{SoldBy: SoldByPrice, AmountCents: new(int64(150000))}, nil,
 			agreedAs(carehours.Hours{}, 150000, true),
 		},
 		{
-			"back to the rate card's price", soldAllWays(), &ContractTerms{SoldBy: SoldByPrice, AmountCents: cents(cardPrice)},
+			"back to the rate card's price", soldAllWays(), &ContractTerms{SoldBy: SoldByPrice, AmountCents: new(int64(cardPrice))},
 			agreedAs(carehours.Hours{}, 150000, true), agreedAs(carehours.Hours{}, cardPrice, false),
 		},
 		{
@@ -83,27 +83,27 @@ func TestRateCardPrice(t *testing.T) {
 			agreedAs(carehours.Hours{}, 150000, true), agreedAs(carehours.Hours{}, 150000, true),
 		},
 		{
-			"both hourly rates", soldAllWays(), &ContractTerms{SoldBy: SoldByHour, Minutes: cents(1440), OvernightMinutes: cents(480)}, nil,
+			"both hourly rates", soldAllWays(), &ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(1440)), OvernightMinutes: new(int64(480))}, nil,
 			agreedAs(split(1440, cardHourly, 480, cardOvernight), 24*cardHourly+8*cardOvernight, false),
 		},
 		{
-			"overnight hours only", soldAllWays(), &ContractTerms{SoldBy: SoldByHour, OvernightMinutes: cents(480)}, nil,
+			"overnight hours only", soldAllWays(), &ContractTerms{SoldBy: SoldByHour, OvernightMinutes: new(int64(480))}, nil,
 			agreedAs(split(0, cardHourly, 480, cardOvernight), 8*cardOvernight, false),
 		},
 		{
-			"one hourly rate", soldOneHourlyRate(), &ContractTerms{SoldBy: SoldByHour, Minutes: cents(570)}, nil,
+			"one hourly rate", soldOneHourlyRate(), &ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(570))}, nil,
 			agreedAs(hourly(570, cardHourly), 42750, false),
 		},
 		{
-			"a rate of its own", soldOneHourlyRate(), &ContractTerms{SoldBy: SoldByHour, Minutes: cents(600), HourlyCents: cents(4000)}, nil,
+			"a rate of its own", soldOneHourlyRate(), &ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(600)), HourlyCents: new(int64(4000))}, nil,
 			agreedAs(hourly(600, 4000), 40000, true),
 		},
 		{
-			"more hours keep the rate it holds", soldOneHourlyRate(), &ContractTerms{SoldBy: SoldByHour, Minutes: cents(660)},
+			"more hours keep the rate it holds", soldOneHourlyRate(), &ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(660))},
 			agreedAs(hourly(600, 4000), 40000, true), agreedAs(hourly(660, 4000), 44000, true),
 		},
 		{
-			"back to the rate card's rate", soldOneHourlyRate(), &ContractTerms{SoldBy: SoldByHour, Minutes: cents(600), HourlyCents: cents(cardHourly)},
+			"back to the rate card's rate", soldOneHourlyRate(), &ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(600)), HourlyCents: new(int64(cardHourly))},
 			agreedAs(hourly(600, 4000), 40000, true), agreedAs(hourly(600, cardHourly), 45000, false),
 		},
 		{
@@ -111,11 +111,11 @@ func TestRateCardPrice(t *testing.T) {
 			agreedAs(hourly(600, 4000), 40000, true), agreedAs(carehours.Hours{}, cardPrice, false),
 		},
 		{
-			"from hours to a price the rate card does not have", rateCard{kind: engagementkind.Postpartum}, &ContractTerms{SoldBy: SoldByPrice, AmountCents: cents(90000)},
+			"from hours to a price the rate card does not have", rateCard{kind: engagementkind.Postpartum}, &ContractTerms{SoldBy: SoldByPrice, AmountCents: new(int64(90000))},
 			agreedAs(hourly(600, 4000), 40000, false), agreedAs(carehours.Hours{}, 90000, true),
 		},
 		{
-			"hours on work that became a birth", birthCard(), &ContractTerms{SoldBy: SoldByHour, Minutes: cents(660)},
+			"hours on work that became a birth", birthCard(), &ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(660))},
 			agreedAs(hourly(600, 4000), 40000, false), agreedAs(hourly(660, 4000), 44000, false),
 		},
 	} {
@@ -142,18 +142,18 @@ func TestRateCardPrice_Refusals(t *testing.T) {
 	}{
 		{"not asked how it is sold", soldAllWays(), nil, http.StatusBadRequest, fieldSoldBy, msgSelectSoldBy},
 		{"a way that is not one", soldAllWays(), &ContractTerms{SoldBy: "visit"}, http.StatusBadRequest, fieldSoldBy, msgSelectSoldBy},
-		{"a birth by the hour", birthCard(), byHour(ContractTerms{Minutes: cents(60)}), http.StatusBadRequest, fieldSoldBy, msgOnlyPostpartum},
+		{"a birth by the hour", birthCard(), byHour(ContractTerms{Minutes: new(int64(60))}), http.StatusBadRequest, fieldSoldBy, msgOnlyPostpartum},
 		{"no price to take", unpriced, nil, http.StatusConflict, "", noRateSetMsg("postpartum")},
-		{"no hourly rate to take", unpriced, byHour(ContractTerms{Minutes: cents(60)}), http.StatusConflict, "", msgNoHourlyRate},
-		{"a price of nothing", soldAllWays(), &ContractTerms{SoldBy: SoldByPrice, AmountCents: cents(0)}, http.StatusBadRequest, fieldAmountCents, msgPriceAmount},
+		{"no hourly rate to take", unpriced, byHour(ContractTerms{Minutes: new(int64(60))}), http.StatusConflict, "", msgNoHourlyRate},
+		{"a price of nothing", soldAllWays(), &ContractTerms{SoldBy: SoldByPrice, AmountCents: new(int64(0))}, http.StatusBadRequest, fieldAmountCents, msgPriceAmount},
 		{"no hours", soldOneHourlyRate(), byHour(ContractTerms{}), http.StatusBadRequest, fieldMinutes, carehours.MsgHours},
 		{"no hours at either rate", soldAllWays(), byHour(ContractTerms{}), http.StatusBadRequest, fieldMinutes, carehours.MsgHours},
-		{"hours that are not a quarter", soldAllWays(), byHour(ContractTerms{Minutes: cents(61)}), http.StatusBadRequest, fieldMinutes, carehours.MsgHours},
-		{"overnight hours below zero", soldAllWays(), byHour(ContractTerms{Minutes: cents(60), OvernightMinutes: cents(-60)}), http.StatusBadRequest, fieldOvernightMinutes, carehours.MsgHours},
-		{"overnight hours and no overnight rate", soldOneHourlyRate(), byHour(ContractTerms{Minutes: cents(60), OvernightMinutes: cents(60)}), http.StatusBadRequest, fieldOvernightCents, msgNoOvernightRate},
-		{"a rate too low", soldAllWays(), byHour(ContractTerms{Minutes: cents(60), HourlyCents: cents(1)}), http.StatusBadRequest, fieldHourlyCents, carehours.MsgRate},
-		{"an overnight rate too low", soldAllWays(), byHour(ContractTerms{Minutes: cents(60), HourlyCents: cents(4500), OvernightHourlyCents: cents(1)}), http.StatusBadRequest, fieldOvernightCents, carehours.MsgRate},
-		{"an overnight rate alone", soldAllWays(), byHour(ContractTerms{Minutes: cents(60), OvernightHourlyCents: cents(6000)}), http.StatusBadRequest, fieldHourlyCents, carehours.MsgRate},
+		{"hours that are not a quarter", soldAllWays(), byHour(ContractTerms{Minutes: new(int64(61))}), http.StatusBadRequest, fieldMinutes, carehours.MsgHours},
+		{"overnight hours below zero", soldAllWays(), byHour(ContractTerms{Minutes: new(int64(60)), OvernightMinutes: new(int64(-60))}), http.StatusBadRequest, fieldOvernightMinutes, carehours.MsgHours},
+		{"overnight hours and no overnight rate", soldOneHourlyRate(), byHour(ContractTerms{Minutes: new(int64(60)), OvernightMinutes: new(int64(60))}), http.StatusBadRequest, fieldOvernightCents, msgNoOvernightRate},
+		{"a rate too low", soldAllWays(), byHour(ContractTerms{Minutes: new(int64(60)), HourlyCents: new(int64(1))}), http.StatusBadRequest, fieldHourlyCents, carehours.MsgRate},
+		{"an overnight rate too low", soldAllWays(), byHour(ContractTerms{Minutes: new(int64(60)), HourlyCents: new(int64(4500)), OvernightHourlyCents: new(int64(1))}), http.StatusBadRequest, fieldOvernightCents, carehours.MsgRate},
+		{"an overnight rate alone", soldAllWays(), byHour(ContractTerms{Minutes: new(int64(60)), OvernightHourlyCents: new(int64(6000))}), http.StatusBadRequest, fieldHourlyCents, carehours.MsgRate},
 	} {
 		_, got := tc.card.price(tc.asked, nil, true)
 		if got == nil || got.status != tc.status || got.field != tc.field || got.msg != tc.msg {
@@ -170,12 +170,12 @@ func TestRateCardPrice_ADoulaSetsHoursAndNoRateOrPrice(t *testing.T) {
 		now     *priced
 		refused bool
 	}{
-		{"hours", ContractTerms{SoldBy: SoldByHour, Minutes: cents(60)}, nil, false},
+		{"hours", ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(60))}, nil, false},
 		{"one price", ContractTerms{SoldBy: SoldByPrice}, nil, false},
-		{"an amount", ContractTerms{SoldBy: SoldByPrice, AmountCents: cents(1)}, nil, true},
-		{"a rate", ContractTerms{SoldBy: SoldByHour, Minutes: cents(60), HourlyCents: cents(1)}, nil, true},
-		{"an overnight rate", ContractTerms{SoldBy: SoldByHour, Minutes: cents(60), OvernightHourlyCents: cents(1)}, nil, true},
-		{"hours in place of a price an Owner set", ContractTerms{SoldBy: SoldByHour, Minutes: cents(60)}, overridden, true},
+		{"an amount", ContractTerms{SoldBy: SoldByPrice, AmountCents: new(int64(1))}, nil, true},
+		{"a rate", ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(60)), HourlyCents: new(int64(1))}, nil, true},
+		{"an overnight rate", ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(60)), OvernightHourlyCents: new(int64(1))}, nil, true},
+		{"hours in place of a price an Owner set", ContractTerms{SoldBy: SoldByHour, Minutes: new(int64(60))}, overridden, true},
 		{"the price an Owner set, as it is", ContractTerms{SoldBy: SoldByPrice}, overridden, false},
 	} {
 		_, got := soldAllWays().price(&tc.asked, tc.now, false)
@@ -191,10 +191,10 @@ func TestTermLines(t *testing.T) {
 		ct   contractRow
 		want []string
 	}{
-		{"no hours", contractRow{Prose: "Terms."}, nil},
-		{"included with a birth", contractRow{Prose: "Terms.", Hours: carehours.Hours{Minutes: cents(720)}}, []string{"Postpartum hours included: 12 hours"}},
+		{"no hours", contractRow{Prose: plainProse}, nil},
+		{"included with a birth", contractRow{Prose: plainProse, Hours: carehours.Hours{Minutes: new(int64(720))}}, []string{"Postpartum hours included: 12 hours"}},
 		{
-			"by the hour, the price not in the text", contractRow{Prose: "Terms.", Hours: hourly(1200, cardHourly), AmountCents: 90000},
+			"by the hour, the price not in the text", contractRow{Prose: plainProse, Hours: hourly(1200, cardHourly), AmountCents: 90000},
 			[]string{"Postpartum hours: 20 hours at $45.00 an hour", "Price: $900.00"},
 		},
 		{

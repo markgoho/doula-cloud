@@ -24,9 +24,9 @@ func (e *env) shownToTheClient() contracts.ContractResponse {
 	return reqtest.Expect[contracts.ContractResponse](e.T, http.MethodGet, e.portalURL(""), http.StatusOK, e.AsClient)
 }
 
-func (e *env) signsWhatWasShown(name string, shown contracts.ContractResponse) act {
+func (e *env) signsWhatWasShown(shown contracts.ContractResponse) act {
 	return e.act(http.MethodPost, e.portalURL("/sign"), e.AsClient, reqtest.JSON(contracts.SignContractRequest{
-		FullLegalName: name, Attestation: true, ContractID: shown.ID, Version: shown.Version,
+		FullLegalName: firstSigner, Attestation: true, ContractID: shown.ID, Version: shown.Version,
 	}))
 }
 
@@ -66,13 +66,13 @@ func TestSign_AfterThePriceChanged(t *testing.T) {
 	shown := e.shownToTheClient()
 	requireWon(t, e.changesTheRate()(), http.StatusOK)
 
-	current := e.requireChanged(e.signsWhatWasShown(firstSigner, shown)(), 2)
+	current := e.requireChanged(e.signsWhatWasShown(shown)(), 2)
 
 	e.requireNothingSigned()
 	if price := current.Values["price"]; !strings.HasPrefix(price, changedPrice) {
 		t.Errorf("price to read again = %q, want %s", price, changedPrice)
 	}
-	requireWon(t, e.signsWhatWasShown(firstSigner, current)(), http.StatusOK)
+	requireWon(t, e.signsWhatWasShown(current)(), http.StatusOK)
 	e.requireStatesVersion(2)
 }
 
@@ -81,7 +81,7 @@ func TestSign_AnotherContractThanTheOneShown(t *testing.T) {
 	replacedID, _ := seedPriorSignedContract(t, e.DB, e.Engagement.ID)
 	seedContract(t, e.DB, e.Engagement.ID, statusSent, "Other terms entirely.")
 
-	current := e.requireChanged(e.signsWhatWasShown(firstSigner, contracts.ContractResponse{ID: replacedID, Version: 1})(), 1)
+	current := e.requireChanged(e.signsWhatWasShown(contracts.ContractResponse{ID: replacedID, Version: 1})(), 1)
 
 	e.requireNothingSigned()
 	if current.Prose != "Other terms entirely." || current.ID == replacedID {
