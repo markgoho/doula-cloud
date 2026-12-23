@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/activityopen"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
 )
@@ -18,6 +19,7 @@ const (
 	sealedMemberID = "ZZ99999Z"
 	sealedReason   = "sentinel reason text"
 	keyMemberID    = "memberId"
+	keyKind        = "kind"
 )
 
 // sealed writes one entry as the product writes a sealed one and reads it back.
@@ -45,7 +47,7 @@ func (b book) sealedClaim(t *testing.T, action activity.EngagementAction) activi
 
 func (b book) sealedPayer(t *testing.T) activityopen.Entry {
 	t.Helper()
-	return b.sealed(t, activity.ActionPayerRecorded, map[string]any{keyAfter: map[string]any{"kind": "tricare", keyMemberID: sealedMemberID, "effectiveFrom": "2027-01-01"}})
+	return b.sealed(t, activity.ActionPayerRecorded, map[string]any{keyAfter: map[string]any{keyKind: "tricare", keyMemberID: sealedMemberID, "effectiveFrom": "2027-01-01"}})
 }
 
 // merge absorbs the Engagement's current Client into a new record, as a merge does.
@@ -165,5 +167,20 @@ func TestResolve_OpeningSealedEntriesIsOneReadOfTheRecordTheyAreOnNow(t *testing
 	got := testdb.Column[string](t, b.db.Admin, `SELECT client_id || ' ' || staff_id || ' ' || source || ' ' || array_to_string(fields, ',') FROM sealed_reads`)
 	if want := survivorID + " " + b.ownerID + " activity payer,payer_dates"; len(got) != 1 || got[0] != want {
 		t.Errorf("reads = %v, want one: %s", got, want)
+	}
+}
+
+func TestResolve_OpeningACoverageCheckIsAReadOfItsOutcome(t *testing.T) {
+	b := newBook(t)
+	check := b.sealed(t, activity.ActionEligibilityChecked, map[string]any{"outcome": "covered", keyAfter: map[string]any{keyKind: "medicaid", keyMemberID: sealedMemberID}})
+	tx := b.db.BeginAs(t, testdb.Practice(b.practiceID), testdb.Staff(b.ownerID))
+	if _, err := activityopen.Resolve(t.Context(), tx, owner(b), []activityopen.Entry{check}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if got := testdb.Scalar[string](t, b.db.Admin, `SELECT array_to_string(fields, ',') FROM sealed_reads`); got != string(sealedread.CoverageOutcome)+","+string(sealedread.PayerName) {
+		t.Errorf("fields read = %s, want the outcome and the payer", got)
 	}
 }

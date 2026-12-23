@@ -211,7 +211,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active", activity.DiffKeyCausedBy: activity.ActionVisitLogged, activity.DiffKeyVisitID: b.visit, activity.DiffKeyVisitScheduledAt: "2027-03-07T15:00:00Z"}),
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active"}),
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionPayerRecorded), Diff: sealed},
-		b.on(string(activity.ActionPayerRecorded), map[string]any{keyAfter: map[string]any{"kind": "tricare", keyMemberID: "AB12345C"}}),
+		b.on(string(activity.ActionPayerRecorded), map[string]any{keyAfter: map[string]any{keyKind: "tricare", keyMemberID: "AB12345C"}}),
 		b.on(string(activity.ActionOnCallRuleChanged), map[string]any{"before": map[string]any{"startRule": nil, "startWeek": nil}, keyAfter: map[string]any{"startRule": "gestational_week", "startWeek": 39}}),
 	)
 	want := []string{

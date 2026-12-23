@@ -44,8 +44,9 @@ SELECT cl.standing IN ('erased', 'merged_then_erased'), COALESCE(h.covers, false
  WHERE cl.id = $1`
 
 // ReadClaimIdentity reads who a Claim's Client is to the payer of the Payer
-// period, to put the Claim to that payer, and records the read (sealedread). The standing and the values come from one statement, so an Erasure
-// running beside it cannot leave a redacted name in them.
+// period, to put the Claim to that payer, and records the read (sealedread).
+// The standing and the values come from one statement, so an Erasure running
+// beside it cannot leave a redacted name in them.
 func ReadClaimIdentity(ctx context.Context, tx *sql.Tx, claimID, periodID string) (ClaimIdentity, error) {
 	var id ClaimIdentity
 	clientID, _, err := claimClient(ctx, tx, claimID)
