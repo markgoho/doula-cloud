@@ -150,3 +150,20 @@ func TestCheckStops_JudgesTheBillingProvidersStatement(t *testing.T) {
 		t.Fatalf("no billing NPI = %q, want not judged", got)
 	}
 }
+
+func TestReason_SaysWhoseStatementAndWhichDay(t *testing.T) {
+	for code, want := range map[string]struct{ group, gap bool }{
+		programenrollment.ReasonNoCertification:      {false, false},
+		programenrollment.ReasonCertificationExpired: {false, false},
+		programenrollment.ReasonCertificationGap:     {false, true},
+		programenrollment.ReasonGroupNoCertification: {true, false},
+		programenrollment.ReasonGroupExpired:         {true, false},
+		programenrollment.ReasonGroupGap:             {true, true},
+		programenrollment.ReasonNotEnrolled:          {false, false},
+	} {
+		r := programenrollment.Reason{Code: code}
+		if r.OfGroup() != want.group || r.IsGap() != want.gap {
+			t.Errorf("%s: of a group %v and a gap %v, want %+v", code, r.OfGroup(), r.IsGap(), want)
+		}
+	}
+}
