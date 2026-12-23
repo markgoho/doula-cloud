@@ -26,8 +26,7 @@
 		engagementStatusText,
 		birthOutcomeWords,
 		type BirthOutcomeRequest,
-		type EngagementSummary,
-		type Visit
+		type EngagementSummary
 	} from '#lib/engagementDetail.js';
 	import { isDoulaSelect, kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import {

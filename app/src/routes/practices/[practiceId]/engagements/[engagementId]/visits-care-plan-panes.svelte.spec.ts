@@ -278,7 +278,7 @@ describe('Visits: what the read did not bring', () => {
 		await testPage.getByRole('button', { name: 'Show earlier Visits' }).click();
 
 		await expect.element(testPage.getByText('the page is down')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: /Try again|Show earlier Visits/ })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 		await expect.element(testPage.getByText('Walked through the plan.')).toBeVisible();
 	});
 
@@ -330,7 +330,12 @@ describe('Visits: Move and Schedule (#3655)', () => {
 		await moveTo('2026-12-30', '09:30', /^Schedule the Visit/);
 
 		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitMoved'));
-		expect(sentJson(defined(apiFetchWithSession.mock.calls[0])[1])).toEqual({ scheduledAt: '2026-12-30T14:30:00.000Z' });
+		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+		const [url, init] = defined(apiFetchWithSession.mock.calls[0]);
+		expect(url).toBe('/api/practices/practice-1/engagements/engagement-1/visits/unscheduled/schedule');
+		expect(sentJson(init)).toEqual({ scheduledAt: '2026-12-30T14:30:00.000Z' });
+		// The drawer closed, so the step is not offered a second time.
+		await expect.element(testPage.getByRole('button', { name: 'Schedule the Visit', exact: true })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText('Visit saved: Wed Dec 30, 9:30am.')).toBeVisible();
 	});
 
@@ -402,8 +407,9 @@ describe('Visits: Add a Visit (#3655)', () => {
 		await testPage.getByRole('button', { name: 'Add Visit' }).click();
 
 		await expect.element(testPage.getByText('The Visit for Jordan Reyes is added. We emailed Jordan Reyes to say so.')).toBeVisible();
-		const sent = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
-		expect(sentJson(defined(sent)[1])).toEqual({ scheduledAt: '2027-05-20T14:15:00.000Z', staffId: 'staff-2' });
+		const sent = apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
+		expect(sent.map(([path]) => path)).toEqual(['/api/practices/practice-1/engagements/engagement-1/visits']);
+		expect(sentJson(sent[0]![1])).toEqual({ scheduledAt: '2027-05-20T14:15:00.000Z', staffId: 'staff-2' });
 	});
 
 	it('asks for the time when a day is given alone', async () => {
