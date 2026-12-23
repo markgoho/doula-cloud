@@ -140,6 +140,12 @@ var (
 	// or marking it done is an ending and not an Act.
 	ActAddToVisitList  = Act{Does: "add to the list for a visit"}
 	ActChangeVisitList = Act{Does: "change the list for a visit"}
+	// ActDraftClaim is claim.PostHandler: a new Claim would tell a payer about
+	// a person who asked to be erased. Acts on a Claim already with the payer
+	// ask claim's own reach instead, because an Erasure holds what they need.
+	ActDraftClaim = Act{Does: "draft a Claim"}
+	// ActCheckEligibility is engagement's CheckOnDate, which seals its entry.
+	ActCheckEligibility = Act{Does: "check eligibility"}
 )
 
 // Acts is every declared Act, walked by standing_test.go.
@@ -152,6 +158,7 @@ var Acts = []Act{
 	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,
 	ActAddToVisitList, ActChangeVisitList,
+	ActDraftClaim, ActCheckEligibility,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

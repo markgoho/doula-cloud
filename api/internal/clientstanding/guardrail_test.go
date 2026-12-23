@@ -37,6 +37,8 @@ var gatedRoutes = map[string][]string{
 	"engagement/payer.go":          {"ActRecordPayer"},
 	"visitrequest/portal.go":       {"ActRequestVisit", "ActChangeVisitRequest"},
 	"visitlist/portal.go":          {"ActAddToVisitList", "ActChangeVisitList"},
+	"claim/draft.go":               {"ActDraftClaim"},
+	"engagement/eligibility.go":    {"ActCheckEligibility"},
 }
 
 // TestActs_EachRouteConsultsItsAct proves every declared Act has a route

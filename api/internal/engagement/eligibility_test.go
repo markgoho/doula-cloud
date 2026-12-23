@@ -337,15 +337,39 @@ func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
 	}
 }
 
+func (e *env) adminTx() *sql.Tx {
+	e.T.Helper()
+	tx, err := e.DB.Admin.BeginTx(e.T.Context(), nil)
+	if err != nil {
+		e.T.Fatal(err)
+	}
+	e.T.Cleanup(func() { _ = tx.Rollback() })
+	return tx
+}
+
+func TestCheckOnDate_RefusesAnErasedClientWithoutAskingThePayer(t *testing.T) {
+	e := newPayerEnv(t)
+	e.ready()
+	e.recordPayer(medicaid(periodStart), http.StatusCreated)
+	e.Exec(`UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, e.Engagement.Client.ID)
+	before := len(e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility))
+	tx := e.adminTx()
+
+	var refusal *engagement.RefusedError
+	_, err := engagement.NewEligibility(e.Clearinghouse, e.Enrollment).CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC))
+	if !errors.As(err, &refusal) || refusal.Reason != "client_erased" {
+		t.Fatalf("err = %v, want the erased Client refused", err)
+	}
+	if n := len(e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility)); n != before {
+		t.Fatalf("the payer was asked %d times about an erased Client", n-before)
+	}
+}
+
 func TestCheckOnDate_WithoutAClearinghouseRefusesAsNotSetUp(t *testing.T) {
 	var none *engagement.Eligibility
 	e := newPayerEnv(t)
 	e.recordPayer(medicaid(periodStart), http.StatusCreated)
-	tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
+	tx := e.adminTx()
 	var refusal *engagement.RefusedError
 	if _, err := none.CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, time.Date(2027, 2, 3, 0, 0, 0, 0, time.UTC)); !errors.As(err, &refusal) || refusal.Reason != "not_configured" || refusal.Error() == "" {
 		t.Fatalf("err = %v", err)

@@ -67,6 +67,17 @@ func TestReadMissing_CountsTheDraftsWaitingUntilTheChargeIsSet(t *testing.T) {
 	}
 }
 
+func TestReadMissing_LeavesOutAnErasedClientsDraft(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := seedClaims(t, db, 1, 2)
+	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE practice_id = $1`, practiceID); err != nil {
+		t.Fatal(err)
+	}
+	if missing, err := ReadMissing(t.Context(), db.BeginAs(t, testdb.Practice(practiceID)), practiceID); err != nil || len(missing) != 0 {
+		t.Fatalf("missing = %+v, %v, want nothing asked for a Claim that cannot be sent", missing, err)
+	}
+}
+
 // TestReadMissing_PlanAtScale reads one agency of 14 Doulas with 400 draft
 // Claims beside 19 other Practices of the same size, and fails on a plan that
 // scans every Practice's Claims. Run it deliberately:

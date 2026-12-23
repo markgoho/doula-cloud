@@ -13,9 +13,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/client"
-	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
 )
 
 const (
@@ -139,30 +137,16 @@ func storeFile(ctx context.Context, tx *sql.Tx, practiceID, kind, transactionID 
 	return id, true, nil
 }
 
-// recordReceived records a file's arrival for a Claim, sealed under the
-// Client's key. A payer still answers for a Client erased since, whose key is
-// gone: that entry is in the clear, names records only, and says whether the
-// file was emptied on arrival (#3491).
+// recordReceived records a file's arrival for a Claim, and whether the file was
+// emptied on arrival because its Client has been erased (#3491).
 func recordReceived(ctx context.Context, tx *sql.Tx, m match, fileID string, diff map[string]any) error {
 	fileErased, err := client.EraseArrivedClaimFile(ctx, tx, fileID, clock.Now(ctx))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	diff[diffFileID], diff[diffClaimID], diff[diffVersionID] = fileID, m.claimID, m.versionID
-	err = engagement.RecordSealedFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimFileReceived, diff)
-	if !errors.Is(err, clientkey.ErrNoKey) {
-		return wrap(err)
-	}
-	plain, err := json.Marshal(map[string]any{diffFile: diff[diffFile], diffFileID: fileID, diffClaimID: m.claimID, diffVersionID: m.versionID, "fileErased": fileErased})
-	if err != nil {
-		// coverage:ignore reason: a map of strings and a bool always marshals
-		return wrap(err)
-	}
-	return wrap(activity.Record(ctx, tx, activity.Entry{
-		PracticeID: m.practiceID, SubjectKind: activity.SubjectEngagement, SubjectID: m.engagementID,
-		Action: string(activity.ActionClaimFileReceived), Diff: plain, Actor: activity.SystemActor(),
-	}))
+	diff[diffFileID], diff[diffClaimID], diff[diffVersionID], diff[diffFileErased] = fileID, m.claimID, m.versionID, fileErased
+	return recordFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimFileReceived, diff)
 }
 
 type acknowledgmentMessage struct {

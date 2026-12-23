@@ -14,7 +14,6 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -207,7 +206,7 @@ func CorrectHandler() apierr.Endpoint[View] {
 			// coverage:ignore reason: insertResubmission has written the failure; a failed insert is not exercised by unit tests
 			return
 		}
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrected,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrected,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID, diffFrequency: next.frequency}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -307,8 +306,8 @@ func VoidHandler() apierr.Endpoint[View] {
 			// coverage:ignore reason: insertResubmission has written the failure; a failed insert is not exercised by unit tests
 			return
 		}
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimVoided,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID, "reason": reason}); err != nil {
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimVoided,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID, diffReason: reason}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -490,8 +489,8 @@ func saveLine(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view
 	}
 	actor := activity.StaffActor(c.StaffID)
 	for _, change := range changes {
-		if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimLineChanged,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: line.LineID, "field": change.field,
+		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimLineChanged,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffLineID: line.LineID, diffField: change.field,
 				"from": change.from, "to": change.to}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -510,7 +509,7 @@ func discardCorrection(w http.ResponseWriter, r *http.Request, c staffauth.Call,
 		internalError(w)
 		return
 	}
-	if err := engagement.RecordSealedFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrectionDiscarded,
+	if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimCorrectionDiscarded,
 		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "version": view.Version}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)

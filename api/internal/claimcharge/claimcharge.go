@@ -100,14 +100,18 @@ type Missing struct {
 
 // draftServices is each draft Claim's services, once each. It enters by the
 // Practice's Engagements because no claim table is indexed by Practice. A
-// draft withdrawal is left out: it repeats the charge it was filed at.
+// draft withdrawal is left out: it repeats the charge it was filed at. So is an
+// erased Client's draft, unless an open hold lets a Claim be sent again.
 const draftServices = `
 SELECT DISTINCT c.id, l.payer_id, l.service_id, l.procedure_code
   FROM engagements e
   JOIN claims c ON c.engagement_id = e.id
   JOIN claim_versions v ON v.claim_id = c.id AND v.status = 'draft' AND v.frequency_code <> '8'
   JOIN claim_lines l ON l.version_id = v.id
- WHERE e.practice_id = $1`
+  JOIN clients cl ON cl.id = e.client_id
+ WHERE e.practice_id = $1
+   AND (cl.standing NOT IN ('erased', 'merged_then_erased')
+        OR v.version > 1 AND EXISTS (SELECT 1 FROM client_erasure_holds h WHERE h.client_id = cl.id AND h.finished_at IS NULL))`
 
 // ReadMissing is every service with no charge that a draft Claim bills, once
 // each in Offered's order, with how many draft Claims bill it.

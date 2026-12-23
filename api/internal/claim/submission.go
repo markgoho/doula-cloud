@@ -13,7 +13,6 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicebilling"
@@ -225,8 +224,8 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	if receipt.Accepted {
 		return nil
 	}
-	return wrap(engagement.RecordSealedFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimNotSent,
-		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID, "problems": receipt.Problems}))
+	return recordFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimNotSent,
+		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID, "problems": receipt.Problems})
 }
 
 func (w Worker) giveUp(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pendingSubmission, engagementID string, cause error) error {
@@ -238,8 +237,8 @@ func (w Worker) giveUp(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p p
 }
 
 func (Worker) recordFailed(ctx context.Context, tx *sql.Tx, p pendingSubmission, engagementID string) error {
-	return wrap(engagement.RecordSealedFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimSendFailed,
-		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID}))
+	return recordFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimSendFailed,
+		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID})
 }
 
 var (
@@ -258,12 +257,12 @@ var (
 // lines name no rendering provider.
 func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID string) (clearinghouse.ClaimSubmission, error) {
 	var req clearinghouse.ClaimSubmission
-	var clientID, frequency, payerNumber string
+	var claimID, frequency, payerNumber string
 	var version int
 	if err := tx.QueryRowContext(ctx,
-		`SELECT v.patient_control_number, v.version, e.client_id, v.frequency_code, COALESCE(v.payer_claim_number, '')
-		   FROM claim_versions v JOIN claims c ON c.id = v.claim_id JOIN engagements e ON e.id = c.engagement_id
-		  WHERE v.id = $1`, versionID).Scan(&req.PatientControlNumber, &version, &clientID, &frequency, &payerNumber); err != nil {
+		`SELECT v.patient_control_number, v.version, v.claim_id, v.frequency_code, COALESCE(v.payer_claim_number, '')
+		   FROM claim_versions v
+		  WHERE v.id = $1`, versionID).Scan(&req.PatientControlNumber, &version, &claimID, &frequency, &payerNumber); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, wrap(err)
 	}
@@ -297,9 +296,8 @@ func buildSubmission(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	req.BillingAddress = clearinghouse.Address{Line1: billing.AddressLine1, Line2: billing.AddressLine2, City: billing.AddressLocality,
 		State: billing.AddressRegion, PostalCode: billing.AddressPostalCode}
 
-	sub, err := loadSubscriber(ctx, tx, clientID, lines[0].periodID)
+	sub, err := loadSubscriber(ctx, tx, claimID, lines[0].periodID)
 	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return req, err
 	}
 	req.MemberID, req.Gender, req.Subscriber, req.DateOfBirth, req.SubscriberAddress = sub.memberID, sub.gender, sub.name, sub.dateOfBirth, sub.address
