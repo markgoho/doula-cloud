@@ -1,6 +1,4 @@
 -- +goose Up
--- #4038: the Practice export runs as the Owner, and the only policy on
--- notification_preferences admitted the Client, so the file was always empty.
 -- +goose StatementBegin
 CREATE POLICY notification_preferences_owner_read ON notification_preferences
     FOR SELECT

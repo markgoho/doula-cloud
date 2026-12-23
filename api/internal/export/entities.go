@@ -75,9 +75,7 @@ type entity struct {
 	description string
 	header      []string
 	query       string
-	// read stands in for query where a column has to be opened in Go. It runs
-	// before anything is written, so a failure is a whole refusal.
-	read func(ctx context.Context, tx *sql.Tx, practiceID string) ([][]string, error)
+	read        func(ctx context.Context, tx *sql.Tx, practiceID string) ([][]string, error)
 }
 
 func clientNoteRows(ctx context.Context, tx *sql.Tx, practiceID string) ([][]string, error) {

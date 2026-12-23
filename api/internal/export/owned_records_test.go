@@ -87,8 +87,6 @@ func TestHandler_ExportsMutedNotificationsUnderTheClientNotTheLogin(t *testing.T
 	}
 }
 
-// The handler already refuses everyone but an Owner, so only a query run as
-// the app's own role can show what the policy admits.
 func TestNotificationPreferences_OnlyThePracticesOwnerReadsThemAsStaff(t *testing.T) {
 	e := newEnv(t, fixture.WithEngagement())
 	e.Exec(insertPreference, "a-login", e.Engagement.ID)

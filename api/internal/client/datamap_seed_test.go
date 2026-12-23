@@ -194,8 +194,6 @@ var seedStatements = []string{
 	 VALUES ('zz:rate_limit_refusals.endpoint', 'zz:rate_limit_refusals.dimension', 'zz:rate_limit_refusals.key_value')`,
 }
 
-// practiceSeedStatements puts one row in each table behind a file of the
-// export that holds no Client's data.
 var practiceSeedStatements = []string{
 	`INSERT INTO practice_websites (practice_id, mode, own_url) VALUES ({practice}, 'own', 'https://example.com')`,
 	`INSERT INTO practice_rates (practice_id, kind, amount_cents) VALUES ({practice}, 'birth', 100)`,

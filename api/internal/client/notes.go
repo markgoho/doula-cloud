@@ -389,8 +389,6 @@ type sealedBody struct {
 	envelope []byte
 }
 
-// openNoteBodies is the one place a note is opened, for the screen and for the
-// Practice export. One note that will not open fails them all.
 func openNoteBodies(ctx context.Context, tx *sql.Tx, sealed []sealedBody) ([]string, error) {
 	under := make([]string, len(sealed))
 	for i, s := range sealed {

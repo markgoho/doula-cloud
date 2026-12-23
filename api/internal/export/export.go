@@ -204,7 +204,6 @@ func writeEntity(r *http.Request, tx *sql.Tx, zw *zip.Writer, practiceID string,
 	return nil
 }
 
-// writeRows writes the rows an entity's read opened.
 func writeRows(zw *zip.Writer, e entity, records [][]string) error {
 	fw, err := zw.Create(e.file)
 	if err != nil {

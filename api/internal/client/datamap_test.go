@@ -496,8 +496,11 @@ func TestDataTables_ErasureAndExportDoWhatTheyDeclare(t *testing.T) {
 func TestExport_EveryFileCarriesARow(t *testing.T) {
 	e := newDataEnv(t)
 	seedDataTables(t, e.DB, e.Practice.ID, e.Staff.ID, practiceSeedStatements...)
+	// An Owner the seed never names, so no policy keyed on authorship or
+	// attachment can let a row through.
+	bystander := e.As(e.Colleague(fixture.Owner()))
 
-	files := readDataArchive(t, reqtest.ExpectBody(t, http.MethodGet, e.PracticeURL("/export"), http.StatusOK, e.SignedIn))
+	files := readDataArchive(t, reqtest.ExpectBody(t, http.MethodGet, e.PracticeURL("/export"), http.StatusOK, bystander))
 	for name, content := range files {
 		if !strings.HasSuffix(name, ".csv") {
 			continue
