@@ -210,7 +210,7 @@ func TestContractPrice_IsRefusedWhereItWouldNotBeTrue(t *testing.T) {
 			e.Exec(`UPDATE contracts SET status = 'sent', signed_at = NULL WHERE engagement_id = $1 AND status = 'signed'`, e.Engagement.ID)
 		}, superbill.MsgNoContractPrice},
 		"money is on an earlier Contract":  {func(e *env) { e.replaceContract(100000) }, superbill.MsgPaidElsewhere},
-		"more was paid than the price":     {func(e *env) { e.byHand("cash", 70000, firstDay) }, superbill.MsgPaidElsewhere},
+		"more was paid than the price":     {func(e *env) { e.byHand("cash", 70000, firstDay) }, superbill.MsgPaidPastPrice},
 		"Medicaid is a Payer on some date": {func(e *env) { e.medicaid() }, superbill.MsgMedicaidContractPrice},
 	} {
 		t.Run(name, func(t *testing.T) {

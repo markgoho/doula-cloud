@@ -18,6 +18,7 @@ const (
 	MsgNoContractPrice       = "There is no signed Contract, so its price cannot be included."
 	MsgMedicaidContractPrice = "Medicaid pays for this Client's care, so the Contract's price cannot be included."
 	MsgPaidElsewhere         = "Some of the Payments are not for this Contract, so its price cannot be included."
+	MsgPaidPastPrice         = "More has been paid than the Contract's price, so the price cannot be included."
 )
 
 // ContractPrice is the signed Contract's price and the part of it that has
@@ -59,8 +60,10 @@ func contractPrice(ctx context.Context, tx *sql.Tx, engagementID string, paidCen
 		return nil, "", wrap(err)
 	case medicaid:
 		return nil, MsgMedicaidContractPrice, nil
-	case paidElsewhere != 0 || paidCents > priceCents:
+	case paidElsewhere != 0:
 		return nil, MsgPaidElsewhere, nil
+	case paidCents > priceCents:
+		return nil, MsgPaidPastPrice, nil
 	}
 	return newContractPrice(priceCents, paidCents), "", nil
 }
