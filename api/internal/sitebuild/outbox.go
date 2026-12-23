@@ -118,8 +118,9 @@ func (w Worker) recordFailure(ctx context.Context, tx *sql.Tx, attempt int, caus
 	_, err := tx.ExecContext(ctx,
 		`UPDATE site_build_outbox
 		    SET attempt_count = $1, last_error = $2, status = $3::site_build_outbox_status,
-		        dead_letter_reason = $4::outbox_dead_letter_reason
-		  WHERE status = 'pending'`, attempt, cause.Error(), status, reason)
+		        dead_letter_reason = $4::outbox_dead_letter_reason,
+		        dead_lettered_at = CASE WHEN $4::outbox_dead_letter_reason IS NOT NULL THEN $5::timestamptz END
+		  WHERE status = 'pending'`, attempt, cause.Error(), status, reason, w.Now())
 	if err != nil {
 		// coverage:ignore reason: DB update failure, not exercised by unit tests
 		return fmt.Errorf("sitebuild: record dispatch failure: %w", err)

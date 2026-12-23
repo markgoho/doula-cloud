@@ -196,12 +196,9 @@ func TestRestoreHandler_RestoresADeletionPastItsDate(t *testing.T) {
 
 // TestWorker_AFinalizeThatFailsLeavesThePracticeOverdue reproduces what
 // the finalize outbox row's failure path does. A finalization fails on a
-// database error, which aborts the worker's transaction, so MarkFailed's
-// own write never lands and the pass rolls back: the row stays pending
-// at the same attempt, retried every pass, and is never dead-lettered.
-// Either way -- retrying for ever or dead-lettered by some other route --
-// the Practice is left pending past its date with nothing to show it
-// but practice_standing_at, which reads finalize_overdue.
+// database error, which is undone and counted on the row (#4093), and the
+// Practice stays pending past its date: practice_standing_at reads
+// finalize_overdue.
 func TestWorker_AFinalizeThatFailsLeavesThePracticeOverdue(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, _ := newOwnedPractice(t, db, "owner-finalize-fails")
@@ -220,15 +217,16 @@ func TestWorker_AFinalizeThatFailsLeavesThePracticeOverdue(t *testing.T) {
 	}
 
 	tx := db.BeginAs(t, testdb.NotificationWorker())
-	err := newTestWorker(&mail.FakeSender{}).ProcessPending(t.Context(), tx)
-	_ = tx.Rollback()
-	if err == nil {
-		t.Fatal("ProcessPending = nil, want the finalize failure")
+	if err := newTestWorker(&mail.FakeSender{}).ProcessPending(t.Context(), tx); err != nil {
+		t.Fatalf("ProcessPending: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
 	}
 
 	if status, attempts := testdb.Scalar[string](t, db.Admin, `SELECT status::text FROM practice_deletion_outbox WHERE id = $1`, rowID),
-		testdb.Scalar[int](t, db.Admin, `SELECT attempt_count FROM practice_deletion_outbox WHERE id = $1`, rowID); status != "pending" || attempts != 0 {
-		t.Errorf("finalize row = (%s, %d attempts), want (pending, 0) -- the aborted pass records nothing", status, attempts)
+		testdb.Scalar[int](t, db.Admin, `SELECT attempt_count FROM practice_deletion_outbox WHERE id = $1`, rowID); status != "pending" || attempts != 1 {
+		t.Errorf("finalize row = (%s, %d attempts), want (pending, 1)", status, attempts)
 	}
 	if got := standingAt(t, db, practiceID, time.Now()); got != string(practicedeletion.StandingFinalizeOverdue) {
 		t.Errorf("standing after a failed finalize = %s, want finalize_overdue", got)

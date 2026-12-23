@@ -29,6 +29,8 @@ import {
 	API_URL,
 	E2E_EMULATOR_HOST,
 	E2E_EMULATOR_PORT,
+	E2E_OPS_HOST,
+	E2E_OPS_PORT,
 	DEV_SERVER_ORIGIN,
 	developmentServerPidfilePath,
 	OPS_DEV_SERVER_ORIGIN,
@@ -106,6 +108,25 @@ async function drainOutboxes() {
 const drainTimer = setInterval(() => {
 	void drainOutboxes();
 }, DRAIN_INTERVAL_MS);
+
+// The stand-in for the ops-check job: what it finds is in doula-ops's log.
+const CHECK_INTERVAL_MS = 60_000;
+async function runOpsCheck() {
+	try {
+		const response = await fetch(`http://${E2E_OPS_HOST}:${E2E_OPS_PORT}/api/internal/check`, {
+			method: 'POST',
+			headers: { 'X-Internal-Secret': WORKER_SECRET }
+		});
+		if (!response.ok) {
+			console.error(`dev:full: the ops check answered ${response.status}: ${await response.text()}`);
+		}
+	} catch (error) {
+		console.error('dev:full: the ops check failed:', error);
+	}
+}
+const checkTimer = setInterval(() => {
+	void runOpsCheck();
+}, CHECK_INTERVAL_MS);
 console.log(`Local mail is drained every ${DRAIN_INTERVAL_MS / 1000}s. Read it at ${MAILBOX_URL}/\n`);
 
 // Vite's own binary rather than `bun run dev`, so the pid is the dev
@@ -151,6 +172,7 @@ function teardown() {
 	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- one-shot guard against a double teardown from both the exit handler and a signal handler
 	isTornDown = true;
 	clearInterval(drainTimer);
+	clearInterval(checkTimer);
 	opsVite.kill();
 	stopStack();
 }

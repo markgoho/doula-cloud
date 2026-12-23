@@ -3,6 +3,7 @@ package outbox
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -31,15 +32,73 @@ const DrainPath = "/api/internal/outboxes/drain"
 
 // DrainWorkerTimeout bounds one worker's turn, so a single wedged outbox
 // cannot eat the whole attempt deadline and starve every outbox after
-// it. Cloud Scheduler's job allows 180 seconds and thirteen workers at 30
+// it. No row is started after it; a row already started has RowTimeout. Cloud Scheduler's job allows 180 seconds and thirteen workers at 30
 // apiece could exceed that, which is the intended trade: the request's
 // own context ends the drain, every worker that finished has committed
 // its own transaction, and the ones that never ran are picked up on the
 // next tick.
 const DrainWorkerTimeout = 30 * time.Second
 
-// runOutbox runs one worker inside its own transaction, with its own
-// door set for the length of it, and commits.
+// RowTimeout bounds one row's transaction. It does not end with the request
+// or the worker's turn: a mail that has gone while its row's transaction is
+// canceled would be sent again.
+const RowTimeout = 30 * time.Second
+
+// turn is what one transaction claimed. HandlePending, finding one on its
+// context, claims a single row and notes it here.
+type turn struct {
+	worker Worker
+	row    RowMeta
+	now    time.Time
+}
+
+type turnKey struct{}
+
+// runOutbox runs one worker, one row to a transaction, so that what is sent
+// for a row is committed before the next row is touched, and no failure can
+// send it again. A worker that claims no row (a sweep, or the site build)
+// runs once. It stops at a row it has already handled in this run.
+func runOutbox(ctx context.Context, db *sql.DB, worker Processor, door string) error {
+	handled := map[string]bool{}
+	for range MaxBatch {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("outbox: turn ended: %w", err)
+		}
+		t, err := runTurn(ctx, db, worker, door)
+		if err != nil {
+			return err
+		}
+		if t.row.ID == "" || handled[t.row.ID] {
+			return nil
+		}
+		handled[t.row.ID] = true
+	}
+	return nil
+}
+
+// runTurn runs worker in one transaction. When that transaction is lost with
+// a row in hand (its connection dropped, or RowTimeout ended it) the attempt
+// is recorded in a second one, or the row would stay first in line and hold
+// up every row after it.
+func runTurn(ctx context.Context, db *sql.DB, worker Processor, door string) (*turn, error) {
+	t := &turn{}
+	err := inTx(context.WithValue(ctx, turnKey{}, t), db, door, worker.ProcessPending)
+	if err == nil || t.row.ID == "" {
+		return t, err
+	}
+	w := t.worker
+	w.OnDeadLettered = nil
+	recordErr := inTx(ctx, db, door, func(ctx context.Context, tx *sql.Tx) error {
+		return w.recordFailure(ctx, tx, t.row, err, t.now)
+	})
+	if recordErr != nil && !errors.Is(recordErr, ErrNotInState) {
+		return t, errors.Join(err, recordErr)
+	}
+	return t, nil
+}
+
+// inTx runs fn inside its own transaction, with its door set for the length
+// of it, and commits.
 //
 // door is the Postgres session variable that licenses the outbox's own
 // staff/practice_memberships (or equivalent) SELECT policies for reading
@@ -51,7 +110,9 @@ const DrainWorkerTimeout = 30 * time.Second
 // door is a compile-time constant a Registration names, never request
 // data, so building it into SQL carries no injection risk -- the same
 // reasoning Worker.Table already rests on.
-func runOutbox(ctx context.Context, db *sql.DB, worker Processor, door string) error {
+func inTx(ctx context.Context, db *sql.DB, door string, fn func(context.Context, *sql.Tx) error) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), RowTimeout)
+	defer cancel()
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("outbox: begin: %w", err)
@@ -70,7 +131,7 @@ func runOutbox(ctx context.Context, db *sql.DB, worker Processor, door string) e
 		}
 	}
 
-	if err := worker.ProcessPending(ctx, tx); err != nil {
+	if err := fn(ctx, tx); err != nil {
 		return fmt.Errorf("outbox: process pending: %w", err)
 	}
 
@@ -88,8 +149,8 @@ func runOutbox(ctx context.Context, db *sql.DB, worker Processor, door string) e
 // session, exactly as the per-outbox endpoints beside it do.
 //
 // Every outbox gets its turn regardless of what the ones before it did.
-// Each runs in its own transaction, so a worker that fails rolls back
-// only its own rows and the drain carries on to the next one, and each
+// Each runs in its own transactions, so a worker that fails rolls back
+// only its own work and the drain carries on to the next one, and each
 // failure is logged against the outbox it belongs to -- one job's
 // last-run status is now the only place thirteen outboxes report from,
 // and a broken one must not disappear into a green tick.

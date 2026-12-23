@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/csrf"
 	"doula-cloud/api/internal/httpcompress"
+	"doula-cloud/api/internal/internalauth"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/opsapi"
 	"doula-cloud/api/internal/stripemode"
@@ -34,6 +35,8 @@ type Deps struct {
 	GCPSpend spendSource
 	// Nil reads as not connected: there is no read key for Stripe's own fees.
 	StripeFees stripeFeeSource
+	// Who may call the check; nil refuses everyone.
+	Internal *internalauth.Guard
 }
 
 func (d Deps) legalHistory() []legal.Document {
@@ -83,6 +86,7 @@ func routes(d Deps) (http.Handler, []string) {
 func mount(d Deps) *router {
 	r := &router{mux: http.NewServeMux()}
 	handle(r, http.MethodGet, "/api/health", health(d.DB))
+	handle(r, http.MethodPost, "/api/internal/check", check(d.DB, d.Internal))
 	handle(r, http.MethodPost, "/api/session", signIn(d))
 	handle(r, http.MethodGet, "/api/session", withSession(d.DB, session()))
 	handle(r, http.MethodDelete, "/api/session", withSession(d.DB, signOut(d.DB)))

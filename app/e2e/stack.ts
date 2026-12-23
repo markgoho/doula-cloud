@@ -2192,6 +2192,7 @@ async function startOps() {
 			// A material version ops's walk publishes (#2486). doula-api's
 			// history does not hold it, so the walk deletes what it queued.
 			E2E_LEGAL_VERSIONS: JSON.stringify([OPS_LEGAL_VERSION]),
+			NOTIFICATION_WORKER_SECRET,
 			PORT: String(E2E_OPS_PORT)
 		}
 	});

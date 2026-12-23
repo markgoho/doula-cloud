@@ -37,7 +37,9 @@ An error counts as whatever its text can hold, not as "an error". Three kinds he
 | `internal/idempotency/router.go`:153, 179, 209, 222 | A route pattern or path parameter name, from source | No PHI |
 | `internal/mailsuppress/handlers.go`:120 | A failed Mailgun or database call. The Mailgun error held the request URL, which ends in the suppressed email address (a Client's or a Staff member's), and up to 4 KB of Mailgun's answer | Could carry PHI. Fixed |
 | `internal/message/push.go`:52 | Ids and a database error, through `pgerr.Loggable` | Could carry PHI. Fixed |
-| `internal/outbox/drain.go`:112 | The outbox's path and a worker's error, through `pgerr.Loggable`. A worker's error names row and Client ids, never an address | Could carry PHI. Fixed |
+| `internal/outbox/drain.go`:173 | The outbox's path and a worker's error, through `pgerr.Loggable`. A worker's error names row and Client ids, never an address | Could carry PHI. Fixed |
+| `internal/outbox/outbox.go`:451 | The Go type of a value a handler panicked with, never the value, and a stack trace | No PHI |
+| `internal/outbox/outbox.go`:460 | The outbox's table, the row's id, the attempt and the handler's error, through `pgerr.Loggable`. A refused email is recorded on the row and not logged | Could carry PHI. Fixed |
 | `internal/pagecursor/keyed.go`:28 | Unreachable: encoding strings cannot fail | No PHI |
 | `internal/payerenrollment/handlers.go`:231, 262, 351 | Ids and a database error, through `pgerr.Loggable` | Could carry PHI. Fixed |
 | `internal/payerenrollment/handlers.go`:315 | A payer or task id and the Stedi adapter's error: fixed text and a status | No PHI |
@@ -76,11 +78,12 @@ An error counts as whatever its text can hold, not as "an error". Three kinds he
 
 | Site in `api/` | What it writes | Verdict |
 | --- | --- | --- |
+| `cmd/ops/check.go`:66, 70, 72 | An outbox's table name with a count or a time | No PHI |
 | `cmd/ops/costs.go`:99 | A failed read of DoulaCloud's own costs: status, transport or parse error | No PHI |
 | `cmd/ops/dates.go`:13 | A failure to load data built into the binary (a time zone, the payer rates file) | No PHI |
 | `cmd/ops/legal.go`:137 | A price in cents and a Stripe error, through `stripeapi` | No PHI |
-| `cmd/ops/main.go`:30, 36, 109 | A startup failure, before any request | No PHI |
-| `cmd/ops/main.go`:32 | The port | No PHI |
+| `cmd/ops/main.go`:31, 37, 110 | A startup failure, before any request | No PHI |
+| `cmd/ops/main.go`:33 | The port | No PHI |
 | `cmd/ops/marginal.go`:129 | A failed read of DoulaCloud's own costs: status, transport or parse error | No PHI |
 | `cmd/ops/secondfactor.go`:177 | An Identity Platform error about a Staff login, asked by its opaque UID | No PHI |
 | `cmd/ops/system.go`:62, 67 | A Stripe error about the platform's own account, through `stripeapi` | No PHI |

@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/dbpool"
+	"doula-cloud/api/internal/internalauth"
 	"doula-cloud/api/internal/stackswitch"
 	"doula-cloud/api/internal/staticweb"
 	"doula-cloud/api/internal/stripemode"
@@ -126,6 +127,12 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 		Legal:                history,
 		GCPSpend:             spend,
 		StripeFees:           stripeFeeReader(getenv),
+		Internal: internalauth.New(internalauth.Config{
+			Audience: getenv("INTERNAL_OIDC_AUDIENCE"),
+			Callers:  strings.Split(getenv("INTERNAL_OIDC_CALLERS"), ","),
+			Validate: internalauth.GoogleValidator,
+			Secret:   getenv("NOTIFICATION_WORKER_SECRET"),
+		}),
 	})
 	handler = staticweb.MountDir(handler, getenv("WEB_ROOT"))
 	return &http.Server{

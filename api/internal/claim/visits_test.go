@@ -112,7 +112,7 @@ func TestSend_At2amRefusesToSendAgainAVisitMovedSinceItWasFrozen(t *testing.T) {
 	id := e.visit(visitDay, 45)
 	v := e.draft(id)
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 401, Message: msgDown})
+	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 400, Message: msgDown})
 	e.drain()
 	e.goesOn(id)
 
@@ -129,7 +129,7 @@ func TestSend_AWithdrawalIsSentAgainWhateverItsVisitSaysNow(t *testing.T) {
 	e := newEnv(t)
 	v := e.partlyPaid()
 	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
-	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 401, Message: msgDown})
+	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 400, Message: msgDown})
 	e.drain()
 	e.Exec(`UPDATE visits SET started_at = NULL, duration_minutes = NULL, scheduled_at = $2 WHERE id = $1`, v.Lines[0].VisitID, today.Add(time.Hour))
 

@@ -36,7 +36,10 @@ func TestEveryOutboxTableRecordsADeadLetterReason(t *testing.T) {
 		       EXISTS (SELECT 1 FROM pg_constraint con
 		                 JOIN pg_class rel ON rel.oid = con.conrelid
 		                WHERE rel.relname = d.table_name
-		                  AND con.conname = d.table_name || '_dead_letter_reason_check')
+		                  AND con.conname = d.table_name || '_dead_letter_reason_check'),
+		       EXISTS (SELECT 1 FROM information_schema.columns c
+		                WHERE c.table_schema = 'public' AND c.table_name = d.table_name
+		                  AND c.column_name = 'dead_lettered_at')
 		  FROM dead_letterable d
 		 ORDER BY d.table_name`)
 	if err != nil {
@@ -47,13 +50,16 @@ func TestEveryOutboxTableRecordsADeadLetterReason(t *testing.T) {
 	seen := 0
 	for rows.Next() {
 		var table, reasonType string
-		var constrained bool
-		if err := rows.Scan(&table, &reasonType, &constrained); err != nil {
+		var constrained, dated bool
+		if err := rows.Scan(&table, &reasonType, &constrained, &dated); err != nil {
 			t.Fatalf("scan: %v", err)
 		}
 		seen++
 		if reasonType != "outbox_dead_letter_reason" {
 			t.Errorf("%s.dead_letter_reason type = %q, want outbox_dead_letter_reason", table, reasonType)
+		}
+		if !dated {
+			t.Errorf("%s has no dead_lettered_at, so the operator's alert cannot see its failed rows", table)
 		}
 		if !constrained {
 			t.Errorf("%s has no %s_dead_letter_reason_check tying the reason to status", table, table)

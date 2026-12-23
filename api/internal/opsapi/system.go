@@ -85,6 +85,11 @@ type SystemView struct {
 	Signup     SignupView      `json:"signup"`
 }
 
+// CheckResult is how many outboxes the Scheduler's check found failing.
+type CheckResult struct {
+	Failing int `json:"failing"`
+}
+
 type SignupGateState struct {
 	OpenedAt *time.Time `json:"openedAt,omitzero"`
 }

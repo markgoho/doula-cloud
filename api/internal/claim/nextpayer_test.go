@@ -73,7 +73,7 @@ func (e *env) notSent() claim.View {
 func (e *env) sendGaveUp(v claim.View) claim.View {
 	e.T.Helper()
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	for range len(outbox.BackoffSchedule) {
+	for range outbox.MaxAttempts {
 		e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: msgSlow})
 		e.drain()
 		e.makeDue()

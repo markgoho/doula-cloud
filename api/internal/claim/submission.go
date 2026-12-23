@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json/v2"
 	"errors"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -116,8 +117,8 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 	return s, true, nil
 }
 
-// Worker files each queued Claim version with the clearinghouse. It retries a
-// transport failure on the outbox's schedule and nothing else: a refusal by
+// Worker files each queued Claim version with the clearinghouse. It retries
+// what another try could cure, on the outbox's schedule: a refusal by
 // the clearinghouse's own edits is an answer, recorded as Not sent.
 type Worker struct {
 	Client clearinghouse.Client
@@ -125,7 +126,7 @@ type Worker struct {
 }
 
 func (w Worker) inner() outbox.Worker {
-	return outbox.Worker{Now: w.Now, Table: TableSubmissions}
+	return outbox.Worker{Now: w.Now, Table: TableSubmissions, OnDeadLettered: recordFailed}
 }
 
 type pendingSubmission struct {
@@ -167,7 +168,7 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	}
 	req, err := buildSubmission(ctx, tx, p.practiceID, p.versionID)
 	if err != nil {
-		return w.giveUp(ctx, tx, inner, p, engagementID, err)
+		return giveUp(ctx, tx, inner, p, err)
 	}
 	lines, err := loadLines(ctx, tx, p.versionID)
 	if err != nil {
@@ -176,7 +177,7 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	}
 	at := clock.Into(ctx, func() time.Time { return now })
 	if err := filingHold(at, tx, statusInput{practiceID: p.practiceID, claimID: p.claimID, versionID: p.versionID, lines: lines}, p.delay); err != nil {
-		return w.giveUp(ctx, tx, inner, p, engagementID, err)
+		return giveUp(ctx, tx, inner, p, err)
 	}
 	req.DelayReasonCode = p.delay.code
 	refusal, err := statementRefusal(at, tx, p.practiceID, lines, req.Resubmission == nil || !req.Resubmission.Void)
@@ -185,21 +186,14 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		return err
 	}
 	if refusal != "" {
-		return w.giveUp(ctx, tx, inner, p, engagementID, errStatementLapsed)
+		return giveUp(ctx, tx, inner, p, errStatementLapsed)
 	}
 	receipt, err := w.Client.SubmitClaim(ctx, req)
 	if err != nil {
-		if !clearinghouse.IsRetryable(err) {
-			return w.giveUp(ctx, tx, inner, p, engagementID, err)
+		if !clearinghouse.IsRetryable(err) && !accountRefused(err) {
+			return wrap(inner.MarkDeadLetteredNow(ctx, tx, p.id, err.Error()))
 		}
-		if err := inner.MarkFailed(ctx, tx, p.id, p.attemptCount, err, now); err != nil {
-			// coverage:ignore reason: DB failure inside the outbox package
-			return wrap(err)
-		}
-		if p.attemptCount+1 >= len(outbox.BackoffSchedule) {
-			return w.recordFailed(ctx, tx, p, engagementID)
-		}
-		return nil
+		return wrap(inner.MarkFailed(ctx, tx, p.id, p.attemptCount, err, now))
 	}
 	outcome := outcomeAccepted
 	if !receipt.Accepted {
@@ -228,17 +222,44 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID, "problems": receipt.Problems})
 }
 
-func (w Worker) giveUp(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pendingSubmission, engagementID string, cause error) error {
-	if err := inner.MarkDeadLetteredNow(ctx, tx, p.id, cause.Error()); err != nil {
-		// coverage:ignore reason: DB failure inside the outbox package
-		return wrap(err)
-	}
-	return w.recordFailed(ctx, tx, p, engagementID)
+// accountRefused reports a failure of DoulaCloud's own key: every Claim meets
+// it until the key is put right, so none is given up on for it.
+func accountRefused(err error) bool {
+	var e *clearinghouse.Error
+	return errors.As(err, &e) &&
+		(e.Kind == clearinghouse.NotConfigured || e.Status == http.StatusUnauthorized || e.Status == http.StatusForbidden)
 }
 
-func (Worker) recordFailed(ctx context.Context, tx *sql.Tx, p pendingSubmission, engagementID string) error {
-	return recordFact(ctx, tx, p.practiceID, engagementID, activity.SystemActor(), activity.ActionClaimSendFailed,
-		map[string]any{diffClaimID: p.claimID, diffVersionID: p.versionID})
+// unfileable are the Claim's own faults, which no retry cures. Any other
+// error before the send is a failed read, and is tried again.
+var unfileable = []error{
+	errNoClearinghousePayer, errNoCharge, errNoRenderingNPI, errNoRenderingName, errNoLines, errStatementLapsed,
+	errWindowClosed, errLate, errClientErased,
+}
+
+func giveUp(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pendingSubmission, cause error) error {
+	if !slices.ContainsFunc(unfileable, func(fault error) bool { return errors.Is(cause, fault) }) {
+		return cause
+	}
+	return wrap(inner.MarkDeadLetteredNow(ctx, tx, p.id, cause.Error()))
+}
+
+func recordFailed(ctx context.Context, tx *sql.Tx, id string) error {
+	var practiceID, engagementID, claimID, versionID string
+	if err := tx.QueryRowContext(ctx, `SELECT practice_id, claim_id, version_id FROM claim_submissions WHERE id = $1`, id).Scan(&practiceID, &claimID, &versionID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_practice_id', $1, true)`, practiceID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT engagement_id FROM claims WHERE id = $1`, claimID).Scan(&engagementID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	return recordFact(ctx, tx, practiceID, engagementID, activity.SystemActor(), activity.ActionClaimSendFailed,
+		map[string]any{diffClaimID: claimID, diffVersionID: versionID})
 }
 
 var (

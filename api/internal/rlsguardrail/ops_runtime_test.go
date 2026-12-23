@@ -66,6 +66,7 @@ var wantDefinerFunctions = map[string][]string{
 		"ops_monthly_credits(timestamp with time zone,timestamp with time zone)",
 		"ops_open_signup_gate(uuid,timestamp with time zone)",
 		"ops_operator_log_names(uuid[],uuid[])",
+		"ops_outbox_retries_exhausted(timestamp with time zone)",
 		"ops_outbox_status(timestamp with time zone)",
 		"ops_signup_address_added_at(text)",
 		"ops_signup_allowlist(integer)",
