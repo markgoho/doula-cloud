@@ -334,17 +334,29 @@ func entities() []entity {
 			// is deliberately not selected here.
 			file:        "engagement_offer.csv",
 			description: "Every offer of employment or a contractor fee this Practice has made against a piece of work.",
-			header:      []string{"id", colEngagementID, colStaffID, "invitation_id", colEmploymentType, colAmountCents, "terms", "client_first_initial", "client_area", colDueDate, colState, "offered_by_staff_id", "offered_at", "expires_at", colDecidedBy, colDecidedAt, "access_code_attempts", "decline_reason", "access_code_sent_at", "decided_by_kind"},
+			header:      []string{"id", colEngagementID, colStaffID, "invitation_id", colEmploymentType, colAmountCents, "terms", "client_first_initial", "client_area", colDueDate, colState, "offered_by_staff_id", "offered_at", "expires_at", colDecidedBy, colDecidedAt, "access_code_attempts", "decline_reason", "access_code_sent_at", "decided_by_kind", "family_pick_id", "available_at", "family_met_on", "shown_at", "shown_by_staff_id"},
 			query: `SELECT o.id::text, o.engagement_id::text, o.staff_id::text, o.invitation_id::text,
 			               o.employment_type::text, o.amount_cents::text, o.terms, o.client_first_initial,
 			               o.client_area, o.due_date::text, o.state::text, o.offered_by::text, o.offered_at::text,
 			               o.expires_at::text, o.decided_by::text, o.decided_at::text, o.access_code_attempts::text,
 			               o.decline_reason,
-			               o.access_code_sent_at::text, o.decided_by_kind::text
+			               o.access_code_sent_at::text, o.decided_by_kind::text, o.family_pick_id::text,
+			               o.available_at::text, o.family_met_on::text, o.shown_at::text, o.shown_by::text
 			          FROM engagement_offers o
 			          JOIN engagements e ON e.id = o.engagement_id
 			         WHERE e.practice_id = $1
 			         ORDER BY o.offered_at`,
+		},
+		{
+			file:        "family_pick.csv",
+			description: "Each time the family was to pick the Doula for a piece of work: the day they decide by, who set it, and the Offer they picked.",
+			header:      []string{"id", colEngagementID, "family_decides_by", "runs_out_at", "opened_at", "opened_by_staff_id", "picked_offer_id", "picked_at"},
+			query: `SELECT fp.id::text, fp.engagement_id::text, fp.family_decides_by::text, fp.runs_out_at::text, fp.opened_at::text,
+			               fp.opened_by::text, fp.picked_offer_id::text, fp.picked_at::text
+			          FROM family_picks fp
+			          JOIN engagements e ON e.id = fp.engagement_id
+			         WHERE e.practice_id = $1
+			         ORDER BY fp.opened_at, fp.id`,
 		},
 		{
 			file:        "engagement_attachment.csv",

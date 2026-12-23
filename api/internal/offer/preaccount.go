@@ -21,9 +21,10 @@ import (
 // about work she has been offered: ADR-0008's four decidable facts --
 // Client first initial, general area, exact due date, her fee -- plus the
 // free-text terms, and nothing else. No Client name, no Engagement id, no
-// Practice name, no Contract figure. The read is a copy of the Offer row
-// alone; it joins no other table, which is what makes "the Offer is a
-// copy, never a view" true at the query level and not only in prose.
+// Practice name, no Contract figure. The read is a copy of the Offer row,
+// with the day of the set it is in; it joins no table that holds the Client,
+// which is what makes "the Offer is a copy, never a view" true at the query
+// level and not only in prose.
 type PreAccountOffer struct {
 	OfferID            string  `json:"offerId"`
 	State              State   `json:"state"`
@@ -33,6 +34,10 @@ type PreAccountOffer struct {
 	AmountCents        *int64  `json:"amountCents,omitempty"`
 	Terms              *string `json:"terms,omitempty"`
 	ExpiresAt          string  `json:"expiresAt"`
+	// GetsWork and FamilyDecidesBy are who gets the work and the day the
+	// family decides by when they pick (#4289).
+	GetsWork        GetsWork `json:"getsWork"`
+	FamilyDecidesBy string   `json:"familyDecidesBy,omitempty"`
 }
 
 // ReadHandler is the pre-account Offer read (#230), behind neither a
@@ -248,15 +253,16 @@ func resolveByToken(ctx context.Context, tx *sql.Tx, offerID, token, code string
 	var expiresAt time.Time
 	var dueDate sql.NullTime
 	var amountCents sql.NullInt64
-	var initial, area, terms, codeDigest sql.NullString
+	var initial, area, terms, codeDigest, decidesBy sql.NullString
 	var attempts int
 	err := tx.QueryRowContext(ctx,
 		`SELECT id, state::text, client_first_initial, client_area, due_date, amount_cents, terms,
-		        expires_at, access_code_digest, access_code_attempts
+		        expires_at, access_code_digest, access_code_attempts,
+		        (SELECT fp.family_decides_by::text FROM family_picks fp WHERE fp.id = family_pick_id)
 		   FROM engagement_offers WHERE id = $1`,
 		offerID,
 	).Scan(&o.OfferID, &o.State, &initial, &area, &dueDate, &amountCents, &terms,
-		&expiresAt, &codeDigest, &attempts)
+		&expiresAt, &codeDigest, &attempts, &decidesBy)
 	if errors.Is(err, sql.ErrNoRows) {
 		return PreAccountOffer{}, http.StatusNotFound, "", "offer not found"
 	}
@@ -289,6 +295,7 @@ func resolveByToken(ctx context.Context, tx *sql.Tx, offerID, token, code string
 	o.ExpiresAt = expiresAt.UTC().Format(time.RFC3339)
 	o.AmountCents = nullableInt64(amountCents)
 	o.Terms = nullableString(terms)
+	o.GetsWork, o.FamilyDecidesBy = getsWorkOf(decidesBy), decidesBy.String
 	// #230: the read lapses at once on any terminal state -- she opens
 	// the link in March and gets a closed Offer, not the Client's due
 	// date. The link keeps working; what it serves is the fact of the

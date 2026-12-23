@@ -14,10 +14,8 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
-	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffinvite"
-	"doula-cloud/api/internal/staffnotice"
 	"doula-cloud/api/internal/tasknudge"
 )
 
@@ -47,6 +45,11 @@ type CreateRequest struct {
 	ClientFirstInitial string `json:"clientFirstInitial"`
 	ClientArea         string `json:"clientArea"`
 	DueDate            string `json:"dueDate"`
+	// GetsWork answers "Who gets this work?", and FamilyDecidesBy is the day
+	// the family decides by when the family picks (#4289). Both may be left
+	// out while the Engagement has a live Offer: that Offer has answered.
+	GetsWork        GetsWork `json:"getsWork,omitempty"`
+	FamilyDecidesBy string   `json:"familyDecidesBy,omitempty"`
 }
 
 // CreateResponse identifies the Offer. It carries neither the Invitation
@@ -216,12 +219,14 @@ func requireOpenEngagement(ctx context.Context, tx *sql.Tx, engagementID string)
 // Engagement is over", which are a 404 and a 409.
 var errEngagementCompleted = errors.New("offer: engagement already completed")
 
+const msgWorkCompleted = "that work has completed"
+
 func writeEngagementErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		apierr.WriteError(w, "engagement not found", http.StatusNotFound)
 	case errors.Is(err, errEngagementCompleted):
-		apierr.WriteError(w, "that work has completed", http.StatusConflict)
+		apierr.WriteError(w, msgWorkCompleted, http.StatusConflict)
 	default:
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -233,12 +238,30 @@ func writeEngagementErr(w http.ResponseWriter, err error) {
 // minted first -- and converge on the same insert.
 func create(ctx context.Context, tx *sql.Tx, c staffauth.Call, req CreateRequest, f facts) (CreateResponse, int, apierr.Code, string, map[string]string) {
 	practiceID, engagementID, actorStaffID := c.PracticeID, c.EngagementID, c.StaffID
+	// Read once before the target, which can mint an Invitation that a
+	// refusal would leave behind, and again under the Engagement's lock.
+	if _, refused, err := resolveSet(ctx, tx, practiceID, engagementID, req); err != nil || refused != nil {
+		return refuseAnswer(refused)
+	}
 	target, status, code, msg, details := resolveTarget(ctx, tx, c, req)
 	if status != http.StatusOK {
 		return CreateResponse{}, status, code, msg, details
 	}
 	if status, msg := checkFee(target.employmentType, req.AmountCents); status != http.StatusOK {
 		return CreateResponse{}, status, apierr.CodeForStatus(status), msg, nil
+	}
+
+	isCompleted, err := lockEngagement(ctx, tx, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
+	}
+	if isCompleted {
+		return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, msgWorkCompleted, nil
+	}
+	set, refused, err := resolveSet(ctx, tx, practiceID, engagementID, req)
+	if err != nil || refused != nil {
+		return refuseAnswer(refused)
 	}
 
 	now := clock.Now(ctx)
@@ -251,52 +274,38 @@ func create(ctx context.Context, tx *sql.Tx, c staffauth.Call, req CreateRequest
 		msg, details := openOfferRefusal(target)
 		return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, msg, details
 	}
-	// An Offer to this target that has lapsed is not a duplicate, but its
-	// row still holds the slot in one_open_per_staff until the lapse is
-	// written down, so it is written down before the fresh one goes in.
-	if err := recordLapses(ctx, tx, byEngagementID, engagementID); err != nil {
+	if err := set.write(ctx, tx, engagementID, actorStaffID, now); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
 
 	// TransitionOffer: the row starts in the column's default, 'offered',
 	// sent and timed on the one clock its lapse is read on.
-	expiresAt := now.Add(Lifetime)
+	expiresAt := set.expiresAt(now)
 	var offerID string
 	if err := tx.QueryRowContext(ctx,
 		`INSERT INTO engagement_offers
 		     (engagement_id, staff_id, invitation_id, employment_type, amount_cents, terms,
-		      client_first_initial, client_area, due_date, offered_by, offered_at, expires_at, access_code_digest)
-		 VALUES ($1, $2, $3, $4::employment_type, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+		      client_first_initial, client_area, due_date, offered_by, offered_at, expires_at, access_code_digest, family_pick_id)
+		 VALUES ($1, $2, $3, $4::employment_type, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 		 RETURNING id`,
 		engagementID, target.staffID, target.invitationID, target.employmentType, req.AmountCents, f.terms,
-		f.clientFirstInitial, f.clientArea, f.dueDate, actorStaffID, now, expiresAt, target.accessCodeDigest,
+		f.clientFirstInitial, f.clientArea, f.dueDate, actorStaffID, now, expiresAt, target.accessCodeDigest, set.familyPickID,
 	).Scan(&offerID); err != nil {
-		if pgerr.IsUniqueViolationOn(err, "engagement_offers_one_open_per_staff") || pgerr.IsUniqueViolationOn(err, "engagement_offers_one_open_per_invitation") {
-			msg, details := openOfferRefusal(target)
-			return CreateResponse{}, http.StatusConflict, apierr.CodeConflict, msg, details
-		}
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 	}
-	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(actorStaffID), activity.ActionOfferSent, offerSentDiff(target.staffID), activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
-	}
-
 	if target.staffID.Valid {
-		if err := staffnotice.Queue(ctx, tx, staffnotice.Notice{
-			PracticeID:       practiceID,
-			RecipientStaffID: target.staffID.String,
-			Kind:             staffnotice.KindOfferReceived,
-			SubjectID:        offerID,
-			TriggeredBy:      actorStaffID,
-		}); err != nil {
+		if err := tellAsked(ctx, tx, c, offerID, target.staffID.String); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
 		}
 	}
 	if target.invitationID.Valid {
+		if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(actorStaffID), activity.ActionOfferSent, nil, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
+		}
 		if err := queue(ctx, tx, offerID, target.inviteToken, target.accessCode); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
@@ -315,6 +324,17 @@ func create(ctx context.Context, tx *sql.Tx, c staffauth.Call, req CreateRequest
 	return CreateResponse{OfferID: offerID, ExpiresAt: expiresAt.UTC().Format(time.RFC3339)}, http.StatusCreated, "", "", nil
 }
 
+// refuseAnswer answers a refusal of who gets the work, and a failure to read
+// it when refused is nil.
+func refuseAnswer(refused *answerRefusal) (CreateResponse, int, apierr.Code, string, map[string]string) {
+	if refused == nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil
+	}
+	msg, details := apierr.FieldDetails(refused.field, refused.msg)
+	return CreateResponse{}, refused.status, apierr.CodeForStatus(refused.status), msg, details
+}
+
 // openOfferRefusal says who already holds an open Offer, against the field
 // the sender named the target in.
 func openOfferRefusal(target offerTarget) (string, map[string]string) {
@@ -325,17 +345,16 @@ func openOfferRefusal(target offerTarget) (string, map[string]string) {
 }
 
 // hasOpenOffer reports whether target already holds an Offer on
-// engagementID that is open at now (offer_open_at). 00030's two partial
-// unique indexes enforce this, and create answers a violation of them the
-// same way; it is read first because a violation aborts the transaction,
-// and with it the stored answer to an Idempotency-Key. A lapsed Offer is not open
-// whether or not its lapse has been written down yet.
+// engagementID that is live at now (offer_live_at). It is read under the
+// Engagement's lock, so 00030's two partial unique indexes, which enforce the
+// same thing, are never what refuses a second Offer: a violation would abort
+// the transaction, and with it the stored answer to an Idempotency-Key.
 func hasOpenOffer(ctx context.Context, tx *sql.Tx, engagementID string, target offerTarget, now time.Time) (bool, error) {
 	var open bool
 	err := tx.QueryRowContext(ctx,
 		`SELECT EXISTS(
 			SELECT 1 FROM engagement_offers
-			WHERE engagement_id = $1 AND offer_open_at(state, expires_at, $4)
+			WHERE engagement_id = $1 AND offer_live_at(state, expires_at, $4)
 			  AND (staff_id = $2 OR invitation_id = $3)
 		)`,
 		engagementID, target.staffID, target.invitationID, now,
@@ -347,13 +366,10 @@ func hasOpenOffer(ctx context.Context, tx *sql.Tx, engagementID string, target o
 	return open, nil
 }
 
-// offerSentDiff names the Doula an Offer went to when she is already Staff of
-// the Practice (#3105); an Offer to someone not yet on it names no one.
-func offerSentDiff(staffID sql.NullString) []byte {
-	if !staffID.Valid {
-		return nil
-	}
-	encoded, err := json.Marshal(map[string]string{activity.DiffKeyAttachedStaffID: staffID.String})
+// offerSentDiff names the Doula an Offer went to when they are already Staff
+// of the Practice (#3105); an Offer to someone not yet on it names no one.
+func offerSentDiff(staffID string) []byte {
+	encoded, err := json.Marshal(map[string]string{activity.DiffKeyAttachedStaffID: staffID})
 	if err != nil {
 		// coverage:ignore reason: a map of strings always marshals
 		return nil

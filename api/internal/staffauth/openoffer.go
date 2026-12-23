@@ -48,7 +48,7 @@ func openOffers(ctx context.Context, tx *sql.Tx, practiceID, holderID string) ([
 		   FROM engagement_offers o
 		   JOIN engagements e ON e.id = o.engagement_id
 		   JOIN clients c ON c.id = e.client_id
-		  WHERE e.practice_id = $1 AND (o.staff_id = $2 OR o.invitation_id = $2) AND offer_open_at(o.state, o.expires_at, $3)
+		  WHERE e.practice_id = $1 AND (o.staff_id = $2 OR o.invitation_id = $2) AND offer_live_at(o.state, o.expires_at, $3)
 		  ORDER BY o.offered_at, o.id`,
 		practiceID, holderID, clock.Now(ctx),
 	)

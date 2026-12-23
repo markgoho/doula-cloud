@@ -142,6 +142,7 @@ func offerBody(staffID string, amountCents int64) offer.CreateRequest {
 		ClientFirstInitial: "R",
 		ClientArea:         testClientArea,
 		DueDate:            time.Now().AddDate(0, 3, 0).Format(time.DateOnly),
+		GetsWork:           offer.GetsWorkFirstYes,
 	}
 }
 
@@ -156,6 +157,7 @@ func emailOfferBody(email string, amountCents *int64) offer.CreateRequest {
 		ClientFirstInitial: "R",
 		ClientArea:         testClientArea,
 		DueDate:            time.Now().AddDate(0, 3, 0).Format(time.DateOnly),
+		GetsWork:           offer.GetsWorkFirstYes,
 	}
 }
 

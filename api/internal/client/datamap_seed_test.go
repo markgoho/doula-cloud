@@ -101,6 +101,10 @@ var seedStatements = []string{
 	 VALUES ({id10}, {engagement}, {staff}, 'contractor', {staff}, '2027-01-01Z', 100, 'zz:engagement_offers.terms',
 	     'zz:engagement_offers.client_first_initial', 'zz:engagement_offers.client_area', '2026-09-09', 'zz:engagement_offers.access_code_digest',
 	     'declined', '2026-12-01Z', {staff}, 'staff', 'zz:engagement_offers.decline_reason')`,
+	`INSERT INTO family_picks (id, engagement_id, family_decides_by, runs_out_at, opened_at, opened_by)
+	 VALUES ({id22}, {engagement}, '2026-01-02', '2026-01-03Z', '2026-01-01Z', {staff})`,
+	`INSERT INTO doula_pick_notice_outbox (practice_id, family_pick_id, triggered_by_staff_id, next_attempt_at, created_at, last_error, sent_to_address)
+	 VALUES ({practice}, {id22}, {staff}, {time}, {time}, 'zz:doula_pick_notice_outbox.last_error', 'zz:doula_pick_notice_outbox.sent_to_address')`,
 	`INSERT INTO engagement_offer_outbox (offer_id, last_error, access_code)
 	 VALUES ({id10}, 'zz:engagement_offer_outbox.last_error', 'zz:engagement_offer_outbox.access_code')`,
 	`INSERT INTO messages (id, engagement_id, sender_type, sender_id, body, attachment_object_path, attachment_content_type, attachment_filename, attachment_byte_size)
@@ -243,7 +247,7 @@ func seedDataTables(t *testing.T, db *testdb.DB, practiceID, staffID string, mor
 		"{engagement}", "'e1000000-0000-4000-8000-000000000001'",
 		"{login}", seedLogin, "{email}", seedEmail, "{pcn}", seedPCN, "{time}", seedTime, "{dead}", seedDeadCause,
 	}
-	for i := 21; i > 0; i-- {
+	for i := 22; i > 0; i-- {
 		n := strings.Repeat("0", 12-len(itoa(i))) + itoa(i)
 		pairs = append(pairs, "{id"+itoa(i)+"}", "'a1000000-0000-4000-8000-"+n+"'")
 	}

@@ -23,6 +23,7 @@ const (
 var roleFreeWriteRoutes = map[string]string{
 	"POST /api/practices/{practiceId}/offers/{offerId}/accept":       reasonOwnOffer,
 	"POST /api/practices/{practiceId}/offers/{offerId}/decline":      reasonOwnOffer,
+	"POST /api/practices/{practiceId}/offers/{offerId}/available":    reasonOwnOffer,
 	"POST /api/practices/{practiceId}/push-subscriptions":            reasonOwnBrowser,
 	"POST /api/practices/{practiceId}/push-subscriptions/unregister": reasonOwnBrowser,
 

@@ -228,6 +228,11 @@ var dataTables = []DataTable{
 		ExportFile: "engagement_offer.csv",
 		Omitted:    map[string][]string{credential: {"access_code_digest"}},
 	},
+	{
+		Name:       "family_picks",
+		Stays:      followsEngagement,
+		ExportFile: "family_pick.csv",
+	},
 	outboxTable("engagement_request_outbox", nil),
 	{
 		Name:       "invoices",
@@ -400,6 +405,7 @@ var dataTables = []DataTable{
 		NotExported: "a mirror of claim_visit.csv and superbill_line.csv, kept for its unique index",
 	},
 	noticeTable("visit_request_notice_outbox"),
+	noticeTable("doula_pick_notice_outbox"),
 	{
 		Name:       "claim_payment_lines",
 		Erased:     []string{"adjustments"},

@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/clientfieldtemplate"
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contracts"
+	"doula-cloud/api/internal/doulapick"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/export"
@@ -79,6 +80,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	handoff.Mount(g, ir)
 	message.Mount(g, ir, d.DB, d.Store, d.Pusher)
 	visitrequest.Mount(g, ir, d.DB)
+	doulapick.Mount(ir, d.DB)
 	visitlist.Mount(g, ir, d.DB)
 	plans.Mount(g, ir, d.DB)
 	clientfieldtemplate.Mount(g, ir)

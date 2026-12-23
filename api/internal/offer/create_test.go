@@ -298,6 +298,7 @@ func TestCreateHandler_Validation(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			tc.body.GetsWork = offer.GetsWorkFirstYes
 			expectStatus(t, do(t, http.MethodPost, f.offersURL(), f.ownerSession, tc.body), tc.want)
 		})
 	}

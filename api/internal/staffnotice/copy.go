@@ -20,6 +20,18 @@ func offerReceivedText(link string, expiresAt time.Time) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// offerClosedSubject and offerClosedText are the mail to a Doula when another
+// is booked for work they were offered (#4289). ADR-0009 as offerReceivedText
+// keeps it, and it does not name who was booked.
+const offerClosedSubject = "Work you were offered on DoulaCloud has gone to someone else"
+
+func offerClosedText(link string) string {
+	return "Hello,\n\n" +
+		"Work you were offered at your practice on DoulaCloud has gone to someone else. This link opens your offers at that practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 // putOnEngagementSubject and putOnEngagementText are the mail to a Doula
 // someone else added to an Engagement (#2403). ADR-0009 kept on
 // 2026-11-01: no Client, colleague or Practice; the Engagement page,
