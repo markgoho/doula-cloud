@@ -41,9 +41,7 @@ type SignContractRequest struct {
 // Practice's zone, and the consent she checked (#2214) -- to PDF and
 // uploads it to store before persisting -- the permanent,
 // never-re-rendered record of what the Client actually saw and agreed
-// to (#71). The Contract is locked before its status is read and until the
-// commit, so of two signatures at once the second is refused before it
-// renders or stores anything (#4229). The status check
+// to (#71). Mirrors PostSendContractHandler's shape: the status check
 // above is what gates the transition; the contracts_client_sign RLS
 // policy (00018_contracts_signing.sql) is the backstop that keeps the
 // UPDATE itself scoped to a 'sent' Contract on the caller's own Engagement
@@ -133,10 +131,8 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 	})
 }
 
-// lockForSigning holds the Client's Contract until tx ends and returns it as
-// the lock found it. Row security lets a Client lock a Sent Contract only
-// (contracts_client_sign), so no row means it has left Sent, which it never
-// returns to, and it is read as it now stands.
+// Row security lets a Client lock a Sent Contract only
+// (contracts_client_sign), so no locked row means it has left Sent.
 func lockForSigning(ctx context.Context, tx *sql.Tx, contractID string) (contractRow, error) {
 	if err := holdOwnRecord(ctx, tx); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -149,9 +145,8 @@ func lockForSigning(ctx context.Context, tx *sql.Tx, contractID string) (contrac
 	return ct, err
 }
 
-// holdOwnRecord takes the share locks the Client's Activity entry needs on
-// the Practice and the Client before the Contract is locked, the order
-// Erasure takes them in. The other way round the two deadlock (#4229).
+// holdOwnRecord must run before the Contract is locked: see lockContractRow's
+// lock order.
 func holdOwnRecord(ctx context.Context, tx *sql.Tx) error {
 	if _, err := tx.ExecContext(ctx, `SELECT client_hold_own_record()`); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

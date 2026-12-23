@@ -531,9 +531,6 @@ const (
 	lockContractRow = ` FOR NO KEY UPDATE`
 )
 
-// lockContract is fetchContract with the row held until tx ends, for an act
-// that depends on what it reads: it waits for any other such act and then
-// reads what that one left.
 func lockContract(ctx context.Context, tx *sql.Tx, engagementID string) (contractRow, error) {
 	return scanContract(tx.QueryRowContext(ctx, currentContractQuery+lockContractRow, engagementID))
 }
@@ -564,8 +561,6 @@ func contractHandler(fn contractAct, opts ...staffauth.Option) apierr.Endpoint[C
 	return contractHandlerReading(requireContract, fn, opts...)
 }
 
-// lockedContractHandler is contractHandler for a route whose write depends on
-// the Contract it read, so the Contract is locked first.
 func lockedContractHandler(fn contractAct, opts ...staffauth.Option) apierr.Endpoint[ContractResponse] {
 	return contractHandlerReading(requireLockedContract, fn, opts...)
 }
@@ -589,8 +584,6 @@ func requireContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagem
 	return ct, contractRead(w, err)
 }
 
-// requireLockedContract is lockContract for a handler, answering as
-// requireContract does.
 func requireLockedContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID string) (contractRow, bool) {
 	ct, err := lockContract(r.Context(), tx, engagementID)
 	return ct, contractRead(w, err)

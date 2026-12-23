@@ -23,9 +23,8 @@ import (
 // the same statement that writes the new amount, rather than a SELECT
 // first and a second UPDATE -- there is no window in which a concurrent
 // override could slip in between reading "before" and writing "after".
-// The UPDATE asks the status and the override again: after waiting on a
-// signature or an override, Postgres rechecks only the UPDATE's own WHERE
-// against the new row, never the CTE's (#4229).
+// The UPDATE repeats the status and override filters because, after a lock
+// wait, Postgres rechecks only its own WHERE, never the CTE's (#4229).
 // != $3 in the CTE's WHERE also makes this idempotent the same way
 // PutRateHandler's own caller-facing write is: a rate "changed" to the
 // value it already held never reaches here at all (PutRateHandler only

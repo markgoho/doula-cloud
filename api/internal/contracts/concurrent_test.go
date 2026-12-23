@@ -102,7 +102,6 @@ func (e *env) awaitLockWaiters(want int) {
 
 // jscpd:ignore-end
 
-// putRecorder is a store that keeps every document put in it.
 type putRecorder struct {
 	objectstore.ObjectStore
 
@@ -124,8 +123,6 @@ func (s *putRecorder) Put(ctx context.Context, path, contentType string, r io.Re
 	return nil
 }
 
-// raceEnv is an Owner at the screen, an Admin beside the Owner, and a Client
-// who can sign in.
 type raceEnv struct {
 	*env
 
@@ -195,7 +192,6 @@ func (e *raceEnv) requireNoneQueued() {
 	}
 }
 
-// requireRefused wants a 409, and the answer the same request gets once the race is over.
 func requireRefused(t *testing.T, got raceAnswer, again act) {
 	t.Helper()
 	later := again()
@@ -211,8 +207,6 @@ func requireWon(t *testing.T, got raceAnswer, want int) {
 	}
 }
 
-// requireOnlyFirstSignature wants every trace of a signature to be the first
-// signer's: the row, the one stored document and the one Activity entry.
 func (e *raceEnv) requireOnlyFirstSignature() {
 	e.T.Helper()
 	row := e.signRow()
@@ -253,8 +247,6 @@ func (e *raceEnv) requireOnlyFirstSignature() {
 	}
 }
 
-// TestSign_TwoAtOnce is #4229: one Contract signed twice at one moment, under
-// two names and two Idempotency-Keys.
 func TestSign_TwoAtOnce(t *testing.T) {
 	e := newRaceEnv(t)
 	e.seedContract(statusSent)
@@ -268,8 +260,6 @@ func TestSign_TwoAtOnce(t *testing.T) {
 	e.requireNoneQueued()
 }
 
-// signedFirst races a signature with a rival that came just after it, and
-// wants both to work.
 func signedFirst(t *testing.T, rival func(e *raceEnv) act) *raceEnv {
 	t.Helper()
 	e := newRaceEnv(t)
@@ -285,8 +275,6 @@ func signedFirst(t *testing.T, rival func(e *raceEnv) act) *raceEnv {
 	return e
 }
 
-// TestSign_AgainstAnErasure proves the two acts that end a Sent Contract, a
-// signature and the Client's Erasure, take turns and never deadlock.
 func TestSign_AgainstAnErasure(t *testing.T) {
 	t.Run("signed first", func(t *testing.T) {
 		e := signedFirst(t, (*raceEnv).erases)
@@ -312,7 +300,25 @@ func TestSign_AgainstAnErasure(t *testing.T) {
 	})
 }
 
-// TestOpen_AgainstAnErasure is the Client's other write to a Sent Contract.
+func TestClientHoldOwnRecord_LocksThePracticeAndTheClient(t *testing.T) {
+	e := newRaceEnv(t)
+	tx := e.DB.BeginAs(t, testdb.Client(e.Engagement.Client.ID))
+	free := func(table, id string) int {
+		return testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM (SELECT 1 FROM `+table+` WHERE id = $1 FOR UPDATE SKIP LOCKED) free`, id)
+	}
+	if free("practices", e.Practice.ID) != 1 || free("clients", e.Engagement.Client.ID) != 1 {
+		t.Fatal("a row is locked before the hold")
+	}
+
+	if _, err := tx.ExecContext(t.Context(), `SELECT client_hold_own_record()`); err != nil {
+		t.Fatalf("hold: %v", err)
+	}
+
+	if free("practices", e.Practice.ID) != 0 || free("clients", e.Engagement.Client.ID) != 0 {
+		t.Error("the hold left the Practice or the Client free to lock")
+	}
+}
+
 func TestOpen_AgainstAnErasure(t *testing.T) {
 	e := newRaceEnv(t)
 	e.seedContract(statusSent)
@@ -326,8 +332,6 @@ func TestOpen_AgainstAnErasure(t *testing.T) {
 	e.requireStatus(statusVoided)
 }
 
-// TestSign_AgainstARateChange proves a signed Contract keeps the price its
-// Signed PDF states, whichever act came first.
 func TestSign_AgainstARateChange(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
@@ -364,8 +368,6 @@ func TestSign_AgainstARateChange(t *testing.T) {
 	}
 }
 
-// TestAmount_AgainstARateChange proves an amount set by hand survives a rate
-// change that was waiting on it.
 func TestAmount_AgainstARateChange(t *testing.T) {
 	e := newRaceEnv(t)
 	testdb.SeedPracticeRate(t, e.DB, e.Practice.ID, "birth", 15000)
@@ -383,8 +385,6 @@ func TestAmount_AgainstARateChange(t *testing.T) {
 	e.requireActivity("contract_amount_repriced", 0)
 }
 
-// TestSign_AgainstAVoid proves a void waits for the signature it depends on,
-// and that neither act undoes the other's record.
 func TestSign_AgainstAVoid(t *testing.T) {
 	t.Run("signed first", func(t *testing.T) {
 		e := signedFirst(t, func(e *raceEnv) act { return e.voids(e.SignedIn) })
@@ -408,8 +408,6 @@ func TestSign_AgainstAVoid(t *testing.T) {
 	})
 }
 
-// TestSend_AgainstEveryRival proves a Contract is sent once, as it stood, and
-// that whatever meets it a moment later is told it is sent.
 func TestSend_AgainstEveryRival(t *testing.T) {
 	const emptiedValues = `{"values":{"client_name":""}}`
 	for _, tc := range []struct {
@@ -450,8 +448,6 @@ func TestSend_AgainstEveryRival(t *testing.T) {
 	}
 }
 
-// TestSend_AfterAnEditThatEmptiesIt proves a send that waited on an edit
-// checks what the edit left, not what it read before.
 func TestSend_AfterAnEditThatEmptiesIt(t *testing.T) {
 	e := newRaceEnv(t)
 	e.seedFilledDraft()
@@ -463,8 +459,6 @@ func TestSend_AfterAnEditThatEmptiesIt(t *testing.T) {
 	e.requireNothingSent()
 }
 
-// TestSend_AgainstAnErasure proves neither order leaves a Contract out for a
-// Client who is gone.
 func TestSend_AgainstAnErasure(t *testing.T) {
 	for _, erasedFirst := range []bool{false, true} {
 		t.Run(fmt.Sprintf("erased first %t", erasedFirst), func(t *testing.T) {
@@ -492,7 +486,6 @@ func TestSend_AgainstAnErasure(t *testing.T) {
 	}
 }
 
-// TestVoid_AgainstEveryRival proves a Contract is voided once, by one person.
 func TestVoid_AgainstEveryRival(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -522,8 +515,6 @@ func TestVoid_AgainstEveryRival(t *testing.T) {
 	}
 }
 
-// TestVoid_ClosesARequestMadeAMomentBefore proves a request that got in first
-// is answered by the void that follows it.
 func TestVoid_ClosesARequestMadeAMomentBefore(t *testing.T) {
 	e := newRaceEnv(t)
 	_, _ = seedSignedContract(t, e.DB, e.Engagement.ID)
@@ -539,8 +530,6 @@ func TestVoid_ClosesARequestMadeAMomentBefore(t *testing.T) {
 	}
 }
 
-// TestVoidRequest_AnsweredTwiceAtOnce proves a request gets one answer, and
-// its asker one notice.
 func TestVoidRequest_AnsweredTwiceAtOnce(t *testing.T) {
 	declining := func(as func(e *raceEnv) reqtest.Option) func(e *raceEnv, id string) act {
 		return func(e *raceEnv, id string) act {
