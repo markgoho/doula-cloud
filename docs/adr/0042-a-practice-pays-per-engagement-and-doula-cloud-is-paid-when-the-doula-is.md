@@ -84,3 +84,5 @@ Weighed for: *Software as a Science*'s advice to sell a year of the current pric
 - The first price review is a calendar fact for the second quarter of 2027. A rise, if one comes, gives sixty days' notice by email with its reason.
 - The competitor dossier's figures are not in the repo and this ADR does not repeat them; the founder holds the artifact.
 - Where a later grilling session on another theme touches the price, the Credits, or the card, this ADR is the record it tests against, and a change lands as a superseding ADR, not an edit here.
+
+**Amended, 2026-12-23 ([#4251](https://github.com/markgoho/doula-cloud/issues/4251)):** The price for each Engagement does not change with the number of babies: twins are one birth and one Credit. Where this document says "family" for what is paid for, read "Engagement". A family that comes back for another birth, or buys postpartum care on its own, uses another Credit.

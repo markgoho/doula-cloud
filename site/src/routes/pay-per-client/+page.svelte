@@ -40,7 +40,8 @@ to put a name down.
 		</p>
 		<p>
 			You use the Credit the day you start work with a client. If a client comes back for another
-			baby, that's a new Credit. So is postpartum care you sell and start on its own.
+			baby, that's a new Credit. Twins are one birth, so that's one Credit. Postpartum care you sell
+			and start on its own is a new Credit too.
 		</p>
 		<p>Sales tax is added where it applies.</p>
 	</PageSection>

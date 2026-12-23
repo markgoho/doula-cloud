@@ -27,7 +27,7 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	// nothing else, so the real ledger reads as Welcome credits.
 	await expect(
 		page.getByText(
-			'Adding a Client is free. Starting work with a Client uses 1 Credit, and this Practice has 3 Welcome credits.',
+			'Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own. This Practice has 3 Welcome credits.',
 			{ exact: true }
 		)
 	).toBeVisible();

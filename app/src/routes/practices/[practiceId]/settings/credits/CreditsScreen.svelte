@@ -148,7 +148,7 @@
 			<ErrorSummary errors={purchaseSubmission.errors} />
 		{/if}
 		<!-- A count of Credits, GOV.UK's 4-character step (#1216). -->
-		<LabeledField id={quantityId} label="Credits to buy" error={purchaseSubmission.errorFor(quantityId)} width={4}>
+		<LabeledField id={quantityId} label="Credits to buy" hint="Each covers one birth, or postpartum care on its own." error={purchaseSubmission.errorFor(quantityId)} width={4}>
 			{#snippet children({ id, describedBy, invalid, width })}
 				<TextInput
 					{id}

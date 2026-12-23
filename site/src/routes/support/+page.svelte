@@ -62,8 +62,9 @@ password, no cookie and no JavaScript.
 
 	<PageSection heading="What we sell">
 		<p>
-			Practices buy <strong>Credits</strong>. One Credit covers one client engagement — a single client
-			relationship, from intake through the end of care.
+			Practices buy <strong>Credits</strong>. One Credit covers one birth, with the visits before
+			and after it. Postpartum care sold and started on its own uses a Credit too, even after a birth
+			the practice took on.
 		</p>
 		<p>
 			Credits do not expire. There is no subscription and no recurring charge: a practice buys Credits

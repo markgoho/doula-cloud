@@ -50,7 +50,7 @@ const subject = "DoulaCloud: your 3 Welcome credits are still there"
 func text(link string) string {
 	return "Hello,\n\n" +
 		"Your Practice on DoulaCloud is two weeks old, and its 3 Welcome credits are still there.\n\n" +
-		"Adding a Client is free. Starting work with a Client uses 1 Credit.\n\n" +
+		"Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own.\n\n" +
 		"Start with a Client here:\n" +
 		link + "\n\n" +
 		"This is the only email about it. If you have questions, reply to this email.\n"

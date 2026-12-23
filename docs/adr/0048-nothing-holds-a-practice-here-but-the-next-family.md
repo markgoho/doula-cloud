@@ -99,3 +99,5 @@ Held from the books' agreements without a question: narrow first, honored by Roc
 - The founder answers `hello@doula.cloud` himself through the pilot and the first year, with no ticket system and no bot in front of him; #1378 sets the hours and what happens when he cannot answer.
 - #994's guide gains one past-tense question for the agency owner: the last time one of her contractor Doulas also worked for another agency. Nothing is built to grow the login across Practices, and no directory, "find a doula" or presence signal exists.
 - Where a later grilling session on another theme touches what keeps a Practice, what a competitor can copy, or what a feature is built for, this ADR is the record it tests against.
+
+**Amended, 2026-12-23 ([#4251](https://github.com/markgoho/doula-cloud/issues/4251)):** Where this document says a family costs or is worth a Credit, read "Engagement": one birth, however many babies, or postpartum care sold and started on its own.

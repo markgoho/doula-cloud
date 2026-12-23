@@ -54,7 +54,7 @@ DoulaCloud has no App Store or Play Store app. It is a web app, and you add it t
 
 ## What we sell
 
-Practices buy **Credits**. One Credit covers one client engagement — a single client relationship, from intake through the end of care.
+Practices buy **Credits**. One Credit covers one birth, with the visits before and after it. Postpartum care sold and started on its own uses a Credit too, even after a birth the practice took on.
 
 Credits do not expire. There is no subscription and no recurring charge: a practice buys Credits when it wants them, and is charged nothing in between.
 
@@ -85,7 +85,7 @@ Email **hello@doula.cloud**. That address reaches a person, and it is also where
 | *"DoulaCloud is practice-management software for doulas and doula agencies…"* | Stripe's minimum: the business name and a description of the goods or services. Without it the account cannot be activated at all. |
 | *"DoulaCloud is not a payment service… never receives or holds a practice's money."* | Connect Terms §3.4(b). Also puts [#383](https://github.com/markgoho/doula-cloud/issues/383)'s money-transmission ruling somewhere a regulator or a Practice's lawyer can read it without asking. |
 | *"DoulaCloud opens in January 2027 as a beta. Things will change as I hear from doulas…"* | Pre-empts the reviewer's real question — why does a product that is not available need live payments? |
-| *"One Credit covers one client engagement…"* | A refund policy must name what is being refunded. Publicly answers [#286](https://github.com/markgoho/doula-cloud/issues/286). |
+| *"One Credit covers one birth…"* | A refund policy must name what is being refunded. Publicly answers [#286](https://github.com/markgoho/doula-cloud/issues/286). |
 | *"…at the price paid for them…"* | Credits rise in price over time. Refunding at today's price would let a Practice profit on an unused balance. |
 | *"…to the original payment method."* | A refund check that sits uncashed becomes escheatable property in its own right under [APL §1315(1-a)](https://www.nysenate.gov/legislation/laws/ABP/1315). |
 | *"To ask for a refund, email us."* | A refund the platform initiates inherits the original balance's dormancy date; one issued on the Practice's recorded request restarts the clock. |

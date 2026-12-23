@@ -682,8 +682,8 @@
 			/>
 			<Text
 				text={landing?.credit && landing.credit !== 'unavailable'
-					? `Adding a Client is free. Starting work with a Client uses 1 Credit, and this Practice has ${landing.credit.count}.`
-					: "Adding a Client is free. Starting work with a Client uses 1 of the Practice's Credits."}
+					? `Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own. This Practice has ${landing.credit.count}.`
+					: 'Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own.'}
 			/>
 		{/if}
 	</stack-l>
