@@ -1,10 +1,5 @@
 const PAUSE_MS = 250;
 
-/**
- * A search over rows already read: it applies once the typing pauses, and at
- * once when cleared. Construct it while a component initializes: it runs an
- * effect.
- */
 export class SettledSearch {
 	#settled = $state('');
 	typed = $state('');

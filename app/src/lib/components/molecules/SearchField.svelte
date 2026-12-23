@@ -1,16 +1,3 @@
-<!--
-	A list's search, in the one shape every list draws it (#4344): a label
-	that is always visible, beside the field where the row holds both and
-	above it where it does not, and a clear control once there is text.
-
-	`page` is for a search the list sends when asked: the magnifier at the
-	field's end is its submit button, and Enter submits too. `list` applies
-	as a person types, so its magnifier is decoration. The pause before it
-	applies is the caller's own, since each list reads its results its own way.
-
-	`result` is what the search found, in a few words, and is announced once
-	the person has typed or cleared.
--->
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -20,13 +7,7 @@
 		value: string;
 		onInput: (value: string) => void;
 		size?: 'page' | 'list';
-		/**
-		The `page` size's send. It owns `preventDefault()`.
-		*/
 		onSubmit?: (event: SubmitEvent) => void;
-		/**
-		Runs after the clear control has emptied the field.
-		*/
 		onClear?: () => void;
 		result?: string;
 	}
@@ -98,8 +79,6 @@
 			color: var(--color-on-surface);
 		}
 
-		/* The narrowest a name is worth typing into beside two 44px targets;
-		   under it the field takes the line below its label. */
 		.field {
 			flex: 1 1 calc(28 * var(--digit-width));
 			min-inline-size: 0;

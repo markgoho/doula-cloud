@@ -26,22 +26,13 @@ export function isSearchShown({ count, hasNextPage = false, isSearching = false 
 }
 
 export interface SearchResultWordsInput {
-	/**
-	 * How many results are drawn.
-	 */
 	count: number;
 	one: string;
 	many: string;
 	none: string;
-	/**
-	 * The count is of a page of a longer list, so it claims no total.
-	 */
 	hasMore?: boolean;
 }
 
-/**
- * What a search announces when its results change.
- */
 export function searchResultWords({ count, one, many, none, hasMore = false }: SearchResultWordsInput): string {
 	if (count === 0 && !hasMore) return none;
 	const words = `${count} ${count === 1 ? one : many}`;

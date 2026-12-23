@@ -404,7 +404,6 @@
 	}
 	// jscpd:ignore-end
 
-	// The result line is a new element after an empty result, which a screen reader may not announce.
 	let isClearedFromNothing = $state(false);
 	function clearName() {
 		if (appliedName === '') return;
@@ -694,7 +693,6 @@
 {/snippet}
 
 {#snippet searchField()}
-	<!-- Held on the search the rows on screen were read with, so clearing it cannot take the field away before the list is back. -->
 	{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' || shown.name !== '' || draftName !== '' })}
 		<div bind:this={nameField}>
 			<SearchField

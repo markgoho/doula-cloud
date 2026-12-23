@@ -137,16 +137,7 @@ export interface Properties {
 	 * magnifying glass at its start.
 	 */
 	pill?: boolean;
-	/*
-	 * A pill with no glass at its start, where the glass is the button
-	 * at its end.
-	 */
 	isGlassless?: boolean;
-	/*
-	 * Controls inside the pill's end. `endTargets` is how many 44px
-	 * targets the field keeps room for, drawn or not, so a control that
-	 * appears moves nothing.
-	 */
 	end?: Snippet;
 	endTargets?: number;
 }

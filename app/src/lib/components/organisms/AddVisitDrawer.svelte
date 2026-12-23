@@ -111,7 +111,6 @@
 	let care = $state<CareChoice>();
 	let needle = $state('');
 	let page = $state<ClientListPage>();
-	// The name the page on screen was read with: the field stays until the whole list is back.
 	let pageName = $state('');
 	let isCareFailed = $state(false);
 	let chosenDay = $state('');
