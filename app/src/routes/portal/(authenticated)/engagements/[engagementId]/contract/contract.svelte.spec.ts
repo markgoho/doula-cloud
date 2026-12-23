@@ -2,7 +2,8 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
-import { contract, fixture } from './page.fixture.js';
+import type { Contract } from '#lib/contract.js';
+import { byTheHour, contract, fixture } from './page.fixture.js';
 import Page from './+page.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
 // only exists once the tokens are loaded -- the real app loads them in the
@@ -274,5 +275,35 @@ describe('Client-portal Contract names the screen in every state (#1574)', () =>
 		await expect.element(page.getByText('No contract has been sent for your care yet.')).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Contract' })).toBeVisible();
 		expect(page.getByRole('heading', { level: 1 }).elements()).toHaveLength(1);
+	});
+});
+
+describe('the hours a contract holds (#4282)', () => {
+	it('shows a Client the hours, the rates and the price before the signature', async () => {
+		await setup(() => byTheHour.respond!('/contract'));
+
+		await expect.element(page.getByText('120.25 hours at $45.00 an hour')).toBeVisible();
+		await expect.element(page.getByText('104 hours at $55.00 an hour')).toBeVisible();
+		await expect.element(page.getByText('$11,131.25')).toBeVisible();
+	});
+
+	it('leaves the price to the text where the text names it, with the hours above it', async () => {
+		await setup(async () => {
+			const byHour = (await byTheHour.respond!('/contract').json()) as Contract;
+			return jsonResponse({ ...byHour, prose: 'Price: {{price}}', mergeFields: ['price'], values: { price: '$11,131.25' } });
+		});
+
+		await expect.element(page.getByText('$11,131.25')).toBeVisible();
+		expect(page.getByText('$11,131.25').elements()).toHaveLength(1);
+		const hours = page.getByText('104 hours at $55.00 an hour').element();
+		expect(hours.compareDocumentPosition(page.getByText('$11,131.25').element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('shows hours that come with a birth, and no second price', async () => {
+		const terms = [{ label: 'Postpartum hours included', value: '12 hours' }];
+		await setup(() => jsonResponse({ ...contract, amountCents: 250_000, postpartumHours: { minutes: 720, included: true }, terms }));
+
+		await expect.element(page.getByText('12 hours')).toBeVisible();
+		expect(page.getByText('$2,500.00').elements()).toHaveLength(0);
 	});
 });

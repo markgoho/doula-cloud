@@ -341,6 +341,9 @@ export const contract: Contract = {
 		engagement_end_date: '2027-03-29',
 		price: '$4,500.00'
 	},
+	amountCents: 450_000,
+	postpartumHours: { minutes: 750, included: true },
+	terms: [{ label: 'Postpartum hours included', value: '12.5 hours' }],
 	// #968: the price moved after this Contract was created, so the
 	// section's "Price changed on" line renders rather than staying absent.
 	amountChangedAt: '2026-08-19T00:00:00Z',
@@ -673,7 +676,8 @@ export const withNoRate: RouteVariant<RouteParameters> = {
 				rates: [
 					{ kind: 'birth' },
 					{ kind: 'postpartum' }
-				]
+				],
+				postpartumHours: {}
 			});
 		}
 		return fixture.respond!(path);
@@ -1156,7 +1160,8 @@ export const fixture: RouteFixture<RouteParameters> = {
 				rates: [
 					{ kind: 'birth', amountCents: 150_000 },
 					{ kind: 'postpartum', amountCents: 90_000 }
-				]
+				],
+				postpartumHours: {}
 			});
 		}
 		if (path.endsWith('/offers')) return jsonResponse({ items: [] });

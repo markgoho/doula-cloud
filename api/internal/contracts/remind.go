@@ -80,16 +80,7 @@ func PostRemindContractHandler(pusher push.Pusher) apierr.Endpoint[ContractRespo
 		}
 		notifyClient(ctx, c.Tx, pusher, c.EngagementID)
 
-		mergeFields := extractMergeFields(ct.Prose)
-		out := ContractResponse{
-			EngagementID:    c.EngagementID,
-			Status:          ct.Status,
-			Prose:           ct.Prose,
-			MergeFields:     mergeFields,
-			Values:          withResolvedPrice(mergeFields, ct.Values, ct.AmountCents).nonEmpty(),
-			AmountChangedAt: ct.AmountChangedAt,
-		}
-		writeContract(w, r, c, http.StatusOK, out)
+		writeContract(w, r, c, http.StatusOK, contractBody(c.EngagementID, ct))
 	}, staffauth.Engagement())
 }
 

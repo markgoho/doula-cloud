@@ -13,8 +13,10 @@
 	import ContractView from '#lib/components/molecules/ContractView.svelte';
 	import EarlierContracts from '#lib/components/molecules/EarlierContracts.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import ContractTermsFields from './ContractTermsFields.svelte';
 	import type { Properties } from './ContractPane.types.js';
 
 	let {
@@ -73,21 +75,33 @@
 {#if section.isRead}
 	{#if section.isUnread}
 		{@render loadFailure('the Contract', () => section.load())}
-	{:else if contract && section.isFormOpen}
+	{:else if section.isFormOpen}
 		<!-- #2004: a Draft's merge fields, only when asked. -->
 		<StackedForm onSubmit={section.save}>
-			<Heading level={3} text="Change the Draft Contract" focusOnAppearing />
-			{#if section.error}
+			<Heading level={3} text={section.isStarting ? 'Create a Draft Contract' : 'Change the Draft Contract'} focusOnAppearing />
+			{#if section.formErrors.length > 0}
+				<ErrorSummary errors={section.formErrors} />
+			{:else if section.error}
 				<Notice variant="error" message={section.error} />
 			{/if}
-			<ContractForm
-				mergeFields={section.editableFields}
-				values={section.draft}
-				readOnly={false}
-				onValueChange={section.changeValue}
+			<ContractTermsFields
+				terms={section.terms}
+				offer={section.termsOffer}
+				errors={section.formErrors}
+				canPrice={section.canDecide}
+				canReadMoney={section.canReadMoney}
+				onChange={section.changeTerms}
 			/>
+			{#if !section.isStarting && section.editableFields.length > 0}
+				<ContractForm
+					mergeFields={section.editableFields}
+					values={section.draft}
+					readOnly={false}
+					onValueChange={section.changeValue}
+				/>
+			{/if}
 			<cluster-l space="var(--space-3)">
-				<Button label="Save Contract" type="submit" loading={section.isBusy} />
+				<Button label={section.isStarting ? 'Create a Draft Contract' : 'Save Contract'} type="submit" loading={section.isBusy} />
 				<Button label="Cancel" variant="secondary" onClick={section.cancelForm} />
 			</cluster-l>
 		</StackedForm>
@@ -113,7 +127,8 @@
 			canRemindOn={contract.canRemindOn}
 			remindWithheld={contract.remindWithheld}
 			onRemind={contract.canRemind ? section.remind : undefined}
-			rows={section.feeRows}
+			price={section.price}
+			rows={contract.terms}
 			onVoid={section.canDecide ? section.voidContract : undefined}
 			onDownloadPdf={section.canReadMoney ? section.downloadSignedPdf : undefined}
 			onRequestVoid={section.canDecide ? undefined : section.requestVoid}
@@ -153,7 +168,7 @@
 					{#if section.missingFields.length === 0 && invite.canReach}
 						<Button label="Send Contract" onClick={section.send} loading={section.isBusy} />
 					{/if}
-					{#if section.editableFields.length > 0}
+					{#if section.canChange}
 						<Button
 							label="Change the Draft Contract"
 							variant="secondary"
@@ -195,7 +210,7 @@
 			{@render contractRateBlock()}
 			{#if section.canCreate}
 				<cluster-l space="var(--space-3)">
-					<Button label="Create a Draft Contract" variant="secondary" onClick={section.create} />
+					<Button label="Create a Draft Contract" variant="secondary" onClick={section.create} focusOnAppearing={section.isOpenerRefocused} />
 				</cluster-l>
 			{/if}
 		{/if}
@@ -235,14 +250,14 @@
 						{@render inviteControl()}
 					{/if}
 					{#if section.canCreate}
-						<Button label="Create a Draft Contract" variant="secondary" onClick={section.create} />
+						<Button label="Create a Draft Contract" variant="secondary" onClick={section.create} focusOnAppearing={section.isOpenerRefocused} />
 					{/if}
 				</cluster-l>
 			{/if}
 		{:else}
 			<EmptyState
 				message="No Contract yet."
-				action={section.canCreate ? { label: 'Create a Draft Contract', onClick: section.create } : undefined}
+				action={section.canCreate ? { label: 'Create a Draft Contract', onClick: section.create, focusOnAppearing: section.isOpenerRefocused } : undefined}
 			/>
 		{/if}
 	{/if}

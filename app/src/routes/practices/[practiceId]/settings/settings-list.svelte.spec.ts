@@ -62,7 +62,7 @@ describe('the Settings list', () => {
 		await expect
 			.element(testPage.getByText('From the day a doula takes the birth, until 14 days past the due date'))
 			.toBeVisible();
-		await expect.element(testPage.getByText('Birth $12,345.00, postpartum $9,876.00')).toBeVisible();
+		await expect.element(testPage.getByText('Birth $12,345.00 with 12.5 postpartum hours, postpartum $9,876.00, postpartum $145.00 an hour, $155.50 overnight')).toBeVisible();
 		await expect.element(testPage.getByText('T1032 HD TS U7 U8 $99,999.99, T1033 none')).toBeVisible();
 		await expect.element(testPage.getByText('128 Credits')).toBeVisible();
 		await expect.element(testPage.getByText('2 addresses')).toBeVisible();

@@ -20,7 +20,9 @@
 		contractStatusLabel,
 		contractVoidedNotice
 	} from '#lib/clientRegister.js';
+	import { formatAmount } from '#lib/invoice.js';
 	import ContractView from '#lib/components/molecules/ContractView.svelte';
+	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import SignContract from '#lib/components/organisms/SignContract.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -42,6 +44,11 @@
 	const contractRead = new PageRead<Contract | null>({ hold: 'portal-contract', holdSearch: [] });
 	const contract = $derived(contractRead.value);
 	const pdf = new BlobDownload();
+	const termRows = $derived.by(() => {
+		const { terms = [], postpartumHours, amountCents, mergeFields = [] } = contract ?? {};
+		const isPriced = postpartumHours?.included === false && amountCents !== undefined && !mergeFields.includes('price');
+		return isPriced ? [...terms, { label: 'Price', value: formatAmount(amountCents) }] : terms;
+	});
 	// Set only by a signature made on this visit, so the Notice is news
 	// and takes focus; a signed Contract loaded fresh announces nothing.
 	let isSignedHere = $state(false);
@@ -128,6 +135,9 @@
 				{#key version}
 					<Notice variant="warning" message={CONTRACT_CHANGED_NOTICE} isFocusedOnAppear={isRefusedHere} />
 				{/key}
+			{/if}
+			{#if termRows.length > 0}
+				<SummaryList rows={termRows} />
 			{/if}
 			<ContractView prose={contract.prose} values={contract.values} />
 			{#if contract.status === 'sent'}

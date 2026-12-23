@@ -84,7 +84,8 @@ export function respond(path: string): Response {
 			rates: [
 				{ kind: 'birth', amountCents: 1_234_500 },
 				{ kind: 'postpartum', amountCents: 987_600 }
-			]
+			],
+			postpartumHours: { includedMinutes: 750, hourlyCents: 14_500, overnightHourlyCents: 15_550 }
 		},
 		'urgent-calls': { ...urgentCalls },
 		'billing-details': { ...billingDetails },

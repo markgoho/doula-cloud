@@ -1,6 +1,10 @@
 package activity
 
-import "slices"
+import (
+	"slices"
+
+	"doula-cloud/api/internal/carehours"
+)
 
 // SubjectEngagement is the subject_kind every Engagement-scoped write site
 // in this ticket (#476) uses -- Contract, Visit, Plan Instance, Offer,
@@ -495,6 +499,10 @@ const (
 	// Contract that is signed, voided, or has amount_overridden set --
 	// PutRateHandler's reprice pass excludes all three.
 	ActionContractAmountRepriced EngagementAction = "contract_amount_repriced"
+
+	// ActionContractHoursChanged records the postpartum hours of a Contract
+	// that is not signed moving (#4282). Kept from a Client, as an edit is.
+	ActionContractHoursChanged EngagementAction = "contract_hours_changed"
 
 	// ActionContractVoidRequested and ActionContractVoidDeclined record
 	// #971's own two acts: a Doula (employed or, on a granted attachment,
@@ -1003,4 +1011,43 @@ func BirthPlanActions() []EngagementAction {
 type AmountDiff struct {
 	AmountCentsBefore int64 `json:"amountCentsBefore"`
 	AmountCentsAfter  int64 `json:"amountCentsAfter"`
+	HourlyRates
+}
+
+// HourlyRates are the hourly rates a price was made from, where hours made
+// it (#4282).
+type HourlyRates struct {
+	HourlyCentsBefore          *int64 `json:"hourlyCentsBefore,omitzero"`
+	HourlyCentsAfter           *int64 `json:"hourlyCentsAfter,omitzero"`
+	OvernightHourlyCentsBefore *int64 `json:"overnightHourlyCentsBefore,omitzero"`
+	OvernightHourlyCentsAfter  *int64 `json:"overnightHourlyCentsAfter,omitzero"`
+}
+
+// HourlyRatesOf reads the rates out of the hours before and after.
+func HourlyRatesOf(before, after carehours.Hours) HourlyRates {
+	return HourlyRates{
+		HourlyCentsBefore:          before.HourlyCents,
+		HourlyCentsAfter:           after.HourlyCents,
+		OvernightHourlyCentsBefore: before.OvernightHourlyCents,
+		OvernightHourlyCentsAfter:  after.OvernightHourlyCents,
+	}
+}
+
+// HoursDiff is ActionContractHoursChanged's diff. It names no rate, because
+// a contractor reads the entry.
+type HoursDiff struct {
+	MinutesBefore          *int64 `json:"minutesBefore,omitzero"`
+	MinutesAfter           *int64 `json:"minutesAfter,omitzero"`
+	OvernightMinutesBefore *int64 `json:"overnightMinutesBefore,omitzero"`
+	OvernightMinutesAfter  *int64 `json:"overnightMinutesAfter,omitzero"`
+}
+
+// HoursDiffOf reads the minutes out of the hours before and after.
+func HoursDiffOf(before, after carehours.Hours) HoursDiff {
+	return HoursDiff{
+		MinutesBefore:          before.Minutes,
+		MinutesAfter:           after.Minutes,
+		OvernightMinutesBefore: before.OvernightMinutes,
+		OvernightMinutesAfter:  after.OvernightMinutes,
+	}
 }

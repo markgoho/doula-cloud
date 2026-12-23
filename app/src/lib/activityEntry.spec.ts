@@ -132,6 +132,25 @@ describe('the values the retired detail sentence held (#3986)', () => {
 	});
 });
 
+describe('postpartum hours and rates (#4282)', () => {
+	it.each([
+		[{ kind: 'birth', amountCentsBefore: 150_000, amountCentsAfter: 180_000 }, { was: 'Birth $1,500.00', now: '$1,800.00' }],
+		[{ kind: 'postpartum_included', minutesAfter: 750 }, { fact: 'Postpartum hours included with a birth 12.5 hours' }],
+		[{ kind: 'postpartum_hourly', amountCentsBefore: 4500 }, { was: 'Postpartum hourly rate $45.00', now: 'none' }],
+		[{ amountCentsAfter: 5500 }, { fact: 'Rate $55.00' }]
+	])('says which rate moved: %j', (values, said) => {
+		expect(named('practice_rate_changed', values)).toEqual(said);
+	});
+
+	it.each([
+		[{ minutesBefore: 60, minutesAfter: 1440 }, { was: '1 hour', now: '24 hours' }],
+		[{ minutesAfter: 1440, overnightMinutesAfter: 480 }, { fact: '24 hours daytime, 8 hours overnight' }],
+		[{ minutesBefore: 0, overnightMinutesBefore: 480 }, { was: '8 hours overnight', now: 'none' }]
+	])('says how many hours a Contract holds: %j', (values, said) => {
+		expect(named('contract_hours_changed', values)).toEqual(said);
+	});
+});
+
 describe('a corrected mailing (#4232)', () => {
 	it('gives what it said before and what it says now', () => {
 		expect(mailing({ mailedOnBefore: '2026-12-09', mailedOnAfter: '2026-12-08' })).toEqual({ was: 'mailed Dec 9', now: 'mailed Dec 8' });

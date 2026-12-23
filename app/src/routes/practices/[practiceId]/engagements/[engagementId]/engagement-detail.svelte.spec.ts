@@ -1792,7 +1792,7 @@ describe('a status goes when the person leaves its tab, or at the next act (#375
 function mockNoContract(rates: Rate[] | Response) {
 	respondFromFixture((path) => {
 		if (path.endsWith('/contract')) return jsonResponse('not found', 404);
-		if (path.endsWith('/rates')) return Array.isArray(rates) ? jsonResponse({ rates }) : rates;
+		if (path.endsWith('/rates')) return Array.isArray(rates) ? jsonResponse({ rates, postpartumHours: {} }) : rates;
 		return;
 	});
 }
@@ -2085,7 +2085,7 @@ const voidedSigned: Contract = { ...fixtureContract, status: 'voided', hasSigned
 // the Draft's.
 function mockVoidedThenNext(rates: Rate[], first: Contract = voidedSigned) {
 	respondFromFixture((path) => {
-		if (path.endsWith('/rates')) return jsonResponse({ rates });
+		if (path.endsWith('/rates')) return jsonResponse({ rates, postpartumHours: {} });
 		return;
 	});
 	const fromFixture = apiFetchWithSession.getMockImplementation()!;

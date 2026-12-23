@@ -138,8 +138,11 @@ describe('the Contract pane before there is a Contract', () => {
 });
 
 describe('the Contract pane on a Draft', () => {
-	it('shows the status and the fee, with no field and the text closed (#2004)', async () => {
-		await setup({ section: { feeRows: [{ label: 'Fee', value: '$4,500.00' }] } });
+	it('shows the status, the price and the hours, with no field and the text closed (#2004, #4282)', async () => {
+		await setup({
+			section: { price: '$4,500.00', contract: draftOf({ terms: [{ label: 'Postpartum hours', value: '100 hours at $45.00 an hour' }] }) }
+		});
+		await expect.element(page.getByText('100 hours at $45.00 an hour')).toBeVisible();
 
 		await expect.element(page.getByText('Not sent yet')).toBeVisible();
 		await expect.element(page.getByText('$4,500.00')).toBeVisible();
@@ -161,7 +164,7 @@ describe('the Contract pane on a Draft', () => {
 		const sendIt = vi.fn(async () => {});
 		const prose = 'This agreement has no fields to fill in.';
 		await setup({
-			section: { contract: draftOf({ prose, mergeFields: [], values: {} }), editableFields: [], send: sendIt }
+			section: { contract: draftOf({ prose, mergeFields: [], values: {} }), editableFields: [], canChange: false, send: sendIt }
 		});
 
 		await button('Read the Contract text').click();
@@ -225,6 +228,43 @@ describe('the Contract pane on a Draft', () => {
 		expect(changeValue).toHaveBeenCalledWith('scope_of_service', 'Two Visits');
 		expect(save).toHaveBeenCalled();
 		expect(cancelForm).toHaveBeenCalled();
+	});
+
+	it('asks how the care is sold before there is a Draft, and says what was not answered (#4282)', async () => {
+		const changeTerms = vi.fn();
+		await setup({
+			section: {
+				contract: undefined,
+				isFormOpen: true,
+				isStarting: true,
+				termsOffer: { soldBy: ['price', 'hour'], hasOvernight: false },
+				formErrors: [{ message: 'Select how this care is sold', targetId: 'contract-sold-by-price' }],
+				changeTerms
+			}
+		});
+
+		await expect.element(page.getByRole('heading', { level: 3, name: 'Create a Draft Contract' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Select how this care is sold' })).toHaveAttribute('href', '#contract-sold-by-price');
+		expect(page.getByLabelText('Scope of service').elements()).toHaveLength(0);
+		await page.getByRole('radio', { name: 'By the hour' }).click();
+		await expect.element(create()).toBeVisible();
+
+		expect(changeTerms).toHaveBeenCalledWith({ soldBy: 'hour' });
+	});
+
+	it('changes the hours of a Draft with no merge field (#4282)', async () => {
+		await setup({
+			section: {
+				isFormOpen: true,
+				editableFields: [],
+				terms: { soldBy: 'hour', price: '', hours: '24', overnightHours: '', hourlyRate: '45.00', overnightRate: '' },
+				termsOffer: { soldBy: ['hour'], hasOvernight: false }
+			}
+		});
+
+		await expect.element(page.getByLabelText('Hours')).toHaveValue(24);
+		await expect.element(page.getByText('$1,080.00')).toBeVisible();
+		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 	});
 
 	it('shows why a send was refused beside the Contract', async () => {

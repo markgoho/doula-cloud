@@ -1,5 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { centsToDollars, dollarsToCents, loadRates, removeRate, saveRate } from './rates.js';
+import {
+	centsToDollars,
+	dollarsToCents,
+	hourlyToCents,
+	hoursPriceCents,
+	hoursToMinutes,
+	hoursWords,
+	loadRates,
+	removeRate,
+	savePostpartumHours,
+	saveRate
+} from './rates.js';
 import { jsonResponse } from './testResponse.js';
 
 describe('loadRates', () => {
@@ -66,6 +77,67 @@ describe('removeRate', () => {
 		await expect(removeRate(fetcher, 'practice-1', 'postpartum')).rejects.toThrow(
 			'only a Practice Owner or Admin can do that'
 		);
+	});
+});
+
+describe('savePostpartumHours', () => {
+	it('PUTs the whole card, a part not sold left out', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ hourlyCents: 4500 }));
+
+		const saved = await savePostpartumHours(fetcher, 'practice-1', { includedMinutes: undefined, hourlyCents: 4500 });
+
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/rates/postpartum-hours', {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: '{"hourlyCents":4500}'
+		});
+		expect(saved).toEqual({ hourlyCents: 4500 });
+	});
+
+	it('throws the refusal with the field it names', async () => {
+		const refusal = { code: 'INVALID_ARGUMENT', message: 'refused', details: { hourlyCents: 'Enter an hourly rate' } };
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse(refusal, 400));
+
+		await expect(savePostpartumHours(fetcher, 'practice-1', {})).rejects.toMatchObject({ details: refusal.details });
+	});
+});
+
+describe('hours', () => {
+	it.each([
+		['24', 1440],
+		['0.25', 15],
+		['10000', 600_000],
+		['10000.25', undefined],
+		['1.1', undefined],
+		['0', undefined],
+		['-1', undefined],
+		['', undefined],
+		['a few', undefined]
+	])('reads %j as minutes', (typed, minutes) => {
+		expect(hoursToMinutes(typed)).toBe(minutes);
+	});
+
+	it('says one hour and any other number as a person does', () => {
+		expect(hoursWords(60)).toBe('1 hour');
+		expect(hoursWords(750)).toBe('12.5 hours');
+	});
+
+	it.each([
+		['45', 4500],
+		['1', 100],
+		['0.99', undefined],
+		['100000.01', undefined],
+		['', undefined]
+	])('reads %j as an hourly rate', (typed, cents) => {
+		expect(hourlyToCents(typed)).toBe(cents);
+	});
+
+	it.each([
+		[1440, 4500, 108_000],
+		[30, 4501, 2251],
+		[15, 4501, 1125]
+	])('prices %i minutes at %i cents, half a cent up', (minutes, rate, cents) => {
+		expect(hoursPriceCents(minutes, rate)).toBe(cents);
 	});
 });
 

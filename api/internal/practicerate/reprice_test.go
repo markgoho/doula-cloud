@@ -116,9 +116,9 @@ func TestPutRateHandler_LeavesIneligibleContractsAlone(t *testing.T) {
 	e := ownerEnv(t)
 	e.seedRate(15000)
 	untouched := map[string]string{
-		"signed":                 e.seedContract(fixture.KindBirth, "signed", false),
+		nameSigned:               e.seedContract(fixture.KindBirth, "signed", false),
 		"voided":                 e.seedContract(fixture.KindBirth, "voided", false),
-		"overridden":             e.seedContract(fixture.KindBirth, "draft", true),
+		nameOverridden:           e.seedContract(fixture.KindBirth, "draft", true),
 		"other kind of Contract": e.seedContract(fixture.KindPostpartum, "draft", false),
 	}
 

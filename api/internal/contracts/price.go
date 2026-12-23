@@ -1,13 +1,12 @@
 package contracts
 
 import (
-	"context"
-	"database/sql"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
+	"doula-cloud/api/internal/carehours"
 	"doula-cloud/api/internal/money"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -39,38 +38,6 @@ func withResolvedPrice(mergeFields []string, values MergeFieldValues, amountCent
 	out := make(MergeFieldValues, len(values)+1)
 	maps.Copy(out, values)
 	out[priceMergeKey] = money.Dollars(amountCents)
-	return out
-}
-
-// priceForReader applies price resolution the way ADR-0008 (as amended
-// on #282, and #969's read-boundary half) entitles reader to it: an
-// ambient contractor never reads the Practice's price -- only her own
-// agreed fee, which lives elsewhere (an Offer/Attachment fee, not this
-// Contract) -- while an Owner, an Admin, or an employee Doula all read
-// it resolved the same way withResolvedPrice always did. This is the
-// piece #969 could not build (the money_/ContractScope/ContractFull
-// split it deleted had no single, reliable key to gate on) and #967
-// closes now that price is exactly one reserved, column-backed key
-// (contract.go's GetContractHandler doc comment names this the interim
-// cost being closed here).
-//
-// Deletes priceMergeKey from values outright for a contractor, rather
-// than merely skipping the resolve -- a pre-#967 fixture or a row
-// written before this reserved key existed could otherwise still carry
-// a raw stored value under that key, which withResolvedPrice's normal
-// no-op-if-absent behavior would let leak straight through. This
-// reproduces the deleted ContractScope's own guarantee: no price key
-// reachable at all, not just a redacted value.
-func priceForReader(reader staffauth.Reader, mergeFields []string, values MergeFieldValues, amountCents int64) MergeFieldValues {
-	if !reader.IsAmbientContractor() {
-		return withResolvedPrice(mergeFields, values, amountCents)
-	}
-	if _, present := values[priceMergeKey]; !present {
-		return values
-	}
-	out := make(MergeFieldValues, len(values))
-	maps.Copy(out, values)
-	delete(out, priceMergeKey)
 	return out
 }
 
@@ -116,7 +83,8 @@ func namesPrice(line string) bool {
 // as amended on #282 gives her "her own agreed fee only -- never the
 // Practice's price". For her, the price line leaves the prose, "price"
 // leaves the merge fields, its value leaves Values, and amountChangedAt
-// (the fact that the price moved) is withheld. The Client portal's own
+// (the fact that the price moved) is withheld, and so are the amount and
+// the hourly rates; the hours stay (#4282). The Client portal's own
 // Contract read never comes through here: the Client reads what she
 // agreed to pay.
 func shapeForReader(reader staffauth.Reader, out ContractResponse) ContractResponse {
@@ -131,31 +99,15 @@ func shapeForReader(reader staffauth.Reader, out ContractResponse) ContractRespo
 		out.Values = values
 	}
 	out.AmountChangedAt = nil
+	out.AmountCents = nil
+	if out.PostpartumHours != nil {
+		hours := *out.PostpartumHours
+		held := carehours.Hours{Minutes: &hours.Minutes, OvernightMinutes: hours.OvernightMinutes, HourlyCents: hours.HourlyCents, OvernightHourlyCents: hours.OvernightHourlyCents}
+		out.Terms = held.Terms(false)
+		hours.HourlyCents, hours.OvernightHourlyCents = nil, nil
+		out.PostpartumHours = &hours
+	}
 	return out
-}
-
-// resolveContractAmount reads engagementID's Engagement kind and looks up
-// the Practice's rate_card (practice_rates, 00096_practice_rates.sql) for
-// it, via a LEFT JOIN rather than two round trips -- kind is returned
-// even when hasRate is false, so PostContractHandler's refusal can name
-// exactly which kind has no rate set (#967's AC: "fails in a way a
-// person can act on, naming the missing rate").
-func resolveContractAmount(ctx context.Context, tx *sql.Tx, engagementID string) (amountCents int64, kind string, hasRate bool, err error) {
-	var amount sql.NullInt64
-	if err := tx.QueryRowContext(ctx,
-		`SELECT e.kind::text, r.amount_cents
-		 FROM engagements e
-		 LEFT JOIN practice_rates r ON r.practice_id = e.practice_id AND r.kind = e.kind
-		 WHERE e.id = $1`,
-		engagementID,
-	).Scan(&kind, &amount); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests -- staffauth.Engagement already proved the Engagement exists
-		return 0, "", false, fmt.Errorf("contracts: resolve contract amount: %w", err)
-	}
-	if !amount.Valid {
-		return 0, kind, false, nil
-	}
-	return amount.Int64, kind, true, nil
 }
 
 // noRateSetMsg is PostContractHandler's refusal when the Practice has no

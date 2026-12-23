@@ -213,6 +213,7 @@ var seedStatements = []string{
 var practiceSeedStatements = []string{
 	`INSERT INTO practice_websites (practice_id, mode, own_url) VALUES ({practice}, 'own', 'https://example.com')`,
 	`INSERT INTO practice_rates (practice_id, kind, amount_cents) VALUES ({practice}, 'birth', 100)`,
+	`INSERT INTO practice_postpartum_hours (practice_id, included_minutes) VALUES ({practice}, 720)`,
 	`INSERT INTO practice_invitations (practice_id, address, roles, employment_type, token_digest, invited_by, expires_at)
 	 VALUES ({practice}, 'invited@example.com', ARRAY['doula']::practice_role[], 'employee', 'digest', {staff}, '2027-01-01Z')`,
 	`INSERT INTO plan_templates (practice_id, plan_type, fields) VALUES ({practice}, 'birth_plan', '[]')`,

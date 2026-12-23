@@ -63,6 +63,11 @@ func PutContractAmountHandler() apierr.Endpoint[ContractAmountResponse] {
 			return
 		}
 
+		if ct.Hours.ByTheHour() {
+			apierr.WriteError(w, msgHourlyHasNoAmount, http.StatusConflict)
+			return
+		}
+
 		if ct.AmountCents != req.AmountCents {
 			if _, err := c.Tx.ExecContext(r.Context(),
 				`UPDATE contracts SET amount_cents = $1, amount_overridden = true, amount_changed_at = now() WHERE id = $2`,

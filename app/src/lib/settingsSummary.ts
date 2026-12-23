@@ -27,7 +27,7 @@ import { CONNECT_STATUS_BADGES, loadConnectStatus } from './payments.js';
 import { loadTemplate as loadPlanTemplate, type Field as PlanField } from './planTemplate.js';
 import { loadPracticeBilling } from './practiceBilling.js';
 import { loadPracticeTimezone } from './practiceTimezone.js';
-import { loadRates, type Rate } from './rates.js';
+import { hoursWords, loadRates, type Rate, type RatesResponse } from './rates.js';
 import { isOwner, isOwnerOrAdmin, type RoleSession } from './roles.js';
 import { zoneLabel } from './timezones.js';
 import { formatPhoneNumber } from './contactDetails.js';
@@ -177,15 +177,28 @@ export function onCallValue(settings: OnCallSettings): string {
 	return `${start}, until ${count(settings.graceDays, 'day')} past the due date`;
 }
 
-const KIND_NAMES: Readonly<Record<Rate['kind'], string>> = { birth: 'Birth', postpartum: 'Postpartum' };
+/**
+What the Practice sells, as one line: empty where it has set no rate.
+*/
+export function ratesWords({ rates, postpartumHours }: RatesResponse): string {
+	const { includedMinutes, hourlyCents, overnightHourlyCents } = postpartumHours;
+	const flat = (kind: Rate['kind']) => rates.find((rate) => rate.kind === kind)?.amountCents;
+	const birth = flat('birth');
+	const postpartum = flat('postpartum');
+	const included = includedMinutes === undefined ? '' : hoursWords(includedMinutes).replace(' ', ' postpartum ');
+	const parts = [
+		birth !== undefined && [`birth ${formatAmount(birth)}`, included].filter(Boolean).join(' with '),
+		birth === undefined && included && `${included} with a birth`,
+		postpartum !== undefined && `postpartum ${formatAmount(postpartum)}`,
+		hourlyCents !== undefined && `postpartum ${formatAmount(hourlyCents)} an hour`,
+		overnightHourlyCents !== undefined && `${formatAmount(overnightHourlyCents)} overnight`
+	];
+	const words = parts.filter(Boolean).join(', ');
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
-export function ratesValue(rates: readonly Rate[]): string {
-	return rates
-		.map((rate, index) => {
-			const kind = index === 0 ? KIND_NAMES[rate.kind] : KIND_NAMES[rate.kind].toLowerCase();
-			return `${kind} ${rate.amountCents === undefined ? 'none' : formatAmount(rate.amountCents)}`;
-		})
-		.join(', ');
+export function ratesValue(card: RatesResponse): string {
+	return ratesWords(card) || 'Not set';
 }
 
 export function blockedAddressesValue(n: number): string {
@@ -242,10 +255,7 @@ function settingReads(
 			const { status } = await loadConnectStatus(fetcher, practiceId);
 			return CONNECT_STATUS_BADGES[status].label;
 		},
-		rates: async () => {
-			const { rates } = await loadRates(fetcher, practiceId);
-			return ratesValue(rates);
-		},
+		rates: async () => ratesValue(await loadRates(fetcher, practiceId)),
 		billingDetails: async () => {
 			const { billingName, ein, npi } = await loadPracticeBilling(fetcher, practiceId);
 			return billingName === '' && ein === '' && npi === '' ? 'Not set' : 'Entered';
