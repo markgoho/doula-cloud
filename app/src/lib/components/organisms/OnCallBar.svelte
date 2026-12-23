@@ -60,6 +60,7 @@
 	let scopeElement = $state<HTMLElement>();
 	let measure = $state.raw({ font: '', sides: SIDES_IN_REM * 16 });
 	$effect(() => {
+		if (laneWidth === 0) return;
 		const element = scopeElement!;
 		const read = () => {
 			forgetMeasured();
@@ -75,13 +76,26 @@
 	const drawnWidth = (segment: BarSegment) => (segmentSpan(segment, from, to).width / 100) * laneWidth;
 	const isWidened = (segment: BarSegment | undefined) => segment !== undefined && isHole(segment) && drawnWidth(segment) < HIT_TARGET;
 
+	const isHidden = (segment: BarSegment | undefined) => segment !== undefined && !isHole(segment) && drawnWidth(segment) < HIT_TARGET / 2;
+	function leanOf(index: number): 'start' | 'end' | undefined {
+		if (laneWidth === 0 || !isWidened(segments[index])) return undefined;
+		const isBeforeHidden = isHidden(segments[index - 1]);
+		if (isBeforeHidden === isHidden(segments[index + 1])) return undefined;
+		return isBeforeHidden ? 'end' : 'start';
+	}
+	function overhang(index: number, side: 'start' | 'end'): number {
+		const segment = segments[index];
+		if (!segment || !isWidened(segment)) return 0;
+		const lean = leanOf(index);
+		if (lean === undefined) return HIT_TARGET / 2;
+		return lean === side ? HIT_TARGET - drawnWidth(segment) : 0;
+	}
+
 	function shownOf(index: number, span: { pad: number | undefined }, verb: string | undefined, said: string): string {
 		const segment = segments[index]!;
 		const isOnHole = isHole(segment);
 		let room = drawnWidth(segment);
-		for (const beside of [segments[index - 1], segments[index + 1]]) {
-			if (isWidened(beside)) room -= HIT_TARGET / 2;
-		}
+		room -= overhang(index - 1, 'end') + overhang(index + 1, 'start');
 		if (isOnHole) room = Math.max(room, HIT_TARGET) - (verb ? PLUS : 0);
 		room -= measure.sides;
 		if (span.pad !== undefined) room -= (span.pad / 100) * laneWidth;
@@ -92,7 +106,7 @@
 			const span = spanOf(segment);
 			const said = segmentWords(segment, { isSolo, to });
 			const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined;
-			return { segment, span, said, verb, shown: shownOf(index, span, verb, said.label) };
+			return { segment, span, said, verb, lean: leanOf(index), covered: overhang(index - 1, 'end'), shown: shownOf(index, span, verb, said.label) };
 		})
 	);
 	const PATTERNS = ['striped', 'dotted', 'barred', 'checked'] as const;
@@ -135,14 +149,14 @@
 	{/if}
 	<div class="row" class:pin-only={isPinOnly}>
 	<ol class="bed">
-		{#each drawn as { segment, span, said, verb, shown } (segment.start)}
+		{#each drawn as { segment, span, said, verb, lean, covered, shown } (segment.start)}
 			<li
-				class={['segment', hueOf(segment.hueId), patternOf(segment, shown)]}
+				class={['segment', hueOf(segment.hueId), patternOf(segment, shown), lean && `lean-${lean}`]}
 				class:hole={isHole(segment)}
 				class:narrow={shown === ''}
 				style:--left="{span.left}%"
 				style:--width="{span.width}%"
-				style:--pad-start={span.pad === undefined ? undefined : `calc(${span.pad}% + var(--space-3))`}
+				style:--pad-start={span.pad === undefined ? (covered > 0 ? `calc(${covered}px + var(--space-3))` : undefined) : `calc(${span.pad}% + var(--space-3))`}
 			>
 				{#if isHole(segment) && onFill}
 					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a hole is a stretch of the drawing that is itself the target, which the Button atom's own padding, minimum size and label cannot draw -->
@@ -384,8 +398,13 @@
 			cursor: pointer;
 		}
 
-		.hole.narrow + .segment {
-			padding-inline-start: calc(var(--space-3) + var(--hit-target-min) / 2);
+		/* Beside a stretch the target would hide, it reaches the other way. */
+		.hole.lean-end {
+			inset-inline-start: min(var(--left), calc(100% - var(--hit-target-min)));
+		}
+
+		.hole.lean-start {
+			inset-inline-start: max(0%, calc(var(--left) + var(--width) - var(--hit-target-min)));
 		}
 
 		.hole.narrow button {
