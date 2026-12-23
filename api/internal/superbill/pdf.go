@@ -118,7 +118,7 @@ func (f Frozen) Text() []string {
 		out = append(out, "")
 	}
 	out = append(out,
-		"Total paid for the whole course of care: "+money.Dollars(f.AmountPaidCents), "",
+		totalPaidLabel+money.Dollars(f.AmountPaidCents), "",
 		"This Superbill itemizes care that has been paid for. The payer decides whether to reimburse the patient.")
 	return out
 }
@@ -163,10 +163,13 @@ func (l FrozenLine) text() []string {
 const (
 	headingHeight = 8
 	lineHeight    = 6
+	gapHeight     = 3
+
+	totalPaidLabel = "Total paid for the whole course of care: "
 )
 
 // keepWithNext starts a new page when height does not fit on this one, so a
-// heading is never the last thing on a page.
+// heading is never the last thing on a page, nor the total paid the first.
 func keepWithNext(pdf *pdffont.Doc, height float64) {
 	_, page := pdf.GetPageSize()
 	_, bottom := pdf.GetAutoPageBreak()
@@ -180,7 +183,8 @@ func keepWithNext(pdf *pdffont.Doc, height float64) {
 // same Superbill gives the same bytes.
 func RenderPDF(f Frozen) ([]byte, error) {
 	pdf := pdffont.New()
-	for i, line := range f.Text() {
+	lines := f.Text()
+	for i, line := range lines {
 		switch {
 		case i == 0:
 			pdf.Paragraph(pdffont.Bold, 18, 10, line)
@@ -188,8 +192,11 @@ func RenderPDF(f Frozen) ([]byte, error) {
 			keepWithNext(pdf, headingHeight+2*lineHeight)
 			pdf.Paragraph(pdffont.Bold, 13, headingHeight, line)
 		case line == "":
-			pdf.Ln(3)
+			pdf.Ln(gapHeight)
 		default:
+			if i+2 < len(lines) && strings.HasPrefix(lines[i+2], totalPaidLabel) {
+				keepWithNext(pdf, 2*lineHeight+gapHeight)
+			}
 			pdf.Paragraph(pdffont.Regular, 11, lineHeight, line)
 		}
 	}

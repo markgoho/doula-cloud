@@ -290,15 +290,20 @@ func TestRenderPDF_ManyPaymentsRunOntoASecondPageInOrder(t *testing.T) {
 	}
 }
 
-func TestRenderPDF_AHeadingIsNeverLeftAtTheFootOfAPage(t *testing.T) {
-	for n := range 12 {
-		f := manyPayments(1)
-		for range n {
-			f.Lines = append(f.Lines, f.Lines[0])
-		}
-		for _, page := range pagesOf(t, f) {
-			if last := page[len(page)-1]; last == "Payments" || last == "Services" {
-				t.Errorf("%d lines: %q is the last thing on a page", n+1, last)
+func TestRenderPDF_NoPageEndsOnAHeadingOrOpensOnTheTotalPaid(t *testing.T) {
+	for payments := range 4 {
+		for lines := range 12 {
+			f := manyPayments(payments)
+			for range lines {
+				f.Lines = append(f.Lines, f.Lines[0])
+			}
+			for _, page := range pagesOf(t, f) {
+				if last := page[len(page)-1]; last == "Payments" || last == "Services" {
+					t.Errorf("%d lines, %d Payments: %q is the last thing on a page", lines+1, payments, last)
+				}
+				if strings.HasPrefix(page[0], "Total paid") {
+					t.Errorf("%d lines, %d Payments: a page opens on the total paid", lines+1, payments)
+				}
 			}
 		}
 	}
