@@ -14,7 +14,11 @@ func TestStediTakesTheClaimsTheCodeBuilds(t *testing.T) {
 	if key == "" || os.Getenv("STEDI_MODE") != "test" {
 		t.Fatal("STEDI_API_KEY holds the test key and STEDI_MODE is test, or nothing runs")
 	}
-	if !fileTestClaims(t, key, http.DefaultTransport) {
+	filings := weeklyFilings()
+	if os.Getenv("STEDI_ALL_PAYERS") == "true" {
+		filings = otherPayerFilings()
+	}
+	if !fileTestClaims(t, key, http.DefaultTransport, filings) {
 		t.Fatal("a claim was not taken, so nothing more is sent")
 	}
 }

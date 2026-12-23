@@ -183,7 +183,11 @@ Each Monday it fetches every page that `rules.json` or `rates.json` names, once,
 
 `stedi-test-claims.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) runs each Wednesday. It builds one claim of each kind through a Practice, a draft and a send, as the app does, and files it through the real adapter: a group, a Doula who bills alone, a video Visit, a phone Visit, a late claim with a delay reason, a correction and a void. A claim that Stedi refuses fails the run and opens a `trunk-red` issue. The failed test names the payer and the kind.
 
-**Each kind goes to every payer a Claim can go to** ([#4192](https://github.com/markgoho/doula-cloud/issues/4192)): Stedi's own test payer `STEDI`, then New York Medicaid (`MCDNY`), then each plan with a clearinghouse id in `rates.json`. A payer added there is in the next run. No payer receives one. [Stedi](https://www.stedi.com/docs/healthcare/test-claims-workflow): "You can submit test claims to any payer. For each test claim, Stedi applies our entire catalog of edits and repairs (including any payer-specific edits)", and it does so "without sending any data to the payer".
+**The schedule sends 7 claims: each kind once, to New York Medicaid (`MCDNY`)** ([#4192](https://github.com/markgoho/doula-cloud/issues/4192)). `TestWeeklyFilings_AreNoMoreThanTheFounderAllows` fails if the count goes up. No payer receives one. [Stedi](https://www.stedi.com/docs/healthcare/test-claims-workflow): "You can submit test claims to any payer. For each test claim, Stedi applies our entire catalog of edits and repairs (including any payer-specific edits)", and it does so "without sending any data to the payer".
+
+**The price of a test claim is not confirmed.** Stedi's price list says test mode is free. Its page on what it bills for claims makes no exception for a test, and its test-mode page says it may limit or turn off test traffic. At $0.30 a claim, the worst case, the schedule costs $2.10 a week. The question for Stedi is Q-STEDI-4 in [`claims-rules-provenance.md`](research/claims-rules-provenance.md#questions-to-ask).
+
+**To check the other payers,** a person starts `gh workflow run stedi-test-claims.yml -f all_payers=true`. It sends one claim to Stedi's test payer (`STEDI`) and one to each plan with a clearinghouse id in `rates.json`, in place of the seven: 13 claims, $3.90 at worst. Do it after a payer is added or what a claim says changes. The first refusal ends the run, so fix that payer's before you start it again.
 
 **Every value is synthetic.** The Practice, the Client and the Visits are the test suite's. The NPI is Stedi's mock `1999999984` and the subscriber its mock `Jane Doe`.
 
@@ -201,7 +205,7 @@ Each Monday it fetches every page that `rules.json` or `rates.json` names, once,
 
 **What it does not prove:** an enrollment and a real-time status check, which Stedi's test mode does not have, and an edit that the payer keeps and Stedi does not.
 
-**To run it now:** `gh workflow run stedi-test-claims.yml`.
+**To run the seven now:** `gh workflow run stedi-test-claims.yml`.
 
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 

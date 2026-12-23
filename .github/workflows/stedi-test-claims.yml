@@ -2,13 +2,21 @@
 #
 # Once a week, builds one Claim of each kind with the real builder (a group, a
 # Doula alone, a video and a phone Visit, a delay reason, a correction, a void)
-# and files it through the real adapter: to Stedi's own test payer, then to New
-# York Medicaid, then to each plan with a clearinghouse id in rates.json
-# (#4192). Stedi runs its edits on a test claim, the payer's own included, and
-# sends it to no payer: "You can submit test claims to any payer", "without
-# sending any data to the payer"
-# (https://www.stedi.com/docs/healthcare/test-claims-workflow). Every person
-# and number on it is synthetic.
+# and files it to New York Medicaid through the real adapter. Stedi runs its
+# edits on a test claim, the payer's own included, and sends it to no payer:
+# "You can submit test claims to any payer", "without sending any data to the
+# payer" (https://www.stedi.com/docs/healthcare/test-claims-workflow). Every
+# person and number on it is synthetic.
+#
+# What it may cost: the schedule sends 7 claims, and a test fails if that goes
+# up. Stedi does not say whether it bills a test claim (Q-STEDI-4 in
+# docs/research/claims-rules-provenance.md). At $0.30 each, the worst case, that
+# is $2.10 a week.
+#
+# `all_payers` sends one claim to each other payer in rates.json and to Stedi's
+# test payer, in place of the seven: 13 claims, $3.90 at worst. Only a person
+# starts it, after a change to a payer or to what a claim says:
+# `gh workflow run stedi-test-claims.yml -f all_payers=true`.
 #
 # The key is version 1 of `doula-cloud-stedi-api-key`, the test key. `latest`
 # is the production key: never read it here. Three things hold that: this
@@ -35,6 +43,11 @@ on:
     # Wednesdays, off the hour (terraform-plan.yml has the reason).
     - cron: '23 11 * * 3'
   workflow_dispatch:
+    inputs:
+      all_payers:
+        description: One claim to each payer except New York Medicaid (13 claims, up to $3.90), in place of the weekly seven
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}
@@ -84,9 +97,10 @@ jobs:
           secrets: |-
             key:doula-cloud/doula-cloud-stedi-api-key/1
 
-      - name: File one claim of each kind
+      - name: File the test claims
         working-directory: api/internal/claim
         env:
           STEDI_API_KEY: ${{ steps.secrets.outputs.key }}
           STEDI_MODE: test
+          STEDI_ALL_PAYERS: ${{ github.event_name == 'workflow_dispatch' && inputs.all_payers }}
         run: '"${RUNNER_TEMP}/claim.test" -test.run "^TestStediTakesTheClaimsTheCodeBuilds$" -test.v'
