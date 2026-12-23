@@ -239,18 +239,18 @@ func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client c
 type drafted struct{ rowID, enrollmentID, kind string }
 
 func send(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer) {
+	ctx := r.Context()
+	// A 500 still commits, and begin writes the provider, so the day is read first.
+	day, err := practiceToday(ctx, c.Tx, c.PracticeID)
+	if err != nil {
+		fail(w)
+		return
+	}
 	who, todo, ok := begin(w, r, c, client, payer, func(ctx context.Context) ([]drafted, error) { return drafts(ctx, c, payer.ID) })
 	if !ok {
 		return
 	}
-	ctx := r.Context()
 	now := clock.Now(ctx)
-	day, err := practiceToday(ctx, c.Tx, c.PracticeID)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		fail(w)
-		return
-	}
 	var sent []string
 	var callErr error
 	for _, d := range todo {

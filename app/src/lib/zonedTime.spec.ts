@@ -30,6 +30,23 @@ describe('dayIn', () => {
 		expect(dayIn(new Date('2026-09-07T03:30:00Z'), EASTERN)).toBe('2026-09-06');
 		expect(dayIn(new Date('2026-09-07T03:30:00Z'), 'Asia/Tokyo')).toBe('2026-09-07');
 	});
+
+	// The same instants as TestDayOf in api/internal/practicetimezone.
+	it.each([
+		['2027-03-14T04:30:00Z', EASTERN, '2027-03-13'],
+		['2027-03-14T05:00:00Z', EASTERN, '2027-03-14'],
+		['2027-03-15T03:59:59Z', EASTERN, '2027-03-14'],
+		['2027-03-15T04:00:00Z', EASTERN, '2027-03-15'],
+		['2027-11-07T03:59:59Z', EASTERN, '2027-11-06'],
+		['2027-11-07T04:30:00Z', EASTERN, '2027-11-07'],
+		['2027-11-08T04:30:00Z', EASTERN, '2027-11-07'],
+		['2027-11-08T05:00:00Z', EASTERN, '2027-11-08'],
+		['2027-03-14T10:00:00Z', 'Pacific/Kiritimati', '2027-03-15'],
+		['2027-03-14T09:59:59Z', 'Pacific/Kiritimati', '2027-03-14'],
+		['2027-03-14T10:59:59Z', 'Pacific/Pago_Pago', '2027-03-13']
+	])('reads %s in %s as %s', (instant, zone, day) => {
+		expect(dayIn(new Date(instant), zone)).toBe(day);
+	});
 });
 
 describe('startOfDayIn', () => {

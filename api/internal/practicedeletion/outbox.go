@@ -155,8 +155,8 @@ func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 	}
 	finalizeOn, err := practicetimezone.On(ctx, tx, r.practiceID, state.finalizeAt.Time)
 	if err != nil {
-		// coverage:ignore reason: a stored zone that will not load, not exercised by unit tests
-		return fmt.Errorf("practicedeletion: %w", err)
+		// The row is marked, so one Practice's zone cannot stop every other's mail.
+		return markErr(inner.MarkFailed(ctx, tx, r.id, r.attemptCount, err, now))
 	}
 	link := w.AppBaseURL + "/practices/" + r.practiceID + "/settings/delete"
 	return markErr(inner.SendAll(ctx, tx, r.id, r.attemptCount, now, emails, reminderSubject, reminderText(link, finalizeOn)))

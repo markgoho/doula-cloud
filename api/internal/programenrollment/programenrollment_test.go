@@ -621,3 +621,15 @@ func TestStatementStops_AsksOnlyThePayerWithTheRuleAndJudgesTheDayOfSending(t *t
 		t.Fatalf("somebody with no Membership = %q, want not judged", got)
 	}
 }
+
+func TestCertification_AZoneThatWillNotLoadWritesNothing(t *testing.T) {
+	e := newEnv(t)
+	testdb.SetPracticeTimezone(t, e.DB, e.Practice.ID, "Nowhere/Atlantis")
+
+	reqtest.ExpectStatus(t, http.MethodPut, e.certURL(e.doula.ID), http.StatusInternalServerError, e.As(e.doula),
+		reqtest.JSON(programenrollment.CertificationRequest{SignedOn: "2027-01-15"}))
+
+	if got := e.acts("certification_statement_recorded"); got != 0 {
+		t.Fatalf("activity rows = %d, want none", got)
+	}
+}
