@@ -118,6 +118,7 @@ const TITLES = {
 	delay_reason_given: 'Late Claim reason given',
 	claim_mailed: 'Claim mailed on paper',
 	review_cause_stated: 'Late review cause given',
+	claim_exception_stated: 'Video or phone reason given',
 	claim_not_sent: 'Claim not sent',
 	claim_send_failed: 'Claim failed to send',
 	claim_file_received: 'Payer answered',

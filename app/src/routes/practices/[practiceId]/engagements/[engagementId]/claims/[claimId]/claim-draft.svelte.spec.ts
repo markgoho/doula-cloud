@@ -34,6 +34,8 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 const answering = (claim: object) =>
 	setup((_path: string, init?: RequestInit) => jsonResponse(init?.method === 'POST' ? notSent : claim));
 const posted = () => apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
+const reasonsSaved = () => apiFetchWithSession.mock.calls.filter(([path]) => String(path).endsWith('/lines/line-2/in-person-exception'));
+const radio = (name: string) => page.getByRole('radio', { name });
 const send = () => page.getByRole('button', { name: 'Send this Claim' });
 
 describe('The Claim draft screen (#3473)', () => {
@@ -173,6 +175,51 @@ describe('The Claim draft screen (#3473)', () => {
 		);
 	});
 
+	describe('a birth by video or phone (#4018)', () => {
+		const stated = {
+			...draft,
+			lines: draft.lines.map((line) => ({
+				...line,
+				...(line.lineId === 'line-2' && {
+					exception: { id: 'precipitous_birth', label: 'Precipitous birth', statedByName: 'Maya Chen', statedAt: '2027-03-20T16:00:00Z' }
+				})
+			}))
+		};
+
+		it('asks why, saves the answer, and shows it with who recorded it', async () => {
+			await setup((_path, init) => jsonResponse(init?.method === 'PUT' ? stated : draft));
+
+			await page.getByRole('button', { name: 'Save the reason' }).click();
+			await expect.element(page.getByText('Choose what happened')).toBeVisible();
+			expect(reasonsSaved()).toHaveLength(0);
+
+			await radio('Precipitous birth').click();
+			await page.getByRole('button', { name: 'Save the reason' }).click();
+
+			await expect.element(page.getByText('Reason saved for line 2.')).toHaveFocus();
+			await expect.element(page.getByText('Maya Chen, Mar 20, 2027')).toBeVisible();
+			expect(sentJson(reasonsSaved()[0]?.[1])).toEqual({ exception: 'precipitous_birth' });
+		});
+
+		it('opens a change on the answer given, and says why it was refused', async () => {
+			await setup((_path, init) => (init?.method === 'PUT' ? jsonResponse({ code: 'failed_precondition', message: 'This Claim has been sent' }, 409) : jsonResponse(stated)));
+
+			await page.getByRole('button', { name: 'Change the reason' }).click();
+			await expect.element(radio('Precipitous birth')).toBeChecked();
+			await radio('Illness').click();
+			await page.getByRole('button', { name: 'Save the reason' }).click();
+
+			await expect.element(page.getByText('This Claim has been sent')).toBeVisible();
+		});
+
+		it('shows the answer with nothing to change once the Claim is sent', async () => {
+			await answering({ ...stated, lines: stated.lines.map((line) => ({ ...line, exceptionOptions: undefined })) });
+
+			await expect.element(page.getByText('Precipitous birth')).toBeVisible();
+			await expect.element(page.getByRole('button', { name: 'Change the reason' })).not.toBeInTheDocument();
+		});
+	});
+
 	describe('a line whose Visit changed after the draft (#3870)', () => {
 		const changed = {
 			...readyDraft,
@@ -183,7 +230,7 @@ describe('The Claim draft screen (#3473)', () => {
 			]
 		};
 
-		it.each(['not_yet', 'no_place', 'place_not_paid'])('links %s to the Visits', async (code) => {
+		it.each(['not_yet', 'no_place', 'place_not_paid', 'exception_needed'])('links %s to the Visits', async (code) => {
 			await setup(() => jsonResponse({ ...readyDraft, problems: [{ code, text: 'Something about the Visit', lineId: 'line-1' }] }));
 
 			await expect.element(page.getByRole('link', { name: 'Open Visits' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visits');
@@ -306,7 +353,7 @@ describe('The Claim draft screen (#3473)', () => {
 		it('asks why with nothing chosen, and sends nothing until a reason and its date are given', async () => {
 			await answering(lateDraft);
 			await expect.element(page.getByText('90 days ended: May 30, 2027')).toBeVisible();
-			for (const radio of page.getByRole('radio').all()) await expect.element(radio).not.toBeChecked();
+			for (const choice of page.getByRole('radio').all()) await expect.element(choice).not.toBeChecked();
 
 			await send().click();
 			await expect.element(page.getByText('Choose why this Claim is late')).toBeVisible();

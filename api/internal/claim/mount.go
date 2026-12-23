@@ -25,6 +25,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
 	ir.Exempt("PUT "+engagementBase+"/{claimId}/lines/{lineId}/practitioner-attestation",
 		"naturally idempotent (docs/api-design.md rule 4): attesting a line already attested writes nothing and answers the same 200",
 		true, AttestHandler())
+	ir.Exempt("PUT "+engagementBase+"/{claimId}/lines/{lineId}/in-person-exception",
+		"naturally idempotent (docs/api-design.md rule 4): stating the exception a line already carries writes nothing and answers the same 200",
+		true, StateExceptionHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/send", true, SendHandler(o.eligibility))
 	ir.Replayable("POST "+engagementBase+"/{claimId}/mailed", true, RecordMailingHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/correct", true, CorrectHandler())

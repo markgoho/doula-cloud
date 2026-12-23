@@ -341,22 +341,54 @@
     {
       "id": "N15",
       "group": "ny-limits",
-      "rule": "A birth by video or phone is not sent",
+      "rule": "A birth by video or phone is not sent until a person states which circumstance let it happen: illness, emergency or precipitous birth",
+      "where": [
+        "claim/exception.go"
+      ],
       "facts": [
-        "medicaid-ny.placesOfService.*.notFor|because"
+        "medicaid-ny.placesOfService.*.notFor|because|unless"
       ],
-      "pin": "ead080ba54bc",
+      "pin": "946d4913a106",
       "code": [
-        "claim.CodePlaceNotPaid"
+        "claim.CodePlaceNotPaid",
+        "claim.CodeExceptionNeeded",
+        "claim.MsgNoException",
+        "claim.MsgChooseException"
       ],
-      "source": "[PM] §11",
+      "source": "[PM] §11, [TH] §10.7",
       "quote": "\"Must be provided to the Medicaid member in-person except in extenuating circumstances, such as illness, emergency or precipitous birth, in which case the current telehealth policy will apply.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The Visit can say it, and its Claim line is blocked with the exception named (it was a warning until [#3865](https://github.com/markgoho/doula-cloud/issues/3865)). Sending one under the exception is [#4018](https://github.com/markgoho/doula-cloud/issues/4018)",
+      "note": "The line keeps the statement with who made it and when. \"Such as\" leaves room for another circumstance, and the choices are the three the manual names. Built by [#4018](https://github.com/markgoho/doula-cloud/issues/4018)",
       "shown": {
         "as": "Birth by video or phone",
-        "says": "Only for an illness, an emergency or a very fast birth. Not sent from DoulaCloud",
+        "says": "Only for an illness, an emergency or a precipitous birth",
+        "service": "birth"
+      }
+    },
+    {
+      "id": "N15a",
+      "group": "ny-limits",
+      "rule": "A birth by video or phone goes with the place and the modifier of any other Visit by video or phone, and nothing on the Claim names the circumstance",
+      "where": [
+        "claim/exception.go"
+      ],
+      "facts": [
+        "medicaid-ny.placesOfService.*.unless"
+      ],
+      "pin": "dcebdd376e7d",
+      "source": "[PM] §11",
+      "quote": "\"in which case the current telehealth policy will apply\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "No source names T1033 beside a modifier, or a field for the circumstance. Q-DOH-6",
+      "allowed": {
+        "because": "The manual sends a birth under the exception to the telehealth policy, and that policy's place and modifier are what every other line by video or phone carries. The circumstance is kept here for the payer to ask about. Asked in Q-DOH-6.",
+        "until": "2027-03-31"
+      },
+      "shown": {
+        "as": "Birth by video or phone on the Claim",
+        "says": "Sent with the place and modifier for video or phone",
         "service": "birth"
       }
     },

@@ -17,6 +17,7 @@
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
 	import DeleteDraft from './DeleteDraft.svelte';
+	import LineException from './LineException.svelte';
 	import NextPayer from './NextPayer.svelte';
 	import SendClaim from './SendClaim.svelte';
 	import { attestClaimLine, daysLeftWords, deleteClaimDraft, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
@@ -230,6 +231,9 @@
 								{reference}
 								onChange={(next) => (draft = next)}
 							/>
+						{/if}
+						{#if line.exception || line.exceptionOptions}
+							<LineException {line} position={index + 1} {reference} onChange={(next) => (draft = next)} />
 						{/if}
 						{#if line.serviceId === 'birth'}
 							{#if line.practitionerAttestedAt}

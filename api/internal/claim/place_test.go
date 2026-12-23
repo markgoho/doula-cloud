@@ -109,23 +109,6 @@ func TestRefill_AVisitMovedToVideoChangesTheLinesPlaceAndModifier(t *testing.T) 
 	}
 }
 
-func TestDraft_ABirthByVideoOrPhoneIsBlockedWithNewYorksException(t *testing.T) {
-	e := newEnv(t)
-	e.consent(visitDay)
-	e.endPregnancy(visitDay)
-	id := e.visit(visitDay, 300)
-	e.setPlace(id, visit.PlaceVideoHome)
-	v := e.draft(id)
-	e.attest(v, 0)
-
-	got := e.read(v.ClaimID)
-	e.wantCodes(got, claim.CodePlaceNotPaid)
-	if p := got.Problems[0]; p.Overridable || !strings.Contains(p.Text, "precipitous birth") {
-		t.Fatalf("problem = %+v", p)
-	}
-	e.send(v.ClaimID, http.StatusConflict, claim.SendRequest{})
-}
-
 func TestEditLine_ACorrectionTakesAnyPlaceThePayersFileNames(t *testing.T) {
 	e := newEnv(t)
 	paid := e.partlyPaid()
