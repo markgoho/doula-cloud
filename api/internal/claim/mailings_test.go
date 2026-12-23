@@ -281,6 +281,14 @@ func TestMailings_ACorrectionWithNoTriesLeftIsNotOffered(t *testing.T) {
 	}
 }
 
+func TestMailings_AClaimWithAVisitMovedAheadIsNotRecordedAsMailed(t *testing.T) {
+	e := newEnv(t)
+	v := e.lateDraft()
+	e.Exec(`UPDATE visits SET started_at = NULL, duration_minutes = NULL, scheduled_at = $2 WHERE id = $1`, v.Lines[0].VisitID, day100)
+
+	e.mail(v.ClaimID, http.StatusConflict, courtMailing())
+}
+
 func TestMailings_AClaimThePayerTookElectronicallyIsNotRecordedAsMailed(t *testing.T) {
 	e := newEnv(t)
 	v := e.sent()
@@ -301,7 +309,7 @@ func TestMailingFacts_AreWhatChangedInPlainWords(t *testing.T) {
 	diff, err := json.Marshal(map[string]any{
 		"payerId": medicaidNY, "frequencyCode": "1", "patientControlNumber": "PCN",
 		"before": map[string]string{"mailedOn": mailedDay, "delayReason": boxCourt, "delayEndedOn": letterDay, "reviewCause": ""},
-		"after":  map[string]string{"mailedOn": secondMailing, "delayReason": boxOther, "delayEndedOn": letterDay, "reviewCause": causeCourt},
+		"after":  map[string]string{"mailedOn": secondMailing, "delayReason": boxOther, "delayEndedOn": denialDay, "reviewCause": causeCourt},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -309,7 +317,7 @@ func TestMailingFacts_AreWhatChangedInPlainWords(t *testing.T) {
 	got := claim.MailingFacts(diff)
 	want := map[string]string{
 		"mailedOnBefore": mailedDay, "mailedOnAfter": secondMailing, "delayReasonBefore": labelCourt, "delayReasonAfter": labelInsurer,
-		"reviewCauseBefore": "", "reviewCauseAfter": labelCourtOrder,
+		"reviewCauseBefore": "", "reviewCauseAfter": labelCourtOrder, "delayEndedOnBefore": letterDay, "delayEndedOnAfter": denialDay,
 	}
 	if len(got) != len(want) {
 		t.Fatalf("facts = %v", got)
