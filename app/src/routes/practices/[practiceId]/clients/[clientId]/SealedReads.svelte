@@ -54,7 +54,7 @@
 			{#if reads.loadMoreError}
 				<Notice variant="error" message={reads.loadMoreError} />
 				<div><Button label="Try again" variant="secondary" onClick={() => reads.ask()} /></div>
-			{:else}
+			{:else if reads.isLoadingMore}
 				<Skeleton label="Loading who read private details" />
 			{/if}
 		{:else if reads.entries.length === 0}

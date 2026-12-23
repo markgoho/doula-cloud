@@ -20,6 +20,7 @@ describe('Who read private details', () => {
 	it('asks for nothing until it is opened, then says who read which details', async () => {
 		const { open } = await setup();
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
+		expect(testPage.getByRole('status', { includeHidden: true }).elements()).toHaveLength(0);
 
 		await open();
 
