@@ -321,12 +321,12 @@ type MergedDetailResponse struct {
 func listMergedRecords(ctx context.Context, tx *sql.Tx, clientID string) ([]MergedRecord, error) {
 	rows, err := tx.QueryContext(ctx,
 		absorbedChainCTE+
-			`SELECT c.id, c.merged_at, s.name
+			`SELECT c.id, c.merged_at, CASE WHEN c.merged_by_staff_id IS NOT NULL THEN COALESCE(s.name, $2) END
 		   FROM absorbed a
 		   JOIN clients c ON c.id = a.id
-		   LEFT JOIN staff s ON s.id = c.merged_by_staff_id
+		   LEFT JOIN staff s ON s.id = c.merged_by_staff_id AND s.deleted_at IS NULL
 		  ORDER BY a.depth, c.merged_at`,
-		[]string{clientID},
+		[]string{clientID}, activity.DepartedStaffName,
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -397,15 +397,15 @@ func openDiff(ctx context.Context, tx *sql.Tx, clientID string, stored []byte) j
 
 func listRequestsForClient(ctx context.Context, tx *sql.Tx, clientID string) ([]RequestSummary, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT r.id, r.kind::text, r.due_date::text, r.state::text, r.requested_by, rs.name, r.requested_at,
-		        r.decided_by, ds.name, r.decided_at, r.reason, r.engagement_id,
+		`SELECT r.id, r.kind::text, r.due_date::text, r.state::text, r.requested_by, COALESCE(rs.name, $2), r.requested_at,
+		        r.decided_by, CASE WHEN r.decided_by IS NOT NULL THEN COALESCE(ds.name, $2) END, r.decided_at, r.reason, r.engagement_id,
 		        r.doula_staff_id, dl.name
 		 FROM engagement_requests r
-		 JOIN staff rs ON rs.id = r.requested_by
-		 LEFT JOIN staff ds ON ds.id = r.decided_by
+		 LEFT JOIN staff rs ON rs.id = r.requested_by AND rs.deleted_at IS NULL
+		 LEFT JOIN staff ds ON ds.id = r.decided_by AND ds.deleted_at IS NULL
 		 LEFT JOIN staff dl ON dl.id = r.doula_staff_id
 		 WHERE r.client_id = $1 ORDER BY r.requested_at`,
-		clientID,
+		clientID, activity.DepartedStaffName,
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

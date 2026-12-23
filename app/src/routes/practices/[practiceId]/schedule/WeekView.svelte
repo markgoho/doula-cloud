@@ -10,7 +10,7 @@
 import Heading from '#lib/components/atoms/Heading.svelte';
 	import { formatVisitClock } from '#lib/dates.js';
 	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
-	import { firstWord } from '#lib/nonEmpty.js';
+	import { nameAtStart, staffFirstName } from '#lib/personName.js';
 	import { dayWords, weekdayAndDate } from '#lib/scheduleMonth.js';
 	import type { ScheduledVisit } from '#lib/visitSchedule.js';
 	import VisitChip from './VisitChip.svelte';
@@ -34,7 +34,7 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 	const clockOf = (visit: ScheduledVisit) => formatVisitClock(visit, timeZone);
 	const lastLine = (visit: ScheduledVisit) => {
 		if (!hasManyDoulas) return visitTypeLabel(visit.type);
-		return visit.isOffEngagement ? NEEDS_A_DOULA : firstWord(visit.staffName);
+		return visit.isOffEngagement ? NEEDS_A_DOULA : nameAtStart(staffFirstName(visit.staffName));
 	};
 </script>
 

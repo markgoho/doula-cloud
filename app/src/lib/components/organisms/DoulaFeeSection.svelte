@@ -20,6 +20,7 @@
 	import { formatAmount, paymentMethodLabels, type RecordPaymentInput } from '#lib/invoice.js';
 	import { feePaidLine, type DoulaFee } from '#lib/doulaFee.js';
 	import { formatCalendarDayThisYear } from '#lib/dates.js';
+	import { nameAtStart } from '#lib/personName.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -125,7 +126,7 @@
 					icon={paid ? 'check-circle' : 'clock-counter-clockwise'}
 					status={paid ? 'Paid' : `Owed to ${fee.doulaName}`}
 					day={paid ? day(paid.paidOn) : `since ${day(fee.acceptedOn)}`}
-					title={fee.doulaName}
+					title={nameAtStart(fee.doulaName)}
 					figure={formatAmount(fee.amountCents)}
 					figureNote={span(fee)}
 					foot={act}

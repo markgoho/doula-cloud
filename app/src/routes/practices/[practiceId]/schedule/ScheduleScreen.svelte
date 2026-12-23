@@ -27,7 +27,8 @@
 	import { SettledSearch } from '#lib/settledSearch.svelte.js';
 	import { shortDay } from '#lib/onCallBar.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
-	import { firstWord, soleOf } from '#lib/nonEmpty.js';
+	import { soleOf } from '#lib/nonEmpty.js';
+	import { staffFirstName } from '#lib/personName.js';
 	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay, weekDays, weekOf, whenWords } from '#lib/scheduleMonth.js';
@@ -560,7 +561,7 @@
 	{:else if visit.isOffEngagement}
 		{when}
 	{:else}
-		<span class="visit-line"><span>{when},</span> <StaffName staffId={visit.staffId} name={firstWord(visit.staffName)} /></span>
+		<span class="visit-line"><span>{when},</span> <StaffName staffId={visit.staffId} name={staffFirstName(visit.staffName)} /></span>
 	{/if}
 {/snippet}
 

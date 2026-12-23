@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
@@ -81,17 +82,17 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 // client.listClients uses, and the join to clients is for her name only.
 func listPending(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor) ([]ListItem, error) {
 	query := `SELECT r.id, c.id, c.given_name, c.preferred_name, c.family_name, r.kind::text, r.due_date::text,
-	                 rs.name, r.requested_at
+	                 COALESCE(rs.name, $2), r.requested_at
 	            FROM engagement_requests r
 	            JOIN clients c ON c.id = r.client_id
-	            JOIN staff rs ON rs.id = r.requested_by
+	            LEFT JOIN staff rs ON rs.id = r.requested_by AND rs.deleted_at IS NULL
 	           WHERE r.practice_id = $1 AND r.state = 'pending'`
-	args := []any{practiceID}
+	args := []any{practiceID, activity.DepartedStaffName}
 	if after != nil {
-		query += ` AND (r.requested_at, r.id) > ($2, $3) ORDER BY r.requested_at, r.id LIMIT $4`
+		query += ` AND (r.requested_at, r.id) > ($3, $4) ORDER BY r.requested_at, r.id LIMIT $5`
 		args = append(args, after.At, after.ID, pageSize+1)
 	} else {
-		query += ` ORDER BY r.requested_at, r.id LIMIT $2`
+		query += ` ORDER BY r.requested_at, r.id LIMIT $3`
 		args = append(args, pageSize+1)
 	}
 

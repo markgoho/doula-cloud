@@ -1,3 +1,5 @@
+import { firstWord } from './nonEmpty.js';
+
 /**
  * A Client's two screen names, spelled once for the app (#2111). The same
  * rules are `personname.Preferred` and `personname.Full` in the BFF, and
@@ -28,4 +30,17 @@ export function firstName({ givenName, preferredName }: PersonNameParts): string
  * one Client is titled with it. */
 export function fullName(parts: PersonNameParts): string {
 	return [firstName(parts), parts.familyName].filter(Boolean).join(' ');
+}
+
+/**
+The name the BFF sends for a Staff member who has deleted the login (`activity.DepartedStaffName`).
+*/
+export const FORMER_COLLEAGUE = 'a former colleague';
+
+export function nameAtStart(name: string): string {
+	return name === FORMER_COLLEAGUE ? 'A former colleague' : name;
+}
+
+export function staffFirstName(name: string): string {
+	return name === FORMER_COLLEAGUE ? name : firstWord(name);
 }

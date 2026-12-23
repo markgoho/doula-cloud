@@ -68,7 +68,7 @@ func readLatestReminder(ctx context.Context, tx *sql.Tx, contractID string) (r C
 		by     sql.NullString
 	)
 	err = tx.QueryRowContext(ctx,
-		`SELECT o.created_at, o.status::text, (SELECT s.name FROM staff s WHERE s.id = o.triggered_by_staff_id)
+		`SELECT o.created_at, o.status::text, `+staffNameSQL("o.triggered_by_staff_id")+`
 		   FROM contract_notice_outbox o
 		  WHERE o.contract_id = $1 AND o.kind = 'reminder'
 		  ORDER BY o.created_at DESC, o.id DESC LIMIT 1`, contractID,

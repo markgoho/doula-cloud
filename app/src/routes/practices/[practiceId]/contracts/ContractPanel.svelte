@@ -26,6 +26,7 @@
 	import { namedDoulas } from '#lib/doulaNames.js';
 	import { kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import { formatAmount } from '#lib/invoice.js';
+	import { FORMER_COLLEAGUE } from '#lib/personName.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import AskedBy from '#lib/components/molecules/AskedBy.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -282,7 +283,7 @@
 			{:else if answering === 'decline'}
 				<InPlaceConfirm
 					heading="Decline this request?"
-					consequence="Say why. {request.requestedByName} reads it."
+					consequence={request.requestedByName === FORMER_COLLEAGUE ? 'Say why. The reason stays on the Contract.' : `Say why. ${request.requestedByName} reads it.`}
 					confirmLabel="Decline"
 					reason={{ label: 'Reason for declining', maxLength: VOID_REQUEST_REASON_LIMIT }}
 					isRequest

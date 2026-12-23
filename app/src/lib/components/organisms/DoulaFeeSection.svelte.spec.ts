@@ -5,6 +5,7 @@ import DoulaFeeSection from './DoulaFeeSection.svelte';
 import type { DoulaFee } from '#lib/doulaFee.js';
 import type { RecordPaymentInput } from '#lib/invoice.js';
 import { RefusalError } from '#lib/formErrors.js';
+import { FORMER_COLLEAGUE } from '#lib/personName.js';
 
 const thisYear = new Date().getFullYear();
 
@@ -71,6 +72,13 @@ describe('DoulaFeeSection', () => {
 		await expect.element(page.getByText('Cash')).toBeVisible();
 		await expect.element(page.getByText('At the office')).toBeVisible();
 		await expect.element(page.getByText('Recorded by Renata Alvarez')).toBeVisible();
+	});
+
+	it('keeps a fee whose Doula has deleted the login', async () => {
+		await setup({ fees: [{ ...unpaid, doulaName: FORMER_COLLEAGUE }] });
+
+		await expect.element(page.getByText('A former colleague', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Owed to a former colleague since Jan 27')).toBeVisible();
 	});
 
 	it('lists the unpaid fees first', async () => {

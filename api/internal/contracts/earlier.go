@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 	"time"
+
+	"doula-cloud/api/internal/activity"
 )
 
 // EarlierContract is a voided Contract that an Engagement's current one
@@ -39,20 +41,20 @@ func contractHistory(ctx context.Context, tx *sql.Tx, engagementID string) (curr
 	}
 
 	rows, err := tx.QueryContext(ctx,
-		`SELECT c.id, c.voided_at, COALESCE(vs.name, ''), COALESCE(g.requested_by_name, ''), COALESCE(g.reason, ''), c.voided_by_erasure
+		`SELECT c.id, c.voided_at, CASE WHEN c.voided_by IS NOT NULL THEN COALESCE(vs.name, $3) ELSE '' END, COALESCE(g.requested_by_name, ''), COALESCE(g.reason, ''), c.voided_by_erasure
 		   FROM contracts c
-		   LEFT JOIN staff vs ON vs.id = c.voided_by
+		   LEFT JOIN staff vs ON vs.id = c.voided_by AND vs.deleted_at IS NULL
 		   LEFT JOIN LATERAL (
-		       SELECT rs.name AS requested_by_name, v.reason
+		       SELECT COALESCE(rs.name, $3) AS requested_by_name, v.reason
 		         FROM contract_void_requests v
-		         JOIN staff rs ON rs.id = v.requested_by
+		         LEFT JOIN staff rs ON rs.id = v.requested_by AND rs.deleted_at IS NULL
 		        WHERE v.contract_id = c.id AND v.status = 'voided'
 		        ORDER BY v.created_at DESC, v.id DESC
 		        LIMIT 1
 		   ) g ON true
 		  WHERE c.engagement_id = $1 AND c.status = 'voided' AND c.id <> $2
 		  ORDER BY c.created_at DESC, c.id DESC`,
-		engagementID, currentID,
+		engagementID, currentID, activity.DepartedStaffName,
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
