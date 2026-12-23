@@ -72,7 +72,7 @@ A bare **Template** is not a domain term. The domain's templates are always writ
 
 **Billed**: The sum of a Contract's Invoices that are not void, written-off ones included, so it never passes the Contract's price. _Avoid_: Invoiced
 
-**Owed**: The sum of a Contract's Invoices still awaiting payment, whether or not their due day has passed. _Avoid_: Outstanding, Balance
+**Owed**: The sum of a Contract's Invoices still awaiting payment, whether or not their due day has passed, and whether or not the Contract has since been voided ([#212](https://github.com/markgoho/doula-cloud/issues/212), [#4323](https://github.com/markgoho/doula-cloud/issues/4323)). _Avoid_: Outstanding, Balance
 
 **Contract price not paid**: On a **Superbill** that prints the Contract's price, that price less everything paid on the Engagement, net of Refunds, when the Superbill was issued. It is arithmetic and not a bill: a Refund raises it, and a written-off Invoice is still in it, so it can differ from **Left to bill** and **Owed** together. Decided on [#3982](https://github.com/markgoho/doula-cloud/issues/3982). _Client says_: contract price not paid. _Avoid_: Left to pay, Remaining balance, Balance
 

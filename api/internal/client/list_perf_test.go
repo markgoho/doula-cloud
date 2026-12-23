@@ -57,6 +57,7 @@ func TestOpenEngagementRollupQueryPlanAtScale(t *testing.T) {
 		practiceID, rowCount); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
+	seedVoidedContractsStillOwed(t, db, practiceID)
 
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
 
@@ -120,6 +121,7 @@ func TestListQueryPlanAtScale(t *testing.T) {
 		practiceID, rowCount, doulaID); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
+	seedVoidedContractsStillOwed(t, db, practiceID)
 	if _, err := db.Admin.ExecContext(t.Context(), `ANALYZE clients, engagements, engagement_attachments, contracts, invoices`); err != nil {
 		t.Fatalf("analyze: %v", err)
 	}
@@ -163,6 +165,28 @@ func TestListQueryPlanAtScale(t *testing.T) {
 	} {
 		query, args := listClientsQuery(practiceID, c.filters, c.order, c.after)
 		explainWithinCeiling(t, tx, name, query, args)
+	}
+
+	page := firstPageClientIDs(t, tx, practiceID)
+	for name, read := range owedReads(practiceID, cutoff, page) {
+		explainWithinCeiling(t, tx, name, read.query, read.args)
+	}
+}
+
+func seedVoidedContractsStillOwed(t *testing.T, db *testdb.DB, practiceID string) {
+	t.Helper()
+	// One Client in ten had an earlier Contract, voided with an Invoice still owed.
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`WITH k AS (
+		     INSERT INTO contracts (engagement_id, status, prose, amount_cents, created_at, sent_at, signed_at, voided_at)
+		     SELECT id, 'voided', '', 150000, now() - interval '9 days', now() - interval '9 days', NULL, now() - interval '1 day'
+		       FROM (SELECT id, row_number() OVER () AS n FROM engagements WHERE practice_id = $1) numbered WHERE n % 10 = 0
+		     RETURNING id
+		 )
+		 INSERT INTO invoices (practice_id, contract_id, stripe_payment_intent_id, status, amount_cents, reference, due_at, billing_mode)
+		 SELECT $1, k.id, gen_random_uuid()::text, 'open'::invoice_status, 50000, gen_random_uuid()::text, now() - interval '20 days', 'stripe' FROM k`,
+		practiceID); err != nil {
+		t.Fatalf("seed voided contracts: %v", err)
 	}
 }
 

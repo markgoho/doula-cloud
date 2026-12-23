@@ -69,7 +69,7 @@ func TestListHandler_OwesNarrowsToClientsWithAnOpenInvoiceNotOnItsWay(t *testing
 	completed, completedEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Completed Owes", "completed-owes@example.com", "completed")
 	seedClientInvoice(t, db, practiceID, seedClientContract(t, db, completedEngagement, "signed"), "open", 150000)
 
-	_, voidedEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Voided Owes", "voided-owes@example.com", "active")
+	voided, voidedEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Voided Owes", "voided-owes@example.com", "active")
 	seedClientInvoice(t, db, practiceID, seedClientContract(t, db, voidedEngagement, "voided"), "open", 150000)
 
 	testdb.SeedEngagementInStatus(t, db, practiceID, "No Invoice", "no-invoice-owes@example.com", "active")
@@ -77,9 +77,9 @@ func TestListHandler_OwesNarrowsToClientsWithAnOpenInvoiceNotOnItsWay(t *testing
 	srv, session := newServer(t, db, ownerUID)
 	defer srv.Close()
 
-	wantExactly(t, "owes narrows the current list", listWith(t, srv.URL, session, practiceID, "?owes=true"), open, overdue)
+	wantExactly(t, "owes narrows the current list", listWith(t, srv.URL, session, practiceID, "?owes=true"), open, overdue, voided)
 	wantExactly(t, "owes narrows the past list", listWith(t, srv.URL, session, practiceID, "?owes=true&care=past"), completed)
-	wantExactly(t, "owes narrows everyone", listWith(t, srv.URL, session, practiceID, "?owes=true&all=true"), open, overdue, completed)
+	wantExactly(t, "owes narrows everyone", listWith(t, srv.URL, session, practiceID, "?owes=true&all=true"), open, overdue, completed, voided)
 	wantExactly(t, "owes of no work yet is nobody", listWith(t, srv.URL, session, practiceID, "?owes=true&care=nowork"))
 }
 

@@ -159,10 +159,9 @@ type owingClient struct {
 }
 
 // TestListHandler_OrdersByWhatTheClientOwesInAll is the owed order (#2874):
-// the sum of every open Invoice a Client owes, across her open Engagements
-// (live Contracts only, with no payment on its way), most first, then the
-// default key, then id. A paid Invoice, one whose
-// payment is on its way and a voided Contract's add nothing.
+// the sum of every open Invoice a Client owes, across her Engagements, with no
+// payment on its way, most first, then the default key, then id. A paid
+// Invoice, one whose payment is on its way and a void one add nothing.
 func TestListHandler_OrdersByWhatTheClientOwesInAll(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "staff-owner-owed-order", []string{ownerRole}, "employee")

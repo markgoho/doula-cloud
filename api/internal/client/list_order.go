@@ -39,19 +39,19 @@ func isKnownOrder(order string) bool {
 const nameKeyExpr = `lower(concat_ws(' ', COALESCE(NULLIF(c.preferred_name, ''), c.given_name), NULLIF(c.family_name, '')))`
 
 // owedInvoicesFrom and owedInvoicesWhere are the Invoices a Client owes in
-// all (#2874, #3155): every open Invoice with no payment on its way, on the live
-// (non-voided) Contract of each of her Engagements, ended ones included, the
-// same figure the Client record's Owed fact shows. The owed order sorts
-// by their sum and the Money cell says their sum and their count, so both read
-// this one definition. The Contract is a LATERAL with LIMIT 1 (an Engagement
-// has at most one live Contract) so the planner must probe contracts by
-// engagement_id once per Engagement; as a plain join it planned an unkeyed scan
-// of every Contract per Client (#2891: 89 s at 5,000 Clients).
+// all (#2874, #3155, #4323): every open Invoice with no payment on its way, on
+// any Contract of any of her Engagements, ended care and voided Contracts
+// included, because voiding a Contract does not touch its Invoices (#212). The
+// Owes filter, the owed and overdue orders, Needs you, the card's total and the
+// Client record's Owed fact all read this one definition. The Contract is a
+// LATERAL that OFFSET 0 keeps the planner from flattening, so it probes
+// contracts by engagement_id once per Engagement; as a plain join it planned an
+// unkeyed scan of every Contract per Client (#2891: 89 s at 5,000 Clients).
 const (
 	owedInvoicesFrom = `
 	    FROM engagements ge
 	    CROSS JOIN LATERAL (
-	        SELECT id FROM contracts WHERE engagement_id = ge.id AND status <> 'voided' LIMIT 1
+	        SELECT id FROM contracts WHERE engagement_id = ge.id OFFSET 0
 	    ) gc
 	    JOIN invoices gi ON gi.contract_id = gc.id`
 	owedInvoiceIsOwed = `gi.status = 'open' AND gi.payment_processing_since IS NULL`

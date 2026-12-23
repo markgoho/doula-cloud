@@ -116,13 +116,16 @@ func TestListHandler_OrdersByTheOldestOverdueInvoiceAcrossPageBoundaries(t *test
 				t.Fatalf("mark payment processing: %v", err)
 			}
 		case voidedName:
-			seedClientInvoiceDue(t, db, practiceID, contractID, day(-46))
+			seedClientInvoiceDue(t, db, practiceID, contractID, day(-35))
 		case finishedName:
 			seedClientInvoiceDue(t, db, practiceID, contractID, day(-30))
 		}
 		late := lateClient{id: clientID, name: name, dueOn: due}
-		if name == finishedName {
+		switch name {
+		case finishedName:
 			late.dueAt = day(-30)
+		case voidedName:
+			late.dueAt = day(-35)
 		}
 		all = append(all, late)
 	}
