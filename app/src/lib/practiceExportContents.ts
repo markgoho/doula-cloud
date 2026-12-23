@@ -103,7 +103,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Request link', files: ['practice.csv'] },
 			{ name: 'Billing details', files: ['practice.csv'] },
 			{ name: 'Blocked email addresses', files: ['email_suppression.csv'] },
-			{ name: 'Credits', files: ['credit_ledger.csv'] },
+			{ name: 'Credits', files: ['credit_ledger.csv', 'credit_disputes.csv'] },
 			{ name: 'Activity', files: ['activity.csv'] }
 		]
 	}

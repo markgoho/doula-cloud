@@ -239,7 +239,7 @@ func TestLotActs_TableIsComplete(t *testing.T) {
 		}
 	}
 	// Every origin 00176's credit_ledger_lot_or_draw admits as a draw.
-	if want := []string{"consumption", "forfeit", "refund"}; !slices.Equal(slices.Sorted(slices.Values(origins)), want) {
+	if want := []string{"consumption", "dispute", "forfeit", "refund"}; !slices.Equal(slices.Sorted(slices.Values(origins)), want) {
 		t.Errorf("LotActs origins = %v, want %v", origins, want)
 	}
 	if !billing.ActRefund.RefundableOnly || billing.ActConsume.RefundableOnly || billing.ActForfeit.RefundableOnly {
@@ -253,7 +253,7 @@ var writesDraw = regexp.MustCompile("INSERT INTO credit_ledger[^`]*drawn_lot_id[
 
 // writesDrawOrigin is an INSERT into credit_ledger spelling a draw origin
 // out as a literal rather than taking it from a LotAct.
-var writesDrawOrigin = regexp.MustCompile("INSERT INTO credit_ledger[^`]*'(consumption|refund|forfeit)'")
+var writesDrawOrigin = regexp.MustCompile("INSERT INTO credit_ledger[^`]*'(consumption|refund|forfeit|dispute|dispute_return)'")
 
 // derivesRemaining is a reader summing a lot's draws for itself rather
 // than reading credit_lots.
@@ -291,9 +291,9 @@ func TestLotActs_EveryDrawGoesThroughAnAct(t *testing.T) {
 	if scanned := len(sources); scanned < 100 {
 		t.Fatalf("scanned %d files, want the whole of api/internal and api/cmd", scanned)
 	}
-	// ConsumeCredit and Forfeit
-	if writers != 2 {
-		t.Errorf("found %d draw writers, want 2 -- a new one needs a LotAct, and this count", writers)
+	// ConsumeCredit, Forfeit, and a dispute's draw and return
+	if writers != 4 {
+		t.Errorf("found %d draw writers, want 4 -- a new one needs a LotAct, and this count", writers)
 	}
 	refund, err := os.ReadFile("refund.go")
 	if err != nil {

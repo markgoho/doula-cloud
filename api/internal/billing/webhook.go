@@ -7,6 +7,7 @@ import (
 	"log"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -44,14 +45,25 @@ func refusePayload(w http.ResponseWriter, r *http.Request, event stripe.Event, f
 	apierr.WriteError(w, message, http.StatusBadRequest)
 }
 
-// purchaseEventType is the one event type PostPurchaseWebhookHandler acts
-// on. stripe_destinations_test.go holds it equal to the platform route's
-// enabled_events in terraform/stripe/destinations.json (#2390).
 const purchaseEventType = stripe.EventTypeCheckoutSessionCompleted
 
+// The dispute events PostPurchaseWebhookHandler acts on. funds_withdrawn is
+// the one sure sign that an inquiry became a dispute (#4320).
+var disputeEventTypes = []stripe.EventType{
+	stripe.EventTypeChargeDisputeCreated,
+	stripe.EventTypeChargeDisputeClosed,
+	stripe.EventTypeChargeDisputeFundsWithdrawn,
+}
+
 // HandledEventTypes is every event type PostPurchaseWebhookHandler acts on.
+// stripe_destinations_test.go holds it equal to the platform route's
+// enabled_events in terraform/stripe/destinations.json (#2390).
 func HandledEventTypes() []string {
-	return []string{string(purchaseEventType)}
+	types := []string{string(purchaseEventType)}
+	for _, t := range disputeEventTypes {
+		types = append(types, string(t))
+	}
+	return types
 }
 
 // PostPurchaseWebhookHandler receives Stripe's Customer/Checkout events --
@@ -82,6 +94,10 @@ func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemod
 		// ignored. Crediting off both would double-credit a single
 		// purchase, since dedupe is keyed by event id, not by the
 		// underlying Checkout Session.
+		if slices.Contains(disputeEventTypes, event.Type) {
+			handleDisputeEvent(w, r, db, event)
+			return
+		}
 		if event.Type != purchaseEventType {
 			webhookarrival.Mark(r.Context(), webhookarrival.Dropped)
 			w.WriteHeader(http.StatusOK)
@@ -177,12 +193,26 @@ func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemod
 			return
 		}
 
-		if _, err := tx.ExecContext(r.Context(),
+		// Holds the payment against a dispute of it arriving at the same
+		// moment: one of the two sees what the other wrote.
+		for _, q := range []struct {
+			sql  string
+			args []any
+		}{{sql: platformWebhookVar}, {sql: disputePaymentLockSQL, args: []any{session.PaymentIntent.ID}}} {
+			if _, err := tx.ExecContext(r.Context(), q.sql, q.args...); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
+
+		var lotID string
+		if err := tx.QueryRowContext(r.Context(),
 			`INSERT INTO credit_ledger
 			     (practice_id, origin, quantity, unit_price_cents, tax_cents, stripe_payment_intent_id, stripe_fee_cents)
-			 VALUES ($1, 'purchase', $2, $3, $4, $5, $6)`,
+			 VALUES ($1, 'purchase', $2, $3, $4, $5, $6) RETURNING id`,
 			practiceID, quantity, unitPriceCents, taxCents, session.PaymentIntent.ID, feeCents,
-		); err != nil {
+		).Scan(&lotID); err != nil {
 			if pgerr.IsForeignKeyViolation(err) {
 				refusePayload(w, r, event, "metadata.practice_id: no such Practice", "no such practice")
 				return
@@ -191,6 +221,56 @@ func PostPurchaseWebhookHandler(db *sql.DB, webhookSecret string, mode stripemod
 			return
 		}
 
+		if err := settleHeldDisputes(r.Context(), tx, practiceID, lotID, session.PaymentIntent.ID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		dbtx.CommitWith(w, tx, http.StatusOK)
 	})
+}
+
+// handleDisputeEvent applies a dispute of a platform charge. Stripe retries
+// anything but a 2xx, so an event with nothing to act on is acknowledged.
+func handleDisputeEvent(w http.ResponseWriter, r *http.Request, db *sql.DB, event stripe.Event) {
+	var dispute stripe.Dispute
+	if err := json.Unmarshal(event.Data.Raw, &dispute); err != nil {
+		refusePayload(w, r, event, "data.object", "invalid dispute")
+		return
+	}
+	report, ok := reportOf(dispute)
+	if !ok {
+		webhookarrival.Mark(r.Context(), webhookarrival.Dropped)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	tx, ok := dbtx.Begin(w, r, db)
+	if !ok {
+		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
+		return
+	}
+	defer dbtx.Rollback(tx)
+
+	rows, ok := dbtx.ExecRows(r.Context(), w, tx,
+		`INSERT INTO stripe_webhook_events (event_id) VALUES ($1) ON CONFLICT (event_id) DO NOTHING`, event.ID,
+	)
+	if !ok {
+		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
+		return
+	}
+	if rows != 0 {
+		matched, err := recordDispute(r.Context(), tx, report)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			log.Printf("billing: dispute webhook: event %s: %v", event.ID, err)
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if !matched {
+			webhookarrival.Mark(r.Context(), webhookarrival.Dropped)
+		}
+	}
+	dbtx.CommitWith(w, tx, http.StatusOK)
 }

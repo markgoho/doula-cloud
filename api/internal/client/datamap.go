@@ -198,6 +198,13 @@ var dataTables = []DataTable{
 		Omitted:    map[string][]string{"what Stripe charged DoulaCloud, which no Practice screen shows": {"stripe_fee_cents"}},
 	},
 	{
+		Name:       "credit_disputes",
+		Kept:       map[string][]string{billingRecord: {"stripe_dispute_id", "stripe_payment_intent_id"}},
+		Stays:      followsRow,
+		ExportFile: "credit_disputes.csv",
+	},
+	outboxTable("dispute_alert_outbox", nil),
+	{
 		Name:       "eligibility_checks",
 		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "plan_name", "raw"},
 		Kept:       map[string][]string{billingRecord: {"clearinghouse_payer_id", "outcome", "plan", "reason"}},

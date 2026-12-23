@@ -124,8 +124,8 @@ func TestSystem_ListsEveryHandledStripeEventTypeAndMarksOnesNeverSeen(t *testing
 			t.Errorf("%+v listed, want only handled Stripe event types", e)
 		}
 	}
-	if got["stripe_platform"] != 1 || got["stripe_connect"] != 5 || got["stripe_account"] != 1 {
-		t.Errorf("event types per route = %v, want 1, 5 and 1", got)
+	if got["stripe_platform"] != 4 || got["stripe_connect"] != 5 || got["stripe_account"] != 1 {
+		t.Errorf("event types per route = %v, want 4, 5 and 1", got)
 	}
 }
 

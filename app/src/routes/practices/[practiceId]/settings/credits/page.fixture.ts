@@ -43,6 +43,7 @@ export const data: Balance = {
 		],
 		hasMore: false
 	},
+	disputes: [],
 	price: { unitAmountCents: 2000, currency: 'usd' }
 };
 
@@ -52,6 +53,21 @@ export const data: Balance = {
 export const withComingPrice: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide Billing screen, with a new price coming',
 	props: { data: { ...data, comingPrice: { unitAmountCents: 2500, currency: 'usd', effective: '2027-03-01' } } }
+};
+
+/** An open dispute pauses new work, above the history of the closed ones
+ * (#4320). */
+export const withDisputes: RouteVariant<RouteParameters> = {
+	name: 'The Practice-wide Billing screen, with a disputed purchase',
+	props: {
+		data: {
+			...data,
+			disputes: [
+				{ openedAt: '2026-03-04T15:00:00Z', state: 'open', amountCents: 2_000_000 },
+				{ openedAt: '2026-01-04T15:00:00Z', closedAt: '2026-02-04T15:00:00Z', state: 'won', amountCents: 10_000 }
+			]
+		}
+	}
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
@@ -69,5 +85,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 		}
 	},
 	readyText: 'Credits',
-	variants: [withComingPrice]
+	variants: [withComingPrice, withDisputes]
 };

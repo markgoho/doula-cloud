@@ -33,6 +33,7 @@ var wantInternalRoutes = []string{
 	"POST /api/internal/notifications/process-visit-request-notice-outbox",
 	"POST /api/internal/notifications/process-doula-pick-notice-outbox",
 	"POST /api/internal/notifications/process-coverage-gap-outbox",
+	"POST /api/internal/notifications/process-dispute-alert-outbox",
 	"POST /api/internal/notifications/process-engagement-request-outbox",
 	"POST /api/internal/notifications/process-legal-notice-outbox",
 	"POST /api/internal/notifications/process-low-credit-outbox",

@@ -24,6 +24,7 @@
 	const sections: { label: string; href: string; icon: IconName }[] = [
 		{ label: 'Practices', href: resolve('/practices/(browse)'), icon: 'users' },
 		{ label: 'Monthly Credits', href: resolve('/credits'), icon: 'coins' },
+		{ label: 'Disputes', href: resolve('/disputes'), icon: 'warning-circle' },
 		{ label: 'Unit cost', href: resolve('/costs'), icon: 'receipt' },
 		{ label: 'Feedback', href: resolve('/feedback'), icon: 'chat-circle' },
 		{ label: 'Reset two-factor authentication', href: resolve('/staff'), icon: 'identification-card' },

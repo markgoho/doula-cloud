@@ -1,11 +1,16 @@
 {
   "/api/stripe/webhook": {
     "name": "doula-cloud platform billing events",
-    "description": "Credit purchases on the platform (#77, #2390)",
+    "description": "Credit purchases on the platform and disputes of them (#77, #2390, #4320)",
     "event_payload": "snapshot",
     "events_from": ["@self"],
     "snapshot_api_version": null,
-    "enabled_events": ["checkout.session.completed"]
+    "enabled_events": [
+      "checkout.session.completed",
+      "charge.dispute.created",
+      "charge.dispute.closed",
+      "charge.dispute.funds_withdrawn"
+    ]
   },
   "/api/stripe/connect-webhook": {
     "name": "doula-cloud connect invoice events",

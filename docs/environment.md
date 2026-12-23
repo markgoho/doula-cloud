@@ -47,7 +47,7 @@ The account now holds, and holds nothing beyond: `roles/cloudsql.client` and a t
 | `MAILGUN_API_KEY` | `e2e-mailgun-key`, set by `stack.ts` -- the sandbox mailbox does not check it | same | Secret Manager `doula-cloud-mailgun-api-key` |
 | `MAILGUN_DOMAIN` | `sim.doula.cloud`, set by `stack.ts` -- the domain every persona's and every fixture's address sits under | same | `mg.doula.cloud`, plain env var |
 | `MAILGUN_API_BASE` | the sandbox mailbox's origin, set by `stack.ts` (#764) | same | unset -- `mail.NewMailgunSender` keeps its `https://api.mailgun.net` default |
-| `NOTIFICATION_WORKER_SECRET` | `e2e-worker-secret`, set by `stack.ts`; matched against the `X-Internal-Secret` header on calls to any of the twenty-two `/api/internal/**/process-*` endpoints and to `/api/internal/outboxes/drain` | same | **unset, deliberately ([#1183](https://github.com/markgoho/doula-cloud/issues/1183))** — the local and end-to-end mechanism only, since ADR-0037 made the deployed boundary a caller identity. Unset refuses the `X-Internal-Secret` header outright, so the deployed service has no shared-string path into `/api/internal/**` at all. The Secret Manager secret `doula-cloud-notification-worker-secret` is being removed from the project ([#1192](https://github.com/markgoho/doula-cloud/issues/1192)): nothing has read it since #1183, Terraform's configuration no longer declares it, and a human `apply` — outstanding — deletes the shell |
+| `NOTIFICATION_WORKER_SECRET` | `e2e-worker-secret`, set by `stack.ts`; matched against the `X-Internal-Secret` header on calls to any of the twenty-three `/api/internal/**/process-*` endpoints and to `/api/internal/outboxes/drain` | same | **unset, deliberately ([#1183](https://github.com/markgoho/doula-cloud/issues/1183))** — the local and end-to-end mechanism only, since ADR-0037 made the deployed boundary a caller identity. Unset refuses the `X-Internal-Secret` header outright, so the deployed service has no shared-string path into `/api/internal/**` at all. The Secret Manager secret `doula-cloud-notification-worker-secret` is being removed from the project ([#1192](https://github.com/markgoho/doula-cloud/issues/1192)): nothing has read it since #1183, Terraform's configuration no longer declares it, and a human `apply` — outstanding — deletes the shell |
 | `INTERNAL_OIDC_AUDIENCE` | unset (the end-to-end stack mints no tokens) | unset | `https://doula-api-850855848778.us-central1.run.app` — the raw Cloud Run **base** URL, the `aud` every internal caller's OIDC token must carry (ADR-0037), plain env var. Both Scheduler jobs and every Cloud Tasks nudge set their `audience` to exactly this string; leaving it to either service's default gives the full target URI, path included, and a 401 (#1183) |
 | `INTERNAL_OIDC_CALLERS` | unset | unset | `internal-caller@`, `doula-api-runtime@` and `github-action-733741680@` — comma-separated service account emails whose ID tokens `/api/internal/**` accepts (#1183): the Scheduler jobs' caller, `doula-api`'s own runtime account, which is what its Cloud Tasks nudges arrive as, and the deploy identity, which `firebase-hosting-merge.yml` presents a token for at `verify-pages`. Plain env var; an empty list accepts nobody |
 | `INTERNAL_OIDC_SERVICE_ACCOUNT` | unset (nothing local enqueues a real task) | unset | `doula-api-runtime@doula-cloud.iam.gserviceaccount.com` (#1183) — the account Cloud Tasks mints each nudge's OIDC token for, which is the account the service itself runs as. Unset falls back to sending `X-Internal-Secret`, which is what the local stack does |
@@ -340,7 +340,7 @@ gcloud run services update doula-api --region us-central1 \
 
 ### The boundary on `/api/internal/**`
 
-Twenty-six addresses sit under `/api/internal/**` — the drain, twenty-two `process-*` outbox endpoints, #443's page probe, the idempotency-key sweep and the webhook-arrival sweep. No operator act is among them: each is taken in ops. `api/routes_internal_guardrail_test.go` holds the list, read from the router rather than written from memory, and asserts that every one of them answers `401` to a request carrying nothing.
+Twenty-seven addresses sit under `/api/internal/**` — the drain, twenty-three `process-*` outbox endpoints, #443's page probe, the idempotency-key sweep and the webhook-arrival sweep. No operator act is among them: each is taken in ops. `api/routes_internal_guardrail_test.go` holds the list, read from the router rather than written from memory, and asserts that every one of them answers `401` to a request carrying nothing.
 
 `doula-api` is `allUsers` → `roles/run.invoker` and stays that way — it serves the app and three webhooks that arrive with no Google credential — and Cloud Run's IAM is per-service, so the boundary can only be inside the process. [ADR-0037](adr/0037-the-internal-boundary-is-a-caller-identity-not-a-shared-secret.md) makes it a caller identity: `internalauth.Guard` verifies a Google-signed OIDC ID token against `INTERNAL_OIDC_AUDIENCE` and then the token's own `email` claim against `INTERNAL_OIDC_CALLERS`.
 
@@ -348,7 +348,7 @@ Twenty-six addresses sit under `/api/internal/**` — the drain, twenty-two `pro
 
 The deployed service accepts a token and nothing else, since [#1183](https://github.com/markgoho/doula-cloud/issues/1183) set the three `INTERNAL_OIDC_*` variables on Cloud Run and removed `NOTIFICATION_WORKER_SECRET` from it. Its callers are Cloud Scheduler, Cloud Tasks and the deploy workflow; no person calls one of these addresses, since every operator act is taken in ops.
 
-The token's `aud` is the service's base URL and not an endpoint's own URL, because one audience has to serve all twenty-six addresses. That is a trap in the infrastructure, where Cloud Scheduler and Cloud Tasks each default an unset `audience` to the full target URI. The token must also carry an `email` claim: the guard refuses a token with none, so its absence reads as a 401 from an otherwise valid token.
+The token's `aud` is the service's base URL and not an endpoint's own URL, because one audience has to serve all twenty-seven addresses. That is a trap in the infrastructure, where Cloud Scheduler and Cloud Tasks each default an unset `audience` to the full target URI. The token must also carry an `email` claim: the guard refuses a token with none, so its absence reads as a 401 from an otherwise valid token.
 
 ### Refunding a Practice's Credits
 
@@ -515,7 +515,7 @@ Whether a sandbox carries every Connect capability is not something to take on t
 
 ## Stripe: two surfaces, one key
 
-**Platform billing.** The Practice pays us. A Stripe Customer plus a Checkout Session over one flat Price. One event matters: `checkout.session.completed`. The `credit_ledger` is credited by `api/internal/billing/webhook.go` and by nothing else — never by the browser redirect.
+**Platform billing.** The Practice pays us. A Stripe Customer plus a Checkout Session over one flat Price. Four events matter: `checkout.session.completed`, and a dispute of a purchase ([#4320](https://github.com/markgoho/doula-cloud/issues/4320)): `charge.dispute.created`, `charge.dispute.closed` and `charge.dispute.funds_withdrawn`, the last being how an inquiry that became a dispute is known. The `credit_ledger` is credited by `api/internal/billing/webhook.go` and by nothing a browser does — never by the redirect.
 
 **Connect.** The Client pays the Practice. An **Accounts v2** connected account per Practice carrying the `merchant` configuration, onboarded through a hosted v2 Account Link, with Invoices raised on-behalf-of using the `Stripe-Account` header. Eight events matter, and they do not all arrive the same way:
 
@@ -605,7 +605,7 @@ They point at the raw Cloud Run URL — the one `gcloud run services describe` r
 
 | Endpoint | Events | Payload | `events_from` | Sandbox | Live |
 | --- | --- | --- | --- | --- | --- |
-| `/api/stripe/webhook` | `checkout.session.completed` | snapshot | `@self` | `we_1U7NT01rKoVEA79vnOcBFqtV`, enabled, imported | created by [#2463](https://github.com/markgoho/doula-cloud/issues/2463) |
+| `/api/stripe/webhook` | `checkout.session.completed`, `charge.dispute.created`, `charge.dispute.closed`, `charge.dispute.funds_withdrawn` | snapshot | `@self` | `we_1U7NT01rKoVEA79vnOcBFqtV`, enabled, imported | created by [#2463](https://github.com/markgoho/doula-cloud/issues/2463) |
 | `/api/stripe/account-webhook` | `v2.core.account[configuration.merchant].capability_status_updated` | thin | `@self` | `ed_test_61VGn5QffuUmiONhX16VGl100QSQI7KSJpC2tKXrs4xU`, enabled, imported | created by #2463 |
 | `/api/stripe/connect-webhook` | `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.processing`, `payment_intent.canceled`, `refund.created` | snapshot | `@accounts` | `we_1U7Ocp1rKoVEA79vT9AXETKU`, enabled, imported | created by #2463 |
 

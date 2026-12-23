@@ -30,8 +30,9 @@ var (
 )
 
 const (
-	msgEmailNotVerified = "Verify your email address to start work."
-	msgEmailUnchecked   = "We could not check your email address. Try again."
+	msgEmailNotVerified  = "Verify your email address to start work."
+	msgEmailUnchecked    = "We could not check your email address. Try again."
+	msgCreditDisputeOpen = "New work is paused while a Credit purchase is disputed. Write to hello@doula.cloud." //nolint:gosec // G101 reads "Credit" as a credential; this is a sentence on screen
 )
 
 // ApproveResponse reports the Engagement approval created, alongside the
@@ -116,6 +117,9 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 		_ = tx.Rollback()
 		log.Printf("engagementrequest: %v", err)
 		apierr.WriteError(w, msgEmailUnchecked, http.StatusServiceUnavailable)
+	case errors.Is(err, billing.ErrDisputeOpen):
+		_ = tx.Rollback()
+		apierr.Write(w, http.StatusConflict, apierr.CodeCreditDisputeOpen, msgCreditDisputeOpen, nil)
 	case errors.Is(err, billing.ErrNoCreditsRemaining):
 		// Read while the request tx (and its app.current_practice_id) is
 		// still live -- credit_ledger is practice-tier RLS, and this is
@@ -155,6 +159,9 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 // (attachment.Grant, #1596); where it says "No Doula yet", no Attachment
 // is written and the Engagement exists with nobody on it.
 //
+// A Practice with an open dispute of a Credit purchase starts nothing
+// (billing.RequireNoOpenDispute).
+//
 // A Practice that has never started an Engagement also needs the
 // approver's address verified (requireVerifiedForFirstEngagement).
 //
@@ -164,8 +171,8 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 // doulaNotAttachableError when the Doula it names can no longer be
 // attached (nothing has been written at either point), and
 // billing.ErrNoCreditsRemaining unchanged when the Practice's balance is
-// empty -- callers branch on all of these, and on errEmailNotVerified and
-// errEmailUnchecked.
+// empty -- callers branch on all of these, and on errEmailNotVerified,
+// errEmailUnchecked and billing.ErrDisputeOpen.
 func approve(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, practiceID, requestID, approverStaffID string) (engagementID string, warning bool, err error) {
 	var clientID, kind string
 	var state State
@@ -203,6 +210,10 @@ func approve(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, pra
 
 	if err := requireVerifiedForFirstEngagement(ctx, tx, accounts, practiceID, approverStaffID); err != nil {
 		return "", false, err
+	}
+
+	if err := billing.RequireNoOpenDispute(ctx, tx, practiceID); err != nil {
+		return "", false, err //nolint:wrapcheck // billing.ErrDisputeOpen is what writeApproveErr errors.Is against
 	}
 
 	warning, err = hasLiveEngagement(ctx, tx, clientID)

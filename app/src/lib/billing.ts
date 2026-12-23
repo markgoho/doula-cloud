@@ -13,12 +13,14 @@ import type {
 	BillingBalanceResponse,
 	BillingComingCreditPrice,
 	BillingCreditPrice,
+	BillingDispute,
 	BillingLedgerEntry,
 	BillingLedgerPage,
 	BillingPurchaseResponse
 } from './bff.generated.js';
 
 export type LedgerEntry = BillingLedgerEntry;
+export type Dispute = BillingDispute;
 export type LedgerPage = BillingLedgerPage;
 export type CreditPrice = BillingCreditPrice;
 export type ComingCreditPrice = BillingComingCreditPrice;
@@ -39,8 +41,19 @@ const ORIGIN_LABELS: Record<string, string> = {
 	purchase: 'Purchase',
 	consumption: 'Work started',
 	refund: 'Refund',
-	forfeit: 'Forfeited'
+	forfeit: 'Forfeited',
+	dispute: 'Removed for a dispute',
+	dispute_return: 'Returned after a dispute'
 };
+
+const DISPUTE_STATUS: Record<Dispute['state'], string> = { open: 'Open', won: 'Won', lost: 'Lost' };
+
+/**
+A dispute's status as the Credits screen names it.
+*/
+export function disputeStatus(dispute: Pick<Dispute, 'state'>): string {
+	return DISPUTE_STATUS[dispute.state];
+}
 
 /** The label for a ledger row's origin. An origin with no label falls back
  * to the raw value: a new enum value should read oddly on the screen, not
