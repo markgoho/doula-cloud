@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
-import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, missingItems, namedDoulas, type SuperbillPreview } from './superbills/superbill.js';
+import { NOT_ENTERED, addressAnswer, centsToDollars, dollarsToCents, loadSuperbills, missingItems, namedDoulas, type SuperbillList, type SuperbillPreview } from './superbills/superbill.js';
+import { PageRead } from '#lib/pageRead.svelte.js';
 import SuperbillSection from './SuperbillSection.svelte';
 import { options } from './superbills/[superbillId]/page.fixture.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -30,7 +31,23 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
 	apiFetchWithSession.mockImplementation(respond);
-	await render(SuperbillSection, { practiceId: 'practice-1', engagementId: 'engagement-1' });
+	const read = new PageRead<SuperbillList>();
+	await render(SuperbillSection, { practiceId: 'practice-1', engagementId: 'engagement-1', read });
+	return { read };
+}
+
+const readAgain = (read: PageRead<SuperbillList>) =>
+	read.refresh(() => loadSuperbills('practice-1', 'engagement-1'), 'We could not load the Superbills.');
+
+const down = () => jsonResponse({ code: 'INTERNAL', message: 'list read failed' }, 500);
+
+const outOfDateNotice = () => page.getByText('The Superbills may be out of date. They could not be refreshed.');
+
+async function setupWithFailedSecondRead() {
+	const { read } = await setup(() => jsonResponse(list));
+	await expect.element(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+	apiFetchWithSession.mockImplementation(() => down());
+	await readAgain(read);
 }
 
 describe('The Superbills section of an Engagement (#3392)', () => {
@@ -163,9 +180,36 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 	});
 
 	it('says when the list could not be read', async () => {
-		await setup(() => jsonResponse({ code: 'INTERNAL', message: 'list read failed' }, 500));
+		await setup(() => down());
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('list read failed');
+	});
+
+	it('keeps the list, says it may be out of date and offers to try again when a second read fails (#4100)', async () => {
+		await setupWithFailedSecondRead();
+
+		await expect.element(outOfDateNotice()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+
+		const answer = Promise.withResolvers<Response>();
+		apiFetchWithSession.mockImplementation(() => answer.promise);
+		await page.getByRole('button', { name: 'Try again' }).click();
+		await expect.element(outOfDateNotice()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toHaveAttribute('aria-busy', 'true');
+
+		answer.resolve(jsonResponse({ ...list, items: [] }));
+		await expect.element(page.getByText('No Superbill yet.')).toBeVisible();
+		expect(outOfDateNotice().elements()).toHaveLength(0);
+	});
+
+	it('goes on saying so when trying again fails too', async () => {
+		await setupWithFailedSecondRead();
+
+		await page.getByRole('button', { name: 'Try again' }).click();
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(3));
+		await expect.element(outOfDateNotice()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 });
 

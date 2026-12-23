@@ -4632,6 +4632,30 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await vi.waitFor(() => expect(invoiceListReads()).toHaveLength(2));
 	});
 
+	it('still says a Payment is recorded when the Superbills cannot be read again, and says so there (#4100)', async () => {
+		let isRecorded = false;
+		await setupMoney(sessionFor(['owner']), fixtureDetail, (path, init) => {
+			if (path.endsWith('/payments') && init?.method === 'POST') {
+				isRecorded = true;
+				return jsonResponse({}, 201);
+			}
+			if (path.endsWith('/superbills')) return isRecorded ? jsonResponse('down', 500) : undefined;
+			if (!path.endsWith('/contract/invoices')) return;
+			return jsonResponse({ items: [openInvoice], hasMore: false, owed: { owedCents: 50_000, overdueCents: 0 }, contractBilling: { priceCents: 50_000, billedCents: 50_000, unbilledCents: 0 } });
+		});
+		await openSection('Invoices');
+
+		await testPage.getByRole('button', { name: 'Record payment' }).click();
+		await testPage.getByRole('radio', { name: 'Check' }).click();
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await testPage.getByRole('button', { name: 'Confirm and record' }).click();
+
+		await expect.element(testPage.getByRole('status').filter({ hasText: /recorded/ })).toBeVisible();
+		await openSection('Superbills');
+		await expect.element(testPage.getByText('The Superbills may be out of date. They could not be refreshed.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
+	});
+
 	it('reads and lists the Invoices for an Owner, with no contractor line', async () => {
 		await setupMoney(sessionFor(['owner']));
 		await openSection('Invoices');
