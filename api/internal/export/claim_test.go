@@ -52,8 +52,8 @@ func seedClaim(t *testing.T, e *env, engagement fixture.EngagementRecord, staffI
 	        status_code, paid_cents, adjustments, remark_codes, received_at)
 	        VALUES ($1, $2, $3, $4, 'TRN-1', 'NEW YORK STATE MEDICAID', '2027-03-18', 'ICN-1', '1', 5000, '[{"code":"45"}]', '["N381"]', now()) RETURNING id`,
 		practiceID, r.claim, r.version, r.file)
-	e.Exec(`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
-	        VALUES ($1, $2, $3, '1', 5000, '[]', '[]')`, practiceID, r.payment, r.line)
+	e.Exec(`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, allowed_cents, adjustments, remark_codes)
+	        VALUES ($1, $2, $3, '1', 5000, 8437, '[]', '[]')`, practiceID, r.payment, r.line)
 	return r
 }
 
@@ -96,7 +96,7 @@ func TestHandler_ExportCarriesEveryClaimTableAndNamesEachFileInTheReadme(t *test
 		"claim_acknowledgment.csv": {versionIDColumn: r.version, "accepted": yes, "payer_claim_number": "ICN-PCN1"},
 		"claim_status_check.csv":   {versionIDColumn: r.version, "checked_by_staff_id": e.Staff.ID, statusColumn: "Paid PCN1"},
 		"claim_payment.csv":        {"id": r.payment, versionIDColumn: r.version, "file_id": r.file, "trace_number": "TRN-1", "paid_cents": "5000", "remark_codes": `["N381"]`},
-		"claim_payment_line.csv":   {"payment_id": r.payment, "claim_line_id": r.line, "control_number": "1", "paid_cents": "5000"},
+		"claim_payment_line.csv":   {"payment_id": r.payment, "claim_line_id": r.line, "control_number": "1", "paid_cents": "5000", "allowed_cents": "8437"},
 	} {
 		row := onlyRow(t, name, parseCSV(t, files[name]))
 		for column, want := range cells {

@@ -88,7 +88,7 @@ func DifferencesHandler(db *sql.DB, auth *internalauth.Guard) apierr.Endpoint[Di
 			return
 		}
 		found := recurring(all)
-		found.Since = since.UTC().Format(time.DateOnly)
+		found.Since = since.UTC().Format(time.DateOnly) // utcday:ignore: the comparison crosses Practices, so no one Practice's day applies
 		w.JSON(http.StatusOK, found)
 	})
 }
