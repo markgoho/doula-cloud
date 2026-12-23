@@ -9,8 +9,8 @@ import (
 // ClaimIdentity is who a Claim tells the payer its Client is. Held is true
 // where the Client is erased and an open hold covers the Claim: the values are
 // then the held ones, with the name and date of birth as the Claim was filed:
-// the payer's own spelling where it had given one. Erased without Held has no values at all, never the
-// redacted ones.
+// the payer's own spelling where it had given one. Erased without Held has no
+// values at all, never the redacted ones.
 type ClaimIdentity struct {
 	Erased, Held                             bool
 	GivenName, FamilyName, DateOfBirth       string
@@ -39,9 +39,8 @@ SELECT cl.standing IN ('erased', 'merged_then_erased'), COALESCE(h.covers, false
  WHERE cl.id = $1`
 
 // ReadClaimIdentity reads who a Claim's Client is to the payer of the Payer
-// period. The standing
-// and the values come from one statement, so an Erasure running beside it
-// cannot leave a redacted name in them.
+// period. The standing and the values come from one statement, so an Erasure
+// running beside it cannot leave a redacted name in them.
 func ReadClaimIdentity(ctx context.Context, tx *sql.Tx, claimID, periodID string) (ClaimIdentity, error) {
 	var id ClaimIdentity
 	clientID, _, err := claimClient(ctx, tx, claimID)
