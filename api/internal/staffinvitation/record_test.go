@@ -10,6 +10,8 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+const ownerRole = "owner"
+
 // TestMain terminates the shared Postgres container testdb.New starts for
 // this test process -- see testdb.Main's doc comment.
 func TestMain(m *testing.M) {
@@ -23,7 +25,7 @@ func TestMain(m *testing.M) {
 // with.
 func TestRecord_WritesTheMoveAgainstThePracticeAtTheGivenInstant(t *testing.T) {
 	db := testdb.New(t)
-	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, "record-owner", []string{"owner"}, "employee")
+	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, "record-owner", []string{ownerRole}, "employee")
 	at := time.Date(2027, 1, 4, 9, 30, 0, 0, time.UTC)
 
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
@@ -58,6 +60,35 @@ func TestRecord_WritesTheMoveAgainstThePracticeAtTheGivenInstant(t *testing.T) {
 	}
 }
 
+// TestRecordChange_NamesOnlyTheHalfThatMoved proves a change's row carries
+// the half that moved, from and to, and nothing about the half that did not.
+func TestRecordChange_NamesOnlyTheHalfThatMoved(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, "change-owner", []string{ownerRole}, "employee")
+
+	tx := db.BeginAs(t, testdb.Practice(practiceID))
+	if err := staffinvitation.RecordChange(t.Context(), tx, practiceID, ownerID, time.Date(2027, 1, 4, 9, 30, 0, 0, time.UTC), staffinvitation.ChangeDiff{
+		InvitationID: "22222222-2222-2222-2222-222222222222",
+		Roles:        staffinvitation.FromTo{From: "doula", To: "admin,doula"},
+	}); err != nil {
+		t.Fatalf("RecordChange: %v", err)
+	}
+
+	var action, diff string
+	if err := tx.QueryRowContext(t.Context(),
+		`SELECT action, diff::text FROM activity WHERE practice_id = $1`, practiceID,
+	).Scan(&action, &diff); err != nil {
+		t.Fatalf("read activity row: %v", err)
+	}
+	if action != string(activity.ActionStaffInvitationChanged) {
+		t.Errorf("action = %q, want %q", action, activity.ActionStaffInvitationChanged)
+	}
+	const wantDiff = `{"roles": {"to": "admin,doula", "from": "doula"}, "invitationId": "22222222-2222-2222-2222-222222222222"}`
+	if diff != wantDiff {
+		t.Errorf("diff = %s, want %s", diff, wantDiff)
+	}
+}
+
 // TestSchema_RefusesAStatusWithoutItsWhoAndWhen proves 00170's
 // practice_invitations_lifecycle CHECK: each stored status carries exactly
 // its own actor and instant, 'expired' is never stored, and the
@@ -65,7 +96,7 @@ func TestRecord_WritesTheMoveAgainstThePracticeAtTheGivenInstant(t *testing.T) {
 // refused by the table itself.
 func TestSchema_RefusesAStatusWithoutItsWhoAndWhen(t *testing.T) {
 	db := testdb.New(t)
-	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, "schema-owner", []string{"owner"}, "employee")
+	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, "schema-owner", []string{ownerRole}, "employee")
 	invitationID := testdb.Scalar[string](t, db.Admin,
 		`INSERT INTO practice_invitations (practice_id, address, roles, employment_type, token_digest, invited_by, expires_at)
 		 VALUES ($1, 'schema@example.com', '{doula}', 'employee', 'schema-digest', $2, now() + interval '1 day') RETURNING id`,
