@@ -234,6 +234,35 @@ export const spokenReplaced: ClaimDraft = {
 
 export const voidable: ClaimDraft = { ...paidInPart, claimStatus: { ...paidInPart.claimStatus, canVoid: true } };
 
+const doulaChange = { paidName: 'Maya Chen', paidNpi: '1999999984', nowName: longDoula, nowNpi: '1245319599' };
+
+export const paidUnderAnotherDoula: ClaimDraft = {
+	...voidable,
+	lines: [line(1, { renderingName: 'Maya Chen', renderingNpi: '1999999984', doulaChange }), line(2)],
+	claimStatus: {
+		...voidable.claimStatus,
+		reason: `${paidInPart.claimStatus.reason} New York Medicaid takes a change of Doula or NPI on a paid Claim only as a new Claim. Withdraw this Claim first.`,
+		action: undefined,
+		deadline: undefined,
+		correctionsLeft: undefined
+	}
+};
+
+export const correctionHeldForDoula: ClaimDraft = {
+	...correctionDraft,
+	lines: [line(1, { sentUnderName: 'Maya Chen', doulaChange })],
+	correction: { ...correctionDraft.correction!, withdrawForDoula: true },
+	claimStatus: {
+		...correctionDraft.claimStatus,
+		state: 'cannot_send_again',
+		label: "Can't be sent",
+		reason: 'New York Medicaid takes a change of Doula or NPI on a paid Claim only as a new Claim. Drop this correction and withdraw the Claim first.',
+		action: undefined,
+		deadline: undefined,
+		correctionsLeft: undefined
+	}
+};
+
 export const withdrawalRefused: ClaimDraft = {
 	...voidable,
 	refusedWithdrawals: [
@@ -513,6 +542,20 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, a withdrawal the payer did not accept',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(withdrawalRefused);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, paid under another Doula',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(paidUnderAnotherDoula);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a correction held because its Doula changed',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(correctionHeldForDoula);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

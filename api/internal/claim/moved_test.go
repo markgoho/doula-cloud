@@ -2,8 +2,10 @@ package claim_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
@@ -44,10 +46,9 @@ func TestMovedVisit_TheClaimNamesTheDoulaWhoHasItWhenItIsSent(t *testing.T) {
 		draft      func(*env) claim.View
 		correction bool
 	}{
-		aNewDraft:                      {(*env).readyDraft, false},
-		"a Claim returned to fix":      {(*env).returnedToFix, false},
-		"a correction of a paid Claim": {func(e *env) claim.View { return e.correct(e.partlyPaid().ClaimID) }, true},
-		"a denied Claim sent again":    {func(e *env) claim.View { return e.correct(e.denied().ClaimID) }, true},
+		aNewDraft:                   {(*env).readyDraft, false},
+		"a Claim returned to fix":   {(*env).returnedToFix, false},
+		"a denied Claim sent again": {func(e *env) claim.View { return e.correct(e.denied().ClaimID) }, true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -178,4 +179,142 @@ func TestMovedVisit_ABirthAttestationStandsOnlyForTheDoulaWhoGaveIt(t *testing.T
 		t.Fatalf("attestations in Activity = %d, want one from each Doula", n)
 	}
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+}
+
+const (
+	newClaimOnly    = "New York Medicaid takes a change of Doula or NPI on a paid Claim only as a new Claim."
+	dropFirst       = newClaimOnly + " Drop this correction and withdraw the Claim first."
+	withdrawItFirst = newClaimOnly + " Withdraw this Claim first."
+)
+
+func wantDoulaChange(t *testing.T, v claim.View, want claim.DoulaChange) {
+	t.Helper()
+	got := v.Lines[0].DoulaChange
+	if got == nil || got.PaidName != want.PaidName || got.PaidNPI != want.PaidNPI || got.NowName != want.NowName || got.NowNPI == nil || *got.NowNPI != *want.NowNPI {
+		t.Fatalf("doula change = %+v, want %+v", got, want)
+	}
+}
+
+func fromFirstToSecond() claim.DoulaChange {
+	npi := secondNPI
+	return claim.DoulaChange{PaidName: doulaName, PaidNPI: doulaNPI, NowName: secondName, NowNPI: &npi}
+}
+
+func (e *env) refusesToCorrect(claimID string) {
+	e.T.Helper()
+	refused := reqtest.Expect[apierr.APIError](e.T, http.MethodPost, e.base()+"/"+claimID+"/correct", http.StatusConflict, e.SignedIn)
+	if !strings.HasSuffix(refused.Message, withdrawItFirst) {
+		e.T.Fatalf("refusal = %q", refused.Message)
+	}
+}
+
+func TestPaidUnderTheWrongDoula_IsWithdrawnAndBilledAsANewClaim(t *testing.T) {
+	cases := map[string]func(*env) claim.View{
+		"paid in part": (*env).partlyPaid,
+		"paid in full": func(e *env) claim.View {
+			v := e.sent()
+			e.remit("TRN-1", paying(v.PatientControlNumber, 8437))
+			return e.read(v.ClaimID)
+		},
+	}
+	for name, pay := range cases {
+		t.Run(name, func(t *testing.T) {
+			e, second := newMovingEnv(t)
+			paid := pay(e)
+			if strings.Contains(paid.ClaimStatus.Reason, newClaimOnly) || paid.Lines[0].DoulaChange != nil {
+				t.Fatalf("the Doula has not changed: %+v", paid.ClaimStatus)
+			}
+
+			e.moveVisit(paid.Lines[0].VisitID, second)
+
+			got := e.read(paid.ClaimID)
+			st := got.ClaimStatus
+			if st.State != paid.ClaimStatus.State || !strings.HasSuffix(st.Reason, withdrawItFirst) || !st.CanVoid || st.Action != nil || st.Deadline != nil || st.TriesLeft != nil {
+				t.Fatalf("standing = %+v", st)
+			}
+			wantDoulaChange(t, got, fromFirstToSecond())
+			e.refusesToCorrect(paid.ClaimID)
+
+			e.void(paid.ClaimID, http.StatusOK, reasonWithdraw)
+			e.drain()
+			e.acknowledge(e.lastSubmission().PatientControlNumber, accepted())
+			if after := e.read(paid.ClaimID); strings.Contains(after.ClaimStatus.Reason, newClaimOnly) || after.Lines[0].DoulaChange != nil {
+				t.Fatalf("a withdrawn Claim still asks to be withdrawn: %+v", after.ClaimStatus)
+			}
+			again := e.draft(paid.Lines[0].VisitID)
+			e.wantCodes(again)
+			e.send(again.ClaimID, http.StatusOK, claim.SendRequest{})
+			e.drain()
+			if filed := e.lastSubmission(); filed.Resubmission != nil || filed.Lines[0].RenderingNPI != secondNPI {
+				t.Fatalf("filed = %+v, want a new Claim naming the right Doula", filed)
+			}
+		})
+	}
+}
+
+func TestPaidUnderTheWrongDoula_AnOpenCorrectionIsHeldUntilTheVisitComesBack(t *testing.T) {
+	e, second := newMovingEnv(t)
+	paid := e.partlyPaid()
+	draft := e.correct(paid.ClaimID)
+	if !draft.Correction.WithdrawForDoula {
+		t.Fatal("the correction does not say that another Doula needs a withdrawal")
+	}
+
+	e.moveVisit(paid.Lines[0].VisitID, second)
+
+	got := e.read(paid.ClaimID)
+	if st := got.ClaimStatus; st.State != claim.StateCannotSend || st.Label != "Can't be sent" || !strings.HasPrefix(st.Reason, dropFirst) || st.Action != nil || st.TriesLeft != nil {
+		t.Fatalf("standing = %+v", st)
+	}
+	wantDoulaChange(t, got, fromFirstToSecond())
+	e.send(paid.ClaimID, http.StatusConflict, claim.SendRequest{})
+
+	reqtest.ExpectStatus(t, http.MethodDelete, e.base()+"/"+paid.ClaimID, http.StatusNoContent, e.SignedIn)
+	if !e.read(paid.ClaimID).ClaimStatus.CanVoid {
+		t.Fatal("the Claim cannot be withdrawn once the correction is dropped")
+	}
+
+	e.moveVisit(paid.Lines[0].VisitID, e.Staff)
+	e.correctAndSend(paid)
+	if filed := e.lastSubmission(); filed.Resubmission == nil || filed.Resubmission.Void || filed.Lines[0].RenderingNPI != doulaNPI {
+		t.Fatalf("filed = %+v, want a replacement naming the same Doula", filed)
+	}
+}
+
+func TestPaidUnderTheWrongDoula_ACorrectionThePayerReturnedIsNotFiledAgain(t *testing.T) {
+	e, second := newMovingEnv(t)
+	paid := e.partlyPaid()
+	e.correctAndSend(paid)
+	e.acknowledge(e.lastSubmission().PatientControlNumber, rejected("Invalid address"))
+
+	e.moveVisit(paid.Lines[0].VisitID, second)
+
+	if st := e.read(paid.ClaimID).ClaimStatus; !strings.HasSuffix(st.Reason, withdrawItFirst) || !st.CanVoid || st.Action != nil {
+		t.Fatalf("standing = %+v", st)
+	}
+	e.act(paid.ClaimID, "refile", http.StatusConflict)
+}
+
+func TestPaidUnderTheWrongNPI_TheSameDoulaNeedsANewClaimToo(t *testing.T) {
+	e := newEnv(t)
+	paid := e.partlyPaid()
+
+	e.Exec(`UPDATE staff SET npi = $1 WHERE id = $2`, secondNPI, e.Staff.ID)
+
+	npi := secondNPI
+	wantDoulaChange(t, e.read(paid.ClaimID), claim.DoulaChange{PaidName: doulaName, PaidNPI: doulaNPI, NowName: doulaName, NowNPI: &npi})
+	e.refusesToCorrect(paid.ClaimID)
+}
+
+func TestPaidByAPlan_AnotherDoulaIsStillACorrection(t *testing.T) {
+	e, second := newMovingEnv(t)
+	paid := e.partlyPaid()
+	e.toPlan()
+
+	e.moveVisit(paid.Lines[0].VisitID, second)
+
+	got := e.correct(paid.ClaimID)
+	if got.FrequencyCode != claim.FrequencyCorrection || got.Correction.WithdrawForDoula || got.Lines[0].DoulaChange != nil {
+		t.Fatalf("correction = %+v, want a replacement: no plan states the rule", got)
+	}
 }

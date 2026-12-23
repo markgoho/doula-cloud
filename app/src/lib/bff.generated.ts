@@ -177,6 +177,7 @@ export interface ClaimCorrection {
 	namedField?: ClaimNamedField;
 	namedBecause?: string;
 	placesOfService: string[];
+	withdrawForDoula?: boolean;
 }
 
 export interface ClaimDifferenceAmount {
@@ -199,6 +200,13 @@ export interface ClaimDifferences {
 	cannotTell: number;
 	noRule: number;
 	recurring: ClaimRecurringDifference[];
+}
+
+export interface ClaimDoulaChange {
+	paidName: string;
+	paidNpi: string;
+	nowName: string;
+	nowNpi?: string;
 }
 
 export interface ClaimLate {
@@ -254,6 +262,7 @@ export interface ClaimLine {
 	renderingNpi?: string;
 	renderingHasLeft?: boolean;
 	sentUnderName?: string;
+	doulaChange?: ClaimDoulaChange;
 	minutes?: number;
 	payerId: string;
 	payerName: string;

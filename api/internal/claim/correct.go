@@ -69,6 +69,9 @@ type Correction struct {
 	// PlacesOfService is every place of service code the Payer's file names,
 	// the ones a line may be corrected to.
 	PlacesOfService []string `json:"placesOfService"`
+	// WithdrawForDoula is true where the payer takes another Doula or NPI only
+	// on a new Claim, once this one is withdrawn.
+	WithdrawForDoula bool `json:"withdrawForDoula,omitzero"`
 }
 
 // correctionsSpent counts the corrections of a Claim that went to its payer,
@@ -195,6 +198,10 @@ func CorrectHandler() apierr.Endpoint[View] {
 		}
 		if view.Status == StatusDraft && view.isCorrection() {
 			writeView(w, r, c)
+			return
+		}
+		if len(view.ClaimStatus.doulaChanges) > 0 {
+			refuse(w, view.ClaimStatus.Reason)
 			return
 		}
 		if !view.ClaimStatus.offers(ActionCorrect) {

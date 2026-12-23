@@ -43,9 +43,11 @@
 		return facts;
 	});
 
+	const isHeldForDoula = $derived(claim.lines.some((line) => line.doulaChange));
+
 	const reviewRows = $derived.by(() => {
 		const review = standing.review;
-		if (!review && standing.state !== 'cannot_send_again') return [];
+		if (!review && (isHeldForDoula || standing.state !== 'cannot_send_again')) return [];
 		if (!review) return [{ label: 'Review or appeal', value: 'None on record' }];
 		return [
 			...(review.requestBy ? [{ label: 'Ask by', value: formatCalendarDay(review.requestBy) }] : []),

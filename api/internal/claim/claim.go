@@ -105,7 +105,10 @@ type Line struct {
 	RenderingHasLeft bool `json:"renderingHasLeft,omitzero"`
 	// SentUnderName is the Doula the corrected version named for this Visit,
 	// present on a correction whose Visit has moved to another since.
-	SentUnderName     *string            `json:"sentUnderName,omitempty"`
+	SentUnderName *string `json:"sentUnderName,omitempty"`
+	// DoulaChange is set where the payer paid this Visit under another NPI and
+	// takes that change only as a new Claim.
+	DoulaChange       *DoulaChange       `json:"doulaChange,omitempty"`
 	Minutes           *int               `json:"minutes,omitempty"`
 	PayerID           string             `json:"payerId"`
 	PayerName         string             `json:"payerName"`

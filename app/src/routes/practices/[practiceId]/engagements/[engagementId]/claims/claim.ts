@@ -8,6 +8,7 @@ import { joinCalendarDay, type DateParts } from '#lib/intakeDate.js';
 import { formatMoney } from '#lib/money.js';
 import { readRoute, routePath, routeRequest, type RouteParameters } from '#lib/bffRoute.js';
 import type {
+	ClaimDoulaChange,
 	ClaimListResponse,
 	ClaimLatePaper,
 	ClaimLateReason,
@@ -69,6 +70,13 @@ export const namedFieldHelp: Partial<Record<NamedField, string>> = {
 	serviceDate: 'The date comes from the Visit. Correct the Visit, then update the line from it.',
 	client: "Correct the Client's details on the Payer, then send."
 };
+
+export const DOULA_ON_NEW_CLAIM = 'Another Doula or NPI goes only on a new Claim. Drop this correction and withdraw the Claim first.';
+
+export function doulaChangeWords({ paidName, paidNpi, nowName, nowNpi }: ClaimDoulaChange, isDraft: boolean): string {
+	if (isDraft) return `Paid under: ${paidName}, NPI ${paidNpi}`;
+	return `Visit now with: ${nowNpi ? `${nowName}, NPI ${nowNpi}` : nowName}`;
+}
 
 const PLACE_OF_SERVICE_NAMES: Record<string, string> = {
 	'02': 'video or phone, away from home',

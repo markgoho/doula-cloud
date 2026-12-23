@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, deniedOverTwoYears, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, onSuperbill, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, stillPaidElsewhere, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
+import { closed, closedByRemoval, correctionDraft, correctionHeldForDoula, correctionMoved, deniedDraft, deniedOverTwoYears, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, onSuperbill, paidInPart, paidNoPayerToSend, paidUnderAnotherDoula, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, stillPaidElsewhere, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -282,6 +282,44 @@ describe('A Claim whose Visits another Payer covers now (#4080)', () => {
 			.element(page.getByRole('link', { name: 'Open the new Claim for line 1' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/claims/claim-2');
 		await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+	});
+});
+
+describe('A paid Claim whose Doula or NPI changed (#4148)', () => {
+	it('names the Doula each Visit is with now, and offers the withdrawal and no correction', async () => {
+		await setup(paidUnderAnotherDoula);
+
+		await expect.element(page.getByText(/only as a new Claim\. Withdraw this Claim first\.$/)).toBeVisible();
+		await expect.element(page.getByText('Visit now with: Persephone Abernathy-Castellanos of the Finger Lakes, NPI 1245319599')).toBeVisible();
+		await expect.element(page.getByText('Withdraw this Claim', { exact: true })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).not.toBeInTheDocument();
+	});
+
+	it('names a Doula who has no NPI yet by name alone', async () => {
+		const first = paidUnderAnotherDoula.lines[0]!;
+		await setup({ ...paidUnderAnotherDoula, lines: [{ ...first, doulaChange: { ...first.doulaChange, nowNpi: undefined } }] });
+
+		await expect.element(page.getByText('Visit now with: Persephone Abernathy-Castellanos of the Finger Lakes', { exact: true })).toBeVisible();
+	});
+
+	it('holds an open correction, and names who the payer paid', async () => {
+		await setup(correctionHeldForDoula);
+
+		await expect.element(page.getByText(/Drop this correction and withdraw the Claim first\.$/)).toBeVisible();
+		await expect.element(page.getByText('Paid under: Maya Chen, NPI 1999999984')).toBeVisible();
+		await expect.element(page.getByText('Review or appeal')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Drop this correction' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send this Claim' })).not.toBeInTheDocument();
+	});
+
+	it('says where another Doula or NPI goes when the payer names the Doula, once', async () => {
+		const correction = { ...correctionHeldForDoula.correction, namedField: 'rendering', namedBecause: 'The NPI is not valid' };
+		await setup({ ...correctionDraft, correction });
+		await expect.element(page.getByText('Another Doula or NPI goes only on a new Claim. Drop this correction and withdraw the Claim first.')).toBeVisible();
+
+		await setup({ ...correctionHeldForDoula, correction });
+		await expect.element(page.getByText('The payer said: The NPI is not valid').last()).toBeVisible();
+		expect(page.getByText(/^Another Doula or NPI goes/).elements()).toHaveLength(1);
 	});
 });
 

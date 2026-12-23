@@ -89,6 +89,9 @@ type Payer struct {
 	LateClaims    *LateClaims    `json:"lateClaims,omitempty"`
 	LateReview    *LateReview    `json:"lateReview,omitempty"`
 	Retention     *Retention     `json:"retention,omitempty"`
+	// WithdrawToChangeDoula is set on a payer that takes no correction of a paid
+	// claim naming another doula or NPI: it is withdrawn and billed as a new one.
+	WithdrawToChangeDoula *WithdrawToChangeDoula `json:"withdrawToChangeDoula,omitempty"`
 	// StandingOrders are the statewide orders that stand in for a written
 	// recommendation, oldest first. A renewal is a new one.
 	StandingOrders []StandingOrder `json:"standingOrders,omitempty"`
