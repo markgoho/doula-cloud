@@ -123,6 +123,7 @@ const TITLES: Record<string, string> = {
 	claim_line_changed: 'Claim line changed',
 	claim_correction_discarded: 'Claim correction dropped',
 	claim_voided: 'Claim withdrawn',
+	claim_payer_changed: 'Visits moved to another Payer',
 
 	contractor_fee_paid: 'Doula paid',
 	contractor_fee_payment_reversed: 'Doula payment removed',

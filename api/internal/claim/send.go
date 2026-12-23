@@ -260,26 +260,22 @@ func serviceDates(lines []Line) []string {
 	return dates
 }
 
-// freeze copies what a draft reads live (the Visit's minutes, the Doula's name
-// and NPI, the Practice's charge, and the Payer period, region and rate) onto each line, then freezes the version with who and when.
+// freeze copies what a draft reads live (the Visit's Doula and minutes, that
+// Doula's name and NPI, the Practice's charge, and the Payer period, region and
+// rate) onto each line as it was checked, then freezes the version with who and when.
 func freeze(ctx context.Context, c staffauth.Call, view View) error {
 	if len(view.Lines) == 0 {
 		// coverage:ignore reason: loadForSend refused a Claim with no lines earlier in this transaction
 		return errNoLines
 	}
 	if view.FrequencyCode != FrequencyVoid {
-		if _, err := c.Tx.ExecContext(ctx,
-			`UPDATE claim_lines l SET minutes = vis.duration_minutes, rendering_npi = s.npi, rendering_name = s.name
-			   FROM visits vis, staff s
-			  WHERE l.version_id = $1 AND vis.id = l.visit_id AND s.id = l.rendering_staff_id`, view.VersionID); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return wrap(err)
-		}
 		for _, l := range view.Lines {
 			if _, err := c.Tx.ExecContext(ctx,
 				`UPDATE claim_lines SET charge_cents = $2, payer_period_id = $3, region = $4, region_place = $5, rate_cents = $6,
-				        expected_cents = $7, rate_effective_from = $8 WHERE id = $1`,
-				l.LineID, l.ChargeCents, l.periodID, l.Region, l.RegionPlace, l.RateCents, l.ExpectedCents, l.RateEffectiveFrom); err != nil {
+				        expected_cents = $7, rate_effective_from = $8, minutes = $9, rendering_staff_id = $10, rendering_npi = $11, rendering_name = $12
+				  WHERE id = $1`,
+				l.LineID, l.ChargeCents, l.periodID, l.Region, l.RegionPlace, l.RateCents, l.ExpectedCents, l.RateEffectiveFrom,
+				l.Minutes, l.RenderingStaffID, l.RenderingNPI, l.filingName); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return wrap(err)
 			}

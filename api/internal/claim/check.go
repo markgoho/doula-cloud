@@ -201,6 +201,10 @@ func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result,
 }
 
 func checkPayer(ctx context.Context, tx *sql.Tx, res *Result, engagementID string, l *Line, payer payerrates.Payer) error {
+	if l.next != nil {
+		res.add(CodePayerChanged, "Payer on "+friendlyDay(l.nextDate)+": "+l.next.Name, l.LineID)
+		return nil
+	}
 	period, found, err := periodOn(ctx, tx, engagementID, l.ServiceDate)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -212,8 +216,11 @@ func checkPayer(ctx context.Context, tx *sql.Tx, res *Result, engagementID strin
 		return nil
 	}
 	now, ok := billablePayer(payerrates.Must(), period.kind, period.jurisdiction, period.plan)
-	if !ok || now.ID != l.PayerID {
-		res.add(CodePayerChanged, "Who pays for "+date+" has changed since this Claim was drafted. Delete it and draft it again", l.LineID)
+	if !ok {
+		res.add(CodePayerChanged, "DoulaCloud cannot send Claims to the Payer for "+date+" yet", l.LineID)
+		return nil
+	}
+	if now.ID != l.PayerID {
 		return nil
 	}
 	if period.confirmed {

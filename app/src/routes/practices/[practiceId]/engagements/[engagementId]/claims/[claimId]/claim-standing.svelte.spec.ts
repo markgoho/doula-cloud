@@ -6,16 +6,17 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { correctionDraft, deniedDraft, fixture, noDecision, notAccepted, paidInPart, pastTwoYears, voidable, withdrawn, withPayer } from './page.fixture.js';
+import { closed, correctionDraft, correctionMoved, deniedDraft, fixture, noDecision, notAccepted, paidInPart, pastTwoYears, payerMoved, sendFailed, voidable, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
-import { pageState } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // jscpd:ignore-end
 
 // jscpd:ignore-start -- the route spec's own mocks of the page state and the API, which a spec file must declare itself
 vi.mock('$app/state', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 const fixtureData = fixture.props?.data as PageProperties['data'];
@@ -212,5 +213,57 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		await expect.element(page.getByRole('heading', { name: "Can't be sent again" })).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Save line 1' })).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Send this Claim' })).not.toBeInTheDocument();
+	});
+});
+
+describe('A Claim whose Visits another Payer covers now (#4080)', () => {
+	it('names each Payer by day, and drafts the Claim for the one chosen', async () => {
+		await setup(payerMoved, { ...payerMoved, claimId: 'claim-2' });
+		const now = page.getByRole('region', { name: 'Payer now' });
+		await expect.element(now.getByText('Fidelis Care', { exact: true }).first()).toBeVisible();
+		await expect.element(now.getByText('Mar 3, 2027')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Draft a Claim for Fidelis Care' }).click();
+
+		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
+		expect(path).toMatch(/\/claims\/claim-1\/next-payer$/);
+		expect(sentJson(init)).toEqual({ payerId: 'mmc-ny-fidelis' });
+		expect(goto).toHaveBeenCalledWith('/practices/practice-1/engagements/engagement-1/claims/claim-2');
+	});
+
+	it('says why it was refused', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) =>
+			init?.method === 'POST' ? jsonResponse({ message: 'This Visit has no place' }, 409) : jsonResponse(payerMoved)
+		);
+		await render(Page, { data: fixtureData, params: fixture.params });
+
+		await page.getByRole('button', { name: 'Draft a Claim for Fidelis Care' }).click();
+
+		await expect.element(page.getByText('This Visit has no place')).toHaveFocus();
+	});
+
+	it('names the withdrawal first where a payment stands', async () => {
+		await setup({ ...voidable, nextPayers: correctionMoved.nextPayers });
+
+		await expect.element(page.getByText('Withdraw this Claim first.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /Draft a Claim/ })).not.toBeInTheDocument();
+	});
+
+	it('names the correction to drop, and the Doula the Claim was sent under (#4079)', async () => {
+		await setup(correctionMoved);
+
+		await expect.element(page.getByText('Drop this correction and withdraw the Claim first.')).toBeVisible();
+		await expect.element(page.getByText('As sent: Maya Chen')).toBeVisible();
+	});
+
+	it('links a closed Claim to the new one, and offers nothing more', async () => {
+		await setup({ ...closed, submission: { ...sendFailed.submission, canSendAgain: false } });
+
+		await expect.element(page.getByRole('heading', { name: 'Closed' })).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Open the new Claim for line 1' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/claims/claim-2');
+		await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
 	});
 });

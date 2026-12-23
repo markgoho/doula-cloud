@@ -206,6 +206,27 @@ export const notAccepted: ClaimDraft = {
 	}
 };
 
+export const payerMoved: ClaimDraft = {
+	...notAccepted,
+	nextPayers: [
+		{ payerId: 'mmc-ny-fidelis', payerName: 'Fidelis Care', serviceDates: ['2027-03-01', '2027-03-02'], withdrawFirst: false },
+		{ payerId: 'mmc-ny-metroplus', payerName: 'MetroPlusHealth Community Health Plan of Greater New York', serviceDates: ['2027-03-03'], withdrawFirst: false }
+	]
+};
+
+export const correctionMoved: ClaimDraft = {
+	...correctionDraft,
+	lines: [line(1, { sentUnderName: 'Maya Chen' })],
+	problems: [{ code: 'payer_changed', text: 'Payer on Mar 1, 2027: Fidelis Care', lineId: 'line-1', overridable: false }],
+	nextPayers: [{ payerId: 'mmc-ny-fidelis', payerName: 'Fidelis Care', serviceDates: ['2027-03-01'], withdrawFirst: true }]
+};
+
+export const closed: ClaimDraft = {
+	...notAccepted,
+	lines: [line(1, { nowOnClaimId: 'claim-2' })],
+	claimStatus: { canVoid: false, state: 'closed', label: 'Closed', reason: 'Subscriber ID is not on file', expectedCents: 8437 }
+};
+
 export const sendFailed: ClaimDraft = {
 	...notSent,
 	submission: { status: 'failed', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: true }
@@ -324,6 +345,27 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, with no live remittance enrollment',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(withoutRemittance);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, another Payer covers the Visits now',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(payerMoved);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a correction whose Doula and Payer changed',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(correctionMoved);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, closed',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(closed);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

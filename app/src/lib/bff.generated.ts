@@ -205,6 +205,7 @@ export interface ClaimLine {
 	renderingStaffId: string;
 	renderingName: string;
 	renderingNpi?: string;
+	sentUnderName?: string;
 	minutes?: number;
 	payerId: string;
 	payerName: string;
@@ -217,6 +218,7 @@ export interface ClaimLine {
 	practitionerAttestedAt?: string;
 	practitionerAttestedByName?: string;
 	chargeCents?: number;
+	nowOnClaimId?: string;
 	timelyBy?: string;
 	daysLeft?: number;
 }
@@ -226,6 +228,13 @@ export interface ClaimListResponse {
 }
 
 export type ClaimNamedField = 'code' | 'client' | 'placeOfService' | 'units' | 'diagnosis' | 'rendering' | 'serviceDate';
+
+export interface ClaimNextPayer {
+	payerId: string;
+	payerName: string;
+	serviceDates: string[];
+	withdrawFirst: boolean;
+}
 
 export interface ClaimProblem {
 	code: string;
@@ -262,7 +271,7 @@ export interface ClaimStanding {
 	review?: ClaimReview;
 }
 
-export type ClaimState = 'not_sent' | 'not_accepted' | 'with_payer' | 'paid' | 'paid_in_part' | 'not_paid' | 'cannot_send_again' | 'voided';
+export type ClaimState = 'not_sent' | 'not_accepted' | 'with_payer' | 'paid' | 'paid_in_part' | 'not_paid' | 'cannot_send_again' | 'voided' | 'closed';
 
 export type ClaimStatus = 'draft' | 'frozen';
 
@@ -328,6 +337,7 @@ export interface ClaimView {
 	claimStatus: ClaimStanding;
 	correction?: ClaimCorrection;
 	late?: ClaimLate;
+	nextPayers?: ClaimNextPayer[];
 }
 
 export interface ClaimVisitOption {
@@ -3086,6 +3096,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/correct': ClaimView;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/refile': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void': ClaimView;

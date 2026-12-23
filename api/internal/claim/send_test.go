@@ -13,7 +13,6 @@ import (
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/fixture"
-	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -273,13 +272,7 @@ func TestWorker_ARefusedCallIsNotRetriedAndCanBeSentAgain(t *testing.T) {
 
 func TestWorker_GivesUpAfterTheBackoffSchedule(t *testing.T) {
 	e := newEnv(t)
-	v := e.readyDraft()
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	for range len(outbox.BackoffSchedule) {
-		e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Timeout, Message: msgSlow})
-		e.drain()
-		e.makeDue()
-	}
+	v := e.sendGaveUp(e.readyDraft())
 
 	if e.submissions("dead_lettered") != 1 || e.activityCount("claim_send_failed") != 1 || !e.read(v.ClaimID).Submission.CanSendAgain {
 		t.Fatalf("submission = %+v", e.read(v.ClaimID).Submission)
@@ -292,7 +285,7 @@ func TestSend_ADoulaSendsOnlyHerOwnVisitsAndTheClaimMustExist(t *testing.T) {
 	colleague := e.Colleague(fixture.Doula())
 	e.Exec(`UPDATE practice_memberships SET roles = '{}' WHERE staff_id = $1`, e.Staff.ID)
 	e.send(v.ClaimID, http.StatusForbidden, claim.SendRequest{})
-	e.Exec(`UPDATE claim_lines SET rendering_staff_id = $1`, colleague.ID)
+	e.Exec(`UPDATE visits SET staff_id = $1`, colleague.ID)
 	e.Exec(`UPDATE practice_memberships SET roles = '{doula}' WHERE staff_id = $1`, e.Staff.ID)
 
 	e.send(v.ClaimID, http.StatusForbidden, claim.SendRequest{})

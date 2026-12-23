@@ -12,6 +12,8 @@ import (
 // MsgCannotRefile is the refusal for a Claim that is not waiting on a fix.
 const MsgCannotRefile = "Only a Claim the clearinghouse or the payer returned unprocessed can be filed again after a fix"
 
+// refileLines copies a version's lines onto the next, leaving behind a Visit
+// that has gone to another Payer. A withdrawal ($3) repeats every line.
 const refileLines = `
 INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
                          procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, rendering_name, minutes,
@@ -19,7 +21,9 @@ INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_da
 SELECT practice_id, $2, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
        procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, rendering_name, minutes,
        region, region_place, rate_cents, expected_cents, charge_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at
-  FROM claim_lines WHERE version_id = $1`
+  FROM claim_lines l WHERE version_id = $1
+   AND ($3 OR EXISTS (SELECT 1 FROM claim_versions v JOIN claim_visits cv ON cv.claim_id = v.claim_id AND cv.live
+                       WHERE v.id = l.version_id AND cv.visit_id = l.visit_id))`
 
 // RefileHandler makes a Claim the clearinghouse refused, or the payer returned
 // unprocessed, ready to file again after a fix: a new draft version with the
@@ -59,7 +63,7 @@ func RefileHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		if _, err := c.Tx.ExecContext(ctx, refileLines, view.VersionID, versionID); err != nil {
+		if _, err := c.Tx.ExecContext(ctx, refileLines, view.VersionID, versionID, view.FrequencyCode == FrequencyVoid); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

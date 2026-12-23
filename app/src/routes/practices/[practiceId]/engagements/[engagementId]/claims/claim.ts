@@ -19,6 +19,7 @@ export type {
 	ClaimCorrection,
 	ClaimLate,
 	ClaimLine,
+	ClaimNextPayer,
 	ClaimProblem,
 	ClaimStanding,
 	ClaimState,
@@ -104,6 +105,7 @@ const DRAFT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claim
 const DROP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}' as const;
 const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
+const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer' as const;
 const SAVE_LINE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}' as const;
 const ATTEST = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation' as const;
 const REFILL = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit' as const;
@@ -126,7 +128,7 @@ What a write on a Claim answers: the Claim as it now stands, or the refusal in w
 */
 export type ClaimResult = { claim: ClaimDraft } | { refusal: string };
 
-type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof VOID | typeof SAVE_LINE | typeof ATTEST | typeof REFILL;
+type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof VOID | typeof NEXT_PAYER | typeof SAVE_LINE | typeof ATTEST | typeof REFILL;
 
 async function change<R extends ClaimViewRoute>(route: R, parameters: RouteParameters<R>, init?: RequestInit): Promise<ClaimResult> {
 	const response = await apiFetchWithSession(...routeRequest(route, parameters, init));
@@ -188,6 +190,13 @@ export async function sendClaim(reference: ClaimReference, statements: SendState
 
 export async function withdrawClaim(reference: ClaimReference, reason: string): Promise<ClaimResult> {
 	return change(VOID, reference, asJson({ reason }));
+}
+
+/**
+Answers with the new Claim, to the Payer that covers the Visits now.
+*/
+export async function billNextPayer(reference: ClaimReference, payerId: string): Promise<ClaimResult> {
+	return change(NEXT_PAYER, reference, asJson({ payerId }));
 }
 
 export async function saveClaimLine(

@@ -32,6 +32,8 @@ const (
 	StateNotPaid     State = "not_paid"
 	StateCannotSend  State = "cannot_send_again"
 	StateVoided      State = "voided"
+	// StateClosed is a Claim whose Visits have all gone to another Payer (#4080).
+	StateClosed State = "closed"
 )
 
 // The one action a status offers. The screen turns a code it can act on into a
@@ -89,7 +91,8 @@ type Standing struct {
 	// where the payer's rules on file give no route (#3866).
 	Review *Review `json:"review,omitempty"`
 
-	reach reach
+	reach   reach
+	leaving leaving
 }
 
 func (s Standing) offers(code ActionCode) bool { return s.Action != nil && s.Action.Code == code }
@@ -299,11 +302,17 @@ func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, er
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
 	}
-	st.CanVoid = canVoid(in, decisions)
-	if st.reach, err = reachOf(ctx, tx, in.claimID); err == nil && st.reach.closed {
+	st.CanVoid = canVoid(in, st, decisions)
+	if st.reach, err = reachOf(ctx, tx, in.claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	st.leaving = leavingOf(in, st, decisions)
+	st = afterLeaving(in, st, decisions)
+	if st.reach.closed {
 		st = closeErased(st, in)
 	}
-	return st, err
+	return st, nil
 }
 
 func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions []decision) (Standing, error) {

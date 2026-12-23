@@ -299,6 +299,7 @@ func TestStaffingActions_ContainsExactlyTheRosterSet(t *testing.T) {
 		activity.ActionClaimLineChanged,
 		activity.ActionClaimCorrectionDiscarded,
 		activity.ActionClaimVoided,
+		activity.ActionClaimPayerChanged,
 	})
 }
 
