@@ -311,6 +311,23 @@ describe('the folded nav (#3612)', () => {
 		expect(after.top).toBe(before.top);
 	});
 
+	it('keeps every row and icon in place when a short window gives the list a scrollbar', async () => {
+		localStorage.setItem(KEY, '1');
+		await setup();
+		const link = page.getByRole('link', { name: 'Clients' }).first().element();
+		const boxes = () =>
+			[link, link.querySelector('svg')!].map((element) => {
+				const { left, top, width, height } = element.getBoundingClientRect();
+				return { left, top, width, height };
+			});
+		const before = boxes();
+
+		// The test browser hides scrollbars; a border takes the same room from the list.
+		document.querySelector<HTMLElement>('.places')!.style.borderInlineEnd = '10px solid';
+
+		expect(boxes()).toEqual(before);
+	});
+
 	it('remembers the choice on this device, drawing it folded from the first frame', async () => {
 		await setup();
 		await page.getByRole('button', { name: 'Collapse' }).click();
