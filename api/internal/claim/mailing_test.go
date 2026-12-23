@@ -152,6 +152,15 @@ func TestMailed_AClaimThatDidNotGetThroughCanGoOnPaper(t *testing.T) {
 	}
 }
 
+func TestMailed_IsRefusedForNoClaimAndWithoutACertificationStatement(t *testing.T) {
+	e := newEnv(t)
+	e.mail("00000000-0000-0000-0000-000000000000", http.StatusNotFound, courtMailing())
+	v := e.waitedPastDay90()
+	e.Exec(`UPDATE certification_statements SET group_npi = '1999999984' WHERE group_npi IS NOT NULL`)
+
+	e.mail(v.ClaimID, http.StatusConflict, courtMailing())
+}
+
 func TestMailed_ACorrectionNamesThePaidClaimAndUsesATry(t *testing.T) {
 	e := newEnv(t)
 	draft := e.lateCorrection()
