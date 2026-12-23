@@ -54,7 +54,7 @@ func PutContractAmountHandler() apierr.Endpoint[ContractAmountResponse] {
 			return
 		}
 
-		ct, ok := requireContract(w, r, c.Tx, c.EngagementID)
+		ct, ok := requireLockedContract(w, r, c.Tx, c.EngagementID)
 		if !ok {
 			return
 		}

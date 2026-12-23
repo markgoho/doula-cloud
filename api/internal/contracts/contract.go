@@ -405,7 +405,7 @@ func GetContractHandler() apierr.Endpoint[ContractResponse] {
 // Template prose names. Must be mounted through
 // idempotency.Router.ExemptGated.
 func PutContractHandler() apierr.Endpoint[ContractResponse] {
-	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
+	return lockedContractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ok, refusal := TransitionEdit.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
@@ -515,13 +515,33 @@ func changedMergeFields(before, after MergeFieldValues) []string {
 // reason after creation -- an Owner/Admin override (amount.go) or a
 // rate-driven reprice (#968, practicerate.PutRateHandler).
 func fetchContract(ctx context.Context, tx *sql.Tx, engagementID string) (contractRow, error) {
+	return scanContract(tx.QueryRowContext(ctx, currentContractQuery, engagementID))
+}
+
+const (
+	contractByIDQuery    = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at FROM contracts WHERE id = $1`
+	currentContractQuery = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at FROM contracts
+		 WHERE engagement_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`
+
+	// Lock order: the Practice, the Client, then the Contract, as Erasure
+	// takes them. A Staff act's Activity entry share-locks the Practice after
+	// the Contract, which only a Practice's final deletion could cross.
+	// NO KEY, because an Invoice, a notice or a void request being written
+	// holds a foreign-key share lock on the Contract (#4229).
+	lockContractRow = ` FOR NO KEY UPDATE`
+)
+
+// lockContract is fetchContract with the row held until tx ends, for an act
+// that depends on what it reads: it waits for any other such act and then
+// reads what that one left.
+func lockContract(ctx context.Context, tx *sql.Tx, engagementID string) (contractRow, error) {
+	return scanContract(tx.QueryRowContext(ctx, currentContractQuery+lockContractRow, engagementID))
+}
+
+func scanContract(row *sql.Row) (contractRow, error) {
 	var ct contractRow
 	var rawValues []byte
-	err := tx.QueryRowContext(ctx,
-		`SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at FROM contracts
-		 WHERE engagement_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
-		engagementID,
-	).Scan(&ct.ID, &ct.Prose, &ct.Status, &rawValues, &ct.AmountCents, &ct.AmountChangedAt)
+	err := row.Scan(&ct.ID, &ct.Prose, &ct.Status, &rawValues, &ct.AmountCents, &ct.AmountChangedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return contractRow{}, fmt.Errorf("contracts: fetch contract: %w", err)
 	}
@@ -540,9 +560,21 @@ func fetchContract(ctx context.Context, tx *sql.Tx, engagementID string) (contra
 // contractHandler is staffauth.Handler for a route that acts on the
 // Engagement's current Contract: fn receives it already read, and an
 // Engagement with no Contract yet never reaches fn.
-func contractHandler(fn func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow), opts ...staffauth.Option) apierr.Endpoint[ContractResponse] {
+func contractHandler(fn contractAct, opts ...staffauth.Option) apierr.Endpoint[ContractResponse] {
+	return contractHandlerReading(requireContract, fn, opts...)
+}
+
+// lockedContractHandler is contractHandler for a route whose write depends on
+// the Contract it read, so the Contract is locked first.
+func lockedContractHandler(fn contractAct, opts ...staffauth.Option) apierr.Endpoint[ContractResponse] {
+	return contractHandlerReading(requireLockedContract, fn, opts...)
+}
+
+type contractAct func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow)
+
+func contractHandlerReading(read func(http.ResponseWriter, *http.Request, *sql.Tx, string) (contractRow, bool), fn contractAct, opts ...staffauth.Option) apierr.Endpoint[ContractResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call) {
-		ct, ok := requireContract(w, r, c.Tx, c.EngagementID)
+		ct, ok := read(w, r, c.Tx, c.EngagementID)
 		if !ok {
 			return
 		}
@@ -554,16 +586,27 @@ func contractHandler(fn func(w apierr.Reply[ContractResponse], r *http.Request, 
 // Contract yet is a 404 and any other failure a 500, written here.
 func requireContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID string) (contractRow, bool) {
 	ct, err := fetchContract(r.Context(), tx, engagementID)
+	return ct, contractRead(w, err)
+}
+
+// requireLockedContract is lockContract for a handler, answering as
+// requireContract does.
+func requireLockedContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID string) (contractRow, bool) {
+	ct, err := lockContract(r.Context(), tx, engagementID)
+	return ct, contractRead(w, err)
+}
+
+func contractRead(w http.ResponseWriter, err error) bool {
 	if errors.Is(err, sql.ErrNoRows) {
 		apierr.WriteError(w, "no contract found for this engagement", http.StatusNotFound)
-		return contractRow{}, false
+		return false
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return contractRow{}, false
+		return false
 	}
-	return ct, true
+	return true
 }
 
 // contractRow is the columns of a Contract that fetchContract reads.
