@@ -123,7 +123,7 @@ func TestMovedVisit_TheNewDoulaIsTheOneChecked(t *testing.T) {
 	}{
 		"no Program enrollment":            {`DELETE FROM program_enrollments WHERE membership_id = (SELECT id FROM practice_memberships WHERE staff_id = $1)`, []string{"doula_not_enrolled", "doula_no_group_affiliation"}},
 		"no NPI":                           {`UPDATE staff SET npi = NULL WHERE id = $1`, []string{claim.CodeRenderingNPIMissing}},
-		"a lapsed Certification Statement": {`UPDATE practice_memberships SET certification_statement_signed_on = '2026-03-15' WHERE staff_id = $1`, []string{codeStatementExpired}},
+		"a lapsed Certification Statement": {`UPDATE certification_statements SET signed_on = '2026-03-15' WHERE membership_id = (SELECT id FROM practice_memberships WHERE staff_id = $1)`, []string{codeStatementExpired}},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
