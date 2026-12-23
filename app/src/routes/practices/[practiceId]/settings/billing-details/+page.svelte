@@ -127,7 +127,7 @@
 			<TextInput {id} {describedBy} {invalid} value={billing.addressRegion} onInput={(v) => edit('addressRegion', v)} autocomplete="address-level1" width={10} /> <!-- contact:ignore -- an editable field, not a drawn address -->
 		{/snippet}
 	</LabeledField>
-	<LabeledField id={ids.addressPostalCode} label="ZIP code" error={submission.errorFor(ids.addressPostalCode)}> <!-- contact:ignore -- an editable field, not a drawn address -->
+	<LabeledField id={ids.addressPostalCode} label="ZIP code" hint="To bill Medicaid, enter all nine digits, like 14604-1234." error={submission.errorFor(ids.addressPostalCode)}> <!-- contact:ignore -- an editable field, not a drawn address -->
 		{#snippet children({ id, describedBy, invalid })}
 			<TextInput {id} {describedBy} {invalid} value={billing.addressPostalCode} onInput={(v) => edit('addressPostalCode', v)} autocomplete="postal-code" width={10} /> <!-- contact:ignore -- an editable field, not a drawn address -->
 		{/snippet}

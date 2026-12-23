@@ -20,6 +20,7 @@ import (
 	"doula-cloud/api/internal/npiregistry"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/payerenrollment"
+	"doula-cloud/api/internal/practicebilling"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -177,6 +178,23 @@ func TestStart_NamesTheMissingBillingDetailsBeforeSendingAnything(t *testing.T) 
 	}
 	if !strings.Contains(strings.Join(overview.Missing, ","), "billing address") {
 		t.Fatalf("missing = %v, want the billing address named", overview.Missing)
+	}
+}
+
+func TestMissing_AsksForTheNineDigitZIPAClaimNeeds(t *testing.T) {
+	const wantFullZIP = "nine-digit ZIP code"
+	for zip, want := range map[string]string{
+		"146040001": "", "14604-0001": "", " 14604-0001 ": "",
+		"14604": wantFullZIP, "14604-0000": wantFullZIP, "146049999": wantFullZIP,
+		"14604 0001": wantFullZIP, "": "billing address",
+	} {
+		got := strings.Join(payerenrollment.Missing(practicebilling.Details{
+			BillingName: "Maya Chen Doula Care LLC", NPI: "1234567893", EIN: "123456789", Phone: "5855550100",
+			AddressLine1: "1 Main St", AddressLocality: "Rochester", AddressRegion: "NY", AddressPostalCode: zip,
+		}), ", ")
+		if got != want {
+			t.Errorf("ZIP %q: missing = %q, want %q", zip, got, want)
+		}
 	}
 }
 

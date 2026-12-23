@@ -19,6 +19,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -202,10 +203,21 @@ func Missing(d practicebilling.Details) []string {
 	add(strings.TrimSpace(d.BillingName) == "", "billing name")
 	add(strings.TrimSpace(d.NPI) == "", "NPI")
 	add(strings.TrimSpace(d.EIN) == "", "EIN")
-	add(strings.TrimSpace(d.AddressLine1) == "" || strings.TrimSpace(d.AddressLocality) == "" ||
-		strings.TrimSpace(d.AddressRegion) == "" || strings.TrimSpace(d.AddressPostalCode) == "", "billing address")
+	noAddress := strings.TrimSpace(d.AddressLine1) == "" || strings.TrimSpace(d.AddressLocality) == "" ||
+		strings.TrimSpace(d.AddressRegion) == "" || strings.TrimSpace(d.AddressPostalCode) == ""
+	add(noAddress, "billing address")
+	add(!noAddress && !isFullZIP(d.AddressPostalCode), "nine-digit ZIP code")
 	add(strings.TrimSpace(d.Phone) == "", "phone number")
 	return missing
+}
+
+var placeholderZIPEnds = []string{"0000", "9999"}
+
+var fullZIP = regexp.MustCompile(`^\d{5}-?(\d{4})$`)
+
+func isFullZIP(postalCode string) bool {
+	parts := fullZIP.FindStringSubmatch(strings.TrimSpace(postalCode))
+	return parts != nil && !slices.Contains(placeholderZIPEnds, parts[1])
 }
 
 // LiveOn reports whether the Practice has a live enrollment with the payer
