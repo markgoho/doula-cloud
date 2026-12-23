@@ -103,6 +103,20 @@ describe('SignContract.svelte', () => {
 		expect(onSign).toHaveBeenCalledWith('Jamie Doe', true);
 	});
 
+	it('refuses a name with the consent taken back', async () => {
+		const { onSign } = await setup();
+		await affirmDisclosure();
+		const consent = page.getByRole('checkbox');
+
+		await page.getByLabelText('Full legal name').fill('Jamie Doe');
+		await consent.click();
+		await consent.click();
+		await page.getByRole('button', { name: 'Sign' }).click();
+
+		await expect.element(consent).not.toBeChecked();
+		expect(onSign).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		['its own message', new Error('contract is not awaiting signature'), 'contract is not awaiting signature'],
 		['the service problem message for a non-Error value', 'boom', SERVICE_PROBLEM]
