@@ -292,20 +292,15 @@ func TestRecordOnEngagement_MarshalsItsDiffAndTakesACallersID(t *testing.T) {
 	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM activity WHERE id = $1`, id); n != 1 {
 		t.Fatalf("rows with the caller's id = %d, want 1", n)
 	}
-}
 
-// A diff that is already JSON is written as it is, never encoded again.
-func TestRecordOnEngagement_WritesEncodedBytesAsTheyAre(t *testing.T) {
-	db := testdb.New(t)
-	p := fixture.Practice(t, db)
-	staff := fixture.Staff(t, db, p)
+	// A diff that is already JSON is written as it is, never encoded again.
 	if err := inTx(t, db.Admin, func(tx *sql.Tx) error {
 		return activity.RecordOnEngagement(t.Context(), tx, p.ID, staff.ID, activity.StaffActor(staff.ID),
-			activity.ActionKindChanged, []byte(`{"kindAfter": "birth"}`))
+			activity.ActionKindChanged, []byte(`{"kindAfter": "bytes"}`))
 	}); err != nil {
 		t.Fatalf("RecordOnEngagement: %v", err)
 	}
-	if got := readRow(t, db, p.ID).Diff; got != `{"kindAfter": "birth"}` {
-		t.Fatalf("diff = %s", got)
+	if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM activity WHERE diff->>'kindAfter' = 'bytes'`); n != 1 {
+		t.Fatalf("rows with the bytes written as they are = %d, want 1", n)
 	}
 }

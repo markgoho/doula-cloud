@@ -68,6 +68,22 @@ func beginScopedTx(t *testing.T, db *testdb.DB, practiceID string) *sql.Tx {
 	return tx
 }
 
+// listEngagement is the first page of engagementID's ledger.
+func listEngagement(t *testing.T, db *testdb.DB, practiceID, engagementID string) activitypage.Page[probe] {
+	t.Helper()
+	tx := beginScopedTx(t, db, practiceID)
+	page, err := activitypage.List(t.Context(), tx, activitypage.Query{
+		PracticeID:  practiceID,
+		SubjectKind: activity.SubjectEngagement,
+		SubjectID:   engagementID,
+		PageSize:    30,
+	}, probeProjection)
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	return page
+}
+
 // TestList_CarriesTheCallersOwnDiffAndRowID is the whole of what #1150
 // opened for: a caller that needs a diff names it in its own projection
 // and gets it, alongside the row id its DTO exposes as an event id.
@@ -80,16 +96,7 @@ func TestList_CarriesTheCallersOwnDiffAndRowID(t *testing.T) {
 	testdb.SeedActivityWithDiff(t, db, practiceID, activity.SubjectEngagement, engagementID, "visit_logged",
 		activity.StaffActor(ownerID), jsontext.Value(`{"kind": "postpartum", "visitId": "v-1"}`))
 
-	tx := beginScopedTx(t, db, practiceID)
-	page, err := activitypage.List(t.Context(), tx, activitypage.Query{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		PageSize:    30,
-	}, probeProjection)
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
+	page := listEngagement(t, db, practiceID, engagementID)
 	if len(page.Items) != 1 {
 		t.Fatalf("Items = %+v, want 1", page.Items)
 	}
@@ -149,16 +156,7 @@ func TestList_NamesEveryKindOfActorOnce(t *testing.T) {
 	testdb.EndMembership(t, db, practiceID, departedID, departedID)
 	testdb.RedactDeletedLogin(t, db, departedID)
 
-	tx := beginScopedTx(t, db, practiceID)
-	page, err := activitypage.List(t.Context(), tx, activitypage.Query{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		PageSize:    30,
-	}, probeProjection)
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
+	page := listEngagement(t, db, practiceID, engagementID)
 
 	want := map[string]string{
 		"visit_logged":     "Renata Alvarez",
