@@ -14,7 +14,11 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
+	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
+	import { SettledSearch } from '#lib/settledSearch.svelte.js';
 	import { takeOutcome } from '#lib/outcome.js';
 		import { canActOnRoster, isOwnerOrAdmin, membershipSummary } from '#lib/roles.js';
 	import { errorKindForStatus, type ErrorKind } from '#lib/errorPage.js';
@@ -51,6 +55,12 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	// server throws another error and is ours.
 	let failure = $state<ErrorKind>();
 	let isLoaded = $state(false);
+
+	const search = new SettledSearch();
+	const shownMembers = $derived(
+		members.filter((member) => member.name.toLocaleLowerCase().includes(search.applied.toLocaleLowerCase()))
+	);
+	const searchResult = $derived(searchResultWords({ count: shownMembers.length, one: 'person', many: 'people', none: 'No one matches' }));
 
 	const revokeError = $state<Record<string, string>>({});
 	const revokeErrorLinks = $state<Record<string, readonly ErrorLink[]>>({});
@@ -127,8 +137,14 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 
 {#snippet content()}
 	{#if isLoaded}
+		{#if isSearchShown({ count: members.length, isSearching: search.typed !== '' })}
+			<SearchField label="Find a person by name" value={search.typed} onInput={(value) => (search.typed = value)} result={searchResult} />
+		{/if}
+		{#if shownMembers.length === 0 && search.applied !== ''}
+			<EmptyState message="No one matches" action={{ label: 'Clear search', onClick: () => (search.typed = '') }} />
+		{/if}
 		<ul class="people">
-			{#each members as member (member.staffId)}
+			{#each shownMembers as member (member.staffId)}
 				<li class="person member">
 					<Avatar size="md" personId={member.staffId} pictureOf={member.staffId} />
 					<div class="who">

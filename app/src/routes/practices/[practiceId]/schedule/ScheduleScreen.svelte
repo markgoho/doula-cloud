@@ -23,7 +23,8 @@
 	import { addDays } from '#lib/dayRange.js';
 	import { formatPlannedVisit, formatVisitClock } from '#lib/dates.js';
 	import { NEEDS_A_DOULA, visitTypeLabel } from '#lib/engagementDetail.js';
-	import { isSearchShown } from '#lib/listSearch.js';
+	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
+	import { SettledSearch } from '#lib/settledSearch.svelte.js';
 	import { shortDay } from '#lib/onCallBar.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { firstWord, soleOf } from '#lib/nonEmpty.js';
@@ -51,7 +52,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
-	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import DateStepper from '#lib/components/molecules/DateStepper.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
@@ -251,8 +252,8 @@
 		rememberRecordNames(schedule.items.map((visit) => ({ engagementId: visit.engagementId, name: visit.clientName })));
 	});
 
-	let draftSearch = $state('');
-	const needle = $derived(draftSearch.trim().toLocaleLowerCase());
+	const search = new SettledSearch();
+	const needle = $derived(search.applied.toLocaleLowerCase());
 	const rangeVisits = $derived(isRangeRead ? schedule.items : []);
 	const shownVisits = $derived(
 		needle === '' ? rangeVisits : rangeVisits.filter((visit) => visit.clientName.toLocaleLowerCase().includes(needle))
@@ -272,7 +273,7 @@
 	const earlierCount = $derived(earlierDays.reduce((total, day) => total + byDay.get(day)!.length, 0));
 	const isTypeDrawn = $derived(view.type !== '' || new Set(rangeVisits.map((visit) => visit.type)).size > 1);
 	const isFullyLoaded = $derived(isRangeRead && !isReading && !schedule.hasMore);
-	const isSearchDrawn = $derived(isSearchShown({ count: rangeVisits.length, hasNextPage: schedule.hasMore, isSearching: needle !== '' }));
+	const isSearchDrawn = $derived(isSearchShown({ count: rangeVisits.length, hasNextPage: schedule.hasMore, isSearching: search.typed !== '' }));
 
 	const engagementHref = (visit: ScheduledVisit) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: visit.engagementId });
@@ -433,7 +434,7 @@
 		clearTimeout(settleTimer);
 		pendingRange = undefined;
 		isReloadForced = true;
-		draftSearch = '';
+		search.typed = '';
 		savedMessage = words;
 		landingDay = day;
 		await (scheduleHref(basePath, next) === scheduleHref(basePath, view) ? invalidate(SCHEDULE_READ) : go(next));
@@ -452,10 +453,13 @@
 	const isNeedsDoulaDrawn = $derived(isDoulaPickerOffered && (waitingCount > 0 || view.needsDoula));
 	const hasFilter = $derived(isScheduleNarrowed(view) || needle !== '');
 	const emptyWords = $derived(hasFilter ? 'No Visits match' : `No Visits in ${monthTitle(shownRange).split(' ', 1)[0]}`);
-	const emptyAction = $derived<EmptyStateAction | undefined>(
-		hasFilter
-			? { label: showAllLabel('Visits'), href: scheduleHref(basePath, { mode: view.mode, month: view.month, week: view.week, isMine: false, doula: '', needsDoula: false, type: '' }) }
-			: undefined
+	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
+		if (needle !== '') return { label: 'Clear search', onClick: () => (search.typed = '') };
+		if (!hasFilter) return undefined;
+		return { label: showAllLabel('Visits'), href: scheduleHref(basePath, { mode: view.mode, month: view.month, week: view.week, isMine: false, doula: '', needsDoula: false, type: '' }) };
+	});
+	const searchResult = $derived(
+		isFullyLoaded && !schedule.loadMoreError ? searchResultWords({ count: shownVisits.length, one: 'Visit', many: 'Visits', none: 'No Visits match' }) : ''
 	);
 
 	const datesWords = $derived(isWeek ? `${shortDay(shownRange)} to ${shortDay(addDays(shownRange, 6))}` : monthTitle(shownRange));
@@ -469,10 +473,6 @@
 		pageRange(direction === 'earlier' ? -1 : 1);
 	}
 </script>
-
-{#snippet searchField()}
-	<TextInput pill ariaLabel="Client" type="search" maxlength={100} autocomplete="off" value={draftSearch} onInput={(value) => (draftSearch = value)} />
-{/snippet}
 
 {#snippet controls()}
 	<div class="controls">
@@ -679,7 +679,12 @@
 					{#if savedMessage}
 						<div><Notice variant="status" message={savedMessage} /></div>
 					{/if}
-					{@render controls()}
+					<stack-l space="var(--space-related)">
+						{#if isSearchDrawn}
+							<SearchField label="Find a Visit by Client" value={search.typed} onInput={(value) => (search.typed = value)} result={searchResult} />
+						{/if}
+						{@render controls()}
+					</stack-l>
 					{@render body()}
 				</div>
 			</stack-l>
@@ -693,7 +698,7 @@
 
 <svelte:document onvisibilitychange={refreshNow} />
 
-<ListPage title="Schedule" actions={canAdd ? actions : undefined} trailing={isSearchDrawn ? searchField : undefined} {content} />
+<ListPage title="Schedule" actions={canAdd ? actions : undefined} {content} />
 
 <VisitDialog
 	bind:open={isDialogOpen}

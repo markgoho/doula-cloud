@@ -9,7 +9,7 @@
 	import { showAllLabel } from '#lib/emptyFilter.js';
 	import { NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import { downloadedWords as downloadedWordsOf, requestInvoicesExport } from '#lib/invoiceExport.js';
-	import { isSearchShown } from '#lib/listSearch.js';
+	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { refreshSessionIfClientsCanPayChanged } from '#lib/clientsCanPaySession.js';
 	import { SearchableGroupedList } from '#lib/searchableGroupedList.svelte.js';
@@ -35,12 +35,11 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import { wayTo } from '#lib/components/atoms/Notice.types.js';
-	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
@@ -103,6 +102,11 @@
 	);
 	const hasMore = $derived(INVOICE_GROUPS.some((group) => book.lists[group].hasMore));
 	const isBookEmpty = $derived(book.firstPages !== undefined && book.shownSearch === '' && !isNarrowed && entries.length === 0);
+	const searchResult = $derived(
+		book.firstPages && !book.isBusy && !book.readFailure
+			? searchResultWords({ count: entries.length, one: 'Invoice', many: 'Invoices', none: 'No Invoices match', hasMore })
+			: ''
+	);
 	const chosenId = $derived(page.url.searchParams.get('invoice') ?? undefined);
 	const chosen = $derived(entries.find((entry) => entry.invoice.id === chosenId));
 	const shownEntry = $derived(chosen ?? entries[0]);
@@ -201,6 +205,10 @@
 
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
 
+		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: book.shownSearch !== '' || book.typed !== '' })}
+			<SearchField label="Find an Invoice by name, amount or number" value={book.typed} onInput={(value) => (book.typed = value)} result={searchResult} />
+		{/if}
+
 		{#if session}
 			<DoulaFilter
 				{session}
@@ -210,26 +218,6 @@
 				label="Which Invoices"
 				onChoose={(chosenDoula) => void goto(narrowedAddress(invoicesHref, chosenDoula))}
 			/>
-		{/if}
-
-		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: book.shownSearch !== '' || book.typed !== '' })}
-			<!-- stacked-form:ignore: a search beside a list is one field that filters as it is typed, with no submit -->
-			<form role="search" onsubmit={(event) => event.preventDefault()}>
-				<LabeledField label="Name, amount or number">
-					{#snippet children({ id, describedBy, invalid })}
-						<TextInput
-							{id}
-							{describedBy}
-							{invalid}
-							type="search"
-							maxlength={100}
-							autocomplete="off"
-							value={book.typed}
-							onInput={(value) => (book.typed = value)}
-						/>
-					{/snippet}
-				</LabeledField>
-			</form>
 		{/if}
 
 		{#if book.readFailure}

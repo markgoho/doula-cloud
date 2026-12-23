@@ -100,7 +100,10 @@
 		width,
 		prefix,
 		suffix,
-		pill = false
+		pill = false,
+		isGlassless = false,
+		end,
+		endTargets = 1
 	}: Properties = $props();
 
 	// Defaults to hidden (#470): a password field starts masked, and only
@@ -144,9 +147,14 @@
 {/snippet}
 
 {#if pill}
-	<span class="pill-field">
-		<span class="glass" aria-hidden="true"><Icon name="magnifying-glass" size={20} /></span>
+	<span class="pill-field" class:glassed={!isGlassless} style:--end-targets={end ? endTargets : 0}>
+		{#if !isGlassless}
+			<span class="glass" aria-hidden="true"><Icon name="magnifying-glass" size={20} /></span>
+		{/if}
 		{@render field()}
+		{#if end}
+			<span class="end">{@render end()}</span>
+		{/if}
 	</span>
 {:else if isJoined}
 	<span class="joined-field">
@@ -265,9 +273,20 @@
 		}
 
 		input.pill {
-			padding-inline: calc(var(--space-4) + var(--space-5) + var(--space-2)) var(--space-4);
-			border-color: var(--color-outline-variant);
+			padding-inline: var(--space-4) max(var(--space-4), calc(var(--end-targets) * var(--hit-target-min)));
 			border-radius: var(--radius-pill);
+		}
+
+		.glassed > input.pill {
+			padding-inline-start: calc(var(--space-4) + var(--space-5) + var(--space-2));
+		}
+
+		.end {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-end: 0;
+			display: flex;
+			align-items: center;
 		}
 
 		.joined-field {
