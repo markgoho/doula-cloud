@@ -91,6 +91,7 @@
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import { wayTo } from '#lib/components/atoms/Notice.types.js';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
@@ -1008,10 +1009,7 @@
 	{:else if createStanding === 'medicaid'}
 		<MedicaidInvoiceBlock block={medicaidBlock!} onOverride={onCreateNotCovered!} />
 	{:else if createStanding === 'cannot-pay'}
-		<Notice variant="info" message={cardPaymentsWaitWords.message} />
-		{#if cardPaymentsWaitWords.linkLabel}
-			<Link href={paymentsSettingsHref} label={cardPaymentsWaitWords.linkLabel} />
-		{/if}
+		<Notice variant="info" message={cardPaymentsWaitWords.message} link={wayTo(cardPaymentsWaitWords.linkLabel, paymentsSettingsHref)} />
 	{/if}
 {/snippet}
 

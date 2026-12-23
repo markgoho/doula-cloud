@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import Link from './Link.svelte';
 	import type { IconName } from './Icon/manifest.js';
 	import type { Properties } from './Notice.types.js';
 
-	let { message, variant, isFocusedOnAppear = false, children }: Properties = $props();
+	let { message, variant, isFocusedOnAppear = false, children, link }: Properties = $props();
 
 	let element = $state<HTMLElement>();
 	// tabindex -1 and only where asked: reachable from the effect below,
@@ -30,12 +30,13 @@
 	};
 </script>
 
-{#if children}
+{#if children || link}
 	<div {role} class={variant} bind:this={element} {...focusTarget}>
 		<span class="icon"><Icon name={iconByVariant[variant]} size={20} /></span>
 		<stack-l space="var(--space-related)">
-			<p>{message}</p>
-			{@render children()}
+			<p class:title={children}>{message}</p>
+			{@render children?.()}
+			{#if link}<Link href={link.href} label={link.label} />{/if}
 		</stack-l>
 	</div>
 {:else}
@@ -71,7 +72,7 @@
 		}
 
 		/* With something under it, the message is the notice's title. */
-		stack-l > p:first-child {
+		.title {
 			font-weight: var(--font-weight-semibold);
 		}
 

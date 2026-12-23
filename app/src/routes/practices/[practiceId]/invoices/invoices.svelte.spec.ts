@@ -74,7 +74,7 @@ describe('the groups', () => {
 	it('says what makes the first Invoice when nothing was ever billed', async () => {
 		await setup(groupsOf({}));
 
-		await expect.element(testPage.getByText('No Invoices yet. One appears here as soon as a Contract is billed.')).toBeVisible();
+		await expect.element(testPage.getByText('No Invoices yet. They’ll appear here as soon as a Contract is billed.')).toBeVisible();
 	});
 });
 
@@ -160,7 +160,6 @@ describe('recording a payment', () => {
 
 		await expect.element(testPage.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Payer payments' })).not.toBeInTheDocument();
 	});
 });
 
@@ -255,6 +254,14 @@ describe('what payers paid (#3477)', () => {
 		const region = testPage.getByRole('region', { name: 'Paid by payers' });
 		await expect.element(region).toHaveTextContent('MEDICAID NY');
 		await expect.element(region).toHaveTextContent('on 2 Claims');
+		await expect.element(region.getByRole('link', { name: 'See payer payments' })).toBeVisible();
+	});
+
+	it('is not mentioned in a Practice no payer has paid', async () => {
+		await setup({ ...data, payerPayments: Promise.resolve({ items: [], hasMore: false, totalCents: 0, depositCount: 0, payers: [] }) });
+
+		await expect.element(testPage.getByRole('button', { name: 'Download CSV' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /payer payments/i })).not.toBeInTheDocument();
 	});
 });
 

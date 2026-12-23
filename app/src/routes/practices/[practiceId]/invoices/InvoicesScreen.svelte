@@ -34,6 +34,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import { wayTo } from '#lib/components/atoms/Notice.types.js';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
@@ -76,9 +77,6 @@
 		resolve('/practices/[practiceId]/settings/payments', { practiceId: page.params.practiceId! })
 	);
 	const invoicesHref = $derived(resolve('/practices/[practiceId]/invoices', { practiceId: page.params.practiceId! }));
-	const claimPaymentsHref = $derived(
-		resolve('/practices/[practiceId]/claim-payments', { practiceId: page.params.practiceId! })
-	);
 
 	const isMine = $derived(data?.isMine ?? false);
 	const doula = $derived(data?.doula ?? '');
@@ -166,16 +164,11 @@
 </script>
 
 {#snippet actions()}
-	{#if canRecord}
-		<Link href={claimPaymentsHref} label="Payer payments" />
-	{/if}
-	{#if isExportDrawn}
-		<DownloadCsvButton
-			isExporting={csv.isExporting}
-			description={exportDescription}
-			onDownload={downloadCsv}
-		/>
-	{/if}
+	<DownloadCsvButton
+		isExporting={csv.isExporting}
+		description={exportDescription}
+		onDownload={downloadCsv}
+	/>
 {/snippet}
 
 {#snippet row(invoice: PracticeInvoice, group: InvoiceGroup)}
@@ -203,12 +196,7 @@
 {#snippet list()}
 	<stack-l space="var(--space-group)">
 		{#if isWaitingOnStripe && cardPaymentsWaitWords}
-			<stack-l space="var(--space-related)">
-				<Notice variant="info" message={cardPaymentsWaitWords.message} />
-				{#if cardPaymentsWaitWords.linkLabel}
-					<Link href={paymentsSettingsHref} label={cardPaymentsWaitWords.linkLabel} />
-				{/if}
-			</stack-l>
+			<Notice variant="info" message={cardPaymentsWaitWords.message} link={wayTo(cardPaymentsWaitWords.linkLabel, paymentsSettingsHref)} />
 		{/if}
 
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
@@ -247,7 +235,7 @@
 		{#if book.readFailure}
 			<ReadFailure message={book.readFailure} onRetry={book.tryAgain} />
 		{:else if isBookEmpty}
-			<EmptyState message="No Invoices yet. One appears here as soon as a Contract is billed." />
+			<EmptyState message="No Invoices yet. They’ll appear here as soon as a Contract is billed." />
 		{:else if book.firstPages && entries.length === 0 && !book.isBusy}
 			<EmptyState
 				message="No Invoices match."
@@ -286,9 +274,11 @@
 			<PayerPaymentsTotals read={data.payerPayments} />
 		{/if}
 
-		<cluster-l space="var(--space-related)" align="center">
-			{@render actions()}
-		</cluster-l>
+		{#if isExportDrawn}
+			<cluster-l space="var(--space-related)" align="center">
+				{@render actions()}
+			</cluster-l>
+		{/if}
 	</stack-l>
 {/snippet}
 
