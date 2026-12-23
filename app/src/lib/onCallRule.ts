@@ -89,7 +89,7 @@ export function changeoverWords(changesAt: string): string {
 
 /** What the On-call rule screen says once a rule is saved (#2291): the
  * rule as saved, and which births follow it. */
-export function describeSavedOnCall(settings: OnCallSettings): string {
+export function describeSavedOnCall(settings: OnCallRule): string {
 	const opens =
 		settings.startRule === 'gestational_week'
 			? `at week ${settings.startWeek} of pregnancy`
@@ -98,7 +98,7 @@ export function describeSavedOnCall(settings: OnCallSettings): string {
 		settings.graceDays === 0
 			? 'ends on the due date'
 			: `runs ${settings.graceDays} ${settings.graceDays === 1 ? 'day' : 'days'} past the due date`;
-	return `On-call rule saved. On call now opens ${opens} and ${runs}, for every birth without its own start. On call changes over at ${changeoverWords(settings.changesAt)}.`;
+	return `On-call rule saved. On call now opens ${opens} and ${runs}, for every birth without its own start.`;
 }
 
 function names(affected: readonly OnCallEffectBirth[]): string {

@@ -446,7 +446,7 @@ var catalog = map[string]Kind{
 	string(ActionPracticeRateChanged):                 practice(SectionRates).with(DetailChange, "kind", "amountCentsBefore", "amountCentsAfter", "minutesBefore", "minutesAfter"),
 	string(ActionPracticeNameChanged):                 practice(SectionName).with(DetailChange, "nameBefore", "nameAfter"),
 	string(ActionPracticeTimezoneChanged):             practice(SectionTimezone).with(DetailChange, "timezoneBefore", "timezoneAfter"),
-	string(ActionPracticeOnCallChanged):               practice(SectionOnCall),
+	string(ActionPracticeOnCallChanged):               practice(SectionOnCall).with(DetailChange, keyBefore, keyAfter),
 	string(ActionPracticeUrgentCallsChanged):          practice(SectionUrgentCalls).with(DetailChange, "phoneBefore", "phoneAfter", "lineBefore", "lineAfter"),
 	string(ActionPracticeBillingDetailsChanged):       practice(SectionBillingDetails),
 	string(ActionPracticeClaimChargesChanged):         practice(SectionClaimCharges),

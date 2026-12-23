@@ -146,8 +146,8 @@ describe('where a segment sits', () => {
 		const from = '2026-12-15';
 		const end = '2027-01-18';
 		const shownAt = (lane: number) => axisLabels(from, end, from, barScale([], from, end, lane), { lane, label: 64 }).map((label) => label.label);
-		expect(shownAt(270)).toEqual(['Today', 'Dec 29', 'Jan 12']);
-		expect(shownAt(980)).toEqual(['Today', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
+		expect(shownAt(270)).toEqual(['Tonight', 'Dec 29', 'Jan 12']);
+		expect(shownAt(980)).toEqual(['Tonight', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
 	});
 
 	it('draws at true scale when every day is its own mark and the lane has no room to widen any', () => {
@@ -163,13 +163,13 @@ describe('where a segment sits', () => {
 
 	it('labels every week from the first day, with Today for today', () => {
 		const labels = axisLabels('2026-12-15', '2027-01-18', '2026-12-15', barScale([], '2026-12-15', '2027-01-18', 0));
-		expect(labels.map((label) => label.label)).toEqual(['Today', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
+		expect(labels.map((label) => label.label)).toEqual(['Tonight', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
 		expect(labels[1]?.left).toBeCloseTo(20);
 	});
 
 	it('labels every second week past five weeks, and every fourth past ten', () => {
-		expect(axisLabels('2026-12-15', '2027-02-10', '2026-12-15', barScale([], '2026-12-15', '2027-02-10', 0)).map((label) => label.label)).toEqual(['Today', 'Dec 29', 'Jan 12', 'Jan 26', 'Feb 9']);
-		expect(axisLabels('2026-12-15', '2027-03-15', '2026-12-15', barScale([], '2026-12-15', '2027-03-15', 0)).map((label) => label.label)).toEqual(['Today', 'Jan 12', 'Feb 9', 'Mar 9']);
+		expect(axisLabels('2026-12-15', '2027-02-10', '2026-12-15', barScale([], '2026-12-15', '2027-02-10', 0)).map((label) => label.label)).toEqual(['Tonight', 'Dec 29', 'Jan 12', 'Jan 26', 'Feb 9']);
+		expect(axisLabels('2026-12-15', '2027-03-15', '2026-12-15', barScale([], '2026-12-15', '2027-03-15', 0)).map((label) => label.label)).toEqual(['Tonight', 'Jan 12', 'Feb 9', 'Mar 9']);
 	});
 });
 

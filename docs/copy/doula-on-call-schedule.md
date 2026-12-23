@@ -87,7 +87,7 @@ On the On call screen, you can each see who's on call tonight and whose days com
 
 The two of you can also alternate nights or weeks. An owner or an admin picks who goes first, and DoulaCloud fills in the days to the end of the window. An owner or an admin can change any of those days later.
 
-Your practice picks the time on call changes over. If you pick 8am, whoever has Monday night is on call from 8am Monday to 8am Tuesday.
+Your practice picks the time on call changes over, so if you pick 8am, whoever has Monday night is on call from 8am Monday to 8am Tuesday.
 
 If one night doesn't work for you, record it with Add time away and pick the other doula to cover.
 

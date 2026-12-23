@@ -83,7 +83,7 @@ January 2027, so the page asks for nothing else.
 			any of those days later.
 		</p>
 		<p>
-			Your practice picks the time on call changes over. If you pick 8am, whoever has Monday night
+			Your practice picks the time on call changes over, so if you pick 8am, whoever has Monday night
 			is on call from 8am Monday to 8am Tuesday.
 		</p>
 		<p>

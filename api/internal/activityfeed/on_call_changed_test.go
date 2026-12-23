@@ -17,9 +17,9 @@ func TestPracticeHandler_OnCallChangedRowCarriesItsBeforeAndAfter(t *testing.T) 
 	actor := activity.StaffActor(ownerID)
 
 	testdb.SeedActivityWithDiff(t, db, practiceID, activity.SubjectPractice, practiceID, string(activity.ActionPracticeOnCallChanged), actor,
-		jsontext.Value(`{"before":{"startRule":"gestational_week","startWeek":37,"graceDays":14},"after":{"startRule":"gestational_week","startWeek":38,"graceDays":14}}`))
+		jsontext.Value(`{"before":{"startRule":"gestational_week","startWeek":37,"graceDays":14,"changesAt":"08:00"},"after":{"startRule":"gestational_week","startWeek":38,"graceDays":14,"changesAt":"19:30"}}`))
 
-	got := readFeed(t, db, identityUID, practiceID)
+	got := readPage(t, db, identityUID, "/api/practices/"+practiceID+"/activity")
 	if len(got.Items) != 1 {
 		t.Fatalf("Items = %d, want 1", len(got.Items))
 	}
@@ -36,5 +36,15 @@ func TestPracticeHandler_OnCallChangedRowCarriesItsBeforeAndAfter(t *testing.T) 
 	}
 	if change.Before.StartWeek != 37 || change.After.StartWeek != 38 {
 		t.Errorf("change = %+v, want week 37 to week 38", change)
+	}
+	facts := got.Items[0].Facts
+	if facts == nil || facts.Kind != activity.DetailChange {
+		t.Fatalf("facts = %+v, want a change", facts)
+	}
+	for side, want := range map[string]string{"before": "08:00", "after": "19:30"} {
+		rule, _ := facts.Values[side].(map[string]any)
+		if rule["changesAt"] != want {
+			t.Errorf("%s changes at %v, want %s", side, rule["changesAt"], want)
+		}
 	}
 }

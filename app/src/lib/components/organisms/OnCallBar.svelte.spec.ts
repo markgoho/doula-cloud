@@ -88,7 +88,7 @@ describe('OnCallBar', () => {
 
 	it('labels the weeks when it carries the axis', async () => {
 		await setup({ axis: true });
-		await expect.element(page.getByText('Today')).toBeVisible();
+		await expect.element(page.getByText('Tonight')).toBeVisible();
 	});
 
 	it('puts a due date that is past the axis at its end, as a plain word', async () => {

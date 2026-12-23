@@ -229,7 +229,7 @@ export interface AxisRoom {
 }
 
 /**
-A label for every week from the first day, "Today" for today itself; every second or fourth week once the range is long, and none that would touch the one before it.
+A label for every week from the first day, "Tonight" for the on-call day it is now; every second or fourth week once the range is long, and none that would touch the one before it.
 */
 export function axisLabels(from: string, to: string, today: string, scale: BarScale, room?: AxisRoom): AxisLabel[] {
 	const total = offsetOf(from, to) + 1;
@@ -241,7 +241,7 @@ export function axisLabels(from: string, to: string, today: string, scale: BarSc
 		const left = scale.startOf(day);
 		const drawnAt = room ? Math.min((left / 100) * room.lane, room.lane - room.label) : left;
 		if (index === 0 || drawnAt >= clear) {
-			labels.push({ day, label: day === today ? 'Today' : shortDay(day), left });
+			labels.push({ day, label: day === today ? 'Tonight' : shortDay(day), left });
 			clear = drawnAt + (room?.label ?? 0);
 		}
 	}

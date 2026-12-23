@@ -199,7 +199,7 @@ describe('the on-call rule screen', () => {
 		await expect
 			.element(savedStatus())
 			.toHaveTextContent(
-				'On-call rule saved. On call now opens at week 39 of pregnancy and runs 10 days past the due date, for every birth without its own start. On call changes over at 8:00am.'
+				'On-call rule saved. On call now opens at week 39 of pregnancy and runs 10 days past the due date, for every birth without its own start.'
 			);
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toHaveFocus();
 		await expect.element(testPage.getByText('just now')).toBeVisible();
@@ -213,7 +213,8 @@ describe('the on-call rule screen', () => {
 		await changeover().fill('19:30');
 		await save();
 
-		await expect.element(savedStatus()).toHaveTextContent('On call changes over at 7:30pm.');
+		await expect.element(savedStatus()).toBeVisible();
+		await expect.element(changeover()).toHaveValue('19:30');
 		expect(sentJson(apiFetchWithSession.mock.lastCall?.[1])).toMatchObject({ changesAt: '19:30' });
 		expect(invalidate).toHaveBeenCalledExactlyOnceWith('practice:session');
 	});
