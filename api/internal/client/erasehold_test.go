@@ -246,6 +246,19 @@ func TestErase_AClaimNeverPaidCountsFromItsFinalRemittance(t *testing.T) {
 	}
 }
 
+func TestErase_AnAnswerFromPaperCountsFromTheDateItWasPutRightTo(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "accepted")
+	for i, day := range []string{"2027-05-20", "2027-03-20"} {
+		mustExec(t, e.DB.Admin,
+			`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, given_by, answer, denial_reason, answered_on, recorded_by, recorded_at)
+			 SELECT practice_id, claim_id, id, 'paper', 'denied', 'Edit 00131', $1, $2, $3 FROM claim_versions WHERE patient_control_number = 'PCN3479'`,
+			day, e.Staff.ID, serviceDayNoon.Add(time.Duration(i)*time.Hour))
+	}
+
+	e.requireHeldUntil(e.erasureResponse().Held, "2033-03-20")
+}
+
 func TestErase_AClaimSentLateAndNeverAcceptedIsHeldSixYearsFromTheDayItWasSent(t *testing.T) {
 	e := newEraseEnv(t, fixture.At(time.Date(2027, 6, 1, 12, 0, 0, 0, time.UTC)))
 	e.submitClaim("", "accepted")

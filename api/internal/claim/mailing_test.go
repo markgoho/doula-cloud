@@ -98,7 +98,7 @@ func TestMailed_IsRefusedUntilWhatIsRecordedHolds(t *testing.T) {
 	e := newEnv(t)
 	v := e.lateDraft()
 	for name, body := range map[string]claim.MailingRequest{
-		"no reason":                      {DelayEndedOn: letterDay, MailedOn: mailedDay},
+		caseNoReason:                     {DelayEndedOn: letterDay, MailedOn: mailedDay},
 		"a reason for a correction":      {DelayReason: codeRejected, DelayEndedOn: letterDay, MailedOn: mailedDay},
 		"a reason DoulaCloud can send":   {DelayReason: codeEligibility, DelayEndedOn: letterDay, MailedOn: mailedDay},
 		"no day it was mailed":           {DelayReason: boxCourt, DelayEndedOn: letterDay},

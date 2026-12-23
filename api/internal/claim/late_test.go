@@ -107,7 +107,7 @@ func TestLate_IsNotSentWithoutAReasonThatHolds(t *testing.T) {
 	v := e.lateDraft()
 
 	for name, body := range map[string]claim.SendRequest{
-		"no reason":                  {},
+		caseNoReason:                 {},
 		"a reason only paper takes":  {DelayReason: "2", DelayEndedOn: letterDay},
 		"a resend's reason":          {DelayReason: codeRejected, DelayEndedOn: letterDay},
 		"no date":                    {DelayReason: codeEligibility},

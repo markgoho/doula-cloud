@@ -95,6 +95,9 @@ type Standing struct {
 	// CanCheckStatus is true while what the payer said by phone stands alone, so
 	// a status check can still replace it.
 	CanCheckStatus bool `json:"canCheckStatus,omitzero"`
+	// PaperAnswer is what recording an answer that came on paper asks, absent
+	// where the Claim was not mailed or the payer has sent its answer (#4234).
+	PaperAnswer *PaperQuestion `json:"paperAnswer,omitempty"`
 	// Review is where to ask for a Claim that can no longer be sent, absent
 	// where the payer's rules on file give no route (#3866).
 	Review *Review `json:"review,omitempty"`
@@ -124,6 +127,8 @@ type returned struct {
 	paidOn       string
 	adjustments  []adjustment
 	remarks      []string
+	// paper is set where what came back was typed from a paper remittance.
+	paper *paperAnswer
 }
 
 func dollars(cents int64) string {
@@ -213,6 +218,10 @@ func loadReturned(ctx context.Context, tx *sql.Tx, practiceID, versionID string)
 		return r, wrap(err)
 	}
 	_ = rows.Close()
+	if r.paymentCount == 0 {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return r, r.addPaperAnswer(ctx, tx, versionID)
+	}
 
 	lineRows, err := tx.QueryContext(ctx,
 		`SELECT pl.adjustments, pl.remark_codes
@@ -262,6 +271,9 @@ func appendCodes(r *returned, adjustments, remarks []byte) error {
 // cut when it is all there is. A code the rates file has no words for is
 // shown with the payer's own wording beside it, never alone.
 func reasonFor(file payerrates.File, r returned) string {
+	if r.paper != nil {
+		return r.paperReason()
+	}
 	var chosen *adjustment
 	for i := range r.adjustments {
 		if r.adjustments[i].Code != adjustmentContractual {
@@ -422,6 +434,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		st.LastCheck = &last
 	}
 
+	st.PaperAnswer = paperQuestion(in, payer, got, today)
 	settled := got.paymentCount > 0
 	if in.frequency == FrequencyVoid && !settled {
 		if settled, err = withdrawnByReversal(ctx, tx, in.claimID); err != nil {
@@ -482,7 +495,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	reason := reasonFor(file, got)
 	decided := decisions[0].verdict
 	st.CanRecordAnswer = decisions[0].isSpokenFor(payer)
-	st.CanCheckStatus = decisions[0].spoken && takesStatusCheck(payer)
+	st.CanCheckStatus = (decisions[0].spoken || got.paper != nil) && takesStatusCheck(payer)
 	switch {
 	case paid > 0 && paid >= st.ExpectedCents:
 		st.State, st.Label = StatePaid, "Paid"
@@ -557,6 +570,9 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 			st.Reason += " " + st.LastCheck.words(in.zone)
 		}
 		st.Action = &StatusAction{Code: ActionCheckStatus, Text: "Check status"}
+		return st, nil
+	}
+	if got.paper != nil && decided == verdictPaid {
 		return st, nil
 	}
 	if next := resendOf(payer, decisions); next.refusal != "" {

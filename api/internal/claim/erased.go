@@ -81,7 +81,7 @@ func closeErased(st Standing, in statusInput) Standing {
 	if st.Action != nil || st.CanVoid || st.CanRecordAnswer {
 		st.Reason = strings.TrimSpace(st.Reason + " " + MsgClientErased + ".")
 	}
-	st.Action, st.Deadline = nil, nil
+	st.Action, st.Deadline, st.PaperAnswer = nil, nil, nil
 	st.CanVoid, st.CanRecordAnswer, st.CanCheckStatus = false, false, false
 	if st.Review != nil {
 		st.Review.CanRecordRequest, st.Review.CanRecordAnswer = false, false

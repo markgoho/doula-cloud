@@ -1123,7 +1123,7 @@
       "facts": [
         "medicaid-ny.lateClaims"
       ],
-      "pin": "fad8c826c7d8",
+      "pin": "833b151b5c7e",
       "code": [
         "claim.MsgDelayReasonNeeded",
         "claim.MsgDelayReasonUnfit",
@@ -1167,6 +1167,41 @@
       "tag": "quoted",
       "scope": "data",
       "note": "The form comes from the call center, 1-800-343-9000. [GP837]: \"Providers who have a valid ETIN for the submission of electronic claims do not need an additional ETIN for paper submissions.\" The Certification Statement still has to be on file, so a lapsed one holds a mailing too"
+    },
+    {
+      "id": "N46f",
+      "group": "ny-time",
+      "rule": "The answer to a claim on paper comes with a Practice's electronic remittances only once the Practice has filed the Default ETIN Selection Form. The remittance enrollment through Stedi does not do it",
+      "where": [
+        "claim/mailing.go"
+      ],
+      "source": "[TPG] §2.2.2 and §7.2.1, [DEF-ETIN]",
+      "quote": "\"Medicare Crossover claims and paper claims come to eMedNY without an ETIN for remit routing. In order to route the remits for these claims, providers must have a designated Default ETIN\"; \"You must select a default ETIN to identify where remittances for these types of claims are to be routed\"; \"You can only have ONE default ETIN per MMIS/NPI.\"; \"You must complete a certification statement for the ETIN entered\"; \"Have the ETIN entered on this form set up for PDF or Electronic Remittances.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "That paper claims need a default ETIN, and the form that sets it, are quoted. That the enrollment does not set it is read from two documents that disagree: [TPG] speaks of a \"default ETIN option\" on the Electronic Remittance Request Form, and that form, EMEDNY-700201 of November 2023, has no such field. No eMedNY or Stedi page says what Stedi's enrollment selects. The ETIN to name is the one on the Certification Statement, since the form takes no other, and it has to be set up for remittances first. The form takes \"UP TO 14 BUSINESS DAYS\". Q-STEDI-3. Built by [#4234](https://github.com/markgoho/doula-cloud/issues/4234)",
+      "allowed": {
+        "because": "Filing the form twice changes nothing, since a provider has one default ETIN. A Practice that does not file it gets the answer on paper and can enter it.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N46g",
+      "group": "ny-time",
+      "rule": "An answer that came on a paper remittance is typed by a person. The days to correct a denied Claim or ask for the review run from the date on it, and edit 01292 is the denial the review needs. Anything the payer sends electronically stands in its place",
+      "where": [
+        "claim/paperanswer.go"
+      ],
+      "code": [
+        "claim.MsgNoPaperAnswer",
+        "claim.msgPaperDayEarly",
+        "claim.msgPaperTooLateEarly"
+      ],
+      "source": "[FOD-7000], [GB]",
+      "quote": "\"On Paper Remits: Edit 01292\"; \"within 60 days of the date on the remittance advice\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "What was typed is kept apart from what the payer sent and never becomes a payment record. A payment typed this way does not open a correction or a withdrawal, which name the payer's own claim number"
     },
     {
       "id": "N46c",
@@ -1326,7 +1361,7 @@
       "facts": [
         "medicaid-ny.lateReview"
       ],
-      "pin": "d4cbd66d234e",
+      "pin": "1cfbbca3f512",
       "source": "[GB], [PPCF-2026]",
       "quote": "\"The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department\"; \"within 60 days of the date on the remittance advice\"; \"Effective July 1, 2026, these requests must be submitted with the completed Provider-Payer Communications Form and all required supporting documentation.\"",
       "tag": "quoted",
@@ -4307,9 +4342,16 @@
       ]
     },
     {
-      "because": "Asks for what a person must type about a call, a mailing or a review, and bounds how long it is",
+      "because": "Asks for what a person must type about a call, a mailing, a paper remittance or a review, and bounds how long it is",
       "code": [
         "claim.MsgAnswerNeeded",
+        "claim.MsgPaperAnswerNeeded",
+        "claim.MsgPaperPaidNeeded",
+        "claim.MsgPaperReasonNeeded",
+        "claim.MsgPaperReasonLong",
+        "claim.MsgPaperDayNeeded",
+        "claim.MsgPaperDayFuture",
+        "claim.maxPaperReason=300",
         "claim.MsgReviewAskedNeeded",
         "claim.MsgReviewAskedFuture",
         "claim.MsgReviewAnswerNeeded",
@@ -4587,6 +4629,13 @@
       "title": "New form for pending claims and two-year waiver requests",
       "url": "https://www.emedny.org/Listserv/eMedNYGeneralUpdates/newFormPayerCommRequest_-_6-4-26.pdf",
       "detail": "June 4, 2026: from July 1, 2026 a request goes with the Provider-Payer Communications Form, and the answer is a letter"
+    },
+    {
+      "key": "DEF-ETIN",
+      "by": "eMedNY",
+      "title": "Default ETIN Selection Form",
+      "url": "https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/401103_ETINDFLT_Default_ETIN_Selection_Form.pdf",
+      "detail": "EMEDNY-401103, December 2023"
     },
     {
       "key": "FOD-7001",

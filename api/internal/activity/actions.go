@@ -803,6 +803,10 @@ const (
 	// never what the payer sent, which is ActionClaimStatusChecked or
 	// ActionClaimFileReceived.
 	ActionClaimPayerAnswerRecorded EngagementAction = "claim_payer_answer_recorded"
+	// ActionClaimPaperAnswerRecorded records a person typing what a paper
+	// remittance said about a mailed Claim (#4234): the amount or the denial and
+	// the remittance's date. Like the one above, it is never what the payer sent.
+	ActionClaimPaperAnswerRecorded EngagementAction = "claim_paper_answer_recorded"
 	// ActionClaimReviewAsked records a person writing down that the Practice
 	// asked the payer to review a Claim denied as past its final window (#4233):
 	// the day and how the request went. ActionClaimReviewAnswered records what

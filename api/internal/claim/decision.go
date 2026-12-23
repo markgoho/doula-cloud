@@ -55,15 +55,16 @@ func verdictOf(netCents int64, remitted, checked string, said PayerAnswer) verdi
 }
 
 // loadDecisions reads the versions of a Claim a payer has answered with a
-// remittance, newest first. A reversal and its replacement arrive in one
+// remittance, or on paper as a person typed it, newest first. A reversal and its replacement arrive in one
 // remittance, so the reversal sorts first of the two.
 func loadDecisions(ctx context.Context, tx *sql.Tx, claimID string) ([]decision, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT v.id, n.net, last.status_code, COALESCE(num.payer_claim_number, ''), COALESCE(chk.category_code, ''), COALESCE(say.answer, ''),
+		`SELECT v.id, COALESCE(n.net, paper.paid_cents, 0), COALESCE(last.status_code, CASE WHEN paper.answer <> 'paid' THEN '`+remittedDenied+`' END, ''), COALESCE(num.payer_claim_number, ''), COALESCE(chk.category_code, ''), COALESCE(say.answer, ''),
 		        EXISTS (SELECT 1 FROM claim_status_checks s WHERE s.version_id = v.id AND s.checked_at >= n.at)
 		   FROM claim_versions v
-		   JOIN LATERAL (SELECT sum(p.paid_cents)::bigint AS net, max(p.received_at) AS at FROM claim_payments p WHERE p.version_id = v.id) n ON n.at IS NOT NULL
-		   JOIN LATERAL (SELECT p.status_code FROM claim_payments p WHERE p.version_id = v.id
+		   JOIN LATERAL (SELECT sum(p.paid_cents)::bigint AS net, max(p.received_at) AS at FROM claim_payments p WHERE p.version_id = v.id) n ON true
+		   LEFT JOIN claim_payer_answers paper ON paper.id = (SELECT a.id FROM claim_payer_answers a WHERE a.version_id = v.id AND `+paperStands+`)
+		   LEFT JOIN LATERAL (SELECT p.status_code FROM claim_payments p WHERE p.version_id = v.id
 		                  ORDER BY p.received_at DESC, p.status_code = '`+reversalStatus+`', p.id DESC LIMIT 1) last ON true
 		   LEFT JOIN LATERAL (SELECT p.payer_claim_number FROM claim_payments p
 		                       WHERE p.version_id = v.id AND p.status_code <> '`+reversalStatus+`' AND COALESCE(p.payer_claim_number, '') <> ''
@@ -72,9 +73,9 @@ func loadDecisions(ctx context.Context, tx *sql.Tx, claimID string) ([]decision,
 		                       WHERE s.version_id = v.id AND s.checked_at >= n.at AND s.category_code IN ('`+checkedPaid+`', '`+checkedDenied+`')
 		                       ORDER BY s.checked_at DESC, s.id DESC LIMIT 1) chk ON true
 		   LEFT JOIN LATERAL (SELECT a.answer FROM claim_payer_answers a
-		                       WHERE a.version_id = v.id AND a.recorded_at >= n.at
+		                       WHERE a.version_id = v.id AND a.given_by = 'phone' AND a.recorded_at >= n.at
 		                       ORDER BY a.recorded_at DESC, a.id DESC LIMIT 1) say ON true
-		  WHERE v.claim_id = $1 AND v.frequency_code <> '`+FrequencyVoid+`'
+		  WHERE v.claim_id = $1 AND v.frequency_code <> '`+FrequencyVoid+`' AND (n.at IS NOT NULL OR paper.id IS NOT NULL)
 		  ORDER BY v.version DESC`, claimID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

@@ -251,7 +251,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		await expect.element(page.getByRole('heading', { name: 'Two Year Claim Review allowed' })).toBeVisible();
 		await expect.element(page.getByText('Review answered', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Review asked for', { exact: true })).toBeVisible();
-		await expect.element(page.getByText('Correct the answer')).toBeVisible();
+		await expect.element(page.getByText('Record the answer again')).toBeVisible();
 		await expect.element(page.getByText('Correct the request, or record another')).toBeVisible();
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
 		expect(path).toMatch(/\/claims\/claim-1\/review-answer$/);

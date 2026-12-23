@@ -284,10 +284,10 @@ func VoidHandler() apierr.Endpoint[View] {
 		reason := strings.TrimSpace(req.Reason)
 		switch {
 		case reason == "":
-			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "reason", MsgVoidReason)
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, diffReason, MsgVoidReason)
 			return
 		case utf8.RuneCountInString(reason) > maxReasonLength:
-			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "reason", MsgVoidReasonLong)
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, diffReason, MsgVoidReasonLong)
 			return
 		}
 		if !lockClaim(ctx, w, c) {

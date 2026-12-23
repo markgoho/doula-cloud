@@ -68,7 +68,7 @@ func TestPayerAnswer_DeniedOpensTheStepADenialOpens(t *testing.T) {
 		st.Deadline == nil || st.Deadline.Date != correctByDay {
 		t.Fatalf("status = %+v, want a denial's next step with 60 days from the remittance", st)
 	}
-	if want := (claim.SpokenAnswer{Answer: claim.AnswerDenied, SpokeTo: "Dana at the call center", AnsweredOn: callDay, Reference: "CALL-778", RecordedByName: doulaName, RecordedOn: callDay}); len(after.SpokenAnswers) != 1 || after.SpokenAnswers[0] != want {
+	if want := (claim.SpokenAnswer{GivenBy: claim.GivenByPhone, Answer: claim.AnswerDenied, SpokeTo: "Dana at the call center", AnsweredOn: callDay, Reference: "CALL-778", RecordedByName: doulaName, RecordedOn: callDay}); len(after.SpokenAnswers) != 1 || after.SpokenAnswers[0] != want {
 		t.Fatalf("spoken answers = %+v", after.SpokenAnswers)
 	}
 	if e.activityCount("claim_payer_answer_recorded") != 1 || e.count("claim_status_checks") != 1 ||
@@ -225,11 +225,12 @@ func TestPayerAnswer_NamesTheFieldAtFault(t *testing.T) {
 		field  string
 		change func(*claim.PayerAnswerRequest)
 	}{
-		"no answer":             {"answer", func(r *claim.PayerAnswerRequest) { r.Answer = "" }},
+		"no answer":             {fieldAnswer, func(r *claim.PayerAnswerRequest) { r.Answer = "" }},
+		"a paper answer":        {fieldAnswer, func(r *claim.PayerAnswerRequest) { r.Answer = claim.AnswerPaid }},
 		"nobody named":          {"spokeTo", func(r *claim.PayerAnswerRequest) { r.SpokeTo = "  " }},
 		"a name too long":       {"spokeTo", func(r *claim.PayerAnswerRequest) { r.SpokeTo = strings.Repeat("a", 101) }},
 		"a reference too long":  {"reference", func(r *claim.PayerAnswerRequest) { r.Reference = strings.Repeat("a", 101) }},
-		"no day":                {dayField, func(r *claim.PayerAnswerRequest) { r.AnsweredOn = "" }},
+		caseNoDay:               {dayField, func(r *claim.PayerAnswerRequest) { r.AnsweredOn = "" }},
 		"a day still to come":   {dayField, func(r *claim.PayerAnswerRequest) { r.AnsweredOn = "2027-03-21" }},
 		"before the remittance": {dayField, func(r *claim.PayerAnswerRequest) { r.AnsweredOn = earlyVisitDay }},
 	} {

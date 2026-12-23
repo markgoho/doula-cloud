@@ -53,14 +53,19 @@ type PayerAnswerRequest struct {
 	Reference  string      `json:"reference"`
 }
 
-// SpokenAnswer is an answer the payer gave by phone, typed in by a Staff
-// member. It is never one the payer sent.
+// SpokenAnswer is an answer the payer gave by phone or on a paper remittance,
+// typed in by a Staff member. It is never one the payer sent.
 type SpokenAnswer struct {
-	Answer PayerAnswer `json:"answer"`
+	GivenBy AnswerSource `json:"givenBy"`
+	Answer  PayerAnswer  `json:"answer"`
 	// SpokeTo and Reference are empty once an erased Client's hold has ended.
-	SpokeTo        string `json:"spokeTo"`
-	AnsweredOn     string `json:"answeredOn"`
-	Reference      string `json:"reference,omitempty"`
+	SpokeTo    string `json:"spokeTo"`
+	AnsweredOn string `json:"answeredOn"`
+	Reference  string `json:"reference,omitempty"`
+	// PaidCents and Reason are what a paper remittance said. Reason is empty
+	// once an erased Client's hold has ended.
+	PaidCents      *int64 `json:"paidCents,omitempty"`
+	Reason         string `json:"reason,omitempty"`
 	RecordedByName string `json:"recordedByName"`
 	RecordedOn     string `json:"recordedOn"`
 	// Replaced is true once a later answer stands in its place.
@@ -125,7 +130,7 @@ func RecordPayerAnswerHandler() apierr.Endpoint[View] {
 			return
 		}
 		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimPayerAnswerRecorded,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, "givenBy": "phone", fieldAnswer: req.Answer,
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffGivenBy: GivenByPhone, fieldAnswer: req.Answer,
 				fieldSpokeTo: req.SpokeTo, fieldReference: req.Reference, fieldAnsweredOn: req.AnsweredOn}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -183,7 +188,7 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 		return nil, wrap(err)
 	}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT a.answer, COALESCE(a.spoke_to, ''), a.answered_on::text, COALESCE(a.call_reference, ''), COALESCE(s.name, $2), a.recorded_at,
+		`SELECT a.given_by, a.paid_cents, COALESCE(a.denial_reason, ''), a.answer, COALESCE(a.spoke_to, ''), a.answered_on::text, COALESCE(a.call_reference, ''), COALESCE(s.name, $2), a.recorded_at,
 		        EXISTS (SELECT 1 FROM claim_payer_answers b WHERE b.version_id = a.version_id AND (b.recorded_at, b.id) > (a.recorded_at, a.id)),
 		        sent.at, sent.words, sent.paid_cents
 		   FROM claim_payer_answers a
@@ -191,8 +196,9 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 		   LEFT JOIN LATERAL (
 		        SELECT k.checked_at AS at, concat_ws(': ', k.category, k.status) AS words, NULL::bigint AS paid_cents FROM claim_status_checks k
 		         WHERE k.version_id = a.version_id AND k.checked_at >= a.recorded_at AND k.category_code IN ('`+checkedPaid+`', '`+checkedDenied+`')
+		           AND (a.given_by = 'phone' OR (k.checked_at > a.recorded_at AND k.category_code = `+paperDenies+`))
 		        UNION ALL
-		        SELECT p.received_at, '', p.paid_cents FROM claim_payments p WHERE p.version_id = a.version_id AND p.received_at > a.recorded_at
+		        SELECT p.received_at, '', p.paid_cents FROM claim_payments p WHERE p.version_id = a.version_id AND (p.received_at > a.recorded_at OR a.given_by = 'paper')
 		         ORDER BY at DESC LIMIT 1) sent ON true
 		  WHERE a.claim_id = $1 ORDER BY a.recorded_at DESC, a.id DESC`, claimID, activity.DepartedStaffName)
 	if err != nil {
@@ -207,7 +213,7 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 		var at sql.NullTime
 		var words sql.NullString
 		var cents *int64
-		if err := rows.Scan(&a.Answer, &a.SpokeTo, &a.AnsweredOn, &a.Reference, &a.RecordedByName, &recorded, &a.Replaced, &at, &words, &cents); err != nil {
+		if err := rows.Scan(&a.GivenBy, &a.PaidCents, &a.Reason, &a.Answer, &a.SpokeTo, &a.AnsweredOn, &a.Reference, &a.RecordedByName, &recorded, &a.Replaced, &at, &words, &cents); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -226,7 +232,7 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 // a correction: it calls for another way to send, or the answer the draft was
 // opened on was replaced by one that settles nothing.
 func isAnsweredSince(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput, decisions []decision) (bool, error) {
-	if resendOf(payer, decisions).frequency != in.frequency {
+	if len(decisions) == 0 || resendOf(payer, decisions).frequency != in.frequency {
 		return true, nil
 	}
 	if decided := decisions[0].verdict; decided != verdictUnsaid && decided != verdictTakenBack {
