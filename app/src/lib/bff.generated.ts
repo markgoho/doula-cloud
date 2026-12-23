@@ -133,6 +133,7 @@ export type ActivityAction =
 	| 'portal_sign_in_address_changed'
 	| 'practice_billing_details_changed'
 	| 'practice_claim_charges_changed'
+	| 'practice_contract_terms_changed'
 	| 'practice_data_exported'
 	| 'practice_deletion_finalized'
 	| 'practice_deletion_requested'

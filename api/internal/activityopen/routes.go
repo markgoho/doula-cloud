@@ -49,6 +49,7 @@ var sectionRoutes = map[string]Route{
 	activity.SectionDeletion:       {base + "/deletion", staffauth.OwnerOnly},
 	activity.SectionMFA:            {base + "/mfa-required/impact", staffauth.OwnerOnly},
 	activity.SectionAgreement:      {base + "/billing-setup/agreement", staffauth.OwnerAndAdmin},
+	activity.SectionContractTerms:  {base + "/contract-template", staffauth.AnyStaff},
 }
 
 // Routes is every read an entry can open, for the test that holds them to

@@ -7,8 +7,7 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-// These tests exercise the plan_templates_practice_visibility RLS policy
-// from 00011_plan_templates.sql and the plan_instances_practice_visibility
+// These tests exercise the plan_templates_select RLS policy and the plan_instances_practice_visibility
 // policy from 00012_plan_instances.sql directly via db.App and set_config,
 // bypassing the Go handlers -- the same shape as staffauth's rls_test.go
 // and visit/rls_test.go's EXISTS-against-engagements policy tests.
