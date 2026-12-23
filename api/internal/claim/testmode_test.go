@@ -2,6 +2,7 @@ package claim_test
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json/v2"
@@ -15,6 +16,7 @@ import (
 
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/visit"
 )
 
@@ -81,7 +83,7 @@ func (o *testClaimsOnly) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 // fileEach files the claims in order and stops at the first that is refused.
-func fileEach(claims []testClaim, file func(testClaim) bool) bool {
+func fileEach[C any](claims []C, file func(C) bool) bool {
 	for _, c := range claims {
 		if !file(c) {
 			return false
@@ -90,15 +92,19 @@ func fileEach(claims []testClaim, file func(testClaim) bool) bool {
 	return true
 }
 
-// fileTestClaims files the claims one at a time: each is answered before the
-// next is sent.
+// fileTestClaims files every kind of claim to every payer, one at a time: each
+// is answered before the next is sent.
 func fileTestClaims(t *testing.T, key string, next http.RoundTripper) bool {
 	t.Helper()
 	refused := func(status int, body []byte) { t.Logf("Stedi answered %d: %s", status, body) }
 	stedi := clearinghouse.NewStedi(key, &http.Client{Timeout: time.Minute, Transport: &testClaimsOnly{next: next, refused: refused}})
-	return fileEach(testClaims, func(c testClaim) bool {
-		return t.Run(c.name, func(t *testing.T) {
-			receipt, err := stedi.SubmitClaim(t.Context(), c.built(t))
+	made := make([]clearinghouse.ClaimSubmission, len(testClaims))
+	for i, c := range testClaims {
+		made[i] = c.made(t)
+	}
+	return fileEach(testFilings(), func(f testFiling) bool {
+		return t.Run(f.payer.id+", "+testClaims[f.kind].name, func(t *testing.T) {
+			receipt, err := stedi.SubmitClaim(t.Context(), asMock(made[f.kind], testClaims[f.kind], f.payer))
 			if err != nil {
 				t.Fatalf("the claim was not filed: %v (cause: %v)", err, errors.Unwrap(err))
 			}
@@ -205,8 +211,14 @@ func TestTestClaimsOnly_LetsNothingButAClaimOut(t *testing.T) {
 func TestTestClaims_AreFiledOneAtATime(t *testing.T) {
 	t.Parallel()
 	stedi := &sentClaims{status: http.StatusOK, answer: `{"status":"SUCCESS","claimReference":{"correlationId":"1"},"claimId":"1"}`}
-	if !fileTestClaims(t, "a-key", stedi) || len(stedi.bodies) != len(testClaims) {
-		t.Fatalf("%d of %d claims were filed", len(stedi.bodies), len(testClaims))
+	filings := testFilings()
+	if !fileTestClaims(t, "a-key", stedi) || len(stedi.bodies) != len(filings) {
+		t.Fatalf("%d of %d claims were filed", len(stedi.bodies), len(filings))
+	}
+	for i, f := range filings {
+		if !strings.Contains(stedi.bodies[i], `"`+f.payer.id+`"`) {
+			t.Errorf("claim %d does not name %s", i+1, f.payer.id)
+		}
 	}
 }
 
@@ -229,9 +241,61 @@ func TestTestClaims_TheMarkedOneIsFiledFirstAndARefusalStopsTheRest(t *testing.T
 	}
 }
 
+// testPayer is who a test claim names. With no memberID the claim keeps the
+// synthetic one the builder read.
+type testPayer struct{ id, name, memberID string }
+
+var stediTestPayer = testPayer{"STEDI", "Stedi Test Payer", "STEDI_PAID_AETNA12345"}
+
+type testFiling struct {
+	payer testPayer
+	kind  int
+}
+
+// testFilings is each kind of claim to Stedi's own test payer, then to every
+// payer the app can file with. Stedi sends a test claim to none of them.
+func testFilings() []testFiling {
+	payers := []testPayer{stediTestPayer}
+	for _, p := range payerrates.Must().Payers {
+		if p.Clearinghouse != nil {
+			payers = append(payers, testPayer{id: p.Clearinghouse.Claims, name: p.Name})
+		}
+	}
+	var filings []testFiling
+	for _, p := range payers {
+		for kind := range testClaims {
+			filings = append(filings, testFiling{p, kind})
+		}
+	}
+	return filings
+}
+
+func TestTestFilings_NameStedisTestPayerThenEveryPayerAClaimCanGoTo(t *testing.T) {
+	var ids []string
+	keys := map[string]bool{}
+	made := clearinghouse.ClaimSubmission{MemberID: heldMember}
+	for i, f := range testFilings() {
+		if i%len(testClaims) == 0 {
+			ids = append(ids, f.payer.id)
+		}
+		c := asMock(made, testClaims[f.kind], f.payer)
+		keys[c.IdempotencyKey] = true
+		if isStedi := f.payer == stediTestPayer; c.PayerID != f.payer.id || (c.MemberID == made.MemberID) == isStedi {
+			t.Errorf("claim %d = %+v", i+1, c)
+		}
+	}
+	newYork, _ := payerrates.Must().Payer(medicaidNY)
+	if len(ids) < 2 || ids[0] != stediTestPayer.id || ids[1] != newYork.Clearinghouse.Claims {
+		t.Errorf("payers = %v, want Stedi's test payer, then New York Medicaid", ids)
+	}
+	if len(keys) != len(ids)*len(testClaims) {
+		t.Errorf("%d claims share %d Idempotency-Keys", len(ids)*len(testClaims), len(keys))
+	}
+}
+
 // testClaim is one kind of claim filed in Stedi's test mode. What the mode
-// needs is put over what the builder made: its mock NPI, subscriber and payer,
-// and a recent day of care.
+// needs is put over what the builder made: its mock NPI and subscriber, the
+// payer, and a recent day of care.
 type testClaim struct {
 	name, letter string
 	daysAgo      int
@@ -270,9 +334,9 @@ var testClaims = []testClaim{
 
 const mockNPI = "1999999984"
 
-func asMock(c clearinghouse.ClaimSubmission, kind testClaim) clearinghouse.ClaimSubmission {
+func asMock(c clearinghouse.ClaimSubmission, kind testClaim, payer testPayer) clearinghouse.ClaimSubmission {
 	c.BillingProvider.NPI = mockNPI
-	c.PayerID, c.PayerName, c.MemberID = "STEDI", "Stedi Test Payer", "STEDI_PAID_AETNA12345"
+	c.PayerID, c.PayerName, c.MemberID = payer.id, payer.name, cmp.Or(payer.memberID, c.MemberID)
 	c.Subscriber = clearinghouse.Person{FirstName: "Jane", LastName: "Doe"}
 	c.DateOfBirth = "2004-04-04"
 	lines := make([]clearinghouse.ClaimLine, len(c.Lines))
@@ -305,8 +369,14 @@ func (e *env) sentFrom(place visit.Place) {
 	e.drain()
 }
 
-// built keeps the test serial: newEnv would let the next claim start first.
 func (c testClaim) built(t *testing.T) clearinghouse.ClaimSubmission {
+	t.Helper()
+	return asMock(c.made(t), c, stediTestPayer)
+}
+
+// made is what the builder makes. It keeps the test serial: newEnv would let
+// the next claim start first.
+func (c testClaim) made(t *testing.T) clearinghouse.ClaimSubmission {
 	t.Helper()
 	e := serialEnvAs(t, ownerDoula())
 	c.build(e)
@@ -314,7 +384,7 @@ func (c testClaim) built(t *testing.T) clearinghouse.ClaimSubmission {
 	if !c.is(built) {
 		t.Fatalf("the builder made another kind of claim: %+v", built)
 	}
-	return asMock(built, c)
+	return built
 }
 
 func TestTestClaims_AreOneOfEachKindAndNameNobody(t *testing.T) {
@@ -323,7 +393,7 @@ func TestTestClaims_AreOneOfEachKindAndNameNobody(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			got := c.built(t)
-			if len(got.PatientControlNumber) > 17 || got.BillingProvider.NPI != mockNPI || got.Subscriber.LastName != "Doe" || got.PayerID != "STEDI" {
+			if len(got.PatientControlNumber) > 17 || got.BillingProvider.NPI != mockNPI || got.Subscriber.LastName != "Doe" || got.PayerID != stediTestPayer.id {
 				t.Errorf("claim = %+v", got)
 			}
 		})

@@ -181,23 +181,25 @@ Each Monday it fetches every page that `rules.json` or `rates.json` names, once,
 
 ### The claims the code builds, in Stedi's test mode
 
-`stedi-test-claims.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) runs each Wednesday. It builds one claim of each kind through a Practice, a draft and a send, as the app does, and files it through the real adapter: a group, a Doula who bills alone, a video Visit, a phone Visit, a late claim with a delay reason, a correction and a void. Stedi runs its edits on a test claim and sends it to no payer. A claim that Stedi refuses fails the run and opens a `trunk-red` issue.
+`stedi-test-claims.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) runs each Wednesday. It builds one claim of each kind through a Practice, a draft and a send, as the app does, and files it through the real adapter: a group, a Doula who bills alone, a video Visit, a phone Visit, a late claim with a delay reason, a correction and a void. A claim that Stedi refuses fails the run and opens a `trunk-red` issue. The failed test names the payer and the kind.
 
-**Every value is synthetic.** The Practice, the Client and the Visits are the test suite's. The NPI is Stedi's mock `1999999984`, the subscriber its mock `Jane Doe`, and the payer its test payer `STEDI`, so the run does not prove an edit that Stedi keeps for one real payer.
+**Each kind goes to every payer a Claim can go to** ([#4192](https://github.com/markgoho/doula-cloud/issues/4192)): Stedi's own test payer `STEDI`, then New York Medicaid (`MCDNY`), then each plan with a clearinghouse id in `rates.json`. A payer added there is in the next run. No payer receives one. [Stedi](https://www.stedi.com/docs/healthcare/test-claims-workflow): "You can submit test claims to any payer. For each test claim, Stedi applies our entire catalog of edits and repairs (including any payer-specific edits)", and it does so "without sending any data to the payer".
+
+**Every value is synthetic.** The Practice, the Client and the Visits are the test suite's. The NPI is Stedi's mock `1999999984` and the subscriber its mock `Jane Doe`.
 
 **It cannot use the production key.** The test key is version 1 of `doula-cloud-stedi-api-key`, and `latest` is the production key. A Stedi key does not show which one it is, so three things hold the line:
 
 1. The workflow's grant in `terraform/secrets.tf` has a condition that names version 1. Google Cloud refuses any other version.
 2. The workflow pins version 1, runs only from trunk, and sets `STEDI_MODE=test`, without which the test stops before the first request.
-3. Every request passes through `testClaimsOnly` (`api/internal/claim/testmode_test.go`), which refuses any request that is not a claim. The late claim goes first, marked `usageIndicator` `T`, and no other goes out until Stedi has accepted it. [Stedi documents](https://www.stedi.com/docs/healthcare/test-claims-workflow) a `403` for that mark under a production key. The first refusal ends the run.
+3. Every request passes through `testClaimsOnly` (`api/internal/claim/testmode_test.go`), which refuses any request that is not a claim. The late claim goes first, marked `usageIndicator` `T`, and no other goes out until Stedi has accepted it. [Stedi documents](https://www.stedi.com/docs/healthcare/api-reference) a `403` for that mark under a production key: "Production API keys can only submit production claims". The first refusal ends the run.
 
-**What remains.** Only Stedi's older endpoint, which takes the late claim, has the mark. The current one refuses it as an unknown property, so the other six claims are tests by the key alone.
+**What remains.** Only Stedi's older endpoint, which takes the late claim, has the mark. The current one refuses it as an unknown property, so the other six kinds are tests by the key alone. If version 1 were a production key and Stedi took the marked claim all the same, they would go to the payers they name, for a made-up person.
 
 **A refusal says why.** The log has Stedi's whole answer, which is safe only because every value is synthetic. In production, the reason kept with a failed send names the fields Stedi's schema refused and never its words, which can repeat a Client's details.
 
 **It leaves one of each a day at most.** The Idempotency-Key is made from the day and the claim's content, so a second run on the same day files nothing new.
 
-**What it does not prove:** an enrollment and a real-time status check, which Stedi's test mode does not have.
+**What it does not prove:** an enrollment and a real-time status check, which Stedi's test mode does not have, and an edit that the payer keeps and Stedi does not.
 
 **To run it now:** `gh workflow run stedi-test-claims.yml`.
 
