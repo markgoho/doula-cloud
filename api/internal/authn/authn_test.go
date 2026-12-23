@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/authntest"
+	"doula-cloud/api/internal/portalaccount"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -559,16 +560,24 @@ func TestMintSession_InsertFailure(t *testing.T) {
 	}
 }
 
+// seedUnreadableSession issues a session, then takes the sessions table
+// away, so looking the token up fails.
+func seedUnreadableSession(t *testing.T, db *testdb.DB) string {
+	t.Helper()
+	token := authntest.SeedSession(t, db.App, testUID)
+	if _, err := db.Admin.ExecContext(t.Context(), `DROP TABLE sessions`); err != nil {
+		t.Fatalf("drop sessions: %v", err)
+	}
+	return token
+}
+
 // TestBegin_SessionCookie_LookupFailureIs500 pins the difference between
 // "this session is not valid" and "the database could not be asked": an
 // unreachable sessions table must not read to the caller as being
 // signed out, or a database blip would sign out every browser at once.
 func TestBegin_SessionCookie_LookupFailureIs500(t *testing.T) {
 	db := testdb.New(t)
-	token := authntest.SeedSession(t, db.App, testUID)
-	if _, err := db.Admin.ExecContext(t.Context(), `DROP TABLE sessions`); err != nil {
-		t.Fatalf("drop sessions: %v", err)
-	}
+	token := seedUnreadableSession(t, db)
 
 	rec, _, ok := beginRequest(t, db, func(req *http.Request) {
 		authntest.AddSessionCookie(req, token)
@@ -649,4 +658,61 @@ func requestWithSession(ctx context.Context, token string) *http.Request {
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
 	authntest.AddSessionCookie(req, token)
 	return req
+}
+
+// requestWith is a request carrying token, or no cookie at all when token
+// is empty, and the recorder to answer it on.
+func requestWith(t *testing.T, token string) (*httptest.ResponseRecorder, *http.Request) {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+	if token != "" {
+		authntest.AddSessionCookie(req, token)
+	}
+	return httptest.NewRecorder(), req
+}
+
+// CurrentSession refuses neither population, and renews each to its own
+// lifetime.
+func TestCurrentSession_ReadsAndRenewsEitherPopulation(t *testing.T) {
+	for _, want := range []string{testUID, portalaccount.Prefix + "current"} {
+		t.Run(string(authn.TierOf(want)), func(t *testing.T) {
+			db := testdb.New(t)
+			lifetime := authn.SessionLifetimeFor(want)
+			token := authntest.SeedSessionAt(t, db.App, want, time.Now().Add(-lifetime*2/3))
+
+			rec, req := requestWith(t, token)
+			uid, _, found, err := authn.CurrentSession(rec, req, db.App)
+
+			if err != nil || !found || uid != want {
+				t.Fatalf("uid %q found %v err %v, want %q, true, nil", uid, found, err, want)
+			}
+			if got := findSessionCookie(t, rec.Result().Cookies()).MaxAge; got != int(lifetime.Seconds()) {
+				t.Fatalf("MaxAge = %d, want %d", got, int(lifetime.Seconds()))
+			}
+		})
+	}
+}
+
+func TestCurrentSession_NobodyIsNotAnError(t *testing.T) {
+	db := testdb.New(t)
+	for _, token := range []string{"", "never-issued"} {
+		rec, req := requestWith(t, token)
+		_, _, found, err := authn.CurrentSession(rec, req, db.App)
+		if err != nil || found {
+			t.Fatalf("token %q: found %v err %v, want false, nil", token, found, err)
+		}
+		if got := rec.Result().Cookies(); len(got) != 0 {
+			t.Fatalf("token %q: Set-Cookie = %v, want none", token, got)
+		}
+	}
+}
+
+func TestCurrentSession_LookupFailureIsAnError(t *testing.T) {
+	db := testdb.New(t)
+	token := seedUnreadableSession(t, db)
+
+	rec, req := requestWith(t, token)
+	if _, _, found, err := authn.CurrentSession(rec, req, db.App); err == nil || found {
+		t.Fatalf("found %v err %v, want false and an error", found, err)
+	}
 }

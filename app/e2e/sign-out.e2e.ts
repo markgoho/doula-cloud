@@ -31,6 +31,9 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 	// the menu is the person's, and Sign out is the one thing in it that
 	// every screen under practices/[practiceId] still carries.
 	await page.getByRole('button', { name: /Your account/ }).first().click();
+	const askedWhoIsSignedIn = page.waitForResponse(
+		(response) => new URL(response.url()).pathname === '/api/session' && response.request().method() === 'GET'
+	);
 	await page.getByRole('button', { name: 'Sign out' }).first().click();
 
 	// A deliberate sign-out lands on the plain login screen -- no
@@ -45,6 +48,15 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 		cookies.find((c) => c.name === '__session'),
 		'browser still holds a __session cookie after signing out'
 	).toBeFalsy();
+
+	// #4291: the login screen's own read answers 200 for nobody. Back, in
+	// the same document, must not take that for a session that ended.
+	await askedWhoIsSignedIn;
+	const refused = page.waitForResponse((response) => response.status() === 401);
+	await page.goBack();
+	await refused;
+	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+	await expect(page.getByText('For your security, we signed you out.')).toHaveCount(0);
 
 	// Going back to an authenticated screen bounces to login, carrying the
 	// address to come back to. She signed out herself, so nothing says she

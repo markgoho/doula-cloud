@@ -9,6 +9,7 @@ import { afterSessionEnded, fixture } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetch } from '#testing/apiMock.js';
+import { expectOrdinaryLoginForm } from '#testing/loginForm.js';
 
 /*
  * The screen reads its own URL for #757's `sessionEnded` flag, through
@@ -77,6 +78,14 @@ async function setup() {
 	await render(Page, {});
 }
 
+async function landWithSeveralEngagements() {
+	apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'client', client: session }));
+
+	await setup();
+
+	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/'));
+}
+
 describe('Client-portal login -- on-load session probe (#283)', () => {
 	it('redirects a signed-in visitor to her only Engagement, without showing the form', async () => {
 		// One Engagement rather than the fixture's two, so this is a
@@ -94,14 +103,11 @@ describe('Client-portal login -- on-load session probe (#283)', () => {
 
 	// #312: the picker used to render inline, here, on the sign-in screen --
 	// not an address she could return to. It now lives at the app root,
-	// which already probes both populations and renders the same list, so
+	// which asks the same question and renders the same list, so
 	// a signed-in visitor with several Engagements is sent there instead.
 	it('sends a signed-in visitor with several Engagements to the portal root, without rendering a picker of its own', async () => {
-		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'client', client: session }));
+		await landWithSeveralEngagements();
 
-		await setup();
-
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/'));
 		expect(testPage.getByRole('link', { name: secondEngagement.practiceName }).elements()).toHaveLength(0);
 	});
 
@@ -110,9 +116,7 @@ describe('Client-portal login -- on-load session probe (#283)', () => {
 
 		await setup();
 
-		await expect.element(testPage.getByLabelText('Email address')).toBeVisible();
-		expect(testPage.getByText(/session/i).elements()).toHaveLength(0);
-		expect(goto).not.toHaveBeenCalled();
+		await expectOrdinaryLoginForm();
 	});
 
 	it('falls back to the ordinary form when the probe reports no session, network failure included', async () => {
@@ -298,11 +302,8 @@ describe('Client-portal login -- a dead link, already signed in (#2536)', () => 
 	});
 
 	it('never asks without a dead link', async () => {
-		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'client', client: session }));
+		await landWithSeveralEngagements();
 
-		await setup();
-
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/'));
 		expect(apiFetch).not.toHaveBeenCalledWith('/api/portal/session/prior-link', expect.anything());
 	});
 });

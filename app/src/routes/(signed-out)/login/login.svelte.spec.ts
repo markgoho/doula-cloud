@@ -8,6 +8,7 @@ import { toApiResponder, toPageState } from '../../routeFixture.js';
 import { afterSessionEnded, fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
+import { expectOrdinaryLoginForm } from '#testing/loginForm.js';
 import { defined } from '#testing/defined.js';
 import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
 
@@ -176,9 +177,7 @@ describe('Staff login -- on-load session probe (#283)', () => {
 
 		await setup();
 
-		await expect.element(testPage.getByLabelText('Email address')).toBeVisible();
-		expect(testPage.getByText(/session/i).elements()).toHaveLength(0);
-		expect(goto).not.toHaveBeenCalled();
+		await expectOrdinaryLoginForm();
 	});
 
 	it('loads the Overview code while she is still on the form (#2233)', async () => {

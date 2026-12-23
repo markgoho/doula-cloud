@@ -46,11 +46,8 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	// to render.
 	//
 	// #312: with more than one Engagement (or none yet), that is `/` --
-	// the app root already probes both populations and renders the same
-	// picker `+page.ts` decides from, so this never renders one of its
-	// own. A browser holds exactly one DoulaCloud session (#610), so a
-	// live portal session here means no Staff session survives to be
-	// misrouted by `/`'s own Staff-first probe.
+	// the app root asks the same question and renders the picker
+	// `+page.ts` decides from, so this never renders one of its own.
 	// #2536: already signed in, a dead link's page is read for her own
 	// account at the BFF, never from this address.
 	async function priorLinkPage(): Promise<string | undefined> {

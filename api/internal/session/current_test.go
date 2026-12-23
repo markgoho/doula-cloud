@@ -46,6 +46,13 @@ func TestCurrentHandler_NobodyIsA200(t *testing.T) {
 	}
 }
 
+// currentAs signs uid in and reads who is signed in.
+func currentAs(t *testing.T, url string, db *testdb.DB, uid string) session.CurrentResponse {
+	t.Helper()
+	token := authntest.SeedSession(t, db.App, uid)
+	return reqtest.Expect[session.CurrentResponse](t, http.MethodGet, url+currentPath, http.StatusOK, reqtest.Session(token))
+}
+
 func TestCurrentHandler_StaffSession(t *testing.T) {
 	const uid = "uid-current-staff"
 	srv, db := newServer(t, authntest.Verifier{})
@@ -74,9 +81,8 @@ func TestCurrentHandler_ClientSession(t *testing.T) {
 	clientID, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Her Own", "own@example.com", "active")
 	testdb.SeedPortalUser(t, db, uid, clientID)
 	testdb.SeedEngagementInStatus(t, db, practiceID, "Someone Else", "else@example.com", "active")
-	token := authntest.SeedSession(t, db.App, uid)
 
-	body := reqtest.Expect[session.CurrentResponse](t, http.MethodGet, srv.URL+currentPath, http.StatusOK, reqtest.Session(token))
+	body := currentAs(t, srv.URL, db, uid)
 
 	if body.SignedInAs != session.SignedInAsClient || body.Staff != nil {
 		t.Fatalf("body = %+v, want a Client session and no Staff", body)
@@ -97,9 +103,8 @@ func TestCurrentHandler_LiveSessionWithNoRecord(t *testing.T) {
 		t.Run(string(want), func(t *testing.T) {
 			srv, db := newServer(t, authntest.Verifier{})
 			defer srv.Close()
-			token := authntest.SeedSession(t, db.App, uid)
 
-			body := reqtest.Expect[session.CurrentResponse](t, http.MethodGet, srv.URL+currentPath, http.StatusOK, reqtest.Session(token))
+			body := currentAs(t, srv.URL, db, uid)
 
 			if body.SignedInAs != want || body.Staff != nil || body.Client != nil {
 				t.Fatalf("body = %+v, want signedInAs %s alone", body, want)

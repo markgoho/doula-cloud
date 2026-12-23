@@ -180,7 +180,8 @@ export async function apiFetch(
 		throw error;
 	}
 	keyed.settle(response);
-	if (response.ok) noteSessionHeld();
+	// `/api/session` answers 200 for nobody too, so `probeSession` reads its body.
+	if (path !== '/api/session' && response.ok) noteSessionHeld();
 	if (response.ok && !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase())) noteWrite(path);
 	return response;
 }
@@ -217,7 +218,9 @@ export async function probeSession<R extends SessionRoute>(
 	try {
 		const response = await apiFetch(routePath<SessionRoute>(route, {}), {}, fetcher);
 		if (!response.ok) return undefined;
-		return await readRoute(route, response);
+		const body = await readRoute(route, response);
+		if ('signedInAs' in body && body.signedInAs !== 'nobody') noteSessionHeld();
+		return body;
 	} catch {
 		return undefined;
 	}

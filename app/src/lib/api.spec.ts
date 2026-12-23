@@ -433,6 +433,28 @@ describe('probeSession', () => {
 		await expect(probeSession('GET /api/staff/session')).resolves.toBeUndefined();
 	});
 
+	// #2259: only a session this document held can have ended under her.
+	it.each([
+		['nobody', '/login?returnTo=%2Fpractices%2Fprac-1'],
+		['staff', '/login?sessionEnded=true&returnTo=%2Fpractices%2Fprac-1'],
+		['client', '/login?sessionEnded=true&returnTo=%2Fpractices%2Fprac-1']
+	])('after %s, a refused read goes to %s', async (signedInAs, login) => {
+		goto.mockReset();
+		forgetSessionHeld();
+		vi.stubGlobal('location', { pathname: '/practices/prac-1', search: '', hash: '' });
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) =>
+				url === '/api/session' ? Response.json({ signedInAs }) : new Response(undefined, { status: 401 })
+			)
+		);
+
+		await probeSession('GET /api/session');
+		await apiFetchWithSession('/api/practices/prac-1/session');
+
+		expect(goto).toHaveBeenCalledWith(login);
+	});
+
 	it('reads a thrown fetch the same way as no session', async () => {
 		vi.stubGlobal(
 			'fetch',
