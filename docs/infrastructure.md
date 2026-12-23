@@ -78,9 +78,9 @@ The restore drill and the storage cost of the transaction logs are recorded on #
 
 ### Files after a database restore
 
-A restored database does not know the files stored after the restore point. Four sweeps run with the outbox drain, every five minutes, and delete each file that no row names: Signed PDFs (`contracts/`), Message attachments (`messages/`), enrollment task PDFs (`enrollment-tasks/`) and Staff pictures (`staff-pictures/`). So the first drain after a restore deletes every such file whose Contract, Engagement, task or Staff member is in the restored database. A file whose parent is not in it stays ([#4335](https://github.com/markgoho/doula-cloud/issues/4335)).
+A restored database does not know the files stored after the restore point. Four sweeps run with the outbox drain, every five minutes, and delete each file that no row names: Signed PDFs (`contracts/`), Message attachments (`messages/`), enrollment task PDFs (`enrollment-tasks/`) and Staff pictures (`staff-pictures/`). So after a restore they delete every such file whose Contract, Engagement, task or Staff member is in the restored database, up to 200 of each kind a run. A file whose parent is not in it stays ([#4335](https://github.com/markgoho/doula-cloud/issues/4335)).
 
-**Pause the drain before `doula-api` uses the restored database.** This also stops queued mail until it is resumed.
+**Pause the drain before `doula-api` uses the restored database.** This also stops the scheduled retry of queued mail until it is resumed. The daily `terraform plan` reports the pause as drift until then; do not apply over it.
 
 1. Pause it:
 
@@ -101,7 +101,7 @@ A restored database does not know the files stored after the restore point. Four
    gcloud storage cp "gs://doula-cloud-attachments/<path>" "gs://doula-cloud-attachments/recovered/<path>"
    ```
 
-5. Resume it. A file that still has no row is deleted within five minutes:
+5. Resume it. The sweeps then delete each file that still has no row:
 
    ```sh
    gcloud scheduler jobs resume process-outbox-drain --location=us-central1 --project=doula-cloud
