@@ -207,16 +207,21 @@ func CheckStops(ctx context.Context, tx *sql.Tx, practiceID, clearinghouseID, se
 	return lead + reasons[0].Text, nil
 }
 
-func billerAndStatements(ctx context.Context, tx *sql.Tx, practiceID string) (Biller, statementFile, error) {
+// ReadBiller reads who the Practice's Claims name as the billing provider.
+func ReadBiller(ctx context.Context, tx *sql.Tx, practiceID string) (Biller, error) {
 	var onFile bool
 	if err := tx.QueryRowContext(ctx,
 		`SELECT EXISTS (SELECT 1 FROM practice_memberships pm JOIN staff s ON s.id = pm.staff_id
 		                 WHERE pm.practice_id = $1 AND COALESCE(s.npi, '') <> '')
 		     OR EXISTS (SELECT 1 FROM claim_lines WHERE practice_id = $1 AND rendering_npi IS NOT NULL)`, practiceID).Scan(&onFile); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return Biller{}, statementFile{}, fmt.Errorf("programenrollment: read NPIs: %w", err)
+		return Biller{}, fmt.Errorf("programenrollment: read NPIs: %w", err)
 	}
-	biller, err := loadBiller(ctx, tx, practiceID, onFile)
+	return loadBiller(ctx, tx, practiceID, onFile)
+}
+
+func billerAndStatements(ctx context.Context, tx *sql.Tx, practiceID string) (Biller, statementFile, error) {
+	biller, err := ReadBiller(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return biller, statementFile{}, err

@@ -49,13 +49,13 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | New York fee-for-service | 80 | 53 | 1 | 26 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
-| Sending, responses and money | 18 | 13 | 0 | 5 | 0 | 0 |
+| Sending, responses and money | 21 | 15 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **239** | **157** | **1** | **70** | **11** | **15** |
+| **All** | **242** | **159** | **1** | **71** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 120 of 202.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 122 of 205.
 
 <!-- end -->
 
@@ -111,6 +111,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | S9 | A Claim to a plan is filed as Medicaid coverage | Stedi has six kinds and Medicaid is the only one that describes a Medicaid plan. Asked in Q-STEDI-2. | 2027-03-31 |
 | S10a | An acceptance from a clearinghouse (sender AY) is not the payer's answer. One from the payer (PR), or with no sender named, is. A rejection from either is a refusal | The two codes are Stedi's own list. A payer's acknowledgment that names no sender still counts as its answer, as it did before. | 2027-03-31 |
 | S11 | An acknowledgment in category A3, A4, A6, A7, A8 or E is a refusal, and anything else means the payer has the Claim | A3, A4, A6, A7 and A8 say in X12's words that the claim was not taken. The E group is about a request with no answer about a claim; reading it as refused shows the Claim for a person to look at. Asked in Q-STEDI-2. | 2027-03-31 |
+| S19 | The registry's name for the billing NPI is the billing name or the doula's own. One that is not is shown before the enrollment, with a way to go on | A difference is never a refusal: the person is shown both names and may go on. | 2027-03-31 |
 
 <!-- end -->
 
@@ -311,6 +312,9 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | S14 | A line takes four modifiers at most | claim/correct.go | [ST-CR] | "Up to four modifier codes" | quoted | generic |  |
 | S15 | The Client's sex goes on the Claim as the payer records it: F, M or U | engagement/payer.go, clearinghouse/stedi.go | [ST-CL], [ST-TR] | "DMG02 (Subscriber Birth Date) and DMG03 (Subscriber Gender Code)"; "is set to a valid value that matches the payer's records" | quoted | generic | The second quote is from the eligibility page. Found by the inventory test on 2026-12-22; the audit had left it out |
 | S16 | A denial's reason code points at the field to correct: 4, 181 and 182 the code, 5 the place, 11 and 146 the diagnosis, 31 the Client, 150 and 151 the units, 208 the doula | claim/correct.go | [CARC] | "Diagnosis was invalid for the date(s) of service reported."; "Procedure code was invalid on the date of service."; "Procedure modifier was invalid on the date of service."; "National Provider Identifier - Not matched." | quoted | generic | The words are for 146, 181, 182 and 208; the others are C1, C2, C3, C11 and C19. It only marks a field, and a person decides. 150 is about the level of service, and pointing at the units is our reading. Found by the inventory test on 2026-12-22 |
+| S17 | An NPI the public NPI registry does not list, or lists as deactivated, cannot start a Payer enrollment | payerenrollment/npi.go | [ST-NPI] | "An active NPI is required for claim submission. Correct and resubmit." | quoted | generic | Stedi refuses the Claim, so DoulaCloud refuses the enrollment before it. [#3917](https://github.com/markgoho/doula-cloud/issues/3917) |
+| S18 | A doula's own NPI is listed for a person and a group's for an organization. One that is not is shown before the enrollment, with a way to go on | payerenrollment/npi.go | [NPPES] | "NPI-1: Individual Providers (Type 1) NPIs", "NPI-2: Organizational Providers (Type 2) NPIs" | quoted | generic | Who the NPI belongs to is N37. [#3917](https://github.com/markgoho/doula-cloud/issues/3917) |
+| S19 | The registry's name for the billing NPI is the billing name or the doula's own. One that is not is shown before the enrollment, with a way to go on | payerenrollment/npi.go, npiregistry/name.go | [NPPES] | "Provider Organization Name (Legal Business Name)" | inferred | generic | The registry holds the legal name. No source says a billing name must match it, or how closely. [#3917](https://github.com/markgoho/doula-cloud/issues/3917) |
 
 <!-- end -->
 
@@ -497,6 +501,7 @@ These are DoulaCloud's design. No payer states them and none needs to, so they a
 | Nothing more is sent for a Claim whose Client was erased with no details held for it | claim/erased.go, claim/subscriber.go, engagement/eligibility.go | [#3908](https://github.com/markgoho/doula-cloud/issues/3908) |
 | Visits move to the Payer that covers them now, and a Claim the first payer paid is withdrawn before that | claim/nextpayer.go | [#4080](https://github.com/markgoho/doula-cloud/issues/4080) |
 | A payer settling a service differently from its rule is recurring at 3 Claims in 2 Practices, or 6 Claims in one, in 90 days | claim/differences.go | [#3703](https://github.com/markgoho/doula-cloud/issues/3703) |
+| One answer from the NPI registry covers the enrollments of the next 24 hours | payerenrollment/npi.go | [#3917](https://github.com/markgoho/doula-cloud/issues/3917) |
 
 <!-- end -->
 
@@ -520,11 +525,11 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 | New York fee-for-service | 21 | 44 | 15 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
-| Sending, responses and money | 17 | 1 | 0 |
+| Sending, responses and money | 20 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **85** | **139** | **15** |
+| **All** | **88** | **139** | **15** |
 
 <!-- end -->
 
@@ -710,6 +715,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 | <https://dss.sd.gov/medicaid/providers/feeschedules/> | The rates are in an interactive report, so the page alone does not hold them. | 2027-06-25 |
 | <https://www.in.gov/medicaid/providers/files/IHCP-Professional-Fee-Schedule-With-Cutbacks.xlsx> | Indiana issues the whole fee schedule again often, so a change says nothing about doulas. | 2027-06-25 |
 | <https://www.hca.nm.gov/sites/default/files/rf/Fee%20for%20Service/Proposed%20Fee%20Schedules%20or%20Rates/Proposed%20Reproductive%20Health%20Benefits%20Rates> | hca.nm.gov answers GitHub's runners with 403. | 2027-06-25 |
+| <https://npiregistry.cms.hhs.gov/api-page> | The page is drawn by a script, so a job reads an empty one. | 2027-05-14 |
 
 <!-- end -->
 
@@ -773,6 +779,8 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **455.410**: Federal, [42 CFR 455.410](https://www.ecfr.gov/current/title-42/section-455.410)
 - **CARC**: X12, [claim adjustment reason codes](https://x12.org/codes/claim-adjustment-reason-codes)
 - **RARC**: X12, [remittance advice remark codes](https://x12.org/codes/remittance-advice-remark-codes)
+- **ST-NPI**: Stedi, [Claim edit: Invalid NPI](https://www.stedi.com/changelog/claim-edit-invalid-npi)
+- **NPPES**: CMS, [NPPES NPI Registry API](https://npiregistry.cms.hhs.gov/api-page), version 2.1
 
 <!-- end -->
 
@@ -834,6 +842,8 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [455.410]: https://www.ecfr.gov/current/title-42/section-455.410
 [CARC]: https://x12.org/codes/claim-adjustment-reason-codes
 [RARC]: https://x12.org/codes/remittance-advice-remark-codes
+[ST-NPI]: https://www.stedi.com/changelog/claim-edit-invalid-npi
+[NPPES]: https://npiregistry.cms.hhs.gov/api-page
 [DOH-2026-12-17]: #doh-2026-12-17
 
 <!-- end -->

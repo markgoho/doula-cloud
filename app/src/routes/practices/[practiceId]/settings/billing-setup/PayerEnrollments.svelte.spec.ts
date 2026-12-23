@@ -7,9 +7,9 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import type { PayerEnrollments as Overview } from '#lib/payerEnrollments.js';
+import { npiCheckRows, npiCheckTitle, type PayerEnrollments as Overview } from '#lib/payerEnrollments.js';
 import PayerEnrollments from './PayerEnrollments.svelte';
-import { payerEnrollments } from './page.fixture.js';
+import { npiNotListed, npiUnderAnotherName, payerEnrollments } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -130,6 +130,73 @@ describe('Payer enrollments', () => {
 		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
 
 		await expect.element(testPage.getByText(/The business associate agreement has not been accepted/)).toBeVisible();
+	});
+
+	it('shows how the registry differs, and goes on with the enrollment that was held back', async () => {
+		await setup();
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ code: 'FAILED_PRECONDITION', message: 'The entry differs' }, 409));
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ ...payerEnrollments, npiCheck: npiUnderAnotherName }));
+
+		await testPage.getByLabelText('Payer to enroll with').selectOptions('mmc-ny-fidelis');
+		await testPage.getByRole('button', { name: 'Start enrollment' }).click();
+
+		await expect.element(testPage.getByText(npiCheckTitle(npiUnderAnotherName))).toBeVisible();
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'NPI listed' })).toHaveFocus();
+		await expect.element(testPage.getByText(npiUnderAnotherName.registryName)).toBeVisible();
+		await expect.element(testPage.getByText(npiUnderAnotherName.billingName)).toBeVisible();
+		expect(testPage.getByText('The entry differs').elements()).toHaveLength(0);
+
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(payerEnrollments));
+		const goOn = testPage.getByRole('button', { name: 'Go on with this NPI' });
+		await goOn.click();
+
+		await expect.element(goOn).not.toBeInTheDocument();
+		await vi.waitFor(() => expect(apiFetchWithSession.mock.calls).toHaveLength(6));
+		expect(apiFetchWithSession.mock.calls.slice(3).map(([called]) => called)).toEqual([
+			'/api/practices/practice-1/billing-setup/npi-checks/check-1/acceptance',
+			path,
+			`${path}/send`
+		]);
+	});
+
+	it('offers no way on with an NPI that is not listed', async () => {
+		await setup({ ...payerEnrollments, npiCheck: npiNotListed });
+
+		await expect.element(testPage.getByText('NPI not listed in the NPI Registry')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Open Billing details' })).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Go on with this NPI' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps the check on screen and says why when going on is refused', async () => {
+		const held = { ...payerEnrollments, npiCheck: npiUnderAnotherName };
+		await setup(held);
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ code: 'CONFLICT', message: 'Start the enrollment again' }, 409));
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(held));
+
+		await testPage.getByRole('button', { name: 'Go on with this NPI' }).click();
+
+		await expect.element(testPage.getByText('Start the enrollment again')).toBeVisible();
+		expect(apiFetchWithSession.mock.calls).toHaveLength(3);
+	});
+
+	it.each([
+		[{ status: 'deactivated' as const }, 'NPI deactivated in the NPI Registry'],
+		[{ status: 'unavailable' as const }, 'NPI not checked: no answer from the NPI Registry'],
+		[{ kindDiffers: false }, 'NPI listed under another name'],
+		[{ nameDiffers: false }, 'NPI listed for an organization'],
+		[{ registryKind: 'NPI-1' as const }, 'NPI listed under another name, for a person']
+	])('names the answer %o', (change, title) => {
+		expect(npiCheckTitle({ ...npiUnderAnotherName, ...change })).toBe(title);
+	});
+
+	it('names a group listed as a person, and an entry with no name or kind', () => {
+		expect(npiCheckRows({ ...npiUnderAnotherName, nameDiffers: false, registryKind: 'NPI-1', doulaName: '' })).toEqual([
+			{ label: 'NPI', value: '1234567893' },
+			{ label: 'NPI Registry kind', value: 'Person' },
+			{ label: 'Bills as', value: 'Group' }
+		]);
+		const values = npiCheckRows({ ...npiUnderAnotherName, registryName: '', registryKind: undefined }).map((row) => row.value);
+		expect(values.filter((value) => value === 'None')).toHaveLength(2);
 	});
 
 	it('says so when the section cannot be read', async () => {

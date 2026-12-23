@@ -477,6 +477,8 @@ var catalog = map[string]Kind{
 	string(ActionEnrollmentTaskAssigned):              practice(SectionBillingSetup),
 	string(ActionEnrollmentTaskUploaded):              practice(SectionBillingSetup),
 	string(ActionEnrollmentTaskClosed):                practice(SectionBillingSetup),
+	string(ActionNPIChecked):                          practice(SectionBillingSetup),
+	string(ActionNPICheckAccepted):                    practice(SectionBillingSetup),
 	string(ActionGroupCertificationStatementRecorded): practice(SectionBillingSetup),
 	string(ActionGroupCertificationStatementRemoved):  practice(SectionBillingSetup),
 }

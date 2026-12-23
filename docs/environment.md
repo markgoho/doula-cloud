@@ -690,6 +690,16 @@ Claims, eligibility checks and Payer enrollments go through one port, `api/inter
 - **Test mode stays synthetic.** A test key answers mock eligibility checks and submits test claims (`usageIndicator` `T`), and supports neither enrollment nor real-time claim status.
 - **Rerunning the smoke test (#3482).** `api/internal/clearinghouse/stedi_smoke_test.go` is behind the `stedismoke` build tag, so no gate runs it. It calls the real adapter with Stedi's documented eligibility mock request and a synthetic claim, and logs each response. A claim with a delay reason goes to Stedi's older professional claim endpoint, the one with a field for it (#3864), and has its own two tests. Load the test key into the one command's environment, never a file: `STEDI_API_KEY="$(gcloud secrets versions access 1 --secret=doula-cloud-stedi-api-key --project=doula-cloud)" go test -tags stedismoke -run TestStediSmoke -v -count=1 ./internal/clearinghouse/` from `api/`. It loads version 1, the test key, because a production account submits test claims only with a test key; real-time claim status answers `403` "not available in Test Mode" by design.
 
+### The NPI registry (NPPES)
+
+Before a Payer enrollment is started or sent, the BFF asks the public NPI registry about the Practice's billing NPI ([#3917](https://github.com/markgoho/doula-cloud/issues/3917)), through `api/internal/npiregistry`.
+
+- **New egress, no variable, no key.** `GET https://npiregistry.cms.hhs.gov/api/?version=2.1&number=<npi>`, over the service's ordinary outbound path. The NPI is the only thing sent about anyone.
+- **Only where `STEDI_MODE=production`.** Anywhere else enrollments carry made-up NPIs, so CI, a laptop and the local stack never call it and hold nothing back.
+- **When it is down.** The call is given ten seconds. The person sees that the NPI was not checked and may go on, which is recorded; pressing Start again asks again.
+- **Asking the live registry once by hand.** `go test -tags nppessmoke -run TestNPPESSmoke -v -count=1 ./internal/npiregistry/` from `api/`. It asks about one hospital's public NPI. No gate runs it.
+- **A pair another Practice holds** is released by hand: `docs/runbooks/release-a-held-npi.md`.
+
 ## CI stays on the fakes
 
 `bun run test:e2e` sets no Stripe variables, so `api/internal/billing` and `api/internal/payments` run against their injected fakes (`stripe_fake.go` in each). That is deliberate:

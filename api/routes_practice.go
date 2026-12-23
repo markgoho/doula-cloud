@@ -8,6 +8,7 @@ import (
 	"doula-cloud/api/internal/claimcharge"
 	"doula-cloud/api/internal/claimmoney"
 	"doula-cloud/api/internal/claimsagreement"
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientfieldtemplate"
 	"doula-cloud/api/internal/consultationrequest"
@@ -20,6 +21,7 @@ import (
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/mailsuppress"
 	"doula-cloud/api/internal/message"
+	"doula-cloud/api/internal/npiregistry"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/oncall"
 	"doula-cloud/api/internal/payerenrollment"
@@ -90,7 +92,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	claimsagreement.Mount(g, ir)
 	programenrollment.Mount(g, ir)
 	claimmoney.Mount(g)
-	payerenrollment.Mount(g, ir, d.Clearinghouse, d.ClearinghouseEvents, d.Store)
+	payerenrollment.Mount(g, ir, d.Clearinghouse, npiregistry.New(d.ClearinghouseMode == clearinghouse.Production), d.ClearinghouseEvents, d.Store)
 	billingneeds.Mount(g)
 	offer.Mount(g, ir, d.DB, d.NudgeEnqueuer)
 	feepayment.Mount(g, ir)

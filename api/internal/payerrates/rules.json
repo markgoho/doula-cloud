@@ -2423,6 +2423,60 @@
       "note": "The words are for 146, 181, 182 and 208; the others are C1, C2, C3, C11 and C19. It only marks a field, and a person decides. 150 is about the level of service, and pointing at the units is our reading. Found by the inventory test on 2026-12-22"
     },
     {
+      "id": "S17",
+      "group": "sending",
+      "rule": "An NPI the public NPI registry does not list, or lists as deactivated, cannot start a Payer enrollment",
+      "where": [
+        "payerenrollment/npi.go"
+      ],
+      "code": [
+        "payerenrollment.msgNPINotListed",
+        "payerenrollment.msgNPIDeactivated"
+      ],
+      "source": "[ST-NPI]",
+      "quote": "\"An active NPI is required for claim submission. Correct and resubmit.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Stedi refuses the Claim, so DoulaCloud refuses the enrollment before it. [#3917](https://github.com/markgoho/doula-cloud/issues/3917)"
+    },
+    {
+      "id": "S18",
+      "group": "sending",
+      "rule": "A doula's own NPI is listed for a person and a group's for an organization. One that is not is shown before the enrollment, with a way to go on",
+      "where": [
+        "payerenrollment/npi.go"
+      ],
+      "code": [
+        "payerenrollment.msgNPIDiffers"
+      ],
+      "source": "[NPPES]",
+      "quote": "\"NPI-1: Individual Providers (Type 1) NPIs\", \"NPI-2: Organizational Providers (Type 2) NPIs\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "Who the NPI belongs to is N37. [#3917](https://github.com/markgoho/doula-cloud/issues/3917)"
+    },
+    {
+      "id": "S19",
+      "group": "sending",
+      "rule": "The registry's name for the billing NPI is the billing name or the doula's own. One that is not is shown before the enrollment, with a way to go on",
+      "where": [
+        "payerenrollment/npi.go",
+        "npiregistry/name.go"
+      ],
+      "code": [
+        "payerenrollment.msgNPIDiffers"
+      ],
+      "source": "[NPPES]",
+      "quote": "\"Provider Organization Name (Legal Business Name)\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The registry holds the legal name. No source says a billing name must match it, or how closely. [#3917](https://github.com/markgoho/doula-cloud/issues/3917)",
+      "allowed": {
+        "because": "A difference is never a refusal: the person is shown both names and may go on.",
+        "until": "2027-03-31"
+      }
+    },
+    {
       "id": "C1",
       "group": "reasons",
       "rule": "4",
@@ -4210,6 +4264,16 @@
         "claim.recurringPractices=2",
         "claim.recurringClaimsOnePractice=6"
       ]
+    },
+    {
+      "choice": "One answer from the NPI registry covers the enrollments of the next 24 hours",
+      "where": [
+        "payerenrollment/npi.go"
+      ],
+      "recordedIn": "[#3917](https://github.com/markgoho/doula-cloud/issues/3917)",
+      "code": [
+        "payerenrollment.npiCheckLasts=24"
+      ]
     }
   ],
   "notRules": [
@@ -4403,7 +4467,10 @@
         "payerenrollment.msgSendFailed",
         "payerenrollment.msgTaskDone",
         "payerenrollment.msgTaskRefused",
-        "payerenrollment.msgUnknownPayer"
+        "payerenrollment.msgUnknownPayer",
+        "payerenrollment.msgCheckReplaced",
+        "payerenrollment.msgNPINotChecked",
+        "payerenrollment.msgNoSuchCheck"
       ]
     },
     {
@@ -4811,6 +4878,19 @@
       "by": "X12",
       "title": "remittance advice remark codes",
       "url": "https://x12.org/codes/remittance-advice-remark-codes"
+    },
+    {
+      "key": "ST-NPI",
+      "by": "Stedi",
+      "title": "Claim edit: Invalid NPI",
+      "url": "https://www.stedi.com/changelog/claim-edit-invalid-npi"
+    },
+    {
+      "key": "NPPES",
+      "by": "CMS",
+      "title": "NPPES NPI Registry API",
+      "url": "https://npiregistry.cms.hhs.gov/api-page",
+      "detail": "version 2.1"
     }
   ],
   "answers": [
@@ -5049,6 +5129,12 @@
       "how": "manual",
       "because": "hca.nm.gov answers GitHub's runners with 403.",
       "recheckBy": "2027-06-25"
+    },
+    {
+      "url": "https://npiregistry.cms.hhs.gov/api-page",
+      "how": "manual",
+      "because": "The page is drawn by a script, so a job reads an empty one.",
+      "recheckBy": "2027-05-14"
     }
   ],
   "indexes": [

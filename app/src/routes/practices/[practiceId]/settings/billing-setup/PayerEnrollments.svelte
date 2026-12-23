@@ -22,6 +22,7 @@
 	import { formatInstant } from '#lib/dates.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import {
+		acceptNpiCheck,
 		loadPayerEnrollments,
 		needLabel,
 		sendPayerEnrollmentAgain,
@@ -42,6 +43,7 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
+	import NpiCheck from './NpiCheck.svelte';
 
 	interface Properties {
 		practiceId: string;
@@ -56,6 +58,7 @@
 	let error = $state('');
 	let isSubmitting = $state(false);
 	let chosen = $state('');
+	let heldBack = $state.raw<(() => Promise<void>) | undefined>();
 
 	onMount(async () => {
 		try {
@@ -66,18 +69,34 @@
 	});
 
 	async function act(payerId: string, begin?: () => Promise<PayerEnrollments>) {
-		error = '';
-		isSubmitting = true;
-		try {
+		heldBack = () => act(payerId, begin);
+		await save(async () => {
 			await begin?.();
 			overview = await sendPayerEnrollments(apiFetchWithSession, practiceId, payerId);
 			onSaved();
+		});
+	}
+
+	async function save(change: () => Promise<void>) {
+		error = '';
+		isSubmitting = true;
+		try {
+			await change();
 		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : 'Failed to save this change';
+			const message = error_ instanceof Error ? error_.message : 'Failed to save this change';
+			const shown = overview?.npiCheck?.id;
 			await readAgain();
+			error = overview?.npiCheck && overview.npiCheck.id !== shown ? '' : message;
 		} finally {
 			isSubmitting = false;
 		}
+	}
+
+	async function goOn(checkId: string) {
+		await save(async () => {
+			overview = await acceptNpiCheck(apiFetchWithSession, practiceId, checkId);
+		});
+		if (error === '' && !overview?.npiCheck) await heldBack?.();
 	}
 
 	async function readAgain() {
@@ -125,6 +144,19 @@
 		<Notice variant="error" message={error} />
 	{/if}
 	{#if overview}
+		{#if overview.npiCheck}
+			{@const check = overview.npiCheck}
+			{#key check.id}
+				<NpiCheck
+					{check}
+					{timezone}
+					{billingDetails}
+					{isSubmitting}
+					isFocusedOnAppear={heldBack !== undefined}
+					onGoOn={() => goOn(check.id)}
+				/>
+			{/key}
+		{/if}
 		{#if overview.missing.length > 0}
 			<Notice variant="warning" message="Billing details needed">
 				<ul class="missing">

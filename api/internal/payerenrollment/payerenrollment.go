@@ -98,8 +98,11 @@ type PayerView struct {
 type Overview struct {
 	// Missing names the billing details a request needs and the Practice has
 	// not stated, in plain words. Nothing is sent while any is missing.
-	Missing []string    `json:"missing"`
-	Payers  []PayerView `json:"payers"`
+	Missing []string `json:"missing"`
+	// NPICheck is the public NPI registry's last answer about the Practice's
+	// NPI while it holds an enrollment back; absent when nothing does.
+	NPICheck *NPICheck   `json:"npiCheck,omitempty"`
+	Payers   []PayerView `json:"payers"`
 }
 
 func waitingOn(status clearinghouse.EnrollmentStatus) WaitingOn {
@@ -268,6 +271,10 @@ func Read(ctx context.Context, tx *sql.Tx, practiceID string) (Overview, error) 
 	out := Overview{Missing: Missing(details), Payers: []PayerView{}}
 	if out.Missing == nil {
 		out.Missing = []string{}
+	}
+	if out.NPICheck, err = holdingCheck(ctx, tx, practiceID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Overview{}, err
 	}
 	rows, err := tx.QueryContext(ctx, selectRows, practiceID)
 	if err != nil {
