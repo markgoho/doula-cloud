@@ -10,7 +10,7 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 	request,
 	context
 }) => {
-	const { idToken, practiceId } = await seedFoundingOwner(request, {
+	const { email, password, idToken, practiceId } = await seedFoundingOwner(request, {
 		practiceName: 'Lakeside Doulas',
 		staffName: 'Robin Owner'
 	});
@@ -58,6 +58,20 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 	await refused;
 	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 	await expect(page.getByText('For your security, we signed you out.')).toHaveCount(0);
+	// #4315: the address follows the redirect, not only the screen.
+	await expect(page).toHaveURL(new RegExp(String.raw`/login\?returnTo=%2Fpractices%2F${practiceId}$`));
+
+	// Signing in from there lands on the page Back was going to.
+	await page.getByLabel('Email address').fill(email);
+	await page.getByLabel('Password').fill(password);
+	await Promise.all([
+		staffLandingSettled(page, practiceId),
+		page.getByRole('button', { name: 'Sign in' }).click()
+	]);
+	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
+	await page.getByRole('button', { name: /Your account/ }).first().click();
+	await page.getByRole('button', { name: 'Sign out' }).first().click();
+	await expect(page).toHaveURL(/\/login$/);
 
 	// Going back to an authenticated screen bounces to login, carrying the
 	// address to come back to. She signed out herself, so nothing says she
