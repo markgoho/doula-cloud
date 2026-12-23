@@ -566,7 +566,7 @@ describe('adding a Doula to a Client from the page', () => {
 		await drawer.getByRole('button', { name: 'Add to this Client' }).click();
 		await expect.element(drawer.getByText('This work has completed, so nobody can be put on it.')).toBeVisible();
 
-		await drawer.getByRole('button', { name: 'Change which Client' }).click();
+		await drawer.getByRole('button', { name: 'Change whose care' }).click();
 		await expect.element(drawer.getByRole('button', { name: freeClient.name })).toHaveFocus();
 		expect(drawer.getByText('This work has completed').elements()).toHaveLength(0);
 	});

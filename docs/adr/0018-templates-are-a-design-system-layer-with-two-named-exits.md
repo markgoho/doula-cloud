@@ -354,3 +354,9 @@ Filed as [#3493](https://github.com/markgoho/doula-cloud/issues/3493), for the P
 
 - **`ListPage` gains `errorSummary?`**, drawn above the title as on `FormPage`, and "Error: " goes in the document's title while it is there. It enters on its first consumer, Payer payments, under the 2026-10-25 bar: only the Template holds the place above its title and the document's title.
 - **`DateRangeFields` gains `id?`**, which prefixes the ids of its two boxes so a summary entry can link to the one at fault. One consumer, Payer payments, for the same reason: only the molecule can name its own boxes.
+
+## Amendment, 2026-12-22: `ChosenCare` is a molecule
+
+Filed as [#3764](https://github.com/markgoho/doula-cloud/issues/3764), for "Add to a Client" on a Staff member's page.
+
+- **`ChosenCare` (molecule) is the piece of care a Drawer is about, once picked**: the Client's name, the kind and due date, and "Change" where another can be picked. It came out of `AddVisitDrawer` when `AddToClientDrawer` drew the same block, two consumers that should change together under the 2026-10-25 bar.

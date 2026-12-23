@@ -16,6 +16,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import ChosenCare from '#lib/components/molecules/ChosenCare.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -104,23 +105,12 @@
 	}
 </script>
 
-{#snippet person()}
-	<Avatar size="md" />
-{/snippet}
-
 <Drawer bind:open heading="Add to a Client" description={who}>
 	{#if open}
 		{#if chosen}
 			<StackedForm onSubmit={save}>
 				<ErrorSummary errors={submission.errors} />
-				<div class="chosen">
-					{@render person()}
-					<div class="who">
-						<strong>{chosen.clientName}</strong>
-						<span>{chosen.line}</span>
-					</div>
-					<Button label="Change" ariaLabel="Change which Client" variant="link" onClick={change} />
-				</div>
+				<ChosenCare care={chosen} onChange={change} />
 				<cluster-l space="var(--space-3)">
 					<Button type="submit" label="Add to this Client" focusOnAppearing loading={submission.isSubmitting} />
 					<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
@@ -144,7 +134,13 @@
 				{:else}
 					<ul class="choices">
 						{#each found.choices as choice (choice.engagementId)}
-							<li><ListRow name={choice.clientName} status={choice.line} lead={person} onClick={() => (chosen = choice)} /></li>
+							<li>
+								<ListRow name={choice.clientName} status={choice.line} onClick={() => (chosen = choice)}>
+									{#snippet lead()}
+										<Avatar size="md" personId={choice.engagementId} />
+									{/snippet}
+								</ListRow>
+							</li>
 						{/each}
 					</ul>
 					{#if found.hasMore}
@@ -162,28 +158,6 @@
 			margin: 0;
 			padding: 0;
 			list-style: none;
-		}
-
-		.chosen {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-2) var(--space-4);
-		}
-
-		.who {
-			display: flex;
-			flex-direction: column;
-			min-inline-size: 0;
-		}
-
-		.who strong {
-			font-weight: var(--font-weight-semibold);
-			overflow-wrap: anywhere;
-		}
-
-		.who span {
-			color: var(--color-on-surface-muted);
 		}
 	}
 </style>
