@@ -8,11 +8,11 @@
  */
 import { dayParts } from './dayParts.js';
 import { formatCalendarDay } from './dates.js';
-import { isCalendarDay } from './visitSchedule.js';
+import { rangeErrors, type RangeErrors } from './dayRange.js';
 import type { LabeledValue } from './roles.js';
 
 /**
- * Either a month, `YYYY-MM`, or two days, inclusive; every part empty is "any time".
+ * Either a month, `YYYY-MM`, or two days, inclusive, as the address has them; every part empty is "any time".
  */
 export interface ClientsDue {
 	month: string;
@@ -30,19 +30,23 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const MONTHS_OFFERED = 10;
 
 /**
- * What an address names. A month or a range the BFF would refuse is no narrowing at all.
+ * What an address names. A month the BFF would refuse is no narrowing at all; days that are no range are kept for `dueErrors` to refuse (#3923).
  */
 export function clientsDueFrom(parameters: Pick<URLSearchParams, 'get'>): ClientsDue {
 	const month = parameters.get('due') ?? '';
 	if (MONTH_PATTERN.test(month)) return { month, from: '', to: '' };
-	const from = parameters.get('dueFrom') ?? '';
-	const to = parameters.get('dueTo') ?? '';
-	if (isCalendarDay(from) && isCalendarDay(to) && from <= to) return { month: '', from, to };
-	return ANY_DUE;
+	return { month: '', from: parameters.get('dueFrom') ?? '', to: parameters.get('dueTo') ?? '' };
 }
 
-export function isDueApplied({ month, from }: ClientsDue): boolean {
-	return month !== '' || from !== '';
+export function isDueApplied({ month, from, to }: ClientsDue): boolean {
+	return month !== '' || from !== '' || to !== '';
+}
+
+/**
+ * Why the days named are not a range, in the words each box says.
+ */
+export function dueErrors({ month, from, to }: ClientsDue): RangeErrors {
+	return month || (!from && !to) ? {} : rangeErrors(from, to);
 }
 
 /**
@@ -50,7 +54,7 @@ export function isDueApplied({ month, from }: ClientsDue): boolean {
  */
 export function dueAddressParts({ month, from, to }: ClientsDue): string[] {
 	if (month) return [`due=${month}`];
-	return from ? [`dueFrom=${from}`, `dueTo=${to}`] : [];
+	return [from && `dueFrom=${encodeURIComponent(from)}`, to && `dueTo=${encodeURIComponent(to)}`].filter(Boolean);
 }
 
 /**
