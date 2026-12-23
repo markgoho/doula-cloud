@@ -113,7 +113,7 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:        portalUsers,
-		Erased:      []string{"identity_uid"},
+		Erased:      []string{"identity_uid", "accepted_given_name_digest", "accepted_family_name_digest", "accepted_email_digest"},
 		Moves:       true,
 		NotExported: credential,
 	},
@@ -138,6 +138,7 @@ var dataTables = []DataTable{
 	{
 		Name:       "engagements",
 		Kept:       map[string][]string{careRecord: {"ending_note"}},
+		Omitted:    map[string][]string{"what the locks read; the file carries the status and due date": {"ever_completed", "first_due_date"}},
 		Moves:      true,
 		ExportFile: "engagement.csv",
 	},

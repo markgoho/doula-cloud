@@ -32,7 +32,6 @@
 	 */
 	import {
 		BIRTH_OUTCOMES,
-		OUTCOME_KEPT_ON_COMPLETED,
 		birthOutcomeEffects,
 		birthOutcomeLabel,
 		type BirthOutcomeRequest,
@@ -85,12 +84,9 @@
 		/** Whether this reader is a Practice Owner, the one role ADR-0015
 		 * lets correct or clear a frozen outcome. */
 		canCorrect: boolean;
-		/** Takes her to the header's reopen act, given only on a completed
-		 * Engagement (#2308). 00094 keeps an outcome on every completed row,
-		 * so "Remove this record" there sends nothing: it says to reopen
-		 * first and offers this. Only an Owner is offered the clear, and an
-		 * Owner may always reopen, so this never leads to a dead end. */
-		onReopen?: () => void;
+		/** Work completed at least once keeps its outcome (#4318): it is
+		 * corrected and never removed, so no removal is offered. */
+		isKept?: boolean;
 		/** Owns the API call and whatever the page does with the result;
 		 * this component owns what was typed and what the answer looked
 		 * like on screen. */
@@ -113,7 +109,7 @@
 		recordedOn,
 		canRecord,
 		canCorrect,
-		onReopen,
+		isKept = false,
 		onRecord
 	}: Properties = $props();
 
@@ -160,18 +156,6 @@
 	// eslint-disable-next-line unicorn/no-null
 	let pendingRequest = $state<BirthOutcomeRequest>({ birthOutcome: null });
 	let isClearDialogShown = $state(false);
-	let isReopenFirstShown = $state(false);
-
-	/* #2308, the shape #2199 gave "End care": on a completed
-	   Engagement the clear would only be refused, so she is told the order
-	   that works before anything is sent, rather than after confirming. */
-	function askToClear() {
-		if (onReopen === undefined) {
-			isClearDialogShown = true;
-			return;
-		}
-		isReopenFirstShown = true;
-	}
 
 	/* Which of the three boxes a date refusal belongs to, read back out of
 	   the one array `ErrorSummary` renders rather than tracked a second
@@ -400,20 +384,18 @@
 					onClick={() => openForm(outcome, endedOn)}
 					focusOnAppearing={isOpenerRefocused}
 				/>
-				<Button
-					label="Remove this record"
-					size="sm"
-					variant="secondary"
-					onClick={askToClear}
-				/>
+				{#if !isKept}
+					<Button
+						label="Remove this record"
+						size="sm"
+						variant="secondary"
+						onClick={() => (isClearDialogShown = true)}
+					/>
+				{/if}
 			</div>
 		{/if}
 	{/if}
 
-	{#if isReopenFirstShown && onReopen !== undefined}
-		<Notice variant="info" message={OUTCOME_KEPT_ON_COMPLETED} isFocusedOnAppear />
-		<Button label="Go to Reopen care" variant="link" onClick={onReopen} />
-	{/if}
 </stack-l>
 
 <!-- The BFF's own sentence, not one written here: it is the only thing

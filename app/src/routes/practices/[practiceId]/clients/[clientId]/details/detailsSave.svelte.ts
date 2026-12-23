@@ -31,6 +31,7 @@ import { editMergeDraft } from '#lib/editMergeDraft.svelte.js';
 import { errorsFromCause } from '#lib/formErrors.js';
 import { detailsSavedMessage, type IntakeSection } from '#lib/intakeJourney.js';
 import { gotoWithOutcome } from '#lib/outcome.js';
+import { portalEnd } from '#lib/portalEndConsent.svelte.js';
 import { isFromRecord } from '../../questions/questionJourney.js';
 
 /**
@@ -98,7 +99,10 @@ export class DetailsSave {
 		this.#journey = journey;
 		const { practiceId, clientId } = ids();
 		const fields = fieldsToSave(journey);
-		const result = await editClient(apiFetchWithSession, practiceId, clientId, fields, false);
+		const result = await portalEnd.run((isEndConfirmed) =>
+			editClient(apiFetchWithSession, practiceId, clientId, fields, false, isEndConfirmed)
+		);
+		if (!result) return;
 		if (!result.conflict) {
 			await this.#finish(journey, fields, result.record);
 			return;
@@ -121,7 +125,10 @@ export class DetailsSave {
 		let saved: ClientRecord;
 		try {
 			const { practiceId, clientId } = ids();
-			const result = await editClient(apiFetchWithSession, practiceId, clientId, fields, true);
+			const result = await portalEnd.run((isEndConfirmed) =>
+				editClient(apiFetchWithSession, practiceId, clientId, fields, true, isEndConfirmed)
+			);
+			if (!result) return;
 			// override: true skips the match query entirely (edit.go), so a
 			// conflict here means something else refused the write.
 			if (result.conflict) throw new Error('The Client record could not be saved.');

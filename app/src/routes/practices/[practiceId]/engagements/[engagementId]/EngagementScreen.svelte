@@ -94,6 +94,7 @@
 	import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
 	import ClaimsSection from './ClaimsSection.svelte';
@@ -223,14 +224,6 @@
 	function cancelChange(change: SummaryChange) {
 		openChange = undefined;
 		if (change === 'doula') closeTakeOff();
-	}
-
-	let isReopenFocused = $state(false);
-
-	async function focusReopen() {
-		isReopenFocused = false;
-		await tick();
-		isReopenFocused = true;
 	}
 
 	function openAct(change: SummaryChange) {
@@ -383,13 +376,22 @@
 	const dueFieldIds = { dueDate: dateFieldId(DUE_DATE_NAME, 'month') };
 	const dueRefusal = $derived(dateGroupRefusal(dueSubmission.errors, DUE_DATE_NAME));
 
+	// #4318: a date far from the first one is refused. An Owner or an Admin
+	// saves a mistyped one by a second press.
+	let dueTooFar = $state<{ date: string; message: string }>();
+
 	function openDueForm() {
+		dueTooFar = undefined;
 		dueParts = displayDueDate === undefined ? { ...EMPTY_DATE_PARTS } : splitDate(displayDueDate);
 		dueSubmission.errors = [];
 	}
 
 	async function handleDueSubmit(event: SubmitEvent) {
 		event.preventDefault();
+		await saveDueDate(false);
+	}
+
+	async function saveDueDate(shouldOverride: boolean) {
 		let saved: string | undefined;
 		await dueSubmission.run(async () => {
 			const date = joinCalendarDay(dueParts, 'The due date');
@@ -397,7 +399,16 @@
 			if (date.value === '') {
 				return [{ message: 'Enter the due date', targetId: dateFieldId(DUE_DATE_NAME, 'month') }];
 			}
-			const result = await changeEngagementDueDate(apiFetchWithSession, reference, date.value);
+			dueTooFar = undefined;
+			let result;
+			try {
+				result = await changeEngagementDueDate(apiFetchWithSession, reference, date.value, shouldOverride);
+			} catch (error) {
+				const isOverridable = isPracticeOwnerOrAdmin && error instanceof RefusalError && error.code === 'DUE_DATE_TOO_FAR';
+				if (!isOverridable) throw error;
+				dueTooFar = { date: date.value, message: error.message };
+				return [];
+			}
 			saved = result.dueDate;
 			openChange = undefined;
 			recordActed.say(`The due date is now ${formatCalendarDay(result.dueDate)}.`);
@@ -1362,7 +1373,7 @@
 		{#if move === 'completed'}
 			{@render panelAct('End care', () => void handleStatusMoveClick('completed'), directMove.isBusy, false, `${FACT_PHASE_ID} ${END_CARE_HINT_ID}`)}
 		{:else}
-			{@render panelAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, isReopenFocused, FACT_PHASE_ID)}
+			{@render panelAct(statusMoveLabel(move), () => void handleStatusMoveClick(move), directMove.isBusy, false, FACT_PHASE_ID)}
 		{/if}
 	{/each}
 {/snippet}
@@ -1402,10 +1413,19 @@
 						hint="For example, 4 23 2027 for April 23, 2027."
 						name={DUE_DATE_NAME}
 						parts={dueParts}
-						onChange={(next) => (dueParts = next)}
+						onChange={(next) => {
+							dueParts = next;
+							dueTooFar = undefined;
+						}}
 						error={dueRefusal?.message}
 						invalidField={dueRefusal?.fields}
 					/>
+					{#if dueTooFar}
+						<WarningText message={dueTooFar.message} />
+						<cluster-l space="var(--space-3)">
+							<Button label="Save this date anyway" type="button" size="sm" variant="destructive" loading={dueSubmission.isSubmitting} onClick={() => saveDueDate(true)} />
+						</cluster-l>
+					{/if}
 					<cluster-l space="var(--space-3)">
 						<Button label="Save due date" type="submit" size="sm" loading={dueSubmission.isSubmitting} />
 						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('due')} />
@@ -1894,7 +1914,7 @@
 		recordedOn={birthOutcome.birthOutcomeRecordedAt ? formatInstantDay(birthOutcome.birthOutcomeRecordedAt) : undefined}
 		canRecord={canWriteFact}
 		canCorrect={isPracticeOwner}
-		onReopen={displayStatus === 'completed' ? focusReopen : undefined}
+		isKept={detail.birthOutcomeKept === true || displayStatus === 'completed'}
 		onRecord={handleRecordBirthOutcome}
 	/>
 {/snippet}

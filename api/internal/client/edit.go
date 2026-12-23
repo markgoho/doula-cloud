@@ -25,6 +25,9 @@ import (
 type EditRequest struct {
 	Record
 	Override bool `json:"override"`
+	// EndPortalAccess confirms a save that ends the Client's portal access
+	// (#4318). Without it such a save is refused.
+	EndPortalAccess bool `json:"endPortalAccess,omitzero"`
 }
 
 // EditConflict is a refused edit's data -- ADR-0017's amendment,
@@ -203,6 +206,11 @@ func EditHandler() apierr.Endpoint[Record] {
 			}
 		}
 
+		ending, ok := portalAccessEnding(w, r, c.Tx, []string{c.ClientID}, req.Record, req.EndPortalAccess)
+		if !ok {
+			return
+		}
+
 		if err := updateClient(r.Context(), c.Tx, c.ClientID, req.Record); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -221,6 +229,11 @@ func EditHandler() apierr.Endpoint[Record] {
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return
 			}
+		}
+
+		if !finishPortalAccessEnd(w, r, c.Tx, c.PracticeID, c.StaffID, ending) {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return
 		}
 
 		w.JSON(http.StatusOK, req.Record)

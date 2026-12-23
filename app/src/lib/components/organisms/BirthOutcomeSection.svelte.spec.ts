@@ -2,7 +2,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import BirthOutcomeSection from './BirthOutcomeSection.svelte';
-import { OUTCOME_KEPT_ON_COMPLETED, type BirthOutcomeResult } from '#lib/engagementDetail.js';
+import { type BirthOutcomeResult } from '#lib/engagementDetail.js';
 
 const recorded: BirthOutcomeResult = {
 	kind: 'recorded',
@@ -34,7 +34,7 @@ interface SetupOptions {
 	recordedOn?: string;
 	canRecord?: boolean;
 	canCorrect?: boolean;
-	onReopen?: () => void;
+	isKept?: boolean;
 	result?: BirthOutcomeResult;
 	/** What the *second* send answers, for the press-through: the first
 	 * is refused as frozen and the re-send with `correction: true` is a
@@ -50,7 +50,7 @@ async function setup({
 	recordedOn,
 	canRecord = true,
 	canCorrect = true,
-	onReopen,
+	isKept,
 	result = recorded,
 	thenResult
 }: SetupOptions = {}) {
@@ -70,7 +70,7 @@ async function setup({
 		recordedOn,
 		canRecord,
 		canCorrect,
-		onReopen,
+		isKept,
 		onRecord
 	});
 	return { onRecord, rerender: screen.rerender };
@@ -86,6 +86,8 @@ async function chooseAndDate(option: string, month: string, day: string, year: s
 	await page.getByLabelText('Day').fill(day);
 	await page.getByLabelText('Year').fill(year);
 }
+
+const REFUSED_CLEAR = 'Work that was completed keeps its birth outcome. Correct what was recorded instead.';
 
 describe('BirthOutcomeSection', () => {
 	it('is the question itself while nothing is recorded, with no opener and no Cancel', async () => {
@@ -350,20 +352,13 @@ describe('BirthOutcomeSection', () => {
 			.toBeVisible();
 	});
 
-	// #2308: a completed Engagement keeps its outcome (00094), so the clear
-	// is never sent from here. She is told the order that works, where she
-	// pressed, and given the way to the care phase that reopens it.
-	it('tells an Owner on a completed Engagement to reopen it first, and sends nothing', async () => {
-		const onReopen = vi.fn();
-		const { onRecord } = await setup({ outcome: 'loss', endedOn: '2026-08-14', onReopen });
-		await page.getByRole('button', { name: 'Remove this record' }).click();
+	// #4318: work completed at least once keeps its outcome, so no removal
+	// is offered. It can still be corrected.
+	it('offers a correction and no removal on kept work', async () => {
+		await setup({ outcome: 'loss', endedOn: '2026-08-14', isKept: true });
 
-		await expect.element(page.getByText(OUTCOME_KEPT_ON_COMPLETED)).toBeVisible();
-		await expect.element(page.getByText(OUTCOME_KEPT_ON_COMPLETED)).toHaveFocus();
-		await page.getByRole('button', { name: 'Go to Reopen care' }).click();
-		expect(onReopen).toHaveBeenCalledOnce();
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-		expect(onRecord).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('button', { name: 'Correct what was recorded' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Remove this record' })).not.toBeInTheDocument();
 	});
 
 	it('reports a refused clear where it happened, not as a refused form', async () => {
@@ -372,12 +367,12 @@ describe('BirthOutcomeSection', () => {
 		await setup({
 			outcome: 'loss',
 			endedOn: '2026-08-14',
-			result: { kind: 'errors', errors: [{ message: OUTCOME_KEPT_ON_COMPLETED }] }
+			result: { kind: 'errors', errors: [{ message: REFUSED_CLEAR }] }
 		});
 		await page.getByRole('button', { name: 'Remove this record' }).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Remove this record' }).click();
 
-		await expect.element(page.getByText(OUTCOME_KEPT_ON_COMPLETED).first()).toBeVisible();
+		await expect.element(page.getByText(REFUSED_CLEAR).first()).toBeVisible();
 		// A Notice, not the summary: no field was filled in, so there is
 		// nothing to send her back to (#467).
 		await expect.element(page.getByText('There is a problem')).not.toBeInTheDocument();

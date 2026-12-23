@@ -32,6 +32,7 @@
 	 * 2026-12-11). The review lists the result and names each value that
 	 * is not kept.
 	 */
+	import { portalEnd } from '#lib/portalEndConsent.svelte.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -202,13 +203,10 @@
 
 	async function saveAsDifferentPerson() {
 		await submission.run(async () => {
-			const saved = await editClient(
-				apiFetchWithSession,
-				practiceId,
-				editMergeDraft.clientId,
-				editMergeDraft.fields,
-				true
+			const saved = await portalEnd.run((isEndConfirmed) =>
+				editClient(apiFetchWithSession, practiceId, editMergeDraft.clientId, editMergeDraft.fields, true, isEndConfirmed)
 			);
+			if (!saved) return [];
 			if (saved.conflict) {
 				return [{ message: 'The Client record could not be saved.' }];
 			}
@@ -222,13 +220,10 @@
 
 	async function saveMerge(match: CollisionMatch) {
 		await submission.run(async () => {
-			const record = await mergeClient(
-				apiFetchWithSession,
-				practiceId,
-				editMergeDraft.clientId,
-				editMergeDraft.fields,
-				match.id
+			const record = await portalEnd.run((isEndConfirmed) =>
+				mergeClient(apiFetchWithSession, practiceId, editMergeDraft.clientId, editMergeDraft.fields, match.id, isEndConfirmed)
 			);
+			if (!record) return [];
 			hasSaved = true;
 			editMergeDraft.clear();
 			await gotoWithOutcome(detailHref(record.id), detailsSavedMessage(record));

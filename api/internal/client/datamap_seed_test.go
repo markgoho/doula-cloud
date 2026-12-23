@@ -42,7 +42,7 @@ var seedStatements = []string{
 	`INSERT INTO written_recommendations (id, practice_id, client_id, practitioner_name, license_number, signed_on, recorded_by, recorded_at)
 	 VALUES ({id21}, {practice}, {client}, 'zz:written_recommendations.practitioner_name', 'zz:written_recommendations.license_number', '2026-01-02', {staff}, {time})`,
 	`INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ('{login}', 'zz:portal_accounts.sign_in_address')`,
-	`INSERT INTO client_portal_users (id, client_id, state, identity_uid) VALUES ({id1}, {client}, 'accepted', '{login}')`,
+	`INSERT INTO client_portal_users (id, client_id, state, identity_uid, accepted_given_name_digest, accepted_family_name_digest, accepted_email_digest) VALUES ({id1}, {client}, 'accepted', '{login}', portal_identity_digest('given'), portal_identity_digest('family'), portal_identity_digest('email'))`,
 	`INSERT INTO engagements (id, client_id, practice_id, kind, status, due_date, ending_note)
 	 VALUES ({engagement}, {client}, {practice}, 'birth', 'active', '2026-09-09', 'zz:engagements.ending_note')`,
 	`INSERT INTO portal_accounts (identifier, sign_in_address) VALUES ('seed-support-login', 'support@example.com')`,

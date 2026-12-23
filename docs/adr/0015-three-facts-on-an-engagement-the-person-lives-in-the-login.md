@@ -626,3 +626,13 @@ The Visit type was derived from the day the Visit began. A labor that began at 1
 ## Amendment, 2026-12-23: an Engagement is one birth, however many babies ([#4251](https://github.com/markgoho/doula-cloud/issues/4251))
 
 The founder settled it: twins or more are one birth, one Engagement and one Credit. Where this document says "one baby", read "one birth"; where it says "a different baby" or "a second baby", read "a later birth". A later birth is a new Engagement and a new Credit. The freeze rule is unchanged.
+
+## Amendment, 2026-12-23: one Credit is not moved to another person or another birth ([#4318](https://github.com/markgoho/doula-cloud/issues/4318))
+
+Three rules hold the freeze rule against a record being edited into someone else's.
+
+**Work completed once keeps its birth outcome.** It can be corrected to another value. It cannot be cleared, and reopening the work does not change that. Work that was never completed keeps the clear.
+
+**A due date moves at most 56 days from the first one the Engagement held.** An Owner or Admin can save a later or earlier date as a second act, for a date that was typed wrong, and Activity records who did. A Doula cannot.
+
+**Portal access ends when both the name and the email change.** Both are compared with the values the access was accepted with, so two edits count as one, and a merge counts the same as an edit. Name means the given or the family name. The save is refused until the Staff member confirms it. Ending access ends the login's sessions and the access it was shared with, and the Practice can invite again. DoulaCloud keeps digests of the accepted values only while the access stands.

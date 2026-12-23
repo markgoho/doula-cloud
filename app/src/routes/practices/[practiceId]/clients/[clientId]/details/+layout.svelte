@@ -23,6 +23,7 @@
 	 * It also draws the save's one dialog (#2048), the name-substitution
 	 * question `detailsSave` opens from whichever page saved.
 	 */
+	import { portalEnd } from '#lib/portalEndConsent.svelte.js';
 	import { untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -124,6 +125,14 @@
 		fieldsets={[{ content: erased }]}
 	/>
 {/if}
+
+<ConfirmDialog
+	bind:open={portalEnd.open}
+	title="End portal access?"
+	consequence={portalEnd.message}
+	confirmLabel="Save and end portal access"
+	onConfirm={() => portalEnd.confirm()}
+/>
 
 <!-- Gate one of the journey's save (`detailsSave.svelte.ts`): drawn here
      once, because the check page and a question opened from her record

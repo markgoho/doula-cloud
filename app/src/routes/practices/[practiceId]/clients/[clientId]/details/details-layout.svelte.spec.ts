@@ -8,6 +8,8 @@ import { jsonResponse } from '#lib/testResponse.js';
 import Layout from './+layout.svelte';
 import { clientId, practiceId, record, seedDetails } from './detailsFixture.js';
 import { load } from './+page.js';
+import { RefusalError } from '#lib/formErrors.js';
+import { portalEnd } from '#lib/portalEndConsent.svelte.js';
 import { detailsSave } from './detailsSave.svelte.js';
 import { apiFetchWithSession, goto, pageState } from '#testing/routePage.js';
 
@@ -153,6 +155,21 @@ describe('the details layout', () => {
 		await expect.element(testPage.getByRole('dialog')).not.toBeInTheDocument();
 		expect(detailsSave.matches).toEqual([]);
 		expect(detailsSave.overrideError).toBe('');
+	});
+
+	// #4318: the save that would end portal access is asked about here.
+	it('asks before a save ends portal access, and sends it again on yes', async () => {
+		await setup();
+		const send = vi.fn(async (isEndConfirmed: boolean) => {
+			if (!isEndConfirmed) throw new RefusalError('Saving ends that access.', undefined, 409, 'PORTAL_ACCESS_WOULD_END');
+			return 'saved';
+		});
+		const result = portalEnd.run(send);
+
+		await expect.element(testPage.getByRole('dialog', { name: 'End portal access?' })).toBeVisible();
+		await testPage.getByRole('button', { name: 'Save and end portal access' }).click();
+
+		await expect(result).resolves.toBe('saved');
 	});
 });
 

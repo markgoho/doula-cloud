@@ -60,7 +60,7 @@ func TestDetailHandler_ServesCreatedAtAndEveryEngagementsStandingWithMoneyToWhoM
 				t.Fatalf("engagements = %+v, want the open one then the finished one", out.Engagements)
 			}
 			open, finished := out.Engagements[0], out.Engagements[1]
-			if open.DueDate == nil || *open.DueDate != "2027-03-14" || open.PregnancyEndedOn == nil || *open.PregnancyEndedOn != "2027-03-10" || open.BirthOutcome == nil || *open.BirthOutcome != "live_birth" {
+			if open.DueDate == nil || *open.DueDate != "2027-03-14" || open.PregnancyEndedOn == nil || *open.PregnancyEndedOn != "2027-03-10" || open.BirthOutcome == nil || *open.BirthOutcome != testLiveBirth {
 				t.Fatalf("open standing = %+v", open)
 			}
 			if len(open.Doulas) != 2 || open.Doulas[0].Name == "" {

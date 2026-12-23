@@ -545,12 +545,13 @@ export async function editClient(
 	practiceId: string,
 	clientId: string,
 	fields: ClientEditFields,
-	shouldOverride: boolean
+	shouldOverride: boolean,
+	shouldEndPortalAccess = false
 ): Promise<EditClientResult> {
 	const response = await fetcher(
 		...routeRequest(EDIT, { practiceId, clientId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ ...fields, override: shouldOverride })
+			body: JSON.stringify({ ...fields, override: shouldOverride, ...(shouldEndPortalAccess && { endPortalAccess: true }) })
 		})
 	);
 	if (response.status === 409) {
@@ -588,12 +589,13 @@ export async function mergeClient(
 	practiceId: string,
 	clientId: string,
 	fields: ClientEditFields,
-	otherClientId: string
+	otherClientId: string,
+	shouldEndPortalAccess = false
 ): Promise<ClientMergeResponse> {
 	const response = await fetcher(
 		...routeRequest(MERGE, { practiceId, clientId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ ...fields, otherClientId })
+			body: JSON.stringify({ ...fields, otherClientId, ...(shouldEndPortalAccess && { endPortalAccess: true }) })
 		})
 	);
 	if (!response.ok) {

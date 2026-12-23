@@ -30,6 +30,8 @@ import (
 type MergeRequest struct {
 	Record
 	OtherClientID string `json:"otherClientId"`
+	// EndPortalAccess is EditRequest.EndPortalAccess, for a merge.
+	EndPortalAccess bool `json:"endPortalAccess,omitzero"`
 }
 
 // MergeResponse is what a merge returns: the survivor's folded record,
@@ -96,6 +98,11 @@ func MergeHandler() apierr.Endpoint[MergeResponse] {
 			return
 		}
 
+		ending, ok := portalAccessEnding(w, r, c.Tx, []string{survivorID, absorbedID}, plan.Merged, req.EndPortalAccess)
+		if !ok {
+			return
+		}
+
 		// The tombstone goes first, and that ordering is load-bearing
 		// rather than tidy. The narrowed engagements_freeze_outcome
 		// trigger and both SECURITY DEFINER functions (00112) take this
@@ -148,6 +155,11 @@ func MergeHandler() apierr.Endpoint[MergeResponse] {
 		}, c.StaffID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
+		if !finishPortalAccessEnd(w, r, c.Tx, c.PracticeID, c.StaffID, ending) {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return
 		}
 
