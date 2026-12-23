@@ -10,11 +10,12 @@
 	interface Properties {
 		claim: ClaimDraft;
 		reason: ClaimLateReason;
+		countsFrom: string;
 		isRecording: boolean;
 		onRecord: (mailedOn: string) => void;
 	}
 
-	let { claim, reason, isRecording, onRecord }: Properties = $props();
+	let { claim, reason, countsFrom, isRecording, onRecord }: Properties = $props();
 
 	let mailedOn = $state('');
 	let error = $state('');
@@ -29,7 +30,7 @@
 
 {#if paper}
 	<Heading level={3} variant="card" text="Mail this Claim yourself" />
-	<SummaryList rows={mailingRows(claim.patientControlNumber, paper, reason)} />
+	<SummaryList rows={mailingRows(claim.patientControlNumber, paper, reason, countsFrom)} />
 	<div>
 		<Link href={paper.coverUrl} label="Open the {paper.cover}" />
 	</div>

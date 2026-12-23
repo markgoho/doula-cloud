@@ -32,12 +32,15 @@ const (
 // her saying the payment will be followed outside DoulaCloud; it lets through
 // only a remittance enrollment that is not live. DelayReason is the payer's
 // code for why a Claim past its filing window is late, with the date that
-// delay ended where the reason counts from one (#3864).
+// delay ended where the reason counts from one (#3864). ReviewCause is which
+// cause the payer's review considers applies to a Claim past its final window,
+// and DelayEndedOn is then that cause's date (#4041).
 type SendRequest struct {
 	CoverageConfirmedElsewhere bool   `json:"coverageConfirmedElsewhere"`
 	PaymentTrackedElsewhere    bool   `json:"paymentTrackedElsewhere"`
 	DelayReason                string `json:"delayReason,omitempty"`
 	DelayEndedOn               string `json:"delayEndedOn,omitempty"`
+	ReviewCause                string `json:"reviewCause,omitempty"`
 }
 
 // SendHandler checks eligibility for each date of service, freezes the draft
@@ -341,15 +344,18 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 	if override != nil {
 		by, at, dates = &c.StaffID, &now, override.dates
 	}
-	var reason, endedOn *string
+	var reason, endedOn, cause *string
 	if late != nil {
 		reason, endedOn = &late.code, &late.endedOn
+		if late.cause != "" {
+			cause = &late.cause
+		}
 	}
 	if _, err := c.Tx.ExecContext(ctx,
 		`INSERT INTO claim_submissions (practice_id, claim_id, version_id, requested_by, created_at, override_by, override_at, override_dates,
-		                                delay_reason, delay_ended_on)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date[], $9, $10)`,
-		c.PracticeID, view.ClaimID, view.VersionID, c.StaffID, now, by, at, pgDates(dates), reason, endedOn); err != nil {
+		                                delay_reason, delay_ended_on, review_cause)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date[], $9, $10, $11)`,
+		c.PracticeID, view.ClaimID, view.VersionID, c.StaffID, now, by, at, pgDates(dates), reason, endedOn, cause); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
@@ -362,6 +368,10 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 		}
 	}
 	if late != nil {
+		if err := recordCause(ctx, c, view, *late); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
 		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionDelayReasonGiven,
 			map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, fieldDelayReason: late.code, fieldDelayEndedOn: late.endedOn}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -370,6 +380,16 @@ func queueSubmission(ctx context.Context, c staffauth.Call, view View, override 
 	}
 	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, actor, activity.ActionClaimSubmitted,
 		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffLineCount: len(view.Lines), diffFrequency: view.FrequencyCode, diffHeldValues: view.ClaimStatus.reach.held})
+}
+
+// recordCause records who stated the cause a Claim past its final window goes
+// with, and its date. Any other Claim has none.
+func recordCause(ctx context.Context, c staffauth.Call, view View, given delay) error {
+	if given.cause == "" {
+		return nil
+	}
+	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionReviewCauseStated,
+		map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, fieldReviewCause: given.cause, fieldDelayEndedOn: given.endedOn})
 }
 
 // pgDates writes a date list as a Postgres array literal, or null for none.

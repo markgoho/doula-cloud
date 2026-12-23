@@ -87,7 +87,43 @@ type LateReview struct {
 	Needs  string   `json:"needs"`
 	Days   int      `json:"days"`
 	SendTo []string `json:"sendTo"`
-	Source string   `json:"source"`
+	// Causes are the two the payer considers, one of which the sender states
+	// for a Claim sent only to be denied. SendDays is how long after its date
+	// that Claim may go (#4041).
+	Causes   []LateCause `json:"causes"`
+	SendDays int         `json:"sendDays"`
+	Source   string      `json:"source"`
+}
+
+// LateCause is a cause of delay a payer's review considers, and what its date
+// is the date of.
+type LateCause struct {
+	Code      string `json:"code"`
+	Label     string `json:"label"`
+	DateLabel string `json:"dateLabel"`
+}
+
+// Cause is the cause under a code.
+func (r *LateReview) Cause(code string) (LateCause, bool) {
+	if r == nil {
+		return LateCause{}, false
+	}
+	at := slices.IndexFunc(r.Causes, func(c LateCause) bool { return c.Code == code })
+	if at < 0 {
+		return LateCause{}, false
+	}
+	return r.Causes[at], true
+}
+
+// SendBy is the last day a Claim may go for the denial the review needs,
+// counted from the date of its cause.
+func (r *LateReview) SendBy(on string) (string, bool) {
+	return shift(on, 0, r.SendDays)
+}
+
+func (r *LateReview) valid() bool {
+	return r.Name != "" && r.For != "" && r.Needs != "" && r.Days > 0 && len(r.SendTo) > 0 && r.SendDays > 0 && len(r.Causes) > 0 &&
+		!slices.ContainsFunc(r.Causes, func(c LateCause) bool { return c.Code == "" || c.Label == "" || c.DateLabel == "" })
 }
 
 // EndsOn is the last day a claim may be sent with the reason, counted from the
@@ -154,8 +190,8 @@ func (p Payer) validateLateClaims(listed func(string) bool) string {
 			}
 		}
 	}
-	if r := p.LateReview; r != nil && (r.Name == "" || r.For == "" || r.Needs == "" || r.Days <= 0 || len(r.SendTo) == 0 || !listed(r.Source)) {
-		return "lateReview needs a name, what it is for, what comes first, its days, where it goes and a source the payer lists"
+	if r := p.LateReview; r != nil && (!r.valid() || !listed(r.Source)) {
+		return "lateReview needs a name, what it is for, what comes first, its days, where it goes, its causes, the days to send and a source the payer lists"
 	}
 	return ""
 }

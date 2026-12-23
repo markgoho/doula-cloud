@@ -318,29 +318,13 @@ func TestReview_IsNamedOnlyPastTwoYears(t *testing.T) {
 	e := newEnv(t)
 	v := e.readyDraft()
 	e.Exec(`UPDATE claim_lines SET service_date = '2025-03-20'`)
-	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StateNotSent || st.Review != nil {
-		t.Fatalf("on the last day = %+v", st)
+	if got := e.read(v.ClaimID); got.ClaimStatus.State != claim.StateNotSent || got.ClaimStatus.Review != nil || got.Late.ForReview != nil {
+		t.Fatalf("on the last day = %+v", got.ClaimStatus)
 	}
 
 	e.Exec(`UPDATE claim_lines SET service_date = '2025-03-19'`)
-	st := e.read(v.ClaimID).ClaimStatus
-	if st.State != claim.StateCannotSend || st.Label != "Can't be sent" || st.Review == nil || st.Review.Name != "Two Year Claim Review" ||
-		st.Review.Days != 60 || st.Review.RequestBy != "" || !strings.Contains(st.Review.For, "error of the Department of Health") {
-		t.Fatalf("past the last day = %+v, review = %+v", st, st.Review)
-	}
-	e.send(v.ClaimID, http.StatusConflict, eligibilityDelay())
-}
-
-func TestReview_ADenialForTwoYearsGivesTheDayToAskBy(t *testing.T) {
-	e := newEnv(t)
-	v := e.sent()
-	e.moveTo(time.Date(2029, 4, 1, 16, 0, 0, 0, time.UTC))
-	e.remit("TRN-D1", remitted("4", v.PatientControlNumber, "TCN-1", 0, deniedCode))
-	e.Exec(`UPDATE claim_payments SET paid_on = '2029-03-20'`)
-
-	st := e.read(v.ClaimID).ClaimStatus
-	if st.State != claim.StateCannotSend || st.Review == nil || st.Review.RequestBy != "2029-05-19" {
-		t.Fatalf("status = %+v, review = %+v", st, st.Review)
+	if r := e.read(v.ClaimID).ClaimStatus.Review; r == nil || r.Name != "Two Year Claim Review" || r.Days != 60 || !strings.Contains(r.For, "error of the Department of Health") {
+		t.Fatalf("past the last day, review = %+v", r)
 	}
 }
 

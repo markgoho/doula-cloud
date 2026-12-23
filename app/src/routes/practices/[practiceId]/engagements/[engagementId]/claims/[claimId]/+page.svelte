@@ -175,7 +175,7 @@
 		{#if draft}
 			{@const claim = draft}
 			<stack-l space="var(--space-5)">
-				{#if claim.status === 'frozen' || isCorrection || isClosed}
+				{#if claim.status === 'frozen' || isCorrection || isClosed || claim.claimStatus.review}
 					<ClaimStanding {claim} {reference} onChange={(next) => (draft = next)} />
 				{/if}
 				{#if claim.nextPayers || claim.removable}
@@ -267,7 +267,7 @@
 						<Notice variant="error" message={dropError} />
 					{/if}
 				{/if}
-				{#if !isClosed}
+				{#if !isClosed || (claim.submission?.status === 'sent' && claim.submission.reviewCause)}
 					<SendClaim {claim} {reference} onChange={(next) => (draft = next)} reload={reloadClaim} />
 				{/if}
 				{#if isFirstDraft}

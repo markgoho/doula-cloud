@@ -28,7 +28,7 @@
 		...late.reasons.map((reason) => ({
 			value: reason.code,
 			label: reason.label,
-			description: [`Proof: ${reason.show}`, delayDaysWords(reason)],
+			description: [`Proof: ${reason.show}`, ...delayDaysWords(reason)],
 			conditional: reason.dateLabel ? endedFields : undefined
 		})),
 		{ value: NONE_FITS, label: 'None of these' }

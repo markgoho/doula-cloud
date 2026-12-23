@@ -576,12 +576,12 @@ func entities() []entity {
 			// claim_submissions has no row-level policy, so this filter is the
 			// only thing between one Practice's sends and another's.
 			file:        "claim_submission.csv",
-			description: "Every time a Claim version was sent to the clearinghouse: who asked, when, what the clearinghouse answered, who said coverage was confirmed another way when a check could not be made, and the reason given for a late Claim, by the payer's code, with the day that delay ended.",
-			header:      []string{"id", colClaimID, colVersionID, "requested_by_staff_id", colStatus, colCreatedAt, "sent_at", "skip_reason", "skipped_at", "dead_letter_reason", "outcome", "clearinghouse_claim_id", "clearinghouse_submission_id", "problems", "answered_at", "override_by_staff_id", "override_at", "override_dates", "delay_reason", "delay_ended_on"},
+			description: "Every time a Claim version was sent to the clearinghouse: who asked, when, what the clearinghouse answered, who said coverage was confirmed another way when a check could not be made, and the reason given for a late Claim, by the payer's code, with the day that delay ended, and on a Claim over two years old which cause was stated, whose date that day then is.",
+			header:      []string{"id", colClaimID, colVersionID, "requested_by_staff_id", colStatus, colCreatedAt, "sent_at", "skip_reason", "skipped_at", "dead_letter_reason", "outcome", "clearinghouse_claim_id", "clearinghouse_submission_id", "problems", "answered_at", "override_by_staff_id", "override_at", "override_dates", "delay_reason", "delay_ended_on", "review_cause"},
 			query: `SELECT id::text, claim_id::text, version_id::text, requested_by::text, status::text, created_at::text, sent_at::text,
 			               skip_reason::text, skipped_at::text, dead_letter_reason::text, outcome, clearinghouse_claim_id, clearinghouse_submission_id,
 			               problems::text, answered_at::text, override_by::text, override_at::text, override_dates::text,
-			               delay_reason, delay_ended_on::text
+			               delay_reason, delay_ended_on::text, review_cause
 			          FROM claim_submissions WHERE practice_id = $1
 			         ORDER BY claim_id, created_at, id`,
 		},
@@ -605,9 +605,9 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_paper_filing.csv",
-			description: "Every Claim version this Practice mailed to its payer on paper, as a Staff member recorded it: the reason it was late, by the box on the payer's form, the day that delay ended, and the day it was mailed. DoulaCloud sent none of these.",
-			header:      []string{"id", colClaimID, colVersionID, "delay_reason", "delay_ended_on", "mailed_on", colRecordedByStaff, colRecordedAt},
-			query: `SELECT id::text, claim_id::text, version_id::text, delay_reason, delay_ended_on::text, mailed_on::text, recorded_by::text, recorded_at::text
+			description: "Every Claim version this Practice mailed to its payer on paper, as a Staff member recorded it: the reason it was late, by the box on the payer's form, the day that delay ended, the day it was mailed, and on a Claim over two years old which cause was stated. DoulaCloud sent none of these.",
+			header:      []string{"id", colClaimID, colVersionID, "delay_reason", "delay_ended_on", "mailed_on", colRecordedByStaff, colRecordedAt, "review_cause"},
+			query: `SELECT id::text, claim_id::text, version_id::text, delay_reason, delay_ended_on::text, mailed_on::text, recorded_by::text, recorded_at::text, review_cause
 			          FROM claim_paper_filings WHERE practice_id = $1
 			         ORDER BY claim_id, recorded_at, id`,
 		},

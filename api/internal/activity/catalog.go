@@ -355,6 +355,7 @@ var catalog = map[string]Kind{
 	string(ActionRemittanceOverride):       money(staffOnly, TargetClaim),
 	string(ActionDelayReasonGiven):         money(staffOnly, TargetClaim),
 	string(ActionClaimMailed):              money(staffOnly, TargetClaim),
+	string(ActionReviewCauseStated):        money(staffOnly, TargetClaim),
 	string(ActionClaimNotSent):             money(staffOnly, TargetClaim),
 	string(ActionClaimSendFailed):          money(staffOnly, TargetClaim),
 	string(ActionClaimFileReceived):        money(staffOnly, TargetClaim).small(),

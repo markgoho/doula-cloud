@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, onSuperbill, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, stillPaidElsewhere, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
+import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, deniedOverTwoYears, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, onSuperbill, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, stillPaidElsewhere, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -208,16 +208,16 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 
 	it('names the review, what it is for and its 60 days on a Claim past two years (#3866)', async () => {
 		await setup(pastTwoYears);
-		await expect.element(page.getByRole('heading', { name: "Can't be sent" })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Not sent' })).toBeVisible();
 		await expect.element(page.getByText('Two Year Claim Review', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('60 days from the date of that denial')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Send this Claim' })).not.toBeInTheDocument();
 	});
 
 	it('gives the day to ask by once the denial is here', async () => {
-		const { claimStatus } = pastTwoYears;
-		await setup({ ...pastTwoYears, status: 'frozen', claimStatus: { ...claimStatus, review: { ...claimStatus.review, requestBy: '2029-05-19' } } });
+		await setup(deniedOverTwoYears);
+		await expect.element(page.getByRole('heading', { name: 'Ready for the Two Year Claim Review' })).toBeVisible();
 		await expect.element(page.getByText('May 19, 2029')).toBeVisible();
+		await expect.element(page.getByText('Cause for the review: A court order to pay, Feb 1, 2029')).toBeVisible();
 	});
 
 	it('offers no editing and no send once a correction can no longer be sent', async () => {

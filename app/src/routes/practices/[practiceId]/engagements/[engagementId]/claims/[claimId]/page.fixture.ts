@@ -380,14 +380,31 @@ export const mailed: ClaimDraft = {
 	claimStatus: { ...withPayer.claimStatus, since: 'Jun 9, 2027', reason: 'You mailed this Claim, and the payer has not answered it yet.' }
 };
 
+const reviewReasons = lateDraft.late?.reasons
+	.filter((reason) => !reason.numberLabel)
+	.map((reason) => ({ ...reason, days: 60, dateLabel: undefined, answeredOn: undefined }));
+
 export const pastTwoYears: ClaimDraft = {
-	...readyDraft,
+	...lateDraft,
 	lines: [line(1, { daysLeft: -700 })],
+	late: {
+		...lateDraft.late!,
+		reasons: reviewReasons ?? [],
+		forReview: {
+			review: 'Two Year Claim Review',
+			days: 60,
+			causes: [
+				{ code: 'state_error', label: 'An error by the state, the county or its agent', dateLabel: "Day Medicaid's system was corrected" },
+				{ code: 'court_order', label: 'A court order to pay', dateLabel: 'Date of the court order' }
+			]
+		}
+	},
 	claimStatus: {
 		canVoid: false,
-		state: 'cannot_send_again',
-		label: "Can't be sent",
-		reason: 'The last day this care could be paid for was Mar 1, 2029.',
+		state: 'not_sent',
+		label: 'Not sent',
+		reason: 'The last day this care could be paid for was Mar 1, 2029. The payer will deny this Claim, and the Two Year Claim Review needs that denial first.',
+		action: { code: 'send', text: 'Send the Claim' },
 		expectedCents: 8437,
 		review: {
 			name: 'Two Year Claim Review',
@@ -400,6 +417,19 @@ export const pastTwoYears: ClaimDraft = {
 				'pend@health.ny.gov'
 			]
 		}
+	}
+};
+
+export const deniedOverTwoYears: ClaimDraft = {
+	...withPayer,
+	submission: { status: 'sent', requestedAt: '2029-03-12T16:00:00Z', requestedByName: longDoula, delayReason: "The Client's eligibility was decided late or backdated", reviewCause: 'A court order to pay', reviewCauseOn: '2029-02-01', canSendAgain: false },
+	claimStatus: {
+		canVoid: false,
+		state: 'cannot_send_again',
+		label: 'Ready for the Two Year Claim Review',
+		reason: "The payer's denial is here, which the review needs. The payer got this Claim too late.",
+		expectedCents: 8437,
+		review: { ...pastTwoYears.claimStatus.review!, requestBy: '2029-05-19' }
 	}
 };
 
@@ -510,6 +540,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, mailed on paper',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(mailed);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, denied as over two years old',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(deniedOverTwoYears);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

@@ -337,7 +337,6 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	if len(in.lines) > 0 {
 		payer, _ = file.Payer(in.lines[0].PayerID)
 	}
-	filing := payer.Filing
 	zone, err := practicetimezone.Load(ctx, tx, in.practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -345,14 +344,21 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 	}
 	in.zone = zone
 	today := string(practicetimezone.DayOf(clock.Now(ctx), zone))
-	window, err := windowOf(ctx, tx, in, filing, today)
+	window, err := windowOf(ctx, tx, in, payer, today)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err
 	}
 	bounded := func(st Standing, label string) Standing {
+		review := reviewOf(payer, in.lines, today, returned{})
+		if window.noReview {
+			review = nil
+		}
 		if window.closed != "" {
-			return cannotSend(st, label, window.closed, reviewOf(payer, in.lines, today, returned{}))
+			return cannotSend(st, label, window.closed, review)
+		}
+		if window.forReview {
+			st = forReview(st, payer.Filing, in.lines, review)
 		}
 		st.Deadline = window.deadline
 		return st
@@ -503,10 +509,22 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	_, isPaymentStanding := lastPaid(decisions)
 	final, over := isPastFinal(filing, in.lines, today)
 	if over && !isPaymentStanding {
-		return cannotSend(st, labelCannotSend, finalClosed(final), review), nil
+		isTaken, err := reviewTakes(ctx, tx, payer, in)
+		switch {
+		case err != nil:
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return st, err
+		case !isTaken:
+			return cannotSend(st, labelCannotSend, finalClosed(final), nil), nil
+		case review.RequestBy != "" && today <= review.RequestBy:
+			return cannotSend(st, "Ready for the "+review.Name, "The payer's denial is here, which the review needs.", review), nil
+		case review.RequestBy != "":
+			return cannotSend(st, labelCannotSend, finalClosed(final), review), nil
+		}
+		st = forReview(st, filing, in.lines, review)
 	}
 	if by, ok := filing.CorrectBy(got.paidOn); ok {
-		if final != "" && !isPaymentStanding {
+		if final != "" && !isPaymentStanding && !over {
 			by = min(by, final)
 		}
 		st.Deadline = &StatusDeadline{Label: labelCorrectBy, Date: by}
@@ -535,6 +553,15 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 	}
 	st.Action = &StatusAction{Code: ActionCorrect, Text: "Correct the Claim and send it again"}
 	return st, nil
+}
+
+// forReview marks a Claim past the final window that can still go, only for the
+// denial the payer's review needs.
+func forReview(st Standing, filing *payerrates.Filing, lines []Line, review *Review) Standing {
+	final, _ := filing.FinalBy(earliestService(lines))
+	st.Review = review
+	st.Reason = strings.TrimSpace(finalClosed(final) + " The payer will deny this Claim, and the " + review.Name + " needs that denial first. " + st.Reason)
+	return st
 }
 
 func allExpected(lines []Line) bool {

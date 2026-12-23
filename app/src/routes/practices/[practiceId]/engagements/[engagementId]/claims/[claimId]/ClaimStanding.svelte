@@ -44,8 +44,8 @@
 	});
 
 	const reviewRows = $derived.by(() => {
-		if (standing.state !== 'cannot_send_again') return [];
 		const review = standing.review;
+		if (!review && standing.state !== 'cannot_send_again') return [];
 		if (!review) return [{ label: 'Review or appeal', value: 'None on record' }];
 		return [
 			{ label: 'Review', value: review.name },
