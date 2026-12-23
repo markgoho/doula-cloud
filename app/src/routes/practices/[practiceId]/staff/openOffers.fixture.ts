@@ -18,6 +18,32 @@ export const openOffers: StaffauthOpenOfferResponse = {
 };
 
 /**
+ * The same refusal as a dialog's act gets it: about no field, in `message`'s
+ * words.
+ */
+export const heldBy = (message: string): StaffauthOpenOfferResponse => ({ ...openOffers, message, details: undefined });
+
+/**
+ * Reads the refusal and its two links inside the open dialog, which still
+ * fits a phone without scrolling.
+ */
+export async function expectOpenOffersInDialog(message: string) {
+	await testPage.viewport(320, 568);
+	const dialog = testPage.getByRole('dialog');
+	await expect.element(dialog.getByText(message)).toBeVisible();
+	await expect
+		.element(dialog.getByRole('link', { name: 'Millie Boyd, Birth' }))
+		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#offers');
+	await expect
+		.element(dialog.getByRole('link', { name: 'Dana Pruitt, Postpartum' }))
+		.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-2#offers');
+	const frame = dialog.element().getBoundingClientRect();
+	expect(frame.height).toBeLessThanOrEqual(568);
+	expect(frame.top).toBeGreaterThanOrEqual(0);
+	expect(frame.bottom).toBeLessThanOrEqual(568);
+}
+
+/**
  * Changes a Doula to an Admin, and reads the refusal at the roles question
  * whose first box is `firstRoleId`.
  */

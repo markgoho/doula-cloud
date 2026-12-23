@@ -16,6 +16,7 @@ import { noNpiRoster, roster } from '../page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { expectOpenOffersInDialog, heldBy } from '../openOffers.fixture.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -385,6 +386,19 @@ describe("a Staff member's Access section", () => {
 
 		await expect.element(dialog.getByText('a practice must keep at least one Owner')).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('links to the open Offers the person holds when removing is refused over them (#4290)', async () => {
+		const message = 'Withdraw the open Offers before you remove this Staff member.';
+		await setup({
+			variant: asContractor,
+			answer: (path, init) => (isRemove(path, init) ? jsonResponse(heldBy(message), 409) : undefined)
+		});
+
+		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: 'Remove from this Practice' }).click();
+
+		await expectOpenOffersInDialog(message);
 	});
 });
 

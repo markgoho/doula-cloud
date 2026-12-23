@@ -32,6 +32,7 @@
 		type StaffSummary,
 		type WorkStateChange
 	} from '#lib/staff.js';
+	import { openOfferLinks } from '#lib/openOffers.js';
 	import { hasSecondFactorToRecover } from '#lib/mfaRecovery.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { hasClockTime } from '#lib/dates.js';
@@ -51,6 +52,7 @@
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
+	import type { ErrorLink } from '#lib/formErrors.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { staffRoute } from './staffRoute.svelte.js';
 	import { loadMemberInRoster, rosterHref } from './member.js';
@@ -119,6 +121,12 @@
 	let isSessionsEnded = $state(false);
 	let isRemoveOpen = $state(false);
 	let removeError = $state('');
+	let removeErrorLinks = $state.raw<readonly ErrorLink[]>([]);
+
+	function openRemove() {
+		removeError = '';
+		isRemoveOpen = true;
+	}
 	let isOnlyOwner = $state(false);
 	let isAddOpen = $state(false);
 
@@ -260,6 +268,7 @@
 		try {
 			await removeMember(apiFetchWithSession, route.practiceId, route.staffId);
 		} catch (error_) {
+			removeErrorLinks = openOfferLinks(route.practiceId, error_);
 			removeError = error_ instanceof Error ? error_.message : 'Failed to remove this Staff member';
 			throw error_;
 		}
@@ -357,7 +366,7 @@
 					variant="error"
 				/>
 			{:else}
-				<div class="flush"><Button label="Remove from this Practice" variant="quiet-destructive" onClick={() => (isRemoveOpen = true)} /></div>
+				<div class="flush"><Button label="Remove from this Practice" variant="quiet-destructive" onClick={openRemove} /></div>
 			{/if}
 		</div>
 		{#if route.isOwnRecord && isOnlyOwner}
@@ -382,6 +391,7 @@
 		consequence={`${subject} ${route.isOwnRecord ? 'lose' : 'loses'} access to this Practice's Clients immediately. ${possessive} account, and everything done here, stays.`}
 		confirmLabel="Remove from this Practice"
 		error={removeError}
+		errorLinks={removeErrorLinks}
 		onConfirm={handleRemove}
 	/>
 {/snippet}

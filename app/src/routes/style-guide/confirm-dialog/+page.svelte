@@ -9,6 +9,13 @@
 	let isOpenSucceeds = $state(false);
 	let isOpenFails = $state(false);
 	let failError = $state('');
+	let isOpenHeld = $state(false);
+	let heldError = $state('');
+
+	async function isHeld() {
+		heldError = 'Withdraw the open Offers before you remove this Staff member.';
+		throw new Error(heldError);
+	}
 
 	// The real shape every call site uses (#804): set `error` in the catch,
 	// pass it to ConfirmDialog, and it renders inside the dialog rather
@@ -66,6 +73,28 @@
 			confirmLabel="Decline this offer"
 			error={failError}
 			onConfirm={fails}
+		/>
+	</section>
+
+	<section>
+		<h2>Something to settle first</h2>
+		<p>
+			Where the refusal is settled on another page, <code>errorLinks</code> draws a link to it under the
+			message, in the place of the consequence. Two are drawn; past two, the first and a count, because a
+			dialog never scrolls (#4290).
+		</p>
+		<Button label="Remove from this Practice" variant="destructive" onClick={() => (isOpenHeld = true)} />
+		<ConfirmDialog
+			bind:open={isOpenHeld}
+			title="Remove from this Practice"
+			consequence="Tamsin Reyes loses access to this Practice's Clients immediately."
+			confirmLabel="Remove from this Practice"
+			error={heldError}
+			errorLinks={[
+				{ href: '/style-guide/confirm-dialog#millie', label: 'Millie Boyd, Birth' },
+				{ href: '/style-guide/confirm-dialog#dana', label: 'Dana Pruitt, Postpartum' }
+			]}
+			onConfirm={isHeld}
 		/>
 	</section>
 </stack-l>

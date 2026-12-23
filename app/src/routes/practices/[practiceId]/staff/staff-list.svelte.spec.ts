@@ -19,6 +19,7 @@ import { fixture, roster } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { expectOpenOffersInDialog, heldBy } from './openOffers.fixture.js';
 
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
@@ -255,6 +256,15 @@ describe('staff screen', () => {
 		const dialog = await revokeFirstInvitation();
 
 		await expect.element(dialog.getByText('no pending invitation found at this practice')).toBeVisible();
+	});
+
+	it('links to the open Offers an invitation is held by (#4290)', async () => {
+		const message = 'Withdraw the open Offers before you revoke this invitation.';
+		await setup({ revokeResponse: jsonResponse(heldBy(message), 409) });
+
+		await revokeFirstInvitation();
+
+		await expectOpenOffersInDialog(message);
 	});
 
 	it("names each invitation row's Revoke button by its address (#515)", async () => {
