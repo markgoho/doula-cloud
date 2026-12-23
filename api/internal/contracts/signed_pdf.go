@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/storedobject"
 
 	"github.com/google/uuid"
 )
@@ -24,8 +25,6 @@ import (
 // right now.
 const MsgNoSignedContract = "no contract on this work has ever been signed"
 
-const signedPDFPrefix = "contracts/"
-
 // newSignedPDFObjectPath is a new object-store key for one attempt to sign
 // a Contract. No two attempts share one, so an upload that lands late, or
 // twice, never replaces another attempt's document (#4240); the row's
@@ -33,7 +32,7 @@ const signedPDFPrefix = "contracts/"
 // fixed key would not do: an attempt that stored its document and then lost
 // its transaction would leave the key taken, and nobody could sign.
 func newSignedPDFObjectPath(engagementID, contractID string) string {
-	return fmt.Sprintf(signedPDFPrefix+"%s/%s/%s.pdf", engagementID, contractID, uuid.NewString())
+	return fmt.Sprintf(storedobject.SignedPDFs+"%s/%s/%s.pdf", engagementID, contractID, uuid.NewString())
 }
 
 // GetSignedContractPDFHandler streams the Signed PDF for :engagementId's

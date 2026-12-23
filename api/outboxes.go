@@ -3,9 +3,9 @@ package main
 import (
 	"doula-cloud/api/internal/billingneeds"
 	"doula-cloud/api/internal/consultationrequest"
-	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/storedobject"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/webhookarrival"
 )
@@ -67,8 +67,12 @@ const (
 	// #3471: the 60- and 14-day reminders for dates the law sets, not nudged:
 	// the dates are weeks out and nobody waits on the scan.
 	billingDateReminderPath = "/api/internal/billing/queue-date-reminders"
-	// #4292: the sweep of Signed PDFs no Contract names, not nudged.
-	signedPDFSweepPath = "/api/internal/contracts/sweep-signed-pdfs"
+	// #4292 and #4335: the sweeps of stored objects no row names, one for
+	// each kind of object, not nudged.
+	signedPDFSweepPath         = "/api/internal/contracts/sweep-signed-pdfs"
+	messageAttachmentSweepPath = "/api/internal/messages/sweep-attachments"
+	enrollmentTaskPDFSweepPath = "/api/internal/enrollment-tasks/sweep-pdfs"
+	staffPictureSweepPath      = "/api/internal/staff/sweep-pictures"
 )
 
 // outboxRegistrations is every outbox the BFF serves (ADR-0010), in one
@@ -356,13 +360,13 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Door:   outbox.NotificationDoor,
 			Worker: billingneeds.Reminders{},
 		},
-		{
-			// #4292's sweep, in #1987's shape: deletes each stored Signed PDF
-			// that a failed signature left and its Contract does not name.
-			Path:   signedPDFSweepPath,
-			Door:   outbox.NotificationDoor,
-			Worker: contracts.SignedPDFSweeper{Store: d.Store},
-		},
+		// #4292's sweep and #4335's three, in #1987's shape: each deletes the
+		// stored objects of one kind that a failed request left and no row
+		// names.
+		unnamedObjectSweep(d, signedPDFSweepPath, storedobject.SignedPDFs),
+		unnamedObjectSweep(d, messageAttachmentSweepPath, storedobject.MessageAttachments),
+		unnamedObjectSweep(d, enrollmentTaskPDFSweepPath, storedobject.EnrollmentTaskPDFs),
+		unnamedObjectSweep(d, staffPictureSweepPath, storedobject.StaffPictures),
 		{
 			// #443's site rebuild, under /api/internal/site for the same
 			// reason: it notifies nobody, it turns queued rebuilds into one
@@ -378,4 +382,8 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Worker: d.SiteBuildWorker,
 		},
 	}
+}
+
+func unnamedObjectSweep(d Deps, path, prefix string) outbox.Registration {
+	return outbox.Registration{Path: path, Door: outbox.NotificationDoor, Worker: storedobject.Sweeper{Store: d.Store, Prefix: prefix}}
 }

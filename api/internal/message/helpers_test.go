@@ -24,6 +24,8 @@ const adminRole = "admin"
 // at the screen, an employee Doula unless signedInAs says otherwise.
 type env struct {
 	*fixture.Scene
+
+	store *objectstore.MemoryStore
 }
 
 type envOption = fixture.SceneOption
@@ -32,10 +34,11 @@ var signedInAs = fixture.SignedInAs
 
 func newEnv(t *testing.T, opts ...envOption) *env {
 	t.Helper()
+	store := objectstore.NewMemoryStore()
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		message.Mount(g, ir, app, objectstore.NewMemoryStore(), push.NewFakePusher())
+		message.Mount(g, ir, app, store, push.NewFakePusher())
 	}
-	return &env{fixture.NewScene(t, mount, opts...)}
+	return &env{fixture.NewScene(t, mount, opts...), store}
 }
 
 // seedMessage inserts a Message on engagementID from senderType/senderID,

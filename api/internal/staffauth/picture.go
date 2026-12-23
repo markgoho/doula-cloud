@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/profileimage"
+	"doula-cloud/api/internal/storedobject"
 )
 
 // pictureFormField is the multipart field a picture arrives in, and the
@@ -63,7 +64,7 @@ type PictureReference struct {
 }
 
 func pictureObjectPath(staffID, version string) string {
-	return "staff-pictures/" + staffID + "/" + version + ".jpg"
+	return storedobject.StaffPictures + staffID + "/" + version + ".jpg"
 }
 
 // PictureObjectPath is where a stored picture lives, for the export.
@@ -112,7 +113,7 @@ func PutPictureHandler(db *sql.DB, store objectstore.ObjectStore) apierr.Endpoin
 
 		version := uuid.NewString()
 		path := pictureObjectPath(self.ID, version)
-		if err := putPicture(r.Context(), store, path, stored); err != nil {
+		if err := storedobject.Put(r.Context(), tx, store, path, profileimage.ContentType, bytes.NewReader(stored)); err != nil {
 			// coverage:ignore reason: object store failure, exercised by a failing store in handler tests but not every branch here
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -124,13 +125,15 @@ func PutPictureHandler(db *sql.DB, store objectstore.ObjectStore) apierr.Endpoin
 		}
 		if err := savePicture(r.Context(), tx, self.ID, sql.NullString{String: version, Valid: true}, action); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			forgetPicture(context.WithoutCancel(r.Context()), store, path)
+			storedobject.Discard(r.Context(), tx, store, path)
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 		if !dbtx.Commit(w, tx) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
-			forgetPicture(context.WithoutCancel(r.Context()), store, path)
+			//
+			// The new object stays: a commit that lost its connection may
+			// have landed, so storedobject.Sweeper decides from the row.
 			return
 		}
 		if self.PictureVersion != "" {
@@ -165,16 +168,8 @@ func writePictureRefusal(w http.ResponseWriter, err error) {
 	apierr.WriteFieldError(w, http.StatusUnprocessableEntity, apierr.CodeInvalidArgument, pictureFormField, message)
 }
 
-func putPicture(ctx context.Context, store objectstore.ObjectStore, path string, stored []byte) error {
-	if err := store.Put(ctx, path, profileimage.ContentType, bytes.NewReader(stored)); err != nil {
-		return fmt.Errorf("put picture: %w", err)
-	}
-	return nil
-}
-
-// forgetPicture deletes an object that no row names. A failure is logged and
-// left: the object is unreachable, since every address is by version, and the
-// next erasure of the person does not look for it.
+// forgetPicture deletes the picture a new one replaced. A failure is logged and
+// left to storedobject.Sweeper.
 func forgetPicture(ctx context.Context, store objectstore.ObjectStore, path string) {
 	if err := store.Delete(ctx, path); err != nil {
 		// coverage:ignore reason: object store failure after the commit, not exercised by unit tests

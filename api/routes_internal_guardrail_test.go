@@ -22,7 +22,9 @@ var wantInternalRoutes = []string{
 	"POST /api/internal/consultation-requests/expire-waiting",
 	"POST /api/internal/consultation-requests/sweep-rate-limits",
 	"POST /api/internal/contracts/sweep-signed-pdfs",
+	"POST /api/internal/enrollment-tasks/sweep-pdfs",
 	"POST /api/internal/idempotency/sweep-expired-keys",
+	"POST /api/internal/messages/sweep-attachments",
 	"POST /api/internal/notifications/process-connect-nudge-outbox",
 	"POST /api/internal/notifications/process-consultation-request-outbox",
 	"POST /api/internal/notifications/process-contract-notice-outbox",
@@ -50,6 +52,7 @@ var wantInternalRoutes = []string{
 	"POST /api/internal/outboxes/drain",
 	"POST /api/internal/site/process-build-outbox",
 	"POST /api/internal/site/verify-pages",
+	"POST /api/internal/staff/sweep-pictures",
 	"POST /api/internal/webhooks/sweep-arrivals",
 }
 

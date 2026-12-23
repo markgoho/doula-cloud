@@ -23,8 +23,10 @@ var wantOutboxPaths = []string{
 	consultationRequestExpiryPath,
 	consultationRequestBucketPath,
 	signedPDFSweepPath,
+	enrollmentTaskPDFSweepPath,
 	feedbackIssueOutboxPath,
 	idempotencySweepPath,
+	messageAttachmentSweepPath,
 	"/api/internal/notifications/process-connect-nudge-outbox",
 	consultationRequestOutboxPath,
 	contractNoticeOutboxPath,
@@ -50,6 +52,7 @@ var wantOutboxPaths = []string{
 	visitRequestNoticeOutboxPath,
 	welcomeCreditsOutboxPath,
 	siteBuildOutboxPath,
+	staffPictureSweepPath,
 	webhookArrivalSweepPath,
 }
 
@@ -136,6 +139,7 @@ func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
 		superbillNoticeOutboxPath, visitRequestNoticeOutboxPath, claimSubmissionOutboxPath,
 		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath,
 		billingDateReminderPath, signedPDFSweepPath,
+		messageAttachmentSweepPath, enrollmentTaskPDFSweepPath, staffPictureSweepPath,
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(unnudged, want) {
