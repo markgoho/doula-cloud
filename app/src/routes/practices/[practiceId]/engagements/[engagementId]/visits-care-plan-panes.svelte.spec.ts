@@ -502,7 +502,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 
 	it('asks where it happened with nothing chosen, sends the answer, and shows the one recorded', async () => {
 		apiFetchWithSession.mockImplementation(() => refuse(400, 'Check what you entered.', { place: 'Choose where the Visit happened' }));
-		const { loadVisits } = await renderVisits({ upcoming: [coming], items: [] });
+		const { changed } = await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
 		const places = testPage.getByRole('group', { name: 'Where it happened' });
@@ -510,7 +510,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await places.getByRole('radio', { name: 'Video, with the Client at home' }).click();
 		await saveRefusedThenTaken('Choose where the Visit happened', '#change-visit-place-coming-home');
 
-		await vi.waitFor(() => expect(loadVisits).toHaveBeenCalled());
+		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitChanged'));
 		expectOneWrite('place', { place: 'video_home' });
 	});
 
