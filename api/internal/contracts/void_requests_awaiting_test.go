@@ -144,3 +144,16 @@ func TestVoidRequestsAwaitingHandler_WalksTheCursor(t *testing.T) {
 			len(secondPage.Items), secondPage.HasMore, secondPage.NextCursor)
 	}
 }
+
+func TestVoidRequestsAwaitingHandler_ListsARequestFromSomeoneWhoHasLeft(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	seedListedContract(t, e.DB, e.Engagement.ID, statusSigned, time.Now())
+	asker := e.Colleague(fixture.Doula())
+	seedVoidRequest(t, e.DB, e.Engagement.ID, asker.ID, "wrong Client")
+	testdb.EndMembership(t, e.DB, e.Practice.ID, asker.ID, e.Staff.ID)
+
+	out := e.voidRequestsAwaiting("")
+	if len(out.Items) != 1 || out.Total != 1 || out.Items[0].RequestedByID != asker.ID || len(out.Items[0].RequestedByRoles) != 0 {
+		t.Fatalf("response = %+v, want the request listed, with no roles", out)
+	}
+}
