@@ -630,6 +630,24 @@
       }
     },
     {
+      "id": "N26c",
+      "group": "ny-who",
+      "rule": "A Client under 18 consents to doula care by video or phone alone. No parent or guardian is asked for, and no Claim waits for one",
+      "where": [
+        "claim/telehealth.go",
+        "client/telehealth.go"
+      ],
+      "source": "[TH] §8, [PHL2504] subdivisions 1 and 3",
+      "quote": "\"Where the NYS Medicaid member is a minor and the service requires parent/guardian consent\"; \"Any person who is pregnant may give effective consent for\" \"medical, dental, health and hospital services relating to prenatal care.\"; a person who \"is the parent of a child or has married\" may consent \"and the consent of no other person shall be necessary.\" None names doula care",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "The first two cover a minor who is pregnant and a minor with a living child. Neither covers a minor whose pregnancy ended with no living child, and the section names no labor, postpartum or support service. The statute is about medical, dental, health and hospital services, and [PM] §3 calls doula care \"non-medical support\", so nothing found says that doula care requires a parent's consent at any age. Read in the New York State Senate's copy, revised August 8, 2025. Q-DOH-8. [#4215](https://github.com/markgoho/doula-cloud/issues/4215)",
+      "allowed": {
+        "because": "No source says a parent must agree, and asking for one on a guess could tell a parent about a pregnancy a minor may lawfully keep private. Asked in Q-DOH-8.",
+        "until": "2027-03-31"
+      }
+    },
+    {
       "id": "N27",
       "group": "ny-line",
       "rule": "The Visit that was still going on the day the pregnancy ended is the birth, whichever day it started, unless a Staff member gave it a type",
@@ -4658,6 +4676,13 @@
       "url": "https://regs.health.ny.gov/content/section-5406-billing-medical-assistance"
     },
     {
+      "key": "PHL2504",
+      "by": "New York State",
+      "title": "Public Health Law § 2504",
+      "url": "https://www.nysenate.gov/legislation/laws/PBH/2504",
+      "detail": "in the State Senate's copy"
+    },
+    {
       "key": "504.3",
       "by": "New York State",
       "title": "18 NYCRR 504.3",
@@ -4848,6 +4873,12 @@
       "how": "manual",
       "because": "medicaid.gov answers a job with 403.",
       "recheckBy": "2027-05-28"
+    },
+    {
+      "url": "https://www.nysenate.gov/legislation/laws/PBH/2504",
+      "how": "manual",
+      "because": "nysenate.gov answers a job with 403.",
+      "recheckBy": "2027-06-25"
     },
     {
       "url": "https://www.mass.gov/doc/rates-for-doula-services-effective-december-8-2023-0/download",
