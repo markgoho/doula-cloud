@@ -54,8 +54,10 @@ func TestRunAsRosterWorker_RunsTwoPassesEachInItsOwnTransaction(t *testing.T) {
 	db := testdb.New(t)
 	passes := map[string]bool{}
 	db.RunAsRosterWorker(t, func(ctx context.Context, tx *sql.Tx) error {
-		passes[testdb.Scalar[string](t, tx, `SELECT pg_current_xact_id()::text`)] = true
-		return nil
+		var id string
+		err := tx.QueryRowContext(ctx, `SELECT pg_current_xact_id()::text`).Scan(&id)
+		passes[id] = true
+		return err
 	})
 
 	if len(passes) != 2 {
