@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { parseRefusal, type RefusalError } from './formErrors.js';
+import { CONNECTION_PROBLEM, parseRefusal, type RefusalError } from './formErrors.js';
 
 /**
  * Which of the GOV.UK-aligned error states `templates/ErrorPage.svelte`
@@ -52,6 +52,18 @@ const kindByRefusalCode: Record<string, ErrorKind> = {
 	SECOND_FACTOR_REQUIRED: 'actSecondFactor'
 };
 
+const UNREACHABLE = 'UNREACHABLE';
+
+/**
+ * What `hooks.client.ts` puts on `page.error` for a `load` whose read never
+ * reached the service (#1929), so that a page opened with no signal says so
+ * and does not blame the service. Undefined for every other failure.
+ */
+export function lostConnection(cause: unknown): Pick<App.Error, 'message' | 'code'> | undefined {
+	const isLost = cause instanceof TypeError && cause.message === CONNECTION_PROBLEM;
+	return isLost ? { message: CONNECTION_PROBLEM, code: UNREACHABLE } : undefined;
+}
+
 /** Maps the status SvelteKit hands a `+error.svelte`, and the refusal code
  * the failing `load` carried through with it, to the error state it
  * renders. Anything not named below -- 500, or any other unexpected status
@@ -63,6 +75,7 @@ const kindByRefusalCode: Record<string, ErrorKind> = {
  * fallback is what lets a `load` that has nothing to say about a refusal go
  * on saying nothing. */
 export function errorKindForStatus(status: number, code?: string): ErrorKind {
+	if (code === UNREACHABLE) return 'unreachable';
 	switch (status) {
 		case 404: {
 			return 'notFound';

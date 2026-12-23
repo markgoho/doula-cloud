@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { errorKindForStatus, refuseRead } from './errorPage.js';
+import { errorKindForStatus, lostConnection, refuseRead } from './errorPage.js';
+import { CONNECTION_PROBLEM } from './formErrors.js';
 import { jsonResponse } from './testResponse.js';
 
 describe('errorKindForStatus', () => {
@@ -58,6 +59,22 @@ describe('errorKindForStatus', () => {
 	it('maps any other unexpected status to problem', () => {
 		expect(errorKindForStatus(418)).toBe('problem');
 	});
+});
+
+describe('lostConnection', () => {
+	it('makes a read that never arrived the unreachable page', () => {
+		const lost = lostConnection(new TypeError(CONNECTION_PROBLEM));
+
+		expect(lost?.message).toBe(CONNECTION_PROBLEM);
+		expect(errorKindForStatus(500, lost?.code)).toBe('unreachable');
+	});
+
+	it.each([new TypeError('x is undefined'), new Error(CONNECTION_PROBLEM), 'text'])(
+		'leaves any other failure as it is: %s',
+		(cause) => {
+			expect(lostConnection(cause)).toBeUndefined();
+		}
+	);
 });
 
 describe('refuseRead', () => {

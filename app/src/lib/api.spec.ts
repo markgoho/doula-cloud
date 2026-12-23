@@ -10,7 +10,7 @@ vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
 const getFirebaseAuth = vi.fn(() => 'the-auth-instance');
 vi.mock('./firebase.js', () => ({ getFirebaseAuth }));
 
-const { apiBaseURL, apiFetch, apiFetchWithSession, didFollowSessionRefusal, probeSession } = await import('./api');
+const { apiBaseURL, apiFetch, apiFetchWithSession, didFollowSessionRefusal, probeSession, readSession, READ_LIMIT_MS } = await import('./api');
 const { forgetSessionHeld } = await import('./sessionEnded');
 
 describe('apiBaseURL', () => {
@@ -423,6 +423,80 @@ function onPracticePageRefused(answer: () => Response) {
 		vi.fn(async (url: string) => (url === '/api/session' ? answer() : new Response(undefined, { status: 401 })))
 	);
 }
+
+async function failureOf(pending: Promise<unknown>): Promise<unknown> {
+	try {
+		await pending;
+		return undefined;
+	} catch (error) {
+		return error;
+	}
+}
+
+function hangingFetch() {
+	vi.useFakeTimers();
+	return vi.fn<typeof fetch>(
+		(_input, init) =>
+			new Promise((_resolve, reject) => {
+				init?.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error));
+			})
+	);
+}
+
+describe('the time a read is given', () => {
+	afterEach(() => vi.useRealTimers());
+
+	it('gives up on a read that hangs, in the connection words', async () => {
+		const pending = apiFetch('/api/session', {}, hangingFetch());
+		const outcome = failureOf(pending);
+
+		await vi.advanceTimersByTimeAsync(READ_LIMIT_MS);
+
+		await expect(outcome).resolves.toMatchObject({ message: CONNECTION_PROBLEM });
+	});
+
+	it('never gives up on a write that hangs, which the service may have taken', async () => {
+		const settled = vi.fn();
+		const hanging = hangingFetch();
+		void apiFetch('/api/feedback', { method: 'POST' }, hanging).finally(settled);
+
+		await vi.advanceTimersByTimeAsync(READ_LIMIT_MS * 10);
+
+		expect(settled).not.toHaveBeenCalled();
+		expect(hanging.mock.calls[0]?.[1]?.signal).toBeUndefined();
+	});
+
+	it('leaves the body of an answer that has begun as long as it takes', async () => {
+		const hanging = hangingFetch();
+		hanging.mockResolvedValue(new Response('late'));
+		await apiFetch('/api/session', {}, hanging);
+
+		await vi.advanceTimersByTimeAsync(READ_LIMIT_MS);
+
+		expect(hanging.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+	});
+
+	it('still stops for a caller that stops it', async () => {
+		const caller = new AbortController();
+		const pending = apiFetch('/api/session', { signal: caller.signal }, hangingFetch());
+		const outcome = failureOf(pending);
+
+		caller.abort();
+
+		await expect(outcome).resolves.toMatchObject({ name: 'AbortError' });
+	});
+});
+
+describe('readSession', () => {
+	it('throws for a request that never arrived, which probeSession takes as signed out', async () => {
+		const dropped = vi.fn(async () => {
+			throw new TypeError('Failed to fetch');
+		});
+
+		await expect(readSession('GET /api/session', dropped)).rejects.toThrow(CONNECTION_PROBLEM);
+		await expect(probeSession('GET /api/session', dropped)).resolves.toBeUndefined();
+	});
+});
 
 describe('probeSession', () => {
 	afterEach(() => {
