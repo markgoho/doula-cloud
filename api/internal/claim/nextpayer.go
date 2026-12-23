@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
+	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -32,7 +33,8 @@ type NextPayer struct {
 }
 
 // markNextPayers finds the Payer that covers each line's Visit now, on the day
-// the Visit bills today, where it is not the line's own.
+// the Visit bills today, where it is not the line's own, or that DoulaCloud can
+// send to none.
 func markNextPayers(ctx context.Context, tx *sql.Tx, practiceID string, v View) error {
 	f, all, err := factsAndVisits(ctx, tx, practiceID, v.EngagementID)
 	if err != nil {
@@ -55,7 +57,10 @@ func markNextPayers(ctx context.Context, tx *sql.Tx, practiceID string, v View) 
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
-		if payer, ok := billablePayer(payerrates.Must(), period.kind, period.jurisdiction, period.plan); ok && payer.ID != l.PayerID {
+		switch payer, ok := billablePayer(payerrates.Must(), period.kind, period.jurisdiction, period.plan); {
+		case !ok:
+			l.unbillable = &RemovableVisit{ServiceDate: l.nextDate, PayerKind: engagement.PayerKind(period.kind), PayerName: payer.Name}
+		case payer.ID != l.PayerID:
 			l.next = &payer
 		}
 	}
@@ -124,7 +129,7 @@ func gone(in statusInput) int {
 }
 
 // afterLeaving is the standing of a Claim some of whose Visits have gone to
-// another Payer. With none left it is closed; a payment that arrives afterwards
+// another Payer or were removed. With none left it is closed; a payment that arrives afterwards
 // still shows, and can be withdrawn. With some left, a send that never got
 // through is filed again as a new version, since the old one names them all.
 func afterLeaving(in statusInput, st Standing, all []decision) Standing {

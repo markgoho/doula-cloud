@@ -113,7 +113,7 @@ func (e *env) ready(payerID, on string) programenrollment.Readiness {
 func (e *env) readySent(payerID, on, sentOn string) programenrollment.Readiness {
 	e.T.Helper()
 	tx := e.DB.BeginAdmin(e.T)
-	got, err := programenrollment.Ready(e.T.Context(), tx, e.Practice.ID, e.doula.ID, payerID, on, sentOn)
+	got, err := programenrollment.Ready(e.T.Context(), tx, e.Practice.ID, e.doula.ID, "", payerID, on, sentOn)
 	if err != nil {
 		e.T.Fatalf("Ready: %v", err)
 	}
@@ -473,7 +473,7 @@ func TestReady_RefusesAPayerThatIsNotAProgram(t *testing.T) {
 	e := newEnv(t)
 	tx := e.DB.BeginAdmin(t)
 
-	if _, err := programenrollment.Ready(t.Context(), tx, e.Practice.ID, e.doula.ID, "superbill-default", "2027-03-10", "2027-03-10"); err == nil {
+	if _, err := programenrollment.Ready(t.Context(), tx, e.Practice.ID, e.doula.ID, "", "superbill-default", "2027-03-10", "2027-03-10"); err == nil {
 		t.Fatal("Ready for a commercial payer = nil error, want ErrUnknownProgram")
 	}
 }
@@ -584,7 +584,7 @@ func TestReady_ForSomeoneWithNoMembershipIsNotEnrolled(t *testing.T) {
 	e := newEnv(t)
 	tx := e.DB.BeginAdmin(t)
 
-	got, err := programenrollment.Ready(t.Context(), tx, e.Practice.ID, "00000000-0000-0000-0000-000000000001", program, "2027-03-10", "2027-03-10")
+	got, err := programenrollment.Ready(t.Context(), tx, e.Practice.ID, "00000000-0000-0000-0000-000000000001", "", program, "2027-03-10", "2027-03-10")
 
 	if err != nil || got.Ready || got.Reasons[0].Code != programenrollment.ReasonNotEnrolled {
 		t.Fatalf("got %+v, %v, want not enrolled", got, err)
@@ -631,5 +631,23 @@ func TestCertification_AZoneThatWillNotLoadWritesNothing(t *testing.T) {
 
 	if got := e.acts("certification_statement_recorded"); got != 0 {
 		t.Fatalf("activity rows = %d, want none", got)
+	}
+}
+
+func TestDepartedEnrollments_ADeletedLoginLeavesOneWithEachPractice(t *testing.T) {
+	e := newEnv(t)
+	other := fixture.Practice(t, e.DB)
+	fixture.Staff(t, e.DB, other, fixture.Owner())
+	e.Exec(`INSERT INTO practice_memberships (practice_id, staff_id, roles, employment_type) VALUES ($1, $2, '{doula}', 'employee')`, other.ID, e.doula.ID)
+	e.Exec(`INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status)
+	        SELECT practice_id, id, $2, 'applied' FROM practice_memberships WHERE staff_id = $1`, e.doula.ID, program)
+
+	e.DeleteLogin(e.doula)
+
+	for name, practiceID := range map[string]string{"the first": e.Practice.ID, "the other": other.ID} {
+		if n := testdb.Scalar[int](t, e.DB.Admin,
+			`SELECT count(*) FROM departed_program_enrollments WHERE practice_id = $1 AND staff_id = $2 AND payer_id = $3`, practiceID, e.doula.ID, program); n != 1 {
+			t.Errorf("%s Practice keeps %d, want 1", name, n)
+		}
 	}
 }

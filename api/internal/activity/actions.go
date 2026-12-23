@@ -760,6 +760,9 @@ const (
 	// ActionClaimPayerChanged records a person moving Visits to a new Claim to
 	// the Payer that covers them now (#4080), with both Claims and the Payer.
 	ActionClaimPayerChanged EngagementAction = "claim_payer_changed"
+	// ActionClaimVisitsRemoved records a person removing Visits no Claim can
+	// carry any more from a Claim (#4101), with the Claim and the Visits.
+	ActionClaimVisitsRemoved EngagementAction = "claim_visits_removed"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it

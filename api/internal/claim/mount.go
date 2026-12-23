@@ -29,6 +29,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
 	ir.Replayable("POST "+engagementBase+"/{claimId}/correct", true, CorrectHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/void", true, VoidHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/next-payer", true, NextPayerHandler())
+	ir.Replayable("POST "+engagementBase+"/{claimId}/remove-visits", true, RemoveVisitsHandler())
 	ir.Exempt("PUT "+engagementBase+"/{claimId}/lines/{lineId}",
 		"naturally idempotent (docs/api-design.md rule 4): setting a field of a correction's line to the value it holds changes nothing and answers the same 200",
 		true, EditLineHandler())

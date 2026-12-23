@@ -618,7 +618,7 @@
       "quote": "\"The Medicaid provider number of the doula who provided the services; and, The Medicaid provider number of the group\"",
       "tag": "quoted",
       "scope": "generic",
-      "note": "The sentence is about a group. For an individual doula the billing provider is the doula, and the line names no other: N37. Until the send the line names the doula the Visit is with now, on a correction too, because a replacement states the whole claim again; a withdrawal names the doula of the version it withdraws. [#4079](https://github.com/markgoho/doula-cloud/issues/4079)"
+      "note": "The sentence is about a group. For an individual doula the billing provider is the doula, and the line names no other: N37. Until the send the line names the doula the Visit is with now, on a correction too, because a replacement states the whole claim again; a withdrawal names the doula of the version it withdraws. [#4079](https://github.com/markgoho/doula-cloud/issues/4079). Whether New York takes a replacement that names another doula is not settled: [GB] has a claim with an \"incorrect beneficiary or provider identification (ID) number\", which \"cannot be corrected by an adjustment and must be voided\", and does not say whether that is the billing provider alone. Q-EMED-12"
     },
     {
       "id": "N32",
@@ -684,6 +684,24 @@
       "tag": "quoted",
       "scope": "generic",
       "note": "42 CFR 455.410(b) asks the same of every state"
+    },
+    {
+      "id": "N35a",
+      "group": "ny-who",
+      "rule": "A doula who has left the Practice is judged by the enrollment and group on file the day the Membership ended, on the date of service, for a correction, a resend and a first Claim alike",
+      "where": [
+        "programenrollment/programenrollment.go",
+        "claim/departed.go"
+      ],
+      "source": "[OPR], [OSC-72]",
+      "quote": "\"This Provider was Not Certified/Eligible to be Paid For this Procedure/Service on this Date of Service\"; \"Formally remind facilities not to delete affiliations with providers in eMedNY who are no longer affiliated with the facility in order to maintain a record of the affiliation.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "Both sources judge the date of service, and both are about ordering, prescribing, referring and attending providers. Neither names a rendering doula in a group. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-10",
+      "allowed": {
+        "because": "Every source read judges a provider on the date of service, and none says a later departure undoes care already given. Asked in Q-EMED-10.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "N36",
@@ -796,6 +814,24 @@
       "tag": "quoted",
       "scope": "data",
       "note": "Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867), which reverses [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 3. eMedNY has a second edit that this does not cover: \"one edit requires the ETIN and provider combination on a claim to be valid on the date of service\" ([OSC], page 11). One stored date cannot show a gap between two statements: [#4000](https://github.com/markgoho/doula-cloud/issues/4000). Q-EMED-7"
+    },
+    {
+      "id": "N40a",
+      "group": "ny-who",
+      "rule": "A doula who has left the Practice is not held to a current statement; the Claim shows that it was not checked",
+      "where": [
+        "claim/departed.go",
+        "programenrollment/programenrollment.go"
+      ],
+      "source": "[TPG] §3.2",
+      "quote": "\"NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A.\"",
+      "tag": "inferred",
+      "scope": "hardcoded",
+      "note": "The sentence names the billing provider, which for a group is not the doula. No source says what a former member's lapsed statement does to the group's claim. The Practice cannot renew it. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-11",
+      "allowed": {
+        "because": "Refusing would stop every correction for care already given, on a paper the Practice cannot renew. The Claim names what was not checked, and a refusal comes back as a denial that can be read. Asked in Q-EMED-11.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "N41",
@@ -3551,6 +3587,24 @@
       "recordedIn": "[#3919](https://github.com/markgoho/doula-cloud/issues/3919)"
     },
     {
+      "choice": "A Program enrollment marked ended after a Claim was sent warns on its correction and does not stop it: the send checked it, and no end date is on file",
+      "where": [
+        "claim/departed.go"
+      ],
+      "recordedIn": "[#4066](https://github.com/markgoho/doula-cloud/issues/4066)"
+    },
+    {
+      "choice": "A Visit whose day is covered by no Payer DoulaCloud can send to can be removed from its Claim, unless the payer has the Claim or has paid it",
+      "where": [
+        "claim/removevisits.go"
+      ],
+      "recordedIn": "[#4101](https://github.com/markgoho/doula-cloud/issues/4101)",
+      "code": [
+        "claim.MsgNothingToRemove",
+        "claim.MsgWithdrawBeforeRemove"
+      ]
+    },
+    {
       "choice": "The idempotency key is the control number and the version",
       "where": [
         "claim/subscriber.go"
@@ -3877,6 +3931,19 @@
       "title": "audit 2024-S-34",
       "url": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf",
       "detail": "September 25, 2026"
+    },
+    {
+      "key": "OPR",
+      "by": "eMedNY",
+      "title": "OPR providers must revalidate for claims to be paid",
+      "url": "https://www.emedny.org/Notice/OPR_Providers_Must_Revalidate_For_Claims_To_Be_Paid_-_2-16-17.pdf",
+      "detail": "February 16, 2017"
+    },
+    {
+      "key": "OSC-72",
+      "by": "New York State Comptroller",
+      "title": "audit 2019-S-72",
+      "url": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2022-19s72.pdf"
     },
     {
       "key": "x12-CG",

@@ -16,6 +16,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"doula-cloud/api/internal/payerrates"
@@ -206,6 +207,8 @@ func friendly(date string) string {
 }
 
 type facts struct {
+	// hasLeft is true where the doula has no Membership at this Practice now.
+	hasLeft    bool
 	enrollment *Enrollment
 	signedOn   string
 	biller     Biller
@@ -234,7 +237,7 @@ func evaluate(p payerrates.Payer, in facts, on, sentOn string) Readiness {
 	if r, stops := billerReason(p, in); stops {
 		reasons = append(reasons, r)
 	}
-	if r, stops := statementReason(p, in.signedOn, sentOn); stops {
+	if r, stops := statementReason(p, in.signedOn, sentOn); stops && !in.hasLeft {
 		reasons = append(reasons, r)
 	}
 	return Readiness{Ready: len(reasons) == 0, Reasons: nonNil(reasons)}
@@ -275,7 +278,11 @@ var ErrUnknownProgram = errors.New("programenrollment: not a program or plan")
 // one, and, for a payer that asks for a Certification Statement, one that is
 // current on sentOn. It reads the rates file, not the Practice's Payers: #3473 adds the Practice's
 // own Payer enrollment to it.
-func Ready(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID, on, sentOn string) (Readiness, error) {
+//
+// A doula who has left is judged by the enrollment kept when the Membership
+// ended, and not by a Certification Statement, as StatementStops does. npi is
+// the one the Claim names, for a doula whose Staff row holds none any more.
+func Ready(ctx context.Context, tx *sql.Tx, practiceID, staffID, npi, payerID, on, sentOn string) (Readiness, error) {
 	f, err := payerrates.Load()
 	if err != nil {
 		// coverage:ignore reason: the embedded rates file parses at startup, not exercised by unit tests
@@ -285,7 +292,7 @@ func Ready(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID, on, se
 	if !ok {
 		return Readiness{}, ErrUnknownProgram
 	}
-	in, err := loadFacts(ctx, tx, practiceID, staffID, payerID)
+	in, err := loadFacts(ctx, tx, practiceID, staffID, npi, payerID, on)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Readiness{}, err
@@ -293,17 +300,14 @@ func Ready(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID, on, se
 	return evaluate(p, in, on, sentOn), nil
 }
 
-func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID string) (facts, error) {
+func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, staffID, npi, payerID, on string) (facts, error) {
 	in := facts{}
 	err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''), COALESCE(s.npi, '')
-		   FROM practice_memberships pm
-		   JOIN staff s ON s.id = pm.staff_id
-		  WHERE pm.practice_id = $1 AND pm.staff_id = $2`,
-		practiceID, staffID).Scan(&in.signedOn, &in.doulaNPI)
-	if errors.Is(err, sql.ErrNoRows) {
-		return in, nil
-	}
+		`SELECT pm.id IS NULL, COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''), COALESCE(s.npi, $3)
+		   FROM (SELECT $2::uuid AS id) doula
+		   LEFT JOIN staff s ON s.id = doula.id
+		   LEFT JOIN practice_memberships pm ON pm.staff_id = doula.id AND pm.practice_id = $1`,
+		practiceID, staffID, npi).Scan(&in.hasLeft, &in.signedOn, &in.doulaNPI)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return in, fmt.Errorf("programenrollment: read facts: %w", err)
@@ -312,18 +316,43 @@ func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID str
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return in, err
 	}
+	if in.doulaNPI != "" && in.doulaNPI == in.biller.NPI {
+		in.biller.BillsAs = BillsAsIndividual
+	}
 	all, err := loadEnrollments(ctx, tx, practiceID, staffID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return in, err
 	}
-	for i := range all {
-		if all[i].PayerID == payerID {
-			in.enrollment = &all[i]
-		}
+	all = slices.DeleteFunc(all, func(e Enrollment) bool { return e.PayerID != payerID })
+	kept, err := scanEnrollments(ctx, tx, selectKept, practiceID, staffID, payerID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return in, err
 	}
+	in.enrollment = enrollmentOn(append(all, kept...), on)
 	return in, nil
 }
+
+// enrollmentOn is the newest enrollment that answers for a day: one that had
+// started by then, or one recorded as ended. With none, it is the newest.
+func enrollmentOn(newestFirst []Enrollment, on string) *Enrollment {
+	for i, e := range newestFirst {
+		if e.Status == StatusEnded || e.Status == StatusActive && e.EffectiveFrom != "" && e.EffectiveFrom <= on {
+			return &newestFirst[i]
+		}
+	}
+	if len(newestFirst) == 0 {
+		return nil
+	}
+	return &newestFirst[0]
+}
+
+const selectKept = `
+SELECT payer_id, '', status, COALESCE(to_char(effective_from, 'YYYY-MM-DD'), ''), COALESCE(to_char(revalidation_due, 'YYYY-MM-DD'), ''), group_npi
+  FROM departed_program_enrollments
+ WHERE practice_id = $1 AND staff_id = $2 AND payer_id = $3
+ ORDER BY membership_ended_at DESC`
 
 const selectEnrollments = `
 SELECT pe.payer_id, pe.provider_id, pe.status,
@@ -336,7 +365,11 @@ SELECT pe.payer_id, pe.provider_id, pe.status,
  ORDER BY pe.payer_id`
 
 func loadEnrollments(ctx context.Context, tx *sql.Tx, practiceID, staffID string) ([]Enrollment, error) {
-	rows, err := tx.QueryContext(ctx, selectEnrollments, practiceID, staffID)
+	return scanEnrollments(ctx, tx, selectEnrollments, practiceID, staffID)
+}
+
+func scanEnrollments(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]Enrollment, error) {
+	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("programenrollment: list: %w", err)

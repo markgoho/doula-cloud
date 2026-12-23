@@ -33,14 +33,7 @@ SELECT practice_id, $2, position, visit_id, service_date, payer_id, program_id, 
 func RefileHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
-		if refuseRole(w, c.Reader) {
-			return
-		}
-		if !lockClaim(ctx, w, c) {
-			// coverage:ignore reason: lockClaim has written the failure; a failed lock query is not exercised by unit tests
-			return
-		}
-		view, ok := loadForSend(ctx, w, c)
+		view, ok := lockedView(ctx, w, c)
 		if !ok {
 			return
 		}

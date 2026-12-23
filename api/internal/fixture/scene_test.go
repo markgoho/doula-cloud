@@ -180,3 +180,17 @@ func TestScene_DeleteLoginRedactsTheirRow(t *testing.T) {
 		t.Fatal("the login still stands")
 	}
 }
+
+func TestScene_EndMembershipLeavesTheLogin(t *testing.T) {
+	s := fixture.NewScene(t, whoAmI)
+	doula := s.Colleague()
+
+	s.EndMembership(doula)
+
+	if n := testdb.Scalar[int](t, s.DB.Admin, `SELECT count(*) FROM practice_memberships WHERE staff_id = $1`, doula.ID); n != 0 {
+		t.Fatalf("Memberships = %d, want none", n)
+	}
+	if testdb.Scalar[bool](t, s.DB.Admin, `SELECT deleted_at IS NOT NULL FROM staff WHERE id = $1`, doula.ID) {
+		t.Fatal("the login went with the Membership")
+	}
+}

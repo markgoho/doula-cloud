@@ -149,7 +149,6 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 	l := &res.Lines[at]
 	file := payerrates.Must()
 	payer, _ := file.Payer(l.PayerID)
-	date := friendlyDay(l.ServiceDate)
 	if err := checkPayer(ctx, tx, res, v.EngagementID, l, payer); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -169,7 +168,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		return err
 	}
 	if l.ServiceID == serviceBirth && l.AttestedAt == nil && !l.loginDeleted {
-		res.add(CodeBirthAttestationNeeded, l.RenderingName+" has not attested that a licensed practitioner attended the birth on "+date, l.LineID)
+		res.add(CodeBirthAttestationNeeded, l.attestationMissing(), l.LineID)
 	}
 	if by, ok := payer.Filing.TimelyBy(l.ServiceDate); ok {
 		days := daysBetween(today, by)
@@ -179,7 +178,11 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 }
 
 func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result, l *Line, payer payerrates.Payer, today string) error {
-	ready, err := programenrollment.Ready(ctx, tx, practiceID, l.RenderingStaffID, l.PayerID, l.ServiceDate, today)
+	npi := ""
+	if l.RenderingNPI != nil {
+		npi = *l.RenderingNPI
+	}
+	ready, err := programenrollment.Ready(ctx, tx, practiceID, l.RenderingStaffID, npi, l.PayerID, l.ServiceDate, today)
 	switch {
 	case errors.Is(err, programenrollment.ErrUnknownProgram):
 		res.add(CodePayerUnsupported, payer.Name+" is not a program DoulaCloud can send Claims to", l.LineID)
@@ -187,15 +190,10 @@ func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result,
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	default:
-		for _, reason := range ready.Reasons {
-			if reason.Code == programenrollment.ReasonNoDoulaNPI {
-				continue
-			}
-			res.add(codeDoulaPrefix+reason.Code, l.RenderingName+": "+reason.Text, l.LineID)
-		}
+		res.addDoulaReasons(l, payer, ready.Reasons)
 	}
 	if l.RenderingNPI == nil {
-		res.add(CodeRenderingNPIMissing, l.RenderingName+" has no NPI on file. Add it on the Staff account", l.LineID)
+		res.add(CodeRenderingNPIMissing, l.npiMissing(), l.LineID)
 	}
 	return nil
 }

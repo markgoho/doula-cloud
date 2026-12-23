@@ -73,6 +73,8 @@ The per-Practice `removed` membership events still go to `activity`, one per Pra
 
 **Amended, 2026-12-22 ([#4079](https://github.com/markgoho/doula-cloud/issues/4079)):** until a Claim is sent, each line names the Doula the Visit is with, so a Visit moved to another Doula takes that Doula's name, NPI, Program enrollment and Certification Statement, on a correction as well as a first Claim. A correction shows the name the Claim was sent under beside the new one.
 
+**Amended, 2026-12-23 ([#4066](https://github.com/markgoho/doula-cloud/issues/4066)):** a draft for a Visit that a sent Claim already named that Doula on can be sent after the login is deleted, under the name and NPI that Claim was frozen with. This replaces the last sentence of the #4002 amendment for such a Visit: a correction, a denied Claim going again, or a new Claim after a withdrawal repeats what the payer was already told. A Visit never sent is still refused, because its NPI went with the login. When a Membership ends, by an Owner or by a login deletion, `departed_program_enrollments` keeps each Program enrollment's payer, status, dates and group NPI with the Practice and the `staff` id. It does not keep the ID the program gave the Doula, which no Claim carries and which identifies the person.
+
 **Stated limitations — her address survives in three places this act cannot reach.**
 
 - `email_suppressions.address` holds her raw address, and the table carries no `DELETE` grant. That is [ADR-0029](0029-email-suppression-is-address-keyed-and-outbox-wide.md)'s design, outbox-wide and deliberate: a suppression that could be deleted is a suppression that can be forgotten, and mailing someone who bounced or complained is worse than holding the address that proves she did.

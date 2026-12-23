@@ -284,6 +284,10 @@ func insertClaim(ctx context.Context, c staffauth.Call, lines []Line) (string, e
 			return "", wrap(err)
 		}
 	}
+	if err := carryAttestations(ctx, tx, versionID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", err
+	}
 	return claimID, nil
 }
 

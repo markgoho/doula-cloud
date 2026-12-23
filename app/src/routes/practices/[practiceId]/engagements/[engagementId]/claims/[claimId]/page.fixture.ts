@@ -224,10 +224,44 @@ export const correctionMoved: ClaimDraft = {
 	nextPayers: [{ payerId: 'mmc-ny-fidelis', payerName: 'Fidelis Care', serviceDates: ['2027-03-01'], withdrawFirst: true }]
 };
 
+export const noPayerToSend: ClaimDraft = {
+	...notAccepted,
+	lines: [line(1), line(2), line(3, { renderingHasLeft: true })],
+	removable: {
+		visits: [
+			{ serviceDate: '2027-03-01', payerKind: 'tricare' },
+			{ serviceDate: '2027-03-02', payerKind: 'medicaid_ffs', payerName: 'Pennsylvania Medical Assistance' },
+			{ serviceDate: '2027-03-03' }
+		],
+		withdrawFirst: false
+	}
+};
+
+export const departedBirth: ClaimDraft = {
+	...readyDraft,
+	lines: [line(1, { serviceId: 'birth', procedureCode: 'T1033', renderingHasLeft: true })],
+	problems: [
+		{
+			code: 'birth_attestation_missing',
+			text: `${longDoula} is no longer on Staff and did not attest that a licensed practitioner attended the birth on Mar 1, 2027, so it cannot be billed`,
+			lineId: 'line-1',
+			overridable: false
+		}
+	],
+	warnings: [`Certification Statement not checked: ${longDoula} is no longer on Staff`]
+};
+
 export const closed: ClaimDraft = {
 	...notAccepted,
 	lines: [line(1, { nowOnClaimId: 'claim-2' })],
 	claimStatus: { canVoid: false, state: 'closed', label: 'Closed', reason: 'Subscriber ID is not on file', expectedCents: 8437 }
+};
+
+export const closedByRemoval: ClaimDraft = { ...closed, lines: [line(1, { isRemoved: true })] };
+
+export const paidNoPayerToSend: ClaimDraft = {
+	...voidable,
+	removable: { visits: [{ serviceDate: '2027-03-01', payerKind: 'tricare' }], withdrawFirst: true }
 };
 
 export const sendFailed: ClaimDraft = {
@@ -366,9 +400,37 @@ export const fixture: RouteFixture<RouteParameters> = {
 			}
 		},
 		{
+			name: 'The Claim draft screen, no Payer DoulaCloud can send to covers the Visits now',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(noPayerToSend);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a birth by a Doula who has left',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(departedBirth);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
 			name: 'The Claim draft screen, closed',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(closed);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, closed when its Visit was removed',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(closedByRemoval);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, paid and to withdraw before a Visit is removed',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(paidNoPayerToSend);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},
