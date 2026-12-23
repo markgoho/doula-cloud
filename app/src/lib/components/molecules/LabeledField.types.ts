@@ -14,19 +14,10 @@ export interface ControlProperties {
 	width: InputWidth | undefined;
 }
 
-export interface Properties {
+interface Shared {
 	id?: string;
 	label: string;
-	/*
-	 * What the field is for, in the reader's words -- GOV.UK's hint
-	 * text. It sits between the label and the control and is joined to
-	 * the control by aria-describedby, so a screen reader announces the
-	 * question and then the help rather than leaving the help
-	 * unreachable beside it.
-	 */
-	hint?: string;
 	error?: string;
-	orientation?: 'stacked' | 'inline';
 	/*
 	 * How many characters the answer holds, on the scale `TextInput`
 	 * names and argues. This component draws nothing with it: it is
@@ -40,3 +31,23 @@ export interface Properties {
 	isLabelHidden?: boolean;
 	children: Snippet<[ControlProperties]>;
 }
+
+/*
+ * An inline field draws no hint, so it takes none: one passed here once left
+ * aria-describedby naming an element that was not on the page.
+ */
+export type Properties = Shared &
+	(
+		| {
+				orientation?: 'stacked';
+				/*
+				 * What the field is for, in the reader's words -- GOV.UK's hint
+				 * text. It sits between the label and the control and is joined to
+				 * the control by aria-describedby, so a screen reader announces the
+				 * question and then the help rather than leaving the help
+				 * unreachable beside it.
+				 */
+				hint?: string;
+		  }
+		| { orientation: 'inline'; hint?: undefined }
+	);
