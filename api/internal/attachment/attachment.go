@@ -194,6 +194,8 @@ func Grant(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaff
 	return nil
 }
 
+// jscpd:ignore-start -- the two grants share a head and differ in the notice
+
 // GrantOnCall is Grant where the Doula is put on so as to be on call, so the
 // mail says that (#4357).
 func GrantOnCall(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaffID, attachedBy string) error {
@@ -201,6 +203,7 @@ func GrantOnCall(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doul
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
+	// jscpd:ignore-end
 	if err := staffnotice.QueueOnCall(ctx, tx, staffnotice.OnCall{
 		PracticeID:       practiceID,
 		RecipientStaffID: doulaStaffID,
