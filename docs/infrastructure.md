@@ -78,7 +78,7 @@ The restore drill and the storage cost of the transaction logs are recorded on #
 
 ## Log settings ([#4013](https://github.com/markgoho/doula-cloud/issues/4013))
 
-Three settings from the [log review](compliance/log-review.md), risk R-9 in the [risk analysis](compliance/risk-analysis.md). Set in Terraform by PR [#4272](https://github.com/markgoho/doula-cloud/pull/4272); **applied: pending**.
+Three settings from the [log review](compliance/log-review.md), risk R-9 in the [risk analysis](compliance/risk-analysis.md). Set in Terraform by PR [#4272](https://github.com/markgoho/doula-cloud/pull/4272); applied 2026-12-23.
 
 | Setting | Value | What it does |
 | --- | --- | --- |
