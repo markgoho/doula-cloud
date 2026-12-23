@@ -11,13 +11,16 @@
  * same way scripts/testdb-reap.test.ts covers the reaper's main().
  */
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import fs from 'node:fs'; // node-import:ignore: mkdtempSync/rmSync/utimesSync, and mkdirSync without recursive for the lock; Bun has no equivalents
+import fs from 'node:fs'; // node-import:ignore: mkdtempSync/chmodSync/readdirSync/rmSync/utimesSync, and mkdirSync without recursive for the lock; Bun has no equivalents
 import os from 'node:os'; // node-import:ignore: os.tmpdir(); Bun has no tmpdir API
 import path from 'node:path'; // node-import:ignore: path.join; Bun has no path API
 import {
   inspectLock,
   isProcessAlive,
+  nextTicket,
+  resolveLimit,
   STALE_LOCK_MS,
+  ticketsAhead,
   type LockOwner,
   type LockVerdict,
 } from './gate-lock.ts';
@@ -31,6 +34,16 @@ const SCRIPT = path.join(import.meta.dir, 'gate-lock.ts');
 
 const isAlwaysAlive = () => true;
 const isNeverAlive = () => false;
+
+async function until(what: string, isTrue: () => boolean): Promise<void> {
+  const deadline = Date.now() + 45_000;
+  while (!isTrue()) {
+    if (Date.now() > deadline) throw new Error(`never happened: ${what}`);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  }
+}
 
 function owner(pid: number): LockOwner {
   return { pid, label: 'some-worktree', startedAtMs: 0 };
@@ -95,6 +108,40 @@ describe('isProcessAlive', () => {
   test('treats a nonsense pid as alive, because the age gate clears it and assuming dead would run two gates at once', () => {
     expect(isProcessAlive(0)).toBe(true);
     expect(isProcessAlive(NaN)).toBe(true);
+  });
+});
+
+describe('the queue order', () => {
+  test('numbers a ticket one past the highest present, ignoring names that are not tickets', () => {
+    expect(nextTicket([], 42).name).toBe('1-42');
+    expect(
+      nextTicket(['9-1', '10-2', 'junk', '99-', '50-x', '9'.repeat(30)], 42)
+        .name
+    ).toBe('11-42');
+  });
+
+  test('puts two waiters that drew the same number in one agreed order', () => {
+    const low = nextTicket(['4-1'], 100);
+    const high = nextTicket(['4-1'], 200);
+    const names = [low.name, high.name];
+    expect(ticketsAhead(names, low)).toEqual([]);
+    expect(ticketsAhead(names, high)).toEqual([low]);
+  });
+
+  test('orders by number, not by text', () => {
+    const own = nextTicket(['10-1'], 5);
+    expect(ticketsAhead(['10-1', '9-3', own.name], own)).toMatchObject([
+      { order: 9 },
+      { order: 10 },
+    ]);
+  });
+});
+
+describe('resolveLimit', () => {
+  test('takes a positive whole number and falls back to one for anything else', () => {
+    expect(resolveLimit('2')).toBe(2);
+    for (const value of ['', '0', '-1', '1.5', 'many'])
+      expect(resolveLimit(value)).toBe(1);
   });
 });
 
@@ -461,6 +508,177 @@ describe('the wrapper', () => {
     expect(fs.existsSync(lockDirectory)).toBe(false);
     expect(fs.existsSync(journal)).toBe(false);
   }, 30_000);
+
+  /*
+   * The queue (#4042). Every wait below is on a condition, never on a
+   * fixed time, so a loaded machine makes these slower and not red. A
+   * waiter counts as having arrived once its ticket is on disk.
+   */
+  const queued = () => fs.readdirSync(`${lockDirectory}.queue`);
+  const ticketOf = (child: { pid: number }) =>
+    fs.existsSync(`${lockDirectory}.queue`)
+      ? queued().find((name) => name.endsWith(`-${child.pid}`))
+      : undefined;
+
+  // A holder that never queued, as one running an older copy of the
+  // script is.
+  function holdLock(): void {
+    fs.mkdirSync(lockDirectory);
+    fs.writeFileSync(
+      path.join(lockDirectory, 'owner.json'),
+      JSON.stringify({
+        pid: process.pid,
+        label: 'holder',
+        startedAtMs: Date.now(),
+      })
+    );
+  }
+  const freeLock = () => fs.rmSync(lockDirectory, { recursive: true });
+
+  function startRun(
+    name: string,
+    environment: Record<string, string> = {},
+    script = 'echo "$0" >> "$1"'
+  ) {
+    return Bun.spawn(['bun', SCRIPT, '--', 'sh', '-c', script, name, journal], {
+      stdin: 'ignore',
+      stdout: 'ignore',
+      stderr: 'pipe',
+      env: { ...process.env, GATE_LOCK_DIR: lockDirectory, ...environment },
+    });
+  }
+
+  const started = () => (fs.existsSync(journal) ? journalLines() : []);
+  const finish = (name: string) => fs.writeFileSync(`${journal}.${name}`, '');
+
+  async function startWaiter(
+    name: string,
+    environment?: Record<string, string>
+  ) {
+    const child = startRun(name, environment);
+    await until(`${name} has a ticket`, () => ticketOf(child) !== undefined);
+    return child;
+  }
+
+  test('serves waiters in the order they arrived, and says how many are ahead', async () => {
+    holdLock();
+    const waiters = [];
+    for (const name of ['first', 'second', 'third', 'fourth'])
+      waiters.push(await startWaiter(name));
+    freeLock();
+
+    const codes = await Promise.all(waiters.map((child) => child.exited));
+    expect(codes).toEqual([0, 0, 0, 0]);
+    expect(journalLines()).toEqual(['first', 'second', 'third', 'fourth']);
+    expect(queued()).toEqual([]);
+
+    const notices = await Promise.all(
+      waiters.map((child) => new Response(child.stderr).text())
+    );
+    expect(notices[0]).toContain('This push is next.');
+    expect(notices[3]).toContain('3 ahead of this push in the queue.');
+  }, 60_000);
+
+  test('passes over a waiter that was killed', async () => {
+    holdLock();
+    const killed = await startWaiter('killed');
+    const next = await startWaiter('next');
+    killed.kill('SIGKILL');
+    await killed.exited;
+
+    await until(
+      'the dead ticket is cleared while the lock is held',
+      () => ticketOf(killed) === undefined
+    );
+    freeLock();
+    expect(await next.exited).toBe(0);
+    expect(journalLines()).toEqual(['next']);
+  }, 60_000);
+
+  test.each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)(
+    'a waiter interrupted by %s takes its own ticket with it',
+    async (signal) => {
+      holdLock();
+      const child = await startWaiter('interrupted');
+      child.kill(signal);
+      expect(await child.exited).toBe(1);
+
+      expect(queued()).toEqual([]);
+      expect(fs.existsSync(lockDirectory)).toBe(true);
+      expect(fs.existsSync(journal)).toBe(false);
+    },
+    60_000
+  );
+
+  // What a reused pid looks like: the ticket's process is alive (it is
+  // this one) and will never take its turn.
+  test('removes a ticket whose live process leaves a free lock untaken', async () => {
+    fs.mkdirSync(`${lockDirectory}.queue`);
+    fs.writeFileSync(
+      path.join(`${lockDirectory}.queue`, `1-${process.pid}`),
+      ''
+    );
+    const result = await runMarker({ GATE_LOCK_TURN_GRACE_MS: '200' });
+    expect(result.exitCode).toBe(0);
+    expect(queued()).toEqual([]);
+  }, 60_000);
+
+  test('takes the same place again when its ticket is removed under it', async () => {
+    holdLock();
+    const child = await startWaiter('evicted');
+    const ticket = ticketOf(child) ?? '';
+    fs.rmSync(path.join(`${lockDirectory}.queue`, ticket));
+    await until('the ticket is back', () => ticketOf(child) === ticket);
+    freeLock();
+    expect(await child.exited).toBe(0);
+  }, 60_000);
+
+  test('waits for the lock without a queue when the queue cannot be created', async () => {
+    fs.writeFileSync(`${lockDirectory}.queue`, 'not a directory');
+    const results = await Promise.all([runMarker(), runMarker()]);
+    expect(results.map((r) => r.exitCode)).toEqual([0, 0]);
+    expect(results[0].stderr).toContain('without a place in the queue');
+    expect(journalLines().map((line) => line.split(' ', 1)[0])).toEqual([
+      'start',
+      'end',
+      'start',
+      'end',
+    ]);
+  }, 60_000);
+
+  test('waits for the lock without a queue when the queue breaks under it', async () => {
+    holdLock();
+    const child = await startWaiter('stranded');
+    fs.chmodSync(`${lockDirectory}.queue`, 0);
+    freeLock();
+    const code = await child.exited;
+    fs.chmodSync(`${lockDirectory}.queue`, 0o700);
+    expect(code).toBe(0);
+    expect(journalLines()).toEqual(['stranded']);
+    expect(await new Response(child.stderr).text()).toContain(
+      'without a place in the queue'
+    );
+  }, 60_000);
+
+  test('grants two slots in order when the limit is two', async () => {
+    const two = { GATE_LOCK_LIMIT: '2' };
+    const untilReleased =
+      'echo "$0" >> "$1"; while [ ! -e "$1.$0" ]; do sleep 0.05; done';
+
+    const first = startRun('first', two, untilReleased);
+    await until('first runs', () => started().length === 1);
+    const second = startRun('second', two, untilReleased);
+    await until('second runs beside it', () => started().length === 2);
+    const third = await startWaiter('third', two);
+    const fourth = await startWaiter('fourth', two);
+    expect(started()).toEqual(['first', 'second']);
+
+    finish('second');
+    await Promise.all([second.exited, third.exited, fourth.exited]);
+    expect(started()).toEqual(['first', 'second', 'third', 'fourth']);
+    finish('first');
+    expect(await first.exited).toBe(0);
+  }, 60_000);
 
   test('refuses an empty command rather than silently succeeding', async () => {
     const result = await invoke([]);

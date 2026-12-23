@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // Machine-wide admission control for the heavy step of
-// `scripts/hooks/pre-commit` (#936). Wraps a command in an exclusive
-// lock so that only one session at a time runs it:
+// `scripts/hooks/pre-push` (#936). Wraps a command in an exclusive
+// lock so that only one session at a time runs it, first come, first
+// served (#4042):
 //
 //   bun scripts/gate-lock.ts -- bun run --cwd app test:unit:coverage
 //
@@ -27,7 +28,7 @@
 // unit testing; the fail-open paths are exercised as a subprocess, the
 // same way scripts/testdb-reap.test.ts covers .claude/hooks/testdb-reap.ts.
 
-import fs from 'node:fs'; // node-import:ignore: mkdirSync (atomic EEXIST test-and-set), renameSync, rmSync, utimesSync, statSync; Bun has no equivalents
+import fs from 'node:fs'; // node-import:ignore: mkdirSync (atomic EEXIST test-and-set), readdirSync, renameSync, rmSync, utimesSync, statSync; Bun has no equivalents
 import path from 'node:path'; // node-import:ignore: path.join/resolve/dirname/basename; Bun has no path API
 import { runOrThrow } from '../.claude/hooks/run.ts';
 
@@ -59,6 +60,18 @@ const HEARTBEAT_MS = Number(process.env.GATE_LOCK_HEARTBEAT_MS) || 5 * 1000;
 // than hung.
 const POLL_INTERVAL_MS = 500;
 const WAIT_NOTICE_INTERVAL_MS = 15 * 1000;
+
+// How many runs may be under way at once. The measurements behind the
+// number are in docs/testing/gates.md; GATE_LOCK_LIMIT overrides it.
+const MAX_CONCURRENT_RUNS = 1;
+const LIMIT_ENV_VAR = 'GATE_LOCK_LIMIT';
+
+// How long the waiter at the head of the queue may leave a free lock
+// untaken before the waiter behind it removes its ticket. A live head
+// takes a free lock within one poll, so this only ever fires on a ticket
+// the pid check cannot clear: a killed waiter whose pid was reused, or a
+// suspended process. Settable from the environment as a test seam only.
+const TURN_GRACE_MS = Number(process.env.GATE_LOCK_TURN_GRACE_MS) || 30 * 1000;
 
 const LOCK_DIR_NAME = 'pre-commit-gate.lock';
 const OWNER_FILE_NAME = 'owner.json';
@@ -149,6 +162,116 @@ export function resolveLockDirectory(): string {
     path.resolve(git('rev-parse', '--git-common-dir')),
     LOCK_DIR_NAME
   );
+}
+
+export function resolveLimit(value = process.env[LIMIT_ENV_VAR]): number {
+  const limit = Number(value);
+  return Number.isSafeInteger(limit) && limit > 0 ? limit : MAX_CONCURRENT_RUNS;
+}
+
+// The first slot keeps the lock's original path, so a process running an
+// older copy of this script contends for it and can never be the run
+// that takes the total past the limit.
+const slotDirectories = (lockDirectory: string, limit: number): string[] =>
+  Array.from({ length: limit }, (_, index) =>
+    index === 0 ? lockDirectory : `${lockDirectory}-${index + 1}`
+  );
+
+/*
+ * The queue (#4042) decides who may TRY for the lock; the lock's own
+ * mkdir still decides who gets it. A queue that is wrong in any way can
+ * therefore cost a waiter its turn, but can never start two runs.
+ *
+ * A ticket is an empty file named `<number>-<pid>`, numbered one past the
+ * highest ticket present. Everything is in the name, so there is no
+ * half-written or malformed content to handle, and no clock is read, so
+ * a clock step cannot reorder the line. Two waiters that arrive together
+ * can draw the same number, and the pid settles which is first. Any later
+ * arrival sees both and draws a higher one.
+ */
+export interface Ticket {
+  name: string;
+  order: number;
+  pid: number;
+}
+
+const compareTickets = (a: Ticket, b: Ticket): number =>
+  a.order - b.order || a.pid - b.pid;
+
+function parseTickets(names: string[]): Ticket[] {
+  return names.flatMap((name) => {
+    const [, order, pid] = (/^(\d+)-(\d+)$/.exec(name) ?? []).map(Number);
+    return Number.isSafeInteger(order) && Number.isSafeInteger(pid)
+      ? [{ name, order: order as number, pid: pid as number }]
+      : [];
+  });
+}
+
+export function nextTicket(names: string[], pid: number): Ticket {
+  const highest = Math.max(0, ...parseTickets(names).map((t) => t.order));
+  const order = highest + 1;
+  return { name: `${order}-${pid}`, order, pid };
+}
+
+export function ticketsAhead(names: string[], own: Ticket): Ticket[] {
+  return parseTickets(names)
+    .filter((ticket) => compareTickets(ticket, own) < 0)
+    .toSorted(compareTickets);
+}
+
+interface Queue {
+  // How many live waiters are ahead. Throws when the queue is unusable.
+  countAhead: (isLockFree: boolean) => number;
+  leave: () => void;
+}
+
+function joinQueue(queueDirectory: string): Queue {
+  const list = (): string[] => {
+    fs.mkdirSync(queueDirectory, { recursive: true });
+    return fs.readdirSync(queueDirectory);
+  };
+  const remove = (name: string) =>
+    fs.rmSync(path.join(queueDirectory, name), { force: true });
+
+  const own = nextTicket(list(), process.pid);
+  const takePlace = () =>
+    fs.writeFileSync(path.join(queueDirectory, own.name), '');
+  takePlace();
+
+  let head = '';
+  let headIdleSinceMs = 0;
+  return {
+    countAhead(isLockFree) {
+      const names = list();
+      // Removed while this process was suspended, or by hand. The same
+      // name is the same place in line.
+      if (!names.includes(own.name)) takePlace();
+
+      const ahead = ticketsAhead(names, own).filter((ticket) => {
+        if (isProcessAlive(ticket.pid)) return true;
+        remove(ticket.name);
+        return false;
+      });
+
+      const currentHead = ahead[0]?.name ?? '';
+      const now = performance.now();
+      if (!isLockFree || currentHead !== head) {
+        head = currentHead;
+        headIdleSinceMs = now;
+      } else if (head && now - headIdleSinceMs > TURN_GRACE_MS) {
+        remove(head);
+        ahead.shift();
+      }
+      return ahead.length;
+    },
+    leave() {
+      try {
+        remove(own.name);
+      } catch {
+        // The next waiter clears it, by pid or by TURN_GRACE_MS.
+      }
+    },
+  };
 }
 
 function readOwner(lockDirectory: string): LockOwner | null {
@@ -258,57 +381,113 @@ const sleep = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
-// Blocks until the lock is ours. Throws only on something genuinely
-// unexpected, which main() turns into an unlocked run.
-async function acquire(
-  lockDirectory: string,
+interface Slot {
+  directory: string;
+  owner: LockOwner | null;
+  sinceHeartbeatMs: number;
+  verdict: LockVerdict | { action: 'take' };
+}
+
+function inspectSlot(directory: string): Slot {
+  let sinceHeartbeatMs: number;
+  try {
+    sinceHeartbeatMs = Date.now() - fs.statSync(directory).mtimeMs;
+  } catch {
+    // Not held. If the path is unusable instead, the mkdir says so.
+    return {
+      directory,
+      owner: null,
+      sinceHeartbeatMs: 0,
+      verdict: { action: 'take' },
+    };
+  }
+  const owner = readOwner(directory);
+  return {
+    directory,
+    owner,
+    sinceHeartbeatMs,
+    verdict: inspectLock(sinceHeartbeatMs, owner, isProcessAlive),
+  };
+}
+
+function hasTaken(
+  { directory, verdict }: Slot,
   notify: (message: string) => void
-): Promise<void> {
+): boolean {
+  if (verdict.action === 'wait') return false;
+  if (verdict.action === 'reclaim') {
+    try {
+      reclaim(directory);
+    } catch (error) {
+      // ENOENT: another waiter reclaimed it first. Anything else would
+      // fail the same way on every poll, so it ends the wait instead.
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      throw error;
+    }
+    notify(`gate-lock: reclaimed a stale lock (${verdict.reason})`);
+  }
+  return hasAcquired(directory);
+}
+
+function describeWait(slots: Slot[], ahead: number | null): string {
+  // How long the holder has been *running*, which is what a person
+  // waiting wants to know -- the mtime answers "when was the last
+  // heartbeat", so it cannot serve here.
+  const runs = slots
+    .filter((slot) => slot.verdict.action === 'wait')
+    .map(({ owner, sinceHeartbeatMs }) => {
+      const who = owner
+        ? `${owner.label} (pid ${owner.pid})`
+        : 'another session';
+      const heldMs = owner ? Date.now() - owner.startedAtMs : sinceHeartbeatMs;
+      return `${who}'s test run, running for ${Math.round(heldMs / 1000)}s`;
+    });
+  const holder = runs.join(' and ') || "another session's test run";
+  let place = 'The queue is unavailable, so the next turn goes to anyone.';
+  if (ahead === 0) place = 'This push is next.';
+  else if (ahead !== null) place = `${ahead} ahead of this push in the queue.`;
+  return `gate-lock: waiting on ${holder}. ${place} Nothing is hung. Set ${SKIP_ENV_VAR}=1 to skip the lock.`;
+}
+
+// Blocks until a slot is ours and returns its directory. Throws only on
+// something genuinely unexpected, which main() turns into an unlocked
+// run. Without a queue, whoever polls first after a release wins.
+async function acquire(
+  lockDirectories: string[],
+  joined: Queue | null,
+  notify: (message: string) => void
+): Promise<string> {
+  let queue = joined;
   let announcedAtMs = 0;
   for (;;) {
-    if (hasAcquired(lockDirectory)) {
-      if (POST_ACQUIRE_DELAY_MS > 0) await sleep(POST_ACQUIRE_DELAY_MS);
-      return;
+    const slots = lockDirectories.map((directory) => inspectSlot(directory));
+    let ahead: number | null = null;
+    try {
+      ahead =
+        queue?.countAhead(slots.some((s) => s.verdict.action !== 'wait')) ??
+        null;
+    } catch (error) {
+      notify(
+        `gate-lock: waiting without a place in the queue (${(error as Error).message})`
+      );
+      queue?.leave();
+      queue = null;
     }
 
-    let sinceHeartbeatMs: number;
-    try {
-      sinceHeartbeatMs = Date.now() - fs.statSync(lockDirectory).mtimeMs;
-    } catch {
-      // Vanished between the mkdir and the stat. Retry, but never
-      // in a tight spin -- this runs on the machine the lock exists
-      // to relieve.
-      await sleep(POLL_INTERVAL_MS);
-      continue;
-    }
-    const owner = readOwner(lockDirectory);
-    const verdict = inspectLock(sinceHeartbeatMs, owner, isProcessAlive);
-    if (verdict.action === 'reclaim') {
-      try {
-        reclaim(lockDirectory);
-        notify(`gate-lock: reclaimed a stale lock (${verdict.reason})`);
-        continue; // straight back to mkdir: the lock is free now
-      } catch {
-        // Another waiter reclaimed it first.
+    // Only the head tries, on every slot, so two slots are still granted
+    // in order.
+    if (ahead === null || ahead === 0) {
+      const taken = slots.find((slot) => hasTaken(slot, notify));
+      if (taken) {
+        queue?.leave();
+        if (POST_ACQUIRE_DELAY_MS > 0) await sleep(POST_ACQUIRE_DELAY_MS);
+        return taken.directory;
       }
-      await sleep(POLL_INTERVAL_MS);
-      continue;
     }
 
     const now = Date.now();
     if (now - announcedAtMs >= WAIT_NOTICE_INTERVAL_MS) {
-      // How long the holder has been *running*, which is what a
-      // person waiting wants to know -- the mtime now answers "when
-      // was the last heartbeat", so it cannot serve here.
-      const held = Math.round(
-        (owner ? now - owner.startedAtMs : sinceHeartbeatMs) / 1000
-      );
-      const who = owner
-        ? `${owner.label} (pid ${owner.pid})`
-        : 'another session';
-      notify(
-        `gate-lock: waiting on ${who}'s test run, running for ${held}s. Nothing is hung. Set ${SKIP_ENV_VAR}=1 to skip the lock.`
-      );
+      notify(describeWait(slots, ahead));
       announcedAtMs = now;
     }
     await sleep(POLL_INTERVAL_MS);
@@ -340,18 +519,23 @@ async function runCommand(
   const forward = (signal: NodeJS.Signals) => () => child.kill(signal);
   const onInt = forward('SIGINT');
   const onTerm = forward('SIGTERM');
+  const onHup = forward('SIGHUP');
   process.on('SIGINT', onInt);
   process.on('SIGTERM', onTerm);
+  process.on('SIGHUP', onHup);
   try {
     const code = await child.exited;
     return child.signalCode ? 1 : code;
   } finally {
     process.off('SIGINT', onInt);
     process.off('SIGTERM', onTerm);
+    process.off('SIGHUP', onHup);
   }
 }
 
 function doNothing(): void {}
+
+const notify = (message: string): void => console.error(message);
 
 async function main(argv: string[]): Promise<number> {
   const command = argv[0] === '--' ? argv.slice(1) : argv;
@@ -381,7 +565,8 @@ async function main(argv: string[]): Promise<number> {
    * WAITING on someone else's lock (not holding one at all). That is
    * safe by construction: `release()` only removes a lock directory
    * whose owner file names our own pid, so on any lock we do not
-   * actually hold it is a no-op.
+   * actually hold it is a no-op. Leaving the queue is what an interrupted
+   * waiter does need, so its place is given up at once.
    *
    * Once we do hold the lock, the release stands aside as soon as a
    * child exists -- `runCommand`'s own forwarder kills the child, the
@@ -390,42 +575,56 @@ async function main(argv: string[]): Promise<number> {
    * so the window is covered from the moment we start trying to acquire,
    * not only once we succeed.
    */
-  let lockDirectory = '';
+  let lockDirectories: string[] = [];
+  let queue: Queue | null = null;
   let stopHeartbeat: () => void = doNothing;
   let hasChild = false;
   const releaseOnSignal = () => {
     if (hasChild) return;
     stopHeartbeat();
-    if (lockDirectory) release(lockDirectory);
+    queue?.leave();
+    for (const directory of lockDirectories) release(directory);
     process.exit(1);
   };
   const arm = () => {
     process.on('SIGINT', releaseOnSignal);
     process.on('SIGTERM', releaseOnSignal);
+    process.on('SIGHUP', releaseOnSignal);
   };
   const unarm = () => {
     process.off('SIGINT', releaseOnSignal);
     process.off('SIGTERM', releaseOnSignal);
+    process.off('SIGHUP', releaseOnSignal);
   };
   arm();
 
+  let held: string;
   try {
-    lockDirectory = resolveLockDirectory();
+    const lockDirectory = resolveLockDirectory();
+    lockDirectories = slotDirectories(lockDirectory, resolveLimit());
     fs.mkdirSync(path.dirname(lockDirectory), { recursive: true });
-    await acquire(lockDirectory, (message) => console.error(message));
+    try {
+      queue = joinQueue(`${lockDirectory}.queue`);
+    } catch (error) {
+      notify(
+        `gate-lock: waiting without a place in the queue (${(error as Error).message})`
+      );
+    }
+    held = await acquire(lockDirectories, queue, notify);
   } catch (error) {
     // No git dir, an unwritable parent, a lock directory we cannot
     // reason about -- none of it may stop a commit. Say so and run,
     // and hand the signal back to `runCommand`'s own forwarders rather
     // than double-handling it.
     unarm();
+    queue?.leave();
     console.error(
       `gate-lock: running without the lock (${(error as Error).message})`
     );
     return runCommand(command);
   }
 
-  stopHeartbeat = startHeartbeat(lockDirectory);
+  stopHeartbeat = startHeartbeat(held);
 
   try {
     if (PRE_SPAWN_DELAY_MS > 0) {
@@ -435,7 +634,7 @@ async function main(argv: string[]): Promise<number> {
   } finally {
     unarm();
     stopHeartbeat();
-    release(lockDirectory);
+    release(held);
   }
 }
 
