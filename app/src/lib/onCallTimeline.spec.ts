@@ -46,6 +46,8 @@ const away = (staffId: string, staffName: string, startsAt: string, endsAt: stri
 const held = (staffId: string, name: string, engagementId: string) =>
 	windowRow({ engagementId, tonight: { holders: [{ staffId, name }], isNobody: false } });
 
+const order = (windows: RosterWindow[]) => tonightOf(roster(windows)).covered.map(({ row }) => row.engagementId);
+
 describe('who is on call tonight', () => {
 	it('gives one row to each birth, by Client, with every Doula on it and the gaps apart', () => {
 		const rowan = { staffId: 'rowan', name: 'Rowan Petrosyan' };
@@ -84,6 +86,13 @@ describe('who is on call tonight', () => {
 			['Millie Boyd', 'a']
 		]);
 		expect(tonightOf(undefined)).toEqual({ covered: [], nobody: [] });
+	});
+
+	it('keeps two Clients of one name in the same order, whichever way they arrive', () => {
+		const births = [held('a', 'Ana First', 'eng-2'), held('a', 'Ana First', 'eng-1')];
+
+		expect(order(births)).toEqual(['eng-1', 'eng-2']);
+		expect(order(births.toReversed())).toEqual(['eng-1', 'eng-2']);
 	});
 });
 
