@@ -81,7 +81,7 @@ resource "google_cloud_run_v2_service" "doula_api" {
       managed-by            = "github-actions"
       stripe-account-secret = "v2"
     }
-    max_instance_request_concurrency = 8
+    max_instance_request_concurrency = 80
     revision                         = null
     # #1051. This was `850855848778-compute@developer.gserviceaccount.com`,
     # the Google-created default compute account, which held project
