@@ -253,7 +253,7 @@ describe('the days written on a bar', () => {
 	});
 
 	it.each([
-		['the way to fill it', 'away', { ...solo, verb: 'Find a backup' }, ['Find a backup, Jan 10', 'Away Jan 10', 'Jan 10']],
+		['the way to fill it', 'away', { ...solo, verb: 'Find a backup' }, ['Find a backup, Jan 10', 'Find a backup']],
 		['the only Doula’s time away', 'away', solo, ['Away Jan 10', 'Jan 10']],
 		['nobody on call', 'away', words, ['Nobody on call Jan 10', 'Nobody Jan 10', 'Jan 10']]
 	])('words a gap by %s', (_case, kind, how, labels) => {

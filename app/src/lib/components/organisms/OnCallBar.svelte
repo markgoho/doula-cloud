@@ -38,10 +38,6 @@
 	 * reader. The due date is the pin alone (`isPinOnly`), its words in the
 	 * group's name and a key under the list, and a label that would sit under
 	 * the pin starts after it.
-	 *
-	 * Every stretch and gap has its days in sight: on it, or in a line under the
-	 * bar. Where a way to change the days is passed (`changeDaysHref`), a
-	 * stretch with 24px to press is the link there, drawn with a pencil.
 	 */
 	interface Properties {
 		name: string;
@@ -318,7 +314,6 @@
 			display: flex;
 			flex: none;
 			margin-inline-start: auto;
-			/* A patch of the stretch's own color, so a pattern does not run through the drawing. */
 			border-radius: var(--space-1);
 			background-color: var(--segment-bg);
 		}

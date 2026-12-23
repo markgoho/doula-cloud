@@ -386,10 +386,9 @@ What a segment may have written on it, longest first. Where there are several Do
 export function segmentLabels(segment: BarSegment, segments: readonly BarSegment[], options: WordsOptions & { verb?: string }): string[] {
 	const dates = segmentDates(segment, options.from);
 	if (isHole(segment)) {
-		const isAway = options.isSolo && segment.kind === 'away';
-		const short = `${isAway ? 'Away' : 'Nobody'} ${dates}`;
-		if (options.verb) return [`${options.verb}, ${dates}`, short, dates];
-		return isAway ? [short, dates] : [`Nobody on call ${dates}`, short, dates];
+		if (options.verb) return [`${options.verb}, ${dates}`, options.verb];
+		if (options.isSolo && segment.kind === 'away') return [`Away ${dates}`, dates];
+		return [`Nobody on call ${dates}`, `Nobody ${dates}`, dates];
 	}
 	if (options.isSolo) return [`On call ${dates}`, dates];
 	const names = stretchNames(segment, segments);
