@@ -410,6 +410,20 @@ describe('apiFetch', () => {
 	});
 });
 
+/**
+A Practice page in a document that has held no session: `/api/session`
+answers with answer, and every other read is refused.
+*/
+function onPracticePageRefused(answer: () => Response) {
+	goto.mockReset();
+	forgetSessionHeld();
+	vi.stubGlobal('location', { pathname: '/practices/prac-1', search: '', hash: '' });
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url: string) => (url === '/api/session' ? answer() : new Response(undefined, { status: 401 })))
+	);
+}
+
 describe('probeSession', () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
@@ -439,15 +453,7 @@ describe('probeSession', () => {
 		['staff', '/login?sessionEnded=true&returnTo=%2Fpractices%2Fprac-1'],
 		['client', '/login?sessionEnded=true&returnTo=%2Fpractices%2Fprac-1']
 	])('after %s, a refused read goes to %s', async (signedInAs, login) => {
-		goto.mockReset();
-		forgetSessionHeld();
-		vi.stubGlobal('location', { pathname: '/practices/prac-1', search: '', hash: '' });
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async (url: string) =>
-				url === '/api/session' ? Response.json({ signedInAs }) : new Response(undefined, { status: 401 })
-			)
-		);
+		onPracticePageRefused(() => Response.json({ signedInAs }));
 
 		await probeSession('GET /api/session');
 		await apiFetchWithSession('/api/practices/prac-1/session');
@@ -456,13 +462,7 @@ describe('probeSession', () => {
 	});
 
 	it('counts signing in as a session held, though it shares that path', async () => {
-		goto.mockReset();
-		forgetSessionHeld();
-		vi.stubGlobal('location', { pathname: '/practices/prac-1', search: '', hash: '' });
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async (url: string) => new Response(undefined, { status: url === '/api/session' ? 201 : 401 }))
-		);
+		onPracticePageRefused(() => new Response(undefined, { status: 201 }));
 
 		await apiFetch('/api/session', { method: 'POST' });
 		await apiFetchWithSession('/api/practices/prac-1/session');
