@@ -174,7 +174,7 @@ describe('OnCallBar', () => {
 		it('leaves the Doula with the most days plain, and gives everybody else a pattern', async () => {
 			await setup({ isSolo: false, source: { ...source, gaps: [], doulas: [{ ...maya, from: '2027-01-17' }] } });
 
-			const line = page.getByText('Maya Okonkwo Jan 17 to Jan 18', { exact: true });
+			const line = page.getByText('Maya Okonkwo Jan 17 to 18', { exact: true });
 			await expect.element(line).toBeVisible();
 			expect(patternOf(line.element().previousElementSibling!)).toBe('none');
 		});

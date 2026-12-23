@@ -78,9 +78,13 @@ January 2027, so the page asks for nothing else.
 			On the On call screen, you can each see who's on call tonight and whose days come next.
 		</p>
 		<p>
-			Each doula gets one stretch of days on a birth, so the two of you can't alternate nights or
-			weeks. If one night doesn't work for you, record it with Add time away and pick the other doula
-			to cover.
+			The two of you can also alternate nights or weeks. An owner or an admin picks who goes first,
+			and DoulaCloud fills in the days to the end of the window. Any of those days can be changed,
+			before saving or later. A night is one calendar day, midnight to midnight.
+		</p>
+		<p>
+			If one night doesn't work for you, record it with Add time away and pick the other doula to
+			cover.
 		</p>
 	</PageSection>
 

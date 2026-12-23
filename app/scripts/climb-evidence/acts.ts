@@ -491,7 +491,7 @@ function probes3b(): Probe[] {
 		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Put another Doula on this birth') },
 		{ key: 'Add time away', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Add time away') },
 		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Change when .* cannot be reached/) },
-		{ key: 'Change days', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Change days/) },
+		{ key: 'Change days', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'link', /^Change days/) },
 		{ key: 'gap Clear', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Clear /), shot: '5a-clear' },
 		{ key: 'Birth outcome correction (Jamie)', reader: 'renata', client: 'Jamie Bishop', pane: 'birth-outcome', opener: (s) => inSection(b(s), 'birth-outcome', 'button', 'Correct what was recorded') },
 		{ key: 'Change the Draft Contract (Odalys)', reader: 'renata', client: 'Odalys Reyes', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Change the Draft Contract') },
@@ -1491,7 +1491,7 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		{ act: 'Ask an Owner or Admin to void this Contract', drawnPattern: /^contract: Ask an Owner or Admin to void/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/contract/void-request`, body: { reason: 'x'.repeat(121) } },
 		{ act: 'Add time away for Marisol', drawnPattern: /^on-call: Add time away for/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: marisolId, ...badTimes } },
 		{ act: "Change or Clear Marisol's time a Doula cannot be reached", drawnPattern: /^on-call: (Change|Clear) when .*cannot be reached/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/coverage-gaps/${marisolGap?.id}`, body: { staffId: marisolId, ...badTimes } },
-		{ act: 'Change days', drawnPattern: /^on-call: Change days/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/attachments/${lenaId}/on-call`, body: { from: 'not-a-date' } },
+		{ act: 'Change days', drawnPattern: /^on-call: Change days/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/on-call-days`, body: { doulas: [{ staffId: lenaId, stretches: [{ from: 'not-a-date' }] }] } },
 		{ act: 'Reassign a Visit to Marisol', drawnPattern: /^visits: Reassign/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}`, body: { staffId: marisolId } },
 		{ act: 'Void this Contract', drawnPattern: /^contract: Void this Contract/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/contract/void`, body: {} },
 		{ act: 'Change the care phase', drawnPattern: /^header: End care/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/status`, body: { status: 'not-a-status' } }

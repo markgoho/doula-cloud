@@ -25,6 +25,7 @@ import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, form
 import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
 import { formatAmount } from './invoice.js';
+import { listWords, storedWords } from './onCallDays.js';
 import { onCallStartWords, type OnCallStart } from './onCallRule.js';
 import { employmentTypeLabel, roleLabel } from './roles.js';
 
@@ -412,13 +413,21 @@ function urgentCall(phone: unknown, line: unknown): string {
 const NOTICES: Record<string, string> = { raised: 'New Invoice', payment_received: 'Payment received' };
 
 function onCallDays(values: Record<string, unknown>, zone: string): string {
-	const { from, to } = (values.after ?? {}) as { from?: unknown; to?: unknown };
+	const stretches = (Array.isArray(values.after) ? values.after : []) as { from?: string; to?: string }[];
+	if (stretches.length > 1) {
+		const isWhole = (each: { from?: string; to?: string }): each is { from: string; to: string } => Boolean(each.from && each.to);
+		const whole = stretches.filter((each) => isWhole(each));
+		return whole.length === stretches.length
+			? listWords(whole.map(({ from, to }) => ({ start: from, end: to })))
+			: stretches.map((each) => storedWords(each)).join(', ');
+	}
+	const [{ from, to } = {}] = stretches;
 	const day = (value: unknown) => text(value) && formatCalendarDayThisYear(value as string, zone);
 	const first = day(from);
 	const last = day(to);
 	if (first && last) return `${first} to ${last}`;
 	if (first) return `from ${first}`;
-	return last ? `last day ${last}` : 'whole window';
+	return last ? `until ${last}` : 'all on-call days';
 }
 
 function namedFact(action: string, values: Record<string, unknown>, zone: string): string | undefined {

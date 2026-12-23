@@ -44,8 +44,9 @@ async function setup({ members = [member('bethany', 'Bethany Kroll', 'employee')
 	const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
 		if (failRead) return new Response('{}', { status: 500 });
 		if (init?.method === 'PUT' || init?.method === 'POST') {
-			return failWrite ? new Response('{"message":"Refused"}', { status: 422 }) : ok({});
+			return failWrite ? new Response('{"message":"Refused"}', { status: 422 }) : ok({ doulas: [] });
 		}
+		if (path.endsWith('/engagements/casey/on-call')) return ok({ doulas: [], gaps: [] });
 		if (path.includes('/staff')) return ok({ members, invitations: { items: [], hasMore: false } });
 		return ok({ from: hole.start, to: hole.end, today: '2026-12-15', windows: [], noWindow: [], doulas: [] });
 	});
@@ -66,7 +67,7 @@ describe('AvailableDoulasDrawer', () => {
 		const { fetcher, onDone } = await setup();
 		await page.getByRole('button', { name: 'Add, Bethany Kroll' }).click();
 		await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
-		expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/attachments/bethany/on-call'), expect.anything());
+		expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/on-call-days'), expect.anything());
 	});
 
 	it('says why a Doula could not be put on call, and stays open', async () => {

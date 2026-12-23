@@ -8,10 +8,10 @@ import {
 	loadEngagementOnCall,
 	rosterSearch,
 	saveGap,
-	saveNarrowing,
 	type Roster
 } from '#lib/onCall.js';
 import type { BarSegment } from '#lib/onCallBar.js';
+import { draftOf, saveOnCallDays } from '#lib/onCallDays.js';
 import { dayIn } from '#lib/zonedTime.js';
 import { loadStaff, type StaffSummary } from '#lib/staff.js';
 
@@ -68,8 +68,8 @@ const isOverlapping = (from: string, to: string, start: string, end: string) => 
 /**
  * Who could take these days, from facts the reads already hold: the Practice's
  * Doulas, and an unfiltered roster over the same days, which says which births
- * each is on call for in them. A Doula already on this birth is not offered it
- * again, and one away without a backup in those days is not offered at all.
+ * each is on call for in them. A Doula on call for this birth in those days is
+ * not offered it again, and one away without a backup in those days is not offered at all.
  */
 export function availableDoulas(staff: readonly StaffSummary[], roster: Roster, target: HoleTarget): AvailableDoula[] {
 	const onThisBirth = new Set(
@@ -89,7 +89,7 @@ export function availableDoulas(staff: readonly StaffSummary[], roster: Roster, 
 		roster.windows.filter(
 			(row) =>
 				row.engagementId !== target.engagementId &&
-				row.onCall.some((doula) => doula.staffId === staffId && isOverlapping(target.start, target.end, doula.from, doula.to))
+				row.onCall.some((doula) => doula.staffId === staffId && doula.days.some(({ start, end }) => isOverlapping(target.start, target.end, start, end)))
 		).length;
 	return staff
 		.filter((member) => member.roles.includes('doula') && !onThisBirth.has(member.staffId) && !away.has(member.staffId))
@@ -123,7 +123,7 @@ export async function loadAvailableDoulas(fetcher: Fetcher, target: HoleTarget):
 
 /**
  * Puts a Doula on call for the target's days: on the birth if she is not
- * yet, on call only for those days, and, where she covers a time away, named
+ * yet, on call for those days beside any already held, and, where she covers a time away, named
  * as the cover on it. Each write is the same one the Engagement page makes,
  * and each is safe to send again, so a press after a refusal finishes the
  * work rather than repeating it.
@@ -131,9 +131,12 @@ export async function loadAvailableDoulas(fetcher: Fetcher, target: HoleTarget):
 export async function putOnCall(fetcher: Fetcher, target: HoleTarget, staffId: string): Promise<void> {
 	const { practiceId, engagementId } = target;
 	await attachDoula(fetcher, { practiceId, engagementId }, staffId);
-	await saveNarrowing(fetcher, practiceId, engagementId, staffId, { from: target.start, to: target.end });
-	if (target.gapIds.length === 0) return;
 	const panel = await loadEngagementOnCall(fetcher, practiceId, engagementId);
+	const stretches = panel.doulas.find((doula) => doula.staffId === staffId)?.stretches ?? [];
+	const isHeld = draftOf({ staffId, name: '', stretches }).stretches.some(({ from, to }) => from <= target.start && (to === '' || to >= target.end));
+	if (!isHeld) {
+		await saveOnCallDays(fetcher, target, [{ staffId, stretches: [...stretches, { from: target.start, to: target.end }] }]);
+	}
 	const named = panel.gaps.filter((each) => target.gapIds.includes(each.id));
 	for (const gap of named) {
 		await saveGap(

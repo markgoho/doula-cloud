@@ -39,8 +39,8 @@ export const onCall: OncallEngagementOnCall = {
 	window: { start: '2027-02-08', end: '2027-03-15' },
 	rule: { startRule: 'gestational_week', startWeek: 37, graceDays: 14, overridden: false, practice: { startRule: 'gestational_week', startWeek: 37, graceDays: 14 } },
 	doulas: [
-		{ ...priya, onCallFrom: '2027-02-08', onCallTo: '2027-02-28', otherBirthsTonight: 0 },
-		{ ...lena, onCallFrom: '2027-03-01', onCallTo: '2027-03-15', otherBirthsTonight: 0 }
+		{ ...priya, stretches: [], onCall: [{ start: '2027-02-08', end: '2027-02-28' }], otherBirthsTonight: 0 },
+		{ ...lena, stretches: [], onCall: [{ start: '2027-03-01', end: '2027-03-15' }], otherBirthsTonight: 0 }
 	],
 	gaps: [
 		{

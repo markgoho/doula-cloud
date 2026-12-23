@@ -5,7 +5,7 @@
  */
 import { addDays } from '#lib/dayRange.js';
 import { scheduledVisitParts } from '#lib/dates.js';
-import { barSegments, isHole, spanWords, type BarSegment, type BarSource } from '#lib/onCallBar.js';
+import { barDoulas, barSegments, isHole, spanWords, type BarSegment, type BarSource } from '#lib/onCallBar.js';
 import type { CoverageGap, EngagementOnCall } from '#lib/onCall.js';
 import { dayIn } from '#lib/zonedTime.js';
 
@@ -71,9 +71,7 @@ export function barSourceOf(onCall: EngagementOnCall): BarSource | undefined {
 	if (!onCall.window) return undefined;
 	return {
 		window: onCall.window,
-		doulas: onCall.doulas.flatMap((doula) =>
-			doula.onCallFrom && doula.onCallTo ? [{ staffId: doula.staffId, name: doula.name, from: doula.onCallFrom, to: doula.onCallTo }] : []
-		),
+		doulas: barDoulas(onCall.doulas.map(({ staffId, name, onCall: days }) => ({ staffId, name, days }))),
 		gaps: onCall.gaps
 	};
 }

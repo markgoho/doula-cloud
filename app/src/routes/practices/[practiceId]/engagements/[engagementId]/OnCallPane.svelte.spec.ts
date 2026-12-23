@@ -30,7 +30,7 @@ const comingUp: EngagementOnCall = {
 	window: { start: '2027-02-10', end: '2027-03-10' },
 	tonight: undefined,
 	gaps: [],
-	doulas: onCallPanel.doulas.map((doula) => ({ ...doula, onCallFrom: '2027-02-10', onCallTo: '2027-03-10' }))
+	doulas: onCallPanel.doulas.map((doula) => ({ ...doula, stretches: [], onCall: [{ start: '2027-02-10', end: '2027-03-10' }] }))
 };
 
 const firstDoula = defined(comingUp.doulas[0]);
@@ -87,7 +87,9 @@ describe('one birth as a bar', () => {
 		await render(OnCallPane, properties({ isAttachQuestion: true }));
 
 		await expect.element(testPage.getByRole('button', { name: 'Change start' })).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Change days' })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Change days' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/on-call-days');
 		await expect.element(testPage.getByRole('button', { name: 'Add a Doula' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Add time away' })).toBeVisible();
 	});
@@ -99,12 +101,12 @@ describe('one birth as a bar', () => {
 		await expect.element(testPage.getByText('Feb 10 to Mar 10', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByText("The Practice's rule")).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Change start' }).query()).toBeNull();
-		expect(testPage.getByRole('button', { name: 'Change days' }).query()).toBeNull();
+		expect(testPage.getByRole('link', { name: 'Change days' }).query()).toBeNull();
 		await expect.element(testPage.getByRole('button', { name: 'Add time away' })).toBeVisible();
 	});
 
 	it('holds a hole back from the press of a reader who cannot fill it', async () => {
-		const onCall = { ...comingUp, doulas: [{ ...firstDoula, onCallTo: '2027-02-20' }] };
+		const onCall = { ...comingUp, doulas: [{ ...firstDoula, onCall: [{ start: '2027-02-10', end: '2027-02-20' }] }] };
 		const asDoula = { ...session, roles: ['doula'] } as Section['session'];
 		await render(OnCallPane, properties({ panel: onCall, session: asDoula }));
 
@@ -112,37 +114,12 @@ describe('one birth as a bar', () => {
 	});
 
 	it('opens the drawer of available Doulas from a hole, for an Owner', async () => {
-		const onCall = { ...comingUp, doulas: [{ ...firstDoula, onCallTo: '2027-02-20' }] };
+		const onCall = { ...comingUp, doulas: [{ ...firstDoula, onCall: [{ start: '2027-02-10', end: '2027-02-20' }] }] };
 		await render(OnCallPane, properties({ panel: onCall }));
 
 		await testPage.getByRole('button', { name: /Nobody on call/ }).first().click();
 
 		await expect.element(testPage.getByRole('dialog', { name: 'Millie Boyd' })).toBeVisible();
-	});
-});
-
-describe('Change days', () => {
-	it('goes straight to the form for one Doula, and Cancel closes the drawer', async () => {
-		const onCall = { ...comingUp, doulas: [firstDoula] };
-		await render(OnCallPane, properties({ panel: onCall }));
-
-		await testPage.getByRole('button', { name: 'Change days' }).click();
-		await expect.element(testPage.getByRole('heading', { name: /on-call days$/ })).toBeVisible();
-		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();
-
-		expect(testPage.getByRole('heading', { name: /on-call days$/ }).query()).toBeNull();
-	});
-
-	it('lists each Doula with her days, and opens one form from its Change', async () => {
-		await render(OnCallPane, properties());
-
-		await testPage.getByRole('button', { name: 'Change days' }).click();
-		await expect.element(testPage.getByRole('button', { name: 'Change days for Bo Ng' })).toBeVisible();
-		await testPage.getByRole('button', { name: 'Change days for Bo Ng' }).click();
-
-		await expect.element(testPage.getByRole('heading', { name: "Change Bo Ng's on-call days" })).toBeVisible();
-		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();
-		await expect.element(testPage.getByRole('button', { name: 'Change days for Bo Ng' })).toBeVisible();
 	});
 });
 

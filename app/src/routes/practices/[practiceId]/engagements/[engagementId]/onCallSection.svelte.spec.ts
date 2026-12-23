@@ -247,13 +247,11 @@ describe('OnCallSection writes', () => {
 		await section.recordGap(draft);
 		await section.recordGap(draft, 'gap-9');
 		await section.removeGap('gap-9');
-		await section.saveDays('staff-1', { from: '2026-11-20' });
 
 		expect(sent()).toEqual([
 			['POST', `${base}/coverage-gaps`, draft],
 			['PUT', `${base}/coverage-gaps/gap-9`, draft],
-			['DELETE', `${base}/coverage-gaps/gap-9`, undefined],
-			['PUT', `${base}/attachments/staff-1/on-call`, { from: '2026-11-20' }]
+			['DELETE', `${base}/coverage-gaps/gap-9`, undefined]
 		]);
 
 		apiFetchWithSession.mockClear();

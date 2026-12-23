@@ -69,7 +69,7 @@ export type DayRange = OncallWindow;
 export type AtOnceBirth = OncallAtOnceBirth;
 
 /**
- * One Doula and the part of a window she is on call for.
+ * One Doula and each run of days she is on call for.
  */
 export type RosterOnCall = OncallRosterOnCall;
 
@@ -111,7 +111,7 @@ export type NextBirth = OncallNextBirth;
  */
 export type EngagementOnCall = OncallEngagementOnCall;
 
-/** One Doula on a birth, with her narrowing and the days it leaves her
+/** One Doula on a birth, with her stretches and the days they leave her
  * on call for. */
 export type EngagementDoula = OncallEngagementDoula;
 
@@ -340,7 +340,6 @@ const ENGAGEMENT_ON_CALL = 'GET /api/practices/{practiceId}/engagements/{engagem
 const RECORD_GAP = 'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps' as const;
 const CHANGE_GAP = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}' as const;
 const CLEAR_GAP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}' as const;
-const NARROW = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}/on-call' as const;
 
 /**
  * Why a birth has no on-call days, said to the person reading the roster
@@ -488,27 +487,6 @@ export async function clearGap(
 	gapId: string
 ): Promise<void> {
 	const response = await fetcher(...routeRequest(CLEAR_GAP, { practiceId, engagementId, gapId }));
-	if (!response.ok) {
-		throw await refusalError(response);
-	}
-}
-
-/**
- * Sets or clears one Doula's narrowing.
- */
-export async function saveNarrowing(
-	fetcher: Fetcher,
-	practiceId: string,
-	engagementId: string,
-	staffId: string,
-	days: { from?: string; to?: string }
-): Promise<void> {
-	const response = await fetcher(
-		...routeRequest(NARROW, { practiceId, engagementId, staffId }, {
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(days)
-		})
-	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}

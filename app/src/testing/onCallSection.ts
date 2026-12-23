@@ -33,7 +33,6 @@ export function paneSection(
 		load: async () => {},
 		recordGap: async () => {},
 		removeGap: async () => {},
-		saveDays: async () => {},
 		changed: async () => {},
 		coverDone: async () => {},
 		giveDueDate: () => {},

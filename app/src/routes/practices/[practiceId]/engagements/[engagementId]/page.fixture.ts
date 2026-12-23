@@ -153,16 +153,15 @@ export const onCallPanel: EngagementOnCall = {
 		{
 			staffId: 'staff-1',
 			name: 'Persephone Vandermeulen-Achterberg, CD(DONA)',
-			onCallFrom: '2026-10-09',
-			onCallTo: '2026-11-13',
+			stretches: [],
+			onCall: [{ start: '2026-10-09', end: '2026-11-13' }],
 			otherBirthsTonight: 0
 		},
 		{
 			staffId: 'staff-2',
 			name: 'Bo Ng',
-			from: '2026-10-31',
-			onCallFrom: '2026-10-31',
-			onCallTo: '2026-11-13',
+			stretches: [{ from: '2026-10-31' }],
+			onCall: [{ start: '2026-10-31', end: '2026-11-13' }],
 			otherBirthsTonight: 0
 		}
 	],

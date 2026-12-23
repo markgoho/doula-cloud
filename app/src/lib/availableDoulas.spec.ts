@@ -44,7 +44,7 @@ const birth = (engagementId: string, staffId: string, from: string, to: string) 
 	window: { start: '2026-12-01', end: '2027-02-01' },
 	dueDate: '2027-02-01',
 	noDoula: false,
-	onCall: [{ staffId, name: staffId, from, to, narrowed: false }],
+	onCall: [{ staffId, name: staffId, days: [{ start: from, end: to }], narrowed: false }],
 	gaps: [],
 	unstaffedDays: [],
 	uncovered: false
@@ -136,14 +136,24 @@ describe('the reads and writes', () => {
 		await expect(loadAvailableDoulas(fetcher, target)).rejects.toThrow('no');
 	});
 
-	it('puts a Doula on the birth, then on call for the days', async () => {
-		const fetcher = vi.fn<Fetcher>(async (path) => ok(path.endsWith('/attachments/bethany') ? { doulas: [] } : {}));
+	it.each([
+		['with no days yet', [], [{ from: '2026-12-24', to: '2026-12-30' }]],
+		['beside other days', [{ from: '2026-12-01', to: '2026-12-05' }], [{ from: '2026-12-01', to: '2026-12-05' }, { from: '2026-12-24', to: '2026-12-30' }]]
+	])('puts a Doula %s on the birth, then on call for the days', async (_, stretches, sent) => {
+		const fetcher = vi.fn<Fetcher>(async (path) => ok(path.endsWith('/on-call') ? { gaps: [], doulas: [{ staffId: 'bethany', stretches }] } : { doulas: [] }));
 		await putOnCall(fetcher, target, 'bethany');
 		expect(fetcher.mock.calls.map(([path, init]) => `${init?.method} ${path}`)).toEqual([
 			'PUT /api/practices/p/engagements/casey/attachments/bethany',
-			'PUT /api/practices/p/engagements/casey/attachments/bethany/on-call'
+			'undefined /api/practices/p/engagements/casey/on-call',
+			'PUT /api/practices/p/engagements/casey/on-call-days'
 		]);
-		expect(JSON.parse(defined(fetcher.mock.calls[1]?.[1]).body as string)).toEqual({ from: '2026-12-24', to: '2026-12-30' });
+		expect(JSON.parse(defined(fetcher.mock.calls[2]?.[1]).body as string)).toEqual({ doulas: [{ staffId: 'bethany', stretches: sent }] });
+	});
+
+	it.each([[[{ from: '2026-12-20' }]], [[{ to: '2026-12-30' }]], [[{ from: '2026-12-24', to: '2026-12-31' }]]])('writes no days a Doula already holds: %j', async (stretches) => {
+		const fetcher = vi.fn<Fetcher>(async () => ok({ gaps: [], doulas: [{ staffId: 'bethany', stretches }] }));
+		await putOnCall(fetcher, target, 'bethany');
+		expect(fetcher.mock.calls.some(([path]) => path.endsWith('/on-call-days'))).toBe(false);
 	});
 
 	it('names her as the cover on each time away the days are made of, keeping its reason', async () => {

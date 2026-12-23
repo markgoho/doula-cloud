@@ -10,8 +10,8 @@ const onCall = (overrides: Partial<EngagementOnCall> = {}): EngagementOnCall => 
 	window: { start: '2026-12-01', end: '2027-01-30' },
 	rule,
 	doulas: [
-		{ staffId: 'priya', name: 'Priya Raman', onCallFrom: '2026-12-01', onCallTo: '2027-01-03', otherBirthsTonight: 0 },
-		{ staffId: 'bethany', name: 'Bethany Kroll', onCallFrom: '2027-01-04', onCallTo: '2027-01-30', otherBirthsTonight: 0 }
+		{ staffId: 'priya', name: 'Priya Raman', stretches: [], onCall: [{ start: '2026-12-01', end: '2027-01-03' }], otherBirthsTonight: 0 },
+		{ staffId: 'bethany', name: 'Bethany Kroll', stretches: [], onCall: [{ start: '2027-01-04', end: '2027-01-30' }], otherBirthsTonight: 0 }
 	],
 	gaps: [],
 	...overrides
@@ -54,7 +54,7 @@ describe('gapCover', () => {
 	});
 
 	it('falls back to the first hole in the bar when no recorded time is behind it', () => {
-		const cover = gapCover(onCall({ doulas: [{ staffId: 'priya', name: 'Priya Raman', onCallFrom: '2026-12-20', onCallTo: '2027-01-03', otherBirthsTonight: 0 }], window: { start: '2026-12-16', end: '2027-01-03' } }), ZONE, '2026-12-16', now);
+		const cover = gapCover(onCall({ doulas: [{ staffId: 'priya', name: 'Priya Raman', stretches: [], onCall: [{ start: '2026-12-20', end: '2027-01-03' }], otherBirthsTonight: 0 }], window: { start: '2026-12-16', end: '2027-01-03' } }), ZONE, '2026-12-16', now);
 
 		expect(cover).toEqual({ when: 'Dec 16 to Dec 19', start: '2026-12-16', end: '2026-12-19', gapIds: [], gaps: [] });
 	});
@@ -71,7 +71,7 @@ describe('the bar of one birth', () => {
 	});
 
 	it('skips a Doula with no days of her own', () => {
-		const source = barSourceOf(onCall({ doulas: [{ staffId: 'lena', name: 'Lena', otherBirthsTonight: 0 }] }));
+		const source = barSourceOf(onCall({ doulas: [{ staffId: 'lena', name: 'Lena', stretches: [], onCall: [], otherBirthsTonight: 0 }] }));
 
 		expect(source?.doulas).toEqual([]);
 	});

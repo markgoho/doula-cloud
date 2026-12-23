@@ -571,6 +571,8 @@ interface StaffSeed {
 	clientId: string;
 	// Jane's Engagement, with a signed Contract nothing is billed on yet.
 	billableEngagementId: string;
+	// A birth with a due date and the Owner as its Doula, for the on-call days.
+	onCallEngagementId: string;
 	// Casey Pending, the Client with a pending Engagement Request.
 	pendingRequestClientId: string;
 	pendingRequestId: string;
@@ -622,6 +624,19 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 	});
 	const billableEngagementId = seedEngagement(clientId, practiceId);
 	seedSignedContract(billableEngagementId);
+
+	const onCallClientId = await seedClient(request, practiceId, seeded.staffHeaders, { givenName: 'Robin', familyName: 'Nights' });
+	const onCallEngagementId = seedEngagement(onCallClientId, practiceId);
+	const onCallBirth = { practiceId, engagementId: onCallEngagementId };
+	const dueDate = await request.put(bffUrl('PUT /api/practices/{practiceId}/engagements/{engagementId}/due-date', onCallBirth), {
+		headers: seeded.staffHeaders,
+		data: { dueDate: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10) }
+	});
+	expect(dueDate.ok(), `set due date failed: ${dueDate.status()} ${await dueDate.text()}`).toBe(true);
+	const onBirth = await request.put(bffUrl('PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me', onCallBirth), {
+		headers: seeded.staffHeaders
+	});
+	expect(onBirth.ok(), `attach failed: ${onBirth.status()} ${await onBirth.text()}`).toBe(true);
 
 	// A third Client, held in its own pending-Request state (#535): the
 	// record's waiting card (the pending Request's strip and rows, plus
@@ -688,6 +703,7 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		superbillId,
 		clientId,
 		billableEngagementId,
+		onCallEngagementId,
 		pendingRequestClientId,
 		pendingRequestId,
 		consultationRequestId,
@@ -838,6 +854,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'G',
 		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}/handoff`,
 		h1: 'Handoff for Pat Client'
+	},
+	{
+		key: 'practices/[practiceId]/engagements/[engagementId]/on-call-days',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.onCallEngagementId}/on-call-days`,
+		h1: 'Change days',
+		reach: (page) => expect(page.getByRole('button', { name: 'Save days' })).toBeVisible()
 	},
 	{
 		key: 'practices/[practiceId]/engagements/[engagementId]/payment-schedule',

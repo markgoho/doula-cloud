@@ -12,7 +12,7 @@ function windowRow(overrides: Partial<RosterWindow> = {}): RosterWindow {
 		dueDate: '2027-01-05',
 		noDoula: false,
 		window: { start: '2026-12-01', end: '2027-01-19' },
-		onCall: [{ staffId: 'priya', name: 'Priya Raman', from: '2026-12-01', to: '2027-01-19', narrowed: false }],
+		onCall: [{ staffId: 'priya', name: 'Priya Raman', days: [{ start: '2026-12-01', end: '2027-01-19' }], narrowed: false }],
 		gaps: [],
 		unstaffedDays: [],
 		uncovered: false,
@@ -100,8 +100,8 @@ describe('each Doula over the days', () => {
 		const lanes = doulaLanes(
 			roster([
 				windowRow(),
-				windowRow({ engagementId: 'eng-2', clientName: 'Casey Estrada', window: { start: '2026-12-01', end: '2026-12-25' }, onCall: [{ staffId: 'priya', name: 'Priya Raman', from: '2026-12-01', to: '2026-12-25', narrowed: false }] }),
-				windowRow({ engagementId: 'eng-3', clientName: 'Tessa Moreau', window: { start: '2026-12-26', end: '2027-01-30' }, onCall: [{ staffId: 'priya', name: 'Priya Raman', from: '2026-12-26', to: '2027-01-30', narrowed: false }] })
+				windowRow({ engagementId: 'eng-2', clientName: 'Casey Estrada', window: { start: '2026-12-01', end: '2026-12-25' }, onCall: [{ staffId: 'priya', name: 'Priya Raman', days: [{ start: '2026-12-01', end: '2026-12-25' }], narrowed: false }] }),
+				windowRow({ engagementId: 'eng-3', clientName: 'Tessa Moreau', window: { start: '2026-12-26', end: '2027-01-30' }, onCall: [{ staffId: 'priya', name: 'Priya Raman', days: [{ start: '2026-12-26', end: '2027-01-30' }], narrowed: false }] })
 			]),
 			EASTERN,
 			TODAY
@@ -113,6 +113,27 @@ describe('each Doula over the days', () => {
 			['Casey Estrada', 0],
 			['Millie Boyd', 1],
 			['Tessa Moreau', 0]
+		]);
+	});
+
+	it('keeps every night of one birth in one lane beside another birth', () => {
+		const nights = ['2026-12-18', '2026-12-20', '2026-12-22'].map((day) => ({ start: day, end: day }));
+		const lanes = doulaLanes(
+			roster([
+				windowRow({ onCall: [{ staffId: 'priya', name: 'Priya Raman', days: nights, narrowed: true }] }),
+				windowRow({ engagementId: 'eng-2', clientName: 'Casey Estrada', onCall: [{ staffId: 'priya', name: 'Priya Raman', days: [{ start: '2026-12-17', end: '2026-12-19' }], narrowed: true }] })
+			]),
+			EASTERN,
+			TODAY
+		);
+
+		const priya = lanes.find((lane) => lane.staffId === 'priya')!;
+		expect(priya.laneCount).toBe(2);
+		expect(priya.items.map((item) => [item.text, item.lane])).toEqual([
+			['Casey Estrada, Dec 17 to Dec 19', 0],
+			['Millie Boyd, Dec 18', 1],
+			['Millie Boyd, Dec 20', 1],
+			['Millie Boyd, Dec 22', 1]
 		]);
 	});
 
