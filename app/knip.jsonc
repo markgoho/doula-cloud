@@ -2,9 +2,10 @@
 	// Fails on an export or an exported type in src/ that only its own spec uses
 	// (#4107). Specs and test support are left out of the project, so a use there
 	// does not count. An export that stays anyway carries `@knipignore` and the
-	// reason in its JSDoc.
+	// reason in its JSDoc, and the tag fails too once the app uses the export.
 	"ignoreExportsUsedInFile": true,
 	"tags": ["-knipignore"],
+	"treatTagHintsAsErrors": true,
 	"vitest": false,
 	"vite": false,
 	"bun": false,

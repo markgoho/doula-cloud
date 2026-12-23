@@ -298,6 +298,7 @@ async function currentHolder(): Promise<CurrentHolder | undefined> {
 /**
 Keeps one more thing about an Engagement, under a name of its own, and says
 whether it was kept. Refused for an Engagement the BFF's last answer did not name.
+@knipignore the caller is #1931's
 */
 export async function didKeep(practiceId: string, engagementId: string, name: string, value: unknown): Promise<boolean> {
 	const isKept = await orNothing(async () => {
@@ -318,6 +319,7 @@ export async function didKeep(practiceId: string, engagementId: string, name: st
 /**
 What was kept under that name. Wrapped, so nothing found is not mistaken for a
 value.
+@knipignore the caller is #1931's
 */
 export async function readKept<T>(
 	practiceId: string,
@@ -343,6 +345,7 @@ async function unsentKeyOf({ key, holder }: CurrentHolder): Promise<CryptoKey> {
 Keeps something this person wrote until it is sent, and says whether it was kept.
 It outlives a session that times out, and opens only for the same person. The
 queue itself is #1933's.
+@knipignore the caller is #1933's
 */
 export async function didKeepUnsent(id: string, value: unknown): Promise<boolean> {
 	const isKept = await orNothing(async () => {
@@ -362,6 +365,7 @@ export async function didKeepUnsent(id: string, value: unknown): Promise<boolean
 
 /**
 What this person kept unsent under that id.
+@knipignore the caller is #1933's
 */
 export async function readUnsent<T>(id: string): Promise<{ value: T } | undefined> {
 	return orNothing(async () => {

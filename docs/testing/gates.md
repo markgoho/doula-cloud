@@ -61,7 +61,7 @@ When the three passes replaced `eslint.config.js`, every finding it reported wit
 
 ### Unused exports
 
-`bun run --cwd app lint:unused` runs knip (pinned in `app/package.json`) with `app/knip.jsonc` and fails on an export or an exported type in `app/src` that nothing but a spec uses ([#4107](https://github.com/markgoho/doula-cloud/issues/4107)). It is the last step of CI's `app-lint` job and takes about 10 seconds. Specs, fixtures, `src/testing/` and the three test-support files the config names are outside the project, so a use there does not count as a use. To fix a failure, delete the export and its spec cases, or drop the word `export`. An export that has to stay carries `@knipignore` and the reason in its JSDoc. It does not report a file nothing imports: knip cannot see `import.meta.glob`, so the generated icons and the test helpers would all be listed.
+`bun run --cwd app lint:unused` runs knip (pinned in `app/package.json`) with `app/knip.jsonc` and fails on an export or an exported type in `app/src` that nothing but a spec uses ([#4107](https://github.com/markgoho/doula-cloud/issues/4107)). It is the last step of CI's `app-lint` job and takes about 10 seconds. Specs, fixtures, `src/testing/` and the three test-support files the config names are outside the project, so a use there does not count as a use. To fix a failure, delete the export and its spec cases, or drop the word `export`. An export that has to stay carries `@knipignore` and the reason in its JSDoc, and the step fails on that tag too once the app uses the export. It does not report a file nothing imports: knip cannot see `import.meta.glob`, so the generated icons and the test helpers would all be listed.
 
 ## Tooling lint
 
