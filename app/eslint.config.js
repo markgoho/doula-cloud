@@ -225,5 +225,17 @@ export default defineConfig(
 			],
 			'@stylistic/quotes': ['error', 'single', { avoidEscape: true, allowTemplateLiterals: 'always' }]
 		}
+	},
+	// PROTOTYPE (#3937, #3940): throwaway routes on a branch that never merges.
+	{
+		files: ['src/routes/prototype-*/**'],
+		rules: {
+			'svelte/no-restricted-html-elements': 'off',
+			'svelte/no-unused-props': 'off',
+			'svelte/no-inline-styles': 'off',
+			'unicorn/consistent-boolean-name': 'off',
+			'unicorn/no-nested-ternary': 'off',
+			'unicorn/prefer-else-if': 'off'
+		}
 	}
 );

@@ -4,7 +4,6 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
-		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
 		<!--
 			The cascade layer order (ADR-0003, #1863), ahead of every stylesheet
 			SvelteKit links below, so no chunk's load order can change it.
@@ -14,9 +13,13 @@
 		<style>
 			@layer reset, tokens, base, utilities, components;
 		</style>
+		<script>
+			// PROTOTYPE (#3937, #3940): open straight on the prototype route.
+			if (!location.hash.startsWith('#/')) history.replaceState(null, '', '#/prototype-3937');
+		</script>
 		%sveltekit.head%
 	</head>
-	<body data-sveltekit-preload-data="hover">
+	<body>
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>

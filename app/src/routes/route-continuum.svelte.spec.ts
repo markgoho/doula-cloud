@@ -241,6 +241,9 @@ const UNSWEPT_ON = '#595';
  * list's own fixture.
  */
 const UNSWEPT: readonly string[] = [
+	// PROTOTYPE (#3937, #3940)
+	'prototype-3937',
+	'prototype-3940',
 	'practices/[practiceId]/billing',
 	'practices/[practiceId]/settings/client-fields/kind',
 	'practices/[practiceId]/settings/client-fields/[questionId]',

@@ -54,6 +54,8 @@ export const NOT_SCANNED: ListedRoute[] = [
 		reason:
 			'Sixty-odd component demo pages. They are not archetype routes, and scanning them would roughly triple the run for no additional archetype coverage. Every component on them is already scanned in the place a person meets it.'
 	},
+	{ route: 'prototype-3937', reason: 'PROTOTYPE (#3937): a throwaway route on a branch that never merges.' },
+	{ route: 'prototype-3940', reason: 'PROTOTYPE (#3940): a throwaway route on a branch that never merges.' },
 	{ route: 'demo/*', reason: "SvelteKit's own scaffolding, not a screen in the product." },
 	{
 		route: 'practices/[practiceId]/billing',

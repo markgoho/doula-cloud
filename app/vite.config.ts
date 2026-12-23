@@ -4,7 +4,6 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { VERSION_POLL_MS } from './src/lib/versionSkew.ts';
 import { E2E_API_HOST, E2E_API_PORT, DEV_SERVER_PORT, PREVIEW_SERVER_PORT } from './e2e/ports.ts';
 
 // How many headless Chromium renderers the `client` project may open at
@@ -36,7 +35,8 @@ export default defineConfig({
 	},
 	// Keeps `light-dark()` as written: below these, lightningcss rewrites it into
 	// custom-property toggles that a `color-scheme` on a subtree cannot flip.
-	build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'] },
+	// PROTOTYPE (#3937, #3940): assetsInlineLimit inlines every asset into the one file.
+	build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'], assetsInlineLimit: 50_000_000 },
 	plugins: [
 		{ name: 'referrer-policy', configureServer: sendNoReferrer, configurePreviewServer: sendNoReferrer },
 		sveltekit({
@@ -51,7 +51,11 @@ export default defineConfig({
 			// own guidance, since it's the name Firebase Hosting's
 			// SPA-rewrite convention expects for a catch-all fallback.
 			adapter: adapter({ fallback: '200.html' }),
-			version: { pollInterval: VERSION_POLL_MS }
+			// PROTOTYPE (#3937, #3940): no version poll, one self-contained file, routes on the hash.
+			version: { pollInterval: 0 },
+			output: { bundleStrategy: 'inline' },
+			router: { type: 'hash' },
+			serviceWorker: { register: false }
 		})
 	],
 	// `vite dev` (server) and Playwright's webServer (`vite preview`) each
