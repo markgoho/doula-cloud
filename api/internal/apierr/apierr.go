@@ -222,6 +222,10 @@ const (
 	// Doula role. A 409 and not a 403: the person may read and decline the
 	// Offer, and an Owner or an Admin can give the role back.
 	CodeDoulaRoleRequired Code = "DOULA_ROLE_REQUIRED"
+	// CodeEmailNotVerified is #4319's 409 on starting or approving a
+	// Practice's first Engagement while the approver's address is not
+	// verified. Nothing is written, and the screen offers the link again.
+	CodeEmailNotVerified Code = "EMAIL_NOT_VERIFIED"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

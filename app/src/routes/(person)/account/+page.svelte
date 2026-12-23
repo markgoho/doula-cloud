@@ -47,6 +47,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { RefusalError, refusalMessage, SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { requestVerificationLink } from '#lib/emailVerification.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import type { Membership } from '#lib/landing.js';
 	import { rotateSavedCodes } from '#lib/mfaRecovery.js';
@@ -150,18 +151,9 @@ import { routeRequest } from '#lib/bffRoute.js';
 		resendNotice = '';
 		resendError = '';
 		isResendingVerification = true;
-		try {
-			const response = await apiFetchWithSession(...routeRequest('POST /api/staff/verify-email/request', {}));
-			if (!response.ok) {
-				resendError = await refusalMessage(response);
-				return;
-			}
-			resendNotice = "We've sent a new verification link to your email address.";
-		} catch {
-			resendError = SERVICE_PROBLEM;
-		} finally {
-			isResendingVerification = false;
-		}
+		resendError = await requestVerificationLink(apiFetchWithSession);
+		if (!resendError) resendNotice = "We've sent a new verification link to your email address.";
+		isResendingVerification = false;
 	}
 
 	async function readAccount() {

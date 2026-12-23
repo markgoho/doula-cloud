@@ -3,6 +3,7 @@ package engagementrequest
 import (
 	"database/sql"
 
+	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -16,8 +17,8 @@ import (
 // read (#502) -- the seat that decides is the seat that reads, and the
 // balance the read carries is Owner/Admin-only on its own; withdraw is
 // the requester alone, so it carries no role declaration.
-func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge tasknudge.Enqueuer) {
-	ir.Replayable("POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests", false, RequestHandler(db, nudge))
+func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, accounts authn.AccountManager, nudge tasknudge.Enqueuer) {
+	ir.Replayable("POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests", false, RequestHandler(db, accounts, nudge))
 	// Who the Start work form may name as the Doula (#1596). AnyStaff,
 	// because any Staff member but a contractor may ask, and the handler
 	// answers each caller with her own list: the roster for an Owner or
@@ -42,7 +43,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 	// seat the two reads above already declare.
 	ir.ExemptGated("POST /api/practices/{practiceId}/engagement-requests/{requestId}/approve",
 		"approve() locks the Request FOR UPDATE and checks state = pending inside the same transaction; a retry after the first commit finds it already decided and 409s instead of creating a second Engagement or spending a second Credit",
-		false, staffauth.OwnerAndAdmin, ApproveHandler(db, nudge))
+		false, staffauth.OwnerAndAdmin, ApproveHandler(db, accounts, nudge))
 	ir.ExemptGated("POST /api/practices/{practiceId}/engagement-requests/{requestId}/refuse",
 		"state-guarded UPDATE ... WHERE state = 'pending'; a retry after the first commit affects zero rows and 409s instead of refusing twice",
 		false, staffauth.OwnerAndAdmin, RefuseHandler())

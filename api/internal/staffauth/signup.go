@@ -3,6 +3,7 @@ package staffauth
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"net/http"
 	"strings"
 	"unicode"
@@ -345,20 +346,7 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 		}
 	}
 
-	// The signup bonus: +3 credits, granted exactly once per Practice, in
-	// the same transaction as the Practice row itself so a Practice can
-	// never exist without it.
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO credit_ledger (practice_id, origin, quantity) VALUES ($1, 'signup_bonus', 3)`,
-		practiceID,
-	); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
-	}
-
-	// #1381 (ADR-0043): the one email fourteen days out, on the date this
-	// signup fixes, rechecked at send.
-	if err := welcomecredits.Enqueue(ctx, tx, practiceID, clock.Now(ctx)); err != nil {
+	if err := grantSignupBonus(ctx, tx, practiceID, staffID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
 	}
@@ -437,6 +425,38 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 	}
 
 	return SignupResponse{StaffID: staffID, PracticeID: practiceID}, nil
+}
+
+// grantSignupBonus gives the new Practice its three Welcome credits, unless
+// staffID has been given them before at any Practice (ADR-0067). The unique
+// index decides, because RLS hides the other Practice's row from this
+// transaction. A Practice given none is not sent #1381's mail about them.
+func grantSignupBonus(ctx context.Context, tx *sql.Tx, practiceID, staffID string) error {
+	result, err := tx.ExecContext(ctx,
+		`INSERT INTO credit_ledger (practice_id, origin, quantity, granted_to_staff_id)
+		 VALUES ($1, 'signup_bonus', 3, $2)
+		 ON CONFLICT (granted_to_staff_id) DO NOTHING`,
+		practiceID, staffID,
+	)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffauth: grant signup bonus: %w", err)
+	}
+	granted, err := result.RowsAffected()
+	if err != nil {
+		// coverage:ignore reason: the Postgres driver always reports a row count
+		return fmt.Errorf("staffauth: grant signup bonus: %w", err)
+	}
+	if granted == 0 {
+		return nil
+	}
+	// #1381 (ADR-0043): the one email fourteen days out, on the date this
+	// signup fixes, rechecked at send.
+	if err := welcomecredits.Enqueue(ctx, tx, practiceID, clock.Now(ctx)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffauth: queue welcome credits mail: %w", err)
+	}
+	return nil
 }
 
 // defaultCarePlanFields and defaultBirthPlanFields are the field lists a

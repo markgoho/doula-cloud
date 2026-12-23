@@ -86,6 +86,8 @@
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import VerificationLink from '#lib/components/molecules/VerificationLink.svelte';
+	import { isUnverifiedRefusal } from '#lib/emailVerification.js';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 
 	const KIND_NAME = 'engagement-request-kind';
@@ -116,6 +118,8 @@
 	let doula = $state('');
 
 	const submission = new FormSubmission();
+	// The last press was refused for an unverified address (#4319).
+	let isUnverified = $state(false);
 
 	const isApprover = $derived(isOwnerOrAdmin(session));
 	const doulaChoices = $derived(doulas ? doulaOptions(doulas.items, session.staffId) : []);
@@ -320,6 +324,8 @@
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
 
+		isUnverified = false;
+
 		await submission.run(async () => {
 			const refusals = findRefusals();
 			if (refusals.length > 0) return refusals;
@@ -335,12 +341,17 @@
 				doulaStaffId: doula === NO_DOULA_YET ? undefined : doula
 			};
 
-			const result = await requestEngagement(
-				apiFetchWithSession,
-				page.params.practiceId!,
-				page.params.clientId!,
-				request
-			);
+			let result;
+			try {
+				result = await requestEngagement(apiFetchWithSession, page.params.practiceId!, page.params.clientId!, request);
+			} catch (error) {
+				if (!isUnverifiedRefusal(error)) throw error;
+				// Verifying opens the mail's link, so the answers are kept
+				// for a reload as they are for a trip to buy Credits.
+				isUnverified = true;
+				saveDraft();
+				return [{ message: `Verify your email address to start new work with ${firstName(detail!)}.` }];
+			}
 			if (result.noCredits) {
 				// The race (#2186): a balance that held a Credit when the form
 				// opened holds none now. Reading it as empty takes the stale
@@ -373,7 +384,12 @@
 </script>
 
 {#snippet errorSummary()}
-	<ErrorSummary errors={submission.errors} />
+	<stack-l space="var(--space-4)">
+		<ErrorSummary errors={submission.errors} />
+		{#if isUnverified}
+			<VerificationLink />
+		{/if}
+	</stack-l>
 {/snippet}
 
 {#snippet formIntro()}

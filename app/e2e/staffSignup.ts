@@ -3,6 +3,7 @@ import { expect, type APIRequestContext } from '@playwright/test';
 import { bffUrl } from './bffUrl';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from './ports';
 import { signIn } from './auth';
+import { verifyEmail } from './mfa';
 import { retryPastRateLimit } from './rateLimit';
 
 const EMULATOR_URL = `http://${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}`;
@@ -52,6 +53,9 @@ export interface FoundingOwnerFields {
 	 * Every spec that does not care states Eastern, which is what the
 	 * column defaulted to before a person could state one. */
 	timezone?: string;
+	/** A Practice's first Engagement needs a verified address (#4319), so
+	 * she has one unless the spec is about not having one. */
+	isEmailVerified?: boolean;
 }
 
 export interface SeededFoundingOwner {
@@ -79,7 +83,8 @@ export async function seedFoundingOwner(
 		practiceName = 'Riverside Doulas',
 		staffName = 'Jamie Owner',
 		workState = 'NY',
-		timezone = 'America/New_York'
+		timezone = 'America/New_York',
+		isEmailVerified = true
 	} = fields;
 	const email = uniqueEmail('staff');
 
@@ -101,6 +106,7 @@ export async function seedFoundingOwner(
 	const signupBody = await signup.text();
 	expect(signup.ok(), `staff signup failed: ${signup.status()} ${signupBody}`).toBe(true);
 	const { practiceId, staffId } = parseJson<{ practiceId: string; staffId: string }>(signupBody);
+	if (isEmailVerified) await verifyEmail(request, localId);
 
 	return { email, password: FOUNDING_OWNER_PASSWORD, idToken, localId, practiceId, staffId };
 }

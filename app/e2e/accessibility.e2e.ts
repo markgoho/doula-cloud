@@ -505,7 +505,7 @@ test('Archetype A -- the verify-first step and its link, for an Owner whose emai
 	request,
 	context
 }) => {
-	const { email, password, idToken } = await seedFoundingOwner(request);
+	const { email, password, idToken } = await seedFoundingOwner(request, { isEmailVerified: false });
 	const headers = await signIn(request, API_URL, idToken);
 	await enterSession(context, headers.Cookie.replace('__session=', ''));
 

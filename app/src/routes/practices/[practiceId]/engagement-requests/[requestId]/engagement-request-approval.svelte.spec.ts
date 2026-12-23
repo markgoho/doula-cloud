@@ -369,3 +369,22 @@ describe('the approval screen', () => {
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/${baseDetail.client.clientId}`);
 	});
 });
+
+// #4319: a first approval is refused until the approver's address is verified.
+describe('an approval refused for an unverified address', () => {
+	it('keeps her answer and offers the verification link again', async () => {
+		await setup({
+			approveStatus: 409,
+			approveBody: { code: 'EMAIL_NOT_VERIFIED', message: 'Verify your email address to start work.' }
+		});
+
+		await approve();
+
+		await expect
+			.element(testPage.getByText(`Verify your email address to approve work with ${clientFirstName}.`))
+			.toBeVisible();
+		await expect.element(approveRadio()).toBeChecked();
+		await expect.element(testPage.getByRole('button', { name: 'Send a new verification link' })).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+	});
+});

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
@@ -47,9 +48,9 @@ type RequestResponse struct {
 // policy (00047). When the requester already holds approval authority
 // (an Owner or an Admin), the request and its approval collapse into one
 // act: one row, created and decided in the same instant, mailing nobody.
-// Must be mounted behind staffauth.Middleware; db and enq are needed only
-// for that collapsed path's own possible ErrNoCreditsRemaining branch.
-func RequestHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[RequestResponse] {
+// Must be mounted behind staffauth.Middleware; db, accounts and enq are
+// needed only for that collapsed path's approval.
+func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enqueuer) apierr.Endpoint[RequestResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[RequestResponse], r *http.Request, c staffauth.Call) {
 		tx, practiceID, reader, staffID, clientID := c.Tx, c.PracticeID, c.Reader, c.StaffID, c.ID("clientId")
 		if isContractorOriginator(reader) {
@@ -100,7 +101,7 @@ func RequestHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[RequestR
 		}
 
 		if mayApproveDirectly(reader) {
-			collapse(w, r, db, enq, tx, practiceID, requestID, staffID)
+			collapse(w, r, db, accounts, enq, tx, practiceID, requestID, staffID)
 			return
 		}
 
@@ -133,8 +134,8 @@ func RequestHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[RequestR
 // nothing survives, including the request row just inserted: a pending
 // Request only the same person could ever approve is not a coherent
 // state to leave behind.
-func collapse(w apierr.Reply[RequestResponse], r *http.Request, db *sql.DB, enq tasknudge.Enqueuer, tx *sql.Tx, practiceID, requestID, approverStaffID string) {
-	engagementID, warning, err := approve(r.Context(), tx, practiceID, requestID, approverStaffID)
+func collapse(w apierr.Reply[RequestResponse], r *http.Request, db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enqueuer, tx *sql.Tx, practiceID, requestID, approverStaffID string) {
+	engagementID, warning, err := approve(r.Context(), tx, accounts, practiceID, requestID, approverStaffID)
 	if err != nil {
 		writeApproveErr(w, r, db, enq, tx, practiceID, err)
 		return
