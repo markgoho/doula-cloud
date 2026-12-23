@@ -42,6 +42,7 @@ const (
 	CodeVisitChanged            = "visit_changed"
 	CodeBirthUnclear            = "birth_unclear"
 	CodePlaceNotPaid            = "place_not_paid"
+	CodeExceptionNeeded         = "exception_needed"
 	CodeRecommendationNeeded    = "recommendation_needed"
 	CodeTelehealthConsentNeeded = "telehealth_consent_needed"
 	CodeLoginDeleted            = "login_deleted"

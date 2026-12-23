@@ -191,9 +191,38 @@ type PlaceOfService struct {
 	// says why to the person who meets it.
 	NotFor  []string `json:"notFor,omitempty"`
 	Because string   `json:"because,omitempty"`
+	// Unless is the circumstances that lift NotFor, each stated by a person.
+	Unless []Exception `json:"unless,omitempty"`
 	// Warning is a condition of payment the check shows and never refuses on.
 	Warning string `json:"warning,omitempty"`
 	Source  string `json:"source"`
+}
+
+// Exception is a circumstance a payer names that lets a service it wants in
+// person be given another way.
+type Exception struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// Lifts finds an exception the payer names for this place.
+func (o PlaceOfService) Lifts(id string) (Exception, bool) {
+	at := slices.IndexFunc(o.Unless, func(e Exception) bool { return e.ID == id })
+	if at < 0 {
+		return Exception{}, false
+	}
+	return o.Unless[at], true
+}
+
+// ExceptionLabel is a stated exception in words, as any place the payer lists
+// names it, and the id itself where the file no longer does.
+func (p Payer) ExceptionLabel(id string) string {
+	for _, place := range p.PlacesOfService {
+		if e, ok := place.Lifts(id); ok {
+			return e.Label
+		}
+	}
+	return id
 }
 
 // Unmodeled is a limit the model cannot express yet. It is recorded with its
@@ -502,6 +531,10 @@ func (p Payer) validateClaimsFacts() error {
 		unlisted := func(id string) bool { _, ok := p.Service(id); return !ok }
 		if (len(place.NotFor) > 0) != (place.Because != "") || slices.ContainsFunc(place.NotFor, unlisted) {
 			return fail("placesOfService", "refuses "+place.Visit+" without a reason, or for a service the payer does not list")
+		}
+		blank := func(e Exception) bool { return e.ID == "" || e.Label == "" }
+		if (len(place.Unless) > 0 && len(place.NotFor) == 0) || slices.ContainsFunc(place.Unless, blank) {
+			return fail("placesOfService", "has an exception for "+place.Visit+" with no id or label, or to nothing refused")
 		}
 	}
 	if t := p.TelehealthConsent; t != nil {

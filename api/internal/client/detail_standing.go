@@ -106,7 +106,7 @@ const standingQuery = `
 	       ct.status::text, ct.sent_at, ct.signed_at, ct.voided_by_erasure,
 	       CASE WHEN e.status = 'completed' THEN (
 	           SELECT max(ea.ended_at) FROM engagement_attachments ea
-	            WHERE ea.engagement_id = e.id AND ea.origin = 'granted' AND ea.ended_reason = 'engagement_completed')
+	            WHERE ea.engagement_id = e.id AND ` + CompletionEndedExpr + `)
 	       END,
 	       CASE WHEN e.status <> 'completed' THEN (
 	           SELECT min(v.scheduled_at) FROM visits v WHERE v.engagement_id = e.id AND COALESCE(v.scheduled_end_at, v.scheduled_at) >= $4::timestamptz)

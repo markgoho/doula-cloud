@@ -40,7 +40,8 @@ SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l
        COALESCE(held.record_id::text, ''),
        (SELECT paid.claim_id FROM claim_visits paid WHERE paid.visit_id = l.visit_id AND paid.withdrawal = 'refused' AND held.record_id = c.id
          ORDER BY paid.id LIMIT 1),
-       held.id IS NULL AND EXISTS (SELECT 1 FROM claim_visits own WHERE own.claim_id = c.id AND own.visit_id = l.visit_id AND own.withdrawal = 'refused')
+       held.id IS NULL AND EXISTS (SELECT 1 FROM claim_visits own WHERE own.claim_id = c.id AND own.visit_id = l.visit_id AND own.withdrawal = 'refused'),
+       l.in_person_exception, l.exception_stated_at, COALESCE(xb.name, $2)
   FROM claim_lines l
   JOIN claim_versions v ON v.id = l.version_id
   JOIN claims c ON c.id = v.claim_id
@@ -57,6 +58,7 @@ SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l
   LEFT JOIN staff ws ON ws.id = was.rendering_staff_id AND ws.deleted_at IS NULL
   LEFT JOIN visit_billing_claims held ON held.visit_id = l.visit_id AND held.kind = 'claim'
   LEFT JOIN staff ab ON ab.id = l.practitioner_attested_by AND ab.deleted_at IS NULL
+  LEFT JOIN staff xb ON xb.id = l.exception_stated_by AND xb.deleted_at IS NULL
  WHERE l.version_id = $1
  ORDER BY l.position`
 
@@ -72,10 +74,13 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 	for rows.Next() {
 		var l Line
 		var modifiers, limits []byte
-		var liveZIP sql.NullString
+		var liveZIP, exception sql.NullString
+		var statedAt sql.NullTime
+		var statedBy string
 		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceID, &l.ProcedureCode, &modifiers, &l.Units, &l.PlaceOfService,
 			&l.DiagnosisCode, &l.RenderingStaffID, &l.loginDeleted, &l.RenderingName, &l.filingName, &l.RenderingNPI, &l.RenderingHasLeft, &l.wasFiled, &l.SentUnderName, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &liveZIP, &l.Region,
-			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.AttestedByName, &l.holder, &l.PaidOnClaimID, &l.IsOnSuperbill); err != nil {
+			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.AttestedByName, &l.holder, &l.PaidOnClaimID, &l.IsOnSuperbill,
+			&exception, &statedAt, &statedBy); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -89,6 +94,9 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 		}
 		if payer, ok := file.Payer(l.PayerID); ok {
 			l.PayerName = payer.Name
+			if exception.Valid {
+				l.Exception = &StatedException{ID: exception.String, Label: payer.ExceptionLabel(exception.String), StatedByName: statedBy, StatedAt: statedAt.Time}
+			}
 			if liveZIP.Valid {
 				l.price(payer, payerrates.ZIP5(liveZIP.String))
 			}

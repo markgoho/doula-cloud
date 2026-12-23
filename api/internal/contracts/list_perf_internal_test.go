@@ -24,7 +24,8 @@ var executionTime = regexp.MustCompile(`Execution Time: ([0-9.]+) ms`)
 // Row security keeps the planner off any index on status, so the plan sorts
 // the Practice's Contracts and the ceiling is the whole assertion. The page,
 // the count and the export are priced again narrowed to one Doula, with half
-// the care completed (#4119). It seeds thousands of rows, so it runs only when asked:
+// the care completed (#4119), and so are the void requests (#4231), one open on
+// each tenth Contract. It seeds thousands of rows, so it runs only when asked:
 //
 //	RUN_PERF_TEST=1 go test ./internal/contracts/ -run TestListQueryPlanAtScale -v
 //
@@ -62,7 +63,13 @@ func TestListQueryPlanAtScale(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 	doula := seedCareAtScale(t, db, practiceID, rowCount)
-	if _, err := db.Admin.ExecContext(t.Context(), `ANALYZE clients, engagements, contracts, staff, practice_memberships, engagement_attachments`); err != nil {
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO contract_void_requests (contract_id, engagement_id, practice_id, requested_by, reason)
+		 SELECT id, engagement_id, $1, $2, 'Wrong fee' FROM (SELECT id, engagement_id, row_number() OVER (ORDER BY id) AS n FROM contracts) c WHERE n % 10 = 0`,
+		practiceID, doula); err != nil {
+		t.Fatalf("seed void requests: %v", err)
+	}
+	if _, err := db.Admin.ExecContext(t.Context(), `ANALYZE contract_void_requests, clients, engagements, contracts, staff, practice_memberships, engagement_attachments`); err != nil {
 		t.Fatalf("analyze: %v", err)
 	}
 
@@ -96,6 +103,12 @@ func TestListQueryPlanAtScale(t *testing.T) {
 		requireQuick(t, tx, "the count, "+name, count, countArgs)
 		export, exportArgs := q.pageQuery(practiceID, nil, 0)
 		requireQuick(t, tx, "the export, "+name, export, exportArgs)
+	}
+	for name, q := range voidRequestQueries(practiceID, doula) {
+		page, pageArgs := q.pageQuery(nil)
+		requireQuick(t, tx, "the void requests' page, "+name, page, pageArgs)
+		count, countArgs := q.countQuery()
+		requireQuick(t, tx, "the void requests' count, "+name, count, countArgs)
 	}
 }
 

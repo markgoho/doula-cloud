@@ -51,3 +51,23 @@ describe('no credential is in a query string', () => {
 		expect(namesIn("url.searchParams.get('returnTo')")).toEqual([]);
 	});
 });
+
+/*
+ * #4169: a page that opens an emailed link keeps its token for a reload, so
+ * the page must also drop it, on success and on a refusal no retry can change.
+ */
+const readSource = (file: string) => readFileSync(`${repoRoot}${file}`, 'utf8');
+const linkPages = files.filter((file) => file.endsWith('.svelte') && readSource(file).includes('openEmailedLink('));
+
+describe('every page that keeps an emailed token forgets it', () => {
+	it('finds the pages', () => {
+		expect(linkPages).toHaveLength(7);
+	});
+
+	it.each(linkPages)('%s', (file) => {
+		const source = readSource(file);
+		expect(source, 'forgets the token once it is spent').toMatch(/\blink\.forget\(/);
+		expect(source, 'forgets it on a refusal of the link').toMatch(/\blink\.isRefused\(|\bisOfferOver\(/);
+		expect(source, 'reads that refusal through the link, which forgets').not.toMatch(/\bisUnusableLink\b/);
+	});
+});

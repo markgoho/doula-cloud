@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 73 | 52 | 1 | 20 | 0 | 0 |
+| New York fee-for-service | 74 | 52 | 1 | 21 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 18 | 13 | 0 | 5 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **232** | **156** | **1** | **64** | **11** | **15** |
+| **All** | **233** | **156** | **1** | **65** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 119 of 195.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 119 of 196.
 
 <!-- end -->
 
@@ -71,6 +71,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N7 | Which ZIPs are NYC | The state says the ZIP decides and names no list. HUD is the federal record of which county a ZIP is in, and nyc-zips.yml compares it each month. A wrong border ZIP changes the amount we expect, not the charge. Asked in Q-DOH-2. | 2027-03-31 |
 | N8 | Any other ZIP is Rest of State | The fee schedule has two prices, so a ZIP outside the city has only this one. It changes the amount we expect, not the charge. Asked in Q-DOH-2. | 2027-03-31 |
 | N9 | No modifier on either code | The fee schedule prints both codes with no modifier, and the billing guidelines ask for one only where the code requires it. A missing one is a denial that names it, and the Claim can be sent again. Asked in Q-EMED-1. | 2027-03-31 |
+| N15a | A birth by video or phone goes with the place and the modifier of any other Visit by video or phone, and nothing on the Claim names the circumstance | The manual sends a birth under the exception to the telehealth policy, and that policy's place and modifier are what every other line by video or phone carries. The circumstance is kept here for the payer to ask about. Asked in Q-DOH-6. | 2027-03-31 |
 | N18 | Only what is in `limits` is counted. A yearly limit, a shared pool and a dollar cap are never checked | All of New York's limits are for a pregnancy and are counted, so nothing is left out for a payer a Claim goes to. The states that need the rest are #3872. | 2027-03-31 |
 | N20 | Z32.2 before and at the birth, Z32.3 after | Both diagnoses are on the T1032 row, so either is one New York takes for a visit. Asked in Q-DOH-4. | 2027-03-31 |
 | N24 | An office is 11, a hospital 21 with the Client admitted and 22 without, a birth center 25, and anywhere else 99 | These are the national definitions of the places, and New York pays in "hospital, clinic, or community settings". Asked in Q-DOH-3. | 2027-03-31 |
@@ -139,7 +140,8 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N12 | A perinatal visit is at least 30 minutes | rates.json, claim/check.go | [PM] §13.2.1 | "Each perinatal visit must be at least 30 minutes of direct interaction with the Medicaid member to be reimbursed." | quoted | data |  |
 | N13 | A visit that is not kept is not paid (shown as a warning) | rates.json | [PM] §13.2.1 | "Reimbursement is not available for doula service visits/appointments that are not kept." | quoted | data |  |
 | N14 | Two visits in a day are paid only as one perinatal visit and one birth (shown as a warning) | rates.json | [PM] §13.2.3 | "Multiple visits are not allowed in the same day except for the following instances: A perinatal doula visit occurs early in the day, and a Labor & Delivery doula visit occurs later in the day" | quoted | data | The manual lists the reverse order too. The code could check this and only warns, on every Claim |
-| N15 | A birth by video or phone is not sent | rates.json | [PM] §11 | "Must be provided to the Medicaid member in-person except in extenuating circumstances, such as illness, emergency or precipitous birth, in which case the current telehealth policy will apply." | quoted | data | The Visit can say it, and its Claim line is blocked with the exception named (it was a warning until [#3865](https://github.com/markgoho/doula-cloud/issues/3865)). Sending one under the exception is [#4018](https://github.com/markgoho/doula-cloud/issues/4018) |
+| N15 | A birth by video or phone is not sent until a person states which circumstance let it happen: illness, emergency or precipitous birth | rates.json, claim/exception.go | [PM] §11, [TH] §10.7 | "Must be provided to the Medicaid member in-person except in extenuating circumstances, such as illness, emergency or precipitous birth, in which case the current telehealth policy will apply." | quoted | data | The line keeps the statement with who made it and when. "Such as" leaves room for another circumstance, and the choices are the three the manual names. Built by [#4018](https://github.com/markgoho/doula-cloud/issues/4018) |
+| N15a | A birth by video or phone goes with the place and the modifier of any other Visit by video or phone, and nothing on the Claim names the circumstance | rates.json, claim/exception.go | [PM] §11 | "in which case the current telehealth policy will apply" | inferred | data | No source names T1033 beside a modifier, or a field for the circumstance. Q-DOH-6 |
 | N16 | A licensed practitioner attended the birth, and the doula attests to it | claim/check.go | [PM] §13.2.2 | "A licensed perinatal services provider must be in attendance for the doula to be reimbursed." | quoted | hardcoded | Asked of every payer's birth line |
 | N17 | The 12 services that are not covered | rates.json | [PM] §9 | "Group doula services or group classes", one of the manual's 12 | quoted | data | All 12 were compared with the manual's list and match |
 | N18 | Only what is in `limits` is counted. A yearly limit, a shared pool and a dollar cap are never checked | rates.json, claim/check.go | none | none | inferred | hardcoded | Harmless for New York, whose limits are all per pregnancy. Every state with a yearly or pooled limit needs it. [#3872](https://github.com/markgoho/doula-cloud/issues/3872) |
@@ -504,14 +506,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 19 | 41 | 13 |
+| New York fee-for-service | 19 | 42 | 13 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 17 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **83** | **136** | **13** |
+| **All** | **83** | **137** | **13** |
 
 <!-- end -->
 
@@ -571,6 +573,8 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-DOH-4** (N5, N20): "Is Z32.2 the diagnosis for a prenatal T1032 visit and Z32.3 for a postpartum one? Have the T1032 and T1033 fees been the same since March 1, 2024?"
 
 - **Q-DOH-5** (N26b): "Telehealth Policy Manual section 8 asks for informed consent to be documented before or during the first telehealth visit. A doula had consent on the day of the first video visit and wrote it in the member's record a few days later. Can that visit be billed? If consent was not obtained until after the first video visit, can the later video visits be billed?"
+
+- **Q-DOH-6** (N15a): "The Doula Policy Manual lets a labor and delivery encounter be given by telehealth in an illness, an emergency or a precipitous birth. Does eMedNY take T1033 with place of service 10 or 02 and modifier 95 for video or 93 for audio only? Does the claim need to say which circumstance applied, such as with the emergency indicator, or is it enough to keep it in the member's record?"
 
 ### eMedNY Call Center
 

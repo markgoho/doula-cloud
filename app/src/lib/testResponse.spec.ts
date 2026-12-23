@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { bodyText, urlText } from './testResponse.js';
+import { bodyText, jsonResponse, urlText } from './testResponse.js';
+
+describe('jsonResponse', () => {
+	it('carries the headers it is given, through a clone too', () => {
+		const response = jsonResponse({}, 409, { 'Retry-After': '2' });
+		expect(response.headers.get('Retry-After')).toBe('2');
+		expect(response.clone().headers.get('retry-after')).toBe('2');
+		expect(jsonResponse({}, 409).headers.has('Retry-After')).toBe(false);
+	});
+});
 
 describe('bodyText', () => {
 	it('returns a string body, and nothing for any other', () => {

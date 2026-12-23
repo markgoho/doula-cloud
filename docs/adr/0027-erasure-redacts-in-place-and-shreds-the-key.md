@@ -137,7 +137,7 @@ An Engagement has held handoff notes since [#3931](https://github.com/markgoho/d
 
 The Erase section and its confirm dialog now say which notes go, the ones on the Client page, and that Visit notes and handoff notes stay. These words replace the ones the 2026-12-12 amendment quotes.
 
-This is the build's reading of this ADR; the founder has not confirmed it. If handoff notes should go instead, `api/internal/client/datamap.go`, the erase and the dialog's words change together.
+The founder confirmed on 2026-12-23 that erasure keeps handoff notes.
 
 ## Considered and rejected
 

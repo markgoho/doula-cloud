@@ -116,6 +116,10 @@ type Line struct {
 	Limits            []payerrates.Limit `json:"limits"`
 	AttestedAt        *time.Time         `json:"practitionerAttestedAt,omitempty"`
 	AttestedByName    *string            `json:"practitionerAttestedByName,omitempty"`
+	// ExceptionOptions is what a person can state on a draft line the Payer
+	// wants in person, and Exception what was stated.
+	ExceptionOptions []payerrates.Exception `json:"exceptionOptions,omitempty"`
+	Exception        *StatedException       `json:"exception,omitempty"`
 	// ChargeCents is the Practice's customary charge for the whole line, read
 	// live on a draft and fixed when the version freezes.
 	ChargeCents *int `json:"chargeCents,omitempty"`

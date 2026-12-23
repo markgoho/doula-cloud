@@ -20,6 +20,8 @@
 		declinePreAccountOffer,
 		formatFee,
 		offerStateLabels,
+		isOfferOver,
+		isOpen,
 		loadPreAccountOffer,
 		type PreAccountOffer
 	} from '#lib/offer.js';
@@ -35,12 +37,13 @@
 	import DeclineOfferDialog from '#lib/components/organisms/DeclineOfferDialog.svelte';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
-	import { LINK_NOT_COMPLETE } from '#lib/formErrors.js';
 
 	const codeId = 'offer-access-code';
 	const CODE_PATTERN = /^\d{6}$/;
 
-	const { token } = openEmailedLink();
+	const link = openEmailedLink();
+	const { token } = link;
+	const joinPath = resolve('/(signed-out)/accept-invite');
 	const offerId = $derived(page.params.offerId!);
 
 	let code = $state('');
@@ -102,6 +105,10 @@
 		return undefined;
 	}
 
+	// Another open Offer to the same person can carry the same token, so only
+	// this Offer's copy goes, and the one its join link made.
+	const forgetLink = () => link.forget((pathname) => pathname === joinPath);
+
 	async function handleOpen(event: SubmitEvent) {
 		event.preventDefault();
 		await submission.run(async () => {
@@ -115,7 +122,13 @@
 			 * two credentials was the wrong one -- so the refusal it throws
 			 * reports untargeted, the same way `recovery-code`'s does.
 			 */
-			offer = await loadPreAccountOffer(apiFetch, offerId, token, entered);
+			try {
+				offer = await loadPreAccountOffer(apiFetch, offerId, token, entered);
+			} catch (error_) {
+				if (isOfferOver(error_)) forgetLink();
+				throw error_;
+			}
+			if (!isOpen(offer)) forgetLink();
 		}, orThrownMessage);
 	}
 
@@ -123,8 +136,10 @@
 		declineError = '';
 		try {
 			const decided = await declinePreAccountOffer(apiFetch, offerId, token, code.trim(), reason);
+			forgetLink();
 			offer &&= { ...offer, state: decided.state };
 		} catch (error_) {
+			if (isOfferOver(error_)) forgetLink();
 			// Rethrown so ConfirmDialog stays open and renders this inside
 			// itself (#804), rather than closing over a failure with no
 			// account to sign back into and try again from.
@@ -158,7 +173,7 @@
 {#snippet content()}
 	{#if !token}
 		<!-- #2025: the offer is in the Practice's hands, so the way on is to ask it again. -->
-		<UnusableLink message={LINK_NOT_COMPLETE} next={{ text: 'Ask the Practice to send the Offer again.' }} />
+		<UnusableLink message={link.noTokenMessage} next={{ text: 'Ask the Practice to send the Offer again.' }} />
 	{:else if !offer}
 		<Text text="Enter the six-digit code from the email to open this offer." tone="variant" />
 		<StackedForm onSubmit={handleOpen}>
@@ -187,7 +202,7 @@
 			<Text text="Accepting this work means joining the Practice, so that the Offer can be recorded in your name." tone="variant" />
 			<cluster-l space="var(--space-4)" align="center">
 				<Link
-					href={`${resolve('/(signed-out)/accept-invite')}#token=${encodeURIComponent(token)}`}
+					href={`${joinPath}#token=${encodeURIComponent(token)}`}
 					label="Join and accept"
 					variant="start"
 				/>

@@ -17,10 +17,12 @@ const MsgCannotRefile = "Only a Claim the clearinghouse or the payer returned un
 const refileLines = `
 INSERT INTO claim_lines (practice_id, version_id, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
                          procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, rendering_name, minutes,
-                         region, region_place, rate_cents, expected_cents, charge_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at)
+                         region, region_place, rate_cents, expected_cents, charge_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at,
+       in_person_exception, exception_stated_by, exception_stated_at)
 SELECT practice_id, $2, position, visit_id, service_date, payer_id, program_id, payer_period_id, service_id,
        procedure_code, modifiers, units, place_of_service, diagnosis_code, rendering_staff_id, rendering_npi, rendering_name, minutes,
-       region, region_place, rate_cents, expected_cents, charge_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at
+       region, region_place, rate_cents, expected_cents, charge_cents, rate_effective_from, limits, practitioner_attested_by, practitioner_attested_at,
+       in_person_exception, exception_stated_by, exception_stated_at
   FROM claim_lines l WHERE version_id = $1
    AND ($3 OR EXISTS (SELECT 1 FROM claim_versions v JOIN claim_visits cv ON cv.claim_id = v.claim_id AND cv.live
                        WHERE v.id = l.version_id AND cv.visit_id = l.visit_id))`

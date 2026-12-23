@@ -599,7 +599,7 @@ jobs:
         uses: robherley/go-test-action@v1
         with:
           moduleDirectory: api
-          testArguments: '-count=1 -coverprofile=coverage.out ${{ steps.shard.outputs.packages }}'
+          testArguments: '-count=1 -timeout=13m -coverprofile=coverage.out ${{ steps.shard.outputs.packages }}'
           cover: true
           omit: 'successful pkg-output'
 

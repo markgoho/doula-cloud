@@ -1,5 +1,5 @@
 import { defined } from '#testing/defined.js';
-import type { AwaitingVoidRequest, ContractGroup, ContractGroupsData, ContractListItem, ContractsPage, VoidRequestsPage } from '#lib/contract.js';
+import type { AwaitingVoidRequest, ContractGroup, ContractGroupsData, ContractListItem, ContractsPage, VoidRequestsData } from '#lib/contract.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
@@ -131,7 +131,7 @@ export const voidRequests: AwaitingVoidRequest[] = [
 	}
 ];
 
-export const queue: VoidRequestsPage = { items: voidRequests, hasMore: false, total: 2 };
+export const queue: VoidRequestsData = { items: voidRequests, hasMore: false, total: 2, isMine: false, doula: '' };
 
 const withheldReasons = ['on_its_way', 'not_invited', 'invite_lost', 'no_access', 'merged'] as const;
 
@@ -294,7 +294,7 @@ export const queueFailed: RouteVariant<RouteParameters> = {
 
 export const noRequests: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide Contracts list, with no void request waiting',
-	props: { ...properties, queue: { items: [], hasMore: false, total: 0 } }
+	props: { ...properties, queue: { ...queue, items: [], total: 0 } }
 };
 
 export const readFailed: RouteVariant<RouteParameters> = {

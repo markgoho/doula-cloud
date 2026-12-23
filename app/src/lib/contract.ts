@@ -12,6 +12,7 @@ import type { Fetcher } from './fetcher.js';
 import { DATE_MERGE_FIELDS, MERGE_FIELDS } from './contractTemplate.js';
 import { dueParts, type DueParts } from './client.js';
 import { formatCalendarDay } from './dates.js';
+import { setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { SentDays } from './sentPeriod.js';
@@ -419,6 +420,12 @@ export interface ContractsQuery {
 export type AwaitingVoidRequest = ContractsVoidRequestAwaitingItem;
 export type VoidRequestsPage = ContractsVoidRequestsAwaitingResponse;
 
+/**
+ * The first page of the void requests, with the narrowing it was read under,
+ * which every later page asks for again.
+ */
+export type VoidRequestsData = VoidRequestsPage & DoulaNarrowing;
+
 export const CONTRACTS_READ = 'app:contracts';
 
 /**
@@ -537,14 +544,21 @@ export async function loadPracticeContracts(
 	return readRoute(isInBody ? SEARCH : LIST, response);
 }
 
+export function voidRequestsSearch(narrowing: DoulaNarrowing): URLSearchParams {
+	const query = new URLSearchParams();
+	setDoulaNarrowing(query, narrowing);
+	return query;
+}
+
 export async function loadPracticeVoidRequests(
 	fetcher: Fetcher,
 	practiceId: string,
+	narrowing: DoulaNarrowing,
 	cursor?: string
 ): Promise<VoidRequestsPage> {
-	const response = await fetcher(
-		routePath(VOID_REQUESTS, { practiceId }, cursor ? new URLSearchParams({ cursor }) : undefined)
-	);
+	const query = voidRequestsSearch(narrowing);
+	if (cursor) query.set('cursor', cursor);
+	const response = await fetcher(routePath(VOID_REQUESTS, { practiceId }, query));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}

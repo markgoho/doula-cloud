@@ -17,7 +17,7 @@
 	import { openEmailedLink } from '#lib/emailedLink.svelte.js';
 	import { readRoute } from '#lib/bffRoute.js';
 import { postSignedOut } from '#lib/signedOutPost.js';
-	import { isUnusableLink, LINK_EXPIRED_OR_USED, LINK_NOT_COMPLETE, refusalErrors } from '#lib/formErrors.js';
+	import { LINK_EXPIRED_OR_USED, refusalErrors } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -29,7 +29,8 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 
 	// #2025: the new address, which the link was mailed to, so the screen
 	// can say which address is being confirmed.
-	const { token, address: newAddress } = openEmailedLink();
+	const link = openEmailedLink();
+	const { token, address: newAddress } = link;
 	const lede = newAddress
 		? `Confirm that you want to sign in with ${newAddress} from now on.`
 		: 'Confirm that you want to use this address to sign in to DoulaCloud.';
@@ -44,13 +45,14 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	async function handleContinue() {
 		await submission.run(async () => {
 			const response = await postSignedOut('POST /api/portal/sign-in-address', { token });
-			if (await isUnusableLink(response)) {
+			if (await link.isRefused(response)) {
 				isLinkUnusable = true;
 				return;
 			}
 			if (!response.ok) {
 				return await refusalErrors(response);
 			}
+			link.forget();
 			const body = await readRoute('POST /api/portal/sign-in-address', response);
 			confirmedAddress = body.signInAddress;
 		}, orServiceProblem);
@@ -65,7 +67,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	{#if !token || isLinkUnusable}
 		<!-- #2025: a new address is asked for from the signed-in account screen. -->
 		<UnusableLink
-			message={token ? LINK_EXPIRED_OR_USED : LINK_NOT_COMPLETE}
+			message={token ? LINK_EXPIRED_OR_USED : link.noTokenMessage}
 			next={{ label: 'Sign in to ask for a new link', href: resolve('/portal/(signed-out)/login') }}
 			isFocusedOnAppear={isLinkUnusable}
 		/>

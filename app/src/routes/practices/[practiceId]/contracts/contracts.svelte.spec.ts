@@ -3,6 +3,7 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
+import { clearPageOverride, overridePage } from '#lib/appState.svelte.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../routeFixture.js';
@@ -69,6 +70,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	clearPageOverride();
 	Object.assign(pageState, toPageState(fixture));
 });
 
@@ -440,6 +442,39 @@ describe('the void request queue', () => {
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/contracts/void-requests');
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'To decide' })).toBeVisible();
+	});
+
+	it('reads the next page under the Doula the first was read under (#4231)', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ ...queue, items: [] }));
+		await setup({ props: { ...ownerProperties, queue: { ...queue, doula: 'staff-2', hasMore: true, nextCursor: 'next' } } });
+
+		await testPage.getByRole('button', { name: 'Load more' }).first().click();
+
+		await vi.waitFor(() =>
+			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/contracts/void-requests?doula=staff-2&cursor=next')
+		);
+	});
+
+	it('tries again under the chosen Doula, and drops the answer when another is chosen (#4231)', async () => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse(queue));
+		await setup({ query: '?doula=staff-2', props: { ...ownerProperties, queue: undefined, hasQueueFailed: true } });
+		await testPage.getByRole('button', { name: 'Try again' }).click();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'To decide' })).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/practices/practice-1/contracts/void-requests?doula=staff-2');
+
+		overridePage({ params: pageState.params, data: pageState.data, url: new URL(`${practiceUrl}?doula=staff-1`) });
+
+		await expect.element(testPage.getByText('The void requests did not load.')).toBeVisible();
+	});
+
+	it('leaves no request of the Doula before in the panel when the next read fails (#4231)', async () => {
+		const screen = await setup();
+		await expect.element(testPage.getByRole('button', { name: 'Decline' })).toBeVisible();
+
+		await screen.rerender({ queue: undefined, hasQueueFailed: true });
+
+		await expect.element(testPage.getByText('The void requests did not load.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Decline' })).not.toBeInTheDocument();
 	});
 
 	it('stays failed when trying again fails', async () => {

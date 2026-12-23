@@ -4,6 +4,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
+import { isLinkKept, keepLink } from '#lib/emailedLink.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
 import { fixture } from './page.fixture.js';
@@ -24,6 +25,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(), pushState }));
 const globalFetch = vi.hoisted(() => vi.fn<typeof fetch>());
 
 beforeEach(() => {
+	sessionStorage.clear();
 	vi.stubGlobal('fetch', globalFetch);
 	globalFetch.mockReset();
 	pushState.mockReset();
@@ -232,5 +234,22 @@ describe('the password rule on the reset screen (#1538)', () => {
 			token: 'reset-token-1',
 			newPassword: long
 		});
+	});
+});
+
+describe('the token the tab keeps for a reload (#4169)', () => {
+	it.each([
+		['dropped once the password is reset', jsonResponse({}, 204), /Your password has been reset/, false],
+		['dropped when the link is refused', jsonResponse({ code: 'LINK_UNUSABLE', message: 'used' }, 400), 'This link has expired or was already used.', false],
+		['kept after a server failure', jsonResponse({ code: 'INTERNAL', message: 'boom' }, 500), /problem with the service/, true]
+	])('is %s', async (_, answer, text, isKept) => {
+		keepLink(fixture.url);
+		globalFetch.mockResolvedValueOnce(answer);
+		await setupFromLink();
+		await passwordField().fill('a password nobody else has chosen');
+		await submit();
+
+		await expect.element(testPage.getByText(text)).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(isKept);
 	});
 });
