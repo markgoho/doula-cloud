@@ -33,10 +33,6 @@ var allowedInURLs = map[string][]string{
 	"internal/clearinghouse/stedi.go": {"pageToken"},
 	// A header.
 	"internal/clearinghouse/event.go": {"webhook-signature"},
-	// The Offer link and its read move in #4012's last change, after #4070,
-	// which edits the same files.
-	"internal/offer/preaccount.go": {"token", "code"},
-	"internal/offer/outbox.go":     {"?token="},
 }
 
 // TestNoCredentialIsInAURL reads every production Go file under api/,

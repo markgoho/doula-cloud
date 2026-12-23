@@ -62,7 +62,7 @@ func TestReadHandler_ReadsAnOpenOfferWhoseClientIsErased(t *testing.T) {
 	redactClientFields(t, f.db, offerID)
 
 	var got offer.PreAccountOffer
-	decode(t, do(t, http.MethodGet, f.readURL(offerID, token, code), "", nil), http.StatusOK, &got)
+	decode(t, f.read(t, offerID, token, code), http.StatusOK, &got)
 	if got.State != stateOffered {
 		t.Fatalf("state = %q, want offered", got.State)
 	}

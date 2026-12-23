@@ -2961,7 +2961,6 @@ export interface BffRoutes {
 	'DELETE /api/staff/picture': void;
 	'GET /api/hello': ApihelloResponse;
 	'GET /api/legal/coming': StaffauthComingVersionsResponse;
-	'GET /api/offers/{offerId}': OfferPreAccountOffer;
 	'GET /api/portal/engagements/{engagementId}': PortalDetail;
 	'GET /api/portal/engagements/{engagementId}/activity': ActivityfeedListResponse;
 	'GET /api/portal/engagements/{engagementId}/birth-plan': PlansInstanceResponse;
@@ -3119,6 +3118,7 @@ export interface BffRoutes {
 	'POST /api/internal/webhooks/sweep-arrivals': void;
 	'POST /api/mailgun/webhook': void;
 	'POST /api/offers/{offerId}/decline': OfferDecisionResponse;
+	'POST /api/offers/{offerId}/lookup': OfferPreAccountOffer;
 	'POST /api/portal/accept-invite': PortalinviteAcceptInviteResponse;
 	'POST /api/portal/engagements/{engagementId}/birth-plan/acknowledge': PlansInstanceResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/open': void;

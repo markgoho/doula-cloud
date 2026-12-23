@@ -194,12 +194,16 @@ describe('withdrawOffer', () => {
 });
 
 describe('loadPreAccountOffer', () => {
-	it('sends both credentials in the query string', async () => {
+	it('posts both credentials in the body', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ ...offer, offerId: 'offer-1' }));
 
 		await loadPreAccountOffer(fetcher, 'offer-1', 'tok en', '123456');
 
-		expect(fetcher).toHaveBeenCalledWith('/api/offers/offer-1?token=tok+en&code=123456');
+		expect(fetcher).toHaveBeenCalledWith('/api/offers/offer-1/lookup', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ token: 'tok en', code: '123456' })
+		});
 	});
 
 	it('throws when the code is wrong', async () => {

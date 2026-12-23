@@ -154,7 +154,11 @@ describe('the pre-account Offer read refuses its own submit', () => {
 		await expect.element(testPage.getByText('Brighton')).toBeVisible();
 		// #2236: the due date in the product's own format, not as stored.
 		await expect.element(testPage.getByText('Mar 14, 2027', { exact: true })).toBeVisible();
-		expect(calls).toEqual(['/api/offers/offer-1?token=offer-token-1&code=123456']);
+		expect(calls).toEqual(['/api/offers/offer-1/lookup']);
+		expect(apiFetch).toHaveBeenLastCalledWith(
+			'/api/offers/offer-1/lookup',
+			expect.objectContaining({ body: JSON.stringify({ token: 'offer-token-1', code: '123456' }) })
+		);
 	});
 
 	/*
@@ -176,8 +180,11 @@ describe('the pre-account Offer read refuses its own submit', () => {
 		);
 	});
 
-	it('still refuses a link with no token at all, before asking for a code', async () => {
-		await setup({ url: 'https://example.test/(signed-out)/offers/offer-1' });
+	it.each([
+		['no token at all', ''],
+		['its token in the query, the out-of-date shape', '?token=offer-token-1']
+	])('still refuses a link with %s, before asking for a code', async (_, query) => {
+		await setup({ url: `https://example.test/(signed-out)/offers/offer-1${query}` });
 
 		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link is not complete.');
 		await expect.element(testPage.getByText('Ask the practice to send the offer again.')).toBeVisible();
