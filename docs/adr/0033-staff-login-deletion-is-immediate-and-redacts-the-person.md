@@ -71,6 +71,8 @@ The per-Practice `removed` membership events still go to `activity`, one per Pra
 
 **Amended, 2026-12-22 ([#4002](https://github.com/markgoho/doula-cloud/issues/4002)):** a Claim line keeps the name and NPI it was frozen with, in `claim_lines.rendering_name` and `claim_lines.rendering_npi`, as an issued Superbill line already does ([ADR-0075](0075-a-superbill-is-rendered-never-stored-holds-no-insurance-identifier-uses-a-fixed-diagnosis-list-and-never-passes-what-was-paid.md)). The payer was told that name and NPI, and a Claim still queued, its withdrawal and its status check have to say the same. The name on the line goes to the payer and into the Practice's archive. A Claim on screen says "a former colleague". A draft with a line for that Doula cannot be sent once the login is deleted, unless it is a withdrawal, which repeats the lines of the Claim it withdraws.
 
+**Amended, 2026-12-22 ([#4079](https://github.com/markgoho/doula-cloud/issues/4079)):** until a Claim is sent, each line names the Doula the Visit is with, so a Visit moved to another Doula takes that Doula's name, NPI, Program enrollment and Certification Statement, on a correction as well as a first Claim. A correction shows the name the Claim was sent under beside the new one.
+
 **Stated limitations — her address survives in three places this act cannot reach.**
 
 - `email_suppressions.address` holds her raw address, and the table carries no `DELETE` grant. That is [ADR-0029](0029-email-suppression-is-address-keyed-and-outbox-wide.md)'s design, outbox-wide and deliberate: a suppression that could be deleted is a suppression that can be forgotten, and mailing someone who bounced or complained is worse than holding the address that proves she did.

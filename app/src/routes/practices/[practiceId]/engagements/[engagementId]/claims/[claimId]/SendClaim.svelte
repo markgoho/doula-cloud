@@ -146,7 +146,7 @@
 			{#if refusal}
 				<Notice variant="error" message={refusal} />
 			{/if}
-			{#if !isUnfit}
+			{#if submission.canSendAgain && !isUnfit}
 				<div>
 					<Button label="Send again" loading={isSending} onClick={send} />
 				</div>

@@ -14,6 +14,7 @@
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
+	import NextPayer from './NextPayer.svelte';
 	import SendClaim from './SendClaim.svelte';
 	import { attestClaimLine, daysLeftWords, dropClaimCorrection, limitWords, loadClaim, namedFieldHelp, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
@@ -62,7 +63,7 @@
 	const isNamed = (field: NamedField) => named === field;
 
 	function fact(field: NamedField, value: RecordFact): RecordFact {
-		return isCorrection && isNamed(field) ? { ...value, tone: 'attention', more: 'The payer named this.' } : value;
+		return isCorrection && isNamed(field) ? { ...value, tone: 'attention', more: ['The payer named this.', value.more].filter(Boolean).join(' ') } : value;
 	}
 
 	function lineFacts(line: ClaimLine): RecordFact[] {
@@ -74,7 +75,8 @@
 			fact('rendering', {
 				label: 'Rendering Doula',
 				avatar: { name: line.renderingName },
-				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName
+				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName,
+				more: line.sentUnderName && `As sent: ${line.sentUnderName}`
 			}),
 			{
 				label: 'Charge',
@@ -157,6 +159,9 @@
 				{#if claim.status === 'frozen' || isCorrection || isClosed}
 					<ClaimStanding {claim} {reference} onChange={(next) => (draft = next)} />
 				{/if}
+				{#if claim.nextPayers}
+					<NextPayer payers={claim.nextPayers} {isCorrection} {reference} />
+				{/if}
 				{#if isCorrection}
 					{#if claim.correction?.namedBecause}
 						<Text text="The payer said: {claim.correction.namedBecause}" />
@@ -187,6 +192,9 @@
 								<li>{note}</li>
 							{/each}
 						</ul>
+						{#if line.nowOnClaimId}
+							<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId: line.nowOnClaimId })} label="Open the new Claim for line {index + 1}" />
+						{/if}
 						{#if isCorrection && claim.correction && !isClosed}
 							<CorrectionLine
 								{line}

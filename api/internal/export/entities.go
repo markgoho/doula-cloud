@@ -405,11 +405,11 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_line.csv",
-			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged. The Payer period, name, NPI, minutes, region, rate and amounts are empty until the version is sent.",
+			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged. The Payer period, rendering Doula, minutes, region, rate and amounts are empty until the version is sent.",
 			header:      []string{"id", colVersionID, colClaimID, "version", colPosition, colVisitID, "service_date", colPayerID, "program_id", "payer_period_id", "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at"},
 			query: `SELECT l.id::text, l.version_id::text, v.claim_id::text, v.version::text, l.position::text, l.visit_id::text, l.service_date::text,
 			               l.payer_id, l.program_id, sent.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
-			               l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, sent.rendering_name, sent.rendering_npi, sent.minutes::text, sent.region, sent.region_place,
+			               l.place_of_service, l.diagnosis_code, sent.rendering_staff_id::text, sent.rendering_name, sent.rendering_npi, sent.minutes::text, sent.region, sent.region_place,
 			               sent.rate_cents::text, sent.rate_effective_from::text, sent.expected_cents::text, sent.charge_cents::text, l.limits::text,
 			               l.practitioner_attested_by::text, l.practitioner_attested_at::text
 			          FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id
@@ -419,7 +419,7 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_visit.csv",
-			description: "Which Visits each Claim bills. live is false once the payer accepted its withdrawal, which frees the Visit for another Claim.",
+			description: "Which Visits each Claim bills. live is false once the payer accepted its withdrawal, or the Visit went to a Claim to another Payer.",
 			header:      []string{"id", colClaimID, colVisitID, "live"},
 			query: `SELECT id::text, claim_id::text, visit_id::text, live::text
 			          FROM claim_visits WHERE practice_id = $1

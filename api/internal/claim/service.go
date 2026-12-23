@@ -17,7 +17,7 @@ import (
 )
 
 // MsgOtherPayer refuses to fill a line again from a Visit another Payer now covers.
-const MsgOtherPayer = "Another Payer covers this Visit now. Delete this Claim and draft it again"
+const MsgOtherPayer = "Another Payer covers this Visit now, so it goes on a Claim to that Payer"
 
 type billed struct {
 	service   ServiceID
@@ -113,13 +113,18 @@ func fillLine(ctx context.Context, tx *sql.Tx, f engagementFacts, engagementID s
 	return line, "", nil
 }
 
-func checkVisits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *Result) error {
-	f, err := loadFacts(ctx, tx, practiceID, v.EngagementID)
+func factsAndVisits(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) (engagementFacts, []visitFound, error) {
+	f, err := loadFacts(ctx, tx, practiceID, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
+		return f, nil, err
 	}
-	all, err := loadVisitRows(ctx, tx, v.EngagementID)
+	all, err := loadVisitRows(ctx, tx, engagementID)
+	return f, all, err
+}
+
+func checkVisits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *Result) error {
+	f, all, err := factsAndVisits(ctx, tx, practiceID, v.EngagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -138,6 +143,9 @@ func checkVisit(res *Result, f engagementFacts, all []visitFound, row visitRow, 
 	now, reason := settle(f, row)
 	if reason != "" {
 		res.add(string(reason), reasonWords[reason], l.LineID)
+		return
+	}
+	if l.next != nil {
 		return
 	}
 	payer, _ := payerrates.Must().Payer(l.PayerID)
@@ -188,6 +196,10 @@ func RefillLineHandler() apierr.Endpoint[View] {
 			refuse(w, MsgNotADraft)
 			return
 		}
+		if line.next != nil {
+			refuse(w, MsgOtherPayer)
+			return
+		}
 		if slices.ContainsFunc(view.Problems, func(p Problem) bool { return p.LineID == line.LineID && p.Code == CodeVisitChanged }) &&
 			!refill(ctx, w, c, view, line) {
 			return
@@ -217,9 +229,6 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return false
-	}
-	if refusal == "" && now.PayerID != was.PayerID {
-		refusal = MsgOtherPayer
 	}
 	if refusal != "" {
 		refuse(w, refusal)

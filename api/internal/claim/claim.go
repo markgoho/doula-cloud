@@ -90,18 +90,21 @@ type Problem struct {
 
 // Line is one line of a Claim version as Staff read it.
 type Line struct {
-	LineID            string             `json:"lineId"`
-	VisitID           string             `json:"visitId"`
-	ServiceDate       string             `json:"serviceDate"`
-	ServiceID         ServiceID          `json:"serviceId"`
-	ProcedureCode     string             `json:"procedureCode"`
-	Modifiers         []string           `json:"modifiers"`
-	Units             int                `json:"units"`
-	PlaceOfService    string             `json:"placeOfService"`
-	DiagnosisCode     string             `json:"diagnosisCode"`
-	RenderingStaffID  string             `json:"renderingStaffId"`
-	RenderingName     string             `json:"renderingName"`
-	RenderingNPI      *string            `json:"renderingNpi,omitempty"`
+	LineID           string    `json:"lineId"`
+	VisitID          string    `json:"visitId"`
+	ServiceDate      string    `json:"serviceDate"`
+	ServiceID        ServiceID `json:"serviceId"`
+	ProcedureCode    string    `json:"procedureCode"`
+	Modifiers        []string  `json:"modifiers"`
+	Units            int       `json:"units"`
+	PlaceOfService   string    `json:"placeOfService"`
+	DiagnosisCode    string    `json:"diagnosisCode"`
+	RenderingStaffID string    `json:"renderingStaffId"`
+	RenderingName    string    `json:"renderingName"`
+	RenderingNPI     *string   `json:"renderingNpi,omitempty"`
+	// SentUnderName is the Doula the corrected version named for this Visit,
+	// present on a correction whose Visit has moved to another since.
+	SentUnderName     *string            `json:"sentUnderName,omitempty"`
 	Minutes           *int               `json:"minutes,omitempty"`
 	PayerID           string             `json:"payerId"`
 	PayerName         string             `json:"payerName"`
@@ -116,6 +119,8 @@ type Line struct {
 	// ChargeCents is the Practice's customary charge for the whole line, read
 	// live on a draft and fixed when the version freezes.
 	ChargeCents *int `json:"chargeCents,omitempty"`
+	// NowOnClaimID is the Claim the Visit has gone to since this one let it go.
+	NowOnClaimID *string `json:"nowOnClaimId,omitempty"`
 	// TimelyBy is the last day to send in time and DaysLeft the days from
 	// today to it, both absent where the rates file states no window.
 	TimelyBy *string `json:"timelyBy,omitempty"`
@@ -125,9 +130,12 @@ type Line struct {
 	// and never the words RenderingName shows for a deleted login.
 	filingName   string
 	loginDeleted bool
-	attestedBy   *string
 	programID    string
 	periodID     string
+	// holder is the Claim that holds the Visit now, empty where none does.
+	holder   string
+	next     *payerrates.Payer
+	nextDate string
 }
 
 // View is a Claim's newest version with what stands between it and sending.
@@ -160,6 +168,9 @@ type View struct {
 	// Late is the question a Claim past the payer's filing window asks before
 	// it is sent (#3864), absent on one that is in time or cannot be sent now.
 	Late *Late `json:"late,omitempty"`
+	// NextPayers are the Payers that cover Visits on this Claim now in place of
+	// its own (#4080), absent while its own Payer has yet to answer.
+	NextPayers []NextPayer `json:"nextPayers,omitempty"`
 
 	follows bool
 }

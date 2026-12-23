@@ -310,6 +310,7 @@ var catalog = map[string]Kind{
 	string(ActionClaimLineChanged):         money(TargetClaim).small(),
 	string(ActionClaimCorrectionDiscarded): money(TargetClaim),
 	string(ActionClaimVoided):              money(TargetClaim),
+	string(ActionClaimPayerChanged):        money(TargetClaim),
 	string(ActionEligibilityChecked):       money(TargetEngagement).with(DetailPayer),
 	string(ActionInvoiceMedicaidOverride):  money(TargetNothing).with(DetailChange, "service"),
 
