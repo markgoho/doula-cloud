@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"log"
+	"math/rand/v2"
 	"net/http"
 	"os"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	cloudtasks "cloud.google.com/go/cloudtasks/apiv2"
 	"cloud.google.com/go/storage"
+	"github.com/google/uuid"
 
 	"doula-cloud/api/internal/authmail"
 	"doula-cloud/api/internal/authn"
@@ -170,6 +172,12 @@ func main() {
 		log.Fatalf("open db: %v", err)
 	}
 	dbpool.Apply(db)
+
+	// PROTOTYPE (#4303), never merges: the ids the BFF makes are the same on
+	// every run. A real version belongs behind stackswitch's gate.
+	if os.Getenv("HELP_SHOTS_IDS") == "1" {
+		uuid.SetRand(rand.NewChaCha8([32]byte{43, 3}))
+	}
 
 	// now is #773's Clock seam, wired once here and threaded to every
 	// worker that already carried its own Now field, plus Deps.Now,
