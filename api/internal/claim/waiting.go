@@ -87,6 +87,12 @@ func applyWaiting(ctx context.Context, tx *sql.Tx, m match, pcn string) ([]strin
 		}
 		applied = append(applied, f.id)
 	}
+	if len(applied) > 0 {
+		if _, err := settleVisits(ctx, tx, m); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, err
+		}
+	}
 	return applied, nil
 }
 

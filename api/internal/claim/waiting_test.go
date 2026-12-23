@@ -150,3 +150,23 @@ func TestWaiting_AnAnswerToASendThatGaveUpIsAppliedOnceItGoes(t *testing.T) {
 		t.Fatalf("status = %+v", st)
 	}
 }
+
+func TestWaiting_AnAcceptedWithdrawalFreesTheVisitsOnceItsSendGoes(t *testing.T) {
+	e := newEnv(t)
+	v := e.partlyPaid()
+	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 400, Message: msgDown})
+	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+	e.drain()
+	w := e.read(v.ClaimID)
+	e.acknowledge(w.PatientControlNumber, accepted())
+	if held := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM claim_visits WHERE live`); held == 0 || !e.read(v.ClaimID).ClaimStatus.AnswerWaits {
+		t.Fatalf("%d Visits held, want them held until the withdrawal is known to have gone", held)
+	}
+
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.drain()
+
+	if held := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM claim_visits WHERE live`); held != 0 {
+		t.Fatalf("%d Visits still held after the withdrawal", held)
+	}
+}
