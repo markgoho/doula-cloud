@@ -19,7 +19,7 @@ const overnightHour = 3
 // it was still going on at 3:00 AM on the Practice's clock. The whole Visit
 // counts at one kind.
 func KindOf(start time.Time, minutes int64, zone *time.Location) Kind {
-	local := start.In(zone)
+	local := start.In(zone) //nolint:forbidigo // the 3:00 AM after a start is a clock time, not a day
 	at := time.Date(local.Year(), local.Month(), local.Day(), overnightHour, 0, 0, 0, zone)
 	if at.Before(start) {
 		at = time.Date(local.Year(), local.Month(), local.Day()+1, overnightHour, 0, 0, 0, zone)
