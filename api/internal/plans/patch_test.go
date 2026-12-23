@@ -181,6 +181,7 @@ func TestPatchInstanceHandler_ClearsAChoice(t *testing.T) {
 	e.seedInstance(birthPlanType, `[{"id":"place","type":"single_select","label":"Place","options":["Home"],"order":0}]`, `{"place":"Home"}`)
 
 	out := e.patchAnswers(birthPlanType, plans.AnswerChange{FieldID: placeField, Was: homeLocation, Answer: ""})
+	e.patchAnswers(birthPlanType, plans.AnswerChange{FieldID: placeField, Was: homeLocation, Answer: []any{}})
 
 	if len(out.Answers) != 0 {
 		t.Fatalf("answers = %+v, want the choice cleared", out.Answers)
