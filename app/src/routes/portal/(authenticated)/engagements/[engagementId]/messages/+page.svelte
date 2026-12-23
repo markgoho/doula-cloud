@@ -12,6 +12,8 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+	import type { CursorPage } from '#lib/paginatedList.svelte.js';
+	import { ThreadPages } from '#lib/threadPages.svelte.js';
 	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
 	import { portalZoneNote } from '#lib/portalVisits.js';
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
@@ -23,16 +25,18 @@
 	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 
-	type Thread = { items: Message[]; cursor: string; hasMore: boolean };
-
 	// Every change to the thread goes through `thread`, so a refresh that
 	// lands behind a held thread never takes out a Message sent meanwhile.
-	const thread = new PageRead<Thread>({ hold: 'portal-messages', holdSearch: [] });
-	const messages = $derived(thread.value?.items ?? []);
-	const isMessagesHasMore = $derived(thread.value?.hasMore ?? false);
-	let messagesError = $state('');
+	const thread = new PageRead<CursorPage<Message>>({ hold: 'portal-messages', holdSearch: [] });
+	const pages = new ThreadPages<Message>({
+		read: () => thread.value,
+		write: (next) => thread.set(next),
+		loadPage,
+		failureMessage: 'Failed to load older messages'
+	});
+	const messages = $derived(pages.items);
+	let downloadError = $state('');
 	const threadError = $derived(thread.state.status === 'failed' ? thread.state.message : '');
-	let isLoadingOlderMessages = $state(false);
 	// Object URLs for image attachments, keyed by messageId, so images
 	// render inline in the thread (not just downloadable) -- fetched via
 	// apiFetchWithSession since the attachment endpoint requires the
@@ -93,15 +97,18 @@
 		);
 	}
 
-	async function fetchThread(): Promise<Thread> {
-		const response = await apiFetchWithSession(routePath(LIST, { engagementId: page.params.engagementId! }));
+	async function loadPage(cursor: string): Promise<CursorPage<Message>> {
+		const query = cursor ? new URLSearchParams({ cursor }) : undefined;
+		const response = await apiFetchWithSession(routePath(LIST, { engagementId: page.params.engagementId! }, query));
 		if (!response.ok) {
 			throw await refusalError(response);
 		}
 		const data = await readRoute(LIST, response);
 		rememberThreadPictures(data.items);
-		return { items: data.items.toReversed(), cursor: data.nextCursor ?? '', hasMore: data.hasMore };
+		return { items: data.items.toReversed(), nextCursor: data.nextCursor, hasMore: data.hasMore };
 	}
+
+	const fetchThread = () => loadPage('');
 
 	$effect(() => {
 		const items = messages;
@@ -116,34 +123,13 @@
 		// PUSH_MESSAGE_TYPE doc comment for why the service worker can't
 		// just fetch this itself.
 		unsubscribePushMessages = subscribeToThreadPushMessages(page.params.engagementId!, () => {
-			void thread.refresh(fetchThread, 'Failed to load messages');
+			void pages.refresh(() => thread.refresh(fetchThread, 'Failed to load messages'));
 		});
 	});
 
 	async function handleLoadOlderMessages() {
-		messagesError = '';
-		isLoadingOlderMessages = true;
-		try {
-			const response = await apiFetchWithSession(
-				routePath(LIST, { engagementId: page.params.engagementId! }, new URLSearchParams({ cursor: thread.value?.cursor ?? '' }))
-			);
-			if (!response.ok) {
-				messagesError = await apiErrorMessage(response);
-				return;
-			}
-
-			const data = await readRoute(LIST, response);
-			rememberThreadPictures(data.items);
-			thread.set({
-				items: [...data.items.toReversed(), ...messages],
-				cursor: data.nextCursor ?? '',
-				hasMore: data.hasMore
-			});
-		} catch (error_) {
-			messagesError = error_ instanceof Error ? error_.message : 'Failed to load older messages';
-		} finally {
-			isLoadingOlderMessages = false;
-		}
+		downloadError = '';
+		await pages.loadOlder();
 	}
 
 	/*
@@ -180,18 +166,13 @@
 		}
 		if (!response.ok) throw await refusalError(response);
 
-		const created = await readRoute(SEND, response);
-		thread.set({
-			items: [...messages, created],
-			cursor: thread.value?.cursor ?? '',
-			hasMore: isMessagesHasMore
-		});
+		pages.add(await readRoute(SEND, response));
 	}
 
 	async function handleDownloadAttachment(messageId: string, filename: string) {
 		const response = await apiFetchWithSession(routePath(ATTACHMENT, { engagementId: page.params.engagementId!, messageId }));
 		if (!response.ok) {
-			messagesError = await apiErrorMessage(response);
+			downloadError = await apiErrorMessage(response);
 			return;
 		}
 
@@ -216,9 +197,9 @@
 	<MessageThread
 		timeZone={page.data.practiceTimezone}
 		{messages}
-		error={messagesError || threadError}
-		hasMore={isMessagesHasMore}
-		isLoadingOlder={isLoadingOlderMessages}
+		error={pages.error || downloadError || threadError}
+		hasMore={pages.hasMore}
+		isLoadingOlder={pages.isLoadingOlder}
 		onLoadOlder={handleLoadOlderMessages}
 		onSend={sendThreadMessage}
 		onDownloadAttachment={handleDownloadAttachment}

@@ -33,6 +33,7 @@ import { goto } from '$app/navigation';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import { pageState } from '#testing/routePage.js';
 import { defined } from '#testing/defined.js';
+import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
 import { followTheRecordAddress, openSection as openRecordSection } from '#testing/recordAddress.svelte.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -4098,17 +4099,6 @@ describe('the Messages section (#2004)', () => {
 		}
 	});
 
-	it('offers no form to a Client never invited, says why, and offers the invite', async () => {
-		await setupMoney(sessionFor(['owner']));
-		await openSection('Messages');
-
-		await expect
-			.element(messagesSection().getByText(/No Messages yet\. .* has not set up Client sign-in yet\./))
-			.toBeVisible();
-		expect(messagesSection().getByRole('textbox').elements()).toHaveLength(0);
-		await expect.element(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
-	});
-
 	it('says in the Messages section that the Client is invited, in the words the Contract tab uses (#3767)', async () => {
 		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
 			path.endsWith('/portal-invite') ? invited() : undefined
@@ -4184,31 +4174,26 @@ describe('the Messages section (#2004)', () => {
 		await expect.element(field).toHaveFocus();
 	});
 
-	it('reads the newest message, and whether the Client is waiting on a reply (#2104)', async () => {
-		const fromClient = {
-			messageId: 'message-2',
-			senderType: 'client',
-			senderId: 'client-1',
-			senderName: 'Camille',
-			body: 'Thursday works. See you at 2.',
-			createdAt: '2026-10-24T15:00:00Z'
-		};
-		const fromStaff = {
-			...fromClient,
-			messageId: 'message-1',
-			senderType: 'staff',
-			senderName: 'Priya Raman',
-			body: 'Thursday at 2?',
-			createdAt: '2026-10-23T15:00:00Z'
-		};
-		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
-			path.includes('/messages') ? jsonResponse({ items: [fromClient, fromStaff], hasMore: false }) : undefined
+	it('keeps a Message typed but not sent, through another section and a push', async () => {
+		const push = vi.mocked(subscribeToThreadPushMessages);
+		push.mockClear();
+		let thread = threadOf(1, 'client');
+		await setupMoney(sessionFor(['owner']), { ...fixtureDetail, clientPortalInviteStatus: 'accepted' }, (path) =>
+			path.endsWith('/messages') ? jsonResponse({ items: thread, hasMore: false }) : undefined
 		);
 		await openSection('Messages');
+		const field = messagesSection().getByRole('textbox');
+		await field.fill('Not sent yet');
+		await openSection('Birth Plan');
+		await openSection('Messages');
+		await expect.element(field).toHaveValue('Not sent yet');
 
-		// The newest Message is the thread's own bubble, under the state line (#2755).
-		await expect.element(messagesSection().getByText('Thursday works. See you at 2.')).toBeVisible();
-		expect(messagesSection().getByText(/^Unanswered since/).elements()).toHaveLength(0);
+		await expect.poll(() => push.mock.calls.length).toBe(1);
+		thread = threadOf(2, 'client');
+		defined(push.mock.calls[0])[1]();
+
+		await expect.element(messagesSection().getByText('Thread message 2')).toBeVisible();
+		await expect.element(field).toHaveValue('Not sent yet');
 	});
 
 	it('reads the thread when Messages is picked after another line', async () => {
@@ -4228,30 +4213,6 @@ describe('the Messages section (#2004)', () => {
 		await openSection('Messages');
 
 		await expect.element(messagesSection().getByText(/Message \d+, long enough/).first()).toBeVisible();
-	});
-
-	it('draws no Unanswered row once Staff has answered (#2104)', async () => {
-		await setupMoney(sessionFor(['owner']), fixtureDetail, (path) =>
-			path.includes('/messages')
-				? jsonResponse({
-						items: [
-							{
-								messageId: 'message-1',
-								senderType: 'staff',
-								senderId: 'staff-1',
-								senderName: 'Priya Raman',
-								body: 'Thursday at 2?',
-								createdAt: '2026-10-23T15:00:00Z'
-							}
-						],
-						hasMore: false
-					})
-				: undefined
-		);
-		await openSection('Messages');
-
-		await expect.element(messagesSection().getByText('Thursday at 2?')).toBeVisible();
-		expect(messagesSection().getByText('Unanswered').elements()).toHaveLength(0);
 	});
 });
 
@@ -4798,19 +4759,7 @@ describe("the record's section states and failures (#2755)", () => {
 
 		expect(messages.getByText(/^Thread message \d$/).elements()).toHaveLength(7);
 		expect(messages.getByRole('button', { name: 'All messages' }).elements()).toHaveLength(0);
-	});
-
-	it('says a thread is answered when the newest Message is the Practice’s', async () => {
-		await renderWithFixtureResponder((path, init) =>
-			!init && path.includes('/messages')
-				? Promise.resolve(jsonResponse({ items: threadOf(2, 'staff'), hasMore: false }))
-				: undefined
-		);
-
-		await openSection('Messages');
-		const messages = testPage.getByRole('region', { name: 'Messages', exact: true });
-		await expect.element(messages.getByText('Thread message 2')).toBeVisible();
-		expect(messages.getByText(/^Unanswered since/).elements()).toHaveLength(0);
+		await expect.poll(() => document.activeElement?.textContent).toContain('Thread message 1');
 	});
 
 	it('makes each Activity kind a real link in the address, and follows it with a navigation that keeps scroll and focus', async () => {

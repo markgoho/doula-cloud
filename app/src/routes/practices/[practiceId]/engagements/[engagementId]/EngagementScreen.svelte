@@ -17,16 +17,12 @@
 		changeEngagementDueDate,
 		changeEngagementKind,
 		changeEngagementStatus,
-		downloadAttachment,
 		endingReasons,
 		OUTCOME_BEFORE_COMPLETION,
-		loadAttachmentPreviews,
 		loadEngagement,
 		loadEngagementOffersOrNone as loadOffers,
-		loadMessagesPage,
 		loadVisitsPage,
 		recordBirthOutcome,
-		sendMessage,
 		sendPortalInvite,
 		engagementStatusText,
 		birthOutcomeWords,
@@ -53,11 +49,10 @@
 	import { EngagementFacts } from './engagementFacts.svelte.js';
 	import { stampText } from '#lib/stamp.js';
 	import { landOnSection } from '#lib/landOnRow.js';
-	import { firstShownMessage, unansweredSince } from '#lib/threadSummary.js';
 	import ActivityEntries from '#lib/components/molecules/ActivityEntries.svelte';
 	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 	import { isSearchShown } from '#lib/listSearch.js';
-	import { formatActivityDay, formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatVisitClock } from '#lib/dates.js';
+	import { formatActivityTimestamp, formatCalendarDay, formatCalendarDayNear, formatCalendarWeekdayDay, formatInstant, formatPostpartum, weeksAlong, formatVisitClock } from '#lib/dates.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
 	import { sectionId, sectionOfHash } from './sectionAddress.js';
@@ -67,7 +62,6 @@
 		birthOutcomeLine,
 		kindOfCareLine,
 		doulaFeesLine,
-		messagesLine,
 		offersLine,
 		superbillsLine,
 		claimsLine,
@@ -79,12 +73,14 @@
 	import type { ActivityEntry } from '#lib/activityLedger.js';
 	import type { ActivityGroup } from '#lib/bff.generated.js';
 	import { ACTIVITY_GROUPS, entryView, loadActivityPage } from '#lib/activityEntry.js';
-	import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
 	import CarePlanPane from './CarePlanPane.svelte';
 	import BirthPlanPane from './BirthPlanPane.svelte';
 	import { PlanSection } from './planSection.svelte.js';
 	import ContractPane from './ContractPane.svelte';
 	import { ContractSection } from './contractSection.svelte.js';
+	import MessagesAside from './MessagesAside.svelte';
+	import MessagesPane from './MessagesPane.svelte';
+	import { MessagesSection } from './messagesSection.svelte.js';
 	import OnCallPane from './OnCallPane.svelte';
 	import OnCallGap from './OnCallGap.svelte';
 	import InvoicesPane from './InvoicesPane.svelte';
@@ -115,7 +111,6 @@
 	import { createOffer, isOpen as isOfferOpen, loadEngagementOffers, withdrawOffer, type NewOffer, type Offer } from '#lib/offer.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import MessageThread, { type Message } from '#lib/components/organisms/MessageThread.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -614,39 +609,11 @@
 	});
 	const draftInviteBlock = $derived(canClientReachPortal ? undefined : contractInviteBlock);
 
-	let messages = $state<Message[]>([]);
-	const isInviteLeadMerged = $derived(signIn.state === 'neverInvited' && messages.length === 0);
-	let messagesCursor = $state('');
-	let isMessagesHasMore = $state(false);
-	// From the last Message a Staff member sent, so the Client's are read with what they answer; the rest in place on request.
-	const SHOWN_MESSAGES = 1;
-	let isEarlierMessagesShown = $state(false);
-	// Read when the thread loads, so a send adds to the bottom and takes nothing from the top.
-	let firstShownMessageId = $state<string>();
-	const shownMessages = $derived.by(() => {
-		const start = isEarlierMessagesShown ? 0 : messages.findIndex((message) => message.messageId === firstShownMessageId);
-		return messages.slice(Math.max(0, start));
+	const messages = new MessagesSection({
+		facts,
+		session: () => data.session,
+		reference: () => reference
 	});
-	const hasEarlierMessages = $derived(shownMessages.length < messages.length || isMessagesHasMore);
-	// Load (including "load older") and download are separate SectionState
-	// instances so downloading an attachment never lights up the "Load
-	// older" spinner. Both write the one Notice the thread renders. A
-	// send is the compose form's own: MessageThread holds its refusals and
-	// its busy state, against the field each names (#1952).
-	const messagesLoad = new SectionState<Awaited<ReturnType<typeof loadMessagesPage>> | undefined>(undefined);
-	const messagesDownload = new SectionState<void>(undefined);
-	// "Show earlier" reads older Messages: its failure stays beside its
-	// button and never takes the thread's rows away.
-	const messagesOlder = new SectionState<void>(undefined);
-	const messagesError = $derived(messagesOlder.error || messagesDownload.error);
-	const isLoadingOlderMessages = $derived(messagesOlder.isBusy);
-	// Object URLs for image attachments, keyed by messageId, so images
-	// render inline in the thread (not just downloadable) -- fetched via
-	// apiFetchWithSession since the attachment endpoint requires the
-	// caller's session cookie, which a plain <img src> can't send.
-	const attachmentPreviewURLs = $state<Record<string, string>>({});
-	let unsubscribePushMessages: () => void = () => {};
-
 	const practiceTimezone = $derived(timeZone);
 
 	// Offers on this Engagement (#317). Owner/Admin only at the BFF, so a
@@ -699,18 +666,14 @@
 	const rosterState = new SectionState<VisitAssignee[] | undefined>(undefined);
 	const doulas = $derived(rosterState.value);
 
-	// Raised by the header's "Message the Client": each rise opens the compose
-	// in Messages and puts focus in the Message field.
-	let composeRequest = $state(0);
-
 	async function handleMessageTheClient(event: MouseEvent) {
-		if (messageBlock || !messagesLoad.hasSettled || messagesLoad.error) return;
+		if (messageBlock || !messages.isShown) return;
 		event.preventDefault();
 		const opener = event.currentTarget as HTMLElement;
 		await openSection('messages');
 		await tick();
 		opener.focus({ preventScroll: true });
-		composeRequest += 1;
+		messages.compose();
 	}
 
 	// A section is opened by its hash, through the router, so Back walks the sections.
@@ -856,22 +819,7 @@
 		await reread;
 	}
 
-	onDestroy(() => {
-		for (const url of Object.values(attachmentPreviewURLs)) {
-			URL.revokeObjectURL(url);
-		}
-		unsubscribePushMessages();
-	});
-
-	// The module fetches and returns the new object URLs; this owns
-	// merging and revoking them, because only the component knows when its
-	// own teardown has come.
-	async function refreshAttachmentPreviews(items: Message[]) {
-		Object.assign(
-			attachmentPreviewURLs,
-			await loadAttachmentPreviews(apiFetchWithSession, reference, items, attachmentPreviewURLs)
-		);
-	}
+	onDestroy(() => messages.release());
 
 	// The Client detail hub (#494). `detail.clientId` comes straight off
 	// the Engagement's own read (engagement.Detail), so no extra fetch is
@@ -958,20 +906,6 @@
 
 	function activityKindHref(kind: ActivityKind): string {
 		return `${page.url.pathname}${kind === '' ? '' : `?activity=${kind}`}#activity`;
-	}
-
-	async function loadMessages() {
-		await messagesLoad.load(() => loadMessagesPage(apiFetchWithSession, reference, ''), 'We could not load the Messages.', {
-			hold: 'messages',
-			apply: async (loaded) => {
-				messages = loaded.items;
-				firstShownMessageId = firstShownMessage(messages, SHOWN_MESSAGES)?.messageId;
-				messagesCursor = loaded.nextCursor ?? '';
-				isMessagesHasMore = loaded.hasMore;
-				await refreshAttachmentPreviews(messages);
-			},
-			canRedraw: () => !isEarlierMessagesShown && !messagesOlder.isBusy
-		});
 	}
 
 	// #2004: what a save or a send said, which the invite beside Send says through too.
@@ -1107,7 +1041,6 @@
 	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
 	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
-		const unansweredAt = unansweredSince(messages);
 		const openOffers = offers.filter((offer) => isOfferOpen(offer));
 		const latestOffer = openOffers.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
 		const fees = doulaFeesState.value ?? [];
@@ -1127,12 +1060,7 @@
 					: undefined,
 				last: lastVisit?.scheduledAt ? formatVisitDay(lastVisit.scheduledAt) : undefined
 			}),
-			Messages: messagesLine({
-				read: readOf(messagesLoad.error, messagesLoad.hasSettled),
-				hasMessages: detail.hasMessages,
-				count: messages.length,
-				unansweredSince: unansweredAt ? formatActivityDay(unansweredAt, timeZone) : undefined
-			}),
+			Messages: messages.line,
 			'Care Plan': carePlan.line,
 			Contract: contract.line,
 			Invoices: invoices.line,
@@ -1350,9 +1278,7 @@
 
 	facts.reads({
 		activity: loadActivity,
-		attachmentPreviews: () => refreshAttachmentPreviews(messages),
 		doulaFees: loadDoulaFeesSection,
-		messages: loadMessages,
 		offers: refreshOffers,
 		roster: loadRoster,
 		superbills: refreshSuperbills,
@@ -1378,7 +1304,7 @@
 		// wait, on the roster their form offers the work to.
 		await Promise.all([
 			loadVisits(),
-			loadMessages(),
+			messages.load(),
 			carePlan.load(),
 			birthPlan.load(),
 			contract.load(),
@@ -1396,14 +1322,7 @@
 			if (earlierId) document.querySelector<HTMLElement>(`#${CSS.escape(earlierId)}`)?.scrollIntoView({ block: 'start' });
 		}
 
-		// #61: an open service worker push message ("a new Message arrived
-		// on this Engagement") triggers a refetch, the same content-free
-		// "push wakes the client, which fetches the real content" delivery
-		// ADR-0002 describes -- see push.ts's PUSH_MESSAGE_TYPE doc comment
-		// for why the service worker can't just fetch this itself.
-		unsubscribePushMessages = subscribeToThreadPushMessages(page.params.engagementId!, () => {
-			void loadMessages();
-		});
+		messages.listen();
 	});
 
 	async function handleSendPortalInvite(acted: ActStatus) {
@@ -1422,53 +1341,6 @@
 		});
 		acted.say(`${clientFirstName} is invited to sign in. The email is on its way.`);
 		await reread;
-	}
-
-	// Reuses loadMessagesPage rather than re-fetching by hand: the query
-	// string and the newest-first-to-oldest-first reversal are exactly the
-	// same read, just prepended instead of replacing.
-	async function handleLoadOlderMessages() {
-		await messagesOlder.mutate(async () => {
-			const older = await loadMessagesPage(apiFetchWithSession, reference, messagesCursor);
-			messages = [...older.items, ...messages];
-			messagesCursor = older.nextCursor ?? '';
-			isMessagesHasMore = older.hasMore;
-			await refreshAttachmentPreviews(messages);
-		}, 'We could not load the earlier Messages.');
-	}
-
-	// The Messages already read come first, then the BFF's older pages.
-	async function handleShowEarlierMessages() {
-		const hasHiddenOnPage = shownMessages.length < messages.length;
-		isEarlierMessagesShown = true;
-		if (!hasHiddenOnPage) await handleLoadOlderMessages();
-	}
-
-	// Focus goes to the first Message it brings in, so a keyboard or screen-reader reader carries on from there.
-	async function showAllMessages() {
-		const firstBefore = shownMessages[0]?.messageId;
-		await handleShowEarlierMessages();
-		await tick();
-		if (shownMessages[0]?.messageId !== firstBefore) document.querySelector<HTMLElement>('#messages li.message')?.focus();
-	}
-
-	// Throws on a refusal; MessageThread shows it against its field.
-	async function sendThreadMessage(body: string, attachment: File | undefined): Promise<void> {
-		const created = await sendMessage(apiFetchWithSession, reference, body, attachment);
-		messages = [...messages, created];
-		await facts.changed('messageSent');
-	}
-
-	async function handleDownloadAttachment(messageId: string, filename: string) {
-		await messagesDownload.mutate(async () => {
-			const blob = await downloadAttachment(apiFetchWithSession, reference, messageId);
-			const url = URL.createObjectURL(blob);
-			const link = document.createElement('a');
-			link.href = url;
-			link.download = filename;
-			link.click();
-			URL.revokeObjectURL(url);
-		}, 'We could not download the attachment.');
 	}
 </script>
 
@@ -1993,51 +1865,31 @@
 	{/if}
 {/snippet}
 
-{#snippet messagesSection()}
-	<!--
-		#2104: the thread's two facts ahead of it, as drawn -- the newest
-		message, and whether the Client is waiting on a reply (GLOSSARY.md,
-		Unanswered). Unanswered is a row only while it is true.
-	-->
-	{#if !messagesLoad.hasSettled}
-		<Skeleton label="Loading the Messages" />
-	{:else if messagesLoad.error}
-		{@render loadFailure('the Messages', loadMessages)}
-	{/if}
+{#snippet messagesInviteControl()}
+	{@render inviteControl(messagesActed)}
+{/snippet}
+
+{#snippet messagesInviteResult()}
 	{@render inviteResult(messagesActed)}
-	{#if messagesLoad.hasSettled && !messagesLoad.error && isInviteLeadMerged}
-		{@render inviteRefusal()}
-		<EmptyState
-			message={`No Messages yet. ${detail.clientName} has not set up Client sign-in yet.`}
-			action={{ label: inviteToSignInLabel, onClick: () => handleSendPortalInvite(messagesActed) }}
-		/>
-	{:else if messagesLoad.hasSettled && !messagesLoad.error}
-	<MessageThread
+{/snippet}
+
+{#snippet messagesSection()}
+	<MessagesPane
+		section={messages}
 		{timeZone}
-		messages={shownMessages}
-		error={messagesError}
-		hasMore={false}
-		isLoadingOlder={isLoadingOlderMessages}
-		onLoadOlder={handleShowEarlierMessages}
-		onSend={sendThreadMessage}
-		onDownloadAttachment={handleDownloadAttachment}
-		{attachmentPreviewURLs}
-		ownSide="staff"
-		replyLabel={`Message ${detail.clientName.split(' ', 1)[0]}`}
-		emptyMessage=""
-		{composeRequest}
-		landsOnNewest={false}
-		isDocked={false}
-		cannotSendReason={messageBlock}
+		clientName={detail.clientName}
+		invite={{
+			signIn,
+			block: messageBlock,
+			label: inviteToSignInLabel,
+			send: () => handleSendPortalInvite(messagesActed)
+		}}
+		inviteControl={messagesInviteControl}
+		{inviteRefusal}
+		inviteResult={messagesInviteResult}
+		{blockedAddress}
+		{loadFailure}
 	/>
-	<!-- The way out the block names, beside it (#2004). -->
-	{#if signIn.state === 'blocked'}
-		{@render blockedAddress()}
-	{:else if signIn.offer === 'new'}
-		{@render inviteRefusal()}
-		<div>{@render inviteControl(messagesActed)}</div>
-	{/if}
-	{/if}
 {/snippet}
 
 <!--
@@ -2078,9 +1930,7 @@
 {/snippet}
 
 {#snippet messagesAside()}
-	{#if hasEarlierMessages}
-		<Button label="All messages" variant="link" onClick={showAllMessages} />
-	{/if}
+	<MessagesAside section={messages} />
 {/snippet}
 
 {#snippet birthOutcomeSection()}
