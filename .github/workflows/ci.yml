@@ -823,7 +823,18 @@ jobs:
 
       - name: Unit test with coverage gate
         working-directory: app
-        run: bun run test:unit:coverage
+        run: |
+          findmnt -o TARGET,FSTYPE,OPTIONS /dev/shm
+          df -k /dev/shm
+          nproc
+          free -k
+          while true; do df -k --output=used /dev/shm | tail -1; sleep 1; done > "$RUNNER_TEMP/shm.txt" &
+          sampler=$!
+          status=0
+          bun run test:unit:coverage || status=$?
+          kill "$sampler"
+          echo "SHM_PEAK_KIB $(sort -n "$RUNNER_TEMP/shm.txt" | tail -1)"
+          exit "$status"
 
       # compose.e2e.yaml's images come from the mirror, so a Docker Hub
       # outage cannot fail the stack's start (#3223).

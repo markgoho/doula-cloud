@@ -131,7 +131,7 @@ export default defineConfig({
 						// suite needs more than the cap (#2190). It uses TMPDIR there.
 						provider: playwright({
 							contextOptions: { reducedMotion: 'reduce' },
-							launchOptions: { ignoreDefaultArgs: process.env.CI ? [] : ['--disable-dev-shm-usage'] }
+							launchOptions: { ignoreDefaultArgs: ['--disable-dev-shm-usage'] }
 						}),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
