@@ -151,7 +151,8 @@ type Line struct {
 	unbillable *RemovableVisit
 }
 
-// View is a Claim's newest version with what stands between it and sending.
+// View is the version a Claim stands on, its newest but for a withdrawal the
+// payer refused, with what stands between it and sending.
 type View struct {
 	ClaimID              string    `json:"claimId"`
 	EngagementID         string    `json:"engagementId"`
@@ -189,8 +190,14 @@ type View struct {
 	// Removable is the Visits no Claim can carry now, absent where there are none
 	// or the payer has not decided this Claim.
 	Removable *Removable `json:"removable,omitempty"`
+	// RefusedWithdrawals are the withdrawals the payer did not accept, newest
+	// first. The Claim stands on the version before them (#4146).
+	RefusedWithdrawals []RefusedWithdrawal `json:"refusedWithdrawals,omitempty"`
 
 	follows bool
+	// newest is the Claim's highest version number, above Version once the payer
+	// has refused a withdrawal.
+	newest int
 }
 
 // isCorrection is true for a version made to follow one the payer decided,

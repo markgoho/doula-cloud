@@ -194,6 +194,14 @@ export const noDecision: ClaimDraft = {
 
 export const voidable: ClaimDraft = { ...paidInPart, claimStatus: { ...paidInPart.claimStatus, canVoid: true } };
 
+export const withdrawalRefused: ClaimDraft = {
+	...voidable,
+	refusedWithdrawals: [
+		{ sentOn: '2027-03-24', sentByName: longDoula, answeredOn: '2027-03-25', payerSays: 'Original reference number is missing or is not valid for this claim' },
+		{ sentOn: '2027-03-21', sentByName: longDoula, answeredOn: '2027-03-22', payerSays: 'Claim not on file' }
+	]
+};
+
 export const withdrawn: ClaimDraft = {
 	...withPayer,
 	version: 2,
@@ -372,6 +380,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, paid nothing and no decision given',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(noDecision);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a withdrawal the payer did not accept',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(withdrawalRefused);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

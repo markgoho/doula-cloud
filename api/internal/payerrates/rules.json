@@ -1200,6 +1200,25 @@
       "note": "[DF]: \"a provider can void any paid claim even if the paid amount is zero\". Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). The payment still stands when a later correction came back undecided, so that Claim can be withdrawn too ([#4080](https://github.com/markgoho/doula-cloud/issues/4080))"
     },
     {
+      "id": "N56a",
+      "group": "ny-time",
+      "rule": "A withdrawal the payer refused leaves the Claim as it was: it can be withdrawn again, naming the last paid version's number, or corrected",
+      "where": [
+        "claim/withdrawal.go",
+        "claim/view.go",
+        "claim/responses.go"
+      ],
+      "source": "[DF], [ST-RE]",
+      "quote": "\"eMedNY allows providers to void claims for an unlimited amount of time.\"; \"You can review related 277CA claim acknowledgments containing the errors you need to address before resubmitting.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words are about a void and about a claim an acknowledgment rejected; neither is about a second void after a rejected one. An acknowledgment that rejects the void, or a remittance that denies it (claim status 4), is read as a refusal. Built by [#4146](https://github.com/markgoho/doula-cloud/issues/4146). Q-EMED-14",
+      "allowed": {
+        "because": "The payment still stands and no source limits the number of voids. The payer refuses a void it does not want, and that answer is shown and changes nothing. Asked in Q-EMED-14.",
+        "until": "2027-03-31"
+      }
+    },
+    {
       "id": "N57",
       "group": "ny-time",
       "rule": "A Claim refused before the payer decided it goes again as frequency 1, with the same control number",

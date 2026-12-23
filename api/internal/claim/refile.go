@@ -51,7 +51,7 @@ func RefileHandler() apierr.Endpoint[View] {
 			                             corrects_version_id, payer_claim_number)
 			 SELECT practice_id, claim_id, $2, frequency_code, patient_control_number, $3, $4, corrects_version_id, payer_claim_number
 			   FROM claim_versions WHERE id = $1 RETURNING id`,
-			view.VersionID, view.Version+1, c.StaffID, clock.Now(ctx)).Scan(&versionID); err != nil {
+			view.VersionID, view.newest+1, c.StaffID, clock.Now(ctx)).Scan(&versionID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
@@ -62,7 +62,7 @@ func RefileHandler() apierr.Endpoint[View] {
 			return
 		}
 		if err := recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimRefiled,
-			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.Version + 1, diffFrom: view.VersionID}); err != nil {
+			map[string]any{diffClaimID: view.ClaimID, diffVersionID: versionID, diffVersion: view.newest + 1, diffFrom: view.VersionID}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

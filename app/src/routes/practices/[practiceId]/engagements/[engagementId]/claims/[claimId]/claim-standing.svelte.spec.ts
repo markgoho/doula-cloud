@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, fixture, noDecision, noPayerToSend, notAccepted, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, voidable, withdrawn, withPayer } from './page.fixture.js';
+import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, fixture, noDecision, noPayerToSend, notAccepted, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -30,6 +30,12 @@ async function setup(claim: object, after?: object) {
 		jsonResponse(init?.method === 'POST' ? (after ?? claim) : claim)
 	);
 	await render(Page, { data: fixtureData, params: fixture.params });
+}
+
+async function withdraw() {
+	await page.getByText('Withdraw this Claim').click();
+	await page.getByRole('textbox', { name: 'Why are you withdrawing it?' }).fill('Filed against the wrong Client');
+	await page.getByRole('button', { name: 'Withdraw the Claim' }).click();
 }
 
 describe('Where a Claim stands (#3475)', () => {
@@ -159,15 +165,26 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 	it('asks why before it withdraws a paid Claim, and shows it withdrawn', async () => {
 		await setup(voidable, withdrawn);
 
-		await page.getByText('Withdraw this Claim').click();
-		await page.getByRole('textbox', { name: 'Why are you withdrawing it?' }).fill('Filed against the wrong Client');
-		await page.getByRole('button', { name: 'Withdraw the Claim' }).click();
+		await withdraw();
 
 		const [path, init] = apiFetchWithSession.mock.calls.find(([, options]) => options?.method === 'POST')!;
 		expect(path).toMatch(/\/claims\/claim-1\/void$/);
 		expect(sentJson(init)).toEqual({ reason: 'Filed against the wrong Client' });
 		await expect.element(page.getByRole('heading', { name: 'Withdrawn' })).toBeVisible();
 		await expect.element(page.getByText('Withdraw this Claim')).not.toBeInTheDocument();
+	});
+
+	it('keeps each withdrawal the payer did not accept, with its words, and offers the next step and another withdrawal (#4146)', async () => {
+		await setup(withdrawalRefused, withdrawn);
+
+		await expect.element(page.getByText('Withdrawal not accepted').first()).toBeVisible();
+		await expect.element(page.getByText('Mar 25, 2027')).toBeVisible();
+		await expect.element(page.getByText('Original reference number is missing or is not valid for this claim')).toBeVisible();
+		await expect.element(page.getByText('Claim not on file')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
+
+		await withdraw();
+		await expect.element(page.getByRole('heading', { name: 'Withdrawn' })).toBeVisible();
 	});
 
 	it('says when the withdrawal is refused', async () => {

@@ -47,16 +47,10 @@ func freeVisits(ctx context.Context, tx *sql.Tx, claimID string) error {
 }
 
 // withdrawnByReversal is whether the payer answered a withdrawal by taking its
-// payment back. A payer also reverses a payment it is replacing, so a Claim
-// nobody withdrew, or one with money still paid on it, is not withdrawn.
+// payment back.
 func withdrawnByReversal(ctx context.Context, tx *sql.Tx, claimID string) (bool, error) {
 	var withdrawn bool
-	err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(sum(p.paid_cents), 0) <= 0
-		        AND COALESCE(bool_or(p.status_code = $2 AND EXISTS (
-		              SELECT 1 FROM claim_versions w JOIN claim_submissions s ON s.version_id = w.id AND s.outcome = $4
-		               WHERE w.claim_id = $1 AND w.frequency_code = $3 AND w.frozen_at <= p.received_at)), false)
-		   FROM claim_payments p WHERE p.claim_id = $1`, claimID, reversalStatus, FrequencyVoid, outcomeAccepted).Scan(&withdrawn)
+	err := tx.QueryRowContext(ctx, `SELECT `+reversedAfterWithdrawal+` FROM (SELECT $1::uuid AS claim_id) v`, claimID).Scan(&withdrawn)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return withdrawn, wrap(err)
 }
@@ -359,7 +353,7 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item remitted, fileID string,
 				return err
 			}
 		}
-		if m.frequency == FrequencyVoid {
+		if m.frequency == FrequencyVoid && c.StatusCode != remittedDenied {
 			if err := freeVisits(ctx, tx, m.claimID); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return err

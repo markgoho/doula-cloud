@@ -263,13 +263,13 @@ func TestVoid_ARemittanceUnderTheWithdrawalsOwnNumberFreesTheVisits(t *testing.T
 func TestVoid_AReplacedPaymentDoesNotAnswerAWithdrawal(t *testing.T) {
 	e := newEnv(t)
 	v, w := e.withdrawn()
-	e.acknowledge(w.PatientControlNumber, rejected("Claim not on file"))
+	e.acknowledge(w.PatientControlNumber, rejected(wordsNotOnFile))
 
 	e.remit("TRN-2",
 		remitted("22", v.PatientControlNumber, payerNumber, -5000, ""),
 		remitted("1", v.PatientControlNumber, payerNumber, 6000, "97"))
 
-	if st := e.read(v.ClaimID).ClaimStatus; e.heldVisits(v.Lines[0].VisitID) != 1 || st.State != claim.StateWithPayer {
+	if st := e.read(v.ClaimID).ClaimStatus; e.heldVisits(v.Lines[0].VisitID) != 1 || st.State != claim.StatePaidInPart || !st.CanVoid {
 		t.Fatalf("a Claim still paid freed its Visit, or reads as Withdrawn: %+v", st)
 	}
 }
