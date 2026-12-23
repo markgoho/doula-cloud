@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { billPage } from '#lib/legislation.js';
+import { billPage, jurisdictionPage } from '#lib/legislation.js';
 import { legislation, snapshot } from '../../data.js';
 import type { EntryGenerator, PageLoad } from './$types';
 
@@ -12,5 +12,11 @@ export const load: PageLoad = ({ params }) => {
 	const place = legislation.find((candidate) => candidate.slug === params.place);
 	const bill = place?.bills.find((candidate) => candidate.slug === params.bill);
 	if (place === undefined || bill === undefined || snapshot === undefined) error(404, 'No such bill');
-	return { place, bill, page: billPage(place, bill, snapshot), source: snapshot.source };
+	return {
+		place,
+		bill,
+		page: billPage(place, bill, snapshot),
+		placePage: jurisdictionPage(place, snapshot),
+		source: snapshot.source
+	};
 };

@@ -110,6 +110,8 @@ describe('/pricing (#284)', () => {
 			'https://doula.cloud/social-card.png'
 		);
 		expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://doula.cloud/pricing');
+		expect(document.head.querySelector('script[type="application/ld+json"]')?.textContent).toContain('https://doula.cloud/pricing');
 	});
 
 	it('carries the site footer, and one contentinfo landmark', async () => {

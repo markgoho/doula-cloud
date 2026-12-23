@@ -28,7 +28,7 @@ in its text is noindexed. Copy: docs/copy/doula-legislation.md.
 	);
 </script>
 
-<SearchPageFrame page={data.page} isIndexed={bill.isAboutDoulas}>
+<SearchPageFrame page={data.page} isIndexed={bill.isAboutDoulas} parents={[data.placePage]}>
 	{#if bill.note}
 		<section class="note">
 			<h2>Summary</h2>

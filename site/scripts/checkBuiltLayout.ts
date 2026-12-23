@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { structuredDataProblems } from '../src/lib/builtStructuredData.js';
 import { layoutNeedingScript } from '../src/lib/layoutScript.js';
 
 const buildRoot = new URL('../build/', import.meta.url);
@@ -10,4 +11,9 @@ if (pages.length === 0) throw new Error('site/build holds no HTML to check');
 if (offenses.length > 0) {
 	throw new Error(`Built HTML holds a layout element whose attribute only JavaScript applies, and the site loads none (ADR-0003):\n${offenses.slice(0, 20).join('\n')}`);
 }
-console.log(`${pages.length} pages: no layout element needs a script.`);
+
+const problems = pages.flatMap((page) => structuredDataProblems(page, readFileSync(new URL(page, buildRoot), 'utf8')).map((problem) => `${page}: ${problem}`));
+if (problems.length > 0) {
+	throw new Error(`Built HTML with missing or wrong JSON-LD (#4336):\n${problems.slice(0, 20).join('\n')}`);
+}
+console.log(`${pages.length} pages: no layout element needs a script, and each indexed page carries its JSON-LD.`);

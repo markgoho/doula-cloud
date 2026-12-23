@@ -72,6 +72,16 @@ describe('a Practice page at /p/<slug>', () => {
 		);
 	});
 
+	it('describes the Practice in JSON-LD that a typed closing tag cannot end (#4336)', async () => {
+		await renderPage();
+		const text = document.head.querySelector('script[type="application/ld+json"]')?.textContent ?? '';
+		expect(text).not.toContain('<');
+		expect(JSON.parse(text)).toMatchObject({
+			'@graph': [{ '@type': 'Organization', name: hostile.name, description: hostile.serviceDescription }]
+		});
+		expect(Reflect.get(globalThis, 'pwned')).toBeUndefined();
+	});
+
 	it('carries the site footer, and no second contentinfo of its own (#1556)', async () => {
 		await render(PageInLayout, {
 			page: Page,
