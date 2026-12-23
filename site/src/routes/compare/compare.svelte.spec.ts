@@ -67,6 +67,17 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		expect(text).toContain('Facts rechecked each quarter, next by March 11, 2027.');
 	});
 
+	it('links out with no utm_* value and no referrer (#4247)', async () => {
+		await render(Page);
+		const links = [...document.querySelectorAll('a')].filter(
+			({ href, hostname }) => href.startsWith('http') && hostname !== location.hostname && hostname !== 'doula.cloud'
+		);
+		expect(links.length).toBeGreaterThan(comparison.facts.length);
+		expect(
+			links.filter((link) => link.search.includes('utm_') || !link.relList.contains('noreferrer')).map((link) => link.outerHTML)
+		).toEqual([]);
+	});
+
 	it('prints the Credit price and the break-even from the Terms in force', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText(`${price} for each birth you take on. That's one Credit`, { exact: false })).toBeVisible();

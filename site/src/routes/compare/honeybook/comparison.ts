@@ -5,10 +5,10 @@ import type { Comparison } from '../comparison.js';
 export const comparison: Comparison = {
 	tool: 'HoneyBook',
 	sources: {
-		pricing: { url: 'https://www.honeybook.com/pricing?utm_source=doula.cloud&utm_medium=referral', title: 'HoneyBook pricing' },
-		doula: { url: 'https://www.honeybook.com/doula-business-software?utm_source=doula.cloud&utm_medium=referral', title: 'HoneyBook for doulas' },
+		pricing: { url: 'https://www.honeybook.com/pricing', title: 'HoneyBook pricing' },
+		doula: { url: 'https://www.honeybook.com/doula-business-software', title: 'HoneyBook for doulas' },
 		hipaa: {
-			url: 'https://help.honeybook.com/en/articles/8474713-hipaa-compliance-and-honeybook?utm_source=doula.cloud&utm_medium=referral',
+			url: 'https://help.honeybook.com/en/articles/8474713-hipaa-compliance-and-honeybook',
 			title: 'HIPAA compliance and HoneyBook'
 		}
 	},

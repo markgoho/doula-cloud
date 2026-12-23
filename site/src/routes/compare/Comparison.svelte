@@ -68,7 +68,7 @@ with no edit to it.
 				<li>
 					{fact.text}
 					<span class="source">
-						<a href={from.url}>{from.title}</a>, checked on
+						<a href={from.url} rel="noreferrer">{from.title}</a>, checked on
 						<time datetime={checked.datetime}>{checked.text}</time>.
 					</span>
 				</li>
@@ -107,7 +107,7 @@ with no edit to it.
 					{flat.label} is {usd(flat.yearly)} a year. Up to {cheaper} births a year cost less on {PRODUCT_NAME}.
 					From {cheaper + 1} births a year {PRODUCT_NAME} costs the same or more.
 					<span class="source">
-						<a href={from.url}>{from.title}</a>, checked on
+						<a href={from.url} rel="noreferrer">{from.title}</a>, checked on
 						<time datetime={checked.datetime}>{checked.text}</time>.
 					</span>
 				</li>

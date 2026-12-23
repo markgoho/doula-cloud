@@ -6,7 +6,14 @@ import { describe, expect, it } from 'vitest';
  * Every address outside doula.cloud that a page in src/routes writes
  * carries the site's referral tags (#4116). An address built from data,
  * such as a bill's, is tagged where it is built and is not seen here.
+ *
+ * The pages under src/routes/compare are the exception (#4247): a link out
+ * of one carries no utm_* value and has rel="noreferrer", because either
+ * would tell a competitor that a DoulaCloud comparison page sent the reader.
+ * compare.svelte.spec.ts holds the rendered pages to the same rule.
  */
+const COMPARE = 'compare/';
+
 const TAGS = { utm_source: 'doula.cloud', utm_medium: 'referral' };
 
 const UNTAGGED: readonly { start: string; reason: string }[] = [
@@ -28,11 +35,26 @@ function addresses(source: string): string[] {
 		.match(/https?:\/\/[^\s"'`<>]+/g) ?? [];
 }
 
+function isOutside(address: string): boolean {
+	const { hostname } = new URL(address);
+	return hostname !== 'doula.cloud' && !hostname.endsWith('.doula.cloud');
+}
+
 function isUntagged(address: string): boolean {
 	const url = new URL(address);
-	if (url.hostname === 'doula.cloud' || url.hostname.endsWith('.doula.cloud')) return false;
+	if (!isOutside(address)) return false;
 	if (UNTAGGED.some(({ start }) => address.startsWith(start))) return false;
 	return Object.entries(TAGS).some(([name, value]) => url.searchParams.get(name) !== value);
+}
+
+function hasUtm(address: string): boolean {
+	return new URL(address).searchParams.keys().some((name) => name.startsWith('utm_'));
+}
+
+// Whether every link in a component with this href has this rel, and it has one.
+function hasLinkType(source: string, href: string, expected: string): boolean {
+	const links = (source.match(/<a\s[^>]*>/g) ?? []).filter((link) => link.includes(`href=${href}`));
+	return links.length > 0 && links.every((link) => link.includes(`rel=${expected}`));
 }
 
 const written = readdirSync(routes, { recursive: true, encoding: 'utf8' })
@@ -41,7 +63,7 @@ const written = readdirSync(routes, { recursive: true, encoding: 'utf8' })
 
 describe('an address outside doula.cloud written in a page', () => {
 	it('carries the referral tags', () => {
-		expect(written.filter(({ address }) => isUntagged(address))).toEqual([]);
+		expect(written.filter(({ file, address }) => !file.startsWith(COMPARE) && isUntagged(address))).toEqual([]);
 	});
 
 	it.each(['pricing/+page.svelte', 'pay-per-client/+page.svelte'])('is found in %s, for Stripe', (file) => {
@@ -62,5 +84,32 @@ describe('an address outside doula.cloud written in a page', () => {
 		['a link in a script', "const source = { url: 'https://stripe.com/pricing' };"]
 	])('is refused as %s', (_, source) => {
 		expect(addresses(source).filter((address) => isUntagged(address))).toHaveLength(1);
+	});
+});
+
+describe('an address outside doula.cloud on a comparison page (#4247)', () => {
+	const cited = written.filter(({ file, address }) => file.startsWith(COMPARE) && isOutside(address));
+
+	it('carries no utm_* value where it is written', () => {
+		expect(cited.filter(({ address }) => hasUtm(address))).toEqual([]);
+	});
+
+	it.each(['honeybook', 'dubsado', 'doulado'])('is found in %s', (tool) => {
+		expect(cited.some(({ file }) => file === `compare/${tool}/comparison.ts`)).toBe(true);
+	});
+
+	it.each([
+		['compare/Comparison.svelte', '{from.url}', '"noreferrer"'],
+		['../lib/components/SearchPageFrame.svelte', '{source.href}', '{sourceLinkType}']
+	])('is linked with noreferrer in %s', (file, href, linkType) => {
+		expect(hasLinkType(readFileSync(`${routes}${file}`, 'utf8'), href, linkType)).toBe(true);
+	});
+
+	it.each([
+		['no rel', '<a href={from.url}>'],
+		['noopener alone', '<a href={from.url} rel="noopener">'],
+		['noreferrer on one link of two', '<a href={from.url} rel="noreferrer">a</a> <a href={from.url}>']
+	])('is refused with %s', (_, source) => {
+		expect(hasLinkType(source, '{from.url}', '"noreferrer"')).toBe(false);
 	});
 });
