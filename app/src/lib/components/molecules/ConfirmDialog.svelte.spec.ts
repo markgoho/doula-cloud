@@ -84,6 +84,33 @@ describe('ConfirmDialog', () => {
 		await expect.element(page.getByText('This cannot be undone.')).not.toBeInTheDocument();
 	});
 
+	it.each([
+		[320, 568],
+		[1440, 700]
+	])('never scrolls with two links and the longest names, at %ipx', async (width, height) => {
+		await page.viewport(width, height);
+		await render(ConfirmDialog, {
+			open: true,
+			title: 'Remove from this Practice',
+			consequence: 'This cannot be undone.',
+			confirmLabel: 'Remove from this Practice',
+			error: 'Withdraw the open Offers before you remove this Staff member.',
+			errorLinks: [
+				{ href: '/offer-1', label: 'Persephone Adeyemi-Wollstonecraft-Featherstonehaugh, Postpartum' },
+				{ href: '/offer-2', label: 'Wilhelmina Featherstonehaugh-Ravenscroft, Postpartum' }
+			],
+			onConfirm: vi.fn()
+		});
+		await expect.element(page.getByRole('link').last()).toBeVisible();
+
+		const dialog = page.getByRole('dialog').element();
+		const frame = dialog.getBoundingClientRect();
+
+		expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
+		expect(frame.top).toBeGreaterThanOrEqual(0);
+		expect(frame.bottom).toBeLessThanOrEqual(height);
+	});
+
 	it('draws a field it is given, and still opens on the heading', async () => {
 		await render(ConfirmDialog, {
 			open: true,
