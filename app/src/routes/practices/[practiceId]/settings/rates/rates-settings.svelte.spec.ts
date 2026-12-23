@@ -11,7 +11,7 @@ import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import type { PostpartumHoursCard, Rate, RatesResponse } from '#lib/rates.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
-import { engagementId, fixture, fromContract, rates } from './page.fixture.js';
+import { asContractor, engagementId, fixture, fromContract, rates } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -282,5 +282,16 @@ describe('the way back to the Contract that has no rate (#3768)', () => {
 		await setup({ url: fromContract.url, engagement });
 
 		await expectNoWayBack({ reads: 1 });
+	});
+});
+
+describe('Rates settings screen, as a contractor (#4389)', () => {
+	it('says the Practice sets the rates, and reads none', async () => {
+		Object.assign(pageState, toPageState({ ...fixture, pageData: asContractor.pageData }));
+
+		await render(Page, {});
+
+		await expect.element(testPage.getByText('does not show them to contractors')).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 });

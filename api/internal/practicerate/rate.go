@@ -1,10 +1,9 @@
 // Package practicerate holds the Staff-side BFF handlers for a
 // Practice's rate card (#966): the flat amount in cents it charges for
-// each Engagement kind. Every Staff member with practice access reads
-// it, contractors included -- GLOSSARY.md: "a Practice's published rates
-// hold no person's information", the same reason ADR-0008's read table
-// already gives every Doula the Contract Template. Only an Owner or an
-// Admin may set, change or remove it. All handlers rely on staffauth.Middleware
+// each Engagement kind. An Owner, an Admin and an employed Doula read it;
+// a contractor who is neither does not, because it is the Practice's price
+// (ADR-0008, amended on #4389). Only an Owner or an Admin may set, change
+// or remove it. All handlers rely on staffauth.Middleware
 // having already resolved the caller's Staff/Practice ids and opened a
 // request-scoped *sql.Tx with app.current_practice_id set, the same way
 // contracts does.
@@ -69,8 +68,8 @@ type RatesResponse struct {
 	PostpartumHours carehours.Card `json:"postpartumHours"`
 }
 
-// GetRatesHandler lets any Staff member at the current Practice read its
-// rate card. Must be mounted behind staffauth.Middleware.
+// GetRatesHandler reads the current Practice's rate card for any Staff
+// member but a contractor. Must be mounted behind staffauth.Middleware.
 func GetRatesHandler() apierr.Endpoint[RatesResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[RatesResponse], r *http.Request, c staffauth.Call) {
 		set, err := fetchRates(r, c.Tx, c.PracticeID)
@@ -97,7 +96,7 @@ func GetRatesHandler() apierr.Endpoint[RatesResponse] {
 		}
 
 		w.JSON(http.StatusOK, RatesResponse{Rates: out, PostpartumHours: hours})
-	})
+	}, staffauth.NotAmbientContractor())
 }
 
 // fetchRates reads every rate row practiceID has set, keyed by kind.

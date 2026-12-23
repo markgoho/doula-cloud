@@ -11,7 +11,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - **Attachment.** An accrued attachment is a record of work and never a key; only a granted one reaches. Five writers grant one: acceptance of an Offer, a Visit that names her, approval of an Engagement Request that names her, *Put me on this Engagement*, and an Owner or an Admin choosing her on the Doula row (#2230). A contractor who holds neither Owner nor Admin is attached only by accepting an Offer. Every writer reads one rule, `attachment.Membership.WhyNotAttachable`.
 - **Who gets offered work.** Every live Offer for one Engagement carries the same answer: the first Doula to say yes, or the Doula the family picks. For the second, a Doula's yes attaches nobody; an Owner or an Admin books one of the Doulas who said yes, whoever the Client picked in the portal. (#4289, 2026-12-23.)
 - **Staff phone number.** A Staff member's own phone number is a fact of her Staff row, entered by her on her own account. The Owners and Admins of every Practice she holds a Membership at read it; so do the Doulas who share a birth with her, each holding a granted attachment on the same Engagement. Ambient reach alone does not give it. ([#2933](https://github.com/markgoho/doula-cloud/issues/2933), 2026-11-14.)
-- **Money.** `employment_type` is the one boundary. An Owner, an Admin and an employee Doula read Contract money and Invoice and payment history, an employee Doula for every Client, on her care or not (#3231, 2026-12-12); the confined contractor reads only her own agreed fee, and, on her Engagements, each Invoice's dates and status with no money (#2094). The Credit balance and ledger are Owner and Admin only. Everyone reads the rate card; an Owner or an Admin sets it.
+- **Money.** `employment_type` is the one boundary. An Owner, an Admin and an employee Doula read Contract money and Invoice and payment history, an employee Doula for every Client, on her care or not (#3231, 2026-12-12); the confined contractor reads only her own agreed fee, and, on her Engagements, each Invoice's dates and status with no money (#2094). The Credit balance and ledger are Owner and Admin only. An Owner, an Admin and an employee Doula read the rate card, and the confined contractor does not (#4389); an Owner or an Admin sets it.
 - **Money writes.** Recording, reversing, voiding and writing off by-hand money: Owner and Admin. Changing an established billing mode: Owner only. Raising an Invoice: any role, with the attaching-write reach test, at the amount on the Contract.
 - **Visits.** Naming a colleague on a Visit: Owner and Admin. A Doula names only herself.
 - **Enforcement.** Every GET mounts through `GatedRouter` with a role declaration; an Engagement write goes through `staffauth.AttachingWrite`; a read whose shape varies by role takes the `Reader` that `staffauth.Middleware` resolved, through `staffauth.ReaderFrom(ctx)` (the body below names the older `ResolveReader`, since removed).
@@ -35,6 +35,8 @@ In the order they landed. Some are written into the section they change, and som
 - [#2933](https://github.com/markgoho/doula-cloud/issues/2933), 2026-11-14: [a Staff member's own phone number, and who may read it](#amendment-a-staff-members-own-phone-number-is-read-only-within-reach).
 - [#3231](https://github.com/markgoho/doula-cloud/issues/3231), 2026-12-12: [an employed Doula reads what every Client owes, on her care or not](#amendment-an-employed-doula-reads-what-every-client-owes-on-her-care-or-not).
 - [#4289](https://github.com/markgoho/doula-cloud/issues/4289), 2026-12-23: [the family can pick their Doula, and Staff book one](#amendment-the-family-can-pick-their-doula-and-staff-book-one).
+
+- [#4389](https://github.com/markgoho/doula-cloud/issues/4389), 2026-12-23: [a contractor does not read the rate card](#amendment-a-contractor-does-not-read-the-rate-card).
 
 Supersedes [ADR-0006](0006-read-follows-the-role.md)'s read table. ADR-0006 keeps its own argument — why read-follows-write and one-practice-one-view both lost, and why the Staff roster and Templates cells fall where they do — and gains a pointer to this document. Only its table is superseded.
 
@@ -355,7 +357,7 @@ Added on [#282](https://github.com/markgoho/doula-cloud/issues/282), which asked
 | Contract — money | ✓ | ✓ | ✓ | ✗ — her own agreed fee only |
 | Invoice and payment history | ✓ | ✓ | ✓ | ✗ — her own agreed fee only |
 | Money entries in the activity ledger (ADR-0022) | ✓ | ✓ | ✓ | ✗ |
-| The Practice's rate card | ✓ | ✓ | ✓ | ✓ |
+| The Practice's rate card | ✓ | ✓ | ✓ | ✗ — amended on [#4389](#amendment-a-contractor-does-not-read-the-rate-card); was ✓ |
 | Credit balance and ledger — what the Practice pays DoulaCloud | ✓ | ✓ | ✗ | ✗ |
 
 The Credit row is unchanged and stays where it was. It is a different kind of money: the Practice's own vendor cost, not a Client's bill.
@@ -486,3 +488,12 @@ These are the build's positions:
 **What a Doula reads.** Who gets the work and the day, beside the facts an Offer always carried. A Doula is not told that the family picked them, or that anybody else was asked, until somebody is booked.
 
 **Two people at once.** A yes, a withdrawal, a pick and a booking each hold the Engagement's row first and read the Offer under that lock, so one is always second and is refused in words.
+## Amendment: a contractor does not read the rate card
+
+Added on [#4389](https://github.com/markgoho/doula-cloud/issues/4389) on 2026-12-23, decided by the founder the same day ([#4337](https://github.com/markgoho/doula-cloud/issues/4337)). It changes the rate card row of the #282 table, and no write of the rate card.
+
+- **What was wrong.** A contractor is kept from the Practice's price because the difference between it and her fee is the Practice's margin on her work. The rate card is that price, and every Staff member could read it.
+- **The rule.** A contractor who holds neither Owner nor Admin does not read the rate card: the flat rates, the postpartum hours included with a birth, or the hourly rates. An employed Doula still reads it. The BFF refuses the read.
+- **Drafting a Contract.** She still drafts, saves and sends a Contract on an Engagement she holds a granted attachment on. To do that she reads which ways the Practice sells the care (one price, by the hour, a separate overnight rate), with no number.
+- **Raising an Invoice.** She still raises one, for everything the Contract has not yet billed. She cannot name an amount: the refusal of an amount that is too large says what is left to bill, which is the price.
+- **Not decided here.** A Doula's read of a Claim carries the Practice's charge for each line and what the payer is expected to pay, and a contractor on the Engagement is among its readers.

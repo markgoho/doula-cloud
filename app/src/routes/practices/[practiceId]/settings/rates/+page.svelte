@@ -32,6 +32,8 @@
 		type RatesResponse
 	} from '#lib/rates.js';
 	import { loadWayBack, type WayBack } from '#lib/ratesAddress.js';
+	import { isAmbientContractor } from '#lib/roles.js';
+	import type { PracticeSession } from '../../+layout.js';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 	import AmountField from '#lib/components/molecules/AmountField.svelte';
 	import BackLink from '#lib/components/molecules/BackLink.svelte';
@@ -45,6 +47,7 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
 	const onSaved = onSavedInPanel();
+	const isKeptFromReader = $derived(isAmbientContractor((page.data as { session: PracticeSession }).session));
 
 	type Box = 'birth' | 'included' | 'postpartum' | 'hourly' | 'overnight';
 	type SoldBy = 'price' | 'hour';
@@ -91,8 +94,9 @@
 		];
 	}
 
-	onMount(() =>
-		rateCard.load(async () => {
+	onMount(() => {
+		if (isKeptFromReader) return;
+		void rateCard.load(async () => {
 			const practiceId = page.params.practiceId!;
 			const [card, back] = await Promise.all([
 				loadRates(apiFetchWithSession, practiceId),
@@ -100,8 +104,8 @@
 			]);
 			fill(card);
 			wayBack = back;
-		}, 'Failed to load rates')
-	);
+		}, 'Failed to load rates');
+	});
 
 	// Every box checked before anything is sent, so a refused postpartum
 	// rate never leaves a birth rate half-saved behind it.
@@ -216,12 +220,16 @@
 	</StackedForm>
 {/snippet}
 
+{#snippet keptFromReader()}
+	<Notice variant="status" message="This Practice sets the rates, and does not show them to contractors." />
+{/snippet}
+
 {#snippet actions()}{/snippet}
 
 <FormPage
 	title="Rates"
-	fieldsets={[{ content: fields }]}
+	fieldsets={[{ content: isKeptFromReader ? keptFromReader : fields }]}
 	{actions}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
-	read={rateCard.frame('Loading your rates')}
+	read={isKeptFromReader ? undefined : rateCard.frame('Loading your rates')}
 />

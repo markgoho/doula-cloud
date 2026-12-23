@@ -113,6 +113,32 @@ func readRateCard(ctx context.Context, c staffauth.Call) (rateCard, error) {
 	return card, nil
 }
 
+// ContractOffer is which ways the Practice sells the care on an Engagement,
+// with no rate and no price, so a contractor who may not read the rate card
+// can still draft the Contract (#4389).
+type ContractOffer struct {
+	Price     bool `json:"price"`
+	Hour      bool `json:"hour"`
+	Overnight bool `json:"overnight"`
+}
+
+// GetContractOfferHandler reads the ContractOffer for :engagementId.
+func GetContractOfferHandler() apierr.Endpoint[ContractOffer] {
+	return staffauth.HandlerOf(func(w apierr.Reply[ContractOffer], r *http.Request, c staffauth.Call) {
+		card, err := readRateCard(r.Context(), c)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		w.JSON(http.StatusOK, ContractOffer{
+			Price:     card.amountCents != nil,
+			Hour:      card.hours.HourlyCents != nil,
+			Overnight: card.hours.OvernightHourlyCents != nil,
+		})
+	}, staffauth.EngagementReach("engagement not found"))
+}
+
 // priced is a Contract's price and what it is made from.
 type priced struct {
 	hours       carehours.Hours

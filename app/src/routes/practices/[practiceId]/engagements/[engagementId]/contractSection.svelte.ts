@@ -10,6 +10,7 @@ import {
 	editableMergeFields,
 	editableValues,
 	loadContract,
+	loadContractOffer,
 	missingMergeFieldKeys,
 	remindContract,
 	requestContractVoid,
@@ -18,7 +19,8 @@ import {
 	voidContract,
 	type Contract
 } from '#lib/contract.js';
-import { askedTerms, startingTerms, TERMS_FIELD_IDS, termsOffer, type ContractTerms, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
+import type { ContractOffer } from '#lib/bff.generated.js';
+import { askedTerms, soldOf, startingTerms, TERMS_FIELD_IDS, termsOffer, type ContractTerms, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
 import { formatCalendarDayNear } from '#lib/dates.js';
 import { errorsFromCause, isFormErrors, RefusalError, type FormError } from '#lib/formErrors.js';
 import { formatAmount } from '#lib/invoice.js';
@@ -44,7 +46,8 @@ export interface ContractScreen {
 export class ContractSection {
 	readonly #screen: ContractScreen;
 	readonly #contract = new SectionState<Contract | undefined>(undefined);
-	readonly #rates = new SectionState<RatesResponse | undefined>(undefined);
+	// A contractor may not read the rate card, so holds only which ways the care is sold.
+	readonly #rates = new SectionState<RatesResponse | ContractOffer | undefined>(undefined);
 	#isRead = $state(false);
 	#isFormOpen = $state(false);
 	#isStarting = $state(false);
@@ -79,8 +82,13 @@ export class ContractSection {
 		return { soldBy: isAsked ? soldBy : [], hasOvernight };
 	});
 
+	readonly #card = $derived.by((): RatesResponse | undefined => {
+		const read = this.#rates.value;
+		return read && 'rates' in read ? read : undefined;
+	});
+
 	readonly #terms = $derived.by((): TermsDraft => ({
-		...startingTerms(this.#offer, this.#screen.facts.current.kind, this.#standing, this.#rates.value),
+		...startingTerms(this.#offer, this.#screen.facts.current.kind, this.#standing, this.#card),
 		...this.#typedTerms
 	}));
 
@@ -101,9 +109,8 @@ export class ContractSection {
 
 	readonly #hasRate = $derived.by(() => {
 		const { kind } = this.#screen.facts.current;
-		const card = this.#rates.value;
-		const isFlatSet = card?.rates.find((rate) => rate.kind === kind)?.amountCents !== undefined;
-		return isFlatSet || (kind === 'postpartum' && card?.postpartumHours.hourlyCents !== undefined);
+		const sold = soldOf(kind, this.#rates.value);
+		return sold.price || (kind === 'postpartum' && sold.hour);
 	});
 
 	// The new Draft's merge fields are what is left to do, so creating one opens them at once, where it has any.
@@ -224,9 +231,12 @@ export class ContractSection {
 	};
 
 	loadRates = async (): Promise<void> => {
-		const { practiceId } = this.#screen.reference();
+		const { practiceId, engagementId } = this.#screen.reference();
 		await this.#rates.load(
-			() => loadRates(apiFetchWithSession, practiceId),
+			(): Promise<RatesResponse | ContractOffer> =>
+				this.canReadMoney
+					? loadRates(apiFetchWithSession, practiceId)
+					: loadContractOffer(apiFetchWithSession, practiceId, engagementId),
 			'We could not load the rates.',
 			{ hold: 'rates' }
 		);

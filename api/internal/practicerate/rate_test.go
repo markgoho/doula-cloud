@@ -26,24 +26,25 @@ func TestGetRatesHandler_NoRateSetIsValid(t *testing.T) {
 	}
 }
 
-// TestGetRatesHandler_AnyRoleReads table-drives #966's AC that every
-// Staff member with practice access reads the rate card, contractors
-// included.
-func TestGetRatesHandler_AnyRoleReads(t *testing.T) {
-	for name, opts := range map[string][]fixture.StaffOption{
-		employeeDoulaName:   employeeDoula,
-		contractorDoulaName: contractorDoula,
-		"employee admin":    {fixture.Admin()},
-		"contractor admin":  {fixture.Admin(), fixture.Contractor()},
-		"employee owner":    {fixture.Owner()},
+// TestGetRatesHandler_ByRole: every Staff member reads the rate card but a
+// contractor who is neither Owner nor Admin (ADR-0008, amended on #4389).
+func TestGetRatesHandler_ByRole(t *testing.T) {
+	for name, tc := range map[string]struct {
+		opts []fixture.StaffOption
+		want int
+	}{
+		employeeDoulaName:   {employeeDoula, http.StatusOK},
+		contractorDoulaName: {contractorDoula, http.StatusForbidden},
+		"employee admin":    {[]fixture.StaffOption{fixture.Admin()}, http.StatusOK},
+		"contractor admin":  {[]fixture.StaffOption{fixture.Admin(), fixture.Contractor()}, http.StatusOK},
+		"employee owner":    {[]fixture.StaffOption{fixture.Owner()}, http.StatusOK},
+		"contractor owner":  {[]fixture.StaffOption{fixture.Owner(), fixture.Contractor()}, http.StatusOK},
 	} {
 		t.Run(name, func(t *testing.T) {
-			e := newEnv(t, signedInAs(opts...))
+			e := newEnv(t, signedInAs(tc.opts...))
 			e.seedRate(15000)
 
-			if got := e.amountOf(fixture.KindBirth); got == nil || *got != 15000 {
-				t.Fatalf("birth rate = %v, want 15000", got)
-			}
+			reqtest.ExpectStatus(t, http.MethodGet, e.ratesURL(), tc.want, e.SignedIn)
 		})
 	}
 }

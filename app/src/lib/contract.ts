@@ -19,6 +19,7 @@ import type { ContractTerms } from './contractTerms.js';
 import type { SentDays } from './sentPeriod.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type {
+	ContractOffer,
 	ApierrCode,
 	ContractListItem as BffContractListItem,
 	ContractReminder as BffContractReminder,
@@ -114,6 +115,7 @@ const CLIENT_PDF = 'GET /api/portal/engagements/{engagementId}/contract/pdf' as 
 const CLIENT_OPEN = 'POST /api/portal/engagements/{engagementId}/contract/open' as const;
 const CLIENT_SIGN = 'POST /api/portal/engagements/{engagementId}/contract/sign' as const;
 const READ = 'GET /api/practices/{practiceId}/engagements/{engagementId}/contract' as const;
+const OFFER = 'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/offer' as const;
 const PDF = 'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/pdf' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract' as const;
 const SAVE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract' as const;
@@ -163,6 +165,16 @@ export async function loadContract(
 		throw await refusalError(response);
 	}
 	return readRoute(READ, response);
+}
+
+/** Which ways the Practice sells the care on engagementId, with no rate and
+ * no price: what a contractor reads instead of the rate card (#4389). */
+export async function loadContractOffer(fetcher: Fetcher, practiceId: string, engagementId: string): Promise<ContractOffer> {
+	const response = await fetcher(routePath(OFFER, { practiceId, engagementId }));
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	return readRoute(OFFER, response);
 }
 
 /** Downloads the Signed PDF for engagementId's Contract from the
