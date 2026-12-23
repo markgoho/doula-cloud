@@ -747,9 +747,12 @@ const (
 	// ActionClaimMailed records a person writing down that a Claim was mailed to
 	// its payer on paper (#4040): the day, the reason it was late and the day
 	// that delay ended, sealed under the Client's key. DoulaCloud sent nothing.
-	ActionClaimMailed     EngagementAction = "claim_mailed"
-	ActionClaimNotSent    EngagementAction = "claim_not_sent"
-	ActionClaimSendFailed EngagementAction = "claim_send_failed"
+	ActionClaimMailed EngagementAction = "claim_mailed"
+	// ActionClaimExceptionStated records which of the Payer's exceptions let a
+	// birth be attended by video or phone (#4018).
+	ActionClaimExceptionStated EngagementAction = "claim_exception_stated"
+	ActionClaimNotSent         EngagementAction = "claim_not_sent"
+	ActionClaimSendFailed      EngagementAction = "claim_send_failed"
 	// ActionClaimFileReceived records a file the payer returned for a Claim
 	// (#3475), matched by its patient control number: DoulaCloud is the actor.
 	// ActionClaimStatusChecked records a Staff member asking the payer where

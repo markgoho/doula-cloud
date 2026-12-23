@@ -63,6 +63,7 @@ var roleFreeWriteRoutes = map[string]string{
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/remove-visits":                          reasonClaimWho,
 	"PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}":                          reasonClaimWho,
 	"PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit":               reasonClaimWho,
+	"PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/in-person-exception":      reasonClaimWho,
 	"PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation": "only the rendering Doula of a birth line may attest it (claim.AttestHandler): an identity rule, not a role one",
 
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite": "open to any Staff member at the Practice: portalinvite.InviteHandler asserts no role of its own, and inviting the Client to the portal is one of #350's write surfaces exempt from AttachingWrite by name",

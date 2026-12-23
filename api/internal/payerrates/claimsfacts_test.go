@@ -479,6 +479,8 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a place from an unlisted page":                   withFact(`"placesOfService":[{"visit":"home","code":"12","source":"https://elsewhere.example"}]`),
 		"a place with a modifier that is not one":         withFact(`"placesOfService":[{"visit":"video","code":"10","modifiers":["video"],"source":"https://s.example"}]`),
 		"a place refused for a service the payer lacks":   withFact(`"placesOfService":[{"visit":"video","code":"10","notFor":["birth"],"because":"b","source":"https://s.example"}]`),
+		"a place with an exception to nothing refused":    withFact(`"placesOfService":[{"visit":"video","code":"10","unless":[{"id":"illness","label":"Illness"}],"source":"https://s.example"}]`),
+		"a place with an exception that has no label":     withFact(`"placesOfService":[{"visit":"video","code":"10","notFor":["visit"],"because":"b","unless":[{"id":"illness"}],"source":"https://s.example"}]`),
 		"a place with a reason and nothing refused":       withFact(`"placesOfService":[{"visit":"video","code":"10","because":"b","source":"https://s.example"}]`),
 		"an adjustment twice":                             `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":"a"},{"kind":"carc","code":"1","plain":"b"}]}`,
 		"an adjustment with no words":                     `{"payers":[],"adjustments":[{"kind":"carc","code":"1","plain":""}]}`,
@@ -574,5 +576,24 @@ func TestNewYorksReviewTakesTwoCausesWithinSixtyDays(t *testing.T) {
 	}
 	if _, ok := mustPayer(t, "mmc-ny-fidelis").LateReview.Cause("court_order"); ok {
 		t.Error("a plan has the state's review")
+	}
+}
+
+func TestLifts_AnExceptionThePlaceNames(t *testing.T) {
+	payer := newYork(t)
+	for visitPlace, want := range map[string]bool{"video_home": true, "video_away": true, "hospital": false} {
+		place, ok := payer.PlaceFor(visitPlace)
+		if !ok {
+			t.Fatalf("no place for %s", visitPlace)
+		}
+		if e, ok := place.Lifts("precipitous_birth"); ok != want || (ok && e.Label != "Precipitous birth") {
+			t.Errorf("%s lifts = %v, %v, want %v", visitPlace, e, ok, want)
+		}
+	}
+	if got := payer.ExceptionLabel("illness"); got != "Illness" {
+		t.Errorf("label = %q", got)
+	}
+	if got := payer.ExceptionLabel("snow"); got != "snow" {
+		t.Errorf("label of an exception no longer in the file = %q, want its id", got)
 	}
 }
