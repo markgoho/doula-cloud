@@ -48,6 +48,30 @@ func putOnEngagementText(link string) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// putOnCallSubject, onCallDaysSubject and their texts are the mail to a Doula
+// someone else put on call or named as cover, or whose on-call days they
+// changed (#4357). ADR-0009 as putOnEngagementText keeps it: no Client,
+// colleague, Practice or date. The second says "changed", true of days taken
+// away as of days added.
+const (
+	putOnCallSubject  = "You've been put on call on DoulaCloud"
+	onCallDaysSubject = "Your on-call days changed on DoulaCloud"
+)
+
+func putOnCallText(link string) string {
+	return "Hello,\n\n" +
+		"You've been put on call for a client at your practice on DoulaCloud. This link opens that client's page at your practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
+func onCallDaysText(link string) string {
+	return "Hello,\n\n" +
+		"Your on-call days for a client at your practice on DoulaCloud changed. This link opens that client's page at your practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 // takenOffEngagementSubject and takenOffEngagementText are the mail to a
 // Doula someone else removed from an Engagement (#2596). ADR-0009 as
 // putOnEngagementText keeps it: no Client, colleague or Practice. A

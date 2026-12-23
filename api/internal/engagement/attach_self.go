@@ -120,7 +120,7 @@ func lockEngagementStatus(w http.ResponseWriter, r *http.Request, tx *sql.Tx, en
 // attachIfAbsent puts doulaID on the Engagement unless she is already on
 // it (a granted Attachment by grantedBy, with its ledger entry), and
 // returns who is on it afterward.
-func attachIfAbsent(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID, engagementID, doulaID, grantedBy string) (doulas []AttachedDoula, ok bool) {
+func attachIfAbsent(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID, engagementID, doulaID, grantedBy string, grant grantFunc) (doulas []AttachedDoula, ok bool) {
 	if !clientstanding.ActAttachDoula.RequireForEngagement(w, r, tx, engagementID) {
 		return nil, false
 	}
@@ -133,7 +133,7 @@ func attachIfAbsent(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practice
 	if isOn(doulas, doulaID) {
 		return doulas, true
 	}
-	if err := attachment.Grant(r.Context(), tx, practiceID, engagementID, doulaID, grantedBy); err != nil {
+	if err := grant(r.Context(), tx, practiceID, engagementID, doulaID, grantedBy); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return nil, false
@@ -243,7 +243,7 @@ func AttachSelfHandler() apierr.Endpoint[AttachSelfResponse] {
 			return
 		}
 
-		doulas, ok := attachIfAbsent(w, r, c.Tx, c.PracticeID, c.EngagementID, c.StaffID, c.StaffID)
+		doulas, ok := attachIfAbsent(w, r, c.Tx, c.PracticeID, c.EngagementID, c.StaffID, c.StaffID, attachment.Grant)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
 			return

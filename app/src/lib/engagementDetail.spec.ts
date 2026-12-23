@@ -425,6 +425,14 @@ describe('attachDoula', () => {
 		expect(result).toEqual({ doulas: answer.doulas, canAttachSelf: true });
 	});
 
+	it('says when the Doula is put on to be on call', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ doulas: [], canAttachSelf: false }));
+
+		await attachDoula(fetcher, reference, 'staff-2', { isForOnCall: true });
+
+		expect(fetcher).toHaveBeenCalledWith(`${base}/attachments/staff-2?onCall=true`, { method: 'PUT' });
+	});
+
 	it('throws a refusal', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('Lena Vasquez contracts for this Practice.', 422));
 
