@@ -29,6 +29,11 @@ const OWNER_PATH_REASON =
 
 export const SCANNED_ELSEWHERE: ScannedElsewhere[] = [
 	{
+		route: 'practices/[practiceId]/settings/urgent-calls',
+		reason: 'Scanned with a number set (#3933), beside the two portal screens that then show it, at 1280px and at 320px.',
+		spec: 'urgent-calls.e2e.ts'
+	},
+	{
 		route: 'practices/[practiceId]/engagements/[engagementId]/claims/[claimId]',
 		reason: OWNER_PATH_REASON,
 		spec: 'claims-owner-path.e2e.ts'

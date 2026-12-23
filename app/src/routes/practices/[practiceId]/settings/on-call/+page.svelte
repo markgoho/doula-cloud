@@ -16,7 +16,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { formatActivityTimestamp } from '#lib/dates.js';
+
 	import {
 		describeOnCallEffect,
 		describeSavedOnCall,
@@ -32,6 +32,7 @@
 	import type { PracticeSession } from '../../+layout.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import LastChanged from '#lib/components/molecules/LastChanged.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -244,15 +245,11 @@
 {#snippet intro()}
 	{#if ruleRead.value}
 		{@const lastChanged = ruleRead.value.lastChanged}
-		<p class="last-changed">
-			{#if lastChanged}
-				Last changed by {lastChanged.staffName},
-				<time datetime={lastChanged.at}>{formatActivityTimestamp(lastChanged.at, practiceTimeZone())}</time>
-				<Link href={activityPath} label="See every change" />
-			{:else}
-				Not changed since this Practice was set up.
-			{/if}
-		</p>
+		{#if lastChanged}
+			<LastChanged by={lastChanged.staffName} at={lastChanged.at} timeZone={practiceTimeZone()} href={activityPath} />
+		{:else}
+			<Text text="Not changed since this Practice was set up." step="meta" tone="variant" />
+		{/if}
 	{/if}
 {/snippet}
 
@@ -291,16 +288,6 @@
 
 		.saved {
 			scroll-margin-block-end: var(--space-4);
-		}
-
-		.last-changed {
-			margin: 0;
-			font-family: var(--font-family-base);
-			font-size: var(--text-meta-size);
-			font-weight: var(--text-meta-weight);
-			line-height: var(--text-meta-leading);
-			letter-spacing: var(--text-meta-tracking);
-			color: var(--color-on-surface-variant);
 		}
 	}
 </style>

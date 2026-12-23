@@ -35,7 +35,7 @@ The shape is hybrid, and the hybrid is forced by a real page: the staff Engageme
 | **E** Long form | `templates/FormPage.svelte` | `title`, `serviceName?`, `outcome?`, `intro?`, `fieldsets: { legend?, content }[]`, `errorSummary?`, `actions`, `read?` |
 | **E** Question page | `templates/QuestionPage.svelte` | `journey`, `serviceName?`, `steps`, `backHref`, `errorSummary?`, `caption?`, `question`, `hint?`, `error?`, `content`, `actions` — see the second amendment below |
 | **E** Check answers | `templates/CheckAnswers.svelte` | `journey`, `steps`, `backHref`, `title`, `serviceName?`, `caption?`, `errorSummary?`, `sections`, `declaration?`, `actions` — same amendment |
-| **G** Document | `templates/DocumentPage.svelte` | `title`, `serviceName?`, `backHref`, `backLabel?`, `content`, `read?`, `empty?`, `emptyAction?` — see the 2026-09-29 amendment below |
+| **G** Document | `templates/DocumentPage.svelte` | `title`, `serviceName?`, `backHref`, `backLabel?`, `content`, `read?`, `besideFailure?` ([#3933](https://github.com/markgoho/doula-cloud/issues/3933): what the page still holds when its read fails, drawn under the failure), `empty?`, `emptyAction?` — see the 2026-09-29 amendment below |
 | **A** Signed-out landing | `templates/LandingPage.svelte` | `title`, `greeting`, `lede`, `content` — see the 2026-10-02 amendment below |
 | Error, any side | `templates/ErrorPage.svelte` | `kind`, `wayOutHref`, `wayOutLabel` |
 

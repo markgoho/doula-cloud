@@ -42,6 +42,7 @@
 		replyLabel = 'Message',
 		cannotSendReason,
 		sentConfirmation = 'Message sent.',
+		aboveReply,
 		emptyMessage = 'No messages yet.',
 		composeRequest = 0,
 		landsOnNewest = true,
@@ -83,12 +84,13 @@
 	let list = $state<HTMLUListElement>();
 	let root = $state<HTMLElement>();
 	let form = $state<HTMLFormElement>();
+	let above = $state<HTMLElement>();
 
 	// The reply row docks at the bottom of the screen while the thread is in
 	// view, so the newest Message is scrolled to clear it (#3031).
 	function landOnNewest() {
 		clearDock();
-		const landing = isDocked ? list?.lastElementChild : form;
+		const landing = isDocked ? (above ?? list?.lastElementChild) : form;
 		landing?.scrollIntoView({ block: 'end' });
 	}
 
@@ -288,6 +290,10 @@
 		</ul>
 	{/if}
 
+	{#if aboveReply}
+		<div class="above-reply" bind:this={above}>{@render aboveReply()}</div>
+	{/if}
+
 	{#if cannotSendReason}
 		<Text text={cannotSendReason} />
 	{:else}
@@ -363,6 +369,8 @@
 			--reply-row-block-size: calc(var(--hit-target-min) + 2 * var(--space-3));
 		}
 
+		.above-reply,
+		.above-reply :global(a),
 		.earlier :global(button) {
 			scroll-margin-block-end: calc(var(--reply-row-block-size) + var(--dock-offset));
 		}

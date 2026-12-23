@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { jsonResponse } from './testResponse.js';
 import {
 	blockedAddressesValue,
@@ -110,6 +110,7 @@ describe('loadSettingsSummary', () => {
 	it('says a setting nobody has answered is not set', async () => {
 		const answers: Record<string, unknown> = {
 			timezone: { timezone: '' },
+			'urgent-calls': { phone: '', line: '' },
 			'billing-details': { billingName: '', ein: '', npi: '' },
 			'contract-template': { prose: '  ' },
 			'mfa-required/impact': { required: false, withoutSecondFactor: 0 }
@@ -124,6 +125,7 @@ describe('loadSettingsSummary', () => {
 
 		expect(summary.timezone).toEqual({ text: 'Not set' });
 		expect(summary.billingDetails).toEqual({ text: 'Not set' });
+		expect(summary.urgentCalls).toEqual({ text: 'Not set' });
 		expect(summary.contractTemplate).toEqual({ text: 'Not written yet' });
 		expect(summary.mfa).toEqual({ text: 'Off' });
 		expect(summary.website).toBe('unavailable');
@@ -155,6 +157,13 @@ describe('loadSettingsSummary', () => {
 		expect(shownSettings({ roles: ['owner'] })).toContain('delete');
 		expect(shownSettings({ roles: ['owner'] })).not.toContain('planTemplates');
 		expect(shownSettings({ roles: ['admin'] })).not.toContain('carePlan');
+	});
+
+	it('shows the number for urgent calls as a person reads it (#3933)', async () => {
+		const set = vi.fn().mockResolvedValue(jsonResponse({ phone: '+15855550142', line: 'Labor' }));
+		expect(await loadSettingValue(set, 'practice-1', 'urgentCalls')).toEqual({ text: '(585) 555-0142' });
+		expect(MAY_CHANGE.urgentCalls({ roles: ['admin'] })).toBe(true);
+		expect(MAY_CHANGE.urgentCalls({ roles: ['doula'] })).toBe(false);
 	});
 
 	it('reads one setting again, and nothing for one that has no read', async () => {

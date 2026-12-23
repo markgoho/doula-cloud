@@ -20,6 +20,7 @@ import { clientsExportedDetail } from './clientExport.js';
 import { contractsExportedDetail } from './contractExport.js';
 import { invoicesExportedDetail } from './invoiceExport.js';
 import { DISMISSAL_REASONS } from './consultationRequest.js';
+import { formatPhoneNumber } from './contactDetails.js';
 import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
 import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
@@ -182,6 +183,7 @@ const TITLES: Record<string, string> = {
 	practice_billing_details_changed: 'Billing details changed',
 	practice_claim_charges_changed: 'Claim charges changed',
 	practice_on_call_changed: 'On-call rule changed',
+	practice_urgent_calls_changed: 'Number for urgent calls changed',
 	practice_data_exported: 'Practice data downloaded',
 	invoices_exported: 'Invoices downloaded',
 	clients_exported: 'Clients downloaded',
@@ -387,6 +389,11 @@ function birthStart(side: unknown): string {
 	return startRule ? onCallStartWords({ startRule, startWeek }) : "The Practice's rule";
 }
 
+function urgentCall(phone: unknown, line: unknown): string {
+	const number = text(phone);
+	return number ? [formatPhoneNumber(number), text(line)].filter(Boolean).join(', ') : 'Not set';
+}
+
 const NOTICES: Record<string, string> = { raised: 'New Invoice', payment_received: 'Payment received' };
 
 function onCallDays(values: Record<string, unknown>, zone: string): string {
@@ -416,6 +423,9 @@ function changeValue(action: string, values: Record<string, unknown>, zone: stri
 	const fact = careCause(action, values, zone) ?? namedFact(action, values, zone);
 	if (fact) return { fact };
 	if (action === 'on_call_rule_changed') return { was: birthStart(values.before), now: birthStart(values.after) };
+	if (action === 'practice_urgent_calls_changed') {
+		return { was: urgentCall(values.phoneBefore, values.lineBefore), now: urgentCall(values.phoneAfter, values.lineAfter) };
+	}
 	if (action === 'birth_outcome_recorded') {
 		const ended = text(values.pregnancyEndedOnAfter);
 		return ended ? { fact: formatCalendarDayThisYear(ended, zone) } : undefined;

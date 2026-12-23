@@ -47,6 +47,11 @@
 		 */
 		read?: PageReadState;
 		/**
+		Drawn under the Notice of a failed read: what the reader still needs and
+		the page holds without that read (#3933, the number for urgent calls).
+		*/
+		besideFailure?: Snippet;
+		/**
 		Presence is the state, value is the "none yet" sentence. Drawn only
 		once `read` is loaded.
 		*/
@@ -68,6 +73,7 @@
 		backLabel,
 		content,
 		read = LOADED_PAGE,
+		besideFailure,
 		empty,
 		emptyAction,
 		isWide = false
@@ -88,6 +94,7 @@
 				     attribute (#1258) -- the same fact, the same reason. -->
 				<stack-l space="var(--space-group)" data-load-error>
 					<PageReadPending {title} {read} skeleton="text" />
+					{@render besideFailure?.()}
 				</stack-l>
 			{:else if read.status === 'loading'}
 				<stack-l space="var(--space-group)">

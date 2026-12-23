@@ -82,10 +82,10 @@ func entities() []entity {
 	return []entity{
 		{
 			file:        "practice.csv",
-			description: "This Practice itself: name, the slug of its public address on doula.cloud, Stripe billing identifiers, and the require-MFA switch.",
-			header:      []string{"id", "name", "slug", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt},
+			description: "This Practice itself: name, the slug of its public address on doula.cloud, Stripe billing identifiers, the require-MFA switch, and the number and line its Clients see for urgent calls.",
+			header:      []string{"id", "name", "slug", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt, "urgent_call_phone", "urgent_call_line"},
 			query: `SELECT id::text, name, slug, stripe_customer_id, stripe_connect_account_id,
-			               require_mfa_for_all_staff::text, created_at::text
+			               require_mfa_for_all_staff::text, created_at::text, urgent_call_phone, urgent_call_line
 			          FROM practices WHERE id = $1`,
 		},
 		{

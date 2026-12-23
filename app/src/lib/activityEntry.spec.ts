@@ -152,6 +152,16 @@ describe('entryValue', () => {
 		expect(value({ kind: 'change', values: { other: 1 } })).toBeUndefined();
 	});
 
+	it('reads the number for urgent calls on both sides, set or not (#3933)', () => {
+		const set = { phoneBefore: '', lineBefore: '', phoneAfter: '+15855550142', lineAfter: 'Labor' };
+		const removed = { phoneBefore: '+15855550142', lineBefore: 'Labor', phoneAfter: '', lineAfter: '' };
+		expect(named('practice_urgent_calls_changed', set)).toEqual({ was: 'Not set', now: '(585) 555-0142, Labor' });
+		expect(named('practice_urgent_calls_changed', removed)).toEqual({
+			was: '(585) 555-0142, Labor',
+			now: 'Not set'
+		});
+	});
+
 	it('reads the Visit that started care, and the phases when no Visit did', () => {
 		const phases = { statusBefore: 'intake', statusAfter: 'active' };
 		const cause = (causedBy: string) => ({ ...phases, causedBy, visitScheduledAt: '2027-03-07T15:00:00Z' });
