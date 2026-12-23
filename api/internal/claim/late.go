@@ -179,6 +179,7 @@ SELECT EXISTS (
 // window. It takes no care billed again after its Claim was withdrawn.
 func reviewTakes(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput) (bool, error) {
 	if payer.LateReview == nil {
+		// coverage:ignore reason: New York is the only payer with a final window, and it has a review
 		return false, nil
 	}
 	var wasWithdrawn bool
