@@ -646,6 +646,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 | <https://stplan.dhhs.utah.gov/lookup/CoverageLookup.php> | The rates come after a form, so the page alone does not hold them. | 2027-06-25 |
 | <https://dss.sd.gov/medicaid/providers/feeschedules/> | The rates are in an interactive report, so the page alone does not hold them. | 2027-06-25 |
 | <https://www.in.gov/medicaid/providers/files/IHCP-Professional-Fee-Schedule-With-Cutbacks.xlsx> | Indiana issues the whole fee schedule again often, so a change says nothing about doulas. | 2027-06-25 |
+| <https://www.hca.nm.gov/sites/default/files/rf/Fee%20for%20Service/Proposed%20Fee%20Schedules%20or%20Rates/Proposed%20Reproductive%20Health%20Benefits%20Rates> | hca.nm.gov answers GitHub's runners with 403. | 2027-06-25 |
 
 <!-- end -->
 
