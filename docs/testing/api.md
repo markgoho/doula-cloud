@@ -140,7 +140,7 @@ Run the command; do not invent or round the time, because two rounded times can 
 ALTER TABLE visits DROP COLUMN old_place;
 ```
 
-The number is the pull request that stopped the use, and it must be deployed before this one merges. The test cannot check that, or that the line is true. A function that is dropped and made again with another result takes the line too, because the running revision reads the old result.
+The number is the pull request that stopped the use, and it must be deployed before this one merges. The test cannot check that, or that the line is true. To give a function another result, make it under a new name, move the code over, then drop the old one: dropped and made again under the same name, it breaks the revision that reads the old result.
 
 The test does not see everything that can break the running revision. A new `NOT NULL` column that its `INSERT` leaves out, a tighter `CHECK`, a changed function body and a statement inside a `DO` block all pass it. The rule holds for them, and the review looks for them.
 

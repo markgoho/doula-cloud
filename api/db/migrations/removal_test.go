@@ -83,6 +83,10 @@ var removedBeforeTheCheck = map[string]bool{
 }
 
 func TestAMigrationSaysWhyTheRunningRevisionDoesNotUseWhatItRemoves(t *testing.T) {
+	const closedAt = 8
+	if len(removedBeforeTheCheck) != closedAt {
+		t.Fatalf("removedBeforeTheCheck has %d migrations, want the %d it was closed at: a new one takes the line", len(removedBeforeTheCheck), closedAt)
+	}
 	excused := maps.Clone(removedBeforeTheCheck)
 	for _, name := range migrationFiles(t) {
 		if version, _, _ := strings.Cut(name, "_"); len(version) == len("00001") {
@@ -109,6 +113,9 @@ that one is merged and deployed, the second has this migration, with a line in
 its Up section that names it:
 
     -- previous revision: %s unused since #<the first pull request>
+
+To make a function again with another result, make it under a new name, move
+the code over, then drop the old one.
 
 If no revision that is running can use it for another reason, say the reason on
 that line, with the issue number. See docs/testing/api.md, "What the running
