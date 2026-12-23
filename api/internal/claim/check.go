@@ -159,19 +159,10 @@ func checkParties(ctx context.Context, tx *sql.Tx, practiceID string, v View, re
 	if missing := payerenrollment.Missing(billing); len(missing) > 0 {
 		res.add(CodeBillingDetailsMissing, "Billing details needed: "+strings.Join(missing, ", ")+". An Owner or Admin adds them in Settings, Billing details", "")
 	}
-	id, err := client.ReadClaimIdentity(ctx, tx, v.ClaimID, v.Lines[0].periodID)
+	missing, err := client.ClaimAddressGaps(ctx, tx, v.ClaimID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
-	}
-	if id.Erased {
-		return nil
-	}
-	var missing []string
-	for _, part := range [...]struct{ value, name string }{{id.Line1, "street"}, {id.Locality, "city"}, {id.Region, "state"}} {
-		if strings.TrimSpace(part.value) == "" {
-			missing = append(missing, part.name)
-		}
 	}
 	if len(missing) > 0 {
 		res.add(CodeClientAddressMissing, "Client address needed: "+strings.Join(missing, ", "), "")

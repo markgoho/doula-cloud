@@ -67,6 +67,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	// like the detail read; the contractor's reach is inside, as the
 	// detail's is.
 	g.Get("/api/practices/{practiceId}/clients/{clientId}/activity", staffauth.AnyStaff, ActivityHandler())
+	// #3995: who read this Client's sealed values. Owner-only: it is evidence
+	// about the Staff, not a line in the Client's Activity.
+	g.Get("/api/practices/{practiceId}/clients/{clientId}/sealed-reads", staffauth.OwnerOnly, SealedReadsHandler())
 	// #2754: Staff-only notes on the person. Read and write follow the
 	// Client record's own reach (ADR-0017); the author's own change and the
 	// author-or-Owner-or-Admin removal are inside the handlers.

@@ -5,6 +5,7 @@ import (
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/storedobject"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/webhookarrival"
@@ -78,6 +79,8 @@ const (
 	staffPictureSweepPath      = "/api/internal/staff/sweep-pictures"
 	// #4320: the email that a Credit purchase is disputed.
 	disputeAlertOutboxPath = "/api/internal/notifications/process-dispute-alert-outbox"
+	// #3995: the six-year sweep of the record of sealed reads, not nudged.
+	sealedReadSweepPath = "/api/internal/sealed-reads/sweep"
 )
 
 // outboxRegistrations is every outbox the BFF serves (ADR-0010), in one
@@ -389,6 +392,12 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 		unnamedObjectSweep(d, messageAttachmentSweepPath, storedobject.MessageAttachments),
 		unnamedObjectSweep(d, enrollmentTaskPDFSweepPath, storedobject.EnrollmentTaskPDFs),
 		unnamedObjectSweep(d, staffPictureSweepPath, storedobject.StaffPictures),
+		{
+			// #3995's sweep, in #1987's shape.
+			Path:   sealedReadSweepPath,
+			Door:   outbox.NotificationDoor,
+			Worker: sealedread.Sweeper{},
+		},
 		{
 			// #443's site rebuild, under /api/internal/site for the same
 			// reason: it notifies nobody, it turns queued rebuilds into one

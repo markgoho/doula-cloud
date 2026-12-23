@@ -11,6 +11,7 @@
 	import { skewReloadHref } from '#lib/versionSkew.js';
 	import { poppedRedirectHref } from '#lib/poppedRedirect.js';
 	import { reloadRestoredPage } from '#lib/restoredPage.js';
+	import { forgetEndedCopy } from '#lib/deviceStore.js';
 	import { startServiceWorker } from '#lib/startServiceWorker.js';
 
 	let { children } = $props();
@@ -28,6 +29,7 @@
 	onMount(() => {
 		registerLayoutPrimitives();
 		reloadRestoredPage(globalThis);
+		void forgetEndedCopy();
 		if (!dev) void startServiceWorker(navigator, () => void updated.check());
 	});
 </script>

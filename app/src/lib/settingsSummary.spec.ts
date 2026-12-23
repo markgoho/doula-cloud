@@ -167,7 +167,7 @@ describe('loadSettingsSummary', () => {
 		expect(shownSettings({ roles: ['doula'] })).toEqual(['carePlan', 'birthPlan', 'contractTemplate']);
 		expect(shownSettings({ roles: ['owner'] })).toContain('delete');
 		expect(shownSettings({ roles: ['owner'] })).not.toContain('planTemplates');
-		expect(shownSettings({ roles: ['admin'] })).toContain('carePlan');
+		expect(shownSettings({ roles: ['admin'] })).toEqual(expect.arrayContaining(['carePlan', 'birthPlan', 'contractTemplate']));
 	});
 
 	it('asks for no rate card for a Doula, employee or contractor (#4389)', async () => {

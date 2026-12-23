@@ -141,6 +141,7 @@ describe('contract-template settings screen: who gets the editor (#2244)', () =>
 
 		await expect.element(testPage.getByRole('textbox', { name: 'Contract template prose' })).toBeVisible();
 		await expect.element(saveButton()).toBeVisible();
+		expect(testPage.getByText('Set by', { exact: false }).query()).toBeNull();
 	});
 
 	it.each([
@@ -150,7 +151,7 @@ describe('contract-template settings screen: who gets the editor (#2244)', () =>
 		await setup({ as });
 
 		await expect.element(testPage.getByText(PROSE_START, { exact: false })).toBeVisible();
-		await expect.element(testPage.getByText('Only a Practice Owner can change these terms.')).toBeVisible();
+		await expect.element(testPage.getByText('Set by Riverside Doula Collective')).toBeVisible();
 		await expect.element(testPage.getByText('Merge-field placeholders')).toBeVisible();
 		expect(testPage.getByRole('textbox').query()).toBeNull();
 		expect(saveButton().query()).toBeNull();

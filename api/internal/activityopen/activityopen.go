@@ -21,6 +21,7 @@ import (
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/engagement"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -156,17 +157,17 @@ var sealedFacts = map[activity.DetailKind]func(action string, diff []byte) map[s
 // sealed under the key of the record its Engagement was on then, so each record
 // merged into that one is tried too. An entry whose keys are gone carries nothing.
 func openSealed(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending, facts map[string]engagementFacts) (map[int]*Detail, error) {
-	sealed := map[int]string{}
+	var at []int
 	var clientIDs []string
 	for i, e := range entries {
 		if sealedFacts[work[i].kind.Detail] == nil || erased(e, facts, nil) || !clientkey.IsSealed(e.Diff) {
 			continue
 		}
-		sealed[i] = facts[e.SubjectID].clientID
-		clientIDs = append(clientIDs, sealed[i])
+		at = append(at, i)
+		clientIDs = append(clientIDs, facts[e.SubjectID].clientID)
 	}
 	details := map[int]*Detail{}
-	if len(sealed) == 0 {
+	if len(at) == 0 {
 		return details, nil
 	}
 	absorbed, err := client.AbsorbedRecords(ctx, tx, clientIDs)
@@ -174,31 +175,42 @@ func openSealed(ctx context.Context, tx *sql.Tx, entries []Entry, work []pending
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("activityopen: %w", err)
 	}
-	for _, ids := range absorbed {
-		clientIDs = append(clientIDs, ids...)
+	envelopes := make([]clientkey.Envelope, len(at))
+	for n, i := range at {
+		envelopes[n] = clientkey.Envelope{
+			ClientID: clientIDs[n], SealedUnder: append([]string{clientIDs[n]}, absorbed[clientIDs[n]]...),
+			Fields: fieldsOf(work[i].kind.Detail, entries[i].Action), Stored: entries[i].Diff,
+		}
 	}
-	keys, err := clientkey.ReadKeys(ctx, tx, clientIDs)
+	opened, err := clientkey.Open(ctx, tx, sealedread.Activity, envelopes)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("activityopen: %w", err)
 	}
-	for i, clientID := range sealed {
-		for _, id := range append([]string{clientID}, absorbed[clientID]...) {
-			opened, err := keys.Open(id, entries[i].Diff)
-			if err != nil {
-				continue
-			}
-			values := map[string]activitypage.Value{}
-			for key, value := range sealedFacts[work[i].kind.Detail](entries[i].Action, opened) {
-				values[key] = value
-			}
-			if len(values) > 0 {
-				details[i] = &Detail{Kind: work[i].kind.Detail, Values: values}
-			}
-			break
+	for n, i := range at {
+		if opened[n].Err != nil {
+			continue
+		}
+		values := map[string]activitypage.Value{}
+		for key, value := range sealedFacts[work[i].kind.Detail](entries[i].Action, opened[n].Plaintext) {
+			values[key] = value
+		}
+		if len(values) > 0 {
+			details[i] = &Detail{Kind: work[i].kind.Detail, Values: values}
 		}
 	}
 	return details, nil
+}
+
+// fieldsOf is what the record of the read says sealedFacts let out.
+func fieldsOf(detail activity.DetailKind, action string) []sealedread.Field {
+	switch {
+	case detail == activity.DetailMailing:
+		return []sealedread.Field{sealedread.PaperClaim}
+	case action == string(activity.ActionEligibilityChecked):
+		return []sealedread.Field{sealedread.PayerName, sealedread.CoverageOutcome}
+	}
+	return []sealedread.Field{sealedread.PayerName, sealedread.PayerDates}
 }
 
 // declineReasonFor is the Offer whose reason p carries: empty unless p is a

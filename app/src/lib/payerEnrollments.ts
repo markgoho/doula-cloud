@@ -70,12 +70,12 @@ export function waitingLabel(row: Pick<PayerEnrollmentRow, 'waitingOn'>): string
 	return row.waitingOn ? `Waiting on ${WAITING_LABELS[row.waitingOn]}` : '';
 }
 
-const KIND_LABELS: Record<NpiregistryKind, string> = { 'NPI-1': 'Person', 'NPI-2': 'Organization' };
+export const NPI_KIND_LABELS: Record<NpiregistryKind, string> = { 'NPI-1': 'Person', 'NPI-2': 'Organization' };
 
 /**
-What the NPI Registry said that holds an enrollment back, in a few words.
+What the NPI Registry said that holds an NPI back, in a few words.
 */
-export function npiCheckTitle(check: NpiCheck): string {
+export function npiCheckTitle(check: Pick<NpiCheck, 'status' | 'nameDiffers' | 'kindDiffers' | 'registryKind'>): string {
 	if (check.status === 'not_listed') return 'NPI not listed in the NPI Registry';
 	if (check.status === 'deactivated') return 'NPI deactivated in the NPI Registry';
 	if (check.status === 'unavailable') return 'NPI not checked: no answer from the NPI Registry';
@@ -94,7 +94,7 @@ export function npiCheckRows(check: NpiCheck): { label: string; value: string }[
 	}
 	if (check.kindDiffers) {
 		rows.push(
-			{ label: 'NPI Registry kind', value: check.registryKind ? KIND_LABELS[check.registryKind] : 'None' },
+			{ label: 'NPI Registry kind', value: check.registryKind ? NPI_KIND_LABELS[check.registryKind] : 'None' },
 			check.doulaName ? { label: 'Doula with the same NPI', value: check.doulaName } : { label: 'Bills as', value: 'Group' }
 		);
 	}

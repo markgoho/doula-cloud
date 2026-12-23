@@ -35,13 +35,6 @@ type subscriber struct {
 // errClientErased.
 func loadSubscriber(ctx context.Context, tx *sql.Tx, claimID, periodID string) (subscriber, error) {
 	var s subscriber
-	var memberID, sex sql.NullString
-	if err := tx.QueryRowContext(ctx, `SELECT member_id, sex FROM payer_periods WHERE id = $1`, periodID).Scan(&memberID, &sex); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return s, wrap(err)
-	}
-	s.memberID, s.gender = memberID.String, sex.String
-
 	id, err := client.ReadClaimIdentity(ctx, tx, claimID, periodID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -50,6 +43,7 @@ func loadSubscriber(ctx context.Context, tx *sql.Tx, claimID, periodID string) (
 	if id.Erased && !id.Held {
 		return s, errClientErased
 	}
+	s.memberID, s.gender = id.MemberID, id.Sex
 	s.name = clearinghouse.Person{FirstName: id.GivenName, LastName: id.FamilyName}
 	s.dateOfBirth = clearinghouse.Date(id.DateOfBirth)
 	s.address = clearinghouse.Address{Line1: id.Line1, Line2: id.Line2, City: id.Locality, State: id.Region, PostalCode: id.PostCode}

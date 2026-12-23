@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths';
+import { forgetCopy } from './deviceStore.js';
 import { forgetPictures } from './personPictures.svelte.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
 import { withReturnTo } from './returnTo.js';
@@ -65,6 +66,7 @@ export function didSessionEnd(url: AddressQuery): boolean {
 The Staff login address to send someone to when her Staff session ended.
 */
 export function staffLoginAfterSessionEnded(): string {
+	void forgetCopy();
 	return `${resolve('/(signed-out)/login')}?${PARAM}=${FLAG_VALUE}`;
 }
 
@@ -98,6 +100,7 @@ back to returnTo after sign-in, and saying the session ended only when
 this document held one.
 */
 export function staffLoginAfterRefusal(returnTo: string): string {
+	void forgetCopy();
 	forgetRecordNames();
 	forgetPictures();
 	const login = held.inThisDocument ? staffLoginAfterSessionEnded() : resolve('/(signed-out)/login');

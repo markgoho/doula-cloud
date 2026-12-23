@@ -213,7 +213,7 @@ func Issue(w http.ResponseWriter, r *http.Request, tx *sql.Tx, enq tasknudge.Enq
 	if queued {
 		tasknudge.Fire(enq, tasknudge.SessionNotice)(ctx)
 	}
-	http.SetCookie(w, cookie)
+	authn.SetSessionCookies(w, cookie, result.IdentityUID)
 	writeBody(w, result.Status, result.Body)
 	return true
 }
