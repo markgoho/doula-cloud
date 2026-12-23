@@ -321,8 +321,8 @@ func TestWriteRefusal_SendsAnOwnerToBillingSetupAndAnyoneElseToAnOwner(t *testin
 			if rec.Code != http.StatusConflict || body.Code != apierr.CodeClaimsAgreementRequired {
 				t.Fatalf("got %d %q, want 409 %q", rec.Code, body.Code, apierr.CodeClaimsAgreementRequired)
 			}
-			if !strings.Contains(body.Message, "Billing setup") {
-				t.Fatalf("message %q does not name Billing setup", body.Message)
+			if !strings.Contains(body.Message, "in Claims in Settings") {
+				t.Fatalf("message %q does not name Claims in Settings", body.Message)
 			}
 			if got := strings.Contains(body.Message, "Ask an Owner"); got != c.asksOne {
 				t.Fatalf("message %q: asks an Owner = %v, want %v", body.Message, got, c.asksOne)

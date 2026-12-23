@@ -237,8 +237,8 @@ func TestRecordPayer_TheAgreementRefusalSendsAnOwnerToBillingSetupAndAnyoneElseT
 			if asks := strings.Contains(got.LastCheck.Message, "Ask an Owner"); asks != tc.asksOne {
 				t.Fatalf("message = %q, asks an Owner = %v, want %v", got.LastCheck.Message, asks, tc.asksOne)
 			}
-			if !strings.Contains(got.LastCheck.Message, "Billing setup") {
-				t.Fatalf("message = %q does not name Billing setup", got.LastCheck.Message)
+			if !strings.Contains(got.LastCheck.Message, "in Claims in Settings") {
+				t.Fatalf("message = %q does not name Claims in Settings", got.LastCheck.Message)
 			}
 		})
 	}

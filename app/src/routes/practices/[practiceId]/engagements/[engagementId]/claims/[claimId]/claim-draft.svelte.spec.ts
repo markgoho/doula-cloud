@@ -113,12 +113,14 @@ describe('The Claim draft screen (#3473)', () => {
 			await expect.element(page.getByRole('heading', { name: 'What stops this Claim' })).toBeVisible();
 		}
 
-		it('sends an Owner to Billing setup, the payer enrollment and Check eligibility, by code', async () => {
+		it('sends an Owner to Claims, the payer enrollment and Check eligibility, by code', async () => {
 			await openAs(['owner']);
 
-			await expect.element(page.getByRole('link', { name: 'Open Billing setup' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
 			await expect.element(page.getByRole('link', { name: 'Open payer enrollment' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
-			await expect.element(page.getByRole('link', { name: 'Open Claims' })).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
+			const toClaims = page.getByRole('link', { name: 'Open Claims' });
+			expect(toClaims.elements()).toHaveLength(2);
+			await expect.element(toClaims.first()).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
+			await expect.element(toClaims.last()).toHaveAttribute('href', '/practices/practice-1/settings/billing-setup');
 			await expect.element(page.getByRole('link', { name: 'Open Claim charges' }).first()).toHaveAttribute('href', '/practices/practice-1/settings/claim-charges');
 			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#payer');
 			expect(page.getByRole('link', { name: /NPI/ }).elements()).toHaveLength(0);
@@ -129,20 +131,20 @@ describe('The Claim draft screen (#3473)', () => {
 
 			await expect.element(page.getByRole('link', { name: 'Open payer enrollment' })).toBeVisible();
 			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toBeVisible();
-			expect(page.getByRole('link', { name: 'Open Billing setup' }).elements()).toHaveLength(0);
+			expect(page.getByRole('link', { name: 'Open Claims' }).elements()).toHaveLength(1);
 		});
 
 		it('gives a Doula who may record who pays the check and nothing else', async () => {
 			await openAs(['doula']);
 
 			await expect.element(page.getByRole('link', { name: 'Check eligibility' })).toBeVisible();
-			expect(page.getByRole('link', { name: /Billing setup|payer enrollment|Claim charges|Open Claims/ }).elements()).toHaveLength(0);
+			expect(page.getByRole('link', { name: /payer enrollment|Claim charges|Open Claims/ }).elements()).toHaveLength(0);
 		});
 
 		it('gives a contractor Doula no link at all', async () => {
 			await openAs(['doula'], true);
 
-			expect(page.getByRole('link', { name: /Billing setup|payer enrollment|Check eligibility/ }).elements()).toHaveLength(0);
+			expect(page.getByRole('link', { name: /Open Claims|payer enrollment|Check eligibility/ }).elements()).toHaveLength(0);
 		});
 	});
 

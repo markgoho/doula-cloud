@@ -116,7 +116,7 @@ export function problemLink(
 	session: RoleSession,
 	hrefs: { billingSetup: string; claimCharges: string; payer: string; visits: string; birthOutcome: string; telehealthConsent: string; writtenRecommendation: string }
 ): ClaimProblemLink | undefined {
-	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Billing setup' };
+	if (code === 'claims_agreement_required' && isOwner(session)) return { href: hrefs.billingSetup, label: 'Open Claims' };
 	if (['enrollment_not_live', 'remittance_not_live'].includes(code) && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
 	if (code.startsWith('group_') && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open Claims' };
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
