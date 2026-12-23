@@ -29,7 +29,7 @@ func (b book) sealed(t *testing.T, action activity.EngagementAction, diff map[st
 		t.Fatal(err)
 	}
 	var stored string
-	if err := tx.QueryRowContext(t.Context(), `SELECT diff::text FROM activity WHERE subject_id = $1 AND action = $2 AND diff ? 'enc'`, b.engagementID, action).Scan(&stored); err != nil {
+	if err := tx.QueryRowContext(t.Context(), `SELECT diff::text FROM activity WHERE subject_id = $1 AND action = $2 AND diff ? 'enc' LIMIT 1`, b.engagementID, action).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
@@ -122,13 +122,12 @@ func TestResolve_SealedEntriesStillOpenAfterTwoMergesAndNotAfterErasure(t *testi
 
 func TestResolve_APageOfSealedEntriesReadsTheKeysOnce(t *testing.T) {
 	b := newBook(t)
-	one := []activityopen.Entry{b.sealedClaim(t, activity.ActionClaimSubmitted)}
+	one := []activityopen.Entry{b.sealedPayer(t)}
 	b.merge(t, "Second Record")
 	many := append([]activityopen.Entry{}, one...)
-	for _, action := range testdb.SealedClaimActions[1:] {
-		many = append(many, b.sealedClaim(t, action))
+	for _, action := range testdb.SealedClaimActions {
+		many = append(many, b.sealedClaim(t, action), b.sealedPayer(t))
 	}
-	many = append(many, b.sealedPayer(t))
 
 	scans := func(entries []activityopen.Entry) int {
 		tx := b.db.BeginAs(t, testdb.Practice(b.practiceID))

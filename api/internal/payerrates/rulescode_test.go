@@ -30,7 +30,8 @@ var alsoClaims = []string{"visit/type.go", "visit/place.go"}
 
 // notClaims import a claims package and decide nothing about a Claim.
 var notClaims = map[string]string{
-	"superbill": "a Superbill goes to the Client, who sends it to an insurer; no payer's claim rule applies to it",
+	"activityfeed": "the feed asks who may read a Claim so as to fold its entries; no payer's claim rule applies to it",
+	"superbill":    "a Superbill goes to the Client, who sends it to an insurer; no payer's claim rule applies to it",
 }
 
 var (
