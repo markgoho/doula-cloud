@@ -148,9 +148,9 @@ export async function saveAnswers(
 		})
 	);
 	if (response.status === 409) {
-		const refusal = (await response.clone().json()) as Partial<PlansAnswerConflictResponse>;
+		const refusal = (await response.clone().json()) as PlansAnswerConflictResponse;
 		if (refusal.conflicts) {
-			throw new AnswerConflictError(refusal.message ?? '', refusal.conflicts, refusal.answers ?? {});
+			throw new AnswerConflictError(refusal.message, refusal.conflicts, refusal.answers ?? {});
 		}
 	}
 	if (!response.ok) {
