@@ -172,7 +172,7 @@ var seedStatements = []string{
 	 VALUES ({practice}, {id20}, {id17}, 'zz:claim_payment_lines.control_number', 100, '[{"description":"zz:claim_payment_lines.adjustments"}]',
 	     '["zz:claim_payment_lines.remark_codes"]')`,
 	`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at)
-	 VALUES ({practice}, {id15}, {id16}, 'zz:claim_paper_filings.delay_reason', '2027-05-20', '2027-06-01', {staff}, {time})`,
+	 VALUES ({practice}, {id15}, gen_random_uuid(), 'zz:claim_paper_filings.delay_reason', '2027-05-20', '2027-06-01', {staff}, {time})`,
 	`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, answer, spoke_to, call_reference, answered_on, recorded_by, recorded_at)
 	 VALUES ({practice}, {id15}, {id16}, 'denied', 'zz:claim_payer_answers.spoke_to', 'zz:claim_payer_answers.call_reference', '2027-01-01', {staff}, {time})`,
 	`INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, category, category_code,
