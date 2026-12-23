@@ -1,9 +1,11 @@
 package client_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
+	"doula-cloud/api/internal/clientkey"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -192,9 +194,24 @@ var seedStatements = []string{
 	 VALUES ('zz:rate_limit_refusals.endpoint', 'zz:rate_limit_refusals.dimension', 'zz:rate_limit_refusals.key_value')`,
 }
 
+var practiceSeedStatements = []string{
+	`INSERT INTO practice_websites (practice_id, mode, own_url) VALUES ({practice}, 'own', 'https://example.com')`,
+	`INSERT INTO practice_rates (practice_id, kind, amount_cents) VALUES ({practice}, 'birth', 100)`,
+	`INSERT INTO practice_invitations (practice_id, address, roles, employment_type, token_digest, invited_by, expires_at)
+	 VALUES ({practice}, 'invited@example.com', ARRAY['doula']::practice_role[], 'employee', 'digest', {staff}, '2027-01-01Z')`,
+	`INSERT INTO plan_templates (practice_id, plan_type, fields) VALUES ({practice}, 'birth_plan', '[]')`,
+	`INSERT INTO practice_claim_charges (practice_id, procedure_code, unit, amount_cents) VALUES ({practice}, '59400', 'visit', 100)`,
+	`INSERT INTO payer_enrollments (practice_id, payer_id, transaction_type, status, status_since, requested_at)
+	 VALUES ({practice}, 'payer', 'claims', 'live', {time}, {time})`,
+	`INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status)
+	 SELECT {practice}, id, 'payer', 'applied' FROM practice_memberships WHERE practice_id = {practice} AND staff_id = {staff}`,
+	`INSERT INTO client_field_templates (practice_id) VALUES ({practice})`,
+	`INSERT INTO contract_templates (practice_id, prose) VALUES ({practice}, 'Terms')`,
+}
+
 // seedDataTables runs seedStatements past triggers and foreign keys, which
 // guard how the product writes a row and not what these tests read.
-func seedDataTables(t *testing.T, db *testdb.DB, practiceID, staffID string) {
+func seedDataTables(t *testing.T, db *testdb.DB, practiceID, staffID string, more ...string) {
 	t.Helper()
 	pairs := []string{
 		"{client}", "'" + seedClient + "'", "{practice}", "'" + practiceID + "'", "{staff}", "'" + staffID + "'",
@@ -211,10 +228,17 @@ func seedDataTables(t *testing.T, db *testdb.DB, practiceID, staffID string) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	for _, statement := range append([]string{`SET LOCAL session_replication_role = replica`}, seedStatements...) {
+	for _, statement := range slices.Concat([]string{`SET LOCAL session_replication_role = replica`}, seedStatements, more) {
 		if _, err := tx.ExecContext(t.Context(), replace.Replace(statement)); err != nil {
 			t.Fatalf("seed: %v\n%s", err, statement)
 		}
+	}
+	note, err := clientkey.Seal(t.Context(), tx, seedClient, []byte("zz:client_notes.body"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.ExecContext(t.Context(), `UPDATE client_notes SET body = $1`, []byte(note)); err != nil {
+		t.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
