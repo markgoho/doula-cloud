@@ -301,13 +301,14 @@ func TestErase_AnAnswerFromPaperCountsFromTheDateItWasPutRightTo(t *testing.T) {
 }
 
 func TestErase_APaperAnswerThePayerContradictsHoldsOpenEnded(t *testing.T) {
+	const paid = "paid"
 	for name, tc := range map[string]struct {
 		answer, status string
 		isOpen         bool
 	}{
-		"paid, and the payer says denied": {"paid", "F2", true},
+		"paid, and the payer says denied": {paid, "F2", true},
 		"denied, and the payer says paid": {"denied", "F1", true},
-		"paid, and the payer says paid":   {"paid", "F1", false},
+		"paid, and the payer says paid":   {paid, "F1", false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newEraseEnv(t)
