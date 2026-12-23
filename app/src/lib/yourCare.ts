@@ -17,6 +17,7 @@
 
 import { contractStatusLabel, engagementStatusLabel } from './clientRegister.js';
 import { formatVisitClock, type PlannedVisit, formatInstantThisYear, formatPortalVisit } from './dates.js';
+import { addDays } from './dayRange.js';
 import { formatMoney } from './money.js';
 import { inReadingOrder, type PortalVisit } from './portalVisits.js';
 import { dayIn } from './zonedTime.js';
@@ -59,8 +60,6 @@ export function otherVisits(items: PortalVisit[]): PortalVisit[] {
 	return inReadingOrder(items).filter((each) => each !== next);
 }
 
-const DAY_MS = 86_400_000;
-
 /**
 A scheduled Visit's day and clock in the Practice's zone: "Today, 5:30pm",
 "Tomorrow, 9:00am", then "Sat Dec 19, 11:00am".
@@ -69,7 +68,7 @@ export function visitWhen(visit: PlannedVisit, timeZone: string, now: Date = new
 	const at = new Date(visit.scheduledAt);
 	const day = dayIn(at, timeZone);
 	if (day === dayIn(now, timeZone)) return `Today, ${formatVisitClock(visit, timeZone)}`;
-	if (day === dayIn(new Date(now.getTime() + DAY_MS), timeZone)) {
+	if (day === addDays(dayIn(now, timeZone), 1)) {
 		return `Tomorrow, ${formatVisitClock(visit, timeZone)}`;
 	}
 	return formatPortalVisit(visit, false, timeZone);
