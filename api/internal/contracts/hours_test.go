@@ -44,7 +44,7 @@ func byTheHour(minutes, overnightMinutes int64) *contracts.ContractTerms {
 	return &contracts.ContractTerms{SoldBy: contracts.SoldByHour, Minutes: &minutes, OvernightMinutes: &overnightMinutes}
 }
 
-func (e *env) drafts(terms *contracts.ContractTerms) contracts.ContractResponse {
+func (e *env) draftsAt(terms *contracts.ContractTerms) contracts.ContractResponse {
 	e.T.Helper()
 	return reqtest.Expect[contracts.ContractResponse](e.T, http.MethodPost, e.contractURL(""), http.StatusCreated, e.SignedIn,
 		reqtest.JSON(contracts.PostContractRequest{Terms: terms}))
@@ -83,7 +83,7 @@ func TestPostContract_ByTheHour(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()), postpartumCare())
 	e.sellsAllWays()
 
-	out := e.drafts(byTheHour(1440, 480))
+	out := e.draftsAt(byTheHour(1440, 480))
 
 	if out.AmountCents == nil || *out.AmountCents != 152000 || out.Values[priceKey] != "$1,520.00" {
 		t.Errorf("price = %v %q, want 152000", out.AmountCents, out.Values[priceKey])
@@ -137,7 +137,7 @@ func TestContract_AContractorReadsHoursAndNoRateOrPrice(t *testing.T) {
 	requireWon(t, saved, http.StatusOK)
 	read := e.act(http.MethodGet, e.contractURL(""), e.SignedIn)()
 
-	for name, answer := range map[string]raceAnswer{"create": created, "save": saved, "read": read} {
+	for name, answer := range map[string]raceAnswer{"new Draft": created, "save": saved, "read": read} {
 		for _, kept := range []string{"4500", "5500", "45.00", "55.00", "152000", "156500", "1,5", "Cents", "an hour", "amountChangedAt"} {
 			if strings.Contains(string(answer.body), kept) {
 				t.Errorf("%s answer = %s, want no %q", name, answer, kept)
@@ -168,7 +168,7 @@ func TestContract_OnlyAnOwnerOrAnAdminSetsARate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t, signedInAs(tc.staff...), postpartumCare())
 			e.sellsAllWays()
-			revision := e.drafts(byTheHour(60, 0)).Revision
+			revision := e.draftsAt(byTheHour(60, 0)).Revision
 
 			if got := e.saves(e.SignedIn, typed, revision)(); got.status != tc.wantStatus {
 				t.Errorf("save = %s, want %d", got, tc.wantStatus)
@@ -180,7 +180,7 @@ func TestContract_OnlyAnOwnerOrAnAdminSetsARate(t *testing.T) {
 func TestPutContract_TwoPeopleEditOneDraft(t *testing.T) {
 	e := newRaceEnv(t, postpartumCare())
 	e.sellsAllWays()
-	revision := e.drafts(byTheHour(1440, 480)).Revision
+	revision := e.draftsAt(byTheHour(1440, 480)).Revision
 
 	got := e.race(holdContract, e.saves(e.SignedIn, byTheHour(1200, 480), revision), e.saves(e.as, byTheHour(1440, 600), revision))
 
@@ -215,7 +215,7 @@ func TestPutContract_TwoPeopleEditOneDraft(t *testing.T) {
 func TestPutContractAmount_RefusedByTheHour(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()), postpartumCare())
 	e.sellsAllWays()
-	e.drafts(byTheHour(1440, 480))
+	e.draftsAt(byTheHour(1440, 480))
 
 	reqtest.ExpectStatus(t, http.MethodPut, e.amountURL(), http.StatusConflict, e.SignedIn, amounting(99900))
 
@@ -228,7 +228,7 @@ func TestPutContractAmount_RefusedByTheHour(t *testing.T) {
 func TestContracts_TheDatabaseRefusesAPriceItsHoursDoNotMake(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()), postpartumCare())
 	e.sellsAllWays()
-	e.drafts(byTheHour(1440, 480))
+	e.draftsAt(byTheHour(1440, 480))
 	for _, set := range []string{
 		`amount_cents = 152002`,
 		`amount_cents = 151998`,
@@ -257,7 +257,7 @@ func dearer() carehours.Card {
 func TestSign_AfterTheHourlyRatesChanged(t *testing.T) {
 	e := newRaceEnv(t, postpartumCare())
 	e.sellsAllWays()
-	e.drafts(byTheHour(1440, 480))
+	e.draftsAt(byTheHour(1440, 480))
 	e.Exec(`UPDATE contracts SET status = 'sent', sent_at = now() WHERE engagement_id = $1`, e.Engagement.ID)
 
 	got := e.race(holdContract, e.changesHourlyRates(dearer()), e.firstSigns())
@@ -288,7 +288,7 @@ func TestSign_AfterTheHourlyRatesChanged(t *testing.T) {
 func TestPutContract_AgainstAnHourlyRateChange(t *testing.T) {
 	e := newRaceEnv(t, postpartumCare())
 	e.sellsAllWays()
-	revision := e.drafts(byTheHour(1440, 480)).Revision
+	revision := e.draftsAt(byTheHour(1440, 480)).Revision
 
 	got := e.race(holdContract, e.changesHourlyRates(dearer()), e.saves(e.as, byTheHour(1200, 480), revision))
 
@@ -321,7 +321,7 @@ func TestPostContract_AgainstARateChange(t *testing.T) {
 func TestRates_TheOnePriceLeavesAnHourlyDraftAlone(t *testing.T) {
 	e := newRaceEnv(t, postpartumCare())
 	e.sellsAllWays()
-	e.drafts(byTheHour(1440, 480))
+	e.draftsAt(byTheHour(1440, 480))
 
 	reqtest.ExpectStatus(t, http.MethodPut, e.PracticeURL("/rates/postpartum"), http.StatusOK, e.SignedIn, reqtest.JSON(practicerate.RatePutRequest{AmountCents: 200000}))
 
@@ -334,7 +334,7 @@ func TestRates_TheOnePriceLeavesAnHourlyDraftAlone(t *testing.T) {
 func TestContractVersion_CountsHoursAndRates(t *testing.T) {
 	e := newRaceEnv(t, postpartumCare())
 	e.sellsAllWays()
-	e.drafts(byTheHour(1440, 480))
+	e.draftsAt(byTheHour(1440, 480))
 	e.Exec(`UPDATE contracts SET status = 'sent', sent_at = now() WHERE engagement_id = $1`, e.Engagement.ID)
 
 	e.Exec(`UPDATE contracts SET postpartum_minutes = 480, hourly_cents = 5500, overnight_minutes = 1440, overnight_hourly_cents = 4500 WHERE engagement_id = $1`, e.Engagement.ID)
