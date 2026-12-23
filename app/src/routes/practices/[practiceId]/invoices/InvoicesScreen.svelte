@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -13,7 +12,7 @@
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { refreshSessionIfClientsCanPayChanged } from '#lib/clientsCanPaySession.js';
-	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+	import { SearchableGroupedList } from '#lib/searchableGroupedList.svelte.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import { hasDoulaChoice, isOwner, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import { loadUntilFound } from '#lib/loadUntilFound.js';
@@ -64,7 +63,6 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Your Invoices did not load.';
-	const SEARCH_FAILED = 'Your search did not run.';
 	const LOAD_MORE_FAILED = 'More Invoices did not load. Try again.';
 
 	const session = $derived((page.data as { session?: PracticeSession }).session);
@@ -87,111 +85,41 @@
 	const narrowing = $derived<DoulaNarrowing>({ isMine, doula });
 	const isNarrowed = $derived(isNarrowedTo(narrowing));
 
-	/*
-	 * The search can be a Client's name, so it is in no address (#1829): a
-	 * searched read is a POST with the search in its body. What is typed
-	 * waits a moment before it is read, so a name is not read letter by
-	 * letter.
-	 */
-	let typed = $state('');
-	let searched = $state('');
-	$effect(() => {
-		const wanted = typed.trim();
-		const timer = setTimeout(() => (searched = wanted), 250);
-		return () => clearTimeout(timer);
+	const book = new SearchableGroupedList<InvoiceGroup, PracticeInvoice, InvoiceGroupPages>({
+		groups: INVOICE_GROUPS,
+		data: () => data,
+		isReading: () => isReading,
+		hasReadFailed: () => hasReadFailed,
+		onRetry: () => onRetry(),
+		readKey: () => narrowedAddress('', narrowing),
+		readPages: (search) => loadInvoiceGroups(apiFetchWithSession, page.params.practiceId!, search, narrowing),
+		readPage: (group, search, cursor) =>
+			loadPracticeInvoices(apiFetchWithSession, page.params.practiceId!, cursor, group, search, narrowing),
+		onAdopt: (pages) => refreshSessionIfClientsCanPayChanged(session ?? {}, pages.overdue.clientsCanPay),
+		loadFailed: LOAD_FAILED,
+		loadMoreFailed: LOAD_MORE_FAILED
 	});
-
-	let shownSearch = $state('');
-	let hasSearchFailed = $state(false);
-	let isSearching = $state(false);
-	let firstPages = $state.raw<InvoiceGroupPages>();
-
-	const lists = Object.fromEntries(
-		INVOICE_GROUPS.map((group) => [
-			group,
-			new PaginatedList<PracticeInvoice>({
-				first: { items: [], hasMore: false },
-				loadPage: async (cursor) => {
-					try {
-						return await loadPracticeInvoices(apiFetchWithSession, page.params.practiceId!, cursor, group, shownSearch, narrowing);
-					} catch {
-						throw new Error(LOAD_MORE_FAILED);
-					}
-				},
-				failureMessage: LOAD_MORE_FAILED
-			})
-		])
-	) as Record<InvoiceGroup, PaginatedList<PracticeInvoice>>;
-
-	function adopt(pages: InvoiceGroupPages, search: string) {
-		shownSearch = search;
-		firstPages = pages;
-		for (const group of INVOICE_GROUPS) lists[group].reset(pages[group]);
-		refreshSessionIfClientsCanPayChanged(session ?? {}, pages.overdue.clientsCanPay);
-	}
-
-	let adopted: PracticeInvoiceGroupsData | undefined;
-	$effect(() => {
-		const landed = data;
-		if (!landed || searched !== '') return;
-		untrack(() => {
-			if (landed === adopted && shownSearch === '') return;
-			adopted = landed;
-			hasSearchFailed = false;
-			adopt(landed.groups, '');
-		});
-	});
-
-	let latestSearch = 0;
-	async function readSearch(search: string) {
-		const thisSearch = ++latestSearch;
-		isSearching = true;
-		try {
-			const pages = await loadInvoiceGroups(apiFetchWithSession, page.params.practiceId!, search, narrowing);
-			if (thisSearch !== latestSearch) return;
-			hasSearchFailed = false;
-			adopt(pages, search);
-		} catch {
-			if (thisSearch === latestSearch) hasSearchFailed = true;
-		} finally {
-			if (thisSearch === latestSearch) isSearching = false;
-		}
-	}
-	$effect(() => {
-		const wanted = searched;
-		if (wanted === '') {
-			latestSearch += 1;
-			isSearching = false;
-			return;
-		}
-		void isMine;
-		void doula;
-		untrack(() => void readSearch(wanted));
-	});
-
-	const readFailure = $derived(hasSearchFailed ? SEARCH_FAILED : (hasReadFailed ? LOAD_FAILED : ''));
-	const isBusy = $derived(isSearching || (searched === '' && shownSearch !== '' && !isReading));
 
 	const entries = $derived(
-		INVOICE_GROUPS.flatMap((group) => lists[group].items.map((invoice) => ({ invoice, group })))
+		INVOICE_GROUPS.flatMap((group) => book.lists[group].items.map((invoice) => ({ invoice, group })))
 	);
-	const hasMore = $derived(INVOICE_GROUPS.some((group) => lists[group].hasMore));
-	const isBookEmpty = $derived(firstPages !== undefined && shownSearch === '' && !isNarrowed && entries.length === 0);
+	const hasMore = $derived(INVOICE_GROUPS.some((group) => book.lists[group].hasMore));
+	const isBookEmpty = $derived(book.firstPages !== undefined && book.shownSearch === '' && !isNarrowed && entries.length === 0);
 	const chosenId = $derived(page.url.searchParams.get('invoice') ?? undefined);
 	const chosen = $derived(entries.find((entry) => entry.invoice.id === chosenId));
 	const shownEntry = $derived(chosen ?? entries[0]);
 
 	const isAvatarNeutral = $derived(session !== undefined && hasDoulaChoice(session));
 	const avatarId = (invoice: PracticeInvoice) => (isAvatarNeutral ? undefined : invoice.engagementId);
-	const owedCents = $derived(firstPages?.overdue.outstandingCents ?? 0);
-	const overdueCents = $derived(firstPages?.overdue.overdueCents ?? 0);
+	const owedCents = $derived(book.firstPages?.overdue.outstandingCents ?? 0);
+	const overdueCents = $derived(book.firstPages?.overdue.overdueCents ?? 0);
 
 	let isSeeking = false;
 	$effect(() => {
 		if (!chosenId || chosen || isSeeking || !hasMore) return;
 		isSeeking = true;
 		void loadUntilFound(
-			INVOICE_GROUPS.map((group) => lists[group]),
+			INVOICE_GROUPS.map((group) => book.lists[group]),
 			() => entries.some((entry) => entry.invoice.id === chosenId)
 		).finally(() => (isSeeking = false));
 	});
@@ -211,16 +139,15 @@
 	let recorded = $state('');
 	async function didRecord(message: string) {
 		recorded = message;
-		await onRetry();
-		if (searched !== '') await readSearch(searched);
+		await book.readAgain();
 	}
 
 	const csv = new CsvDownload<string>();
-	const exportKey = $derived(narrowedAddress(shownSearch, narrowing));
+	const exportKey = $derived(narrowedAddress(book.shownSearch, narrowing));
 	const downloadedWords = $derived(csv.wordsWhile((key) => key === exportKey));
-	const isExportDrawn = $derived(csv.isScripted && canRecord && firstPages !== undefined && !isBookEmpty && readFailure === '' && entries.length > 0);
+	const isExportDrawn = $derived(csv.isScripted && canRecord && book.firstPages !== undefined && !isBookEmpty && book.readFailure === '' && entries.length > 0);
 	async function downloadCsv() {
-		const scope = { view: 'all', search: shownSearch, order: '', ...narrowing } as const;
+		const scope = { view: 'all', search: book.shownSearch, order: '', ...narrowing } as const;
 		await csv.run(
 			exportKey,
 			() => requestInvoicesExport(apiFetchWithSession, page.params.practiceId!, scope),
@@ -229,11 +156,10 @@
 	}
 
 	const exportDescription = $derived.by(() => {
-		if (shownSearch !== '') return 'A spreadsheet of every Invoice this search finds.';
+		if (book.shownSearch !== '') return 'A spreadsheet of every Invoice this search finds.';
 		return isNarrowed ? 'A spreadsheet of every Invoice this list shows.' : 'A spreadsheet of every Invoice.';
 	});
 
-	const tryAgain = () => (searched === '' ? onRetry() : readSearch(searched));
 	const pageRead = $derived(
 		data === undefined && !hasReadFailed ? ({ status: 'loading', label: 'Loading Invoices' } as const) : ({ status: 'loaded' } as const)
 	);
@@ -298,7 +224,7 @@
 			/>
 		{/if}
 
-		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: shownSearch !== '' || typed !== '' })}
+		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: book.shownSearch !== '' || book.typed !== '' })}
 			<!-- stacked-form:ignore: a search beside a list is one field that filters as it is typed, with no submit -->
 			<form role="search" onsubmit={(event) => event.preventDefault()}>
 				<LabeledField label="Name, amount or number">
@@ -310,44 +236,44 @@
 							type="search"
 							maxlength={100}
 							autocomplete="off"
-							value={typed}
-							onInput={(value) => (typed = value)}
+							value={book.typed}
+							onInput={(value) => (book.typed = value)}
 						/>
 					{/snippet}
 				</LabeledField>
 			</form>
 		{/if}
 
-		{#if readFailure}
-			<ReadFailure message={readFailure} onRetry={tryAgain} />
+		{#if book.readFailure}
+			<ReadFailure message={book.readFailure} onRetry={book.tryAgain} />
 		{:else if isBookEmpty}
 			<EmptyState message="No Invoices yet. One appears here as soon as a Contract is billed." />
-		{:else if firstPages && entries.length === 0 && !isBusy}
+		{:else if book.firstPages && entries.length === 0 && !book.isBusy}
 			<EmptyState
 				message="No Invoices match."
-				action={shownSearch === '' ? { label: showAllLabel('Invoices'), href: invoicesHref } : { label: 'Clear search', onClick: () => (typed = '') }}
+				action={book.shownSearch === '' ? { label: showAllLabel('Invoices'), href: invoicesHref } : { label: 'Clear search', onClick: () => (book.typed = '') }}
 			/>
 		{:else}
-			<stack-l space="var(--space-group)" aria-busy={isBusy ? 'true' : undefined}>
+			<stack-l space="var(--space-group)" aria-busy={book.isBusy ? 'true' : undefined}>
 				{#each INVOICE_GROUPS as group (group)}
-					{#if lists[group].items.length > 0}
+					{#if book.lists[group].items.length > 0}
 						<section aria-labelledby="invoice-group-{group}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 							<Heading level={2} variant="section" id="invoice-group-{group}" text={invoiceGroupLabels[group]} />
 							<ul>
-								{#each lists[group].items as invoice (invoice.id)}
+								{#each book.lists[group].items as invoice (invoice.id)}
 									{@render row(invoice, group)}
 								{/each}
 							</ul>
-							{#if lists[group].loadMoreError}
-								<Notice variant="error" message={lists[group].loadMoreError} />
+							{#if book.lists[group].loadMoreError}
+								<Notice variant="error" message={book.lists[group].loadMoreError} />
 							{/if}
-							{#if lists[group].hasMore}
+							{#if book.lists[group].hasMore}
 								<Button
 									label="Load more"
 									variant="secondary"
 									describedBy="invoice-group-{group}"
-									loading={lists[group].isLoadingMore}
-									onClick={() => lists[group].loadMore()}
+									loading={book.lists[group].isLoadingMore}
+									onClick={() => book.lists[group].loadMore()}
 								/>
 							{/if}
 						</section>

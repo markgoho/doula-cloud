@@ -182,16 +182,16 @@ describe('the search', () => {
 		await expect.element(testPage.getByRole('searchbox', { name: 'Name, amount or number' })).toBeVisible();
 	});
 
-	it('reads every group under what was typed, in a POST that keeps it out of the address', async () => {
+	it('reads every group under what was typed and whose list it is, in a POST that keeps it out of the address', async () => {
 		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([late])));
-		await setup(longBook());
+		await setup(narrowedTo({ doula: 'staff-2' }, longBook()));
 
 		await testPage.getByRole('searchbox').fill('$4,500');
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(4));
-		const bodies = apiFetchWithSession.mock.calls.map(([path, init]) => ({ path, ...(sentJson(init) as { view: string; search: string }) }));
+		const bodies = apiFetchWithSession.mock.calls.map(([path, init]) => ({ path, ...(sentJson(init) as { view: string; search: string; doula: string }) }));
 		expect(bodies.map((body) => body.view)).toEqual(['overdue', 'owed', 'paid', 'closed']);
-		expect(bodies.every((body) => body.path === `/api/practices/${practiceId}/invoices/list` && body.search === '$4,500')).toBe(true);
+		expect(bodies.every((body) => body.path === `/api/practices/${practiceId}/invoices/list` && body.search === '$4,500' && body.doula === 'staff-2')).toBe(true);
 		await expect.element(testPage.getByRole('link', { name: /Anne-Marie/ }).first()).toBeVisible();
 	});
 
@@ -204,20 +204,6 @@ describe('the search', () => {
 		await expect.element(testPage.getByText('No Invoices match.')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Clear search' }).click();
 		await expect.element(testPage.getByRole('link', { name: /^Client 1 / }).first()).toBeVisible();
-	});
-
-	it('says when it did not run, and runs again', async () => {
-		apiFetchWithSession.mockRejectedValueOnce(new Error('offline'));
-		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([late])));
-		await setup(longBook());
-
-		// jscpd:ignore-start -- the failed-search retry every list spec asserts the same way
-		await testPage.getByRole('searchbox').fill('Anne');
-
-		await expect.element(testPage.getByText('Your search did not run.')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Try again' }).click();
-		await expect.element(testPage.getByRole('link', { name: /Anne-Marie/ }).first()).toBeVisible();
-		// jscpd:ignore-end
 	});
 });
 
@@ -379,18 +365,6 @@ describe('whose Invoices the list shows (#3763)', () => {
 		await expect.element(testPage.getByText('No Invoices match.')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Show all Invoices' })).toHaveAttribute('href', `/practices/${practiceId}/invoices`);
 		await expect.element(select()).toBeVisible();
-	});
-
-	it('runs a typed search again when the Doula changes', async () => {
-		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([late])));
-		const { screen } = await setup(longBook());
-		await testPage.getByRole('searchbox').fill('Anne');
-		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(4));
-
-		await screen.rerender({ data: narrowedTo({ doula: 'staff-2' }, longBook()) });
-
-		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(8));
-		expect(sentJson(defined(apiFetchWithSession.mock.calls[7])[1])).toEqual({ view: 'closed', search: 'Anne', cursor: '', doula: 'staff-2' });
 	});
 
 	it('downloads what the narrowed list shows', async () => {

@@ -27,6 +27,7 @@
 	import { isSearchShown } from '#lib/listSearch.js';
 	import { loadUntilFound } from '#lib/loadUntilFound.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+	import { SearchableGroupedList } from '#lib/searchableGroupedList.svelte.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { hasDoulaChoice, hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
@@ -68,7 +69,6 @@
 	} = $props();
 
 	const LOAD_FAILED = 'Your Contracts did not load.';
-	const SEARCH_FAILED = 'Your search did not run.';
 	const LOAD_MORE_FAILED = 'More Contracts did not load. Try again.';
 	const QUEUE_FAILED = 'The void requests did not load.';
 	const QUEUE_MORE_FAILED = 'More void requests did not load. Try again.';
@@ -83,91 +83,19 @@
 	const narrowing = $derived<DoulaNarrowing>({ isMine, doula });
 	const isAvatarNeutral = $derived(hasDoulaChoice(session));
 
-	// jscpd:ignore-start -- the search state and the read of one group a Contracts screen shares with the Invoices screen: two screens that group, page and search the same way over different reads, and a shared reader for both is a follow-up (ADR-0018)
-	let typed = $state('');
-	let searched = $state('');
-	$effect(() => {
-		const wanted = typed.trim();
-		const timer = setTimeout(() => (searched = wanted), 250);
-		return () => clearTimeout(timer);
+	const book = new SearchableGroupedList<ContractGroup, ContractListItem, ContractGroupPages>({
+		groups: CONTRACT_GROUPS,
+		data: () => data,
+		isReading: () => isReading,
+		hasReadFailed: () => hasReadFailed,
+		onRetry: () => onRetry(),
+		readKey: () => narrowedAddress('', narrowing),
+		readPages: (search) => loadContractGroups(apiFetchWithSession, page.params.practiceId!, { ...narrowing, search }),
+		readPage: (group, search, cursor) =>
+			loadPracticeContracts(apiFetchWithSession, page.params.practiceId!, { view: group, order: '', ...narrowing, search }, cursor),
+		loadFailed: LOAD_FAILED,
+		loadMoreFailed: LOAD_MORE_FAILED
 	});
-
-	let shownSearch = $state('');
-	let hasSearchFailed = $state(false);
-	let isSearching = $state(false);
-	let firstPages = $state.raw<ContractGroupPages>();
-
-	const lists = Object.fromEntries(
-		CONTRACT_GROUPS.map((group) => [
-			group,
-			new PaginatedList<ContractListItem>({
-				first: { items: [], hasMore: false },
-				loadPage: async (cursor) => {
-					try {
-						return await loadPracticeContracts(
-							apiFetchWithSession,
-							page.params.practiceId!,
-							{ view: group, order: '', ...narrowing, search: shownSearch },
-							cursor
-						);
-					} catch {
-						throw new Error(LOAD_MORE_FAILED);
-					}
-				},
-				failureMessage: LOAD_MORE_FAILED
-			})
-		])
-	) as Record<ContractGroup, PaginatedList<ContractListItem>>;
-
-	function adopt(pages: ContractGroupPages, search: string) {
-		shownSearch = search;
-		firstPages = pages;
-		for (const group of CONTRACT_GROUPS) lists[group].reset(pages[group]);
-	}
-
-	let adopted: ContractGroupsData | undefined;
-	$effect(() => {
-		const landed = data;
-		if (!landed || searched !== '') return;
-		untrack(() => {
-			if (landed === adopted && shownSearch === '') return;
-			adopted = landed;
-			hasSearchFailed = false;
-			adopt(landed.groups, '');
-		});
-	});
-
-	let latestSearch = 0;
-	async function readSearch(search: string) {
-		const thisSearch = ++latestSearch;
-		isSearching = true;
-		try {
-			const pages = await loadContractGroups(apiFetchWithSession, page.params.practiceId!, { ...narrowing, search });
-			if (thisSearch !== latestSearch) return;
-			hasSearchFailed = false;
-			adopt(pages, search);
-		} catch {
-			if (thisSearch === latestSearch) hasSearchFailed = true;
-		} finally {
-			if (thisSearch === latestSearch) isSearching = false;
-		}
-	}
-	$effect(() => {
-		const wanted = searched;
-		if (wanted === '') {
-			latestSearch += 1;
-			isSearching = false;
-			return;
-		}
-		void isMine;
-		void doula;
-		untrack(() => void readSearch(wanted));
-	});
-
-	const readFailure = $derived(hasSearchFailed ? SEARCH_FAILED : (hasReadFailed ? LOAD_FAILED : ''));
-	const isBusy = $derived(isSearching || (searched === '' && shownSearch !== '' && !isReading));
-	const tryAgain = () => (searched === '' ? onRetry() : readSearch(searched));
-	// jscpd:ignore-end
 
 	const queueList = new PaginatedList<AwaitingVoidRequest>({
 		first: { items: [], hasMore: false },
@@ -202,11 +130,11 @@
 	}
 
 	const entries = $derived(
-		CONTRACT_GROUPS.flatMap((group) => lists[group].items.map((contract) => ({ contract, group })))
+		CONTRACT_GROUPS.flatMap((group) => book.lists[group].items.map((contract) => ({ contract, group })))
 	);
-	const hasMore = $derived(CONTRACT_GROUPS.some((group) => lists[group].hasMore));
+	const hasMore = $derived(CONTRACT_GROUPS.some((group) => book.lists[group].hasMore));
 	const isBookEmpty = $derived(
-		firstPages !== undefined && shownSearch === '' && !isNarrowed(narrowing) && entries.length === 0
+		book.firstPages !== undefined && book.shownSearch === '' && !isNarrowed(narrowing) && entries.length === 0
 	);
 	const chosenId = $derived(page.url.searchParams.get('contract') ?? undefined);
 	const chosen = $derived(entries.find((entry) => entry.contract.contractId === chosenId));
@@ -231,7 +159,7 @@
 		if (!chosenId || chosen || isSeeking || !hasMore) return;
 		isSeeking = true;
 		void loadUntilFound(
-			CONTRACT_GROUPS.map((group) => lists[group]),
+			CONTRACT_GROUPS.map((group) => book.lists[group]),
 			() => entries.some((entry) => entry.contract.contractId === chosenId)
 		).finally(() => (isSeeking = false));
 	});
@@ -266,10 +194,10 @@
 	}
 
 	const csv = new CsvDownload<string>();
-	const csvWords = $derived(csv.wordsWhile((key) => key === shownSearch));
-	const isExportDrawn = $derived(csv.isScripted && isAdmin && firstPages !== undefined && !isBookEmpty && readFailure === '' && entries.length > 0);
+	const csvWords = $derived(csv.wordsWhile((key) => key === book.shownSearch));
+	const isExportDrawn = $derived(csv.isScripted && isAdmin && book.firstPages !== undefined && !isBookEmpty && book.readFailure === '' && entries.length > 0);
 	async function downloadCsv() {
-		const search = shownSearch;
+		const search = book.shownSearch;
 		await csv.run(
 			search,
 			() => requestContractsExport(apiFetchWithSession, page.params.practiceId!, { view: 'all', order: '', ...narrowing, search }),
@@ -281,8 +209,7 @@
 	async function didDecide(message: string) {
 		decided = message;
 		await goto(narrowedAddress(basePath, narrowing), { replace: true, reset: false });
-		await onRetry();
-		if (searched !== '') await readSearch(searched);
+		await book.readAgain();
 	}
 
 	const pageRead = $derived(
@@ -294,7 +221,7 @@
 	{#if isExportDrawn}
 		<DownloadCsvButton
 			isExporting={csv.isExporting}
-			description={shownSearch === '' ? 'A spreadsheet of every Contract.' : 'A spreadsheet of every Contract this search finds.'}
+			description={book.shownSearch === '' ? 'A spreadsheet of every Contract.' : 'A spreadsheet of every Contract this search finds.'}
 			onDownload={downloadCsv}
 		/>
 	{/if}
@@ -353,7 +280,7 @@
 		/>
 
 		<!-- jscpd:ignore-start -- the Client search the Invoices screen draws too: one field beside a list that filters as it is typed -->
-		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: shownSearch !== '' || typed !== '' })}
+		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: book.shownSearch !== '' || book.typed !== '' })}
 			<!-- stacked-form:ignore: a search beside a list is one field that filters as it is typed, with no submit -->
 			<form role="search" onsubmit={(event) => event.preventDefault()}>
 				<LabeledField label="Client">
@@ -365,8 +292,8 @@
 							type="search"
 							maxlength={100}
 							autocomplete="off"
-							value={typed}
-							onInput={(value) => (typed = value)}
+							value={book.typed}
+							onInput={(value) => (book.typed = value)}
 						/>
 					{/snippet}
 				</LabeledField>
@@ -401,36 +328,36 @@
 			</section>
 		{/if}
 
-		{#if readFailure}
-			<ReadFailure message={readFailure} onRetry={tryAgain} />
+		{#if book.readFailure}
+			<ReadFailure message={book.readFailure} onRetry={book.tryAgain} />
 		{:else if isBookEmpty}
 			<EmptyState message={isContractor ? 'No Contract on your Engagements yet.' : 'No Contracts yet. One appears here when you make a Contract on a Client’s care.'} />
-		{:else if firstPages && entries.length === 0 && !isBusy}
+		{:else if book.firstPages && entries.length === 0 && !book.isBusy}
 			<EmptyState
 				message="No Contracts match."
-				action={shownSearch === '' ? { label: showAllLabel('Contracts'), href: basePath } : { label: 'Clear search', onClick: () => (typed = '') }}
+				action={book.shownSearch === '' ? { label: showAllLabel('Contracts'), href: basePath } : { label: 'Clear search', onClick: () => (book.typed = '') }}
 			/>
 		{:else}
-			<stack-l space="var(--space-group)" aria-busy={isBusy ? 'true' : undefined}>
+			<stack-l space="var(--space-group)" aria-busy={book.isBusy ? 'true' : undefined}>
 				{#each CONTRACT_GROUPS as group (group)}
-					{#if lists[group].items.length > 0}
+					{#if book.lists[group].items.length > 0}
 						<section aria-labelledby="contract-group-{group}"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 							<Heading level={2} variant="section" id="contract-group-{group}" text={contractGroupLabels[group]} />
 							<ul>
-								{#each lists[group].items as contract (contract.contractId)}
+								{#each book.lists[group].items as contract (contract.contractId)}
 									{@render row(contract)}
 								{/each}
 							</ul>
-							{#if lists[group].loadMoreError}
-								<Notice variant="error" message={lists[group].loadMoreError} />
+							{#if book.lists[group].loadMoreError}
+								<Notice variant="error" message={book.lists[group].loadMoreError} />
 							{/if}
-							{#if lists[group].hasMore}
+							{#if book.lists[group].hasMore}
 								<Button
 									label="Load more"
 									variant="secondary"
 									describedBy="contract-group-{group}"
-									loading={lists[group].isLoadingMore}
-									onClick={() => lists[group].loadMore()}
+									loading={book.lists[group].isLoadingMore}
+									onClick={() => book.lists[group].loadMore()}
 								/>
 							{/if}
 						</section>
