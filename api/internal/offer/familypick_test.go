@@ -397,10 +397,16 @@ func TestBookHandler_Refuses(t *testing.T) {
 		"their own Practice": f.srv + "/api/practices/" + elsewhere + "/offers/" + f.lenaOffer + "/",
 		"this Practice":      f.srv + "/api/practices/" + f.practiceID + "/offers/" + f.lenaOffer + "/",
 	} {
-		for method, path := range map[string]string{http.MethodPost: "book", http.MethodPut: "shown"} {
-			if resp := do(t, method, url+path, outsider, offer.ShownRequest{Shown: true}); resp.status != http.StatusNotFound && resp.status != http.StatusForbidden {
+		for path, method := range map[string]string{"book": http.MethodPost, "shown": http.MethodPut, "family-met": http.MethodPut} {
+			if resp := do(t, method, url+path, outsider, map[string]any{}); resp.status != http.StatusNotFound && resp.status != http.StatusForbidden {
 				t.Fatalf("an Owner elsewhere, through %s, %s = %d: %s", name, path, resp.status, resp.body)
 			}
+		}
+	}
+	for _, practiceID := range []string{elsewhere, f.practiceID} {
+		url := f.srv + "/api/practices/" + practiceID + "/engagements/" + f.engagementID + "/family-pick/new-day"
+		if resp := do(t, http.MethodPost, url, outsider, map[string]any{}); resp.status != http.StatusNotFound && resp.status != http.StatusForbidden {
+			t.Fatalf("an Owner elsewhere setting a new day through %s = %d: %s", practiceID, resp.status, resp.body)
 		}
 	}
 	f.act(t, f.doulaSession, f.lenaOffer, "book", http.StatusForbidden)
