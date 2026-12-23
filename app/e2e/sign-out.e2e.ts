@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
 import { enterPractice, signIn } from './auth';
+import { bffPath } from './bffUrl';
 import { staffLandingSettled } from './mountSettled';
 import { seedFoundingOwner } from './staffSignup';
 
@@ -32,7 +33,7 @@ test('a Staff member signs out and can no longer reach an authenticated screen',
 	// every screen under practices/[practiceId] still carries.
 	await page.getByRole('button', { name: /Your account/ }).first().click();
 	const askedWhoIsSignedIn = page.waitForResponse(
-		(response) => new URL(response.url()).pathname === '/api/session' && response.request().method() === 'GET'
+		(response) => new URL(response.url()).pathname === bffPath('GET /api/session', {}) && response.request().method() === 'GET'
 	);
 	await page.getByRole('button', { name: 'Sign out' }).first().click();
 

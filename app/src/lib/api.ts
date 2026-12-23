@@ -180,9 +180,11 @@ export async function apiFetch(
 		throw error;
 	}
 	keyed.settle(response);
-	// `/api/session` answers 200 for nobody too, so `probeSession` reads its body.
-	if (path !== '/api/session' && response.ok) noteSessionHeld();
-	if (response.ok && !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase())) noteWrite(path);
+	const isWrite = !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase());
+	// This read answers 200 for nobody too, so `probeSession` reads its body.
+	const isWhoIsSignedIn = !isWrite && path === routePath('GET /api/session', {});
+	if (!isWhoIsSignedIn && response.ok) noteSessionHeld();
+	if (isWrite && response.ok) noteWrite(path);
 	return response;
 }
 

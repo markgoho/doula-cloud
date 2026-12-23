@@ -455,6 +455,21 @@ describe('probeSession', () => {
 		expect(goto).toHaveBeenCalledWith(login);
 	});
 
+	it('counts signing in as a session held, though it shares that path', async () => {
+		goto.mockReset();
+		forgetSessionHeld();
+		vi.stubGlobal('location', { pathname: '/practices/prac-1', search: '', hash: '' });
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => new Response(undefined, { status: url === '/api/session' ? 201 : 401 }))
+		);
+
+		await apiFetch('/api/session', { method: 'POST' });
+		await apiFetchWithSession('/api/practices/prac-1/session');
+
+		expect(goto).toHaveBeenCalledWith('/login?sessionEnded=true&returnTo=%2Fpractices%2Fprac-1');
+	});
+
 	it('reads a thrown fetch the same way as no session', async () => {
 		vi.stubGlobal(
 			'fetch',
