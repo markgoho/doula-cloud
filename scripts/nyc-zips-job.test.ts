@@ -209,6 +209,7 @@ describe('scheduled-alive', () => {
       'payer-support.yml',
       'claims-sources.yml',
       'claim-differences.yml',
+      'stedi-test-claims.yml',
     ]);
   });
 

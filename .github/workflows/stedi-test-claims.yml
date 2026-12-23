@@ -1,0 +1,78 @@
+# The claims the code builds, filed in Stedi's test mode (#3703).
+#
+# Once a week, builds one Claim of each kind with the real builder (a group, a
+# Doula alone, a video and a phone Visit, a delay reason, a correction, a void)
+# and files it through the real adapter. Stedi runs its edits on a test claim
+# and sends it to no payer. Every person and number on it is synthetic.
+#
+# The key is version 1 of `doula-cloud-stedi-api-key`, the test key. `latest`
+# is the production key: never read it here. Three things hold that: this
+# workflow's grant in terraform/secrets.tf reaches version 1 and no other, the
+# version is pinned below, and testClaimsOnly in api/internal/claim marks every
+# claim `usageIndicator` T, which Stedi refuses from a production key.
+#
+# A failure opens a trunk-red issue: trunk-red.yml watches this workflow by its
+# `name:`. Two weeks with no run at all fails the `scheduled-alive` job in the
+# nightly CI run.
+name: Stedi test claims
+
+on:
+  schedule:
+    # Wednesdays, off the hour (terraform-plan.yml has the reason).
+    - cron: '23 11 * * 3'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  file:
+    # The key is for the code on trunk, not for any branch somebody dispatches.
+    if: github.ref == 'refs/heads/trunk'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+
+      - name: Pull the test images from the Docker Hub mirror
+        working-directory: api
+        run: |
+          postgres=$(grep -oP '"\Kdocker\.io/library/postgres:[^"]+' internal/testdb/setup.go)
+          go mod download github.com/testcontainers/testcontainers-go
+          module=$(go list -m -f '{{.Dir}}' github.com/testcontainers/testcontainers-go)
+          ryuk=$(grep -oP 'ReaperDefaultImage = "\K[^"]+' "$module/internal/config/config.go")
+          bash ../scripts/pull-hub-images.sh "$postgres" "$ryuk"
+
+      - name: Build the tests
+        working-directory: api
+        run: go test -c -tags stedismoke -o "${RUNNER_TEMP}/claim.test" ./internal/claim
+
+      - name: Authenticate to Google Cloud
+        uses: ./.github/actions/gcp-auth
+        with:
+          project_id: doula-cloud
+          workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
+
+      # The action masks the value in the log.
+      - name: Fetch the test key
+        id: secrets
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          secrets: |-
+            key:doula-cloud/doula-cloud-stedi-api-key/1
+
+      - name: File one claim of each kind
+        working-directory: api/internal/claim
+        env:
+          STEDI_API_KEY: ${{ steps.secrets.outputs.key }}
+          STEDI_MODE: test
+        run: '"${RUNNER_TEMP}/claim.test" -test.run "^TestStediTakesTheClaimsTheCodeBuilds$" -test.v'
