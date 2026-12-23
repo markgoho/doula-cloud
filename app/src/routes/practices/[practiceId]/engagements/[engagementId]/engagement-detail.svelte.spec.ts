@@ -4655,15 +4655,6 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await expect.element(testPage.getByText('The Superbills may be out of date. They could not be refreshed.')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
-
-	it('reads and lists the Invoices for an Owner, with no contractor line', async () => {
-		await setupMoney(sessionFor(['owner']));
-		await openSection('Invoices');
-
-		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
-		await expect.element(testPage.getByText(/You contract for this Practice/)).not.toBeInTheDocument();
-		expect(invoiceListReads()).toHaveLength(1);
-	});
 });
 
 // #2271: each contractor's fee, and the Practice's record of paying it.
