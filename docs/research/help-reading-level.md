@@ -43,7 +43,7 @@ Both use two ratios: words per sentence (W/S) and syllables per word (Sy/W).
 - **Grade Level** = 0.39 × W/S + 11.8 × Sy/W − 15.59
 - **Reading Ease** = 206.835 − 1.015 × W/S − 84.6 × Sy/W (higher is easier)
 
-The Grade Level comes from Kincaid and others, *Derivation of New Readability Formulas*, Research Branch Report 8-75, February 1975 (DTIC ADA006655). DTIC and the University of Central Florida both refused an automated fetch, so it was read from a [copy of the report in an edX course](https://studio.edge.edx.org/assets/courseware/v1/22a06e3b2ca8b8a998d7eccd84080c47/asset-v1:KULeuvenX+BIOETHICSx+2021_T4+type@asset+block/Derivation_Of_New_Readability_Formulas__Automated_Readability_Ind.pdf). Table 3 gives the formula. That table prints the older Reading Ease constant as .836 per 100 syllables; the [`flesch` library](https://raw.githubusercontent.com/words/flesch/main/index.js) uses 84.6 per syllable-per-word (0.846 per 100), and the 1948 paper itself was not read to settle it.
+The Grade Level comes from Kincaid and others, *Derivation of New Readability Formulas*, Research Branch Report 8-75, February 1975 (DTIC ADA006655). DTIC and the University of Central Florida both refused an automated fetch, so it was read from a mirror of the University of Central Florida (STARS) edition, a [copy in an edX course](https://studio.edge.edx.org/assets/courseware/v1/22a06e3b2ca8b8a998d7eccd84080c47/asset-v1:KULeuvenX+BIOETHICSx+2021_T4+type@asset+block/Derivation_Of_New_Readability_Formulas__Automated_Readability_Ind.pdf). Table 3 gives the formula. That table prints the older Reading Ease constant as `.836 (syllables/100 words)`; the [`flesch` library](https://raw.githubusercontent.com/words/flesch/main/index.js) uses 84.6 × syllables per word, which is .846 × syllables per 100 words, and the 1948 paper itself was not read to settle it.
 
 ### What it was tested on
 
@@ -75,7 +75,7 @@ A hyphenated word or a contraction is one word. A period, question mark, exclama
 | [GOV.UK, Clear language](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/) | No figure on this page | Try to split over 25 words; paragraphs of 5 sentences or fewer | Silent |
 | [GOV.UK blog, 2014](https://insidegovuk.blog.gov.uk/2014/08/04/sentence-length-why-25-words-is-our-limit/) | No figure found | 25-word limit, applied "consistent rather than uniform"; the post warns it may be out of date | Silent |
 | [Home Office design manual](https://design.homeoffice.gov.uk/accessibility/written-content/readability) | Usually a maximum reading age of 9, even for specialists | Avoid long sentences | Lists checking tools |
-| [digital.gov, successor to plainlanguage.gov](https://digital.gov/guides/plain-language/writing/clear-short) | No figure ([principles](https://digital.gov/guides/plain-language/principles) too) | One idea to a sentence; no number. Paragraphs of 150 words or fewer | Silent on the two pages read |
+| [digital.gov (plainlanguage.gov redirects here)](https://digital.gov/guides/plain-language/writing/clear-short) | No figure ([principles](https://digital.gov/guides/plain-language/principles) too) | One idea to a sentence; no number. Paragraphs of 150 words or fewer | Silent on the two pages read |
 | [CDC](https://www.cdc.gov/ccindex/tool/index-different.html) | None | None on this page | Inadequate on their own |
 | [CMS, Writing for the Web](https://www.cms.gov/files/document/writing-web.pdf) | None | 30 words max; headings 8 words max; paragraphs 2 to 3 sentences | Silent |
 | [NN/g, 2015](https://www.nngroup.com/articles/legibility-readability-comprehension/) | 8th grade for a broad audience; about 12th for college graduates | No number | Only an approximation of what matters; test with users |
@@ -89,7 +89,7 @@ Two books in the repo mention the subject, as evidence only (ADR-0041): [*Inclus
 
 ### What was measured
 
-A throwaway Bun script, not committed, read the `+page.svelte` source under `site/src/routes`. These pages are transcribed from the documents in `docs/copy/`, so this measures that copy without the documents' editorial notes.
+A throwaway Bun script, not committed, read the `+page.svelte` source under `site/src/routes` as of commit `fd190e04b`. Seven pages were measured. Each is transcribed from a document in `docs/copy/`, so this measures that copy, without the documents' editorial notes, for seven of its 22 documents.
 
 - **Text:** the content of `<p>` and `<li>` only. Comments, `<script>`, `<svelte:head>`, headings, page titles, and component props are left out. `{PRODUCT_NAME}` is replaced with "DoulaCloud"; tags are stripped.
 - **Sentences:** a block end always ends one; inside a block, `.`, `!`, or `?` followed by a space. Semicolons and colons do not (a departure from the report that raises scores slightly).
@@ -132,8 +132,8 @@ Versions are from `npm view`. **Recommendation:** add `syllable` as a developmen
 A short hand-written counter (vowel groups with English adjustments) was compared against it:
 
 - On the 396 distinct words of the three named pages the two disagreed on 29. Checked by hand, the library was right on 25, the short function on 3 ("charge", "charged", "else"), and "every" can be said either way.
-- On a sample of every 8th distinct word (50 words), the library was right on 49 and the short function on 46. Misses: "reaches" (both), "clients", "whole", "practice-management" (function only).
-- Page grades differed by at most 0.4 (`/support` 6.6 against 7.0).
+- On a sample of every 8th distinct word (50 words), the library was right on 48 and the short function on 46. The library missed "reaches" and "charged"; the function missed "reaches", "clients", "whole", and "practice-management".
+- On the three named pages the grades differed by at most 0.4 (`/support` 6.6 against 7.0); on `/how-many-doulas` by 0.5.
 
 The library is an estimate too. Its count for "engagement" (3) is right; its count for "reaches" (1) is wrong.
 
@@ -154,7 +154,8 @@ The candidates were DoulaCloud, doula, postpartum, Engagement, Practice, Credit,
 - Whether doulas understand a page that passes. Only testing with them shows it.
 - A current GOV.UK page stating a reading age of 9. The one reached does not; the figure here is the Home Office's.
 - NIH's current figure: nih.gov refused the fetch. A search result reported an older NIH figure of grade 4 to 8, not confirmed on a page read here.
-- MedlinePlus's figure: its guide returned "not found". Search results report grade 7 to 8, not confirmed.
+- MedlinePlus's figure: its writing guide returned "not found", and its [assessment tool](https://medlineplus.gov/pdf/HealthEducationMaterialsAssessmentTool.pdf) gave no grade or formula match. Search results report grade 7 to 8, not confirmed.
+- The other 15 documents in `docs/copy/`, among them the comparison, legal, and calculator pages, were not measured.
 - CMS Toolkit Part 7, the CMS caution on formulas: its PDF was not reached.
 - Flesch's 1948 paper, and so what Reading Ease was tested on and which constant is original.
 - How the formulas behave on text that is mostly numbered steps with screenshots. No Help page exists yet. Check the two limits against the first pages written and change them if they refuse good text.
