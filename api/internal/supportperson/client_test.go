@@ -230,6 +230,15 @@ func TestAccept_AsksBeforeItReplacesAnotherPersonsSession(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodPost, e.URL(accept), http.StatusOK, e.AsClient, body, reqtest.Header("X-Confirmed", "true"))
 }
 
+func TestAccept_DoesNotAskAPersonSignedInAsThemselves(t *testing.T) {
+	e := newEnv(t)
+	other := e.AnotherEngagement(fixture.NewClient(fixture.WithPortalLogin()))
+	e.Exec(`UPDATE portal_accounts SET sign_in_address = $2 WHERE identifier = $1`, other.Client.PortalUID, alexEmail)
+	e.invite(inviteAlex(false))
+	reqtest.ExpectStatus(t, http.MethodPost, e.URL(accept), http.StatusOK, e.As(other.Client),
+		reqtest.JSON(supportperson.AcceptRequest{InviteToken: e.token()}))
+}
+
 func TestAccept_NotWithTheClientsOwnLogin(t *testing.T) {
 	e := newEnv(t)
 	e.invite(inviteAlex(false))

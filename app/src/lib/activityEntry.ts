@@ -71,11 +71,11 @@ const TITLES = {
 	visit_list_item_removed: 'Visit list item removed',
 	visit_list_item_done: 'Visit list item done',
 
-	support_person_invited: 'Support person invited',
-	support_person_joined: 'Support person joined',
-	support_person_messages_shared: 'Messages opened to support person',
-	support_person_messages_stopped: 'Messages closed to support person',
-	support_person_removed: 'Support person removed',
+	support_person_invited: 'Care invite sent',
+	support_person_joined: 'Care invite accepted',
+	support_person_messages_shared: 'Messages shared',
+	support_person_messages_stopped: 'Messages no longer shared',
+	support_person_removed: 'Care no longer shared',
 
 	visit_requested: 'Visit requested',
 	visit_request_changed: 'Visit request changed',
