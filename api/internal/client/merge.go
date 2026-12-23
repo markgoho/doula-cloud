@@ -463,8 +463,9 @@ func moveAttachments(ctx context.Context, tx *sql.Tx, practiceID, absorbedID, su
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return movedCounts{}, fmt.Errorf("client: end support people the merge made the same person: %w", err)
 	}
-	for _, engagementID := range ended {
-		if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(staffID), activity.ActionSupportPersonRemoved, nil); err != nil {
+	for _, person := range ended {
+		if err := activity.RecordOnEngagement(ctx, tx, practiceID, person.EngagementID, activity.StaffActor(staffID), activity.ActionSupportPersonRemoved, nil,
+			activity.About(activity.DiffKeySupportPersonID, person.ID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return movedCounts{}, fmt.Errorf("client: record support person removed: %w", err)
 		}

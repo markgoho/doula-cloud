@@ -296,6 +296,8 @@ describe('entryValue', () => {
 		});
 		expect(value({ kind: 'decline', values: { reason: 'I am away that week' } })).toEqual({ fact: 'I am away that week' });
 		expect(value({ kind: 'decline', values: {} })).toBeUndefined();
+		expect(value({ kind: 'support_person', values: { supportPersonName: 'Alex Rivera', seesMessages: true } })).toEqual({ fact: 'Alex Rivera, can see Messages' });
+		expect(value({ kind: 'support_person', values: { supportPersonName: 'Alex Rivera', seesMessages: false } })).toEqual({ fact: 'Alex Rivera' });
 		expect(value({ kind: 'gap', values: {} })).toBeUndefined();
 		expect(value({ kind: 'export', values: { count: 3 } }, 'nothing_exported')).toBeUndefined();
 		expect(value({ kind: 'export', values: { rows: 16, owes: true } }, 'clients_exported')).toEqual({ fact: '16 Clients: who owe money' });

@@ -39,7 +39,8 @@ export const data: Extract<RootLanding, { type: 'staff-picker' }> = {
  * The portal's Engagement chooser (#2027, the audit's F-A-10): a second
  * tree the sweep never mounted. Two Engagements, since `+page.ts` goes
  * straight through with one: a hostile Practice name on an ongoing one,
- * beside a short one whose care has ended, so both status lines show.
+ * beside a short one whose care has ended, so both status lines show, and one
+ * that is somebody else's care, shared (#4243).
  */
 export const portalPickerData: Extract<RootLanding, { type: 'portal-picker' }> = {
 	type: 'portal-picker',
@@ -59,6 +60,14 @@ export const portalPickerData: Extract<RootLanding, { type: 'portal-picker' }> =
 			status: 'completed',
 			createdAt: '2026-03-12T20:00:00Z',
 			practiceTimezone: 'America/New_York'
+		},
+		{
+			engagementId: 'engagement-3',
+			practiceName: 'Rooted Birth Collective',
+			status: 'active',
+			createdAt: '2026-05-12T20:00:00Z',
+			practiceTimezone: 'America/New_York',
+			careOf: 'Anne-Marie Ochieng-Whitfield'
 		}
 	]
 };

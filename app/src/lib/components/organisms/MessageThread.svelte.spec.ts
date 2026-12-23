@@ -54,6 +54,7 @@ interface SetupOptions {
 	attachmentPreviewURLs?: Record<string, string>;
 	ownSide?: Message['senderType'];
 	readerSenderType?: Message['senderType'];
+	readerSupportPersonId?: string;
 	earlierLabel?: string;
 	replyLabel?: string;
 	cannotSendReason?: string;
@@ -85,7 +86,8 @@ async function setup({
 	isDocked,
 	landsOnNewest,
 	showsFaces,
-	aboveReply
+	aboveReply,
+	readerSupportPersonId
 }: SetupOptions = {}) {
 	const onDownloadAttachment = vi.fn();
 	const { container, rerender } = await render(MessageThread, {
@@ -100,6 +102,7 @@ async function setup({
 		attachmentPreviewURLs,
 		ownSide,
 		readerSenderType,
+		readerSupportPersonId,
 		earlierLabel,
 		replyLabel,
 		cannotSendReason,
@@ -632,5 +635,36 @@ describe('MessageThread.svelte where no message can be sent (#2004)', () => {
 		await expect.element(page.getByText('The thread opens once Grace has accepted.')).toBeVisible();
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 		expect(page.getByRole('button', { name: 'Send' }).elements()).toHaveLength(0);
+	});
+});
+
+const isOwn = (body: string) => page.getByText(body, { exact: true }).element().closest('li')?.classList.contains('own');
+
+describe('a thread two people write on the Client\'s side (ADR-0083)', () => {
+	const both: Message[] = [
+		{ ...messages[1]!, messageId: 'b1', body: 'From Grace', attachmentFilename: undefined, attachmentContentType: undefined, createdAt: '2026-01-02T12:00:00Z' },
+		{ ...messages[1]!, messageId: 'b2', body: 'From Alex', senderName: 'Alex Rivera', supportPersonId: 'support-1', attachmentFilename: undefined, attachmentContentType: undefined, createdAt: '2026-01-02T12:01:00Z' }
+	];
+	it('names each to Staff, and does not run the two together', async () => {
+		await setup({ messages: both });
+
+		await expect.element(page.getByText('Grace Hopper, 7:00am', { exact: true }).last()).toBeVisible();
+		await expect.element(page.getByText('Alex Rivera, 7:01am', { exact: true }).last()).toBeVisible();
+	});
+
+	it('is You to the Client for their own message only', async () => {
+		await setup({ messages: both, ownSide: 'client', readerSenderType: 'client' });
+
+		await expect.element(page.getByText('You, 7:00am', { exact: true }).last()).toBeVisible();
+		await expect.element(page.getByText('Alex Rivera, 7:01am', { exact: true }).last()).toBeVisible();
+		expect([isOwn('From Grace'), isOwn('From Alex')]).toEqual([true, false]);
+	});
+
+	it('is You to the other person for theirs only', async () => {
+		await setup({ messages: both, ownSide: 'client', readerSenderType: 'client', readerSupportPersonId: 'support-1' });
+
+		await expect.element(page.getByText('Grace Hopper, 7:00am', { exact: true }).last()).toBeVisible();
+		await expect.element(page.getByText('You, 7:01am', { exact: true }).last()).toBeVisible();
+		expect([isOwn('From Grace'), isOwn('From Alex')]).toEqual([false, true]);
 	});
 });

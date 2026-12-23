@@ -82,9 +82,11 @@ func internalError(w http.ResponseWriter) {
 	apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 }
 
-// InviteHandler invites one person, or, while an invitation still waits,
-// replaces it: the old link stops working. It never says whether the address
-// already signs in to DoulaCloud.
+// InviteHandler invites one person. While an invitation still waits, inviting
+// the same address again sends it a new link, and inviting another ends the
+// first person's row and starts one of its own, so the Activity log keeps
+// both. Either way the old link stops working. It never says whether the
+// address already signs in to DoulaCloud.
 func InviteHandler(enq tasknudge.Enqueuer) apierr.Endpoint[StateResponse] {
 	return clientauth.HandlerOf(func(w apierr.Reply[StateResponse], r *http.Request, c clientauth.Call) {
 		ctx := r.Context()
@@ -99,20 +101,41 @@ func InviteHandler(enq tasknudge.Enqueuer) apierr.Endpoint[StateResponse] {
 			return
 		}
 
+		var acts []act
+		waiting, err := findOpen(ctx, c.Tx, c.EngagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
+		if waiting != nil && State(waiting.state) == StateAccepted {
+			apierr.WriteError(w, MsgAlreadyHasAccess, http.StatusConflict)
+			return
+		}
+		if waiting != nil && waiting.email != req.Email {
+			if err := end(ctx, c.Tx, waiting.id, c.EngagementID, waiting.login); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				internalError(w)
+				return
+			}
+			acts = append(acts, act{action: activity.ActionSupportPersonRemoved, person: waiting.id})
+		}
+
 		var id, practiceID string
 		now := clock.Now(ctx)
-		err := c.Tx.QueryRowContext(ctx,
+		err = c.Tx.QueryRowContext(ctx,
 			`INSERT INTO support_people (practice_id, engagement_id, name, email, sees_messages, invite_token, invite_token_expires_at, invited_at)
 			 SELECT e.practice_id, e.id, $2, $3, $4, $5, $6, $7 FROM engagements e WHERE e.id = $1
 			 ON CONFLICT (engagement_id) WHERE state <> 'removed'
-			 DO UPDATE SET name = excluded.name, email = excluded.email, sees_messages = excluded.sees_messages,
+			 DO UPDATE SET name = excluded.name, sees_messages = excluded.sees_messages,
 			        invite_token = excluded.invite_token, invite_token_expires_at = excluded.invite_token_expires_at,
 			        invited_at = excluded.invited_at
-			  WHERE support_people.state = 'invited'
+			  WHERE support_people.state = 'invited' AND support_people.email = excluded.email
 			 RETURNING id, practice_id`,
 			c.EngagementID, req.Name, req.Email, req.SeesMessages, uuid.NewString(), now.Add(inviteLifetime), now,
 		).Scan(&id, &practiceID)
 		if errors.Is(err, sql.ErrNoRows) {
+			// coverage:ignore reason: findOpen saw no such row a moment ago; only a second invite racing this one reaches it
 			apierr.WriteError(w, MsgAlreadyHasAccess, http.StatusConflict)
 			return
 		}
@@ -126,18 +149,50 @@ func InviteHandler(enq tasknudge.Enqueuer) apierr.Endpoint[StateResponse] {
 			internalError(w)
 			return
 		}
-		answerRecorded(w, r, c, http.StatusCreated, practiceID, activity.ActionSupportPersonInvited)
+		acts = append(acts, act{action: activity.ActionSupportPersonInvited, person: id, diff: map[string]bool{activity.DiffKeySeesMessages: req.SeesMessages}})
+		answerRecorded(w, r, c, http.StatusCreated, practiceID, acts...)
 		tasknudge.Register(ctx, tasknudge.Fire(enq, tasknudge.PortalInvite))
 	})
 }
 
-// answerRecorded reads the answer, writes the act to the Activity log, and
+// open is the access on an Engagement that has not ended, waiting or taken up.
+type open struct {
+	id, practiceID, state, email string
+	seesMessages                 bool
+	login                        sql.NullString
+}
+
+// findOpen locks and reads it, nil where there is none.
+func findOpen(ctx context.Context, tx *sql.Tx, engagementID string) (*open, error) {
+	var o open
+	err := tx.QueryRowContext(ctx,
+		`SELECT id, practice_id, state::text, email, sees_messages, identity_uid
+		   FROM support_people WHERE engagement_id = $1 AND state <> 'removed' FOR UPDATE`, engagementID,
+	).Scan(&o.id, &o.practiceID, &o.state, &o.email, &o.seesMessages, &o.login)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil //nolint:nilnil // nobody else has access is an answer, not a failure
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("supportperson: find open: %w", err)
+	}
+	return &o, nil
+}
+
+// act is one Activity entry about one Support Person.
+type act struct {
+	action activity.EngagementAction
+	person string
+	diff   any
+}
+
+// answerRecorded reads the answer, writes the acts to the Activity log, and
 // only then answers: activity.ScopedTo widens the transaction to the
 // Practice, so the read goes first.
-func answerRecorded(w apierr.Reply[StateResponse], r *http.Request, c clientauth.Call, status int, practiceID string, action activity.EngagementAction) {
+func answerRecorded(w apierr.Reply[StateResponse], r *http.Request, c clientauth.Call, status int, practiceID string, acts ...act) {
 	person, err := read(r.Context(), c.Tx, c.EngagementID)
 	if err == nil {
-		err = record(r.Context(), c, practiceID, action)
+		err = record(r.Context(), c, practiceID, acts)
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -147,10 +202,20 @@ func answerRecorded(w apierr.Reply[StateResponse], r *http.Request, c clientauth
 	w.JSON(status, StateResponse{Person: person})
 }
 
-func record(ctx context.Context, c clientauth.Call, practiceID string, action activity.EngagementAction) error {
-	if err := activity.RecordOnEngagement(ctx, c.Tx, practiceID, c.EngagementID, activity.ClientActor(c.ClientID), action, nil, activity.ScopedTo(practiceID)); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("supportperson: record %s: %w", action, err)
+// record writes acts in order. Entries of one instant are read in the order of
+// their ids, and a version 7 id is later than the one made before it.
+func record(ctx context.Context, c clientauth.Call, practiceID string, acts []act) error {
+	for _, a := range acts {
+		id, err := uuid.NewV7()
+		if err != nil {
+			// coverage:ignore reason: the system's random source failing, not exercised by unit tests
+			return fmt.Errorf("supportperson: activity id: %w", err)
+		}
+		if err := activity.RecordOnEngagement(ctx, c.Tx, practiceID, c.EngagementID, activity.ClientActor(c.ClientID), a.action, a.diff,
+			activity.ScopedTo(practiceID), activity.WithID(id.String()), activity.About(activity.DiffKeySupportPersonID, a.person)); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return fmt.Errorf("supportperson: record %s: %w", a.action, err)
+		}
 	}
 	return nil
 }
@@ -225,26 +290,22 @@ func ChangeHandler() apierr.Endpoint[StateResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		var practiceID string
-		var before bool
-		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT practice_id, sees_messages FROM support_people WHERE engagement_id = $1 AND state <> 'removed' FOR UPDATE`, c.EngagementID,
-		).Scan(&practiceID, &before)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, MsgNobodyHasAccess, http.StatusNotFound)
-			return
-		}
+		person, err := findOpen(r.Context(), c.Tx, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		if before == req.SeesMessages {
+		if person == nil {
+			apierr.WriteError(w, MsgNobodyHasAccess, http.StatusNotFound)
+			return
+		}
+		if person.seesMessages == req.SeesMessages {
 			answer(w, r, c, http.StatusOK)
 			return
 		}
 		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE support_people SET sees_messages = $2 WHERE engagement_id = $1 AND state <> 'removed'`, c.EngagementID, req.SeesMessages,
+			`UPDATE support_people SET sees_messages = $2 WHERE id = $1`, person.id, req.SeesMessages,
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -254,7 +315,7 @@ func ChangeHandler() apierr.Endpoint[StateResponse] {
 		if req.SeesMessages {
 			action = activity.ActionSupportPersonMessagesShared
 		}
-		answerRecorded(w, r, c, http.StatusOK, practiceID, action)
+		answerRecorded(w, r, c, http.StatusOK, person.practiceID, act{action: action, person: person.id})
 	})
 }
 
@@ -264,26 +325,22 @@ func ChangeHandler() apierr.Endpoint[StateResponse] {
 func RemoveHandler() apierr.Endpoint[StateResponse] {
 	return clientauth.HandlerOf(func(w apierr.Reply[StateResponse], r *http.Request, c clientauth.Call) {
 		ctx := r.Context()
-		var id, practiceID string
-		var login sql.NullString
-		err := c.Tx.QueryRowContext(ctx,
-			`SELECT id, practice_id, identity_uid FROM support_people WHERE engagement_id = $1 AND state <> 'removed' FOR UPDATE`, c.EngagementID,
-		).Scan(&id, &practiceID, &login)
-		if errors.Is(err, sql.ErrNoRows) {
-			answer(w, r, c, http.StatusOK)
-			return
-		}
+		person, err := findOpen(ctx, c.Tx, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		if err := end(ctx, c.Tx, id, c.EngagementID, login); err != nil {
+		if person == nil {
+			answer(w, r, c, http.StatusOK)
+			return
+		}
+		if err := end(ctx, c.Tx, person.id, c.EngagementID, person.login); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return
 		}
-		answerRecorded(w, r, c, http.StatusOK, practiceID, activity.ActionSupportPersonRemoved)
+		answerRecorded(w, r, c, http.StatusOK, person.practiceID, act{action: activity.ActionSupportPersonRemoved, person: person.id})
 	})
 }
 

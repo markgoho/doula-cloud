@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"doula-cloud/api/internal/authn"
@@ -164,21 +165,29 @@ func EndForErasure(ctx context.Context, tx *sql.Tx, clientID string, now time.Ti
 	return len(ended), nil
 }
 
+// Ended is one access a merge ended, and the Engagement it was on.
+type Ended struct {
+	EngagementID, ID string
+}
+
 // EndForMerge ends access that a merge has made pointless: a login that is
 // now the surviving Client's own, on that Client's own Engagement. It returns
-// the Engagements it ended access on. Everyone else's access moved with the
-// Engagement and stands.
-func EndForMerge(ctx context.Context, tx *sql.Tx, survivorID string, now time.Time) ([]string, error) {
+// what it ended. Everyone else's access moved with the Engagement and stands.
+func EndForMerge(ctx context.Context, tx *sql.Tx, survivorID string, now time.Time) ([]Ended, error) {
 	ended, err := dbtx.Strings(ctx, tx,
 		`UPDATE support_people sp
 		    SET state = 'removed', email = NULL, identity_uid = NULL, removed_at = $2, removed_by = 'merge'
 		   FROM engagements e
 		  WHERE e.id = sp.engagement_id AND e.client_id = $1 AND sp.state = 'accepted'
 		    AND EXISTS (SELECT 1 FROM client_portal_users pu WHERE pu.client_id = $1 AND pu.identity_uid = sp.identity_uid)
-		 RETURNING sp.engagement_id::text`, survivorID, now)
+		 RETURNING sp.engagement_id::text || ' ' || sp.id::text`, survivorID, now)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("supportperson: end for merge: %w", err)
 	}
-	return ended, nil
+	out := make([]Ended, len(ended))
+	for i, pair := range ended {
+		out[i].EngagementID, out[i].ID, _ = strings.Cut(pair, " ")
+	}
+	return out, nil
 }

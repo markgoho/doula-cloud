@@ -362,6 +362,13 @@ const SIGNED_OUT_ROUTES: Route[] = [
 		reach: (page) => expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 	},
 	{
+		key: 'portal/accept-support-invite',
+		archetype: 'A',
+		url: `/portal/accept-support-invite#token=${LINK_TOKEN}`,
+		h1: 'Accept your invite',
+		reach: (page) => expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+	},
+	{
 		key: 'portal/sign-in',
 		archetype: 'A',
 		url: `/portal/sign-in#token=${LINK_TOKEN}`,
@@ -1585,6 +1592,13 @@ const PORTAL_ROUTES: SeededRoute<PortalSeed>[] = [
 		archetype: 'G',
 		url: (s) => `/portal/engagements/${s.engagementId}/notifications`,
 		h1: 'Notifications'
+	},
+	{
+		key: 'portal/engagements/[engagementId]/share-care',
+		archetype: 'E',
+		url: (s) => `/portal/engagements/${s.engagementId}/share-care`,
+		h1: 'Share your care',
+		reach: (p) => expect(p.getByRole('button', { name: 'Send invite' })).toBeVisible()
 	},
 	// #1810: the address she signs in with (#619), a summary since #2045,
 	// and its Change, a question page.

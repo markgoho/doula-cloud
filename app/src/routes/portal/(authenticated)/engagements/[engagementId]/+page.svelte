@@ -34,6 +34,7 @@
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
+	import { careTitle } from '#lib/sharedCare.js';
 	import { dayIn, readerTimeZone } from '#lib/zonedTime.js';
 	import {
 		NEEDS_HEADING,
@@ -87,13 +88,20 @@
 	type ListRead<Item> = { page: CursorPage<Item> } | { error: string };
 	type HubRead = {
 		detail: Detail;
-		activity: ListRead<ActivityEntry>;
+		activity?: ListRead<ActivityEntry>;
 		visits: ListRead<PortalVisit>;
-		visitRequest: { state: VisitRequestState } | { error: string };
-		visitList: PortalVisitList | { error: string };
+		visitRequest?: { state: VisitRequestState } | { error: string };
+		visitList?: PortalVisitList | { error: string };
 	};
 	const care = new PageRead<HubRead>({ hold: 'portal-hub', holdSearch: [] });
 	const detail = $derived(care.value?.detail);
+
+	/*
+	 * Set for a person the Client shares this care with (#4243, ADR-0083):
+	 * the visits, the Doulas and the birth plan, and none of the Client's own acts.
+	 */
+	const access = $derived((page.data as Partial<Detail>).supportAccess);
+	const title = $derived(careTitle(page.data as Partial<Detail>));
 
 	const label = $derived(
 		engagementLabel(
@@ -150,13 +158,13 @@
 		}
 	}
 
-	const readVisitRequest = (engagementId: string): Promise<HubRead['visitRequest']> =>
+	const readVisitRequest = (engagementId: string): Promise<NonNullable<HubRead['visitRequest']>> =>
 		orItsError(
 			async () => ({ state: await loadVisitRequest(apiFetchWithSession, engagementId) }),
 			'Failed to load your visit request'
 		);
 
-	const readVisitList = (engagementId: string): Promise<HubRead['visitList']> =>
+	const readVisitList = (engagementId: string): Promise<NonNullable<HubRead['visitList']>> =>
 		orItsError(() => loadVisitList(apiFetchWithSession, engagementId), 'Failed to load your list');
 
 	/*
@@ -174,7 +182,8 @@
 			if (!response.ok) throw await refusalError(response);
 			const fresh = await readRoute(READ_DETAIL, response);
 			const held = page.data as Detail;
-			if (FROM_LAYOUT.some((field) => fresh[field] !== held[field])) void invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
+			const isAccessNew = fresh.supportAccess?.seesMessages !== held.supportAccess?.seesMessages;
+			if (isAccessNew || FROM_LAYOUT.some((field) => fresh[field] !== held[field])) void invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
 			return fresh;
 		} catch (error_) {
 			if (isRefusedRead(error_)) void invalidate(PORTAL_ENGAGEMENT_DEPENDENCY);
@@ -183,16 +192,16 @@
 	}
 
 	// A save writes the request back into the same read (`care.set`); the lists keep what they loaded, so they reset only for a read that brought new ones.
-	let seen: { activity: ListRead<ActivityEntry>; visits: ListRead<PortalVisit> } | undefined;
+	let seen: { activity?: ListRead<ActivityEntry>; visits: ListRead<PortalVisit> } | undefined;
 
 	$effect.pre(() => {
 		const read = care.value;
 		if (read === undefined) return;
 		untrack(() => {
-			if (seen?.activity === read.activity && seen.visits === read.visits) return;
+			if (seen?.visits === read.visits && seen.activity === read.activity) return;
 			seen = { activity: read.activity, visits: read.visits };
-			if ('page' in read.activity) activity.reset(read.activity.page);
-			activityError = 'error' in read.activity ? read.activity.error : '';
+			if (read.activity && 'page' in read.activity) activity.reset(read.activity.page);
+			activityError = read.activity && 'error' in read.activity ? read.activity.error : '';
 			if ('page' in read.visits) visits.reset(read.visits.page);
 			visitsError = 'error' in read.visits ? read.visits.error : '';
 		});
@@ -201,15 +210,19 @@
 	onMount(async () => {
 		const engagementId = page.params.engagementId!;
 
+		const isOwnCare = access === undefined;
+
 		// A refreshed read that never answered is the service's problem,
 		// said as such, rather than a Skeleton that stands for good.
 		await care.load(async () => {
 			const [detailRead, activityRead, visitsRead, requestRead, listRead] = await Promise.all([
 				readDetail(engagementId),
-				readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity'),
+				isOwnCare
+					? readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity')
+					: undefined,
 				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits'),
-				readVisitRequest(engagementId),
-				readVisitList(engagementId)
+				isOwnCare ? readVisitRequest(engagementId) : undefined,
+				isOwnCare ? readVisitList(engagementId) : undefined
 			]);
 			rememberPortalPictures(engagementId, [
 				detailRead.lastMessage?.senderPicture,
@@ -222,9 +235,9 @@
 	const zone = $derived(page.data.practiceTimezone as string);
 	const next = $derived(nextVisit(visits.items));
 	const later = $derived(otherVisits(visits.items));
-	const contact = $derived(contactOf(next, detail?.lastMessage, page.data.practiceName ?? '', zone));
+	const contact = $derived(contactOf(next, detail?.lastMessage, page.data.practiceName ?? '', zone, new Date(), access?.id));
 	const doulas = $derived(detail?.doulas ?? []);
-	const lastWords = $derived(lastSaid(detail?.lastMessage, zone));
+	const lastWords = $derived(lastSaid(detail?.lastMessage, zone, new Date(), access?.id));
 	const needs = $derived(
 		whatNeedsYou(detail?.contract, detail?.openInvoiceCount ?? 0, detail?.totalToPayCents ?? 0)
 	);
@@ -322,6 +335,7 @@
 					offersBirthPlan: detail.offersBirthPlan,
 					totalToPayCents: detail.totalToPayCents,
 					paidBy: detail.paidBy,
+					isShared: access !== undefined,
 					timeZone: zone,
 					hrefs: { contract: routes.contract, birthPlan: routes.birthPlan, invoices: routes.invoices }
 				})
@@ -453,7 +467,7 @@
 			{/if}
 
 			<section>
-				<Heading level={2} text={doulasHeading(doulas)} />
+				<Heading level={2} text={doulasHeading(doulas, access)} />
 				<div class="contact">
 					{#if doulas.length > 0}
 						<ul class="doulas">
@@ -480,7 +494,9 @@
 							</div>
 						</div>
 					{/if}
-					<Link href={routes.messages} label="Send a message" variant="pill" icon="chat-circle" />
+					{#if access?.seesMessages ?? true}
+						<Link href={routes.messages} label="Send a message" variant="pill" icon="chat-circle" />
+					{/if}
 					<UrgentCall phone={detail.urgentCallPhone} line={detail.urgentCallLine} />
 				</div>
 			</section>
@@ -488,9 +504,11 @@
 			</div>
 
 			<div class="side">
-			<section aria-label="Your care">
-				<RecordFacts arrangement="card" {facts} />
-			</section>
+			{#if facts.length > 0}
+				<section aria-label={title}>
+					<RecordFacts arrangement="card" {facts} />
+				</section>
+			{/if}
 
 			{#if later.length > 0 || visits.hasMore}
 				<section>
@@ -524,7 +542,7 @@
 
 			{#if activityError}
 				<Notice variant="error" message={activityError} />
-			{:else}
+			{:else if !access}
 				<Details summary="Everything that has happened">
 					{#if activity.items.length === 0}
 						<EmptyState message="Nothing has happened yet." />
@@ -583,9 +601,9 @@
 
 <DocumentPage
 	isWide
-	title="Your care"
+	{title}
 	serviceName={label}
-	read={care.frame('Loading your care')}
+	read={care.frame(access ? `Loading ${title}` : 'Loading your care')}
 	besideFailure={urgentCallAlone}
 	{content}
 />

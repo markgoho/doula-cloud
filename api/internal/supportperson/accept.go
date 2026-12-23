@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/portalaccount"
 	"doula-cloud/api/internal/portalinvite"
@@ -67,6 +68,9 @@ func AcceptHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[AcceptRes
 			if err != nil || refusal != nil {
 				return sessionmint.Result{Refusal: refusal}, err
 			}
+			if refusal, err = unconfirmedReplacement(ctx, tx, r, identifier); err != nil || refusal != nil {
+				return sessionmint.Result{Refusal: refusal}, err
+			}
 			return sessionmint.Result{IdentityUID: identifier, Body: AcceptResponse{EngagementID: inv.engagementID}}, nil
 		}
 		finish := func(ctx context.Context, tx *sql.Tx) error {
@@ -79,6 +83,21 @@ func AcceptHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[AcceptRes
 		}
 		sessionmint.IssueFromDB(w, r, db, enq, sessionmint.Portal(), step, finish)
 	}))
+}
+
+// unconfirmedReplacement asks once before the new session takes the place of
+// another person's in this browser, most often the Client's own. sessionmint
+// asks only about a session of the other population.
+func unconfirmedReplacement(ctx context.Context, tx *sql.Tx, r *http.Request, identifier string) (*sessionmint.Refusal, error) {
+	held, found, err := authn.EvictionFor(ctx, tx, r, authn.TierStaff, clock.Now(ctx))
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("supportperson: read held session: %w", err)
+	}
+	if !found || held.IdentityUID == identifier || r.Header.Get("X-Confirmed") == "true" {
+		return nil, nil //nolint:nilnil // nothing to ask is an answer, not a failure
+	}
+	return &sessionmint.Refusal{Status: http.StatusConflict, Code: authn.EvictionUnconfirmed, Message: authn.EvictionWarning(held.Tier)}, nil
 }
 
 func unusable() *sessionmint.Refusal {

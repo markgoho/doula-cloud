@@ -14,10 +14,13 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
 	import { sendPortalFeedback } from '#lib/feedback.js';
+	import { SHARE_CARE_HEADING, careTitle, isOpenWhenShared } from '#lib/sharedCare.js';
+	import type { PortalSupportAccess } from '#lib/bff.generated.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import PortalFeedback from '#lib/components/organisms/PortalFeedback.svelte';
 	import PortalShell, { type PortalNavItem } from '#lib/components/organisms/PortalShell.svelte';
+	import ErrorPage from '#lib/components/templates/ErrorPage.svelte';
 
 	let { children } = $props();
 
@@ -42,10 +45,16 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			createdAt?: string;
 			practiceTimezone?: string;
 			offersBirthPlan?: boolean;
+			supportAccess?: PortalSupportAccess;
 		}
 	);
 
 	const engagementId = $derived(page.params.engagementId!);
+	const access = $derived(detail.supportAccess);
+	const hub = $derived(resolve('/portal/(authenticated)/engagements/[engagementId]', { engagementId }));
+	const isClosed = $derived(
+		access !== undefined && !isOpenWhenShared(page.url.pathname.slice(hub.length), access)
+	);
 
 	// The Portal Account's own sign-in address (#1528), for the Feedback
 	// Notice's "will email you at {email}" -- no load already carries it
@@ -103,7 +112,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		// only that screen's explicit "Turn on" action does that.
 		//
 		// Fire-and-forget -- see credentialedFetch's own doc comment above.
-		void registerPushSubscriptionIfEnabled(engagementId, credentialedFetch);
+		// A person the care is shared with is sent no notification (ADR-0083).
+		if (!access) void registerPushSubscriptionIfEnabled(engagementId, credentialedFetch);
 		void loadSignInAddress();
 	});
 
@@ -112,9 +122,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	// needs her in either is on Your care.
 	const navItems = $derived.by((): PortalNavItem[] => {
 		const path = page.url.pathname;
-		const hub = resolve('/portal/(authenticated)/engagements/[engagementId]', { engagementId });
 		const items = [
-			{ label: 'Your care', href: hub, icon: 'hand-heart' as const, isInBar: true },
+			{ label: careTitle(detail), href: hub, icon: 'hand-heart' as const, isInBar: true },
 			{
 				label: 'Messages',
 				href: resolve('/portal/(authenticated)/engagements/[engagementId]/messages', {
@@ -165,10 +174,20 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 				}),
 				icon: 'tray' as const,
 				isInBar: false
+			},
+			{
+				label: SHARE_CARE_HEADING,
+				href: resolve('/portal/(authenticated)/engagements/[engagementId]/share-care', {
+					engagementId
+				}),
+				icon: 'user-plus' as const,
+				isInBar: false
 			}
 		];
-		return items.map((item) => ({
+		const open = access ? items.filter((item) => isOpenWhenShared(item.href.slice(hub.length), access)) : items;
+		return open.map((item) => ({
 			...item,
+			isInBar: item.isInBar || access !== undefined,
 			current: item.href === hub ? path === hub : path.startsWith(item.href)
 		}));
 	});
@@ -181,7 +200,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			// portal screen sits under engagements/[engagementId], so the
 			// Engagement-scoped unregister endpoint always has its scope off
 			// the route -- there is no scope-less screen to guard against.
-			pushOwner: { engagementId },
+			pushOwner: access ? undefined : { engagementId },
 			// apiFetch, not apiFetchWithSession: that helper's 401 handling
 			// would navigate to the login screen on a failure sign-out is
 			// supposed to report in place, and an end-session request that has
@@ -214,7 +233,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	practiceName={detail?.practiceName ?? ''}
 	{switcherLabel}
 	{navItems}
-	name={detail?.clientName ?? ''}
+	navLabel={careTitle(detail)}
+	name={access?.name ?? detail?.clientName ?? ''}
 	accountHref={resolve('/portal/(authenticated)/engagements/[engagementId]/sign-in-address', {
 		engagementId
 	})}
@@ -226,7 +246,11 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
 		</div>
 	{/if}
-	{@render children()}
+	{#if isClosed}
+		<ErrorPage kind="notFound" wayOutHref={hub} wayOutLabel="Go to {careTitle(detail)}" />
+	{:else}
+		{@render children()}
+	{/if}
 </PortalShell>
 <!--
 	Keyed on the path (#1528, matching practices/+layout.svelte's own
@@ -243,7 +267,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		bind:this={feedback}
 		email={signInAddress}
 		practiceName={detail.practiceName}
-		onSend={(input) => sendPortalFeedback(apiFetchWithSession, { ...input, engagementId })}
+		onSend={(input) => sendPortalFeedback(apiFetchWithSession, access ? input : { ...input, engagementId })}
 	/>
 {/key}
 

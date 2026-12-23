@@ -14,7 +14,7 @@
  */
 import type { NonEmpty } from '#lib/nonEmpty.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import type { RouteFixture } from '../../../../routeFixture.js';
+import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
 import { urgentCall } from './messages/page.fixture.js';
 import Page from './+page.svelte';
 
@@ -163,6 +163,26 @@ export const visitList = {
 	hasEnded: false
 };
 
+/*
+ * #4243: the same care, read by the one person the Client shares it with. The
+ * BFF sends no money, no Contract and no time the Birth Plan was read.
+ */
+export const sharedDetail = {
+	...detail,
+	totalToPayCents: 0,
+	openInvoiceCount: 0,
+	contract: undefined,
+	birthPlan: {},
+	supportAccess: { id: 'support-1', name: 'Bartholomew Featherstonehaugh-Castellanos', seesMessages: true }
+};
+
+export const asSharedWith: RouteVariant = {
+	name: 'The Client-portal Engagement hub, as a person the care is shared with',
+	pageData: { ...sharedDetail, createdAt },
+	respond: (path) => jsonResponse(path.includes('/visits') ? { items: visits, hasMore: false } : sharedDetail),
+	readyText: "Anne-Marie's care"
+};
+
 export const fixture: RouteFixture = {
 	name: 'The Client-portal Engagement hub',
 	component: Page,
@@ -184,5 +204,6 @@ export const fixture: RouteFixture = {
 		if (path.includes('/visits')) return jsonResponse({ items: visits, hasMore: false });
 		return jsonResponse(detail);
 	},
-	readyText: 'Your care'
+	readyText: 'Your care',
+	variants: [asSharedWith]
 };

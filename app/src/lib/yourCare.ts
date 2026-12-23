@@ -21,7 +21,7 @@ import { addDays } from './dayRange.js';
 import { formatMoney } from './money.js';
 import { inReadingOrder, type PortalVisit } from './portalVisits.js';
 import { dayIn } from './zonedTime.js';
-import type { ContractsClientGlance, Message, PlansClientGlance, PortalDoula } from './bff.generated.js';
+import type { ContractsClientGlance, Message, PlansClientGlance, PortalDoula, PortalSupportAccess } from './bff.generated.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import type { RecordFact } from '#lib/components/molecules/RecordFacts.types.js';
 
@@ -32,13 +32,16 @@ export type LastMessage = Message;
 export const NEEDS_HEADING = 'Needs you';
 export const NEXT_VISIT_HEADING = 'Next visit';
 export const MESSAGES_HEADING = 'Messages';
+const PRACTICE_HEADING = 'Practice';
 
 /**
 The heading over the people on her care, and over the way to reach them.
-Where nobody is on it, what is left is the thread with the Practice.
+Where nobody is on it, what is left is the thread with the Practice. A person
+the care is shared with (ADR-0083) reads about somebody else's Doulas.
 */
-export function doulasHeading(doulas: readonly PortalDoula[]): string {
-	if (doulas.length === 0) return MESSAGES_HEADING;
+export function doulasHeading(doulas: readonly PortalDoula[], access?: PortalSupportAccess): string {
+	if (doulas.length === 0) return access?.seesMessages === false ? PRACTICE_HEADING : MESSAGES_HEADING;
+	if (access) return doulas.length === 1 ? 'Doula' : 'Doulas';
 	return doulas.length === 1 ? 'Your doula' : 'Your doulas';
 }
 export const VISITS_HEADING = 'Visits';
@@ -134,6 +137,10 @@ interface GlanceInput {
 	offersBirthPlan: boolean;
 	totalToPayCents: number;
 	paidBy?: string;
+	/**
+	The reader is a person the care is shared with, so money is no place of theirs.
+	*/
+	isShared?: boolean;
 	timeZone: string;
 	hrefs: { contract: string; birthPlan: string; invoices: string };
 	now?: Date;
@@ -146,7 +153,7 @@ her Invoices, and who pays for her care where that is confirmed. A Contract
 waiting for her signature is a need above, not a line here.
 */
 export function careFacts(input: GlanceInput): RecordFact[] {
-	const { contract, birthPlan, offersBirthPlan, totalToPayCents, paidBy, timeZone, hrefs, now = new Date() } = input;
+	const { contract, birthPlan, offersBirthPlan, totalToPayCents, paidBy, isShared = false, timeZone, hrefs, now = new Date() } = input;
 	const facts: RecordFact[] = [];
 	if (contract?.status === 'signed') {
 		const signed = contract.signedAt ? `, signed ${formatInstantThisYear(contract.signedAt, timeZone, now)}` : ', signed';
@@ -162,6 +169,7 @@ export function careFacts(input: GlanceInput): RecordFact[] {
 				: 'No birth plan yet');
 		facts.push({ label: 'Birth plan', icon: 'file-text', value: state, href: hrefs.birthPlan });
 	}
+	if (isShared) return facts;
 	facts.push({
 		label: 'Invoices',
 		icon: 'receipt',
@@ -203,18 +211,26 @@ function wordsOf(last: LastMessage): string {
 }
 
 /**
+Who wrote a Message on the Client's side: the Client, or the person the care
+is shared with. `readerId` is that person's id when that is who is reading.
+*/
+function speakerOf(last: LastMessage, readerId: string | undefined): string {
+	return last.senderType === 'client' && last.supportPersonId === readerId ? 'You' : last.senderName;
+}
+
+/**
 The last thing said in the thread, under the name of whoever said it, for a
 card that names several people: "Priya Raman: See you Saturday.".
 */
 export function lastSaid(
 	last: LastMessage | undefined,
 	timeZone: string,
-	now: Date = new Date()
+	now: Date,
+	readerId?: string
 ): { words: string; when: string } | undefined {
 	const words = last ? wordsOf(last) : '';
 	if (!last || !words) return undefined;
-	const speaker = last.senderType === 'client' ? 'You' : last.senderName;
-	return { words: `${speaker}: ${words}`, when: formatInstantThisYear(last.createdAt, timeZone, now) };
+	return { words: `${speakerOf(last, readerId)}: ${words}`, when: formatInstantThisYear(last.createdAt, timeZone, now) };
 }
 
 /**
@@ -226,7 +242,8 @@ export function contactOf(
 	last: LastMessage | undefined,
 	practiceName: string,
 	timeZone: string,
-	now: Date = new Date()
+	now: Date,
+	readerId?: string
 ): Contact {
 	const fromStaff = last && last.senderType !== 'client' ? last.senderName : undefined;
 	const person = next?.doulaName || fromStaff;
@@ -235,7 +252,7 @@ export function contactOf(
 		name: person || practiceName,
 		isPerson: Boolean(person),
 		picture: next?.doulaName ? next.doulaPicture : (fromStaff ? last?.senderPicture : undefined),
-		preview: said ? (last!.senderType === 'client' ? `You: ${said}` : said) : undefined,
+		preview: said ? (last!.senderType === 'client' ? `${speakerOf(last!, readerId)}: ${said}` : said) : undefined,
 		when: last ? formatInstantThisYear(last.createdAt, timeZone, now) : undefined
 	};
 }

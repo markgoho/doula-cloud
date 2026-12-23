@@ -47,6 +47,11 @@ export interface Properties {
 	 */
 	readerSenderType?: Message['senderType'];
 	/**
+	 * Set when the reader is a person the care is shared with (ADR-0083): of
+	 * the Messages on the Client's side, only those with this id are theirs.
+	 */
+	readerSupportPersonId?: string;
+	/**
 	 * The label on the control that shows earlier Messages. The portal
 	 * keeps "Load older messages"; the record says "Show earlier Messages".
 	 */

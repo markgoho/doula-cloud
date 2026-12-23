@@ -34,7 +34,7 @@
 	 * The bar is the room the page has, never the window: `.shell` is a named
 	 * container (#540).
 	 */
-	let { practiceName, switcherLabel, navItems, name, accountHref, onOpenFeedback, signOut, children }: Properties =
+	let { practiceName, switcherLabel, navItems, navLabel = 'Your care', name, accountHref, onOpenFeedback, signOut, children }: Properties =
 		$props();
 
 	const inBar = $derived(navItems.filter((item) => item.isInBar));
@@ -78,7 +78,7 @@
 	<div class="frame">
 		<header class="side">
 			{@render brand()}
-			<nav aria-label="Your care">
+			<nav aria-label={navLabel}>
 				<ul>
 					{#each navItems as item (item.href)}
 						<li><NavLink href={item.href} label={item.label} icon={item.icon} current={item.current} /></li>
@@ -99,7 +99,7 @@
 
 		<!-- jscpd:ignore-start -- the bottom bar StaffShell draws too: its places and a More button in a list, two shells that differ in their places and their account, and a shared component for one list is the heavier choice (ADR-0018) -->
 		<div class="tabs">
-			<nav aria-label="Your care">
+			<nav aria-label={navLabel}>
 				<ul>
 					{#each inBar as item (item.href)}
 						<li>

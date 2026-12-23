@@ -79,8 +79,8 @@ func TestMergeHandler_ASupportPersonMovesWithTheCare(t *testing.T) {
 	if got := e.supportRow(self); got != "Maya/removed/merge/-/-" {
 		t.Errorf("the Client's access to their own care = %q", got)
 	}
-	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE subject_id = $1 AND action = $2 AND actor_staff_id = $3`,
-		second.ID, activity.ActionSupportPersonRemoved, e.Staff.ID); n != 1 {
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE subject_id = $1 AND action = $2 AND actor_staff_id = $3 AND diff ->> 'supportPersonId' = $4`,
+		second.ID, activity.ActionSupportPersonRemoved, e.Staff.ID, self); n != 1 {
 		t.Errorf("%d removals on record, want one by the Staff member who merged", n)
 	}
 	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM portal_accounts WHERE identifier = $1`, survivor.Client.PortalUID); n != 1 {

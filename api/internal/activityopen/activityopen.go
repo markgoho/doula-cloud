@@ -100,6 +100,12 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		return nil, err
 	}
 
+	people, err := readSupportPeople(ctx, tx, work)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+
 	said := make([]Said, len(entries))
 	for i, e := range entries {
 		if work[i].kind.Subject == "" || erased(e, facts, erasedClients) {
@@ -119,6 +125,9 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 		}
 		if sealed := opened[i]; sealed != nil {
 			said[i].Detail = sealed
+		}
+		if work[i].kind.Detail == activity.DetailSupportPerson {
+			said[i].Detail = supportPerson(work[i], people)
 		}
 		if declineReasonFor(work[i]) != "" {
 			said[i].Detail = declined(reasons[work[i].opens.OfferID])
@@ -217,6 +226,34 @@ func declined(reason string) *Detail {
 		return nil
 	}
 	return &Detail{Kind: activity.DetailDecline, Values: map[string]activitypage.Value{"reason": reason}}
+}
+
+func readSupportPeople(ctx context.Context, tx *sql.Tx, work []pending) (map[string]string, error) {
+	var ids []string
+	for _, p := range work {
+		if p.kind.Detail == activity.DetailSupportPerson {
+			if id := diffString(p.diff, activity.DiffKeySupportPersonID); id != "" {
+				ids = append(ids, id)
+			}
+		}
+	}
+	people := map[string]string{}
+	return people, readPairs(ctx, tx, supportPeopleQuery, ids, people)
+}
+
+// supportPerson is p's detail with the person's name read from their row.
+func supportPerson(p pending, people map[string]string) *Detail {
+	name := people[diffString(p.diff, activity.DiffKeySupportPersonID)]
+	if name == "" {
+		return nil
+	}
+	values := map[string]activitypage.Value{"supportPersonName": name}
+	for _, key := range p.kind.Values {
+		if v, ok := p.diff[key]; ok {
+			values[key] = v
+		}
+	}
+	return &Detail{Kind: activity.DetailSupportPerson, Values: values}
 }
 
 // readDiff is raw's values. A sealed diff has only the Claim's id beside its
@@ -397,6 +434,7 @@ const (
 	requestsQuery       = `SELECT id::text FROM consultation_requests WHERE id = ANY($1::uuid[])`
 	staffQuery          = `SELECT staff_id::text FROM practice_memberships WHERE staff_id = ANY($1::uuid[])`
 	namesQuery          = `SELECT id::text, name FROM staff WHERE id = ANY($1::uuid[])`
+	supportPeopleQuery  = `SELECT id::text, name FROM support_people WHERE id = ANY($1::uuid[])`
 	declineReasonsQuery = `SELECT id::text, decline_reason FROM engagement_offers WHERE id = ANY($1::uuid[]) AND decline_reason IS NOT NULL`
 )
 

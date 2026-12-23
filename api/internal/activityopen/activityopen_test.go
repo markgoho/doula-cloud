@@ -264,6 +264,29 @@ func TestResolve_ASealedPayerEntrySaysWhoPaysAndNeverTheMemberID(t *testing.T) {
 	}
 }
 
+// TestResolve_ASupportPersonIsNamedFromTheirRow holds the name to the row, so
+// an Erasure that redacts it redacts every entry at once (ADR-0083).
+func TestResolve_ASupportPersonIsNamedFromTheirRow(t *testing.T) {
+	b := newBook(t)
+	testdb.SeedPortalAccount(t, b.db, "pa_open-support", "open-support@example.com")
+	id := testdb.SeedSupportPerson(t, b.db, b.engagementID, "pa_open-support", "Alex Rivera", true)
+	about := map[string]any{activity.DiffKeySupportPersonID: id}
+	said := b.resolve(t, owner(b),
+		b.on(string(activity.ActionSupportPersonInvited), map[string]any{activity.DiffKeySupportPersonID: id, activity.DiffKeySeesMessages: true}),
+		b.on(string(activity.ActionSupportPersonRemoved), about),
+		b.on(string(activity.ActionSupportPersonRemoved), nil),
+	)
+	requireDetail(t, said[0], `{"kind":"support_person","values":{"seesMessages":true,"supportPersonName":"Alex Rivera"}}`)
+	requireDetail(t, said[1], `{"kind":"support_person","values":{"supportPersonName":"Alex Rivera"}}`)
+	requireDetail(t, said[2], none)
+
+	if _, err := b.db.Admin.ExecContext(t.Context(), `UPDATE support_people SET name = 'Erased person'`); err != nil {
+		t.Fatal(err)
+	}
+	requireDetail(t, b.resolve(t, owner(b), b.on(string(activity.ActionSupportPersonRemoved), about))[0],
+		`{"kind":"support_person","values":{"supportPersonName":"Erased person"}}`)
+}
+
 func TestResolve_AVoidedSuperbillsReasonIsReadFromTheSuperbill(t *testing.T) {
 	b := newBook(t)
 	entry := b.on(string(activity.ActionSuperbillVoided), map[string]any{activity.DiffKeySuperbillID: b.superbill})

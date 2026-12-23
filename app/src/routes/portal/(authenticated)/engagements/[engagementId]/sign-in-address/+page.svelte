@@ -71,10 +71,12 @@
 		signOutEverywhereError = '';
 		isSigningOutEverywhere = true;
 		try {
-			await bestEffort(
-				() => unregisterPushSubscription({ engagementId: page.params.engagementId! }, apiFetch),
-				UNREGISTER_TIMEOUT_MS
-			);
+			if (!page.data.supportAccess) {
+				await bestEffort(
+					() => unregisterPushSubscription({ engagementId: page.params.engagementId! }, apiFetch),
+					UNREGISTER_TIMEOUT_MS
+				);
+			}
 			const response = await apiFetchWithSession(...routeRequest('DELETE /api/portal/sessions', {}));
 			if (!response.ok) {
 				throw new Error(await apiErrorMessage(response));
@@ -119,11 +121,13 @@
 				<Link href={row.href} label="Change" {describedBy} />
 			{/snippet}
 		</SummaryList>
-		<Text
-			text="This is your own address. It is separate from the contact details your Practice holds for you."
-			step="body-sm"
-			tone="muted"
-		/>
+		{#if !page.data.supportAccess}
+			<Text
+				text="This is your own address. It is separate from the contact details your Practice holds for you."
+				step="body-sm"
+				tone="muted"
+			/>
+		{/if}
 	</stack-l>
 {/snippet}
 

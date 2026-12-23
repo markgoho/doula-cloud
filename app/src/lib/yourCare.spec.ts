@@ -222,3 +222,30 @@ describe('contactOf', () => {
 		expect(contactOf(undefined, message({ body: '' }), 'Rooted', ZONE, NOW).preview).toBeUndefined();
 	});
 });
+
+describe('the words for a person the care is shared with (ADR-0083)', () => {
+	const access = { id: 'support-1', name: 'Alex Rivera', seesMessages: true };
+	const base = { offersBirthPlan: false, totalToPayCents: 0, timeZone: ZONE, hrefs: HREFS, now: NOW };
+	const theirs = message({ senderType: 'client', senderName: 'Alex Rivera', supportPersonId: access.id });
+
+	it('heads the doulas as somebody else\'s', () => {
+		expect(doulasHeading([{ name: 'Priya Raman' }], access)).toBe('Doula');
+		expect(doulasHeading([{ name: 'Bethany Kroll' }, { name: 'Priya Raman' }], access)).toBe('Doulas');
+		expect(doulasHeading([], access)).toBe('Messages');
+		expect(doulasHeading([], { ...access, seesMessages: false })).toBe('Practice');
+	});
+
+	it('lists the birth plan and no money', () => {
+		expect(careFacts({ ...base, offersBirthPlan: true, isShared: true }).map((fact) => fact.label)).toEqual(['Birth plan']);
+		expect(careFacts({ ...base, isShared: true })).toEqual([]);
+	});
+
+	it('says You to whoever wrote the message, and a name to the other', () => {
+		const clients = message({ senderType: 'client', senderName: 'Camille' });
+		expect(lastSaid(theirs, ZONE, NOW)?.words).toBe('Alex Rivera: See you Saturday.');
+		expect(lastSaid(theirs, ZONE, NOW, access.id)?.words).toBe('You: See you Saturday.');
+		expect(lastSaid(clients, ZONE, NOW, access.id)?.words).toBe('Camille: See you Saturday.');
+		expect(contactOf(undefined, theirs, 'Rooted', ZONE, NOW).preview).toBe('Alex Rivera: See you Saturday.');
+		expect(contactOf(undefined, theirs, 'Rooted', ZONE, NOW, access.id).preview).toBe('You: See you Saturday.');
+	});
+});

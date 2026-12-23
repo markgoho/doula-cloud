@@ -88,9 +88,9 @@ func (e *env) person() *supportperson.Person {
 	return reqtest.Expect[supportperson.StateResponse](e.T, http.MethodGet, e.personURL(), http.StatusOK, e.AsClient).Person
 }
 
-func (e *env) refuse(method, url string, want int, opts ...reqtest.Option) apierr.APIError {
+func (e *env) refuse(url string, want int, opts ...reqtest.Option) apierr.APIError {
 	e.T.Helper()
-	return reqtest.Expect[apierr.APIError](e.T, method, url, want, opts...)
+	return reqtest.Expect[apierr.APIError](e.T, http.MethodPost, url, want, opts...)
 }
 
 // sendMail runs the outbox worker and returns the token in the last link sent.
@@ -130,7 +130,7 @@ func (e *env) join(token string) reqtest.Option {
 
 func (e *env) refuseJoin(token string, want int) apierr.APIError {
 	e.T.Helper()
-	return e.refuse(http.MethodPost, e.URL(accept), want, reqtest.JSON(supportperson.AcceptRequest{InviteToken: token}))
+	return e.refuse(e.URL(accept), want, reqtest.JSON(supportperson.AcceptRequest{InviteToken: token}))
 }
 
 func (e *env) actions() string {
@@ -145,4 +145,13 @@ func (e *env) requireActions(want ...string) {
 	if got := e.actions(); got != strings.Join(want, " ") {
 		e.T.Errorf("activity = %q, want %q", got, strings.Join(want, " "))
 	}
+}
+
+// actedOn is whose access each entry is about, and whether it says Messages
+// were shared, oldest first.
+func (e *env) actedOn() string {
+	e.T.Helper()
+	return testdb.Scalar[string](e.T, e.DB.Admin,
+		`SELECT string_agg(sp.name || '/' || COALESCE(a.diff ->> 'seesMessages', '-'), ' ' ORDER BY a.created_at, a.id)
+		   FROM activity a JOIN support_people sp ON sp.id = (a.diff ->> 'supportPersonId')::uuid WHERE a.subject_id = $1`, e.Engagement.ID)
 }

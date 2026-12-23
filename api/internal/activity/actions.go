@@ -552,6 +552,12 @@ const (
 	DiffKeySuperbillID = "superbillId"
 	DiffKeyClaimID     = "claimId"
 
+	// DiffKeySupportPersonID names whose access an entry is about (ADR-0083).
+	// The name itself is read from that row, so an Erasure reaches it.
+	// DiffKeySeesMessages is on an invitation: whether it included Messages.
+	DiffKeySupportPersonID = "supportPersonId"
+	DiffKeySeesMessages    = "seesMessages"
+
 	// ActionVisitRequested, ActionVisitRequestChanged and
 	// ActionVisitRequestCanceled are a Client asking for a Visit, changing
 	// what she asked for, and withdrawing it (#3685, ADR-0079): always a

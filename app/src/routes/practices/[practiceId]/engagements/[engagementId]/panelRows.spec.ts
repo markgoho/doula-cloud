@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gistOf, rowWords } from './panelRows.js';
+import { gistOf, rowWords, sharedCareRow } from './panelRows.js';
 
 describe('rowWords', () => {
 	it('holds a row still loading at its name alone', () => {
@@ -78,5 +78,16 @@ describe('gistOf', () => {
 	it('falls back to the panel\'s own line, or says nothing', () => {
 		expect(gistOf([{ name: 'Visits' }], 'Visit Dec 20')).toEqual({ text: 'Visit Dec 20' });
 		expect(gistOf([{ name: 'Visits' }])).toBeUndefined();
+	});
+});
+
+describe('sharedCareRow', () => {
+	it.each([
+		['invited', true, 'Invited by Client'],
+		['expired', false, 'Client invite expired'],
+		['accepted', true, 'Can see care and Messages'],
+		['accepted', false, 'Can see care']
+	] as const)('%s, Messages %s, says %s, with nothing to press', (state, seesMessages, value) => {
+		expect(sharedCareRow({ name: 'Alex Rivera', state, seesMessages })).toEqual({ name: 'Alex Rivera', icon: 'user', value });
 	});
 });
