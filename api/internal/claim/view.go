@@ -44,10 +44,6 @@ SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l
  WHERE l.version_id = $1
  ORDER BY l.position`
 
-// loadLines reads a version's lines. A draft's region, rate and Payer period
-// are worked out from the Client's ZIP and Payers as they stand now, so a
-// later correction to either reaches it; a sent version, a withdrawal and an
-// erased Client's draft keep what is stored.
 func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error) {
 	rows, err := tx.QueryContext(ctx, selectLines, versionID, activity.DepartedStaffName, FrequencyVoid)
 	if err != nil {
