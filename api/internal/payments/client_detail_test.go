@@ -149,7 +149,7 @@ func TestClientInvoiceRoutes_RefuseAStaffSession(t *testing.T) {
 	engagementID, contractID := e.contractWithStatus("signed")
 	invoiceID := seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_sg", invoiceStatusOpen, 100, time.Now())
 
-	for _, suffix := range []string{"", "/" + invoiceID} {
+	for _, suffix := range []string{"", "/" + invoiceID, "/" + invoiceID + "/receipt"} {
 		reqtest.ExpectStatus(t, http.MethodGet, e.URL(clientInvoicesPath(engagementID, suffix)), http.StatusUnauthorized, e.SignedIn)
 	}
 }

@@ -10,6 +10,7 @@
 
 import type { Fetcher } from './fetcher.js';
 
+import { fetchBlob } from './blobDownload.js';
 import { refusalError } from './formErrors.js';
 import {
 	clientInvoiceStatusLabel,
@@ -33,6 +34,7 @@ export type ClientInvoicesPage = PaymentsClientInvoicesResponse;
 
 const LIST = 'GET /api/portal/engagements/{engagementId}/invoices' as const;
 const READ = 'GET /api/portal/engagements/{engagementId}/invoices/{invoiceId}' as const;
+const RECEIPT = 'GET /api/portal/engagements/{engagementId}/invoices/{invoiceId}/receipt' as const;
 
 export async function loadClientInvoicesPage(
 	fetcher: Fetcher,
@@ -53,6 +55,11 @@ export async function loadClientInvoice(
 	if (!response.ok) throw await refusalError(response);
 	return readRoute(READ, response);
 }
+
+export const downloadClientPaymentReceipt = (fetcher: Fetcher, engagementId: string, invoiceId: string) =>
+	fetchBlob(fetcher, routePath(RECEIPT, { engagementId, invoiceId }));
+
+export const paymentReceiptFilename = (invoice: ClientInvoice) => `payment-receipt-${invoice.reference}.pdf`;
 
 /**
 "What you still owe": the `open` Invoices.
