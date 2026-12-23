@@ -178,8 +178,8 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "eligibility_checks",
-		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "raw"},
-		Kept:       map[string][]string{billingRecord: {"clearinghouse_payer_id", "outcome", "plan", "plan_name", "reason"}},
+		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "plan_name", "raw"},
+		Kept:       map[string][]string{billingRecord: {"clearinghouse_payer_id", "outcome", "plan", "reason"}},
 		Stays:      followsEngagement,
 		ExportFile: "eligibility_check.csv",
 		Omitted:    map[string][]string{"the raw response and the clearinghouse's own payer code are kept for the record": {"raw", "clearinghouse_payer_id"}},

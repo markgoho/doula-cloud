@@ -53,9 +53,9 @@ func TestHold_ListsTheSpellingTheClaimWasFiledWithAndNoLaterOne(t *testing.T) {
 	periodID := e.submitClaim("2026-12-10", "accepted")
 	for family, at := range map[string]time.Time{"BYRON-KING": serviceDayNoon.Add(-time.Hour), "LATER": serviceDayNoon.Add(time.Hour)} {
 		mustExec(t, e.DB.Admin,
-			`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome,
+			`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome, plan_name,
 			        reported_first_name, reported_last_name, reported_date_of_birth)
-			 SELECT practice_id, engagement_id, id, $2, '2026-12-01', 'MCDNY', 'covered', 'ADA', $3, '1990-05-04' FROM payer_periods WHERE id = $1`, periodID, at, family)
+			 SELECT practice_id, engagement_id, id, $2, '2026-12-01', 'MCDNY', 'covered', 'Plan of Ada', 'ADA', $3, '1990-05-04' FROM payer_periods WHERE id = $1`, periodID, at, family)
 	}
 
 	e.erase()
@@ -67,6 +67,9 @@ func TestHold_ListsTheSpellingTheClaimWasFiledWithAndNoLaterOne(t *testing.T) {
 	}
 	spelled := func() int {
 		return testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM eligibility_checks WHERE reported_last_name IS NOT NULL OR reported_date_of_birth IS NOT NULL`)
+	}
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(plan_name) FROM eligibility_checks`); n != 0 {
+		t.Errorf("%d checks keep the payer's words for the plan, want none", n)
 	}
 	if n := spelled(); n != 1 {
 		t.Errorf("%d checks keep a spelling under the hold, want 1", n)
