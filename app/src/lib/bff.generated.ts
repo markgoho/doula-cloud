@@ -2102,6 +2102,7 @@ export interface FamilypickWaiting {
 	dueDate?: string;
 	state: FamilypickState;
 	doulaName?: string;
+	offerId?: string;
 	familyDecidesBy: string;
 }
 

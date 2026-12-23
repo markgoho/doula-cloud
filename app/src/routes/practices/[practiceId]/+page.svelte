@@ -272,6 +272,7 @@
 				return;
 			}
 		} else {
+			if (id.startsWith('pick-')) await refreshLanding();
 			resolvedIds = [...resolvedIds, id];
 		}
 		const next = needs.filter((need) => need.id !== id)[at];

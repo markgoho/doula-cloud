@@ -226,6 +226,8 @@ const consultation = {
 	deleteOn: '2027-03-01T10:00:00Z'
 };
 
+const picksWaiting = () => ({ 'family-picks-waiting': jsonResponse({ items: familyPicks, hasMore: false }) });
+
 const lead = {
 	'consultation-requests': jsonResponse({
 		items: [{ requestId: 'consultation-2', name: 'Dana Lead', email: 'dana@example.org', phone: '585-555-0147', message: 'Due in March, first baby.', receivedAt: hoursAgo(4), deleteOn: '2027-03-01T00:00:00Z' }],
@@ -804,19 +806,58 @@ describe('the Practice landing page', () => {
 		});
 
 		it.each([
-			['Guadalupe Villanueva-Castellanos', 'Nobody booked by Dec 20', []],
+			['Guadalupe Villanueva-Castellanos', 'Nobody booked by Dec 20', ['Nobody booked by Dec 20']],
 			['Anne-Marie Ochieng-Whitfield', 'Rowan Petrosyan-Abernathy not available', ['Rowan Petrosyan-Abernathy not available']],
 			['Camille Boyd', 'Picked Charlene Boateng-Okonkwo', ['Picked Charlene Boateng-Okonkwo']]
 		])("says where the family's pick stands for %s and links to those Offers", async (name, status, facts) => {
 			const pick = defined(familyPicks.find((each) => each.clientName === name));
-			await choose(name, status, { 'family-picks-waiting': jsonResponse({ items: familyPicks, hasMore: false }) });
+			await choose(name, status, picksWaiting());
 
 			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
-			await expect.element(testPage.getByText('Nobody booked', { exact: true })).toBeVisible();
 			for (const fact of facts) await expect.element(testPage.getByText(fact, { exact: true }).last()).toBeVisible();
 			await expect
 				.element(testPage.getByRole('link', { name: 'Open Offers' }))
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/${pick.engagementId}#offers`);
+		});
+
+		it('says the day passed once in the panel, and offers no booking', async () => {
+			await choose('Guadalupe Villanueva-Castellanos', 'Nobody booked by Dec 20', picksWaiting());
+
+			await expect.element(testPage.getByRole('link', { name: 'Open Offers' })).toBeVisible();
+			expect(testPage.getByText('Nobody booked', { exact: true }).elements()).toHaveLength(0);
+			expect(testPage.getByText('Family decides by', { exact: false }).elements()).toHaveLength(0);
+			expect(testPage.getByRole('button', { name: /^Book / }).elements()).toHaveLength(0);
+		});
+
+		it("books the family's pick from the panel, takes the row away and moves to the next one", async () => {
+			await choose('Camille Boyd', 'Picked Charlene Boateng-Okonkwo', {
+				...picksWaiting(),
+				'engagement-requests': jsonResponse({ items: [], hasMore: false })
+			});
+			const reads = apiFetchWithSession.getMockImplementation()!;
+			const booked = familyPicks.filter((pick) => pick.state !== 'picked');
+			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+				if (init?.method === 'POST') return Promise.resolve(jsonResponse({ offerId: 'offer-9', state: 'accepted' }));
+				return path.includes('/family-picks-waiting') ? Promise.resolve(jsonResponse({ items: booked, hasMore: false })) : reads(path, init);
+			});
+			await testPage.getByRole('button', { name: 'Book Charlene Boateng-Okonkwo' }).click();
+
+			await expect.element(testPage.getByText('Charlene Boateng-Okonkwo booked')).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Picked Charlene/ }).elements()).toHaveLength(0);
+			await vi.waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
+			expect(apiFetchWithSession.mock.calls.some(([path]) => String(path).endsWith('/offers/offer-9/book'))).toBe(true);
+		});
+
+		it('says why a booking was refused and keeps the row', async () => {
+			await choose('Camille Boyd', 'Picked Charlene Boateng-Okonkwo', picksWaiting());
+			const reads = apiFetchWithSession.getMockImplementation()!;
+			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
+				init?.method === 'POST' ? Promise.resolve(Response.json({ code: 'CONFLICT', message: 'This Doula is not available.' }, { status: 409 })) : reads(path, init)
+			);
+			await testPage.getByRole('button', { name: 'Book Charlene Boateng-Okonkwo' }).click();
+
+			await expect.element(testPage.getByText('This Doula is not available.')).toBeVisible();
+			await expect.element(row('Camille Boyd', 'Picked Charlene Boateng-Okonkwo')).toBeVisible();
 		});
 
 		it("says when the family's picks could not load", async () => {

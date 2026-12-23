@@ -203,7 +203,7 @@ func TestList_NamesTheClientAndTheWork(t *testing.T) {
 			t.Fatalf("%s reads %+v, want one row", name, got)
 		}
 		if w := got[0]; w.ClientName != "Camille Boyd" || w.ClientID != e.Engagement.Client.ID || w.EngagementID != e.Engagement.ID ||
-			w.Kind != "birth" || w.DueDate != "2027-06-01" || w.FamilyDecidesBy == "" {
+			w.Kind != "birth" || w.DueDate != "2027-06-01" || w.OfferID != e.lenaOffer || w.FamilyDecidesBy == "" {
 			t.Fatalf("%s reads %+v", name, w)
 		}
 	}
@@ -224,7 +224,7 @@ func TestList_AClientWithTwoPicksIsOneRowForTheMorePressing(t *testing.T) {
 
 	got := e.waiting(e.SignedIn)
 
-	if len(got) != 1 || got[0].EngagementID != postpartum || got[0].State != familypick.StateNotAvailable {
+	if len(got) != 1 || got[0].EngagementID != postpartum || got[0].State != familypick.StateNotAvailable || got[0].OfferID != "" {
 		t.Fatalf("rows = %+v, want the one Doula who dropped out", got)
 	}
 }

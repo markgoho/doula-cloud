@@ -186,6 +186,7 @@ export const familyPicks = [
 		clientName: 'Camille Boyd',
 		kind: 'postpartum',
 		state: 'picked',
+		offerId: 'offer-9',
 		doulaName: 'Charlene Boateng-Okonkwo',
 		familyDecidesBy: '2026-12-28'
 	}

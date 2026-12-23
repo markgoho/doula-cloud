@@ -79,7 +79,8 @@ test('a Client picks a Doula, who drops out, and Staff book the other in one pre
 	await enterPractice(context, page, staffHeaders, practiceId);
 	await page.goto(`/practices/${practiceId}`);
 	const needsYou = page.getByRole('region', { name: 'Needs you' });
-	await expect(needsYou.getByRole('link', { name: 'Picked Lena Vasquez' })).toBeVisible();
+	await needsYou.getByRole('link', { name: 'Picked Lena Vasquez' }).click();
+	await expect(page.getByRole('button', { name: 'Book Lena Vasquez' })).toBeVisible();
 
 	await enterPractice(context, page, lena.headers, practiceId);
 	const kept = await request.get(bffUrl('GET /api/practices/{practiceId}/family-picks-waiting', { practiceId }), { headers: lena.headers });
@@ -101,8 +102,22 @@ test('a Client picks a Doula, who drops out, and Staff book the other in one pre
 	await page.getByRole('link', { name: 'Open Offers' }).click();
 	const offers = page.getByRole('region', { name: 'Offers', exact: true });
 	await expect(offers.getByRole('listitem').filter({ hasText: 'Not available' })).toContainText("Family's pick");
+	await expect(page.getByRole('button', { name: 'Book Imani Brooks' })).toBeVisible();
+
+	await context.clearCookies();
+	await context.addCookies(portalCookies);
+	await page.goto(`/portal/engagements/${engagementId}`);
+	await page.getByRole('button', { name: 'Pick Imani Brooks' }).click();
+	await expect(page.getByRole('heading', { name: 'You picked Imani' })).toBeVisible();
+
+	await enterPractice(context, page, staffHeaders, practiceId);
+	await page.goto(`/practices/${practiceId}`);
+	await needsYou.getByRole('link', { name: 'Picked Imani Brooks' }).click();
 	await page.getByRole('button', { name: 'Book Imani Brooks' }).click();
 	await expect(page.getByText('Imani Brooks booked')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Picked Imani Brooks' })).toHaveCount(0);
+	await page.goto(record);
+	await openSection(page, 'Offers');
 	await expect(offers.getByRole('listitem').filter({ hasText: 'Booked' })).toContainText('Imani Brooks');
 	await openSection(page, 'Activity');
 	await expect(page.getByRole('listitem').filter({ hasText: 'Doula booked' }).filter({ hasText: 'Imani Brooks' })).toBeVisible();

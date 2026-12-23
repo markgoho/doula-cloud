@@ -38,7 +38,9 @@ type Waiting struct {
 	State   State  `json:"state"`
 	// DoulaName is the Doula the family picked, and empty when the day passed
 	// with no pick.
-	DoulaName       string `json:"doulaName,omitempty"`
+	DoulaName string `json:"doulaName,omitempty"`
+	// OfferID is the Offer to book while the pick stands, and empty otherwise.
+	OfferID         string `json:"offerId,omitempty"`
 	FamilyDecidesBy string `json:"familyDecidesBy"`
 
 	ID       string    `json:"-"`
@@ -64,7 +66,7 @@ const SettledSQL = `(EXISTS (SELECT 1 FROM engagement_offers so WHERE so.engagem
 const waiting = `FROM (
 	SELECT fp.id, fp.opened_at, fp.family_decides_by::text AS family_decides_by, e.id AS engagement_id, e.practice_id,
 	       e.kind::text AS kind, CASE WHEN e.kind = 'birth' AND e.birth_outcome IS NULL THEN e.due_date::text END AS due_date,
-	       c.id AS client_id, c.given_name, c.preferred_name, c.family_name, s.name AS doula_name,
+	       c.id AS client_id, c.given_name, c.preferred_name, c.family_name, s.name AS doula_name, fp.picked_offer_id,
 	       CASE WHEN fp.runs_out_at <= $1 THEN 'day_passed'
 	            WHEN offer_state_at(o.state, o.expires_at, $1) = 'available' THEN 'picked'
 	            WHEN offer_state_at(o.state, o.expires_at, $1) <> 'offered' THEN 'not_available' END AS state,
@@ -88,7 +90,7 @@ const waiting = `FROM (
 func List(ctx context.Context, tx *sql.Tx, practiceID string, afterAt *time.Time, afterID *string, limit int) ([]Waiting, error) {
 	rows, err := tx.QueryContext(ctx,
 		`SELECT id, opened_at, family_decides_by, engagement_id, kind, COALESCE(due_date, ''), client_id,
-		        given_name, preferred_name, family_name, COALESCE(doula_name, ''), state
+		        given_name, preferred_name, family_name, COALESCE(doula_name, ''), state, CASE WHEN state = 'picked' THEN picked_offer_id::text ELSE '' END
 		   FROM (SELECT DISTINCT ON (client_id) * `+waiting+` AND practice_id = $2
 		          ORDER BY client_id, array_position(ARRAY['day_passed', 'not_available', 'picked'], state), opened_at, id) one
 		  WHERE $3::timestamptz IS NULL OR (opened_at, id) > ($3::timestamptz, $4::uuid)
@@ -105,7 +107,7 @@ func List(ctx context.Context, tx *sql.Tx, practiceID string, afterAt *time.Time
 		var given string
 		var preferred, family sql.NullString
 		if err := rows.Scan(&w.ID, &w.OpenedAt, &w.FamilyDecidesBy, &w.EngagementID, &w.Kind, &w.DueDate, &w.ClientID,
-			&given, &preferred, &family, &w.DoulaName, &w.State); err != nil {
+			&given, &preferred, &family, &w.DoulaName, &w.State, &w.OfferID); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("familypick: scan: %w", err)
 		}
