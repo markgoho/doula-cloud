@@ -512,7 +512,7 @@
 </script>
 
 {#snippet axisRow()}
-	<div class="row axis-row" aria-hidden="true">
+	<div class="row axis-row" aria-hidden="true" bind:clientWidth={timelineWidth}>
 		<div class="client"></div>
 		<div class="track" bind:clientWidth={trackWidth}>
 			<div class="axis">
@@ -750,7 +750,7 @@
 	<stack-l space="var(--space-section)">
 		{#if data?.tonight && hasTonight}{@render tonightSection()}{/if}
 
-		<section class="timeline" bind:clientWidth={timelineWidth} bind:this={timelineElement}>
+		<section class="timeline" bind:this={timelineElement}>
 			{#if isSolo}
 				<Heading level={2} text="Births" />
 			{:else}

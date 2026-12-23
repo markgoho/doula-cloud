@@ -4,9 +4,8 @@
 	import { fitLabel, fontOf, forgetMeasured } from '#lib/textFit.js';
 	import {
 		axisLabels,
-		dayShare,
+		barScale,
 		isHole,
-		segmentSpan,
 		segmentWords,
 		spanWords,
 		stretchKeyId,
@@ -24,8 +23,9 @@
 	 * The drawing is its own text equivalent: an ordered list of the same
 	 * segments, each with its words in full, so a screen reader hears what a
 	 * sighted reader sees. A hole is a button only when a way to fill it is
-	 * passed; a hole of a day or two is drawn at 44px, centered on its days,
-	 * so the drawing is the target.
+	 * passed; a hole of a day or two is drawn at 44px where the lane has the
+	 * room, so the drawing is the target, and `barScale` moves what is beside it
+	 * so that nothing is covered.
 	 *
 	 * On the On call page (#3669) a hole is worded as what pressing it does:
 	 * `fillLabel` names it ("Add a Doula"), a plus leads the words, and a hole
@@ -56,7 +56,6 @@
 
 	const SIDES_IN_REM = 2.25;
 	const PLUS = 24;
-	const HIT_TARGET = 44;
 	let scopeElement = $state<HTMLElement>();
 	let measure = $state.raw({ font: '', sides: SIDES_IN_REM * 16, width: 0 });
 	$effect(() => {
@@ -73,40 +72,20 @@
 		void document.fonts.ready.then(read);
 	});
 
-	const drawnWidth = (segment: BarSegment) => (segmentSpan(segment, from, to).width / 100) * laneWidth;
-	const isWidened = (segment: BarSegment | undefined) => segment !== undefined && isHole(segment) && drawnWidth(segment) < HIT_TARGET;
+	const scale = $derived(barScale(segments, from, to, laneWidth));
 
-	const isHidden = (segment: BarSegment | undefined) => segment !== undefined && !isHole(segment) && drawnWidth(segment) < HIT_TARGET / 2;
-	function leanOf(index: number): 'start' | 'end' | undefined {
-		if (laneWidth === 0 || !isWidened(segments[index])) return undefined;
-		const isBeforeHidden = isHidden(segments[index - 1]);
-		if (isBeforeHidden === isHidden(segments[index + 1])) return undefined;
-		return isBeforeHidden ? 'end' : 'start';
-	}
-	function overhang(index: number, side: 'start' | 'end'): number {
-		const segment = segments[index];
-		if (!segment || !isWidened(segment)) return 0;
-		const lean = leanOf(index);
-		if (lean === undefined) return HIT_TARGET / 2;
-		return lean === side ? HIT_TARGET - drawnWidth(segment) : 0;
-	}
-
-	function shownOf(index: number, span: { pad: number | undefined }, verb: string | undefined, said: string): string {
-		const segment = segments[index]!;
-		const isOnHole = isHole(segment);
-		let room = drawnWidth(segment);
-		room -= overhang(index - 1, 'end') + overhang(index + 1, 'start');
-		if (isOnHole) room = Math.max(room, HIT_TARGET) - (verb ? PLUS : 0);
-		room -= measure.sides;
+	function shownOf(segment: BarSegment, span: { width: number; pad: number | undefined }, verb: string | undefined, said: string): string {
+		let room = (span.width / 100) * laneWidth - measure.sides;
+		if (verb) room -= PLUS;
 		if (span.pad !== undefined) room -= (span.pad / 100) * laneWidth;
 		return fitLabel(isSolo || isHole(segment) ? [verb ?? said] : stretchNames(segment, segments), room, measure.font);
 	}
 	const drawn = $derived(
-		segments.map((segment, index) => {
+		segments.map((segment) => {
 			const span = spanOf(segment);
 			const said = segmentWords(segment, { isSolo, to });
 			const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined;
-			return { segment, span, said, verb, lean: leanOf(index), covered: overhang(index - 1, 'end'), shown: shownOf(index, span, verb, said.label) };
+			return { segment, span, said, verb, shown: shownOf(segment, span, verb, said.label) };
 		})
 	);
 	const PATTERNS = ['striped', 'dotted', 'barred', 'checked'] as const;
@@ -122,15 +101,12 @@
 	const patternOf = (segment: BarSegment, shown: string) => (shown === '' ? keys.find((key) => key.id === stretchKeyId(segment))?.pattern : undefined);
 	const hueOf = (hueId: string | undefined) => (hueId === undefined ? '' : hueOfPerson(hueId));
 	const labels = $derived(axisLabels(from, to, today));
-	const days = $derived(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
-	const pin = $derived(
-		due && due.day >= from && due.day <= to ? (dayShare(due.day, from, to) + 0.5 / days) * 100 : undefined
-	);
+	const pin = $derived(due && due.day >= from && due.day <= to ? scale.middleOf(due.day) : undefined);
 	const isLate = $derived(pin !== undefined && pin > 45);
 	const summary = $derived(due ? `${name}, ${due.label}` : name);
 
 	function spanOf(segment: BarSegment) {
-		const { left, width } = segmentSpan(segment, from, to);
+		const { left, width } = scale.spanOf(segment);
 		if (isPinOnly || pin === undefined || pin <= left || pin >= left + width) return { left, width, pad: undefined };
 		if (laneWidth === 0) return { left, width, pad: pin - left < 14 ? pin - left : undefined };
 		const words = fillLabel && isHole(segment) ? fillLabel(segment) : segmentWords(segment, { isSolo, to }).label;
@@ -139,7 +115,7 @@
 	}
 </script>
 
-<div class="scope" bind:clientWidth={laneWidth} bind:this={scopeElement}><div class="lane" role="group" aria-label={summary}>
+<div class="scope" bind:this={scopeElement}><div class="lane" role="group" aria-label={summary}>
 	{#if axis}
 		<div class="axis" aria-hidden="true">
 			{#each labels as label (label.day)}
@@ -148,15 +124,15 @@
 		</div>
 	{/if}
 	<div class="row" class:pin-only={isPinOnly}>
-	<ol class="bed">
-		{#each drawn as { segment, span, said, verb, lean, covered, shown } (segment.start)}
+	<ol class="bed" bind:clientWidth={laneWidth}>
+		{#each drawn as { segment, span, said, verb, shown } (segment.start)}
 			<li
-				class={['segment', hueOf(segment.hueId), patternOf(segment, shown), lean && `lean-${lean}`]}
+				class={['segment', hueOf(segment.hueId), patternOf(segment, shown)]}
 				class:hole={isHole(segment)}
 				class:narrow={shown === ''}
 				style:--left="{span.left}%"
 				style:--width="{span.width}%"
-				style:--pad-start={span.pad === undefined ? (covered > 0 ? `calc(${covered}px + var(--space-3))` : undefined) : `calc(${span.pad}% + var(--space-3))`}
+				style:--pad-start={span.pad === undefined ? undefined : `calc(${span.pad}% + var(--space-3))`}
 			>
 				{#if isHole(segment) && onFill}
 					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a hole is a stretch of the drawing that is itself the target, which the Button atom's own padding, minimum size and label cannot draw -->
@@ -369,10 +345,7 @@
 			white-space: nowrap;
 		}
 
-		/* A day or two of a hole is drawn at the width of a finger, centered on its days: the drawing is the target. */
 		.hole {
-			inline-size: max(var(--width), var(--hit-target-min));
-			inset-inline-start: max(0%, min(calc(var(--left) + (var(--width) - max(var(--width), var(--hit-target-min))) / 2), calc(100% - max(var(--width), var(--hit-target-min)))));
 			z-index: 1;
 			border-inline: 0;
 			--segment-bg: var(--color-warning-container);
@@ -398,17 +371,9 @@
 			cursor: pointer;
 		}
 
-		/* Beside a stretch the target would hide, it reaches the other way. */
-		.hole.lean-end {
-			inset-inline-start: min(var(--left), calc(100% - var(--hit-target-min)));
-		}
-
-		.hole.lean-start {
-			inset-inline-start: max(0%, calc(var(--left) + var(--width) - var(--hit-target-min)));
-		}
-
 		.hole.narrow button {
 			justify-content: center;
+			overflow: clip;
 		}
 
 		.hole button :global(svg) {

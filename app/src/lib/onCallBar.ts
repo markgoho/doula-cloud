@@ -159,18 +159,88 @@ function offsetOf(from: string, day: string): number {
 	return Math.round((Date.parse(day) - Date.parse(from)) / DAY_MS);
 }
 
-/**
-Where a day sits along the axis, as a share of its whole width.
-*/
-export function dayShare(day: string, from: string, to: string): number {
-	return offsetOf(from, day) / (offsetOf(from, to) + 1);
+const HIT_TARGET = 44;
+const SHORTEST_MARK = 12;
+const LEAST_KEPT = 1 / 3;
+
+interface Mark {
+	start: number;
+	days: number;
+	least: number;
 }
 
-export function segmentSpan(segment: Pick<BarSegment, 'start' | 'end'>, from: string, to: string): { left: number; width: number } {
+function marksOf(segments: readonly BarSegment[], from: string, total: number): Mark[] {
+	const marks: Mark[] = [];
+	let next = 0;
+	const blankUntil = (start: number) => {
+		if (start > next) marks.push({ start: next, days: start - next, least: SHORTEST_MARK });
+	};
+	for (const segment of segments) {
+		const start = offsetOf(from, segment.start);
+		const days = offsetOf(segment.start, segment.end) + 1;
+		blankUntil(start);
+		marks.push({ start, days, least: isHole(segment) ? HIT_TARGET : SHORTEST_MARK });
+		next = start + days;
+	}
+	blankUntil(total);
+	return marks;
+}
+
+const sumOf = (widths: readonly number[]) => widths.reduce((all, width) => all + width, 0);
+
+function leastWidths(marks: readonly Mark[], dayWidth: number, lane: number): number[] {
+	const kept = marks.map(({ days, least }) => Math.max(Math.min(days * dayWidth, least), days * dayWidth * LEAST_KEPT));
+	const extra = marks.map(({ days, least }, index) => Math.max(least - kept[index]!, Math.min(days * dayWidth, HIT_TARGET) - kept[index]!, 0));
+	const share = Math.min(1, (lane - sumOf(kept)) / Math.max(sumOf(extra), 1));
+	return kept.map((width, index) => width + extra[index]! * share);
+}
+
+/**
+Least squares, by pooling adjacent violators.
+*/
+function nearestRising(values: readonly number[]): number[] {
+	const pools: { sum: number; count: number }[] = [];
+	for (const value of values) {
+		let pool = { sum: value, count: 1 };
+		for (let last = pools.at(-1); last && last.sum / last.count > pool.sum / pool.count; last = pools.at(-1)) {
+			pools.pop();
+			pool = { sum: pool.sum + last.sum, count: pool.count + last.count };
+		}
+		pools.push(pool);
+	}
+	return pools.flatMap(({ sum, count }) => Array.from({ length: count }, () => sum / count));
+}
+
+export interface BarScale {
+	spanOf: (segment: Pick<BarSegment, 'start' | 'end'>) => { left: number; width: number };
+	middleOf: (day: string) => number;
+}
+
+/**
+Where each day is drawn on a lane this many pixels wide, in percent of it: at its true place, moved only as far as every stretch and gap needs to be seen and every gap to be pressed.
+*/
+export function barScale(segments: readonly BarSegment[], from: string, to: string, lane: number): BarScale {
 	const total = offsetOf(from, to) + 1;
+	const dayWidth = lane / total;
+	const marks = marksOf(segments, from, total);
+	const least = leastWidths(marks, dayWidth, lane);
+	const taken = least.map((_, index) => sumOf(least.slice(0, index)));
+	const spare = Math.max(lane - sumOf(least), 0);
+	const moved = nearestRising(marks.slice(1).map((mark, index) => mark.start * dayWidth - taken[index + 1]!));
+	const lefts = [0, ...moved.map((value, index) => Math.min(Math.max(value, 0), spare) + taken[index + 1]!), lane];
+	const placeOf = (offset: number) => {
+		if (lane === 0) return (offset / total) * 100;
+		const index = marks.findLastIndex((mark) => mark.start <= offset);
+		const { start, days } = marks[index]!;
+		const left = lefts[index]!;
+		return ((left + ((offset - start) / days) * (lefts[index + 1]! - left)) / lane) * 100;
+	};
 	return {
-		left: (offsetOf(from, segment.start) / total) * 100,
-		width: ((offsetOf(segment.start, segment.end) + 1) / total) * 100
+		spanOf: ({ start, end }) => {
+			const left = placeOf(offsetOf(from, start));
+			return { left, width: placeOf(offsetOf(from, end) + 1) - left };
+		},
+		middleOf: (day) => placeOf(offsetOf(from, day) + 0.5)
 	};
 }
 
