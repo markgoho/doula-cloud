@@ -73,14 +73,18 @@ const billedDay = `GREATEST((SELECT max((COALESCE(s.sent_at, s.created_at) AT TI
 	(SELECT max(f.mailed_on) FROM claim_paper_filings f
 	  WHERE f.claim_id = c.id AND NOT EXISTS (SELECT 1 FROM claim_paper_filings n WHERE n.corrects_id = f.id)))::text`
 
-// paymentDay is the day of the Claim's last remittance, whatever it paid.
+// paymentDay is the day of the Claim's last remittance, whatever it paid, one
+// on paper as a person typed it included.
 const paymentDay = `COALESCE(GREATEST(c.paid_on, (SELECT max(` + claimmoney.PaymentDay + `)
-	  FROM claim_payments p WHERE p.claim_id = c.id))::text, '')`
+	  FROM claim_payments p WHERE p.claim_id = c.id),
+	(SELECT max(a.answered_on) FROM claim_payer_answers a WHERE a.claim_id = c.id AND a.given_by = 'paper'
+	  AND NOT EXISTS (SELECT 1 FROM claim_payer_answers n WHERE n.version_id = a.version_id AND n.given_by = 'paper' AND (n.recorded_at, n.id) > (a.recorded_at, a.id))))::text, '')`
 
 // decided is whether the payer has finished with the Claim: it paid, said it
 // pays nothing, reversed the Claim, took its withdrawal, or rejected the
 // newest version it was sent.
 const decided = `(c.paid_on IS NOT NULL
+	OR EXISTS (SELECT 1 FROM claim_payer_answers a WHERE a.claim_id = c.id AND a.given_by = 'paper')
 	OR EXISTS (SELECT 1 FROM claim_payments p JOIN claim_versions pv ON pv.id = p.version_id WHERE p.claim_id = c.id
 	            AND (p.status_code = '22' OR pv.frequency_code = '8' OR (p.paid_cents = 0 AND p.status_code IN ('1', '2', '3', '4'))))
 	OR EXISTS (SELECT 1 FROM claim_acknowledgments a JOIN claim_versions w ON w.id = a.version_id

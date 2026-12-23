@@ -195,7 +195,7 @@ func TestMailings_ACorrectionIsHeldToTheSameChecks(t *testing.T) {
 	for name, change := range map[string]func(*claim.MailingRequest){
 		"the other mailing's day":    func(r *claim.MailingRequest) { r.MailedOn = mailedDay },
 		"a day to come":              func(r *claim.MailingRequest) { r.MailedOn = "2027-06-19" },
-		"no day":                     func(r *claim.MailingRequest) { r.MailedOn = "" },
+		caseNoDay:                    func(r *claim.MailingRequest) { r.MailedOn = "" },
 		"a day before the care":      func(r *claim.MailingRequest) { r.DelayEndedOn, r.MailedOn = earlyVisitDay, "2027-03-09" },
 		"a reason DoulaCloud sends":  func(r *claim.MailingRequest) { r.DelayReason = codeEligibility },
 		"a delay that ended too far": func(r *claim.MailingRequest) { r.DelayEndedOn = "2027-05-01" },

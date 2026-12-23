@@ -218,7 +218,7 @@ export const spokenDenied: ClaimDraft = {
 		canCheckStatus: true
 	},
 	spokenAnswers: [
-		{ answer: 'denied', spokeTo: 'Dana at the call center', answeredOn: '2027-03-21', reference: 'CALL-778', recordedByName: longDoula, recordedOn: '2027-03-22', replaced: false }
+		{ givenBy: 'phone', answer: 'denied', spokeTo: 'Dana at the call center', answeredOn: '2027-03-21', reference: 'CALL-778', recordedByName: longDoula, recordedOn: '2027-03-22', replaced: false }
 	]
 };
 
@@ -226,9 +226,9 @@ export const spokenReplaced: ClaimDraft = {
 	...paidInPart,
 	claimStatus: { ...paidInPart.claimStatus, canVoid: true, label: 'Paid in part ($0.00 of $84.37)', paidCents: 0 },
 	spokenAnswers: [
-		{ answer: 'paid_at_zero', spokeTo: 'Lee', answeredOn: '2027-03-24', recordedByName: longDoula, recordedOn: '2027-03-24', replaced: true, sentSince: { on: '2027-03-25', status: 'Finalized: Paid at zero' } },
-		{ answer: 'denied', spokeTo: 'Dana', answeredOn: '2027-03-22', recordedByName: longDoula, recordedOn: '2027-03-22', replaced: true },
-		{ answer: 'denied', spokeTo: 'Dana', answeredOn: '2027-03-21', recordedByName: longDoula, recordedOn: '2027-03-21', replaced: true, sentSince: { on: '2027-03-22', paidCents: 0 } }
+		{ givenBy: 'phone', answer: 'paid_at_zero', spokeTo: 'Lee', answeredOn: '2027-03-24', recordedByName: longDoula, recordedOn: '2027-03-24', replaced: true, sentSince: { on: '2027-03-25', status: 'Finalized: Paid at zero' } },
+		{ givenBy: 'phone', answer: 'denied', spokeTo: 'Dana', answeredOn: '2027-03-22', recordedByName: longDoula, recordedOn: '2027-03-22', replaced: true },
+		{ givenBy: 'phone', answer: 'denied', spokeTo: 'Dana', answeredOn: '2027-03-21', recordedByName: longDoula, recordedOn: '2027-03-21', replaced: true, sentSince: { on: '2027-03-22', paidCents: 0 } }
 	]
 };
 
@@ -399,7 +399,14 @@ export const lateDraft: ClaimDraft = {
 			mailTo: [
 				'eMedNY, PO Box 4601, Rensselaer, NY 12144-4601',
 				'Priority or expedited: eMedNY, 327 Columbia Turnpike, Attn: Box 4601, Rensselaer, NY 12144'
-			]
+			],
+			answer: {
+				form: 'Default ETIN Selection Form, EMEDNY-401103',
+				formUrl: 'https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/401103_ETINDFLT_Default_ETIN_Selection_Form.pdf',
+				names: 'The ETIN on your Certification Statement, once it is enrolled for remittances',
+				sendTo: ['eMedNY, Attn: Provider Enrollment Support, PO Box 4614, Rensselaer, NY 12144', 'Fax 518-257-4632'],
+				source: 'https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/401103_ETINDFLT_Default_ETIN_Selection_Form.pdf'
+			}
 		}
 	}
 };
@@ -509,6 +516,38 @@ export const reviewAllowed: ClaimDraft = {
 		since: undefined,
 		reason: "The payer's letter is dated Apr 20, 2029. The payer's remittance will say what it pays."
 	}
+};
+
+export const awaitingPaper: ClaimDraft = { ...mailed, claimStatus: { ...mailed.claimStatus, paperAnswer: { from: '2027-06-15', tooLate: 'Denied as over two years old, edit 01292' } } };
+
+export const paidOnPaper: ClaimDraft = {
+	...mailed,
+	claimStatus: {
+		canVoid: false,
+		state: 'paid_in_part',
+		label: 'Paid in part ($50.00 of $84.37)',
+		reason: 'The payer paid $50.00 on Jun 25, 2027.',
+		expectedCents: 8437,
+		paidCents: 5000,
+		paperAnswer: { from: '2027-06-15', again: true }
+	},
+	spokenAnswers: [
+		{ givenBy: 'paper', answer: 'paid', paidCents: 5000, spokeTo: '', answeredOn: '2027-06-25', recordedByName: longDoula, recordedOn: '2027-07-01', replaced: false },
+		{ givenBy: 'paper', answer: 'denied', reason: 'Edit 00131, provider not approved for service', spokeTo: '', answeredOn: '2027-06-25', recordedByName: longDoula, recordedOn: '2027-06-30', replaced: true }
+	]
+};
+
+export const deniedOnPaper: ClaimDraft = {
+	...paidOnPaper,
+	claimStatus: {
+		canVoid: false,
+		state: 'not_paid',
+		label: 'Not paid',
+		reason: 'The payer denied this Claim on Jun 25, 2027: Edit 00131, provider not approved for service.',
+		expectedCents: 8437,
+		paperAnswer: { from: '2027-06-15', again: true }
+	},
+	spokenAnswers: [{ ...paidOnPaper.spokenAnswers![1]!, replaced: false }]
 };
 
 export const fixture: RouteFixture<RouteParameters> = {

@@ -213,9 +213,11 @@ func correctedAnswer(ctx context.Context, tx *sql.Tx, practiceID, versionID stri
 	}
 	var on string
 	err = tx.QueryRowContext(ctx,
-		`SELECT (`+claimmoney.PaymentDay+`)::text FROM claim_payments p
-		  WHERE p.version_id = (SELECT corrects_version_id FROM claim_versions WHERE id = $1)
-		  ORDER BY p.received_at DESC, p.id DESC LIMIT 1`, versionID, zone.String()).Scan(&on)
+		`SELECT answer.day::text FROM claim_versions v JOIN LATERAL (
+		   SELECT `+claimmoney.PaymentDay+` AS day, p.received_at AS at, p.id FROM claim_payments p WHERE p.version_id = v.corrects_version_id
+		   UNION ALL
+		   SELECT a.answered_on, a.recorded_at, a.id FROM claim_payer_answers a WHERE a.version_id = v.corrects_version_id AND `+paperStands+`) answer ON true
+		  WHERE v.id = $1 ORDER BY answer.at DESC, answer.id DESC LIMIT 1`, versionID, zone.String()).Scan(&on)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
@@ -246,7 +248,8 @@ SELECT EXISTS (
    WHERE v.claim_id = $1
      AND (p.adjustments @> jsonb_build_array(jsonb_build_object('code', $2::text))
           OR EXISTS (SELECT 1 FROM claim_payment_lines pl
-                      WHERE pl.payment_id = p.id AND pl.adjustments @> jsonb_build_array(jsonb_build_object('code', $2::text)))))`
+                      WHERE pl.payment_id = p.id AND pl.adjustments @> jsonb_build_array(jsonb_build_object('code', $2::text)))))
+    OR EXISTS (SELECT 1 FROM claim_payer_answers a WHERE a.claim_id = $1 AND a.answer = 'denied_too_late' AND ` + paperStands + `)`
 
 const sentBefore = `
 SELECT EXISTS (
@@ -446,6 +449,7 @@ func reviewOf(payer payerrates.Payer, lines []Line, today string, got returned) 
 	}
 	review := &Review{Name: route.Name, For: route.For, Needs: route.Needs, Days: route.Days, SendTo: route.SendTo, Form: route.Form, FormURL: route.FormURL}
 	deniedAsOver := payer.LateClaims != nil && slices.ContainsFunc(got.adjustments, func(a adjustment) bool { return a.Code == payer.LateClaims.TimelinessCode })
+	deniedAsOver = deniedAsOver || (got.paper != nil && got.paper.answer == AnswerDeniedTooLate)
 	if day, err := time.Parse(time.DateOnly, got.paidOn); err == nil && got.paidOn > final && deniedAsOver {
 		review.RequestBy = day.AddDate(0, 0, route.Days).Format(time.DateOnly)
 		review.deniedOn, review.lastDay = got.paidOn, review.RequestBy

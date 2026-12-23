@@ -40,6 +40,7 @@ export type {
 	ClaimMailingQuestion,
 	ClaimMailingRecord,
 	ClaimNextPayer,
+	ClaimPaperQuestion,
 	ClaimProblem,
 	ClaimRemovable,
 	ClaimStanding,
@@ -140,6 +141,7 @@ const MAILED_AGAIN = 'POST /api/practices/{practiceId}/engagements/{engagementId
 const CORRECT_MAILING = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailings/{mailingId}/correct' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
 const PAYER_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/payer-answer' as const;
+const PAPER_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/paper-answer' as const;
 const REVIEW_REQUEST = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/review-request' as const;
 const REVIEW_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/review-answer' as const;
 const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer' as const;
@@ -329,6 +331,17 @@ export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper,
 	];
 }
 
+/**
+The form that brings the answers to paper Claims into DoulaCloud, which a Practice files once.
+*/
+export function paperRemittanceRows({ answer }: ClaimLatePaper): { label: string; value: string }[] {
+	return [
+		{ label: 'Form, sent once', value: answer.form },
+		{ label: 'Default ETIN on the form', value: answer.names },
+		...answer.sendTo.map((address, index) => ({ label: index === 0 ? 'Send to' : 'Or', value: address }))
+	];
+}
+
 export async function withdrawClaim(reference: ClaimReference, reason: string): Promise<ClaimResult> {
 	return change(VOID, reference, asJson({ reason }));
 }
@@ -342,7 +355,28 @@ export interface ClaimPayerAnswerRequest {
 	reference: string;
 }
 
-export const spokenAnswerWords: Record<PayerAnswer, string> = { denied: 'Denied', paid_at_zero: 'Paid at $0.00' };
+export const spokenAnswerWords: Record<PayerAnswer, string> = {
+	denied: 'Denied',
+	paid_at_zero: 'Paid at $0.00',
+	paid: 'Paid',
+	denied_too_late: 'Denied, past the last day this care could be paid for'
+};
+
+export interface ClaimPaperAnswer {
+	answer: PayerAnswer;
+	answeredOn: string;
+	paidCents?: number;
+	reason?: string;
+}
+
+/**
+What a paper remittance says about a mailed Claim. It stands until the payer sends an answer to DoulaCloud.
+*/
+export async function recordPaperAnswer(reference: ClaimReference, said: ClaimPaperAnswer): Promise<ClaimDraft> {
+	const response = await apiFetchWithSession(...routeRequest(PAPER_ANSWER, reference, asJson(said)));
+	if (!response.ok) throw await refusalError(response);
+	return readRoute(PAPER_ANSWER, response);
+}
 
 export async function recordPayerAnswer(reference: ClaimReference, said: ClaimPayerAnswerRequest): Promise<ClaimDraft> {
 	const response = await apiFetchWithSession(...routeRequest(PAYER_ANSWER, reference, asJson(said)));
@@ -383,7 +417,7 @@ export const reviewForms = {
 	},
 	'review-answer': {
 		summary: 'Record what the review answered',
-		again: 'Correct the answer',
+		again: 'Record the answer again',
 		dayField: 'answeredOn',
 		dayLabel: 'Date on the letter',
 		dayMissing: 'Enter the date on the letter',
@@ -414,9 +448,9 @@ export function reviewStepRows({ step, on, sentBy, recordedByName, recordedOn }:
 	];
 }
 
-function replacedBy({ replaced, sentSince }: ClaimSpokenAnswer): { label: string; value: string }[] {
+function replacedBy({ givenBy, replaced, sentSince }: ClaimSpokenAnswer): { label: string; value: string }[] {
 	if (!replaced) return [];
-	if (!sentSince) return [{ label: 'Replaced by', value: 'A later call' }];
+	if (!sentSince) return [{ label: 'Replaced by', value: givenBy === 'paper' ? 'A later entry' : 'A later call' }];
 	const day = formatCalendarDay(sentSince.on);
 	return sentSince.paidCents === undefined
 		? [{ label: 'Replaced by status answer', value: sentSince.status ? `${sentSince.status}, ${day}` : day }]
@@ -424,15 +458,23 @@ function replacedBy({ replaced, sentSince }: ClaimSpokenAnswer): { label: string
 }
 
 /**
-What a Staff member wrote down from a call, never shown as an answer the payer sent.
+What a Staff member wrote down from a call or a paper remittance, never shown as an answer the payer sent.
 */
 export function spokenAnswerRows(said: ClaimSpokenAnswer): { label: string; value: string }[] {
+	const recorded = [{ label: 'Recorded by', value: `${said.recordedByName}, ${formatCalendarDay(said.recordedOn)}` }, ...replacedBy(said)];
+	if (said.givenBy === 'paper') {
+		return [
+			{ label: 'Payer said on paper', value: said.paidCents === undefined ? spokenAnswerWords[said.answer] : `${formatMoney(said.paidCents, 'usd')} paid` },
+			...(said.reason ? [{ label: 'Reason', value: said.reason }] : []),
+			{ label: 'Date on the remittance', value: formatCalendarDay(said.answeredOn) },
+			...recorded
+		];
+	}
 	return [
 		{ label: 'Payer said by phone', value: spokenAnswerWords[said.answer] },
 		said.spokeTo ? { label: 'Spoke to', value: `${said.spokeTo}, ${formatCalendarDay(said.answeredOn)}` } : { label: 'Called', value: formatCalendarDay(said.answeredOn) },
 		...(said.reference ? [{ label: 'Call reference', value: said.reference }] : []),
-		{ label: 'Recorded by', value: `${said.recordedByName}, ${formatCalendarDay(said.recordedOn)}` },
-		...replacedBy(said)
+		...recorded
 	];
 }
 

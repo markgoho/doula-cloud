@@ -7,6 +7,7 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
+	import RecordPaperAnswer from './RecordPaperAnswer.svelte';
 	import RecordReview from './RecordReview.svelte';
 	import RecordPayerAnswer from './RecordPayerAnswer.svelte';
 	import VoidClaim from './VoidClaim.svelte';
@@ -136,6 +137,11 @@
 	{#if standing.canRecordAnswer}
 		{#key claim.spokenAnswers?.length}
 			<RecordPayerAnswer {reference} {onChange} />
+		{/key}
+	{/if}
+	{#if standing.paperAnswer}
+		{#key claim.spokenAnswers?.length}
+			<RecordPaperAnswer question={standing.paperAnswer} {reference} {onChange} />
 		{/key}
 	{/if}
 	{#if standing.canVoid}

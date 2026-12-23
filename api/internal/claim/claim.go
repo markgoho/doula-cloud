@@ -211,7 +211,8 @@ type View struct {
 	// RefusedWithdrawals are the withdrawals the payer did not accept, newest
 	// first. The Claim stands on the version before them (#4146).
 	RefusedWithdrawals []RefusedWithdrawal `json:"refusedWithdrawals,omitempty"`
-	// SpokenAnswers are what the payer said by phone, newest first (#3929).
+	// SpokenAnswers are what the payer said by phone (#3929) or on paper
+	// (#4234), as a person typed it, newest first.
 	SpokenAnswers []SpokenAnswer `json:"spokenAnswers,omitempty"`
 	// ReviewSteps are what a person recorded about the payer's review of the
 	// Claim, newest first (#4233).

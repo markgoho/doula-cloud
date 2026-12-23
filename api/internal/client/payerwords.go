@@ -18,8 +18,8 @@ var payerWordErasures = []string{
 	  WHERE claim_id = ANY (string_to_array($1, ',')::uuid[]) AND messages <> without_payer_words(messages)`,
 	`UPDATE claim_status_checks SET category = NULL, status = NULL
 	  WHERE claim_id = ANY (string_to_array($1, ',')::uuid[]) AND (category IS NOT NULL OR status IS NOT NULL)`,
-	`UPDATE claim_payer_answers SET spoke_to = NULL, call_reference = NULL
-	  WHERE claim_id = ANY (string_to_array($1, ',')::uuid[]) AND (spoke_to IS NOT NULL OR call_reference IS NOT NULL)`,
+	`UPDATE claim_payer_answers SET spoke_to = NULL, call_reference = NULL, denial_reason = NULL
+	  WHERE claim_id = ANY (string_to_array($1, ',')::uuid[]) AND (spoke_to IS NOT NULL OR call_reference IS NOT NULL OR denial_reason IS NOT NULL)`,
 	`UPDATE claim_payments SET adjustments = without_payer_words(adjustments)
 	  WHERE claim_id = ANY (string_to_array($1, ',')::uuid[]) AND adjustments <> without_payer_words(adjustments)`,
 	`UPDATE claim_payment_lines SET adjustments = without_payer_words(adjustments)

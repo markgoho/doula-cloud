@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 80 | 53 | 1 | 26 | 0 | 0 |
+| New York fee-for-service | 82 | 54 | 1 | 27 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 21 | 15 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **242** | **159** | **1** | **71** | **11** | **15** |
+| **All** | **244** | **160** | **1** | **72** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 122 of 205.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 123 of 207.
 
 <!-- end -->
 
@@ -85,6 +85,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N40b | A statement must also cover the date of service of a Claim, a correction or a Claim sent again. A withdrawal and a status check are not held to it | It is the strict reading: it holds back a Claim the edit is described as refusing, says which day is not covered, and never sends one on a guess. Asked in Q-EMED-7. | 2027-03-31 |
 | N42 | A contractor's work is billed through the group like an employee's | The manual takes a "member" with a written agreement and does not ask for employment. Whether a contractor is one is the open question in "A contractor in a group". Asked in Q-DOH-1. | 2027-03-31 |
 | N44a | A written recommendation counts when it was signed on or before the first Visit of the pregnancy, under New York Medicaid, that no standing order covers. One recommendation covers one pregnancy and the year after it, and the one recorded last stands | Read strictly, a Client in care when an order ends could never be billed for again, which the manual does not say. A recommendation signed after an uncovered Visit stops every such line, so none is sent on a guess. Asked in Q-DOH-7. | 2027-03-31 |
+| N46f | The answer to a claim on paper comes with a Practice's electronic remittances only once the Practice has filed the Default ETIN Selection Form. The remittance enrollment through Stedi does not do it | Filing the form twice changes nothing, since a provider has one default ETIN. A Practice that does not file it gets the answer on paper and can enter it. | 2027-03-31 |
 | N46d | A mailed Claim is counted from the day the Practice mailed it, on or after the last Visit and the day the delay ended and within the reason's days. One mailed by its last day can be recorded after that day | It only records what the Practice already did, and the screen states the stricter rule. A claim that arrives late is denied by the payer, and the Claim then shows that. | 2027-03-31 |
 | N46e | A mailed Claim the payer has not answered can be mailed again under the same number, within the reason's days and before the Claim's last day, and its standing counts from the newest mailing. It uses no resubmission | It only records what the Practice already did, and holds it to the stricter reading. If both arrive, the payer decides one and denies the other as a duplicate, and either answer finds the Claim by its number. | 2027-03-31 |
 | N51 | What counts as one of the two | Counting an adjustment is the strict reading: it can stop a try the payer would still take, and never sends one it would not. Asked in Q-EMED-5. | 2027-03-31 |
@@ -215,6 +216,8 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N46 | After 90 days a Claim or a correction goes only with a delay reason code the sender chose, and that reason has its own days: 30 for 1, 2, 3, 4, 7, 8 and 15, 60 for 9 and 11 | rates.json, claim/late.go | [GB], [DF], [TG] | "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code."; "It is the provider's responsibility to determine and report the appropriate delay reason code." | quoted | data | Was wrong until [#3864](https://github.com/markgoho/doula-cloud/issues/3864). 1 is for a first claim only, 9 is "invalid for adjustments" and not for a claim denied for lateness. 2, 3, 7, 11 and 15 go on paper (N46a, N46b, N46c); 5, 6 and 10 do not fit a doula's claim. "If none of the acceptable delay reasons apply, the claim is not payable." Q-EMED-9 |
 | N46a | A professional claim over 90 days old with delay reason 2, 3, 11 or 15 goes on paper, never electronically | claim/mailing.go, claim/late.go | [ED-23], [ED-3], [ED-11], [ED-15], [DF] | "Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 2 “Litigation”, cannot be electronically submitted and must be on paper claim forms"; "Effective 2/15/2018, All claims (except clinic and inpatient) with dates of service over 90 days old, submitted with Delay Reason 3 “Authorization Delay” cannot be electronically submitted"; "Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 11 “Other” cannot be electronically submitted"; "Effective June 1, 2023, claims with dates of service over 90 days old, submitted with Delay Reason 15 “Natural Disaster”, cannot be electronically submitted" | quoted | data | Read 2026-12-23 for [#4040](https://github.com/markgoho/doula-cloud/issues/4040). [DF] says the same of professional claims: "delay reason code 11, for professional claims only, are required to be billed on paper." 11 D and E do not fit a doula's claim. DoulaCloud sends nothing: it shows what to mail and records who mailed it and when. Q-EMED-8 was answered by these notices, not by a call |
 | N46b | A claim on paper uses form 150003 with its own Delay Reason Code Form, one box marked, and goes to PO Box 4601. The Claim's number goes in field 32, and a correction has X in box A with the paid claim's number | claim/mailing.go | [GP837], [FOD-7001], [GB], [BG] | "must use the New York State eMedNY-150003"; "Attach an eMedNY Delay Reason Code form to each claim form directly behind the claim form and before any supporting documents"; "Please select ONLY one"; "This field can accommodate up to 20 alphanumeric characters and will be returned on the Remittance Advice."; "If submitting an adjustment (replacement) to a previously paid claim, enter ‘X’ in the ‘A’ box." | quoted | data | The form comes from the call center, 1-800-343-9000. [GP837]: "Providers who have a valid ETIN for the submission of electronic claims do not need an additional ETIN for paper submissions." The Certification Statement still has to be on file, so a lapsed one holds a mailing too |
+| N46f | The answer to a claim on paper comes with a Practice's electronic remittances only once the Practice has filed the Default ETIN Selection Form. The remittance enrollment through Stedi does not do it | claim/mailing.go | [TPG] §2.2.2 and §7.2.1, [DEF-ETIN] | "Medicare Crossover claims and paper claims come to eMedNY without an ETIN for remit routing. In order to route the remits for these claims, providers must have a designated Default ETIN"; "You must select a default ETIN to identify where remittances for these types of claims are to be routed"; "You can only have ONE default ETIN per MMIS/NPI."; "You must complete a certification statement for the ETIN entered"; "Have the ETIN entered on this form set up for PDF or Electronic Remittances." | inferred | data | That paper claims need a default ETIN, and the form that sets it, are quoted. That the enrollment does not set it is read from two documents that disagree: [TPG] speaks of a "default ETIN option" on the Electronic Remittance Request Form, and that form, EMEDNY-700201 of November 2023, has no such field. No eMedNY or Stedi page says what Stedi's enrollment selects. The ETIN to name is the one on the Certification Statement, since the form takes no other, and it has to be set up for remittances first. The form takes "UP TO 14 BUSINESS DAYS". Q-STEDI-3. Built by [#4234](https://github.com/markgoho/doula-cloud/issues/4234) |
+| N46g | An answer that came on a paper remittance is typed by a person. The days to correct a denied Claim or ask for the review run from the date on it, and edit 01292 is the denial the review needs. Anything the payer sends electronically stands in its place | claim/paperanswer.go | [FOD-7000], [GB] | "On Paper Remits: Edit 01292"; "within 60 days of the date on the remittance advice" | quoted | data | What was typed is kept apart from what the payer sent and never becomes a payment record. A payment typed this way does not open a correction or a withdrawal, which name the payer's own claim number |
 | N46c | Delay reason 7 goes on paper with the other payer's explanation of benefits, within 30 days of that payer's decision | claim/mailing.go | [ED-7], [GB], [TG] | "Delay reason 7 is not valid when NY Medicaid is the primary payer for a service."; "with paper claims, include an Explanation of Medical Benefits"; "If billed on paper supply the primary EOMB." | quoted | data | eMedNY takes 7 electronically, from a claim that names the other payer and what it paid. DoulaCloud sends every Claim with Medicaid as the only payer, so 7 on one would be untrue. [BG] p. 9: "Providers of doula services are not required to bill other insurance or Medicare before Medicaid." Decided on [#4040](https://github.com/markgoho/doula-cloud/issues/4040) |
 | N46d | A mailed Claim is counted from the day the Practice mailed it, on or after the last Visit and the day the delay ended and within the reason's days. One mailed by its last day can be recorded after that day | claim/mailing.go, claim/mailings.go | [540.6](a)(4) | "upon its receipt by the department or its fiscal agent" | inferred | generic | The regulation counts the day the claim arrives, which nobody here can see. The screen says it must arrive within the days, and the record keeps the day it was mailed. Every check is made as of that day, whenever it is recorded: the payer's days, the Claim's Problems and the Certification Statements ([#4232](https://github.com/markgoho/doula-cloud/issues/4232)) |
 | N46e | A mailed Claim the payer has not answered can be mailed again under the same number, within the reason's days and before the Claim's last day, and its standing counts from the newest mailing. It uses no resubmission | claim/mailings.go | [GB] | "If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days of the date of notification" | inferred | generic | The words are about a claim the payer answered. No source read says what to do about a paper claim that never got an answer, so a second mailing is held to the same days as the first. Q-EMED-17 |
@@ -522,14 +525,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 21 | 44 | 15 |
+| New York fee-for-service | 21 | 46 | 15 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 20 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **88** | **139** | **15** |
+| **All** | **88** | **141** | **15** |
 
 <!-- end -->
 
@@ -631,6 +634,7 @@ Support, from the Practice-facing Stedi account.
 
 - **Q-STEDI-1** (M12): "Is each of these the id for the plan's New York Medicaid Managed Care members, for claims and for eligibility: CDPHP 141641028, Excellus 10323, Fidelis Care 11315, Healthfirst 80141, HIP 55247, Independent Health 95308, MetroPlusHealth 13265, Molina 16146, UnitedHealthcare 87726? The payer list names no Medicaid program for them."
 - **Q-STEDI-2** (E3, E6, E7, E8, E9, S7, S9, S11): "Which AAA reject reasons mean the member was not found, and which mean try again? How do the New York plans spell their names in a 271? Does New York Medicaid answer any service type for doula care? Is the trace number on the remittance always the one on the deposit? Which 277CA categories mean the claim was refused? Is `insuranceType` `MEDICAID` right for a Medicaid Managed Care plan?"
+- **Q-STEDI-3** (N46f): "When you enroll a New York Medicaid provider for remittances, does the enrollment make your ETIN the provider's Default ETIN at eMedNY, so the answers to paper claims come on the 835 too? Or does the provider have to file the Default ETIN Selection Form, EMEDNY-401103, naming your ETIN?"
 
 ### State Medicaid agencies
 
@@ -734,6 +738,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **FOD-7000**: eMedNY, [Submitting Claims over Two Years Old](https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7000_Subm_Claims_over_2_Years_Old_7-15-11.pdf), the review form; it takes requests by fax and email, so it is later than the date in its address
 - **2YR-2025**: eMedNY, [Fax and email for two-year waiver requests](https://www.emedny.org/Listserv/eMedNYGeneralUpdates/twoyearwaiver_-_6-5-25.pdf), June 5, 2025: requests must be received within 60 days of the date on the remittance advice
 - **PPCF-2026**: eMedNY, [New form for pending claims and two-year waiver requests](https://www.emedny.org/Listserv/eMedNYGeneralUpdates/newFormPayerCommRequest_-_6-4-26.pdf), June 4, 2026: from July 1, 2026 a request goes with the Provider-Payer Communications Form, and the answer is a letter
+- **DEF-ETIN**: eMedNY, [Default ETIN Selection Form](https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/401103_ETINDFLT_Default_ETIN_Selection_Form.pdf), EMEDNY-401103, December 2023
 - **FOD-7001**: eMedNY, [Submitting Claims over 90 Days from Date of Service](https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7001_Sub_Claims_Over_90_days_Old.pdf), February 19, 2026: the 90 days are calendar days, and the code goes in CLM20
 - **ED-23**: eMedNY, [Claims submitted with Delay Reason 2 or Delay Reason 3](https://www.emedny.org/listserv/PDN/Private_Duty_Nursing_Attn_Prof_Dental_Prov_Claims_Delay_Reason2_Reason3_12-05-13.pdf), December 5, 2013
 - **ED-3**: eMedNY, [Claims Submitted with Delay Reason 3](https://www.emedny.org/listserv/eMedNYGeneralUpdates/Important_Claims_Submitted_with_Delay_Reason_3_-_2-13-18.pdf), February 13, 2018
@@ -797,6 +802,7 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [FOD-7000]: https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7000_Subm_Claims_over_2_Years_Old_7-15-11.pdf
 [2YR-2025]: https://www.emedny.org/Listserv/eMedNYGeneralUpdates/twoyearwaiver_-_6-5-25.pdf
 [PPCF-2026]: https://www.emedny.org/Listserv/eMedNYGeneralUpdates/newFormPayerCommRequest_-_6-4-26.pdf
+[DEF-ETIN]: https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/401103_ETINDFLT_Default_ETIN_Selection_Form.pdf
 [FOD-7001]: https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7001_Sub_Claims_Over_90_days_Old.pdf
 [ED-23]: https://www.emedny.org/listserv/PDN/Private_Duty_Nursing_Attn_Prof_Dental_Prov_Claims_Delay_Reason2_Reason3_12-05-13.pdf
 [ED-3]: https://www.emedny.org/listserv/eMedNYGeneralUpdates/Important_Claims_Submitted_with_Delay_Reason_3_-_2-13-18.pdf

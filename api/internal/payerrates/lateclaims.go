@@ -75,6 +75,19 @@ type PaperClaim struct {
 	AccountField string   `json:"accountField"`
 	MailTo       []string `json:"mailTo"`
 	Source       string   `json:"source"`
+	// Answer is what a Practice files so that the answer to a claim on paper
+	// comes with its electronic remittances.
+	Answer PaperRemittance `json:"answer"`
+}
+
+// PaperRemittance is the form that sends the answers to paper claims to one
+// electronic address, filed once.
+type PaperRemittance struct {
+	Form    string   `json:"form"`
+	FormURL string   `json:"formUrl"`
+	Names   string   `json:"names"`
+	SendTo  []string `json:"sendTo"`
+	Source  string   `json:"source"`
 }
 
 // LateReview is where a person asks a payer to pay a claim past its final
@@ -90,6 +103,9 @@ type LateReview struct {
 	// Form is what goes with the request, and FormURL where the payer keeps it.
 	Form    string `json:"form"`
 	FormURL string `json:"formUrl"`
+	// PaperDenial is how the payer's paper remittance names the denial that
+	// comes first.
+	PaperDenial string `json:"paperDenial"`
 	// Causes are the two the payer considers, one of which the sender states
 	// for a Claim sent only to be denied. SendDays is how long after its date
 	// that Claim may go (#4041).
@@ -125,7 +141,7 @@ func (r *LateReview) SendBy(on string) (string, bool) {
 }
 
 func (r *LateReview) valid() bool {
-	return r.Name != "" && r.For != "" && r.Needs != "" && r.Days > 0 && len(r.SendTo) > 0 && r.Form != "" && r.FormURL != "" && r.SendDays > 0 && len(r.Causes) > 0 &&
+	return r.Name != "" && r.For != "" && r.Needs != "" && r.Days > 0 && len(r.SendTo) > 0 && r.Form != "" && r.FormURL != "" && r.PaperDenial != "" && r.SendDays > 0 && len(r.Causes) > 0 &&
 		!slices.ContainsFunc(r.Causes, func(c LateCause) bool { return c.Code == "" || c.Label == "" || c.DateLabel == "" })
 }
 
@@ -164,7 +180,8 @@ func (l *LateClaims) OnPaper(code string, isCorrection bool) (DelayReason, bool)
 }
 
 func (p *PaperClaim) valid() bool {
-	return p != nil && p.Form != "" && p.OrderFrom != "" && p.Cover != "" && p.CoverURL != "" && p.AccountField != "" && len(p.MailTo) > 0
+	return p != nil && p.Form != "" && p.OrderFrom != "" && p.Cover != "" && p.CoverURL != "" && p.AccountField != "" && len(p.MailTo) > 0 &&
+		p.Answer.Form != "" && p.Answer.FormURL != "" && p.Answer.Names != "" && len(p.Answer.SendTo) > 0
 }
 
 func (r DelayReason) valid() bool {
@@ -188,7 +205,7 @@ func (p Payer) validateLateClaims(listed func(string) bool) string {
 			if !r.valid() || !listed(r.Source) {
 				return "lateClaims reason " + r.Code + " is not one a Claim can be checked against, or cites a source the payer does not list"
 			}
-			if r.Send == LatePaper && (!l.Paper.valid() || !listed(l.Paper.Source)) {
+			if r.Send == LatePaper && (!l.Paper.valid() || !listed(l.Paper.Source) || !listed(l.Paper.Answer.Source)) {
 				return "lateClaims has a paper reason and no paper form, address or source the payer lists"
 			}
 		}

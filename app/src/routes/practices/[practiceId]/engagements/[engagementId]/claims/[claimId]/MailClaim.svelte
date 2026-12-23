@@ -5,7 +5,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
-	import { mailingRows, type ClaimDraft, type ClaimLateReason } from '../claim.js';
+	import { mailingRows, paperRemittanceRows, type ClaimDraft, type ClaimLateReason } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
@@ -33,6 +33,11 @@
 	<SummaryList rows={mailingRows(claim.patientControlNumber, paper, reason, arrives)} />
 	<div>
 		<Link href={paper.coverUrl} label="Open the {paper.cover}" />
+	</div>
+	<Heading level={3} variant="card" text="To get the payer's answer in DoulaCloud" />
+	<SummaryList rows={paperRemittanceRows(paper)} />
+	<div>
+		<Link href={paper.answer.formUrl} label="Open the {paper.answer.form}" />
 	</div>
 	<LabeledField id="claim-mailed-on" label="Day you mailed it" {error}>
 		{#snippet children(control)}

@@ -380,6 +380,7 @@ var catalog = map[string]Kind{
 	string(ActionClaimCorrectionDiscarded): money(staffOnly, TargetClaim),
 	string(ActionClaimVoided):              money(staffOnly, TargetClaim),
 	string(ActionClaimPayerAnswerRecorded): money(staffOnly, TargetClaim),
+	string(ActionClaimPaperAnswerRecorded): money(staffOnly, TargetClaim),
 	string(ActionClaimReviewAsked):         money(staffOnly, TargetClaim),
 	string(ActionClaimReviewAnswered):      money(staffOnly, TargetClaim),
 	string(ActionClaimPayerChanged):        money(staffOnly, TargetClaim),
