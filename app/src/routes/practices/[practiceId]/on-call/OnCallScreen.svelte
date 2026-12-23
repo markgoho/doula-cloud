@@ -364,7 +364,6 @@
 	const engagementHref = (row: { engagementId: string }) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: row.engagementId });
 	const birthHref = (row: { engagementId: string }) => `${engagementHref(row)}#on-call`;
-	// Who may open "Change days" is the record's own rule (`canChangeDays`): an Owner or Admin, on a birth with a Doula.
 	const changeDaysHref = (row: { engagementId: string }) =>
 		isOwnerView ? resolve('/practices/[practiceId]/engagements/[engagementId]/on-call-days', { practiceId, engagementId: row.engagementId }) : undefined;
 	$effect(() => {
@@ -827,6 +826,8 @@
 			/* tokens:ignore -- the name column's width, a long Client name wrapping in two lines */
 			--name-column: 16rem;
 			min-inline-size: 0;
+			/* The sticky date axis stacks inside the timeline, under the shell's own bar. */
+			isolation: isolate;
 		}
 
 		.tonight {
