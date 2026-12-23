@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/testdb"
 )
 
 const (
@@ -146,13 +147,10 @@ func TestPayerRoutes_RefuseAPracticeZoneThatWillNotLoad(t *testing.T) {
 		t.Fatalf("open periods = %d, %v, want the refused writes to leave the record alone", rows, err)
 	}
 
-	tx, err := e.DB.Admin.BeginTx(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	tx := e.DB.BeginAs(t, testdb.Practice(e.Practice.ID), testdb.Staff(e.Staff.ID))
 	defer func() { _ = tx.Rollback() }()
 	checker := engagement.NewEligibility(e.Clearinghouse, e.Enrollment)
-	_, err = checker.CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC))
+	_, err := checker.CheckOnDate(t.Context(), tx, e.Practice.ID, e.Engagement.ID, e.Staff.ID, time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC))
 	var refusal *engagement.RefusedError
 	if err == nil || errors.As(err, &refusal) {
 		t.Fatalf("err = %v, want the zone's own error", err)

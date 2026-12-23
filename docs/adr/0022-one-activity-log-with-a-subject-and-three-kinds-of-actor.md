@@ -96,3 +96,13 @@ A Staff member reads the three facts on the Practice's Activity (`activityfeed.P
 ## Amendment, 2026-12-23: a fifth kind of actor, the Support Person ([#3941](https://github.com/markgoho/doula-cloud/issues/3941))
 
 **`actor_kind` is `staff | client | system | operator | support_person`.** [ADR-0083](0083-a-client-gives-one-other-person-their-own-way-into-the-portal.md) gives a Client's one other person their own login. When that person accepts the invitation they did it, not the Client, so the entry names them. It is the one entry they are the actor of. The Client and the Practice both read it, by name, and the Support Person does not read the ledger.
+
+## Amendment, 2026-12-23: a read of private details is not an Activity entry ([#3995](https://github.com/markgoho/doula-cloud/issues/3995))
+
+**Who read a Client's member ID, notes or held records is kept in its own table, `sealed_reads`.** The 2026-09-27 amendment says a new fact that must stay away from a Client is a new action, not a new table. A read is the exception, for three reasons:
+
+- **It changes nothing.** Activity answers "how did this thing come to be?". A read is not part of that answer, and hundreds of reads a day would bury the entries that are.
+- **It has another reader.** Every Staff member who may open a Client reads the Client's Activity. Only the Owner reads who looked.
+- **It has an end.** An Activity row is kept forever. A read is kept six years and then deleted.
+
+What is recorded, and what is not, is in P8 of `docs/compliance/security-policies.md`. The function that hands the value out writes the row, in the same transaction, and a test in `api/internal/sealedread` fails when a new place reads such a value without saying how that read is recorded.

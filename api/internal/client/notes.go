@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/pagecursor"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -366,9 +367,9 @@ func queryNotes(ctx context.Context, c staffauth.Call, where string, extra []any
 
 	sealed := make([]sealedBody, len(read))
 	for i, row := range read {
-		sealed[i] = sealedBody{row.sealedUnder, row.sealed}
+		sealed[i] = sealedBody{c.ClientID, row.sealedUnder, row.sealed}
 	}
-	bodies, err := openNoteBodies(ctx, c.Tx, sealed)
+	bodies, err := openNoteBodies(ctx, c.Tx, sealedread.Notes, sealed)
 	if err != nil {
 		// coverage:ignore reason: a note outlives its key only if erasure skipped it, which the erase tests rule out
 		return nil, err
@@ -385,27 +386,27 @@ func queryNotes(ctx context.Context, c staffauth.Call, where string, extra []any
 }
 
 type sealedBody struct {
+	clientID string
 	under    string
 	envelope []byte
 }
 
-func openNoteBodies(ctx context.Context, tx *sql.Tx, sealed []sealedBody) ([]string, error) {
-	under := make([]string, len(sealed))
+func openNoteBodies(ctx context.Context, tx *sql.Tx, source sealedread.Source, sealed []sealedBody) ([]string, error) {
+	envelopes := make([]clientkey.Envelope, len(sealed))
 	for i, s := range sealed {
-		under[i] = s.under
+		envelopes[i] = clientkey.Envelope{ClientID: s.clientID, SealedUnder: []string{s.under}, Fields: []sealedread.Field{sealedread.Note}, Stored: s.envelope}
 	}
-	keys, err := clientkey.ReadKeys(ctx, tx, under)
+	opened, err := clientkey.Open(ctx, tx, source, envelopes)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("client: read note keys: %w", err)
+		return nil, fmt.Errorf("client: open notes: %w", err)
 	}
 	bodies := make([]string, len(sealed))
-	for i, s := range sealed {
-		opened, err := keys.Open(s.under, jsontext.Value(s.envelope))
-		if err != nil {
-			return nil, fmt.Errorf("client: open note: %w", err)
+	for i, o := range opened {
+		if o.Err != nil {
+			return nil, fmt.Errorf("client: open note: %w", o.Err)
 		}
-		bodies[i] = string(opened)
+		bodies[i] = string(o.Plaintext)
 	}
 	return bodies, nil
 }

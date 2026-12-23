@@ -447,7 +447,7 @@ func readClientEventDiff(t *testing.T, db *testdb.DB, clientID, action string) j
 	).Scan(&stored); err != nil {
 		t.Fatalf("no %q client event: %v", action, err)
 	}
-	opened, err := clientkey.Open(t.Context(), tx, clientID, stored)
+	opened, err := clientkey.OpenUnrecorded(t.Context(), tx, clientID, stored)
 	if err != nil {
 		t.Fatalf("open %q diff: %v", action, err)
 	}

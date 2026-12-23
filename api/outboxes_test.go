@@ -53,6 +53,7 @@ var wantOutboxPaths = []string{
 	superbillNoticeOutboxPath,
 	visitRequestNoticeOutboxPath,
 	welcomeCreditsOutboxPath,
+	sealedReadSweepPath,
 	siteBuildOutboxPath,
 	staffPictureSweepPath,
 	webhookArrivalSweepPath,
@@ -142,7 +143,7 @@ func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
 		superbillNoticeOutboxPath, visitRequestNoticeOutboxPath, doulaPickNoticeOutboxPath, claimSubmissionOutboxPath,
 		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath,
 		billingDateReminderPath, signedPDFSweepPath,
-		messageAttachmentSweepPath, enrollmentTaskPDFSweepPath, staffPictureSweepPath, disputeAlertOutboxPath,
+		messageAttachmentSweepPath, enrollmentTaskPDFSweepPath, staffPictureSweepPath, disputeAlertOutboxPath, sealedReadSweepPath,
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(unnudged, want) {

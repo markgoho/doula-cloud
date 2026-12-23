@@ -26,6 +26,9 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"slices"
+
+	"doula-cloud/api/internal/sealedread"
 )
 
 // keyLength is AES-256's key size, restated here because
@@ -140,34 +143,87 @@ func Seal(ctx context.Context, tx *sql.Tx, clientID string, plaintext []byte) (j
 	return envelope, nil
 }
 
-// Open decrypts an envelope Seal produced, back to the plaintext diff.
-// Reports ErrNoKey once the key has been destroyed -- the whole point of
-// the design, and the case every reader has to render rather than treat
-// as an error.
-func Open(ctx context.Context, tx *sql.Tx, clientID string, envelope jsontext.Value) ([]byte, error) {
-	keys, err := ReadKeys(ctx, tx, []string{clientID})
+// Envelope is one thing to open: what is stored, the Client the read is
+// recorded about, and the fields its plaintext holds. SealedUnder is each
+// record whose key may open it, tried in order: a merge leaves an envelope
+// under the key of the record it was sealed on.
+type Envelope struct {
+	ClientID    string
+	SealedUnder []string
+	Fields      []sealedread.Field
+	Stored      jsontext.Value
+}
+
+// Opened is what became of one Envelope. Err is ErrNoKey once the key has been
+// destroyed -- the whole point of the design, and the case every reader has to
+// render rather than treat as an error.
+type Opened struct {
+	Plaintext []byte
+	Err       error
+}
+
+// Open decrypts envelopes and records the read: one record for each Client one
+// of them was opened for.
+func Open(ctx context.Context, tx *sql.Tx, source sealedread.Source, envelopes []Envelope) ([]Opened, error) {
+	var under []string
+	for _, e := range envelopes {
+		under = append(under, e.SealedUnder...)
+	}
+	k, err := readKeys(ctx, tx, under)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	return keys.Open(clientID, envelope)
+	opened := make([]Opened, len(envelopes))
+	var reads []sealedread.Read
+	for i, e := range envelopes {
+		opened[i].Err = ErrNoKey
+		for _, id := range e.SealedUnder {
+			if opened[i].Plaintext, opened[i].Err = k.open(id, e.Stored); opened[i].Err == nil {
+				break
+			}
+		}
+		if opened[i].Err != nil {
+			continue
+		}
+		at := slices.IndexFunc(reads, func(r sealedread.Read) bool { return r.ClientID == e.ClientID })
+		if at < 0 {
+			at = len(reads)
+			reads = append(reads, sealedread.Read{ClientID: e.ClientID, Source: source})
+		}
+		reads[at].Fields = append(reads[at].Fields, e.Fields...)
+	}
+	if err := sealedread.Record(ctx, tx, reads...); err != nil {
+		return nil, fmt.Errorf("clientkey: %w", err)
+	}
+	return opened, nil
 }
 
-// Keys is several Clients' keys, read at once for a page that opens many
-// envelopes.
-type Keys struct{ byClient map[string][]byte }
+// OpenUnrecorded decrypts one envelope and records no read. It is only for a
+// caller that lets out which fields changed and none of their values; the
+// readers test in sealedread holds the list.
+func OpenUnrecorded(ctx context.Context, tx *sql.Tx, clientID string, envelope jsontext.Value) ([]byte, error) {
+	k, err := readKeys(ctx, tx, []string{clientID})
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	return k.open(clientID, envelope)
+}
 
-// KeysQuery is what ReadKeys runs, exported so its plan can be checked.
+type keys struct{ byClient map[string][]byte }
+
+// KeysQuery is what readKeys runs, exported so its plan can be checked.
 const KeysQuery = `SELECT client_id::text, key FROM client_data_keys WHERE client_id = ANY($1::uuid[])`
 
-// ReadKeys reads the key of each of clientIDs that has one. RLS confines
+// readKeys reads the key of each of clientIDs that has one. RLS confines
 // it to the caller's own Practice, as it does fetchKey.
-func ReadKeys(ctx context.Context, tx *sql.Tx, clientIDs []string) (Keys, error) {
-	keys := Keys{byClient: map[string][]byte{}}
+func readKeys(ctx context.Context, tx *sql.Tx, clientIDs []string) (keys, error) {
+	found := keys{byClient: map[string][]byte{}}
 	rows, err := tx.QueryContext(ctx, KeysQuery, clientIDs)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return Keys{}, fmt.Errorf("clientkey: read keys: %w", err)
+		return keys{}, fmt.Errorf("clientkey: read keys: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
@@ -175,19 +231,18 @@ func ReadKeys(ctx context.Context, tx *sql.Tx, clientIDs []string) (Keys, error)
 		var key []byte
 		if err := rows.Scan(&clientID, &key); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
-			return Keys{}, fmt.Errorf("clientkey: scan key: %w", err)
+			return keys{}, fmt.Errorf("clientkey: scan key: %w", err)
 		}
-		keys.byClient[clientID] = key
+		found.byClient[clientID] = key
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
-		return Keys{}, fmt.Errorf("clientkey: iterate keys: %w", err)
+		return keys{}, fmt.Errorf("clientkey: iterate keys: %w", err)
 	}
-	return keys, nil
+	return found, nil
 }
 
-// Open is the package's Open with the keys already read.
-func (k Keys) Open(clientID string, envelope jsontext.Value) ([]byte, error) {
+func (k keys) open(clientID string, envelope jsontext.Value) ([]byte, error) {
 	var s Sealed
 	if err := json.Unmarshal(envelope, &s); err != nil || s.Version != sealedVersion {
 		return nil, fmt.Errorf("clientkey: unrecognized sealed envelope")

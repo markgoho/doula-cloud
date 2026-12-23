@@ -57,6 +57,12 @@ The workforce is one person. The sanction for a workforce member who breaks thes
 ## P8. Integrity and audit controls (164.312(b), (c))
 
 - ePHI is changed only through the BFF, which writes the Activity entry in the same transaction as the change (ADR-0022).
+- **Reads of private details** (#3995, built 2026-12-23). Reading a sealed or claim-carried value writes a `sealed_reads` row in the same transaction, so the value is not returned unless the row is written. The row says who read it, when, whose record, where in the product and which fields. It never holds the value.
+  - **What is recorded:** a Client's notes; a Payer's member ID and sex, on screen, in a coverage check and in a Claim; the records held after an Erasure; a payer's returned files; the sealed facts in an Activity list; and each Client whose values are in a Practice's archive. Where no Staff member asked, as when a queued Claim is sent, the reader is DoulaCloud.
+  - **What counts as one read:** one request, for one Client, in one place. An Activity list is one row a day for each reader, Client and set of fields.
+  - **What is not recorded:** the ordinary Client record (name, contact details, dates), which every Staff member who may open it uses all day, and a screen redrawn from the device's own copy.
+  - **Who reads it:** the Practice's Owner, on the Client's Details, for all fields or one. The founder reads it through database administration during an incident (P11), and ops has no screen for it.
+  - **How long:** six years from the read (164.316(b)(2)(i)), then a scheduled sweep deletes it. No Staff member can change or delete a row. It survives a Client's Erasure and a Practice's Deletion, and the Practice's archive carries it as `sealed_read.csv`.
 - Schema changes are goose migrations reviewed on a pull request and applied on a trunk push only.
 - Database backups are the integrity fallback (P10). The weekly review in P4 is the audit review.
 

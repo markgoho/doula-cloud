@@ -1506,6 +1506,23 @@ export interface ClientResolvedField {
 	note?: string;
 }
 
+export interface ClientSealedRead {
+	id: string;
+	at: string;
+	readerName: string;
+	readerStaffId?: string;
+	source: SealedreadSource;
+	fields: SealedreadField[];
+	engagementId?: string;
+	claimId?: string;
+}
+
+export interface ClientSealedReadsPage {
+	items: ClientSealedRead[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
 export type ClientSearchBox = 'name' | 'dateOfBirth' | 'email' | 'phone';
 
 export interface ClientSearchMatch {
@@ -3168,6 +3185,29 @@ export interface RequestlinkResponse {
 
 export type RequestlinkState = 'off' | 'pending' | 'live' | 'failed';
 
+export type SealedreadField =
+	| 'note'
+	| 'member_id'
+	| 'sex'
+	| 'name'
+	| 'date_of_birth'
+	| 'address'
+	| 'payer_spelling'
+	| 'payer'
+	| 'payer_dates'
+	| 'coverage_outcome'
+	| 'paper_claim'
+	| 'claim_file';
+
+export type SealedreadSource =
+	| 'notes'
+	| 'payer'
+	| 'eligibility_check'
+	| 'claim_to_payer'
+	| 'held_records'
+	| 'activity'
+	| 'archive';
+
 export interface SessionCreateResponse {
 	ok: boolean;
 	staff?: StaffauthSessionResponse;
@@ -3982,6 +4022,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/clients/{clientId}/merge-preview': ClientMergePreview;
 	'GET /api/practices/{practiceId}/clients/{clientId}/moments': ActivityfeedPracticeListResponse;
 	'GET /api/practices/{practiceId}/clients/{clientId}/notes': ClientNotesPage;
+	'GET /api/practices/{practiceId}/clients/{clientId}/sealed-reads': ClientSealedReadsPage;
 	'GET /api/practices/{practiceId}/consultation-requests': ConsultationrequestListResponse;
 	'GET /api/practices/{practiceId}/consultation-requests/{requestId}': ConsultationrequestDetailResponse;
 	'GET /api/practices/{practiceId}/contract-template': ContractsTemplateResponse;
@@ -4107,6 +4148,7 @@ export interface BffRoutes {
 	'POST /api/internal/notifications/process-visit-request-notice-outbox': void;
 	'POST /api/internal/notifications/process-welcome-credits-outbox': void;
 	'POST /api/internal/outboxes/drain': void;
+	'POST /api/internal/sealed-reads/sweep': void;
 	'POST /api/internal/site/process-build-outbox': void;
 	'POST /api/internal/site/verify-pages': void;
 	'POST /api/internal/staff/sweep-pictures': void;
