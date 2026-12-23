@@ -221,9 +221,21 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 	return out, wrap(rows.Err())
 }
 
-// isAnsweredSince is whether the payer's answer now calls for another way to
-// send a correction than the one its draft was opened with: a denial that
-// turned out to be a payment, or the reverse.
-func isAnsweredSince(payer payerrates.Payer, frequency string, decisions []decision) bool {
-	return len(decisions) > 0 && resendOf(payer, decisions).frequency != frequency
+// isAnsweredSince is whether the payer's answer no longer supports the draft of
+// a correction: it calls for another way to send, or the answer the draft was
+// opened on was replaced by one that settles nothing.
+func isAnsweredSince(ctx context.Context, tx *sql.Tx, payer payerrates.Payer, in statusInput, decisions []decision) (bool, error) {
+	if len(decisions) == 0 {
+		return false, nil
+	}
+	if resendOf(payer, decisions).frequency != in.frequency {
+		return true, nil
+	}
+	if decided := decisions[0].verdict; decided != verdictUnsaid && decided != verdictTakenBack {
+		return false, nil
+	}
+	var corrects bool
+	err := tx.QueryRowContext(ctx, `SELECT COALESCE(corrects_version_id = $2, false) FROM claim_versions WHERE id = $1`,
+		in.versionID, decisions[0].versionID).Scan(&corrects)
+	return corrects, wrap(err)
 }

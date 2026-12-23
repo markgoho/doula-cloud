@@ -78,10 +78,11 @@ func closeErased(st Standing, in statusInput) Standing {
 		}
 		return cannotSend(st, label, MsgClientErased+".", nil)
 	}
-	if st.Action != nil || st.CanVoid {
+	if st.Action != nil || st.CanVoid || st.CanRecordAnswer {
 		st.Reason = strings.TrimSpace(st.Reason + " " + MsgClientErased + ".")
 	}
-	st.Action, st.Deadline, st.CanVoid = nil, nil, false
+	st.Action, st.Deadline = nil, nil
+	st.CanVoid, st.CanRecordAnswer, st.CanCheckStatus = false, false, false
 	return st
 }
 

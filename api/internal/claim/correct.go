@@ -103,7 +103,12 @@ func deriveCorrectionDraft(ctx context.Context, tx *sql.Tx, in statusInput, st S
 	if st.TriesLeft != nil && *st.TriesLeft == 0 {
 		return cannotSend(st, labelCannotSend, triesSpent(payer.Filing), reviewOf(payer, in.lines, today, returned{})), nil
 	}
-	if isAnsweredSince(payer, in.frequency, decisions) {
+	isStale, err := isAnsweredSince(ctx, tx, payer, in, decisions)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	if isStale {
 		return cannotSend(st, labelCannotSendYet, MsgAnsweredSinceSent+".", nil), nil
 	}
 	st.State, st.Label = StateNotSent, labelNotSent

@@ -189,6 +189,38 @@ func TestPayerAnswer_ACorrectionOpenedOnAnAnswerThePayerContradictsCannotBeSent(
 	e.wantReplacementOf(v, "TCN-1")
 }
 
+func TestPayerAnswer_ACorrectionOpenedOnADenialALaterZeroReplacedCannotBeSent(t *testing.T) {
+	e := newEnv(t)
+	v := e.undecided()
+	e.callSaid(v, claim.AnswerDenied)
+	e.correct(v.ClaimID)
+	e.aDayPasses()
+	e.remit("TRN-D2", remitted("2", v.PatientControlNumber, "TCN-1", 0, deniedCode))
+
+	st := e.read(v.ClaimID).ClaimStatus
+	if st.State != claim.StateCannotSend || !strings.Contains(st.Reason, claim.MsgAnsweredSinceSent) {
+		t.Fatalf("status = %+v", st)
+	}
+	reqtest.ExpectStatus(t, http.MethodDelete, e.base()+"/"+v.ClaimID, http.StatusNoContent, e.SignedIn)
+	if st := e.read(v.ClaimID).ClaimStatus; !offers(st, claim.ActionCheckStatus) {
+		t.Fatalf("status = %+v", st)
+	}
+}
+
+func TestPayerAnswer_IsNotTakenOnceTheClientIsErasedWithNothingHeld(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.undecided()
+	e.callSaid(v, claim.AnswerDenied)
+	e.eraseHeld()
+	e.finishHold()
+
+	st := e.read(v.ClaimID).ClaimStatus
+	if st.CanRecordAnswer || st.CanCheckStatus || st.Action != nil || !strings.Contains(st.Reason, claim.MsgClientErased) {
+		t.Fatalf("status = %+v", st)
+	}
+	e.act(v.ClaimID, "payer-answer", http.StatusConflict, reqtest.JSON(spoken(claim.AnswerDenied)))
+}
+
 func TestPayerAnswer_NamesTheFieldAtFault(t *testing.T) {
 	e := newEnv(t)
 	v := e.undecided()
