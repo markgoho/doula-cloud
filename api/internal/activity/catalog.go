@@ -272,6 +272,7 @@ const (
 	SectionDeletion       = "delete"
 	SectionMFA            = "mfa"
 	SectionAgreement      = "agreement"
+	SectionContractTerms  = "contract-template"
 )
 
 const (
@@ -451,6 +452,7 @@ var catalog = map[string]Kind{
 	string(ActionPracticeUrgentCallsChanged):          practice(SectionUrgentCalls).with(DetailChange, "phoneBefore", "phoneAfter", "lineBefore", "lineAfter"),
 	string(ActionPracticeBillingDetailsChanged):       practice(SectionBillingDetails),
 	string(ActionPracticeClaimChargesChanged):         practice(SectionClaimCharges),
+	string(ActionPracticeContractTermsChanged):        practice(SectionContractTerms),
 	string(ActionPracticeDataExported):                practice(""),
 	string(ActionInvoicesExported):                    practice("").with(DetailExport),
 	string(ActionClientsExported):                     practice("").with(DetailExport),

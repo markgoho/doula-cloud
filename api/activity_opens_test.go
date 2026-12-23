@@ -220,6 +220,8 @@ func seedWalkBook(t *testing.T, db *testdb.DB, practiceID string) walkBook {
 	b := walkBook{practiceID: practiceID}
 	b.clientID, b.engagementID = testdb.SeedNamedEngagement(t, db, practiceID, "Walk Client", "walk@example.com")
 	b.memberID = testdb.SeedStaffAtPractice(t, db, practiceID, "member-walks-activity", []string{roleDoula}, "employee")
+	testdb.Scalar[string](t, db.Admin,
+		`INSERT INTO contract_templates (practice_id, prose) VALUES ($1, 'Walk') RETURNING id`, practiceID)
 	contract := testdb.Scalar[string](t, db.Admin,
 		`INSERT INTO contracts (engagement_id, status, prose, amount_cents) VALUES ($1, 'draft', 'Walk', 75000) RETURNING id`, b.engagementID)
 	b.ids = map[string]string{
