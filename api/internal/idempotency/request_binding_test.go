@@ -2,6 +2,7 @@ package idempotency_test
 
 import (
 	"bytes"
+	"encoding/json/v2"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -208,6 +210,12 @@ type formPart struct{ field, filename, content string }
 // time it sends the same FormData.
 func form(t *testing.T, parts ...formPart) reqtest.Option {
 	t.Helper()
+	contentType, content := formBytes(t, parts...)
+	return reqtest.Body(contentType, content)
+}
+
+func formBytes(t *testing.T, parts ...formPart) (contentType string, content []byte) {
+	t.Helper()
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
 	for _, p := range parts {
@@ -228,7 +236,7 @@ func form(t *testing.T, parts ...formPart) reqtest.Option {
 	if err := w.Close(); err != nil {
 		t.Fatalf("close form: %v", err)
 	}
-	return reqtest.Body(w.FormDataContentType(), buf.Bytes())
+	return w.FormDataContentType(), buf.Bytes()
 }
 
 // TestKeyOnAMessageWithAFile proves the retry a browser really makes, the
@@ -309,6 +317,52 @@ func TestKeyOnAFormThatCannotBeRead(t *testing.T) {
 	}
 	if n := countMessages(t, db, client.engagementID); n != 0 {
 		t.Fatalf("messages = %d, want 0", n)
+	}
+}
+
+// TestKeyOnAFormAtTheSizeLimit proves the layer that hashes a form and the
+// handler that reads it share one limit: a form of exactly that size is stored
+// and replayed, and one byte more gets the Message handler's own refusal.
+func TestKeyOnAFormAtTheSizeLimit(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Size Limit Practice")
+	client := seedPortalClient(t, db, practiceID, "size-client", "Size Client", "size@example.com")
+	srv := newPortalMessageServer(t, db)
+	defer srv.Close()
+	url := srv.URL + "/api/portal/engagements/" + client.engagementID + "/messages"
+
+	file := formPart{fileField, photoName, string(pngBytes) + strings.Repeat("x", apierr.MaxFormFileBytes-len(pngBytes))}
+	formOf := func(size int) reqtest.Option {
+		t.Helper()
+		_, unpadded := formBytes(t, file, formPart{"pad", "", ""})
+		contentType, content := formBytes(t, file, formPart{"pad", "", strings.Repeat("p", size-len(unpadded))})
+		if len(content) != size {
+			t.Fatalf("form = %d bytes, want %d", len(content), size)
+		}
+		return reqtest.Body(contentType, content)
+	}
+	send := func(key string, size, want int) []byte {
+		t.Helper()
+		return reqtest.ExpectBody(t, http.MethodPost, url, want, formOf(size),
+			reqtest.Session(client.session), reqtest.Header("Idempotency-Key", key))
+	}
+
+	first := send("at-limit", apierr.MaxFormBodyBytes, http.StatusCreated)
+	if again := send("at-limit", apierr.MaxFormBodyBytes, http.StatusCreated); !bytes.Equal(again, first) {
+		t.Fatalf("retry = %s, want the stored %s", again, first)
+	}
+	for range 2 {
+		refused := send("over-limit", apierr.MaxFormBodyBytes+1, http.StatusRequestEntityTooLarge)
+		var refusal apierr.APIError
+		if err := json.Unmarshal(refused, &refusal); err != nil {
+			t.Fatalf("decode refusal: %v", err)
+		}
+		if refusal.Message != message.MsgAttachmentTooLarge || refusal.Details[fileField] != message.MsgAttachmentTooLarge {
+			t.Fatalf("refusal = %+v, want the handler's %q", refusal, message.MsgAttachmentTooLarge)
+		}
+	}
+	if n := countMessages(t, db, client.engagementID); n != 1 {
+		t.Fatalf("messages = %d, want 1", n)
 	}
 }
 

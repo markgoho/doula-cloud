@@ -344,6 +344,12 @@ describe('loadDoulas', () => {
 		expect(await loadDoulasOrNone(fetcher, 'practice-1')).toBeUndefined();
 	});
 
+	it('throws a 403 that is not about a role', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response({ code: 'PRACTICE_PENDING_DELETION', message: 'This Practice is being deleted' }, 403));
+
+		await expect(loadDoulasOrNone(fetcher, 'practice-1')).rejects.toThrow('This Practice is being deleted');
+	});
+
 	it('answers undefined when the session has expired', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response('sign in again', 401));
 

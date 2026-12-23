@@ -8,6 +8,8 @@
 
 import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { isRoleRefusal } from './errorPage.js';
+import { refusalError, RefusalError } from './formErrors.js';
 import type { LabeledValue } from './roles.js';
 import { soleOf } from './nonEmpty.js';
 import type { VisitAssignee as VisitAssigneeRow, VisitNameableReason, StaffauthStaffSummary, StaffauthInvitationSummary, StaffauthMembershipChange, StaffauthMembershipHistory, StaffauthRoster, StaffauthWorkStateChange, StaffauthWorkStateHistory } from './bff.generated.js';
@@ -44,9 +46,9 @@ function cursorQuery(cursor: string): URLSearchParams | undefined {
 /** Loads the roster: every Member, and one page of pending Invitations.
  * `cursor` is the empty string for the first page, matching
  * `PaginatedList`'s own convention. Throws with the response body text on
- * a non-2xx response, carrying the status as the Error's `cause` so a
- * caller can tell a refusal apart from a failure -- see
- * `loadDoulasOrNone`, the one caller that needs to. */
+ * a non-2xx response, as a `RefusalError` carrying the status and code so
+ * a caller can tell a refusal apart from a failure -- see
+ * `loadDoulasOrNone`. */
 export async function loadStaff(
 	fetcher: Fetcher,
 	practiceId: string,
@@ -54,7 +56,7 @@ export async function loadStaff(
 ): Promise<Roster> {
 	const response = await fetcher(routePath(ROSTER, { practiceId }, cursorQuery(cursor)));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response), { cause: response.status });
+		throw await refusalError(response);
 	}
 	return readRoute(ROSTER, response);
 }
@@ -318,7 +320,8 @@ export function doulasOf(roster: Roster): Doula[] {
  * Returning `undefined` rather than throwing says "not for you" in the
  * type, which a bare `catch {}` at each call site could not.
  *
- * Only 401 and 403 are that absence. A 500, a timeout, or a dropped
+ * Only a 401 and a role's 403 are that absence. A locked Practice is a 403
+ * too, and is thrown. A 500, a timeout, or a dropped
  * connection is an outage, and answering one with `undefined` would
  * render an outage as a permission boundary: an Owner would watch the
  * Add-a-Visit form, both Visit pickers and the Offers section disappear
@@ -342,16 +345,11 @@ export async function loadDoulasOrNone(
 	}
 }
 
-/** Whether a thrown roster error is the BFF saying "not yours" -- the 401
- * or 403 `loadStaff` attaches as the Error's `cause` -- rather than
- * something having gone wrong.
- *
- * Anything without a status on it is a failure, deliberately: a dropped
- * connection rejects with a `TypeError` carrying no `cause` at all, and
- * reading that as a refusal is the exact confusion this function exists
- * to stop. */
+/** Whether a thrown roster error is the BFF saying "not yours" rather than
+ * something having gone wrong. Anything that is not a `RefusalError`, such
+ * as a dropped connection's `TypeError`, is a failure. */
 function isRosterRefusal(error: unknown): boolean {
-	return error instanceof Error && (error.cause === 401 || error.cause === 403);
+	return error instanceof RefusalError && (error.status === 401 || isRoleRefusal(error));
 }
 
 /**
@@ -586,8 +584,7 @@ export function newVisitRefusal(assignees: readonly VisitAssignee[] | undefined,
 /** Loads who may be named on a Visit at one Engagement: every Doula on
  * the Practice's roster, each marked with whether this Engagement admits
  * her now. Throws with the response body text on a non-2xx response,
- * carrying the status as the Error's `cause`, the same contract
- * `loadStaff` established. */
+ * the same `RefusalError` `loadStaff` throws. */
 export async function loadVisitAssignees(
 	fetcher: Fetcher,
 	practiceId: string,
@@ -595,7 +592,7 @@ export async function loadVisitAssignees(
 ): Promise<VisitAssignee[]> {
 	const response = await fetcher(...routeRequest(ASSIGNEES, { practiceId, engagementId }));
 	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response), { cause: response.status });
+		throw await refusalError(response);
 	}
 	const body = await readRoute(ASSIGNEES, response);
 	return body.items;

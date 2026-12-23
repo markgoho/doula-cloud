@@ -356,15 +356,18 @@ describe('check the time', () => {
 	});
 
 	it('goes back to who is covering when the births changed since they were checked', async () => {
-		recordWith(jsonResponse({ message: 'The births on call changed since you checked. Check them again.' }, 409));
+		recordWith(jsonResponse({ code: 'FAILED_PRECONDITION', message: 'The births on call changed since you checked. Check them again.' }, 409));
 
 		await pressRecordAndExpectCover();
 
 		expect(goto).toHaveBeenCalledWith(`${base}/cover?changed=true`);
 	});
 
-	it('says any other refusal on the page and keeps the answers', async () => {
-		recordWith(jsonResponse({ message: 'The coverage gap could not be saved.' }, 400));
+	it.each([
+		['a 400', 400, { message: 'The coverage gap could not be saved.' }],
+		['a 409 while the first press is still running', 409, { code: 'IDEMPOTENCY_KEY_IN_FLIGHT', message: 'The coverage gap could not be saved.' }]
+	])('says %s on the page and keeps the answers', async (_name, status, body) => {
+		recordWith(jsonResponse(body, status));
 		at('/check');
 		await render(Check);
 
@@ -604,7 +607,7 @@ describe('a Practice with two Doulas (#3127)', () => {
 
 	it('reopens the cover step when a refused record sends her back to it', async () => {
 		draft.update({ skipsCover: true });
-		recordWith(jsonResponse({ message: 'Changed' }, 409));
+		recordWith(jsonResponse({ code: 'FAILED_PRECONDITION', message: 'Changed' }, 409));
 		await pressRecordAndExpectCover();
 
 		expect(draft.answers.skipsCover).toBe(false);

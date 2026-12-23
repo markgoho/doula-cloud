@@ -6,7 +6,7 @@
  * dropped connection reads as `CONNECTION_PROBLEM`, and what was typed stays.
  */
 
-import type { VisitlistItem, VisitlistPortalItem, VisitlistPortalList } from './bff.generated.js';
+import type { ApierrCode, VisitlistItem, VisitlistPortalItem, VisitlistPortalList } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import { formatInstantThisYear } from './dates.js';
 import type { EngagementReference } from './engagementDetail.js';
@@ -42,11 +42,13 @@ export class ListMovedOn extends Error {
 	}
 }
 
+const LIST_MOVED_ON = new Set<string | undefined>(['NOT_FOUND', 'CONFLICT', 'FAILED_PRECONDITION'] satisfies ApierrCode[]);
+
 async function send(fetcher: Fetcher, request: Parameters<Fetcher>, input?: unknown): Promise<Response> {
 	const response = await sendKeyed(fetcher, request, input);
 	if (response.ok) return response;
 	const refusal = await refusalError(response);
-	if (response.status === 409 || response.status === 404) throw new ListMovedOn(refusal.message);
+	if (LIST_MOVED_ON.has(refusal.code)) throw new ListMovedOn(refusal.message);
 	throw refusal;
 }
 

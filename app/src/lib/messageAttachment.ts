@@ -10,7 +10,7 @@
  * size, and the type the browser or the file's name reports.
  */
 
-// The same 10MB as `maxAttachmentBytes` on the server (10 << 20).
+// The same 10MB as `apierr.MaxFormFileBytes` on the server (10 << 20).
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 /*
