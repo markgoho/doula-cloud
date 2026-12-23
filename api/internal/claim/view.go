@@ -153,7 +153,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		}
 	}
 	if v.Status == StatusDraft && v.isCorrection() {
-		if v.Correction, err = loadCorrection(ctx, tx, v.VersionID); err != nil {
+		if v.Correction, err = loadCorrection(ctx, tx, practiceID, v.VersionID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return v, err
 		}
