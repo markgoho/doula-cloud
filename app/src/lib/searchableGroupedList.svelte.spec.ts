@@ -242,15 +242,16 @@ describe('SearchableGroupedList', () => {
 		expect(list.readFailure).toBe('');
 	});
 
-	// Both screens did this before they shared the list: nothing was adopted since, so nothing clears the failure.
-	it('still says a first search did not run after it is cleared', async () => {
-		const { list, type, readPages } = setup();
+	it('forgets a failed first search once it is cleared, and still says the route read failed', async () => {
+		const { list, type, failRead, readPages } = setup({ hasData: false });
 		readPages.mockRejectedValueOnce(new Error('refused'));
 		await type('anne');
 
 		await type('');
+		expect(list.readFailure).toBe('');
 
-		expect(list.readFailure).toBe('Your search did not run.');
+		failRead();
+		expect(list.readFailure).toBe('Your things did not load.');
 	});
 
 	it('says the route read failed, and runs that read again', async () => {

@@ -79,6 +79,7 @@ export class SearchableGroupedList<Group extends string, Item, Pages extends Rec
 			if (wanted === '') {
 				this.#latestSearch += 1;
 				this.#isSearching = false;
+				this.#hasSearchFailed = false;
 				return;
 			}
 			void readKey;

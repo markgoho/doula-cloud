@@ -367,6 +367,18 @@ describe('whose Invoices the list shows (#3763)', () => {
 		await expect.element(select()).toBeVisible();
 	});
 
+	it('runs a typed search again when the Doula changes', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(pageOf([late])));
+		const { screen } = await setup(longBook());
+		await testPage.getByRole('searchbox').fill('Anne');
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(4));
+
+		await screen.rerender({ data: narrowedTo({ doula: 'staff-2' }, longBook()) });
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(8));
+		expect(sentJson(defined(apiFetchWithSession.mock.calls[7])[1])).toMatchObject({ search: 'Anne', doula: 'staff-2' });
+	});
+
 	it('downloads what the narrowed list shows', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse('no', 500));
 		await setup(narrowedTo({ isMine: true }));
