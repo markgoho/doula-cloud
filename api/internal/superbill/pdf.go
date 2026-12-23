@@ -64,6 +64,9 @@ func (f Frozen) Text() []string {
 	}
 	out = append(out, moneydoc.AddressLines(f.Client.AddressLine1, f.Client.AddressLine2, f.Client.AddressLocality, f.Client.AddressRegion, f.Client.AddressPostalCode)...)
 	out = append(out, "", "Insurer: "+blankLine, "Member ID: "+blankLine, "Group number: "+blankLine, "", "Services")
+	if f.BirthDate != nil {
+		out = append(out, birthDateLabel+": "+moneydoc.Day(*f.BirthDate), "")
+	}
 	for _, l := range f.Lines {
 		out = append(out, l.text()...)
 	}
@@ -78,6 +81,15 @@ func (f Frozen) Text() []string {
 	out = append(out, totalPaidLabel+money.Dollars(f.AmountPaidCents))
 	if c := f.ContractPrice; c != nil {
 		out = append(out, "Contract price: "+money.Dollars(c.PriceCents), "Contract price not paid: "+money.Dollars(c.NotPaidCents))
+	}
+	if terms := f.hoursTerms(); len(terms) > 0 {
+		out = append(out, "", hoursHeading)
+		for _, term := range terms {
+			out = append(out, term.Label+": "+term.Value)
+		}
+		if f.Rates.HourlyCents != nil {
+			out = append(out, rateIsNoCharge)
+		}
 	}
 	out = append(out, "",
 		"This Superbill itemizes care that has been paid for. The payer decides whether to reimburse the patient.")
@@ -104,6 +116,9 @@ func (l FrozenLine) text() []string {
 		fmt.Sprintf("%s | %s | %s | %d %s | %s", moneydoc.Day(l.ServiceDate), serviceTypeNames[l.ServiceType], code, l.Units, units, money.Dollars(l.ChargeCents)),
 		"Place of service: " + PlaceOfServiceLabel(l.PlaceOfService) + " | Diagnosis: " + l.DiagnosisCode,
 	}
+	if l.VisitMinutes != nil {
+		out = append(out, visitLengthLabel+": "+visitLength{l.VisitMinutes, l.VisitOvernight}.words())
+	}
 	if l.StaffName != nil {
 		out = append(out, "Provider: "+*l.StaffName+" | NPI: "+moneydoc.OrNotProvided(l.StaffNPI)+" | Taxonomy: "+Taxonomy)
 		if l.StaffCertification != nil && *l.StaffCertification != "" {
@@ -126,7 +141,7 @@ func RenderPDF(f Frozen) ([]byte, error) {
 		switch {
 		case i == 0:
 			lines[i].Style = moneydoc.Title
-		case line == "Provider" || line == "Patient" || line == "Services" || line == "Payments":
+		case line == "Provider" || line == "Patient" || line == "Services" || line == "Payments" || line == hoursHeading:
 			lines[i].Style = moneydoc.Heading
 		case line == "":
 			lines[i].Style = moneydoc.Gap

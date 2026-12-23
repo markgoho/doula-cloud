@@ -48,6 +48,7 @@ type issuableLine struct {
 	visitID     *string
 	visitTimes  visitTimes
 	stillPaid   bool
+	serviceType ServiceType
 }
 
 func refuse(w http.ResponseWriter, message, key, detail string) {
@@ -58,7 +59,7 @@ func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]i
 	rows, err := tx.QueryContext(ctx,
 		`SELECT l.service_date::text, l.units, l.charge_cents, l.staff_id, COALESCE(s.name IS NOT NULL AND s.deleted_at IS NULL, false),
 		        l.visit_id, `+visitTimesColumns+`,
-		        EXISTS (SELECT 1 FROM claim_visits p WHERE p.visit_id = l.visit_id AND p.withdrawal = 'refused')
+		        EXISTS (SELECT 1 FROM claim_visits p WHERE p.visit_id = l.visit_id AND p.withdrawal = 'refused'), l.service_type::text
 		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id LEFT JOIN visits v ON v.id = l.visit_id
 		  WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
 	if err != nil {
@@ -70,7 +71,7 @@ func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]i
 	for rows.Next() {
 		var l issuableLine
 		if err := rows.Scan(&l.serviceDate, &l.units, &l.chargeCents, &l.staffID, &l.nameable,
-			&l.visitID, &l.visitTimes.start, &l.visitTimes.minutes, &l.visitTimes.plannedEnd, &l.stillPaid); err != nil {
+			&l.visitID, &l.visitTimes.start, &l.visitTimes.minutes, &l.visitTimes.plannedEnd, &l.stillPaid, &l.serviceType); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -148,10 +149,10 @@ func claimReference(ctx context.Context, tx *sql.Tx, practiceID string) (string,
 
 // freeze fills every column the PDF prints, lines and Payments first: the
 // immutability triggers let a draft's change and refuse an issued one's.
-func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, reference, issuedOn string, payments []paymentstanding.Row, price *ContractPrice) error {
+func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, reference, issuedOn string, payments []paymentstanding.Row, chosen extras) error {
 	var priceCents *int64
-	if price != nil {
-		priceCents = &price.PriceCents
+	if chosen.price != nil {
+		priceCents = &chosen.price.PriceCents
 	}
 	client, err := readClient(ctx, tx, c.EngagementID)
 	if err != nil {
@@ -169,6 +170,10 @@ func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, refe
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
+	if err := freezeLengths(ctx, tx, superbillID, chosen.lengths); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
 	if err := freezePayments(ctx, tx, c.PracticeID, superbillID, payments); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -179,13 +184,15 @@ func freeze(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, refe
 		        client_address_line2 = $10, client_address_locality = $11, client_address_region = $12, client_address_postal_code = $13,
 		        provider_billing_name = $14, provider_address_line1 = $15, provider_address_line2 = $16, provider_address_locality = $17,
 		        provider_address_region = $18, provider_address_postal_code = $19, provider_phone = $20, provider_ein = $21, provider_npi = $22,
-		        issued_on = $23, contract_price_cents = $24
+		        issued_on = $23, contract_price_cents = $24,
+		        include_hours = $25, contract_hourly_cents = $26, contract_overnight_hourly_cents = $27, include_birth_date = $28, birth_date = $29
 		  WHERE id = $1`,
 		superbillID, reference, clock.Now(ctx), c.StaffID, sumPayments(payments),
 		client.GivenName, client.FamilyName, client.DateOfBirth, client.AddressLine1,
 		client.AddressLine2, client.AddressLocality, client.AddressRegion, client.AddressPostalCode,
 		p.BillingName, p.AddressLine1, p.AddressLine2, p.AddressLocality,
-		p.AddressRegion, p.AddressPostalCode, p.Phone, p.EIN, p.NPI, issuedOn, priceCents)
+		p.AddressRegion, p.AddressPostalCode, p.Phone, p.EIN, p.NPI, issuedOn, priceCents,
+		chosen.lengths != nil, chosen.rates.HourlyCents, chosen.rates.OvernightHourlyCents, chosen.birthDate != nil, chosen.birthDate)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	return wrap(err)
 }
@@ -277,17 +284,11 @@ func IssueHandler() apierr.Endpoint[DraftView] {
 			refuse(w, MsgOverAmountPaid, DetailOverAmountPaid, "Lower the charges until they come to no more than has been paid")
 			return
 		}
-		var chosen bool
-		if err := tx.QueryRowContext(ctx, `SELECT include_contract_price FROM superbills WHERE id = $1`, superbillID).Scan(&chosen); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			internalError(w)
-			return
-		}
-		price, ok := chosenContractPrice(ctx, w, tx, c.EngagementID, chosen, sumPayments(payments))
+		chosen, ok := readExtras(ctx, w, tx, c.EngagementID, superbillID, lines, sumPayments(payments))
 		if !ok {
 			return
 		}
-		view, err := issue(ctx, tx, c, superbillID, today, lines, payments, price)
+		view, err := issue(ctx, tx, c, superbillID, today, lines, payments, chosen)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
@@ -317,13 +318,13 @@ func paymentsAndTotal(ctx context.Context, tx *sql.Tx, engagementID string, line
 	return payments, total + linesTotal(lines), nil
 }
 
-func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, payments []paymentstanding.Row, price *ContractPrice) (DraftView, error) {
+func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issuedOn string, lines []issuableLine, payments []paymentstanding.Row, chosen extras) (DraftView, error) {
 	reference, err := claimReference(ctx, tx, c.PracticeID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
-	if err := freeze(ctx, tx, c, superbillID, reference, issuedOn, payments, price); err != nil {
+	if err := freeze(ctx, tx, c, superbillID, reference, issuedOn, payments, chosen); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
@@ -334,7 +335,7 @@ func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issue
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, err
 	}
-	if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillIssued, activityDiff(reference, linesTotal(lines), len(lines), price), activity.About(activity.DiffKeySuperbillID, superbillID)); err != nil {
+	if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionSuperbillIssued, activityDiff(reference, linesTotal(lines), len(lines), chosen), activity.About(activity.DiffKeySuperbillID, superbillID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DraftView{}, wrap(err)
 	}
@@ -342,12 +343,18 @@ func issue(ctx context.Context, tx *sql.Tx, c staffauth.Call, superbillID, issue
 }
 
 // activityDiff is what an issued or downloaded entry carries: the
-// reference, the total, the line count and any Contract's price printed, and
-// no identity column.
-func activityDiff(reference string, totalCents int64, lineCount int, price *ContractPrice) []byte {
+// reference, the total, the line count, any Contract's price printed and
+// whether the hours and the date of the birth are, and no identity column.
+func activityDiff(reference string, totalCents int64, lineCount int, chosen extras) []byte {
 	entry := map[string]any{"reference": reference, "totalCents": totalCents, diffLineCount: lineCount}
-	if price != nil {
-		entry["contractPriceCents"] = price.PriceCents
+	if chosen.price != nil {
+		entry["contractPriceCents"] = chosen.price.PriceCents
+	}
+	if chosen.lengths != nil {
+		entry["hoursPrinted"] = true
+	}
+	if chosen.birthDate != nil {
+		entry["birthDatePrinted"] = true
 	}
 	diff, err := json.Marshal(entry)
 	if err != nil {

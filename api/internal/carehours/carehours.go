@@ -119,6 +119,23 @@ func Words(minutes int64) string {
 	return whole + "." + strings.TrimRight(fmt.Sprintf("%02d", hundredths), "0") + " hours"
 }
 
+// Length is minutes to the minute, for a document that adds them up: "9.5
+// hours" on a quarter of an hour, else "1 hour 40 minutes".
+func Length(minutes int64) string {
+	whole, rest := minutes/minutesInAnHour, minutes%minutesInAnHour
+	if whole > 0 && rest%StepMinutes == 0 {
+		return Words(minutes)
+	}
+	words := strconv.FormatInt(rest, 10) + " minutes"
+	if rest == 1 {
+		words = "1 minute"
+	}
+	if whole > 0 {
+		words = Words(whole*minutesInAnHour) + " " + words
+	}
+	return words
+}
+
 // Card is the postpartum half of a Practice's rate card. Each part is nil
 // when the Practice does not sell it.
 type Card struct {

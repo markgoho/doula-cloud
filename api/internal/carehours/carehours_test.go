@@ -46,6 +46,16 @@ func TestWords(t *testing.T) {
 	}
 }
 
+func TestLength_IsExactToTheMinute(t *testing.T) {
+	for minutes, want := range map[int64]string{
+		60: "1 hour", 570: "9.5 hours", 45: "45 minutes", 1: "1 minute", 61: "1 hour 1 minute", 100: "1 hour 40 minutes", 170: "2 hours 50 minutes",
+	} {
+		if got := carehours.Length(minutes); got != want {
+			t.Errorf("Length(%d) = %q, want %q", minutes, got, want)
+		}
+	}
+}
+
 func TestHours_Terms(t *testing.T) {
 	for _, tc := range []struct {
 		name       string

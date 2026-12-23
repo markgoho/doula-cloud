@@ -53,6 +53,11 @@ type FrozenLine struct {
 	StaffName          *string
 	StaffNPI           *string
 	StaffCertification *string
+	// VisitMinutes is the recorded length of the line's Visit, and
+	// VisitOvernight whether it was overnight, nil where the Contract does not
+	// tell the two apart. Both are nil on a Superbill that does not print hours.
+	VisitMinutes   *int64
+	VisitOvernight *bool
 }
 
 // Frozen is everything an issued Superbill's PDF prints, read from the
@@ -71,6 +76,10 @@ type Frozen struct {
 	Payments []FrozenPayment
 	// ContractPrice is nil on a Superbill that does not print it.
 	ContractPrice *ContractPrice
+	// Rates holds no rate on a Superbill that does not print one.
+	Rates hourlyRates
+	// BirthDate is nil on a Superbill that does not print it.
+	BirthDate *string
 }
 
 // TotalCents is the charges on every line.
@@ -123,14 +132,14 @@ func LoadFrozen(ctx context.Context, tx *sql.Tx, superbillID string) (Frozen, er
 		        client_address_line2, client_address_locality, client_address_region, client_address_postal_code,
 		        provider_billing_name, provider_address_line1, provider_address_line2, provider_address_locality,
 		        provider_address_region, provider_address_postal_code, provider_phone, provider_ein, provider_npi,
-		        contract_price_cents
+		        contract_price_cents, contract_hourly_cents, contract_overnight_hourly_cents, birth_date::text
 		   FROM superbills WHERE id = $1`, superbillID,
 	).Scan(&f.SuperbillID, &f.EngagementID, &status, &ref, &issuedOn, &paid,
 		&given, &client.FamilyName, &client.DateOfBirth, &client.AddressLine1,
 		&client.AddressLine2, &client.AddressLocality, &client.AddressRegion, &client.AddressPostalCode,
 		&f.Provider.BillingName, &f.Provider.AddressLine1, &f.Provider.AddressLine2, &f.Provider.AddressLocality,
 		&f.Provider.AddressRegion, &f.Provider.AddressPostalCode, &f.Provider.Phone, &f.Provider.EIN, &f.Provider.NPI,
-		&price)
+		&price, &f.Rates.HourlyCents, &f.Rates.OvernightHourlyCents, &f.BirthDate)
 	if errors.Is(err, sql.ErrNoRows) {
 		return f, ErrNotIssued
 	}
@@ -156,7 +165,7 @@ func LoadFrozen(ctx context.Context, tx *sql.Tx, superbillID string) (Frozen, er
 	}
 	rows, err := tx.QueryContext(ctx,
 		`SELECT service_date::text, service_type::text, procedure_code, modifier, units, place_of_service,
-		        diagnosis_code, charge_cents, staff_name, staff_npi, staff_certification
+		        diagnosis_code, charge_cents, staff_name, staff_npi, staff_certification, visit_minutes, visit_overnight
 		   FROM superbill_lines WHERE superbill_id = $1 ORDER BY position`, superbillID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -166,7 +175,8 @@ func LoadFrozen(ctx context.Context, tx *sql.Tx, superbillID string) (Frozen, er
 	for rows.Next() {
 		var l FrozenLine
 		if err := rows.Scan(&l.ServiceDate, &l.ServiceType, &l.ProcedureCode, &l.Modifier, &l.Units, &l.PlaceOfService,
-			&l.DiagnosisCode, &l.ChargeCents, &l.StaffName, &l.StaffNPI, &l.StaffCertification); err != nil {
+			&l.DiagnosisCode, &l.ChargeCents, &l.StaffName, &l.StaffNPI, &l.StaffCertification,
+			&l.VisitMinutes, &l.VisitOvernight); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return f, wrap(err)
 		}

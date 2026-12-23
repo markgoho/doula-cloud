@@ -19,7 +19,9 @@
 	import {
 		NOT_ENTERED,
 		addressAnswer,
+		birthDateAnswers,
 		contractPriceAnswers,
+		hoursAnswers,
 		loadPreview,
 		missingItems,
 		namedDoulas,
@@ -110,12 +112,19 @@
 					})),
 					{ label: 'Total charges', value: formatMoney(draft.onLinesCents, 'usd'), changeHref: prepareHref, changes: 'the charges' },
 					{ label: 'Paid so far', value: formatMoney(draft.amountPaidCents, 'usd'), changeHref: invoicesHref, changes: 'what has been paid' },
-					...contractPriceAnswers(draft).map((answer) => ({ ...answer, changeHref: `${prepareHref}#contract-price`, changes: 'whether the Contract price is included' }))
+					...contractPriceAnswers(draft).map((answer) => ({ ...answer, changeHref: `${prepareHref}#contract-price`, changes: 'whether the Contract price is included' })),
+					...hoursAnswers(draft).map(({ visitId, ...answer }) => ({
+						...answer,
+						changeHref: visitId ? `${engagementHref}#visit-${visitId}` : `${prepareHref}#hours`,
+						changes: visitId ? answer.label.toLowerCase() : 'whether the hours are included'
+					})),
+					...birthDateAnswers(draft).map((answer) => ({ ...answer, changeHref: `${prepareHref}#birth-date`, changes: 'whether the date of the birth is included' }))
 				]
 			}
 		];
 	});
 
+	const canIssue = $derived(!read.value?.draft.includeHours || read.value.draft.hours.gaps.length === 0);
 	const missing = $derived(read.value ? missingItems(read.value) : []);
 
 	function issueRefusal(refusal: unknown): FormError[] {
@@ -156,7 +165,9 @@
 			<stack-l space="var(--space-3)">
 				{#if missing.length > 0}
 					<Heading level={2} variant="card" text="Missing details" />
-					<Text text="You can still issue this Superbill." />
+					{#if canIssue}
+						<Text text="You can still issue this Superbill." />
+					{/if}
 					<ul class="missing">
 						{#each missing as item (item)}
 							<li>{item}</li>

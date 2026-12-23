@@ -517,12 +517,14 @@ func entities() []entity {
 			description: "Every Superbill this Practice has drafted, issued or voided, with the details frozen when it was issued. An erased Client's frozen name, date of birth and address are empty.",
 			header: []string{
 				"id", colEngagementID, colStatus, "reference", colCreatedAt, colCreatedByStaff, "issued_at", "issued_on", "issued_by_staff_id", "amount_paid_cents", "include_contract_price", "contract_price_cents",
+				"include_hours", "contract_hourly_cents", "contract_overnight_hourly_cents", "include_birth_date", "birth_date",
 				"client_given_name", "client_family_name", "client_date_of_birth", "client_address_line1", "client_address_line2", "client_address_locality", "client_address_region", "client_address_postal_code",
 				"provider_billing_name", "provider_address_line1", "provider_address_line2", "provider_address_locality", "provider_address_region", "provider_address_postal_code", "provider_phone", "provider_ein", "provider_npi",
 				"voided_at", "voided_by_staff_id", "void_reason",
 			},
 			query: `SELECT id::text, engagement_id::text, status::text, reference, created_at::text, created_by::text, issued_at::text, issued_on::text,
 			               issued_by::text, amount_paid_cents::text, include_contract_price::text, contract_price_cents::text,
+			               include_hours::text, contract_hourly_cents::text, contract_overnight_hourly_cents::text, include_birth_date::text, birth_date::text,
 			               client_given_name, client_family_name, client_date_of_birth::text, client_address_line1, client_address_line2,
 			               client_address_locality, client_address_region, client_address_postal_code,
 			               provider_billing_name, provider_address_line1, provider_address_line2, provider_address_locality,
@@ -537,10 +539,11 @@ func entities() []entity {
 			header: []string{
 				"id", "superbill_id", colPosition, colVisitID, "live", "service_date", "service_type", colProcedureCode, "modifier", "minutes", "units",
 				"place_of_service", "diagnosis_code", "charge_cents", colStaffID, "staff_name", "staff_npi", "staff_certification",
+				"visit_minutes", "visit_overnight",
 			},
 			query: `SELECT id::text, superbill_id::text, position::text, visit_id::text, live::text, service_date::text, service_type::text,
 			               procedure_code, modifier, minutes::text, units::text, place_of_service, diagnosis_code, charge_cents::text,
-			               staff_id::text, staff_name, staff_npi, staff_certification
+			               staff_id::text, staff_name, staff_npi, staff_certification, visit_minutes::text, visit_overnight::text
 			          FROM superbill_lines WHERE practice_id = $1
 			         ORDER BY superbill_id, position`,
 		},

@@ -41,15 +41,32 @@ func contractLines(lines []string) []string {
 	return slices.DeleteFunc(slices.Clone(lines), func(l string) bool { return !strings.HasPrefix(l, "Contract price") })
 }
 
-func wantContractPriceRefused(t *testing.T, status int, body []byte, message string) {
+type refusalBody struct {
+	Message string            `json:"message"`
+	Details map[string]string `json:"details"`
+}
+
+func readRefusal(t *testing.T, body []byte) refusalBody {
 	t.Helper()
-	var refusal struct {
-		Message string            `json:"message"`
-		Details map[string]string `json:"details"`
-	}
+	var refusal refusalBody
 	if err := json.Unmarshal(body, &refusal); err != nil {
 		t.Fatal(err)
 	}
+	return refusal
+}
+
+// databaseRefuses checks that the database itself turns down statement, whose
+// only parameter is the Superbill.
+func (e *env) databaseRefuses(superbillID, statement string) {
+	e.T.Helper()
+	if _, err := e.DB.Admin.ExecContext(e.T.Context(), statement, superbillID); err == nil {
+		e.T.Errorf("%s succeeded, want the database to refuse it", statement)
+	}
+}
+
+func wantContractPriceRefused(t *testing.T, status int, body []byte, message string) {
+	t.Helper()
+	refusal := readRefusal(t, body)
 	if status != http.StatusConflict || refusal.Message != message || refusal.Details[superbill.DetailContractPrice] == "" {
 		t.Fatalf("status %d refusal %+v, want 409 %q", status, refusal, message)
 	}
@@ -225,12 +242,7 @@ func TestContractPrice_TheDatabaseKeepsItWithTheChoice(t *testing.T) {
 	e := newEnv(t)
 	e.byHand("check", 40000, firstDay)
 	draft := e.chosenDraft()
-	refused := func(statement string) {
-		t.Helper()
-		if _, err := e.DB.Admin.ExecContext(t.Context(), statement, draft.SuperbillID); err == nil {
-			t.Errorf("%s succeeded, want the database to refuse it", statement)
-		}
-	}
+	refused := func(statement string) { t.Helper(); e.databaseRefuses(draft.SuperbillID, statement) }
 	refused(`UPDATE superbills SET contract_price_cents = 1 WHERE id = $1`)
 	refused(`UPDATE superbills SET status = 'issued' WHERE id = $1`)
 	refused(`UPDATE superbills SET status = 'issued', amount_paid_cents = 40000, contract_price_cents = 39999 WHERE id = $1`)

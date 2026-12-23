@@ -2,6 +2,7 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { formatAddress, type AddressParts } from '#lib/contactDetails.js';
 import { refusalError } from '#lib/formErrors.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
+import { formatCalendarDay } from '#lib/dates.js';
 import { formatMoney } from '#lib/money.js';
 import { fetchBlob } from '#lib/blobDownload.js';
 import { readRoute, routePath, routeRequest, type JsonRoute } from '#lib/bffRoute.js';
@@ -164,6 +165,28 @@ export function contractPriceAnswers(draft: SuperbillDraft): { label: string; va
 		{ label, value: formatMoney(contractPrice.priceCents, 'usd') },
 		{ label: 'Contract price not paid', value: formatMoney(contractPrice.notPaidCents, 'usd') }
 	];
+}
+
+export const HOURS_LABEL = 'Hours';
+export const BIRTH_DATE_LABEL = 'Date of the birth';
+
+const hasPostpartumLine = (draft: SuperbillDraft) => draft.lines.some((line) => line.serviceType === 'postpartum');
+
+/**
+What the document will say about the hours, or which lines have none. A row for a line with none names its Visit, so its Change can open it.
+*/
+export function hoursAnswers(draft: SuperbillDraft): { label: string; value: string; visitId?: string }[] {
+	const { hours, includeHours } = draft;
+	if (!includeHours) return hasPostpartumLine(draft) ? [{ label: HOURS_LABEL, value: 'Not included' }] : [];
+	return [...hours.terms, ...hours.gaps.map((gap) => ({ label: `${HOURS_LABEL}, line ${gap.line + 1}`, value: gap.detail, visitId: gap.visitId }))];
+}
+
+/**
+The date of the birth the document will print, or that it will not. Nothing at all where no live birth is recorded.
+*/
+export function birthDateAnswers(draft: SuperbillDraft): { label: string; value: string }[] {
+	if (!draft.birthDate || !hasPostpartumLine(draft)) return [];
+	return [{ label: BIRTH_DATE_LABEL, value: draft.includeBirthDate ? formatCalendarDay(draft.birthDate) : 'Not included' }];
 }
 
 export function namedDoulas(lines: SuperbillLine[]): { staffId: string; name: string; npi?: string }[] {

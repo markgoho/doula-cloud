@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { completePreview, fixture, noNpiPreview } from './page.fixture.js';
+import { completePreview, fixture, hoursPreview, noLengthPreview, noNpiPreview } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
@@ -63,7 +63,7 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 	it("says the Contract's price is not included when it was not chosen", async () => {
 		await setup();
 
-		await expect.element(page.getByText('Not included')).toBeVisible();
+		await expect.element(page.getByText('Not included').first()).toBeVisible();
 		await expect.element(page.getByText('$9,999,999.00')).not.toBeInTheDocument();
 	});
 
@@ -72,6 +72,34 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 		await setup(() => jsonResponse({ ...noNpiPreview, draft: { ...noNpiPreview.draft, includeContractPrice: true, contractPrice: undefined, contractPriceRefusal } }));
 
 		await expect.element(page.getByText(contractPriceRefusal)).toBeVisible();
+	});
+
+	it('shows the hours, the rate and the date of the birth when they are included', async () => {
+		await setup(() => jsonResponse(hoursPreview));
+
+		await expect.element(page.getByText('120 hours 40 minutes, daytime; 88.25 hours overnight')).toBeVisible();
+		await expect.element(page.getByText('$1,045.00 an hour, daytime; $1,255.00 an hour overnight')).toBeVisible();
+		await expect.element(page.getByText('Date of the birth', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Mar 3, 2027', { exact: true })).toBeVisible();
+	});
+
+	it('has no row for the hours or the birth on a Superbill with no postpartum line, nor for a birth not recorded', async () => {
+		const [prenatal] = completePreview.draft.lines;
+		await setup(() => jsonResponse({ ...completePreview, draft: { ...completePreview.draft, lines: [prenatal] } }));
+
+		await expect.element(page.getByText('Total charges')).toBeVisible();
+		await expect.element(page.getByText('Hours', { exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByText('Date of the birth', { exact: true })).not.toBeInTheDocument();
+	});
+
+	it('names each line with no hours, opens its Visit, and does not say it can be issued', async () => {
+		await setup(() => jsonResponse(noLengthPreview));
+
+		await expect.element(page.getByText('Hours, line 2', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('No length recorded for this Visit').first()).toBeVisible();
+		const row = page.getByRole('link', { name: 'Change' }).elements().find((link) => link.getAttribute('href')?.endsWith('#visit-visit-2'));
+		expect(row).toHaveAccessibleDescription('hours, line 2');
+		await expect.element(page.getByText('You can still issue this Superbill.')).not.toBeInTheDocument();
 	});
 
 	it('issues and goes back to the Engagement with the reference', async () => {

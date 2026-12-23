@@ -129,7 +129,15 @@ type DraftView struct {
 	IncludeContractPrice bool           `json:"includeContractPrice"`
 	ContractPrice        *ContractPrice `json:"contractPrice,omitempty"`
 	ContractPriceRefusal string         `json:"contractPriceRefusal,omitempty"`
-	Options              Options        `json:"options"`
+	// IncludeHours is whether the document prints the hours of its postpartum
+	// lines, and Hours is them: live on a draft and frozen after.
+	IncludeHours bool      `json:"includeHours"`
+	Hours        HoursView `json:"hours"`
+	// IncludeBirthDate is whether the document prints BirthDate, which is
+	// there only where a live birth is recorded.
+	IncludeBirthDate bool    `json:"includeBirthDate"`
+	BirthDate        *string `json:"birthDate,omitempty"`
+	Options          Options `json:"options"`
 }
 
 // DoulaOption is a Doula a line may name.
@@ -191,10 +199,13 @@ type LineRequest struct {
 }
 
 // ReplaceLinesRequest is the full set of lines a draft ends up with, and
-// whether it prints the Contract's price, which it does not unless asked.
+// whether it prints the Contract's price, the hours and the date of the
+// birth, none of which it does unless asked.
 type ReplaceLinesRequest struct {
 	Lines                []LineRequest `json:"lines"`
 	IncludeContractPrice bool          `json:"includeContractPrice,omitempty"`
+	IncludeHours         bool          `json:"includeHours,omitempty"`
+	IncludeBirthDate     bool          `json:"includeBirthDate,omitempty"`
 }
 
 func wrap(err error) error {
@@ -387,16 +398,27 @@ func insertLines(ctx context.Context, tx *sql.Tx, practiceID, superbillID string
 	return nil
 }
 
+func careLines(lines []Line) []careLine {
+	out := make([]careLine, len(lines))
+	for i, l := range lines {
+		out[i] = careLine{l.VisitID, l.ServiceType}
+	}
+	return out
+}
+
 func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, error) {
 	v := DraftView{Lines: []Line{}, VisitLines: []VisitLine{}}
 	var practiceID string
 	var priceCents, paidCents *int64
+	var rates hourlyRates
 	if err := tx.QueryRowContext(ctx,
 		`SELECT s.id, s.practice_id, s.engagement_id, s.status::text, s.reference, s.created_at, s.voided_at, st.name, s.void_reason,
-		        s.include_contract_price, s.contract_price_cents, s.amount_paid_cents
+		        s.include_contract_price, s.contract_price_cents, s.amount_paid_cents,
+		        s.include_hours, s.contract_hourly_cents, s.contract_overnight_hourly_cents, s.include_birth_date, s.birth_date::text
 		   FROM superbills s LEFT JOIN staff st ON st.id = s.voided_by WHERE s.id = $1`, superbillID,
 	).Scan(&v.SuperbillID, &practiceID, &v.EngagementID, &v.Status, &v.Reference, &v.CreatedAt, &v.VoidedAt, &v.VoidedByName, &v.VoidReason,
-		&v.IncludeContractPrice, &priceCents, &paidCents); err != nil {
+		&v.IncludeContractPrice, &priceCents, &paidCents,
+		&v.IncludeHours, &rates.HourlyCents, &rates.OvernightHourlyCents, &v.IncludeBirthDate, &v.BirthDate); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, wrap(err)
 	}
@@ -405,7 +427,8 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 		        l.place_of_service, l.diagnosis_code, l.charge_cents, l.staff_id,
 		        CASE WHEN sb.status = 'draft' THEN s.name ELSE l.staff_name END,
 		        CASE WHEN sb.status = 'draft' THEN s.npi ELSE l.staff_npi END,
-		        CASE WHEN sb.status = 'draft' THEN s.certification ELSE l.staff_certification END
+		        CASE WHEN sb.status = 'draft' THEN s.certification ELSE l.staff_certification END,
+		        l.visit_minutes, l.visit_overnight
 		   FROM superbill_lines l JOIN superbills sb ON sb.id = l.superbill_id LEFT JOIN staff s ON s.id = l.staff_id
 		  WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
 	if err != nil {
@@ -413,10 +436,13 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 		return v, wrap(err)
 	}
 	defer func() { _ = rows.Close() }()
+	var lengths []visitLength
 	for rows.Next() {
 		var l Line
+		var length visitLength
 		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceType, &l.ProcedureCode, &l.Modifier, &l.Minutes,
-			&l.Units, &l.PlaceOfService, &l.DiagnosisCode, &l.ChargeCents, &l.StaffID, &l.StaffName, &l.StaffNPI, &l.StaffCertification); err != nil {
+			&l.Units, &l.PlaceOfService, &l.DiagnosisCode, &l.ChargeCents, &l.StaffID, &l.StaffName, &l.StaffNPI, &l.StaffCertification,
+			&length.minutes, &length.overnight); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return v, wrap(err)
 		}
@@ -426,6 +452,7 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 		}
 		v.OnLinesCents += l.ChargeCents
 		v.Lines = append(v.Lines, l)
+		lengths = append(lengths, length)
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
@@ -448,6 +475,17 @@ func loadView(ctx context.Context, tx *sql.Tx, superbillID string) (DraftView, e
 		}
 	} else if priceCents != nil {
 		v.ContractPrice = newContractPrice(*priceCents, *paidCents)
+	}
+	if v.Status == StatusDraft {
+		care, err := readPostpartumCare(ctx, tx, v.EngagementID, v.ContractPriceRefusal, careLines(v.Lines))
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
+		v.Hours, v.BirthDate = care.view(), care.birthDate
+		v.IncludeHours, v.IncludeBirthDate = care.prints(v.IncludeHours, v.IncludeBirthDate)
+	} else {
+		v.Hours = HoursView{Terms: hoursTerms(lengths, rates), HasRate: rates.HourlyCents != nil, Gaps: []HoursGap{}}
 	}
 	if v.OnOtherSuperbillCents, err = IssuedChargesCents(ctx, tx, v.EngagementID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -590,8 +628,8 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("superbill", "superbillId"))
 }
 
-// PutLinesHandler replaces a draft's lines with the ones sent, and its choice
-// about the Contract's price.
+// PutLinesHandler replaces a draft's lines with the ones sent, and its choices
+// about what else it prints.
 func PutLinesHandler() apierr.Endpoint[DraftView] {
 	return staffauth.HandlerOf(func(w apierr.Reply[DraftView], r *http.Request, c staffauth.Call) {
 		var req ReplaceLinesRequest
@@ -624,7 +662,12 @@ func PutLinesHandler() apierr.Endpoint[DraftView] {
 		if _, ok := chosenContractPrice(ctx, w, tx, c.EngagementID, req.IncludeContractPrice, paid); !ok {
 			return
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE superbills SET include_contract_price = $2 WHERE id = $1`, superbillID, req.IncludeContractPrice); err != nil {
+		postpartum := hasPostpartumLine(req.Lines)
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE superbills SET include_contract_price = $2, include_hours = $3,
+			        include_birth_date = $4 AND EXISTS (SELECT 1 FROM engagements e WHERE e.id = superbills.engagement_id AND e.birth_outcome = 'live_birth')
+			  WHERE id = $1`,
+			superbillID, req.IncludeContractPrice, req.IncludeHours && postpartum, req.IncludeBirthDate && postpartum); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

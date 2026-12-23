@@ -3519,7 +3519,23 @@ export interface SuperbillDraftView {
 	includeContractPrice: boolean;
 	contractPrice?: SuperbillContractPrice;
 	contractPriceRefusal?: string;
+	includeHours: boolean;
+	hours: SuperbillHoursView;
+	includeBirthDate: boolean;
+	birthDate?: string;
 	options: SuperbillOptions;
+}
+
+export interface SuperbillHoursGap {
+	line: number;
+	visitId?: string;
+	detail: string;
+}
+
+export interface SuperbillHoursView {
+	terms: CarehoursTerm[];
+	hasRate: boolean;
+	gaps: SuperbillHoursGap[];
 }
 
 export interface SuperbillLine {

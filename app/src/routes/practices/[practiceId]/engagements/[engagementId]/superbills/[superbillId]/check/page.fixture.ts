@@ -8,7 +8,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RouteFixture } from '../../../../../../../routeFixture.js';
 import type { SuperbillPreview } from '../../superbill.js';
-import { draft, fixture as prepare } from '../page.fixture.js';
+import { draft, fixture as prepare, hoursDraft, noLengthDraft } from '../page.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
@@ -43,24 +43,29 @@ export const completePreview: SuperbillPreview = {
 	}
 };
 
+export const hoursPreview: SuperbillPreview = { ...completePreview, draft: hoursDraft };
+
+export const noLengthPreview: SuperbillPreview = { ...noNpiPreview, draft: noLengthDraft };
+
+const answering = (preview: SuperbillPreview) => (path: string) => {
+	if (path.endsWith('/check')) return jsonResponse(preview);
+	throw new Error(`superbill check fixture: unmatched fetch path ${path}`);
+};
+
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Superbill check-your-answers screen',
 	component: Page,
 	params: prepare.params,
 	url: `${prepare.url}/check`,
 	props: prepare.props,
-	respond: (path) => {
-		if (path.endsWith('/check')) return jsonResponse(noNpiPreview);
-		throw new Error(`superbill check fixture: unmatched fetch path ${path}`);
-	},
+	respond: answering(noNpiPreview),
 	readyText: 'Check your answers before issuing',
 	variants: [
 		{
 			name: 'The Superbill check-your-answers screen, with every detail entered',
-			respond: (path) => {
-				if (path.endsWith('/check')) return jsonResponse(completePreview);
-				throw new Error(`superbill check fixture: unmatched fetch path ${path}`);
-			}
-		}
+			respond: answering(completePreview)
+		},
+		{ name: 'The Superbill check-your-answers screen, with hours, the rate and the date of the birth', respond: answering(hoursPreview) },
+		{ name: 'The Superbill check-your-answers screen, with hours chosen and two Visits with no length', respond: answering(noLengthPreview) }
 	]
 };
