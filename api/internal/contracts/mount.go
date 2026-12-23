@@ -55,6 +55,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	// nobody has decided yet -- same reach as the row above, since void
 	// itself is Owner/Admin-only (#970).
 	g.Get("/api/practices/{practiceId}/contracts/void-requests", staffauth.OwnerAndAdmin, VoidRequestsAwaitingHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/contracts/void-requests/list",
+		"a read sent as a POST so a Client's name stays out of the URL (#1829): it writes nothing, so a repeat has nothing to replay",
+		false, staffauth.OwnerAndAdmin, SearchVoidRequestsHandler())
 	ir.ExemptGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract",
 		"guarded by contracts' unique constraint on engagement_id; a retry after the first succeeds hits the constraint and 409s rather than creating a duplicate Contract",
 		true, staffauth.AnyStaff, PostContractHandler())

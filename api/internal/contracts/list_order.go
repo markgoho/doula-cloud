@@ -29,10 +29,11 @@ const (
 )
 
 const (
-	msgInvalidView  = "Choose which Contracts to show."
-	msgInvalidOrder = "Choose how the Contracts are ordered: oldest or newest first, or by Client A to Z."
-	msgSearchInGet  = "Send the search in a POST to /contracts/list, not in the address."
-	msgSearchLength = "Use 100 characters or fewer for the search."
+	msgInvalidView     = "Choose which Contracts to show."
+	msgInvalidOrder    = "Choose how the Contracts are ordered: oldest or newest first, or by Client A to Z."
+	msgSearchInGet     = "Send the search in a POST to /contracts/list, not in the address."
+	msgVoidSearchInGet = "Send the search in a POST to /contracts/void-requests/list, not in the address."
+	msgSearchLength    = "Use 100 characters or fewer for the search."
 )
 
 // maxSearchRunes bounds the search: a name is short, and the bound keeps the

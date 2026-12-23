@@ -188,9 +188,8 @@ func newListQuery(w http.ResponseWriter, c staffauth.Call, req ListRequest, zone
 	if !ok {
 		return listQuery{}, false
 	}
-	search := strings.TrimSpace(req.Search)
-	if utf8.RuneCountInString(search) > maxSearchRunes {
-		apierr.WriteError(w, msgSearchLength, http.StatusBadRequest)
+	search, ok := searchParam(w, req.Search)
+	if !ok {
 		return listQuery{}, false
 	}
 	period, ok := sentperiod.Parse(w, req.SentFrom, req.SentTo)
@@ -240,11 +239,27 @@ func (q listQuery) where(practiceID string, args *[]any) string {
 	}
 	out.WriteString(careDoulaClause(q.doula, bind))
 	out.WriteString(q.period.Clause("c.sent_at", q.zone, bind))
-	if q.search != "" {
-		out.WriteString(" AND " + textmatch.ClientNameExpr("cl", len(*args)+1))
-		bind(textmatch.Contains(q.search))
-	}
+	out.WriteString(clientSearchClause(q.search, args))
 	return out.String()
+}
+
+func searchParam(w http.ResponseWriter, raw string) (string, bool) {
+	search := strings.TrimSpace(raw)
+	if utf8.RuneCountInString(search) > maxSearchRunes {
+		apierr.WriteError(w, msgSearchLength, http.StatusBadRequest)
+		return "", false
+	}
+	return search, true
+}
+
+// clientSearchClause narrows to the Clients, read as cl, whose name search
+// matches, "" for no narrowing.
+func clientSearchClause(search string, args *[]any) string {
+	if search == "" {
+		return ""
+	}
+	*args = append(*args, textmatch.Contains(search))
+	return " AND " + textmatch.ClientNameExpr("cl", len(*args))
 }
 
 const listFrom = `

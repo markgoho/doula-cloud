@@ -618,7 +618,7 @@ describe('adding a Doula to a Client from the page', () => {
 
 	// Five rows and a search, so the Drawer never scrolls at 320px; the name typed goes in a body.
 	it('shows the first five and finds the rest by name, with nothing to scroll at 320px', async () => {
-		const others = Array.from({ length: 11 }, (_, index) => ({
+		const others = Array.from({ length: 6 }, (_, index) => ({
 			...freeClient,
 			clientId: `c-${index}`,
 			name: `Client ${index}`,
@@ -645,8 +645,8 @@ describe('adding a Doula to a Client from the page', () => {
 		expect(requests('Imani')).toHaveLength(0);
 	});
 
-	it('draws ten with no search, since a list gains one past ten', async () => {
-		const others = Array.from({ length: 10 }, (_, index) => ({
+	it('draws five with no search, and gains one from the sixth', async () => {
+		const others = Array.from({ length: 5 }, (_, index) => ({
 			...freeClient,
 			clientId: `c-${index}`,
 			name: `Client ${index}`,
@@ -657,7 +657,7 @@ describe('adding a Doula to a Client from the page', () => {
 		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
 		const drawer = testPage.getByRole('dialog');
 
-		await expect.element(drawer.getByRole('button', { name: 'Client 9' })).toBeVisible();
+		await expect.element(drawer.getByRole('button', { name: 'Client 4' })).toBeVisible();
 		await expect.element(drawer.getByRole('searchbox', { name: 'Find a Client by name' })).not.toBeInTheDocument();
 		await expect.element(drawer.getByText(/shown/)).not.toBeInTheDocument();
 	});

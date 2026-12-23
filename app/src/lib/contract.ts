@@ -128,6 +128,7 @@ const DECLINE_VOID_REQUEST =
 const LIST = 'GET /api/practices/{practiceId}/contracts' as const;
 const SEARCH = 'POST /api/practices/{practiceId}/contracts/list' as const;
 const VOID_REQUESTS = 'GET /api/practices/{practiceId}/contracts/void-requests' as const;
+const VOID_REQUESTS_SEARCH = 'POST /api/practices/{practiceId}/contracts/void-requests/list' as const;
 
 /** Loads the sent/signed/voided Contract for engagementId from the
  * Client-portal route, or null if none has been sent yet (a 404 from
@@ -599,15 +600,23 @@ export async function loadPracticeVoidRequests(
 	fetcher: Fetcher,
 	practiceId: string,
 	narrowing: DoulaNarrowing,
-	cursor?: string
+	cursor?: string,
+	search = ''
 ): Promise<VoidRequestsPage> {
 	const query = voidRequestsSearch(narrowing);
 	if (cursor) query.set('cursor', cursor);
-	const response = await fetcher(routePath(VOID_REQUESTS, { practiceId }, query));
+	const response = search
+		? await fetcher(
+				...routeRequest(VOID_REQUESTS_SEARCH, { practiceId }, {
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ doula: narrowing.doula, mine: narrowing.isMine, search, cursor: cursor ?? '' })
+				})
+			)
+		: await fetcher(routePath(VOID_REQUESTS, { practiceId }, query));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
-	return readRoute(VOID_REQUESTS, response);
+	return readRoute(search ? VOID_REQUESTS_SEARCH : VOID_REQUESTS, response);
 }
 
 // api/internal/contracts.MaxVoidRequestReasonRunes, counted in characters: a void

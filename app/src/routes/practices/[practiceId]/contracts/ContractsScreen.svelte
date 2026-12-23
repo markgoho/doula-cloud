@@ -17,7 +17,8 @@
 		type ContractGroupPages,
 		type ContractGroupsData,
 		type ContractListItem,
-		type VoidRequestsData
+		type VoidRequestsData,
+		type VoidRequestsPage
 	} from '#lib/contract.js';
 	import { contractsDownloadedWords, requestContractsExport } from '#lib/contractExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
@@ -83,14 +84,23 @@
 	const narrowing = $derived<DoulaNarrowing>({ isMine, doula });
 	const isAvatarNeutral = $derived(hasDoulaChoice(session));
 
-	const book = new SearchableGroupedList<ContractGroup, ContractListItem, ContractGroupPages>({
+	let searchedQueue = $state.raw<VoidRequestsPage>();
+
+	const book = new SearchableGroupedList<ContractGroup, ContractListItem, ContractGroupPages & { queue?: VoidRequestsPage }>({
 		groups: CONTRACT_GROUPS,
 		data: () => data,
 		isReading: () => isReading,
 		hasReadFailed: () => hasReadFailed,
 		onRetry: () => onRetry(),
 		readKey: () => narrowedAddress('', narrowing),
-		readPages: (search) => loadContractGroups(apiFetchWithSession, page.params.practiceId!, { ...narrowing, search }),
+		readPages: async (search) => {
+			const [groups, matched] = await Promise.all([
+				loadContractGroups(apiFetchWithSession, page.params.practiceId!, { ...narrowing, search }),
+				isQueueExpected ? loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, narrowing, undefined, search) : undefined
+			]);
+			return { ...groups, queue: matched };
+		},
+		onAdopt: (pages) => (searchedQueue = pages.queue),
 		readPage: (group, search, cursor) =>
 			loadPracticeContracts(apiFetchWithSession, page.params.practiceId!, { view: group, order: '', ...narrowing, search }, cursor),
 		loadFailed: LOAD_FAILED,
@@ -101,7 +111,7 @@
 		first: { items: [], hasMore: false },
 		loadPage: async (cursor) => {
 			try {
-				return await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, landedQueue ?? EVERY_DOULA, cursor);
+				return await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, landedQueue ?? EVERY_DOULA, cursor, book.shownSearch);
 			} catch {
 				throw new Error(QUEUE_MORE_FAILED);
 			}
@@ -115,16 +125,16 @@
 		retriedQueue !== undefined && narrowedAddress('', retriedQueue) === narrowedAddress('', addressNarrowing)
 	);
 	const landedQueue = $derived(queue ?? (isRetriedCurrent ? retriedQueue : undefined));
-	const isQueueFailed = $derived(isQueueExpected && landedQueue === undefined && hasQueueFailed);
+	const isQueueFailed = $derived(isQueueExpected && searchedQueue === undefined && landedQueue === undefined && hasQueueFailed);
 	$effect(() => {
-		const landed = landedQueue ?? (isQueueFailed ? { items: [], hasMore: false, total: 0 } : undefined);
+		const landed = searchedQueue ?? landedQueue ?? (isQueueFailed ? { items: [], hasMore: false, total: 0 } : undefined);
 		if (!landed) return;
 		untrack(() => {
 			queueList.reset(landed);
 			queueTotal = landed.total;
 		});
 	});
-	const isQueueSettled = $derived(!isQueueExpected || landedQueue !== undefined || hasQueueFailed);
+	const isQueueSettled = $derived(!isQueueExpected || searchedQueue !== undefined || landedQueue !== undefined || hasQueueFailed);
 	async function retryQueue() {
 		const asked = addressNarrowing;
 		try {
@@ -143,7 +153,10 @@
 	);
 	const searchResult = $derived(
 		book.firstPages && !book.isBusy && !book.readFailure
-			? searchResultWords({ count: entries.length, one: 'Contract', many: 'Contracts', none: 'No Contracts match', hasMore })
+			? [
+					searchResultWords({ count: entries.length, one: 'Contract', many: 'Contracts', none: 'No Contracts match', hasMore }),
+					...(searchedQueue?.total ? [`${searchedQueue.total} to decide`] : [])
+				].join(', ')
 			: ''
 	);
 	const chosenId = $derived(page.url.searchParams.get('contract') ?? undefined);
