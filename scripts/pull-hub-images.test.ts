@@ -154,7 +154,7 @@ describe('ci.yml', () => {
     );
   });
 
-  for (const job of ['app', 'ops']) {
+  for (const job of ['app-e2e', 'ops']) {
     test(`${job} pulls the compose.e2e.yaml images through the script before E2e test`, () => {
       const all = steps(job);
       const pull = all.findIndex((s) => s.text.includes('pull-hub-images.sh'));

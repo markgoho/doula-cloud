@@ -1,0 +1,53 @@
+name: Set up Go (with a build cache that rotates)
+description: >-
+  Puts the Go version api/go.mod names on PATH, and restores the module and
+  build caches from trunk's newest save. actions/setup-go's own cache is
+  keyed on go.sum alone and a saved key is never written again, so it went
+  on serving the build cache of the day go.sum last changed and every job
+  recompiled the rest (#4091). This key also carries the UTC day. Only trunk
+  saves: a pull request's save is unreadable to every other pull request and
+  pushes the shared caches out of the repository's quota.
+inputs:
+  cache:
+    description: >-
+      Which cache to use. Jobs that build the same packages the same way share
+      a name; a job that compiles something else (tests, lint) has its own.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: api/go.mod
+        cache: false
+
+    - name: Name today's cache
+      id: key
+      shell: bash
+      run: |
+        echo "prefix=go-${{ inputs.cache }}-${{ runner.os }}-$(go env GOVERSION)-" >> "$GITHUB_OUTPUT"
+        echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore and save the Go caches
+      if: github.ref == 'refs/heads/trunk'
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/go/pkg/mod
+          ~/.cache/go-build
+        key: ${{ steps.key.outputs.prefix }}${{ hashFiles('api/go.sum') }}-${{ steps.key.outputs.day }}
+        restore-keys: |
+          ${{ steps.key.outputs.prefix }}${{ hashFiles('api/go.sum') }}-
+          ${{ steps.key.outputs.prefix }}
+
+    - name: Restore the Go caches
+      if: github.ref != 'refs/heads/trunk'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/go/pkg/mod
+          ~/.cache/go-build
+        key: ${{ steps.key.outputs.prefix }}${{ hashFiles('api/go.sum') }}-${{ steps.key.outputs.day }}
+        restore-keys: |
+          ${{ steps.key.outputs.prefix }}${{ hashFiles('api/go.sum') }}-
+          ${{ steps.key.outputs.prefix }}

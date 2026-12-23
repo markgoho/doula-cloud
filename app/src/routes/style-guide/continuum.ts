@@ -38,7 +38,7 @@ export const TOLERANCE = 1;
  * ~592px on macOS. So "the smallest space this still fits in" is not one
  * number across both, and only sufficiency (never LESS room than a floor
  * promises) is a property both environments can assert. `.github/
- * workflows/ci.yml`'s `app` job sets `VITE_FLOOR_CANONICAL` explicitly,
+ * workflows/ci.yml`'s `app-unit` job sets `VITE_FLOOR_CANONICAL` explicitly,
  * which is what this reads -- never `navigator.userAgent`, which is
  * guesswork about what a rasterizer does rather than a fact about which
  * one is running.

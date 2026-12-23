@@ -22,6 +22,10 @@ Read the worker count from Playwright's own `Running N tests using M workers` li
 
 It is clamped rather than a bare constant so CI is untouched: `ubuntu-latest` is a 4-vCPU runner where `"50%"` already resolves to 2, and a constant 4 would have *raised* the parallelism there. The clamp restates Playwright's own formula (`os.cpus().length`, not `availableParallelism()`) rather than the one `app/vite.config.ts` mirrors for Vitest, because the two products read different numbers and a clamp that must never raise parallelism has to be written against the default it is clamping.
 
+### CI runs it in three legs
+
+CI's `app-e2e` job is a matrix, each leg with a stack of its own ([#4091](https://github.com/markgoho/doula-cloud/issues/4091)): two shards of the `parallel` project, and the `clock` project with `--no-deps`, since no other spec shares the clock it moves. Playwright splits by test file unless a `describe` is in `parallel` mode, so `accessibility.e2e.ts`, nearly half the suite's time, puts its signed-out and Staff rows in that mode. `scripts/ci-app-jobs.test.ts` fails when `playwright.config.ts` declares a project that no leg runs.
+
 ## Accessibility: axe on every archetype, and a keyboard walk beside it
 
 Two e2e specs carry it, both blocking, both in the Playwright suite rather than the unit one — they need the real production build the suite already starts (`bun run build && bun run preview`), so a scan sees what a person sees rather than what a component renders in isolation.

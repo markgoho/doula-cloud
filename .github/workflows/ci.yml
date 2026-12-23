@@ -458,10 +458,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/setup-go
         with:
-          go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
+          cache: lint
 
       - name: Check formatting
         working-directory: api
@@ -509,10 +508,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/setup-go
         with:
-          go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
+          cache: test-${{ matrix.shard }}
 
       # Docker ships preinstalled and running on the ubuntu-26.04 runner, so
       # testcontainers-go (internal/testdb) falls back to Docker's default
@@ -591,22 +589,14 @@ jobs:
       # `@v1` already resolves to v1.1.0, which shipped the `omit`
       # input, so no version bump was needed to pick this up.
       #
-      # Caveat: -json still lets go test cache successful results (a
-      # cache hit for a package now shows up as a lookup with no "save"
-      # line rather than a miss+recompute), but it changes the cache key
-      # shape versus the old `go test ./... -coverprofile=...` command by
-      # forwarding an extra cacheable flag to the test binary. Since
-      # actions/setup-go's persisted cache blob is keyed only on go.sum
-      # and skips re-saving once it already has a hit, the newly-shaped
-      # entries this step computes never make it back into that blob --
-      # so, until go.sum next changes and forces a fresh save, every run
-      # recomputes all packages here (~70s) instead of hitting the near
-      # -instant cache trunk had before this change.
+      # -count=1: every test runs, every time. Go would otherwise answer a
+      # package from the restored build cache when its Go inputs have not
+      # changed, and the Postgres image and the date are not among them.
       - name: Test
         uses: robherley/go-test-action@v1
         with:
           moduleDirectory: api
-          testArguments: '-coverprofile=coverage.out ${{ steps.shard.outputs.packages }}'
+          testArguments: '-count=1 -coverprofile=coverage.out ${{ steps.shard.outputs.packages }}'
           cover: true
           omit: 'successful pkg-output'
 
@@ -635,48 +625,18 @@ jobs:
           echo "api-lint: $LINT, api-test: $TEST"
           [ "$LINT" = success ] && [ "$TEST" = success ]
 
-  # Skips under the same fail-closed condition as `api`, on its own output.
-  app:
+  # app/'s gate is five jobs (#4091): app-lint, app-unit, app-coverage,
+  # app-e2e, and `app`, the required check that stands for them. As one job
+  # the unit suite and the e2e suite ran one after the other, 12.6 minutes at
+  # the median. Each skips under the same fail-closed condition as `api`'s
+  # parts, on its own output.
+  app-lint:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
-    # e2e/stack.ts's db-only compose stack: `docker compose` ships
-    # preinstalled on the ubuntu-26.04 runner and needs no rootless-socket
-    # setup or external compose provider, unlike this runner's Podman (see
-    # e2e/stack.ts and compose.e2e.yaml for what that combination broke
-    # back when the stack also built/ran Go images through it). Local dev
-    # keeps defaulting to Podman -- see docs/testing/e2e.md.
-    #
-    # VITE_FLOOR_CANONICAL names this runner the canonical environment a
-    # content floor's minimality is measured against (#564): the same font
-    # bytes rasterize to different glyph widths on this runner's Linux/
-    # FreeType than on a contributor's own macOS/CoreText machine, so
-    # "the smallest space this still fits in" is not one number across
-    # both -- only sufficiency (never LESS room than a floor promises) can
-    # hold everywhere. `VITE_`-prefixed so Vite exposes it to browser-mode
-    # Vitest as `import.meta.env.VITE_FLOOR_CANONICAL` with no extra
-    # config -- verified directly (not assumed): a shell-set `VITE_*` var
-    # reaches `import.meta.env` in a `.svelte.spec.ts` test unchanged.
-    # Read by `continuum.ts`'s `isCanonicalEnvironment`.
-    env:
-      CONTAINER_ENGINE: docker
-      VITE_FLOOR_CANONICAL: 'true'
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-
-      - name: Keep temporary files on disk
-        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-
-      # e2e/stack.ts runs api/cmd/migrate and the Go BFF itself as host
-      # processes (`go run`/`go build`) rather than building them into
-      # compose images -- this primes the Go toolchain and its build/
-      # module cache (~13s warm) so the e2e step below doesn't pay for a
-      # cold compile of api/ on every run.
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
 
       - uses: ./.github/actions/setup-bun
 
@@ -705,150 +665,90 @@ jobs:
         working-directory: app
         run: bun install --frozen-lockfile
 
+      # Writes .svelte-kit/ too, which the typed lint below reads.
       - name: Typecheck
         working-directory: app
         run: bun run check
 
-      # oxlint.config.ts, then eslint.config.js (#3732). The typed pass,
-      # svelte/no-unused-props, is the app-lint-types job beside this one.
+      # oxlint.config.ts, then eslint.config.js (#3732).
       - name: Lint
         working-directory: app
         run: bun run lint
 
-      # Keyed on the resolved @playwright/test version, not
-      # hashFiles('app/bun.lock') -- any unrelated dep bump changes that
-      # hash and throws away the cache entry for no reason. No
-      # restore-keys fallback: a stale-version hit would pair old browser
-      # binaries with the current OS libraries. The key carries
-      # a "shell" tag because it caches chromium-headless-shell only (see
-      # the install step below), not the full Chromium browser -- reusing
-      # the old "playwright-" key would silently serve stale full-browser
-      # cache entries from before this switch.
-      - name: Resolve Playwright version
-        id: playwright-version
+      # The third pass (#3732): svelte/no-unused-props, the one rule that
+      # needs a TypeScript program over every component.
+      - name: Lint with types
         working-directory: app
-        run: |
-          version=$(grep -oP '"@playwright/test@\K[0-9.]+(?=")' bun.lock | head -1)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "image=${ImageOS}-${ImageVersion}" >> "$GITHUB_OUTPUT"
+        run: bun run lint:types
 
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-
-      # The .deb files of Chromium's OS libraries, so that the step below
-      # asks no Ubuntu mirror on a hit (#1667). Keyed on the runner image
-      # version too, because a cached package can stop matching the base
-      # packages when the image changes. The script fills the directory
-      # after a mirror install, and makes it only when apt left packages.
-      - name: Cache Playwright OS packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/playwright-debs
-          key: playwright-debs-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
-
-      # The OS libraries Chromium links against live outside the cached
-      # path, so every fresh runner needs them, on a cache hit and on a
-      # miss alike. This step runs before the download below, and runs
-      # every time (#1661). The download step passes no `--with-deps`:
-      # that flag starts a root `apt-get` through `sudo` with none of the
-      # bounds below, so the apt work goes only through this script.
-      #
-      # scripts/install-playwright-deps.sh is the one retry loop for this
-      # step (also used by the `site` job and gcp-dashboard-ci.yml, #1655).
-      # Its header holds the full reasoning; in short:
-      #  - apt can hang against an unresponsive mirror (azure.archive.
-      #    ubuntu.com stalled for 17+ minutes and ate the whole job budget),
-      #    so each attempt has an outer `timeout 180`;
-      #  - that `timeout` runs as `runner` and cannot signal the root
-      #    `apt-get` Playwright starts through `sudo`, so the orphan kept the
-      #    dpkg lock and retries 2 and 3 failed in about a second on it (run
-      #    37025325343). The script now waits up to 240s between attempts
-      #    until no apt-get/dpkg process or dpkg lock holder is left (the
-      #    orphan in that run needed about 220s past the 180s bound), and
-      #    apt's own DPkg::Lock::Timeout (120s) backs that up;
-      #  - apt bounds itself too: Acquire::http(s)::Timeout 30s (idle
-      #    connection) and Acquire::Retries 3 (per file). The idle timeout
-      #    does not end a slow but live download; the 180s `timeout` does;
-      #  - when the wait ends with apt still held, the step stops and names
-      #    the holder: a retry would die on /var/lib/apt/lists/lock, which
-      #    DPkg::Lock::Timeout does not cover (run 37031423643, #1667);
-      #  - a hit on "Cache Playwright OS packages" installs from the cached
-      #    .deb files with `dpkg --install` and asks no mirror (#1667);
-      #  - the whole step stops after 540s (TOTAL_BUDGET).
-      #
-      # The job timeout holds the worst case of both install steps: 540s
-      # for this step, plus 3 download attempts of 120s, plus 2 gaps of 30s
-      # (540 + 360 + 60 = 960s, 16 minutes). `site`, `app` and
-      # gcp-dashboard-ci.yml all carry a 20-minute job timeout, which
-      # leaves four minutes for the steps before these two.
-      - name: Install Playwright OS dependencies
-        working-directory: app
-        run: bash ../scripts/install-playwright-deps.sh
-
-      # --only-shell installs chromium-headless-shell instead of full
-      # Chromium -- roughly half the download/cache size. Headless runs
-      # (both Playwright e2e and the vitest browser tests, see
-      # vite.config.ts) use the headless shell by default and neither
-      # pins a `channel:`, so the full browser is never actually needed.
-      # Retried with a 30s gap: cdn.playwright.dev intermittently 403s
-      # runner IPs with a geo-block ("not available in your location"),
-      # and Playwright's own 3 retries fire within seconds of each other,
-      # too fast for the CDN edge to recover.
-      #
-      # Each attempt is capped at `timeout 120`, so a stalled CDN ends
-      # inside the attempt, not at the job timeout. That cap is safe here
-      # because nothing in this command runs under `sudo`: without
-      # `--with-deps` the download is one unprivileged process, so
-      # `timeout` can stop all of it, and no root `apt-get` is left behind
-      # (the orphan problem the OS dependency script exists to handle).
-      - name: Install Playwright browsers
-        working-directory: app
-        run: |
-          for attempt in 1 2 3; do
-            if timeout 120 bunx --bun playwright install --only-shell chromium; then
-              exit 0
-            fi
-            echo "Browser install attempt ${attempt} failed; retrying in 30s..."
-            sleep 30
-          done
-          exit 1
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-
-      - name: Unit test with coverage gate
-        working-directory: app
-        run: bun run test:unit:coverage
-
-      # compose.e2e.yaml's images come from the mirror, so a Docker Hub
-      # outage cannot fail the stack's start (#3223).
-      - name: Pull the e2e images from the Docker Hub mirror
-        run: |
-          mapfile -t images < <(grep -oP '^\s*image:\s*\K\S+' app/compose.e2e.yaml)
-          bash scripts/pull-hub-images.sh "${images[@]}"
-
-      - name: E2e test
-        working-directory: app
-        run: bunx --bun playwright test
-        timeout-minutes: 10
-
-      - name: Upload Playwright report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: app/playwright-report/
-          retention-days: 7
-
-  # app/'s third lint pass (#3732): svelte/no-unused-props, the one rule
-  # that needs a TypeScript program over every component. Building it is
-  # most of a minute, so it runs beside `app`, which is already the longest
-  # job, rather than inside it. Skipped and run exactly when `app` is.
-  app-lint-types:
+  # Vitest deals the spec files out to the shards by a hash of their path. A
+  # shard judges no coverage: it writes what it covered into its blob, and
+  # app-coverage merges the blobs and holds the 100% gate.
+  app-unit:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
+    runs-on: ubuntu-26.04
+    # The worst case of setup-playwright's two installs is 16 minutes.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    # VITE_FLOOR_CANONICAL names this runner the canonical environment a
+    # content floor's minimality is measured against (#564): the same font
+    # bytes rasterize to different glyph widths on this runner's Linux/
+    # FreeType than on a contributor's own macOS/CoreText machine, so
+    # "the smallest space this still fits in" is not one number across
+    # both -- only sufficiency (never LESS room than a floor promises) can
+    # hold everywhere. `VITE_`-prefixed so Vite exposes it to browser-mode
+    # Vitest as `import.meta.env.VITE_FLOOR_CANONICAL` with no extra
+    # config -- verified directly (not assumed): a shell-set `VITE_*` var
+    # reaches `import.meta.env` in a `.svelte.spec.ts` test unchanged.
+    # Read by `continuum.ts`'s `isCanonicalEnvironment`.
+    env:
+      VITE_FLOOR_CANONICAL: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Keep temporary files on disk
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      - name: Cache node_modules
+        uses: actions/cache@v6
+        with:
+          path: app/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}
+
+      - name: Install dependencies
+        working-directory: app
+        run: bun install --frozen-lockfile
+
+      - uses: ./.github/actions/setup-playwright
+
+      - name: Unit test
+        working-directory: app
+        run: >-
+          bun run test:unit:coverage
+          --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --reporter=default --reporter=github-actions --reporter=blob
+          --coverage.reporter=text-summary
+
+      - name: Upload this shard's blob
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-unit-blob-${{ matrix.shard }}
+          path: app/.vitest-reports/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  app-coverage:
+    needs: app-unit
+    if: ${{ !cancelled() && needs.app-unit.result == 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -868,14 +768,106 @@ jobs:
         working-directory: app
         run: bun install --frozen-lockfile
 
-      # The components' types come from .svelte-kit/, which sync writes.
-      - name: Sync SvelteKit types
-        working-directory: app
-        run: bunx --bun svelte-kit sync
+      - name: Download the shards' blobs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: app-unit-blob-*
+          path: app/.vitest-reports/
+          merge-multiple: true
 
-      - name: Lint with types
+      - name: Coverage gate over every shard
         working-directory: app
-        run: bun run lint:types
+        run: bun run test:unit:coverage --merge-reports --reporter=dot
+
+  # Each leg starts a stack of its own, so the clock project, which moves the
+  # stack's clock, needs no turn after the parallel one here: --no-deps.
+  # scripts/ci-app-jobs.test.ts holds the legs to every Playwright project.
+  app-e2e:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: parallel-1
+            args: --project=parallel --shard=1/2
+          - leg: parallel-2
+            args: --project=parallel --shard=2/2
+          - leg: clock
+            args: --project=clock --no-deps
+    # e2e/stack.ts's db-only compose stack: `docker compose` ships
+    # preinstalled on the ubuntu-26.04 runner and needs no rootless-socket
+    # setup or external compose provider, unlike this runner's Podman (see
+    # e2e/stack.ts and compose.e2e.yaml for what that combination broke
+    # back when the stack also built/ran Go images through it). Local dev
+    # keeps defaulting to Podman -- see docs/testing/e2e.md.
+    env:
+      CONTAINER_ENGINE: docker
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Keep temporary files on disk
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      # e2e/stack.ts builds and runs api/ on the host, not in an image.
+      - uses: ./.github/actions/setup-go
+        with:
+          cache: e2e
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      - name: Cache node_modules
+        uses: actions/cache@v6
+        with:
+          path: app/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}
+
+      - name: Install dependencies
+        working-directory: app
+        run: bun install --frozen-lockfile
+
+      - uses: ./.github/actions/setup-playwright
+
+      # compose.e2e.yaml's images come from the mirror, so a Docker Hub
+      # outage cannot fail the stack's start (#3223).
+      - name: Pull the e2e images from the Docker Hub mirror
+        run: |
+          mapfile -t images < <(grep -oP '^\s*image:\s*\K\S+' app/compose.e2e.yaml)
+          bash scripts/pull-hub-images.sh "${images[@]}"
+
+      - name: E2e test
+        working-directory: app
+        run: bunx --bun playwright test ${{ matrix.args }}
+        timeout-minutes: 10
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.leg }}
+          path: app/playwright-report/
+          retention-days: 7
+
+  # always(), and a step that fails, for the reason on `api`.
+  app:
+    needs: [changes, app-lint, app-unit, app-coverage, app-e2e]
+    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every part to have passed
+        env:
+          LINT: ${{ needs.app-lint.result }}
+          UNIT: ${{ needs.app-unit.result }}
+          COVERAGE: ${{ needs.app-coverage.result }}
+          E2E: ${{ needs.app-e2e.result }}
+        run: |
+          echo "app-lint: $LINT, app-unit: $UNIT, app-coverage: $COVERAGE, app-e2e: $E2E"
+          [ "$LINT" = success ] && [ "$UNIT" = success ] && [ "$COVERAGE" = success ] && [ "$E2E" = success ]
 
   # The demo seed (app/scripts/demo-practice.ts) run to the end against the
   # BFF this checkout builds (#3265), on the stack the `app` job's e2e step
@@ -901,10 +893,9 @@ jobs:
       - name: Keep temporary files on disk
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/setup-go
         with:
-          go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
+          cache: e2e
 
       - uses: ./.github/actions/setup-bun
 
@@ -949,10 +940,9 @@ jobs:
       - name: Keep temporary files on disk
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/setup-go
         with:
-          go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
+          cache: e2e
 
       - uses: ./.github/actions/setup-bun
 
@@ -986,44 +976,7 @@ jobs:
         working-directory: ops
         run: bun run lint
 
-      - name: Resolve Playwright version
-        id: playwright-version
-        working-directory: app
-        run: |
-          version=$(grep -oP '"@playwright/test@\K[0-9.]+(?=")' bun.lock | head -1)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "image=${ImageOS}-${ImageVersion}" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-
-      - name: Cache Playwright OS packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/playwright-debs
-          key: playwright-debs-${{ steps.playwright-version.outputs.image }}-${{ steps.playwright-version.outputs.version }}
-
-      # The same bounded script and retried download as `app`'s; see there.
-      - name: Install Playwright OS dependencies
-        working-directory: app
-        run: bash ../scripts/install-playwright-deps.sh
-
-      - name: Install Playwright browsers
-        working-directory: app
-        run: |
-          for attempt in 1 2 3; do
-            if timeout 120 bunx --bun playwright install --only-shell chromium; then
-              exit 0
-            fi
-            echo "Browser install attempt ${attempt} failed; retrying in 30s..."
-            sleep 30
-          done
-          exit 1
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
+      - uses: ./.github/actions/setup-playwright
 
       - name: Unit test with coverage gate
         working-directory: ops
@@ -1075,7 +1028,10 @@ jobs:
           load: true
           tags: doula-cloud-api:ci
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Trunk only: another pull request cannot read what this one
+          # writes, the export is about 30 seconds, and the layers pushed
+          # the shared caches out of the repository's quota (#4091).
+          cache-to: ${{ github.ref == 'refs/heads/trunk' && 'type=gha,mode=max' || '' }}
 
       - name: Start throwaway Postgres for the boot smoke test
         run: |
@@ -1154,6 +1110,30 @@ jobs:
           fi
           echo "Boot smoke test passed."
 
+  # doula-ops's Go compile, about 90 seconds, done while the tests run, so
+  # that deploy-ops finds the layer in the cache. Nothing waits for it and it
+  # fails nothing: without it deploy-ops compiles for itself.
+  ops-image-cache:
+    needs: changes
+    if: ${{ !cancelled() && github.ref == 'refs/heads/trunk' && github.event_name == 'push' && needs.changes.outputs.ops == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: api/Dockerfile
+          target: build
+          build-args: MAIN_PACKAGE=./cmd/ops
+          push: false
+          cache-from: type=gha,scope=doula-ops
+          cache-to: type=gha,mode=max,scope=doula-ops
+
   # Applies pending goose migrations to the real doula-cloud-pg Cloud SQL
   # instance via scripts/migrate.sh, gated behind api/app so a red test run
   # never reaches production schema. Only runs on a direct push to trunk --
@@ -1206,10 +1186,9 @@ jobs:
           workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/setup-go
         with:
-          go-version-file: api/go.mod
-          cache-dependency-path: api/go.sum
+          cache: e2e
 
       # Downloaded from Google's documented storage bucket rather than a
       # GitHub release asset -- retried with a 10s gap, matching the

@@ -12,6 +12,13 @@
  * default argument with no `=`, or an `if` that is neither a script `if`
  * nor inside a `{#if}` or `{:else if}` tag. Every branch the source does
  * write stays, under the same 100% gate.
+ *
+ * It also keeps the gate whole when CI splits the suite over shards
+ * (#4091). A shard would add every file it did not load as uncovered, and
+ * fail its own thresholds, so it does neither: it only hands on what it
+ * covered. Vitest's merge adds no uncovered file at all, so a file no spec
+ * loads would leave the report and the gate would pass; the merge here adds
+ * them, once every shard's coverage is in.
  */
 
 interface Position {
@@ -32,15 +39,24 @@ interface FileCoverageData {
 
 interface CoverageMap {
   files(): string[];
+  merge(other: unknown): void;
   fileCoverageFor(file: string): { data: FileCoverageData };
 }
 
 interface Provider {
+  ctx?: { config: { shard?: unknown } };
+  createCoverageMap(): CoverageMap;
   generateCoverage(options: { allTestsRun?: boolean }): Promise<CoverageMap>;
+  generateReports(map: CoverageMap, isWholeRun: boolean): Promise<void>;
+  getUntestedFiles(testedFiles: string[]): Promise<string[]>;
+  mergeReports(maps: unknown[]): Promise<void>;
+  reportThresholds(map: CoverageMap, isWholeRun?: boolean): Promise<void>;
 }
 
 interface ProviderModule {
-  getProvider(): Provider | Promise<Provider>;
+  // Vitest's published type leaves out the members below that the wrapper
+  // calls, so the one narrowing is where the provider is taken.
+  getProvider(): object | Promise<object>;
 }
 
 export function sourceTextAt(
@@ -108,10 +124,13 @@ export function withoutSvelteCompilerBranches<M extends ProviderModule>(
   return {
     ...module,
     async getProvider() {
-      const provider = await module.getProvider();
+      const provider = (await module.getProvider()) as Provider;
       const generateCoverage = provider.generateCoverage.bind(provider);
+      const isShard = () => Boolean(provider.ctx?.config.shard);
       provider.generateCoverage = async (options) => {
-        const coverageMap = await generateCoverage(options);
+        const coverageMap = await generateCoverage(
+          isShard() ? { ...options, allTestsRun: false } : options
+        );
         const { readFileSync } = await import('node:fs'); // node-import:ignore: runs inside Vitest's coverage provider for app/ and ops/, not as a Bun script
         for (const file of coverageMap.files()) {
           if (!file.endsWith('.svelte')) continue;
@@ -121,6 +140,18 @@ export function withoutSvelteCompilerBranches<M extends ProviderModule>(
           );
         }
         return coverageMap;
+      };
+      const reportThresholds = provider.reportThresholds.bind(provider);
+      provider.reportThresholds = async (map, isWholeRun) => {
+        if (!isShard()) await reportThresholds(map, isWholeRun);
+      };
+      const getUntestedFiles = provider.getUntestedFiles.bind(provider);
+      provider.mergeReports = async (maps) => {
+        const merged = provider.createCoverageMap();
+        for (const map of maps) merged.merge(map);
+        provider.getUntestedFiles = () => getUntestedFiles(merged.files());
+        merged.merge(await provider.generateCoverage({ allTestsRun: true }));
+        await provider.generateReports(merged, true);
       };
       return provider;
     },

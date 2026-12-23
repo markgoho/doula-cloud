@@ -2,7 +2,7 @@
 
 ## Smoothness: gated on causes, not on frame rate
 
-[ADR-0020](../adr/0020-smoothness-is-gated-on-causes-because-the-outcome-is-not-measurable-where-the-gate-lives.md) records why, with the measurements behind it. The short version: headless Chromium reports a fixed ~8.3ms frame no matter what it renders, and CI's `app` job runs Postgres, the Auth emulator, the Go BFF and Chromium on one shared runner with `retries: 2`. Neither frame rate nor interaction latency can be read honestly in either place. Facts about *space* can, so those are what is asserted.
+[ADR-0020](../adr/0020-smoothness-is-gated-on-causes-because-the-outcome-is-not-measurable-where-the-gate-lives.md) records why, with the measurements behind it. The short version: headless Chromium reports a fixed ~8.3ms frame no matter what it renders, and CI's `app-e2e` job runs Postgres, the Auth emulator, the Go BFF and Chromium on one shared runner with `retries: 2`. Neither frame rate nor interaction latency can be read honestly in either place. Facts about *space* can, so those are what is asserted.
 
 Four specs carry it, all in the unit suite, all blocking:
 
