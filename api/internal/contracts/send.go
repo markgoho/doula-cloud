@@ -60,11 +60,11 @@ const (
 // sendPushPayload is the content-free payload delivered to the Client's
 // push subscription(s) on Send -- per the ticket's "no Contract content
 // leaking through the notification channel" rule, it carries only the
-// Engagement id, the same shape message.pushPayload uses for a Client
-// recipient (no practiceId, since the Client-portal thread route needs
-// only the Engagement id).
+// Engagement id and push.KindContract (no practiceId, since the
+// Client-portal route needs only the Engagement id).
 type sendPushPayload struct {
 	EngagementID string `json:"engagementId"`
+	Kind         string `json:"kind"`
 }
 
 // PostSendContractHandler transitions the Contract for :engagementId from
@@ -211,7 +211,7 @@ func portalRefusal(access *portalinvite.Access) string {
 // the time this runs, and push delivery is a best-effort notification
 // layer on top of it, not part of Send's own success criteria.
 func notifyClient(ctx context.Context, tx *sql.Tx, pusher push.Pusher, engagementID string) {
-	push.NotifyMessageRecipient(ctx, tx, pusher, "contracts: notify client", engagementID, "client", sendPushPayload{EngagementID: engagementID})
+	push.NotifyMessageRecipient(ctx, tx, pusher, "contracts: notify client", engagementID, "client", sendPushPayload{EngagementID: engagementID, Kind: push.KindContract})
 }
 
 // missingMergeFieldKeys reports every key in mergeFields whose entry in

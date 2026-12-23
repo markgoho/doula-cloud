@@ -191,6 +191,14 @@ describe('ContractStatus.svelte', () => {
 			await expect.element(page.getByText('You can send it again on Aug 26.')).toBeVisible();
 		});
 
+		it.each([
+			{ remindWithheld: 'emailed_today' as const, said: 'The Client was emailed about a Contract today.' },
+			{ remindWithheld: 'reminded_today' as const, said: 'The Client was emailed a reminder today.' }
+		])('names what went today: $remindWithheld', async ({ remindWithheld, said }) => {
+			await setup({ status: 'sent', sent: SENT, remindWithheld, canRemindOn: `${YEAR}-08-26` });
+			await expect.element(page.getByText(`${said} You can send it again on Aug 26.`)).toBeVisible();
+		});
+
 		it('keeps the year on a day that is not this year', async () => {
 			await setup({ status: 'sent', sent: { at: `${YEAR - 1}-08-22T15:00:00Z`, by: 'Renata Alvarez' } });
 			await expect.element(page.getByText(`Aug 22, ${YEAR - 1} by Renata Alvarez`)).toBeVisible();
@@ -201,8 +209,8 @@ describe('ContractStatus.svelte', () => {
 			await expect.element(page.getByText('has not set up Client sign-in yet')).toBeVisible();
 		});
 
-		it('says nothing when it is withheld only for today and no day is known', async () => {
-			await setup({ status: 'sent', sent: SENT, remindWithheld: 'emailed_today' });
+		it.each(['emailed_today', 'reminded_today'] as const)('says nothing when it is %s and no day is known', async (remindWithheld) => {
+			await setup({ status: 'sent', sent: SENT, remindWithheld });
 			await expect.element(page.getByText('You can send it again')).not.toBeInTheDocument();
 		});
 	});

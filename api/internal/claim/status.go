@@ -84,6 +84,9 @@ type Standing struct {
 	// CanVoid is true when a payment stands on the Claim, even one of zero, so
 	// a person may withdraw it (#3863).
 	CanVoid bool `json:"canVoid"`
+	// Review is where to ask for a Claim that can no longer be sent, absent
+	// where the payer's rules on file give no route (#3866).
+	Review *Review `json:"review,omitempty"`
 }
 
 func (s Standing) offers(code ActionCode) bool { return s.Action != nil && s.Action.Code == code }
@@ -305,24 +308,41 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, wrap(err)
 	}
-	deadline, lastDay := sendDeadline(filing, earliestService(in.lines), today)
+	window, err := windowOf(ctx, tx, in, filing, today)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	bounded := func(st Standing, label string) Standing {
+		if window.closed != "" {
+			return cannotSend(st, label, window.closed, reviewOf(payer, in.lines, today, returned{}))
+		}
+		st.Deadline = window.deadline
+		return st
+	}
 
 	notSent := func(reason string, action *StatusAction) (Standing, error) {
-		st.State, st.Label, st.Reason, st.Action = StateNotSent, "Not sent", reason, action
-		return applyDeadline(st, deadline, lastDay, today), nil
+		st.State, st.Label, st.Reason, st.Action = StateNotSent, labelNotSent, reason, action
+		label := labelCannotSend
+		if in.versionStatus == StatusDraft {
+			label = labelCannotSendYet
+		}
+		return bounded(st, label), nil
 	}
 	switch {
 	case in.versionStatus == StatusDraft && in.frequency == FrequencyVoid:
 		return notSent("", &StatusAction{Code: ActionSend, Text: "Send the withdrawal"})
 	case in.versionStatus == StatusDraft && in.follows:
-		return deriveCorrectionDraft(ctx, tx, in, st, filing, today)
+		return deriveCorrectionDraft(ctx, tx, in, bounded(st, labelCannotSend), payer, today)
 	case in.versionStatus == StatusDraft:
 		return notSent("", &StatusAction{Code: ActionSend, Text: "Send the Claim"})
 	}
 	sub := in.submission
 	switch {
 	case sub == nil || sub.Status == SubmissionSending:
-		return notSent("The Claim is on its way to the clearinghouse. This takes a few minutes.", nil)
+		st.State, st.Label, st.Deadline = StateNotSent, labelNotSent, window.deadline
+		st.Reason = "The Claim is on its way to the clearinghouse. This takes a few minutes."
+		return st, nil
 	case sub.Status == SubmissionFailed:
 		return notSent("The Claim did not reach the clearinghouse. Nothing was filed.", &StatusAction{Code: ActionSendAgain, Text: "Send again"})
 	case sub.Status == SubmissionNotSent:
@@ -383,7 +403,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 			st.Reason = msgNoReason
 		}
 		st.Action = &StatusAction{Code: ActionRefile, Text: "Fix what is wrong, then file it again"}
-		return applyDeadline(st, deadline, lastDay, today), nil
+		return bounded(st, labelCannotSend), nil
 	}
 	st.State = StateWithPayer
 	st.Label = "With " + payer.Name
@@ -442,14 +462,23 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		left := max(filing.CorrectionTries-corrections, 0)
 		st.TriesLeft = &left
 	}
+	review := reviewOf(payer, in.lines, today, got)
+	_, isPaymentStanding := lastPaid(decisions)
+	final, over := isPastFinal(filing, in.lines, today)
+	if over && !isPaymentStanding {
+		return cannotSend(st, labelCannotSend, finalClosed(final), review), nil
+	}
 	if by, ok := filing.CorrectBy(got.paidOn); ok {
-		st.Deadline = &StatusDeadline{Label: "Correct by", Date: by}
+		if final != "" && !isPaymentStanding {
+			by = min(by, final)
+		}
+		st.Deadline = &StatusDeadline{Label: labelCorrectBy, Date: by}
 		if by < today {
-			return cannotSend(st, "The time to correct this Claim ended on "+prettyDate(by)+".", filing), nil
+			return cannotSend(st, labelCannotSend, correctionClosed(by), review), nil
 		}
 	}
 	if st.TriesLeft != nil && *st.TriesLeft == 0 {
-		return cannotSend(st, fmt.Sprintf("The payer accepts %d corrections of a Claim, and this one has used them.", filing.CorrectionTries), filing), nil
+		return cannotSend(st, labelCannotSend, triesSpent(filing), review), nil
 	}
 	if (decided == verdictUnsaid || decided == verdictTakenBack) && !takesStatusCheck(payer) {
 		st.Reason += " Ask " + payer.Name + " if it denied this Claim or paid it at $0.00. It takes no status checks from DoulaCloud."
@@ -475,36 +504,13 @@ func allExpected(lines []Line) bool {
 	return !slices.ContainsFunc(lines, func(l Line) bool { return l.ExpectedCents == nil })
 }
 
-func cannotSend(st Standing, why string, filing *payerrates.Filing) Standing {
-	st.State, st.Label, st.Reason = StateCannotSend, labelCannotSend, why+" "+st.Reason+reviewRoute(filing)
-	st.Action, st.Deadline = nil, nil
-	return st
+func triesSpent(filing *payerrates.Filing) string {
+	return fmt.Sprintf("The payer accepts %d corrections of a Claim, and this one has used them.", filing.CorrectionTries)
 }
 
-// sendDeadline is the date to send by and whether the last day it could be
-// paid has passed, from the payer's filing windows. Both are empty where the
-// rates file states none.
-func sendDeadline(filing *payerrates.Filing, dateOfService, today string) (*StatusDeadline, string) {
-	timely, hasTimely := filing.TimelyBy(dateOfService)
-	final, hasFinal := filing.FinalBy(dateOfService)
-	switch {
-	case hasTimely && today <= timely:
-		return &StatusDeadline{Label: "Send by", Date: timely}, final
-	case hasFinal && today <= final:
-		return &StatusDeadline{Label: "Last day it can be paid", Date: final}, final
-	case hasTimely:
-		return &StatusDeadline{Label: "Send by", Date: timely}, final
-	}
-	return nil, final
-}
-
-func applyDeadline(st Standing, deadline *StatusDeadline, lastDay, today string) Standing {
-	if lastDay != "" && today > lastDay {
-		st.State, st.Label, st.Action, st.Deadline = StateCannotSend, "Can't be sent again", nil, nil
-		st.Reason = "The last day this care could be paid for was " + prettyDate(lastDay) + ". " + st.Reason
-		return st
-	}
-	st.Deadline = deadline
+func cannotSend(st Standing, label, why string, review *Review) Standing {
+	st.State, st.Label, st.Reason = StateCannotSend, label, strings.TrimSpace(why+" "+st.Reason)
+	st.Action, st.Deadline, st.Review = nil, nil, review
 	return st
 }
 

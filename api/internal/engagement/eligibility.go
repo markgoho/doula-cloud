@@ -160,7 +160,12 @@ func (e *Eligibility) CheckOnDate(ctx context.Context, tx *sql.Tx, practiceID, e
 // for. A refusal never fails the write: the Payer is recorded and the
 // outcome says why no check ran.
 func (e *Eligibility) requestEligibilityCheck(ctx context.Context, c staffauth.Call, clientID string, period PayerPeriod) (PayerPeriod, error) {
-	res, err := e.check(ctx, c.Tx, asker{c.PracticeID, c.EngagementID, clientID, c.StaffID}, period, serviceDate(ctx, c.Tx, c.PracticeID, period))
+	date, err := serviceDate(ctx, c.Tx, c.PracticeID, period)
+	if err != nil {
+		// coverage:ignore reason: RecordPayerHandler has already loaded the zone in this transaction
+		return period, err
+	}
+	res, err := e.check(ctx, c.Tx, asker{c.PracticeID, c.EngagementID, clientID, c.StaffID}, period, date)
 	var refusal *RefusedError
 	switch {
 	case errors.As(err, &refusal):
@@ -188,25 +193,27 @@ func (e *Eligibility) reload(ctx context.Context, tx *sql.Tx, periodID string, r
 
 // serviceDate is the date coverage is asked for: today in the Practice's
 // time zone, held inside the Payer's own dates.
-func serviceDate(ctx context.Context, tx *sql.Tx, practiceID string, period PayerPeriod) time.Time {
-	day := practiceToday(ctx, tx, practiceID)
+func serviceDate(ctx context.Context, tx *sql.Tx, practiceID string, period PayerPeriod) (time.Time, error) {
+	day, err := practiceToday(ctx, tx, practiceID)
+	if err != nil {
+		return time.Time{}, err
+	}
 	if from, err := time.Parse(time.DateOnly, period.EffectiveFrom); err == nil && day.Before(from) {
 		day = from
 	}
 	if to, err := time.Parse(time.DateOnly, period.EffectiveTo); err == nil && day.After(to) {
 		day = to
 	}
-	return day
+	return day, nil
 }
 
-func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) time.Time {
+func practiceToday(ctx context.Context, tx *sql.Tx, practiceID string) (time.Time, error) {
 	loc, err := practicetimezone.Load(ctx, tx, practiceID)
 	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		loc = time.UTC
+		return time.Time{}, fmt.Errorf("engagement: practice today: %w", err)
 	}
 	now := clock.Now(ctx).In(loc)
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC), nil
 }
 
 // checkOpens is the first day a payer can be asked about date, and whether
@@ -264,7 +271,10 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CheckResult{}, fmt.Errorf("engagement: read client for check: %w", err)
 	}
-	today := practiceToday(ctx, tx, who.practiceID)
+	today, err := practiceToday(ctx, tx, who.practiceID)
+	if err != nil {
+		return CheckResult{}, err
+	}
 	if opens, waits := checkOpens(today, date); waits {
 		return CheckResult{}, &RefusedError{Reason: reasonLaterMonth, Message: "This Payer can be checked from " + payerDay(opens.Format(time.DateOnly)) + "."}
 	}
@@ -611,7 +621,12 @@ func CheckPayerHandler(e *Eligibility) apierr.Endpoint[PayerPeriod] {
 		if !ok {
 			return
 		}
-		res, err := e.check(r.Context(), c.Tx, asker{c.PracticeID, c.EngagementID, clientID, c.StaffID}, period, serviceDate(r.Context(), c.Tx, c.PracticeID, period))
+		date, err := serviceDate(r.Context(), c.Tx, c.PracticeID, period)
+		if err != nil {
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		res, err := e.check(r.Context(), c.Tx, asker{c.PracticeID, c.EngagementID, clientID, c.StaffID}, period, date)
 		if refusal, ok := errors.AsType[*RefusedError](err); ok {
 			if claimsagreement.WriteRefusal(w, err, c.Reader.IsOwner()) {
 				return

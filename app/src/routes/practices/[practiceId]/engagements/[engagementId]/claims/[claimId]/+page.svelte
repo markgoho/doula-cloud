@@ -66,7 +66,7 @@
 	}
 
 	function lineFacts(line: ClaimLine): RecordFact[] {
-		const facts: RecordFact[] = [
+		return [
 			fact('code', { label: 'Code', icon: 'tag', value: [line.procedureCode, ...line.modifiers].join(' ') }),
 			fact('units', { label: 'Units', icon: 'list-checks', value: `${line.units} ${line.units === 1 ? 'unit' : 'units'}` }),
 			fact('placeOfService', { label: 'Place of service', icon: 'map-pin', value: `Place ${line.placeOfService}` }),
@@ -85,10 +85,9 @@
 				label: 'Expected amount',
 				icon: 'coins',
 				value: line.expectedCents === undefined ? 'Expected amount not known' : `${formatMoney(line.expectedCents, 'usd')} expected`
-			}
+			},
+			{ label: 'Deadline', icon: 'clock', value: line.daysLeft === undefined ? 'Filing window not on record' : daysLeftWords(line.daysLeft) }
 		];
-		if (line.daysLeft !== undefined) facts.push({ label: 'Deadline', icon: 'clock', value: daysLeftWords(line.daysLeft) });
-		return facts;
 	}
 
 	function checkedAgainst(line: ClaimLine): string[] {
@@ -155,7 +154,7 @@
 		{#if draft}
 			{@const claim = draft}
 			<stack-l space="var(--space-5)">
-				{#if claim.status === 'frozen' || isCorrection}
+				{#if claim.status === 'frozen' || isCorrection || isClosed}
 					<ClaimStanding {claim} {reference} onChange={(next) => (draft = next)} />
 				{/if}
 				{#if isCorrection}

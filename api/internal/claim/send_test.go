@@ -40,7 +40,7 @@ func (e *env) drain() {
 	if err != nil {
 		e.T.Fatal(err)
 	}
-	worker := claim.Worker{Client: e.fake, Now: func() time.Time { return today }}
+	worker := claim.Worker{Client: e.fake, Now: func() time.Time { return e.now }}
 	if err := worker.ProcessPending(e.T.Context(), tx); err != nil {
 		_ = tx.Rollback()
 		e.T.Fatal(err)

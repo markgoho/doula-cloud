@@ -258,7 +258,13 @@ func TestPracticeHandler_MoneyTierAppliedPerRow(t *testing.T) {
 	testdb.SeedGrantedAttachment(t, db, engagementID, contractorID)
 
 	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionVisitLogged), activity.StaffActor(contractorID))
-	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionInvoiceRaised), activity.StaffActor(contractorID))
+	for _, action := range []activity.EngagementAction{
+		activity.ActionInvoiceRaised, activity.ActionSuperbillVoided, activity.ActionPaymentRefunded,
+		activity.ActionInvoiceVoided, activity.ActionInvoiceWrittenOff, activity.ActionInvoiceMedicaidOverride,
+		activity.ActionContractorFeePaid, activity.ActionContractorFeePaymentReversed,
+	} {
+		testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(action), activity.StaffActor(contractorID))
+	}
 
 	got := readFeed(t, db, contractorUID, practiceID)
 	if len(got.Items) != 1 || got.Items[0].Action != string(activity.ActionVisitLogged) {

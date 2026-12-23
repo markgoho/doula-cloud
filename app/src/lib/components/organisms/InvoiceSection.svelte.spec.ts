@@ -29,7 +29,6 @@ interface SetupOptions {
 	// InvoiceSection's own not-yet-chosen state.
 	billingMode?: BillingMode | 'unset';
 	clientsCanPay?: boolean;
-	hasClientEmail?: boolean;
 	isOwner?: boolean;
 	isOwnerOrAdmin?: boolean;
 	canReadInvoiceMoney?: boolean;
@@ -150,7 +149,6 @@ async function setup({
 	contractStatus = 'signed',
 	billingMode = 'stripe',
 	clientsCanPay = true,
-	hasClientEmail = true,
 	isOwner = false,
 	isOwnerOrAdmin = false,
 	canReadInvoiceMoney = true,
@@ -186,7 +184,6 @@ async function setup({
 		contractStatus,
 		billingMode: billingMode === 'unset' ? undefined : billingMode,
 		clientsCanPay,
-		hasClientEmail,
 		isOwner,
 		isOwnerOrAdmin,
 		canReadInvoiceMoney,
@@ -449,17 +446,8 @@ describe('InvoiceSection.svelte', () => {
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
 	});
 
-	it('shows a Notice naming the missing email instead of the form when the Client has no email', async () => {
-		await setup({ hasClientEmail: false });
-
-		await expect
-			.element(page.getByText('This Client has no email address on file. Add one before creating an Invoice.'))
-			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).not.toBeInTheDocument();
-	});
-
 	// #275: a Contract that cannot be billed hides Create Invoice and says
-	// why, taking priority over the clientsCanPay/hasClientEmail checks --
+	// why, taking priority over the clientsCanPay check --
 	// a voided Contract at a Practice Clients cannot pay must not show the
 	// cannot-pay Notice first.
 	it('shows why billing is unavailable instead of the form on a draft Contract', async () => {
@@ -564,7 +552,7 @@ describe('InvoiceSection.svelte', () => {
 		});
 
 		it('shows the billing-mode ask with neither cannot-pay Notice', async () => {
-			await setupAsked({ billingMode: 'unset', clientsCanPay: false, hasClientEmail: false });
+			await setupAsked({ billingMode: 'unset', clientsCanPay: false });
 
 			await expect.element(page.getByText('How does this Practice bill Clients?')).toBeVisible();
 			await expect.element(page.getByLabelText('Card or bank, through Stripe.')).toBeVisible();
@@ -579,7 +567,7 @@ describe('InvoiceSection.svelte', () => {
 			await expect.element(page.getByText('You answer this one time. A Practice Owner can change it later in Settings.')).toBeVisible();
 			await expect.element(page.getByText('DoulaCloud sends the bill and the Client pays by card or bank account.', { exact: true })).toBeVisible();
 			await expect
-				.element(page.getByText('This Practice sends the bill and collects the payment itself. You record each payment here.'))
+				.element(page.getByText('DoulaCloud sends the bill and this Practice collects the payment itself. You record each payment here.'))
 				.toBeVisible();
 		});
 
@@ -731,14 +719,12 @@ describe('InvoiceSection.svelte', () => {
 		});
 	});
 
-	// #271, #430: a by-hand Invoice mails nothing, so neither the
-	// cannot-pay nor the no-email check ever applies to it.
-	it('shows the Create Invoice button directly on the by-hand rail even when Clients cannot pay and the Client has no email', async () => {
-		await setup({ billingMode: 'by_hand', clientsCanPay: false, hasClientEmail: false });
+	// #271: the cannot-pay check never applies to a by-hand Invoice.
+	it('shows the Create Invoice button directly on the by-hand rail even when Clients cannot pay', async () => {
+		await setup({ billingMode: 'by_hand', clientsCanPay: false });
 
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
 		await expect.element(page.getByText(/Clients cannot pay/)).not.toBeInTheDocument();
-		await expect.element(page.getByText(/no email address on file/)).not.toBeInTheDocument();
 	});
 
 	describe('recording a Payment (#271)', () => {

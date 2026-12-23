@@ -333,11 +333,12 @@
 		withdrawError = '';
 	}
 
-	async function handleWithdraw(offerId: string) {
+	async function handleWithdraw(offer: Offer) {
 		withdrawError = '';
 		try {
-			await onWithdraw(offerId);
+			await onWithdraw(offer.offerId);
 			withdrawingId = '';
+			offerSent.say(`Offer to ${offerName(offer)} withdrawn.`);
 		} catch (error_) {
 			withdrawError = error_ instanceof Error ? error_.message : 'We could not withdraw the Offer.';
 		}
@@ -367,7 +368,7 @@
 							heading="Withdraw this Offer?"
 							consequence="{offerName(offer)} can no longer accept this work. You can offer it again."
 							confirmLabel="Withdraw the Offer"
-							onConfirm={() => handleWithdraw(offer.offerId)}
+							onConfirm={() => handleWithdraw(offer)}
 							onCancel={cancelWithdraw}
 							error={withdrawError}
 						/>

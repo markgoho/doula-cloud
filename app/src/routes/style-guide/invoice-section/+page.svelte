@@ -121,7 +121,6 @@
 			{invoices}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={false}
 			isOwnerOrAdmin={false}
 			billingMode="stripe"
@@ -147,7 +146,6 @@
 			owed={{ owedCents: 425_000, overdueCents: 425_000, openCount: 1, overdueCount: 1, oldestOverdueOn: '2027-10-14' }}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={true}
 			isOwnerOrAdmin={true}
 			billingMode="stripe"
@@ -172,7 +170,6 @@
 			invoices={refundedInvoices}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={true}
 			isOwnerOrAdmin={true}
 			billingMode="stripe"
@@ -198,7 +195,6 @@
 			invoices={[{ ...defined(invoices[1]), id: 'in_9', daysOverdue: 0, billingMode: 'stripe', paymentProcessing: true }]}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={true}
 			isOwnerOrAdmin={true}
 			billingMode="stripe"
@@ -222,7 +218,6 @@
 			invoices={[]}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={false}
 			isOwnerOrAdmin={false}
 			billingMode="stripe"
@@ -250,7 +245,6 @@
 			invoices={[]}
 			contractStatus="signed"
 			clientsCanPay={false}
-			hasClientEmail={true}
 			isOwner={true}
 			isOwnerOrAdmin={true}
 			billingMode="stripe"
@@ -274,31 +268,6 @@
 			invoices={[]}
 			contractStatus="signed"
 			clientsCanPay={false}
-			hasClientEmail={true}
-			isOwner={false}
-			isOwnerOrAdmin={false}
-			billingMode="stripe"
-			{paymentsSettingsHref}
-			{practiceTimezone}
-			{paymentTermsDays}
-			engagementKind="birth"
-			{engagementDueDate}
-			onCreate={async () => {}}
-			onRecordPayment={async () => {}}
-			onVoidInvoice={async () => {}}
-			onWriteOffInvoice={async () => {}}
-			onReversePayment={async () => {}}
-			onRefundPayment={async () => {}}
-		/>
-	</section>
-
-	<section>
-		<h2>Client has no email on file</h2>
-		<InvoiceSection
-			invoices={[]}
-			contractStatus="signed"
-			clientsCanPay={true}
-			hasClientEmail={false}
 			isOwner={false}
 			isOwnerOrAdmin={false}
 			billingMode="stripe"
@@ -324,7 +293,6 @@
 			invoices={[]}
 			contractStatus="sent"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={false}
 			isOwnerOrAdmin={false}
 			billingMode="stripe"
@@ -348,7 +316,6 @@
 			invoices={[]}
 			contractStatus="voided"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={false}
 			isOwnerOrAdmin={false}
 			billingMode="stripe"
@@ -376,7 +343,6 @@
 			{contractorInvoices}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={false}
 			isOwnerOrAdmin={false}
 			canReadInvoiceMoney={false}
@@ -406,7 +372,6 @@
 			invoices={[]}
 			contractStatus="signed"
 			clientsCanPay={false}
-			hasClientEmail={true}
 			isOwner={false}
 			isOwnerOrAdmin={false}
 			billingMode={undefined}
@@ -435,7 +400,6 @@
 			invoices={[]}
 			contractStatus="signed"
 			clientsCanPay={false}
-			hasClientEmail={true}
 			isOwner={false}
 			isOwnerOrAdmin={false}
 			billingMode={undefined}
@@ -462,7 +426,6 @@
 			{invoices}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={true}
 			isOwnerOrAdmin={true}
 			billingMode="by_hand"
@@ -489,7 +452,6 @@
 			{invoices}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={true}
 			isOwnerOrAdmin={true}
 			billingMode="by_hand"
@@ -517,7 +479,6 @@
 			{invoices}
 			contractStatus="signed"
 			clientsCanPay={true}
-			hasClientEmail={true}
 			isOwner={true}
 			isOwnerOrAdmin={true}
 			billingMode="by_hand"

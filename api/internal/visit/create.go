@@ -26,7 +26,7 @@ import (
 // apierr.DecodeJSONOptional). A *string here, not a *time.Time: a
 // malformed value (json.Unmarshal failing straight into a time.Time)
 // would otherwise surface as DecodeJSONOptional's generic "invalid
-// request body" 400 rather than parseScheduledAt's own "scheduledAt must
+// request body" 400 rather than readPlan's own "scheduledAt must
 // be an RFC3339 timestamp" -- deliberately narrower than
 // CreateResponse/list.Visit's *time.Time below, which have no such
 // format-message to lose.

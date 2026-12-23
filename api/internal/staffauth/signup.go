@@ -453,9 +453,11 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 // TestSignupHandler_SeededPlansShowNoGroupOverSeven holds it.
 const defaultCarePlanFields = `[
 	{"id": "support-people", "type": "section_header", "label": "Support People", "order": 0},
-	{"id": "support-people-names", "type": "short_text", "label": "Who will be present for support?", "order": 1},
+	{"id": "support-people-names", "type": "long_text", "label": "Partner and support people: names and phone numbers", "order": 1},
 	{"id": "special-requests", "type": "long_text", "label": "Special requests or concerns", "order": 2},
-	{"id": "share-with-backup", "type": "checkbox", "label": "OK to share this plan with a backup doula", "order": 3}
+	{"id": "share-with-backup", "type": "checkbox", "label": "OK to share this plan with a backup doula", "order": 3},
+	{"id": "at-home", "type": "section_header", "label": "At Home", "order": 4},
+	{"id": "getting-in", "type": "long_text", "label": "Getting in: parking, door, pets", "order": 5}
 ]`
 
 const defaultBirthPlanFields = `[
@@ -463,11 +465,12 @@ const defaultBirthPlanFields = `[
 	{"id": "notify", "type": "multi_select", "label": "People to notify when labor starts", "options": ["Partner", "Doula", "Midwife", "OB", "Family"], "order": 1},
 	{"id": "birth-setting", "type": "section_header", "label": "Birth Setting", "order": 2},
 	{"id": "location", "type": "single_select", "label": "Planned birth location", "options": ["Home", "Birth center", "Hospital"], "order": 3},
-	{"id": "atmosphere", "type": "long_text", "label": "Preferences for atmosphere (music, lighting, etc.)", "order": 4},
-	{"id": "consent-photos", "type": "checkbox", "label": "OK to take photos/video during labor", "order": 5},
-	{"id": "pain-relief-header", "type": "section_header", "label": "Pain Relief", "order": 6},
-	{"id": "pain-relief", "type": "single_select", "label": "Preferred pain relief", "options": ["Unmedicated", "Epidural", "Open to options in the moment"], "order": 7},
-	{"id": "pain-relief-notes", "type": "long_text", "label": "Anything else about pain relief", "order": 8}
+	{"id": "location-name", "type": "short_text", "label": "Name of your hospital or birth center", "order": 4},
+	{"id": "atmosphere", "type": "long_text", "label": "Preferences for atmosphere (music, lighting, etc.)", "order": 5},
+	{"id": "consent-photos", "type": "checkbox", "label": "OK to take photos/video during labor", "order": 6},
+	{"id": "pain-relief-header", "type": "section_header", "label": "Pain Relief", "order": 7},
+	{"id": "pain-relief", "type": "single_select", "label": "Preferred pain relief", "options": ["Unmedicated", "Epidural", "Open to options in the moment"], "order": 8},
+	{"id": "pain-relief-notes", "type": "long_text", "label": "Anything else about pain relief", "order": 9}
 ]`
 
 // defaultContractTemplateProse is the Contract Template prose a new

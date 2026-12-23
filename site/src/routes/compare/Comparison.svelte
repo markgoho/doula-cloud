@@ -79,8 +79,8 @@ with no edit to it.
 	<PageSection heading={`What ${PRODUCT_NAME} does`}>
 		<ul class="prose-list">
 			<li>
-				Each new client is {price}. One Credit covers your work with one client for one baby, and
-				there is no monthly fee. Sales tax is added where it applies.
+				{price} for each birth you take on. That's one Credit, and there is no monthly fee. Sales
+				tax is added where it applies.
 			</li>
 			{#each DOULACLOUD_FACTS as line (line)}
 				<li>{line}</li>
@@ -97,15 +97,15 @@ with no edit to it.
 			<p>{line}</p>
 		{/each}
 		<p>
-			A flat price can be cheaper than a price per client. Here is the arithmetic at {price} a Credit.
+			A flat price can be cheaper than a price for each birth. Here is the arithmetic at {price} a Credit.
 		</p>
 		<ul class="prose-list">
 			{#each comparison.flatPrices as flat (flat.label)}
 				{@const from = source(flat.source)}
 				{@const cheaper = cheaperClients(flat.yearly, credit)}
 				<li>
-					{flat.label} is {usd(flat.yearly)} a year. Up to {cheaper} clients a year cost less on {PRODUCT_NAME}.
-					From {cheaper + 1} clients a year {PRODUCT_NAME} costs the same or more.
+					{flat.label} is {usd(flat.yearly)} a year. Up to {cheaper} births a year cost less on {PRODUCT_NAME}.
+					From {cheaper + 1} births a year {PRODUCT_NAME} costs the same or more.
 					<span class="source">
 						<a href={from.url}>{from.title}</a>, checked on
 						<time datetime={checked.datetime}>{checked.text}</time>.
@@ -114,14 +114,14 @@ with no edit to it.
 			{/each}
 		</ul>
 		<p>
-			These are list prices before tax. Your first three clients are free. You get them once. In
-			your first year, add three clients to each count above.
+			These are list prices before tax. Your first three births are free. You get them once. In
+			your first year, add three births to each count above.
 		</p>
 	</PageSection>
 
 	<PageSection heading={`Where ${PRODUCT_NAME} may fit`}>
 		<p>
-			You pay {price} when you take on a client. If you don't take on anyone in a month, you won't be
+			{price} for each birth you take on. If you don't take on anyone in a month, you won't be
 			charged. <a href="/pay-per-client">More on the price</a>.
 		</p>
 		{#each comparison.fit as line (line)}

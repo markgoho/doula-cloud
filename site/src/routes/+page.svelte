@@ -22,8 +22,8 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	const price = creditPriceForCopy(terms);
 	const nothing = creditPriceForCopy(terms, 0);
 	const structuredData = homeStructuredDataTag();
-	const headline = 'I built software for running a doula practice. You pay for each client, not each month.';
-	const priceLine = `${price} for each client you take on. Your first three are free, and I don't ask for a card until you buy.`;
+	const headline = 'I built software for running a doula practice. You pay for each birth, not each month.';
+	const priceLine = `${price} for each birth you take on. Your first three are free. I don't ask for a card until you buy.`;
 
 	const does = [
 		['Contracts', 'You write your contract once, and each client signs it online.'],
@@ -48,7 +48,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<link rel="canonical" href="{SITE_ORIGIN}/" />
 	<meta
 		name="description"
-		content="{PRODUCT_NAME} is software for running a doula practice. You pay {price} for each client you take on, and nothing in a month when you take on none."
+		content="{PRODUCT_NAME} is software for running a doula practice. {price} for each birth you take on. If you don't take on anyone in a month, you won't be charged."
 	/>
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{SITE_ORIGIN}/" />
@@ -159,10 +159,10 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	</section>
 
 	<EntrySection heading="What {PRODUCT_NAME} costs">
-		<p>A Credit is {price}. One Credit covers your work with one client for one baby.</p>
+		<p>A Credit is {price}. One Credit covers one birth, with the visits before and after it.</p>
 		<p>
-			You use a Credit when you start work with a client. There's no subscription, so in a month when you take on no
-			new client, you pay nothing.
+			You use a Credit when you start work with a client. There's no subscription, so in a month when you don't take on
+			anyone, you pay nothing.
 		</p>
 		<p>Sales tax is added where it applies.</p>
 		<p><a href="/pricing">Pricing</a></p>
@@ -180,7 +180,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		<ol>
 			<li>Set up your practice. You don't need a card.</li>
 			<li>Add a client.</li>
-			<li>Start work with that client. Your first three are free.</li>
+			<li>Start work with that client. Your first three births are free.</li>
 		</ol>
 		<a class="start" href="#waitlist">Join the waitlist</a>
 	</EntrySection>
@@ -216,7 +216,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	<section class="last stack-l">
 		<p class="lead">
-			You don't need a card, and your first three clients are free. {PRODUCT_NAME} is for practices in the United
+			You don't need a card, and your first three births are free. {PRODUCT_NAME} is for practices in the United
 			States.
 		</p>
 		<a class="start" href="#waitlist">Join the waitlist</a>

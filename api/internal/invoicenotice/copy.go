@@ -5,12 +5,16 @@ package invoicenotice
 // own register (ADR-0005), with "you". The link is the only variable.
 const (
 	subjectRaised          = "You have a new invoice"
+	subjectSeveralRaised   = "You have new invoices"
 	subjectPaymentReceived = "Your payment was received"
 )
 
-func message(kind Kind, link string) (subject, text string) {
+func message(kind Kind, isSeveral bool, link string) (subject, text string) {
 	if kind == PaymentReceived {
 		return subjectPaymentReceived, body("Your payment was received. Thank you.", link)
+	}
+	if isSeveral {
+		return subjectSeveralRaised, body("You have new invoices waiting for you.", link)
 	}
 	return subjectRaised, body("You have a new invoice waiting for you.", link)
 }

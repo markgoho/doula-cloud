@@ -33,9 +33,7 @@
 	 *   that opens the question, never the question unasked (the record-page
 	 *   pattern, govuk-alignment.md, "Sections of a record page").
 	 * - On the Stripe rail only, once chosen: !clientsCanPay (a Practice
-	 *   Owner has to connect Stripe) or !hasClientEmail (Staff adds an
-	 *   email to the Client's record) -- #430's amendment: a by-hand
-	 *   Invoice mails nothing, so neither ever blocks that rail.
+	 *   Owner has to connect Stripe).
 	 *
 	 * Every gate renders Notice's info variant (role="status", a polite
 	 * live region), never a disabled form: a Staff member who just hit
@@ -51,7 +49,6 @@
 		invoiceDueWeekError,
 		invoiceWeekHint,
 		raiseBlock,
-		clientHasNoEmailMessage,
 		cardPaymentsRefusal,
 		cardPaymentsWait,
 		contractorInvoicesMessage,
@@ -116,7 +113,6 @@
 		contractStatus,
 		billingMode,
 		clientsCanPay,
-		hasClientEmail,
 		createRefusal,
 		isOwner,
 		isOwnerOrAdmin,
@@ -150,7 +146,6 @@
 		 * component itself asks then, rather than being told what to ask. */
 		billingMode: BillingMode | undefined;
 		clientsCanPay: boolean;
-		hasClientEmail: boolean;
 		/** Why no Invoice can be raised for this Client at all, such as an
 		 * erasure (the BFF's `clientstanding` gate). It stands in place of
 		 * the create control and of every other reason it would give. */
@@ -592,8 +587,7 @@
 			isMedicaidBlocked: medicaidBlock?.blocked ?? false,
 			isNothingLeftToBill,
 			billingMode,
-			clientsCanPay,
-			hasClientEmail
+			clientsCanPay
 		});
 		if (block) return block;
 		if (billingMode === undefined) return isAskingBillingMode ? 'ask' : 'ask-button';
@@ -991,8 +985,6 @@
 		{#if cardPaymentsWaitWords.linkLabel}
 			<Link href={paymentsSettingsHref} label={cardPaymentsWaitWords.linkLabel} />
 		{/if}
-	{:else if createStanding === 'no-email'}
-		<Notice variant="info" message={clientHasNoEmailMessage} />
 	{/if}
 {/snippet}
 

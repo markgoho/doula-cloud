@@ -211,6 +211,47 @@ export const sendFailed: ClaimDraft = {
 	submission: { status: 'failed', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: true }
 };
 
+export const lateDraft: ClaimDraft = {
+	...readyDraft,
+	lines: [line(1, { daysLeft: -12 })],
+	claimStatus: { ...readyDraft.claimStatus, deadline: { label: '90 days ended', date: '2027-05-30' } },
+	late: {
+		windowDays: 90,
+		endedOn: '2027-05-30',
+		recordsYears: 6,
+		reasons: [
+			{ code: '1', label: 'You did not know the Client had Medicaid', show: 'A record of the day you learned of it', days: 30, dateLabel: 'Day you learned of it' },
+			{ code: '4', label: 'Your Medicaid enrollment was approved or changed late', show: 'The approval letter', days: 30, dateLabel: 'Date of the approval letter' },
+			{ code: '8', label: "The Client's eligibility was decided late or backdated", show: 'The eligibility notice', days: 30, dateLabel: 'Date of the eligibility notice' },
+			{ code: '9', label: 'The payer denied or returned this Claim, and you fixed it', show: "The payer's denial or return", days: 60, answeredOn: '2027-06-01' }
+		],
+		unsentReasons: ['A court case', 'The state told you to hold the Claim', 'Medicare or another insurer decided late', 'A declared disaster in your county']
+	}
+};
+
+export const pastTwoYears: ClaimDraft = {
+	...readyDraft,
+	lines: [line(1, { daysLeft: -700 })],
+	claimStatus: {
+		canVoid: false,
+		state: 'cannot_send_again',
+		label: "Can't be sent",
+		reason: 'The last day this care could be paid for was Mar 1, 2029.',
+		expectedCents: 8437,
+		review: {
+			name: 'Two Year Claim Review',
+			for: 'A delay caused by an error of the Department of Health, a local district or another state agent, or a court order to pay',
+			needs: "The payer's denial of the Claim as over two years old, and proof of the error or the order",
+			days: 60,
+			sendTo: [
+				'New York State Department of Health, Two Year Claim Review, 1 Commerce Plaza, Room 1206, Albany, NY 12260',
+				'Fax 518-473-6708',
+				'pend@health.ny.gov'
+			]
+		}
+	}
+};
+
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Claim draft screen',
 	component: Page,
@@ -262,6 +303,20 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, ready to send',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(readyDraft);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, past the filing window',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(lateDraft);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, past two years',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(pastTwoYears);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

@@ -33,37 +33,37 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 	{ path: 'docs/copy/terms-of-service-page.md', sentences: [/A Credit costs \*\*(\$[\d,.]+)\*\*/g] },
 	{
 		path: 'docs/marketing/message.md',
-		sentences: [/Each new client is (\$\d+)/g, /A Credit is (\$[\d,.]+)\./g],
+		sentences: [/(\$\d+) for each birth you take on\./g, /A Credit is (\$[\d,.]+)\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/home-page.md',
-		sentences: [/Each new client is (\$\d+)/g, /A Credit is (\$[\d,.]+)\./g],
+		sentences: [/(\$\d+) for each birth you take on\./g, /A Credit is (\$[\d,.]+)\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/pay-per-client-page.md',
-		sentences: [/Each new client is (\$[\d,.]+)\./g, /Each new client is (\$[\d,.]+) whatever/g, /a Credit is (\$[\d,.]+)\./g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /It's (\$[\d,.]+) a birth whatever/g, /a Credit is (\$[\d,.]+)\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/compare-honeybook.md',
-		sentences: [/Each new client is (\$[\d,.]+)\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/compare-dubsado.md',
-		sentences: [/Each new client is (\$[\d,.]+)\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/compare-doulado.md',
-		sentences: [/Each new client is (\$[\d,.]+)\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
+		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /arithmetic at (\$[\d,.]+) a Credit\./g],
 		whole: true
 	},
 	{
 		path: 'docs/copy/pricing-page.md',
-		sentences: [/A Credit is (\$[\d,.]+)\./g, /A Credit is (\$[\d,.]+) whatever/g, /A DoulaCloud Credit is (\$[\d,.]+) /g],
+		sentences: [/A Credit is (\$[\d,.]+)\./g, /A Credit is (\$[\d,.]+) whatever/g, /(\$[\d,.]+) for each birth you take on\./g, /another (\$[\d,]+)[,.]/g, /on its own is (\$[\d,]+) too/g],
 		whole: true
 	},
 	{

@@ -103,11 +103,28 @@ func Resolve(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, entries [
 			said[i].Opens = work[i].opens
 		}
 		said[i].Detail = detail(work[i].kind, work[i].diff, names)
+		switch e.Action {
+		case string(activity.ActionSuperbillVoided):
+			said[i].Detail = voidReason(work[i].opens, found)
+		case string(activity.ActionInvoiceNoticeSent):
+			if !activitygate.Bypasses(reader) {
+				said[i].Detail = nil
+			}
+		}
 		if payer := payers[i]; payer != nil {
 			said[i].Detail = payer
 		}
 	}
 	return said, nil
+}
+
+// voidReason is read from the Superbill, never the diff, so Erasure blanking
+// it removes it. opens is nil for a reader the Superbill's own read refuses.
+func voidReason(opens *Opens, found present) *Detail {
+	if opens == nil || found.voidReasons[opens.SuperbillID] == "" {
+		return nil
+	}
+	return &Detail{Kind: activity.DetailReason, Values: map[string]activitypage.Value{"voidReason": found.voidReasons[opens.SuperbillID]}}
 }
 
 // openPayers opens the sealed Payer entries on the page, by their place, and
@@ -287,6 +304,7 @@ type present struct {
 	ids             map[string]bool
 	currentContract map[string]string
 	plans           map[string]bool
+	voidReasons     map[string]string
 }
 
 func (p present) has(o *Opens) bool {
@@ -298,7 +316,8 @@ func (p present) has(o *Opens) bool {
 	case activity.TargetVisit:
 		return p.ids[o.VisitID]
 	case activity.TargetSuperbill:
-		return p.ids[o.SuperbillID]
+		_, ok := p.voidReasons[o.SuperbillID]
+		return ok
 	case activity.TargetClaim:
 		return p.ids[o.ClaimID]
 	case activity.TargetCarePlan, activity.TargetBirthPlan:
@@ -326,7 +345,7 @@ const (
 	plansQuery     = `SELECT engagement_id::text || '|' || plan_type::text FROM plan_instances WHERE engagement_id = ANY($1::uuid[])`
 	invoicesQuery  = `SELECT id::text FROM invoices WHERE id = ANY($1::uuid[])`
 	visitsQuery    = `SELECT id::text FROM visits WHERE id = ANY($1::uuid[])`
-	superbillQuery = `SELECT id::text FROM superbills WHERE id = ANY($1::uuid[])`
+	superbillQuery = `SELECT id::text, COALESCE(void_reason, '') FROM superbills WHERE id = ANY($1::uuid[])`
 	claimsQuery    = `SELECT DISTINCT c.id::text FROM claims c JOIN claim_versions v ON v.claim_id = c.id WHERE c.id = ANY($1::uuid[])`
 	requestsQuery  = `SELECT id::text FROM consultation_requests WHERE id = ANY($1::uuid[])`
 	staffQuery     = `SELECT staff_id::text FROM practice_memberships WHERE staff_id = ANY($1::uuid[])`
@@ -334,12 +353,12 @@ const (
 )
 
 func (c candidates) find(ctx context.Context, tx *sql.Tx) (present, error) {
-	p := present{ids: map[string]bool{}, currentContract: map[string]string{}, plans: map[string]bool{}}
+	p := present{ids: map[string]bool{}, currentContract: map[string]string{}, plans: map[string]bool{}, voidReasons: map[string]string{}}
 	for _, q := range []struct {
 		query string
 		ids   []string
 	}{
-		{invoicesQuery, c.invoices}, {visitsQuery, c.visits}, {superbillQuery, c.superbills},
+		{invoicesQuery, c.invoices}, {visitsQuery, c.visits},
 		{claimsQuery, c.claims}, {requestsQuery, c.requests}, {staffQuery, c.staff},
 	} {
 		if err := readIDs(ctx, tx, q.query, q.ids, p.ids); err != nil {
@@ -348,6 +367,10 @@ func (c candidates) find(ctx context.Context, tx *sql.Tx) (present, error) {
 		}
 	}
 	if err := readIDs(ctx, tx, plansQuery, c.plans, p.plans); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return present{}, err
+	}
+	if err := readPairs(ctx, tx, superbillQuery, c.superbills, p.voidReasons); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return present{}, err
 	}

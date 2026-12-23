@@ -67,6 +67,14 @@ describe('visitWhen', () => {
 		expect(visitWhen({ scheduledAt: '2026-12-17T14:00:00Z' }, ZONE, NOW)).toBe('Tomorrow, 9:00am');
 	});
 
+	it.each([
+		['in spring', '2027-03-14T04:30:00Z', '2027-03-14T14:00:00Z', '2027-03-15T14:00:00Z'],
+		['in autumn', '2027-11-07T04:30:00Z', '2027-11-08T15:00:00Z', '2027-11-09T15:00:00Z']
+	])('says tomorrow for the next calendar day only, at the clock change %s', (_when, now, next, after) => {
+		expect(visitWhen({ scheduledAt: next }, ZONE, new Date(now))).toMatch(/^Tomorrow, /);
+		expect(visitWhen({ scheduledAt: after }, ZONE, new Date(now))).not.toMatch(/Tomorrow/);
+	});
+
 	it('gives a later day by its date', () => {
 		expect(visitWhen({ scheduledAt: '2026-12-19T16:00:00Z' }, ZONE, NOW)).toMatch(/Dec 19/);
 	});

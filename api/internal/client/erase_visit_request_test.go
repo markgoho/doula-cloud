@@ -40,3 +40,27 @@ func TestEraseHandler_EmptiesTheNoteOnAVisitRequestAndCancelsOneStillWaiting(t *
 		t.Fatalf("days = %q, want them kept", days)
 	}
 }
+
+// TestEraseHandler_TakesTheAddressOffTheNoticesOfAddedVisits proves a sent
+// notice keeps no address after erasure, whether it was about a request she
+// made or a set of Visits (#3936), and that another Client's is left alone.
+func TestEraseHandler_TakesTheAddressOffTheNoticesOfAddedVisits(t *testing.T) {
+	e := newEraseEnv(t)
+	engagementID := e.activeEngagement()
+	_, others := testdb.SeedEngagement(t, e.DB, e.Practice.ID)
+	const set = `INSERT INTO visit_request_notice_outbox (practice_id, engagement_id, visit_ids, status, next_attempt_at, created_at, sent_at, sent_to_address)
+		VALUES ($1, $2, ARRAY[gen_random_uuid()], 'sent', now(), now(), now(), 'someone@example.com')`
+	e.Exec(set, e.Practice.ID, engagementID)
+	e.Exec(set, e.Practice.ID, others)
+	e.Exec(`INSERT INTO visit_request_notice_outbox (practice_id, request_id, status, next_attempt_at, created_at, sent_at, sent_to_address)
+		VALUES ($1, $2, 'sent', now(), now(), now(), 'someone@example.com')`, e.Practice.ID, testdb.SeedVisitRequest(t, e.DB, engagementID))
+
+	e.erase()
+
+	if kept := testdb.Scalar[string](t, e.DB.Admin, `SELECT string_agg(COALESCE(engagement_id::text, 'request'), ',') FROM visit_request_notice_outbox WHERE sent_to_address IS NOT NULL`); kept != others {
+		t.Fatalf("addresses kept on %s, want only the other Client's %s", kept, others)
+	}
+	if counted := testdb.Scalar[int](t, e.DB.Admin, `SELECT (diff->>'noticeAddresses')::int FROM activity WHERE subject_id = $1 AND diff ? 'noticeAddresses'`, e.ClientID); counted != 2 {
+		t.Fatalf("noticeAddresses = %d, want both of the Client's notices", counted)
+	}
+}

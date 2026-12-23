@@ -1,16 +1,25 @@
 /**
- * Shape of the content-free push payload the Go BFF sends on Message
- * creation (api/internal/message/push.go's pushPayload) -- per #56's
- * no-PHI-to-non-BAA-vendor rule, this never carries sender name or
- * message text, only enough to route a notification tap to the right
- * thread. PracticeID is present only for a Staff recipient (the
- * Practice-scoped thread route); absent for a Client recipient (the
- * Client-portal route needs only the Engagement id).
+ * Shape of the content-free push payload the Go BFF sends -- per #56's
+ * no-PHI-to-non-BAA-vendor rule, this never carries a name or content,
+ * only enough to route a notification tap. PracticeID is present only for
+ * a Staff recipient (the Practice-scoped thread route). No kind means a
+ * Message; 'unknown' is any kind this build does not know.
  */
 export type PushPayload = {
 	engagementId: string;
 	practiceId?: string;
+	kind?: 'contract' | 'unknown';
 };
+
+export function asPushPayload(data: unknown): PushPayload | undefined {
+	if (typeof data !== 'object' || data === null) return undefined;
+	const { engagementId, practiceId, kind } = data as Record<string, unknown>;
+	if (typeof engagementId !== 'string' || engagementId === '') return undefined;
+	if (practiceId !== undefined && (typeof practiceId !== 'string' || practiceId === '')) return undefined;
+	const payload: PushPayload = practiceId ? { engagementId, practiceId } : { engagementId };
+	if (kind !== undefined) payload.kind = kind === 'contract' ? 'contract' : 'unknown';
+	return payload;
+}
 
 /**
  * Parses a push event's JSON payload, rejecting anything that isn't a
@@ -24,35 +33,31 @@ export function parsePushPayload(raw: string): PushPayload | undefined {
 	} catch {
 		return undefined;
 	}
-	if (typeof data !== 'object' || data === null) return undefined;
-	const { engagementId, practiceId } = data as Record<string, unknown>;
-	if (typeof engagementId !== 'string' || engagementId === '') return undefined;
-	if (practiceId !== undefined && (typeof practiceId !== 'string' || practiceId === '')) return undefined;
-	return practiceId ? { engagementId, practiceId } : { engagementId };
+	return asPushPayload(data);
 }
+
+const NOTIFICATION_COPY = {
+	message: { title: 'New message', body: 'You have a new message.' },
+	contract: { title: 'Contract', body: 'Ready for your signature' },
+	unknown: { title: 'DoulaCloud', body: 'Open to see what is new' }
+};
 
 /**
  * Builds the system notification to show for payload. Content-free per
- * #56: no sender name, no message text -- the tap itself is what fetches
- * the real content.
+ * #56: the tap itself is what fetches the real content.
  */
 export function notificationFor(payload: PushPayload): { title: string; options: NotificationOptions } {
-	return {
-		title: 'New message',
-		options: {
-			body: 'You have a new message.',
-			data: payload
-		}
-	};
+	const { title, body } = NOTIFICATION_COPY[payload.kind ?? 'message'];
+	return { title, options: { body, data: payload } };
 }
 
 /**
-Resolves the thread URL a notification tap should open.
+Resolves the URL a notification tap should open.
 */
-export function threadURLFor(payload: PushPayload): string {
-	return payload.practiceId
-		? `/practices/${payload.practiceId}/engagements/${payload.engagementId}`
-		: `/portal/engagements/${payload.engagementId}`;
+export function notificationURLFor(payload: PushPayload): string {
+	if (payload.practiceId) return `/practices/${payload.practiceId}/engagements/${payload.engagementId}`;
+	const engagementURL = `/portal/engagements/${payload.engagementId}`;
+	return payload.kind === 'contract' ? `${engagementURL}/contract` : engagementURL;
 }
 
 /**
@@ -62,7 +67,7 @@ export function threadURLFor(payload: PushPayload): string {
  * never call the BFF directly (per ADR-0002, only the page can do an
  * authenticated fetch); this message is how it wakes an *already-open*
  * page to refetch. A closed/backgrounded app instead relies on the
- * Notification's tap (threadURLFor) to open/focus a page, which then
+ * Notification's tap (notificationURLFor) to open/focus a page, which then
  * fetches on its own mount -- the same "push wakes the client, which
  * fetches the real content" outcome, reached through whichever of the two
  * paths applies.
@@ -88,8 +93,6 @@ export function asPushMessage(data: unknown): PushMessage | undefined {
 	if (typeof data !== 'object' || data === null) return undefined;
 	const { type, payload } = data as Record<string, unknown>;
 	if (type !== PUSH_MESSAGE_TYPE) return undefined;
-	if (typeof payload !== 'object' || payload === null) return undefined;
-	const { engagementId } = payload as Record<string, unknown>;
-	if (typeof engagementId !== 'string' || engagementId === '') return undefined;
-	return { type: PUSH_MESSAGE_TYPE, payload: payload as PushPayload };
+	const parsed = asPushPayload(payload);
+	return parsed && { type: PUSH_MESSAGE_TYPE, payload: parsed };
 }

@@ -69,10 +69,10 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 
 	it('prints the Credit price and the break-even from the Terms in force', async () => {
 		await render(Page);
-		await expect.element(testPage.getByText(`Each new client is ${price}.`, { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText(`${price} for each birth you take on. That's one Credit`, { exact: false })).toBeVisible();
 		for (const flat of comparison.flatPrices) {
 			const cheaper = cheaperClients(flat.yearly, dollars(price));
-			expect(document.body.textContent).toContain(`Up to ${cheaper} clients a year cost less on DoulaCloud`);
+			expect(document.body.textContent).toContain(`Up to ${cheaper} births a year cost less on DoulaCloud`);
 		}
 	});
 

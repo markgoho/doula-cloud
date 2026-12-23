@@ -1,0 +1,386 @@
+package client
+
+import "slices"
+
+// DataTable is what Erasure, merge and export do with one table that holds a
+// Client's data (ADR-0027, ADR-0040). datamap_test.go checks every answer
+// against the schema and against the acts themselves. Erasure does not run
+// from it: its order and per-table rules stay in erase.go.
+type DataTable struct {
+	Name string
+	// NoForeignKey marks a table that holds a Client's data though no
+	// foreign key leads from it to clients, so the schema walk cannot find it.
+	NoForeignKey bool
+
+	// Deleted says Erasure deletes her rows. Otherwise the rows stay, and
+	// every text, jsonb and bytea column is in Erased or in Kept by reason.
+	Deleted bool
+	Erased  []string
+	Kept    map[string][]string
+
+	// Moves says a merge re-points client_id at the surviving record.
+	// Otherwise Stays says why the rows need no move.
+	Moves bool
+	Stays string
+
+	// ExportFile is the file of the Practice export that carries the table,
+	// and Omitted names its free-text columns that the file leaves out.
+	// Otherwise NotExported says why there is no file.
+	ExportFile  string
+	Omitted     map[string][]string
+	NotExported string
+}
+
+// DataTables answers for every table that holds a Client's data.
+func DataTables() []DataTable { return slices.Clone(dataTables) }
+
+const portalUsers = "client_portal_users"
+
+const (
+	followsEngagement = "no client_id: follows its Engagement"
+	followsRow        = "no client_id: follows the row it belongs to"
+
+	careRecord    = "the record of care (ADR-0027)"
+	billingRecord = "the record of billing (ADR-0027)"
+	contractual   = "the contractual record (ADR-0027)"
+	closedSet     = "a value from a fixed set"
+	reference     = "an identifier or a code, not words about the Client"
+	retryState    = "the send worker's own retry state"
+	staffOwn      = "a Staff member's own details"
+	sealed        = "sealed under the Client's own key, which Erasure destroys (ADR-0027)"
+	heldForClaim  = "what a submitted Claim carried, held until the Owner finishes the Erasure (ADR-0031)"
+	loginOwn      = "the login's own, not tied to one Client record"
+
+	notARecord    = "a send queue, not a record the Practice owns (#288)"
+	credential    = "a sign-in secret or session, never exported (#288)"
+	objectContent = "points at stored content, which the export leaves out (#288)"
+	notYet        = "not in the export yet (#4039)"
+)
+
+//nolint:goconst // as dataTables
+func outboxTable(name string, more map[string][]string) DataTable {
+	kept := map[string][]string{retryState: {"last_error"}}
+	for why, columns := range more {
+		kept[why] = append(kept[why], columns...)
+	}
+	return DataTable{Name: name, Kept: kept, Stays: followsRow, NotExported: notARecord}
+}
+
+// noticeTable is an outbox that writes the Client's own address on the row,
+// which Erasure empties.
+func noticeTable(name string) DataTable {
+	t := outboxTable(name, nil)
+	t.Erased = []string{"sent_to_address"}
+	return t
+}
+
+//nolint:goconst // a table of column names, where a repeated name shares no meaning
+var dataTables = []DataTable{
+	{
+		Name: "clients",
+		Erased: []string{"given_name", "family_name", "preferred_name", factEmail, factPhone, "address_line1", "address_line2",
+			"address_locality", "address_region", "address_postal_code", "date_of_birth", "field_values"},
+		Stays:      "a merge tombstones the absorbed row, which is never deleted (ADR-0040)",
+		ExportFile: "client.csv",
+	},
+	{
+		Name:        "client_data_keys",
+		Deleted:     true,
+		Stays:       "each record keeps its own key, since its Activity stays sealed under it (ADR-0040)",
+		NotExported: "key material (#288)",
+	},
+	{
+		Name:        "client_erasure_holds",
+		Kept:        map[string][]string{heldForClaim: {"given_name", "family_name", "preferred_name", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code"}},
+		Stays:       "only an erased record has one, and an erased record is never merged",
+		NotExported: "an export never shows what an Erasure holds (ADR-0031)",
+	},
+	{
+		Name: "client_notes", Deleted: true, Moves: true,
+		NotExported: notYet,
+	},
+	{
+		Name:        portalUsers,
+		Erased:      []string{"identity_uid"},
+		Moves:       true,
+		NotExported: credential,
+	},
+	{
+		Name:       "consultation_requests",
+		Erased:     []string{"message"},
+		Kept:       map[string][]string{"never held on a request that names a Client (00187)": {"name", factEmail, factPhone, "dedupe_digest"}},
+		Moves:      true,
+		ExportFile: "consultation_request.csv",
+		Omitted:    map[string][]string{"a repeat-detection hash, not the Practice's record": {"dedupe_digest"}},
+	},
+	{
+		Name:       "engagements",
+		Kept:       map[string][]string{careRecord: {"ending_note"}},
+		Moves:      true,
+		ExportFile: "engagement.csv",
+		Omitted:    map[string][]string{notYet: {"ending_note"}},
+	},
+	{
+		Name:       "engagement_requests",
+		Kept:       map[string][]string{careRecord: {"note", "reason"}},
+		Moves:      true,
+		ExportFile: "engagement_request.csv",
+	},
+	{
+		Name: "feedback", Deleted: true,
+		Stays:       "it is DoulaCloud's, not the Practice's, and Erasure reaches the absorbed record's",
+		NotExported: "it goes to DoulaCloud only, never to the Practice (#1501)",
+	},
+	{
+		Name: "idempotency_keys", Deleted: true,
+		Stays:       "a stored reply to one request, which Erasure deletes under either record",
+		NotExported: notARecord,
+	},
+	{
+		Name:       "activity",
+		Kept:       map[string][]string{"the audit log takes no update; a Client's own diffs are sealed (ADR-0022, ADR-0027)": {"diff"}, closedSet: {"subject_kind", "action"}},
+		Stays:      "append-only, and sealed under the record's own key (ADR-0040)",
+		ExportFile: "activity.csv",
+	},
+
+	{
+		Name: "claims", Stays: followsEngagement, ExportFile: "claim.csv",
+	},
+	{
+		Name:  "consultation_request_outbox",
+		Kept:  map[string][]string{retryState: {"last_error"}, staffOwn: {"sent_to_address"}},
+		Stays: followsRow, NotExported: notARecord,
+	},
+	{
+		Name:        "contract_void_requests",
+		Kept:        map[string][]string{contractual: {"reason", "decline_reason"}},
+		Stays:       followsEngagement,
+		NotExported: notYet,
+	},
+	{
+		Name:       "contracts",
+		Erased:     []string{"merge_field_values"},
+		Kept:       map[string][]string{contractual: {"prose", "signed_pdf_object_path", "signer_full_name", "signer_ip"}},
+		Stays:      followsEngagement,
+		ExportFile: "contract.csv",
+		Omitted:    map[string][]string{objectContent: {"signed_pdf_object_path"}},
+	},
+	{
+		Name:       "credit_ledger",
+		Kept:       map[string][]string{billingRecord: {"refund_request_key", "stripe_payment_intent_id", "stripe_refund_id"}},
+		Stays:      followsEngagement,
+		ExportFile: "credit_ledger.csv",
+	},
+	{
+		Name:       "eligibility_checks",
+		Erased:     []string{"reported_first_name", "reported_last_name", "reported_date_of_birth", "raw"},
+		Kept:       map[string][]string{billingRecord: {"clearinghouse_payer_id", "outcome", "plan", "plan_name", "reason"}},
+		Stays:      followsEngagement,
+		ExportFile: "eligibility_check.csv",
+		Omitted:    map[string][]string{"the raw response and the clearinghouse's own payer code are kept for the record": {"raw", "clearinghouse_payer_id"}},
+	},
+	{
+		Name:       "engagement_attachments",
+		Kept:       map[string][]string{contractual: {"fee_terms"}},
+		Stays:      followsEngagement,
+		ExportFile: "engagement_attachment.csv",
+	},
+	{
+		Name:        "engagement_coverage_gaps",
+		Kept:        map[string][]string{"why a Doula is away, not about the Client": {"reason"}},
+		Stays:       followsEngagement,
+		NotExported: notYet,
+	},
+	{
+		Name:       "engagement_offers",
+		Erased:     []string{"client_first_initial", "client_area", "due_date"},
+		Kept:       map[string][]string{contractual: {"terms"}, credential: {"access_code_digest"}},
+		Stays:      followsEngagement,
+		ExportFile: "engagement_offer.csv",
+		Omitted:    map[string][]string{credential: {"access_code_digest"}},
+	},
+	outboxTable("engagement_request_outbox", nil),
+	{
+		Name:       "invoices",
+		Kept:       map[string][]string{billingRecord: {"currency", "reference", "stripe_payment_intent_id"}},
+		Stays:      followsEngagement,
+		ExportFile: "invoice.csv",
+		Omitted:    map[string][]string{notYet: {"stripe_payment_intent_id"}},
+	},
+	{
+		Name:       "messages",
+		Kept:       map[string][]string{careRecord: {"body", "attachment_content_type", "attachment_filename", "attachment_object_path"}},
+		Stays:      followsEngagement,
+		ExportFile: "message.csv",
+		Omitted:    map[string][]string{objectContent: {"attachment_object_path"}},
+	},
+	{
+		Name:        "notification_preferences",
+		Kept:        map[string][]string{"keyed on the login, and left by Erasure (00067)": {"identity_uid"}},
+		Stays:       followsEngagement,
+		NotExported: "notification_preference.csv comes out empty: Row-Level Security shows these rows to the Client alone (#4038)",
+	},
+	{
+		Name:       "payer_periods",
+		Erased:     []string{"member_id", "sex"},
+		Kept:       map[string][]string{billingRecord: {"jurisdiction", "kind", "plan"}},
+		Stays:      followsEngagement,
+		ExportFile: "payer_period.csv",
+	},
+	{
+		Name:       "plan_instances",
+		Kept:       map[string][]string{careRecord: {"answers", "fields"}},
+		Stays:      followsEngagement,
+		ExportFile: "plan_instance.csv",
+	},
+	outboxTable("portal_invite_outbox", nil),
+	{
+		Name:   "superbills",
+		Erased: []string{"client_given_name", "client_family_name", "client_date_of_birth", "client_address_line1", "client_address_line2", "client_address_locality", "client_address_region", "client_address_postal_code", "void_reason"},
+		Kept: map[string][]string{billingRecord: {"reference", "provider_billing_name", "provider_address_line1", "provider_address_line2",
+			"provider_address_locality", "provider_address_region", "provider_address_postal_code", "provider_phone", "provider_ein", "provider_npi"}},
+		Stays:      followsEngagement,
+		ExportFile: "superbill.csv",
+	},
+	{
+		Name:       "visit_requests",
+		Erased:     []string{"note"},
+		Kept:       map[string][]string{careRecord: {"times_of_day"}},
+		Stays:      followsEngagement,
+		ExportFile: "visit_request.csv",
+	},
+	{
+		Name:       "visits",
+		Kept:       map[string][]string{careRecord: {"notes", "recorded_type"}},
+		Stays:      followsEngagement,
+		ExportFile: "visit.csv",
+	},
+
+	{
+		Name:       "attachment_fee_payments",
+		Erased:     []string{"note", "reason"},
+		Kept:       map[string][]string{closedSet: {"kind"}},
+		Stays:      followsEngagement,
+		ExportFile: "doula_fee_payment.csv",
+	},
+	{
+		Name:       "claim_acknowledgments",
+		Kept:       map[string][]string{billingRecord: {"messages", "payer_claim_number"}},
+		Stays:      followsRow,
+		ExportFile: "claim_acknowledgment.csv",
+	},
+	{
+		Name: "claim_lines",
+		Kept: map[string][]string{billingRecord: {"diagnosis_code", "limits", "modifiers", "payer_id", "place_of_service", "procedure_code",
+			"program_id", "region", "region_place", "rendering_npi", "service_id"}},
+		Stays:      followsRow,
+		ExportFile: "claim_line.csv",
+	},
+	{
+		Name:       "claim_payments",
+		Kept:       map[string][]string{billingRecord: {"adjustments", "payer_claim_number", "payer_name", "remark_codes", "status_code", "trace_number"}},
+		Stays:      followsRow,
+		ExportFile: "claim_payment.csv",
+	},
+	{
+		Name:       "claim_status_checks",
+		Kept:       map[string][]string{billingRecord: {"category", "category_code", "check_number", "status", "status_code"}},
+		Stays:      followsRow,
+		ExportFile: "claim_status_check.csv",
+	},
+	{
+		Name:       "claim_submissions",
+		Kept:       map[string][]string{billingRecord: {"clearinghouse_claim_id", "clearinghouse_submission_id", "delay_reason", "outcome", "problems"}, retryState: {"last_error"}},
+		Stays:      followsRow,
+		ExportFile: "claim_submission.csv",
+		Omitted:    map[string][]string{retryState: {"last_error"}},
+	},
+	{
+		Name:       "claim_versions",
+		Kept:       map[string][]string{billingRecord: {"frequency_code", "patient_control_number", "payer_claim_number", "recommendation_basis", "recommendation_source", "status"}},
+		Stays:      followsRow,
+		ExportFile: "claim_version.csv",
+	},
+	{
+		Name: "claim_visits", Stays: followsRow, ExportFile: "claim_visit.csv",
+	},
+	noticeTable("contract_notice_outbox"),
+	outboxTable("coverage_gap_outbox", nil),
+	outboxTable("engagement_offer_outbox", map[string][]string{credential: {"access_code"}}),
+	noticeTable("invoice_notice_outbox"),
+	{
+		Name:       "payments",
+		Erased:     []string{"note", "reason"},
+		Kept:       map[string][]string{billingRecord: {"stripe_payment_reference"}},
+		Stays:      followsRow,
+		ExportFile: "payment.csv",
+	},
+	{
+		Name:       "superbill_lines",
+		Kept:       map[string][]string{billingRecord: {"diagnosis_code", "modifier", "place_of_service", "procedure_code"}, staffOwn: {"staff_certification", "staff_name", "staff_npi"}},
+		Stays:      followsRow,
+		ExportFile: "superbill_line.csv",
+	},
+	noticeTable("superbill_notice_outbox"),
+	{
+		Name:        "visit_billing_claims",
+		Kept:        map[string][]string{closedSet: {"kind"}},
+		Stays:       followsRow,
+		NotExported: "a mirror of claim_visit.csv and superbill_line.csv, kept for its unique index",
+	},
+	noticeTable("visit_request_notice_outbox"),
+	{
+		Name:       "claim_payment_lines",
+		Kept:       map[string][]string{billingRecord: {"adjustments", "control_number", "remark_codes"}},
+		Stays:      followsRow,
+		ExportFile: "claim_payment_line.csv",
+	},
+	outboxTable("payment_received_outbox", nil),
+
+	{
+		Name: "claim_files", NoForeignKey: true,
+		Erased:     []string{"raw"},
+		Kept:       map[string][]string{billingRecord: {"contents", "kind", "transaction_id"}},
+		Stays:      "names a Claim by its control number, which follows the Engagement",
+		ExportFile: "claim_file.csv",
+	},
+	{
+		Name: "email_suppressions", NoForeignKey: true,
+		Kept:       map[string][]string{"DoulaCloud's do-not-send list, keyed on the address": {"address", "cause", "mailgun_event_id"}},
+		Stays:      "keyed on the address, not on a record",
+		ExportFile: "email_suppression.csv",
+		Omitted:    map[string][]string{reference: {"mailgun_event_id"}},
+	},
+	{
+		Name: "push_subscriptions", NoForeignKey: true,
+		Kept:        map[string][]string{"a browser's own subscription, left by Erasure (00067)": {"endpoint", "p256dh_key", "auth_key"}},
+		Stays:       "owner_id names the record it was registered under, and the browser registers again",
+		NotExported: credential,
+	},
+	{Name: "portal_accounts", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
+	{Name: "sessions", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
+	{Name: "portal_magic_link_outbox", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
+	{Name: "portal_magic_link_returns", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
+	{Name: "portal_sign_in_address_changes", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
+	{Name: "portal_address_change_outbox", NoForeignKey: true, Deleted: true, Stays: loginOwn, NotExported: credential},
+	{
+		Name: "auth_tokens", NoForeignKey: true,
+		Kept:  map[string][]string{"a hashed one-time token that expires": {"token_hash", "identity_uid"}},
+		Stays: loginOwn, NotExported: credential,
+	},
+	{
+		Name: "session_notice_outbox", NoForeignKey: true,
+		Kept:  map[string][]string{retryState: {"last_error"}, loginOwn: {"identity_uid"}},
+		Stays: loginOwn, NotExported: notARecord,
+	},
+	{
+		Name: "rate_limit_buckets", NoForeignKey: true,
+		Kept:  map[string][]string{"short-lived abuse counting": {"key"}},
+		Stays: loginOwn, NotExported: notARecord,
+	},
+	{
+		Name: "rate_limit_refusals", NoForeignKey: true,
+		Kept:  map[string][]string{"the record of a refused request": {"endpoint", "dimension", "key_value"}},
+		Stays: loginOwn, NotExported: notARecord,
+	},
+}

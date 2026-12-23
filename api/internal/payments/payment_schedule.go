@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/invoicenotice"
 	"doula-cloud/api/internal/money"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/tasknudge"
@@ -54,7 +55,8 @@ type PaymentScheduleResponse struct {
 // PostPaymentScheduleHandler raises several Invoices against
 // :engagementId's current Contract in one transaction (#3939). Each part
 // passes the checks PostInvoiceHandler makes and is written by the same
-// code; together they may not pass what the Contract has left to bill.
+// code; together they may not pass what the Contract has left to bill. The
+// Client gets one Notification for all of them (#4010).
 //
 // Every part is checked before the first is written: the middleware commits
 // this transaction even when the answer is a refusal, so a refusal after a
@@ -119,6 +121,7 @@ func PostPaymentScheduleHandler(enq tasknudge.Enqueuer) apierr.Endpoint[PaymentS
 		}
 
 		views := make([]InvoiceView, 0, len(invoices))
+		invoiceIDs := make([]string, 0, len(invoices))
 		for _, inv := range invoices {
 			view, ok := rs.raise(w, r, c, inv)
 			if !ok {
@@ -126,6 +129,12 @@ func PostPaymentScheduleHandler(enq tasknudge.Enqueuer) apierr.Endpoint[PaymentS
 				return
 			}
 			views = append(views, view)
+			invoiceIDs = append(invoiceIDs, view.ID)
+		}
+		if err := invoicenotice.QueueScheduleRaised(r.Context(), c.Tx, c.PracticeID, invoiceIDs, c.StaffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
 		}
 		if !rs.finish(w, r, c, enq) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests

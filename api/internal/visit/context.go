@@ -18,25 +18,6 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// parseScheduledAt turns a request's optional RFC3339 scheduledAt string
-// into a *time.Time, shared by CreateHandler and ScheduleHandler so the
-// two writes agree on the one format a caller may send. raw == nil (the
-// field absent, explicitly null, or the whole body absent) means
-// unscheduled and returns (nil, true) -- not an error. A raw value that
-// fails to parse writes its own 400 and returns ok=false, the caller's
-// signal to return without doing anything else.
-func parseScheduledAt(w http.ResponseWriter, raw *string) (scheduledAt *time.Time, ok bool) {
-	if raw == nil {
-		return nil, true
-	}
-	parsed, err := time.Parse(time.RFC3339, *raw)
-	if err != nil {
-		apierr.WriteError(w, "scheduledAt must be an RFC3339 timestamp", http.StatusBadRequest)
-		return nil, false
-	}
-	return &parsed, true
-}
-
 // activateOnScheduled applies ADR-0015's one automatic status move to a
 // Visit write (#895): "`intake` -> `active` happens by itself, the first
 // time a Visit is scheduled." Shared by CreateHandler and ScheduleHandler

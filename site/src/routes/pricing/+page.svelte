@@ -11,7 +11,7 @@
 	const nothing = creditPriceForCopy(terms, 0);
 	const two = creditPriceForCopy(terms, 2);
 	const title = `What ${PRODUCT_NAME} costs`;
-	const description = `A ${PRODUCT_NAME} Credit is ${price} and covers your work with one client for one baby. A new practice starts with three free Credits, and you only pay when you take on a client.`;
+	const description = `${price} for each birth you take on. Your first three are free. There's no monthly fee.`;
 </script>
 
 <svelte:head>
@@ -29,7 +29,7 @@
 	<section class="first">
 		<stack-l class="pitch">
 			<h1>{title}</h1>
-			<p class="lead">A Credit is {price}. One Credit covers your work with one client for one baby.</p>
+			<p class="lead">A Credit is {price}. One Credit covers one birth, with the visits before and after it.</p>
 			<p>Sales tax is added where it applies.</p>
 			<p>{PRODUCT_NAME} is software for running a doula practice. <a href="/">What it does</a></p>
 		</stack-l>
@@ -40,24 +40,27 @@
 
 	<EntrySection heading="When you use a Credit">
 		<p>Adding a client doesn't use a Credit. You use one when you start work with a client.</p>
-		<p>One Credit covers the visits before the birth, the birth, and the visits after it.</p>
+		<p>Adding more visits doesn't cost extra.</p>
 		<p>
-			If you sell postpartum care on its own and start it separately, that's a second Credit. A client who comes back
-			for another baby is a new Credit.
+			Postpartum care you sell on its own is {price} too. If you start it separately from a birth you took on, that's
+			another {price}, even for the same baby. A past client's next baby is another {price}.
 		</p>
 	</EntrySection>
 
 	<EntrySection heading="A new practice gets three free Credits">
-		<p>They're there when you set up your practice. I'll only ask for a credit card when you buy your first Credit.</p>
+		<p>
+			They're there when you set up your practice. You can use them for births or for postpartum care on its own. I'll
+			only ask for a credit card when you buy your first Credit.
+		</p>
 	</EntrySection>
 
 	<EntrySection heading="Buying Credits">
 		<p>Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card unless you buy one.</p>
-		<p>Say you take on two clients in a month once your first three are used. That's two Credits, {two}.</p>
+		<p>Say you take on two births in a month once your first three are used. That's two Credits, {two}.</p>
 	</EntrySection>
 
 	<EntrySection heading="Adding doulas to your practice">
-		<p>The price is per client, so adding another doula to your practice doesn't change what you pay.</p>
+		<p>The price is for each birth, so adding another doula to your practice doesn't change what you pay.</p>
 	</EntrySection>
 
 	<EntrySection heading="Every feature is included">

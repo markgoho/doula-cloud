@@ -399,11 +399,12 @@ func entities() []entity {
 			// claim_submissions has no row-level policy, so this filter is the
 			// only thing between one Practice's sends and another's.
 			file:        "claim_submission.csv",
-			description: "Every time a Claim version was sent to the clearinghouse: who asked, when, what the clearinghouse answered, and who said coverage was confirmed another way when a check could not be made.",
-			header:      []string{"id", colClaimID, colVersionID, "requested_by_staff_id", colStatus, colCreatedAt, "sent_at", "skip_reason", "skipped_at", "dead_letter_reason", "outcome", "clearinghouse_claim_id", "clearinghouse_submission_id", "problems", "answered_at", "override_by_staff_id", "override_at", "override_dates"},
+			description: "Every time a Claim version was sent to the clearinghouse: who asked, when, what the clearinghouse answered, who said coverage was confirmed another way when a check could not be made, and the reason given for a late Claim, by the payer's code, with the day that delay ended.",
+			header:      []string{"id", colClaimID, colVersionID, "requested_by_staff_id", colStatus, colCreatedAt, "sent_at", "skip_reason", "skipped_at", "dead_letter_reason", "outcome", "clearinghouse_claim_id", "clearinghouse_submission_id", "problems", "answered_at", "override_by_staff_id", "override_at", "override_dates", "delay_reason", "delay_ended_on"},
 			query: `SELECT id::text, claim_id::text, version_id::text, requested_by::text, status::text, created_at::text, sent_at::text,
 			               skip_reason::text, skipped_at::text, dead_letter_reason::text, outcome, clearinghouse_claim_id, clearinghouse_submission_id,
-			               problems::text, answered_at::text, override_by::text, override_at::text, override_dates::text
+			               problems::text, answered_at::text, override_by::text, override_at::text, override_dates::text,
+			               delay_reason, delay_ended_on::text
 			          FROM claim_submissions WHERE practice_id = $1
 			         ORDER BY claim_id, created_at, id`,
 		},

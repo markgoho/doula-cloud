@@ -105,7 +105,7 @@ func TestClientNotice_TellsHerAVisitWasAddedAndNamesNothingOfIt(t *testing.T) {
 	e.drain(visitrequest.NewWorker(mailer(sender)))
 
 	sent := sender.Sent()
-	if len(sent) != 1 || sent[0].To != e.Engagement.Client.Email || sent[0].Subject != "A visit was added for you" {
+	if len(sent) != 1 || sent[0].To != e.Engagement.Client.Email || sent[0].Subject != oneAdded {
 		t.Fatalf("sent = %+v", sent)
 	}
 	requireContentFree(t, sent[0])

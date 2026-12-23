@@ -901,7 +901,7 @@
 
 	// #271: undefined until this Practice has chosen a billing rail --
 	// InvoiceSection itself decides what to render for that, from the
-	// same standing fact clientsCanPay/hasClientEmail already are.
+	// same standing fact clientsCanPay already is.
 	const billingModeState = new SectionState<BillingMode | undefined>(undefined);
 	// #3478: whether a Medicaid Payer refuses Invoices here. A read that
 	// fails leaves it unset; the BFF refuses the Invoice all the same.
@@ -2201,15 +2201,25 @@ if (contractBilling) {
 	async function handleCreateOffer(offer: NewOffer) {
 		await createOffer(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, offer);
 		void loadActivity();
-		const updated = await loadEngagementOffers(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
-		if (offersState.value) offersState.value = updated;
+		await refreshOffers();
 	}
 
 	async function handleWithdrawOffer(offerId: string) {
 		await withdrawOffer(apiFetchWithSession, page.params.practiceId!, offerId);
 		void loadActivity();
-		const updated = await loadEngagementOffers(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
-		if (offersState.value) offersState.value = updated;
+		await refreshOffers();
+	}
+
+	let isOffersOutOfDate = $state(false);
+
+	async function refreshOffers() {
+		try {
+			const updated = await loadEngagementOffers(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!);
+			if (offersState.value) offersState.value = updated;
+			isOffersOutOfDate = false;
+		} catch {
+			isOffersOutOfDate = true;
+		}
 	}
 
 	/*
@@ -3062,7 +3072,6 @@ if (contractBilling) {
 			clientName={detail.clientName}
 			{billingMode}
 			clientsCanPay={canClientsPay}
-			hasClientEmail={hasClientEmailOnFile}
 			createRefusal={erasedBecause('no Invoice can be created')}
 			isOwner={isPracticeOwner}
 			isOwnerOrAdmin={isPracticeOwnerOrAdmin}
@@ -3114,6 +3123,10 @@ if (contractBilling) {
 		     a failure, said as Doula fees says one. -->
 		{@render loadFailure('the Offers', loadOffersSection)}
 	{:else}
+	{#if isOffersOutOfDate}
+		<Notice variant="error" message="The Offers may be out of date. They could not be refreshed." />
+		<div><Button label="Try again" variant="secondary" onClick={refreshOffers} /></div>
+	{/if}
 	<OfferSection
 		{timeZone}
 		{offers}
