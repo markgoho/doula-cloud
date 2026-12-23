@@ -155,37 +155,39 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 							{:else}
 								<Badge label="Invited" variant="accent" />
 							{/if}
-							<div class="acts">
-								{#if isOwner && !invitation.expired}
-									<Link
-										href={resolve('/practices/[practiceId]/staff/invitations/[invitationId]', {
-											practiceId: page.params.practiceId!,
-											invitationId: invitation.invitationId
-										})}
-										label="Change"
+							{#if isOwner}
+								<div class="acts">
+									{#if !invitation.expired}
+										<Link
+											href={resolve('/practices/[practiceId]/staff/invitations/[invitationId]', {
+												practiceId: page.params.practiceId!,
+												invitationId: invitation.invitationId
+											})}
+											label="Change"
+											describedBy="invitation-{invitation.invitationId}-name"
+										/>
+									{/if}
+									<Button
+										label="Revoke"
+										variant="text"
 										describedBy="invitation-{invitation.invitationId}-name"
+										onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
 									/>
-								{/if}
-								<Button
-									label="Revoke"
-									variant="text"
-									describedBy="invitation-{invitation.invitationId}-name"
-									onClick={() => (confirmRevokeInvitationId = invitation.invitationId)}
-								/>
-							</div>
-							<ConfirmDialog
-								bind:open={
-									() => confirmRevokeInvitationId === invitation.invitationId,
-									(value) => {
-										if (!value) confirmRevokeInvitationId = '';
+								</div>
+								<ConfirmDialog
+									bind:open={
+										() => confirmRevokeInvitationId === invitation.invitationId,
+										(value) => {
+											if (!value) confirmRevokeInvitationId = '';
+										}
 									}
-								}
-								title="Revoke invitation"
-								consequence={`The invitation to ${invitation.address} no longer works.`}
-								confirmLabel="Revoke invitation"
-								error={revokeError[invitation.invitationId]}
-								onConfirm={() => handleRevoke(invitation.invitationId)}
-							/>
+									title="Revoke invitation"
+									consequence={`The invitation to ${invitation.address} no longer works.`}
+									confirmLabel="Revoke invitation"
+									error={revokeError[invitation.invitationId]}
+									onConfirm={() => handleRevoke(invitation.invitationId)}
+								/>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -220,7 +222,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 {#if failure}
 	<FailedRead kind={failure} />
 {:else}
-	<ListPage title="Staff" {outcome} {actions} {content} />
+	<ListPage title="Staff" {outcome} actions={isOwner ? actions : undefined} {content} />
 {/if}
 
 <style>
