@@ -768,6 +768,7 @@ export interface ClaimStanding {
 	paidCents?: number;
 	expectedCents: number;
 	lastCheck?: ClaimStatusCheck;
+	answerWaits?: boolean;
 	canVoid: boolean;
 	canRecordAnswer?: boolean;
 	canCheckStatus?: boolean;

@@ -65,6 +65,7 @@
 
 	const isCorrection = $derived(draft?.status === 'draft' && draft.correction !== undefined);
 	const isFirstDraft = $derived(draft?.status === 'draft' && draft.version === 1);
+	const isAnswered = $derived(draft?.claimStatus.answerWaits === true);
 	const isClosed = $derived(draft?.claimStatus.state === 'cannot_send_again');
 	const mailings = $derived(draft?.submission?.mailings);
 	const named = $derived(draft?.correction?.namedField);
@@ -185,7 +186,7 @@
 		{#if draft}
 			{@const claim = draft}
 			<stack-l space="var(--space-5)">
-				{#if claim.status === 'frozen' || isCorrection || isClosed || claim.claimStatus.review}
+				{#if claim.status === 'frozen' || isCorrection || isClosed || claim.claimStatus.review || isAnswered}
 					<ClaimStanding {claim} {reference} onChange={(next) => (draft = next)} />
 				{/if}
 				{#if claim.nextPayers || claim.removable}
@@ -272,7 +273,7 @@
 						{/if}
 					</section>
 				{/each}
-				{#if isCorrection}
+				{#if isCorrection && !isAnswered}
 					<div>
 						<Button label="Drop this correction" variant="secondary" onClick={dropCorrection} />
 					</div>
@@ -295,7 +296,7 @@
 						onChange={(next) => (draft = next)}
 					/>
 				{/if}
-				{#if isFirstDraft}
+				{#if isFirstDraft && !isAnswered}
 					<DeleteDraft {reference} onDeleted={openEngagement} />
 				{/if}
 				{#if attestError}

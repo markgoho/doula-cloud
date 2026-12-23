@@ -241,7 +241,8 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		return wrap(err)
 	}
 	if receipt.Accepted {
-		return nil
+		_, err := applyWaiting(ctx, tx, match{practiceID: p.practiceID, claimID: p.claimID, versionID: p.versionID, engagementID: engagementID}, req.PatientControlNumber)
+		return err
 	}
 	if err := client.EraseArrivedPayerWords(ctx, tx, p.claimID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
