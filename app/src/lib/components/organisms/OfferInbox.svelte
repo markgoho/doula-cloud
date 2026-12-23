@@ -10,25 +10,30 @@
 	 * component reports which Offer and which answer.
 	 */
 	import { tick } from 'svelte';
+	import { dayIn } from '#lib/zonedTime.js';
 	import { formatCalendarDay, formatCalendarMonth } from '#lib/dates.js';
 	import { feePaidLine } from '#lib/doulaFee.js';
 	import {
+		answerBy,
 		clientFactRows,
 		decideDescription,
 		decisionOutcome,
 		engagementLinkLabel,
 		formatFee,
+		getsWorkLabels,
+		inboxBadge,
+		isLive,
 		isOpen,
-		offerStateLabels,
-		offerStateVariants,
 		type DecideOffer,
 		type DecisionOutcome,
-		type Offer
+		type Offer,
+		type OfferAnswer
 	} from '#lib/offer.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import DeclineOfferDialog from './DeclineOfferDialog.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
@@ -69,7 +74,8 @@
 	 */
 	function offerFacts(offer: Offer): SummaryListRow[] {
 		const rows: SummaryListRow[] = [];
-		if (isOpen(offer)) {
+		const isFamilyPick = offer.getsWork === 'family_pick';
+		if (isLive(offer)) {
 			rows.push(...clientFactRows(offer));
 		}
 		if (offer.state === 'accepted' && offer.dueMonth) {
@@ -77,7 +83,7 @@
 		}
 		// #2513: the Practice's day, as Ended beside it is.
 		if (offer.state === 'accepted' && offer.acceptedOn) {
-			rows.push({ label: 'Accepted on', value: formatCalendarDay(offer.acceptedOn) });
+			rows.push({ label: isFamilyPick ? 'Booked on' : 'Accepted on', value: formatCalendarDay(offer.acceptedOn) });
 		}
 		// #2270: the day the work ended, beside the day it began.
 		if (offer.state === 'accepted' && offer.endedOn) {
@@ -91,19 +97,36 @@
 		if (offer.terms) {
 			rows.push({ label: 'Terms', value: offer.terms });
 		}
+		if (isOpen(offer)) {
+			rows.push(
+				{ label: 'Who gets it', value: getsWorkLabels[offer.getsWork] },
+				{ label: 'Answer by', value: formatCalendarDay(answerBy(offer, timeZone)) }
+			);
+		} else if (offer.availableOn && offer.state !== 'accepted') {
+			rows.push({ label: 'You said yes', value: formatCalendarDay(offer.availableOn) });
+		}
+		if (isLive(offer) && offer.familyDecidesBy) {
+			rows.push({ label: 'Family decides by', value: formatCalendarDay(offer.familyDecidesBy) });
+		}
+		if (isFamilyPick && offer.state === 'superseded' && offer.decidedAt) {
+			const bookedOn = dayIn(new Date(offer.decidedAt), timeZone);
+			rows.push({ label: 'Booked', value: formatCalendarDay(bookedOn) });
+		}
 		return rows;
 	}
 
 	let decidingId = $state('');
 	let decideError = $state('');
 
-	async function handleDecide(offerId: string, action: 'accept' | 'decline', reason?: string): Promise<void> {
+	async function handleDecide(offerId: string, action: OfferAnswer, reason?: string): Promise<void> {
 		decideError = '';
 		outcome = undefined;
 		decidingId = offerId;
 		try {
-			outcome = decisionOutcome(await onDecide(offerId, action, reason), practiceName, engagementHref);
+			const wasAvailable = offers.find((offer) => offer.offerId === offerId)?.state === 'available';
+			outcome = decisionOutcome(await onDecide(offerId, action, reason), practiceName, engagementHref, wasAvailable);
 			declining = '';
+			droppingOutId = '';
 		} catch (error_) {
 			decideError = error_ instanceof Error ? error_.message : 'Failed to answer this offer';
 		} finally {
@@ -115,6 +138,10 @@
 	// hard confirm (docs/design/govuk-alignment.md, the modal Dialog).
 	let declining = $state('');
 	let isConfirmOpen = $state(false);
+
+	// A yes taken back cannot be given again from here, so it asks first, in place.
+	let droppingOutId = $state('');
+	let keptId = $state('');
 
 	function askToDecline(offerId: string) {
 		declining = offerId;
@@ -145,10 +172,11 @@
 {:else}
 	<ul>
 		{#each offers as offer (offer.offerId)}
+			{@const badge = inboxBadge(offer)}
 			<li>
 				<div class="head">
 					<span class="fee">{formatFee(offer.amountCents)}</span>
-					<Badge label={offerStateLabels[offer.state]} variant={offerStateVariants[offer.state]} />
+					<Badge {...badge} />
 				</div>
 				<SummaryList rows={offerFacts(offer)} isCompact />
 				{#if offer.engagementId}
@@ -159,10 +187,10 @@
 					     gap between them and wrap together at a narrow width (#2019). -->
 					<cluster-l space="var(--space-3)">
 						<Button
-							label="Accept"
+							label={offer.getsWork === 'family_pick' ? "I'm available" : 'Accept'}
 							describedBy="offer-{offer.offerId}-decide-name"
 							loading={decidingId === offer.offerId}
-							onClick={() => handleDecide(offer.offerId, 'accept')}
+							onClick={() => handleDecide(offer.offerId, offer.getsWork === 'family_pick' ? 'available' : 'accept')}
 						/>
 						<Button
 							label="Decline"
@@ -175,6 +203,25 @@
 					<span class="visually-hidden" id="offer-{offer.offerId}-decide-name"
 						>{decideDescription(offer, timeZone)}</span
 					>
+				{:else if offer.state === 'available' && droppingOutId === offer.offerId}
+					<InPlaceConfirm
+						heading="Say you are no longer available?"
+						confirmLabel="No longer available"
+						onConfirm={() => handleDecide(offer.offerId, 'decline')}
+						onCancel={() => {
+							keptId = droppingOutId;
+							droppingOutId = '';
+						}}
+					/>
+				{:else if offer.state === 'available'}
+					<Button
+						label="No longer available"
+						variant="secondary"
+						describedBy="offer-{offer.offerId}-decide-name"
+						focusOnAppearing={keptId === offer.offerId}
+						onClick={() => (droppingOutId = offer.offerId)}
+					/>
+					<span class="visually-hidden" id="offer-{offer.offerId}-decide-name">{decideDescription(offer, timeZone)}</span>
 				{/if}
 			</li>
 		{/each}

@@ -661,3 +661,56 @@ describe('the hub, as a person the care is shared with (#4243, ADR-0083)', () =>
 		await expect.poll(() => invalidate.mock.calls.length).toBe(1);
 	});
 });
+
+describe('Pick your doula (#4289)', () => {
+	const lena = { id: 'o1', name: 'Lena Vasquez', isPicked: false, isAvailable: true };
+	const imani = { id: 'o2', name: 'Imani Brooks', picture: 'imani-v1', isPicked: false, isAvailable: true };
+
+	function mockPick(after: unknown, refusal?: string) {
+		Object.assign(pageState, toPageState(fixture));
+		mockFetch({ ...detail, doulaPick: { doulas: [lena, imani] } });
+		const read = defined(apiFetchWithSession.getMockImplementation());
+		noteEngagementRead();
+		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+			if (!path.endsWith('/doula-pick')) return path.endsWith('/engagement-1') ? Promise.resolve(after as Response) : read(path, init);
+			return Promise.resolve(
+				refusal ? Response.json({ message: refusal, code: 'CONFLICT' }, { status: 409 }) : new Response(undefined, { status: 204 })
+			);
+		});
+	}
+
+	it('keeps the pick and says who was picked', async () => {
+		mockPick(jsonResponse({ ...detail, doulaPick: { doulas: [{ ...lena, isPicked: true }, imani] } }));
+		await render(Hub);
+		await page.getByRole('button', { name: 'Pick Lena Vasquez' }).click();
+		await expect.element(page.getByRole('heading', { name: 'You picked Lena' })).toHaveFocus();
+		expect(page.getByRole('alert').elements()).toHaveLength(0);
+		expect(pictureAddress('imani-v1')).toContain('/doula-pictures/imani-v1');
+	});
+
+	it('says a refusal beside what is now true', async () => {
+		mockPick(jsonResponse({ ...detail, doulaPick: { doulas: [imani] } }), 'This doula is not available.');
+		await render(Hub);
+		await page.getByRole('button', { name: 'Pick Lena Vasquez' }).click();
+		await expect.element(page.getByText('This doula is not available.')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Pick Lena Vasquez' }).elements()).toHaveLength(0);
+	});
+
+	it.each([
+		['the refusal', 'This doula is not available.', 'This doula is not available.'],
+		["the read's own failure", undefined, 'The service is down']
+	])('says %s when the care cannot be read again', async (_name, refusal, words) => {
+		mockPick(Response.json({ message: 'The service is down' }, { status: 500 }), refusal);
+		await render(Hub);
+		await page.getByRole('button', { name: 'Pick Lena Vasquez' }).click();
+		await expect.element(page.getByText(words)).toBeVisible();
+	});
+
+	it('is not there for a person the care is shared with, or with nobody to pick', async () => {
+		mockFetch({ ...sharedDetail, doulaPick: { doulas: [lena] } });
+		noteEngagementRead();
+		await render(Hub);
+		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+		expect(page.getByText('Pick your doula').elements()).toHaveLength(0);
+	});
+});

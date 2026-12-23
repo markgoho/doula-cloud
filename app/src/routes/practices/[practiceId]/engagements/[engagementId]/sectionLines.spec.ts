@@ -229,6 +229,10 @@ describe('offersLine', () => {
 		['one open and when it went', { read: 'ready', openCount: 1, latestSent: 'Nov 10' }, { words: '1 open, sent Nov 10' }],
 		['open with no day', { read: 'ready', openCount: 2 }, { words: '2 open' }],
 		['none open', { read: 'ready', openCount: 0 }, { words: 'None open' }],
+		['who is available', { read: 'ready', openCount: 1, availableCount: 2, familyDecidesBy: 'Jan 8' }, { words: '2 available, family decides by Jan 8' }],
+		['nobody available yet', { read: 'ready', openCount: 3, availableCount: 0, familyDecidesBy: 'Jan 8' }, { words: '3 open, family decides by Jan 8' }],
+		['a day that passed', { read: 'ready', openCount: 0, familyDecidesBy: 'Jan 8', hasFamilyDayPassed: true }, { words: 'Nobody booked by Jan 8' }],
+		['a booking', { read: 'ready', openCount: 0, bookedOn: 'Jan 5' }, { words: 'Booked Jan 5' }],
 		['Offers still being read', { read: 'loading', openCount: 0 }, { pending: true }],
 		['a read that failed', { read: 'failed', openCount: 0 }, failed]
 	] as const)('says %s', (_name, input, state) => {

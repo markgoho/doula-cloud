@@ -57,6 +57,7 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	await expect(page.getByRole('group', { name: 'Doula', exact: true })).toBeVisible();
 	await expect(page.getByLabel('Jamie Owner')).toHaveCount(0);
 	await page.getByLabel('Casey Contractor').check();
+	await page.getByLabel('First Doula to say yes').check();
 	await page.getByLabel('Fee (USD)').fill('450');
 	await page.getByLabel('General area').fill('North side');
 	await page.getByLabel('Due date', { exact: true }).fill('2027-01-04');

@@ -43,6 +43,9 @@ const (
 	// #3685's Client email that a Visit was added for her request, not
 	// nudged, as the Contract notice is not.
 	visitRequestNoticeOutboxPath = "/api/internal/notifications/process-visit-request-notice-outbox"
+	// #4289's Client email that there is a Doula to pick, not nudged, as the
+	// Contract notice is not.
+	doulaPickNoticeOutboxPath = "/api/internal/notifications/process-doula-pick-notice-outbox"
 	// #1524's private-GitHub-issue outbox, under /api/internal/feedback
 	// rather than /notifications because it notifies nobody -- it opens
 	// an issue in a private GitHub repo.
@@ -198,6 +201,14 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 			Path:   visitRequestNoticeOutboxPath,
 			Door:   outbox.NotificationDoor,
 			Worker: d.VisitRequestNoticeWorker,
+		},
+		{
+			// #4289's notice to the Client that there is a Doula to pick,
+			// written by offer when Staff first show one. No Nudge, as the
+			// Contract notice's.
+			Path:   doulaPickNoticeOutboxPath,
+			Door:   outbox.NotificationDoor,
+			Worker: d.DoulaPickNoticeWorker,
 		},
 		{
 			// #2267's Staff-notice outbox, one table for every notice to

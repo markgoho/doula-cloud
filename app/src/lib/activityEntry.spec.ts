@@ -448,3 +448,19 @@ describe('the portal and due date locks (#4318)', () => {
 		expect(value({ kind: 'change', values: { dueDateBefore: '2027-03-01', dueDateAfter: '2028-03-01', overridden: true } }, 'due_date_changed')).toHaveProperty('now', 'Mar 1, 2028, 8-week limit overridden');
 	});
 });
+
+const change = (action: string, values: Record<string, unknown>) => entryValue(entry({ action, facts: { kind: 'change', values } }), ZONE);
+
+describe('the family picks their Doula (#4289)', () => {
+	it.each([
+		['offer_booked', { attachedStaffName: 'Lena Vasquez', familyPick: true }, { fact: "Lena Vasquez, family's pick" }],
+		['offer_booked', { attachedStaffName: 'Imani Brooks', familyPick: false }, { fact: 'Imani Brooks' }],
+		['offer_booked', {}, undefined],
+		['family_met_doula', { attachedStaffName: 'Lena Vasquez', familyMetOnAfter: '2026-12-14' }, { fact: 'Lena Vasquez, Dec 14' }],
+		['family_met_doula', { attachedStaffName: 'Lena Vasquez', familyMetOnBefore: '2026-12-14' }, { fact: 'Lena Vasquez, date removed' }],
+		['family_pick_new_day', { familyDecidesByBefore: '2026-12-08', familyDecidesByAfter: '2026-12-20' }, { was: 'Dec 8', now: 'Dec 20' }],
+		['family_pick_new_day', {}, undefined]
+	])('%s carries %o', (action, values, expected) => {
+		expect(change(action, values)).toEqual(expected);
+	});
+});

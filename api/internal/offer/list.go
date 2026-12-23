@@ -62,6 +62,17 @@ type Summary struct {
 	// was accepted (ADR-0036), on her own inbox only, so it reads on the
 	// same calendar as EndedOn.
 	AcceptedOn string `json:"acceptedOn,omitempty"`
+	// GetsWork is who gets the work this Offer is for, FamilyDecidesBy the
+	// day the family decides by when they pick, and AvailableOn the
+	// Practice's calendar day the Doula said yes to that (#4289).
+	GetsWork        GetsWork `json:"getsWork"`
+	FamilyDecidesBy string   `json:"familyDecidesBy,omitempty"`
+	AvailableOn     string   `json:"availableOn,omitempty"`
+	// IsFamilyPick, IsShown and FamilyMetOn are on the Practice-side read
+	// alone: a Doula is not told of the family's choice before it is booked.
+	IsFamilyPick bool   `json:"isFamilyPick,omitempty"`
+	IsShown      bool   `json:"isShown,omitempty"`
+	FamilyMetOn  string `json:"familyMetOn,omitempty"`
 }
 
 // FeePaid is what she reads of a Fee Payment: how much, how, and the day
@@ -81,6 +92,17 @@ type ListResponse struct {
 	Items      []Summary `json:"items"`
 	NextCursor *string   `json:"nextCursor,omitempty"`
 	HasMore    bool      `json:"hasMore"`
+}
+
+// EngagementOffersResponse is one page of the Offers made on an Engagement,
+// with who gets the work by those live now, and the family's day when they
+// are the ones who pick.
+type EngagementOffersResponse struct {
+	Items      []Summary   `json:"items"`
+	NextCursor *string     `json:"nextCursor,omitempty"`
+	HasMore    bool        `json:"hasMore"`
+	GetsWork   GetsWork    `json:"getsWork,omitempty"`
+	FamilyPick *FamilyPick `json:"familyPick,omitempty"`
 }
 
 // InboxHandler serves a Staff member her own Offers, open and past --
@@ -105,7 +127,7 @@ func InboxHandler() apierr.Endpoint[ListResponse] {
 		page, err := list(r.Context(), tx,
 			`SELECT o.id, offer_state_at(o.state, o.expires_at, $6)::text, o.client_first_initial, o.client_area, o.due_date,
 			        o.amount_cents, o.terms, o.employment_type::text, o.offered_at, o.expires_at,
-			        COALESCE(o.decided_at, CASE WHEN NOT offer_open_at(o.state, o.expires_at, $6) THEN o.expires_at END), '', '', fp.amount_cents, fp.method, fp.paid_on::text,
+			        COALESCE(o.decided_at, CASE WHEN NOT offer_live_at(o.state, o.expires_at, $6) THEN o.expires_at END), '', '', fp.amount_cents, fp.method, fp.paid_on::text,
 			        CASE WHEN o.state = 'accepted' THEN to_char(o.due_date, 'YYYY-MM') END,
 			        -- #2269: a confined contractor reaches the Engagement
 			        -- only through the open Attachment; anyone else reaches
@@ -116,10 +138,13 @@ func InboxHandler() apierr.Endpoint[ListResponse] {
 			        to_char((att.ended_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD'),
 			        CASE WHEN o.state = 'accepted'
 			             THEN to_char((o.decided_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD') END,
-			        NULL::text, NULL::text
+			        NULL::text, NULL::text,
+			        fam.family_decides_by::text, to_char((o.available_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD'),
+			        false, false, NULL::text
 			   FROM engagement_offers o
 			   JOIN engagements e ON e.id = o.engagement_id
 			   JOIN practices p ON p.id = e.practice_id
+			   LEFT JOIN family_picks fam ON fam.id = o.family_pick_id
 			   -- The Attachment in force when this Offer was accepted: the
 			   -- latest granted one on the pair, opened no later than the
 			   -- acceptance (attachmentstate.Grant writes both in one transaction).
@@ -158,8 +183,8 @@ func InboxHandler() apierr.Endpoint[ListResponse] {
 // make-an-offer screen can show who has been asked and what each of them
 // said. Owner and Admin only: it names the people offered, which is
 // roster-shaped information ADR-0008's read table keeps from a Doula.
-func EngagementListHandler() apierr.Endpoint[ListResponse] {
-	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
+func EngagementListHandler() apierr.Endpoint[EngagementOffersResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[EngagementOffersResponse], r *http.Request, c staffauth.Call) {
 		tx, engagementID := c.Tx, c.EngagementID
 		if err := recordLapses(r.Context(), tx, byEngagementID, engagementID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -177,10 +202,15 @@ func EngagementListHandler() apierr.Endpoint[ListResponse] {
 		page, err := list(r.Context(), tx,
 			`SELECT o.id, offer_state_at(o.state, o.expires_at, $5)::text, o.client_first_initial, o.client_area, o.due_date,
 			        o.amount_cents, o.terms, o.employment_type::text, o.offered_at, o.expires_at,
-			        COALESCE(o.decided_at, CASE WHEN NOT offer_open_at(o.state, o.expires_at, $5) THEN o.expires_at END), COALESCE(s.name, ''), COALESCE(s.email, pi.address, ''),
+			        COALESCE(o.decided_at, CASE WHEN NOT offer_live_at(o.state, o.expires_at, $5) THEN o.expires_at END), COALESCE(s.name, ''), COALESCE(s.email, pi.address, ''),
 			        NULL::bigint, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text,
-			        o.staff_id::text, o.decline_reason
+			        o.staff_id::text, o.decline_reason,
+			        fam.family_decides_by::text, to_char((o.available_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD'),
+			        COALESCE(fam.picked_offer_id = o.id, false), o.shown_at IS NOT NULL, o.family_met_on::text
 			   FROM engagement_offers o
+			   JOIN engagements e ON e.id = o.engagement_id
+			   JOIN practices p ON p.id = e.practice_id
+			   LEFT JOIN family_picks fam ON fam.id = o.family_pick_id
 			   LEFT JOIN staff s ON s.id = o.staff_id
 			   LEFT JOIN practice_invitations pi ON pi.id = o.invitation_id
 			  WHERE o.engagement_id = $1
@@ -193,7 +223,23 @@ func EngagementListHandler() apierr.Endpoint[ListResponse] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, page)
+		getsWork, err := liveAnswer(r.Context(), tx, engagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		familyPick, ok, err := readFamilyPick(r.Context(), tx, engagementID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		resp := EngagementOffersResponse{Items: page.Items, NextCursor: page.NextCursor, HasMore: page.HasMore, GetsWork: getsWork}
+		if ok {
+			resp.FamilyPick = &familyPick
+		}
+		apierr.WriteJSON(w, http.StatusOK, resp)
 	}, staffauth.EngagementID())
 }
 
@@ -213,7 +259,7 @@ func parseCursor(w http.ResponseWriter, r *http.Request) (*cursor, bool) {
 }
 
 // list runs one of the two queries above and scans one page of Summary
-// rows out of it. Both select the same twenty-two columns in the same order
+// rows out of it. Both select the same twenty-seven columns in the same order
 // and take the same first four parameters, which is what lets one scanner
 // serve both; extra is the rest, ending with the instant both read an
 // Offer's state at (offer_state_at), so a lapse shows as expired, dated
@@ -244,12 +290,13 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 		var offeredAt, expiresAt time.Time
 		var dueDate, decidedAt sql.NullTime
 		var amountCents sql.NullInt64
-		var initial, area, terms, paidMethod, paidOn, dueMonth, engagementID, endedOn, acceptedOn, targetStaffID, declineReason sql.NullString
+		var initial, area, terms, paidMethod, paidOn, dueMonth, engagementID, endedOn, acceptedOn, targetStaffID, declineReason, decidesBy, availableOn, metOn sql.NullString
 		var paidCents sql.NullInt64
 		if err := rows.Scan(&s.OfferID, &s.State, &initial, &area, &dueDate,
 			&amountCents, &terms, &s.EmploymentType, &offeredAt, &expiresAt, &decidedAt,
 			&s.TargetName, &s.TargetAddress, &paidCents, &paidMethod, &paidOn, &dueMonth,
-			&engagementID, &endedOn, &acceptedOn, &targetStaffID, &declineReason); err != nil {
+			&engagementID, &endedOn, &acceptedOn, &targetStaffID, &declineReason,
+			&decidesBy, &availableOn, &s.IsFamilyPick, &s.IsShown, &metOn); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return ListResponse{}, fmt.Errorf("offer: scan offer row: %w", err)
 		}
@@ -276,6 +323,10 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 		s.AcceptedOn = acceptedOn.String
 		s.TargetStaffID = targetStaffID.String
 		s.DeclineReason = declineReason.String
+		s.GetsWork = getsWorkOf(decidesBy)
+		s.FamilyDecidesBy = decidesBy.String
+		s.AvailableOn = availableOn.String
+		s.FamilyMetOn = metOn.String
 		items = append(items, s)
 		offeredAts = append(offeredAts, offeredAt)
 	}

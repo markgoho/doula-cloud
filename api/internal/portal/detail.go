@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/contracts"
+	"doula-cloud/api/internal/doulapick"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/payments"
@@ -126,6 +127,9 @@ type Detail struct {
 	// with an open, granted Attachment. Empty while nobody is on it and once
 	// care has ended.
 	Doulas []Doula `json:"doulas"`
+	// DoulaPick is the Doulas the Client is asked to pick from (#4289), absent
+	// when there is nothing to pick and always for a Support Person.
+	DoulaPick *doulapick.Pick `json:"doulaPick,omitempty"`
 	// SupportAccess is set when the caller is the Client's Support Person
 	// (ADR-0083). ClientName is then the person whose care it is, and the
 	// money, the Contract, who pays and any other care the Client has are
@@ -238,6 +242,14 @@ func readClientOnly(ctx context.Context, tx *sql.Tx, engagementID string, d *Det
 	}
 	if found {
 		d.Contract = &contract
+	}
+	pick, err := doulapick.ForClient(ctx, tx, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("portal: doula pick: %w", err)
+	}
+	if len(pick.Doulas) > 0 {
+		d.DoulaPick = &pick
 	}
 	return nil
 }

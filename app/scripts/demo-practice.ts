@@ -620,7 +620,8 @@ function sendOffer(
 			terms,
 			clientFirstInitial: client.givenName.slice(0, 1),
 			clientArea: 'South Wedge',
-			dueDate: client.dueDate
+			dueDate: client.dueDate,
+			getsWork: 'first_yes'
 		}
 	);
 }

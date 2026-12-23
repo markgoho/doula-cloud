@@ -160,6 +160,22 @@ func TestWorker_MailsAnOfferToHerWithTheLinkToThatPractice(t *testing.T) {
 	}
 }
 
+func TestWorker_TellsADoulaTheWorkHasGoneAndNamesNobody(t *testing.T) {
+	f := newFixture(t)
+	closed := f.notice()
+	closed.Kind = staffnotice.KindOfferClosed
+	f.queue(t, closed)
+
+	msg := requireMails(t, f.run(t, time.Date(2030, time.March, 9, 12, 0, 0, 0, time.UTC)), 1)[0]
+
+	if msg.To != doulaAddress || msg.Subject != "Work you were offered on DoulaCloud has gone to someone else" {
+		t.Fatalf("mail = %+v", msg)
+	}
+	if !strings.Contains(msg.Text, appBaseURL+"/practices/"+f.practiceID+"/offers") || strings.Contains(msg.Text, "Test Practice") {
+		t.Fatalf("text = %q, want the link and no name", msg.Text)
+	}
+}
+
 func TestQueue_ASecondQueueWhilePendingWritesNothing(t *testing.T) {
 	f := newFixture(t)
 	f.queue(t, f.notice())

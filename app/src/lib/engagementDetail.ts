@@ -950,11 +950,11 @@ export async function loadAttachmentPreviews(
  * depend on `offer.ts` for one call -- and so a test can drive the refusal
  * without standing up that module too.
  */
-export async function loadEngagementOffersOrNone(
+export async function loadEngagementOffersOrNone<T>(
 	fetcher: Fetcher,
 	reference: EngagementReference,
-	loadOffers: (fetcher: Fetcher, practiceId: string, engagementId: string) => Promise<unknown[]>
-): Promise<unknown[] | undefined> {
+	loadOffers: (fetcher: Fetcher, practiceId: string, engagementId: string) => Promise<T>
+): Promise<T | undefined> {
 	try {
 		return await loadOffers(fetcher, reference.practiceId, reference.engagementId);
 	} catch {

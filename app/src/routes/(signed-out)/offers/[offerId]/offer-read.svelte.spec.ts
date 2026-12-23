@@ -38,7 +38,8 @@ const offerBody = {
 	amountCents: 90_000,
 	employmentType: 'contractor',
 	offeredAt: '2026-09-01T00:00:00Z',
-	expiresAt: '2026-09-30T00:00:00Z'
+	expiresAt: '2026-09-30T00:00:00Z',
+	getsWork: 'first_yes'
 };
 
 function jsonOK(body: unknown): Response {
@@ -306,5 +307,18 @@ describe('the token the tab keeps for a reload (#4169)', () => {
 		await setup({ url: 'https://example.test/(signed-out)/offers/offer-1' });
 
 		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link has expired or was already used.');
+	});
+});
+
+describe('an Offer of work the family picks a Doula for (#4289)', () => {
+	it('says who gets the work and the day, and says nothing of accepting', async () => {
+		await setup({ responses: [jsonOK({ ...offerBody, getsWork: 'family_pick', familyDecidesBy: '2026-09-20' })] });
+		await testPage.getByLabelText('Access code').fill('123456');
+		await openButton().click();
+
+		await expect.element(testPage.getByText('The Doula the family picks')).toBeVisible();
+		await expect.element(testPage.getByText('Sep 20, 2026')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Join and answer' })).toBeVisible();
+		expect(testPage.getByText(/accept/i).elements()).toHaveLength(0);
 	});
 });

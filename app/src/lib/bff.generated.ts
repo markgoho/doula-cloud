@@ -68,6 +68,7 @@ export type ActivityAction =
 	| 'credits_refunded'
 	| 'delay_reason_given'
 	| 'doula_attached'
+	| 'doula_picked'
 	| 'doula_taken_off'
 	| 'due_date_changed'
 	| 'eligibility_checked'
@@ -81,6 +82,8 @@ export type ActivityAction =
 	| 'enrollment_task_uploaded'
 	| 'erased'
 	| 'erasure_finished'
+	| 'family_met_doula'
+	| 'family_pick_new_day'
 	| 'founding_grant_issued'
 	| 'group_certification_statement_recorded'
 	| 'group_certification_statement_removed'
@@ -106,8 +109,13 @@ export type ActivityAction =
 	| 'npi_check_accepted'
 	| 'npi_checked'
 	| 'offer_accepted'
+	| 'offer_available'
+	| 'offer_booked'
 	| 'offer_declined'
+	| 'offer_hidden_from_family'
+	| 'offer_no_longer_available'
 	| 'offer_sent'
+	| 'offer_shown_to_family'
 	| 'offer_superseded'
 	| 'offer_withdrawn'
 	| 'on_call_narrowing_changed'
@@ -938,6 +946,7 @@ export type ClientActivityAction =
 	| 'contract_sent'
 	| 'contract_signed'
 	| 'contract_voided'
+	| 'doula_picked'
 	| 'engagement_completed'
 	| 'engagement_created'
 	| 'invoice_paid'
@@ -1784,6 +1793,18 @@ export interface ContractsVoidRequestsAwaitingResponse {
 	total: number;
 }
 
+export interface DoulapickChoice {
+	id: string;
+	name: string;
+	picture?: string;
+	isPicked: boolean;
+	isAvailable: boolean;
+}
+
+export interface DoulapickPick {
+	doulas: DoulapickChoice[];
+}
+
 export interface EngagementAgreedFee {
 	amountCents: number;
 	terms?: string;
@@ -2145,11 +2166,27 @@ export interface OfferDecisionResponse {
 	clientName?: string;
 }
 
+export interface OfferEngagementOffersResponse {
+	items: OfferSummary[];
+	nextCursor?: string;
+	hasMore: boolean;
+	getsWork?: OfferGetsWork;
+	familyPick?: OfferFamilyPick;
+}
+
+export interface OfferFamilyPick {
+	familyDecidesBy: string;
+	dayPassed: boolean;
+	canSetNewDay: boolean;
+}
+
 export interface OfferFeePaid {
 	amountCents: number;
 	method: PaymentMethod;
 	paidOn: string;
 }
+
+export type OfferGetsWork = 'first_yes' | 'family_pick';
 
 export interface OfferListResponse {
 	items: OfferSummary[];
@@ -2184,9 +2221,18 @@ export interface OfferPreAccountOffer {
 	amountCents?: number;
 	terms?: string;
 	expiresAt: string;
+	getsWork: OfferGetsWork;
+	familyDecidesBy?: string;
 }
 
-export type OfferState = 'offered' | 'accepted' | 'declined' | 'withdrawn' | 'superseded' | 'expired';
+export type OfferState =
+	| 'offered'
+	| 'available'
+	| 'accepted'
+	| 'declined'
+	| 'withdrawn'
+	| 'superseded'
+	| 'expired';
 
 export interface OfferSummary {
 	offerId: string;
@@ -2209,6 +2255,12 @@ export interface OfferSummary {
 	engagementId?: string;
 	endedOn?: string;
 	acceptedOn?: string;
+	getsWork: OfferGetsWork;
+	familyDecidesBy?: string;
+	availableOn?: string;
+	isFamilyPick: boolean;
+	isShown: boolean;
+	familyMetOn?: string;
 }
 
 export interface OncallAtOnceBirth {
@@ -2844,6 +2896,7 @@ export interface PortalDetail {
 	birthPlan?: PlansClientGlance;
 	lastMessage?: Message;
 	doulas: PortalDoula[];
+	doulaPick?: DoulapickPick;
 	supportAccess?: PortalSupportAccess;
 }
 
@@ -3806,7 +3859,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes': HandoffListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages': MessageListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment': Blob;
-	'GET /api/practices/{practiceId}/engagements/{engagementId}/offers': OfferListResponse;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/offers': OfferEngagementOffersResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call': OncallEngagementOnCall;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule/effect': OncallRuleEffect;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/payer-offer': EngagementPayerOfferResponse;
@@ -3881,6 +3934,7 @@ export interface BffRoutes {
 	'POST /api/internal/notifications/process-consultation-request-outbox': void;
 	'POST /api/internal/notifications/process-contract-notice-outbox': void;
 	'POST /api/internal/notifications/process-coverage-gap-outbox': void;
+	'POST /api/internal/notifications/process-doula-pick-notice-outbox': void;
 	'POST /api/internal/notifications/process-engagement-request-outbox': void;
 	'POST /api/internal/notifications/process-invoice-notice-outbox': void;
 	'POST /api/internal/notifications/process-legal-notice-outbox': void;
@@ -3983,6 +4037,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps': OncallGap;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/doula-fees/{attachmentId}/payments': FeepaymentView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/doula-fees/{attachmentId}/payments/{paymentId}/reverse': FeepaymentView;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/family-pick/new-day': void;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes': HandoffNote;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/messages': Message;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/offers': OfferCreateResponse;
@@ -4007,6 +4062,8 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/void': PaymentsInvoiceTransitionView;
 	'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off': PaymentsInvoiceTransitionView;
 	'POST /api/practices/{practiceId}/offers/{offerId}/accept': OfferDecisionResponse;
+	'POST /api/practices/{practiceId}/offers/{offerId}/available': OfferDecisionResponse;
+	'POST /api/practices/{practiceId}/offers/{offerId}/book': OfferDecisionResponse;
 	'POST /api/practices/{practiceId}/offers/{offerId}/decline': OfferDecisionResponse;
 	'POST /api/practices/{practiceId}/offers/{offerId}/withdraw': OfferDecisionResponse;
 	'POST /api/practices/{practiceId}/payments/connect': PaymentsConnectResponse;
@@ -4038,6 +4095,7 @@ export interface BffRoutes {
 	'POST /api/stripe/account-webhook': void;
 	'POST /api/stripe/connect-webhook': void;
 	'POST /api/stripe/webhook': void;
+	'PUT /api/portal/engagements/{engagementId}/doula-pick': void;
 	'PUT /api/portal/engagements/{engagementId}/notification-preference': NotificationprefPreferenceResponse;
 	'PUT /api/portal/engagements/{engagementId}/support-person': SupportpersonStateResponse;
 	'PUT /api/portal/engagements/{engagementId}/visit-list/{itemId}': VisitlistPortalItem;
@@ -4070,6 +4128,8 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/mfa-required': void;
 	'PUT /api/practices/{practiceId}/my-engagement-requests/seen': void;
 	'PUT /api/practices/{practiceId}/name': PracticenameResponse;
+	'PUT /api/practices/{practiceId}/offers/{offerId}/family-met': void;
+	'PUT /api/practices/{practiceId}/offers/{offerId}/shown': void;
 	'PUT /api/practices/{practiceId}/on-call-settings': OncallSettingsResponse;
 	'PUT /api/practices/{practiceId}/payments/billing-mode': PaymentsSavedBillingMode;
 	'PUT /api/practices/{practiceId}/payments/payment-terms': PaymentTermsResponse;

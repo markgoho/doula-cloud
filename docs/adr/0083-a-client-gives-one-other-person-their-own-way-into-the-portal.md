@@ -35,6 +35,7 @@ Everything else below is the build's position. The one that matters most is [wha
 | Contracts | Refused |
 | Invoices, payments, receipts, Superbills, and who pays for the care | Refused |
 | The list for a Visit, and asking for a Visit | Refused |
+| The Doulas the Client is asked to pick from, and the pick ([#4289](https://github.com/markgoho/doula-cloud/issues/4289)) | Refused, and they are not told there is one |
 | The Activity ledger | Refused |
 | Notifications: push, email, and the setting for them | Refused |
 | Inviting, changing or removing a Support Person | Refused |

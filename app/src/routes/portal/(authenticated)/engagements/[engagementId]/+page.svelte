@@ -31,6 +31,8 @@
 		loadPortalActivityPage,
 		type ActivityEntry
 	} from '#lib/activityLedger.js';
+	import { pickDoula } from '#lib/doulaPick.js';
+	import DoulaPickCard from '#lib/components/organisms/DoulaPickCard.svelte';
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
@@ -226,7 +228,8 @@
 			]);
 			rememberPortalPictures(engagementId, [
 				detailRead.lastMessage?.senderPicture,
-				...detailRead.doulas.map((doula) => doula.picture)
+				...detailRead.doulas.map((doula) => doula.picture),
+				...(detailRead.doulaPick?.doulas ?? []).map((doula) => doula.picture)
 			]);
 			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead, visitList: listRead };
 		}, () => SERVICE_PROBLEM);
@@ -237,6 +240,28 @@
 	const later = $derived(otherVisits(visits.items));
 	const contact = $derived(contactOf(next, detail?.lastMessage, page.data.practiceName ?? '', zone, new Date(), access?.id));
 	const doulas = $derived(detail?.doulas ?? []);
+
+	// Read again whether the pick was kept or refused: a refusal means a Doula dropped out or was booked.
+	async function makePick(id: string) {
+		const engagementId = page.params.engagementId!;
+		let refusal: unknown;
+		try {
+			await pickDoula(apiFetchWithSession, engagementId, id);
+		} catch (error_) {
+			refusal = error_;
+		}
+		let fresh: Detail;
+		try {
+			fresh = await readDetail(engagementId);
+		} catch (error_) {
+			throw refusal ?? error_;
+		}
+		rememberPortalPictures(engagementId, [...fresh.doulas, ...(fresh.doulaPick?.doulas ?? [])].map((doula) => doula.picture));
+		const current = care.value;
+		if (current) care.set({ ...current, detail: fresh });
+		if (refusal) throw refusal;
+	}
+
 	const lastWords = $derived(lastSaid(detail?.lastMessage, zone, new Date(), access?.id));
 	const needs = $derived(
 		whatNeedsYou(detail?.contract, detail?.openInvoiceCount ?? 0, detail?.totalToPayCents ?? 0)
@@ -407,6 +432,10 @@
 						{/each}
 					</StatusCardList>
 				</section>
+			{/if}
+
+			{#if detail.doulaPick && !access}
+				<DoulaPickCard pick={detail.doulaPick} onPick={makePick} />
 			{/if}
 
 			{#if visitsError || next || askState?.request || askState?.canAsk || requestError || listError || shownList}

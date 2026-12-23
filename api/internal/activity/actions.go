@@ -671,6 +671,18 @@ const (
 	ActionOfferSuperseded EngagementAction = "offer_superseded"
 	ActionOfferWithdrawn  EngagementAction = "offer_withdrawn"
 
+	// The Doula the family picks (#4289). ActionOfferBooked's diff says
+	// whether the Doula booked was the family's pick. ActionDoulaPicked is
+	// always a ClientActor: the pick is made in the portal and nowhere else.
+	ActionOfferAvailable         EngagementAction = "offer_available"
+	ActionOfferNoLongerAvailable EngagementAction = "offer_no_longer_available"
+	ActionOfferBooked            EngagementAction = "offer_booked"
+	ActionOfferShownToFamily     EngagementAction = "offer_shown_to_family"
+	ActionOfferHiddenFromFamily  EngagementAction = "offer_hidden_from_family"
+	ActionFamilyMetDoula         EngagementAction = "family_met_doula"
+	ActionFamilyPickNewDay       EngagementAction = "family_pick_new_day"
+	ActionDoulaPicked            EngagementAction = "doula_picked"
+
 	ActionInvoiceRaised EngagementAction = "invoice_raised"
 	ActionInvoicePaid   EngagementAction = "invoice_paid"
 

@@ -265,6 +265,8 @@ const CLIENT_ACTIVITY_PHRASES = {
 	support_person_messages_stopped: 'The person you invited can no longer see messages.',
 	support_person_removed: 'The person you invited was removed.',
 
+	doula_picked: 'You picked a doula.',
+
 	// Her asks for a visit. The last two are the Practice's: a visit added
 	// for her request, and a request it closed by a reply or by ending
 	// care. Neither says why, so each holds after a loss.

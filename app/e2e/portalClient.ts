@@ -227,7 +227,8 @@ export interface SeededContractorDoula {
 export async function seedContractorDoula(
 	request: APIRequestContext,
 	practiceId: string,
-	ownerHeaders: { Cookie: string }
+	ownerHeaders: { Cookie: string },
+	name = 'Casey Contractor'
 ): Promise<SeededContractorDoula> {
 	const email = uniqueEmail('contractor');
 
@@ -256,7 +257,7 @@ export async function seedContractorDoula(
 	// AcceptInviteHandler runs before any session exists (a bootstrap
 	// Bearer token, not the __session cookie) and mints the session on
 	// its own response -- the same shape staff/signup uses.
-	const accept = await acceptStaffInvite(request, idToken, { inviteToken, name: 'Casey Contractor' });
+	const accept = await acceptStaffInvite(request, idToken, { inviteToken, name });
 	const acceptBody = await accept.text();
 	expect(accept.ok(), `contractor accept-invite failed: ${accept.status()} ${acceptBody}`).toBe(true);
 	const { staffId } = parseJson<{ staffId: string }>(acceptBody);
