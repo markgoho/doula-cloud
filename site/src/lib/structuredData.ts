@@ -8,6 +8,7 @@ export const LOGO_URL = `${SITE_ORIGIN}/logo.png`;
 
 // The profiles that are ours (#3901).
 const PROFILES = [
+	'https://www.facebook.com/profile.php?id=61597576575595',
 	'https://www.instagram.com/doulacloud/',
 	'https://www.youtube.com/@doulacloud',
 	'https://www.tiktok.com/@doulacloud'
