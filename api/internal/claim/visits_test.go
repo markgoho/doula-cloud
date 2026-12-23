@@ -125,6 +125,21 @@ func TestSend_At2amRefusesToSendAgainAVisitMovedSinceItWasFrozen(t *testing.T) {
 	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 }
 
+func TestSend_AWithdrawalIsSentAgainWhateverItsVisitSaysNow(t *testing.T) {
+	e := newEnv(t)
+	v := e.partlyPaid()
+	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 401, Message: msgDown})
+	e.drain()
+	e.Exec(`UPDATE visits SET started_at = NULL, duration_minutes = NULL, scheduled_at = $2 WHERE id = $1`, v.Lines[0].VisitID, today.Add(time.Hour))
+
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+
+	if n := e.submissions("pending"); n != 1 {
+		t.Fatalf("pending = %d, want the withdrawal queued again", n)
+	}
+}
+
 func TestDraft_RefusesAVisitStillGoingOnUntilItsLengthIsRecorded(t *testing.T) {
 	e := newEnv(t)
 	goingOn := e.visit("2027-03-05", 0)
