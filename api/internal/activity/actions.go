@@ -648,6 +648,9 @@ const (
 	// prenatal, birth or postpartum (#3870). Kept from a Client: a
 	// Visit's type is never shown to a Client (GLOSSARY.md, Visit).
 	ActionVisitTypeSet EngagementAction = "visit_type_set"
+	// ActionVisitHoursKindSet records a Staff member saying whether a Visit
+	// used daytime or overnight hours (#4283), with the kind it had and has.
+	ActionVisitHoursKindSet EngagementAction = "visit_hours_kind_set"
 	// ActionVisitPlaceSet records a Staff member saying where a Visit happened,
 	// or clearing it (#3865), with the place it had and the one it has.
 	ActionVisitPlaceSet EngagementAction = "visit_place_set"

@@ -10,6 +10,7 @@
  * is a state that needs someone to act, `error` one that is late or unread.
  */
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
+import { hoursKindLabel, lengthWords, type HoursBalance } from '#lib/hours.js';
 import { formatAmount } from '#lib/invoice.js';
 import type { SectionHeading } from './sectionOrder.js';
 
@@ -24,6 +25,7 @@ export const SECTION_ICONS: Record<SectionHeading, IconName> = {
 	'Birth outcome': 'bookmark-simple',
 	'Birth Plan': 'clipboard-text',
 	Visits: 'calendar-blank',
+	Hours: 'clock',
 	Messages: 'chat-circle',
 	'Care Plan': 'notebook',
 	Contract: 'signature',
@@ -141,6 +143,35 @@ export function visitsLine(input: VisitsInput): LineState {
 	if (input.next) return { words: `Visit ${input.next.day}`, label: `Visit ${input.next.day}, ${input.next.clock}` };
 	if (input.last) return { words: `Last Visit ${input.last}` };
 	return { words: input.hasVisits ? 'None scheduled' : 'None yet' };
+}
+
+export interface HoursInput {
+	read: ReadStatus;
+	balances: readonly HoursBalance[];
+	/**
+	Visits that were given and have no length recorded.
+	*/
+	missingCount: number;
+	isEnded: boolean;
+}
+
+const kindOf = (balance: HoursBalance) => (balance.kind === 'any' ? '' : ` ${hoursKindLabel(balance.kind).toLowerCase()}`);
+
+export function hoursLine(input: HoursInput): LineState {
+	const waiting = unready(input.read);
+	if (waiting) return waiting;
+	if (input.balances.length === 0) return { words: 'None yet' };
+	if (input.missingCount > 0) {
+		return { words: `${input.missingCount} ${input.missingCount === 1 ? 'Visit' : 'Visits'} with no length`, tone: 'warning' };
+	}
+	const over = input.balances.filter((balance) => balance.overMinutes > 0);
+	if (over.length > 0) {
+		return { words: over.map((balance) => `${lengthWords(balance.overMinutes)} over${kindOf(balance)}`).join(', '), tone: 'warning' };
+	}
+	const left = input.balances.filter((balance) => balance.leftMinutes > 0);
+	if (left.length === 0) return { words: 'All used' };
+	const amounts = left.map((balance) => `${lengthWords(balance.leftMinutes)}${kindOf(balance)}`).join(', ');
+	return { words: `${amounts} ${input.isEnded ? 'unused' : 'left'}` };
 }
 
 export interface MessagesInput {

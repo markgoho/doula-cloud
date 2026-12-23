@@ -88,6 +88,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, enq tasknudge.Enque
 	ir.Exempt("PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type",
 		"UPDATE recorded_type to the value the body names, and a write that changes nothing records nothing, so re-sending the same body is a no-op",
 		true, SetTypeHandler())
+	ir.Exempt("PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/hours-kind",
+		"UPDATE recorded_overnight to the value the body names, and a write that changes nothing records nothing, so re-sending the same body is a no-op",
+		true, SetHoursKindHandler())
 	ir.Exempt("PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/place",
 		"UPDATE place to the value the body names (or clears it), and a write that changes nothing records nothing, so re-sending the same body is a no-op",
 		true, PlaceHandler())

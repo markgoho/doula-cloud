@@ -45,6 +45,8 @@ export function doulasHeading(doulas: readonly PortalDoula[], access?: PortalSup
 	return doulas.length === 1 ? 'Your doula' : 'Your doulas';
 }
 export const VISITS_HEADING = 'Visits';
+export const HOURS_HEADING = 'Your hours';
+export const SHARED_HOURS_HEADING = 'Hours';
 export const PAST_VISITS_HEADING = 'Past visits';
 
 /**

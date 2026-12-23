@@ -120,6 +120,7 @@ describe('hours', () => {
 	it('says one hour and any other number as a person does', () => {
 		expect(hoursWords(60)).toBe('1 hour');
 		expect(hoursWords(750)).toBe('12.5 hours');
+		expect(hoursWords(95)).toBe('1.58 hours');
 	});
 
 	it.each([

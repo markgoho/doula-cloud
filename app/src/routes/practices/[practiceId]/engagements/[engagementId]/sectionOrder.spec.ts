@@ -17,6 +17,7 @@ function base(overrides: Partial<SectionOrderInput>): SectionOrderInput {
 		hasMessages: true,
 		hasInvoices: true,
 		hasOffers: true,
+		hasHours: false,
 		hasContract: true,
 		hasCarePlan: true,
 		hasBirthPlan: true,
@@ -124,6 +125,11 @@ describe('sectionOrder', () => {
 	it.each(cases)('$name', ({ input, phase, order }) => {
 		expect(carePhaseOf(input)).toBe(phase);
 		expect(sectionOrder(input)).toEqual(order);
+	});
+
+	it.each(cases)('puts Hours after Visits where the signed Contract holds hours: $name', ({ input }) => {
+		const order = sectionOrder({ ...input, hasVisits: true, hasHours: true });
+		expect(order[order.indexOf('Visits') + 1]).toBe('Hours');
 	});
 
 	it('leaves Offers and Doula fees to the readers who may have them', () => {

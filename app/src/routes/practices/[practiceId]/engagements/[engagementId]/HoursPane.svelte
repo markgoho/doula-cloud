@@ -1,0 +1,152 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { actStatus } from '#lib/actStatus.svelte.js';
+	import { formatScheduledVisit } from '#lib/dates.js';
+	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { balanceLine, hoursKindLabel, lengthWords, type EngagementHours } from '#lib/hours.js';
+	import { formatAmount } from '#lib/invoice.js';
+	import Button from '#lib/components/atoms/Button.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
+	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import HourCards from '#lib/components/molecules/HourCards.svelte';
+	import HourVisits from '#lib/components/molecules/HourVisits.svelte';
+	import type { HourVisit } from '#lib/components/molecules/HourVisits.types.js';
+	import MenuButton from '#lib/components/molecules/MenuButton.svelte';
+	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
+	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import type { HoursSection } from './hoursSection.svelte.js';
+	import MissingLength from './MissingLength.svelte';
+	import OutOfDateNotice from './OutOfDateNotice.svelte';
+
+	interface Properties {
+		section: Pick<HoursSection, 'hours' | 'hasSettled' | 'isOutOfDate' | 'error' | 'load' | 'recordLength' | 'setKind'>;
+		timeZone: string;
+		isClientErased: boolean;
+		loadFailure: Snippet<[string, () => void]>;
+	}
+
+	let { section, timeZone, isClientErased, loadFailure }: Properties = $props();
+
+	const acted = actStatus();
+	let kindError = $state('');
+
+	const hours = $derived(section.hours);
+	const rows = $derived(
+		(hours?.visits ?? []).map((visit): HourVisit => ({
+			visitId: visit.visitId,
+			minutes: visit.minutes,
+			kind: visit.kind,
+			when: visit.at && formatScheduledVisit(visit.at, timeZone),
+			at: visit.at,
+			name: visit.name,
+			personId: visit.staffId,
+			pictureOf: visit.staffId
+		}))
+	);
+
+	function endedFacts({ balances, money }: EngagementHours): RecordFact[] {
+		return [
+			...balances.map((balance) => ({
+				label: 'Hours',
+				icon: 'clock' as const,
+				value: `${balanceLine(balance, 'unused')} of ${lengthWords(balance.boughtMinutes)}`
+			})),
+			...(money?.worthCents === undefined ? [] : [{ label: 'Unused hours', icon: 'coins' as const, value: `Worth ${formatAmount(money.worthCents)}` }]),
+			...(money
+				? [
+						{ label: 'Invoices', icon: 'receipt' as const, value: `Paid ${formatAmount(money.paidCents)}`, href: '#invoices' },
+						{
+							label: 'Refund',
+							icon: 'hand-coins' as const,
+							value: money.refundedCents > 0 ? `Refunded ${formatAmount(money.refundedCents)}` : 'No Refund'
+						}
+					]
+				: [])
+		];
+	}
+
+	async function recordLength(visitId: string, minutes: number) {
+		acted.clear();
+		await section.recordLength(visitId, minutes);
+		acted.say(`Length saved: ${lengthWords(minutes)}`);
+	}
+
+	async function changeKind(visit: HourVisit) {
+		const kind = visit.kind === 'overnight' ? 'daytime' : 'overnight';
+		acted.clear();
+		kindError = '';
+		try {
+			await section.setKind(visit.visitId, kind);
+			acted.say(`${visit.when ?? 'No date'}: ${hoursKindLabel(kind)}`);
+		} catch (error_) {
+			kindError = error_ instanceof Error && error_.message ? error_.message : SERVICE_PROBLEM;
+		}
+	}
+</script>
+
+{#snippet dots()}
+	<Icon name="dots-three" size={24} />
+{/snippet}
+
+{#snippet kindMenu(visit: HourVisit)}
+	<MenuButton label="More acts, {visit.name}, {visit.when ?? 'no date'}" visual={dots} iconOnly align="end" closesOnButtonPress>
+		<Button label={visit.kind === 'overnight' ? 'Count as daytime' : 'Count as overnight'} variant="menu" onClick={() => changeKind(visit)} />
+	</MenuButton>
+{/snippet}
+
+{#if section.error}
+	{@render loadFailure('the Hours', () => void section.load())}
+{:else if hours}
+	<stack-l space="var(--space-6)">
+		<OutOfDateNotice what="Hours" isOutOfDate={section.isOutOfDate} onRetry={section.load} />
+		{#if acted.message}
+			<Notice variant="status" message={acted.message} isFocusedOnAppear />
+		{/if}
+		{#if kindError}
+			<Notice variant="error" message={kindError} isFocusedOnAppear />
+		{/if}
+
+		{#if hours.missing.length > 0}
+			<StatusCardList>
+				{#each hours.missing as visit (visit.visitId)}
+					<MissingLength {visit} {timeZone} canRecord={!isClientErased && !section.isOutOfDate} onRecord={recordLength} />
+				{/each}
+			</StatusCardList>
+		{/if}
+
+		{#if hours.ended}
+			<RecordFacts arrangement="card" facts={endedFacts(hours)} />
+		{:else if hours.balances.length > 0}
+			<HourCards balances={hours.balances} boughtWord={hours.included ? 'included' : 'bought'} />
+		{:else}
+			<EmptyState message="No hours yet." />
+		{/if}
+
+		{#if rows.length > 0}
+			<stack-l space="var(--space-3)">
+				<Heading level={3} text="By Doula" />
+				<div class="doulas">
+					<SummaryList rows={hours.doulas.map((doula) => ({ label: doula.name, value: lengthWords(doula.minutes) }))} isCompact />
+				</div>
+			</stack-l>
+
+			<stack-l space="var(--space-4)">
+				<Heading level={3} text="Visits that used hours" />
+				<HourVisits visits={rows} noun="Visits" act={hours.tellsOvernight && !isClientErased && !section.isOutOfDate ? kindMenu : undefined} />
+			</stack-l>
+		{/if}
+	</stack-l>
+{:else}
+	<Skeleton label="Loading the Hours" />
+{/if}
+
+<style>
+	.doulas {
+		/* tokens:ignore -- a name and its hours read as one line, not across the pane. */
+		max-inline-size: 24rem;
+	}
+</style>

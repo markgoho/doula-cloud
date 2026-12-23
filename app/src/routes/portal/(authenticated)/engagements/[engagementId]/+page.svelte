@@ -36,12 +36,15 @@
 	import { rememberPortalPictures } from '#lib/personPictures.svelte.js';
 	import { loadPortalVisitsPage, portalZoneNote, type PortalVisit } from '#lib/portalVisits.js';
 	import { engagementLabel } from '#lib/clientRegister.js';
+	import { loadPortalHours, type PortalHours } from '#lib/hours.js';
 	import { careTitle } from '#lib/sharedCare.js';
 	import { dayIn, readerTimeZone } from '#lib/zonedTime.js';
 	import {
+		HOURS_HEADING,
 		NEEDS_HEADING,
 		NEXT_VISIT_HEADING,
 		PAST_VISITS_HEADING,
+		SHARED_HOURS_HEADING,
 		VISITS_HEADING,
 		careEndedLabel,
 		careFacts,
@@ -53,7 +56,7 @@
 		visitWhen,
 		whatNeedsYou
 	} from '#lib/yourCare.js';
-	import { formatPortalVisit } from '#lib/dates.js';
+	import { formatPortalVisit, formatScheduledVisit } from '#lib/dates.js';
 	import {
 		RequestMovedOn,
 		askedWhen,
@@ -76,6 +79,8 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import HourCards from '#lib/components/molecules/HourCards.svelte';
+	import HourVisits from '#lib/components/molecules/HourVisits.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
@@ -94,6 +99,7 @@
 		visits: ListRead<PortalVisit>;
 		visitRequest?: { state: VisitRequestState } | { error: string };
 		visitList?: PortalVisitList | { error: string };
+		hours: PortalHours | { error: string };
 	};
 	const care = new PageRead<HubRead>({ hold: 'portal-hub', holdSearch: [] });
 	const detail = $derived(care.value?.detail);
@@ -169,6 +175,9 @@
 	const readVisitList = (engagementId: string): Promise<NonNullable<HubRead['visitList']>> =>
 		orItsError(() => loadVisitList(apiFetchWithSession, engagementId), 'Failed to load your list');
 
+	const readHours = (engagementId: string): Promise<HubRead['hours']> =>
+		orItsError(() => loadPortalHours(apiFetchWithSession, engagementId), 'Failed to load hours');
+
 	/*
 	 * Read here rather than by invalidating the layout: a link pressed while
 	 * a layout read runs waits for it. The layout reads again only when
@@ -217,21 +226,22 @@
 		// A refreshed read that never answered is the service's problem,
 		// said as such, rather than a Skeleton that stands for good.
 		await care.load(async () => {
-			const [detailRead, activityRead, visitsRead, requestRead, listRead] = await Promise.all([
+			const [detailRead, activityRead, visitsRead, requestRead, listRead, hoursRead] = await Promise.all([
 				readDetail(engagementId),
 				isOwnCare
 					? readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity')
 					: undefined,
 				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits'),
 				isOwnCare ? readVisitRequest(engagementId) : undefined,
-				isOwnCare ? readVisitList(engagementId) : undefined
+				isOwnCare ? readVisitList(engagementId) : undefined,
+				readHours(engagementId)
 			]);
 			rememberPortalPictures(engagementId, [
 				detailRead.lastMessage?.senderPicture,
 				...detailRead.doulas.map((doula) => doula.picture),
 				...(detailRead.doulaPick?.doulas ?? []).map((doula) => doula.picture)
 			]);
-			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead, visitList: listRead };
+			return { detail: detailRead, activity: activityRead, visits: visitsRead, visitRequest: requestRead, visitList: listRead, hours: hoursRead };
 		}, () => SERVICE_PROBLEM);
 	});
 
@@ -297,6 +307,10 @@
 	const shownList = $derived(
 		visitList && 'items' in visitList && (visitList.canAdd || visitList.items.length > 0) ? visitList : undefined
 	);
+
+	const hoursRead = $derived(care.value?.hours);
+	const hoursError = $derived(hoursRead && 'error' in hoursRead ? hoursRead.error : '');
+	const hours = $derived(hoursRead && 'balances' in hoursRead && hoursRead.balances.length > 0 ? hoursRead : undefined);
 
 	async function rereadList() {
 		const read = await readVisitList(page.params.engagementId!);
@@ -495,6 +509,36 @@
 				</section>
 			{/if}
 
+			{#if hoursError || hours}
+				<section>
+					<Heading level={2} text={access ? SHARED_HOURS_HEADING : HOURS_HEADING} />
+					{#if hoursError}
+						<Notice variant="error" message={hoursError} />
+					{/if}
+					{#if hours}
+						<HourCards balances={hours.balances} boughtWord={access ? 'in all' : 'in your contract'} leftWord={hours.ended ? 'unused' : 'left'} />
+						{#if hours.visits.length > 0}
+							<div class="used">
+								<Heading level={3} text="Visits that used them" />
+								<HourVisits
+									noun="visits"
+									visits={hours.visits.map((visit) => ({
+										visitId: visit.visitId,
+										minutes: visit.minutes,
+										kind: visit.kind,
+										when: visit.at && formatScheduledVisit(visit.at, zone),
+										at: visit.at,
+										name: visit.doulaName,
+										personId: visit.doulaName,
+										pictureOf: visit.doulaPicture
+									}))}
+								/>
+							</div>
+						{/if}
+					{/if}
+				</section>
+			{/if}
+
 			<section>
 				<Heading level={2} text={doulasHeading(doulas, access)} />
 				<div class="contact">
@@ -689,6 +733,13 @@
 			padding: var(--space-5);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
+		}
+
+		.used {
+			display: flex;
+			flex-direction: column;
+			gap: var(--space-4);
+			margin-block-start: var(--space-3);
 		}
 
 		.kept {

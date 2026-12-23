@@ -6,6 +6,7 @@ import {
 	birthOutcomeLine,
 	contractLine,
 	doulaFeesLine,
+	hoursLine,
 	invoicesLine,
 	kindOfCareLine,
 	messagesLine,
@@ -18,6 +19,7 @@ import {
 	claimsLine,
 	visitsLine,
 	type ContractInput,
+	type HoursInput,
 	type InvoicesInput,
 	type OnCallInput,
 	type SuperbillsInput,
@@ -33,6 +35,7 @@ describe('the icons', () => {
 		'Birth outcome',
 		'Birth Plan',
 		'Visits',
+		'Hours',
 		'Messages',
 		'Care Plan',
 		'Contract',
@@ -48,6 +51,27 @@ describe('the icons', () => {
 
 	it('gives every section an icon', () => {
 		expect(Object.keys(SECTION_ICONS).toSorted(compare)).toEqual(headings.toSorted(compare));
+	});
+});
+
+describe('hoursLine', () => {
+	const daytime = { kind: 'daytime' as const, boughtMinutes: 1200, usedMinutes: 630, leftMinutes: 570, overMinutes: 0 };
+	const overnight = { kind: 'overnight' as const, boughtMinutes: 1440, usedMinutes: 960, leftMinutes: 480, overMinutes: 0 };
+	const input = (overrides: Partial<HoursInput>): HoursInput => ({ read: 'ready', balances: [daytime, overnight], missingCount: 0, isEnded: false, ...overrides });
+
+	it.each([
+		['a read still out', input({ read: 'loading' }), { pending: true }],
+		['a read that failed', input({ read: 'failed' }), failed],
+		['no hours', input({ balances: [] }), { words: 'None yet' }],
+		['one rate', input({ balances: [{ ...daytime, kind: 'any' }] }), { words: '9.5 hours left' }],
+		['two rates', input({}), { words: '9.5 hours daytime, 8 hours overnight left' }],
+		['care that has ended', input({ isEnded: true, balances: [daytime, { ...overnight, leftMinutes: 0 }] }), { words: '9.5 hours daytime unused' }],
+		['none left', input({ balances: [{ ...daytime, leftMinutes: 0 }] }), { words: 'All used' }],
+		['hours over', input({ balances: [daytime, { ...overnight, leftMinutes: 0, overMinutes: 120 }] }), { words: '2 hours over overnight', tone: 'warning' }],
+		['one Visit with no length', input({ missingCount: 1 }), { words: '1 Visit with no length', tone: 'warning' }],
+		['two Visits with no length', input({ missingCount: 2 }), { words: '2 Visits with no length', tone: 'warning' }]
+	])('says %s', (_name, given, line) => {
+		expect(hoursLine(given)).toEqual(line);
 	});
 });
 

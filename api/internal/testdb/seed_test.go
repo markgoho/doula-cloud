@@ -910,6 +910,15 @@ func TestSeedSupportPerson(t *testing.T) {
 	}
 }
 
+func TestSeedSignedHours(t *testing.T) {
+	db := testdb.New(t)
+	_, engagementID := testdb.SeedEngagement(t, db, testdb.SeedPractice(t, db, "Seed Signed Hours Test Practice"))
+	id := testdb.SeedSignedHours(t, db, engagementID, 1440, 480, 4500, 5500)
+	if got := testdb.Scalar[int](t, db.Admin, `SELECT amount_cents FROM contracts WHERE id = $1 AND status = 'signed'`, id); got != 152000 {
+		t.Errorf("price = %d, want 152000", got)
+	}
+}
+
 func TestSeedSupportInvite(t *testing.T) {
 	db := testdb.New(t)
 	_, engagementID := testdb.SeedEngagement(t, db, testdb.SeedPractice(t, db, "Seed Support Invite Test Practice"))

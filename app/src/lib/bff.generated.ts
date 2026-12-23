@@ -185,6 +185,7 @@ export type ActivityAction =
 	| 'telehealth_consent_recorded'
 	| 'terms_accepted'
 	| 'updated'
+	| 'visit_hours_kind_set'
 	| 'visit_list_item_added'
 	| 'visit_list_item_changed'
 	| 'visit_list_item_done'
@@ -433,11 +434,21 @@ export interface BillingneedsTask {
 
 export type CardpaymentsStatus = 'active' | 'pending' | 'restricted' | 'unsupported';
 
+export interface CarehoursBalance {
+	kind: CarehoursKind;
+	boughtMinutes: number;
+	usedMinutes: number;
+	leftMinutes: number;
+	overMinutes: number;
+}
+
 export interface CarehoursCard {
 	includedMinutes?: number;
 	hourlyCents?: number;
 	overnightHourlyCents?: number;
 }
+
+export type CarehoursKind = 'daytime' | 'overnight' | 'any';
 
 export interface CarehoursTerm {
 	label: string;
@@ -1868,6 +1879,7 @@ export interface EngagementDetail {
 	hasMessages: boolean;
 	hasInvoices: boolean;
 	hasOffers: boolean;
+	hasHours: boolean;
 	onCallWindow?: EngagementOnCallWindow;
 	tonight?: OncallTonight;
 	startNote?: EngagementStartNote;
@@ -2905,6 +2917,12 @@ export interface PortalDoula {
 	picture?: string;
 }
 
+export interface PortalHoursResponse {
+	balances: CarehoursBalance[];
+	ended: boolean;
+	visits: PortalVisitHours[];
+}
+
 export interface PortalSupportAccess {
 	id: string;
 	name: string;
@@ -2918,6 +2936,15 @@ export interface PortalVisit {
 	doulaName: string;
 	doulaPicture?: string;
 	hasHappened: boolean;
+}
+
+export interface PortalVisitHours {
+	visitId: string;
+	at?: string;
+	minutes: number;
+	kind: CarehoursKind;
+	doulaName: string;
+	doulaPicture?: string;
 }
 
 export interface PortalVisitsResponse {
@@ -3641,6 +3668,11 @@ export interface VisitScheduledVisit {
 	type: VisitType;
 }
 
+export interface VisitSetHoursKindResponse {
+	visitId: string;
+	kind: CarehoursKind;
+}
+
 export interface VisitSetTypeResponse {
 	visitId: string;
 	type: VisitType;
@@ -3668,6 +3700,46 @@ export interface VisitWaitingVisitsResponse {
 	items: VisitWaitingEngagement[];
 	nextCursor?: string;
 	hasMore: boolean;
+}
+
+export interface VisithoursDoulaHours {
+	staffId: string;
+	name: string;
+	minutes: number;
+}
+
+export interface VisithoursMissingLength {
+	visitId: string;
+	staffId: string;
+	name: string;
+	at: string;
+	plannedEnd?: string;
+}
+
+export interface VisithoursMoney {
+	worthCents?: number;
+	paidCents: number;
+	refundedCents: number;
+}
+
+export interface VisithoursResponse {
+	balances: CarehoursBalance[];
+	tellsOvernight: boolean;
+	included: boolean;
+	ended: boolean;
+	doulas: VisithoursDoulaHours[];
+	visits: VisithoursVisitHours[];
+	missing: VisithoursMissingLength[];
+	money?: VisithoursMoney;
+}
+
+export interface VisithoursVisitHours {
+	visitId: string;
+	staffId: string;
+	name: string;
+	at?: string;
+	minutes: number;
+	kind: CarehoursKind;
 }
 
 export interface VisitlistItem {
@@ -3801,6 +3873,7 @@ export interface BffRoutes {
 	'GET /api/portal/engagements/{engagementId}/contract': ContractResponse;
 	'GET /api/portal/engagements/{engagementId}/contract/pdf': Blob;
 	'GET /api/portal/engagements/{engagementId}/doula-pictures/{version}': Blob;
+	'GET /api/portal/engagements/{engagementId}/hours': PortalHoursResponse;
 	'GET /api/portal/engagements/{engagementId}/invoices': PaymentsClientInvoicesResponse;
 	'GET /api/portal/engagements/{engagementId}/invoices/{invoiceId}': PaymentsClientInvoiceView;
 	'GET /api/portal/engagements/{engagementId}/invoices/{invoiceId}/payment': PaymentsClientPaymentResponse;
@@ -3857,6 +3930,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/pdf': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/doula-fees': FeepaymentListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes': HandoffListResponse;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/hours': VisithoursResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages': MessageListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/offers': OfferEngagementOffersResponse;
@@ -4123,6 +4197,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': VisitlistItem;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}/done': VisitlistItem;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/hours-kind': VisitSetHoursKindResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type': VisitSetTypeResponse;
 	'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee': PayerenrollmentTask;
 	'PUT /api/practices/{practiceId}/mfa-required': void;

@@ -2032,6 +2032,7 @@ describe('the order of the sections (#2146)', () => {
 		const addresses = [...document.querySelectorAll('.record-panels a[href^="#"]')].map((row) => row.getAttribute('href'));
 		expect(addresses).toEqual([
 			'#visits',
+			'#hours',
 			'#on-call',
 			'#birth-plan',
 			'#care-plan',

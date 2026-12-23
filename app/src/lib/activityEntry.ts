@@ -24,6 +24,7 @@ import { formatPhoneNumber } from './contactDetails.js';
 import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
 import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
+import { hoursKindLabel } from './hours.js';
 import { hoursWords } from './rates.js';
 import { formatAmount } from './invoice.js';
 import { listWords, storedWords } from './onCallDays.js';
@@ -65,6 +66,7 @@ const TITLES = {
 	visit_notes_edited: 'Visit notes changed',
 	visit_timing_recorded: 'Visit length recorded',
 	visit_type_set: 'Visit type changed',
+	visit_hours_kind_set: 'Visit hours changed',
 	visit_place_set: 'Visit place changed',
 	handoff_note_added: 'Handoff note added',
 
@@ -404,6 +406,7 @@ const CHANGES: readonly (readonly [key: string, side: Side])[] = [
 	['dueDate', (value, zone) => text(value) && formatCalendarDayThisYear(value as string, zone)],
 	['visitType', (value) => text(value) && visitTypeLabel(value as string)],
 	['place', (value) => text(value) && visitPlaceLabel(value as string)],
+	['hoursKind', (value) => text(value) && hoursKindLabel(value as string)],
 	['amountCents', (value) => cents(value)],
 	['netDays', (value) => (typeof value === 'number' ? `${value} ${value === 1 ? 'day' : 'days'}` : undefined)],
 	['name', (value) => text(value)],

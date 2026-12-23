@@ -231,6 +231,20 @@ func SeedUnsettledInvoice(t *testing.T, db *DB, practiceID string) {
 	}
 }
 
+// SeedSignedHours gives engagementID a signed Contract holding postpartum
+// hours, at its hours times its rates, or at $2,400 where it has no rate. Pass
+// nil for what the Contract does not hold.
+func SeedSignedHours(t *testing.T, db *DB, engagementID string, minutes int64, overnightMinutes, hourlyCents, overnightHourlyCents any) (contractID string) {
+	t.Helper()
+	return Scalar[string](t, db.Admin,
+		`INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at,
+		                        postpartum_minutes, overnight_minutes, hourly_cents, overnight_hourly_cents)
+		 VALUES ($1, 'signed', 'Prose',
+		         COALESCE($2::bigint * $4::bigint / 60, 240000) + COALESCE($3::bigint * $5::bigint / 60, 0),
+		         now(), now(), $2, $3, $4, $5) RETURNING id`,
+		engagementID, minutes, overnightMinutes, hourlyCents, overnightHourlyCents)
+}
+
 // SeedEngagement inserts a bare Client and an Engagement linking them to
 // practiceID, using the superuser Admin connection -- the minimum an
 // Engagement-scoped access check (staffauth.Reader.CanAccessEngagement,

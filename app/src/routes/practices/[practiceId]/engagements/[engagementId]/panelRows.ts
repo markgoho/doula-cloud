@@ -20,6 +20,7 @@ The states that say nothing yet, by the row they belong to.
 */
 const SAYS_NOTHING: Partial<Record<SectionHeading, readonly string[]>> = {
 	Visits: ['None yet', 'None scheduled'],
+	Hours: ['None yet'],
 	'On call': ['No on-call days'],
 	'Birth Plan': ['Not started', 'Not needed now', 'Not for postpartum care'],
 	'Care Plan': ['Not started', 'Not needed now', 'Not for postpartum care'],
@@ -68,13 +69,15 @@ export function rowWords(heading: SectionHeading, state: LineState, hasInvoices 
 	return { ...(value && { value }), ...(tone && { tone }) };
 }
 
+const SAYS_ITSELF: ReadonlySet<string> = new Set(['Invoices', 'On call', 'Hours']);
+
 /**
 What matters most in a panel, in the one line a folded panel shows: the row that is late, else the row that needs someone, else the panel's own `fallback`.
 */
 export function gistOf(rows: readonly PanelRow[], fallback?: string): { text: string; tone?: 'attention' | 'overdue' } | undefined {
 	const hot = rows.find((row) => row.tone === 'overdue') ?? rows.find((row) => row.tone === 'attention');
 	if (hot) {
-		const text = hot.value && (hot.name === 'Invoices' || hot.name === 'On call') ? hot.value : `${hot.name}${hot.value ? ` ${hot.value}` : ''}`;
+		const text = hot.value && SAYS_ITSELF.has(hot.name) ? hot.value : `${hot.name}${hot.value ? ` ${hot.value}` : ''}`;
 		return { text, tone: hot.tone };
 	}
 	return fallback ? { text: fallback } : undefined;

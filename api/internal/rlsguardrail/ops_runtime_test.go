@@ -31,6 +31,7 @@ var wantDefinerFunctions = map[string][]string{
 		"consultation_requests_delete_unconverted()",
 		"current_staff_id()",
 		"engagement_doula_names(uuid)",
+		"engagement_hours_bought(uuid)",
 		"erase_client_feedback(uuid)",
 		"invoice_attach_payment_intent(uuid,text)",
 		"invoice_forget_payment_intent(uuid,text)",
