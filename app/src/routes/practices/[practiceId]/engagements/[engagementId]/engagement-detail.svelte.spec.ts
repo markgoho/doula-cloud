@@ -792,10 +792,53 @@ describe('the status-move controls (#253)', () => {
 		await testPage.getByLabelText('Year').fill('2028');
 		await testPage.getByRole('button', { name: 'Save due date' }).click();
 		await expect.element(testPage.getByText('More than 8 weeks from the first due date.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Month')).toHaveFocus();
+		await expect.element(testPage.getByRole('button', { name: 'Save due date' })).not.toBeInTheDocument();
 		await testPage.getByRole('button', { name: 'Save this date anyway' }).click();
 
 		await expect.poll(() => bodies).toHaveLength(2);
 		expect(bodies[1]).toMatchObject({ override: true });
+	});
+
+	it('offers the plain save again once a date called too far is changed', async () => {
+		await testPage.viewport(3200, 900);
+		const respond = toApiResponder(fixture);
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.endsWith('/due-date')
+				? Promise.resolve(jsonResponse({ code: 'DUE_DATE_TOO_FAR', message: 'More than 8 weeks from the first due date.' }, 409))
+				: respond(path)
+		);
+		await render(Page, { data: { ...beforeTheBirthDetail, session: sessionFor(['owner']) } });
+
+		await openChange('due date');
+		await testPage.getByLabelText('Year').fill('2028');
+		await testPage.getByRole('button', { name: 'Save due date' }).click();
+		await expect.element(testPage.getByRole('button', { name: 'Save this date anyway' })).toBeVisible();
+		await testPage.getByLabelText('Year').fill('2027');
+
+		await expect.element(testPage.getByRole('button', { name: 'Save due date' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Save this date anyway' })).not.toBeInTheDocument();
+	});
+
+	it('puts a different refusal of the override in the error summary', async () => {
+		await testPage.viewport(3200, 900);
+		const respond = toApiResponder(fixture);
+		const refusals = [
+			{ code: 'DUE_DATE_TOO_FAR', message: 'More than 8 weeks from the first due date.' },
+			{ code: 'FAILED_PRECONDITION', message: 'This work was completed.' }
+		];
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.endsWith('/due-date') ? Promise.resolve(jsonResponse(refusals.shift(), 409)) : respond(path)
+		);
+		await render(Page, { data: { ...beforeTheBirthDetail, session: sessionFor(['owner']) } });
+
+		await openChange('due date');
+		await testPage.getByLabelText('Year').fill('2028');
+		await testPage.getByRole('button', { name: 'Save due date' }).click();
+		await testPage.getByRole('button', { name: 'Save this date anyway' }).click();
+
+		await expect.element(testPage.getByRole('alert').filter({ hasText: 'This work was completed.' }).first()).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Save due date' })).toBeVisible();
 	});
 
 	it('asks for a reason before completing, and refuses to submit without one', async () => {
