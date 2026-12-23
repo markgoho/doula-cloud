@@ -4,10 +4,11 @@ import { invoicesScreen } from '#testing/invoicesSection.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
 import type { Invoice } from '#lib/invoice.js';
-import { bodyText, jsonResponse } from '#lib/testResponse.js';
+import { jsonResponse } from '#lib/testResponse.js';
 import { EngagementFacts } from './engagementFacts.svelte.js';
 import { InvoicesSection, type InvoicesScreen } from './invoicesSection.svelte.js';
 import { contractorInvoices, detail, session } from './page.fixture.js';
+import { sent, settle } from '#testing/sectionCalls.js';
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -83,19 +84,7 @@ function setup({ engagement, answer, screen }: SetupOptions = {}) {
 	return { section, facts, changed };
 }
 
-const sent = () =>
-	apiFetchWithSession.mock.calls.map(([path, init]) => [
-		init?.method ?? 'GET',
-		path,
-		typeof init?.body === 'string' ? (JSON.parse(bodyText(init)) as unknown) : undefined
-	]);
-
 const asked = () => apiFetchWithSession.mock.calls.map(([path]) => path);
-
-const settle = () =>
-	new Promise((done) => {
-		setTimeout(done, 20);
-	});
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
