@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/pagecursor"
@@ -121,14 +122,14 @@ func (q voidRequestQuery) countQuery() (string, []any) {
 // practice_id lives directly on contract_void_requests (00098), so the joins
 // are for the Client's name and the care, not for the Practice.
 func (q voidRequestQuery) pageQuery(after *pagecursor.Cursor) (string, []any) {
-	args := []any{}
+	args := []any{activity.DepartedStaffName}
 	query := `SELECT cvr.id, cvr.contract_id, cvr.engagement_id, cl.id, cl.given_name, cl.preferred_name, cl.family_name,
-	                 s.id, s.name, COALESCE(array_to_string(pm.roles, ','), ''), cvr.reason, cvr.created_at
+	                 cvr.requested_by, COALESCE(s.name, $1), COALESCE(array_to_string(pm.roles, ','), ''), cvr.reason, cvr.created_at
 	            FROM contract_void_requests cvr
 	            JOIN engagements e ON e.id = cvr.engagement_id
 	            JOIN clients cl ON cl.id = e.client_id
-	            JOIN staff s ON s.id = cvr.requested_by
-	            LEFT JOIN practice_memberships pm ON pm.practice_id = cvr.practice_id AND pm.staff_id = s.id` + q.where(&args)
+	            LEFT JOIN staff s ON s.id = cvr.requested_by
+	            LEFT JOIN practice_memberships pm ON pm.practice_id = cvr.practice_id AND pm.staff_id = cvr.requested_by` + q.where(&args)
 	if after != nil {
 		query += fmt.Sprintf(` AND (cvr.created_at, cvr.id) > ($%d, $%d)`, len(args)+1, len(args)+2)
 		args = append(args, after.At, after.ID)

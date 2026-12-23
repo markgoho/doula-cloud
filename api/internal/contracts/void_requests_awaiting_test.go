@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/pagecursortest"
@@ -155,5 +156,18 @@ func TestVoidRequestsAwaitingHandler_ListsARequestFromSomeoneWhoHasLeft(t *testi
 	out := e.voidRequestsAwaiting("")
 	if len(out.Items) != 1 || out.Total != 1 || out.Items[0].RequestedByID != asker.ID || len(out.Items[0].RequestedByRoles) != 0 {
 		t.Fatalf("response = %+v, want the request listed, with no roles", out)
+	}
+}
+
+func TestVoidRequestsAwaitingHandler_ListsARequestFromADeletedLogin(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	seedListedContract(t, e.DB, e.Engagement.ID, statusSigned, time.Now())
+	asker := e.Colleague(fixture.Doula())
+	seedVoidRequest(t, e.DB, e.Engagement.ID, asker.ID, "wrong Client")
+	e.DeleteLogin(asker)
+
+	out := e.voidRequestsAwaiting("")
+	if len(out.Items) != 1 || out.Total != 1 || out.Items[0].RequestedByID != asker.ID || out.Items[0].RequestedByName != activity.DepartedStaffName {
+		t.Fatalf("response = %+v, want the request listed, from %q", out, activity.DepartedStaffName)
 	}
 }
