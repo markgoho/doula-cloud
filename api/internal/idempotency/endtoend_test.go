@@ -199,7 +199,7 @@ func TestEndToEnd_MessageCreateMultipartNoDuplicateUploadOnRetry(t *testing.T) {
 	if err := writer.WriteField("body", "photo attached"); err != nil {
 		t.Fatalf("write body field: %v", err)
 	}
-	part, err := writer.CreateFormFile("attachment", "photo.png")
+	part, err := writer.CreateFormFile("attachment", photoName)
 	if err != nil {
 		t.Fatalf("create form file: %v", err)
 	}
@@ -215,7 +215,7 @@ func TestEndToEnd_MessageCreateMultipartNoDuplicateUploadOnRetry(t *testing.T) {
 			reqtest.Body(writer.FormDataContentType(), buf.Bytes()))
 	}, func(m message.Message) string { return m.MessageID },
 		func() int { return int(store.puts.Load()) })
-	if first.AttachmentFilename != "photo.png" {
-		t.Fatalf("first response AttachmentFilename = %q, want %q", first.AttachmentFilename, "photo.png")
+	if first.AttachmentFilename != photoName {
+		t.Fatalf("first response AttachmentFilename = %q, want %q", first.AttachmentFilename, photoName)
 	}
 }

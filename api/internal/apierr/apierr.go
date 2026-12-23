@@ -200,6 +200,9 @@ const (
 	// which can hold a person's data. The cursor goes in the body of the
 	// list's POST, because a URL is written to the request log.
 	CodeCursorInURL Code = "CURSOR_IN_URL"
+	// CodeIdempotencyKeyReused is #4179's 409 on a request whose
+	// Idempotency-Key already belongs to a different request. Nothing ran.
+	CodeIdempotencyKeyReused Code = "IDEMPOTENCY_KEY_REUSED"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry
