@@ -90,9 +90,30 @@ func fileEach(claims []testClaim, file func(testClaim) bool) bool {
 	return true
 }
 
+// fileTestClaims files the claims one at a time: each is answered before the
+// next is sent.
+func fileTestClaims(t *testing.T, key string, next http.RoundTripper) bool {
+	t.Helper()
+	refused := func(status int, body []byte) { t.Logf("Stedi answered %d: %s", status, body) }
+	stedi := clearinghouse.NewStedi(key, &http.Client{Timeout: time.Minute, Transport: &testClaimsOnly{next: next, refused: refused}})
+	return fileEach(testClaims, func(c testClaim) bool {
+		return t.Run(c.name, func(t *testing.T) {
+			receipt, err := stedi.SubmitClaim(t.Context(), c.built(t))
+			if err != nil {
+				t.Fatalf("the claim was not filed: %v (cause: %v)", err, errors.Unwrap(err))
+			}
+			if !receipt.Accepted || receipt.ClaimID == "" {
+				t.Fatalf("Stedi's edits refused the claim: %q", receipt.Problems)
+			}
+			t.Logf("Stedi accepted claim %s", receipt.ClaimID)
+		})
+	})
+}
+
 type sentClaims struct {
 	bodies []string
 	status int
+	answer string
 }
 
 func (s *sentClaims) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -101,7 +122,7 @@ func (s *sentClaims) RoundTrip(r *http.Request) (*http.Response, error) {
 		return nil, fmt.Errorf("read: %w", err)
 	}
 	s.bodies = append(s.bodies, string(body))
-	return &http.Response{StatusCode: s.status, Body: io.NopCloser(strings.NewReader(`{"message":"why"}`)), Request: r}, nil
+	return &http.Response{StatusCode: s.status, Body: io.NopCloser(strings.NewReader(s.answer)), Request: r}, nil
 }
 
 type guarded struct {
@@ -112,7 +133,7 @@ type guarded struct {
 }
 
 func newGuarded(t *testing.T) *guarded {
-	g := &guarded{t: t, stedi: &sentClaims{status: http.StatusOK}}
+	g := &guarded{t: t, stedi: &sentClaims{status: http.StatusOK, answer: `{"message":"why"}`}}
 	g.client = &http.Client{Transport: &testClaimsOnly{next: g.stedi, refused: func(_ int, body []byte) { g.refusal = string(body) }}}
 	return g
 }
@@ -181,7 +202,16 @@ func TestTestClaimsOnly_LetsNothingButAClaimOut(t *testing.T) {
 	}
 }
 
+func TestTestClaims_AreFiledOneAtATime(t *testing.T) {
+	t.Parallel()
+	stedi := &sentClaims{status: http.StatusOK, answer: `{"status":"SUCCESS","claimReference":{"correlationId":"1"},"claimId":"1"}`}
+	if !fileTestClaims(t, "a-key", stedi) || len(stedi.bodies) != len(testClaims) {
+		t.Fatalf("%d of %d claims were filed", len(stedi.bodies), len(testClaims))
+	}
+}
+
 func TestTestClaims_TheMarkedOneIsFiledFirstAndARefusalStopsTheRest(t *testing.T) {
+	t.Parallel()
 	for refusedAt := range testClaims {
 		filed := 0
 		isAllTaken := fileEach(testClaims, func(testClaim) bool {
@@ -275,9 +305,10 @@ func (e *env) sentFrom(place visit.Place) {
 	e.drain()
 }
 
+// built keeps the test serial: newEnv would let the next claim start first.
 func (c testClaim) built(t *testing.T) clearinghouse.ClaimSubmission {
 	t.Helper()
-	e := newEnv(t)
+	e := serialEnvAs(t, ownerDoula())
 	c.build(e)
 	built := e.lastSubmission()
 	if !c.is(built) {
@@ -287,8 +318,10 @@ func (c testClaim) built(t *testing.T) clearinghouse.ClaimSubmission {
 }
 
 func TestTestClaims_AreOneOfEachKindAndNameNobody(t *testing.T) {
+	t.Parallel()
 	for _, c := range testClaims {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			got := c.built(t)
 			if len(got.PatientControlNumber) > 17 || got.BillingProvider.NPI != mockNPI || got.Subscriber.LastName != "Doe" || got.PayerID != "STEDI" {
 				t.Errorf("claim = %+v", got)
@@ -298,6 +331,7 @@ func TestTestClaims_AreOneOfEachKindAndNameNobody(t *testing.T) {
 }
 
 func TestTestClaims_ASecondRunOnTheSameDayHasTheSameKeys(t *testing.T) {
+	t.Parallel()
 	for _, c := range testClaims {
 		first, second := c.built(t), c.built(t)
 		if first.IdempotencyKey != second.IdempotencyKey {
