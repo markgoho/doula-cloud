@@ -41,6 +41,10 @@ func TestWaiting_ARemittanceBeforeTheMailingIsRecordedIsKeptAndAppliedOnce(t *te
 		testdb.Scalar[string](t, e.DB.Admin, `SELECT actor_kind::text FROM activity WHERE action = 'claim_file_received'`) != "system" {
 		t.Fatal("the answer is not kept with one entry for its arrival")
 	}
+	fileID := testdb.Scalar[string](t, e.DB.Admin, `SELECT id FROM claim_files`)
+	if entry := e.lastFileEntry(); !strings.Contains(entry, `"waitsForMailing":true`) {
+		t.Fatalf("arrival entry = %s", entry)
+	}
 	arrived := testdb.Scalar[time.Time](t, e.DB.Admin, `SELECT received_at FROM claim_files`)
 
 	e.moveTo(day91.Add(48 * time.Hour))
@@ -56,6 +60,9 @@ func TestWaiting_ARemittanceBeforeTheMailingIsRecordedIsKeptAndAppliedOnce(t *te
 	}
 	if testdb.Scalar[string](t, e.DB.Admin, `SELECT paid_on::text FROM claims WHERE id = $1`, v.ClaimID) != answeredDay || e.count("claim_payment_lines") != 1 {
 		t.Fatal("the payment was not applied whole")
+	}
+	if entry := e.lastEntry("claim_mailed"); !strings.Contains(entry, `"answerFileIds":["`+fileID+`"]`) {
+		t.Fatalf("mailing entry = %s, want the answer it let through", entry)
 	}
 
 	e.remitOn(answeredDay, "TRN-W1", paying(v.PatientControlNumber, 5000))
@@ -148,6 +155,9 @@ func TestWaiting_AnAnswerToASendThatGaveUpIsAppliedOnceItGoes(t *testing.T) {
 
 	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StatePaid {
 		t.Fatalf("status = %+v", st)
+	}
+	if entry := e.lastFileEntry(); e.activityCount("claim_file_received") != 2 || !strings.Contains(entry, `"answerFileIds":["`) {
+		t.Fatalf("last entry = %s, want the answer applied", entry)
 	}
 }
 

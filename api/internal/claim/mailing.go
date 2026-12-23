@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"maps"
 	"slices"
 
 	"doula-cloud/api/internal/activity"
@@ -158,9 +159,9 @@ func insertMailing(ctx context.Context, c staffauth.Call, view View, given delay
 	return id, wrap(err)
 }
 
-// keepMailing records a mailing. answered is the files of the payer's answers
-// that waited for it.
-func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, mailedOn string, answered []string) error {
+// keepMailing records a mailing. answered is what applying the payer's answers
+// that waited for it says.
+func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, mailedOn string, answered map[string]any) error {
 	id, err := insertMailing(ctx, c, view, given, mailedOn, "")
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -172,8 +173,6 @@ func keepMailing(ctx context.Context, c staffauth.Call, view View, given delay, 
 	}
 	diff := map[string]any{diffClaimID: view.ClaimID, diffVersionID: view.VersionID, diffVersion: view.Version, diffFrequency: view.FrequencyCode,
 		diffMailingID: id, fieldDelayReason: given.code, fieldDelayEndedOn: given.endedOn, fieldMailedOn: mailedOn}
-	if len(answered) > 0 {
-		diff["answerFileIds"] = answered
-	}
+	maps.Copy(diff, answered)
 	return recordFact(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionClaimMailed, diff)
 }

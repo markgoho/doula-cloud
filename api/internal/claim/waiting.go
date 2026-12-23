@@ -64,8 +64,9 @@ func (v *View) canRecordMailing() bool {
 }
 
 // applyWaiting applies the answers kept for a version now that it is known to
-// have gone, each as of the moment it came. It returns their files.
-func applyWaiting(ctx context.Context, tx *sql.Tx, m match, pcn string) ([]string, error) {
+// have gone, each as of the moment it came. It returns what an Activity entry
+// says of them, empty where none waited.
+func applyWaiting(ctx context.Context, tx *sql.Tx, m match, pcn string) (map[string]any, error) {
 	if err := lockClaimSend(ctx, tx, m.claimID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
@@ -87,13 +88,15 @@ func applyWaiting(ctx context.Context, tx *sql.Tx, m match, pcn string) ([]strin
 		}
 		applied = append(applied, f.id)
 	}
-	if len(applied) > 0 {
-		if _, err := settleVisits(ctx, tx, m); err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return nil, err
-		}
+	if len(applied) == 0 {
+		return map[string]any{}, nil
 	}
-	return applied, nil
+	visits, err := settleVisits(ctx, tx, m)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	return visits.into(map[string]any{"answerFileIds": applied}), nil
 }
 
 type keptFile struct {
