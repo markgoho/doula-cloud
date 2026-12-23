@@ -66,7 +66,7 @@ func SplitPurchase(totalCents int64, newYorkStaff, totalStaff int) PurchaseSplit
 // req.Quantity credits by a Practice whose Staff are split as req records.
 //
 // A Practice whose Staff all work in New York gets the configured Price
-// and a quantity, so her Checkout page looks ordinary: "Engagement credit
+// and a quantity, so her Checkout page looks ordinary: "DoulaCloud Credit
 // x 5". Any other Practice gets the amount split across two inline
 // prices, because a Price times a quantity can only ever produce whole
 // multiples of one credit and the New York share is a ratio, not a count

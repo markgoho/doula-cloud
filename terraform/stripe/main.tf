@@ -46,8 +46,8 @@ locals {
 }
 
 resource "stripe_product" "credit" {
-  name        = "Engagement credit"
-  description = "One DoulaCloud Engagement. Consumed when a Practice creates an Engagement."
+  name        = "DoulaCloud Credit"
+  description = "Covers one birth, or postpartum care on its own."
   type        = "service"
   tax_code    = "txcd_10103001"
 
