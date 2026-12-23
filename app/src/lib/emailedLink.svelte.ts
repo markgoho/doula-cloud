@@ -1,5 +1,6 @@
 import { goto } from '$app/navigation';
 import { page } from '#lib/appState.svelte.js';
+import { isUnusableLink, LINK_EXPIRED_OR_USED, LINK_NOT_COMPLETE } from '#lib/formErrors.js';
 
 /**
 What an emailed link carries in its fragment: `#token=...&email=...`. A
@@ -10,12 +11,27 @@ export interface EmailedLink {
 	readonly token: string;
 	readonly address: string;
 	/**
-	Drops the copy a reload would read, once the link is spent.
+	What to say when there is no token: the link was cut short, or this tab
+	already spent it.
 	*/
-	forget(): void;
+	readonly noTokenMessage: string;
+	/**
+	Whether the BFF refused the link itself, so no retry can work. If so, the
+	link is forgotten. A refusal that can be retried keeps it.
+	*/
+	isRefused(response: Response): Promise<boolean>;
+	/**
+	Drops the token from the tab's storage, once it is spent: this page's copy
+	and the copy each other page kept of the same token. `isCopyAt` narrows
+	those others by path, for a token that is still good somewhere else.
+	*/
+	forget(isCopyAt?: (pathname: string) => boolean): void;
 }
 
-const storageKey = (pathname: string) => `doula-cloud:emailed-link:${pathname}`;
+const KEY_PREFIX = 'doula-cloud:emailed-link:';
+const storageKey = (pathname: string) => `${KEY_PREFIX}${pathname}`;
+// Kept in place of a spent token, so a reload does not call the link cut short.
+const SPENT = 'spent';
 
 function readKept(key: string): string {
 	try {
@@ -33,20 +49,24 @@ function keep(key: string, fragment: string): void {
 	}
 }
 
-function forget(key: string): void {
-	try {
-		sessionStorage.removeItem(key);
-	} catch {
-		// Nothing was kept.
-	}
-}
-
 /* istanbul ignore start -- a real reload would restart the page the spec runs in; the spec passes its own */
 const reloadPage = () => location.reload();
 /* istanbul ignore stop */
 
 const valueIn = (fragment: string, name: string) => new URLSearchParams(fragment).get(name) ?? '';
 const tokenIn = (fragment: string) => valueIn(fragment, 'token');
+
+function forgetCopies(ownKey: string, token: string, isCopyAt: (pathname: string) => boolean): void {
+	try {
+		sessionStorage.setItem(ownKey, SPENT);
+		for (const key of Object.keys(sessionStorage)) {
+			if (!key.startsWith(KEY_PREFIX) || !isCopyAt(key.slice(KEY_PREFIX.length))) continue;
+			if (tokenIn(readKept(key)) === token) sessionStorage.setItem(key, SPENT);
+		}
+	} catch {
+		// Nothing was kept.
+	}
+}
 
 /**
 Reads the emailed link this page was opened from, then takes the token off
@@ -78,9 +98,18 @@ export function openEmailedLink(reload: () => void = reloadPage): EmailedLink {
 		return () => removeEventListener('hashchange', onHashChange);
 	});
 
+	const token = tokenIn(fragment);
+	const forget: EmailedLink['forget'] = (isCopyAt = () => true) => forgetCopies(key, token, isCopyAt);
+
 	return {
-		token: tokenIn(fragment),
+		token,
 		address: valueIn(fragment, 'email'),
-		forget: () => forget(key)
+		noTokenMessage: fragment === SPENT ? LINK_EXPIRED_OR_USED : LINK_NOT_COMPLETE,
+		forget,
+		async isRefused(response) {
+			const isUnusable = await isUnusableLink(response);
+			if (isUnusable) forget();
+			return isUnusable;
+		}
 	};
 }

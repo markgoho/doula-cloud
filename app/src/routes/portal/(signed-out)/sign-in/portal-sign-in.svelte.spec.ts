@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
+import { itKeepsTheLinkUntilSpent } from '../linkKept.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, linkNotComplete } from './page.fixture.js';
@@ -30,6 +31,7 @@ Object.assign(pageState, toPageState(fixture));
 const WARNING = 'Continuing signs you out of your Practice in this browser.';
 
 beforeEach(() => {
+	sessionStorage.clear();
 	goto.mockReset();
 	apiFetchWithSession.mockReset();
 });
@@ -218,4 +220,8 @@ describe('Landing on the page she asked for (#2496)', () => {
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/portal/engagements/engagement-1'));
 		expect(goto).toHaveBeenCalledTimes(1);
 	});
+});
+
+describe('the token the tab keeps for a reload (#4169)', () => {
+	itKeepsTheLinkUntilSpent(Page, fixture.url, { ok: true });
 });

@@ -28,9 +28,7 @@
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import {
 		authRefusal,
-		isUnusableLink,
 		LINK_EXPIRED_OR_USED,
-		LINK_NOT_COMPLETE,
 		refusalErrors,
 		refusalOrConfirmable
 	} from '#lib/formErrors.js';
@@ -74,7 +72,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		employmentType: string;
 	}
 
-	const { token: inviteToken } = openEmailedLink();
+	const link = openEmailedLink();
+	const { token: inviteToken } = link;
 
 	const passwordId = 'accept-invite-password';
 	const firstNameId = 'accept-invite-first-name';
@@ -130,7 +129,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		if (response.ok) {
 			invitation = (await response.json()) as Invitation;
 			lookup = 'ready';
-		} else if (await isUnusableLink(response)) {
+		} else if (await link.isRefused(response)) {
 			lookup = 'unusable';
 		} else {
 			lookupErrors = await refusalErrors(response);
@@ -193,6 +192,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	}
 
 	async function land(response: Response): Promise<FormError[] | undefined> {
+		link.forget();
 		const accepted = (await response.json()) as Accepted;
 		// AcceptInviteHandler set the session cookie on its own response
 		// (#145): drop the SDK credential before reading the session.
@@ -236,7 +236,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			}
 
 			const acceptResponse = await postAccept(false);
-			if (await isUnusableLink(acceptResponse)) {
+			if (await link.isRefused(acceptResponse)) {
 				await refuseSpentLink();
 				return;
 			}
@@ -268,7 +268,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	async function handleConfirmSignOut() {
 		await submission.run(async () => {
 			const acceptResponse = await postAccept(true);
-			if (await isUnusableLink(acceptResponse)) {
+			if (await link.isRefused(acceptResponse)) {
 				await refuseSpentLink();
 				return;
 			}
@@ -301,7 +301,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 {#snippet content()}
 	{#if !inviteToken}
 		<!-- #2025: only the Practice can send another invite. -->
-		<UnusableLink message={LINK_NOT_COMPLETE} next={{ text: 'Ask the Practice to send the invite again.' }} />
+		<UnusableLink message={link.noTokenMessage} next={{ text: 'Ask the Practice to send the invite again.' }} />
 	{:else if lookup === 'unusable'}
 		<UnusableLink
 			message={LINK_EXPIRED_OR_USED}

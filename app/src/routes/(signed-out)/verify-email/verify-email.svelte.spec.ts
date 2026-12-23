@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { expectOneFramedHeading } from '#lib/components/templates/pageFrame.testing.js';
 import { jsonResponse } from '#lib/testResponse.js';
+import { isLinkKept, keepLink } from '#lib/emailedLink.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
 import { fixture } from './page.fixture.js';
@@ -22,6 +23,7 @@ const probeSession = vi.hoisted(() => vi.fn());
 vi.mock('#lib/api.js', () => ({ apiBaseURL: () => '', probeSession }));
 
 beforeEach(() => {
+	sessionStorage.clear();
 	probeSession.mockReset();
 	probeSession.mockResolvedValue(undefined);
 });
@@ -93,5 +95,29 @@ describe('verifying an email address', () => {
 			.element(testPage.getByRole('link', { name: 'Sign in to get a new link' }))
 			.toHaveAttribute('href', '/login');
 		expect(document.title.startsWith('Error:')).toBe(false);
+	});
+});
+
+describe('the token the tab keeps for a reload (#4169)', () => {
+	const url = 'https://example.test/verify-email#token=token-1';
+
+	it.each([
+		['dropped once the address is verified', new Response(undefined, { status: 204 }), 'Your email address is verified.', false],
+		['dropped when the link is refused', jsonResponse({ code: 'LINK_UNUSABLE', message: 'used' }, 400), 'This link has expired or was already used.', false],
+		['kept after a server failure', jsonResponse({ code: 'INTERNAL', message: 'boom' }, 500), 'There is a problem with the service. Try again in a few minutes.', true]
+	])('is %s', async (_, answer, text, isKept) => {
+		keepLink(url);
+		await setup({ token: 'token-1', respond: () => Promise.resolve(answer) });
+
+		await expect.element(testPage.getByText(text)).toBeVisible();
+		expect(isLinkKept(url)).toBe(isKept);
+	});
+
+	it('is kept after a lost connection', async () => {
+		keepLink(url);
+		await setup({ token: 'token-1', respond: () => Promise.reject(new TypeError('offline')) });
+
+		await expect.element(testPage.getByText('There is a problem with the service. Try again in a few minutes.')).toBeVisible();
+		expect(isLinkKept(url)).toBe(true);
 	});
 });

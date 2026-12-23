@@ -2,6 +2,8 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
+import { isLinkKept } from '#lib/emailedLink.testing.js';
+import { continueWith, itKeepsTheLinkUntilSpent } from '../linkKept.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, linkNotComplete } from './page.fixture.js';
@@ -29,6 +31,7 @@ Object.assign(pageState, toPageState(fixture));
 const WARNING = 'Continuing signs you out of your Practice in this browser.';
 
 beforeEach(() => {
+	sessionStorage.clear();
 	goto.mockReset();
 	apiFetchWithSession.mockReset();
 	apiFetch.mockReset();
@@ -228,5 +231,17 @@ describe('Where an invitation link leads (#2025)', () => {
 		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link is not complete.');
 		await expect.element(testPage.getByText('Ask your doula to send the invite again.')).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Continue' }).elements()).toHaveLength(0);
+	});
+});
+
+describe('the token the tab keeps for a reload (#4169)', () => {
+	itKeepsTheLinkUntilSpent(Page, fixture.url, { clientId: 'client-1' });
+
+	it('drops the token when the invite can never be accepted', async () => {
+		apiFetch.mockResolvedValue(jsonResponse({ message: 'not signed in' }, 401));
+		await continueWith(Page, fixture.url, async () => jsonResponse({ code: 'PORTAL_ACCESS_ALREADY_HERE', message: ALREADY_HERE }, 409));
+
+		await expect.element(testPage.getByText(ALREADY_HERE)).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(false);
 	});
 });
