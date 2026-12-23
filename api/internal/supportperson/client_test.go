@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/engagement"
@@ -22,6 +23,7 @@ const (
 	emailField = "email"
 	bodyField  = "body"
 	theStaff   = "Staff"
+	theClient  = "Jordan"
 
 	invited         = "support_person_invited/client"
 	joined          = "support_person_joined/support_person"
@@ -53,7 +55,7 @@ func TestInvite_MailsTheLinkAndNamesNobody(t *testing.T) {
 	if len(sent) != 1 || sent[0].To != alexEmail {
 		t.Fatalf("sent %+v, want one mail to the person invited", sent)
 	}
-	for _, name := range []string{"Jordan", "Alex", e.Practice.Name, "doula", "birth"} {
+	for _, name := range []string{theClient, "Alex", e.Practice.Name, "doula", "birth"} {
 		if name != "" && strings.Contains(sent[0].Subject+sent[0].Text, name) {
 			t.Errorf("the mail says %q, want nothing about whose care it is", name)
 		}
@@ -79,7 +81,7 @@ func TestInvite_Refusals(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			e.Exec(`DELETE FROM rate_limit_buckets`)
-			got := e.refuse(http.MethodPost, e.personURL(), http.StatusBadRequest, e.AsClient, reqtest.JSON(c.req))
+			got := e.refuse(e.personURL(), http.StatusBadRequest, e.AsClient, reqtest.JSON(c.req))
 			if got.Details[c.field] != c.want {
 				t.Errorf("details = %v, want %s: %s", got.Details, c.field, c.want)
 			}
@@ -111,7 +113,7 @@ func TestInvite_AgainReplacesTheOneWaiting(t *testing.T) {
 	}
 	e.join(e.token())
 
-	if msg := e.refuse(http.MethodPost, e.personURL(), http.StatusConflict, e.AsClient, reqtest.JSON(inviteAlex(false))); msg.Message != supportperson.MsgAlreadyHasAccess {
+	if msg := e.refuse(e.personURL(), http.StatusConflict, e.AsClient, reqtest.JSON(inviteAlex(false))); msg.Message != supportperson.MsgAlreadyHasAccess {
 		t.Errorf("message = %q", msg.Message)
 	}
 	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM support_people WHERE state <> 'removed'`); n != 1 {
@@ -218,7 +220,7 @@ func TestAccept_AsksBeforeItReplacesAnotherPersonsSession(t *testing.T) {
 	e.invite(inviteAlex(false))
 	token := e.token()
 	body := reqtest.JSON(supportperson.AcceptRequest{InviteToken: token})
-	got := e.refuse(http.MethodPost, e.URL(accept), http.StatusConflict, e.AsClient, body)
+	got := e.refuse(e.URL(accept), http.StatusConflict, e.AsClient, body)
 	if got.Code != apierr.CodeSessionEvictionUnconfirmed {
 		t.Fatalf("code = %q, want the one that asks for a second press", got.Code)
 	}
@@ -440,10 +442,23 @@ func TestErasure_RefusesTheirNextRequest(t *testing.T) {
 func TestMerge_LeavesThemWithTheSameCare(t *testing.T) {
 	e := newEnv(t)
 	support := e.As(fixture.SupportPerson(t, e.DB, e.Engagement, alex, false))
-	survivor := e.AnotherEngagement(fixture.NewClient(fixture.ClientName("Jordan"), fixture.ClientEmail("other@example.com")))
+	survivor := e.AnotherEngagement(fixture.NewClient(fixture.ClientName(theClient), fixture.ClientEmail("other@example.com")))
 	e.Exec(`UPDATE clients SET created_at = '2026-01-01' WHERE id = $1`, survivor.Client.ID)
 	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+e.Engagement.Client.ID+"/merge"), http.StatusOK, e.SignedIn,
-		reqtest.JSON(client.MergeRequest{GivenName: "Jordan", OtherClientID: survivor.Client.ID}))
+		reqtest.JSON(client.MergeRequest{GivenName: theClient, OtherClientID: survivor.Client.ID}))
 	reqtest.ExpectStatus(t, http.MethodGet, e.portalURL(e.Engagement.ID, ""), http.StatusOK, support)
 	reqtest.ExpectStatus(t, http.MethodGet, e.portalURL(survivor.ID, ""), http.StatusForbidden, support)
+}
+
+func TestMerge_EndsAccessThatIsNowTheClientsOwn(t *testing.T) {
+	e := newEnv(t)
+	survivor := e.AnotherEngagement(fixture.NewClient(fixture.ClientName(theClient), fixture.WithPortalLogin()))
+	absorbed := e.AnotherEngagement(fixture.NewClient(fixture.ClientName(theClient), fixture.NoEmail()))
+	e.Exec(`UPDATE clients SET created_at = '2026-01-01' WHERE id = $1`, survivor.Client.ID)
+	self := testdb.SeedSupportPerson(t, e.DB, absorbed.ID, survivor.Client.PortalUID, theClient, true)
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+absorbed.Client.ID+"/merge"), http.StatusOK, e.SignedIn,
+		reqtest.JSON(client.MergeRequest{GivenName: theClient, OtherClientID: survivor.Client.ID}))
+	if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT diff ->> 'supportPersonId' FROM activity WHERE subject_id = $1 AND action = 'support_person_removed'`, absorbed.ID); got != self {
+		t.Errorf("the removal is about %q, want %q", got, self)
+	}
 }
