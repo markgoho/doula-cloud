@@ -169,6 +169,14 @@ describe('loadSettingsSummary', () => {
 		expect(shownSettings({ roles: ['admin'] })).not.toContain('carePlan');
 	});
 
+	it('asks for no rate card for a Doula, employee or contractor (#4389)', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'no' }, 500));
+
+		await loadSettingsSummary(fetcher, 'practice-1', { roles: ['doula'] });
+
+		expect(fetcher.mock.calls.map(([path]) => path as string)).not.toContain('/api/practices/practice-1/rates');
+	});
+
 	it('shows the number for urgent calls as a person reads it (#3933)', async () => {
 		const set = vi.fn().mockResolvedValue(jsonResponse({ phone: '+15855550142', line: 'Labor' }));
 		expect(await loadSettingValue(set, 'practice-1', 'urgentCalls')).toEqual({ text: '(585) 555-0142' });

@@ -3,7 +3,7 @@
  * hour. What a form asks, what it opens holding, and what it sends. The BFF
  * prices the hours; the price here is what the form shows before the save.
  */
-import type { ContractOffer } from './bff.generated.js';
+import type { ContractSoldAs } from './bff.generated.js';
 import type { Contract } from './contract.js';
 import type { FormError } from './formErrors.js';
 import {
@@ -67,7 +67,7 @@ const flatCents = (card: RatesResponse | undefined, kind: EngagementKind) => car
 Which ways the Practice sells this care: read off the rate card, or as the BFF
 answers a reader who may not read it.
 */
-export function soldOf(kind: EngagementKind, source: RatesResponse | ContractOffer | undefined): ContractOffer {
+export function soldOf(kind: EngagementKind, source: RatesResponse | ContractSoldAs | undefined): ContractSoldAs {
 	if (source && !('rates' in source)) return source;
 	return {
 		price: flatCents(source, kind) !== undefined,
@@ -76,7 +76,7 @@ export function soldOf(kind: EngagementKind, source: RatesResponse | ContractOff
 	};
 }
 
-export function termsOffer(kind: EngagementKind, contract: Contract | undefined, source: RatesResponse | ContractOffer | undefined): TermsOffer {
+export function termsOffer(kind: EngagementKind, contract: Contract | undefined, source: RatesResponse | ContractSoldAs | undefined): TermsOffer {
 	const sold = soldOf(kind, source);
 	const isHeldByTheHour = isByTheHour(contract);
 	if (kind !== 'postpartum' && !isHeldByTheHour) return { soldBy: [], hasOvernight: false };

@@ -606,12 +606,12 @@ describe('ContractSection on care sold by the hour (#4282)', () => {
 });
 
 describe('ContractSection for a contractor (#4389)', () => {
-	const offer = `${path}/offer`;
+	const soldAs = `${path}/sold-as`;
 	const contractor = { session: () => ({ ...session, roles: ['doula'], isContractor: true }) };
 	const selling =
 		(sold: { price: boolean; hour: boolean; overnight: boolean }): Answer =>
 		(called) =>
-			called === offer ? jsonResponse(sold) : undefined;
+			called === soldAs ? jsonResponse(sold) : undefined;
 
 	it('asks what is sold, never the rates, and creates', async () => {
 		const { section } = setup({
@@ -622,7 +622,7 @@ describe('ContractSection for a contractor (#4389)', () => {
 
 		await section.load();
 
-		expect(asked()).toEqual([offer]);
+		expect(asked()).toEqual([soldAs]);
 		expect(section.canCreate).toBe(true);
 		expect(section.isRateMissing).toBe(false);
 		expect(section.error).toBe('');
@@ -640,5 +640,18 @@ describe('ContractSection for a contractor (#4389)', () => {
 		expect(section.termsOffer).toEqual({ soldBy: ['hour'], hasOvernight: true });
 		expect(section.terms).toMatchObject({ price: '', hourlyRate: '', overnightRate: '' });
 		expect(section.canCreate).toBe(true);
+	});
+
+	it('creates none, and offers the read again, where what is sold could not be read', async () => {
+		const { section } = setup({
+			engagement: { hasContract: false },
+			screen: contractor,
+			answer: (called) => (called === soldAs ? jsonResponse({ message: 'down' }, 500) : undefined)
+		});
+
+		await section.load();
+
+		expect(section.isRatesUnread).toBe(true);
+		expect(section.canCreate).toBe(false);
 	});
 });

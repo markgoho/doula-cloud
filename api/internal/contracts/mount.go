@@ -63,7 +63,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	// GetContractHandler now returns the whole Contract to any reader who
 	// reaches the Engagement at all. The mount stays AnyStaff.
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract", staffauth.AnyStaff, GetContractHandler())
-	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract/offer", staffauth.AnyStaff, GetContractOfferHandler())
+	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract/sold-as", staffauth.AnyStaff, GetContractSoldAsHandler())
 	ir.ExemptGated("PUT /api/practices/{practiceId}/engagements/{engagementId}/contract",
 		"full-replace UPDATE of the Contract's merge field values; re-sending the same body is a no-op",
 		true, staffauth.AnyStaff, PutContractHandler())

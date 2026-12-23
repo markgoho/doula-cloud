@@ -10,7 +10,7 @@ import {
 	editableMergeFields,
 	editableValues,
 	loadContract,
-	loadContractOffer,
+	loadContractSoldAs,
 	missingMergeFieldKeys,
 	remindContract,
 	requestContractVoid,
@@ -19,7 +19,7 @@ import {
 	voidContract,
 	type Contract
 } from '#lib/contract.js';
-import type { ContractOffer } from '#lib/bff.generated.js';
+import type { ContractSoldAs } from '#lib/bff.generated.js';
 import { askedTerms, soldOf, startingTerms, TERMS_FIELD_IDS, termsOffer, type ContractTerms, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
 import { formatCalendarDayNear } from '#lib/dates.js';
 import { errorsFromCause, isFormErrors, RefusalError, type FormError } from '#lib/formErrors.js';
@@ -47,7 +47,7 @@ export class ContractSection {
 	readonly #screen: ContractScreen;
 	readonly #contract = new SectionState<Contract | undefined>(undefined);
 	// A contractor may not read the rate card, so holds only which ways the care is sold.
-	readonly #rates = new SectionState<RatesResponse | ContractOffer | undefined>(undefined);
+	readonly #rates = new SectionState<RatesResponse | ContractSoldAs | undefined>(undefined);
 	#isRead = $state(false);
 	#isFormOpen = $state(false);
 	#isStarting = $state(false);
@@ -233,10 +233,10 @@ export class ContractSection {
 	loadRates = async (): Promise<void> => {
 		const { practiceId, engagementId } = this.#screen.reference();
 		await this.#rates.load(
-			(): Promise<RatesResponse | ContractOffer> =>
+			(): Promise<RatesResponse | ContractSoldAs> =>
 				this.canReadMoney
 					? loadRates(apiFetchWithSession, practiceId)
-					: loadContractOffer(apiFetchWithSession, practiceId, engagementId),
+					: loadContractSoldAs(apiFetchWithSession, practiceId, engagementId),
 			'We could not load the rates.',
 			{ hold: 'rates' }
 		);
