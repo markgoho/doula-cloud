@@ -13,13 +13,13 @@
 	const firstName = (name: string) => name.split(' ', 1)[0]!;
 
 	const steps = $derived<readonly Step[]>([
-		{ name: 'The Offer', who: 'Renata, Owner.', caption: 'One question is new: “When a Doula says yes”. Press “The family meets first”.' },
-		{ name: 'Doula is asked', who: 'Lena, contractor Doula.', caption: 'A yes here means available, not booked.' },
-		{ name: 'Doula waits', who: 'Lena, contractor Doula.', caption: 'Said yes, and waiting. Only what the Offer already showed; nothing from the Client’s record.' },
-		{ name: 'Staff confirm one', who: 'Renata, Owner, on Jan 5.', caption: 'Three Doulas asked: two available, one declined. Record a meeting, then confirm one.' },
-		{ name: 'Chosen', who: `${firstName(chosen)}, contractor Doula.`, caption: 'Confirmed. The birth opens from here for the first time.' },
-		{ name: 'Not chosen', who: `${firstName(other)}, contractor Doula.`, caption: 'Also said yes. The Client’s details are gone from the Offer.' },
-		{ name: 'The family', who: 'Hannah, Client.', caption: `The portal shows nothing about Offers or who was asked. Once confirmed, ${firstName(chosen)} appears under “Your doula”, as any Doula does.` }
+		{ name: 'The Offer', who: 'Renata, Owner.', caption: 'New question: “Who gets this work?”' },
+		{ name: 'Doula is asked', who: 'Lena, contractor Doula.', caption: 'New: “Who gets it” and “Family decides by”.' },
+		{ name: 'Doula waits', who: 'Lena, contractor Doula.', caption: 'After saying yes.' },
+		{ name: 'Staff book one', who: 'Renata, Owner, on Jan 5.', caption: 'Two available, one declined. Book one.' },
+		{ name: 'Chosen', who: `${firstName(chosen)}, contractor Doula.`, caption: 'Booked.' },
+		{ name: 'Not chosen', who: `${firstName(other)}, contractor Doula.`, caption: 'Not booked.' },
+		{ name: 'The family', who: 'Hannah, Client.', caption: `Nothing about Offers in the portal. ${firstName(chosen)} shows under “Your doula” once booked.` }
 	]);
 	const inbox: Partial<Record<number, InboxMoment>> = { 1: 'asked', 2: 'waiting', 4: 'chosen', 5: 'other' };
 

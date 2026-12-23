@@ -12,8 +12,8 @@
 	const badges = {
 		asked: { label: 'Awaiting a decision', variant: 'accent' },
 		waiting: { label: 'Available, not booked', variant: 'accent', icon: 'clock' },
-		chosen: { label: 'Confirmed', variant: 'success' },
-		other: { label: 'Another Doula confirmed', variant: 'neutral' }
+		chosen: { label: 'Booked', variant: 'success' },
+		other: { label: 'Another Doula booked', variant: 'neutral' }
 	} as const;
 
 	const client: SummaryListRow[] = [
@@ -24,10 +24,10 @@
 	const terms: SummaryListRow = { label: 'Terms', value: 'Two prenatal Visits, the birth, one Visit after.' };
 	const rows = $derived<SummaryListRow[]>(
 		{
-			asked: [...client, terms, { label: 'A yes means', value: 'Available, not booked. The family meets each Doula first.' }, { label: 'Answer by', value: 'Dec 30' }, { label: 'Decision by', value: 'Jan 8' }],
-			waiting: [...client, terms, { label: 'You said yes', value: saidYes }, { label: 'Decision by', value: 'Jan 8' }],
-			chosen: [{ label: 'Due', value: 'March 2027' }, { label: 'Confirmed on', value: 'Jan 5, 2027' }, { label: 'Paid', value: 'Not recorded yet' }, terms],
-			other: [{ label: 'You said yes', value: saidYes }, { label: 'Decided', value: 'Jan 5' }, terms]
+			asked: [...client, terms, { label: 'Who gets it', value: 'The Doula the family picks' }, { label: 'Answer by', value: 'Dec 30' }, { label: 'Family decides by', value: 'Jan 8' }],
+			waiting: [...client, terms, { label: 'You said yes', value: saidYes }, { label: 'Family decides by', value: 'Jan 8' }],
+			chosen: [{ label: 'Due', value: 'March 2027' }, { label: 'Booked on', value: 'Jan 5, 2027' }, { label: 'Paid', value: 'Not recorded yet' }, terms],
+			other: [{ label: 'You said yes', value: saidYes }, { label: 'Booked', value: 'Jan 5' }, terms]
 		}[moment]
 	);
 </script>

@@ -3,9 +3,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
-	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
@@ -27,10 +25,9 @@
 	const met = $state<Record<string, string>>({ 'Lena Vasquez': '2027-01-04' });
 	let meeting = $state<string>();
 	let meetingDay = $state('2027-01-05');
-	let confirming = $state<string>();
 
 	const dayOf = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); // dates:ignore -- a prototype's typed day.
-	const other = (name: string) => available.find((each) => each !== name)!;
+	const first = (name: string) => name.split(' ', 1)[0]!;
 
 	function record(event: SubmitEvent) {
 		event.preventDefault();
@@ -47,24 +44,22 @@
 <stack-l space="var(--space-4)">
 	{#if moment === 'form'}
 		<div class="top">
-			<Text text={sent.length === 0 ? 'Nobody has been offered this work yet.' : `${sent.length} ${sent.length === 1 ? 'Offer' : 'Offers'} open, sent Dec 23.`} />
+			<Text text={sent.length === 0 ? 'No Offers yet' : `${sent.length} ${sent.length === 1 ? 'Offer' : 'Offers'} sent Dec 23`} />
 			<Button label="Offer this work" variant={sent.length > 0 ? 'secondary' : 'primary'} onClick={() => (isFormOpen = true)} />
 		</div>
 		{#if sent.length > 0}
 			<StatusCardList>
 				{#each sent as offer (offer.name)}
 					<StatusCard hue="accent" icon="clock-counter-clockwise" status="Awaiting a decision" day="until Dec 30" title={offer.name} figure={offer.name === 'Priya Raman' ? undefined : '$1,200.00'} figureNote="offered Dec 23">
-						<span class="fact"><Icon name="handshake" size={20} /> {offer.way === 'meet' ? 'The family meets first' : 'First yes gets it'}</span>
+						<span class="fact"><Icon name="handshake" size={20} /> {offer.way === 'meet' ? 'The Doula the family picks' : 'First Doula to say yes'}</span>
 					</StatusCard>
 				{/each}
 			</StatusCardList>
 		{/if}
 	{:else}
-		{#if confirmed}
-			<Notice variant="status" message="{confirmed} is confirmed. {other(confirmed)} has been told." />
-		{:else}
+		{#if !confirmed}
 			<div class="top">
-				<Text text="2 available. Confirm by Jan 8." />
+				<Text text="Family decides by Jan 8" />
 				<Button label="Offer this work" variant="secondary" onClick={() => (isFormOpen = true)} />
 			</div>
 		{/if}
@@ -74,42 +69,30 @@
 					{#if meeting === name}
 						<!-- stacked-form:ignore: one field inside a card. -->
 						<form class="meeting" onsubmit={record} novalidate>
-							<Field label="Day the family met {name}" kind="date" value={meetingDay} onInput={(value) => (meetingDay = value)} />
+							<Field label="Date the family met {first(name)}" kind="date" value={meetingDay} onInput={(value) => (meetingDay = value)} />
 							<div class="acts">
 								<Button label="Save" type="submit" />
 								<Button label="Cancel" variant="secondary" onClick={() => (meeting = undefined)} />
 							</div>
 						</form>
-					{:else if confirming === name}
-						<InPlaceConfirm
-							heading="Confirm {name}?"
-							consequence="{met[name] ? '' : 'No meeting with the family is recorded. '}{name} joins this birth, and {other(name)} is told that another Doula was confirmed."
-							confirmLabel="Confirm {name}"
-							isRequest
-							onConfirm={() => {
-								confirming = undefined;
-								onConfirm(name);
-							}}
-							onCancel={() => (confirming = undefined)}
-						/>
 					{:else}
 						<div class="acts">
-							<Button label="Confirm" ariaLabel="Confirm {name}" variant={met[name] ? 'primary' : 'secondary'} onClick={() => (confirming = name)} />
-							<Button label={met[name] ? 'Change the day' : 'Family met'} variant={met[name] ? 'text' : 'secondary'} onClick={() => (meeting = name)} />
+							<Button label="Book {first(name)}" ariaLabel="Book {name}" variant={met[name] ? 'primary' : 'secondary'} onClick={() => onConfirm(name)} />
+							<Button label={met[name] ? 'Change the date' : 'Family met'} variant={met[name] ? 'text' : 'secondary'} onClick={() => (meeting = name)} />
 						</div>
 					{/if}
 				{/snippet}
 				<StatusCard
 					hue={confirmed && confirmed !== name ? 'neutral' : 'success'}
 					icon={confirmed && confirmed !== name ? 'x' : (confirmed ? 'check-circle' : 'user-check')}
-					status={confirmed === name ? 'Confirmed' : (confirmed ? 'Not chosen' : 'Available')}
+					status={confirmed === name ? 'Booked' : (confirmed ? 'Not chosen' : 'Available')}
 					day={confirmed ? 'Jan 5' : 'until Jan 8'}
 					title={name}
 					figure="$1,200.00"
 					figureNote="offered Dec 23"
 					foot={confirmed ? undefined : foot}
 				>
-					<span class="fact"><Icon name="users" size={20} /> {met[name] ? `Family met ${dayOf(met[name])}` : 'Family not met yet'}</span>
+					<span class="fact"><Icon name="users" size={20} /> {met[name] ? `Family met ${dayOf(met[name])}` : 'Not met yet'}</span>
 				</StatusCard>
 			{/each}
 		</StatusCardList>

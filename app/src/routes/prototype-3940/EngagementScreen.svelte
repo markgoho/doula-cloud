@@ -37,7 +37,7 @@
 			gist: { text: confirmed ?? (isWaiting ? '2 available' : 'No Doula'), tone: confirmed ? undefined : 'attention' },
 			rows: [
 				confirmed ? { name: confirmed, avatar: { personId: confirmed } } : { name: 'No Doula', icon: 'user-plus', tone: 'attention' },
-				{ name: 'Offers', icon: 'handshake', value: confirmed ? 'Confirmed Jan 5' : (isWaiting ? '2 available, confirm by Jan 8' : 'None yet'), href: '#offers', tone: isWaiting ? 'attention' : undefined }
+				{ name: 'Offers', icon: 'handshake', value: confirmed ? 'Booked Jan 5' : (isWaiting ? '2 available, family decides by Jan 8' : 'None yet'), href: '#offers', tone: isWaiting ? 'attention' : undefined }
 			]
 		}
 	]);

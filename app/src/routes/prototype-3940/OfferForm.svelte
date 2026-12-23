@@ -42,13 +42,13 @@
 		const answer = settled ?? way;
 		targetError = target ? undefined : 'Select who to offer this work to';
 		doulaError = name ? undefined : 'Select a Doula';
-		wayError = answer ? undefined : 'Select what happens when a Doula says yes';
+		wayError = answer ? undefined : 'Select who gets this work';
 		if (name && answer) onSend(name, answer);
 	}
 </script>
 
 {#snippet confirmByField()}
-	<Field label="Confirm by" hint="A yes stands until this day" kind="date" value={confirmBy} onInput={(value) => (confirmBy = value)} />
+	<Field label="Family decides by" kind="date" value={confirmBy} onInput={(value) => (confirmBy = value)} />
 {/snippet}
 
 <StackedForm onSubmit={send}>
@@ -73,17 +73,17 @@
 	{#if settled}
 		<SummaryList
 			rows={[
-				{ label: 'When a Doula says yes', value: settled === 'meet' ? 'The family meets first' : 'First yes gets it' },
-				...(settled === 'meet' ? [{ label: 'Confirm by', value: 'Jan 8, 2027' }] : [])
+				{ label: 'Who gets this work', value: settled === 'meet' ? 'The Doula the family picks' : 'First Doula to say yes' },
+				...(settled === 'meet' ? [{ label: 'Family decides by', value: 'Jan 8, 2027' }] : [])
 			]}
 			isBordered
 		/>
 	{:else}
 		<RadioGroup
-			legend="When a Doula says yes"
+			legend="Who gets this work?"
 			options={[
-				{ value: 'first', label: 'First yes gets it', description: 'The first Doula to accept is booked at once.' },
-				{ value: 'meet', label: 'The family meets first', description: 'A yes means available. You confirm one Doula.', conditional: confirmByField }
+				{ value: 'first', label: 'First Doula to say yes' },
+				{ value: 'meet', label: 'The Doula the family picks', conditional: confirmByField }
 			]}
 			value={way}
 			onChange={(value) => {
