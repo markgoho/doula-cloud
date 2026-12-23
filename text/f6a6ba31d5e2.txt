@@ -1,0 +1,45 @@
+https://humanservices.arkansas.gov/wp-content/uploads/SMC-fees.pdf
+
+Procedure
+Code Mod 1 Mod 2 Mod 3 Mod 4
+Provider
+Program
+Medicaid
+Maximum
+Allowed
+Amount
+59409 HD $468.55
+59514 HD $325.45
+59612 HD $527.78
+59620 HD $546.50
+59899 HD $64.45
+S9443 HQ U1 $5.16
+S9443 HQ U2 $10.31
+S9443 HQ U3 $15.47
+S9443 HQ U4 $20.63
+S9443 HQ U5 $25.78
+S9443 HQ U6 $30.94
+S9443 U1 $15.47
+S9443 U2 $30.94
+S9443 U3 $46.41
+S9443 U4 $61.88
+Provider Type: 77
+Arkansas Medicaid Supportive Maternal Care Fee Schedule
+This fee schedule does not address the various coverage limitations routinely applied by Arkansas
+Medicaid before final payment is determined (e.g., beneficiary and provider eligibility, benefit limits,
+billing instructions, frequency of services, third party liability, age restrictions, prior authorization,
+co-payments/coinsurance where applicable). Procedure codes and/or fee schedule amounts listed do
+not guarantee payment, coverage or amount allowed.
+Please note that Arkansas Medicaid will reimburse the lesser of the amount billed or the Medicaid
+maximum. For a full explanation of the procedure codes and modifiers listed here, refer to your
+Arkansas Medicaid provider manual and provider notices.
+Run Date 08/27/26
+Although every effort is made to ensure the accuracy of this information, discrepancies may occur. This
+fee schedule may be changed or updated at any time to correct such discrepancies. The
+reimbursement rates reflected in this fee schedule are in effect as of the date of this report. The
+reimbursement rate applied to a claim depends on the claim’s date of service because Arkansas
+Medicaid’s reimbursement rates are date-of-service effective. This fee schedule reflects only procedure
+codes that are currently payable. Any procedure code reflecting a Medicaid maximum of $0.00 is
+manually priced.
+S9443 U5 $77.35
+S9443 U6 $92.82

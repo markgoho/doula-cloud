@@ -1,0 +1,116 @@
+https://www.ecfr.gov/current/title-42/section-455.410
+
+view historical versions
+A drafting site is available for use when drafting amendatory language
+switch to drafting site
+modal#escClose" data-suggestions-target="modal">
+Navigate by entering citations or phrases (eg: suggestions#fillExample" class="example badge badge-info">1 CFR 1.1 suggestions#fillExample" class="example badge badge-info">49 CFR 172.101 suggestions#fillExample" class="example badge badge-info">Organization and Purpose suggestions#fillExample" class="example badge badge-info">1/1.1 suggestions#fillExample" class="example badge badge-info">Regulation Y suggestions#fillExample" class="example badge badge-info">FAR ).
+Choosing an item from citations and headings will bring you directly to the content. Choosing an item from full text search results will bring you to those results. Pressing enter in the search box will also bring you to search results.
+Background and more details are available in the Search & Navigation guide.
+suggestions#goDefault">
+suggestions#modal" placeholder="Enter a search term or CFR reference (eg. fishing or 1 CFR 1.1)" aria-label="Search the eCFR" data-suggestions-target="nonModalInput" name="cfr[reference]" id="suggestion_reference"> suggestions#go"> suggestions#go">
+placeholder#suggestions" placeholder="Enter a search term or CFR reference (eg. fishing or 1 CFR 1.1)" aria-label="Search the eCFR" data-suggestions-target="nonModalInput" name="cfr[reference]" id="suggestion"> placeholder#suggestions"> placeholder#suggestions" aria-label="Search">
+Title 42 —Public Health
+Chapter IV —Centers for Medicare & Medicaid Services, Department of Health and Human Services
+Subchapter C —Medical Assistance Programs
+Part 455 —Program Integrity: Medicaid
+Subpart E —Provider Screening and Enrollment
+§ 455.410
+Previous
+Next
+Top
+Table of Contents
+Enhanced Content - Table of Contents
+The in-page Table of Contents is available only when multiple sections are being viewed.
+Use the navigation links in the gray bar above to view the table of contents that this content belongs to.
+Enhanced Content - Table of Contents
+Details
+Enhanced Content - Details
+URL
+https://www.ecfr.gov/current/title-42/part-455/section-455.410
+Citation
+42 CFR 455.410
+Agency
+Centers for Medicare & Medicaid Services, Department of Health and Human Services
+Part 455
+Authority:
+42 U.S.C. 1302 .
+Source:
+43 FR 45262 , Sept. 29, 1978, unless otherwise noted.
+Subpart E of Part 455
+Source:
+76 FR 5968 , Feb. 2, 2011, unless otherwise noted.
+Enhanced Content - Details
+Print/PDF
+Enhanced Content - Print
+Generate PDF
+This content is from the eCFR and may include recent changes applied to the CFR. The official, published CFR, is updated annually and available below under "Published Edition". You can learn more about the process here .
+Enhanced Content - Print
+Display Options
+Enhanced Content - Display Options
+Enhanced Content - Display Options
+Subscribe
+Enhanced Content - Subscribe
+Subscribe to: 42 CFR 455.410
+Via Email:
+Enhanced Content - Subscribe
+Timeline
+Enhanced Content - Timeline
+Enhanced Content - Timeline
+Go to Date
+Enhanced Content - Go to Date
+Date
+Enhanced Content - Go to Date
+Compare Dates
+Enhanced Content - Compare Dates
+Compare
+to
+Show changes as: red/green purple/orange
+Show strike-through for removed content yes no
+Enhanced Content - Compare Dates
+Published Edition
+Enhanced Content - Published Edition
+View the most recent official publication:
+View Title 42 on govinfo.gov
+View the PDF for 42 CFR 455.410
+These links go to the official, published CFR, which is updated annually. As a result, it may not include the most recent changes applied to the CFR. Learn more .
+Enhanced Content - Published Edition
+Developer Tools
+Enhanced Content - Developer Tools
+Information and documentation can be found in our developer resources .
+Enhanced Content - Developer Tools
+eCFR Content
+The Code of Federal Regulations (CFR) is the official legal print publication containing the codification of the general and permanent rules published in the Federal Register by the departments and agencies of the Federal Government. The Electronic Code of Federal Regulations (eCFR) is a continuously updated online version of the CFR. It is not an official legal edition of the CFR.
+Learn more about the eCFR, its status, and the editorial process.
+§ 455.410 Enrollment and screening of providers.
+( a ) The State Medicaid agency must require all enrolled providers to be screened under to this subpart.
+( b ) The State Medicaid agency must require all ordering or referring physicians or other professionals providing services under the State plan or under a waiver of the plan to be enrolled as participating providers.
+( c ) The State Medicaid agency may rely on the results of the provider screening performed by any of the following:
+( 1 ) Medicare contractors.
+( 2 ) Medicaid agencies or Children's Health Insurance Programs of other States.
+( d ) The State Medicaid agency must allow enrollment of all Medicare-enrolled providers and suppliers for purposes of processing claims to determine Medicare cost-sharing (as defined in section 1905(p)(3) of the Act) if the providers or suppliers meet all Federal Medicaid enrollment requirements, including, but not limited to, all applicable provisions of 42 CFR part 455, subparts B and E . This paragraph (d) applies even if the Medicare-enrolled provider or supplier is of a type not recognized by the State Medicaid Agency.
+[ 76 FR 5968 , Feb. 2, 2011, as amended at 86 FR 45521 , Aug. 13, 2021]
+eCFR Content
+Pages
+Home
+Titles
+Search
+Recent Changes
+Corrections
+Reader Aids
+Using the eCFR Point-in-Time System
+Understanding the eCFR
+Government Policy and OFR Procedures
+Developer Resources
+Recent Site Updates
+Information
+About This Site
+Legal Status
+Privacy
+Accessibility
+FOIA
+No Fear Act
+Continuity Information
+My eCFR
+My Subscriptions
+Sign In / Sign Up

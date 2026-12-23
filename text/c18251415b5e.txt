@@ -1,0 +1,283 @@
+https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf
+
+NEW YORK STATE
+MEDICAID PROGRAM
+INFORMATION FOR ALL PROVIDERS
+MANAGED CARE INFORMATION
+Information for All Providers – Managed Care Information
+Version 2026-2 April 1, 2026 Page 2 of 7
+Table of Contents
+PREPAID CAPITATION PLANS (PCP) .......................................................................................... 3
+COUNTY/DISTRICT CODES ........................................................................................................... 7
+Information for All Providers – Managed Care Information
+Version 2026-2 April 1, 2026 Page 3 of 7
+Prepaid Capitation Plans (PCP)
+Key
+Plan Type Abbreviation Description Model Contract Link
+Partial LTC Long Term Care: Partial Capitation https://www.health.ny.gov/health_care/medicaid/redesign/mrt90/2023/do
+cs/part_cap_model.pdf
+LTC Pace Long Term Care: PACE https://www.health.ny.gov/health_care/medicaid/redesign/mrt90/docs/pa
+ce_model_contract.pdf
+Medicaid Adv Plus Long Term Care: Medicaid Advantage
+Plus https://www.health.ny.gov/health_care/medicaid/redesign/mr
+t90/docs/2022-2026-map_model_contract.pdf
+FHP Family Health Plus https://www.health.ny.gov/health_care/managed_care/providers/
+docs/mmc_fhp_hiv-snp_harp_model_contract.pdf
+SNP Special Needs Plan https://www.health.ny.gov/health_care/managed_care/providers/d
+ocs/mmc_fhp_hiv-snp_harp_model_contract.pdf
+Mainstream Medical Assistance https://www.health.ny.gov/health_care/managed_care/providers
+/docs/mmc_fhp_hiv-snp_harp_model_contract.pdf
+HARP Health and Recovery Plan https://www.health.ny.gov/health_care/managed_care/providers
+/docs/mmc_fhp_hiv-snp_harp_model_contract.pdf
+HIV SNP HIV Special Needs Plan https://www.health.ny.gov/health_care/managed_care/providers
+/docs/mmc_fhp_hiv-snp_harp_model_contract.pdf
+Plan Code Plan ID# PCP Provider Name Telephone Number Plan Type
+92 00894519 Metroplus Health Plan, Inc. (800) 597-3380 Mainstream
+AA 04004537 Anthem (800) 454-3730 HARP
+AC 03114514 ArchCare Senior Life (Catholic
+Managed Long Term Care Inc)
+(866) 263-9083
+TTY (800) 662-1220
+LTC Pace
+AH 03458546 Aetna Better Health (855) 456-9126
+TTY (711)
+Partial LTC
+C2 01249265 Highmark Western & Northeastern
+NY
+(866) 231-0847 Mainstream
+C3 06283361 Highmark Western & Northeastern
+NY
+(866) 231-0847 HARP
+C7 01234037 CenterLight HealthCare PACE (877) 226-8500
+TTY (800) 650-2774
+LTC Pace
+CC 03320725 Complete Senior Care Inc (888)303-4333
+TTY (716) 285-8248
+LTC Pace
+CD 04342316 Capital District Physician’s Health Plan (518) 641-3800 HARP
+CG 01183013 Capital District Physician’s Health Plan (518) 641-3500
+(800) 926-7626
+Mainstream
+Information for All Providers – Managed Care Information
+Version 2026-2 April 1, 2026 Page 4 of 7
+Plan Code Plan ID# PCP Provider Name Telephone Number Plan Type
+CH 03072740 Catholic Health Life PACE (855) 671-3341
+TTY (716) 819-5084
+LTC Pace
+CP 03506989 Wellpoint of NY (877) 388-5193
+TTY (711)
+Partial LTC
+E7 01674982 Senior Care Connection (855) 376-7888
+TTY (800) 662-1220
+LTC Pace
+EA 05410146 ElderServe MAP 1-800-580-7000
+TTY/TDD: 711
+Medicaid Adv Plus
+ED 03253707 Elderplan, Inc., Homefirst (866) 389-2656
+TTY (800) 662-1220
+Partial LTC
+EE 04342343 Excellus – Blue Option Plus - HARP (800) 499-1275 HARP
+EH 03234044 ElderServe at Home
+(ElderserveHealth Inc)
+(800) 370-3600
+TTY (866) 236-5800
+Partial LTC
+FZ 04190745 Fallon Health Weinberg PACE (855) 665-1113
+TTY (711)
+LTC PACE
+GD 01788325 Fidelis Care at Home (888) 343-3547
+TTY (800) 695-8544
+Partial LTC
+H1 02104369 Senior Health
+Partners
+(Healthfirst PHSP,
+Inc)
+(866) 585-9280
+TTY (800) 662-1220
+Partial LTC
+HA 06259723 Hamaspik MAP INC (855) 552-4642
+TTY/TDD: (855) 854-
+4030
+Medicaid Adv Plus
+HC 03522947 Hamaspik Choice (855) 552-4642
+TTY (877) 544-6220
+Partial LTC
+HF 04003696 Healthfirst PHSP Person Wellness Plan (866) 463-6743 HARP
+HI 04082293 HIP of Greater NY (646) 447-5000 HARP
+HT,98,99 00313979 HIP of Greater NY (646) 447-5000 Mainstream
+HU 07901691 PACE at HUDSON HEADWATERS (833) 499-7223 LTC PACE
+HW 01131584 HIP Westchester (646) 447-5000 Mainstream
+HY 01202822 HIP Nassau (646) 447-5000 Mainstream
+IE 01208997 Independent Health Association (800) 736-5771 Mainstream
+Information for All Providers – Managed Care Information
+Version 2026-2 April 1, 2026 Page 5 of 7
+Plan Code Plan ID# PCP Provider Name Telephone Number Plan Type
+IH 04342325 Independent Health’s
+MediSource Connect - HARP
+(716) 631-8701 HARP
+IL 01278899 ElderOne
+(Independent Living for Seniors)
+(855) 457-4636
+TTY (800) 662-1220
+LTC Pace
+IS 01519162 PACE CNY
+(Loretto HMO)
+(888) 728-7223
+TTY (800) 662-1220
+LTC Pace
+KP 01617894 Anthem HP, LLC (800) 454-3730 Mainstream
+KX 02644562 Anthem Blue Cross and Blue Shield
+HP
+(866) 805-4589
+TTY (800) 855-2880
+Partial LTC
+MA 04342334 MVP Harmonious Health Care Plan -
+HARP
+(888) 687-6277 HARP
+MC 06097149 MetroPlus Health Ultracare 855-552-4642 Medicaid Adv Plus
+MH 03420808 HealthFirst Complete Care
+(HealthFirst Health Plan)
+(888) 260-1010
+TTY (888) 542-3821
+Medicaid Adv Plus
+MO 01403176 United HealthCare of NY, Inc. (877) 842-3210 Mainstream
+MP 03466906 MetroPlus MLTC (855) 355-6582
+TTY (800) 881-2812
+Partial LTC
+MR 00477023 Excellus (800) 920-8889 Mainstream
+MT 04053201 Metroplus Health Plan Inc. (800) 597-3380 HARP
+MV 01111375 MVP, Inc. (800) 684-9286 Mainstream
+NC 04004486 HealthierLife (800) 749-0820 HARP
+OD 02191582 Amida Care Inc., (VidaCare, Inc., SN) (646) 786-1800 SNP
+OM 02191362 Metroplus Partnership Care SN (800) 303-9626 SNP
+SF 01479670 HealthFirst PHSP, Inc. (866) 463-6743 Mainstream
+SP 01421250 Fidelis Care New York (800) 749-0820 Mainstream
+SP 01751046 Fidelis Care New York (800) 749-0820 Mainstream
+SW 03459881 Senior Whole Health (877) 353-0185
+TTY (711)
+Partial LTC
+TN 04342292 Molina Healthcare Plan of NY (800) 223-7242 HARP
+TO 03685774 Molina Healthcare of New York Inc.
+(TONY)
+(800) 223-7242 Mainstream
+TS 03056544 Total Senior Care PACE (866) 939-8613
+TTY (800) 662-1220
+LTC Pace
+UC 04054091 United Healthcare of New York (877) 842-3210 HARP
+Information for All Providers – Managed Care Information
+Version 2026-2 April 1, 2026 Page 6 of 7
+Plan Code Plan ID# PCP Provider Name Telephone Number Plan Type
+UM 06788572 UnitedHealthcare Dual Complete NY-
+001
+(866) 547-0772
+TTY (711)
+Medicaid Adv
+Plus
+VA 03529059 Nascentia Health
+(VNA Homecare Options)
+(855) 877-8868
+TTY (711)
+Partial LTC
+VC 01750467 VNS Health MLTC
+(VNS Choice)
+(888) 867-6555
+TTY (711)
+Partial LTC
+VL 03420399 Village Care Max (800) 469-6292
+TTY (800) 662-1220
+Partial LTC
+VM 04682248 VillageCareMAX Total Advantage (800) 469-6292
+TTY (800) 662-1220
+Medicaid Adv Plus
+VS 03420871 VNS Choice Select Health SNP (866) 469-7774 SNP
+YF 02927631 Fidelis Care MAP (877) 533-2404
+TTY (800)558-1125
+Medicaid Adv Plus
+YH 02932896 Senior Whole Health MAP (877) 353-0185
+TTY (711)
+Medicaid Adv Plus
+YL 03173113 Elderplan MAP (866) 386-9437
+TTY (800) 662-1220
+Medicaid Adv Plus
+YN 02914056 VNS Health Total
+(VNS Choice Plus M/M)
+(866) 597-6674
+TTY (711)
+Medicaid Adv Plus
+YO 03173080 Anthem HealthPlus Full Dual
+Advantage LTSS
+(866) 805-4589
+TTY (800) 855/2880
+Medicaid Adv Plus
+Information for All Providers – Managed Care Information
+Version 2026-2 April 1, 2026 Page 7 of 7
+County/District Codes
+Below is a listing of all the counties and their corresponding district codes.
+01 Albany
+02 Allegany
+03 Broome
+04 Cattaraugus
+05 Cayuga
+06 Chautauqua
+07 Chemung
+08 Chenango
+09 Clinton
+10 Columbia
+11 Cortland
+12 Delaware
+13 Dutchess
+14 Erie
+15 Essex
+16 Franklin
+17 Fulton
+18 Genesee
+19 Greene
+20 Hamilton
+21 Herkimer
+22 Jefferson
+23 Lewis
+24 Livingston
+25 Madison
+26 Monroe
+27 Montgomery
+28 Nassau
+29 Niagara
+30 Oneida
+31 Onondaga
+32 Ontario
+33 Orange
+34 Orleans
+35 Oswego
+36 Otsego
+37 Putnam
+38 Rensselaer
+39 Rockland
+40 St. Lawrence
+41 Saratoga
+42 Schenectady
+43 Schoharie
+44 Schuyler
+45 Seneca
+46 Steuben
+47 Suffolk
+48 Sullivan
+49 Tioga
+50 Tompkins
+51 Ulster
+52 Warren
+53 Washington
+54 Wayne
+55 Westchester
+56 Wyoming
+57 Yates
+66 New York City
+78
+80
+New York State of Health
+MECM
+97 Office of Mental Health
+Administered
+98 Office for People with
+Developmental Disabilities
+99 Breast & Cervical Cancer
+Treatment Program

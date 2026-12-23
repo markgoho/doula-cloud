@@ -1,0 +1,1003 @@
+https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf
+
+[Type text] [Type text] [Type
+PROFESSIONAL
+Version 2022 - 01 8/15/2022
+New York State Medicaid
+General Billing Guidelines
+E M E D N Y IN F O R M A TI O N
+eMedNY is the name of the electronic New York State Medicaid system. The eMedNY system allows
+New York Medicaid providers to submit claims and receive payments for Medicaid-covered
+services provided to eligible members.
+eMedNY offers several innovative technical and architectural features, facilitating the
+adjudication and payment of claims and providing extensive support and convenience
+for its users.
+The information contained within this document was created in concert by DOH and the
+eMedNY fiscal agent. More information about eMedNY can be found at www.emedny.org.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 2 of 48
+T A B LE O F C O N T EN T S
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 3 of 48
+TABLE OF CONTENTS
+1. Purpose Statement .......................................................................................................................................... 4
+2. Claims Submission ........................................................................................................................................... 5
+2.1 Electronic Claims ..................................................................................................................................................... 5
+2.2 Paper Claims ............................................................................................................................................................ 6
+2.2.1 General Instructions for Completing Paper Claims .............................................................................................................. 6
+2.3 eMedNY – 150003 Claim Form ............................................................................................................................... 8
+2.4 General Billing Instructions ..................................................................................................................................... 8
+2.4.1 Instructions for the Submission of Medicare Crossover Claims ........................................................................................... 8
+2.4.2 eMedNY - 150003 Claim Form Field Instructions................................................................................................................. 9
+3. Remittance Advice ......................................................................................................................................... 33
+Appendix A Code Sets ........................................................................................................................................... 34
+Appendix B Sterilization Consent Form – LDSS-3134 ........................................................................................... 37
+Sterilization Consent Form – LDSS-3134 and 3134(S) Instructions ...................................................................... 39
+Appendix C Acknowledgment of Receipt of Hysterectomy Information Form – LDSS-3113 ............................... 44
+Acknowledgement Receipt of Hysterectomy Information Form – LDSS-3113 Instructions ................................ 46
+For eMedNY Billing Guideline questions, please contact
+the eMedNY Call Center 1-800-343-9000.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 4 of 48
+1. Purpose Statement
+The purpose of this document is to assist the provider community in understanding and complying with the New York
+State Medicaid (NYS Medicaid) requirements and expectations for billing and submitting claims.
+This document is intended to serve as an instructional reference tool for providers who submit claims using either the
+837 Professional or paper 150003 form. For providers new to NYS Medicaid, it is required to read the the Trading
+Partner Information Companion Guide available at www.emedny.org by clicking on the link to the webpage as follows:
+Trading Partner Information Companion Guide.
+P U R P O S E S T A T EM EN T
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 5 of 48
+C L A I MS S U B MI S S I O N
+2. Claims Submission
+Professional service providers may submit their claims to NYS Medicaid using electronic or paper formats.
+Providers are required to submit an Electronic/Paper Transmitter Identification Number (ETIN) Application and a
+Certification Statement before submitting claims to NYS Medicaid. Certification Statements remain in effect and apply
+to all claims until superseded by another properly executed Certification Statement.
+Providers are asked to update their Certification Statement on an annual basis. Providers are sent renewal information
+when their Certification Statement nears expiration. Information about these requirements is available at
+www.emedny.org by clicking on the link to the webpage as follows: eMedNY Trading Partner Information Companion
+Guide.
+2.1 Electronic Claims
+Pursuant to the Health Insurance Portability and Accountability Act (HIPAA), Public Law 104-191, which was signed into
+law August 12, 1996, the NYS Medicaid Program adopted the HIPAA-compliant transactions as the sole acceptable
+format for electronic claim submission, effective November 2003.
+Professional providers who submit claims electronically are required to use the HIPAA 837 Professional (837P)
+transaction.
+Direct billers should refer to the sources listed below in order to comply with the NYS Medicaid requirements.
+5010 Implementation Guides (IGs) explain the proper use of 837P standards and other program specifications.
+These documents are available at store.X12.org.
+The eMedNY 5010 Companion Guide provides specific instructions on the NYS Medicaid requirements for the
+837I transaction. This document is available at www.emedny.org by clicking on the link to the web page as
+follows: eMedNY Transaction Information Standard Companion Guide CAQH - CORE CG X12.
+Further information on the 5010 transaction is available at www.emedny.org by clicking on the link to the web page
+as follows: eMedNYHIPAASupport.
+Further information about electronic claim prerequisites is available at www.emedny.org by clicking on the link to the
+webpage as follows: eMedNY Trading Partner Information Companion Guide.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 6 of 48
+C L A I MS S U B MI S S I O N
+2.2 Paper Claims
+Professional services providers who submit their claims on paper forms must use the New York State eMedNY-150003
+claim form.
+To view a sample eMedNY - 150003 claim form, see Appendix A below. The displayed claim form is a sample and is for
+illustration purposes only.
+An Electronic/Paper Transmission Identification Number (ETIN) and a Certification Statement are required to submit
+paper claims. Providers who have a valid ETIN for the submission of electronic claims do not need an additional ETIN for
+paper submissions. The ETIN and the associated certification qualify the provider to submit claims in both electronic and
+paper formats. Information about these requirements is available at www.emedny.org by clicking on the link to the
+webpage as follows: eMedNY Trading Partner Information Companion Guide..
+2.2.1 General Instructions for Completing Paper Claims
+Since the information entered on the claim form is captured via an automated data collection process (imaging), it is
+imperative that entries are legible and placed appropriately in the required fields. The following guidelines will help
+ensure the accuracy of the imaging output:
+All information should be typed or printed.
+Alpha characters (letters) should be capitalized.
+Numbers should be written as close to the example below in Exhibit 2.2.1-1 as possible:
+Exhibit 2.2.1-1
+Circles (the letter O, the number 0) must be closed.
+Avoid unfinished characters. See the example in Exhibit 2.2.1-2.
+Exhibit 2.2.1-2
+When typing or printing, stay within the box provided; ensure that no characters (letters or numbers) touch the
+claim form lines. See the example in Exhibit 2.2.1-3.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 7 of 48
+C L A I MS S U B MI S S I O N
+Exhibit 2.2.1-3
+Characters should not touch each other as seen in Exhibit 2.2.1-4.
+Exhibit 2.2.1-4
+Do not write between lines.
+Do not use arrows or quotation marks to duplicate information.
+Do not use the dollar sign ($) to indicate dollar amounts; do not use commas to separate thousands. For
+example, three thousand should be entered as 3000, not as $3,000.
+For writing, it is best to use a felt tip pen with a fine point. Avoid ballpoint pens that skip; do not use pencils,
+highlighters, or markers. Only blue or black ink is acceptable.
+If filling in information through a computer, ensure that all information is aligned properly and that the printer
+ink is dark enough to provide clear legibility.
+Do not submit claim forms with corrections, such as information written over correction fluid or crossed out
+information. If mistakes are made, a new form should be used.
+Separate forms using perforations; do not cut the edges.
+Do not fold the claim forms.
+Do not use adhesive labels (for example for address); do not place stickers on the form.
+Do not write or use staples on the bar-code area.
+The address for submitting claim forms is:
+eMedNY
+P.O. Box 4601
+Rensselaer, NY 12144-4601
+Expedited / Priority Shipping:
+eMedNY
+327 Columbia Turnpike
+ATTN: Box 4601
+Rensselaer, NY 12144
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 8 of 48
+C L A I MS S U B MI S S I O N
+2.3 eMedNY – 150003 Claim Form
+To order New York State Medicaid 150003 forms, please contact the eMedNY call center at 1-800-343-9000.
+To view a sample Physician eMedNY - 150003 claim form, see Appendix A. The displayed claim form is a sample and is
+for illustration purposes only.
+2.4 General Billing Instructions
+This subsection of the Billing Guidelines covers general billing requirements for professional claims. Although the
+instructions that follow are based on the eMedNY - 150003 paper claim form, they are also intended as a guideline for
+electronic billers to find out what information they need to provide in their claims. For reference purposes, the related
+electronic fields are provided. For further electronic claim submission information, refer to eMedNY 5010 Companion
+Guide which is available at www.emedny.org by clicking on the link to the webpage as follows: eMedNY Transaction
+Information Standard Companion Guide CAQH - CORE CG X12
+It is important that providers adhere to the instructions outlined below. Claims that do not conform to the eMedNY
+requirements as described throughout this document may be rejected, pended, or denied.
+2.4.1 Instructions for the Submission of Medicare Crossover Claims
+This subsection is intended to familiarize the provider with the submission of crossover claims. Providers can bill claims
+for Medicare/Medicaid members to Medicare. Medicare will then reimburse its portion to the provider and the
+provider’s Medicare remittance will indicate that the claim will be crossed over to Medicaid. Medicare Part-C (Medicare
+Managed Care) and Medicare Part-D claims are not part of this process.
+Providers must review their Medicare remittances for crossover information to determine whether their claims have
+been crossed over to Medicaid for processing. Any claim that was indicated by Medicare as a crossover should not be
+submitted to Medicaid as a separate claim. If the Medicare remittance does not indicate that the claim has been
+crossed over to Medicaid, the provider should submit the claim directly to Medicaid. Claims for services not covered by
+Medicare should continue to be submitted directly to Medicaid as policy allows.
+If a separate claim is submitted directly by the provider to Medicaid for a dual eligible recipient and the claim is paid
+before the Medicare crossover claim, both claims will be paid. The eMedNY system will then automatically void the
+provider submitted claim. Providers may submit adjustments to Medicaid for their crossover claims.
+Electronic remittances from Medicaid for crossover claims will be sent to the default ETIN when the default is set to
+electronic. If there is no default ETIN, the crossover claims will be reported on a paper remittance. The ETIN application
+is available at www.emedny.org by clicking on the link to the webpage as follows: Default Electronic Transmitter
+Identification Number (ETIN) Selection Form.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 9 of 48
+C L A I MS S U B MI S S I O N
+2.4.2 eMedNY - 150003 Claim Form Field Instructions
+Header Section: Fields 1 through 23B
+The information entered in the Header Section of the claim form (fields 1 through 23B) applies to all claim lines entered
+in the Encounter Section of the form.
+The following two unnumbered fields should only be used to adjust or void a paid claim. Do not write in these fields
+when preparing an original claim form.
+Leave this field blank when submitting an original claim or resubmission of a denied claim.
+If submitting an adjustment (replacement) to a previously paid claim, enter ‘X’ in the ‘A’ box.
+If submitting a void to a previously paid claim, enter ‘X’ in the ‘V’ box.
+Leave this field blank when submitting an original claim or resubmission of a denied claim.
+If submitting an adjustment or a void, enter the appropriate Transaction Control Number (TCN). A TCN is a 16-digit
+identifier that is assigned to each claim document or electronic record regardless of the number of individual claim lines
+(service date/procedure combinations) submitted in the document or record.
+2.4.2.1 Adjustment
+An adjustment may be submitted to correct any information on a previously paid claim other than:
+Billing Provider ID
+Group Provider ID
+Member ID.
+Exhibit 2.4.2.1-1 and Exhibit 2.4.2.1-2 illustrate an example of a claim with an adjustment being made to change
+information submitted on the claim. TCN 1026501234567890 is shared by three individual claim lines. This TCN was
+paid on September 22, 2010. After receiving payment, the provider determines that the service date of one of the claim
+line records is incorrect. An adjustment must be submitted to correct the records. Exhibit 2.4.2.1-1 shows the claim as it
+was originally submitted and Exhibit 2.4.2.1-2 shows the claim as it appears after the adjustment has been made.
+Adjustment/Void Code (Upper Right Corner of Form)
+837P Ref: Loop 2300 CLM05-3
+Original Claim Reference Number (Upper Right Corner of Form)
+837P Ref: Loop2300 REF02 where REF01 = F8
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 10 of 48
+C L A I MS S U B MI S S I O N
+Exhibit 2.4.2.1-1
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 11 of 48
+C L A I MS S U B MI S S I O N
+Exhibit 2.4.2.1-2
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 12 of 48
+C L A I MS S U B MI S S I O N
+2.4.2.2 Void
+A void is submitted to nullify the original claim in its entirety.
+When submitting a void, please follow the instructions below:
+The void must be submitted on a new claim form (copy of the original form is unacceptable).
+The void must contain the TCN and the originally submitted Group ID, Billing Provider ID, and Member ID.
+Exhibit 2.4.2.2-1 and Exhibit 2.4.2.2-2 illustrate an example of a claim being voided. TCN 1026301234567890 contained
+two claim lines, which were paid on September 20, 2010. Later, the provider became aware that the member had other
+insurance coverage. The other insurance was billed and the provider was paid in full for all the services. Medicaid must
+be reimbursed by submitting a void for the two claim lines paid in the specific TCN. Exhibit 2.4.2.2-1 shows the claim as
+it was originally submitted and Exhibit 2.4.2.2-2 shows the claim being submitted as voided.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 13 of 48
+C L A I MS S U B MI S S I O N
+Exhibit 2.4.2.2-1
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 14 of 48
+C L A I MS S U B MI S S I O N
+Exhibit 2.4.2.2-2
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 15 of 48
+C L A I MS S U B MI S S I O N
+Enter the member’s first name, followed by the last name. This information may be obtained from the member’s
+Common Benefit ID Card (CBIC).
+Enter the member’s birth date. This information may be obtained from the CBIC. The birth date must be in the format
+MMDDYYYY as shown in Exhibit 2.4.2-1.
+Exhibit 2.4.2-1
+Place an ‘X’ in the appropriate box to indicate the member’s sex. This information may be obtained from the CBIC.
+Enter the Member ID. This information may be obtained from the CBIC. Member IDs are assigned by NYS Medicaid and
+are composed of 8 characters in the format AANNNNNA, where A = alpha character and N = numeric character as shown
+in Exhibit 2.4.2-2.
+Exhibit 2.4.2-2
+Patient’s Name (Field 1)
+837P Ref: Loop 2010BA NM1
+Date of Birth (Field 2)
+837P Ref: Loop 2010BA DMG02
+Patient’s Sex (Field 5A)
+837P Ref: Loop 2010BA DMG03
+Medicaid Number (Field 6A)
+837P Ref: Loop 2010BA NM109
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 16 of 48
+C L A I MS S U B MI S S I O N
+If applicable, place an ‘X’ in the appropriate box to indicate whether the service rendered to the member was work
+related or for a condition resulting from an accident or a crime. Select the boxes in accordance with the following:
+Member’s Employment
+If the claim is covered by Worker’s Compensation, place an X in the box.
+Crime Victim
+Use this box to indicate that the condition treated was the result of an assault or crime.
+Auto Accident
+Use this box to indicate Automobile No-Fault. Leave this box blank if condition is related to an auto accident
+other than no-fault or if no-fault benefits are exhausted.
+Other Liability
+Use this box to indicate that the condition was related to an accident-related injury of a different nature from
+those indicated above.
+If the condition being treated is not related to any of these situations, leave these boxes blank.
+Enter an ‘X’ in the Yes box only when the condition being treated is related to an emergency; otherwise leave this field
+blank.
+This field should be completed when claiming the following:
+Ordered Procedure
+Referred Service
+Ordered Procedures
+If claiming any of the procedures listed below the name of the ordering provider must be entered. If the procedures
+were performed by the billing physician, the billing physician’s name must be entered.
+Was Condition Related To (Field 10)
+837P Ref: Loop 2300 CLM11
+Emergency Related (Field 16A)
+837P Ref: Loop 2400 SV109
+Name of Referring Physician or Other Source (Field 19)
+837P Ref: Loop 2310A NM1
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 17 of 48
+C L A I MS S U B MI S S I O N
+All Radiology Procedures
+Cardiac Fluoroscopy
+Echocardiography
+Non-invasive Vascular Diagnostic Studies
+Consultations
+Lab Services
+Note: Consultation codes must not be claimed for a physician’s own member.
+Referred Service
+If the member was referred by another provider enter the name of the referring provider.
+Address [or Signature – SHF Only] (Field 19A)
+Leave this field blank.
+Prof CD [Professional Code – Ordering/Referring Provider] (Field 19B)
+Leave this field blank.
+This field must be completed when the claim involves any of the following:
+Ordered Procedure
+Referred Service
+Ordered Procedures
+If the service was ordered by another provider (see field 19 for the list of ordered procedures), enter the ordering
+provider’s National Provider ID (NPI).
+Referred Service
+If the member was referred for treatment by another physician, enter the referring provider’s NPI.
+A facility ID cannot be used for the referring/ordering provider. In those instances where an order or referral was made
+by a facility, the NPI of the practitioner at the facility must be used.
+When providing services to a member who is restricted to a primary physician or facility, the NPI of the referring
+professional must be entered. If a member is restricted to a facility, the NPI of the facility’s referring professional must
+be entered. The ID of the facility cannot be used.
+Identification Number [Ordering/Referring Provider] (Field 19C)
+837P Ref: Loop 2310A NM109
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 18 of 48
+C L A I MS S U B MI S S I O N
+If applicable, enter the secondary diagnosis.
+Drug Claims Section: Fields 20 to 20C
+The following instructions apply to claims for physician administered drugs:
+The NDC in field 20 and the associated information in fields 20A through 20C must correspond directly to the
+drug related procedure code reported in the first line of fields 24A through 24L.
+Only one drug code claim may be submitted per 150003 claim form; however, other procedures may be billed
+on the same claim.
+National Drug Code is a unique code that identifies a drug labeler/vendor, product and trade package size.
+Enter the NDC as an 11-digit number. Do not use spaces, hyphens or other punctuation marks.
+See Exhibit 2.4.2-3 for examples of the NDC and leading zero placement.
+Exhibit 2.4.2-3
+DX Code (Field 19D)
+837P Ref: Loop 2300 HI01-2
+NDC [National Drug Code] (Field 20)
+837P Ref: Loop 2410 LIN03
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 19 of 48
+C L A I MS S U B MI S S I O N
+Use one of the following when completing this entry:
+UN = Unit
+F2 = International Unit
+GR = Gram
+ML = Milliliter
+Enter the numeric quantity administered to the member. Report the quantity in relation to the decimal point as shown
+in Exhibit 2.4.2-4.
+NOTE: The preprinted decimal point must be rewritten in blue or black ink when entering a value. The claim will not
+process correctly if the decimal is not entered in blue or black ink.
+Exhibit 2.4.2-4
+Enter based on price per unit (e.g. if administering 0.150 grams (GM), enter the cost of only one gram or unit) as shown
+in Exhibit 2.4.2-5.
+Exhibit 2.4.2-5
+NOTE: The preprinted decimal point must be rewritten in blue or black ink when entering a value. The claim will not
+process correctly if the decimal is not entered in blue or black ink.
+Exhibit 2.4.2-6 contains a sample of how a drug code would be submitted along with another service provided on the
+same day.
+Unit (Field 20A)
+837P Ref: Loop 2400 SV103
+Quantity (Field 20B)
+837P Ref: Loop 2400 SV104
+Cost (Field 20C)
+837P Ref: Loop 2400 SV102
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 20 of 48
+C L A I MS S U B MI S S I O N
+Exhibit 2.4.2-6
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 21 of 48
+C L A I MS S U B MI S S I O N
+This field should be completed when the Service Location is other than the address the payments are to be remitted.
+This field should be completed when the Service Location is other than the address the payments are to be remitted.
+NOTE:This is the address where the service was rendered.
+If the service was provided by a physician's assistant, certified diabetes educator, certified asthma educator, social
+worker, or a private duty nurse, enter the name. Otherwise, leave this field blank.
+Prof CD [Profession Code – Service Provider] (Field 22B)
+Leave this field blank.
+If the service was provided by a physician’s assistant, certified diabetes educator, certified asthma educator, social
+worker, or a private duty nurse, enter the service provider’s NPI. Otherwise, leave this field blank.
+If applicable, enter the appropriate code to indicate whether the service being claimed was related to an induced
+abortion or sterilization. The abortion/sterilization codes can be found in Appendix B – Code Sets.
+If the procedure is unrelated to abortion/sterilization, leave this field blank.
+When billing for procedures performed for the purpose of sterilization (Code F), a completed Sterilization Consent Form,
+LDSS-3134, is required and must be attached to the paper claim form (See Appendix C - Sterilization Consent Form
+LDSS-3134).
+NOTES:
+Name of Facility Where Services Rendered (Field 21)
+837P Ref: Loop 2010AA NM1 or 2310C NM1
+Address of Facility (Field 21A)
+837P Ref: Loop 2010AA N3 and N4 OR 2310C N3 and N4
+Service Provider Name (Field 22A)
+837P Ref: Loop 2310B NM1
+Identification Number [Service Provider] (Field 22C)
+837P Ref: Loop 2310B NM1
+Sterilization/Abortion Code (Field 22D)
+837P Ref: Loop 2300 HI01-2
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 22 of 48
+C L A I MS S U B MI S S I O N
+The following medical procedures are not induced abortions; therefore when billing for these procedures,
+leave this field blank.
+Spontaneous abortion (miscarriage);
+Termination of ectopic pregnancy;
+Drugs or devices to prevent implantation of the fertilized ovum;
+Menstrual extraction.
+Medicaid does not reimburse providers for hysterectomies performed for the purpose of sterilization. Please
+refer to the Policy Guidelines on the web page for this manual, which can be found at www.emedny.org by
+clicking on the link to the webpage as follows: Policy Guidelines.
+Status Code (Field 22E)
+Leave this field blank.
+Place an ‘X’ in the Y box for YES or an ‘X’ in the N box for NO to indicate whether the service was for treatment of a
+condition which appeared to be of a disabling nature (the inability to engage in any substantial or gainful activity by
+reason of any medically determinable physical or mental impairment which can be expected to result in death or has
+lasted or can be expected to last for a continuous period of not less than 12 months).
+This field must be completed if the physician bills for a periodic health supervision (well care) examination for a member
+under 21 years of age, whether billing a Preventive Medicine Procedure Code or a Visit Code with a well care diagnosis.
+If applicable, place an ‘X’ in the Y box for YES.
+Medical family planning services include diagnosis, treatment, drugs, supplies and related counseling which are
+furnished or prescribed by, or are under the supervision of a physician or nurse practitioner. The services include, but
+are not limited to:
+Physician, clinic or hospital visits during which birth control pills, contraceptive devices or other contraceptive
+methods are either provided during the visit or prescribed.
+Periodic examinations associated with a contraceptive method.
+Visits during which sterilization or other methods of birth control are discussed.
+Possible Disability (Field 22F)
+837P Ref: Loop 2300 CLM12
+EPSDT C/THP (Field 22G)
+837P Ref: Loop 2400 SV111
+Family Planning (Field 22H)
+837P Ref: Loop 2400 SV112
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 23 of 48
+C L A I MS S U B MI S S I O N
+Sterilization procedures.
+This field must always be completed. Place an ‘X’ in the YES box if all services being claimed are family planning services.
+Place an ‘X’ in the NO box if at least one of the services being claimed is not a family planning service.
+If some of the services being claimed, but not all, are related to Family Planning, place the modifier FP in the two-digit
+space following the procedure code in Field 24D to designate those specific procedures which are family planning
+services.
+If the provider is billing for a service that requires Prior Approval/Prior Authorization, enter the 11-digit prior approval
+number assigned for this service by the appropriate agency of the New York State Department of Health. If several
+service dates and/or procedures need to be claimed and they are covered by different prior approvals, a separate claim
+form has to be submitted for each prior approval.
+NOTES:
+For information regarding how to obtain Prior Approval/Prior Authorization for specific services, please refer
+to Information for All Providers, Inquiry section on the web page for this manual, which can be found at
+www.emedny.org by clicking on the link to the webpage as follows: Inquiry.
+For information on how to complete the prior approval form, please refer to the Prior Approval Guidelines
+located in the applicable provider manual
+For information regarding procedures that require prior approval, please consult the Procedure Codes and Fee
+Schedules located in the applicable provider manual.
+This field has two components: Box M and Box O as shown in Exhibit 2.4.2-7 below:
+Exhibit 2.4.2-7
+Both boxes need to be filled as follows:
+Prior Approval Number (Field 23A)
+837P Ref: Loop 2300 REF02 when REF01 = G1
+Payment Source Code [Box M and Box O] (Field 23B)
+837P Ref: No Map
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 24 of 48
+C L A I MS S U B MI S S I O N
+Box M
+The values entered in this box define the nature of the amounts entered in fields 24J and 24K. Box M is used to indicate
+whether the member is covered by Medicare and whether Medicare approved or denied payment. Enter the
+appropriate numeric indicator from the following list.
+No Medicare involvement – Source Code Indicator = 1
+This code indicates that the member does not have Medicare coverage.
+Member has Medicare Part B; Medicare approved the service – Source Code Indicator = 2
+This code indicates that the service is covered by Medicare and that Medicare approved the service and either
+made a payment or paid 0.00 due to a deductible. Medicaid is responsible for reimbursing the Medicare
+deductible and /or (full or partial) coinsurance.
+Member has Medicare Part B; Medicare denied payment – Source Code Indicator = 3
+This code indicates that Medicare denied payment or did not cover the service billed.
+Box O
+Box O is used to indicate whether the member has insurance coverage other than Medicare or Medicaid or whether the
+member is responsible for a pre-determined amount of his/her medical expenses. The values entered in this box define
+the nature of the amount entered in field 24L. Enter the appropriate indicator from the following list.
+No Other Insurance involvement – Source Code Indicator = 1
+This code indicates that the member does not have other insurance coverage.
+Member has Other Insurance coverage – Source Code Indicator = 2
+This code indicates that the member has other insurance regardless of the fact that the insurance carrier(s) paid
+or denied payment or that the service was covered or not by the other insurance. When the value 2 is entered
+in Box ‘O’, the two-character code that identifies the other insurance carrier must be entered in the space
+following Box O. If more than one insurance carrier is involved, enter the code of the insurance carrier who paid
+the largest amount.
+Member Participation – Source Code Indicator = 3
+This code indicates that the member has incurred a pre-determined amount of medical expenses, which qualify
+him/her to become eligible for Medicaid.
+Exhibit 2.4.2-8 provides a full illustration of how to complete field 23B and the relationship between this field and fields
+24J, 24K, and 24L.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 25 of 48
+C L A I MS S U B MI S S I O N
+Exhibit 2.4.2-8
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 26 of 48
+C L A I MS S U B MI S S I O N
+Procedure Section: Fields 24A to 24O
+The claim form can accommodate up to seven procedures with a single member, plus a block of proceduresin a hospital
+setting, if all the information in the Header Section of the claim (Fields 1–23B) applies to all the procedures.
+Enter the date on which the service was rendered in the format MM/DD/YY.
+NOTE: A service date must be entered for each procedure code listed.
+This two-digit code indicates the type of location where the service was rendered. Please note that place of service code
+is different from locator code. Place of Service Codes may be found in the NUBC UB-04 Man
+Enter the appropriate five-character procedure code.
+NOTE: Procedure codes, definitions, prior approval requirements (if applicable), fees, etc. are available at
+www.emedny.org in the applicable provider manual.
+If the Procedure Code requires the addition of modifiers, enter one or more (up to four) modifiers in these
+fields.
+Special Instructions for Claiming Medicare Deductible
+When billing for the Medicare deductible, modifier “U2” must be used in conjunction with the Procedure Code for which
+the deductible is applicable. Do not enter the “U2” modifier if billing for Medicare coinsurance.
+NOTE: Modifier values and their definitions can be found on the web page for this manual under Procedure Codes and
+Fee Schedule, which can be found at www.emedny.org in the applicable provider manual.
+Date of Service (Field 24A)
+837P Ref: Loop 2400 DTP03 when DTP01 = 472
+Place [of Service] (Field 24B)
+837P Ref: Loop 2300 CLM05-1
+Procedure Code (Field 24C)
+837P Ref: Loop 2400 SV101-2
+MOD [Modifier] (Fields 24D, 24E, 24F, and 24G)
+837P Ref: Loop 2400 SV101-3, 4, 5, 6, and 7
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 27 of 48
+C L A I MS S U B MI S S I O N
+Enter an ICD-10-CM Diagnosis Code as shown in Exhibit 2.4.2-9.
+Exhibit 2.4.2-9
+Enter the appropriate number of units.
+This field must contain either the Amount Charged or the Medicare Approved Amount.
+Amount Charged
+When Box M in field 23B has an entry value of 1 or 3, enter the amount charged. The Amount Charged may not exceed
+the provider's customary charge for the procedure.
+Medicare Approved Amount
+When Box M in field 23B has an entry value of 2, enter the Medicare Approved Amount in field 24J. The Medicare
+Approved amount is determined as follows:
+If billing for the Medicare deductible, the Medicare Approved amount should equal the Deductible amount
+claimed, which must not exceed the established amount for the year in which the service was rendered.
+If billing for the Medicare coinsurance, the Medicare Approved amount should equal the sum of the amount
+paid by Medicare plus the Medicare co-insurance amount plus the Medicare deductible amount, if any.
+NOTES:
+The entries in field 23B, Payment Source Code, determine the entries in field’s 24J, 24K, and 24L.
+Field 24J must never be left blank or contain zeroes.
+It is the responsibility of the provider to determine whether Medicare covers the service being billed for. If the
+service is covered or if the provider does not know if the service is covered, the provider must first submit a
+claim to Medicare, as Medicaid is always the payer of last resort.
+Diagnosis Code (Field 24H)
+837P Ref: Loop 2400 SV107 (Diagnosis Pointers)
+Days or Units (Field 24I)
+837P Ref: Loop 2400 SV104
+Charges (Field 24J)
+837P Ref: Loop 2400 SV102
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 28 of 48
+C L A I MS S U B MI S S I O N
+This field is used to indicate the Medicare Paid Amount and must be completed if Box M in field 23B has an entry value
+of 2 or 3.
+Box M=2
+When billing for the Medicare deductible, enter 0.00.
+When billing for the Medicare coinsurance, enter the Medicare Paid amount as the sum of the Medicare paid
+amount and the Medicare deductible, if any.
+Box M=3
+Enter 0.00 to indicate that Medicare denied payment or did not cover the service.
+If none of the above situations are applicable, leave this field blank.
+This field must be completed when Box O in field 23B has an entry value of 2 or 3.
+When Box O has an entry value of 2,
+If there is only one insurance carrier, enter the other insurance payment.
+If more than one insurance carrier contributes to payment of the claim, enter the total amount paid by all
+other insurance carriers.
+When Box O has an entry value of 3,
+Enter the amount the member paid.
+If the member is covered by other insurance and the member made payment, enter the sum.
+If the other insurance carrier denied payment, enter 0.00 in field 24L. Proof of denial of payment must be maintained in
+the member’s billing record.
+If none of the above situations are applicable, leave this field blank.
+NOTES:
+It is the responsibility of the provider to determine whether the member’s Other Insurance carrier covers the
+service being billed for, as Medicaid is always the payer of last resort.
+Leave the last row of Fields 24H, 24J, 24K, and 24L blank.
+Unlabeled (Field 24L)
+837P Ref: No Map
+Unlabeled (Field 24K)
+837P Ref: No Map
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 29 of 48
+C L A I MS S U B MI S S I O N
+Consecutive Billing Section: Fields 24M to 24O
+This section must be completed only by the following provided types:
+Midwife
+Nurse Practitioner
+Physician
+Podiatry
+This section is used for block-billing consecutive daily visits within the SAME MONTH/YEAR made to a member in a
+hospital inpatient status.
+In the FROM box, enter the date of the first hospital visit in the format MM/DD/YY. In the THROUGH box, enter the date
+of the last hospital visit in the format MM/DD/YY.
+If dates were entered in 24M, enter the appropriate five-character procedure code for the visit. Block billing may be
+used with the following procedure codes:
+90238
+90240 through 90282
+94997
+99231 through 99233
+99296 through 99297
+99433
+If the procedure code entered in 24N requires the addition of a modifier to further define the procedure, enter the
+modifier.
+NOTE: The last row of Fields 24H, 24J, 24K, and 24L must be used to enter the appropriate information to complete
+the block billing of Inpatient Hospital Visits. For Fields 24J, 24K, and 24L enter the total Charges/Medicare Approved
+Amount, Medicare Paid Amount or Other Insurance Paid Amount that results from multiplying the amount for each
+individual visit times the number of days entered in field 24M.
+Inpatient Hospital Visit [From/Through Dates] (Field 24M)
+837P Ref: Loop 2400 DTP03 when DTP01 = 472
+Proc Code [Procedure Code] (Field 24N)
+837P Ref: Loop 2400 SV101-2
+MOD [Modifier] (Field 24O)
+837P Ref: Loop 2400 SV101-3, 4, 5, 6, and 7
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 30 of 48
+C L A I MS S U B MI S S I O N
+Trailer Section: Fields 25 through 34
+The information entered in the Trailer Section of the claim form (fields 25 through 34) must apply to all claim lines
+entered in the Procedure Section of the form.
+The billing provider or authorized representative must sign the claim form. Rubber stamp signatures are not acceptable.
+Please note that the certification statement is on the back of the form.
+Enter the provider’s 10-digit National Provider Identifier (NPI).
+For a Group Practice, enter the NPI assigned to the group.
+If the provider or the service(s) rendered is not associated with a Group Practice, leave this field blank.
+Enter the locator code assigned by NYS Medicaid that corresponds to the address where the service was performed.
+NOTE: The provider is reminded of the obligation to notify Medicaid of all service locations as well as changes to any
+of them. For information on where to direct locator code updates, please refer to Information for All Providers,
+Inquiry section located at www.emedny.org by clicking on the link to the webpage as follows: Inquiry.
+Certification [Signature of Physician or Supplier] (Field 25)
+837P Ref: Loop 2300 CLM06
+Provider Identification Number (Field 25A)
+837P Ref: Loop 2010AA NM109 OR Loop 2310B NM109
+Medicaid Group Identification Number (Field 25B)
+837P Ref: 837P Ref: Loop 2010AA NM109
+Locator Code (Field 25C)
+837P Ref: No Map
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 31 of 48
+C L A I MS S U B MI S S I O N
+If required, enter the SA exception code that best describes the reason for the exception. For valid SA exception codes,
+please refer to Appendix B - Code Sets.
+NOTE: If the services being claimed has enhanced or special pricing, the value ‘7’ must be entered.
+General Policy. If not applicable leave this field blank.
+Enter the name of the county wherein the claim form is signed. The County may be left blank only when the provider's
+address is within the county wherein the claim form is signed.
+Enter the date on which the provider or an authorized representative signed the claim form. The date should be in the
+format MM/DD/YY.
+NOTE: In accordance with New York State regulations, claims must be submitted within 90 days of the Date of Service
+unless acceptable circumstances for the delay can be documented. For more information about billing claims over 90
+days or two years from the Date of Service, refer to Information for All Providers, General Billing section, which can be
+found at www.emedny.org by clicking on the link to the webpage as follows: General Billing.
+Enter the provider's name and correspondence address, using the 5 digit ZIP code or the ZIP plus four.
+NOTE: It is the responsibility of the provider to notify Medicaid of any change of address or other pertinent
+information within 15 days of the change. For information on where to direct address change requests please refer to
+Information for All Providers, Inquiry section which can be found at www.emedny.org by clicking on the link to the
+webpage as follows: General Inquiry.
+SA EXCP Code [Service Authorization Exception Code] (Field 25D)
+837P Ref: Loop 2300 REF03 when REF01 = 4N
+County of Submittal (Unnumbered Field)
+837P Ref: No Map
+Date Signed (Field 25E)
+837P Ref: No Map
+Physician’s or Supplier’s Name, Address, Zip Code (Field 31)
+837P Ref: Loop 2010AA NM1, N3, and N4
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 32 of 48
+C L A I MS S U B MI S S I O N
+This field can accommodate up to 20 alphanumeric characters and will be returned on the Remittance Advice.
+Leave this field blank.
+Prof CD [Profession Code – Other Referring/Ordering Provider] (Field 34)
+Leave this field blank.
+Patient’s Account Number (Field 32)
+837P Ref: Loop 2300 CLM01
+Other Referring/Ordering Provider ID/License Number (Field 33)
+837P Ref: Loop 2310A NM109
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 33 of 48
+R E M ITTA N C E A D V IC E
+3. Remittance Advice
+The Remittance Advice is an electronic, PDF or paper statement issued by eMedNY that contains the status of claim
+transactions processed by eMedNY during a specific reporting period. Statements contain the following information:
+• A listing of all claims (identified by several items of information submitted on the claim) that have entered the
+computerized processing system during the corresponding cycle
+• The status of each claim (denied, paid or pended) after processing
+• The eMedNY edits (errors) that resulted in a claim denied or pended
+• Subtotals (by category, status and member ID) and grand totals of claims and dollar amounts
+• Other pertinent financial information such as recoupment, negative balances, etc.
+The General Remittance Advice Guidelines contains information on selecting a remittance advice format, remittance
+sort options, and descriptions of the paper Remittance Advice layout. This document is available at www.emedny.org by
+clicking: General Remittance Billing Guidelines.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 34 of 48
+A PP E N DI X A C O DE S E T S
+APPENDIX A
+CODE SETS
+The eMedNY Billing Guideline Appendix A: Code Sets contains a list of SA Exception Codes, Specialty Codes Exempted
+from UT, Sterilization/Abortion Codes, and a list of accepted Unites States Standard Postal Abbreviations.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 35 of 48
+A PP E N DI X A C O DE S E T S
+Service Authorization Exception Codes
+Code Description
+1 Immediate/Urgent Care
+2 Services rendered in retroactive period
+3 Emergency Care
+4 Client has temporary Medicaid
+5 Request from count for second opinion to determine if recipient can work
+6 Request for override pending
+7 Special Handling
+Note: Code 7 must be used when billing for a physician service with a specialty from the Utilization Threshold
+Program. Exempt Specialties are listed below.
+Specialty Codes Exempted from Utilization Thresholds
+Code Description
+020 Anesthesiology
+150 Pediatrics
+151 Pediatrics: Cardiology
+152 Pediatrics: Hematology-Oncology
+153 Pediatrics: Surgery
+154 Pediatrics: Nephrology
+155 Pediatrics: Neonatal-Perinatal Medicine
+156 Pediatrics: Endocrinology
+157 Pediatrics: Pulmonology
+158 PPAC: Preferred Physicians and Children Program
+159 Moms: Medicaid Obstetrical & Maternal Service Program
+161 Pediatrics: Pediatric Critical Care
+169 Moms: Health Supportive Services
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 36 of 48
+A PP E N DI X A C O DE S E T S
+186 T.B. Directly Observed Therapy/Physician
+191 Child Psychology
+192 Psychiatry
+193 Child Neurology
+195 Psychiatry and Neurology
+196 Clozapine Case Manager
+205 Therapeutic Radiology
+247 Managed Care – Physician Enhanced Fee
+249 HIV Primary Care Services
+270 CHAP: Child Health Assurance Program
+Sterilization Abortion Codes
+Code Description
+A Induced Abortion – Danger to the woman’s life
+B Induced Abortion – Physical health damage to the woman
+C Induced Abortion—victim of rape or incest
+D Induced Abortion – Medically necessary
+E Induced Abortion – Elective (i.e., Not considered medically necessary by the attending physician. Provision of
+elective abortions is restricted to New York City members.
+F Procedure performed for the purpose of sterilization
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 37 of 48
+A PP E N DI X B S T E R I L I ZA T I ON C ON S E N T F O R M
+APPENDIX B
+STERILIZATION CONSENT FORM – LDSS-3134
+A Sterilization Consent Form, LDSS-3134, must be completed for each sterilization procedure. A supply of these forms,
+available in English and in Spanish [LDSS-3134(S)], can be obtained from the NYS DOH website by clicking on the link to
+the webpage as follows: Local Districts Social Service Forms
+Claims for sterilization procedures must be submitted on paper, and a copy of the completed and signed Sterilization
+Consent Form, LDSS-3134 [or LDSS-3134(S)] must be attached to the claim.
+When completing the LDSS-3134, please follow the guidelines below:
+An illegible or altered form is unacceptable and will cause a paper claim to deny
+Ensure that all five copies are legible.
+Each required field must be completed in order to ensure payment.
+If a woman is not Medicaid eligible at the time she signs the LDSS-3134 [or LDSS-3134(S)] form but becomes
+eligible prior to the procedure and is 21 years of age when the form was signed, the 30 day waiting period starts
+from the date the LDSS form was signed regardless of the date the woman becomes Medicaid eligible.
+A sample Sterilization Consent Form and step-by-step instructions follow on the next pages.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 38 of 48
+A PP E N DI X B S T E R I L I ZA T I ON C ON S E N T F O R M
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 39 of 48
+A PP E N DI X B S T E R I L I ZA T I ON C ON S E N T F O R M
+STERILIZATION CONSENT FORM – LDSS-3134 AND
+3134(S) INSTRUCTIONS
+Patient Identification
+Field 1
+Enter the member's name, Medicaid ID number, and chart number.
+The hospital or clinic name is optional.
+Consent to Sterilization
+Field 2
+Enter the name of the individual doctor or clinic obtaining consent. If the sterilization is to be performed in New York
+City, the physician who performs the sterilization (24) cannot obtain the consent.
+Field 3
+Enter the name of sterilization procedure to be performed.
+Field 4
+Enter the member's date of birth. Check to see that the member is at least 21 years old. If the member is not 21 on the
+date consent is given (9), Medicaid will not pay for the sterilization.
+Field 5
+Enter the member's name.
+Field 6
+Enter the name of the doctor expected to perform the sterilization. It is understood this may not be the doctor who
+eventually performs the sterilization (24).
+Field 7
+Enter the name of sterilization procedure.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 40 of 48
+A PP E N DI X B S T E R I L I ZA T I ON C ON S E N T F O R M
+Field 8
+The member must sign the form.
+Field 9
+Enter the date of member's signature. This is the date on which the consent was obtained.
+The sterilization procedure must be performed no less than 30 days, nor more than 180 days, from this date.
+Exceptions to the 30 day rule include instances of premature delivery (22), or emergency abdominal surgery (23) when
+at least 72 hours (three days) must have elapsed.
+Field 10
+Completion of the race and ethnicity designation is optional.
+Interpreter’s Statement
+Field 11
+If the person to be sterilized does not understand the language of the consent form, the services of an interpreter will be
+required. Enter the language employed.
+Field 12
+The interpreter must sign and date the form.
+Statement of Person Obtaining Consent
+Field 13
+Enter the member's name.
+Field 14
+Enter the name of the sterilization operation.
+Field 15
+The person who obtained consent from the member must sign and date the form. If the sterilization is to be performed
+in New York City, this person cannot be the operating physician (24).
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 41 of 48
+A PP E N DI X B S T E R I L I ZA T I ON C ON S E N T F O R M
+Field 16
+Enter the name of the facility with which the person who obtained the consent is associated. This may be a clinic,
+hospital, Midwife's, or physician's office.
+Field 17
+Enter the address of the facility.
+Physician's Statement
+The physician should complete and date this form after the sterilization procedure is performed.
+Field 18
+Enter the member’s name.
+Field 19
+Enter the date the sterilization operation was performed.
+Field 20
+Enter the name of the sterilization procedure.
+Instructions for Use of Alternative Final Paragraphs
+If the sterilization was performed at least 30 days from the date of consent (9), cross out the second paragraph and sign
+(24) and date the consent form.
+If less than 30 days but more than 72 hours has elapsed from the date of consent as a consequence of either premature
+delivery or emergency abdominal surgery, complete the folowing fields:
+Field 21
+Select one of the check boxes as necessary.
+Field 22
+If the sterilization was scheduled to be performed in conjunction with delivery but the delivery was premature, occurring
+within the 30-day waiting period, check box one (21) and enter the expected date of delivery (22).
+Field 23
+If the member was scheduled to be sterilized but within the 30-day waiting period required emergency abdominal
+surgery and the sterilization was performed at that time, then check box two (21) and describe the circumstances( 23).
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 42 of 48
+A PP E N DI X B S T E R I L I ZA T I ON C ON S E N T F O R M
+Field 24
+The physician who performed the sterilization must sign and date the form.
+The date of the physician's signature should indicate that the physician's statement was signed after the procedure was
+performed, that is, on the day of or a day subsequent to the sterilization.
+For Sterilizations Performed In New York City
+New York City local law requires the presence of a witness chosen by the member when the member consents to
+sterilization. In addition, upon admission for sterilization, the member is required to review his/her decision to be
+sterilized and to reaffirm that decision in writing.
+Witness Certification
+Field 25
+Enter the name of the witness.
+Field 26
+Enter the date the witness observed the consent to sterilization. This date will be the same date of consent to
+sterilization (9).
+Field 27
+Enter the member's name.
+Field 28
+The witness must sign the form.
+Field 29
+Enter the title, if any, of the witness.
+Field 30
+Enter the date of witness's signature.
+Reaffirmation
+Field 31
+The member must sign the form.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 43 of 48
+A PP E N DI X B S T E R I L I ZA T I ON C ON S E N T F O R M
+Field 32
+Enter the date of the member's signature. This date should be shortly prior to or same as date of sterilization in field 19.
+Field 33
+The witness must sign the form for reaffirmation. This witness need not be the same person whose signature appears in
+field 28.
+Field 34
+Enter the date of witness's signature.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 44 of 48
+E M E D N Y IN F O R M A TI O N
+APPENDIX C
+ACKNOWLEDGMENT OF RECEIPT OF HYSTERECTOMY
+INFORMATION FORM – LDSS-3113
+An Acknowledgment of Receipt of Hysterectomy Information Form, LDSS-3113, must be completed for each
+hysterectomy procedure. A supply of these forms, available in English and in Spanish, can be obtained from the New
+York State Department of Health’s website by clicking on the link to the webpage as follows: Local Districts Social Service
+Forms
+Claims for hysterectomy procedures must be submitted on paper forms, and a copy of the completed and signed LDSS-
+3113 must be attached to the claim.
+When completing the LDSS-3113, please follow the guidelines below:
+Be certain that the form is completed so it can be read easily. An illegible or altered form is unacceptable (will
+cause a paper claim to deny).
+Each required field must be completed in order to ensure payment.
+A sample Hysterectomy Consent Form and step-by-step instructions follow on the next pages.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 45 of 48
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 46 of 48
+ACKNOWLEDGEMENT RECEIPT OF HYSTERECTOMY
+INFORMATION FORM – LDSS-3113 INSTRUCTIONS
+Either Part I or Part II must be completed, depending on the circumstances of the operation. In all cases, Fields 1 and 2
+must be completed.
+Enter the recipient's Medicaid ID number.
+Enter the surgeon's name.
+Part I: Recipient’s Acknowledgement Statement and Surgeon’s
+Certification
+This part must be signed and dated by the recipient or her representative unless one of the following situations exists:
+The recipient was sterile prior to performance of the hysterectomy;
+The hysterectomy was performed in a life-threatening emergency in which prior acknowledgment was not
+possible; or
+The member was not a Medicaid recipient on the day the hysterectomy was performed.
+Enter the recipient's name.
+The recipient or her representative must sign the form.
+Enter the date of signature.
+If applicable, the interpreter must sign the form.
+Field 1
+Field 2
+Field 3
+Field 4
+Field 5
+Field 6
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 47 of 48
+Field 7
+If applicable, enter the date of interpreter's signature.
+Field 8
+The surgeon who performed or will perform the hysterectomy must sign the form to certify that the procedure was for
+medical necessity and not primarily for family planning purposes.
+Field 9
+Enter the date of the surgeon's signature.
+Part II: Waiver of Acknowledgement
+The surgeon who performs the hysterectomy must complete this Part of the claim form if Part I, the recipient's
+Acknowledgment Statement, has not been completed for one of the reasons noted above. This part need not be
+completed before the hysterectomy is performed.
+Field 10
+Enter the recipient's name.
+Field 11
+If the recipient's acknowledgment was not obtained because she was sterile prior to performance of the hysterectomy,
+check this box and briefly describe the cause of sterility, e.g., postmenopausal. This waiver may apply to cases in which
+the woman was not a Medicaid recipient at the time the hysterectomy was performed.
+Field 12
+If the recipient's acknowledgment was not obtained because the hysterectomy was performed in a life-threatening
+emergency in which prior acknowledgment was not possible, check this box and briefly describe the nature of the
+emergency. This waiver may apply to cases in which the woman was not a Medicaid recipient at the time the
+hysterectomy was performed.
+Field 13
+If the member's Acknowledgment was not obtained because she was not a Medicaid recipient at the time a
+hysterectomy was performed, but the performing surgeon did inform her before the procedure that the hysterectomy
+would make her permanently incapable of reproducing, check this box.
+NYS Medicaid General Professional Billing Guidelines
+Version 2022 - 01 8/15/2022
+Page 48 of 48
+Field 14
+The surgeon who performed the hysterectomy must sign the form to certify that the procedure was for medical
+necessity and not primarily or secondarily for family planning purposes and that one of the conditions indicated in Fields
+11, 12, and 13 existed.
+Field 15
+Enter the date of the surgeon's signature.

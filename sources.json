@@ -1,0 +1,936 @@
+{
+  "checkedOn": "2026-12-23",
+  "sources": {
+    "https://ahca.myflorida.com/file/medicaid/Health_Attachment%20I%20-%20Scope%20of%20Services_July%202026.pdf": {
+      "title": "Statewide Medicaid Managed Care contract, Attachment I, Scope of Services, July 2026",
+      "hash": "c9d06428a07e3d456e5448ada2904c2f",
+      "textHash": "8a591a40a4c8b27645c1b4cebc7f79ea",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "The Managed Care Plan shall provide the following expanded benefits"
+      ]
+    },
+    "https://apps.legislature.ky.gov/record/26rs/HB471.html": {
+      "title": "House Bill 471, 2026 Regular Session",
+      "hash": "fe4f32c9307ce7442f6758932c312280",
+      "textHash": "fe4f32c9307ce7442f6758932c312280",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Last Action 01/30/26: to Health Services (H)"
+      ]
+    },
+    "https://archive.regulations.delaware.gov/register/december2023/final/27%20DE%20Reg%20428%2012-01-23.htm": {
+      "title": "27 DE Reg. 428, State Plan Amendment adding doula services",
+      "hash": "e8aa78a21c29ed590a468ac06fb2b605",
+      "textHash": "e8aa78a21c29ed590a468ac06fb2b605",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://azahcccs.gov/PlansProviders/Downloads/FFSrates/Doula/FY27_FinalDoulaRates.xlsx": {
+      "title": "Final Doula Fee Schedule, effective 10/1/2026",
+      "hash": "bb50356edcf4c05a1c304d4a38cd067d",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://azahcccs.gov/PlansProviders/Downloads/OtherProviderProgramsAndInitiatives/DoulaFAQs.pdf": {
+      "title": "Doula FAQs",
+      "hash": "1e83f215132db1c0fa562b55ff855ed8",
+      "textHash": "aa6192e7976ec6dc0f86b7749432261e",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "T1032 Services performed by a doula birth worker, per 15 minutes $ 16.28 T1033 Services performed by a doula birth worker, per diem $ 781.32",
+        "per 15 minutes (up to 2 hours)",
+        "per diem (once per day, once every 9 months)"
+      ]
+    },
+    "https://capitol.texas.gov/BillLookup/History.aspx?LegSess=89R&Bill=HB1201": {
+      "title": "History for HB 1201, 89th Legislature",
+      "hash": "9846c726d18d5a31e031ae9b7830d990",
+      "textHash": "9846c726d18d5a31e031ae9b7830d990",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://capitol.texas.gov/BillLookup/History.aspx?LegSess=90R&Bill=HB538": {
+      "title": "History for HB 538, 90th Legislature",
+      "hash": "98cbd7f4bba11bac041b1bf76c5826c4",
+      "textHash": "98cbd7f4bba11bac041b1bf76c5826c4",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Last Action: 11/09/2026 H Filed",
+        "Relating to Medicaid coverage and reimbursement of doula services."
+      ]
+    },
+    "https://civicmedia.us/news/2026/04/10/are-doula-services-covered-under-wisconsin-medicaid": {
+      "title": "Are doula services covered under Wisconsin Medicaid? (Civic Media, April 10, 2026)",
+      "hash": "a6d1bb130901dd0b022da609ac5d4520",
+      "textHash": "a6d1bb130901dd0b022da609ac5d4520",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Doula services aren't covered by Wisconsin Medicaid – known as BadgerCare – as of April 2026."
+      ]
+    },
+    "https://codes.ohio.gov/assets/laws/administrative-code/authenticated/5160/0/8/5160-8-43_20251001.pdf": {
+      "title": "Ohio Administrative Code 5160-8-43, Doula services",
+      "hash": "491dafea7913157f1a5ced4d925d53ed",
+      "textHash": "2285c378220ad8c8a6bac96bd86b507f",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "provided in fifteen-minute units up to a maximum of forty-eight units"
+      ]
+    },
+    "https://content.govdelivery.com/attachments/MIDHHS/2024/09/26/file_attachments/3011696/Final%20Bulletin%20MMP%2024-40-Doula.pdf": {
+      "title": "Medical Services Administration Bulletin MMP 24-40, Doula Services",
+      "hash": "d1e2e1788ddd22bebbc8a81b5394f9fa",
+      "textHash": "ce17041f1642754b287cdeb17894dad9",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "T1033 HD Z33.1 1 Visit $1500",
+        "The total number of covered doula visits is increased to 12 per pregnancy."
+      ]
+    },
+    "https://content.govdelivery.com/attachments/MIDHHS/2026/11/02/file_attachments/3842668/Final%20Bulletin%20MMP%2026-43-Homebirth-Final.pdf": {
+      "title": "Medical Services Administration Bulletin MMP 26-43",
+      "hash": "cee7c8b5bddf510c7eb644d262c19753",
+      "textHash": "5315c5647b969f2951d605ab66e2f9ca",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://dam.assets.ohio.gov/image/upload/medicaid.ohio.gov/Families%2C%20Individuals/Programs/MISP/MISP_Services_Overview_V_2.0_FINAL_1.22.2026.pdf": {
+      "title": "Maternal and Infant Support Program services overview, January 22, 2026",
+      "hash": "eb3b1abf2ba68a8e46f4c91743c6c4e1",
+      "textHash": "526ebc7760b822b555498681aa76ac7c",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "T1032 – Services provided by a doula birth worker, per 15 min unit: $12.50 per unit",
+        "T1033 can be billed once per ten (10) months"
+      ]
+    },
+    "https://data.ny.gov/d/juva-r6g2": {
+      "title": "New York State, ZIP Codes-County FIPS Cross-Reference",
+      "hash": "a6e3af51c6f82a18ed9e4508595f186b",
+      "textHash": "a6e3af51c6f82a18ed9e4508595f186b",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Doula%20FAQ%20%5BPDF%20RESOURCE%5D.pdf": {
+      "title": "Doula FAQ, prints the 2026 rates and says they change every year",
+      "hash": "ae0e2059e89d74fe86d9d131a9fac17a",
+      "textHash": "e1c89389e28a0fb1dcdcd76a8a9d008e",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/Medicaid%20Doula%20Provider%20Manual%20%5BPDF%20RESOURCE%5D.pdf": {
+      "title": "Medicaid Doula Provider Manual, last updated 2026-08-25, still prints CY 2026 rates",
+      "hash": "cc7e79eb9276516dfd78fb8a911f8fed",
+      "textHash": "3186997713d05b6303d3ce6f256970fa",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "The District will pay for up to 12 total visits",
+        "One postpartum visit cannot be longer than 24 units, which equals 6 hours."
+      ]
+    },
+    "https://dhcf.dc.gov/sites/default/files/dc/sites/dhcf/publication/attachments/Transmittal%2025-36%20-%20Medicaid%20Doula%20Services%20Rate%20Change%20Effective%20January%201%2C%202026.pdf": {
+      "title": "Transmittal 25-36, CY 2026 Medicaid Doula Service Rates, dated 2025-12-29",
+      "hash": "164ad9a91f0dfbcf76a0d2606ccdab9b",
+      "textHash": "334f5be02a4113ea4b275135acd14f63",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "99600 – HD Perinatal Doula Support Visit $105.05 $107.89"
+      ]
+    },
+    "https://dss.sd.gov/docs/medicaid/providers/billingmanuals/Professional/Doula_Services.pdf": {
+      "title": "Doula Services billing manual",
+      "hash": "48a8fffd1047f543c9e6155314250e2b",
+      "textHash": "ec5b6ce4d35cc8be1c789895955c3fb9",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Medicaid covers a maximum of $1,800 of doula services per pregnancy."
+      ]
+    },
+    "https://eohhs.ri.gov/sites/g/files/xkgbur226/files/2023-07/Doula%20Services%20Manual%20July%202023%20V1.2_0.pdf": {
+      "title": "Doula Services Manual, July 2023",
+      "hash": "43ecf3b72a831df43848050e1545da3b",
+      "textHash": "cbc36cee1535294affbe019e14c0d30e",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "The rate per visit is $100.",
+        "Labor and Delivery: The rate is $900.",
+        "59400 – Routine obstetric care including antepartum care, vaginal delivery",
+        "a Doula Provider may claim up to seven (7) post-natal visits"
+      ]
+    },
+    "https://hcpf.colorado.gov/doula-manual": {
+      "title": "Doula Services Billing Manual",
+      "hash": "b4471f63e11ee4d953f71f184cd66645",
+      "textHash": "b4471f63e11ee4d953f71f184cd66645",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://hcpf.colorado.gov/sites/g/files/lrnvjt4251/files/01_CO_Fee%20Schedule_Health%20First%20Colorado_07012026%20v1.7.xlsx": {
+      "title": "Health First Colorado Fee Schedule, July 1, 2026",
+      "hash": "ca556d2e9c73259787ecf8577a7de33b",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://health.maryland.gov/mmcp/provider/Documents/transmittals/PT84-26_Claim_Resubmission_and_Billing_Clarification_for_Doula_Services.pdf": {
+      "title": "PT 84-26, Claim Resubmission and Billing Clarification for Doula Services",
+      "hash": "ebc5b0a075e13eebc3cdc553337a82ba",
+      "textHash": "2d7507a0b59d2fd0ca719e7a272e0ba5",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Prenatal service visits (15 min/unit) T1032 $16.62 4 Attendance at delivery (flat rate) T1033 $800 1 Postpartum service visit (15 min/unit) T1032 U9 $19.62 4",
+        "a birthing parent can use any combination of prenatal and postpartum visits, up to a maximum of eight visits. Each perinatal visit is 60 minutes"
+      ]
+    },
+    "https://healthweb-back.health.ny.gov/health_care/medicaid/program/doula/docs/2024/benefit_overview.pdf": {
+      "title": "NYS Medicaid Benefit for Doula Services",
+      "hash": "6d25ddf5ee90e2ca63bd165c1c74de1e",
+      "textHash": "f40d42021c9ea2e036a8f76b2535e891",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://hfs.illinois.gov/content/dam/soi/en/web/hfs/medicalproviders/medicaidreimbursement/doula/doulafsupdated10152026.pdf": {
+      "title": "Fee Schedule For Doulas, effective 05/01/2026, updated 10/15/2026",
+      "hash": "c53dc4793f76832fafd9e6c3d453d348",
+      "textHash": "0c38d9252240cab4d162f685354257e4",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://hfs.illinois.gov/medicalproviders/notices/notice.prn260505a.html": {
+      "title": "Provider notice of May 5, 2026, maximum daily quantity limits",
+      "hash": "3d02856ff77a2fad29e6a620c4fd19b6",
+      "textHash": "3d02856ff77a2fad29e6a620c4fd19b6",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Effective May 1, 2026, the Department will implement limits on the number of daily units for doula services"
+      ]
+    },
+    "https://humanservices.arkansas.gov/wp-content/uploads/SMC-fees.pdf": {
+      "title": "Arkansas Medicaid Supportive Maternal Care Fee Schedule",
+      "hash": "31527e3fbad1508bc8f031e18a43d637",
+      "textHash": "417cf9c89d6c8344c90dd2d9c887f5e2",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "59409 HD $468.55 59514 HD $325.45 59612 HD $527.78 59620 HD $546.50"
+      ]
+    },
+    "https://ldh.la.gov/assets/medicaid/PC-PM/11_13_25/Professional-Services---5.1---Obstetrics---11.13.25---PC.pdf": {
+      "title": "Professional Services Provider Manual, section 5.1, Obstetrics",
+      "hash": "ce3c0eb86d0037096ae67d8528aaf18d",
+      "textHash": "2cc71d74651a8a40c8bcfec9324737f0",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://ldh.la.gov/assets/medicaid/StatePlan/Amend2025/25-0024/25-0024-CMS-Approval.pdf": {
+      "title": "Louisiana State Plan Amendment 25-0024",
+      "hash": "96b794f459e94aab22773760a2735b8e",
+      "textHash": "77c45a5fb7a80f3c3569fe7baf4489c7",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "1. five prenatal visits for up to 90 minutes each; 2. three postpartum visits for up to 90 minutes each"
+      ]
+    },
+    "https://le.utah.gov/Session/2025/bills/enrolled/SB0284.pdf": {
+      "title": "S.B. 284, Medicaid Doula Services, 2025",
+      "hash": "47c86bf7a6e57822427a2708217f110a",
+      "textHash": "6fdb6da6dab218ec1a1e076b2d3b4009",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1008&item=3&snum=132": {
+      "title": "Resolve, to Develop MaineCare Coverage for Doula Services",
+      "hash": "0314c09ddcf8ebc678c670fac0ab8ead",
+      "textHash": "a91631b1307aa892908d52a3a672b5d0",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://legislature.vermont.gov/Documents/2026/Docs/ACTS/ACT050/ACT050%20As%20Enacted.pdf": {
+      "title": "Act 50 (S.53), as enacted",
+      "hash": "4ae0dc9bf590639abd253d36ff0089f0",
+      "textHash": "642675908653975d59075c3c038f2b53",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "the Department of Vermont Health Access shall seek a state plan amendment"
+      ]
+    },
+    "https://legislature.vermont.gov/Documents/2026/Docs/ACTS/ACT120/ACT120%20As%20Enacted.pdf": {
+      "title": "Act 120 (H.611), as enacted",
+      "hash": "9397f4918eec290bd0f9c0d694aad26a",
+      "textHash": "b6b3003a3f99370b6a64ee6dfcdda373",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "the Department of Vermont Health Access shall seek a state plan amendment"
+      ]
+    },
+    "https://medicaidprovider.mt.gov/docs/feeschedules/2026/July2026DoulaServicesFeeSchedule.pdf": {
+      "title": "Montana Healthcare Programs Fee Schedule, Doula Services, July 1, 2026",
+      "hash": "0b59e5009f97f9d0acead9bf74273d2d",
+      "textHash": "5469ca68f20a1f5c4c4b370aad30b213",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://medicaidprovider.mt.gov/docs/providernotices/2026/DoulaProviderNoticeFinal.pdf": {
+      "title": "Doula provider notice",
+      "hash": "7be697276cc1caec2762169d2bf9d5cd",
+      "textHash": "12c2b3049c21a000e9be9d11855c479f",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Reimbursed at $17.01 per 15 minutes (1 unit)",
+        "Reimbursed at $745.25 per visit",
+        "Limited to six antepartum visits and two postpartum visits per 12-month period",
+        "Limited to one per-diem labor and delivery visit per 12-month period"
+      ]
+    },
+    "https://medicaidpublications.dhss.delaware.gov/docs/search/EntryId/17": {
+      "title": "DMAP Fee Schedules",
+      "hash": "2bac8ced91da42a538bfc0a099989777",
+      "textHash": "2bac8ced91da42a538bfc0a099989777",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://mydss.mo.gov/sites/mydss/files/media/file/2026/03/Doula%20Bulletin.docx": {
+      "title": "MO HealthNet Doula bulletin, effective December 15, 2025",
+      "hash": "4cf37b7665d4876bb5a1cea7407dbf3c",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://mydss.mo.gov/sites/mydss/files/media/pdf/2025/01/Revised%20Doula%20Bulletin_0.pdf": {
+      "title": "MO HealthNet Doula Services bulletin, effective October 1, 2024",
+      "hash": "50a6f7b287505d5ef0f1437c00ef5002",
+      "textHash": "78b28a1ee68a01229dd1c5e4386f4e2a",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://ndlegis.gov/assembly/69-2025/regular/bill-actions/ba1464.html": {
+      "title": "HB 1464 actions, 69th Legislative Assembly",
+      "hash": "1c29f71f4f6f8ab0b074fd8b8e619765",
+      "textHash": "1c29f71f4f6f8ab0b074fd8b8e619765",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Second reading, failed to pass, yeas 19 nays 26"
+      ]
+    },
+    "https://nebraskalegislature.gov/laws/statutes.php?statute=68-9%2C113": {
+      "title": "Nebraska Revised Statutes 68-9,113",
+      "hash": "1f3a58717583b3b9b50d22569380cdd9",
+      "textHash": "1f3a58717583b3b9b50d22569380cdd9",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "No later than January 1, 2029, the department shall reimburse a provider for doula services."
+      ]
+    },
+    "https://nyc-laws.readthedocs.io/en/latest/nycadmincode/t02/c02/": {
+      "title": "New York City Administrative Code, section 2-202, Division into boroughs",
+      "hash": "7e3fddb37567537e8c6dcb453152cbd6",
+      "textHash": "7e3fddb37567537e8c6dcb453152cbd6",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://oklahoma.gov/content/dam/ok/en/okhca/docs/about/boards-and-committees/sparc/2023/SPARC%20Agenda%20and%20Briefs%2006-21-2023.pdf": {
+      "title": "State Plan Amendment Rate Committee agenda and briefs, June 21, 2023",
+      "hash": "ef2b9a970d1c4a32be0242d12ec44c7a",
+      "textHash": "1b5ffd0c75dce226296cbc6f03573e91",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "The limit of this code is 8 per member per pregnancy. All other codes are based off the same procedure code and are limited to one per member per delivery."
+      ]
+    },
+    "https://oklahoma.gov/ohca/providers/types/prenatal-and-perinatal-services/doula.html": {
+      "title": "Oklahoma Health Care Authority, Doula Services",
+      "hash": "1e709b70f3f5a3222e3fd71a35d6037e",
+      "textHash": "1e709b70f3f5a3222e3fd71a35d6037e",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://opb.georgia.gov/document/fiscal-notes-2026/lc-46-1042/download": {
+      "title": "Fiscal Note for House Bill LC 46 1042, January 2026",
+      "hash": "95c072240a12f291ae369d80e5b93c75",
+      "textHash": "73f0da9e341410cc50852c4d2f6ecaa8",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "This bill would create a pilot program to provide coverage for doula care for pregnant Medicaid recipients."
+      ]
+    },
+    "https://regs.health.ny.gov/content/section-5406-billing-medical-assistance": {
+      "title": "New York State, 18 NYCRR 540.6",
+      "hash": "cdd9b98cd0ce53221199cd62c14b55cc",
+      "textHash": "cdd9b98cd0ce53221199cd62c14b55cc",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://wapp.capitol.tn.gov/apps/BillInfo/Default.aspx?BillNumber=SB0044&GA=114": {
+      "title": "SB 44, 114th General Assembly",
+      "hash": "d65741fadd3f435b140a29ae469aa999",
+      "textHash": "d65741fadd3f435b140a29ae469aa999",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "to the list of services that may be provided as medical assistance under the TennCare program"
+      ]
+    },
+    "https://www.amerihealthcaritasde.com/content/dam/amerihealth-caritas/acde/pdf/provider/updates/2024/connections-newsletter-summer-2024.pdf.coredownload.inline.pdf": {
+      "title": "AmeriHealth Caritas Delaware, Connections provider newsletter, Summer 2024",
+      "hash": "cc6bca0c1869757aa2fe356b1a2ddc36",
+      "textHash": "c3841e98a346789afa57fdb07371efc5",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Incentive Payment $100 1 $100"
+      ]
+    },
+    "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets": {
+      "title": "Centers for Medicare & Medicaid Services, Place of Service Code Set",
+      "hash": "02641be27635d7ded7c38953d3585bd7",
+      "textHash": "02641be27635d7ded7c38953d3585bd7",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.ctdssmap.com/CTPortal/Information/Get-Download-File?Filename=pb2025_14.pdf&URI=Bulletins%2Fpb2025_14.pdf": {
+      "title": "Provider Bulletin 2025-14, New Coverage of Certified Doulas",
+      "hash": "18b49c6ea527755aa09c08a995664b7e",
+      "textHash": "a3aedb6f9565a43581daeef0d35045f0",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "four (4) total antepartum or postpartum visits"
+      ]
+    },
+    "https://www.delawarefirsthealth.com/providers/resources/doula-services.html": {
+      "title": "Delaware First Health, Doula Services",
+      "hash": "26a67421447fae13922209c3029309f2",
+      "textHash": "26a67421447fae13922209c3029309f2",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Max of three (3) prenatal visits up to 90 minutes"
+      ]
+    },
+    "https://www.dmas.virginia.gov/media/cptcodes/cptmedical3.csv": {
+      "title": "DMAS CPT procedure fee file, part 3 (the rows marked Doula)",
+      "hash": "278b4e2baf30d3c007d1c0f8af5f598c",
+      "textHash": "278b4e2baf30d3c007d1c0f8af5f598c",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "LABOR SUPPORT, VAGINAL BIRTH"
+      ]
+    },
+    "https://www.dmas.virginia.gov/media/cptcodes/cptmedical4.csv": {
+      "title": "DMAS CPT procedure fee file, part 4 (the rows marked Doula)",
+      "hash": "db3fe830b7aee4fc146ab7b7fd2f327a",
+      "textHash": "db3fe830b7aee4fc146ab7b7fd2f327a",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.ecfr.gov/current/title-42/section-447.10": {
+      "title": "Federal, 42 CFR 447.10",
+      "hash": "274a451f598f5f42c59acc65640a90a2",
+      "textHash": "274a451f598f5f42c59acc65640a90a2",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.ecfr.gov/current/title-42/section-447.15": {
+      "title": "Federal, 42 CFR 447.15",
+      "hash": "cf73d71362ba9180d181fe6eed280f9a",
+      "textHash": "cf73d71362ba9180d181fe6eed280f9a",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "accept, as payment in full, the amounts paid by the agency"
+      ]
+    },
+    "https://www.ecfr.gov/current/title-42/section-455.410": {
+      "title": "Federal, 42 CFR 455.410",
+      "hash": "1c8bfaffc1514b69f12f11af47669ac7",
+      "textHash": "1c8bfaffc1514b69f12f11af47669ac7",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*": {
+      "title": "eMedNY, HIPAA Support FAQs",
+      "hash": "7428b7156dd5121861ab8072226987a1",
+      "textHash": "7428b7156dd5121861ab8072226987a1",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Claims that were denied or rejected due to billing error should be corrected and rebilled as original claims.",
+        "The CLP segment contains 22 (Reversal) in CLP02"
+      ]
+    },
+    "https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf": {
+      "title": "eMedNY, Trading Partner Information Companion Guide",
+      "hash": "100d0b895dc94d0d683adfffcd5a6bab",
+      "textHash": "82b8736c558e0c958460a9ef8e62d1a9",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A.",
+        "A notarized Certification Statement must be submitted for each enrolled Provider ID and ETIN combination."
+      ]
+    },
+    "https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Transaction_Information_CAQH-CORE_CG_X12_version_5010.pdf": {
+      "title": "eMedNY, Transaction Information Companion Guide",
+      "hash": "f437277466a2bdd20a380c35b6271c2b",
+      "textHash": "f1794a3ff30a15b76deb1cef2d3c3892",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "NYSDOH expects to receive Date of Service (DoS)",
+        "the entity identified here is a Managed Care Plan",
+        "Eligibility requests for dates in subsequent months will not be allowed."
+      ]
+    },
+    "https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7001_Sub_Claims_Over_90_days_Old.pdf": {
+      "title": "eMedNY, Submitting Claims over 90 Days from Date of Service",
+      "hash": "682990a7081d5e7234cbe6892b94c1fc",
+      "textHash": "61f90568620c06043df3a525d78e047f",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.emedny.org/ProviderManuals/AllProviders/General_Billing_Guidelines_Professional.pdf": {
+      "title": "eMedNY, General Professional Billing Guidelines",
+      "hash": "98e0a7dd0af2110f9185b40a1a118c2d",
+      "textHash": "b4f82a0b3a393555dc6ceb7b06b344bf",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf": {
+      "title": "eMedNY, Guide to Timely Billing",
+      "hash": "ac915bce361ccd74eabfd46bb2ec53f3",
+      "textHash": "5f650ce2792dc0485d6e41f2f43dab52",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "It is the provider's responsibility to determine and report the appropriate delay reason code.",
+        "(date of the remittance)",
+        "Only previously paid claims can be adjusted",
+        "Only previously paid claims can be voided"
+      ]
+    },
+    "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf": {
+      "title": "eMedNY, FAQs on Delayed Claim Submission",
+      "hash": "9f8be85bfdae70c40132a33445b51b55",
+      "textHash": "5d4176e2bd8fb4350ce85be97bb84852",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Provider-initiated adjustments would use the most recent paid TCN number."
+      ]
+    },
+    "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf": {
+      "title": "eMedNY, Information for All Providers, General Billing",
+      "hash": "c58bec0181253395655616c45faed3de",
+      "textHash": "2caaedc9d509fa76314651404f025edc",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code.",
+        "It is the provider's responsibility to determine and report the appropriate delay reason code.",
+        "All claims must be finally submitted to the fiscal agent and be payable within two years from the date the care, services or supplies were furnished",
+        "it must be corrected and resubmitted within 60 days of the date of notification to the provider",
+        "Claims not correctly resubmitted within 60 days, or those continuing to not be payable after the second resubmission, are neither valid nor enforceable.",
+        "If a claim is returned to a provider due to data insufficiency or claiming errors (rejected or denied), it must be corrected and resubmitted within 60 days",
+        "The Department will only consider claims over two years old for payment if the provider can produce documentation verifying that the cause of the delay was the result of errors by the Department",
+        "within 60 days of the date on the remittance advice"
+      ]
+    },
+    "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf": {
+      "title": "eMedNY, Information for All Providers, General Policy",
+      "hash": "a42e69d4ab6a519473f2a7492857c82c",
+      "textHash": "3a1470cb953fd8cbe4213e9315d581fd",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "for six years following the date of payment"
+      ]
+    },
+    "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf": {
+      "title": "eMedNY, Managed Care Information",
+      "hash": "6b2449ef4374ce69cca01ca3f618c64f",
+      "textHash": "1308f3eae58ef9f39e0395543dc9813f",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf": {
+      "title": "eMedNY, Doula Services Policy Manual",
+      "hash": "1b0c29975e516b6f8d3a5a91d5f007b9",
+      "textHash": "c5a35dccbdcdbbb125466f5dd80a3850",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "The Medicaid-enrolled doula services provider may be reimbursed for up to eight perinatal visits and one labor and delivery encounter per pregnancy.",
+        "their eligibility for doula services will start over with the new pregnancy but unused perinatal visits from the prior pregnancy will not carry over",
+        "Each perinatal visit must be at least 30 minutes of direct interaction with the Medicaid member to be reimbursed.",
+        "Reimbursement is not available for doula service visits/appointments that are not kept.",
+        "Must be provided to the Medicaid member in-person except in extenuating circumstances, such as illness, emergency or precipitous birth, in which case the current telehealth policy will apply.",
+        "A licensed perinatal services provider must be in attendance for the doula to be reimbursed.",
+        "Group doula services or group classes",
+        "Medicaid reimbursement is available for doula services provided in the hospital, clinic, or community settings.",
+        "Can be administered in-person or via telehealth according to current Medicaid telehealth policy.",
+        "All doulas must be enrolled in Medicaid as a fee-for-service/billing provider to bill Medicaid for their services",
+        "affiliated with that group",
+        "The enrolled doula is the billing provider.",
+        "they are required to have rendered the service, certify as such, and utilize their individual provider number",
+        "An individual's Medicaid provider number may not be used to bill for services performed by other group members.",
+        "Members of the group will either be owners, members or managing employees.",
+        "Where a group provider number is used on the Medicaid claim, the individual provider of care must be identified.",
+        "A standing order for doula services has been issued as of June 10, 2024 by the New York State Commissioner of Health.",
+        "Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered.",
+        "The plan will reimburse no less than the FFS equivalent until 12 months after the end of the pregnancy",
+        "providers must contact the member's MMC plan for billing instructions that apply on and after April 1, 2025.",
+        "New York State Medicaid covers doula services for Medicaid fee-for-service (FFS) and Medicaid Managed Care (MMC) members",
+        "The doula, doula-only group, or multi-professional group is required to begin billing the MMC member's plan"
+      ]
+    },
+    "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf": {
+      "title": "eMedNY, Doula Services Professional Billing Guidelines",
+      "hash": "4be0526a35f501ab159e95045d18015a",
+      "textHash": "42d1562059d77130a6de26a1d19717a8",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "If the Procedure Code requires the addition of modifiers",
+        "Include ICD-10-CM diagnosis code Z32.2 or Z32.3 as appropriate.",
+        "Enter '1' as the number of units.",
+        "(E.g. 12 - patient's home)",
+        "Enter the date on which the service was rendered in the format MM/DD/YY.",
+        "The Amount Charged may not exceed the provider's customary charge for the procedure.",
+        "Providers of doula services are not required to bill other insurance or Medicare before Medicaid.",
+        "claims must be submitted within 90 days of the Date of Service unless acceptable circumstances for the delay can be documented."
+      ]
+    },
+    "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Fee_Schedule.xlsx": {
+      "title": "eMedNY, Doula fee schedule",
+      "hash": "692bcd403d5c6a574695e17724124a47",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.emedny.org/info/etin/": {
+      "title": "eMedNY, ETIN",
+      "hash": "f5cc7658139021da37add212d992d35e",
+      "textHash": "f5cc7658139021da37add212d992d35e",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "ETIN certifications need to be certified every year.",
+        "the new certification date will be 1 year from the date on the form",
+        "In order to have access to any electronic transaction with eMedNY, the ETIN has to be up to date and active.",
+        "any electronic transaction with eMedNY"
+      ]
+    },
+    "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-20250101.xlsx": {
+      "title": "Birth doula services fee schedule, effective January 1, 2025",
+      "hash": "5f04e19c0834fa259012e958dcdd4cc1",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-bg-20260701.pdf": {
+      "title": "Birth Doula Services Billing Guide, July 1, 2026",
+      "hash": "1594850127ca2b8aad1306106ee660e2",
+      "textHash": "3db510c85237195546277cc37bff1e5b",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "A maximum of 20 hours (80 units) is available across the prenatal and postpartum periods."
+      ]
+    },
+    "https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm": {
+      "title": "New York State Department of Health, Statewide Standing Order",
+      "hash": "e3318bfb3f0c908f54ab9db3569b4c3a",
+      "textHash": "e3318bfb3f0c908f54ab9db3569b4c3a",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "This non-patient-specific standing order shall remain in effect for one year."
+      ]
+    },
+    "https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm": {
+      "title": "New York State Department of Health, Doula provider manual",
+      "hash": "082e1e41d717bc31ec2ee05157d62c23",
+      "textHash": "082e1e41d717bc31ec2ee05157d62c23",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "The period of attendance at delivery is limited to the visit which results in the actual delivery of the infant.",
+        "MMC plans may require in-network Doulas to maintain medical records for ten years after the date of service"
+      ]
+    },
+    "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf": {
+      "title": "New York State Department of Health, Telehealth Policy Manual",
+      "hash": "1eaa2509bb8f32484d8b4b0142bb435d",
+      "textHash": "9d916089a6296470aeeb046dea372893",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "On professional claims, place of service (POS)",
+        "must be coded to document the location of the NYS Medicaid member during the telehealth visit.",
+        "95 and GT indicate audio-visual telehealth. Both modifiers are allowable per NYS Medicaid FFS guidance",
+        "All audio-only claims and encounters must include the",
+        "modifier unless modifiers are not allowable"
+      ]
+    },
+    "https://www.humana.com/medicaid/kentucky-medicaid/benefits/vab?p=1": {
+      "title": "Humana Healthy Horizons in Kentucky, 2026 extras",
+      "hash": "b9a961a9a45a16a8d8e03adc6fa53403",
+      "textHash": "b9a961a9a45a16a8d8e03adc6fa53403",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-504.3": {
+      "title": "New York State, 18 NYCRR 504.3",
+      "hash": "3c212cb37f890721da00a4fa9cabc3d1",
+      "textHash": "3c212cb37f890721da00a4fa9cabc3d1",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3": {
+      "title": "New York State, 18 NYCRR 517.3",
+      "hash": "ed25f733654bc90a598b307c2e816c28",
+      "textHash": "ed25f733654bc90a598b307c2e816c28",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "for a period of six years from the date the care, services or supplies were furnished or billed, whichever is later"
+      ]
+    },
+    "https://www.legis.iowa.gov/docs/publications/LGI/91/attachments/SF132.html": {
+      "title": "Senate File 132, 91st General Assembly",
+      "hash": "3ad2df49aa05d9fcab47b8a4140c8c04",
+      "textHash": "3ad2df49aa05d9fcab47b8a4140c8c04",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "MEDICAID REIMBURSEMENT FOR MATERNITY CARE",
+        "INCLUDING DOULA CARE."
+      ]
+    },
+    "https://www.maine.gov/dhhs/oms/providers/provider-bulletins/doula-services-kickoff-meeting-presented-materials-survey-2026-11-18": {
+      "title": "Doula Services: Kickoff Meeting Presented Materials & Survey, November 18, 2026",
+      "hash": "dbe833c58f234aa4ee39e03cc4a48ffe",
+      "textHash": "dbe833c58f234aa4ee39e03cc4a48ffe",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "kicked off a rate determination process for doula services"
+      ]
+    },
+    "https://www.medicaid.nv.gov/Downloads/provider/NV_BillingGuidelines_PT90.pdf": {
+      "title": "Provider Type 90 Billing Guide, Doula Services",
+      "hash": "6d7fe74e6e4faf4dfc5d72c2be074e6a",
+      "textHash": "1dcec26822f4681c45f18a43c033f1fb",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "These codes should be billed with the U1 modifier.",
+        "Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum"
+      ]
+    },
+    "https://www.medicaid.nv.gov/Downloads/provider/web_announcement_3007_20230213.pdf": {
+      "title": "Web Announcement 3007, Additional Doula Visits Allowed",
+      "hash": "88e419281f292b13d7d3ae1916b1ab83",
+      "textHash": "46e63e55e758b13bb45377c733cb9106",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.ncleg.gov/BillLookUp/2025/S463": {
+      "title": "Senate Bill 463, Medicaid Coverage for Doula Services, 2025-2026 Session",
+      "hash": "4e7843b36837ecbb32e436bdf0874796",
+      "textHash": "4e7843b36837ecbb32e436bdf0874796",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Ref To Com On Rules and Operations of the Senate on 3/25/2025"
+      ]
+    },
+    "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf": {
+      "title": "Newsletter Volume 31 No. 04, Coverage of Doula Services",
+      "hash": "36b65ae53b519e4a1418e8d3561afc1f",
+      "textHash": "ff63ea7d0c3c30506893520b11e95796",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.nucc.org/images/stories/CSV/nucc_taxonomy_261.csv": {
+      "title": "National Uniform Claim Committee, taxonomy code set",
+      "hash": "8be6b7bd4d3d0ebaf71602bbd0a1b966",
+      "textHash": "8be6b7bd4d3d0ebaf71602bbd0a1b966",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Nursing Service Related Providers"
+      ]
+    },
+    "https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf": {
+      "title": "Birth Doula Fee-for-Service (Open Card) Billing Guide, January 2025",
+      "hash": "351ad6126ae9fed0978fe6c1d244c665",
+      "textHash": "7be59bb2ab66996f2f0f59fbdc749157",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "T1033 HD Global doula benefit with support at delivery $1505.00",
+        "Bill once for each visit actually provided (up to two prenatal and two postpartum visits)."
+      ]
+    },
+    "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf": {
+      "title": "New York State Comptroller, audit 2024-S-34",
+      "hash": "1c006f14f3bc4e3bf964cb43ddc31955",
+      "textHash": "3691857632e6a4cbfa9456f299ce23bb",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "If the rendering provider's ETIN is present on the claim and passes the affiliation check, the billing provider's ETIN affiliation does not need to pass the check."
+      ]
+    },
+    "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/publications/documents/forms-and-pubs-omap/mab2024122309.pdf": {
+      "title": "Medical Assistance Bulletin 13-25-01 and others, Coverage of and Payment for Doula Services",
+      "hash": "ccf349345cf8941a8890cdbdc52ef398",
+      "textHash": "42a1d69308946bcba7beddb4a9af3a84",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "T1032 U7 Doula Services (Prenatal visit) $100.00 Combined limit of 12 visits per calendar"
+      ]
+    },
+    "https://www.revisor.mn.gov/statutes/cite/256B.758": {
+      "title": "Minnesota Statutes 2026, section 256B.758, Reimbursement for Doula Services",
+      "hash": "6c58e2ca0eefb05510d59dd3356e1a10",
+      "textHash": "6c58e2ca0eefb05510d59dd3356e1a10",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "$100 per prenatal or postpartum visit and $1,400 for attending and providing doula services at birth"
+      ]
+    },
+    "https://www.stedi.com/docs/healthcare/api-reference/post-create-professional-claim-json": {
+      "title": "Stedi, Create a professional claim",
+      "hash": "08fe847ed9796b1054ef5b9b5bb8f826",
+      "textHash": "08fe847ed9796b1054ef5b9b5bb8f826",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.stedi.com/docs/healthcare/check-claim-status": {
+      "title": "Stedi, Check claim status",
+      "hash": "ca8172810bb5e07656bc8fe649933e95",
+      "textHash": "ca8172810bb5e07656bc8fe649933e95",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Keep the date range to 30 days or less."
+      ]
+    },
+    "https://www.stedi.com/docs/healthcare/claim-responses-overview": {
+      "title": "Stedi, Claim responses",
+      "hash": "167b62eb5930e17844bee1236f1af812",
+      "textHash": "167b62eb5930e17844bee1236f1af812",
+      "changedOn": "2026-12-23",
+      "quotes": []
+    },
+    "https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes": {
+      "title": "Stedi, Service type codes",
+      "hash": "88d32adf7c2d769fc4d2b2184fa450e3",
+      "textHash": "88d32adf7c2d769fc4d2b2184fa450e3",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "These STCs are supported by all payers and are a good fall back when a payer doesn't support a more specific STC."
+      ]
+    },
+    "https://www.stedi.com/docs/healthcare/eligibility-troubleshooting": {
+      "title": "Stedi, Eligibility troubleshooting",
+      "hash": "9ac7dbd957d9f930f08b8f6551fa1f57",
+      "textHash": "9ac7dbd957d9f930f08b8f6551fa1f57",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Invalid/Missing Date-of-Birth",
+        "Invalid/Missing Subscriber/Insured ID",
+        "Subscriber/Insured Not Found",
+        "Unable to Respond at Current Time",
+        "There is a problem connecting with this payer.",
+        "This is typically a temporary issue with the payer's system",
+        "Date of Service Not Within Allowable Inquiry Period",
+        "The payer doesn't support the date(s) of service you provided.",
+        "is set to a valid value that matches the payer's records"
+      ]
+    },
+    "https://www.stedi.com/docs/healthcare/resubmit-cancel-claims": {
+      "title": "Stedi, Resubmit or cancel claims",
+      "hash": "5177d31b9418e6ba5760ebb79bef326b",
+      "textHash": "5177d31b9418e6ba5760ebb79bef326b",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Same PCN as original submission",
+        "Pre-adjudication (all payers)",
+        "Professional/Dental: 1 (Admit thru Discharge Claim)",
+        "Resubmission requirements can vary by payer. Always confirm this guidance with the payer's companion guide.",
+        "Use a new, unique PCN for adjudication non-Medicare resubmissions.",
+        "Keep it 17 characters or less.",
+        "The payer returns this value in related transactions, such as the 277CA claim acknowledgment and 835 Electronic Remittance Advice (ERA), so you can correlate responses with the original claim."
+      ]
+    },
+    "https://www.stedi.com/docs/healthcare/send-eligibility-checks": {
+      "title": "Stedi, Send eligibility checks",
+      "hash": "207674163d1744d2f750dacd18ce8cb7",
+      "textHash": "207674163d1744d2f750dacd18ce8cb7",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "When checking eligibility for today, omit the date properties to ensure consistent behavior across payers.",
+        "Payers aren't required to support dates outside these ranges."
+      ]
+    },
+    "https://www.stedi.com/docs/healthcare/submit-professional-claims": {
+      "title": "Stedi, Submit professional claims",
+      "hash": "57b2e9d351929882674ee18af107b01d",
+      "textHash": "57b2e9d351929882674ee18af107b01d",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "We strongly recommend it so you can match the 277CA and 835 ERA to the right line.",
+        "DMG02 (Subscriber Birth Date) and DMG03 (Subscriber Gender Code)"
+      ]
+    },
+    "https://www.wvlegislature.gov/Bill_Text_HTML/2026_SESSIONS/RS/bills/sb470%20intr.htm": {
+      "title": "Senate Bill 470, 2026 Regular Session, introduced",
+      "hash": "ab6eadedfd562a7726cfa756c2683707",
+      "textHash": "ab6eadedfd562a7726cfa756c2683707",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "File a state plan amendment to extend Medicaid coverage to include doula services."
+      ]
+    },
+    "https://x12.org/codes/claim-adjustment-reason-codes": {
+      "title": "X12, claim adjustment reason codes",
+      "hash": "653b2ced810184b0e433143206219628",
+      "textHash": "653b2ced810184b0e433143206219628",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Charge exceeds fee schedule/maximum allowable or contracted/legislated fee arrangement.",
+        "Diagnosis was invalid for the date(s) of service reported.",
+        "Procedure code was invalid on the date of service.",
+        "Procedure modifier was invalid on the date of service.",
+        "National Provider Identifier - Not matched.",
+        "The procedure code is inconsistent with the modifier used.",
+        "The procedure code/type of bill is inconsistent with the place of service.",
+        "The diagnosis is inconsistent with the procedure.",
+        "Claim/service lacks information or has submission/billing error(s).",
+        "Exact duplicate claim/service",
+        "This care may be covered by another payer per coordination of benefits.",
+        "Charges are covered under a capitation agreement/managed care plan.",
+        "Expenses incurred prior to coverage.",
+        "Expenses incurred after coverage terminated.",
+        "The time limit for filing has expired.",
+        "Patient cannot be identified as our insured.",
+        "These are non-covered services because this is not deemed a 'medical necessity' by the payer.",
+        "Non-covered charge(s).",
+        "The benefit for this service is included in the payment/allowance for another service/procedure that has already been adjudicated.",
+        "Claim/service not covered by this payer/contractor. You must send the claim/service to the correct payer/contractor.",
+        "Benefit maximum for this time period or occurrence has been reached.",
+        "Patient/Insured health identification number and name do not match.",
+        "Payment adjusted because the payer deems the information submitted does not support this many/frequency of services.",
+        "Payment is denied when performed/billed by this type of provider.",
+        "Patient has not met the required eligibility requirements.",
+        "The rendering provider is not eligible to perform the service billed.",
+        "This service/equipment/drug is not covered under the patient's current benefit plan",
+        "An attachment/other documentation is required to adjudicate this claim/service.",
+        "This provider was not certified/eligible to be paid for this procedure/service on this date of service."
+      ]
+    },
+    "https://x12.org/codes/claim-status-category-codes": {
+      "title": "X12, claim status category codes",
+      "hash": "31fb06a77a75049abfe96b6c3dc5741e",
+      "textHash": "31fb06a77a75049abfe96b6c3dc5741e",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Finalized/Denial-The claim/line has been denied",
+        "The claim/encounter has been rejected and has not been entered into the adjudication system.",
+        "The claim/encounter can not be found in the adjudication system.",
+        "Response not possible - error on submitted request data"
+      ]
+    },
+    "https://x12.org/codes/remittance-advice-remark-codes": {
+      "title": "X12, remittance advice remark codes",
+      "hash": "630344bb62fc5921596b7b535e2d9860",
+      "textHash": "630344bb62fc5921596b7b535e2d9860",
+      "changedOn": "2026-12-23",
+      "quotes": [
+        "Missing/incomplete/invalid procedure code(s).",
+        "Missing/incomplete/invalid diagnosis or condition.",
+        "Missing/incomplete/invalid/inappropriate place of service.",
+        "Your claim contains incomplete and/or invalid information, and no appeal rights are afforded because the claim is unprocessable. Please submit a new claim with the complete/correct information.",
+        "Service not payable with other service rendered on the same date.",
+        "Patient ineligible for this service.",
+        "Alert: You may not appeal this decision.",
+        "We do not offer coverage for this type of service or the patient is not enrolled in this portion of our benefit package.",
+        "Missing/incomplete/invalid billing provider/supplier primary identifier.",
+        "Missing/incomplete/invalid rendering provider primary identifier.",
+        "The number of Days or Units of Service exceeds our acceptable maximum.",
+        "Missing/incomplete/invalid patient identifier."
+      ]
+    }
+  }
+}
