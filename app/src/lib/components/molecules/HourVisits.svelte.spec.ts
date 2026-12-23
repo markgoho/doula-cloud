@@ -18,7 +18,7 @@ const visit = (visitId: string, overrides: Partial<HourVisit> = {}): HourVisit =
 const act = createRawSnippet<[HourVisit]>((row) => ({ render: () => `<button>Act on ${row().visitId}</button>` }));
 
 async function setup(visits: HourVisit[], hasAct = false) {
-	await render(HourVisits, { visits, noun: 'visits', act: hasAct ? act : undefined });
+	await render(HourVisits, { visits, act: hasAct ? act : undefined });
 }
 
 describe('HourVisits', () => {
@@ -34,7 +34,7 @@ describe('HourVisits', () => {
 		await setup(Array.from({ length: 14 }, (_, index) => visit(`v${index}`)));
 		expect(page.getByRole('listitem').elements()).toHaveLength(12);
 
-		await page.getByRole('button', { name: 'Show all 14 visits' }).click();
+		await page.getByRole('button', { name: 'Show all 14 Visits' }).click();
 
 		await expect.element(page.getByRole('listitem').nth(12)).toHaveFocus();
 		expect(page.getByRole('listitem').elements()).toHaveLength(14);

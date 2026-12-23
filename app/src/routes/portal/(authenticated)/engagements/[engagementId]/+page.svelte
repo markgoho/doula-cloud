@@ -52,11 +52,11 @@
 		doulasHeading,
 		lastSaid,
 		nextVisit,
-		otherVisits,
+		visitRows,
 		visitWhen,
-		whatNeedsYou
+		whatNeedsYou,
+		withUsedAsPast
 	} from '#lib/yourCare.js';
-	import { formatPortalVisit, formatScheduledVisit } from '#lib/dates.js';
 	import {
 		RequestMovedOn,
 		askedWhen,
@@ -80,7 +80,6 @@
 	import ActivityLog from '#lib/components/molecules/ActivityLog.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import HourCards from '#lib/components/molecules/HourCards.svelte';
-	import HourVisits from '#lib/components/molecules/HourVisits.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
@@ -246,8 +245,13 @@
 	});
 
 	const zone = $derived(page.data.practiceTimezone as string);
-	const next = $derived(nextVisit(visits.items));
-	const later = $derived(otherVisits(visits.items));
+	const hoursRead = $derived(care.value?.hours);
+	const hoursError = $derived(hoursRead && 'error' in hoursRead ? hoursRead.error : '');
+	const hours = $derived(hoursRead && 'balances' in hoursRead && hoursRead.balances.length > 0 ? hoursRead : undefined);
+	const usedVisits = $derived(hours?.visits ?? []);
+	const knownVisits = $derived(withUsedAsPast(visits.items, usedVisits));
+	const next = $derived(nextVisit(knownVisits));
+	const later = $derived(visitRows(knownVisits, usedVisits, visits.hasMore, zone));
 	const contact = $derived(contactOf(next, detail?.lastMessage, page.data.practiceName ?? '', zone, new Date(), access?.id));
 	const doulas = $derived(detail?.doulas ?? []);
 
@@ -307,10 +311,6 @@
 	const shownList = $derived(
 		visitList && 'items' in visitList && (visitList.canAdd || visitList.items.length > 0) ? visitList : undefined
 	);
-
-	const hoursRead = $derived(care.value?.hours);
-	const hoursError = $derived(hoursRead && 'error' in hoursRead ? hoursRead.error : '');
-	const hours = $derived(hoursRead && 'balances' in hoursRead && hoursRead.balances.length > 0 ? hoursRead : undefined);
 
 	async function rereadList() {
 		const read = await readVisitList(page.params.engagementId!);
@@ -517,24 +517,6 @@
 					{/if}
 					{#if hours}
 						<HourCards balances={hours.balances} boughtWord={access ? 'in all' : 'in your contract'} leftWord={hours.ended ? 'unused' : 'left'} />
-						{#if hours.visits.length > 0}
-							<div class="used">
-								<Heading level={3} text="Visits that used them" />
-								<HourVisits
-									noun="visits"
-									visits={hours.visits.map((visit) => ({
-										visitId: visit.visitId,
-										minutes: visit.minutes,
-										kind: visit.kind,
-										when: visit.at && formatScheduledVisit(visit.at, zone),
-										at: visit.at,
-										name: visit.doulaName,
-										personId: visit.doulaName,
-										pictureOf: visit.doulaPicture
-									}))}
-								/>
-							</div>
-						{/if}
 					{/if}
 				</section>
 			{/if}
@@ -589,15 +571,11 @@
 					<ul class="visits">
 						{#each later as visit (visit.visitId)}
 							<li>
-								<Avatar
-								
-								
-									personId={visit.doulaName || undefined}
-									pictureOf={visit.doulaPicture}
-								/>
+								<Avatar personId={visit.doulaName || undefined} pictureOf={visit.doulaPicture} />
 								<span class="visit-when">
-									<time datetime={visit.scheduledAt}>{formatPortalVisit(visit, visit.hasHappened, zone)}</time>
-									<span class="visit-who">{visit.doulaName || 'To be confirmed'}</span>
+									{#if visit.length}<strong>{visit.length}</strong>{/if}
+									<span class:quiet={visit.length}>{#if visit.at}<time datetime={visit.at}>{visit.when}</time>{:else}{visit.when}{/if}</span>
+									<span class="quiet">{visit.doulaName || 'To be confirmed'}</span>
 								</span>
 							</li>
 						{/each}
@@ -735,13 +713,6 @@
 			background-color: var(--color-surface-container);
 		}
 
-		.used {
-			display: flex;
-			flex-direction: column;
-			gap: var(--space-4);
-			margin-block-start: var(--space-3);
-		}
-
 		.kept {
 			padding: var(--space-5);
 			border-radius: var(--radius-card);
@@ -868,7 +839,7 @@
 			overflow-wrap: anywhere;
 		}
 
-		.visit-who {
+		.quiet {
 			color: var(--color-on-surface-variant);
 		}
 	}

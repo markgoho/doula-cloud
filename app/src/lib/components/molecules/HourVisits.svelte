@@ -12,14 +12,10 @@
 	 */
 	interface Properties {
 		visits: readonly HourVisit[];
-		/**
-		"Visits" for Staff, "visits" for a Client.
-		*/
-		noun: 'Visits' | 'visits';
 		act?: Snippet<[HourVisit]>;
 	}
 
-	let { visits, noun, act }: Properties = $props();
+	let { visits, act }: Properties = $props();
 
 	const FIRST = 12;
 	const instanceId = $props.id();
@@ -50,7 +46,7 @@
 		{/each}
 	</ul>
 	{#if shown.length < visits.length}
-		<div><Button label="Show all {visits.length} {noun}" variant="secondary" onClick={showAll} /></div>
+		<div><Button label="Show all {visits.length} Visits" variant="secondary" onClick={showAll} /></div>
 	{/if}
 </div>
 

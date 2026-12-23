@@ -63,7 +63,7 @@ describe('the Hours pane', () => {
 		const { changed, now } = await setup();
 		now.stored = { ...hours, missing: hours.missing.slice(1) };
 
-		await field().fill('480');
+		await field().fill('8');
 		await button(/^Save the length, Tue Mar 9/).first().click();
 
 		await expect.element(page.getByRole('status').filter({ hasText: 'Length saved: 8 hours' })).toBeVisible();
@@ -72,13 +72,13 @@ describe('the Hours pane', () => {
 		expect(page.getByText('No length recorded').elements()).toHaveLength(1);
 	});
 
-	it('refuses minutes that are not a whole number, with focus on the field', async () => {
+	it('refuses hours that are not to the quarter, with focus on the field', async () => {
 		await setup();
 
-		await field().fill('eight');
+		await field().fill('2.1');
 		await button(/^Save the length/).first().click();
 
-		await expect.element(page.getByText('Enter the minutes as a whole number from 1 to 4320')).toBeVisible();
+		await expect.element(page.getByText('Enter the hours, to the nearest quarter of an hour, up to 72')).toBeVisible();
 		await expect.element(field()).toHaveFocus();
 		expect(sent().filter(([method]) => method === 'PATCH')).toHaveLength(0);
 	});

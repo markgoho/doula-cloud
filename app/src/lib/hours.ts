@@ -4,7 +4,7 @@ import type { EngagementReference } from './engagementDetail.js';
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
 import { rememberPortalPictures } from './personPictures.svelte.js';
-import { hoursWords } from './rates.js';
+import { hoursToMinutes, hoursWords } from './rates.js';
 
 export type HoursBalance = CarehoursBalance;
 export type HoursKind = CarehoursKind;
@@ -48,6 +48,17 @@ export async function loadPortalHours(fetcher: Fetcher, engagementId: string): P
 }
 
 const MINUTES_IN_AN_HOUR = 60;
+const LONGEST_VISIT_MINUTES = 72 * MINUTES_IN_AN_HOUR;
+
+export const VISIT_HOURS_ERROR = 'Enter the hours, to the nearest quarter of an hour, up to 72';
+
+/**
+A Visit's length typed in hours as minutes, or undefined where the BFF would refuse it.
+*/
+export function visitHoursToMinutes(typed: string): number | undefined {
+	const minutes = hoursToMinutes(typed);
+	return minutes !== undefined && minutes <= LONGEST_VISIT_MINUTES ? minutes : undefined;
+}
 
 /**
 A length as a person says it: "9.5 hours", and under an hour "40 minutes".

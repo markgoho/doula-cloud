@@ -1,13 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
-import { balanceLine, balanceWords, hoursKindLabel, lengthWords, loadHours, loadPortalHours, saveVisitHoursKind, usedWords, type HoursBalance } from './hours.js';
+import { balanceLine, balanceWords, hoursKindLabel, lengthWords, loadHours, loadPortalHours, saveVisitHoursKind, usedWords, type HoursBalance, visitHoursToMinutes } from './hours.js';
 import { pictureAddress } from './personPictures.svelte.js';
 import { jsonResponse } from './testResponse.js';
 
 const reference = { practiceId: 'practice-1', engagementId: 'engagement-1' };
 const left: HoursBalance = { kind: 'any', boughtMinutes: 1200, usedMinutes: 630, leftMinutes: 570, overMinutes: 0 };
 const over: HoursBalance = { kind: 'overnight', boughtMinutes: 1440, usedMinutes: 1560, leftMinutes: 0, overMinutes: 120 };
+
+describe('visitHoursToMinutes', () => {
+	it.each([
+		['8', 480],
+		['3.5', 210],
+		['0.25', 15],
+		['72', 4320],
+		['72.25', undefined],
+		['2.1', undefined],
+		['0', undefined],
+		['', undefined],
+		['eight', undefined]
+	])('reads %j as %s', (typed, minutes) => {
+		expect(visitHoursToMinutes(typed)).toBe(minutes);
+	});
+});
 
 describe('the words for hours', () => {
 	it.each([

@@ -26,11 +26,11 @@
 
 	<section>
 		<h2>Three Visits</h2>
-		<HourVisits visits={few} noun="Visits" />
+		<HourVisits visits={few} />
 	</section>
 
 	<section>
 		<h2>Thirty Visits</h2>
-		<HourVisits visits={many} noun="visits" />
+		<HourVisits visits={many} />
 	</section>
 </stack-l>

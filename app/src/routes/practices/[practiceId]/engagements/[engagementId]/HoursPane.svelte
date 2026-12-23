@@ -136,7 +136,7 @@
 
 			<stack-l space="var(--space-4)">
 				<Heading level={3} text="Visits that used hours" />
-				<HourVisits visits={rows} noun="Visits" act={hours.tellsOvernight && !isClientErased && !section.read.isOutOfDate ? kindMenu : undefined} />
+				<HourVisits visits={rows} act={hours.tellsOvernight && !isClientErased && !section.read.isOutOfDate ? kindMenu : undefined} />
 			</stack-l>
 		{/if}
 	</stack-l>

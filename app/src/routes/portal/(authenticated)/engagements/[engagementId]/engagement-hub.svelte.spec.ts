@@ -726,15 +726,17 @@ async function setupHours(answer: () => Response, variant: Partial<typeof asShar
 }
 
 describe('the hub\'s hours (#4283)', () => {
-	it('shows the Client hours left, hours over and the visits that used them', async () => {
+	it('shows the Client hours left and over, and each visit once, with the hours it used', async () => {
 		await setupHub();
 
 		await expect.element(page.getByRole('heading', { name: 'Your hours' })).toBeVisible();
 		await expect.element(page.getByText('9.5 hours left')).toBeVisible();
 		await expect.element(page.getByText('2 hours over')).toBeVisible();
 		await expect.element(page.getByText('20 hours in your contract')).toBeVisible();
-		await expect.element(page.getByText('26 hours overnight')).toBeVisible();
-		await expect.element(page.getByText('No date')).toBeVisible();
+		const rows = page.getByRole('listitem').filter({ hasText: /Aug 18, 2026|No date/ });
+		await expect.element(rows.nth(0)).toHaveTextContent('26 hours overnight Aug 18, 2026 Priya Raman');
+		await expect.element(rows.nth(1)).toHaveTextContent('10.5 hours No date Marguerite Ashworth-Delacroix-Whitfield');
+		expect(rows.elements()).toHaveLength(2);
 	});
 
 	it('shows a person the care is shared with the same hours, as the Client\'s and not theirs', async () => {
@@ -742,13 +744,14 @@ describe('the hub\'s hours (#4283)', () => {
 
 		await expect.element(page.getByRole('heading', { name: 'Hours', exact: true })).toBeVisible();
 		await expect.element(page.getByText('20 hours in all')).toBeVisible();
+		await expect.element(page.getByText('26 hours overnight')).toBeVisible();
 	});
 
-	it('says unused once care has ended, and no list where no visit used any', async () => {
+	it('says unused once care has ended, and a visit that used no hours as before', async () => {
 		await setupHours(() => jsonResponse({ ...hours, balances: hours.balances.slice(0, 1), ended: true, visits: [] }));
 
 		await expect.element(page.getByText('9.5 hours unused')).toBeVisible();
-		expect(page.getByRole('heading', { name: 'Visits that used them' }).elements()).toHaveLength(0);
+		await expect.element(page.getByRole('listitem').filter({ hasText: 'Aug 18, 2026' })).toHaveTextContent(/^\s*Aug 18, 2026 Priya Raman$/);
 	});
 
 	it('says the hours could not be read, and keeps the rest', async () => {

@@ -92,7 +92,7 @@ The Engagement shows the hours unused, what they are worth, what was paid and an
 
 - The BFF leaves the money out of a contractor's answer, as ADR-0008 has it.
 - A person the Client shares care with ([ADR-0083](0083-a-client-gives-one-other-person-their-own-way-into-the-portal.md)) sees the Visits, so they see the hours. Neither portal reader is sent a worth.
-- **The portal never says "postpartum".** The section is "Your hours". A Visit's type is still Staff-only, and after a loss that word is the wrong one.
+- **The portal never says "postpartum".** The section is "Your hours". Under it are only the hours: each Visit is listed once, in the list of visits, and one that used hours says how many. A Visit's type is still Staff-only, and after a loss that word is the wrong one.
 
 ### What comes next reads the same place
 

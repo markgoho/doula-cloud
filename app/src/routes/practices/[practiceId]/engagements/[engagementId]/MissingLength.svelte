@@ -4,9 +4,8 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import { formatPlannedVisit } from '#lib/dates.js';
-	import { DURATION_MINUTES_ERROR, parseDurationMinutes } from '#lib/engagementDetail.js';
 	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
-	import type { EngagementHours } from '#lib/hours.js';
+	import { VISIT_HOURS_ERROR, visitHoursToMinutes, type EngagementHours } from '#lib/hours.js';
 
 	interface Properties {
 		visit: EngagementHours['missing'][number];
@@ -25,8 +24,8 @@
 	async function record(event: SubmitEvent) {
 		event.preventDefault();
 		await submission.run(async (): Promise<FormError[] | void> => {
-			const { minutes } = parseDurationMinutes(typed);
-			if (minutes === undefined) return [{ message: DURATION_MINUTES_ERROR }];
+			const minutes = visitHoursToMinutes(typed);
+			if (minutes === undefined) return [{ message: VISIT_HOURS_ERROR }];
 			await onRecord(visit.visitId, minutes);
 		}, orThrownMessage);
 		if (submission.errors.length > 0) document.querySelector<HTMLElement>(`#${CSS.escape(`length-${visit.visitId}`)}`)?.focus();
@@ -38,7 +37,7 @@
 	<form onsubmit={record} novalidate>
 		<LabeledField id="length-{visit.visitId}" label="How long it lasted" error={submission.errors[0]?.message} width={4}>
 			{#snippet children({ id, describedBy, invalid, width })}
-				<TextInput {id} {describedBy} {invalid} {width} inputmode="numeric" suffix="minutes" value={typed} onInput={(value) => (typed = value)} />
+				<TextInput {id} {describedBy} {invalid} {width} inputmode="decimal" suffix="hours" value={typed} onInput={(value) => (typed = value)} />
 			{/snippet}
 		</LabeledField>
 		<Button label="Save" ariaLabel="Save the length, {when}" type="submit" loading={submission.isSubmitting} />

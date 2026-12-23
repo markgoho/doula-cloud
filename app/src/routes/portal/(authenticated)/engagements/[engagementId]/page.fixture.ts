@@ -165,7 +165,7 @@ export const visitList = {
 };
 
 /*
- * #4283: two balances, one over; the Visits that used them, one with no date.
+ * #4283: two balances, one over; the Visits that used them, one in the list above and one with no date.
  */
 export const hours: PortalHours = {
 	balances: [
@@ -174,8 +174,8 @@ export const hours: PortalHours = {
 	],
 	ended: false,
 	visits: [
-		{ visitId: 'visit-8', at: '2027-02-19T03:00:00Z', minutes: 1560, kind: 'overnight', doulaName: 'Marguerite Ashworth-Delacroix-Whitfield' },
-		{ visitId: 'visit-7', minutes: 630, kind: 'daytime', doulaName: 'Priya Raman' }
+		{ visitId: 'visit-past', at: '2026-08-18T14:30:00Z', minutes: 1560, kind: 'overnight', doulaName: 'Priya Raman' },
+		{ visitId: 'visit-7', minutes: 630, kind: 'daytime', doulaName: 'Marguerite Ashworth-Delacroix-Whitfield' }
 	]
 };
 
