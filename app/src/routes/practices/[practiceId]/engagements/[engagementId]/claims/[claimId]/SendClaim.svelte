@@ -11,7 +11,7 @@
 	import DelayReason, { NONE_FITS } from './DelayReason.svelte';
 	import MailClaim from './MailClaim.svelte';
 	import ReviewCause from './ReviewCause.svelte';
-	import { recordMailing, sendClaim, type ClaimDraft, type ClaimLateReason, type ClaimReference, type ClaimResult } from '../claim.js';
+	import { arrivalWords, recordMailing, sendClaim, type ClaimDraft, type ClaimLateReason, type ClaimReference, type ClaimResult } from '../claim.js';
 
 	interface Properties {
 		claim: ClaimDraft;
@@ -148,7 +148,7 @@
 {/snippet}
 
 {#snippet mailing(reason: ClaimLateReason)}
-	<MailClaim {claim} {reason} countsFrom={reason.dateLabel ?? causeDateLabel ?? 'Date of the cause'} isRecording={isSending} onRecord={record} />
+	<MailClaim {claim} {reason} arrives={arrivalWords(reason.days, reason.dateLabel ?? causeDateLabel ?? 'Date of the cause', delayEnded)} isRecording={isSending} onRecord={record} />
 {/snippet}
 
 <section class="send" aria-labelledby="send-claim"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->

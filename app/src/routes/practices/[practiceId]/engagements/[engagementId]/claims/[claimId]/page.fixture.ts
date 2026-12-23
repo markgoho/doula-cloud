@@ -377,7 +377,7 @@ export const lateDraft: ClaimDraft = {
 export const mailed: ClaimDraft = {
 	...withPayer,
 	submission: { status: 'sent', requestedAt: '2027-06-12T16:00:00Z', requestedByName: longDoula, mailedOn: '2027-06-09', recordedOn: '2027-06-12', delayReason: 'A court case', canSendAgain: false },
-	claimStatus: { ...withPayer.claimStatus, since: 'Jun 9, 2027', reason: 'You mailed this Claim, and the payer has not answered it yet.' }
+	claimStatus: { ...withPayer.claimStatus, since: 'Jun 9, 2027', reason: 'Mailed. No answer from the payer yet.' }
 };
 
 const reviewReasons = lateDraft.late?.reasons

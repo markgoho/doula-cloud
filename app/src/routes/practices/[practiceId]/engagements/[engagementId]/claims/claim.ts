@@ -3,6 +3,8 @@ import { refusalError } from '#lib/formErrors.js';
 import { isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, type RoleSession } from '#lib/roles.js';
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import { formatCalendarDay } from '#lib/dates.js';
+import { addDays } from '#lib/dayRange.js';
+import { joinCalendarDay, type DateParts } from '#lib/intakeDate.js';
 import { formatMoney } from '#lib/money.js';
 import { readRoute, routePath, routeRequest, type RouteParameters } from '#lib/bffRoute.js';
 import type {
@@ -228,9 +230,17 @@ export function delayDaysWords({ days, dateLabel, answeredOn, onPaper }: ClaimLa
 }
 
 /**
+When a mailed Claim has to reach the payer: the day itself once the date it counts from is known.
+*/
+export function arrivalWords(days: number, countsFrom: string, from: DateParts): string {
+	const day = joinCalendarDay(from, countsFrom);
+	return day.ok && day.value !== '' ? `By ${formatCalendarDay(addDays(day.value, days))}` : `Within ${days} days of the ${inSentence(countsFrom)}`;
+}
+
+/**
 What goes in the envelope with a late Claim its payer takes only on paper, in the order it is packed.
 */
-export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper, reason: ClaimLateReason, countsFrom: string): { label: string; value: string }[] {
+export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper, reason: ClaimLateReason, arrives: string): { label: string; value: string }[] {
 	return [
 		{ label: 'Claim form, on top', value: `${paper.form}, signed` },
 		{ label: 'Order the form from', value: paper.orderFrom },
@@ -239,7 +249,7 @@ export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper,
 		{ label: 'Cover form, behind it', value: `${paper.cover}, box ${reason.code} only` },
 		...(reason.numberLabel ? [{ label: reason.numberLabel, value: reason.number ?? "On the payer's remittance" }] : []),
 		...(reason.attach ? [{ label: 'Proof, last', value: reason.show }] : []),
-		{ label: 'Must arrive', value: `Within ${reason.days} days of the ${inSentence(countsFrom)}` },
+		{ label: 'Must arrive', value: arrives },
 		...paper.mailTo.map((address, index) => ({ label: index === 0 ? 'Mail to' : 'Or mail to', value: address }))
 	];
 }

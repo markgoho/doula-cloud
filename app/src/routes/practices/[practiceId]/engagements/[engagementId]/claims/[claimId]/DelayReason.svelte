@@ -64,7 +64,7 @@
 	{#if late.reasons.length > 0}
 		<RadioGroup
 			name="delay-reason"
-			legend="Why is this Claim late?"
+			legend={late.forReview ? 'Delay reason on this Claim' : 'Why is this Claim late?'}
 			hint="Keep the proof on file for {late.recordsYears} years"
 			{options}
 			value={chosen}

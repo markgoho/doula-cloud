@@ -48,12 +48,11 @@
 		if (!review && standing.state !== 'cannot_send_again') return [];
 		if (!review) return [{ label: 'Review or appeal', value: 'None on record' }];
 		return [
+			...(review.requestBy ? [{ label: 'Ask by', value: formatCalendarDay(review.requestBy) }] : []),
 			{ label: 'Review', value: review.name },
 			{ label: 'For', value: review.for },
 			{ label: 'Needs', value: review.needs },
-			review.requestBy
-				? { label: 'Ask by', value: formatCalendarDay(review.requestBy) }
-				: { label: 'Time to ask', value: `${review.days} days from the date of that denial` },
+			...(review.requestBy ? [] : [{ label: 'Time to ask', value: `${review.days} days from the date of that denial` }]),
 			...review.sendTo.map((address, index) => ({ label: index === 0 ? 'Send to' : 'Or', value: address }))
 		];
 	});

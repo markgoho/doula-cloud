@@ -411,6 +411,11 @@ describe('The Claim draft screen (#3473)', () => {
 			await expect.element(page.getByText('Within 60 days of the date of the cause')).toBeVisible();
 			await page.getByRole('radio', { name: 'A court order to pay' }).click();
 			await expect.element(page.getByText('Within 60 days of the date of the court order')).toBeVisible();
+			const on = page.getByRole('group', { name: 'Date of the court order' });
+			await on.getByLabelText('Month').fill('2');
+			await on.getByLabelText('Day').fill('1');
+			await on.getByLabelText('Year').fill('2029');
+			await expect.element(page.getByText('By Apr 2, 2029')).toBeVisible();
 		});
 
 		it("gives the payer's number for the Claim withdrawn, or where it is, and the one a correction replaces", async () => {

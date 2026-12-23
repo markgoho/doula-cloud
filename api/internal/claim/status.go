@@ -457,7 +457,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		st.Reason = "The payer has the Claim and has not denied it yet. The review needs that denial."
 	}
 	if sub.MailedOn != "" {
-		st.Since, st.Reason = prettyDate(sub.MailedOn), "You mailed this Claim, and the payer has not answered it yet."
+		st.Since, st.Reason = prettyDate(sub.MailedOn), "Mailed. No answer from the payer yet."
 	}
 	if asked {
 		st.Reason = last.words(in.zone)
