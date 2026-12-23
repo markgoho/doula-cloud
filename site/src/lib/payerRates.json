@@ -928,7 +928,7 @@
       "lateReview": {"name": "Two Year Claim Review", "for": "A delay caused by an error of the Department of Health, a local district or another state agent, or a court order to pay", "needs": "The payer's denial of the Claim as over two years old, and proof of the error or the order", "days": 60, "sendTo": ["New York State Department of Health, Two Year Claim Review, 1 Commerce Plaza, Room 1206, Albany, NY 12260", "Fax 518-473-6708", "pend@health.ny.gov"], "source": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf"},
       "afterDenial": {"send": "original", "source": "https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*"},
       "retention": {"years": 6, "from": [{"event": "service", "source": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3"}, {"event": "billed", "source": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3"}, {"event": "payment", "source": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf"}]},
-      "standingOrder": {"from": "2024-06-10", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
+      "standingOrders": [{"from": "2024-06-10", "to": "2026-06-09", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"}, {"from": "2026-06-10", "to": "2027-06-09", "source": "https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm"}],
       "billingProvider": {"groupAffiliation": true, "individualOwnServicesOnly": true, "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "certificationStatement": {"source": "https://www.emedny.org/info/etin/", "group": {"source": "https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf"}, "serviceDate": {"source": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf"}, "eligibility": {"source": "https://www.emedny.org/info/etin/"}},
       "placesOfService": [
@@ -971,6 +971,7 @@
       "claimSources": [
         {"url": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf", "title": "Doula Services Professional Billing Guidelines, Field 24B", "checked": "2026-12-22"},
         {"url": "https://www.health.ny.gov/health_care/medicaid/redesign/telehealth/docs/provider_manual.pdf", "title": "NYS Medicaid FFS Telehealth Policy Manual, July 2026, sections 4.2, 9.2, 9.3 and 9.6", "checked": "2026-12-22"},
+        {"url": "https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm", "title": "Statewide Standing Order, effective June 10, 2026", "checked": "2026-12-23"},
         {"url": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets", "title": "CMS Place of Service Code Set", "checked": "2026-12-22"},
         {"url": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf", "title": "Doula Services Policy Manual", "checked": "2026-12-15"},
         {"url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Billing.pdf", "title": "Information for All Providers, General Billing", "checked": "2026-12-22"},

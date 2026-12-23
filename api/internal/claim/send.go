@@ -302,7 +302,7 @@ func freeze(ctx context.Context, c staffauth.Call, view View) error {
 			}
 		}
 	}
-	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines)[0])
+	basis, source := recommendationRelied(view.Lines[0].PayerID, serviceDates(view.Lines))
 	_, err := c.Tx.ExecContext(ctx,
 		`UPDATE claim_versions SET status = 'frozen', frozen_at = $1, frozen_by = $2, recommendation_basis = $4, recommendation_source = $5
 		  WHERE id = $3 AND status = 'draft'`,
@@ -311,15 +311,22 @@ func freeze(ctx context.Context, c staffauth.Call, view View) error {
 }
 
 // recommendationRelied is the recommendation the Claim rests on, recorded on
-// the version when it freezes: the payer's statewide standing order where one
-// covers the first date of service, nothing where none does.
-func recommendationRelied(payerID, firstServiceDate string) (basis, source *string) {
-	payer, ok := payerrates.Must().Payer(payerID)
-	if !ok || !payer.StandingOrderOn(firstServiceDate) {
-		return nil, nil
+// the version when it freezes: the payer's statewide standing orders where one
+// covers every date of service, nothing where a date has none.
+func recommendationRelied(payerID string, dates []string) (basis, source *string) {
+	payer, _ := payerrates.Must().Payer(payerID)
+	var pages []string
+	for _, date := range dates {
+		order, ok := payer.StandingOrderOn(date)
+		if !ok {
+			return nil, nil
+		}
+		if !slices.Contains(pages, order.Source) {
+			pages = append(pages, order.Source)
+		}
 	}
-	basisValue := "standing_order"
-	return &basisValue, &payer.StandingOrder.Source
+	basisValue, named := "standing_order", strings.Join(pages, ", ")
+	return &basisValue, &named
 }
 
 func queueSubmission(ctx context.Context, c staffauth.Call, view View, override *overrideRecord, late *delay) error {

@@ -478,7 +478,7 @@ func TestDraft_ThePayerGoneFromTheDateIsNamed(t *testing.T) {
 func TestDraft_ARateNotInTheFileForTheDateIsNamed(t *testing.T) {
 	e := newEnv(t)
 	e.Exec(`UPDATE payer_periods SET effective_from = '2023-01-01' WHERE engagement_id = $1`, e.Engagement.ID)
-	e.wantCodes(e.draft(e.visit("2023-06-01", 45)), claim.CodeNoRate, "doula_not_started", codeStatementGap, codeGroupGap)
+	e.wantCodes(e.draft(e.visit("2023-06-01", 45)), claim.CodeNoRate, claim.CodeRecommendationNeeded, "doula_not_started", codeStatementGap, codeGroupGap)
 }
 
 func TestDraft_AManagedCarePlanWarnsItsRateIsNotPublishedAndShowsNoDeadline(t *testing.T) {

@@ -89,7 +89,9 @@ type Payer struct {
 	LateClaims    *LateClaims    `json:"lateClaims,omitempty"`
 	LateReview    *LateReview    `json:"lateReview,omitempty"`
 	Retention     *Retention     `json:"retention,omitempty"`
-	StandingOrder *StandingOrder `json:"standingOrder,omitempty"`
+	// StandingOrders are the statewide orders that stand in for a written
+	// recommendation, oldest first. A renewal is a new one.
+	StandingOrders []StandingOrder `json:"standingOrders,omitempty"`
 	// BillingProvider is what the payer asks of whoever bills for a doula.
 	BillingProvider *BillingProvider `json:"billingProvider,omitempty"`
 	// CertificationStatement is set on a payer that takes a transaction only
