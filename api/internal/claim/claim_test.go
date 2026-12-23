@@ -6,6 +6,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -73,10 +74,18 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	return newEnvAs(t, []fixture.StaffOption{fixture.Owner(), fixture.Doula(), fixture.StaffName(doulaName)}, opts...)
 }
 
+// running is the tests already parallel: a test may want two Practices.
+var running sync.Map
+
 // newEnvAs is newEnv with a different Staff member at the screen. An Owner
-// who is not her accepts the agreement.
+// who is not her accepts the agreement. The test then runs beside the others:
+// each has its own database, and one after another they pass go test's
+// 10-minute limit on a CI runner.
 func newEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.SceneOption) *env {
 	t.Helper()
+	if _, again := running.LoadOrStore(t, true); !again {
+		t.Parallel()
+	}
 	fake := clearinghouse.NewFake()
 	registry := clearinghouse.NewRegistry()
 	off := &atomic.Bool{}
