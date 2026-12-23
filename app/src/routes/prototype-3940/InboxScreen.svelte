@@ -57,6 +57,7 @@
 <ListPage title="Your offers" {content} />
 
 <style>
+	/* jscpd:ignore-start -- a prototype copies the shipped look, and never merges. */
 	/* tokens:ignore -- a prototype's own size, on a branch that never merges. */
 	ul {
 		display: grid;
@@ -92,4 +93,5 @@
 		font-size: var(--text-subheading-size);
 		font-weight: var(--font-weight-semibold);
 	}
+	/* jscpd:ignore-end */
 </style>

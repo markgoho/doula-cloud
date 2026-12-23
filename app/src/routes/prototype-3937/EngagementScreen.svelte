@@ -137,6 +137,7 @@
 {#snippet hours()}
 	<HoursPane
 		{walk}
+		canAdd={!isBirth}
 		{visits}
 		{buckets}
 		boughtWord={isBirth ? 'included' : 'bought'}

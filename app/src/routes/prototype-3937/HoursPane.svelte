@@ -22,12 +22,13 @@
 		boughtWord?: string;
 		hasKinds: boolean;
 		opensAdding?: boolean;
+		canAdd?: boolean;
 		/**
 		Care has ended: what each unused hour was sold for is said, and nothing is done about it.
 		*/
 		unusedCents?: number;
 	}
-	let { walk, visits, buckets, boughtWord, hasKinds, opensAdding = false, unusedCents }: Properties = $props();
+	let { walk, visits, buckets, boughtWord, hasKinds, opensAdding = false, canAdd = true, unusedCents }: Properties = $props();
 
 	// The step is drawn afresh each time it is reached, so what it opens with is read once.
 	// svelte-ignore state_referenced_locally
@@ -101,7 +102,7 @@
 	{:else}
 		<stack-l space="var(--space-4)">
 			<HourCards {buckets} {boughtWord} />
-			{#if !isWaiting}
+			{#if canAdd && !isWaiting}
 				<div><Button label="Add hours" icon="plus" variant="secondary" onClick={() => (isAdding = true)} /></div>
 			{/if}
 		</stack-l>

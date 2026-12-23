@@ -101,6 +101,7 @@
 <TwoLayer title="Settings" {list} {detail} hasSelection listHref="#/settings" listLabel="All settings" isTitleFoldedWhenChosen />
 
 <style>
+	/* jscpd:ignore-start -- a prototype copies the shipped look, and never merges. */
 	section {
 		display: grid;
 		gap: var(--space-2);
@@ -138,4 +139,5 @@
 		overflow-wrap: anywhere;
 		color: var(--color-on-surface-muted);
 	}
+	/* jscpd:ignore-end */
 </style>

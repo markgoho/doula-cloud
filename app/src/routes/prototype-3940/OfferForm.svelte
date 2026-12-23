@@ -22,7 +22,7 @@
 	let { settled, onSend, onCancel }: Properties = $props();
 
 	const doulas = ['Lena Vasquez', 'Imani Brooks', 'Priya Raman'];
-	let target = $state<'staff' | 'email' | undefined>('staff');
+	let target = $state<'staff' | 'email' | undefined>();
 	let doula = $state<string>();
 	let email = $state('');
 	let fee = $state('1200.00');
@@ -34,11 +34,13 @@
 	let terms = $state('Two prenatal Visits, the birth, one Visit after.');
 	let wayError = $state<string>();
 	let doulaError = $state<string>();
+	let targetError = $state<string>();
 
 	function send(event: SubmitEvent) {
 		event.preventDefault();
 		const name = target === 'email' ? email.trim() : doula;
 		const answer = settled ?? way;
+		targetError = target ? undefined : 'Select who to offer this work to';
 		doulaError = name ? undefined : 'Select a Doula';
 		wayError = answer ? undefined : 'Select what happens when a Doula says yes';
 		if (name && answer) onSend(name, answer);
@@ -57,11 +59,15 @@
 			{ value: 'email', label: 'Someone new, by email' }
 		]}
 		value={target}
-		onChange={(value) => (target = value)}
+		onChange={(value) => {
+			target = value;
+			targetError = undefined;
+		}}
+		error={targetError}
 	/>
 	{#if target === 'email'}
 		<Field label="Email address" value={email} onInput={(value) => (email = value)} />
-	{:else}
+	{:else if target === 'staff'}
 		<RadioGroup legend="Doula" options={doulas.map((name) => ({ value: name, label: name }))} value={doula} onChange={(value) => (doula = value)} error={doulaError} />
 	{/if}
 	{#if settled}

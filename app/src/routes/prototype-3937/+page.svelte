@@ -12,7 +12,7 @@
 	const steps: readonly Step[] = [
 		{ name: 'Rates', who: 'Renata, Owner.', caption: 'This Practice sells postpartum all three ways. Changes here carry into the next screens.' },
 		{ name: 'Rates, births only', who: 'Maya, a solo doula.', caption: 'Sells births and nothing else: one box filled in.' },
-		{ name: 'Draft Contract', who: 'Renata, Owner.', caption: 'Asked only because the Practice sells both ways. Untick one on screen 1 and the question goes.' },
+		{ name: 'Draft Contract', who: 'Renata, Owner.', caption: 'Asked only because the Practice sells both ways. Press “By the hour”.' },
 		{ name: 'Contract, ready to send', who: 'Renata, Owner.', caption: 'The same draft, saved.' },
 		{ name: 'Hours', who: 'Renata, Owner.', caption: 'Used hours come from the length on each Visit. One Visit has no length: type 180 and save.' },
 		{ name: 'Hours with a birth', who: 'Renata, Owner.', caption: 'A birth with postpartum hours included. Only postpartum Visits use them.' },
