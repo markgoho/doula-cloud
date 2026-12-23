@@ -1,10 +1,12 @@
 package claim_test
 
 import (
+	"database/sql"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activityfeed"
@@ -26,7 +28,12 @@ const (
 	heldZIP    = "14604"
 	heldMember = "AB12345C"
 	msgEdits   = "Subscriber Okafor could not be read"
+
+	payersBirth = "1992-04-10"
 )
+
+// payersName is the Client's name as the payer spells it.
+var payersName = clearinghouse.Person{FirstName: "ADAEZE", LastName: "OKAFOR-BELL"}
 
 func newErasableEnv(t *testing.T) *env {
 	t.Helper()
@@ -45,13 +52,21 @@ func (e *env) eraseHeld() {
 
 func (e *env) finishHold() {
 	e.T.Helper()
-	e.Exec(`UPDATE client_erasure_holds SET finished_at = now(), finished_by = $2, given_name = NULL, family_name = NULL, preferred_name = NULL,
-	               date_of_birth = NULL, address_line1 = NULL, address_line2 = NULL, address_locality = NULL, address_region = NULL, address_postal_code = NULL
-	         WHERE client_id = $1`, e.Engagement.Client.ID, e.Staff.ID)
-	e.Exec(`UPDATE payer_periods SET member_id = NULL, sex = NULL WHERE engagement_id = $1`, e.Engagement.ID)
+	e.inPractice(func(tx *sql.Tx) error {
+		_, _, err := client.FinishHoldsOfPractice(e.T.Context(), tx, e.Practice.ID, clock.Now(e.T.Context()))
+		return err //nolint:wrapcheck // a test fails on it as it is
+	})
 }
 
 func (e *env) cascadeErasure() {
+	e.T.Helper()
+	e.inPractice(func(tx *sql.Tx) error {
+		_, err := client.Erase(e.T.Context(), tx, e.Practice.ID, e.Engagement.Client.ID, activity.SystemActor(), clock.Now(e.T.Context()))
+		return err //nolint:wrapcheck // a test fails on it as it is
+	})
+}
+
+func (e *env) inPractice(act func(tx *sql.Tx) error) {
 	e.T.Helper()
 	tx, err := e.DB.App.BeginTx(e.T.Context(), nil)
 	if err != nil {
@@ -61,11 +76,28 @@ func (e *env) cascadeErasure() {
 	if _, err := tx.ExecContext(e.T.Context(), `SELECT set_config('app.current_practice_id', $1, true)`, e.Practice.ID); err != nil {
 		e.T.Fatal(err)
 	}
-	if _, err := client.Erase(e.T.Context(), tx, e.Practice.ID, e.Engagement.Client.ID, activity.SystemActor(), clock.Now(e.T.Context())); err != nil {
+	if err := act(tx); err != nil {
 		e.T.Fatal(err)
 	}
 	if err := tx.Commit(); err != nil {
 		e.T.Fatal(err)
+	}
+}
+
+// payerSpells makes an Eligibility answer that spells the Client the payer's
+// way, on every Payer period, as of the instant.
+func (e *env) payerSpells(first, last, born string, at time.Time) {
+	e.T.Helper()
+	e.Exec(`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome,
+	                                        reported_first_name, reported_last_name, reported_date_of_birth, raw)
+	        SELECT practice_id, engagement_id, id, $1, '2027-03-01', 'MCDNY', 'covered', $2, $3, NULLIF($4, '')::date, '\x7b7d' FROM payer_periods`,
+		at, first, last, born)
+}
+
+func (e *env) wantFiledAsSpelled(born clearinghouse.Date) {
+	e.T.Helper()
+	if got := e.lastSubmission(); got.Subscriber != payersName || got.DateOfBirth != born {
+		e.T.Fatalf("filed as %+v born %s, want %+v born %s", got.Subscriber, got.DateOfBirth, payersName, born)
 	}
 }
 
@@ -383,5 +415,79 @@ func TestErased_AWithdrawalWaitingWhenTheHoldEndsIsStoppedAndRecorded(t *testing
 	e.wantClearEntry("claim_send_failed", paid.ClaimID, "")
 	if e.submissions("dead_lettered") != 1 {
 		t.Fatal("the withdrawal was not stopped")
+	}
+}
+
+func TestErased_AHeldClaimKeepsTheNameItWasFiledWithWhereThePayerSpelledItDifferently(t *testing.T) {
+	e := newErasableEnv(t)
+	clearinghouse.Script(e.fake, clearinghouse.MethodCheckEligibility, clearinghouse.EligibilityResult{
+		Plans: []clearinghouse.Plan{{Name: "Medicaid", Active: true}},
+		Name:  payersName, DateOfBirth: payersBirth, Raw: []byte(`{"name":"OKAFOR-BELL"}`),
+	}, nil)
+	v := e.sentAndEnrolled()
+	e.wantFiledAsSpelled(payersBirth)
+	e.payerSpells("ADA", "BELL", "1992-04-11", e.now.Add(time.Hour))
+	e.eraseHeld()
+
+	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.PracticeURL("/clients/"+e.Engagement.Client.ID+"/erasure-hold"), http.StatusOK, e.SignedIn)
+	if len(hold.PayerSpellings) != 1 || *hold.PayerSpellings[0].GivenName != payersName.FirstName ||
+		*hold.PayerSpellings[0].FamilyName != payersName.LastName || *hold.PayerSpellings[0].DateOfBirth != payersBirth {
+		t.Fatalf("spellings = %+v, want the one the Claim was filed with", hold.PayerSpellings)
+	}
+	if kept := e.keptSpellings(); kept != payersName.LastName {
+		t.Fatalf("kept %q, want only the spelling the Claim was filed with", kept)
+	}
+
+	e.payerSays(v, "P1")
+	calls := e.fake.Calls(clearinghouse.MethodCheckClaimStatus)
+	if asked := calls[len(calls)-1].Arg.(clearinghouse.ClaimStatusRequest); asked.Name != payersName || asked.DateOfBirth != payersBirth {
+		t.Fatalf("asked about %+v born %s, want the Claim's own spelling", asked.Name, asked.DateOfBirth)
+	}
+	e.remit("TRN-1", paying(v.PatientControlNumber, 5000))
+	e.correctAndSend(v)
+	e.wantFiledAsSpelled(payersBirth)
+	e.remit("TRN-2", paying(e.lastSubmission().PatientControlNumber, 5000))
+	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
+	e.drain()
+	if got := e.lastSubmission(); got.Resubmission == nil || !got.Resubmission.Void {
+		t.Fatalf("submission = %+v, want the withdrawal", got)
+	}
+	e.wantFiledAsSpelled(payersBirth)
+
+	e.finishHold()
+	if kept := e.keptSpellings(); kept != "" {
+		t.Fatalf("kept %q once the hold was finished", kept)
+	}
+}
+
+// keptSpellings is every surname an Eligibility check still holds.
+func (e *env) keptSpellings() string {
+	e.T.Helper()
+	if n := testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM eligibility_checks WHERE raw IS NOT NULL`); n != 0 {
+		e.T.Fatalf("%d raw Eligibility responses outlived the Erasure", n)
+	}
+	return testdb.Scalar[string](e.T, e.DB.Admin, `SELECT COALESCE(string_agg(DISTINCT reported_last_name, ','), '') FROM eligibility_checks`)
+}
+
+func TestErased_AClaimStillQueuedGoesWithThePayersNewestSpelling(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.readyDraft()
+	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
+	e.payerSpells(payersName.FirstName, payersName.LastName, "", e.now.Add(time.Hour))
+	e.eraseHeld()
+
+	e.drain()
+
+	e.wantFiledAsSpelled(heldBirth)
+}
+
+func TestErased_AnUnsentClaimKeepsNoSpelling(t *testing.T) {
+	e := newErasableEnv(t)
+	e.readyDraft()
+	e.payerSpells(payersName.FirstName, payersName.LastName, payersBirth, e.now)
+	e.eraseClient()
+
+	if kept := e.keptSpellings(); kept != "" {
+		t.Fatalf("kept %q for a Claim never sent", kept)
 	}
 }

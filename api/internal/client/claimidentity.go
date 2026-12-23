@@ -8,7 +8,8 @@ import (
 
 // ClaimIdentity is who a Claim tells the payer its Client is. Held is true
 // where the Client is erased and an open hold covers the Claim: the values are
-// then the held ones. Erased without Held has no values at all, never the
+// then the held ones, with the name and date of birth as the Claim was filed:
+// the payer's own spelling where it had given one. Erased without Held has no values at all, never the
 // redacted ones.
 type ClaimIdentity struct {
 	Erased, Held                             bool
@@ -18,9 +19,9 @@ type ClaimIdentity struct {
 
 const claimIdentityQuery = `
 SELECT cl.standing IN ('erased', 'merged_then_erased'), COALESCE(h.covers, false),
-       COALESCE(CASE WHEN h.covers THEN h.given_name WHEN NOT live.is THEN NULL ELSE cl.given_name END, ''),
-       COALESCE(CASE WHEN h.covers THEN h.family_name WHEN NOT live.is THEN NULL ELSE cl.family_name END, ''),
-       COALESCE((CASE WHEN h.covers THEN h.date_of_birth WHEN NOT live.is THEN NULL ELSE cl.date_of_birth END)::text, ''),
+       COALESCE(CASE WHEN filed.id IS NOT NULL THEN filed.reported_first_name WHEN h.covers THEN h.given_name WHEN NOT live.is THEN NULL ELSE cl.given_name END, ''),
+       COALESCE(CASE WHEN filed.id IS NOT NULL THEN filed.reported_last_name WHEN h.covers THEN h.family_name WHEN NOT live.is THEN NULL ELSE cl.family_name END, ''),
+       COALESCE((CASE WHEN h.covers THEN COALESCE(filed.reported_date_of_birth, h.date_of_birth) WHEN NOT live.is THEN NULL ELSE cl.date_of_birth END)::text, ''),
        COALESCE(CASE WHEN h.covers THEN h.address_line1 WHEN NOT live.is THEN NULL ELSE cl.address_line1 END, ''),
        COALESCE(CASE WHEN h.covers THEN h.address_line2 WHEN NOT live.is THEN NULL ELSE cl.address_line2 END, ''),
        COALESCE(CASE WHEN h.covers THEN h.address_locality WHEN NOT live.is THEN NULL ELSE cl.address_locality END, ''),
@@ -32,19 +33,23 @@ SELECT cl.standing IN ('erased', 'merged_then_erased'), COALESCE(h.covers, false
        SELECT held.*, true AS covers FROM client_erasure_holds held
         WHERE held.client_id = cl.id AND held.finished_at IS NULL AND NOT live.is
           AND EXISTS (SELECT 1 ` + submittedClaimLines + ` AND c.id = $2)) h ON true
+  LEFT JOIN LATERAL (
+       SELECT k.* FROM eligibility_checks k JOIN (` + filedSpellings + `) f ON f.id = k.id
+        WHERE h.covers AND f.claim_id = $2 AND f.payer_period_id = $3) filed ON true
  WHERE cl.id = $1`
 
-// ReadClaimIdentity reads who a Claim's Client is to the payer. The standing
+// ReadClaimIdentity reads who a Claim's Client is to the payer of the Payer
+// period. The standing
 // and the values come from one statement, so an Erasure running beside it
 // cannot leave a redacted name in them.
-func ReadClaimIdentity(ctx context.Context, tx *sql.Tx, claimID string) (ClaimIdentity, error) {
+func ReadClaimIdentity(ctx context.Context, tx *sql.Tx, claimID, periodID string) (ClaimIdentity, error) {
 	var id ClaimIdentity
 	clientID, _, err := claimClient(ctx, tx, claimID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return id, err
 	}
-	if err := tx.QueryRowContext(ctx, claimIdentityQuery, clientID, claimID).Scan(&id.Erased, &id.Held, &id.GivenName, &id.FamilyName, &id.DateOfBirth,
+	if err := tx.QueryRowContext(ctx, claimIdentityQuery, clientID, claimID, periodID).Scan(&id.Erased, &id.Held, &id.GivenName, &id.FamilyName, &id.DateOfBirth,
 		&id.Line1, &id.Line2, &id.Locality, &id.Region, &id.PostCode); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return id, fmt.Errorf("client: read claim identity: %w", err)

@@ -508,18 +508,20 @@ func entities() []entity {
 		},
 		{
 			file: "held_claim_record.csv",
-			description: "What is kept of each erased Client whose care was billed on a Claim, one row per payer the Claim went to: the name, date of birth, address, member ID and sex the Claim carried. " +
+			description: "What is kept of each erased Client whose care was billed on a Claim, one row per payer the Claim went to: the name, date of birth, address, member ID and sex the Claim carried. The filed columns hold the payer's own spelling of the name and date of birth, where the Claim was filed with it, one row for each spelling. " +
 				"The law makes the Practice keep these to support a Claim, for New York Medicaid six years (18 NYCRR 517.3). The files payers returned about the Claim are in claim-files/. A Client whose erasure is finished has no row.",
 			header: []string{colClientID, colEngagementID, colPayerPeriodID, colReason, "held_at", "given_name", "family_name", "preferred_name", "date_of_birth",
-				"address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "member_id", "sex"},
-			query: `SELECT h.client_id::text, p.engagement_id::text, p.id::text, 'Kept because the law requires the records behind a Claim', h.held_at::text,
+				"address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "member_id", "sex", "filed_first_name", "filed_last_name", "filed_date_of_birth"},
+			query: `SELECT DISTINCT h.client_id::text, p.engagement_id::text, p.id::text, 'Kept because the law requires the records behind a Claim', h.held_at::text,
 			               h.given_name, h.family_name, h.preferred_name, h.date_of_birth::text,
-			               h.address_line1, h.address_line2, h.address_locality, h.address_region, h.address_postal_code, p.member_id, p.sex
+			               h.address_line1, h.address_line2, h.address_locality, h.address_region, h.address_postal_code, p.member_id, p.sex,
+			               k.reported_first_name, k.reported_last_name, k.reported_date_of_birth::text
 			          FROM client_erasure_holds h
 			          LEFT JOIN (engagements e JOIN payer_periods p ON p.engagement_id = e.id AND (p.member_id IS NOT NULL OR p.sex IS NOT NULL))
 			            ON e.client_id = h.client_id
+			          LEFT JOIN eligibility_checks k ON k.payer_period_id = p.id AND k.reported_last_name IS NOT NULL
 			         WHERE h.practice_id = $1 AND h.finished_at IS NULL
-			         ORDER BY h.held_at, h.client_id, p.effective_from`,
+			         ORDER BY 5, 1, 3, 18, 17, 19`,
 		},
 		{
 			file:        "claim.csv",
@@ -640,12 +642,17 @@ func entities() []entity {
 			// The raw response is kept for the record and is not exported; the
 			// payer's spelling reads as empty cells once Erasure has emptied it.
 			file:        "eligibility_check.csv",
-			description: "Every Eligibility check made for a Payer: who asked, when, the date it was asked for, what the payer said and the plan it named, with the payer's own spelling of the name and date of birth. An erased Client's spelling is empty.",
+			description: "Every Eligibility check made for a Payer: who asked, when, the date it was asked for, what the payer said and the plan it named, with the payer's own spelling of the name and date of birth. An erased Client's spelling is empty here. Where a Claim was filed with it and is kept, it is in held_claim_record.csv.",
 			header:      []string{"id", colEngagementID, colPayerPeriodID, colRequestedByStaffID, "checked_at", "date_of_service", "outcome", "reason", "plan_name", "plan", "coverage_from", "coverage_through", "reported_first_name", "reported_last_name", "reported_date_of_birth"},
-			query: `SELECT id::text, engagement_id::text, payer_period_id::text, requested_by::text, checked_at::text, date_of_service::text, outcome, reason,
-			               plan_name, plan, coverage_from::text, coverage_through::text, reported_first_name, reported_last_name, reported_date_of_birth::text
-			          FROM eligibility_checks WHERE practice_id = $1
-			         ORDER BY engagement_id, checked_at`,
+			query: `SELECT k.id::text, k.engagement_id::text, k.payer_period_id::text, k.requested_by::text, k.checked_at::text, k.date_of_service::text, k.outcome, k.reason,
+			               k.plan_name, k.plan, k.coverage_from::text, k.coverage_through::text,
+			               CASE WHEN live.is THEN k.reported_first_name END, CASE WHEN live.is THEN k.reported_last_name END, CASE WHEN live.is THEN k.reported_date_of_birth END::text
+			          FROM eligibility_checks k
+			          JOIN engagements e ON e.id = k.engagement_id
+			          JOIN clients cl ON cl.id = e.client_id
+			         CROSS JOIN LATERAL (SELECT cl.standing NOT IN ('erased', 'merged_then_erased') AS is) live
+			         WHERE k.practice_id = $1
+			         ORDER BY k.engagement_id, k.checked_at`,
 		},
 		{
 			file:        "payer_enrollment.csv",

@@ -13,13 +13,13 @@ import (
 
 func TestReadClaimIdentity_IsTheRecordThenTheHeldValuesThenNothing(t *testing.T) {
 	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)))
-	e.submitClaim("2026-12-10", "accepted")
+	periodID := e.submitClaim("2026-12-10", "accepted")
 	claimID := testdb.Scalar[string](t, e.DB.Admin, `SELECT id::text FROM claims`)
 	read := func(wantErased, wantHeld bool) client.ClaimIdentity {
 		t.Helper()
 		tx := e.DB.BeginAs(t, testdb.Practice(e.Practice.ID))
 		defer func() { _ = tx.Rollback() }()
-		id, err := client.ReadClaimIdentity(t.Context(), tx, claimID)
+		id, err := client.ReadClaimIdentity(t.Context(), tx, claimID, periodID)
 		if err != nil {
 			t.Fatal(err)
 		}
