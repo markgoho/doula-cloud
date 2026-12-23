@@ -39,7 +39,8 @@
 		onCallHref,
 		onCallLimits,
 		onCallStep,
-		onCallViewFromParameters,
+		hasDoulasView,
+		onCallViewFor,
 		ownStartWords,
 		personWords,
 		type OnCallBy,
@@ -50,7 +51,7 @@
 	} from '#lib/onCall.js';
 	import { journeyHref } from '#lib/cannotBeReached.js';
 	import { takeOutcome } from '#lib/outcome.js';
-	import { canNarrowToMine, hasDoulaChoice, isAmbientContractor, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
+	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -62,7 +63,6 @@
 	import { hueOfPerson } from '#lib/personHue.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
-	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import DateStepper from '#lib/components/molecules/DateStepper.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -74,7 +74,7 @@
 	import OnCallBar from '#lib/components/organisms/OnCallBar.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
-	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
+	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
@@ -117,9 +117,7 @@
 	// jscpd:ignore-end
 	// Owner and Admin only: the Doula picker and "Needing cover" are what the BFF serves them alone.
 	const isOwnerView = $derived(isOwnerOrAdmin(session));
-	const view = $derived(
-		onCallViewFromParameters(page.url.searchParams, canMine, isOwnerView ? undefined : { staffId: session.staffId })
-	);
+	const view = $derived(onCallViewFor(page.url.searchParams, session));
 	const viewKey = (of: OnCallView) => onCallHref('', of);
 	// What the act that led here did (#2934), read once while this screen renders; the streamed read re-renders it.
 	const outcome = untrack(() => takeOutcome(page.url));
@@ -303,13 +301,16 @@
 	const doulaValue = $derived(view.isMine ? session.staffId! : view.doula);
 
 	const isBirthsShown = $derived(view.by === 'births');
-	function onByChange(by: OnCallBy) {
-		void change({ ...view, by, needsCover: by === 'births' && view.needsCover });
-	}
-	const byOptions = [
-		{ value: 'births' as const, label: 'Births' },
-		{ value: 'doulas' as const, label: 'Doulas' }
+	const VIEWS: readonly { by: OnCallBy; label: string }[] = [
+		{ by: 'births', label: 'Births' },
+		{ by: 'doulas', label: 'Doulas' }
 	];
+
+	function follow(event: MouseEvent, to: OnCallView) {
+		if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+		event.preventDefault();
+		void change(to);
+	}
 
 	const shownDays = $derived(onCallDaysOf(view, today).days);
 	const shortRange = (days: { from: string; to: string }) => (days.from === days.to ? shortDay(days.from) : `${shortDay(days.from)} to ${shortDay(days.to)}`);
@@ -486,7 +487,6 @@
 	}
 	const tonightGapKind = (row: RosterWindow) => (isSolo && row.gaps.length > 0 ? 'away' : 'nobody');
 
-	// A contractor's roster holds only her own births, so a colleague's days say nothing of being free.
 	const isFreeDoula = (doula: RosterDoula) => doula.births.length === 0 && doula.unreachable.length === 0;
 	const isFilteredToDoula = $derived(view.isMine || view.doula !== '');
 	const lanes = $derived(
@@ -495,7 +495,7 @@
 			: []
 	);
 	const freeDoulas = $derived(
-		isFilteredToDoula || isAmbientContractor(session) ? [] : (roster?.doulas ?? []).filter((doula) => isFreeDoula(doula))
+		isFilteredToDoula ? [] : (roster?.doulas ?? []).filter((doula) => isFreeDoula(doula))
 	);
 	const hasLanes = $derived(lanes.length > 0);
 	const days = $derived(roster ? Math.round((Date.parse(roster.to) - Date.parse(roster.from)) / 86_400_000) + 1 : 1);
@@ -569,11 +569,12 @@
 			onChoose={({ isMine, doula }) => void change({ ...view, isMine: false, doula: isMine ? session.staffId! : doula })}
 		/>
 		{#if isNeedsCoverDrawn}
-			<CheckboxGroup
-				name="cover"
-				options={[{ value: 'needed', label: 'Needing cover' }]}
-				value={view.needsCover ? ['needed'] : []}
-				onChange={(chosen) => void change({ ...view, needsCover: chosen.length > 0 })}
+			<Link
+				href={onCallHref(basePath, { ...view, needsCover: !view.needsCover })}
+				label="Needing cover"
+				variant="box"
+				pressed={view.needsCover}
+				onClick={(event) => follow(event, { ...view, needsCover: !view.needsCover })}
 			/>
 		{/if}
 	</div>
@@ -751,14 +752,14 @@
 		{#if data?.tonight && hasTonight}{@render tonightSection()}{/if}
 
 		<section class="timeline" bind:this={timelineElement}>
-			{#if isSolo}
-				<Heading level={2} text="Births" />
+			{#if hasDoulasView(session)}
+				<JoinedChoices isRow label="Show">
+					{#each VIEWS as { by, label } (by)}
+						<Link href={onCallHref(basePath, { ...view, by })} {label} variant="part" current={by === view.by} onClick={(event) => follow(event, { ...view, by })} />
+					{/each}
+				</JoinedChoices>
 			{:else}
-				<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- the group's legend is read, not drawn, which RadioGroup's own legend cannot be -->
-				<fieldset class="switch">
-					<legend class="visually-hidden">Show</legend>
-					<RadioGroup name="show" isInline options={byOptions} value={view.by} onChange={onByChange} />
-				</fieldset>
+				<Heading level={2} text="Births" />
 			{/if}
 
 			{@render controls()}
@@ -909,13 +910,6 @@
 
 		.card.warning .muted {
 			color: inherit;
-		}
-
-		.switch {
-			margin: 0;
-			padding: 0;
-			border: 0;
-			min-inline-size: 0;
 		}
 
 		.controls {

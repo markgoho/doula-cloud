@@ -207,6 +207,18 @@ describe('the chosen Contract', () => {
 		await expect.element(testPage.getByText('Kimiko Nakashima')).toBeVisible();
 	});
 
+	it('goes back on a phone to the list the Doula filter left', async () => {
+		await setup({
+			query: '?doula=staff-2&contract=contract-2',
+			props: { ...ownerProperties, data: { ...data, doula: 'staff-2' } },
+			width: 320
+		});
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Contracts', exact: true }))
+			.toHaveAttribute('href', '/practices/practice-1/contracts?doula=staff-2');
+	});
+
 	it('says no one is on record for a Contract erased by its Client', async () => {
 		await setup({
 			query: '?contract=c',
