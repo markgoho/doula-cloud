@@ -107,10 +107,7 @@ func TestPayerAnswer_IsTakenWithNoStatusCheckFromAPayerThatTakesNone(t *testing.
 
 func TestPayerAnswer_SettlesAPaymentThePayerTookBack(t *testing.T) {
 	e := newEnv(t)
-	v := e.sentAndEnrolled()
-	e.remit("TRN-1", remitted("1", v.PatientControlNumber, "TCN-1", 5000, "97"))
-	e.aDayPasses()
-	e.remit("TRN-2", remitted("22", v.PatientControlNumber, "TCN-1", -5000, ""))
+	v := e.takenBack()
 	e.payerSays(v, "F0")
 
 	if st := e.callSaid(v, claim.AnswerDenied).ClaimStatus; !offers(st, claim.ActionCorrect) || st.CanVoid {
