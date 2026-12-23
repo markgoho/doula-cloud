@@ -50,7 +50,7 @@ func TestRemoveMembershipHandler_LeavesHerNamedInThreadAndSchedule(t *testing.T)
 	message.Mount(g, ir, db.App, objectstore.NewMemoryStore(), push.NewFakePusher())
 	visit.Mount(g, ir, &tasknudge.FakeEnqueuer{})
 	ir.ExemptGated("DELETE /api/practices/{practiceId}/staff/{staffId}/membership",
-		"test mount of the production route", false, staffauth.OwnerOnly, staffauth.RemoveMembershipHandler())
+		"test mount of the production route", false, staffauth.OwnerAndAdmin, staffauth.RemoveMembershipHandler())
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	ownerSession := fixture.Session(t, db, owner)

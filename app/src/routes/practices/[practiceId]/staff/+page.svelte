@@ -16,14 +16,14 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import { takeOutcome } from '#lib/outcome.js';
-		import { isOwner as checkIsOwner, membershipSummary } from '#lib/roles.js';
+		import { canActOnRoster, isOwnerOrAdmin, membershipSummary } from '#lib/roles.js';
 	import { errorKindForStatus, type ErrorKind } from '#lib/errorPage.js';
 	import { RefusalError } from '#lib/formErrors.js';
 	import FailedRead from '../FailedRead.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import { memberHref } from './[staffId]/member.js';
 
-	const isOwner = $derived(checkIsOwner((page.data as { session: PracticeSession }).session));
+	const session = $derived((page.data as { session: PracticeSession }).session);
 
 	// What the act that led here did, if one did: a removal on a Staff
 	// member's page (#2041). Read once, while the page renders.
@@ -153,7 +153,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 							{:else}
 								<Badge label="Invited" variant="accent" />
 							{/if}
-							{#if isOwner}
+							{#if canActOnRoster(session, invitation.roles)}
 								<div class="acts">
 									{#if !invitation.expired}
 										<Link
@@ -220,7 +220,7 @@ import Notice from '#lib/components/atoms/Notice.svelte';
 {#if failure}
 	<FailedRead kind={failure} />
 {:else}
-	<ListPage title="Staff" {outcome} actions={isOwner ? actions : undefined} {content} />
+	<ListPage title="Staff" {outcome} actions={isOwnerOrAdmin(session) ? actions : undefined} {content} />
 {/if}
 
 <style>

@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../../routeFixture.js';
-import { fixture, ownerSession, roster, session } from './page.fixture.js';
+import { asAdminOnAnOwner, fixture, ownerSession, roster, session } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
@@ -124,11 +124,26 @@ describe('vouching for a locked-out Staff member', () => {
 		await expect.element(testPage.getByLabelText('Password')).toBeVisible();
 	});
 
-	it('offers an Admin nothing to press, and never asks the Owner-only roster for the member', async () => {
+	it('offers an Admin the code for a member who is not an Owner', async () => {
 		await setup({ roles: ['admin'] });
 
+		await expect.element(testPage.getByRole('button', { name: 'Send a recovery code' })).toBeVisible();
+	});
+
+	it('offers an Admin nothing to press for an Owner', async () => {
+		await setup({ roles: ['admin'], rosterResponse: asAdminOnAnOwner.respond!('/staff') });
+
 		await expect
-			.element(testPage.getByText('Only a practice owner can send a recovery code.', { exact: false }))
+			.element(testPage.getByText('Only a Practice owner can send a recovery code for an owner. Ask an owner of this Practice to do it.'))
+			.toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Send a recovery code' }).elements()).toHaveLength(0);
+	});
+
+	it('offers a Doula nothing to press, and never asks for the roster', async () => {
+		await setup({ roles: ['doula'] });
+
+		await expect
+			.element(testPage.getByText('Only a Practice owner or admin can send a recovery code.', { exact: false }))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('button', { name: 'Send a recovery code' }))

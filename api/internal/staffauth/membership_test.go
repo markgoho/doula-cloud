@@ -128,12 +128,6 @@ func TestUpdateMembershipHandler_KeepsTheLastOwner(t *testing.T) {
 	e.patch(e.Staff.ID, asDoula(), http.StatusOK)
 }
 
-func TestUpdateMembershipHandler_NonOwnerForbidden(t *testing.T) {
-	e := newEnv(t)
-
-	e.patch(e.Staff.ID, staffauth.UpdateMembershipRequest{Roles: []string{ownerRole}, EmploymentType: employeeType}, http.StatusForbidden)
-}
-
 func TestUpdateMembershipHandler_Rejects(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()))
 
@@ -244,10 +238,4 @@ func TestRemoveMembershipHandler_RequiresConfirmation(t *testing.T) {
 	if memberships != 1 {
 		t.Fatalf("memberships = %d, want the unconfirmed request to have removed nothing", memberships)
 	}
-}
-
-func TestRemoveMembershipHandler_NonOwnerForbidden(t *testing.T) {
-	e := newEnv(t)
-
-	e.remove(e.Staff.ID, http.StatusForbidden)
 }

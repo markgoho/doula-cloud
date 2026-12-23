@@ -43,7 +43,7 @@ func (e *env) vouch(staffID, bearer string, confirm bool, want int) {
 // Bearer token, one that does not verify, one whose sign-in is stale, one
 // that verifies but names a different identity (stolen or misdirected,
 // either way not this Owner's own fresh sign-in), no confirmation, a
-// non-Owner, a staff id that is not a uuid, a Membership nobody holds, and
+// Doula, a staff id that is not a uuid, a Membership nobody holds, and
 // a Staff member of another Practice. None of them issues a code or writes
 // to the Practice's activity.
 func TestVouchHandler_Refuses(t *testing.T) {
@@ -62,7 +62,7 @@ func TestVouchHandler_Refuses(t *testing.T) {
 		{name: "a stale sign-in", verifier: authntest.Verifier{UID: vouchOwnerUID, AuthTime: time.Now().Add(-time.Hour)}, bearer: freshToken, confirm: true, want: http.StatusUnauthorized},
 		{name: "a token for someone else", verifier: authntest.Verifier{UID: "someone-else", AuthTime: time.Now()}, bearer: "someone-elses-token", confirm: true, want: http.StatusUnauthorized},
 		{name: "no confirmation", verifier: freshOwner(), bearer: freshToken, want: http.StatusBadRequest},
-		{name: "a non-Owner", verifier: freshOwner(), doula: true, bearer: freshToken, confirm: true, want: http.StatusForbidden,
+		{name: "a Doula", verifier: freshOwner(), doula: true, bearer: freshToken, confirm: true, want: http.StatusForbidden,
 			target: func(e *env, _ fixture.StaffRecord) string { return e.Staff.ID }},
 		{name: "a staff id that is not a uuid", verifier: freshOwner(), bearer: freshToken, confirm: true, want: http.StatusBadRequest,
 			target: func(*env, fixture.StaffRecord) string { return notAUUID }},
@@ -159,9 +159,6 @@ func TestGetMFARecoveryHandler(t *testing.T) {
 
 	e.accounts.Err = errors.New("identity platform unreachable")
 	reqtest.ExpectStatus(t, http.MethodGet, path(e, enrolled.ID), http.StatusBadGateway, e.SignedIn)
-
-	admin := newEnv(t, signedInAs(fixture.Admin()))
-	reqtest.ExpectStatus(t, http.MethodGet, path(admin, admin.Colleague().ID), http.StatusForbidden, admin.SignedIn)
 }
 
 // requireNothingIssued fails unless a refused vouch left no code, no record

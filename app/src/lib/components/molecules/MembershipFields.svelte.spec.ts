@@ -61,7 +61,7 @@ describe('MembershipFields', () => {
 		}
 		await expect
 			.element(page.getByRole('checkbox', { name: 'Admin' }))
-			.toHaveAccessibleDescription('Looks after Clients, Contracts, Invoices and scheduling');
+			.toHaveAccessibleDescription('Looks after Clients, Contracts, Invoices, scheduling and Staff');
 	});
 
 	it('reports the employment type chosen', async () => {

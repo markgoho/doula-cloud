@@ -22,7 +22,8 @@ import { defined } from '#testing/defined.js';
  * and a contractor on two pieces of care, with none. The Owner above is
  * on none.
  *
- * As an Admin the page is the Owner's tree with the two Changes, the
+ * As an Admin the page is the Owner's tree, and about an Owner (#4250) it
+ * is that tree with the two Changes, the
  * recovery link and the Access section taken away -- a strict subset, so
  * it is left out on purpose (svelte-tests.md).
  */

@@ -149,9 +149,8 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/staff',
 	/*
 	 * An Owner. The other session the roster endpoint answers is an
-	 * Admin's, whose page is this one without Invite and without the
-	 * acts on a pending invitation (#3762, #4123): a strict subset, so it
-	 * is not a variant.
+	 * Admin's, whose page is this one without the acts on an Owner's
+	 * pending invitation (#4250): a strict subset, so it is not a variant.
 	 */
 	pageData: {
 		session: {

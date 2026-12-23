@@ -75,7 +75,7 @@ type CreateResponse struct {
 // role list in mount.go.
 func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[CreateResponse], r *http.Request, c staffauth.Call) {
-		tx, practiceID, actorStaffID, engagementID := c.Tx, c.PracticeID, c.StaffID, c.EngagementID
+		tx, engagementID := c.Tx, c.EngagementID
 
 		var req CreateRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -104,7 +104,7 @@ func CreateHandler(enq tasknudge.Enqueuer) apierr.Endpoint[CreateResponse] {
 			return
 		}
 
-		resp, status, code, msg, details := create(r.Context(), tx, practiceID, engagementID, actorStaffID, req, facts)
+		resp, status, code, msg, details := create(r.Context(), tx, c, req, facts)
 		if status != http.StatusCreated {
 			apierr.Write(w, status, code, msg, details)
 			return
@@ -233,8 +233,9 @@ func writeEngagementErr(w http.ResponseWriter, err error) {
 // create resolves the Offer's target and writes the row. The two target
 // paths differ in exactly one thing -- whether an Invitation has to be
 // minted first -- and converge on the same insert.
-func create(ctx context.Context, tx *sql.Tx, practiceID, engagementID, actorStaffID string, req CreateRequest, f facts) (CreateResponse, int, apierr.Code, string, map[string]string) {
-	target, status, code, msg, details := resolveTarget(ctx, tx, practiceID, actorStaffID, req)
+func create(ctx context.Context, tx *sql.Tx, c staffauth.Call, req CreateRequest, f facts) (CreateResponse, int, apierr.Code, string, map[string]string) {
+	practiceID, engagementID, actorStaffID := c.PracticeID, c.EngagementID, c.StaffID
+	target, status, code, msg, details := resolveTarget(ctx, tx, c, req)
 	if status != http.StatusOK {
 		return CreateResponse{}, status, code, msg, details
 	}

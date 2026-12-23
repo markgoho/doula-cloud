@@ -52,7 +52,7 @@ DoulaCloud opens in January 2027, so you can't try this yet.
 
 ## Contractor or employee
 
-You choose whether someone you invite is an employee or a contractor. Only an owner can change it later.
+You choose whether someone you invite is an employee or a contractor. An owner or an admin can change it later.
 
 An employee doula can see every client in your practice. A contractor can see only the work you offered and the contractor accepted. A contractor who is also an owner or an admin can see the whole practice, because those roles do.
 

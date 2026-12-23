@@ -54,7 +54,7 @@ type InviteResponse struct {
 // exists.
 var validEmploymentTypes = map[string]bool{"employee": true, "contractor": true}
 
-// InviteHandler lets a Practice Owner invite someone to join the Practice
+// InviteHandler lets an Owner or an Admin invite someone to join the Practice
 // with a named Membership. It inserts a practice_invitations row and no
 // staff row: no person exists here until the invitee proves control of
 // the invited address by accepting (#226), which is what keeps a failed
@@ -72,15 +72,11 @@ var validEmploymentTypes = map[string]bool{"employee": true, "contractor": true}
 // -- the same reason WriteRouter (mount.go) exists. Must be mounted
 // behind staffauth.Middleware.
 //
-// Owner-only is declared at the mount, not checked here (#1028,
-// following #970, #990 and #1016): this handler no longer calls
-// RequireOwner, because an Admin or a Doula is refused by the gate
-// before it runs. Widening or narrowing this route means editing its
-// role list in mount.go.
+// Owner and Admin is declared at the mount, so a Doula is refused before
+// this runs. requireRosterAuthority keeps the Owner role for an Owner.
 func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr.Endpoint[InviteResponse] {
 	return apierr.Bind[InviteResponse](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
-		actorStaffID := c.StaffID
 
 		var req InviteRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -94,6 +90,10 @@ func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr
 		}
 		invited, ok := parseMembership(w, req.Roles, req.EmploymentType)
 		if !ok {
+			return
+		}
+
+		if !requireRosterAuthority(w, c.Reader, invited.roles) {
 			return
 		}
 
@@ -117,7 +117,7 @@ func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr
 			return
 		}
 
-		resp, status, msg, details := invite(r.Context(), tx, practiceID, actorStaffID, address, invited)
+		resp, status, msg, details := invite(r.Context(), tx, practiceID, c.Reader, address, invited)
 		if status != http.StatusCreated && status != http.StatusOK {
 			apierr.Write(w, status, apierr.CodeForStatus(status), msg, details)
 			return
@@ -134,7 +134,7 @@ func InviteHandler(enq tasknudge.Enqueuer, suppressed SuppressionChecker) apierr
 // differ from the first attempt. Rotating rather than inserting is what
 // practice_invitations_one_pending (00039) enforces, so two concurrent
 // invites to one address cannot both win.
-func invite(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID, address string, invited membership) (InviteResponse, int, string, map[string]string) {
+func invite(ctx context.Context, tx *sql.Tx, practiceID string, actor Reader, address string, invited membership) (InviteResponse, int, string, map[string]string) {
 	alreadyMember, err := AddressHoldsMembership(ctx, tx, practiceID, address)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -148,7 +148,10 @@ func invite(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID, address s
 			map[string]string{fieldEmail: MsgMembershipAlreadyHeld}
 	}
 
-	invitationID, token, expiresAt, rotating, err := MintInvitation(ctx, tx, practiceID, actorStaffID, address, invited.rolesLiteral, invited.employmentType)
+	invitationID, token, expiresAt, rotating, err := MintInvitation(ctx, tx, practiceID, actor, address, invited.rolesLiteral, invited.employmentType)
+	if errors.Is(err, ErrInvitedAsOwner) {
+		return InviteResponse{}, http.StatusForbidden, MsgInvitedAsOwner, map[string]string{fieldEmail: MsgInvitedAsOwner}
+	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return InviteResponse{}, http.StatusInternalServerError, apierr.MsgInternalError, nil
@@ -165,6 +168,13 @@ func invite(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID, address s
 
 	return InviteResponse{InvitationID: invitationID, ExpiresAt: expiresAt.UTC().Format(time.RFC3339)}, status, "", nil
 }
+
+// ErrInvitedAsOwner is MintInvitation's refusal to rewrite an Owner's
+// Invitation for somebody who is not an Owner, and MsgInvitedAsOwner is the
+// sentence both of its callers answer with.
+var ErrInvitedAsOwner = errors.New("staffauth: address holds a pending invitation as owner")
+
+const MsgInvitedAsOwner = "This address already has an invitation as an Owner. Ask an owner of this Practice to change it."
 
 // MintInvitation upserts the pending practice_invitations row for address
 // at practiceID and returns its id together with the plaintext token --
@@ -193,7 +203,12 @@ func invite(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID, address s
 // offers, never invited_by or created_at: those say who first invited
 // this address and when. Who sent it again, and when, is the
 // TransitionReinvite activity row recorded below.
-func MintInvitation(ctx context.Context, tx *sql.Tx, practiceID, invitedBy, address, rolesLiteral, employmentType string) (invitationID, token string, expiresAt time.Time, rotated bool, err error) {
+//
+// It answers ErrInvitedAsOwner, and writes nothing, when actor is not an
+// Owner and the pending Invitation offers the Owner role:
+// requireRosterAuthority's rule, in the write's own WHERE because the row
+// it is about is only found, and locked, by the conflict.
+func MintInvitation(ctx context.Context, tx *sql.Tx, practiceID string, actor Reader, address, rolesLiteral, employmentType string) (invitationID, token string, expiresAt time.Time, rotated bool, err error) {
 	token = uuid.NewString()
 	// created_at and expires_at are one instant from clock.Now(ctx)
 	// (#1992), rather than created_at left to the column's DEFAULT now():
@@ -209,9 +224,12 @@ func MintInvitation(ctx context.Context, tx *sql.Tx, practiceID, invitedBy, addr
 		 ON CONFLICT (practice_id, lower(address)) WHERE status = 'pending'
 		 DO UPDATE SET roles = $3::practice_role[], employment_type = $4::employment_type,
 		               token_digest = $5, expires_at = $7
+		 WHERE $9 OR NOT ('owner' = ANY(practice_invitations.roles))
 		 RETURNING id, xmax = 0`,
-		practiceID, address, rolesLiteral, employmentType, TokenDigest(token), invitedBy, expiresAt, mintedAt,
-	).Scan(&invitationID, &inserted); err != nil {
+		practiceID, address, rolesLiteral, employmentType, TokenDigest(token), actor.staffID, expiresAt, mintedAt, actor.IsOwner(),
+	).Scan(&invitationID, &inserted); errors.Is(err, sql.ErrNoRows) {
+		return "", "", time.Time{}, false, ErrInvitedAsOwner
+	} else if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return "", "", time.Time{}, false, fmt.Errorf("staffauth: mint invitation: %w", err)
 	}
@@ -221,7 +239,7 @@ func MintInvitation(ctx context.Context, tx *sql.Tx, practiceID, invitedBy, addr
 	if rotated {
 		move = staffinvitation.TransitionReinvite
 	}
-	if err := staffinvitation.Record(ctx, tx, move, practiceID, invitedBy, mintedAt, staffinvitation.Diff{
+	if err := staffinvitation.Record(ctx, tx, move, practiceID, actor.staffID, mintedAt, staffinvitation.Diff{
 		InvitationID:   invitationID,
 		Roles:          splitRoles(strings.Trim(rolesLiteral, "{}")),
 		EmploymentType: employmentType,
@@ -265,10 +283,11 @@ type UpdateInvitationResponse struct {
 	EmploymentType string   `json:"employmentType"`
 }
 
-// UpdateInvitationHandler lets a Practice Owner change the roles and
+// UpdateInvitationHandler lets an Owner or an Admin change the roles and
 // employment type a pending Invitation offers (#3762), under the rules
 // UpdateMembershipHandler applies to a person who has joined: the same
-// request, the same parseMembership, the same Owner-only mount. The token
+// request, the same parseMembership, the same mount gate and
+// requireRosterAuthority. The token
 // and the expiry stay as they are. The invitation email names neither
 // half, and the accept screen reads both off the row, so the link already
 // mailed opens the new offer. Must be mounted behind
@@ -289,6 +308,10 @@ func UpdateInvitationHandler() apierr.Endpoint[UpdateInvitationResponse] {
 		now := clock.Now(ctx)
 		previous, ok := lockInvitation(w, r, c, staffinvitation.TransitionChange, now)
 		if !ok {
+			return
+		}
+
+		if !requireRosterAuthority(w, c.Reader, splitRoles(previous.roles), next.roles) {
 			return
 		}
 
@@ -354,7 +377,7 @@ func lockInvitation(w http.ResponseWriter, r *http.Request, c Call, move staffin
 	return inv, true
 }
 
-// RevokeInvitationHandler lets a Practice Owner withdraw a pending
+// RevokeInvitationHandler lets an Owner or an Admin withdraw a pending
 // Invitation. The row is not deleted -- who was invited and when is part
 // of the record, the same reasoning 00030 applies to the table as a whole
 // -- so this flips status, records the actor and the moment on the row,
@@ -362,11 +385,8 @@ func lockInvitation(w http.ResponseWriter, r *http.Request, c Call, move staffin
 // Invitation already accepted or withdrawn is a 409 saying which. Must be
 // mounted behind staffauth.Middleware.
 //
-// Owner-only is declared at the mount, not checked here (#1028,
-// following #970, #990 and #1016): this handler no longer calls
-// RequireOwner, because an Admin or a Doula is refused by the gate
-// before it runs. Widening or narrowing this route means editing its
-// role list in mount.go.
+// Owner and Admin is declared at the mount, so a Doula is refused before
+// this runs. requireRosterAuthority keeps the Owner role for an Owner.
 func RevokeInvitationHandler() apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
@@ -376,7 +396,8 @@ func RevokeInvitationHandler() apierr.Endpoint[apierr.NoBody] {
 		ctx := r.Context()
 		now := clock.Now(ctx)
 
-		if _, ok := lockInvitation(w, r, c, staffinvitation.TransitionRevoke, now); !ok {
+		pending, ok := lockInvitation(w, r, c, staffinvitation.TransitionRevoke, now)
+		if !ok || !requireRosterAuthority(w, c.Reader, splitRoles(pending.roles)) {
 			return
 		}
 

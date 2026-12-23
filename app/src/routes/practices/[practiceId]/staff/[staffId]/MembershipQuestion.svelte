@@ -12,14 +12,14 @@
 	 * The BFF records one Membership event per half that actually moved, so
 	 * a roles change never writes an employment type entry (membership.go).
 	 *
-	 * Owner-only, matching the endpoint's own guard: an Admin who types the
-	 * address meets a notice saying who can, not a 403 after she answers --
-	 * the shape `mfa-recovery` already uses. Drawing, never a gate.
+	 * An Owner's or an Admin's, matching the endpoint's own guard: a Doula,
+	 * and an Admin at an Owner's address, meet a notice saying who can, not
+	 * a 403 after they answer. Drawing, never a gate.
 	 */
 	import { onMount, type Snippet } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { updateMembership, type StaffSummary } from '#lib/staff.js';
-	import type { EmploymentType } from '#lib/roles.js';
+	import { isOwnerOrAdmin, rosterRefusal, type EmploymentType } from '#lib/roles.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -75,16 +75,11 @@
 
 	const memberRead = new PageRead<StaffSummary>();
 	const member = $derived(memberRead.value);
-	// Not a read: who is asking is already known. A refused page is
-	// loaded as it is.
-	let isRefused = $state(false);
+	const isRefused = $derived(!isOwnerOrAdmin(route.session) || (member !== undefined && !route.canChange(member)));
 	const submission = new FormSubmission();
 
 	onMount(async () => {
-		if (!route.isOwner) {
-			isRefused = true;
-			return;
-		}
+		if (isRefused) return;
 		await memberRead.load(async () => {
 			const loaded = await loadMember(apiFetchWithSession, route.practiceId, route.staffId);
 			start(loaded);
@@ -111,14 +106,14 @@
 {/snippet}
 
 {#snippet refusal()}
-	<Notice variant="info" message={`Only a Practice owner can change ${subject}. Ask an owner of this Practice to do it.`} />
+	<Notice variant="info" message={rosterRefusal(route.session, `change ${subject}`, `change an owner's ${subject}`)} />
 {/snippet}
 
 {#snippet back()}
 	<Link href={backHref} label="Back" />
 {/snippet}
 
-{#if member}
+{#if member && !isRefused}
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` stacks its own regions, so the `<form>` here exists to put the submit inside the form that owns the inputs, not to arrange anything. -->
 	<form onsubmit={handleSubmit} novalidate>
 		<QuestionPage

@@ -29,6 +29,15 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const owner = defined(roster.members[0]);
+const contractor = defined(roster.members[1]);
+
+function onContractor(variant: RouteVariant): RouteVariant {
+	return { ...variant, params: { practiceId: 'practice-1', staffId: contractor.staffId } };
+}
+
+function asDoula(variant: RouteVariant): RouteVariant {
+	return { ...variant, pageData: { session: { roles: ['doula'] } } };
+}
 
 interface Options {
 	fixture: RouteFixture;
@@ -107,10 +116,36 @@ describe('the roles question', () => {
 		expect(goto).not.toHaveBeenCalled();
 	});
 
-	it('tells an Admin who can change roles, and reads nothing', async () => {
+	it("lets an Admin change another member's roles, with every role but Owner to give", async () => {
+		await setup({ fixture: rolesFixture, variant: onContractor(rolesAsAdmin) });
+		const landing = captureLanding(goto);
+
+		await testPage.getByRole('button', { name: 'Save' }).click();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Select at least one role' }))
+			.toHaveAttribute('href', '#membership-roles-admin');
+		expect(testPage.getByRole('checkbox', { name: 'Owner' }).elements()).toHaveLength(0);
+		await testPage.getByRole('checkbox', { name: 'Admin' }).click();
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await vi.waitFor(() => expect(landing.href).toBe(`/practices/practice-1/staff/${contractor.staffId}`));
+		expect(savedMembership()).toEqual({ roles: ['admin'], employmentType: 'contractor' });
+	});
+
+	it("tells an Admin who can change an Owner's roles, and offers no control", async () => {
 		await setup({ fixture: rolesFixture, variant: rolesAsAdmin });
 
-		await expect.element(testPage.getByText('Only a practice owner can change roles.', { exact: false })).toBeVisible();
+		await expect
+			.element(testPage.getByText("Only a Practice owner can change an owner's roles. Ask an owner of this Practice to do it."))
+			.toBeVisible();
+		expect(testPage.getByRole('checkbox').elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Save' }).elements()).toHaveLength(0);
+	});
+
+	it('tells a Doula who can change roles, and reads nothing', async () => {
+		await setup({ fixture: rolesFixture, variant: asDoula(rolesAsAdmin) });
+
+		await expect.element(testPage.getByText('Only a Practice owner or admin can change roles.', { exact: false })).toBeVisible();
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 
@@ -138,9 +173,11 @@ describe('the employment type question', () => {
 		expect(landing.message).toBe(`${owner.name}'s employment type is now Contractor.`);
 	});
 
-	it('tells an Admin who can change it', async () => {
-		await setup({ fixture: employmentFixture, variant: employmentAsAdmin });
+	it('lets an Admin answer it about another member, and not about an Owner', async () => {
+		await setup({ fixture: employmentFixture, variant: onContractor(employmentAsAdmin) });
+		await expect.element(testPage.getByRole('radio', { name: 'Contractor' })).toBeChecked();
 
-		await expect.element(testPage.getByText('Only a practice owner can change employment type.', { exact: false })).toBeVisible();
+		await setup({ fixture: employmentFixture, variant: employmentAsAdmin });
+		await expect.element(testPage.getByText("Only a Practice owner can change an owner's employment type.", { exact: false })).toBeVisible();
 	});
 });

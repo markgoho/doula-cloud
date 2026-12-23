@@ -21,7 +21,7 @@ import (
 // package naming the other.
 //
 // The gated pair arrived with #1028. Until then this interface named only
-// the role-free doors, so the seven Owner-only writes this package owns
+// the role-free doors, so the seven role-gated writes this package owns
 // could not declare their rule at the mount even though every other
 // package's could (#970, #990, #1016) -- they checked RequireOwner
 // in-handler instead, where no startup panic and no registry-walking test
@@ -160,29 +160,27 @@ func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier
 	// (RA-G2, #261) -- ADR-0008 makes them the two halves of what a
 	// person is at a Practice, so there is one endpoint, not two.
 	//
-	// Every write below declares Owner-only at the mount rather than
-	// calling RequireOwner inside the handler (#1028, following #970,
-	// #990 and #1016): deciding who is at the Practice at all is
-	// ADR-0008's Owner seat outright, never a reach question, so the
-	// route table is where the rule belongs -- and where a startup panic
-	// and api/write_role_guardrail_test.go can both see it.
+	// Every roster write below is an Owner's or an Admin's (#4250, ADR-0006's
+	// 2026-12-23 amendment). The mount says who may ask at all;
+	// requireRosterAuthority, inside each handler, keeps the Owner role and
+	// an Owner's own record for an Owner, because that depends on the target.
 	ir.ExemptGated("PATCH /api/practices/{practiceId}/staff/{staffId}/membership",
 		"PATCH replaces roles and employment type wholesale to the caller's given values, and records an audit event only for an axis that actually changed -- a repeated call with the same body is a no-op on both",
-		false, OwnerOnly, UpdateMembershipHandler())
+		false, OwnerAndAdmin, UpdateMembershipHandler())
 	// The route #291 found missing: without it a roster row nobody wants
 	// can never be taken off.
 	ir.ExemptGated("DELETE /api/practices/{practiceId}/staff/{staffId}/membership",
 		"delete; a retry after the first succeeds finds no membership row left and 404s instead of removing or recording removal twice",
-		false, OwnerOnly, RemoveMembershipHandler())
-	ir.ReplayableGated("POST /api/practices/{practiceId}/staff/invitations", false, OwnerOnly, InviteHandler(enq, suppressed))
-	// Owner-only for the reason the Membership PATCH above is: this decides
-	// the same two facts, for a person who has not joined yet.
+		false, OwnerAndAdmin, RemoveMembershipHandler())
+	ir.ReplayableGated("POST /api/practices/{practiceId}/staff/invitations", false, OwnerAndAdmin, InviteHandler(enq, suppressed))
+	// Gated as the Membership PATCH above is: this decides the same two
+	// facts, for a person who has not joined yet.
 	ir.ExemptGated("PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership",
 		"PATCH replaces roles and employment type wholesale to the caller's given values, and records an activity row only for a half that actually changed -- a repeated call with the same body is a no-op on both",
-		false, OwnerOnly, UpdateInvitationHandler())
+		false, OwnerAndAdmin, UpdateInvitationHandler())
 	ir.ExemptGated("POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke",
 		"state-guarded UPDATE ... WHERE status = 'pending'; a retry after the first commit affects zero rows and 404s instead of revoking twice",
-		false, OwnerOnly, RevokeInvitationHandler())
+		false, OwnerAndAdmin, RevokeInvitationHandler())
 	// Staff roster -- members and pending invitations both: Owner and
 	// Admin only (ADR-0008's read table) -- a Doula has no reason to see
 	// the full roster.
@@ -201,17 +199,18 @@ func mountPracticeRoutes(g *GatedRouter, ir WriteRouter, verifier authn.Verifier
 		OwnerAndAdmin, ListMembershipHistoryHandler())
 	ir.ExemptGated("DELETE /api/practices/{practiceId}/staff/{staffId}/sessions",
 		"EndAllSessions ends whatever remains and no-ops once already ended, and QueueSessionRevoked's own ON CONFLICT ... WHERE status = 'pending' DO NOTHING dedupes the notification; a retry can't double-notify",
-		false, OwnerOnly, EndSessionsHandler(enq))
-	// #615: an Owner vouching for a locked-out colleague. Replayable, not
+		false, OwnerAndAdmin, EndSessionsHandler(enq))
+	// #615: an Owner or an Admin vouching for a locked-out colleague. Replayable, not
 	// Exempt -- unlike EndSessions, a bare retry here is not a no-op: it
 	// would invalidate the just-minted code (authtoken.MintCode's own
-	// re-request rule) and queue a second email before the Owner has
-	// necessarily read the first.
-	ir.ReplayableGated("POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch", false, OwnerOnly, VouchHandler(verifier, accounts, enq))
-	g.Get("/api/practices/{practiceId}/staff/{staffId}/mfa-recovery", OwnerOnly, GetMFARecoveryHandler(accounts))
+	// re-request rule) and queue a second email before the first has
+	// necessarily been read.
+	ir.ReplayableGated("POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch", false, OwnerAndAdmin, VouchHandler(verifier, accounts, enq))
+	g.Get("/api/practices/{practiceId}/staff/{staffId}/mfa-recovery", OwnerAndAdmin, GetMFARecoveryHandler(accounts))
 	// #606: the switch's pre-throw count -- how many Staff it will
 	// affect, read before an Owner ever calls the PUT below. Owner-only,
-	// the same population who may throw the switch at all.
+	// the same population who may throw the switch at all. The switch stays
+	// Owner-only because it refuses an Owner with no second factor too.
 	g.Get("/api/practices/{practiceId}/mfa-required/impact", OwnerOnly, GetMFAImpactHandler(accounts))
 	// A retry with the same body reads the same current value and writes
 	// nothing new -- see PutMFARequiredHandler's own doc comment.
