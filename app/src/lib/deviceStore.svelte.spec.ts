@@ -20,6 +20,7 @@ import {
 	SECRET,
 	allowed,
 	emptyDevice,
+	engagementsKept,
 	everythingOnDisk,
 	expireSecret,
 	giveSecret,
@@ -33,10 +34,6 @@ const NOTE = 'Prefers calls after nine';
 const address = location.href;
 
 const base = (engagementId: string, practiceId = PRACTICE) => readKept(practiceId, engagementId, ENGAGEMENT_ROW);
-const engagementsKept = async () => {
-	const rows = await rawRows('kept');
-	return rows.map(({ engagementId }) => engagementId);
-};
 
 beforeEach(emptyDevice);
 
@@ -95,25 +92,16 @@ describe('what is on the disk', () => {
 });
 
 describe('the session ends by itself', () => {
-	it('cannot be read from then on, with every row still there', async () => {
+	it.each([
+		['once the browser drops the secret', expireSecret],
+		["under another session's secret", () => giveSecret(LATER_SECRET)]
+	])('cannot be read %s, with every row still there', async (_, change) => {
 		await signedInWith(allowed('staff-1', 'e-1'));
 		await didKeepUnsent('draft-1', NOTE);
 
-		expireSecret();
+		change();
 
 		expect(await engagementsKept()).toEqual(['e-1']);
-		expect(await base('e-1')).toBeUndefined();
-		expect(await readUnsent('draft-1')).toBeUndefined();
-		expect(await didKeep(PRACTICE, 'e-1', 'note', NOTE)).toBe(false);
-		expect(await didKeepUnsent('draft-2', NOTE)).toBe(false);
-	});
-
-	it("does not open under another session's secret", async () => {
-		await signedInWith(allowed('staff-1', 'e-1'));
-		await didKeepUnsent('draft-1', NOTE);
-
-		giveSecret(LATER_SECRET);
-
 		expect(await base('e-1')).toBeUndefined();
 		expect(await readUnsent('draft-1')).toBeUndefined();
 		expect(await didKeep(PRACTICE, 'e-1', 'note', NOTE)).toBe(false);

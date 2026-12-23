@@ -7,6 +7,7 @@ import {
 	SECRET,
 	allowed,
 	emptyDevice,
+	engagementsKept,
 	expireSecret,
 	giveSecret,
 	rawRows,
@@ -37,11 +38,6 @@ const names =
 	(...engagementIds: string[]) =>
 	() =>
 		jsonResponse(allowed('staff-1', ...engagementIds));
-
-const engagementsKept = async () => {
-	const rows = await rawRows('kept');
-	return rows.map(({ engagementId }) => engagementId);
-};
 
 beforeEach(emptyDevice);
 

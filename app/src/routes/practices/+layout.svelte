@@ -7,10 +7,10 @@
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { type PushOwner, unregisterPushSubscription } from '#lib/pushRegistration.js';
 		import { signOutOfSession, type SignOutOutcome } from '#lib/signOut.js';
-	import { keepDeviceCopyCurrent } from '#lib/deviceCopy.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
+	import { keepDeviceCopyCurrent } from '#lib/deviceCopy.js';
 	import { heldReadState } from '#lib/heldReads.svelte.js';
 	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';

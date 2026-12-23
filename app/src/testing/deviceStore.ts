@@ -72,6 +72,11 @@ export async function rawRows(store: 'holder' | 'kept' | 'unsent'): Promise<Reco
 	}
 }
 
+export async function engagementsKept(): Promise<unknown[]> {
+	const rows = await rawRows('kept');
+	return rows.map(({ engagementId }) => engagementId);
+}
+
 /**
 Writes one row past the store, as someone with the disk could.
 */
