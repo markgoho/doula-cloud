@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { eraseClient, finishErasure, loadEraseEligibility, loadErasureHold } from './clientErasure.js';
+import { eraseClient, finishErasure, loadEraseEligibility, loadErasureHold, recordClientTold } from './clientErasure.js';
 import { jsonResponse as response } from './testResponse.js';
 
 describe('loadEraseEligibility', () => {
@@ -84,6 +84,22 @@ describe('loadErasureHold', () => {
 		const fetcher = vi.fn().mockResolvedValue(response('only a Practice Owner can do that', 403));
 
 		await expect(loadErasureHold(fetcher, 'practice-1', 'client-1')).rejects.toThrow('only a Practice Owner can do that');
+	});
+});
+
+describe('recordClientTold', () => {
+	it('posts to the told path and returns the hold', async () => {
+		const body = { held: true, toldAt: '2026-12-23T12:00:00Z', toldBy: 'Renata Alvarez' };
+		const fetcher = vi.fn().mockResolvedValue(response(body));
+
+		expect(await recordClientTold(fetcher, 'practice-1', 'client-1')).toEqual(body);
+		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/clients/client-1/erasure-hold/told', { method: 'POST' });
+	});
+
+	it('throws with the refusal when it was already recorded', async () => {
+		const fetcher = vi.fn().mockResolvedValue(response('Someone already recorded that this Client was told', 409));
+
+		await expect(recordClientTold(fetcher, 'practice-1', 'client-1')).rejects.toThrow('already recorded');
 	});
 });
 

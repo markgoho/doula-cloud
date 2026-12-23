@@ -567,13 +567,14 @@ func entities() []entity {
 		{
 			file: "held_claim_record.csv",
 			description: "What is kept of each erased Client whose care was billed on a Claim, one row per payer the Claim went to: the name, date of birth, address, member ID and sex the Claim carried. The filed columns hold the payer's own spelling of the name and date of birth, where the Claim was filed with it, one row for each spelling. " +
-				"The law makes the Practice keep these to support a Claim, for New York Medicaid six years (18 NYCRR 517.3). The files payers returned about the Claim are in claim-files/. A Client whose erasure is finished has no row.",
+				"The law makes the Practice keep these to support a Claim, for New York Medicaid six years (18 NYCRR 517.3). The files payers returned about the Claim are in claim-files/. The client_notice column is the wording the Client was to be given about this, and the told columns say who recorded giving it and when. A Client whose erasure is finished has no row.",
 			header: []string{colClientID, colEngagementID, colPayerPeriodID, colReason, "held_at", "given_name", "family_name", "preferred_name", "date_of_birth",
-				"address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "member_id", "sex", "filed_first_name", "filed_last_name", "filed_date_of_birth"},
+				"address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "member_id", "sex", "filed_first_name", "filed_last_name", "filed_date_of_birth", "client_notice", "told_at", "told_by_staff_id"},
 			query: `SELECT DISTINCT h.client_id::text, p.engagement_id::text, p.id::text, 'Kept because the law requires the records behind a Claim', h.held_at::text,
 			               h.given_name, h.family_name, h.preferred_name, h.date_of_birth::text,
 			               h.address_line1, h.address_line2, h.address_locality, h.address_region, h.address_postal_code, p.member_id, p.sex,
-			               k.reported_first_name, k.reported_last_name, k.reported_date_of_birth::text
+			               k.reported_first_name, k.reported_last_name, k.reported_date_of_birth::text,
+			               h.client_notice, h.told_at::text, h.told_by::text
 			          FROM client_erasure_holds h
 			          LEFT JOIN (engagements e JOIN payer_periods p ON p.engagement_id = e.id AND (p.member_id IS NOT NULL OR p.sex IS NOT NULL))
 			            ON e.client_id = h.client_id

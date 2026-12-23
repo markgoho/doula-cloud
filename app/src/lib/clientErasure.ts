@@ -28,6 +28,7 @@ export type ErasureOutcome = ClientErasureResponse;
 const ELIGIBILITY = 'GET /api/practices/{practiceId}/clients/{clientId}/erasure' as const;
 const ERASE = 'POST /api/practices/{practiceId}/clients/{clientId}/erasure' as const;
 const HOLD = 'GET /api/practices/{practiceId}/clients/{clientId}/erasure-hold' as const;
+const CLIENT_TOLD = 'POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/told' as const;
 const FINISH_HOLD = 'POST /api/practices/{practiceId}/clients/{clientId}/erasure-hold/finish' as const;
 
 /** Reads whether this Client can be erased right now
@@ -73,6 +74,16 @@ export async function loadErasureHold(fetcher: Fetcher, practiceId: string, clie
 		throw new Error(await apiErrorMessage(response));
 	}
 	return readRoute(HOLD, response);
+}
+
+/** Records that the Client was given the hold's words
+ * (client.ToldHandler). */
+export async function recordClientTold(fetcher: Fetcher, practiceId: string, clientId: string): Promise<ErasureHold> {
+	const response = await fetcher(...routeRequest(CLIENT_TOLD, { practiceId, clientId }));
+	if (!response.ok) {
+		throw new Error(await apiErrorMessage(response));
+	}
+	return readRoute(CLIENT_TOLD, response);
 }
 
 /** Finishes the Erasure once the retention period has ended

@@ -4351,6 +4351,12 @@
       ]
     },
     {
+      "because": "Says somebody already recorded that the Client was told which records an Erasure kept",
+      "code": [
+        "client.msgAlreadyTold"
+      ]
+    },
+    {
       "because": "Asks for what a person must say about a Client's consent",
       "code": [
         "client.MsgConsentDayFuture",

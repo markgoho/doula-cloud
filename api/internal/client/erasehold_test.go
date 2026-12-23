@@ -122,6 +122,40 @@ func TestErase_HoldsNothingWithoutASubmittedClaim(t *testing.T) {
 		t.Errorf("hold = %+v, want none", hold)
 	}
 	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/finish", http.StatusNotFound, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/told", http.StatusNotFound, e.SignedIn)
+}
+
+func TestClientTold_RecordsWhoGaveTheClientWhichWordsAndWhenOnce(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)))
+	e.submitClaim("2026-12-10", "accepted")
+	notice := e.erasureResponse().Held.Notice
+
+	mustExec(t, e.DB.Admin, `UPDATE claims SET paid_on = '2027-02-20'`)
+	told := time.Date(2027, 2, 21, 15, 0, 0, 0, time.UTC)
+	e.MoveClockTo(told)
+	owner := e.As(e.Staff)
+	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, owner)
+	if hold.Notice != notice || hold.ToldAt != nil || hold.ToldBy != "" {
+		t.Fatalf("hold = %+v, want the words of the Erasure, not yet given", hold)
+	}
+	if hold.Until == nil || *hold.Until != "2033-02-20" {
+		t.Fatalf("until = %v, want the end the later payment moved", hold.Until)
+	}
+
+	hold = reqtest.Expect[client.Hold](t, http.MethodPost, e.holdURL()+"/told", http.StatusOK, owner)
+	if !hold.Held || hold.Notice != notice || hold.ToldAt == nil || !hold.ToldAt.Equal(told) || hold.ToldBy != e.Staff.Name {
+		t.Errorf("hold = %+v, want it told by %s at %s", hold, e.Staff.Name, told)
+	}
+	recorded := testdb.Scalar[string](t, e.DB.Admin,
+		`SELECT diff ->> 'notice' FROM activity WHERE subject_kind = 'client' AND subject_id = $1 AND action = 'erasure_notice_given' AND actor_staff_id = $2 AND created_at = $3`,
+		e.ClientID, e.Staff.ID, told)
+	if recorded != notice {
+		t.Errorf("recorded words = %q, want %q", recorded, notice)
+	}
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/told", http.StatusConflict, owner)
+
+	e.finish(time.Date(2033, 2, 21, 12, 0, 0, 0, time.UTC))
+	reqtest.ExpectStatus(t, http.MethodPost, e.holdURL()+"/told", http.StatusConflict, e.As(e.Staff))
 }
 
 func TestErase_ANotSentClaimHoldsNothing(t *testing.T) {
@@ -423,8 +457,8 @@ func TestErase_HoldsTheFieldsASubmittedClaimCarried(t *testing.T) {
 
 	var scope map[string]any
 	e.readErasureScope(&scope)
-	if scope["heldNotice"] != wantNotice || scope["heldUntil"] != "2032-12-10" {
-		t.Errorf("erasure record = %v, want the wording and the end date", scope)
+	if _, claimed := scope["heldNotice"]; claimed || scope["heldUntil"] != "2032-12-10" {
+		t.Errorf("erasure record = %v, want the end date and no word that the Client was told", scope)
 	}
 	for _, v := range scope {
 		if s, ok := v.(string); ok && (strings.Contains(s, "Lovelace") || strings.Contains(s, memberID)) {
@@ -533,6 +567,7 @@ func TestHold_IsTheOwnersAlone(t *testing.T) {
 	admin := newEnv(t, signedInAs(fixture.Admin()))
 	reqtest.ExpectStatus(t, http.MethodGet, admin.clientURL(e.ClientID, "/erasure-hold"), http.StatusForbidden, admin.SignedIn)
 	reqtest.ExpectStatus(t, http.MethodPost, admin.clientURL(e.ClientID, "/erasure-hold")+"/finish", http.StatusForbidden, admin.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodPost, admin.clientURL(e.ClientID, "/erasure-hold")+"/told", http.StatusForbidden, admin.SignedIn)
 }
 
 func TestErase_APayerTheFileDoesNotKnowHoldsOpenEnded(t *testing.T) {
@@ -551,6 +586,7 @@ func TestHold_UnknownClientIsNotFound(t *testing.T) {
 	missing := e.clientURL("00000000-0000-0000-0000-000000000000", "/erasure-hold")
 	reqtest.ExpectStatus(t, http.MethodGet, missing, http.StatusNotFound, e.SignedIn)
 	reqtest.ExpectStatus(t, http.MethodPost, missing+"/finish", http.StatusNotFound, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodPost, missing+"/told", http.StatusNotFound, e.SignedIn)
 }
 
 func TestErase_APracticeDeletionHoldsNothing(t *testing.T) {

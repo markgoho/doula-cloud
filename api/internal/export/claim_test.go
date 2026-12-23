@@ -185,6 +185,8 @@ func TestHandler_AnErasedClientsHeldRecordsAreExportedInTheirOwnFileWhileTheHold
 	        SELECT practice_id, engagement_id, id, now() - interval '1 day', '2027-03-10', 'MCDNY', 'covered', 'ADA', 'BYRON-KING', '1990-05-04' FROM payer_periods`)
 	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+clientID+"/erasure"), http.StatusOK, e.SignedIn)
 
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+clientID+"/erasure-hold/told"), http.StatusOK, e.SignedIn)
+
 	files := e.archive()
 
 	held := onlyRow(t, heldFile, parseCSV(t, files[heldFile]))
@@ -192,7 +194,7 @@ func TestHandler_AnErasedClientsHeldRecordsAreExportedInTheirOwnFileWhileTheHold
 		"client_id": clientID, "engagement_id": e.Engagement.ID, "given_name": "Ada", "family_name": "Byron", "preferred_name": "Addie",
 		"date_of_birth": "1990-04-05", "address_line1": "1 Elm St", "address_line2": "Apt 2", "address_locality": "Rochester",
 		"address_region": "NY", "address_postal_code": "14604", "member_id": "AB12345C", "sex": "F",
-		"filed_first_name": "ADA", "filed_last_name": "BYRON-KING", "filed_date_of_birth": "1990-05-04",
+		"filed_first_name": "ADA", "filed_last_name": "BYRON-KING", "filed_date_of_birth": "1990-05-04", "told_by_staff_id": e.Staff.ID,
 	} {
 		if got := held.get(column); got != want {
 			t.Errorf("%s %s = %q, want %q", heldFile, column, got, want)
@@ -200,6 +202,9 @@ func TestHandler_AnErasedClientsHeldRecordsAreExportedInTheirOwnFileWhileTheHold
 	}
 	if held.get("payer_period_id") == "" || held.get("held_at") == "" {
 		t.Errorf("%s = %+v, want the payer period and when it was held", heldFile, held)
+	}
+	if !strings.HasPrefix(held.get("client_notice"), "Most of your information has been deleted today.") || held.get("told_at") == "" {
+		t.Errorf("%s = %+v, want the words for the Client and when they were given", heldFile, held)
 	}
 	if !strings.Contains(held.get("reason"), "law") {
 		t.Errorf("%s reason = %q, want why it is held", heldFile, held.get("reason"))

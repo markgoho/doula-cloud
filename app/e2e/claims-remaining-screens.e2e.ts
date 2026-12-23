@@ -861,10 +861,19 @@ test("an erased Client's held records are shown, and the Owner finishes deleting
 		'Confirm the erasure'
 	);
 	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 3, name: /^Words for / })).toBeFocused();
+	await scanSettled(page, 'The words for the Client right after the erasure');
+	await press(
+		page,
+		page.getByRole('button', { name: 'Record that the Client was told' }),
+		'Record that the Client was told'
+	);
+	await expect(page.getByText('Client told', { exact: true })).toBeVisible();
 	await page.reload();
 	await expect(
 		page.getByRole('heading', { level: 2, name: 'Held records', exact: true })
 	).toBeVisible();
+	await expect(page.getByText(/^Most of your information has been deleted today\./)).toBeVisible();
 	await expect(page.getByText('Kept until', { exact: true })).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: /^Finish deleting/ })

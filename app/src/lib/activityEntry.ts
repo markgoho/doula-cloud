@@ -177,6 +177,7 @@ const TITLES = {
 	absorbed: 'Closed as a duplicate',
 	erased: 'Data erased',
 	erasure_finished: 'Held records deleted',
+	erasure_notice_given: 'Client told about held records',
 	note_added: 'Note added',
 	note_changed: 'Note changed',
 	note_removed: 'Note removed',

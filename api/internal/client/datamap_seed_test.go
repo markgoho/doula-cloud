@@ -30,11 +30,12 @@ var seedStatements = []string{
 	     'zz:clients.address_postal_code', '1990-04-05', '{"m":"zz:clients.field_values"}')`,
 	`INSERT INTO client_data_keys (client_id, practice_id, key) VALUES ({client}, {practice}, decode(repeat('ab', 32), 'hex'))`,
 	`INSERT INTO client_erasure_holds (client_id, practice_id, held_at, given_name, family_name, preferred_name, date_of_birth,
-	     address_line1, address_line2, address_locality, address_region, address_postal_code)
+	     address_line1, address_line2, address_locality, address_region, address_postal_code, client_notice, told_at, told_by)
 	 VALUES ({client}, {practice}, {time}, 'zz:client_erasure_holds.given_name', 'zz:client_erasure_holds.family_name',
 	     'zz:client_erasure_holds.preferred_name', '1990-04-05', 'zz:client_erasure_holds.address_line1',
 	     'zz:client_erasure_holds.address_line2', 'zz:client_erasure_holds.address_locality',
-	     'zz:client_erasure_holds.address_region', 'zz:client_erasure_holds.address_postal_code')`,
+	     'zz:client_erasure_holds.address_region', 'zz:client_erasure_holds.address_postal_code',
+	     'zz:client_erasure_holds.client_notice', {time}, {staff})`,
 	`INSERT INTO client_notes (practice_id, client_id, sealed_under_client_id, author_staff_id, body, created_at)
 	 VALUES ({practice}, {client}, {client}, {staff}, '{"m":"zz:client_notes.body"}', {time})`,
 	`INSERT INTO telehealth_consents (practice_id, client_id, agreed_on, given, recorded_by, recorded_at)
