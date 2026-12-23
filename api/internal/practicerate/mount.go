@@ -16,6 +16,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	ir.ExemptGated("PUT /api/practices/{practiceId}/rates/{kind}",
 		"full-replace UPDATE of one kind's rate; re-sending the same body is a no-op that records nothing new (see PutRateHandler's own doc comment)",
 		false, staffauth.OwnerAndAdmin, PutRateHandler())
+	ir.ExemptGated("PUT /api/practices/{practiceId}/rates/postpartum-hours",
+		"full replacement of the postpartum hours; re-sending the same body changes and records nothing",
+		false, staffauth.OwnerAndAdmin, PutPostpartumHoursHandler())
 	// #2080: removing a rate sits behind the same Owner-and-Admin gate
 	// as setting one.
 	ir.ExemptGated("DELETE /api/practices/{practiceId}/rates/{kind}",

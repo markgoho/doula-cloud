@@ -20,6 +20,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/carehours"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/staffauth"
@@ -64,7 +65,8 @@ type Rate struct {
 // RatesResponse is GetRatesHandler's body: always both Engagement kinds,
 // whether or not each has a rate set.
 type RatesResponse struct {
-	Rates []Rate `json:"rates"`
+	Rates           []Rate         `json:"rates"`
+	PostpartumHours carehours.Card `json:"postpartumHours"`
 }
 
 // GetRatesHandler lets any Staff member at the current Practice read its
@@ -87,7 +89,14 @@ func GetRatesHandler() apierr.Endpoint[RatesResponse] {
 			out = append(out, rate)
 		}
 
-		w.JSON(http.StatusOK, RatesResponse{Rates: out})
+		hours, err := carehours.Read(r.Context(), c.Tx, c.PracticeID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
+		w.JSON(http.StatusOK, RatesResponse{Rates: out, PostpartumHours: hours})
 	})
 }
 
@@ -134,6 +143,8 @@ type rateDiff struct {
 	Kind              string `json:"kind"`
 	AmountCentsBefore *int64 `json:"amountCentsBefore"`
 	AmountCentsAfter  *int64 `json:"amountCentsAfter"`
+	MinutesBefore     *int64 `json:"minutesBefore,omitzero"`
+	MinutesAfter      *int64 `json:"minutesAfter,omitzero"`
 }
 
 // recordRateChanged writes one practice_rate_changed activity row for
@@ -158,10 +169,14 @@ func recordRateChanged(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID
 	return nil
 }
 
-// readRate reads practiceID's current rate for kind; the result is not
-// Valid when no rate is set.
+// readRate holds practiceID's rate card for a change and reads its current
+// rate for kind; the result is not Valid when no rate is set.
 func readRate(r *http.Request, tx *sql.Tx, practiceID, kind string) (sql.NullInt64, error) {
 	var amount sql.NullInt64
+	if err := carehours.HoldToChange(r.Context(), tx, practiceID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return amount, err //nolint:wrapcheck // named by carehours
+	}
 	err := tx.QueryRowContext(r.Context(),
 		`SELECT amount_cents FROM practice_rates WHERE practice_id = $1 AND kind = $2::engagement_kind`,
 		practiceID, kind,

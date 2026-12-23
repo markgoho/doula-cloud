@@ -100,17 +100,9 @@ func ClientGetContractHandler() apierr.Endpoint[ContractResponse] {
 }
 
 func shownToClient(engagementID string, ct contractRow) ContractResponse {
-	mergeFields := extractMergeFields(ct.Prose)
-	return ContractResponse{
-		ID:              ct.ID,
-		Version:         ct.Version,
-		EngagementID:    engagementID,
-		Status:          ct.Status,
-		Prose:           ct.Prose,
-		MergeFields:     mergeFields,
-		Values:          withResolvedPrice(mergeFields, ct.Values.nonEmpty(), ct.AmountCents),
-		AmountChangedAt: ct.AmountChangedAt,
-	}
+	out := contractBody(engagementID, ct)
+	out.ID, out.Version = ct.ID, ct.Version
+	return out
 }
 
 // ClientPostOpenContractHandler records that the Client has her Sent

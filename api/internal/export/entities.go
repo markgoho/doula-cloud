@@ -137,6 +137,13 @@ func entities() []entity {
 			         ORDER BY kind`,
 		},
 		{
+			file:        "practice_postpartum_hours.csv",
+			description: "The postpartum hours this Practice includes with a birth, and its hourly rates.",
+			header:      []string{"practice_id", "included_minutes", "hourly_cents", "overnight_hourly_cents"},
+			query: `SELECT practice_id::text, included_minutes::text, hourly_cents::text, overnight_hourly_cents::text
+			          FROM practice_postpartum_hours WHERE practice_id = $1`,
+		},
+		{
 			file:        "practice_website.csv",
 			description: "The website this Practice declares to Stripe -- her own URL, or a page published here.",
 			header:      []string{"practice_id", "mode", "own_url", "service_description", "cancellation_policy", "page_state", colCreatedAt, colUpdatedAt, "page_checked_at", "page_check_detail"},
@@ -434,11 +441,12 @@ func entities() []entity {
 			// and is deliberately not selected.
 			file:        "contract.csv",
 			description: "Each piece of work's own Contract, its merge fields, and how and when she signed it.",
-			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, "amount_cents", "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", "opened_at", colVersion},
+			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, "amount_cents", "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", "opened_at", colVersion, "postpartum_minutes", "overnight_minutes", "hourly_cents", "overnight_hourly_cents"},
 			query: `SELECT c.id::text, c.engagement_id::text, c.status::text, c.prose, c.merge_field_values::text,
 			               c.signer_full_name, c.signer_attestation::text, c.signer_ip, c.signed_at::text, c.created_at::text,
 			               c.amount_cents::text, c.amount_overridden::text, c.amount_changed_at::text, c.sent_at::text, c.sent_by::text,
-			               c.voided_at::text, c.voided_by::text, c.voided_by_erasure::text, c.created_by::text, c.opened_at::text, c.version::text
+			               c.voided_at::text, c.voided_by::text, c.voided_by_erasure::text, c.created_by::text, c.opened_at::text, c.version::text,
+			               c.postpartum_minutes::text, c.overnight_minutes::text, c.hourly_cents::text, c.overnight_hourly_cents::text
 			          FROM contracts c
 			          JOIN engagements e ON e.id = c.engagement_id
 			         WHERE e.practice_id = $1

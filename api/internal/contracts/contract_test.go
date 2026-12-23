@@ -236,7 +236,7 @@ func TestGetContractHandler_ContractorWithoutAttachmentForbidden(t *testing.T) {
 // Contract's scope -- but never its price. #969 could not close this
 // gap on its own (no single reliable key to gate a contractor's read on,
 // with money no longer tagged at all); #967's real amount_cents column
-// gives price back exactly one reserved key, and priceForReader deletes
+// gives price back exactly one reserved key, and shapeForReader deletes
 // it outright for an ambient contractor, even though seedContractWithValues
 // stored a raw value under it directly (a pre-#967 fixture shape) --
 // proving the guarantee is "no price key reachable", not "an unresolved
@@ -261,7 +261,7 @@ func TestGetContractHandler_ContractorWithGrantedAttachmentSeesScope(t *testing.
 // TestGetContractHandler_AmountChangedAt proves #968's AC ("whoever opens
 // a re-derived Contract can see that its price changed") stays inside
 // ADR-0008's money tier: a contractor never sees amountChangedAt, the
-// same "no price key reachable at all" guarantee priceForReader already
+// same "no price key reachable at all" guarantee shapeForReader already
 // gives the "price" merge field value itself -- otherwise she would
 // learn "the price changed" with the value redacted, which is still a
 // fact about the Practice's money. An employed Doula reads Contract money
@@ -306,7 +306,7 @@ func TestGetContractHandler_EmployedDoulaSeesMoney(t *testing.T) {
 }
 
 // TestGetContractHandler_ContractorWithGrantedAttachmentNoRawPriceStored
-// proves priceForReader's other branch: a real, post-#967 Contract never
+// proves shapeForReader's other branch: a real, post-#967 Contract never
 // stores a raw price in merge_field_values at all (price is resolved,
 // never persisted -- withResolvedPrice's own doc comment), so a
 // contractor's read hits the "not present" early return rather than the

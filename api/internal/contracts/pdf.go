@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"doula-cloud/api/internal/money"
 	"doula-cloud/api/internal/pdffont"
 )
 
@@ -95,6 +96,20 @@ func (s signature) lines() []string {
 	}
 }
 
+// termLines are the lines the Signed PDF prints for a Contract's postpartum
+// hours (#4282), and none for a Contract without them. The price is printed
+// with them where the prose does not name it.
+func termLines(ct contractRow) []string {
+	var lines []string
+	for _, term := range ct.Hours.Terms(true) {
+		lines = append(lines, term.Label+": "+term.Value)
+	}
+	if ct.Hours.ByTheHour() && !namesPrice(ct.Prose) {
+		lines = append(lines, "Price: "+money.Dollars(ct.AmountCents))
+	}
+	return lines
+}
+
 // renderContractPDF renders a Contract's filled prose/merge-field
 // snapshot (see fillProse), then its signature block, to PDF bytes -- the
 // permanent record stored alongside a Contract's sent -> signed
@@ -104,9 +119,15 @@ func (s signature) lines() []string {
 // the record of what was produced at that moment (#71). Text goes
 // through pdffont's embedded Unicode faces, so a name or prose in any
 // script prints as typed (#2359).
-func renderContractPDF(filledProse string, sig signature) ([]byte, error) {
+func renderContractPDF(filledProse string, terms []string, sig signature) ([]byte, error) {
 	pdf := pdffont.New()
 	pdf.Paragraph(pdffont.Regular, 12, 8, filledProse)
+	if len(terms) > 0 {
+		pdf.Ln(8)
+		for _, line := range terms {
+			pdf.Paragraph(pdffont.Regular, 12, 8, line)
+		}
+	}
 	pdf.Ln(8)
 	for _, line := range sig.lines() {
 		pdf.Paragraph(pdffont.Regular, 12, 8, line)

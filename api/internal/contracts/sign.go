@@ -118,7 +118,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 		// before either use.
 		signedAt := clock.Now(r.Context()).Truncate(time.Microsecond)
 
-		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, out.Values), signature{
+		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, out.Values), termLines(ct), signature{
 			version:       ct.Version,
 			fullLegalName: req.FullLegalName,
 			signedAt:      signedAt.In(signer.zone), //nolint:forbidigo // the signed PDF prints the clock time
