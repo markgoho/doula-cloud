@@ -10,6 +10,7 @@ import Page from './+page.svelte';
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { bodyText, jsonResponse as refusal } from '#lib/testResponse.js';
 
 /*
  * NH-G5 (#212): the portal Contract view reads `clientRegister.ts` for its
@@ -27,7 +28,7 @@ function jsonResponse(body: unknown) {
 	return { ok: true, json: () => Promise.resolve(body) } as Response;
 }
 
-async function setup(respond: (path: string) => Promise<Response> | Response = toApiResponder(fixture)) {
+async function setup(respond: (path: string, init?: RequestInit) => Promise<Response> | Response = toApiResponder(fixture)) {
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation(respond);
 	await render(Page);
@@ -134,6 +135,43 @@ describe('Client-portal Contract signing ends in a Notice (#2037)', () => {
 		await expect.element(page.getByText('Signed', { exact: true })).toBeVisible();
 		expect(page.getByRole('button', { name: 'Sign', exact: true }).elements()).toHaveLength(0);
 		await expect.element(page.getByRole('button', { name: 'Download signed contract (PDF)' })).toBeVisible();
+	});
+
+	it('shows the changed contract to read again, and signs only that one (#4240)', async () => {
+		const changed = { ...contract, version: 2, values: { ...contract.values, scope_of_service: 'Postpartum support' } };
+		const sent: unknown[] = [];
+		await setup((path, init) => {
+			if (!path.endsWith('/sign')) return jsonResponse(contract);
+			sent.push(JSON.parse(bodyText(init)));
+			return sent.length === 1
+				? refusal({ code: 'CONTRACT_CHANGED', message: 'changed', conflict: changed }, 409)
+				: jsonResponse({ ...changed, status: 'signed', hasSignedPdf: true });
+		});
+		const consent = page.getByLabelText('I have read this contract and I am signing it electronically');
+		const sign = page.getByRole('button', { name: 'Sign', exact: true });
+		await page.getByRole('button', { name: 'I agree to sign electronically, continue' }).click();
+		await page.getByLabelText('Full legal name').fill('Anne-Marie Ochieng-Whitfield');
+		await consent.click();
+		await sign.click();
+
+		const notice = page.getByText('This contract changed since you opened it. Read it again before you sign.');
+		await expect.element(notice).toHaveFocus();
+		await expect.element(page.getByText(/Postpartum support/)).toBeVisible();
+		await expect.element(page.getByLabelText('Full legal name')).toHaveValue('Anne-Marie Ochieng-Whitfield');
+		await expect.element(consent).not.toBeChecked();
+
+		await sign.click();
+		await expect.element(page.getByRole('link', { name: /^Confirm that you have read the contract/ })).toBeVisible();
+		expect(sent).toHaveLength(1);
+
+		await consent.click();
+		await sign.click();
+		await expect.element(page.getByText(/You signed this contract/)).toHaveFocus();
+		expect(notice.elements()).toHaveLength(0);
+		expect(sent).toMatchObject([
+			{ contractId: 'contract-1', version: 1 },
+			{ contractId: 'contract-1', version: 2 }
+		]);
 	});
 
 	it('announces nothing on a Contract that was already signed when the page opened', async () => {

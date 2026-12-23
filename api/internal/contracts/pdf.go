@@ -76,16 +76,19 @@ const signedOnLayout = "Jan 2, 2006, 3:04pm MST"
 
 // signature is what the Sign transition prints below a Contract's prose:
 // the full legal name as the Client typed it, and the instant stored as
-// signed_at, already moved into the Practice's zone.
+// signed_at, already moved into the Practice's zone, and the version of the
+// Contract that was signed (#4240).
 type signature struct {
+	version       int64
 	fullLegalName string
 	signedAt      time.Time
 }
 
-// lines are the signature block's printed lines, in order: that it was
-// signed electronically and by whom, when, and what she confirmed.
+// lines are the signature block's printed lines, in order: which version
+// was signed, that it was signed electronically and by whom, when, and what she confirmed.
 func (s signature) lines() []string {
 	return []string{
+		fmt.Sprintf("Contract version: %d", s.version),
 		"Signed electronically by: " + s.fullLegalName,
 		"Signed on: " + s.signedAt.Format(signedOnLayout),
 		"Confirmed: " + signConsentLine,

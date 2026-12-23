@@ -15,6 +15,8 @@ import type { RouteFixture, RouteVariant } from '../../../../../routeFixture.js'
 import Page from './+page.svelte';
 
 export const contract: Contract = {
+	id: 'contract-1',
+	version: 1,
 	engagementId: 'engagement-1',
 	status: 'sent',
 	hasSignedPdf: false,

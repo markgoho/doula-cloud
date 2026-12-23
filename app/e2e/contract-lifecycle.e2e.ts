@@ -75,6 +75,23 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	await clientPage
 		.getByLabel('I have read this contract and I am signing it electronically')
 		.check();
+
+	// #4240: the Practice's rate changes while the contract is on her screen,
+	// so what she would sign is not what she read.
+	const rate = await page.request.put(
+		bffPath('PUT /api/practices/{practiceId}/rates/{kind}', { practiceId, kind: 'birth' }),
+		{ data: { amountCents: 160_000 } }
+	);
+	expect(rate.ok(), `rate change failed: ${rate.status()} ${await rate.text()}`).toBe(true);
+	await clientPage.getByRole('button', { name: 'Sign', exact: true }).click();
+	await expect(
+		clientPage.getByText('This contract changed since you opened it. Read it again before you sign.')
+	).toBeFocused();
+	await expect(clientPage.getByText(/\$1,600/)).toBeVisible();
+	await expect(clientPage.getByLabel('Full legal name')).toHaveValue('Pat Client');
+	await clientPage
+		.getByLabel('I have read this contract and I am signing it electronically')
+		.check();
 	const [signResponse] = await Promise.all([
 		clientPage.waitForResponse(
 			(response) => response.url().includes('/contract/sign') && response.request().method() === 'POST'

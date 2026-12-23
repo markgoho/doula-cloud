@@ -3,6 +3,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
+		contractVersionKey,
 		loadClientContract,
 		openContract,
 		signContract,
@@ -12,6 +13,7 @@
 	import { BlobDownload } from '#lib/blobDownload.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
+		CONTRACT_CHANGED_NOTICE,
 		NO_CONTRACT_MESSAGE,
 		contractOpenedNotice,
 		contractSignedNotice,
@@ -51,7 +53,18 @@
 		)
 	);
 
-	let hasSentOpen = false;
+	// The first version the page showed for signing. A refused signature or a
+	// held page's refresh can put a newer one in its place.
+	let openedVersion = $state<string>();
+	let isRefusedHere = $state(false);
+	const version = $derived(contract ? contractVersionKey(contract) : undefined);
+	const isSent = $derived(contract?.status === 'sent');
+	const hasChanged = $derived(isSent && openedVersion !== undefined && version !== openedVersion);
+	$effect(() => {
+		if (isSent) openedVersion ??= version;
+	});
+
+	let openSentFor: string | undefined;
 	async function recordOpen() {
 		try {
 			await openContract(apiFetchWithSession, page.params.engagementId!);
@@ -60,16 +73,22 @@
 		}
 	}
 	$effect(() => {
-		if (hasSentOpen || contract?.status !== 'sent') return;
-		hasSentOpen = true;
+		if (contract?.status !== 'sent' || openSentFor === contract.id) return;
+		openSentFor = contract.id;
 		void recordOpen();
 	});
 
 	async function handleSign(fullLegalName: string, isAttestation: boolean) {
-		contractRead.set(
-			await signContract(apiFetchWithSession, page.params.engagementId!, fullLegalName, isAttestation)
+		const result = await signContract(
+			apiFetchWithSession,
+			page.params.engagementId!,
+			contract!,
+			fullLegalName,
+			isAttestation
 		);
-		isSignedHere = true;
+		isRefusedHere = result.hasChanged;
+		isSignedHere = !result.hasChanged;
+		contractRead.set(result.contract);
 	}
 
 	// #302: a fetch that fails here (#305 is the one still live in
@@ -107,9 +126,17 @@
 			{#if contract.status === 'sent'}
 				<Notice variant="info" message={contractOpenedNotice(page.data.practiceName)} />
 			{/if}
+			{#if hasChanged}
+				<!-- Above the contract, so reading on from it is reading the
+				     contract again. It takes focus only when it answers her own
+				     press of Sign. -->
+				{#key version}
+					<Notice variant="warning" message={CONTRACT_CHANGED_NOTICE} isFocusedOnAppear={isRefusedHere} />
+				{/key}
+			{/if}
 			<ContractView prose={contract.prose} values={contract.values} />
 			{#if contract.status === 'sent'}
-				<SignContract onSign={handleSign} />
+				<SignContract version={contractVersionKey(contract)} onSign={handleSign} />
 			{:else if isSignedHere}
 				<!-- Where the form stood, and focused: the Sign button that
 				     caused it is gone (the Notification banner row, #1598). -->

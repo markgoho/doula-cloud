@@ -12,6 +12,6 @@
 			Practice content at all -- the disclosure and the consent wording are
 			the product's own, and both are rendered here in full.
 		-->
-		<SignContract onSign={async () => {}} />
+		<SignContract version="1" onSign={async () => {}} />
 	</section>
 </stack-l>

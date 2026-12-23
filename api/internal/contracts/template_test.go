@@ -94,7 +94,7 @@ func seedPriorSignedContract(t *testing.T, db *testdb.DB, engagementID string) (
 
 // seedSignedContractRow is the shared body of the two helpers above. It
 // inserts, reads the generated id back, and only then writes the object
-// path, because contracts.SignedPDFObjectPath is keyed on that id. age is
+// path, which carries that id. age is
 // how far behind the DB clock the row's created_at sits, as a Postgres
 // interval -- the fixture, not two clock reads, decides which of an
 // Engagement's Contracts is the most recent one.
@@ -107,7 +107,7 @@ func seedSignedContractRow(t *testing.T, db *testdb.DB, engagementID string, sta
 	).Scan(&contractID); err != nil {
 		t.Fatalf("seed signed contract: %v", err)
 	}
-	pdfObjectPath = contracts.SignedPDFObjectPath(engagementID, contractID)
+	pdfObjectPath = "contracts/" + engagementID + "/" + contractID + "/seeded.pdf"
 	if _, err := db.Admin.ExecContext(t.Context(),
 		`UPDATE contracts SET signed_pdf_object_path = $1 WHERE id = $2`,
 		pdfObjectPath, contractID,

@@ -387,22 +387,34 @@ describe('signContract', () => {
 		};
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse(contract));
 
-		const result = await signContract(fetcher, 'eng-1', 'Jamie Doe', true);
+		const result = await signContract(fetcher, 'eng-1', { id: 'con-1', version: 3 }, 'Jamie Doe', true);
 
 		expect(fetcher).toHaveBeenCalledWith('/api/portal/engagements/eng-1/contract/sign', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ fullLegalName: 'Jamie Doe', attestation: true })
+			body: JSON.stringify({ fullLegalName: 'Jamie Doe', attestation: true, contractId: 'con-1', version: 3 })
 		});
-		expect(result).toEqual(contract);
+		expect(result).toEqual({ hasChanged: false, contract });
 	});
 
 	it('throws with the response body text on a non-ok response', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('contract is not awaiting signature', 409));
 
-		await expect(signContract(fetcher, 'eng-1', 'Jamie Doe', true)).rejects.toThrow(
+		await expect(signContract(fetcher, 'eng-1', { id: 'con-1', version: 3 }, 'Jamie Doe', true)).rejects.toThrow(
 			'contract is not awaiting signature'
 		);
+	});
+
+	it('hands back the Contract to read again when it changed (#4240)', async () => {
+		const current = { id: 'con-1', version: 4, status: 'sent' };
+		const fetcher = vi
+			.fn()
+			.mockResolvedValue(jsonResponse({ code: 'CONTRACT_CHANGED', message: 'changed', conflict: current }, 409));
+
+		await expect(signContract(fetcher, 'eng-1', { id: 'con-1', version: 3 }, 'Jamie Doe', true)).resolves.toEqual({
+			hasChanged: true,
+			contract: current
+		});
 	});
 });
 

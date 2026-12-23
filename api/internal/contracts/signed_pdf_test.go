@@ -381,10 +381,8 @@ func TestGetContractHandler_DraftBesideVoidedSignedReportsSignedPDF(t *testing.T
 // here would leave the download control hidden until a page refresh.
 func TestSignContractHandler_ResponseReportsSignedPDF(t *testing.T) {
 	e := newEnv(t, withPortalLogin())
-	e.seedContract(statusSent)
 
-	out := reqtest.Expect[contracts.ContractResponse](t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient,
-		reqtest.JSON(contracts.SignContractRequest{FullLegalName: "Jordan Client", Attestation: true}))
+	out := e.seedAndSign()
 
 	if out.Status != statusSigned {
 		t.Fatalf("status = %q, want %q", out.Status, statusSigned)
