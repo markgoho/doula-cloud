@@ -192,7 +192,7 @@ function visitsLog() {
 }
 
 // A Visit's first act: "Change", or "Write notes" where it has none (#3030).
-const changeButtons = () => visitsLog().getByRole('button', { name: /^(Change|Write notes)/ });
+const changeButtons = () => visitsLog().getByRole('button', { name: /^(Change the Visit|Write notes)/ });
 
 /*
  * #1999: a Visit's one action, swapping its note for its change form.
@@ -1532,7 +1532,7 @@ describe('the Visits section notes control (#251)', () => {
 		await renderWithFixtureResponder();
 
 		await expect.element(visitsLog().getByRole('button', { name: 'Write notes' })).toBeVisible();
-		expect(visitsLog().getByRole('button', { name: 'Change' }).elements()).toHaveLength(2);
+		expect(visitsLog().getByRole('button', { name: 'Change the Visit' }).elements()).toHaveLength(2);
 		expect(visitsLog().getByRole('button', { name: 'Write notes' }).elements()).toHaveLength(1);
 	});
 

@@ -154,8 +154,8 @@ describe('The Claim draft screen (#3473)', () => {
 			]
 		};
 
-		it.each(['no_place', 'place_not_paid'])('links %s to the Visits', async (code) => {
-			await setup(() => jsonResponse({ ...readyDraft, problems: [{ code, text: 'Something about the place', lineId: 'line-1' }] }));
+		it.each(['not_yet', 'no_place', 'place_not_paid'])('links %s to the Visits', async (code) => {
+			await setup(() => jsonResponse({ ...readyDraft, problems: [{ code, text: 'Something about the Visit', lineId: 'line-1' }] }));
 
 			await expect.element(page.getByRole('link', { name: 'Open Visits' })).toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visits');
 		});

@@ -532,7 +532,7 @@
       "pools": [],
       "sources": [
         {"url": "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1008&item=3&snum=132", "title": "Resolve, to Develop MaineCare Coverage for Doula Services", "checked": "2026-12-12"},
-        {"url": "https://www.maine.gov/dhhs/oms/providers/provider-bulletins/rate-determination-initiation-notice-doula-service", "title": "Rate Determination Initiation Notice for Doula Services, December 23, 2025", "checked": "2026-12-12"}
+        {"url": "https://www.maine.gov/dhhs/oms/providers/provider-bulletins/doula-services-kickoff-meeting-presented-materials-survey-2026-11-18", "title": "Doula Services: Kickoff Meeting Presented Materials & Survey, November 18, 2026", "checked": "2026-12-22"}
       ],
       "checkedOn": "2026-12-12",
       "recheckBy": "2027-12-12"

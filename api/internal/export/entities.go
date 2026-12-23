@@ -1,8 +1,14 @@
 package export
 
 import (
+	"context"
+	"database/sql"
+	"fmt"
+
 	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/mailsuppress"
+	"doula-cloud/api/internal/payments"
 )
 
 // actionPracticeDataExported names the one Activity row Handler writes.
@@ -47,6 +53,10 @@ const (
 	colFileID             = "file_id"
 	colPayerClaimNumber   = "payer_claim_number"
 	colPaidCents          = "paid_cents"
+	colAuthorStaffID      = "author_staff_id"
+	colOnCallStartRule    = "on_call_start_rule"
+	colOnCallStartWeek    = "on_call_start_week"
+	colChangedAt          = "changed_at"
 )
 
 // entity is one file in the archive: a name, a one-line description of
@@ -65,6 +75,19 @@ type entity struct {
 	description string
 	header      []string
 	query       string
+	read        func(ctx context.Context, tx *sql.Tx, practiceID string) ([][]string, error)
+}
+
+func clientNoteRows(ctx context.Context, tx *sql.Tx, practiceID string) ([][]string, error) {
+	notes, err := client.ExportNotes(ctx, tx, practiceID)
+	if err != nil {
+		return nil, fmt.Errorf("notes: %w", err)
+	}
+	rows := make([][]string, len(notes))
+	for i, n := range notes {
+		rows[i] = []string{n.ID, n.ClientID, n.AuthorID, n.Body, n.CreatedAt, n.ChangedAt}
+	}
+	return rows, nil
 }
 
 // entities is the whole archive, in the order issue #288's brief lists
@@ -83,11 +106,23 @@ func entities() []entity {
 	return []entity{
 		{
 			file:        "practice.csv",
-			description: "This Practice itself: name, the slug of its public address on doula.cloud, Stripe billing identifiers, the require-MFA switch, and the number and line its Clients see for urgent calls.",
-			header:      []string{"id", "name", "slug", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt, "urgent_call_phone", "urgent_call_line"},
-			query: `SELECT id::text, name, slug, stripe_customer_id, stripe_connect_account_id,
-			               require_mfa_for_all_staff::text, created_at::text, urgent_call_phone, urgent_call_line
-			          FROM practices WHERE id = $1`,
+			description: "This Practice itself: name, the slug of its public address on doula.cloud, Stripe billing identifiers, the require-MFA switch, the number and line its Clients see for urgent calls, its on-call rule, and the days it gives an Invoice before it is due (blank means the standard " + fmt.Sprint(payments.DefaultPaymentTermsDays) + ").",
+			header: []string{"id", "name", "slug", "stripe_customer_id", "stripe_connect_account_id", "require_mfa_for_all_staff", colCreatedAt, "urgent_call_phone", "urgent_call_line",
+				colOnCallStartRule, colOnCallStartWeek, "on_call_grace_days", "payment_terms_net_days"},
+			query: `SELECT p.id::text, p.name, p.slug, p.stripe_customer_id, p.stripe_connect_account_id,
+			               p.require_mfa_for_all_staff::text, p.created_at::text, p.urgent_call_phone, p.urgent_call_line,
+			               p.on_call_start_rule::text, p.on_call_start_week::text, p.on_call_grace_days::text, t.net_days::text
+			          FROM practices p
+			          LEFT JOIN practice_payment_terms t ON t.practice_id = p.id
+			         WHERE p.id = $1`,
+		},
+		{
+			file:        "practice_rate.csv",
+			description: "The price this Practice asks for each kind of care it has set one for.",
+			header:      []string{"id", colKind, colAmountCents, colCreatedAt},
+			query: `SELECT id::text, kind::text, amount_cents::text, created_at::text
+			          FROM practice_rates WHERE practice_id = $1
+			         ORDER BY kind`,
 		},
 		{
 			file:        "practice_website.csv",
@@ -147,6 +182,12 @@ func entities() []entity {
 			         ORDER BY created_at`,
 		},
 		{
+			file:        "client_note.csv",
+			description: "Every Staff-only note on a Client, with who wrote it. The notes of a Client who was erased are already gone.",
+			header:      []string{"id", colClientID, colAuthorStaffID, colBody, colCreatedAt, colChangedAt},
+			read:        clientNoteRows,
+		},
+		{
 			file:        "client_field_template.csv",
 			description: "The extra questions this Practice asks every Client, beyond the standard ones.",
 			header:      []string{"practice_id", colFields, colCreatedAt, colUpdatedAt},
@@ -155,9 +196,12 @@ func entities() []entity {
 		},
 		{
 			file:        "engagement.csv",
-			description: "Every piece of work -- a Client's episode of care -- this Practice has run.",
-			header:      []string{"id", colClientID, colKind, colStatus, colDueDate, colCreatedAt},
-			query: `SELECT id::text, client_id::text, kind::text, status::text, due_date::text, created_at::text
+			description: "Every piece of work -- a Client's episode of care -- this Practice has run, how it ended, and its own on-call rule where it has one (blank means the Practice's).",
+			header: []string{"id", colClientID, colKind, colStatus, colDueDate, colCreatedAt,
+				"ending_reason", "ending_note", "birth_outcome", "pregnancy_ended_on", colOnCallStartRule, colOnCallStartWeek},
+			query: `SELECT id::text, client_id::text, kind::text, status::text, due_date::text, created_at::text,
+			               ending_reason::text, ending_note, birth_outcome::text, pregnancy_ended_on::text,
+			               on_call_start_rule::text, on_call_start_week::text
 			          FROM engagements WHERE practice_id = $1
 			         ORDER BY created_at`,
 		},
@@ -187,7 +231,7 @@ func entities() []entity {
 		{
 			file:        "visit_request.csv",
 			description: "Every request a Client made for a Visit, with the days, times of day and note she gave, and what became of it. The note of a Client who was erased is already gone.",
-			header:      []string{"id", colEngagementID, colState, "days", "times_of_day", colNote, colRequestedAt, "changed_at", "ended_at", "ended_by_staff_id", colVisitID, "closing_message_id"},
+			header:      []string{"id", colEngagementID, colState, "days", "times_of_day", colNote, colRequestedAt, colChangedAt, "ended_at", "ended_by_staff_id", colVisitID, "closing_message_id"},
 			query: `SELECT id::text, engagement_id::text, state::text, array_to_string(days, ' '), array_to_string(times_of_day, ' '),
 			               note, requested_at::text, changed_at::text, ended_at::text, ended_by_staff_id::text,
 			               visit_id::text, closing_message_id::text
@@ -197,7 +241,7 @@ func entities() []entity {
 		{
 			file:        "visit_list_item.csv",
 			description: "Every item on the lists kept for a next Visit, with who added it and the Visit it was done for. An item with no added_by_staff_id was added by the Client. The items of a Client who was erased are already gone.",
-			header:      []string{"id", colEngagementID, colBody, "added_at", "added_by_staff_id", "changed_at", "done_at", "done_by_staff_id", colVisitID},
+			header:      []string{"id", colEngagementID, colBody, "added_at", "added_by_staff_id", colChangedAt, "done_at", "done_by_staff_id", colVisitID},
 			query: `SELECT id::text, engagement_id::text, body, added_at::text, added_by_staff_id::text, changed_at::text,
 			               done_at::text, done_by_staff_id::text, done_visit_id::text
 			          FROM visit_list_items WHERE practice_id = $1
@@ -223,14 +267,28 @@ func entities() []entity {
 		{
 			file:        "engagement_attachment.csv",
 			description: "Which Staff member is or was attached to which piece of work, and on what fee terms.",
-			header:      []string{"id", colEngagementID, colStaffID, "origin", "attached_by_staff_id", "attached_at", "ended_at", "ended_by_staff_id", "ended_reason", "fee_amount_cents", "fee_terms"},
+			header:      []string{"id", colEngagementID, colStaffID, "origin", "attached_by_staff_id", "attached_at", "ended_at", "ended_by_staff_id", "ended_reason", "fee_amount_cents", "fee_terms", "on_call_from", "on_call_to"},
 			query: `SELECT a.id::text, a.engagement_id::text, a.staff_id::text, a.origin::text,
 			               a.attached_by::text, a.attached_at::text, a.ended_at::text, a.ended_by::text, a.ended_reason::text,
-			               a.fee_amount_cents::text, a.fee_terms
+			               a.fee_amount_cents::text, a.fee_terms,
+			               a.on_call_from::text, a.on_call_to::text
 			          FROM engagement_attachments a
 			          JOIN engagements e ON e.id = a.engagement_id
 			         WHERE e.practice_id = $1
 			         ORDER BY a.attached_at`,
+		},
+		{
+			file:        "coverage_gap.csv",
+			description: "Every time a Doula on call could not be reached, who covered, and whether the entry was later cleared.",
+			header: []string{"id", colEngagementID, colStaffID, "covering_staff_id", "starts_at", "ends_at", colReason,
+				colCreatedByStaff, colCreatedAt, "updated_by_staff_id", colUpdatedAt, "cleared_by_staff_id", "cleared_at"},
+			query: `SELECT g.id::text, g.engagement_id::text, g.staff_id::text, g.covering_staff_id::text,
+			               g.starts_at::text, g.ends_at::text, g.reason, g.created_by::text, g.created_at::text,
+			               g.updated_by::text, g.updated_at::text, g.cleared_by::text, g.cleared_at::text
+			          FROM engagement_coverage_gaps g
+			          JOIN engagements e ON e.id = g.engagement_id
+			         WHERE e.practice_id = $1
+			         ORDER BY g.created_at, g.id`,
 		},
 		{
 			file:        "doula_fee_payment.csv",
@@ -256,7 +314,7 @@ func entities() []entity {
 		{
 			file:        "handoff_note.csv",
 			description: "Every handoff note a Staff member left on a piece of work for whoever took over.",
-			header:      []string{"id", colEngagementID, "author_staff_id", colBody, colCreatedAt},
+			header:      []string{"id", colEngagementID, colAuthorStaffID, colBody, colCreatedAt},
 			query: `SELECT id::text, engagement_id::text, author_staff_id::text, body, created_at::text
 			          FROM engagement_handoff_notes WHERE practice_id = $1
 			         ORDER BY created_at, id`,
@@ -302,11 +360,21 @@ func entities() []entity {
 			         ORDER BY c.created_at`,
 		},
 		{
+			file:        "contract_void_request.csv",
+			description: "Every time a Staff member asked for a Contract to be voided, why, and the answer.",
+			header: []string{"id", "contract_id", colEngagementID, colRequestedByStaffID, colReason, colStatus,
+				colDecidedBy, colDecidedAt, "decline_reason", colCreatedAt},
+			query: `SELECT id::text, contract_id::text, engagement_id::text, requested_by::text, reason, status::text,
+			               decided_by::text, decided_at::text, decline_reason, created_at::text
+			          FROM contract_void_requests WHERE practice_id = $1
+			         ORDER BY created_at, id`,
+		},
+		{
 			file:        "invoice.csv",
 			description: "Every Invoice this Practice has raised against a Contract.",
-			header:      []string{"id", "contract_id", "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at"},
+			header:      []string{"id", "contract_id", "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at", "due_at", "stripe_payment_intent_id"},
 			query: `SELECT id::text, contract_id::text, billing_mode::text, reference, status::text,
-			               amount_cents::text, currency, created_at::text, paid_at::text
+			               amount_cents::text, currency, created_at::text, paid_at::text, due_at::text, stripe_payment_intent_id
 			          FROM invoices WHERE practice_id = $1
 			         ORDER BY created_at`,
 		},
@@ -405,11 +473,11 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_line.csv",
-			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged. The Payer period, name, NPI, minutes, region, rate and amounts are empty until the version is sent.",
+			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged. The Payer period, rendering Doula, minutes, region, rate and amounts are empty until the version is sent.",
 			header:      []string{"id", colVersionID, colClaimID, "version", colPosition, colVisitID, "service_date", colPayerID, "program_id", "payer_period_id", "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at"},
 			query: `SELECT l.id::text, l.version_id::text, v.claim_id::text, v.version::text, l.position::text, l.visit_id::text, l.service_date::text,
 			               l.payer_id, l.program_id, sent.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
-			               l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, sent.rendering_name, sent.rendering_npi, sent.minutes::text, sent.region, sent.region_place,
+			               l.place_of_service, l.diagnosis_code, sent.rendering_staff_id::text, sent.rendering_name, sent.rendering_npi, sent.minutes::text, sent.region, sent.region_place,
 			               sent.rate_cents::text, sent.rate_effective_from::text, sent.expected_cents::text, sent.charge_cents::text, l.limits::text,
 			               l.practitioner_attested_by::text, l.practitioner_attested_at::text
 			          FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id
@@ -419,7 +487,7 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_visit.csv",
-			description: "Which Visits each Claim bills. live is false once the payer accepted its withdrawal, which frees the Visit for another Claim.",
+			description: "Which Visits each Claim bills. live is false once the payer accepted its withdrawal, or the Visit went to a Claim to another Payer.",
 			header:      []string{"id", colClaimID, colVisitID, "live"},
 			query: `SELECT id::text, claim_id::text, visit_id::text, live::text
 			          FROM claim_visits WHERE practice_id = $1
@@ -543,8 +611,8 @@ func entities() []entity {
 		{
 			file:        "notification_preference.csv",
 			description: "Which push notifications a Client's Portal Account has muted, per piece of work.",
-			header:      []string{colEngagementID, "identity_uid", "channel", "muted", colCreatedAt, colUpdatedAt},
-			query: `SELECT np.engagement_id::text, np.identity_uid, np.channel::text, np.muted::text,
+			header:      []string{"id", colEngagementID, colClientID, "channel", "muted", colCreatedAt, colUpdatedAt},
+			query: `SELECT np.id::text, np.engagement_id::text, e.client_id::text, np.channel::text, np.muted::text,
 			               np.created_at::text, np.updated_at::text
 			          FROM notification_preferences np
 			          JOIN engagements e ON e.id = np.engagement_id
@@ -570,8 +638,8 @@ func entities() []entity {
 			// diff is jsonb: for a sealed row (ADR-0027) it already reads
 			// back as clientkey.Sealed's own ciphertext envelope
 			// ({"v":1,"enc":"..."}) rather than anything this package ever
-			// decrypts -- this package imports neither clientkey nor
-			// client_data_keys, so it has no way to. A plaintext diff reads
+			// decrypts. The one sealed thing the archive opens is a note,
+			// through client.ExportNotes. A plaintext diff reads
 			// back as whatever JSON its own write site shaped.
 			file:        "activity.csv",
 			description: "This Practice's whole audit history. A diff reading {\"v\":1,\"enc\":\"...\"} is sealed under a Client's own key: it is not decrypted here, and once she is erased her key is shredded and it cannot be read anywhere.",

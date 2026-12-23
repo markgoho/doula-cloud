@@ -205,6 +205,7 @@ export interface ClaimLine {
 	renderingStaffId: string;
 	renderingName: string;
 	renderingNpi?: string;
+	sentUnderName?: string;
 	minutes?: number;
 	payerId: string;
 	payerName: string;
@@ -217,6 +218,7 @@ export interface ClaimLine {
 	practitionerAttestedAt?: string;
 	practitionerAttestedByName?: string;
 	chargeCents?: number;
+	nowOnClaimId?: string;
 	timelyBy?: string;
 	daysLeft?: number;
 }
@@ -226,6 +228,13 @@ export interface ClaimListResponse {
 }
 
 export type ClaimNamedField = 'code' | 'client' | 'placeOfService' | 'units' | 'diagnosis' | 'rendering' | 'serviceDate';
+
+export interface ClaimNextPayer {
+	payerId: string;
+	payerName: string;
+	serviceDates: string[];
+	withdrawFirst: boolean;
+}
 
 export interface ClaimProblem {
 	code: string;
@@ -262,7 +271,7 @@ export interface ClaimStanding {
 	review?: ClaimReview;
 }
 
-export type ClaimState = 'not_sent' | 'not_accepted' | 'with_payer' | 'paid' | 'paid_in_part' | 'not_paid' | 'cannot_send_again' | 'voided';
+export type ClaimState = 'not_sent' | 'not_accepted' | 'with_payer' | 'paid' | 'paid_in_part' | 'not_paid' | 'cannot_send_again' | 'voided' | 'closed';
 
 export type ClaimStatus = 'draft' | 'frozen';
 
@@ -328,6 +337,7 @@ export interface ClaimView {
 	claimStatus: ClaimStanding;
 	correction?: ClaimCorrection;
 	late?: ClaimLate;
+	nextPayers?: ClaimNextPayer[];
 }
 
 export interface ClaimVisitOption {
@@ -2797,6 +2807,7 @@ export interface VisitlistItem {
 	itemId: string;
 	text: string;
 	addedBy: string;
+	addedByStaffId?: string;
 	addedAt: string;
 	doneBy?: string;
 	doneAt?: string;
@@ -2896,6 +2907,7 @@ export interface BffRoutes {
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}': void;
+	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': void;
 	'DELETE /api/practices/{practiceId}/rates/{kind}': PracticerateRate;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/membership': void;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/sessions': void;
@@ -3109,6 +3121,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/correct': ClaimView;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/refile': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void': ClaimView;
@@ -3202,6 +3215,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': VisitlistItem;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}/done': VisitlistItem;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type': VisitSetTypeResponse;
 	'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee': PayerenrollmentTask;

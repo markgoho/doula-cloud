@@ -22,7 +22,7 @@
 		type Visit
 	} from '#lib/engagementDetail.js';
 	import { assigneeBlock, unnameableHint, visitAssigneeOptions, type VisitAssignee } from '#lib/staff.js';
-	import { addStaffItem, markItemDone, staffItems } from '#lib/visitList.js';
+	import { addStaffItem, changeStaffItem, markItemDone, removeStaffItem, staffItems } from '#lib/visitList.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
@@ -69,6 +69,7 @@
 		doulas: VisitAssignee[] | undefined;
 		rosterError: string;
 		isClientErased: boolean;
+		isCareEnded: boolean;
 		erasedBecause: (consequence: string) => string | undefined;
 		loadFailure: Snippet<[string, () => void]>;
 		loadVisits: () => Promise<void>;
@@ -86,6 +87,7 @@
 		doulas,
 		rosterError,
 		isClientErased,
+		isCareEnded,
 		erasedBecause,
 		loadFailure,
 		loadVisits,
@@ -690,12 +692,21 @@
 
 {#snippet visitList(items: NonNullable<Visit['listItems']>, canAdd: boolean, note?: string)}
 	<VisitList
-		items={staffItems(items, timeZone)}
+		items={staffItems(items, timeZone, callerStaffId)}
 		level={4}
 		{note}
 		{canAdd}
+		canChange={!isCareEnded}
 		onAdd={async (text) => {
 			await addStaffItem(apiFetchWithSession, reference, text);
+			await facts.changed('visitListChanged');
+		}}
+		onChange={async (itemId, words) => {
+			await changeStaffItem(apiFetchWithSession, reference, itemId, words);
+			await facts.changed('visitListChanged');
+		}}
+		onRemove={async (itemId) => {
+			await removeStaffItem(apiFetchWithSession, reference, itemId);
 			await facts.changed('visitListChanged');
 		}}
 		onMarkDone={async (itemId) => {

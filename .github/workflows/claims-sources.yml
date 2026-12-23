@@ -1,0 +1,118 @@
+# The sources of the claims rules (#3703).
+#
+# Once a week, scripts/claims-sources.ts fetches every page a claims rule
+# rests on, compares each with its last copy on the `data/claims-sources`
+# branch, and opens an assigned issue that names the rules when one has
+# changed. It also opens one for a document on a watched index page that the
+# inventory, api/internal/payerrates/rules.json, does not list. No model reads
+# anything, and the job holds no secret.
+#
+# The first run has no last copy: it records one and opens no issue for it.
+#
+# The copies land on their own branch and not through a pull request, for the
+# reason legislation.yml gives. The issues are written before the push, so a
+# run that stops between the two finds the same change again and updates the
+# same issue.
+#
+# A page that could not be read keeps its last copy and fails the run at the
+# end, and a failed run opens a trunk-red issue: trunk-red.yml watches this
+# workflow by its `name:`. A page that always refuses a job is marked
+# `manual` in rules.json, with the day a person must have read it again, and
+# the api tests fail after that day. Two weeks with no passing run at all
+# fails the `scheduled-alive` job in the nightly CI run.
+name: Claims rule sources
+
+on:
+  schedule:
+    # Mondays, off the hour (terraform-plan.yml has the reason).
+    - cron: '47 11 * * 1'
+  workflow_dispatch:
+
+# Never two at once: each run reads the copies the last one wrote.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  compare:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      # Push to data/claims-sources.
+      contents: write
+      issues: write
+    env:
+      LAST: ${{ github.workspace }}/../claims-sources-last
+      NEXT: ${{ github.workspace }}/../claims-sources-next
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: ./.github/actions/forbid-node
+
+      # unpdf reads the text of a PDF.
+      - run: bun install --frozen-lockfile
+
+      - name: Read the last copies
+        id: last
+        run: |
+          mkdir -p "${LAST}"
+          set +e
+          git ls-remote --exit-code --heads origin data/claims-sources > /dev/null
+          found=$?
+          set -e
+          if [ "${found}" -eq 2 ]; then
+            echo "No data/claims-sources branch yet: this is the first run."
+            echo "parent=" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          if [ "${found}" -ne 0 ]; then
+            echo "git ls-remote failed (${found})"
+            exit 1
+          fi
+          git fetch --depth=1 origin data/claims-sources
+          git archive FETCH_HEAD | tar -x -C "${LAST}"
+          echo "parent=$(git rev-parse FETCH_HEAD)" >> "${GITHUB_OUTPUT}"
+
+      - name: Compare every source with its last copy
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          {
+            echo '```'
+            bun scripts/claims-sources.ts "${LAST}" "${NEXT}" 2> >(grep -v '^Warning: TT' >&2) | tee /dev/stderr
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Commit the copies to data/claims-sources
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          PARENT: ${{ steps.last.outputs.parent }}
+        run: |
+          export GIT_DIR="${GITHUB_WORKSPACE}/.git"
+          export GIT_INDEX_FILE="${RUNNER_TEMP}/claims-sources-index"
+          cd "${NEXT}"
+          git --work-tree=. add --all .
+          tree=$(git write-tree)
+          message="Claims rule sources of $(jq -r '.checkedOn' sources.json)"
+          if [ -n "${PARENT}" ]; then
+            commit=$(git commit-tree "${tree}" -p "${PARENT}" -m "${message}" -m "Written by ${RUN_URL}.")
+          else
+            commit=$(git commit-tree "${tree}" -m "${message}" -m "Written by ${RUN_URL}.")
+          fi
+          git push origin "${commit}:refs/heads/data/claims-sources"
+
+      - name: Fail the run when a source was not read
+        if: steps.compare.outputs.not-read != '0'
+        env:
+          NOT_READ: ${{ steps.compare.outputs.not-read }}
+        run: |
+          echo "Sources not read: ${NOT_READ}. Each one is a FAILED line in the compare step, with the reason."
+          echo "If one refuses every run, mark it manual in api/internal/payerrates/rules.json, with a reason and a recheckBy day."
+          exit 1

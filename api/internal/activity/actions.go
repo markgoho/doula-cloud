@@ -565,8 +565,8 @@ const (
 
 	// ActionVisitListItemAdded, ActionVisitListItemChanged,
 	// ActionVisitListItemRemoved and ActionVisitListItemDone are the list kept
-	// for the next Visit (#3934). A Client adds, changes and removes; Staff add
-	// and mark done. DiffKeyVisitListItemID names the item; its words are never
+	// for the next Visit (#3934). Either side adds, and changes and removes
+	// what they added; Staff mark done. DiffKeyVisitListItemID names the item; its words are never
 	// carried.
 	ActionVisitListItemAdded   EngagementAction = "visit_list_item_added"
 	ActionVisitListItemChanged EngagementAction = "visit_list_item_changed"
@@ -771,6 +771,9 @@ const (
 	ActionClaimLineChanged         EngagementAction = "claim_line_changed"
 	ActionClaimCorrectionDiscarded EngagementAction = "claim_correction_discarded"
 	ActionClaimVoided              EngagementAction = "claim_voided"
+	// ActionClaimPayerChanged records a person moving Visits to a new Claim to
+	// the Payer that covers them now (#4080), with both Claims and the Payer.
+	ActionClaimPayerChanged EngagementAction = "claim_payer_changed"
 	// ActionPaymentReversed records reversing a manually recorded Payment
 	// (#945) -- a new, additive payments row, never an edit of the
 	// original, that returns the Invoice to 'open' once nothing covers it
@@ -1085,6 +1088,7 @@ var staffingActions = map[EngagementAction]bool{
 	ActionClaimLineChanged:         true,
 	ActionClaimCorrectionDiscarded: true,
 	ActionClaimVoided:              true,
+	ActionClaimPayerChanged:        true,
 }
 
 // StaffingActions returns every action GLOSSARY.md's Activity entry keeps

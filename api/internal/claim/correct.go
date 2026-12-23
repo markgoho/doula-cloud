@@ -201,7 +201,7 @@ func CorrectHandler() apierr.Endpoint[View] {
 		}
 		payer, _ := payerrates.Must().Payer(view.Lines[0].PayerID)
 		next := resendOf(payer, decisions)
-		versionID, ok := insertResubmission(ctx, w, c, view, next.frequency, next.payerNumber)
+		versionID, ok := insertResubmission(ctx, w, c, view, view.VersionID, next.frequency, next.payerNumber)
 		if !ok {
 			// coverage:ignore reason: insertResubmission has written the failure; a failed insert is not exercised by unit tests
 			return
@@ -219,8 +219,8 @@ func CorrectHandler() apierr.Endpoint[View] {
 // jscpd:ignore-end
 
 // insertResubmission makes the next version of a Claim as a draft with the
-// lines of the version it replaces, under a patient control number of its own.
-func insertResubmission(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view View, frequency, payerNumber string) (string, bool) {
+// lines of the version it repeats, under a patient control number of its own.
+func insertResubmission(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view View, repeats, frequency, payerNumber string) (string, bool) {
 	pcn, err := newPCN()
 	if err != nil {
 		// coverage:ignore reason: crypto/rand does not fail on a working system
@@ -237,7 +237,7 @@ func insertResubmission(ctx context.Context, w http.ResponseWriter, c staffauth.
 		internalError(w)
 		return "", false
 	}
-	if _, err := c.Tx.ExecContext(ctx, refileLines, view.VersionID, versionID); err != nil {
+	if _, err := c.Tx.ExecContext(ctx, refileLines, repeats, versionID, frequency == FrequencyVoid); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return "", false
@@ -297,11 +297,16 @@ func VoidHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
+		paid, _ := lastPaid(decisions)
+		if view.Lines, err = loadLines(ctx, c.Tx, paid.versionID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			internalError(w)
+			return
+		}
 		if !statementHolds(ctx, w, c, view) {
 			return
 		}
-		paid, _ := lastPaid(decisions)
-		versionID, ok := insertResubmission(ctx, w, c, view, FrequencyVoid, paid.payerNumber)
+		versionID, ok := insertResubmission(ctx, w, c, view, paid.versionID, FrequencyVoid, paid.payerNumber)
 		if !ok {
 			// coverage:ignore reason: insertResubmission has written the failure; a failed insert is not exercised by unit tests
 			return

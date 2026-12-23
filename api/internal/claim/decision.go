@@ -123,10 +123,16 @@ func resendOf(payer payerrates.Payer, all []decision) resend {
 	return replacing(all[0].payerNumber)
 }
 
-func canVoid(in statusInput, all []decision) bool {
-	if in.versionStatus == StatusDraft || in.frequency == FrequencyVoid || len(all) == 0 || all[0].versionID != in.versionID {
+func canVoid(in statusInput, st Standing, all []decision) bool {
+	if in.versionStatus == StatusDraft || in.frequency == FrequencyVoid || len(all) == 0 {
 		return false
 	}
 	paid, ok := lastPaid(all)
-	return ok && paid.payerNumber != "" && (all[0].verdict == verdictPaid || all[0].verdict == verdictDenied)
+	if !ok || paid.payerNumber == "" {
+		return false
+	}
+	if all[0].versionID != in.versionID {
+		return wasReturnedUndecided(in, st, all)
+	}
+	return all[0].verdict == verdictPaid || all[0].verdict == verdictDenied
 }

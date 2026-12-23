@@ -76,8 +76,8 @@ jobs:
       - name: Test
         run: bun test scripts/
 
-  # Fails when nyc-zips.yml or payer-support.yml has stopped running (#3892,
-  # #3868). A run that fails
+  # Fails when nyc-zips.yml, payer-support.yml or claims-sources.yml has
+  # stopped running (#3892, #3868, #3703). A run that fails
   # opens its own trunk-red issue; a schedule that GitHub drops, or a
   # workflow somebody disables, produces no run and so no alarm. On the
   # nightly run and not on a push or a pull request: a stopped job must not
@@ -392,6 +392,7 @@ jobs:
   # spec, so the documents and the code cannot be held to two lists.
   #
   # `Select.usage.spec.ts` is on it since #3617: it reads the source of app, ops and site for a raw `<select>`.
+  # `emailedLink.usage.spec.ts` is on it since #4012: it reads the same three for a credential in a query string.
   #
   # `brand.usage.spec.ts` is on the list since #1463, for the same reason:
   # it holds the documents and the code to one form of the product's name.
@@ -432,6 +433,7 @@ jobs:
           src/lib/styles/layout.usage.spec.ts
           src/lib/styles/tokens.usage.spec.ts
           src/lib/components/atoms/Select.usage.spec.ts
+          src/lib/emailedLink.usage.spec.ts
 
   # `api`, `app`, `ops`, `seed`, `site` and `api-image` each skip when `changes`
   # says the PR cannot affect them (#1466, #3266, #3355). GitHub reads a skipped
