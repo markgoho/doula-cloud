@@ -588,3 +588,19 @@ func TestErased_ARefusedCorrectionOfAHeldClaimKeepsTheWordsUntilTheHoldIsFinishe
 	e.finishHold()
 	e.wantWords(0)
 }
+
+func TestErased_WhoWasSpokenToGoesWithTheHoldAndTheAnswerStays(t *testing.T) {
+	e := newErasableEnv(t)
+	v := e.undecided()
+	e.callSaid(v, claim.AnswerDenied)
+	e.eraseHeld()
+	if said := e.read(v.ClaimID).SpokenAnswers; len(said) != 1 || said[0].SpokeTo == "" || said[0].Reference == "" {
+		t.Fatalf("spoken answers = %+v, want them whole under the hold", said)
+	}
+
+	e.finishHold()
+
+	if said := e.read(v.ClaimID).SpokenAnswers; len(said) != 1 || said[0].Answer != claim.AnswerDenied || said[0].AnsweredOn != callDay || said[0].SpokeTo != "" || said[0].Reference != "" {
+		t.Fatalf("spoken answers = %+v, want the answer and the day alone", said)
+	}
+}

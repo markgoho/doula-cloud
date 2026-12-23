@@ -56,12 +56,13 @@ type PayerAnswerRequest struct {
 // SpokenAnswer is an answer the payer gave by phone, typed in by a Staff
 // member. It is never one the payer sent.
 type SpokenAnswer struct {
-	Answer         PayerAnswer `json:"answer"`
-	SpokeTo        string      `json:"spokeTo"`
-	AnsweredOn     string      `json:"answeredOn"`
-	Reference      string      `json:"reference,omitempty"`
-	RecordedByName string      `json:"recordedByName"`
-	RecordedOn     string      `json:"recordedOn"`
+	Answer PayerAnswer `json:"answer"`
+	// SpokeTo and Reference are empty once an erased Client's hold has ended.
+	SpokeTo        string `json:"spokeTo"`
+	AnsweredOn     string `json:"answeredOn"`
+	Reference      string `json:"reference,omitempty"`
+	RecordedByName string `json:"recordedByName"`
+	RecordedOn     string `json:"recordedOn"`
 	// Replaced is true once a later answer stands in its place.
 	Replaced bool `json:"replaced"`
 	// SentSince is the answer the payer sent electronically in its place.
@@ -182,7 +183,7 @@ func loadSpokenAnswers(ctx context.Context, tx *sql.Tx, practiceID, claimID stri
 		return nil, wrap(err)
 	}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT a.answer, a.spoke_to, a.answered_on::text, COALESCE(a.call_reference, ''), COALESCE(s.name, $2), a.recorded_at,
+		`SELECT a.answer, COALESCE(a.spoke_to, ''), a.answered_on::text, COALESCE(a.call_reference, ''), COALESCE(s.name, $2), a.recorded_at,
 		        EXISTS (SELECT 1 FROM claim_payer_answers b WHERE b.version_id = a.version_id AND (b.recorded_at, b.id) > (a.recorded_at, a.id)),
 		        sent.at, sent.words, sent.paid_cents
 		   FROM claim_payer_answers a

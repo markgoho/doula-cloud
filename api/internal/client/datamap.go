@@ -296,7 +296,8 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "claim_payer_answers",
-		Kept:       map[string][]string{billingRecord: {"call_reference", "spoke_to"}, closedSet: {"answer"}},
+		Erased:     []string{"call_reference", "spoke_to"},
+		Kept:       map[string][]string{closedSet: {"answer"}},
 		Stays:      followsRow,
 		ExportFile: "claim_payer_answer.csv",
 	},

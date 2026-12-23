@@ -386,6 +386,14 @@ describe('What the payer said by phone (#3929)', () => {
 		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
 	});
 
+	it('gives the days alone once an erased Client\'s words are gone', async () => {
+		const [said] = spokenDenied.spokenAnswers!;
+		await setup({ ...spokenDenied, spokenAnswers: [{ ...said!, spokeTo: '', reference: undefined, replaced: true, sentSince: { on: '2027-03-25' } }] });
+
+		await expect.element(page.getByRole('definition').filter({ hasText: /^Mar 21, 2027$/ })).toBeVisible();
+		await expect.element(page.getByRole('definition').filter({ hasText: /^Mar 25, 2027$/ })).toBeVisible();
+	});
+
 	it('can still check status after a call', async () => {
 		await setup(spokenDenied);
 

@@ -36,8 +36,8 @@ func newHeldClient(e *env, practice fixture.PracticeRecord, owner fixture.StaffR
 		h.practiceID, versionID, visitID, h.periodID, owner.ID)
 	write(`UPDATE claim_versions SET status = 'frozen', frozen_at = now(), recommendation_basis = 'standing_order',
 	             recommendation_source = 'https://example.org/standing-order' WHERE id = $1 RETURNING id`, versionID)
-	write(`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, answered_at)
-	      VALUES ($1, $2, $3, 'sent', now(), now(), 'accepted', now()) RETURNING id`, h.practiceID, claimID, versionID)
+	write(`INSERT INTO claim_submissions (practice_id, claim_id, version_id, status, created_at, sent_at, outcome, answered_at, problems)
+	      VALUES ($1, $2, $3, 'sent', now(), now(), 'accepted', now(), '["Lovelace is over the limit"]') RETURNING id`, h.practiceID, claimID, versionID)
 	h.fileID = write(`INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents, raw)
 	      VALUES ($1, 'remittance', $2, now(), jsonb_build_object('Claims', jsonb_build_array(jsonb_build_object('PatientControlNumber', $3::text))), '\x7b7d') RETURNING id`,
 		h.practiceID, "835-"+pcn, pcn)
@@ -51,9 +51,9 @@ func (h heldClient) requireHeld(t *testing.T, db *testdb.DB, want bool) {
 	t.Helper()
 	got := testdb.Scalar[string](t, db.Admin,
 		`SELECT concat_ws(' ', h.given_name, h.family_name, h.preferred_name, h.date_of_birth, h.address_line1, p.member_id, p.sex,
-		                  CASE WHEN f.raw IS NOT NULL THEN 'file' END)
-		   FROM client_erasure_holds h, payer_periods p, claim_files f
-		  WHERE h.client_id = $1 AND p.id = $2 AND f.id = $3`, h.clientID, h.periodID, h.fileID)
+		                  CASE WHEN f.raw IS NOT NULL THEN 'file' END, NULLIF(s.problems::text, '[]'))
+		   FROM client_erasure_holds h, payer_periods p, claim_files f, claim_submissions s
+		  WHERE h.client_id = $1 AND p.id = $2 AND f.id = $3 AND s.practice_id = h.practice_id`, h.clientID, h.periodID, h.fileID)
 	if (got != "") != want {
 		t.Errorf("held values of %s = %q, want them kept: %t", h.clientID, got, want)
 	}

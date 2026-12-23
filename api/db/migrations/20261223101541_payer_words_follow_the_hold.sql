@@ -39,7 +39,15 @@ $$;
 DROP INDEX claim_files_raw_by_control_number;
 CREATE INDEX claim_files_by_control_number ON claim_files USING gin (claim_file_control_numbers(contents));
 
+-- What a payer said by phone keeps the answer and the day. Who was spoken to
+-- and the call's reference are free text a person typed, and go with the words.
+ALTER TABLE claim_payer_answers ALTER COLUMN spoke_to DROP NOT NULL;
+GRANT UPDATE (spoke_to, call_reference) ON claim_payer_answers TO app_runtime;
+
 -- +goose Down
+REVOKE UPDATE (spoke_to, call_reference) ON claim_payer_answers FROM app_runtime;
+UPDATE claim_payer_answers SET spoke_to = 'Deleted' WHERE spoke_to IS NULL;
+ALTER TABLE claim_payer_answers ALTER COLUMN spoke_to SET NOT NULL;
 DROP INDEX claim_files_by_control_number;
 CREATE INDEX claim_files_raw_by_control_number ON claim_files USING gin (claim_file_control_numbers(contents)) WHERE raw IS NOT NULL;
 DROP FUNCTION claim_file_without_words(jsonb, text[]);
