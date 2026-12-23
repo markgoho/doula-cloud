@@ -2,7 +2,8 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import { isLinkKept, keepLink } from '#lib/emailedLink.testing.js';
+import { isLinkKept } from '#lib/emailedLink.testing.js';
+import { continueWith, itKeepsTheLinkUntilSpent } from '../linkKept.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { fixture, linkNotComplete } from './page.fixture.js';
@@ -233,43 +234,12 @@ describe('Where an invitation link leads (#2025)', () => {
 	});
 });
 
-async function continueWith(answer: () => Promise<Response>) {
-	keepLink(fixture.url);
-	vi.stubGlobal('fetch', vi.fn(answer));
-	await render(Page, {});
-	await testPage.getByRole('button', { name: 'Continue' }).click();
-}
-
 describe('the token the tab keeps for a reload (#4169)', () => {
-	it('is dropped once accepted, even when the session read then fails', async () => {
-		apiFetchWithSession.mockResolvedValue(jsonResponse({ code: 'INTERNAL', message: 'boom' }, 500));
-		await continueWith(async () => jsonResponse({ clientId: 'client-1' }));
+	itKeepsTheLinkUntilSpent(Page, fixture.url, { clientId: 'client-1' });
 
-		await expect.element(testPage.getByText(/problem with the service/)).toBeVisible();
-		expect(isLinkKept(fixture.url)).toBe(false);
-	});
-
-	it('is dropped when the link is refused', async () => {
-		await continueWith(async () => jsonResponse({ code: 'LINK_UNUSABLE', message: 'used' }, 400));
-
-		await expect.element(testPage.getByText('This link has expired or was already used.')).toBeVisible();
-		expect(isLinkKept(fixture.url)).toBe(false);
-	});
-
-	it.each([
-		['a server failure', async () => jsonResponse({ code: 'INTERNAL', message: 'boom' }, 500), /problem with the service/],
-		['a lost connection', () => Promise.reject(new TypeError('offline')), /problem with the service/],
-		['a warning to confirm', async () => jsonResponse({ code: 'SESSION_EVICTION_UNCONFIRMED', message: WARNING }, 409), WARNING]
-	])('is kept after %s', async (_, answer, text) => {
-		await continueWith(answer);
-
-		await expect.element(testPage.getByText(text)).toBeVisible();
-		expect(isLinkKept(fixture.url)).toBe(true);
-	});
-
-	it('is dropped when the invite can never be accepted', async () => {
+	it('drops the token when the invite can never be accepted', async () => {
 		apiFetch.mockResolvedValue(jsonResponse({ message: 'not signed in' }, 401));
-		await continueWith(async () => jsonResponse({ code: 'PORTAL_ACCESS_ALREADY_HERE', message: ALREADY_HERE }, 409));
+		await continueWith(Page, fixture.url, async () => jsonResponse({ code: 'PORTAL_ACCESS_ALREADY_HERE', message: ALREADY_HERE }, 409));
 
 		await expect.element(testPage.getByText(ALREADY_HERE)).toBeVisible();
 		expect(isLinkKept(fixture.url)).toBe(false);
