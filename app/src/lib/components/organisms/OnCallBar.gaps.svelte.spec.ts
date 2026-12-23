@@ -20,9 +20,10 @@ interface SetupOptions {
 	end?: number;
 	due?: number;
 	width?: number;
+	fillLabel?: () => string;
 }
 
-async function setup({ gapDays, start = 0, end = 34, due, width = 270 }: SetupOptions) {
+async function setup({ gapDays, start = 0, end = 34, due, width = 270, fillLabel }: SetupOptions) {
 	const window = { start: day(start), end: day(end) };
 	const segments = barSegments(
 		{
@@ -47,6 +48,7 @@ async function setup({ gapDays, start = 0, end = 34, due, width = 270 }: SetupOp
 		due: due === undefined ? undefined : { day: day(due), label: 'Due' },
 		isPinOnly: true,
 		axis: true,
+		fillLabel,
 		onFill
 	});
 	const host = container.firstElementChild as HTMLElement;
@@ -116,9 +118,12 @@ describe('OnCallBar, one-day gaps beside short stretches at 320px', () => {
 		expect(label.left).toBeCloseTo(gap.left, 0);
 	});
 
-	it('moves the action of a gap drawn under 24px to a full-size button under the bar', async () => {
+	it.each([
+		{ words: 'Nobody on call', fillLabel: undefined },
+		{ words: 'Add a Doula', fillLabel: () => 'Add a Doula' }
+	])('moves the action of a gap drawn under 24px to a full-size “$words” button under the bar', async ({ words, fillLabel }) => {
 		const everyOther = Array.from({ length: 17 }, (_, index) => 2 * index + 1);
-		const { container, onFill } = await setup({ gapDays: everyOther });
+		const { container, onFill } = await setup({ gapDays: everyOther, fillLabel });
 		expect(container.querySelectorAll(':scope .bed button')).toHaveLength(0);
 		const buttons = page.getByRole('button').elements();
 		expect(buttons).toHaveLength(17);
@@ -126,7 +131,7 @@ describe('OnCallBar, one-day gaps beside short stretches at 320px', () => {
 			const { width, height } = button.getBoundingClientRect();
 			expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
 		}
-		await page.getByRole('button', { name: 'Nobody on call, Dec 18, Quinn Estrada' }).click();
+		await page.getByRole('button', { name: `${words}, Dec 18, Quinn Estrada` }).click();
 		expect(onFill).toHaveBeenCalledWith(expect.objectContaining({ start: '2026-12-18' }));
 	});
 
