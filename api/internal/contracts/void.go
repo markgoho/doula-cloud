@@ -81,7 +81,7 @@ func markOpenRequestsVoided(ctx context.Context, c staffauth.Call, contractID st
 // attached to. Must be mounted through
 // idempotency.Router.ExemptGated.
 func PostVoidContractHandler() apierr.Endpoint[ContractResponse] {
-	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
+	return lockedContractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ok, refusal := TransitionVoid.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
