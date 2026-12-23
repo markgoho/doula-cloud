@@ -16,11 +16,12 @@ import (
 )
 
 const (
-	words    = "Lights low. Sister Ana is in the room."
-	notesOf  = "SELECT count(*) FROM engagement_handoff_notes"
-	accrued  = "accrued"
-	notesIn  = "/handoff-notes"
-	insertAs = `INSERT INTO engagement_handoff_notes (practice_id, engagement_id, author_staff_id, body, created_at) VALUES ($1, $2, $3, 'x', now())`
+	words        = "Lights low. Sister Ana is in the room."
+	notesOf      = "SELECT count(*) FROM engagement_handoff_notes"
+	accrued      = "accrued"
+	notesIn      = "/handoff-notes"
+	refusedByRLS = "row-level security"
+	insertAs     = `INSERT INTO engagement_handoff_notes (practice_id, engagement_id, author_staff_id, body, created_at) VALUES ($1, $2, $3, 'x', now())`
 )
 
 var noon = time.Date(2026, time.October, 1, 16, 0, 0, 0, time.UTC)
@@ -225,9 +226,9 @@ func TestRLS_NotesAreWrittenInOnesOwnNameAndNeverChanged(t *testing.T) {
 		args  []any
 		want  string
 	}{
-		{"in a colleague's name", e.Staff.ID, insertAs, []any{e.Practice.ID, e.Engagement.ID, contractor.ID}, "row-level security"},
-		{"by a contractor with no Attachment", contractor.ID, insertAs, []any{e.Practice.ID, e.Engagement.ID, contractor.ID}, "row-level security"},
-		{"on another Practice's Engagement", e.Staff.ID, insertAs, []any{e.Practice.ID, other.ID, e.Staff.ID}, "row-level security"},
+		{"in a colleague's name", e.Staff.ID, insertAs, []any{e.Practice.ID, e.Engagement.ID, contractor.ID}, refusedByRLS},
+		{"by a contractor with no Attachment", contractor.ID, insertAs, []any{e.Practice.ID, e.Engagement.ID, contractor.ID}, refusedByRLS},
+		{"on another Practice's Engagement", e.Staff.ID, insertAs, []any{e.Practice.ID, other.ID, e.Staff.ID}, refusedByRLS},
 		{"a change", e.Staff.ID, `UPDATE engagement_handoff_notes SET body = 'x'`, nil, "permission denied"},
 		{"a removal", e.Staff.ID, `DELETE FROM engagement_handoff_notes`, nil, "permission denied"},
 	} {
