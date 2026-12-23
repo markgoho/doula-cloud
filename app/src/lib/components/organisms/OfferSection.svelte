@@ -439,6 +439,18 @@
 	}
 </script>
 
+{#snippet reasonAndTerms(offer: Offer)}
+	{#if offer.declineReason}
+		<SummaryList rows={[{ label: 'Reason', value: offer.declineReason }]} isCompact />
+	{/if}
+	{#if offer.terms}
+		<details>
+			<summary><Icon name="file-text" size={20} /> Read the terms</summary>
+			<p>{offer.terms}</p>
+		</details>
+	{/if}
+{/snippet}
+
 <!--
 	#3035: the Offers are entries read one at a time, not rows compared down a
 	column, so each is a card headed by its answer (DESIGN.md, "A table
@@ -524,15 +536,7 @@
 					{#if offer.isShown && offer.state === 'available'}
 						<p class="fact"><Icon name="eye" size={20} /> Shown to the family</p>
 					{/if}
-					{#if offer.declineReason}
-						<SummaryList rows={[{ label: 'Reason', value: offer.declineReason }]} isCompact />
-					{/if}
-					{#if offer.terms}
-						<details>
-							<summary><Icon name="file-text" size={20} /> Read the terms</summary>
-							<p>{offer.terms}</p>
-						</details>
-					{/if}
+					{@render reasonAndTerms(offer)}
 				</StatusCard>
 			{/each}
 		</StatusCardList>
@@ -550,15 +554,7 @@
 									{#if offer.amountCents !== undefined}<span class="earlier-fee">{formatFee(offer.amountCents)}</span>{/if}
 								</span>
 							</p>
-							{#if offer.declineReason}
-								<SummaryList rows={[{ label: 'Reason', value: offer.declineReason }]} isCompact />
-							{/if}
-							{#if offer.terms}
-								<details>
-									<summary><Icon name="file-text" size={20} /> Read the terms</summary>
-									<p>{offer.terms}</p>
-								</details>
-							{/if}
+							{@render reasonAndTerms(offer)}
 						</li>
 					{/each}
 				</ul>

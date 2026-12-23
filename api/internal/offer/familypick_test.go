@@ -657,13 +657,17 @@ func TestCreateHandler_TwoFirstOffersAtOnceShareOneAnswer(t *testing.T) {
 	}
 }
 
+func (f fixture) completing(t *testing.T) func() response {
+	return func() response {
+		return do(t, http.MethodPatch, f.srv+"/api/practices/"+f.practiceID+"/engagements/"+f.engagementID+"/status", f.ownerSession, completeStatusBody)
+	}
+}
+
 func TestCreateHandler_TheEngagementEndingFirstRefusesTheOffer(t *testing.T) {
 	f := newFixture(t)
 	testdb.SeedBirthOutcome(t, f.db, f.engagementID)
 	got := f.inTurn(t, holdEngagement, f.engagementID,
-		func() response {
-			return do(t, http.MethodPatch, f.srv+"/api/practices/"+f.practiceID+"/engagements/"+f.engagementID+"/status", f.ownerSession, completeStatusBody)
-		},
+		f.completing(t),
 		f.offerTo(t, offerBody(f.doulaID, 45000)))
 	requireStatuses(t, got, http.StatusOK, http.StatusConflict)
 }
@@ -672,9 +676,7 @@ func TestNewDayHandler_TheEngagementEndingFirstRefusesTheDay(t *testing.T) {
 	f := newPickFixture(t)
 	testdb.SeedBirthOutcome(t, f.db, f.engagementID)
 	got := f.inTurn(t, holdEngagement, f.engagementID,
-		func() response {
-			return do(t, http.MethodPatch, f.srv+"/api/practices/"+f.practiceID+"/engagements/"+f.engagementID+"/status", f.ownerSession, completeStatusBody)
-		},
+		f.completing(t),
 		func() response { return f.newDay(t, dayFromNow(9)) })
 	requireStatuses(t, got, http.StatusOK, http.StatusConflict)
 }

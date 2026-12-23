@@ -163,10 +163,13 @@ func (e *env) requireSeen(want ...string) {
 	}
 }
 
+// jscpd:ignore-start -- a count over this package's own env
 func (e *env) count(query string, args ...any) int {
 	e.T.Helper()
 	return testdb.Scalar[int](e.T, e.DB.Admin, query, args...)
 }
+
+// jscpd:ignore-end
 
 func TestPortal_ShowsOnlyTheDoulasStaffShow(t *testing.T) {
 	e := newEnv(t)
@@ -386,7 +389,6 @@ func (e *env) inTurn(acts ...func() int) []int {
 		e.T.Fatalf("begin the holding transaction: %v", err)
 	}
 	defer func() { _ = held.Rollback() }()
-	// jscpd:ignore-end
 	if _, err := held.ExecContext(e.T.Context(), `SELECT 1 FROM engagements WHERE id = $1 FOR UPDATE`, e.Engagement.ID); err != nil {
 		e.T.Fatalf("hold the Engagement: %v", err)
 	}
@@ -397,6 +399,7 @@ func (e *env) inTurn(acts ...func() int) []int {
 			defer close(answers[i])
 			answers[i] <- act()
 		}()
+		// jscpd:ignore-end
 		for deadline := time.Now().Add(time.Minute); e.count(`SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) != i+1; time.Sleep(5 * time.Millisecond) {
 			if time.Now().After(deadline) {
 				e.T.Fatalf("act %d never waited for the Engagement", i)
