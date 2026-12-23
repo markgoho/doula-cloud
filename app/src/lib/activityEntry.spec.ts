@@ -430,3 +430,13 @@ describe('reads', () => {
 		await expect(loadClientMoments(refused, P, 'c1')).rejects.toThrow('Choose a Client at this Practice');
 	});
 });
+
+describe('the portal and due date locks (#4318)', () => {
+	it('says why portal access ended', () => {
+		expect(value({ kind: 'reason', values: { reason: 'name_and_email_changed' } }, 'portal_access_ended')).toEqual({ fact: 'Name and email changed' });
+	});
+
+	it('marks an overridden due date', () => {
+		expect(value({ kind: 'change', values: { dueDateBefore: '2027-03-01', dueDateAfter: '2028-03-01', overridden: true } }, 'due_date_changed')).toHaveProperty('now', 'Mar 1, 2028, 8-week limit overridden');
+	});
+});

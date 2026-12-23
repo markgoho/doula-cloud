@@ -30,7 +30,7 @@ func TestListHandler_LeadsWithBirthsNotYetEndedThenTheNewestEndedPregnancies(t *
 	// Ended with a due date still on file: group 2, placed by the day it ended.
 	both, bothEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Both", "both@example.com", "active")
 	setDueDate(t, db, bothEngagement, "2026-09-01")
-	setPregnancyEnded(t, db, bothEngagement, "live_birth", "2026-10-30")
+	setPregnancyEnded(t, db, bothEngagement, testLiveBirth, "2026-10-30")
 
 	// Ended with no due date: group 2, the most recent end first.
 	ended, endedEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Ended", "ended@example.com", "active")
@@ -38,7 +38,7 @@ func TestListHandler_LeadsWithBirthsNotYetEndedThenTheNewestEndedPregnancies(t *
 
 	// Ended long ago: group 2, last of its run.
 	oldest, oldestEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Oldest", "oldest@example.com", "active")
-	setPregnancyEnded(t, db, oldestEngagement, "live_birth", "2025-01-15")
+	setPregnancyEnded(t, db, oldestEngagement, testLiveBirth, "2025-01-15")
 
 	// Ended, outcome unknown, no date at all: undated, last.
 	unknown, unknownEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Unknown", "unknown@example.com", "active")
@@ -56,7 +56,7 @@ func TestListHandler_LeadsWithBirthsNotYetEndedThenTheNewestEndedPregnancies(t *
 	// she takes her best key, the birth, so she leads the ended ones.
 	mixed, mixedBirthEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Mixed", "mixed@example.com", "active")
 	setDueDate(t, db, mixedBirthEngagement, "2027-08-01")
-	setPregnancyEnded(t, db, seedEngagementForClient(t, db, mixed, practiceID, "active", "postpartum"), "live_birth", "2026-11-07")
+	setPregnancyEnded(t, db, seedEngagementForClient(t, db, mixed, practiceID, "active", "postpartum"), testLiveBirth, "2026-11-07")
 
 	srv, session := newServer(t, db, ownerUID)
 	defer srv.Close()
@@ -76,7 +76,7 @@ func TestListHandler_LeadsWithBirthsNotYetEndedThenTheNewestEndedPregnancies(t *
 		t.Fatalf("ended line = %+v, want outcome loss ended 2026-11-05 and no due date", line)
 	}
 	line = byClient[both].OpenEngagements[0]
-	if line.DueDate == nil || *line.DueDate != "2026-09-01" || line.BirthOutcome == nil || *line.BirthOutcome != "live_birth" ||
+	if line.DueDate == nil || *line.DueDate != "2026-09-01" || line.BirthOutcome == nil || *line.BirthOutcome != testLiveBirth ||
 		line.PregnancyEndedOn == nil || *line.PregnancyEndedOn != "2026-10-30" {
 		t.Fatalf("both line = %+v, want due 2026-09-01, live_birth ended 2026-10-30", line)
 	}
@@ -110,7 +110,7 @@ func TestListHandler_PagesCrossFromUpcomingBirthsIntoEndedPregnancies(t *testing
 	for i := range ended {
 		id, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Ended", fmt.Sprintf("ended-%d@example.com", i), "active")
 		day := time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, i)
-		setPregnancyEnded(t, db, engagementID, "live_birth", day.Format(time.DateOnly))
+		setPregnancyEnded(t, db, engagementID, testLiveBirth, day.Format(time.DateOnly))
 		endedIDs[ended-1-i] = id
 	}
 	var undated []string
@@ -147,7 +147,7 @@ func TestListHandler_PagesStayInOrderWhenLinesAreDatedByTheDayThePregnancyEnded(
 	for i := range ended {
 		id, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Ended", fmt.Sprintf("ended-%d@example.com", i), "active")
 		day := time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, ended-1-i)
-		setPregnancyEnded(t, db, engagementID, "live_birth", day.Format(time.DateOnly))
+		setPregnancyEnded(t, db, engagementID, testLiveBirth, day.Format(time.DateOnly))
 		want[i] = id
 	}
 

@@ -915,6 +915,10 @@ const (
 	// changed, and the way on is the Practice's merge of the two records.
 	ActionPortalInviteRefused EngagementAction = "portal_invite_refused"
 
+	// ActionPortalAccessEnded records portal access ending because the
+	// Client record changed to somebody else (#4318). Always a StaffActor.
+	ActionPortalAccessEnded EngagementAction = "portal_access_ended"
+
 	// The life of a Client's Support Person (ADR-0083): invited, let see
 	// Messages or not, and removed by the Client, and joined by the person
 	// themselves. None names the person in its diff: the row outlives an

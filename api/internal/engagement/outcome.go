@@ -114,11 +114,8 @@ func readBirthOutcomeRecord(ctx context.Context, tx *sql.Tx, practiceID, engagem
 type birthOutcomeRow struct {
 	outcome *string
 	endedOn *string
-	// status is read only so a clear can be refused by name on a
-	// 'completed' Engagement, which 00094's
-	// engagements_completed_is_explained forbids -- see
-	// refuseClearOnCompleted.
-	status Status
+	// everCompleted is read only so a clear can be refused by name.
+	everCompleted bool
 }
 
 // RecordBirthOutcomeHandler records ADR-0015's birth outcome and the
@@ -157,10 +154,10 @@ func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 
 		var current birthOutcomeRow
 		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT birth_outcome::text, pregnancy_ended_on::text, status
+			`SELECT birth_outcome::text, pregnancy_ended_on::text, ever_completed
 			   FROM engagements WHERE id = $1 AND practice_id = $2`,
 			c.EngagementID, c.PracticeID,
-		).Scan(&current.outcome, &current.endedOn, &current.status)
+		).Scan(&current.outcome, &current.endedOn, &current.everCompleted)
 		if !engagementRead(w, err) {
 			return
 		}
@@ -313,45 +310,24 @@ func refuseFrozenWrite(w http.ResponseWriter, reader staffauth.Reader, frozen, c
 	return false
 }
 
-// refuseClearOnCompleted guards the one write on this endpoint that
-// 00094's engagements_completed_is_explained forbids outright: clearing
-// the outcome off an Engagement that has already reached 'completed'.
-// The correction hatch stays open on a completed Engagement for every
-// other move it makes -- a 'loss' recorded where a 'live_birth' belongs
-// is still correctable in place -- because only the null case can leave
-// a 'completed' row with no outcome at all.
+// refuseClearOnCompleted refuses to clear the outcome off an Engagement
+// that has ever been completed (#4318): a clear is the way to a second
+// birth on one Credit, and reopening does not change that. The database
+// holds the same rule (engagements_ever_completed_keeps_outcome). A
+// correction to another value stays open. An Engagement never completed
+// keeps the clear, for an outcome recorded on the wrong one.
 //
-// Named here rather than left to the database, because the constraint
-// would surface as a raw violation and a 500. It carries
-// CodeBirthOutcomeRequired, the same code TransitionHandler's own
-// refusal does, because both say the one thing: a 'completed'
-// Engagement carries a birth outcome. Sharing it is what keeps this 409
-// tellable from the endpoint's other one (a correction offered where
-// nothing is recorded) by its code rather than its prose, which is what
-// #692 requires.
-//
-// The reader is told the order that works: reopening (completed ->
-// active, Owner/Admin) frees the row, and it can be completed again
-// afterwards. That order is safe for the reason ADR-0015 gives --
-// reopening unfreezes nothing, so the clear still costs a deliberate
-// Owner-only correction.
-//
-// It takes the row rather than the one column it reads, matching
-// refuseUnexplainedCompletion's own shape: both guards ask a question
-// about the Engagement as it stands, not about a field.
+// It carries CodeBirthOutcomeRequired, as TransitionHandler's own refusal
+// does, so it is told apart from this endpoint's other 409 by its code.
 func refuseClearOnCompleted(w http.ResponseWriter, current birthOutcomeRow, outcome *string) bool {
-	if outcome != nil || current.status != StatusCompleted {
+	if outcome != nil || !current.everCompleted {
 		return false
 	}
 	apierr.Write(w, http.StatusConflict, apierr.CodeBirthOutcomeRequired, MsgOutcomeKeptOnCompleted, nil)
 	return true
 }
 
-// MsgOutcomeKeptOnCompleted is refuseClearOnCompleted's message, written
-// for the Engagement hub's Birth outcome section that shows it as it
-// stands (#2308): why the record stays, and the order that frees it. The
-// section says the same words, with a link to the care phase, before it
-// sends a clear on a completed Engagement (engagementDetail.ts's
-// OUTCOME_KEPT_ON_COMPLETED), so this is met only by a page whose reading
-// went stale.
-const MsgOutcomeKeptOnCompleted = "Completed work keeps its birth outcome. Reopen it first, then remove the record."
+// MsgOutcomeKeptOnCompleted is refuseClearOnCompleted's message. The
+// Engagement's Birth outcome section offers no clear on such work, so this
+// is met only by a page whose reading went stale.
+const MsgOutcomeKeptOnCompleted = "Work that was completed keeps its birth outcome. Correct what was recorded instead."

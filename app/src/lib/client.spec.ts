@@ -476,6 +476,20 @@ describe('mergeClient', () => {
 	});
 });
 
+describe('saving past the end of portal access (#4318)', () => {
+	it('says so on an edit and on a merge', async () => {
+		const fetcher = vi.fn().mockImplementation(() => Promise.resolve(response({ id: 'client-1', ...editFields })));
+
+		await editClient(fetcher, 'practice-1', 'client-1', editFields, false, true);
+		await mergeClient(fetcher, 'practice-1', 'client-1', editFields, 'client-2', true);
+
+		expect(sentRequests(fetcher).map(([, init]) => sentJson(init))).toEqual([
+			expect.objectContaining({ endPortalAccess: true }),
+			expect.objectContaining({ endPortalAccess: true })
+		]);
+	});
+});
+
 describe('the Clients list order (#2869)', () => {
 	it('puts the order in the address of a GET', async () => {
 		const fetcher = vi.fn().mockResolvedValue(response({ items: [], hasMore: false }));

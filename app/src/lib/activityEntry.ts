@@ -153,6 +153,7 @@ const TITLES = {
 	portal_account_provisioned: 'Login created',
 	portal_account_linked: 'Care added to login',
 	portal_invite_refused: 'Invite refused',
+	portal_access_ended: 'Portal access ended',
 	push_notifications_enabled: 'Notifications on',
 	push_notifications_disabled: 'Notifications off',
 
@@ -601,7 +602,11 @@ The value an entry carries, from the facts the server gave it.
 export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | undefined {
 	const value = factsValue(entry, zone);
 	const values = entry.facts?.values;
-	const notes = [addedTogetherText(values?.visitsAddedTogether), values?.overlapAllowed === true && OVERLAPPED].filter(Boolean);
+	const notes = [
+		addedTogetherText(values?.visitsAddedTogether),
+		values?.overlapAllowed === true && OVERLAPPED,
+		values?.overridden === true && '8-week limit overridden'
+	].filter(Boolean);
 	if (!value || notes.length === 0) return value;
 	const noted = (said: string) => [said, ...notes].join(', ');
 	return 'fact' in value ? { fact: noted(value.fact) } : { was: value.was, now: noted(value.now) };
@@ -638,7 +643,8 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 		}
 		case 'reason': {
 			const voided = text(values.voidReason);
-			const reason = voided ? `Reason: ${voided}` : DISMISSAL_REASONS.find((known) => known.value === values.reason)?.label;
+			const known = values.reason === 'name_and_email_changed' ? 'Name and email changed' : DISMISSAL_REASONS.find((one) => one.value === values.reason)?.label;
+			const reason = voided ? `Reason: ${voided}` : known;
 			return reason ? { fact: reason } : undefined;
 		}
 		case 'decline': {

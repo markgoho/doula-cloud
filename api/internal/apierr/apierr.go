@@ -110,6 +110,13 @@ const (
 	// rather than a field of that form. The code exists so a caller can
 	// branch, the same reasoning CodePracticePendingDeletion records.
 	CodeBirthOutcomeRequired Code = "BIRTH_OUTCOME_REQUIRED"
+	// CodeDueDateTooFar is a due date more than 56 days from the first the
+	// Engagement held (#4318). An Owner or Admin sends it again with
+	// override set.
+	CodeDueDateTooFar Code = "DUE_DATE_TOO_FAR"
+	// CodePortalAccessWouldEnd is a Client save that turns the record into
+	// somebody else's (#4318); sending endPortalAccess confirms it.
+	CodePortalAccessWouldEnd Code = "PORTAL_ACCESS_WOULD_END"
 	// CodeOfferCodeExhausted is #846's own 429: the pre-account Offer
 	// read has spent all of maxAccessCodeAttempts' guesses against one
 	// Offer's six-digit code (00041), and the Offer stays shut until the
