@@ -44,6 +44,7 @@ var allowedInURLs = map[string][]string{
 // the route table cannot answer this.
 func TestNoCredentialIsInAURL(t *testing.T) {
 	found := map[string]map[string]string{}
+	// jscpd:ignore-start -- the walk over production Go files, as apierr's usage test makes it; a _test.go helper cannot be imported across packages
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -51,6 +52,7 @@ func TestNoCredentialIsInAURL(t *testing.T) {
 		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
+		// jscpd:ignore-end
 		fset := token.NewFileSet()
 		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
 		if err != nil {
