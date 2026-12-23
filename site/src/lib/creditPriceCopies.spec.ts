@@ -42,7 +42,7 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 		whole: true
 	},
 	{
-		path: 'docs/copy/pay-per-client-page.md',
+		path: 'docs/copy/pay-per-birth-page.md',
 		sentences: [/(\$[\d,.]+) for each birth you take on\./g, /It's (\$[\d,.]+) a birth whatever/g, /a Credit is (\$[\d,.]+)\./g],
 		whole: true
 	},

@@ -122,7 +122,7 @@ with no edit to it.
 	<PageSection heading={`Where ${PRODUCT_NAME} may fit`}>
 		<p>
 			{price} for each birth you take on. If you don't take on anyone in a month, you won't be
-			charged. <a href="/pay-per-client">More on the price</a>.
+			charged. <a href="/pay-per-birth">More on the price</a>.
 		</p>
 		{#each comparison.fit as line (line)}
 			<p>{line}</p>

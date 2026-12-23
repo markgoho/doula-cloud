@@ -92,7 +92,7 @@ describe.each(PAGES)('$path (#3085)', ({ path, Page, definition, comparison }) =
 		for (const label of ['Birth plans.', "Your client's side.", 'On call.', 'Contractors.', 'Paying a contractor.']) {
 			await expect.element(testPage.getByText(label, { exact: true })).toBeVisible();
 		}
-		await expect.element(testPage.getByRole('link', { name: 'More on the price' })).toHaveAttribute('href', '/pay-per-client');
+		await expect.element(testPage.getByRole('link', { name: 'More on the price' })).toHaveAttribute('href', '/pay-per-birth');
 		await expect
 			.element(testPage.getByRole('link', { name: 'How on-call works' }))
 			.toHaveAttribute('href', '/doula-on-call-schedule');

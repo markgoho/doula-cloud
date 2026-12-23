@@ -4,7 +4,7 @@
 
 The page inventory, the header, the footer and how the price is printed are in [`home-page.md`](home-page.md).
 
-**Reworded 2026-12-10.** The lines that sounded generated were rewritten in the founder's own voice, with the same wording as `/pay-per-client`, `message.md` and `home-page.md`, so the pages agree. The facts did not change.
+**Reworded 2026-12-10.** The lines that sounded generated were rewritten in the founder's own voice, with the same wording as `/pay-per-birth`, `message.md` and `home-page.md`, so the pages agree. The facts did not change.
 
 ## Constraints the copy is written under
 
@@ -109,7 +109,7 @@ Or write to me at hello@doula.cloud.
 | A new practice gets three free Credits | Three Credits at signup, and the card at the first purchase | ADR-0042 |
 | "Say you take on two births in a month once your first three are used. That's two Credits, $40…" | #868 asked what surrounds a $20 unit price so that it reads as a month's cost. This is arithmetic and says nothing about how many clients a doula has | #868, "Things to settle" |
 | "Sales tax is added where it applies." | The Terms: "plus sales tax where it applies". A price page that left it out would show a total the checkout does not | The Terms |
-| Adding doulas to your practice | Answers whether a second doula costs extra ([#3766](https://github.com/markgoho/doula-cloud/issues/3766)). The heading and the sentence are `/pay-per-client`'s, word for word. "Seat" is our word and is not on the page | [`positioning.md`](../marketing/positioning.md), part 2, "No subscription, no seat price, no minimum"; ADR-0042, "One price, every feature, nothing sold beside it"; [`pay-per-client-page.md`](pay-per-client-page.md) |
+| Adding doulas to your practice | Answers whether a second doula costs extra ([#3766](https://github.com/markgoho/doula-cloud/issues/3766)). The heading and the sentence are `/pay-per-birth`'s, word for word. "Seat" is our word and is not on the page | [`positioning.md`](../marketing/positioning.md), part 2, "No subscription, no seat price, no minimum"; ADR-0042, "One price, every feature, nothing sold beside it"; [`pay-per-birth-page.md`](pay-per-birth-page.md) |
 | Every feature is included | The Terms: "That is the one price, and every feature is included in it" | The Terms; ADR-0042 |
 | The price is flat | The price does not move with what the doula charges ([#3945](https://github.com/markgoho/doula-cloud/issues/3945)). It sits directly above the section that gives Stripe's fee, so "flat" is not read as covering it. It says what the price is today and promises nothing about later: a rise has its own section | ADR-0042, "A Practice pays one flat price for each Engagement"; the Terms, "What a Credit costs" |
 | What your clients pay goes to you | The Practice is the merchant, and DoulaCloud takes no part of a Client's payment. Stripe's fee is said because a doula who met it first on her Stripe statement would have been told half of what she pays | The Terms, "Your practice is the merchant"; [ADR-0007](../adr/0007-connect-account-state-is-two-capabilities-and-a-requirements-list.md) |

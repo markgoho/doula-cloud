@@ -75,7 +75,7 @@ These are list prices before tax. Your first three births are free. You get them
 
 ## Where DoulaCloud may fit
 
-$20 for each birth you take on. If you don't take on anyone in a month, you won't be charged. [More on the price](/pay-per-client).
+$20 for each birth you take on. If you don't take on anyone in a month, you won't be charged. [More on the price](/pay-per-birth).
 
 Dubsado's pricing page says 3 additional users are free, then it is $25 a month for 4 to 10 users. In DoulaCloud, adding another doula to your practice doesn't change what you pay.
 

@@ -4,7 +4,7 @@
 
 A **message** is a sentence or a piece of copy written from the positioning for one audience on one surface ([#991](https://github.com/markgoho/doula-cloud/issues/991)). This file holds the one sentence, the script behind it, and the sentences that are fixed word for word. The January site ([#868](https://github.com/markgoho/doula-cloud/issues/868)) and launch week ([#1004](https://github.com/markgoho/doula-cloud/issues/1004)) are written from it.
 
-**Reworded 2026-12-10.** The founder read the fixed sentences aloud, and the ones that sounded generated were rewritten in his own voice, on the model of `/pay-per-client` ([`pay-per-client-page.md`](../copy/pay-per-client-page.md)): short sentences, the concrete event in place of an abstraction, contractions, and no sentence that says what he does not do. The facts did not change. Where a sentence below differs from the 2026-12-06 and 2026-12-07 wording, this is why.
+**Reworded 2026-12-10.** The founder read the fixed sentences aloud, and the ones that sounded generated were rewritten in his own voice, on the model of `/pay-per-birth` ([`pay-per-birth-page.md`](../copy/pay-per-birth-page.md)): short sentences, the concrete event in place of an abstraction, contractions, and no sentence that says what he does not do. The facts did not change. Where a sentence below differs from the 2026-12-06 and 2026-12-07 wording, this is why.
 
 ## What this file rests on
 

@@ -15,7 +15,7 @@ describe('/resources (#3082)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Compare' })).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Doula software you pay for by the birth' }))
-			.toHaveAttribute('href', '/pay-per-client');
+			.toHaveAttribute('href', '/pay-per-birth');
 		await expect
 			.element(testPage.getByRole('link', { name: 'Scheduling on-call and backup coverage for births' }))
 			.toHaveAttribute('href', '/doula-on-call-schedule');

@@ -11,10 +11,10 @@ import definition from './search.js';
 const version = versionInForce(TERMS, new Date());
 const price = creditPriceForCopy(version);
 
-describe('/pay-per-client (#3088)', () => {
+describe('/pay-per-birth (#3088)', () => {
 	it('is registered as a search page, so the sitemap and the index list it', () => {
 		expect(searchPages).toContainEqual(definition);
-		expect(definition.path).toBe('/pay-per-client');
+		expect(definition.path).toBe('/pay-per-birth');
 	});
 
 	it('is indexable, with its own canonical and a description that prints the price', async () => {
@@ -22,7 +22,7 @@ describe('/pay-per-client (#3088)', () => {
 		expect(document.title).toBe(`${definition.title} | DoulaCloud`);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
 		expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-			'https://doula.cloud/pay-per-client'
+			'https://doula.cloud/pay-per-birth'
 		);
 		expect(definition.description).toContain(`${price} for each birth you take on.`);
 	});
