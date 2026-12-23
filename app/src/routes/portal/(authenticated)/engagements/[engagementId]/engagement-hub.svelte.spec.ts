@@ -646,9 +646,11 @@ describe('the hub, as a person the care is shared with (#4243, ADR-0083)', () =>
 	it('offers no message and no empty card where neither is shared', async () => {
 		await setupShared({
 			supportAccess: { ...sharedDetail.supportAccess, seesMessages: false },
-			offersBirthPlan: false
+			offersBirthPlan: false,
+			urgentCallPhone: undefined
 		});
 
+		await expect.element(page.getByRole('link', { name: 'In an emergency, call 911' })).toBeVisible();
 		expect(page.getByRole('link', { name: 'Send a message' }).elements()).toHaveLength(0);
 		expect(page.getByRole('region', { name: "Anne-Marie's care" }).elements()).toHaveLength(0);
 	});
