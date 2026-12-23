@@ -63,7 +63,11 @@ export interface Properties {
 	*/
 	timeZone: string;
 	/**
-	The caller's own money rows as this reader may see them (ADR-0008): the first is the fee row on top of the block, the rest follow it.
+	What the Contract charges, absent for a reader who may not see it (ADR-0008).
+	*/
+	price?: string;
+	/**
+	What else the Contract states, under the price.
 	*/
 	rows?: SummaryListRow[];
 	hasSignedPdf: boolean;

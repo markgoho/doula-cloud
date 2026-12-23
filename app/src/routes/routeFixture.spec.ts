@@ -155,7 +155,8 @@ describe('practiceSession', () => {
 				practiceName: 'Riverside Doula Collective',
 				roles: ['owner', 'doula'],
 				isContractor: false,
-				timezone: 'America/New_York'
+				timezone: 'America/New_York',
+				onCallChangesAt: '08:00'
 			}
 		});
 	});
@@ -168,7 +169,8 @@ describe('practiceSession', () => {
 				practiceName: 'Hilltop Doulas',
 				roles: ['owner'],
 				isContractor: false,
-				timezone: 'America/New_York'
+				timezone: 'America/New_York',
+				onCallChangesAt: '08:00'
 			}
 		});
 	});
@@ -181,7 +183,8 @@ describe('practiceSession', () => {
 				practiceName: 'Riverside Doula Collective',
 				roles: ['doula'],
 				isContractor: false,
-				timezone: 'America/New_York'
+				timezone: 'America/New_York',
+				onCallChangesAt: '08:00'
 			}
 		});
 	});

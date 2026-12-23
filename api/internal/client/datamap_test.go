@@ -528,7 +528,7 @@ func TestDataTables_MergeMovesWhatItDeclares(t *testing.T) {
 
 	preview := reqtest.Expect[client.MergePreview](t, http.MethodGet,
 		e.clientURL(survivorID, "/merge-preview?other="+seedClient), http.StatusOK, e.SignedIn)
-	done := e.mergeOK(survivorID, client.MergeRequest{GivenName: "Survivor", OtherClientID: seedClient})
+	done := e.mergeOK(survivorID, client.MergeRequest{GivenName: "Survivor", OtherClientID: seedClient, EndPortalAccess: true})
 	if done.Moved != preview.Moves {
 		t.Errorf("merge moved %+v, preview said %+v", done.Moved, preview.Moves)
 	}

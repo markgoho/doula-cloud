@@ -37,6 +37,7 @@
 	import { datedWaitingHref, datedWaitingLabel } from '#lib/waitingVisits.js';
 	import { formatCalendarDayThisYear, hasClockTime } from '#lib/dates.js';
 	import { needsFrom, visitRows, NEEDS_SHOWN, type Need } from '#lib/overview.js';
+	import { onCallClockOf } from '#lib/onCallClock.js';
 	import { practiceZoneNote } from '#lib/practiceZone.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import type { PracticeSession } from './+layout.js';
@@ -193,7 +194,7 @@
 		if (!landing) return [];
 		const list = needsFrom({
 			staffId: session.staffId,
-			timeZone,
+			clock: onCallClockOf(session),
 			now,
 			roster: landing.onCallRoster && landing.onCallRoster !== 'unavailable' ? landing.onCallRoster : undefined,
 			noDoula: landing.declined && landing.declined !== 'unavailable' ? landing.declined.items : undefined,

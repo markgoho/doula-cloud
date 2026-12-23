@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import { barSegments, type BarSource } from '#lib/onCallBar.js';
 import OnCallBar from './OnCallBar.svelte';
 
-const zone = 'America/New_York';
+const clock = { timeZone: 'America/New_York', changesAt: '00:00' };
 const today = '2026-12-15';
 const to = '2027-01-18';
 const maya = { staffId: 'maya', name: 'Maya Okonkwo', from: today, to: '2027-02-01' };
@@ -33,7 +33,7 @@ async function setup({ source: shown = source, isSolo = true, due = { day: '2027
 	const onFill = vi.fn();
 	await render(OnCallBar, {
 		name: 'Millie Boyd',
-		segments: barSegments(shown, { today, to, timeZone: zone, clientHueId: 'millie' }),
+		segments: barSegments(shown, { today, to, clock, clientHueId: 'millie' }),
 		from: today,
 		to,
 		today,
@@ -88,7 +88,7 @@ describe('OnCallBar', () => {
 
 	it('labels the weeks when it carries the axis', async () => {
 		await setup({ axis: true });
-		await expect.element(page.getByText('Today')).toBeVisible();
+		await expect.element(page.getByText('Tonight')).toBeVisible();
 	});
 
 	it('puts a due date that is past the axis at its end, as a plain word', async () => {
@@ -191,7 +191,7 @@ describe('OnCallBar', () => {
 							{ id: 'g2', staffId: 'maya', startsAt: '2026-12-25T05:00:00Z', endsAt: '2026-12-26T05:00:00Z' }
 						]
 					},
-					{ today, to, timeZone: zone }
+					{ today, to, clock }
 				),
 				from: today,
 				to,
@@ -219,7 +219,7 @@ describe('OnCallBar', () => {
 						doulas: [{ ...maya, from: start, to: end }],
 						gaps: [{ id: 'g1', staffId: 'maya', startsAt: '2026-12-20T05:00:00Z', endsAt: '2026-12-21T05:00:00Z' }]
 					},
-					{ today, to, timeZone: zone }
+					{ today, to, clock }
 				),
 				from: today,
 				to,
@@ -268,7 +268,7 @@ describe('OnCallBar', () => {
 			async (day) => {
 				const { container } = await render(OnCallBar, {
 					name: 'Millie Boyd',
-					segments: barSegments(source, { today, to, timeZone: zone, clientHueId: 'millie' }),
+					segments: barSegments(source, { today, to, clock, clientHueId: 'millie' }),
 					from: today,
 					to,
 					today,

@@ -125,15 +125,8 @@ func PostSendContractHandler(pusher push.Pusher) apierr.Endpoint[ContractRespons
 		}
 		notifyClient(r.Context(), c.Tx, pusher, c.EngagementID)
 
-		out := ContractResponse{
-			EngagementID:    c.EngagementID,
-			Status:          StatusSent,
-			Prose:           ct.Prose,
-			MergeFields:     mergeFields,
-			Values:          values.nonEmpty(),
-			AmountChangedAt: ct.AmountChangedAt,
-		}
-		writeContract(w, r, c, http.StatusOK, out)
+		ct.Status = StatusSent
+		writeContract(w, r, c, http.StatusOK, contractBody(c.EngagementID, ct))
 	}, staffauth.Engagement())
 }
 

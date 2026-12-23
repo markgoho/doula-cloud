@@ -11,6 +11,7 @@
 	 * Admin, since the two records share no key. Anyone else reads what it
 	 * would do, in the BFF's own sentence, and has no act.
 	 */
+	import { portalEnd } from '#lib/portalEndConsent.svelte.js';
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
@@ -94,7 +95,10 @@
 
 	async function join() {
 		await submission.run(async () => {
-			const record = await mergeClient(apiFetchWithSession, practiceId, clientId, answersOnFile(open!), otherId);
+			const record = await portalEnd.run((isEndConfirmed) =>
+				mergeClient(apiFetchWithSession, practiceId, clientId, answersOnFile(open!), otherId, isEndConfirmed)
+			);
+			if (!record) return [];
 			await gotoWithOutcome(recordHref(record.id, '#details'), 'The two records are joined.');
 		}, refusedJoin('join the two records'));
 	}

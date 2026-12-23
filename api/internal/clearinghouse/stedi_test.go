@@ -2,10 +2,12 @@ package clearinghouse_test
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -160,6 +163,30 @@ func TestStedi_SaysTimeoutForNoAnswerAndUnavailableForNoConnection(t *testing.T)
 	s.HTTP = &http.Client{Timeout: time.Second}
 	if _, err := s.CheckEligibility(context.Background(), clearinghouse.EligibilityRequest{}); !strings.Contains(err.Error(), "unavailable") {
 		t.Errorf("refused: err = %v, want unavailable", err)
+	}
+}
+
+type brokenConnection struct{ err error }
+
+func (b brokenConnection) RoundTrip(*http.Request) (*http.Response, error) { return nil, b.err }
+
+func TestStedi_NamesWhyItCouldNotBeReachedAndNotWhatItWasAsked(t *testing.T) {
+	for want, cause := range map[string]error{
+		"connection reset by peer":                      &net.OpError{Op: "read", Err: syscall.ECONNRESET},
+		"its address was not found":                     &net.DNSError{Err: memberID},
+		"its certificate was not trusted":               &tls.CertificateVerificationError{Err: errors.New(memberID)},
+		"it closed the connection":                      io.EOF,
+		"the request was canceled":                      context.Canceled,
+		"the request failed with a *errors.errorString": errors.New(memberID),
+	} {
+		s := clearinghouse.NewStedi("the-key", &http.Client{Transport: brokenConnection{cause}})
+		_, err := s.RetrieveEnrollment(t.Context(), enr1)
+		if got := err.Error(); got != "clearinghouse: unavailable: could not be reached: "+want {
+			t.Errorf("err = %q, want %q", got, want)
+		}
+		if !errors.Is(err, cause) || !clearinghouse.IsRetryable(err) {
+			t.Errorf("%s: want the cause kept and another try", want)
+		}
 	}
 }
 

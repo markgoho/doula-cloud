@@ -5,7 +5,7 @@ import { defined } from '#testing/defined.js';
 import type { Contract } from '#lib/contract.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
-import type { Rate } from '#lib/rates.js';
+import type { PostpartumHoursCard, Rate } from '#lib/rates.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { sent, settle } from '#testing/sectionCalls.js';
 import { sectionFacts } from '#testing/sectionFacts.js';
@@ -29,16 +29,17 @@ type Answer = (path: string, init?: RequestInit) => Response | Promise<Response>
 interface SetupOptions {
 	stored?: Contract;
 	rateCard?: Rate[];
+	hours?: PostpartumHoursCard;
 	engagement?: Partial<EngagementSummary>;
 	answer?: Answer;
 	screen?: Partial<ContractScreen>;
 }
 
-function setup({ stored = draftOf(), rateCard = birthRate, engagement, answer, screen }: SetupOptions = {}) {
+function setup({ stored = draftOf(), rateCard = birthRate, hours = {}, engagement, answer, screen }: SetupOptions = {}) {
 	apiFetchWithSession.mockImplementation(async (asked: string, init?: RequestInit) => {
 		const overridden = await answer?.(asked, init);
 		if (overridden) return overridden;
-		return jsonResponse(asked === rates ? { rates: rateCard } : stored);
+		return jsonResponse(asked === rates ? { rates: rateCard, postpartumHours: hours } : stored);
 	});
 	const current: EngagementSummary = { ...detail, kind: 'birth', hasContract: true, ...engagement };
 	const { facts, changed, acted } = sectionFacts(current);
@@ -79,7 +80,9 @@ describe('ContractSection reads', () => {
 		expect(section.isRead).toBe(true);
 		expect(section.status).toBe('draft');
 		expect(section.line).toEqual({ words: 'Draft, not sent', tone: 'warning' });
-		expect(section.feeRows).toEqual([{ label: 'Fee', value: defined(signed.values.price) }]);
+		expect(section.price).toBe(defined(signed.values.price));
+		expect(section.termsOffer.soldBy).toEqual([]);
+		expect(section.canChange).toBe(true);
 		expect(section.editableFields).not.toContain('price');
 		expect(section.missingFields).toEqual([]);
 		expect(section.canCreate).toBe(false);
@@ -97,7 +100,7 @@ describe('ContractSection reads', () => {
 		expect(section.canCreate).toBe(true);
 		expect(section.missingFields).toEqual([]);
 		expect(section.editableFields).toEqual([]);
-		expect(section.feeRows).toEqual([]);
+		expect(section.price).toBeUndefined();
 		expect(section.isEarlierPdf).toBe(false);
 	});
 
@@ -424,5 +427,180 @@ describe('ContractSection writes', () => {
 		expect(asked()).toEqual([`${path}/pdf`]);
 		expect(clicked).toHaveBeenCalled();
 		clicked.mockRestore();
+	});
+});
+
+const asDoula = (isContractor = false): Partial<ContractScreen> => ({
+	session: () => ({ ...contractScreen({ facts: setup().facts }).session(), roles: ['doula'], isContractor })
+});
+
+const conflict = (): Response =>
+	jsonResponse({ code: 'CONTRACT_CHANGED', message: 'This Contract changed while you had it open. Check it and save again.' }, 409);
+
+describe('ContractSection on care sold by the hour (#4282)', () => {
+	const bothWays: Rate[] = [{ kind: 'birth' }, { kind: 'postpartum', amountCents: 180_000 }];
+	const noFlat: Rate[] = [{ kind: 'birth' }, { kind: 'postpartum' }];
+	const postpartum = { kind: 'postpartum' as const };
+	const byTheHour = draftOf({
+		amountCents: 108_000,
+		revision: '7',
+		postpartumHours: { minutes: 1440, hourlyCents: 4500, included: false },
+		terms: [{ label: 'Postpartum hours', value: '24 hours at $45.00 an hour' }]
+	});
+
+	it('asks how the care is sold before it creates, then creates with the answer', async () => {
+		const { section, changed } = await loaded({
+			engagement: { ...postpartum, hasContract: false },
+			rateCard: bothWays,
+			hours: { hourlyCents: 4500 },
+			stored: byTheHour
+		});
+
+		await section.create();
+		expect(sent()).toEqual([]);
+		expect(section.isStarting).toBe(true);
+		expect(section.terms.soldBy).toBeUndefined();
+
+		await section.save(submit());
+		expect(section.formErrors).toEqual([{ message: 'Select how this care is sold', targetId: 'contract-sold-by-price' }]);
+		expect(sent()).toEqual([]);
+
+		section.changeTerms({ soldBy: 'hour', hours: '24' });
+		await section.save(submit());
+
+		expect(sent()[0]).toEqual(['POST', path, { terms: { soldBy: 'hour', minutes: 1440, hourlyCents: 4500 } }]);
+		expect(section.isStarting).toBe(false);
+		expect(section.isFormOpen).toBe(true);
+		expect(section.formErrors).toEqual([]);
+		expect(changed).toHaveBeenCalledWith('contractChanged');
+	});
+
+	it('closes the question where the new Draft has nothing to fill in', async () => {
+		const { section } = await loaded({
+			engagement: { ...postpartum, hasContract: false },
+			rateCard: noFlat,
+			hours: { hourlyCents: 4500 },
+			stored: { ...byTheHour, mergeFields: [], values: {} }
+		});
+		expect(section.canCreate).toBe(true);
+		expect(section.isRateMissing).toBe(false);
+
+		await section.create();
+		section.changeTerms({ hours: '24' });
+		await section.save(submit());
+
+		expect(section.isFormOpen).toBe(false);
+		expect(section.canChange).toBe(true);
+	});
+
+	it('creates care sold at one price with nothing to ask', async () => {
+		const { section } = await loaded({ engagement: { ...postpartum, hasContract: false }, rateCard: bothWays });
+
+		await section.create();
+
+		expect(sent()[0]).toEqual(['POST', path, undefined]);
+	});
+
+	it('saves changed hours with the revision it read', async () => {
+		const { section } = await loaded({ engagement: postpartum, rateCard: bothWays, hours: { hourlyCents: 5000 }, stored: byTheHour });
+		section.openForm();
+		expect(section.terms).toMatchObject({ soldBy: 'hour', hours: '24', hourlyRate: '45.00', price: '1800.00' });
+
+		section.changeTerms({ hours: '30' });
+		await section.save(submit());
+
+		expect(defined(sent()[0])[2]).toMatchObject({ terms: { soldBy: 'hour', minutes: 1800, hourlyCents: 4500 }, revision: '7' });
+	});
+
+	it.each([
+		['an employed Doula', false],
+		['a contractor', true]
+	])('sends no rate for %s', async (_name, isContractor) => {
+		const { section } = await loaded({ engagement: postpartum, hours: { hourlyCents: 4500 }, stored: byTheHour, screen: asDoula(isContractor) });
+		section.openForm();
+		section.changeTerms({ hours: '30' });
+
+		await section.save(submit());
+
+		expect((defined(sent()[0])[2] as { terms: object }).terms).toEqual({ soldBy: 'hour', minutes: 1800 });
+	});
+
+	it('asks a Doula nothing about one price', async () => {
+		const { section } = await loaded({ engagement: postpartum, rateCard: bothWays, screen: asDoula() });
+
+		expect(section.termsOffer.soldBy).toEqual([]);
+	});
+
+	it('keeps what was typed over a Draft someone else changed, and saves over the new one', async () => {
+		let stored = byTheHour;
+		let isStale = true;
+		const { section, changed } = await loaded({
+			engagement: postpartum,
+			hours: { hourlyCents: 4500 },
+			answer: (called, init) => {
+				if (called === rates) return;
+				if (isStale && init?.method === 'PUT') {
+					isStale = false;
+					stored = {
+						...byTheHour,
+						revision: '8',
+						values: { ...byTheHour.values, practice_name: 'Rooted Birth' },
+						postpartumHours: { minutes: 1440, hourlyCents: 5000, included: false }
+					};
+					return conflict();
+				}
+				return jsonResponse(stored);
+			}
+		});
+		section.openForm();
+		section.changeTerms({ hours: '30' });
+		section.changeValue('scope_of_service', 'Two Visits');
+
+		await section.save(submit());
+
+		expect(section.isFormOpen).toBe(true);
+		expect(section.error).toMatch(/changed while you had it open/);
+		expect(section.draft).toMatchObject({ practice_name: 'Rooted Birth', scope_of_service: 'Two Visits' });
+		expect(section.terms).toMatchObject({ hours: '30', hourlyRate: '50.00' });
+		expect(changed).not.toHaveBeenCalled();
+
+		await section.save(submit());
+
+		expect(sent().at(-1)?.[2]).toMatchObject({ revision: '8', terms: { minutes: 1800, hourlyCents: 5000 } });
+		expect(section.isFormOpen).toBe(false);
+	});
+
+	it('closes the form over a Draft someone else sent', async () => {
+		let status: Contract['status'] = 'draft';
+		const { section } = await loaded({
+			answer: (_called, init) => {
+				if (init?.method !== 'PUT') return jsonResponse(draftOf({ status }));
+				status = 'sent';
+				return conflict();
+			}
+		});
+		section.openForm();
+
+		await section.save(submit());
+
+		expect(section.isFormOpen).toBe(false);
+		expect(section.status).toBe('sent');
+	});
+
+	it('puts a refusal beside the field it names', async () => {
+		const { section } = await loaded({
+			engagement: postpartum,
+			hours: { hourlyCents: 4500 },
+			stored: byTheHour,
+			answer: (_called, init) =>
+				init?.method === 'PUT' ? jsonResponse({ code: 'INVALID_ARGUMENT', message: 'refused', details: { minutes: 'Enter the hours' } }, 400) : undefined
+		});
+		section.openForm();
+
+		await section.save(submit());
+
+		expect(section.formErrors).toEqual([{ message: 'Enter the hours', targetId: 'contract-hours' }]);
+		section.cancelForm();
+		expect(section.formErrors).toEqual([]);
 	});
 });

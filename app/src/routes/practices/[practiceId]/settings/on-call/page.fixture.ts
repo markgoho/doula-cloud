@@ -22,6 +22,7 @@ export const settings: OnCallSettingsRead = {
 	startRule: 'gestational_week',
 	startWeek: 37,
 	graceDays: 14,
+	changesAt: '08:00',
 	lastChanged: { staffName: 'Dee Whitlock', at: '2026-11-12T15:02:11Z' }
 };
 

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/oncall"
@@ -94,6 +95,7 @@ func TestRoster_SaysTodayAndTheRuleInForce(t *testing.T) {
 func TestRoster_TodayFollowsThePracticeZoneNotUTC(t *testing.T) {
 	e := newEnv(t)
 	e.Exec(`UPDATE practices SET timezone = 'Pacific/Auckland' WHERE id = $1`, e.Practice.ID)
+	e.moveTo(sceneNow.Add(4 * time.Hour))
 
 	got := e.rosterQuery("")
 

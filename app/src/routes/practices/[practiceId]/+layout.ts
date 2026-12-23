@@ -78,6 +78,9 @@ export interface PracticeSession {
 	// days and times are read in on every screen that shows a Visit. This
 	// load always sets it.
 	timezone: string;
+	// #4294 (ADR-0036): practices.on_call_changes_at, the time of day on call
+	// passes to the next day's Doula. `onCallClockOf` reads it with `timezone`.
+	onCallChangesAt: string;
 }
 
 /**
@@ -204,7 +207,8 @@ export const load: LayoutLoad = async ({
 		hasOtherOwnerOrAdmin: body.hasOtherOwnerOrAdmin,
 		clientsCanPay: body.clientsCanPay,
 		billingMode: body.billingMode,
-		timezone: body.timezone
+		timezone: body.timezone,
+		onCallChangesAt: body.onCallChangesAt
 	};
 	noteSessionRead(session);
 	rememberPracticePictures(params.practiceId, body.pictures);
@@ -234,7 +238,8 @@ async function sessionFromMembership(
 		roles: membership.roles,
 		isContractor: membership.employmentType === 'contractor',
 		secondFactor: staff.secondFactor,
-		timezone: membership.timezone
+		timezone: membership.timezone,
+		onCallChangesAt: membership.onCallChangesAt
 	};
 }
 

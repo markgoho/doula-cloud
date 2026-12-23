@@ -17,7 +17,7 @@ import type { StaffSummary } from './staff.js';
 
 const target: HoleTarget = {
 	practiceId: 'p',
-	timeZone: 'America/New_York',
+	clock: { timeZone: 'America/New_York', changesAt: '08:00' },
 	engagementId: 'casey',
 	clientName: 'Casey Estrada',
 	dueDate: '2026-12-16',
@@ -73,9 +73,9 @@ const awayDoula = (staffId: string, isCovered: boolean): Roster['doulas'][number
 describe('holeTarget', () => {
 	it('carries the birth and the days of the segment, and reads a away as away', () => {
 		expect(
-			holeTarget('p', 'UTC', { engagementId: 'e', clientName: 'C', dueDate: undefined }, { kind: 'away', start: 'a', end: 'b', gapIds: ['g'] })
-		).toEqual({ practiceId: 'p', timeZone: 'UTC', engagementId: 'e', clientName: 'C', dueDate: undefined, start: 'a', end: 'b', kind: 'away', gapIds: ['g'] });
-		expect(holeTarget('p', 'UTC', { engagementId: 'e', clientName: 'C' }, { kind: 'nobody', start: 'a', end: 'b', gapIds: [] }).kind).toBe('nobody');
+			holeTarget('p', target.clock, { engagementId: 'e', clientName: 'C', dueDate: undefined }, { kind: 'away', start: 'a', end: 'b', gapIds: ['g'] })
+		).toEqual({ practiceId: 'p', clock: target.clock, engagementId: 'e', clientName: 'C', dueDate: undefined, start: 'a', end: 'b', kind: 'away', gapIds: ['g'] });
+		expect(holeTarget('p', target.clock, { engagementId: 'e', clientName: 'C' }, { kind: 'nobody', start: 'a', end: 'b', gapIds: [] }).kind).toBe('nobody');
 	});
 });
 

@@ -19,7 +19,6 @@
 	 * the new session as it lands, so the act's control is there.
 	 */
 	import { resolve } from '$app/paths';
-	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 
 	interface Properties {
@@ -27,14 +26,15 @@
 		 * before you can delete this Practice." */
 		message: string;
 		returnTo: string;
+		/**
+		 * For an act whose press is what brings this up.
+		 */
+		isFocusedOnAppear?: boolean;
 	}
 
-	let { message, returnTo }: Properties = $props();
+	let { message, returnTo, isFocusedOnAppear = false }: Properties = $props();
 
 	const href = $derived(`${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(returnTo)}`);
 </script>
 
-<stack-l space="var(--space-2)">
-	<Notice variant="info" {message} />
-	<Link {href} label="Set up two-factor authentication" />
-</stack-l>
+<Notice variant="info" {message} {isFocusedOnAppear} link={{ href, label: 'Set up two-factor authentication' }} />

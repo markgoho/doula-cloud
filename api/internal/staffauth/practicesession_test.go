@@ -136,6 +136,16 @@ func TestPracticeSessionHandler_BillingMode(t *testing.T) {
 	}
 }
 
+func TestPracticeSessionHandler_OnCallChangesAt(t *testing.T) {
+	e := newEnv(t)
+	doula := e.As(e.Colleague(fixture.Doula()))
+	e.Exec(`UPDATE practices SET on_call_changes_at = '07:30' WHERE id = $1`, e.Practice.ID)
+
+	if got := e.practiceSessionAs(doula).OnCallChangesAt; got != "07:30" {
+		t.Fatalf("on call changes at %q for a Doula, want the Practice's 07:30", got)
+	}
+}
+
 // TestPracticeSessionHandler_Timezone proves Timezone (#2867) is
 // practices.timezone as stored, for every caller, and follows a change of it.
 func TestPracticeSessionHandler_Timezone(t *testing.T) {

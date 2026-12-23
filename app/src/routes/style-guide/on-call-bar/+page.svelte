@@ -23,7 +23,7 @@
 
 	const today = '2026-12-15';
 	const to = '2027-01-18';
-	const timeZone = 'America/New_York';
+	const clock = { timeZone: 'America/New_York', changesAt: '08:00' };
 
 	const whole = { start: '2026-12-01', end: '2027-02-01' };
 	const doula = (staffId: string, name: string, from: string, toDay: string) => ({ staffId, name, from, to: toDay });
@@ -126,7 +126,7 @@
 	};
 	const heading = $derived(headings[shown]);
 	const segmentsOf = (row: { source: BarSource; hue?: string }): BarSegment[] =>
-		barSegments(row.source, { today, to, timeZone, clientHueId: row.hue });
+		barSegments(row.source, { today, to, clock, clientHueId: row.hue });
 </script>
 
 <stack-l space="var(--space-6)">

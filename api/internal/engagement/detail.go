@@ -61,6 +61,9 @@ type Detail struct {
 	// Client-facing, and portal.Detail's own read is what enforces it.
 	BirthOutcome     *string `json:"birthOutcome,omitempty"`
 	PregnancyEndedOn *string `json:"pregnancyEndedOn,omitempty"`
+	// BirthOutcomeKept says the outcome can be corrected and never cleared:
+	// this work has been completed at least once (#4318).
+	BirthOutcomeKept bool `json:"birthOutcomeKept,omitzero"`
 	// BirthOutcomeRecordedBy/At (#3036) are who recorded the pair held now
 	// and when, from the newest birth_outcome_recorded activity row, so a
 	// correction names its maker. Absent with the outcome, or when no row
@@ -172,7 +175,7 @@ type Detail struct {
 	HasOffers   bool `json:"hasOffers"`
 
 	// OnCallWindow (#2755) is the Engagement's on-call days, the same two
-	// calendar days oncall.DeriveWindow gives the on-call panel, so the hub
+	// on-call days oncall.DeriveWindow gives the on-call panel, so the hub
 	// can tell whether on-call has begun. Absent where the Engagement has no
 	// window (postpartum, completed, no due date).
 	OnCallWindow *OnCallWindow `json:"onCallWindow,omitempty"`
@@ -194,7 +197,7 @@ type Detail struct {
 }
 
 // OnCallWindow is an on-call window as the Engagement read carries it: two
-// calendar days in the Practice's zone, both inclusive (YYYY-MM-DD).
+// on-call days (practicetimezone.OnCallClock), both inclusive (YYYY-MM-DD).
 type OnCallWindow struct {
 	From string `json:"from"`
 	To   string `json:"to"`
@@ -393,13 +396,13 @@ func DetailHandler() apierr.Endpoint[Detail] {
 		var dueDate sql.NullString
 		err = c.Tx.QueryRowContext(r.Context(),
 			`SELECT e.id, c.id, c.given_name, c.family_name, c.preferred_name, e.status, e.created_at, e.due_date::text,
-			        e.kind::text, e.birth_outcome::text, e.pregnancy_ended_on::text, c.standing::text
+			        e.kind::text, e.birth_outcome::text, e.pregnancy_ended_on::text, c.standing::text, e.ever_completed
 			 FROM engagements e
 			 JOIN clients c ON c.id = e.client_id
 			 WHERE e.id = $1 AND e.practice_id = $2`,
 			c.EngagementID, c.PracticeID,
 		).Scan(&d.EngagementID, &d.ClientID, &givenName, &familyName, &preferredName, &d.Status, &d.CreatedAt, &dueDate,
-			&d.Kind, &d.BirthOutcome, &d.PregnancyEndedOn, &d.ClientStanding)
+			&d.Kind, &d.BirthOutcome, &d.PregnancyEndedOn, &d.ClientStanding, &d.BirthOutcomeKept)
 		if !engagementRead(w, err) {
 			return
 		}

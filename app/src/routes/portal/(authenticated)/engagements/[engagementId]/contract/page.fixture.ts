@@ -46,6 +46,20 @@ export const asVoided: RouteVariant = {
 	respond: () => jsonResponse({ ...contract, status: 'voided', hasSignedPdf: true })
 };
 
+export const byTheHour: RouteVariant = {
+	name: 'The Client-portal Contract, sold by the hour',
+	respond: () =>
+		jsonResponse({
+			...contract,
+			amountCents: 1_113_125,
+			postpartumHours: { minutes: 7215, overnightMinutes: 6240, hourlyCents: 4500, overnightHourlyCents: 5500, included: false },
+			terms: [
+				{ label: 'Postpartum hours, daytime', value: '120.25 hours at $45.00 an hour' },
+				{ label: 'Postpartum hours, overnight', value: '104 hours at $55.00 an hour' }
+			]
+		} satisfies Contract)
+};
+
 export const fixture: RouteFixture = {
 	name: 'The Client-portal Contract',
 	component: Page,
@@ -54,5 +68,5 @@ export const fixture: RouteFixture = {
 	pageData: { practiceName: 'Riverside Doula Collective' },
 	respond: () => jsonResponse(contract),
 	readyText: 'Contract',
-	variants: [asSigned, asVoided]
+	variants: [asSigned, asVoided, byTheHour]
 };

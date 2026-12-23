@@ -26,6 +26,8 @@
 	 * Nothing has been saved when this page appears, which is why the
 	 * first line says so.
 	 */
+	import { portalEnd } from '#lib/portalEndConsent.svelte.js';
+	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
@@ -158,7 +160,11 @@
 		if (!reviewing) return;
 		await submission.run(async () => {
 			const fields = mergedEditFields(intakeDraft.answers, reviewing);
-			const result = await editClient(apiFetchWithSession, practiceId, reviewing.id, fields, true);
+			const id = reviewing.id;
+			const result = await portalEnd.run((isEndConfirmed) =>
+				editClient(apiFetchWithSession, practiceId, id, fields, true, isEndConfirmed)
+			);
+			if (!result) return;
 			// `override` is set, so `edit.go` runs no match query and a
 			// conflict here would mean something else refused the write.
 			if (result.conflict) {
@@ -237,3 +243,11 @@
 		</QuestionPage>
 	</form>
 {/if}
+
+<ConfirmDialog
+	bind:open={portalEnd.open}
+	title="End portal access?"
+	consequence={portalEnd.message}
+	confirmLabel="Save and end portal access"
+	onConfirm={() => portalEnd.confirm()}
+/>

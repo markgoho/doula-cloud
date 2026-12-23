@@ -37,6 +37,8 @@ function entry(overrides: Partial<ActivityEntry> = {}): ActivityEntry {
 	};
 }
 
+const settingsChange = (before: unknown, after: unknown) => value({ kind: 'change', values: { before, after } }, 'practice_on_call_changed');
+
 describe('opensHref', () => {
 	const cases: [ActivityOpens, string | undefined][] = [
 		[{ kind: 'engagement', engagementId: 'e1' }, '/practices/p1/engagements/e1'],
@@ -129,6 +131,25 @@ describe('the values the retired detail sentence held (#3986)', () => {
 	it('names the service stated as not covered', () => {
 		expect(named('invoice_medicaid_override', { service: 'Overnight care' })).toEqual({ fact: 'Not covered: Overnight care' });
 		expect(named('invoice_medicaid_override', {})).toBeUndefined();
+	});
+});
+
+describe('postpartum hours and rates (#4282)', () => {
+	it.each([
+		[{ kind: 'birth', amountCentsBefore: 150_000, amountCentsAfter: 180_000 }, { was: 'Birth $1,500.00', now: '$1,800.00' }],
+		[{ kind: 'postpartum_included', minutesAfter: 750 }, { fact: 'Postpartum hours included with a birth 12.5 hours' }],
+		[{ kind: 'postpartum_hourly', amountCentsBefore: 4500 }, { was: 'Postpartum hourly rate $45.00', now: 'none' }],
+		[{ amountCentsAfter: 5500 }, { fact: 'Rate $55.00' }]
+	])('says which rate moved: %j', (values, said) => {
+		expect(named('practice_rate_changed', values)).toEqual(said);
+	});
+
+	it.each([
+		[{ minutesBefore: 60, minutesAfter: 1440 }, { was: '1 hour', now: '24 hours' }],
+		[{ minutesAfter: 1440, overnightMinutesAfter: 480 }, { fact: '24 hours daytime, 8 hours overnight' }],
+		[{ minutesBefore: 0, overnightMinutesBefore: 480 }, { was: '8 hours overnight', now: 'none' }]
+	])('says how many hours a Contract holds: %j', (values, said) => {
+		expect(named('contract_hours_changed', values)).toEqual(said);
 	});
 });
 
@@ -241,6 +262,12 @@ describe('entryValue', () => {
 		expect(value({ kind: 'change', values: { roles: { from: 'doula', to: 'doula,admin' } } })).toEqual({ was: 'Doula', now: 'Doula, Admin' });
 		expect(value({ kind: 'change', values: { employmentType: { to: 'contractor' } } })).toEqual({ fact: 'Contractor' });
 		expect(value({ kind: 'change', values: { employmentType: {} } })).toBeUndefined();
+	});
+
+	it('reads the time on call changes over, and no value where only the rule moved', () => {
+		expect(settingsChange({ changesAt: '08:00' }, { changesAt: '19:30' })).toEqual({ was: 'Changes over at 8:00am', now: '7:30pm' });
+		expect(settingsChange({ graceDays: 14, changesAt: '08:00' }, { graceDays: 10, changesAt: '08:00' })).toBeUndefined();
+		expect(settingsChange(undefined, undefined)).toBeUndefined();
 	});
 
 	it('reads one birth’s on-call start, and the Practice’s rule where it has none', () => {
@@ -409,5 +436,15 @@ describe('reads', () => {
 		const refused = vi.fn(async () => Response.json({ error: { message: 'Choose a Client at this Practice' } }, { status: 400 }));
 		await expect(loadActivityPage(refused, P, {})).rejects.toThrow('Choose a Client at this Practice');
 		await expect(loadClientMoments(refused, P, 'c1')).rejects.toThrow('Choose a Client at this Practice');
+	});
+});
+
+describe('the portal and due date locks (#4318)', () => {
+	it('says why portal access ended', () => {
+		expect(value({ kind: 'reason', values: { reason: 'name_and_email_changed' } }, 'portal_access_ended')).toEqual({ fact: 'Name and email changed' });
+	});
+
+	it('marks an overridden due date', () => {
+		expect(value({ kind: 'change', values: { dueDateBefore: '2027-03-01', dueDateAfter: '2028-03-01', overridden: true } }, 'due_date_changed')).toHaveProperty('now', 'Mar 1, 2028, 8-week limit overridden');
 	});
 });

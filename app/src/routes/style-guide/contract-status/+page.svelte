@@ -31,7 +31,11 @@
 			{clientName}
 			status="draft"
 			hasSignedPdf={false}
-			rows={[{ label: 'Fee', value: '$12,620.00' }]}
+			price="$12,620.00"
+			rows={[
+				{ label: 'Postpartum hours, daytime', value: '120.25 hours at $45.00 an hour' },
+				{ label: 'Postpartum hours, overnight', value: '104 hours at $55.00 an hour' }
+			]}
 		/>
 	</section>
 
@@ -49,7 +53,7 @@
 			hasSignedPdf={false}
 			{sent}
 			reminded={{ at: '2026-08-16T15:00:00Z', by: 'Priyanka Venkataraman-Solberg', delivery: 'queued' }}
-			rows={[{ label: 'Fee', value: '$12,620.00' }]}
+			price="$12,620.00"
 			onRemind={async () => {}}
 		/>
 	</section>
@@ -64,7 +68,7 @@
 			amountChangedAt="2026-08-19T00:00:00Z"
 			{sent}
 			{signed}
-			rows={[{ label: 'Fee', value: '$12,620.00' }]}
+			price="$12,620.00"
 			onVoid={async () => {}}
 			onDownloadPdf={async () => {}}
 		/>
@@ -97,7 +101,7 @@
 			{sent}
 			{signed}
 			voidRequests={[request]}
-			rows={[{ label: 'Fee', value: '$12,620.00' }]}
+			price="$12,620.00"
 			onVoid={async () => {}}
 			onDeclineVoidRequest={async () => {}}
 		/>

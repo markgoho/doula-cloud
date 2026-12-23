@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import type { Contract } from './contract.js';
+import { askedTerms, startingTerms, TERMS_FIELD_IDS, termsOffer, termsPriceCents, type TermsDraft } from './contractTerms.js';
+import type { RatesResponse } from './rates.js';
+
+const card = (postpartumCents?: number, postpartumHours: RatesResponse['postpartumHours'] = {}): RatesResponse => ({
+	rates: [
+		{ kind: 'birth', amountCents: 250_000 },
+		{ kind: 'postpartum', amountCents: postpartumCents }
+	],
+	postpartumHours
+});
+
+const contract = (overrides: Partial<Contract>): Contract => ({
+	engagementId: 'engagement-1',
+	status: 'draft',
+	prose: '',
+	mergeFields: [],
+	values: {},
+	hasSignedPdf: false,
+	canRemind: false,
+	...overrides
+});
+
+const flat = contract({ amountCents: 120_000 });
+const hourly = contract({ amountCents: 108_000, postpartumHours: { minutes: 1440, hourlyCents: 4500, included: false } });
+const twoRates = contract({
+	amountCents: 152_000,
+	postpartumHours: { minutes: 1440, overnightMinutes: 480, hourlyCents: 4500, overnightHourlyCents: 5500, included: false }
+});
+const included = contract({ amountCents: 250_000, postpartumHours: { minutes: 720, included: true } });
+
+const blank: TermsDraft = { price: '', hours: '', overnightHours: '', hourlyRate: '', overnightRate: '' };
+
+const refused = (draft: Partial<TermsDraft>, offer: Parameters<typeof askedTerms>[1]) =>
+	(askedTerms({ ...blank, soldBy: 'hour', ...draft }, offer, true) as { targetId: string }[]).map((error) => error.targetId);
+
+describe('termsOffer', () => {
+	it.each([
+		['a birth has nothing to ask', 'birth', included, card(180_000, { hourlyCents: 4500 }), [], false],
+		['postpartum at one price', 'postpartum', undefined, card(180_000), ['price'], false],
+		['postpartum by the hour', 'postpartum', undefined, card(undefined, { hourlyCents: 4500 }), ['hour'], false],
+		['postpartum both ways', 'postpartum', undefined, card(180_000, { hourlyCents: 4500, overnightHourlyCents: 5500 }), ['price', 'hour'], true],
+		['nothing read yet', 'postpartum', undefined, undefined, [], false],
+		['a Draft at one price, whose rate has gone', 'postpartum', flat, card(undefined, { hourlyCents: 4500 }), ['price', 'hour'], false],
+		['a Draft agreed at one hourly rate, before an overnight one was set', 'postpartum', hourly, card(180_000, { hourlyCents: 4500, overnightHourlyCents: 5500 }), ['price', 'hour'], false],
+		['a Draft by the hour with the rates not read', 'postpartum', twoRates, undefined, ['hour'], true],
+		['a Draft by the hour whose care became a birth', 'birth', hourly, card(), ['price', 'hour'], false]
+	] as const)('%s', (_name, kind, held, rates, soldBy, hasOvernight) => {
+		expect(termsOffer(kind, held, rates)).toEqual({ soldBy, hasOvernight });
+	});
+});
+
+describe('startingTerms', () => {
+	const both = card(180_000, { hourlyCents: 4000, overnightHourlyCents: 5000 });
+
+	it('asks how the care is sold only where there are two ways and no Draft', () => {
+		expect(startingTerms({ soldBy: ['price', 'hour'], hasOvernight: true }, 'postpartum', undefined, both)).toEqual({
+			...blank,
+			soldBy: undefined,
+			price: '1800.00',
+			hourlyRate: '40.00',
+			overnightRate: '50.00'
+		});
+		expect(startingTerms({ soldBy: ['hour'], hasOvernight: false }, 'postpartum', undefined, undefined).soldBy).toBe('hour');
+	});
+
+	it('opens on what the Draft holds, not on the rate card', () => {
+		const offer = { soldBy: ['price', 'hour'], hasOvernight: true } as const;
+
+		expect(startingTerms(offer, 'postpartum', twoRates, both)).toEqual({
+			soldBy: 'hour',
+			price: '1800.00',
+			hours: '24',
+			overnightHours: '8',
+			hourlyRate: '45.00',
+			overnightRate: '55.00'
+		});
+		expect(startingTerms(offer, 'postpartum', flat, both)).toMatchObject({ soldBy: 'price', price: '1200.00', hourlyRate: '40.00' });
+	});
+});
+
+describe('termsPriceCents', () => {
+	const one = { soldBy: ['hour'], hasOvernight: false } as const;
+	const two = { soldBy: ['hour'], hasOvernight: true } as const;
+
+	it.each([
+		['hours at one rate', { hours: '24', hourlyRate: '45' }, one, 108_000],
+		['a half cent rounds up', { hours: '0.5', hourlyRate: '45.01' }, one, 2251],
+		['each rate rounds by itself', { hours: '0.25', hourlyRate: '45.02', overnightHours: '0.25', overnightRate: '55.02' }, two, 1126 + 1376],
+		['overnight hours alone', { hours: '', hourlyRate: '45', overnightHours: '8', overnightRate: '55' }, two, 44_000],
+		['no hours yet', { hourlyRate: '45' }, one, undefined],
+		['no rate', { hours: '24' }, one, undefined]
+	])('%s', (_name, typed, offer, cents) => {
+		expect(termsPriceCents({ ...blank, ...typed }, offer)).toBe(cents);
+	});
+});
+
+describe('askedTerms', () => {
+	const both = { soldBy: ['price', 'hour'], hasOvernight: false } as const;
+	const overnight = { soldBy: ['price', 'hour'], hasOvernight: true } as const;
+
+	it('asks for an answer before anything else', () => {
+		expect(askedTerms(blank, both, true)).toEqual([{ message: 'Select how this care is sold', targetId: TERMS_FIELD_IDS.soldBy }]);
+	});
+
+	it('sends a price only from someone who sets one', () => {
+		const draft = { ...blank, soldBy: 'price', price: '1200' } as const;
+
+		expect(askedTerms(draft, both, true)).toEqual({ soldBy: 'price', amountCents: 120_000 });
+		expect(askedTerms({ ...draft, price: '' }, both, false)).toEqual({ soldBy: 'price' });
+		expect(askedTerms({ ...draft, price: '0' }, both, true)).toEqual([
+			{ message: 'Enter a price greater than $0', targetId: TERMS_FIELD_IDS.amountCents }
+		]);
+	});
+
+	it('sends hours from anyone and rates only from someone who sets them', () => {
+		const draft = { soldBy: 'hour', price: '', hours: '24', overnightHours: '8.25', hourlyRate: '45', overnightRate: '55' } as const;
+
+		expect(askedTerms(draft, overnight, true)).toEqual({
+			soldBy: 'hour',
+			minutes: 1440,
+			overnightMinutes: 495,
+			hourlyCents: 4500,
+			overnightHourlyCents: 5500
+		});
+		expect(askedTerms(draft, both, true)).toEqual({ soldBy: 'hour', minutes: 1440, hourlyCents: 4500 });
+		expect(askedTerms({ ...draft, hourlyRate: '', overnightRate: '' }, overnight, false)).toEqual({
+			soldBy: 'hour',
+			minutes: 1440,
+			overnightMinutes: 495
+		});
+	});
+
+	it.each([
+		['', '8'],
+		['24', '']
+	])('takes daytime hours %j with overnight hours %j', (hours, overnightHours) => {
+		expect(askedTerms({ ...blank, soldBy: 'hour', hours, overnightHours }, overnight, false)).not.toBeInstanceOf(Array);
+	});
+
+	it('names every field it refuses', () => {
+		expect(refused({}, both)).toEqual([TERMS_FIELD_IDS.minutes, TERMS_FIELD_IDS.hourlyCents]);
+		expect(refused({ hours: '1.1', overnightHours: '-1', hourlyRate: '0.5' }, overnight)).toEqual([
+			TERMS_FIELD_IDS.minutes,
+			TERMS_FIELD_IDS.hourlyCents,
+			TERMS_FIELD_IDS.overnightMinutes,
+			TERMS_FIELD_IDS.overnightHourlyCents
+		]);
+	});
+});

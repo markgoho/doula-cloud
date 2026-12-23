@@ -29,9 +29,9 @@ export const data: Extract<RootLanding, { type: 'staff-picker' }> = {
 			practiceId: 'practice-1',
 			practiceName: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
 			roles: ['owner', 'admin', 'doula'],
-			employmentType: 'employee', timezone: 'America/New_York'
+			employmentType: 'employee', timezone: 'America/New_York', onCallChangesAt: '08:00'
 		},
-		{ practiceId: 'practice-2', practiceName: 'Hilltop Doulas', roles: ['doula'], employmentType: 'contractor', timezone: 'America/New_York' }
+		{ practiceId: 'practice-2', practiceName: 'Hilltop Doulas', roles: ['doula'], employmentType: 'contractor', timezone: 'America/New_York', onCallChangesAt: '08:00' }
 	]
 };
 

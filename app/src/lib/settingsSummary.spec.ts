@@ -47,15 +47,25 @@ describe('the Settings index values', () => {
 	it('words the counts and rules a person reads', () => {
 		expect(questionsValue(0)).toBe('No questions yet');
 		expect(questionsValue(1)).toBe('1 question');
-		expect(onCallValue({ startRule: 'gestational_week', startWeek: 37, graceDays: 1 })).toBe(
-			'From week 37, until 1 day past the due date'
+		expect(onCallValue({ startRule: 'gestational_week', startWeek: 37, graceDays: 1, changesAt: '19:30' })).toBe(
+			'From week 37, until 1 day past the due date, changes over at 7:30pm'
 		);
 		expect(
-			ratesValue([
-				{ kind: 'birth', amountCents: 180_000 },
-				{ kind: 'postpartum' }
-			])
-		).toBe('Birth $1,800.00, postpartum none');
+			ratesValue({ rates: [{ kind: 'birth', amountCents: 180_000 }, { kind: 'postpartum' }], postpartumHours: {} })
+		).toBe('Birth $1,800.00');
+		expect(
+			ratesValue({
+				rates: [
+					{ kind: 'birth', amountCents: 250_000 },
+					{ kind: 'postpartum', amountCents: 180_000 }
+				],
+				postpartumHours: { includedMinutes: 720, hourlyCents: 4500, overnightHourlyCents: 5500 }
+			})
+		).toBe('Birth $2,500.00 with 12 postpartum hours, postpartum $1,800.00, postpartum $45.00 an hour, $55.00 overnight');
+		expect(ratesValue({ rates: [{ kind: 'birth' }, { kind: 'postpartum' }], postpartumHours: { includedMinutes: 60 } })).toBe(
+			'1 postpartum hour with a birth'
+		);
+		expect(ratesValue({ rates: [{ kind: 'birth' }, { kind: 'postpartum' }], postpartumHours: {} })).toBe('Not set');
 		expect(blockedAddressesValue(0)).toBe('None');
 		expect(blockedAddressesValue(1)).toBe('1 address');
 	});

@@ -377,7 +377,7 @@ describe('loadPracticeLanding', () => {
 			...session,
 			roles: ['doula'],
 			staffId: 'staff-1',
-			timezone: 'America/New_York'
+			timezone: 'America/New_York',
 		});
 
 		expect(landing.nextVisits).toEqual([{ visitId: 'visit-1' }]);

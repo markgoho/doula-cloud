@@ -113,7 +113,7 @@
 		{/snippet}
 	</LabeledField>
 	<stack-l space="var(--space-related)">
-		<Heading level={2} variant="card" text="Keeps the old name" />
+		<Heading level={2} variant="card" text="These keep the old name" />
 		<ul class="kept">
 			<li><Icon name="signature" size={20} />Contracts already sent or signed</li>
 			<li><Icon name="arrow-square-out" size={20} />Your page's web address</li>

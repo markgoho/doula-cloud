@@ -109,8 +109,8 @@ func TestChangeDueDateHandler_RolesMayChange(t *testing.T) {
 			t.Fatalf("due_date_changed entries = %d, want 1", n)
 		}
 		assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "due_date_changed"), map[string]any{
-			"dueDateBefore": dueBefore,
-			"dueDateAfter":  dueAfter,
+			detailDueBefore: dueBefore,
+			detailDueAfter:  dueAfter,
 		})
 	}, withEngagement(fixture.DueDate(dueBefore)))
 }
@@ -127,8 +127,8 @@ func TestChangeDueDateHandler_FirstDueDate(t *testing.T) {
 		t.Fatalf("body = %+v, want %s", body, dueAfter)
 	}
 	assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "due_date_changed"), map[string]any{
-		"dueDateBefore": nil,
-		"dueDateAfter":  dueAfter,
+		detailDueBefore: nil,
+		detailDueAfter:  dueAfter,
 	})
 }
 

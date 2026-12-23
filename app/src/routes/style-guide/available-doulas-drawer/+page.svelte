@@ -26,7 +26,7 @@
 	// jscpd:ignore-start -- the spec declares the same hole and Staff member
 	const hole: HoleTarget = {
 		practiceId: 'practice',
-		timeZone: 'America/New_York',
+		clock: { timeZone: 'America/New_York', changesAt: '08:00' },
 		engagementId: 'casey',
 		clientName: 'Casey Estrada-Hollingsworth',
 		dueDate: '2026-12-16',

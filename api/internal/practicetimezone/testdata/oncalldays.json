@@ -1,0 +1,15 @@
+[
+	{ "name": "2:00 AM on Tuesday is still Monday", "zone": "America/New_York", "changesAt": "08:00", "at": "2026-12-15T07:00:00Z", "day": "2026-12-14" },
+	{ "name": "one second before the changeover", "zone": "America/New_York", "changesAt": "08:00", "at": "2026-12-15T12:59:59Z", "day": "2026-12-14" },
+	{ "name": "at the changeover the next day begins", "zone": "America/New_York", "changesAt": "08:00", "at": "2026-12-15T13:00:00Z", "day": "2026-12-15" },
+	{ "name": "the evening is its own calendar day", "zone": "America/New_York", "changesAt": "08:00", "at": "2026-12-15T03:00:00Z", "day": "2026-12-14" },
+	{ "name": "a Practice in Honolulu", "zone": "Pacific/Honolulu", "changesAt": "08:00", "at": "2026-12-15T17:59:00Z", "day": "2026-12-14" },
+	{ "name": "a Practice in Auckland that changes over in the evening", "zone": "Pacific/Auckland", "changesAt": "19:30", "at": "2026-12-15T06:30:00Z", "day": "2026-12-15" },
+	{ "name": "a changeover at midnight is the calendar day", "zone": "America/Los_Angeles", "changesAt": "00:00", "at": "2026-12-15T08:00:00Z", "day": "2026-12-15" },
+	{ "name": "the end of the night the clocks go forward", "zone": "America/New_York", "changesAt": "08:00", "at": "2026-03-08T11:59:59Z", "day": "2026-03-07" },
+	{ "name": "the morning after the clocks go forward", "zone": "America/New_York", "changesAt": "08:00", "at": "2026-03-08T12:00:00Z", "day": "2026-03-08" },
+	{ "name": "the end of the night the clocks go back", "zone": "America/New_York", "changesAt": "08:00", "at": "2026-11-01T12:59:59Z", "day": "2026-10-31" },
+	{ "name": "the morning after the clocks go back", "zone": "America/New_York", "changesAt": "08:00", "at": "2026-11-01T13:00:00Z", "day": "2026-11-01" },
+	{ "name": "before the clocks skip a 2:30 AM changeover", "zone": "America/New_York", "changesAt": "02:30", "at": "2026-03-08T06:59:59Z", "day": "2026-03-07" },
+	{ "name": "from the moment the clocks skip a 2:30 AM changeover", "zone": "America/New_York", "changesAt": "02:30", "at": "2026-03-08T07:00:00Z", "day": "2026-03-08" }
+]

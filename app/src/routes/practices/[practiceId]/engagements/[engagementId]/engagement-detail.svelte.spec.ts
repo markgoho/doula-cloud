@@ -24,7 +24,6 @@ import {
 } from './page.fixture.js';
 import { type Contract } from '#lib/contract.js';
 import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
-import { OUTCOME_KEPT_ON_COMPLETED } from '#lib/engagementDetail.js';
 import type { Rate } from '#lib/rates.js';
 import { CONTRACTOR_WITHOUT_ACCEPTED_OFFER, type VisitAssignee } from '#lib/staff.js';
 import type { EngagementDetail } from '#lib/bff.generated.js';
@@ -758,28 +757,45 @@ describe('the status-move controls (#253)', () => {
 		expect(testPage.getByRole('button', { name: 'Reopen care' }).elements()).toHaveLength(0);
 	});
 
-	// #2308: a completed Engagement keeps its outcome, so Remove points her
-	// at the summary's care phase, where Reopen is, and sends nothing.
-	it('sends an Owner removing a completed Engagement\'s outcome to the care phase first', async () => {
-		const requests: string[] = [];
+	// #4318: completed work keeps its outcome, so Remove is not offered.
+	it('offers no removal of the outcome on completed work', async () => {
 		await testPage.viewport(3200, 900);
 		const respond = toApiResponder(fixture);
-		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-			if (init?.method === 'PUT') requests.push(path);
-			return respond(path);
-		});
+		apiFetchWithSession.mockImplementation((path: string) => respond(path));
 		await render(Page, {
-			data: { ...fixtureDetail, status: 'completed', statusMoves: ['active'], session: sessionFor(['owner']) }
+			data: { ...fixtureDetail, status: 'completed', statusMoves: ['active'], birthOutcomeKept: true, birthOutcome: 'loss', pregnancyEndedOn: '2026-08-14', session: sessionFor(['owner']) }
 		});
 		await openSection('Birth outcome');
 
-		await testPage.getByRole('button', { name: 'Remove this record' }).click();
+		await expect.element(testPage.getByRole('button', { name: 'Correct what was recorded' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Remove this record' })).not.toBeInTheDocument();
+	});
 
-		await expect.element(testPage.getByText(OUTCOME_KEPT_ON_COMPLETED)).toHaveFocus();
-		await testPage.getByRole('button', { name: 'Go to Reopen care' }).click();
-		await expect.element(statusLine().getByRole('button', { name: 'Reopen care' })).toHaveFocus();
-		await expect.element(statusLine().getByRole('button', { name: 'Reopen care' })).toBeVisible();
-		expect(requests).toEqual([]);
+	// #4318: a date far from the first one is refused, and an Owner saves a
+	// mistyped one by a second press.
+	it('saves a date the BFF calls too far only after the second press', async () => {
+		await testPage.viewport(3200, 900);
+		const respond = toApiResponder(fixture);
+		const bodies: unknown[] = [];
+		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+			if (!path.endsWith('/due-date')) return respond(path);
+			bodies.push(sentJson(init));
+			return Promise.resolve(
+				bodies.length === 1
+					? jsonResponse({ code: 'DUE_DATE_TOO_FAR', message: 'More than 8 weeks from the first due date.' }, 409)
+					: jsonResponse({ engagementId: 'engagement-1', dueDate: '2028-04-23' })
+			);
+		});
+		await render(Page, { data: { ...beforeTheBirthDetail, session: sessionFor(['owner']) } });
+
+		await openChange('due date');
+		await testPage.getByLabelText('Year').fill('2028');
+		await testPage.getByRole('button', { name: 'Save due date' }).click();
+		await expect.element(testPage.getByText('More than 8 weeks from the first due date.')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Save this date anyway' }).click();
+
+		await expect.poll(() => bodies).toHaveLength(2);
+		expect(bodies[1]).toMatchObject({ override: true });
 	});
 
 	it('asks for a reason before completing, and refuses to submit without one', async () => {
@@ -1792,7 +1808,7 @@ describe('a status goes when the person leaves its tab, or at the next act (#375
 function mockNoContract(rates: Rate[] | Response) {
 	respondFromFixture((path) => {
 		if (path.endsWith('/contract')) return jsonResponse('not found', 404);
-		if (path.endsWith('/rates')) return Array.isArray(rates) ? jsonResponse({ rates }) : rates;
+		if (path.endsWith('/rates')) return Array.isArray(rates) ? jsonResponse({ rates, postpartumHours: {} }) : rates;
 		return;
 	});
 }
@@ -2085,7 +2101,7 @@ const voidedSigned: Contract = { ...fixtureContract, status: 'voided', hasSigned
 // the Draft's.
 function mockVoidedThenNext(rates: Rate[], first: Contract = voidedSigned) {
 	respondFromFixture((path) => {
-		if (path.endsWith('/rates')) return jsonResponse({ rates });
+		if (path.endsWith('/rates')) return jsonResponse({ rates, postpartumHours: {} });
 		return;
 	});
 	const fromFixture = apiFetchWithSession.getMockImplementation()!;

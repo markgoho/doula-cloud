@@ -14,7 +14,8 @@ import (
 // status 'draft' or 'sent', never 'signed' or 'voided' (a voided
 // Contract was signed before it was voided, so its content is just as
 // frozen) -- and whose amount was never overridden by an Owner or Admin
-// (amount_overridden) re-derives to newAmountCents. Runs in the same tx
+// (amount_overridden) re-derives to newAmountCents. One sold by the hour is
+// repriceHourlyContracts' (#4282). Runs in the same tx
 // PutRateHandler already holds, so the rate change and every reprice it
 // causes land together or not at all.
 //
@@ -42,6 +43,7 @@ func repriceUnsignedContracts(ctx context.Context, tx *sql.Tx, practiceID, kind 
 			  AND e.kind = $2::engagement_kind
 			  AND c.status IN ('draft', 'sent')
 			  AND c.amount_overridden = false
+			  AND c.hourly_cents IS NULL
 			  AND c.amount_cents != $3
 		)
 		UPDATE contracts c SET amount_cents = $3, amount_changed_at = now()
@@ -49,6 +51,7 @@ func repriceUnsignedContracts(ctx context.Context, tx *sql.Tx, practiceID, kind 
 		WHERE c.id = repriced.id
 		  AND c.status IN ('draft', 'sent')
 		  AND c.amount_overridden = false
+		  AND c.hourly_cents IS NULL
 		RETURNING repriced.id, repriced.engagement_id, repriced.before_amount`,
 		practiceID, kind, newAmountCents,
 	)

@@ -5,10 +5,9 @@
  * SvelteKit and the DOM so each can be unit-tested directly -- the split
  * `visitSchedule.ts` already draws for the Practice-wide schedule.
  *
- * Everything here is in **calendar days**, not instants, because that is
- * what an on-call window is: the BFF derives it from a due date and a
- * gestational week, both of them days in the Practice's own timezone
- * (ADR-0036). A coverage gap is the one thing with a clock on it -- "a
+ * Everything here is in **on-call days**, written as calendar days: "Nov 6"
+ * runs from the time on call changes over that day to the same time the
+ * next (ADR-0036, `onCallClock.ts`). The caller says which one is today. A coverage gap is the one thing with a clock on it -- "a
  * few drinks on Saturday night" -- so it alone carries instants.
  */
 import { showAllLabel } from './emptyFilter.js';
@@ -28,7 +27,6 @@ import {
 	type RangeLimits
 } from './dayRange.js';
 import { parseRefusal, refusalError } from './formErrors.js';
-import { dayIn } from './zonedTime.js';
 import type {
 	OncallAtOnceBirth,
 	OncallEngagementDoula,
@@ -241,11 +239,9 @@ export interface OnCallFilters extends Days {
  */
 export function onCallDaysOf(
 	view: DaysView,
-	timeZone: string,
-	now: Date
+	today: string
 ): { days: Days; errors?: undefined } | { days?: undefined; errors: RangeErrors } {
-	const today = dayIn(now, timeZone);
-	const read = daysOf(view, timeZone, now, onCallLimits(today));
+	const read = daysOf(view, today, onCallLimits(today));
 	if (!read.days || view.chosen || view.preset !== THIS_WEEK || read.days.from >= today) return read;
 	return { days: { ...read.days, from: today } };
 }
@@ -258,11 +254,10 @@ export function onCallDaysOf(
  */
 export function resolveOnCallRead(
 	view: OnCallView,
-	timeZone: string,
-	ownStaffId: string | undefined,
-	now: Date
+	today: string,
+	ownStaffId: string | undefined
 ): { days?: Days; errors?: RangeErrors; filters?: OnCallFilters; isEmpty: boolean } {
-	const read = onCallDaysOf(view, timeZone, now);
+	const read = onCallDaysOf(view, today);
 	if (!read.days) return { errors: read.errors, isEmpty: false };
 	const staffId = view.isMine ? ownStaffId : view.doula || undefined;
 	const filters: OnCallFilters = { ...read.days };
@@ -298,9 +293,8 @@ export type OnCallStep = DaysStep<OnCallView>;
  * moved by their own length. Earlier stops at today, because the roster
  * shows only births still to come.
  */
-export function onCallStep(view: OnCallView, direction: -1 | 1, timeZone: string, now: Date): OnCallStep | undefined {
-	const today = dayIn(now, timeZone);
-	return stepDays(view, direction, timeZone, now, PRESETS, today, onCallLimits(today));
+export function onCallStep(view: OnCallView, direction: -1 | 1, today: string): OnCallStep | undefined {
+	return stepDays(view, direction, today, PRESETS, today, onCallLimits(today));
 }
 
 /**
@@ -324,9 +318,8 @@ export function onCallEmptyNextStep(
  * The same days from today on, for as many days as are shown. Nothing while
  * today is the first day shown.
  */
-export function onCallFromToday(view: OnCallView, timeZone: string, now: Date): OnCallView | undefined {
-	const shown = onCallDaysOf(view, timeZone, now).days;
-	const today = dayIn(now, timeZone);
+export function onCallFromToday(view: OnCallView, today: string): OnCallView | undefined {
+	const shown = onCallDaysOf(view, today).days;
 	if (!shown || shown.from <= today) return undefined;
 	const days = { from: today, to: addDays(today, daysIn(shown) - 1) };
 	for (const preset of PRESETS) {

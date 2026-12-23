@@ -112,16 +112,9 @@ func PostVoidContractHandler() apierr.Endpoint[ContractResponse] {
 			return
 		}
 
-		mergeFields := extractMergeFields(ct.Prose)
-		out := ContractResponse{
-			EngagementID:    c.EngagementID,
-			Status:          StatusVoided,
-			Prose:           ct.Prose,
-			MergeFields:     mergeFields,
-			Values:          withResolvedPrice(mergeFields, ct.Values.nonEmpty(), ct.AmountCents),
-			AmountChangedAt: ct.AmountChangedAt,
-			VoidRequests:    voidRequests,
-		}
+		ct.Status = StatusVoided
+		out := contractBody(c.EngagementID, ct)
+		out.VoidRequests = voidRequests
 		writeContract(w, r, c, http.StatusOK, out)
 	}, staffauth.Engagement())
 }

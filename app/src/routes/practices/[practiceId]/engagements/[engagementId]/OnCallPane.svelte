@@ -10,6 +10,7 @@
 	import { reasonHint } from '#lib/cannotBeReached.js';
 	import { hasOtherOwnerOrAdmin, hasOtherStaff, isOwnerOrAdmin } from '#lib/roles.js';
 	import { describeNoWindow, type CoverageGap } from '#lib/onCall.js';
+	import { onCallClockOf } from '#lib/onCallClock.js';
 	import { onCallStartWords } from '#lib/onCallRule.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
 	import { shortDay, type BarSegment } from '#lib/onCallBar.js';
@@ -47,7 +48,7 @@
 		dueDate,
 		description,
 		isSolo,
-		today: todayInZone,
+		today: onCallToday,
 		now,
 		isAttachQuestion,
 		putDoulaOnWords,
@@ -55,12 +56,13 @@
 		canGiveDueDate
 	} = $derived(section);
 	const timeZone = $derived(session.timezone);
+	const clock = $derived(onCallClockOf(session));
 	const callerStaffId = $derived(session.staffId);
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(session));
 
 	const sayNear = (day: string) => formatCalendarDayNear(day, timeZone, now);
 
-	const segments = $derived(onCall ? barSegmentsOf(onCall, timeZone, todayInZone, isSolo ? clientId : undefined) : []);
+	const segments = $derived(onCall ? barSegmentsOf(onCall, clock, onCallToday, isSolo ? clientId : undefined) : []);
 	const due = $derived(dueDate ? { day: dueDate, label: `Due ${shortDay(dueDate)}` } : undefined);
 
 	// Nothing is chosen when the form opens (#1916, ADR-0055): which Doula
@@ -286,11 +288,11 @@
 	let isFillOpen = $state(false);
 
 	function fillHole(segment: BarSegment) {
-		fill = holeTarget(reference.practiceId, timeZone, { engagementId: reference.engagementId, clientName, dueDate }, segment);
+		fill = holeTarget(reference.practiceId, clock, { engagementId: reference.engagementId, clientName, dueDate }, segment);
 		isFillOpen = true;
 	}
 
-	const BAR_END = $derived(addDays(todayInZone, BAR_DAYS));
+	const BAR_END = $derived(addDays(onCallToday, BAR_DAYS));
 </script>
 
 {#snippet gapForm()}
@@ -366,9 +368,9 @@
 		<OnCallBar
 			name={clientName}
 			{segments}
-			from={todayInZone}
+			from={onCallToday}
 			to={BAR_END}
-			today={todayInZone}
+			today={onCallToday}
 			{isSolo}
 			{due}
 			axis

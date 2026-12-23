@@ -15,13 +15,13 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
-	import { homeStructuredDataTag } from '#lib/structuredData.js';
+	import { homeStructuredData, structuredDataTag } from '#lib/structuredData.js';
 	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 
 	const terms = versionInForce(TERMS, new Date());
 	const price = creditPriceForCopy(terms);
 	const nothing = creditPriceForCopy(terms, 0);
-	const structuredData = homeStructuredDataTag();
+	const structuredData = structuredDataTag(homeStructuredData());
 	const headline = 'I built software for running a doula practice. You pay for each birth, not each month.';
 	const priceLine = `${price} for each birth you take on. Your first three are free. I don't ask for a card until you buy.`;
 

@@ -967,7 +967,7 @@ async function seedOnCall(
 	const gap = (engagementId: string, body: object) =>
 		send(request, 'POST', `${engagementPath(engagementId)}/coverage-gaps`, owner, body);
 
-	const practiceRule = { startRule: 'gestational_week', startWeek: 37, graceDays: 14 };
+	const practiceRule = { startRule: 'gestational_week', startWeek: 37, graceDays: 14, changesAt: '08:00' };
 	for (const startWeek of [38, 37]) {
 		await send(request, 'PUT', `/api/practices/${practiceId}/on-call-settings`, staffNamed(staff, 'dee').headers, {
 			...practiceRule,

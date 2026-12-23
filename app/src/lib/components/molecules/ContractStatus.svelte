@@ -32,7 +32,7 @@
 	/**
 	 * The Contract pane on the Staff Engagement view (#3033): one ruled block
 	 * with the Contract's three steps (Draft, Sent, Signed), each step's state
-	 * said in text, then the fee in its own row, then the acts for the
+	 * said in text, then the price in its own row, then the acts for the
 	 * state, the Contract's text behind a Button, and voiding as the last act.
 	 *
 	 * Permission is presence, as it has always been here: onVoid is present
@@ -58,6 +58,7 @@
 		onDownloadPdf,
 		onRequestVoid,
 		onDeclineVoidRequest,
+		price,
 		rows = [],
 		drafted,
 		sent,
@@ -86,8 +87,6 @@
 	const openRequest = $derived(openVoidRequests[0]);
 
 	const isSignedBefore = $derived((status === 'signed' || status === 'voided') && signed !== undefined);
-	const feeRow = $derived(rows[0]);
-	const otherRows = $derived(rows.slice(1));
 
 	const stampThisYear = (stamp: Stamp) => `${formatInstantThisYear(stamp.at, timeZone)} by ${stamp.by}`;
 	// The signature carries the name typed to sign (#2104): evidence, not the name the Practice uses.
@@ -389,10 +388,10 @@
 				</li>
 			{/each}
 		</ol>
-		{#if feeRow}
+		{#if price}
 			<div class="fee">
-				<span class="fee-label">{feeRow.label}</span>
-				<span class="fee-value">{feeRow.value}</span>
+				<span class="fee-label">Price</span>
+				<span class="fee-value">{price}</span>
 				{#if amountChangedAt}
 					<span class="quiet"
 						>Price changed <time datetime={amountChangedAt}>{formatActivityTimestamp(amountChangedAt, timeZone)}</time></span
@@ -406,7 +405,7 @@
 				>
 			</div>
 		{/if}
-		{#each otherRows as row (row.label)}
+		{#each rows as row (row.label)}
 			<div class="fee">
 				<span class="fee-label">{row.label}</span>
 				<span class="plain-value">{row.value}</span>

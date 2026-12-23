@@ -136,7 +136,7 @@ export function fillErrors(answers: FillAnswers, window: OncallWindow): Partial<
 	if (answers.first === '') errors.first = 'Select who is on call first';
 	if (answers.second === '') errors.second = 'Select who is on call next';
 	else if (answers.second === answers.first) errors.second = 'Select a different Doula';
-	if (answers.turns === undefined) errors.turns = 'Select every other day or every other week';
+	if (answers.turns === undefined) errors.turns = 'Select every other night or every other week';
 	const { from } = answers;
 	if (!isCalendarDay(from)) errors.from = 'Enter the day they start';
 	else if (from < window.start || from > window.end) errors.from = `Enter a day from ${spanWords(window.start, window.end)}`;

@@ -93,7 +93,8 @@ describe('the calls the settings screen makes', () => {
 	const settings = {
 		startRule: 'gestational_week' as const,
 		startWeek: 37,
-		graceDays: 14
+		graceDays: 14,
+		changesAt: '19:30'
 	};
 
 	it('reads and states the Practice s rule', async () => {

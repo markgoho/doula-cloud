@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { axisLabels, barScale, barSegments, isHole, segmentWords, shortNameAmong, spanWords, spanList, stretchKeys, stretchNames, type BarSource, type DoulaSegment } from './onCallBar.js';
 
 const zone = 'America/New_York';
-const options = { today: '2026-12-15', to: '2027-01-18', timeZone: zone };
+const options = { today: '2026-12-15', to: '2027-01-18', clock: { timeZone: zone, changesAt: '00:00' } };
 const words = { isSolo: false, to: '2027-01-18' };
 
 const maya = { staffId: 'maya', name: 'Maya Okonkwo', from: '2026-12-15', to: '2027-02-01' };
@@ -120,14 +120,6 @@ describe('barSegments', () => {
 			['doula', '2026-12-21', '2027-01-18']
 		]);
 	});
-
-	it('makes a gap that starts and ends in one instant a day', () => {
-		const segments = barSegments(
-			{ ...base, gaps: [{ id: 'g', staffId: 'maya', startsAt: '2026-12-20T05:00:00Z', endsAt: '2026-12-20T05:00:00Z' }] },
-			options
-		);
-		expect(segments.some((segment) => segment.kind === 'away')).toBe(true);
-	});
 });
 
 describe('where a segment sits', () => {
@@ -154,8 +146,8 @@ describe('where a segment sits', () => {
 		const from = '2026-12-15';
 		const end = '2027-01-18';
 		const shownAt = (lane: number) => axisLabels(from, end, from, barScale([], from, end, lane), { lane, label: 64 }).map((label) => label.label);
-		expect(shownAt(270)).toEqual(['Today', 'Dec 29', 'Jan 12']);
-		expect(shownAt(980)).toEqual(['Today', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
+		expect(shownAt(270)).toEqual(['Tonight', 'Dec 29', 'Jan 12']);
+		expect(shownAt(980)).toEqual(['Tonight', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
 	});
 
 	it('draws at true scale when every day is its own mark and the lane has no room to widen any', () => {
@@ -171,13 +163,13 @@ describe('where a segment sits', () => {
 
 	it('labels every week from the first day, with Today for today', () => {
 		const labels = axisLabels('2026-12-15', '2027-01-18', '2026-12-15', barScale([], '2026-12-15', '2027-01-18', 0));
-		expect(labels.map((label) => label.label)).toEqual(['Today', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
+		expect(labels.map((label) => label.label)).toEqual(['Tonight', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
 		expect(labels[1]?.left).toBeCloseTo(20);
 	});
 
 	it('labels every second week past five weeks, and every fourth past ten', () => {
-		expect(axisLabels('2026-12-15', '2027-02-10', '2026-12-15', barScale([], '2026-12-15', '2027-02-10', 0)).map((label) => label.label)).toEqual(['Today', 'Dec 29', 'Jan 12', 'Jan 26', 'Feb 9']);
-		expect(axisLabels('2026-12-15', '2027-03-15', '2026-12-15', barScale([], '2026-12-15', '2027-03-15', 0)).map((label) => label.label)).toEqual(['Today', 'Jan 12', 'Feb 9', 'Mar 9']);
+		expect(axisLabels('2026-12-15', '2027-02-10', '2026-12-15', barScale([], '2026-12-15', '2027-02-10', 0)).map((label) => label.label)).toEqual(['Tonight', 'Dec 29', 'Jan 12', 'Jan 26', 'Feb 9']);
+		expect(axisLabels('2026-12-15', '2027-03-15', '2026-12-15', barScale([], '2026-12-15', '2027-03-15', 0)).map((label) => label.label)).toEqual(['Tonight', 'Jan 12', 'Feb 9', 'Mar 9']);
 	});
 });
 

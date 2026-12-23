@@ -32,14 +32,14 @@ func TestSettings_LastChangedNamesWhoChangedTheRuleAndWhen(t *testing.T) {
 		t.Fatalf("lastChanged = %+v, want none while the rule is as the Practice was set up", got.LastChanged)
 	}
 
-	want := oncall.Settings{StartRule: oncall.StartGestationalWeek, StartWeek: 38, GraceDays: 14}
+	want := practiceSettings(oncall.StartGestationalWeek, 38, 14)
 	put := reqtest.Expect[oncall.SettingsResponse](t, http.MethodPut, e.settingsURL(), http.StatusOK, e.SignedIn, reqtest.JSON(want))
 	if put.LastChanged == nil || put.LastChanged.StaffName != e.Staff.Name || put.LastChanged.At.IsZero() {
 		t.Fatalf("put lastChanged = %+v, want %s and a time", put.LastChanged, e.Staff.Name)
 	}
 
 	read := e.settingsRead()
-	if read.Settings != want || read.LastChanged == nil || !read.LastChanged.At.Equal(put.LastChanged.At) || read.LastChanged.StaffName != e.Staff.Name {
+	if read.PracticeSettings != want || read.LastChanged == nil || !read.LastChanged.At.Equal(put.LastChanged.At) || read.LastChanged.StaffName != e.Staff.Name {
 		t.Errorf("read = %+v, want the rule and the same stamp the write answered", read)
 	}
 
@@ -79,7 +79,7 @@ func TestEffect_NamesTheBirthsASavedRuleWouldMoveToday(t *testing.T) {
 	})
 
 	t.Run("nothing is saved", func(t *testing.T) {
-		if got := e.settings(); got != (oncall.Settings{StartRule: oncall.StartGestationalWeek, StartWeek: 37, GraceDays: 14}) {
+		if got := e.settings(); got != practiceSettings(oncall.StartGestationalWeek, 37, 14) {
 			t.Errorf("settings = %+v, want the rule untouched", got)
 		}
 		if n := e.count(`SELECT count(*) FROM activity WHERE action = 'practice_on_call_changed'`); n != 0 {

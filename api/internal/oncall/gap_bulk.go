@@ -89,11 +89,11 @@ func hitBirths(call staffauth.Call, r *http.Request, settings practiceSettings, 
 			continue
 		}
 		i := slices.IndexFunc(e.doulas, func(d attachedDoula) bool { return d.staffID == staffID })
-		met := meeting(e.window.Held(e.doulas[i].stretches), daysOf(startsAt, endsAt, settings.zone))
+		met := meeting(e.window.Held(e.doulas[i].stretches), daysOf(startsAt, endsAt, settings.clock))
 		if len(met) == 0 {
 			continue
 		}
-		from, to := Window{Start: met[0].Start, End: met[len(met)-1].End}.Bounds(settings.zone)
+		from, to := Window{Start: met[0].Start, End: met[len(met)-1].End}.Bounds(settings.clock)
 		cutStart, cutEnd := later(startsAt, from), earlier(endsAt, to)
 		hits = append(hits, gapHit{engagement: e, startsAt: cutStart, endsAt: cutEnd})
 		ids = append(ids, e.id)

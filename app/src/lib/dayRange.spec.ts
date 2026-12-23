@@ -16,11 +16,13 @@ import {
 	TO_BEFORE_FROM,
 	type DaysView
 } from './dayRange.js';
+import { dayIn } from './zonedTime.js';
 
 const EASTERN = 'America/New_York';
 const TOKYO = 'Asia/Tokyo';
 // 10:00am Friday Nov 13 in New York, already 12:00am Saturday Nov 14 in Tokyo.
 const NOW = new Date('2026-11-13T15:00:00Z');
+const TODAY = '2026-11-13';
 const PRESETS = [1, 7, 30] as const;
 const UPCOMING = { earliest: { day: '2026-11-13', message: 'Choose today or a later day.' }, longest: { days: 92, message: 'Choose a range of 92 days or fewer.' } };
 
@@ -86,24 +88,24 @@ describe('why two typed days are not a range', () => {
 
 describe('the days a view reads', () => {
 	it('counts a preset from the Practice’s today, the last day included', () => {
-		expect(daysOf(viewOf(1), EASTERN, NOW)).toEqual({ days: { from: '2026-11-13', to: '2026-11-13' } });
-		expect(daysOf(viewOf(7), EASTERN, NOW)).toEqual({ days: { from: '2026-11-13', to: '2026-11-19' } });
-		expect(daysOf(viewOf(30), EASTERN, NOW)).toEqual({ days: { from: '2026-11-13', to: '2026-12-12' } });
+		expect(daysOf(viewOf(1), TODAY)).toEqual({ days: { from: '2026-11-13', to: '2026-11-13' } });
+		expect(daysOf(viewOf(7), TODAY)).toEqual({ days: { from: '2026-11-13', to: '2026-11-19' } });
+		expect(daysOf(viewOf(30), TODAY)).toEqual({ days: { from: '2026-11-13', to: '2026-12-12' } });
 	});
 
 	it('reads today in the Practice’s zone, not the reader’s', () => {
-		expect(daysOf(viewOf(1), TOKYO, NOW).days).toEqual({ from: '2026-11-14', to: '2026-11-14' });
+		expect(daysOf(viewOf(1), dayIn(NOW, TOKYO)).days).toEqual({ from: '2026-11-14', to: '2026-11-14' });
 	});
 
 	it('reads the days a reader chose when they are a range', () => {
 		const chosen = { from: '2026-11-20', to: '2026-12-05' };
 
-		expect(daysOf(viewOf(30, chosen), EASTERN, NOW)).toEqual({ days: chosen });
+		expect(daysOf(viewOf(30, chosen), TODAY)).toEqual({ days: chosen });
 	});
 
 	it('carries the errors of chosen days that are not a range, under the limits it is given', () => {
-		expect(daysOf(viewOf(30, { from: '', to: '2026-11-20' }), EASTERN, NOW)).toEqual({ errors: { from: ENTER_FROM_DAY } });
-		expect(daysOf(viewOf(30, { from: '2026-11-12', to: '2026-11-20' }), EASTERN, NOW, UPCOMING)).toEqual({
+		expect(daysOf(viewOf(30, { from: '', to: '2026-11-20' }), TODAY)).toEqual({ errors: { from: ENTER_FROM_DAY } });
+		expect(daysOf(viewOf(30, { from: '2026-11-12', to: '2026-11-20' }), TODAY, UPCOMING)).toEqual({
 			errors: { from: UPCOMING.earliest.message }
 		});
 	});
@@ -122,19 +124,19 @@ describe('the week preset', () => {
 	it('is still the old week on a Sunday evening in a zone behind UTC, where UTC is already Monday', () => {
 		const sundayEvening = new Date('2026-11-16T05:00:00Z');
 
-		expect(daysOf(viewOf(THIS_WEEK), HONOLULU, sundayEvening).days).toEqual({ from: '2026-11-09', to: '2026-11-15' });
-		expect(daysOf(viewOf(THIS_WEEK), 'UTC', sundayEvening).days).toEqual({ from: '2026-11-16', to: '2026-11-22' });
+		expect(daysOf(viewOf(THIS_WEEK), dayIn(sundayEvening, HONOLULU)).days).toEqual({ from: '2026-11-09', to: '2026-11-15' });
+		expect(daysOf(viewOf(THIS_WEEK), dayIn(sundayEvening, 'UTC')).days).toEqual({ from: '2026-11-16', to: '2026-11-22' });
 	});
 
 	it('is the new week on a Monday morning in a zone behind UTC', () => {
 		const mondayMorning = new Date('2026-11-16T18:00:00Z');
 
-		expect(daysOf(viewOf(THIS_WEEK), HONOLULU, mondayMorning).days).toEqual({ from: '2026-11-16', to: '2026-11-22' });
+		expect(daysOf(viewOf(THIS_WEEK), dayIn(mondayMorning, HONOLULU)).days).toEqual({ from: '2026-11-16', to: '2026-11-22' });
 	});
 
 	it('steps to the week before and the week after, a whole Monday to Sunday', () => {
-		const earlier = stepDays(viewOf(THIS_WEEK), -1, EASTERN, NOW, [7, THIS_WEEK, 30]);
-		const later = stepDays(viewOf(THIS_WEEK), 1, EASTERN, NOW, [7, THIS_WEEK, 30]);
+		const earlier = stepDays(viewOf(THIS_WEEK), -1, TODAY, [7, THIS_WEEK, 30]);
+		const later = stepDays(viewOf(THIS_WEEK), 1, TODAY, [7, THIS_WEEK, 30]);
 
 		expect(earlier?.days).toEqual({ from: '2026-11-02', to: '2026-11-08' });
 		expect(later?.days).toEqual({ from: '2026-11-16', to: '2026-11-22' });
@@ -144,69 +146,69 @@ describe('the week preset', () => {
 	it('steps back onto this week as the preset, and a screen that does not offer it lands on chosen days', () => {
 		const from = viewOf(THIS_WEEK, { from: '2026-11-16', to: '2026-11-22' });
 
-		expect(stepDays(from, -1, EASTERN, NOW, [7, THIS_WEEK, 30])?.view).toEqual({ preset: THIS_WEEK, chosen: undefined });
-		expect(stepDays(from, -1, EASTERN, NOW, [7, 30])?.view.chosen).toEqual({ from: '2026-11-09', to: '2026-11-15' });
+		expect(stepDays(from, -1, TODAY, [7, THIS_WEEK, 30])?.view).toEqual({ preset: THIS_WEEK, chosen: undefined });
+		expect(stepDays(from, -1, TODAY, [7, 30])?.view.chosen).toEqual({ from: '2026-11-09', to: '2026-11-15' });
 	});
 
 	it('has no earlier week under a floor of today, where its Monday is already past', () => {
-		expect(stepDays(viewOf(THIS_WEEK), -1, EASTERN, NOW, [1, 7, 30], '2026-11-13')).toBeUndefined();
-		expect(stepDays(viewOf(THIS_WEEK), 1, EASTERN, NOW, [1, 7, 30], '2026-11-13')?.days.from).toBe('2026-11-16');
+		expect(stepDays(viewOf(THIS_WEEK), -1, TODAY, [1, 7, 30], '2026-11-13')).toBeUndefined();
+		expect(stepDays(viewOf(THIS_WEEK), 1, TODAY, [1, 7, 30], '2026-11-13')?.days.from).toBe('2026-11-16');
 	});
 });
 
 describe('stepping the days', () => {
 	it('moves a preset by its own length and lands on chosen days', () => {
-		const step = stepDays(viewOf(7), 1, EASTERN, NOW, PRESETS);
+		const step = stepDays(viewOf(7), 1, TODAY, PRESETS);
 
 		expect(step?.days).toEqual({ from: '2026-11-20', to: '2026-11-26' });
 		expect(step?.view.chosen).toEqual(step?.days);
 	});
 
 	it('steps back onto a preset counted from today, and says which', () => {
-		const step = stepDays(viewOf(7, { from: '2026-11-20', to: '2026-11-26' }), -1, EASTERN, NOW, PRESETS);
+		const step = stepDays(viewOf(7, { from: '2026-11-20', to: '2026-11-26' }), -1, TODAY, PRESETS);
 
 		expect(step?.days).toEqual({ from: '2026-11-13', to: '2026-11-19' });
 		expect(step?.view).toEqual({ preset: 7, chosen: undefined });
 	});
 
 	it('picks the preset the offered list names, so a screen without one lands on chosen days', () => {
-		const step = stepDays(viewOf(7, { from: '2026-11-20', to: '2026-11-26' }), -1, EASTERN, NOW, [30]);
+		const step = stepDays(viewOf(7, { from: '2026-11-20', to: '2026-11-26' }), -1, TODAY, [30]);
 
 		expect(step?.view.chosen).toEqual({ from: '2026-11-13', to: '2026-11-19' });
 	});
 
 	it('steps one day at a time from tonight', () => {
-		const step = stepDays(viewOf(1), 1, EASTERN, NOW, PRESETS);
+		const step = stepDays(viewOf(1), 1, TODAY, PRESETS);
 
 		expect(step?.days).toEqual({ from: '2026-11-14', to: '2026-11-14' });
 	});
 
 	it('steps a month without moving on a daylight-saving day', () => {
-		const step = stepDays(viewOf(3, { from: '2026-10-31', to: '2026-11-02' }), 1, EASTERN, NOW, PRESETS);
+		const step = stepDays(viewOf(3, { from: '2026-10-31', to: '2026-11-02' }), 1, TODAY, PRESETS);
 
 		expect(step?.days).toEqual({ from: '2026-11-03', to: '2026-11-05' });
 	});
 
 	it('floors an earlier step at the floor, with the same length', () => {
-		const step = stepDays(viewOf(7, { from: '2026-11-16', to: '2026-11-22' }), -1, EASTERN, NOW, PRESETS, '2026-11-13');
+		const step = stepDays(viewOf(7, { from: '2026-11-16', to: '2026-11-22' }), -1, TODAY, PRESETS, '2026-11-13');
 
 		expect(step?.days).toEqual({ from: '2026-11-13', to: '2026-11-19' });
 		expect(step?.view.preset).toBe(7);
 	});
 
 	it('steps an earlier step that stays after the floor by its length', () => {
-		const step = stepDays(viewOf(3, { from: '2026-11-20', to: '2026-11-22' }), -1, EASTERN, NOW, PRESETS, '2026-11-13');
+		const step = stepDays(viewOf(3, { from: '2026-11-20', to: '2026-11-22' }), -1, TODAY, PRESETS, '2026-11-13');
 
 		expect(step?.days).toEqual({ from: '2026-11-17', to: '2026-11-19' });
 	});
 
 	it('has no earlier step from the floor itself, and a later one all the same', () => {
-		expect(stepDays(viewOf(7), -1, EASTERN, NOW, PRESETS, '2026-11-13')).toBeUndefined();
-		expect(stepDays(viewOf(7), 1, EASTERN, NOW, PRESETS, '2026-11-13')?.days.from).toBe('2026-11-20');
+		expect(stepDays(viewOf(7), -1, TODAY, PRESETS, '2026-11-13')).toBeUndefined();
+		expect(stepDays(viewOf(7), 1, TODAY, PRESETS, '2026-11-13')?.days.from).toBe('2026-11-20');
 	});
 
 	it('has no step where the days are not a range', () => {
-		expect(stepDays(viewOf(7, { from: '', to: '' }), 1, EASTERN, NOW, PRESETS)).toBeUndefined();
+		expect(stepDays(viewOf(7, { from: '', to: '' }), 1, TODAY, PRESETS)).toBeUndefined();
 	});
 });
 
@@ -256,10 +258,6 @@ describe('the current instant is the default when no instant is passed', () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
-	});
-
-	it('reads days from now', () => {
-		expect(daysOf(viewOf(7), EASTERN)).toEqual(daysOf(viewOf(7), EASTERN, NOW));
 	});
 
 	it('says days from now', () => {

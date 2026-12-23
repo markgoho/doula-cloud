@@ -1105,7 +1105,7 @@ describe('the Overview opened again', () => {
 
 	it('draws the shape of the Overview on a first visit: the day, the sections, the panel', async () => {
 		apiFetchWithSession.mockImplementation(() => new Promise(() => {}));
-		pageState.data = { session: { practiceId: 'practice-1', practiceName: 'Riverside', roles: ['owner'], timezone: 'America/New_York', staffId: 's-1' } };
+		pageState.data = { session: { practiceId: 'practice-1', practiceName: 'Riverside', roles: ['owner'], timezone: 'America/New_York', onCallChangesAt: '08:00', staffId: 's-1' } };
 
 		await render(Page, {});
 

@@ -15,6 +15,7 @@ import { formatCalendarDay } from './dates.js';
 import { setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
+import type { ContractTerms } from './contractTerms.js';
 import type { SentDays } from './sentPeriod.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type {
@@ -193,29 +194,51 @@ export async function downloadSignedContractPdf(
 export async function createContract(
 	fetcher: Fetcher,
 	practiceId: string,
-	engagementId: string
+	engagementId: string,
+	terms?: ContractTerms
 ): Promise<Contract> {
-	const response = await fetcher(...routeRequest(CREATE, { practiceId, engagementId }));
+	const response = await fetcher(
+		...routeRequest(
+			CREATE,
+			{ practiceId, engagementId },
+			terms && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ terms }) }
+		)
+	);
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
 	return readRoute(CREATE, response);
 }
 
+/**
+The code a save or a signature is refused with where the Contract moved after it was read.
+*/
+export const CONTRACT_CHANGED: ApierrCode = 'CONTRACT_CHANGED';
+
+export interface ContractChange {
+	values: Record<string, string>;
+	terms?: ContractTerms;
+	/**
+	The Draft's `revision` as it was read, so a save never undoes one it did not see.
+	*/
+	revision?: string;
+}
+
 /** Replaces the full merge field Values map of the Contract for
  * engagementId -- PUT is a full replacement, not a merge, so callers must
- * pass every value they want kept, not just the one that changed. Only
- * succeeds while the Contract is still a Draft. */
+ * pass every value they want kept, not just the one that changed -- and,
+ * where they are given, how its care is sold. Only succeeds while the
+ * Contract is still a Draft. */
 export async function saveContractValues(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string,
-	values: Record<string, string>
+	change: ContractChange
 ): Promise<Contract> {
 	const response = await fetcher(
 		...routeRequest(SAVE, { practiceId, engagementId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ values })
+			body: JSON.stringify(change)
 		})
 	);
 	if (!response.ok) {
@@ -343,8 +366,6 @@ export async function signContract(
 	return { hasChanged: false, contract: await readRoute(CLIENT_SIGN, response) };
 }
 
-const CONTRACT_CHANGED: ApierrCode = 'CONTRACT_CHANGED';
-
 export function contractVersionKey(contract: Pick<Contract, 'id' | 'version'>): string {
 	return `${contract.id}:${contract.version}`;
 }
@@ -414,18 +435,6 @@ export async function declineContractVoidRequest(
 		routeRequest(DECLINE_VOID_REQUEST, { practiceId, engagementId, requestId }, reasonInit(reason)),
 		DECLINE_VOID_REQUEST
 	);
-}
-
-/** Sets the value for a merge field key within values, returning a new
- * object (values is never mutated) -- mirrors planInstance.ts's
- * setAnswer, minus the polymorphic-type handling a Contract's merge
- * fields don't need (every merge field is plain text). */
-export function setMergeFieldValue(
-	values: Record<string, string>,
-	key: string,
-	value: string
-): Record<string, string> {
-	return { ...values, [key]: value };
 }
 
 export type ContractsView = 'not-signed' | 'draft' | 'sent' | 'signed' | 'voided' | 'all';

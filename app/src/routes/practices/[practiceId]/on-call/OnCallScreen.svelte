@@ -52,6 +52,7 @@
 	import { takeOutcome } from '#lib/outcome.js';
 	import { canNarrowToMine, hasDoulaChoice, isAmbientContractor, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { dayIn } from '#lib/zonedTime.js';
+	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { backupBirths } from '#lib/findBackup.js';
 	import { holeTarget, type HoleTarget } from '#lib/availableDoulas.js';
@@ -111,6 +112,7 @@
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	// The Practice's own zone (ADR-0036): every day and time on this screen is read in it, never the reader's.
 	const timeZone = $derived(session.timezone);
+	const clock = $derived(onCallClockOf(session));
 	const canMine = $derived(canNarrowToMine(session));
 	// jscpd:ignore-end
 	// Owner and Admin only: the Doula picker and "Needing cover" are what the BFF serves them alone.
@@ -131,13 +133,14 @@
 	/*
 	 * The instant "Tonight" is read from: the landed read's own, so a heading
 	 * and the days cannot disagree, and a fresh one when the tab comes back to
-	 * the front, so a heading left open past midnight does not keep saying it.
+	 * the front, so a heading left open past the changeover does not keep saying it.
 	 */
 	let now = $state(untrack(() => data?.now) ?? new Date());
 	function refreshNow() {
 		if (document.visibilityState === 'visible') now = new Date();
 	}
-	const today = $derived(dayIn(now, timeZone));
+	const today = $derived(onCallDayOf(now, clock));
+	const calendarToday = $derived(dayIn(now, timeZone));
 
 	const roster = $derived(data?.roster);
 	let knownDoulas = $state.raw<RosterDoula[]>(untrack(() => data?.roster?.doulas ?? []));
@@ -231,7 +234,7 @@
 		isStepped = view.chosen !== undefined && (isStepped || steppedKey === wantedKey);
 		steppedKey = undefined;
 		draftChoice = choiceOf(view);
-		const shown = view.chosen ?? onCallDaysOf(view, timeZone, now).days!;
+		const shown = view.chosen ?? onCallDaysOf(view, today).days!;
 		fromValue = shown.from;
 		toValue = shown.to;
 		rangeErrors = view.chosen ? rangeErrorsOf(view.chosen.from, view.chosen.to, limits) : {};
@@ -254,7 +257,7 @@
 	function chooseDays(choice: OnCallDaysChoice) {
 		isStepped = false;
 		if (choice === 'choose' && draftChoice !== 'choose') {
-			const shown = onCallDaysOf({ preset: presetOf(draftChoice) }, timeZone, now).days!;
+			const shown = onCallDaysOf({ preset: presetOf(draftChoice) }, today).days!;
 			fromValue = shown.from;
 			toValue = shown.to;
 		}
@@ -311,7 +314,7 @@
 		{ value: 'doulas' as const, label: 'Doulas' }
 	];
 
-	const shownDays = $derived(onCallDaysOf(view, timeZone, now).days);
+	const shownDays = $derived(onCallDaysOf(view, today).days);
 	const shortRange = (days: { from: string; to: string }) => (days.from === days.to ? shortDay(days.from) : `${shortDay(days.from)} to ${shortDay(days.to)}`);
 	const rangeLine = $derived(shownDays ? shortRange(shownDays) : '');
 	const daysOptions = $derived<readonly { value: OnCallDaysChoice; label: string }[]>([
@@ -341,9 +344,9 @@
 	}
 
 	// The days one step each way from the ones the rows show.
-	const earlier = $derived(onCallStep(view, -1, timeZone, now));
-	const later = $derived(onCallStep(view, 1, timeZone, now));
-	const fromToday = $derived(onCallFromToday(view, timeZone, now));
+	const earlier = $derived(onCallStep(view, -1, today));
+	const later = $derived(onCallStep(view, 1, today));
+	const fromToday = $derived(onCallFromToday(view, today));
 	async function step(event: MouseEvent, to: OnCallView | undefined) {
 		event.preventDefault();
 		if (!to) return;
@@ -385,8 +388,8 @@
 
 	const dueOf = (day: string | null | undefined) => {
 		if (!day) return;
-		if (day === today) return { day, label: 'Due today' };
-		return { day, label: day === addDays(today, 1) ? 'Due tomorrow' : `Due ${shortDay(day)}` };
+		if (day === calendarToday) return { day, label: 'Due today' };
+		return { day, label: day === addDays(calendarToday, 1) ? 'Due tomorrow' : `Due ${shortDay(day)}` };
 	};
 	const weeksOf = (row: RosterWindow) => {
 		const weeks = row.dueDate ? weeksAlong(row.dueDate, timeZone, now) : undefined;
@@ -401,7 +404,7 @@
 					doulas: barDoulas(row.onCall),
 					gaps: row.gaps
 				},
-				{ today, from: roster!.from, to: roster!.to, timeZone, clientHueId: isSolo ? row.engagementId : undefined }
+				{ today, from: roster!.from, to: roster!.to, clock, clientHueId: isSolo ? row.engagementId : undefined }
 			),
 			due: dueOf(row.dueDate),
 			weeks: weeksOf(row)
@@ -442,7 +445,7 @@
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
 		if (!data) return undefined;
-		const next = onCallEmptyNextStep(data.view, roster?.nextBirth, onCallDaysOf(data.view, timeZone, now).days);
+		const next = onCallEmptyNextStep(data.view, roster?.nextBirth, onCallDaysOf(data.view, today).days);
 		return next ? { label: next.label, href: onCallHref(basePath, next.view) } : undefined;
 	});
 	const emptyWords = $derived(
@@ -472,7 +475,7 @@
 			isBackupOpen = true;
 			return;
 		}
-		hole = holeTarget(practiceId, timeZone, row, segment);
+		hole = holeTarget(practiceId, clock, row, segment);
 		holeDescription = describeBirth(row);
 		isHoleOpen = true;
 	}
@@ -486,7 +489,7 @@
 				doulas: barDoulas(row.onCall),
 				gaps: row.gaps
 			},
-			{ today, from: today, to: today, timeZone }
+			{ today, from: today, to: today, clock }
 		).find((each) => isHole(each));
 		if (segment) fill(row, segment);
 	}
@@ -497,7 +500,7 @@
 	const isFilteredToDoula = $derived(view.isMine || view.doula !== '');
 	const lanes = $derived(
 		roster && !isBirthsShown
-			? doulaLanes(roster, timeZone, today).filter((each) => !isFilteredToDoula || each.staffId === doulaValue)
+			? doulaLanes(roster, clock, today).filter((each) => !isFilteredToDoula || each.staffId === doulaValue)
 			: []
 	);
 	const freeDoulas = $derived(

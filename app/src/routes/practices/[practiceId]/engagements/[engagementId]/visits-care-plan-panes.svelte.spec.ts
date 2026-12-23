@@ -70,7 +70,7 @@ async function renderVisits(
 	});
 	await render(VisitsPane, {
 		section,
-		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York' },
+		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York', onCallChangesAt: '08:00' },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 		doulas: options.doulas,
 		rosterError: '',

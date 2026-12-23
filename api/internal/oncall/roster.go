@@ -14,7 +14,7 @@ import (
 const maxRosterDays = 92
 
 // RosterResponse is the whole roster for a range of days. Today is the
-// Practice's calendar day, the one From can never precede, and Rule is the
+// Practice's on-call day, the one From can never precede, and Rule is the
 // Practice's own rule every birth without its own start follows.
 type RosterResponse struct {
 	From     string         `json:"from"`
@@ -61,7 +61,7 @@ type RosterWindow struct {
 	Tonight *Tonight `json:"tonight,omitempty"`
 }
 
-// Tonight says who holds the birth for the rest of the Practice's today.
+// Tonight says who holds the birth for the rest of the on-call day.
 type Tonight struct {
 	Holders  []Holder `json:"holders"`
 	IsNobody bool     `json:"isNobody"`
@@ -183,7 +183,7 @@ func RosterHandler() apierr.Endpoint[RosterResponse] {
 			return
 		}
 
-		q, ok := parseRosterQuery(w, r, settings.zone)
+		q, ok := parseRosterQuery(w, r, settings.clock)
 		if !ok {
 			return
 		}

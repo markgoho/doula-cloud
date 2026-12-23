@@ -1,0 +1,151 @@
+/**
+ * How the care on a Draft Contract is sold (#4282): at one price, or by the
+ * hour. What a form asks, what it opens holding, and what it sends. The BFF
+ * prices the hours; the price here is what the form shows before the save.
+ */
+import type { Contract } from './contract.js';
+import type { FormError } from './formErrors.js';
+import {
+	centsToDollars,
+	dollarsToCents,
+	hourlyToCents,
+	hoursPriceCents,
+	hoursToMinutes,
+	minutesToHours,
+	type EngagementKind,
+	type RatesResponse
+} from './rates.js';
+
+export type SoldBy = 'price' | 'hour';
+
+export interface ContractTerms {
+	soldBy: SoldBy;
+	amountCents?: number;
+	minutes?: number;
+	overnightMinutes?: number;
+	hourlyCents?: number;
+	overnightHourlyCents?: number;
+}
+
+/**
+What the form holds, as typed.
+*/
+export interface TermsDraft {
+	soldBy?: SoldBy;
+	price: string;
+	hours: string;
+	overnightHours: string;
+	hourlyRate: string;
+	overnightRate: string;
+}
+
+/**
+What the form can ask. No way to sell it means the care has no terms to ask for.
+*/
+export interface TermsOffer {
+	soldBy: readonly SoldBy[];
+	hasOvernight: boolean;
+}
+
+export const SOLD_BY_NAME = 'contract-sold-by';
+
+export const TERMS_FIELD_IDS = {
+	soldBy: `${SOLD_BY_NAME}-price`,
+	amountCents: 'contract-price',
+	minutes: 'contract-hours',
+	hourlyCents: 'contract-hourly-rate',
+	overnightMinutes: 'contract-overnight-hours',
+	overnightHourlyCents: 'contract-overnight-rate'
+} as const;
+
+const isByTheHour = (contract: Contract | undefined) => contract?.postpartumHours !== undefined && !contract.postpartumHours.included;
+
+const flatCents = (card: RatesResponse | undefined, kind: EngagementKind) => card?.rates.find((rate) => rate.kind === kind)?.amountCents;
+
+export function termsOffer(kind: EngagementKind, contract: Contract | undefined, card: RatesResponse | undefined): TermsOffer {
+	const isHeldByTheHour = isByTheHour(contract);
+	if (kind !== 'postpartum' && !isHeldByTheHour) return { soldBy: [], hasOvernight: false };
+	const isAtOnePrice = (contract !== undefined && !isHeldByTheHour) || flatCents(card, kind) !== undefined;
+	const isSoldByTheHour = isHeldByTheHour || card?.postpartumHours.hourlyCents !== undefined;
+	return {
+		soldBy: [...(isAtOnePrice ? (['price'] as const) : []), ...(isSoldByTheHour ? (['hour'] as const) : [])],
+		hasOvernight: (isHeldByTheHour ? contract?.postpartumHours?.overnightMinutes : card?.postpartumHours.overnightHourlyCents) !== undefined
+	};
+}
+
+const dollarsOf = (cents: number | undefined) => (cents === undefined ? '' : centsToDollars(cents));
+const hoursOf = (minutes: number | undefined) => (minutes === undefined ? '' : minutesToHours(minutes));
+
+/**
+What the form opens holding: the Draft's own terms, then the rate card's.
+*/
+export function startingTerms(
+	offer: TermsOffer,
+	kind: EngagementKind,
+	contract: Contract | undefined,
+	card: RatesResponse | undefined
+): TermsDraft {
+	const held = isByTheHour(contract) ? contract?.postpartumHours : undefined;
+	const rates = held ?? card?.postpartumHours;
+	let soldBy: SoldBy | undefined;
+	if (held) soldBy = 'hour';
+	else if (contract) soldBy = 'price';
+	else if (offer.soldBy.length === 1) soldBy = offer.soldBy[0];
+	return {
+		soldBy,
+		price: dollarsOf(held ? flatCents(card, kind) : (contract?.amountCents ?? flatCents(card, kind))),
+		hours: hoursOf(held?.minutes),
+		overnightHours: hoursOf(held?.overnightMinutes),
+		hourlyRate: dollarsOf(rates?.hourlyCents),
+		overnightRate: dollarsOf(rates?.overnightHourlyCents)
+	};
+}
+
+/**
+The price the form shows for its hours, or undefined until there is one to show.
+*/
+export function termsPriceCents(draft: TermsDraft, { hasOvernight }: TermsOffer): number | undefined {
+	const parts = [
+		{ minutes: hoursToMinutes(draft.hours), cents: hourlyToCents(draft.hourlyRate) },
+		...(hasOvernight ? [{ minutes: hoursToMinutes(draft.overnightHours), cents: hourlyToCents(draft.overnightRate) }] : [])
+	].filter((part) => part.minutes !== undefined);
+	if (parts.length === 0 || parts.some((part) => part.cents === undefined)) return undefined;
+	let total = 0;
+	for (const { minutes, cents } of parts) total += hoursPriceCents(minutes!, cents!);
+	return total;
+}
+
+const isNone = (hours: string) => Number(hours) === 0;
+
+/**
+What to send, or why the form cannot be sent. Only an Owner or an Admin sends a rate or a price.
+*/
+export function askedTerms(draft: TermsDraft, offer: TermsOffer, canPrice: boolean): ContractTerms | FormError[] {
+	if (draft.soldBy === undefined) return [{ message: 'Select how this care is sold', targetId: TERMS_FIELD_IDS.soldBy }];
+	const errors: FormError[] = [];
+	const refuse = (isRefused: boolean, field: keyof typeof TERMS_FIELD_IDS, message: string) => {
+		if (isRefused) errors.push({ message, targetId: TERMS_FIELD_IDS[field] });
+	};
+
+	if (draft.soldBy === 'price') {
+		const amountCents = canPrice ? dollarsToCents(draft.price) : undefined;
+		refuse(canPrice && amountCents === undefined, 'amountCents', 'Enter a price greater than $0');
+		return errors.length > 0 ? errors : { soldBy: 'price', amountCents };
+	}
+
+	const { hasOvernight } = offer;
+	const minutes = hoursToMinutes(draft.hours);
+	const overnightMinutes = hasOvernight ? hoursToMinutes(draft.overnightHours) : undefined;
+	const hourlyCents = canPrice ? hourlyToCents(draft.hourlyRate) : undefined;
+	const overnightHourlyCents = canPrice && hasOvernight ? hourlyToCents(draft.overnightRate) : undefined;
+	const mayBeNone = hasOvernight && isNone(draft.hours) && !isNone(draft.overnightHours);
+	refuse(minutes === undefined && !mayBeNone, 'minutes', `Enter the ${hasOvernight ? 'daytime ' : ''}hours, to the nearest quarter of an hour`);
+	refuse(canPrice && hourlyCents === undefined, 'hourlyCents', hasOvernight ? 'Enter a daytime rate of $1 or more' : 'Enter an hourly rate of $1 or more');
+	refuse(
+		hasOvernight && overnightMinutes === undefined && !isNone(draft.overnightHours),
+		'overnightMinutes',
+		'Enter the overnight hours, to the nearest quarter of an hour'
+	);
+	refuse(canPrice && hasOvernight && overnightHourlyCents === undefined, 'overnightHourlyCents', 'Enter an overnight rate of $1 or more');
+	return errors.length > 0 ? errors : { soldBy: 'hour', minutes, overnightMinutes, hourlyCents, overnightHourlyCents };
+}

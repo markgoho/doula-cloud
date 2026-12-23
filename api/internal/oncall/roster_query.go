@@ -36,7 +36,7 @@ const (
 )
 
 // rosterQuery is a roster request after it has been read: the days, the
-// Practice's today and the instant the read is made at, and the three
+// on-call day it is and the instant the read is made at, and the three
 // narrowings.
 type rosterQuery struct {
 	rng         Window
@@ -47,20 +47,20 @@ type rosterQuery struct {
 	byCover     bool
 }
 
-// includesToday reports whether the range holds the Practice's today.
+// includesToday reports whether the range holds the on-call day it is.
 func (q rosterQuery) includesToday() bool {
 	return q.rng.Start <= q.today && q.today <= q.rng.End
 }
 
 // parseRosterQuery reads the roster's query string, writing the refusal
-// itself when any part is wrong. An absent from is today in the Practice's
-// own zone -- "who is on call tonight" is the question the screen opens on
+// itself when any part is wrong. An absent from is the on-call day it is
+// at the Practice -- "who is on call tonight" is the question the screen opens on
 // -- and an absent to is the same day as from. Every fault is reported at
 // once, under the parameter at fault.
-func parseRosterQuery(w http.ResponseWriter, r *http.Request, zone *time.Location) (rosterQuery, bool) {
+func parseRosterQuery(w http.ResponseWriter, r *http.Request, clk practicetimezone.OnCallClock) (rosterQuery, bool) {
 	query := r.URL.Query()
 	now := clock.Now(r.Context())
-	today := string(practicetimezone.DayOf(now, zone))
+	today := string(clk.DayOf(now))
 	q := rosterQuery{rng: Window{Start: today}, today: today, now: now, staffID: query.Get(paramStaffID)}
 	details := map[string]string{}
 

@@ -2,7 +2,8 @@
  * What the On call page draws from a roster besides each birth's bar (#3669):
  * who holds each birth tonight, and each Doula's days as lanes.
  */
-import { barDoulas, barSegments, gapDays, spanWords } from '#lib/onCallBar.js';
+import { barDoulas, barSegments, spanWords } from '#lib/onCallBar.js';
+import { gapDays, type OnCallClock } from '#lib/onCallClock.js';
 import type { Roster, RosterWindow } from '#lib/onCall.js';
 
 export interface TonightHolderCard {
@@ -85,14 +86,14 @@ const byDay = (a: string, b: string) => a.localeCompare(b);
 
 type Add = (staffId: string, item: Placed) => void;
 
-function birthItems(row: RosterWindow, roster: Roster, timeZone: string, today: string, names: Map<string, string>, add: Add) {
+function birthItems(row: RosterWindow, roster: Roster, clock: OnCallClock, today: string, names: Map<string, string>, add: Add) {
 	const segments = barSegments(
 		{
 			window: row.window,
 			doulas: barDoulas(row.onCall),
 			gaps: row.gaps
 		},
-		{ today, from: roster.from, to: roster.to, timeZone }
+		{ today, from: roster.from, to: roster.to, clock }
 	);
 	const held = segments.filter((each) => each.kind === 'doula');
 	for (const segment of held) {
@@ -110,10 +111,10 @@ function birthItems(row: RosterWindow, roster: Roster, timeZone: string, today: 
 	}
 }
 
-function awayItems(row: RosterWindow, roster: Roster, timeZone: string, names: Map<string, string>, add: Add) {
+function awayItems(row: RosterWindow, roster: Roster, clock: OnCallClock, names: Map<string, string>, add: Add) {
 	for (const gap of row.gaps) {
 		names.set(gap.staffId, gap.staffName);
-		const days = gapDays(gap, timeZone);
+		const days = gapDays(gap, clock);
 		const start = [days.start, roster.from].toSorted(byDay).at(-1)!;
 		const end = [days.end, roster.to].toSorted(byDay).at(0)!;
 		if (start <= end) {
@@ -128,7 +129,7 @@ function awayItems(row: RosterWindow, roster: Roster, timeZone: string, names: M
  * stretch she holds and her time away, two at once in two lanes. Doulas with
  * nothing in the range have no row.
  */
-export function doulaLanes(roster: Roster, timeZone: string, today: string): DoulaLanes[] {
+export function doulaLanes(roster: Roster, clock: OnCallClock, today: string): DoulaLanes[] {
 	const names = new Map(roster.doulas.map((doula) => [doula.staffId, doula.name]));
 	const byDoula = new Map<string, Placed[]>();
 	const add: Add = (staffId, item) => {
@@ -137,8 +138,8 @@ export function doulaLanes(roster: Roster, timeZone: string, today: string): Dou
 		byDoula.set(staffId, list);
 	};
 	for (const row of roster.windows) {
-		birthItems(row, roster, timeZone, today, names, add);
-		awayItems(row, roster, timeZone, names, add);
+		birthItems(row, roster, clock, today, names, add);
+		awayItems(row, roster, clock, names, add);
 	}
 	return [...byDoula]
 		.map(([staffId, placed]) => ({ staffId, name: names.get(staffId)!, ...inLanes(placed) }))

@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/carehours"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/pgerr"
@@ -42,7 +43,7 @@ type ContractResponse struct {
 	// (#968, practicerate.PutRateHandler) -- so a reader can see the
 	// price changed and when without hunting the activity ledger for
 	// it. Nil while the Contract still carries its as-created amount.
-	// Never set for an ambient contractor (priceForReader), the same
+	// Never set for an ambient contractor (shapeForReader), the same
 	// gate the "price" merge-field value itself is read through --
 	// ADR-0008's money tier as amended by #282.
 	AmountChangedAt *time.Time `json:"amountChangedAt,omitempty"`
@@ -105,6 +106,33 @@ type ContractResponse struct {
 	Earlier []EarlierContract `json:"earlier,omitempty"`
 	// Version is a Client read's: with ID, what a signature must name (#4240).
 	Version int64 `json:"version,omitzero"`
+	// AmountCents and the rates in PostpartumHours are absent for a
+	// contractor (ADR-0008). Terms are the lines the Signed PDF prints for
+	// the hours (#4282), and Revision names the Draft a save was made from.
+	AmountCents     *int64           `json:"amountCents,omitzero"`
+	PostpartumHours *PostpartumHours `json:"postpartumHours,omitempty"`
+	Terms           []carehours.Term `json:"terms,omitempty"`
+	Revision        string           `json:"revision,omitempty"`
+}
+
+// contractBody is the part of a Contract response its row answers.
+func contractBody(engagementID string, ct contractRow) ContractResponse {
+	mergeFields := extractMergeFields(ct.Prose)
+	out := ContractResponse{
+		EngagementID:    engagementID,
+		Status:          ct.Status,
+		Prose:           ct.Prose,
+		MergeFields:     mergeFields,
+		Values:          withResolvedPrice(mergeFields, ct.Values.nonEmpty(), ct.AmountCents),
+		AmountChangedAt: ct.AmountChangedAt,
+		AmountCents:     &ct.AmountCents,
+		PostpartumHours: postpartumHoursOf(ct.Hours),
+		Terms:           ct.Hours.Terms(true),
+	}
+	if ct.Status == StatusDraft {
+		out.Revision = ct.Revision
+	}
+	return out
 }
 
 // PutContractRequest is the body of a PUT Contract request: a full
@@ -112,8 +140,14 @@ type ContractResponse struct {
 // deliberately carries no Status field -- a Contract's status is never
 // client-settable through this endpoint, and Go's JSON decoder silently
 // ignores an incoming "status" key that has nowhere to bind.
+//
+// Terms, when sent, changes how the care is sold (#4282). Revision is the one
+// the form was filled in from: a save that would change a Draft someone else
+// has changed since is refused.
 type PutContractRequest struct {
-	Values MergeFieldValues `json:"values"`
+	Values   MergeFieldValues `json:"values"`
+	Terms    *ContractTerms   `json:"terms,omitzero"`
+	Revision string           `json:"revision,omitempty"`
 }
 
 // writeContract is how every Contract-shaped response leaves this
@@ -285,6 +319,15 @@ func (v MergeFieldValues) nonEmpty() MergeFieldValues {
 // through idempotency.Router.ExemptGated.
 func PostContractHandler() apierr.Endpoint[ContractResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call) {
+		var req PostContractRequest
+		if !apierr.DecodeJSONOptional(w, r, &req) {
+			return
+		}
+		if err := carehours.HoldToPrice(r.Context(), c.Tx, c.PracticeID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 		if err := holdPracticeAndClient(r.Context(), c.Tx, c.EngagementID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -313,14 +356,15 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 		// rate for the Engagement's kind means no Contract -- refused
 		// before any row is written, naming the kind so an Owner or
 		// Admin knows exactly what to set.
-		amountCents, kind, hasRate, err := resolveContractAmount(r.Context(), c.Tx, c.EngagementID)
+		card, err := readRateCard(r.Context(), c)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if !hasRate {
-			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, noRateSetMsg(kind), nil)
+		agreed, refusal := card.price(req.Terms, nil, c.Reader.IsOwnerOrAdmin())
+		if refusal != nil {
+			refusal.write(w)
 			return
 		}
 
@@ -333,8 +377,11 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 
 		var contractID string
 		if err := c.Tx.QueryRowContext(r.Context(),
-			`INSERT INTO contracts (engagement_id, prose, merge_field_values, amount_cents, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-			c.EngagementID, prose, valuesJSON, amountCents, c.StaffID,
+			`INSERT INTO contracts (engagement_id, prose, merge_field_values, amount_cents, created_by,
+			     amount_overridden, postpartum_minutes, overnight_minutes, hourly_cents, overnight_hourly_cents)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+			c.EngagementID, prose, valuesJSON, agreed.amountCents, c.StaffID,
+			agreed.overridden, agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents,
 		).Scan(&contractID); err != nil {
 			if pgerr.IsUniqueViolation(err) {
 				apierr.WriteError(w, "a contract already exists for this work", http.StatusConflict)
@@ -360,20 +407,18 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 		// nothing existed to have carried a price before this Contract
 		// did -- mirroring the shape PutContractAmountHandler's own
 		// activity.AmountDiff already uses for an override.
-		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractPriced, activity.AmountDiff{AmountCentsBefore: 0, AmountCentsAfter: amountCents}, activity.About(activity.DiffKeyContractID, contractID)); err != nil {
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractPriced, activity.AmountDiff{AmountCentsBefore: 0, AmountCentsAfter: agreed.amountCents, HourlyRates: activity.HourlyRatesOf(carehours.Hours{}, agreed.hours)}, activity.About(activity.DiffKeyContractID, contractID)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
-		out := ContractResponse{
-			EngagementID: c.EngagementID,
-			Status:       StatusDraft,
-			Prose:        prose,
-			MergeFields:  mergeFields,
-			Values:       withResolvedPrice(mergeFields, values, amountCents),
+		ct, ok := requireContract(w, r, c.Tx, c.EngagementID)
+		if !ok {
+			// coverage:ignore reason: the Contract was inserted above, in this transaction
+			return
 		}
-		writeContract(w, r, c, http.StatusCreated, out)
+		writeContract(w, r, c, http.StatusCreated, contractBody(c.EngagementID, ct))
 	}, staffauth.Engagement())
 }
 
@@ -391,7 +436,7 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 // a contractor on a granted attachment read every merge field value
 // unfiltered in the interim, price included. #967's real amount_cents
 // column gives price back exactly one reserved key, which is what
-// priceForReader gates on here: an Owner, an Admin, and an employed
+// shapeForReader gates on here: an Owner, an Admin, and an employed
 // Doula all read it resolved; a contractor never does, the same "no
 // price key reachable at all" guarantee the deleted split used to give.
 // Must be mounted behind staffauth.Middleware.
@@ -412,7 +457,7 @@ func GetContractHandler() apierr.Endpoint[ContractResponse] {
 // Template prose names. Must be mounted through
 // idempotency.Router.ExemptGated.
 func PutContractHandler() apierr.Endpoint[ContractResponse] {
-	return lockedContractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
+	return contractHandlerReading(requireDraftAtRates, func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ok, refusal := TransitionEdit.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
@@ -435,6 +480,31 @@ func PutContractHandler() apierr.Endpoint[ContractResponse] {
 			return
 		}
 
+		now := ct.priced()
+		agreed := now
+		if req.Terms != nil {
+			card, err := readRateCard(r.Context(), c)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			var refusal *termsRefusal
+			if agreed, refusal = card.price(req.Terms, &now, c.Reader.IsOwnerOrAdmin()); refusal != nil {
+				refusal.write(w)
+				return
+			}
+		}
+		changed := changedMergeFields(ct.Values.nonEmpty(), req.Values)
+		if len(changed) == 0 && agreed.equal(now) {
+			writeContract(w, r, c, http.StatusOK, contractBody(c.EngagementID, ct))
+			return
+		}
+		if req.Revision == "" && req.Terms != nil || req.Revision != "" && req.Revision != ct.Revision {
+			apierr.Write(w, http.StatusConflict, apierr.CodeContractChanged, msgDraftChanged, nil)
+			return
+		}
+
 		valuesJSON, err := json.Marshal(req.Values)
 		if err != nil {
 			// coverage:ignore reason: MergeFieldValues always marshals cleanly, not exercised by unit tests
@@ -443,14 +513,18 @@ func PutContractHandler() apierr.Endpoint[ContractResponse] {
 		}
 
 		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE contracts SET merge_field_values = $1 WHERE id = $2`,
-			valuesJSON, ct.ID,
+			`UPDATE contracts SET merge_field_values = $1, amount_cents = $2, amount_overridden = $3,
+			     postpartum_minutes = $4, overnight_minutes = $5, hourly_cents = $6, overnight_hourly_cents = $7,
+			     amount_changed_at = CASE WHEN amount_cents = $2 THEN amount_changed_at ELSE now() END
+			 WHERE id = $8`,
+			valuesJSON, agreed.amountCents, agreed.overridden,
+			agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents, ct.ID,
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if changed := changedMergeFields(ct.Values.nonEmpty(), req.Values); len(changed) > 0 {
+		if len(changed) > 0 {
 			diff, err := json.Marshal(map[string][]string{"fields": changed})
 			if err != nil {
 				// coverage:ignore reason: a map of string slices always marshals cleanly, not exercised by unit tests
@@ -464,15 +538,18 @@ func PutContractHandler() apierr.Endpoint[ContractResponse] {
 			}
 		}
 
-		out := ContractResponse{
-			EngagementID:    c.EngagementID,
-			Status:          ct.Status,
-			Prose:           ct.Prose,
-			MergeFields:     mergeFields,
-			Values:          withResolvedPrice(mergeFields, req.Values, ct.AmountCents),
-			AmountChangedAt: ct.AmountChangedAt,
+		if err := recordTermsChanged(r.Context(), c, ct.ID, now, agreed); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
 		}
-		writeContract(w, r, c, http.StatusOK, out)
+
+		saved, ok := requireContract(w, r, c.Tx, c.EngagementID)
+		if !ok {
+			// coverage:ignore reason: the Contract was updated above, in this transaction
+			return
+		}
+		writeContract(w, r, c, http.StatusOK, contractBody(c.EngagementID, saved))
 	}, staffauth.Engagement())
 }
 
@@ -525,9 +602,13 @@ func fetchContract(ctx context.Context, tx *sql.Tx, engagementID string) (contra
 	return scanContract(tx.QueryRowContext(ctx, currentContractQuery, engagementID))
 }
 
+// xmin changes with every write to the row, which is all a Draft's revision
+// has to do: tell a save that the Draft it was made from is not the one there.
 const (
-	contractByIDQuery    = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at, version FROM contracts WHERE id = $1`
-	currentContractQuery = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at, version FROM contracts
+	contractColumns = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at, version,
+		 amount_overridden, postpartum_minutes, overnight_minutes, hourly_cents, overnight_hourly_cents, xmin::text FROM contracts`
+	contractByIDQuery    = contractColumns + ` WHERE id = $1`
+	currentContractQuery = contractColumns + `
 		 WHERE engagement_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`
 
 	// Lock order: the Practice, the Client, then the Contract, as Erasure and
@@ -576,7 +657,8 @@ func LockCurrent(ctx context.Context, tx *sql.Tx, engagementID string) (id strin
 func scanContract(row *sql.Row) (contractRow, error) {
 	var ct contractRow
 	var rawValues []byte
-	err := row.Scan(&ct.ID, &ct.Prose, &ct.Status, &rawValues, &ct.AmountCents, &ct.AmountChangedAt, &ct.Version)
+	err := row.Scan(&ct.ID, &ct.Prose, &ct.Status, &rawValues, &ct.AmountCents, &ct.AmountChangedAt, &ct.Version,
+		&ct.AmountOverridden, &ct.Hours.Minutes, &ct.Hours.OvernightMinutes, &ct.Hours.HourlyCents, &ct.Hours.OvernightHourlyCents, &ct.Revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return contractRow{}, fmt.Errorf("contracts: fetch contract: %w", err)
 	}
@@ -642,13 +724,16 @@ func contractRead(w http.ResponseWriter, err error) bool {
 
 // contractRow is the columns of a Contract that fetchContract reads.
 type contractRow struct {
-	ID              string
-	Prose           string
-	Status          Status
-	Values          MergeFieldValues
-	AmountCents     int64
-	AmountChangedAt *time.Time
-	Version         int64
+	ID               string
+	Prose            string
+	Status           Status
+	Values           MergeFieldValues
+	AmountCents      int64
+	AmountChangedAt  *time.Time
+	Version          int64
+	AmountOverridden bool
+	Hours            carehours.Hours
+	Revision         string
 }
 
 // clientNameMergeKey and PracticeNameMergeKey are the merge fields this

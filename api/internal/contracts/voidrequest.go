@@ -135,7 +135,7 @@ func respondWithContract(w apierr.Reply[ContractResponse], r *http.Request, c st
 
 // viewContract writes ct and every void request against it as the whole
 // ContractResponse under status -- the shape the Contract read and every
-// void-request write return. priceForReader gates Values (never
+// void-request write return. shapeForReader gates Values (never
 // withResolvedPrice unconditionally): the request endpoint is reachable by
 // a contractor on a granted attachment, so this must never hand her the
 // Practice's price the way a caller blindly copying void.go's own
@@ -143,25 +143,15 @@ func respondWithContract(w apierr.Reply[ContractResponse], r *http.Request, c st
 // amount_changed_at either (#968): it would otherwise leak "the price
 // changed" with the value itself removed.
 func viewContract(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, status int, ct contractRow) {
-	mergeFields := extractMergeFields(ct.Prose)
 	voidRequests, err := listVoidRequests(r.Context(), c.Tx, ct.ID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	if c.Reader.IsAmbientContractor() {
-		ct.AmountChangedAt = nil
-	}
-	writeContract(w, r, c, status, ContractResponse{
-		EngagementID:    c.EngagementID,
-		Status:          ct.Status,
-		Prose:           ct.Prose,
-		MergeFields:     mergeFields,
-		Values:          priceForReader(c.Reader, mergeFields, ct.Values.nonEmpty(), ct.AmountCents),
-		AmountChangedAt: ct.AmountChangedAt,
-		VoidRequests:    voidRequests,
-	})
+	out := contractBody(c.EngagementID, ct)
+	out.VoidRequests = voidRequests
+	writeContract(w, r, c, status, out)
 }
 
 // queueVoidRequestedNotices tells each Owner and Admin of the Practice,

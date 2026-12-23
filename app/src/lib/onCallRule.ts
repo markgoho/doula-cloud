@@ -5,6 +5,7 @@
  * Settings summary read the rule without the roster's words. One birth's
  * own start (#3942) is here too: it is the same rule, for that birth only.
  */
+import { formatActivityClock } from './dates.js';
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
 import type { OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged, OncallRuleEffect } from './bff.generated.js';
@@ -13,7 +14,12 @@ import { readRoute, routeRequest } from './bffRoute.js';
 /**
  * A Practice's on-call rule.
  */
-export type OnCallSettings = Pick<OncallSettingsResponse, 'startRule' | 'startWeek' | 'graceDays'>;
+export type OnCallRule = Pick<OncallSettingsResponse, 'startRule' | 'startWeek' | 'graceDays'>;
+
+/**
+ * The rule and the time of day on call changes over, `HH:MM`.
+ */
+export type OnCallSettings = OnCallRule & Pick<OncallSettingsResponse, 'changesAt'>;
 
 /**
  * Who last changed the rule and when.
@@ -74,9 +80,16 @@ export function isStartWeekSavable(startWeek: string): boolean {
 	return isWholeNumberFrom(startWeek, START_WEEK_FROM, START_WEEK_TO);
 }
 
+/**
+ * A changeover as a person says it: "8:00am".
+ */
+export function changeoverWords(changesAt: string): string {
+	return formatActivityClock(`2000-01-01T${changesAt}Z`, 'UTC');
+}
+
 /** What the On-call rule screen says once a rule is saved (#2291): the
  * rule as saved, and which births follow it. */
-export function describeSavedOnCall(settings: OnCallSettings): string {
+export function describeSavedOnCall(settings: OnCallRule): string {
 	const opens =
 		settings.startRule === 'gestational_week'
 			? `at week ${settings.startWeek} of pregnancy`
@@ -165,7 +178,7 @@ export async function saveOnCallSettings(
 export async function loadOnCallEffect(
 	fetcher: Fetcher,
 	practiceId: string,
-	rule: OnCallSettings,
+	rule: OnCallRule,
 	signal?: AbortSignal
 ): Promise<OnCallEffect> {
 	const query = new URLSearchParams({

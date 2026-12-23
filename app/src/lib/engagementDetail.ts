@@ -248,13 +248,6 @@ export function takenOffMessage(doula: AttachedDoula, isSelf: boolean): string {
 export const OUTCOME_BEFORE_COMPLETION =
 	'Record what happened to the pregnancy first. If the Practice never learned, that is an answer too.';
 
-/** What the Birth outcome section says to "Remove this record" on a
- * completed Engagement (#2308): 00094 keeps an outcome on every completed
- * row, so reopening comes first. The same words as the BFF's own refusal
- * (engagement.MsgOutcomeKeptOnCompleted), which a stale page still meets. */
-export const OUTCOME_KEPT_ON_COMPLETED =
-	'Completed work keeps its birth outcome. Reopen it first, then remove the record.';
-
 /** ADR-0015's six named reasons a completed Engagement may carry, in the
  * order the hub's radio group offers them. */
 export const endingReasons: NonEmpty<{ value: string; label: string }> = [
@@ -377,12 +370,13 @@ export async function changeEngagementKind(
 export async function changeEngagementDueDate(
 	fetcher: Fetcher,
 	reference: EngagementReference,
-	dueDate: string
+	dueDate: string,
+	shouldOverride = false
 ): Promise<{ dueDate: string }> {
 	const response = await fetcher(
 		...routeRequest(CHANGE_DUE_DATE, reference, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ dueDate })
+			body: JSON.stringify({ dueDate, ...(shouldOverride && { override: true }) })
 		})
 	);
 	if (!response.ok) throw await refusalError(response);

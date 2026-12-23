@@ -69,7 +69,7 @@ func TestListHandler_EachRowCarriesWhatTheClientOwesInAll(t *testing.T) {
 		wantOwed(t, rows["Deposit Balance"], 50000, 2)
 		wantOwed(t, rows["Two Engagements"], 120000, 3)
 		wantOwed(t, rows["On Its Way"], 5000, 1)
-		wantOwed(t, rows["Voided Contract"], 0, 0)
+		wantOwed(t, rows["Voided Contract"], 60000, 1)
 		wantOwed(t, rows["Owes Nothing"], 0, 0)
 	}
 }

@@ -3,6 +3,7 @@ package engagement
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -22,7 +23,15 @@ const fieldDueDate = "dueDate"
 // a due date is a day from the start.
 type DueDateChangeRequest struct {
 	DueDate string `json:"dueDate"`
+	// Override saves a date more than 56 days from the first one (#4318),
+	// an Owner's or an Admin's act, for a mistyped date.
+	Override bool `json:"override,omitzero"`
 }
+
+// maxDueDateShiftDays is how far a due date moves from the first one the
+// Engagement held before it reads as a later birth. 00093's sibling
+// trigger, engagements_keep_history, holds the same number.
+const maxDueDateShiftDays = 56
 
 // DueDateChangeResponse confirms the due date the Engagement now holds.
 type DueDateChangeResponse struct {
@@ -91,10 +100,11 @@ func ChangeDueDateHandler() apierr.Endpoint[DueDateChangeResponse] {
 		target := day.Format(time.DateOnly)
 
 		var current *string
+		var first sql.NullTime
 		err = c.Tx.QueryRowContext(r.Context(),
-			`SELECT due_date::text FROM engagements WHERE id = $1 AND practice_id = $2`,
+			`SELECT due_date::text, first_due_date FROM engagements WHERE id = $1 AND practice_id = $2`,
 			c.EngagementID, c.PracticeID,
-		).Scan(&current)
+		).Scan(&current, &first)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, "Engagement not found", http.StatusNotFound)
 			return
@@ -108,6 +118,27 @@ func ChangeDueDateHandler() apierr.Endpoint[DueDateChangeResponse] {
 		if current != nil && *current == target {
 			w.JSON(http.StatusOK, DueDateChangeResponse{EngagementID: c.EngagementID, DueDate: target})
 			return
+		}
+
+		tooFar := first.Valid && daysApart(first.Time, day) > maxDueDateShiftDays
+		if tooFar && !req.Override {
+			apierr.Write(w, http.StatusConflict, apierr.CodeDueDateTooFar, fmt.Sprintf(
+				"More than 8 weeks from the first due date, %s. An Owner or Admin can save a date that was typed wrong.",
+				first.Time.Format("January 2, 2006")), nil)
+			return
+		}
+		if tooFar {
+			if !c.Reader.IsOwnerOrAdmin() {
+				apierr.WriteError(w, "Only a Practice Owner or Admin can save a due date this far from the first one", http.StatusForbidden)
+				return
+			}
+			// The trigger's door, for this transaction only.
+			if _, err := c.Tx.ExecContext(r.Context(),
+				`SELECT set_config('app.allow_due_date_override', 'on', true)`); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 
 		result, err := c.Tx.ExecContext(r.Context(),
@@ -126,7 +157,11 @@ func ChangeDueDateHandler() apierr.Endpoint[DueDateChangeResponse] {
 			return
 		}
 
-		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionDueDateChanged, map[string]any{"dueDateBefore": current, "dueDateAfter": target}); err != nil {
+		diff := map[string]any{"dueDateBefore": current, "dueDateAfter": target}
+		if tooFar {
+			diff["overridden"] = true
+		}
+		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionDueDateChanged, diff); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -134,4 +169,9 @@ func ChangeDueDateHandler() apierr.Endpoint[DueDateChangeResponse] {
 
 		w.JSON(http.StatusOK, DueDateChangeResponse{EngagementID: c.EngagementID, DueDate: target})
 	}, staffauth.EngagementID())
+}
+
+// daysApart is the number of calendar days between two dates, either way.
+func daysApart(a, b time.Time) int {
+	return int(a.Sub(b).Abs().Hours() / 24)
 }

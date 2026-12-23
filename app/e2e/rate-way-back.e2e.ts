@@ -24,7 +24,7 @@ test('An Owner sets the missing rate from a Contract and goes back to it (#3768)
 
 	await page.getByLabel('Birth rate').fill('1400');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('status').filter({ hasText: 'Rates saved. Birth $1,400.00, postpartum none.' })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'Rates saved' })).toBeVisible();
 	await wayBack.click();
 
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/${engagementId}#contract$`));

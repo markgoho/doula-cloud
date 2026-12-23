@@ -88,7 +88,7 @@ async function setup(answers?: Answers) {
 	await render(Page, {
 		data: {
 			...fixtureData,
-			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor: false, timezone: 'America/New_York' }
+			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor: false, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 		}
 	});
 }

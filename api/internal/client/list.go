@@ -166,14 +166,12 @@ type OpenEngagement struct {
 	// Doula, even when she is attached to this exact Engagement -- she
 	// gets only her own fee, never the Practice's Invoice.
 	//
-	// #741: a Contract can hold several Invoices (a deposit, then a
-	// balance), so these two fields report the oldest still-`open`
-	// (billed, unpaid) one when the Contract has any -- "is anything
-	// outstanding", per docs/journeys/practice-owner.md's RA-G7 -- and
-	// only fall back to the newest Invoice of any other status once
-	// nothing is outstanding. Before #741 this was always the newest
-	// Invoice regardless of status, so a paid balance could hide an
-	// unpaid deposit raised earlier.
+	// #741, #4323: an Engagement can hold several Invoices (a deposit, then
+	// a balance), on its current Contract and on voided ones, so these two
+	// fields report the owed one due first when there is any -- "is anything
+	// outstanding", per docs/journeys/practice-owner.md's RA-G7 -- then an
+	// open one whose payment is on its way, and only then the current
+	// Contract's newest of any other status.
 	InvoiceStatus      *string `json:"invoiceStatus,omitempty"`
 	InvoiceAmountCents *int64  `json:"invoiceAmountCents,omitempty"`
 	// DaysOverdue (#2130) is how many whole Practice days the Invoice
@@ -449,7 +447,7 @@ func serveList(w http.ResponseWriter, r *http.Request, c staffauth.Call, req Lis
 		return
 	}
 
-	if err := attachCardFacts(r.Context(), c.Tx, c.PracticeID, list, filters, zone); err != nil {
+	if err := attachCardFacts(r.Context(), c.Tx, c.PracticeID, list, filters); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
@@ -538,18 +536,11 @@ const pendingRequestKindsExpr = `(
 	FROM engagement_requests r WHERE r.client_id = c.id AND r.state = 'pending'
 )`
 
-// owesExpr is ?owes=true: an Engagement, ended or not, whose live
-// (non-voided) Contract holds an open Invoice with no payment on its way -- the rule the
-// list's Owes and Overdue badges follow, where a payment on its way is a
-// fact and not a call to act. Its aliases differ from the outer query's,
-// which listAttachedClients already spends `e` on.
-const owesExpr = `EXISTS (
-	SELECT 1 FROM engagements oe
-	JOIN contracts oc ON oc.engagement_id = oe.id AND oc.status <> 'voided'
-	JOIN invoices oi ON oi.contract_id = oc.id
-	WHERE oe.client_id = c.id
-	  AND oi.status = 'open' AND oi.payment_processing_since IS NULL
-)`
+// owesExpr is ?owes=true: the Client owes at least one Invoice by the
+// definition the card's total is summed from (owedInvoicesFrom). It is a count
+// and not an EXISTS for attentionExprs' reason.
+const owesExpr = `(SELECT count(*) ` + owedInvoicesFrom + `
+	WHERE ge.client_id = c.id AND ` + owedInvoicesWhere + `) > 0`
 
 // noContractExpr is ?noContract=true: an Engagement past Intake and not
 // completed that has no Contract row at all. One whose only Contract is
@@ -734,8 +725,10 @@ func disableJIT(ctx context.Context, tx *sql.Tx) error {
 // Re-run 2026-11-14 (#2891): with the Contract a plain join the owed and
 // overdue first pages took 89.5 s and 106.5 s, the planner estimating one
 // Contract under the RLS check and scanning contracts_engagement_id_active_key
-// unkeyed 5,000 times; with the Contract a LATERAL ... LIMIT 1 (owedInvoicesFrom)
-// they take 138.7 ms and 130.4 ms (later pages 134.0 ms and 128.8 ms).
+// unkeyed 5,000 times; with the Contract a LATERAL the planner cannot flatten
+// (owedInvoicesFrom) they take 138.7 ms and 130.4 ms (later pages 134.0 ms and
+// 128.8 ms). Re-run 2026-12-23 (#4323), voided Contracts counted and one Client
+// in ten holding one: owed 80.8 ms, overdue 78.8 ms, ?owes=true 79.1 ms.
 func listClientsQuery(practiceID string, filters listFilters, order string, after *listAfter) (string, []any) {
 	from, args := clientsFromWhere(practiceID, filters, order)
 	//nolint:gosec // from is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
@@ -1047,22 +1040,19 @@ const openEngagementRollupQueryTemplate = `
 	    ORDER BY (c.status = 'voided'), c.created_at DESC LIMIT 1
 	) ct ON true
 	LEFT JOIN LATERAL (
-	    -- #741: a Contract can hold several Invoices (a deposit, then a
-	    -- balance), and this used to be plain "ORDER BY i.created_at DESC
-	    -- LIMIT 1" -- whichever Invoice was raised most recently, so a
-	    -- paid balance could hide an unpaid deposit raised earlier. The
-	    -- rollup exists to answer "is anything outstanding" (RA-G7), so
-	    -- this instead reads the oldest still-open (billed, unpaid)
-	    -- Invoice when the Contract has one, and only falls back to the
-	    -- newest Invoice of any other status (paid, void, uncollectible,
-	    -- or draft) once nothing is outstanding.
+	    -- #741, #4323: the owed Invoice due first, on any Contract of the
+	    -- Engagement, so no later Invoice and no newer Contract hides an
+	    -- unpaid one, and a late one is the one shown. With nothing open
+	    -- it is the current Contract's newest.
 	    SELECT i.status, i.amount_cents, i.due_at,
 	           ` + invoicestatus.PaymentOnItsWayExpr + ` AS payment_processing,
 	           (SELECT ` + paymentstanding.RefundedSumExpr + ` FROM payments pt
 	             WHERE pt.invoice_id = i.id AND ` + paymentstanding.IsRefundExpr + `) AS refunded_cents
-	    FROM invoices i
-	    WHERE i.contract_id = ct.id
-	    ORDER BY (i.status <> 'open'), (CASE WHEN i.status = 'open' THEN i.created_at END), i.created_at DESC
+	    FROM (SELECT id FROM contracts WHERE engagement_id = e.id OFFSET 0) ic
+	    JOIN invoices i ON i.contract_id = ic.id
+	    WHERE i.status = 'open' OR ic.id = ct.id
+	    ORDER BY (i.status <> 'open'), ` + invoicestatus.PaymentOnItsWayExpr + `,
+	             (CASE WHEN i.status = 'open' THEN i.due_at END), (CASE WHEN i.status = 'open' THEN i.created_at END), i.created_at DESC
 	    LIMIT 1
 	) inv ON true
 	LEFT JOIN engagement_attachments att

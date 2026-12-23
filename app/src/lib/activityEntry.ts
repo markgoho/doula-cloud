@@ -24,9 +24,10 @@ import { formatPhoneNumber } from './contactDetails.js';
 import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
 import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
+import { hoursWords } from './rates.js';
 import { formatAmount } from './invoice.js';
 import { listWords, storedWords } from './onCallDays.js';
-import { onCallStartWords, type OnCallStart } from './onCallRule.js';
+import { changeoverWords, onCallStartWords, type OnCallStart } from './onCallRule.js';
 import { employmentTypeLabel, roleLabel } from './roles.js';
 
 /**
@@ -51,6 +52,7 @@ const TITLES = {
 	contract_voided: 'Contract voided',
 	contract_voided_by_erasure: 'Contract voided on erasure',
 	contract_edited: 'Contract changed',
+	contract_hours_changed: 'Contract hours changed',
 	contract_priced: 'Contract price set',
 	contract_amount_overridden: 'Contract price changed',
 	contract_amount_repriced: 'Contract price matched to rates',
@@ -151,6 +153,7 @@ const TITLES = {
 	portal_account_provisioned: 'Login created',
 	portal_account_linked: 'Care added to login',
 	portal_invite_refused: 'Invite refused',
+	portal_access_ended: 'Portal access ended',
 	push_notifications_enabled: 'Notifications on',
 	push_notifications_disabled: 'Notifications off',
 
@@ -455,10 +458,45 @@ function namedFact(action: string, values: Record<string, unknown>, zone: string
 	return undefined;
 }
 
+const RATE_NAMES: Record<string, string> = {
+	birth: 'Birth',
+	postpartum: 'Postpartum price',
+	postpartum_included: 'Postpartum hours included with a birth',
+	postpartum_hourly: 'Postpartum hourly rate',
+	postpartum_overnight: 'Postpartum overnight rate'
+};
+
+const hours = (value: unknown): string | undefined => (typeof value === 'number' && value > 0 ? hoursWords(value) : undefined);
+
+function rateChange(values: Record<string, unknown>): ActivityValue {
+	const name = RATE_NAMES[text(values.kind) ?? ''] ?? 'Rate';
+	const was = cents(values.amountCentsBefore) ?? hours(values.minutesBefore);
+	const now = cents(values.amountCentsAfter) ?? hours(values.minutesAfter) ?? 'none';
+	return was ? { was: `${name} ${was}`, now } : { fact: `${name} ${now}` };
+}
+
+function contractHours(values: Record<string, unknown>): ActivityValue {
+	const side = (when: 'Before' | 'After') => {
+		const daytime = hours(values[`minutes${when}`]);
+		const isTold = typeof values[`overnightMinutes${when}`] === 'number';
+		const overnight = hours(values[`overnightMinutes${when}`]);
+		return isTold ? [daytime && `${daytime} daytime`, overnight && `${overnight} overnight`].filter(Boolean).join(', ') : daytime;
+	};
+	const was = side('Before');
+	const now = side('After') ?? 'none';
+	return was ? { was, now } : { fact: now };
+}
+
 function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
 	const fact = careCause(action, values, zone) ?? namedFact(action, values, zone);
 	if (fact) return { fact };
+	if (action === 'practice_rate_changed') return rateChange(values);
+	if (action === 'contract_hours_changed') return contractHours(values);
 	if (action === 'on_call_rule_changed') return { was: birthStart(values.before), now: birthStart(values.after) };
+	if (action === 'practice_on_call_changed') {
+		const [was, now] = [values.before, values.after].map((side) => text((side as { changesAt?: unknown } | undefined)?.changesAt));
+		return was && now && was !== now ? { was: `Changes over at ${changeoverWords(was)}`, now: changeoverWords(now) } : undefined;
+	}
 	if (action === 'practice_urgent_calls_changed') {
 		return { was: urgentCall(values.phoneBefore, values.lineBefore), now: urgentCall(values.phoneAfter, values.lineAfter) };
 	}
@@ -568,7 +606,11 @@ The value an entry carries, from the facts the server gave it.
 export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | undefined {
 	const value = factsValue(entry, zone);
 	const values = entry.facts?.values;
-	const notes = [addedTogetherText(values?.visitsAddedTogether), values?.overlapAllowed === true && OVERLAPPED].filter(Boolean);
+	const notes = [
+		addedTogetherText(values?.visitsAddedTogether),
+		values?.overlapAllowed === true && OVERLAPPED,
+		values?.overridden === true && '8-week limit overridden'
+	].filter(Boolean);
 	if (!value || notes.length === 0) return value;
 	const noted = (said: string) => [said, ...notes].join(', ');
 	return 'fact' in value ? { fact: noted(value.fact) } : { was: value.was, now: noted(value.now) };
@@ -605,7 +647,8 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 		}
 		case 'reason': {
 			const voided = text(values.voidReason);
-			const reason = voided ? `Reason: ${voided}` : DISMISSAL_REASONS.find((known) => known.value === values.reason)?.label;
+			const known = values.reason === 'name_and_email_changed' ? 'Name and email changed' : DISMISSAL_REASONS.find((one) => one.value === values.reason)?.label;
+			const reason = voided ? `Reason: ${voided}` : known;
 			return reason ? { fact: reason } : undefined;
 		}
 		case 'decline': {

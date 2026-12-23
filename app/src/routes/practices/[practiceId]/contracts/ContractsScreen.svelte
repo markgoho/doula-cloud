@@ -337,7 +337,7 @@
 		{#if book.readFailure}
 			<ReadFailure message={book.readFailure} onRetry={book.tryAgain} />
 		{:else if isBookEmpty}
-			<EmptyState message={isContractor ? 'No Contract on your Engagements yet.' : 'No Contracts yet. One appears here when you make a Contract on a Client’s care.'} />
+			<EmptyState message={isContractor ? 'No Contract on your Engagements yet.' : 'No Contracts yet. They’ll appear here once you make one for a Client.'} />
 		{:else if book.firstPages && entries.length === 0 && !book.isBusy}
 			<EmptyState
 				message="No Contracts match."

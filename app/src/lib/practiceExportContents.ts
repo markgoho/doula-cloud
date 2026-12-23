@@ -96,7 +96,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Practice',
 		kinds: [
 			{ name: 'Practice details', files: ['practice.csv'] },
-			{ name: 'Rates', files: ['practice_rate.csv'] },
+			{ name: 'Rates', files: ['practice_rate.csv', 'practice_postpartum_hours.csv'] },
 			{ name: 'Payment terms', files: ['practice.csv'] },
 			{ name: 'On-call rule', files: ['practice.csv', 'engagement.csv'] },
 			{ name: 'Website', files: ['practice_website.csv', 'practice_website_event.csv'] },

@@ -186,3 +186,31 @@ func TestClientGetPayment_SetsNoStoreOnTheCredential(t *testing.T) {
 		t.Fatal("no RateLimit-Limit header: the heavy endpoint is not rate limited")
 	}
 }
+
+// TestClientGetPayment_AnInvoiceOnAVoidedContractIsStillShownAndPayable is the
+// portal's half of #4323: what Staff's screens call owed, the Client sees in
+// the total to pay and can pay, with and without a newer Contract.
+func TestClientGetPayment_AnInvoiceOnAVoidedContractIsStillShownAndPayable(t *testing.T) {
+	w := newPayWorld(t, "pay-voided-contract")
+	invoiceID := seedInvoice(t, w.db, w.me.practiceID, w.me.contractID, "", invoiceStatusOpen, 5000, time.Now())
+	if _, err := w.db.Admin.ExecContext(t.Context(),
+		`UPDATE contracts SET status = 'voided', voided_at = now() WHERE id = $1`, w.me.contractID); err != nil {
+		t.Fatalf("void contract: %v", err)
+	}
+
+	for _, newer := range []string{"none", "sent"} {
+		if newer != "none" {
+			seedContractWithStatus(t, w.db, w.me.engagementID, newer)
+		}
+		list := readClientInvoices(t, w.srv, w.session, w.me.engagementID, "")
+		if len(list.Items) != 1 || list.Items[0].ID != invoiceID || list.TotalToPayCents != 5000 || list.TotalToPayCount != 1 {
+			t.Errorf("newer Contract %s: list = %+v, want the one Invoice and 5000 to pay", newer, list)
+		}
+		if status, body := w.get(t, invoiceID); status != http.StatusOK {
+			t.Errorf("newer Contract %s: pay status %d body %s, want 200", newer, status, body)
+		}
+	}
+	if stored := storedPaymentIntentID(t, w.db, invoiceID); !stored.Valid {
+		t.Error("no PaymentIntent was stored on the Invoice")
+	}
+}

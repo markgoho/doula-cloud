@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
-	"doula-cloud/api/internal/practicetimezone"
 	"net/http"
 	"slices"
 	"strconv"
@@ -92,7 +91,7 @@ func effectOf(ctx context.Context, tx *sql.Tx, practiceID string, current practi
 		return Effect{}, err
 	}
 
-	today := string(practicetimezone.DayOf(clock.Now(ctx), current.zone))
+	today := string(current.clock.DayOf(clock.Now(ctx)))
 	onCallAfter := map[string]bool{}
 	for _, e := range after {
 		onCallAfter[e.id] = e.window != nil && e.window.Start <= today && today <= e.window.End

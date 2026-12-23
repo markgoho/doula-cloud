@@ -69,7 +69,8 @@ func TestHandler_ExportsHowCareEndedAndThePracticesTerms(t *testing.T) {
 	}
 	practice := onlyRow(t, "practice.csv", e.csvFile("practice.csv"))
 	if practice.get("payment_terms_net_days") != "15" || practice.get("on_call_start_rule") != "gestational_week" ||
-		practice.get("on_call_start_week") != "37" || practice.get("on_call_grace_days") != "14" {
+		practice.get("on_call_start_week") != "37" || practice.get("on_call_grace_days") != "14" ||
+		practice.get("on_call_changes_at") != "08:00" {
 		t.Fatalf("practice.csv row = %v", practice.cells)
 	}
 }
