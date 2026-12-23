@@ -156,8 +156,8 @@ func (e *env) visit(at string, minutes int) string {
 func (e *env) visitBy(engagementID, staffID, at string, minutes int) string {
 	e.T.Helper()
 	return testdb.Scalar[string](e.T, e.DB.Admin,
-		`INSERT INTO visits (engagement_id, staff_id, scheduled_at, started_at, duration_minutes)
-		 VALUES ($1, $2, $3::timestamptz, $3::timestamptz, NULLIF($4, 0)) RETURNING id`, engagementID, staffID, at+"T15:00:00Z", minutes)
+		`INSERT INTO visits (engagement_id, staff_id, scheduled_at, started_at, duration_minutes, place)
+		 VALUES ($1, $2, $3::timestamptz, $3::timestamptz, NULLIF($4, 0), 'home') RETURNING id`, engagementID, staffID, at+"T15:00:00Z", minutes)
 }
 
 func (e *env) endPregnancy(day string) {
@@ -238,8 +238,8 @@ func TestDraft_FillsALineFromTheRatesFileAndIsReadyToSend(t *testing.T) {
 	if !regexp.MustCompile(`^[A-Z0-9]{1,17}$`).MatchString(v.PatientControlNumber) {
 		t.Fatalf("patient control number %q", v.PatientControlNumber)
 	}
-	if len(v.Warnings) != 3 {
-		t.Fatalf("warnings = %v, want the three unmodeled limits", v.Warnings)
+	if len(v.Warnings) != 2 {
+		t.Fatalf("warnings = %v, want the two unmodeled limits", v.Warnings)
 	}
 	if e.activityCount("claim_drafted") != 1 {
 		t.Fatal("want one claim_drafted entry")
@@ -315,7 +315,7 @@ func TestDraft_ABirthLineNeedsHerAttestationAndOnlyShesCanGiveIt(t *testing.T) {
 	v := e.draft(e.visit(visitDay, 0))
 
 	l := v.Lines[0]
-	if l.ProcedureCode != "T1033" || l.PlaceOfService != "21" || l.DiagnosisCode != diagnosisPrenatal || *l.RateCents != 67500 {
+	if l.ProcedureCode != "T1033" || l.PlaceOfService != "12" || l.DiagnosisCode != diagnosisPrenatal || *l.RateCents != 67500 {
 		t.Fatalf("birth line = %+v", l)
 	}
 	e.wantCodes(v, claim.CodeBirthAttestationNeeded)

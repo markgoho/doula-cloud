@@ -251,7 +251,7 @@ var dataTables = []DataTable{
 	},
 	{
 		Name:       "visits",
-		Kept:       map[string][]string{careRecord: {"notes", "recorded_type"}},
+		Kept:       map[string][]string{careRecord: {"notes", "place", "recorded_type"}},
 		Stays:      followsEngagement,
 		ExportFile: "visit.csv",
 	},

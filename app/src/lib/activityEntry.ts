@@ -21,7 +21,7 @@ import { contractsExportedDetail } from './contractExport.js';
 import { invoicesExportedDetail } from './invoiceExport.js';
 import { DISMISSAL_REASONS } from './consultationRequest.js';
 import { formatActivityClock, formatActivityDay, formatCalendarDayThisYear, formatInstantThisYear } from './dates.js';
-import { engagementStatusText, visitTypeLabel } from './engagementDetail.js';
+import { engagementStatusText, visitPlaceLabel, visitTypeLabel } from './engagementDetail.js';
 import { kindLabel } from './engagementRequest.js';
 import { formatAmount } from './invoice.js';
 import { onCallStartWords, type OnCallStart } from './onCallRule.js';
@@ -61,6 +61,7 @@ const TITLES: Record<string, string> = {
 	visit_notes_edited: 'Visit notes changed',
 	visit_timing_recorded: 'Visit length recorded',
 	visit_type_set: 'Visit type changed',
+	visit_place_set: 'Visit place changed',
 
 	visit_requested: 'Visit requested',
 	visit_request_changed: 'Visit request changed',
@@ -354,6 +355,7 @@ const CHANGES: readonly (readonly [key: string, side: Side])[] = [
 	['kind', (value) => text(value) && kindLabel(value as string)],
 	['dueDate', (value, zone) => text(value) && formatCalendarDayThisYear(value as string, zone)],
 	['visitType', (value) => text(value) && visitTypeLabel(value as string)],
+	['place', (value) => text(value) && visitPlaceLabel(value as string)],
 	['amountCents', (value) => cents(value)],
 	['netDays', (value) => (typeof value === 'number' ? `${value} ${value === 1 ? 'day' : 'days'}` : undefined)],
 	['name', (value) => text(value)],

@@ -31,11 +31,9 @@ type Status string
 type ServiceID string
 
 const (
-	doulaRole               = "doula"
-	serviceBirth  ServiceID = "birth"
-	serviceVisit  ServiceID = "perinatal"
-	placeHome               = "12"
-	placeHospital           = "21"
+	doulaRole              = "doula"
+	serviceBirth ServiceID = "birth"
+	serviceVisit ServiceID = "perinatal"
 
 	diagnosisPrenatal   = "Z32.2"
 	diagnosisPostpartum = "Z32.3"

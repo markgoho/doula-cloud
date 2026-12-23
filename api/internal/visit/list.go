@@ -41,6 +41,8 @@ type Visit struct {
 	// until recorded.
 	StartedAt       *time.Time `json:"startedAt,omitempty"`
 	DurationMinutes *int       `json:"durationMinutes,omitempty"`
+	// Place is where the Visit happened (#3865), nil until recorded.
+	Place *Place `json:"place,omitempty"`
 	// Type is DeriveType's own output (type.go): prenatal, birth or
 	// postpartum. Computed fresh on every read from this row's own times and
 	// the Engagement's pregnancy_ended_on, so correcting that date retypes
@@ -180,7 +182,7 @@ func upcomingVisits(ctx context.Context, tx *sql.Tx, engagementID string, zone *
 
 // visitSelect is the columns and joins every Visit read shares; $2 is now,
 // which offEngagement reads.
-const visitSelect = `SELECT v.id, v.staff_id, s.name, v.created_at, v.scheduled_at, v.scheduled_end_at, v.notes, v.started_at, v.duration_minutes, v.recorded_type, e.pregnancy_ended_on::text,
+const visitSelect = `SELECT v.id, v.staff_id, s.name, v.created_at, v.scheduled_at, v.scheduled_end_at, v.notes, v.started_at, v.duration_minutes, v.recorded_type, v.place, e.pregnancy_ended_on::text,
 		        ` + offEngagementBefore + `$2` + offEngagementAfter + `
 		 FROM visits v
 		 LEFT JOIN staff s ON s.id = v.staff_id
@@ -229,7 +231,7 @@ func queryVisits(ctx context.Context, tx *sql.Tx, query string, args []any, zone
 		var durationMinutes sql.NullInt32
 		var recordedType *Type
 		var pregnancyEndedOn sql.NullString
-		if err := rows.Scan(&v.VisitID, &v.StaffID, &staffName, &v.CreatedAt, &scheduledAt, &v.ScheduledEndAt, &notes, &startedAt, &durationMinutes, &recordedType, &pregnancyEndedOn, &v.IsOffEngagement); err != nil {
+		if err := rows.Scan(&v.VisitID, &v.StaffID, &staffName, &v.CreatedAt, &scheduledAt, &v.ScheduledEndAt, &notes, &startedAt, &durationMinutes, &recordedType, &v.Place, &pregnancyEndedOn, &v.IsOffEngagement); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("visit: scan visit row: %w", err)
 		}
