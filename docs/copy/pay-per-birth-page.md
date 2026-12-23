@@ -10,6 +10,10 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](http
 
 `/pay-per-birth`. It says how the price works, in the words the page uses. It was `/pay-per-client` until 2026-12-23, chosen because a doula might search for "pay per client"; no search data ever showed that. The founder changed it, because a search result shows the address and it repeated the idea #4022 removed. The old address redirects here (`firebase.json`).
 
+## Layout
+
+Drawn as `/pricing` is, with the same receipt (`PriceBill`) beside the opening lines, since 2026-12-23 ([ADR-0072](../adr/0072-a-site-page-is-a-wide-column-and-only-its-prose-is-held-to-the-measure.md)'s amendment of that day).
+
 ## The page's other strings
 
 | Where | Words |

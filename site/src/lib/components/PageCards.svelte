@@ -46,6 +46,11 @@ columns as fit at a card's minimum, so it needs no media query (ADR-0024).
 		max-inline-size: var(--page-measure, var(--measure));
 	}
 
+	/* Two cards fill the row, whatever its width. */
+	ul:has(> li:nth-child(2)):not(:has(> li:nth-child(3))) {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(30 * var(--digit-width))), 1fr));
+	}
+
 	a {
 		display: flex;
 		flex-direction: column;

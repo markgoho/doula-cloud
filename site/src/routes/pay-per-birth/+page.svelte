@@ -11,29 +11,31 @@ page's own: DoulaCloud opens in January 2027, and the one ask until then is
 to put a name down.
 -->
 <script lang="ts">
-	import PageSection from '#lib/components/PageSection.svelte';
+	import EntrySection from '#lib/components/EntrySection.svelte';
+	import PriceBill from '#lib/components/PriceBill.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 	import page from './search.js';
 
 	const version = versionInForce(TERMS, new Date());
 	const price = creditPriceForCopy(version);
+	const nothing = creditPriceForCopy(version, 0);
 	const twoCredits = creditPriceForCopy(version, 2);
 </script>
 
 <SearchPageFrame {page}>
-	<stack-l>
-		<p>
+	{#snippet pitch()}
+		<p class="lead">
 			{PRODUCT_NAME} is software for running a doula practice. {price} for each birth you take on. If you
 			don't take on anyone that month, you won't be charged.
 		</p>
 		<p>{PRODUCT_NAME} opens in January 2027.</p>
-	</stack-l>
+	{/snippet}
+	{#snippet aside()}<PriceBill {price} {nothing} />{/snippet}
 
-	<PageSection heading={`What ${price} buys`}>
+	<EntrySection heading={`What ${price} buys`}>
 		<p>
 			Each birth you take on uses one Credit, and a Credit is {price}. One Credit covers that birth,
 			with the visits before and after it.
@@ -44,9 +46,9 @@ to put a name down.
 			and start on its own is a new Credit too.
 		</p>
 		<p>Sales tax is added where it applies.</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Buying Credits">
+	<EntrySection heading="Buying Credits">
 		<p>
 			Buy Credits whenever you need them, one at a time or a few at once. I won't charge your card
 			unless you buy one.
@@ -54,36 +56,36 @@ to put a name down.
 		<p>
 			Say you take on two births in a month once your first three are used. That's two Credits, {twoCredits}.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="The price is flat">
+	<EntrySection heading="The price is flat">
 		<p>
 			It's {price} a birth whatever you charge. The price isn't a percentage of your fee.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Card payments">
+	<EntrySection heading="Card payments">
 		<p>
 			When a client pays you by card, the card processor charges you
 			<a href="https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral">its fee</a>.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Adding doulas to your practice">
+	<EntrySection heading="Adding doulas to your practice">
 		<p>
 			The price is for each birth, so adding another doula to your practice doesn't change what you pay.
 			Every feature is included.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Your first three births are free">
+	<EntrySection heading="Your first three births are free">
 		<p>
 			Every new practice starts with three Credits. You can set up your practice without a credit
 			card, and I'll only ask for one when you buy your first Credit.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="If you change your mind">
+	<EntrySection heading="If you change your mind">
 		<p>
 			I'll refund any Credit you've bought and haven't used, up to three years after the day you
 			bought it. Just email me, you don't need a reason.
@@ -96,10 +98,9 @@ to put a name down.
 			Credits never expire, and the three years only applies to refunds. Free Credits and Credits
 			you've already used can't be refunded. The whole rule is on <a href="/support">the support page</a>.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<section class="stack-l">
-		<p>Put your name down and I'll write to you when it opens.</p>
-		<WaitlistCard action={WAITLIST_FORM_ACTION} />
-	</section>
+	<WaitlistPanel>
+		<p class="lead">Put your name down and I'll write to you when it opens.</p>
+	</WaitlistPanel>
 </SearchPageFrame>

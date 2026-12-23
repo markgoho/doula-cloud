@@ -7,21 +7,22 @@ The waitlist card is the home page's own, unchanged: DoulaCloud opens in
 January 2027, so the page asks for nothing else.
 -->
 <script lang="ts">
-	import PageSection from '#lib/components/PageSection.svelte';
+	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
+	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
 	import page from './search.js';
 </script>
 
 <SearchPageFrame {page}>
-	<p>
-		Each birth needs someone on call and someone to back that doula up. In DoulaCloud you set who is
-		on call and who is the backup for each birth. Any day nobody is on call shows up on one screen.
-	</p>
-	<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
+	{#snippet pitch()}
+		<p class="lead">
+			Each birth needs someone on call and someone to back that doula up. In DoulaCloud you set who is
+			on call and who is the backup for each birth. Any day nobody is on call shows up on one screen.
+		</p>
+		<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
+	{/snippet}
 
-	<PageSection heading="Seeing who is on call">
+	<EntrySection heading="Seeing who is on call">
 		<p>
 			The On call screen shows each birth in your practice across the days, and who's on call. A
 			birth with no doula on it yet shows there too, with nobody on call.
@@ -34,9 +35,9 @@ January 2027, so the page asks for nothing else.
 			Look at tonight, the next 7 days, or days you pick, and filter to births that need cover or to
 			one doula.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Setting a primary and a backup">
+	<EntrySection heading="Setting a primary and a backup">
 		<p>
 			On a birth, an owner or an admin sets which days each doula is on call. A doula with no days set
 			is on call for the whole on-call window, meaning the days a doula can be reached for that birth.
@@ -50,9 +51,9 @@ January 2027, so the page asks for nothing else.
 			takes the birth. The window ends on the day the pregnancy ended, or on the due date plus the days
 			you allow.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="When a doula can't be reached">
+	<EntrySection heading="When a doula can't be reached">
 		<p>
 			Say one of your doulas is at a wedding four hours away on Saturday night. Record those hours
 			with Add time away. Time away is the stretch of hours inside the window when that doula
@@ -67,9 +68,9 @@ January 2027, so the page asks for nothing else.
 			Owners and admins can record time away for any doula on the birth. If you're a doula, you
 			can record your own.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="When two doulas share clients">
+	<EntrySection heading="When two doulas share clients">
 		<p>
 			Say you and another doula in your practice are both on each birth. You could be on call through
 			March 10, and the other doula from March 11 on.
@@ -90,9 +91,9 @@ January 2027, so the page asks for nothing else.
 			If one night doesn't work for you, record it with Add time away and pick the other doula to
 			cover.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="What's still up to you">
+	<EntrySection heading="What's still up to you">
 		<p>
 			Finding a backup is up to you. DoulaCloud won't pick one, and naming a covering doula sends
 			that doula no email. To bring someone new onto a birth, an owner or an admin presses Add a
@@ -103,10 +104,9 @@ January 2027, so the page asks for nothing else.
 			day when you open the On call screen.
 		</p>
 		<p>This is for births. Postpartum care has no on-call days.</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Get an email when DoulaCloud opens">
+	<WaitlistPanel heading="Get an email when DoulaCloud opens">
 		<p>Put your name down below and I'll write to you when it's open.</p>
-		<WaitlistCard action={WAITLIST_FORM_ACTION} />
-	</PageSection>
+	</WaitlistPanel>
 </SearchPageFrame>

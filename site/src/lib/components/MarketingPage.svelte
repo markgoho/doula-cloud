@@ -1,7 +1,8 @@
 <!--
 @component
-The frame of the two marketing pages, / and /pricing: one `main` and a
-wide column that every section shares a left edge with. The header and the
+The frame of every page that explains or sells DoulaCloud: /, /pricing, and
+the search pages that pass SearchPageFrame a `pitch`. One `main` and a wide
+column that every section shares a left edge with. The header and the
 footer are the layout's.
 
 The first screen is a tinted panel with the pitch beside the receipt
@@ -94,7 +95,7 @@ the measure inside the wide column (ADR-0072).
 
 	.page :global(h1) {
 		/* tokens:ignore -- the pitch's own size, past the display step, for
-		   the two marketing pages alone. */
+		   the marketing pages alone. */
 		font-size: clamp(2.44140625rem, 1.5rem + 3.6cqi, 4rem);
 		font-weight: var(--text-display-weight);
 		line-height: 1.08;
@@ -106,6 +107,10 @@ the measure inside the wide column (ADR-0072).
 	.page :global(.lead) {
 		font-size: var(--text-subheading-size);
 		line-height: var(--text-subheading-leading);
+	}
+
+	:global(:where(.page .prose-list) > li + li) {
+		margin-block-start: var(--space-2);
 	}
 
 	.page :global(p),
