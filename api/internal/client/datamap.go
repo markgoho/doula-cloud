@@ -300,6 +300,12 @@ var dataTables = []DataTable{
 		ExportFile: "claim_line.csv",
 	},
 	{
+		Name:       "claim_paper_filings",
+		Kept:       map[string][]string{billingRecord: {"delay_reason"}},
+		Stays:      followsRow,
+		ExportFile: "claim_paper_filing.csv",
+	},
+	{
 		Name:       "claim_payer_answers",
 		Erased:     []string{"call_reference", "spoke_to"},
 		Kept:       map[string][]string{closedSet: {"answer"}},
@@ -335,7 +341,9 @@ var dataTables = []DataTable{
 		ExportFile: "claim_version.csv",
 	},
 	{
-		Name: "claim_visits", Stays: followsRow, ExportFile: "claim_visit.csv",
+		Name:  "claim_visits",
+		Kept:  map[string][]string{closedSet: {"withdrawal"}},
+		Stays: followsRow, ExportFile: "claim_visit.csv",
 	},
 	noticeTable("contract_notice_outbox"),
 	outboxTable("coverage_gap_outbox", nil),

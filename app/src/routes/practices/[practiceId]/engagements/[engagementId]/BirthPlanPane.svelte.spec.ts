@@ -8,7 +8,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { componentOf } from '#testing/componentOf.js';
 import { planOf, planSetup, type PlanSetup } from '#testing/planSection.js';
-import { loadFailure } from '#testing/sectionPane.js';
+import { expectRefusedOver, expectSavedAnswerTaken, loadFailure } from '#testing/sectionPane.js';
 import BirthPlanPaneComponent from './BirthPlanPane.svelte';
 import type { Properties } from './BirthPlanPane.types.js';
 
@@ -196,19 +196,14 @@ describe('the Birth Plan pane', () => {
 		await page.getByLabelText('Partner').click();
 		await button('Save Birth Plan').click();
 
-		await expect.element(page.getByRole('heading', { name: 'There is a problem' })).toBeVisible();
-		await expect.element(page.getByText('Nothing was saved. Save again to replace the saved answers with yours.')).toBeVisible();
-		await expect.element(page.getByText('Saved now: Loud')).toBeVisible();
-		await expect.element(page.getByText('Saved now: Mother')).toBeVisible();
+		await expectRefusedOver('Loud', 'Mother');
 		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveValue('Harp');
 		await expect.element(page.getByLabelText('Partner')).toBeChecked();
 		await page.getByRole('link', { name: 'Changed since you opened it: Music' }).click();
 		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveFocus();
 		await page.getByRole('link', { name: 'Changed since you opened it: Who' }).click();
 		await expect.element(page.getByLabelText('Partner')).toHaveFocus();
-		await button('Use the saved answer: Music').click();
-		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveValue('Loud');
-		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveFocus();
+		await expectSavedAnswerTaken('Music', 'Loud');
 		await expect.element(page.getByLabelText('Partner')).toBeChecked();
 	});
 

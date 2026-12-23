@@ -31,7 +31,7 @@ type Answer any
 // Answers is a Plan Instance's filled-in values, keyed by field id.
 type Answers map[string]Answer
 
-// InstanceResponse is the body of the POST/GET/PUT Plan Instance
+// InstanceResponse is the body of the POST/GET/PATCH Plan Instance
 // responses: the field snapshot the instance was created against, plus
 // whatever has been filled in so far.
 type InstanceResponse struct {
@@ -463,71 +463,6 @@ func storeAnswers(w http.ResponseWriter, r *http.Request, c staffauth.Call, plan
 		}
 	}
 	return nullTimePtr(acknowledged), true
-}
-
-// PutAnswerRequest is the body of a PUT of one answer: the answer's value,
-// or null (or no key) to clear it.
-type PutAnswerRequest struct {
-	Answer any `json:"answer"`
-}
-
-// PutAnswerHandler (#3032) sets or clears one answer of the Plan Instance
-// for :engagementId + :planType, leaving every other answer as the row
-// holds it. The read-merge-write happens under a row lock, so two Staff
-// members saving different questions at once both land, where
-// a whole-set replacement would let the later write drop
-// the earlier one. The ledger row names the question. Must be mounted
-// behind staffauth.Middleware.
-func PutAnswerHandler() apierr.Endpoint[InstanceResponse] {
-	return instanceHandler(func(w apierr.Reply[InstanceResponse], r *http.Request, c staffauth.Call, planType string) {
-		var req PutAnswerRequest
-		if !apierr.DecodeJSON(w, r, &req) {
-			return
-		}
-		fieldID := r.PathValue("fieldId")
-
-		fields, answers, _, ok := lockInstance(w, r, c, planType)
-		if !ok {
-			return
-		}
-
-		var field Field
-		for _, f := range fields {
-			if f.ID == fieldID {
-				field = f
-			}
-		}
-		if field.ID == "" {
-			apierr.WriteError(w, "unknown field id: "+fieldID, http.StatusBadRequest)
-			return
-		}
-
-		if req.Answer == nil {
-			delete(answers, fieldID)
-		} else {
-			answers[fieldID] = req.Answer
-			if errMsg := validateAnswers(fields, Answers{fieldID: req.Answer}); errMsg != "" {
-				apierr.WriteError(w, errMsg, http.StatusBadRequest)
-				return
-			}
-		}
-
-		answersJSON, err := json.Marshal(answers)
-		if err != nil {
-			// coverage:ignore reason: Answers always marshals cleanly, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		clientAcknowledgedAt, ok := storeAnswers(w, r, c, planType, answersJSON,
-			map[string]string{"planType": planType, "fieldId": field.ID, "question": field.Label})
-		if !ok {
-			// coverage:ignore reason: storeAnswers reports false only on a DB write failure, not exercised by unit tests
-			return
-		}
-
-		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: answers, ClientAcknowledgedAt: clientAcknowledgedAt}
-		writeInstance(w, r, c, http.StatusOK, out)
-	}, false)
 }
 
 // editedAction is the activity action a save of planType records (#2066):

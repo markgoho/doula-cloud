@@ -317,6 +317,14 @@ export const closed: ClaimDraft = {
 
 export const closedByRemoval: ClaimDraft = { ...closed, lines: [line(1, { isRemoved: true })] };
 
+export const stillPaidElsewhere: ClaimDraft = {
+	...draft,
+	lines: [line(1, { paidOnClaimId: 'claim-0' })],
+	problems: [{ code: 'visit_still_paid', text: 'The payer has not accepted the withdrawal of an earlier Claim for this Visit', lineId: 'line-1', overridable: false }]
+};
+
+export const onSuperbill: ClaimDraft = { ...withdrawalRefused, lines: [line(1, { isOnSuperbill: true })] };
+
 export const paidNoPayerToSend: ClaimDraft = {
 	...voidable,
 	removable: { visits: [{ serviceDate: '2027-03-01', payerKind: 'tricare' }], withdrawFirst: true }
@@ -326,6 +334,16 @@ export const sendFailed: ClaimDraft = {
 	...notSent,
 	submission: { status: 'failed', requestedAt: '2027-03-20T16:00:00Z', canSendAgain: true }
 };
+
+const paperReasons = [
+	{ code: '2', label: 'A court case', show: 'The court order or other court papers', days: 30, dateLabel: 'Day the case let you send the Claim', onPaper: true, attach: true },
+	{ code: '3', label: 'The state told you to hold the Claim', show: 'The notice from the state rate setting or policy office', days: 30, dateLabel: "Date of the state's notice", onPaper: true, attach: true },
+	{ code: '7', label: 'Medicare or another insurer decided late', show: "The other insurer's explanation of benefits", days: 30, dateLabel: "Date of the other insurer's decision", onPaper: true, attach: true },
+	{ code: '11A', label: 'A Medicaid plan paid, then took the money back', show: "The plan's notice", days: 60, dateLabel: "Date of the plan's notice", onPaper: true },
+	{ code: '11B', label: 'An audit told you to withdraw a Claim and send a new one', show: 'The audit notice', days: 60, dateLabel: 'Date of the audit notice', onPaper: true, numberLabel: "Payer's number for the withdrawn Claim", number: '2707012345678901' },
+	{ code: '11C', label: 'You withdrew a Claim that had the wrong member ID or NPI', show: 'A record of the day you found it', days: 60, dateLabel: 'Day you found the wrong number', onPaper: true, numberLabel: "Payer's number for the withdrawn Claim" },
+	{ code: '15', label: 'A declared disaster in your county', show: 'A letter with what happened, in order, and the day you could send the Claim', days: 30, dateLabel: 'Day you could send the Claim', onPaper: true, attach: true }
+];
 
 export const lateDraft: ClaimDraft = {
 	...readyDraft,
@@ -339,10 +357,27 @@ export const lateDraft: ClaimDraft = {
 			{ code: '1', label: 'You did not know the Client had Medicaid', show: 'A record of the day you learned of it', days: 30, dateLabel: 'Day you learned of it' },
 			{ code: '4', label: 'Your Medicaid enrollment was approved or changed late', show: 'The approval letter', days: 30, dateLabel: 'Date of the approval letter' },
 			{ code: '8', label: "The Client's eligibility was decided late or backdated", show: 'The eligibility notice', days: 30, dateLabel: 'Date of the eligibility notice' },
-			{ code: '9', label: 'The payer denied or returned this Claim, and you fixed it', show: "The payer's denial or return", days: 60, answeredOn: '2027-06-01' }
+			{ code: '9', label: 'The payer denied or returned this Claim, and you fixed it', show: "The payer's denial or return", days: 60, answeredOn: '2027-06-01' },
+			...paperReasons
 		],
-		unsentReasons: ['A court case', 'The state told you to hold the Claim', 'Medicare or another insurer decided late', 'A declared disaster in your county']
+		paper: {
+			form: 'eMedNY-150003 claim form',
+			orderFrom: 'eMedNY, 1-800-343-9000',
+			cover: 'eMedNY Delay Reason Code Form',
+			coverUrl: 'https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7001_Sub_Claims_Over_90_days_Old.pdf',
+			accountField: 'Field 32',
+			mailTo: [
+				'eMedNY, PO Box 4601, Rensselaer, NY 12144-4601',
+				'Priority or expedited: eMedNY, 327 Columbia Turnpike, Attn: Box 4601, Rensselaer, NY 12144'
+			]
+		}
 	}
+};
+
+export const mailed: ClaimDraft = {
+	...withPayer,
+	submission: { status: 'sent', requestedAt: '2027-06-12T16:00:00Z', requestedByName: longDoula, mailedOn: '2027-06-09', recordedOn: '2027-06-12', delayReason: 'A court case', canSendAgain: false },
+	claimStatus: { ...withPayer.claimStatus, since: 'Jun 9, 2027', reason: 'You mailed this Claim, and the payer has not answered it yet.' }
 };
 
 export const pastTwoYears: ClaimDraft = {
@@ -472,6 +507,13 @@ export const fixture: RouteFixture<RouteParameters> = {
 			}
 		},
 		{
+			name: 'The Claim draft screen, mailed on paper',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(mailed);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
 			name: 'The Claim draft screen, past two years',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(pastTwoYears);
@@ -517,6 +559,20 @@ export const fixture: RouteFixture<RouteParameters> = {
 			name: 'The Claim draft screen, closed',
 			respond: (path) => {
 				if (path.endsWith('/claims/claim-1')) return jsonResponse(closed);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a Visit an earlier Claim is still paid for',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(stillPaidElsewhere);
+				throw new Error(`claim fixture: unmatched fetch path ${path}`);
+			}
+		},
+		{
+			name: 'The Claim draft screen, a refused withdrawal whose Visit is on a Superbill',
+			respond: (path) => {
+				if (path.endsWith('/claims/claim-1')) return jsonResponse(onSuperbill);
 				throw new Error(`claim fixture: unmatched fetch path ${path}`);
 			}
 		},

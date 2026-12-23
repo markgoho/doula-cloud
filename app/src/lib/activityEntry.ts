@@ -116,6 +116,7 @@ const TITLES = {
 	eligibility_override: 'Coverage confirmed by hand',
 	remittance_override: 'Claim sent without payment details',
 	delay_reason_given: 'Late Claim reason given',
+	claim_mailed: 'Claim mailed on paper',
 	claim_not_sent: 'Claim not sent',
 	claim_send_failed: 'Claim failed to send',
 	claim_file_received: 'Payer answered',

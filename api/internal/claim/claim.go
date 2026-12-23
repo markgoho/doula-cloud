@@ -70,6 +70,7 @@ const (
 	MsgNotADraft        = "This Claim has been sent, so its lines cannot be changed"
 	MsgNotNewYorkBirth  = "Only a birth line carries the attestation"
 	MsgNoLines          = "This Claim has no Visits on it, so nothing can be sent"
+	MsgVisitStillPaid   = "The payer has not accepted the withdrawal of an earlier Claim for this Visit"
 	MsgOnlyRenderer     = "Only the Doula who rendered this care can attest to it"
 )
 
@@ -123,6 +124,11 @@ type Line struct {
 	// IsRemoved is true on a sent Claim whose Visit was taken off it and is on
 	// no other Claim.
 	IsRemoved bool `json:"isRemoved,omitzero"`
+	// PaidOnClaimID is an earlier Claim the payer still holds as paid for this
+	// Visit: it refused a withdrawal it had first accepted (#4194).
+	PaidOnClaimID *string `json:"paidOnClaimId,omitempty"`
+	// IsOnSuperbill is true on that earlier Claim where a Superbill has the Visit.
+	IsOnSuperbill bool `json:"isOnSuperbill,omitzero"`
 	// TimelyBy is the last day to send in time and DaysLeft the days from
 	// today to it, both absent where the rates file states no window.
 	TimelyBy *string `json:"timelyBy,omitempty"`

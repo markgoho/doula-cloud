@@ -1045,26 +1045,92 @@
     {
       "id": "N46",
       "group": "ny-time",
-      "rule": "After 90 days a Claim or a correction goes only with a delay reason code the sender chose, and that reason has its own days: 30 for 1, 4 and 8, 60 for 9",
+      "rule": "After 90 days a Claim or a correction goes only with a delay reason code the sender chose, and that reason has its own days: 30 for 1, 2, 3, 4, 7, 8 and 15, 60 for 9 and 11",
       "where": [
         "claim/late.go"
       ],
       "facts": [
         "medicaid-ny.lateClaims"
       ],
-      "pin": "b9e3e19cd98d",
+      "pin": "fad8c826c7d8",
       "code": [
         "claim.MsgDelayReasonNeeded",
         "claim.MsgDelayReasonUnfit",
         "claim.MsgDelayDateNeeded",
         "claim.MsgDelayDateFuture",
+        "claim.MsgDelayOnPaper",
         "claim.errLate"
       ],
       "source": "[GB], [DF], [TG]",
       "quote": "\"HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code.\"; \"It is the provider's responsibility to determine and report the appropriate delay reason code.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "Was wrong until [#3864](https://github.com/markgoho/doula-cloud/issues/3864). 1 is for a first claim only, 9 is \"invalid for adjustments\" and not for a claim denied for lateness. 2, 3, 11 and 15 are not sent, because [DF] (2021) has them on paper; 7 may go electronically with the other payer's decision date, which a Claim here does not hold, so it is not sent either; 5, 6 and 10 do not fit a doula's electronic claim. \"If none of the acceptable delay reasons apply, the claim is not payable.\" Q-EMED-8, Q-EMED-9"
+      "note": "Was wrong until [#3864](https://github.com/markgoho/doula-cloud/issues/3864). 1 is for a first claim only, 9 is \"invalid for adjustments\" and not for a claim denied for lateness. 2, 3, 7, 11 and 15 go on paper (N46a, N46b, N46c); 5, 6 and 10 do not fit a doula's claim. \"If none of the acceptable delay reasons apply, the claim is not payable.\" Q-EMED-9"
+    },
+    {
+      "id": "N46a",
+      "group": "ny-time",
+      "rule": "A professional claim over 90 days old with delay reason 2, 3, 11 or 15 goes on paper, never electronically",
+      "where": [
+        "claim/mailing.go",
+        "claim/late.go"
+      ],
+      "code": [
+        "claim.MsgReasonNotPaper"
+      ],
+      "source": "[ED-23], [ED-3], [ED-11], [ED-15], [DF]",
+      "quote": "\"Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 2 “Litigation”, cannot be electronically submitted and must be on paper claim forms\"; \"Effective 2/15/2018, All claims (except clinic and inpatient) with dates of service over 90 days old, submitted with Delay Reason 3 “Authorization Delay” cannot be electronically submitted\"; \"Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 11 “Other” cannot be electronically submitted\"; \"Effective June 1, 2023, claims with dates of service over 90 days old, submitted with Delay Reason 15 “Natural Disaster”, cannot be electronically submitted\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Read 2026-12-23 for [#4040](https://github.com/markgoho/doula-cloud/issues/4040). [DF] says the same of professional claims: \"delay reason code 11, for professional claims only, are required to be billed on paper.\" 11 D and E do not fit a doula's claim. DoulaCloud sends nothing: it shows what to mail and records who mailed it and when. Q-EMED-8 was answered by these notices, not by a call"
+    },
+    {
+      "id": "N46b",
+      "group": "ny-time",
+      "rule": "A claim on paper uses form 150003 with its own Delay Reason Code Form, one box marked, and goes to PO Box 4601. The Claim's number goes in field 32, and a correction has X in box A with the paid claim's number",
+      "where": [
+        "claim/mailing.go"
+      ],
+      "source": "[GP837], [FOD-7001], [GB], [BG]",
+      "quote": "\"must use the New York State eMedNY-150003\"; \"Attach an eMedNY Delay Reason Code form to each claim form directly behind the claim form and before any supporting documents\"; \"Please select ONLY one\"; \"This field can accommodate up to 20 alphanumeric characters and will be returned on the Remittance Advice.\"; \"If submitting an adjustment (replacement) to a previously paid claim, enter ‘X’ in the ‘A’ box.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "The form comes from the call center, 1-800-343-9000. [GP837]: \"Providers who have a valid ETIN for the submission of electronic claims do not need an additional ETIN for paper submissions.\" The Certification Statement still has to be on file, so a lapsed one holds a mailing too"
+    },
+    {
+      "id": "N46c",
+      "group": "ny-time",
+      "rule": "Delay reason 7 goes on paper with the other payer's explanation of benefits, within 30 days of that payer's decision",
+      "where": [
+        "claim/mailing.go"
+      ],
+      "source": "[ED-7], [GB], [TG]",
+      "quote": "\"Delay reason 7 is not valid when NY Medicaid is the primary payer for a service.\"; \"with paper claims, include an Explanation of Medical Benefits\"; \"If billed on paper supply the primary EOMB.\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "eMedNY takes 7 electronically, from a claim that names the other payer and what it paid. DoulaCloud sends every Claim with Medicaid as the only payer, so 7 on one would be untrue. [BG] p. 9: \"Providers of doula services are not required to bill other insurance or Medicare before Medicaid.\" Decided on [#4040](https://github.com/markgoho/doula-cloud/issues/4040)"
+    },
+    {
+      "id": "N46d",
+      "group": "ny-time",
+      "rule": "A mailed Claim is counted from the day the Practice mailed it, on or after the day the delay ended and within the reason's days",
+      "where": [
+        "claim/mailing.go"
+      ],
+      "code": [
+        "claim.MsgNoMailingToRecord",
+        "claim.MsgMailedOnFuture",
+        "claim.MsgMailedOnEarly"
+      ],
+      "source": "[540.6](a)(4)",
+      "quote": "\"upon its receipt by the department or its fiscal agent\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The regulation counts the day the claim arrives, which nobody here can see. The screen says it must arrive within the days, and the record keeps the day it was mailed",
+      "allowed": {
+        "because": "It only records what the Practice already did, and the screen states the stricter rule. A claim that arrives late is denied by the payer, and the Claim then shows that.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "N47",
@@ -1259,6 +1325,32 @@
       "note": "The words are about a void and about a claim an acknowledgment rejected; neither is about a second void after a rejected one. An acknowledgment that rejects the void, or a remittance that denies it (claim status 4), is read as a refusal. Built by [#4146](https://github.com/markgoho/doula-cloud/issues/4146). Q-EMED-14",
       "allowed": {
         "because": "The payment still stands and no source limits the number of voids. The payer refuses a void it does not want, and that answer is shown and changes nothing. Asked in Q-EMED-14.",
+        "until": "2027-03-31"
+      }
+    },
+    {
+      "id": "N56b",
+      "group": "ny-time",
+      "rule": "A withdrawn Claim's Visits follow the payer's last answer: an acceptance frees them, and a later refusal puts them back. A Visit another Claim or Superbill took in between is not sent or issued until that withdrawal is accepted",
+      "where": [
+        "claim/withdrawal.go",
+        "claim/check.go",
+        "claim/send.go",
+        "claim/submission.go",
+        "superbill/issue.go"
+      ],
+      "code": [
+        "claim.CodeVisitStillPaid",
+        "claim.MsgVisitStillPaid",
+        "claim.errVisitStillPaid"
+      ],
+      "source": "[ST-RCR]",
+      "quote": "\"You may receive additional 277CA acceptances or rejections as the claim is routed to the payer.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The words say more than one answer can come, not what a second one does to a void. While the void stands refused the first payment stands, so billing the same Visit again would be a duplicate. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194)",
+      "allowed": {
+        "because": "It only holds care back: a Visit the payer still counts as paid is not billed a second time, and it is freed as soon as a withdrawal is accepted.",
         "until": "2027-03-31"
       }
     },
@@ -1987,6 +2079,25 @@
       "tag": "quoted",
       "scope": "generic",
       "note": "The list is data, and the row for each of the 13 payers was read"
+    },
+    {
+      "id": "S10a",
+      "group": "sending",
+      "rule": "An acceptance from a clearinghouse (sender AY) is not the payer's answer. One from the payer (PR), or with no sender named, is. A rejection from either is a refusal",
+      "where": [
+        "clearinghouse/stedi.go",
+        "claim/withdrawal.go",
+        "claim/status.go"
+      ],
+      "source": "[ST-277], [ST-RCR]",
+      "quote": "\"The payer or intermediary clearinghouse's business name.\"; \"Note that this initial 277CA only indicates whether Stedi has accepted or rejected the claim submission.\"",
+      "tag": "inferred",
+      "scope": "generic",
+      "note": "The two sender codes, AY for Clearinghouse and PR for Payer, are the reference's own allowed values. Reading a missing sender as the payer is ours. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194)",
+      "allowed": {
+        "because": "The two codes are Stedi's own list. A payer's acknowledgment that names no sender still counts as its answer, as it did before.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "S11",
@@ -3901,10 +4012,11 @@
       ]
     },
     {
-      "because": "Asks for what a person must type about a call, and bounds how long it is",
+      "because": "Asks for what a person must type about a call or a mailing, and bounds how long it is",
       "code": [
         "claim.MsgAnswerNeeded",
         "claim.MsgCallDayNeeded",
+        "claim.MsgMailedOnNeeded",
         "claim.MsgReferenceLong",
         "claim.MsgSpokeToLong",
         "claim.MsgSpokeToNeeded",
@@ -4160,6 +4272,41 @@
       "detail": "February 19, 2026: the 90 days are calendar days, and the code goes in CLM20"
     },
     {
+      "key": "ED-23",
+      "by": "eMedNY",
+      "title": "Claims submitted with Delay Reason 2 or Delay Reason 3",
+      "url": "https://www.emedny.org/listserv/PDN/Private_Duty_Nursing_Attn_Prof_Dental_Prov_Claims_Delay_Reason2_Reason3_12-05-13.pdf",
+      "detail": "December 5, 2013"
+    },
+    {
+      "key": "ED-3",
+      "by": "eMedNY",
+      "title": "Claims Submitted with Delay Reason 3",
+      "url": "https://www.emedny.org/listserv/eMedNYGeneralUpdates/Important_Claims_Submitted_with_Delay_Reason_3_-_2-13-18.pdf",
+      "detail": "February 13, 2018"
+    },
+    {
+      "key": "ED-11",
+      "by": "eMedNY",
+      "title": "Edit 02166, Delay Reason 11 (Other Delay) Invalid",
+      "url": "https://www.emedny.org/listserv/Midwife/Midwife_Edit_02166_-_Delay_Reason_11_Other_Delay_Invalid_will_pend_Prof_and_Dental_paper_claims_04-29-14.pdf",
+      "detail": "April 29, 2014"
+    },
+    {
+      "key": "ED-15",
+      "by": "eMedNY",
+      "title": "Claims delayed due to Natural Disaster",
+      "url": "https://www.emedny.org/Listserv/eMedNYGeneralUpdates/Claims_delayed_due_to_Natural_Disaster_-_5-5-23.pdf",
+      "detail": "May 5, 2023"
+    },
+    {
+      "key": "ED-7",
+      "by": "eMedNY",
+      "title": "Paper Claims and Edit 02162, Delay Reason Code 7 (Third Party Processing Delay) Invalid",
+      "url": "https://www.emedny.org/listserv/eMedNYGeneralUpdates/Paper_Claims_02162_Delay_Code7_Processing_Delay_06-13-13.pdf",
+      "detail": "June 13, 2013"
+    },
+    {
       "key": "FAQ",
       "by": "eMedNY",
       "title": "HIPAA Support FAQs",
@@ -4319,6 +4466,18 @@
       "by": "Stedi",
       "title": "Create a professional claim",
       "url": "https://www.stedi.com/docs/healthcare/api-reference/post-create-professional-claim-json"
+    },
+    {
+      "key": "ST-277",
+      "by": "Stedi",
+      "title": "Get 277CA Report",
+      "url": "https://www.stedi.com/docs/healthcare/api-reference/get-healthcare-reports-277"
+    },
+    {
+      "key": "ST-RCR",
+      "by": "Stedi",
+      "title": "Receive claim responses",
+      "url": "https://www.stedi.com/docs/healthcare/receive-claim-responses"
     },
     {
       "key": "ST-RS",

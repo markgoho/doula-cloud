@@ -26,6 +26,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
 		"naturally idempotent (docs/api-design.md rule 4): attesting a line already attested writes nothing and answers the same 200",
 		true, AttestHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/send", true, SendHandler(o.eligibility))
+	ir.Replayable("POST "+engagementBase+"/{claimId}/mailed", true, RecordMailingHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/correct", true, CorrectHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/void", true, VoidHandler())
 	ir.Replayable("POST "+engagementBase+"/{claimId}/payer-answer", true, RecordPayerAnswerHandler())

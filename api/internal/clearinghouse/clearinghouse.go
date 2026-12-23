@@ -465,6 +465,9 @@ type StatusMessage struct {
 // ClaimAcknowledgment is a payer's acceptance or rejection of a filed claim.
 type ClaimAcknowledgment struct {
 	PatientControlNumber string
+	// FromClearinghouse is true for one a clearinghouse on the way sent about
+	// its own receipt of the claim, before the payer answered.
+	FromClearinghouse bool
 	// PayerClaimNumber is the payer's own number for the claim, needed to
 	// correct or void it.
 	PayerClaimNumber string

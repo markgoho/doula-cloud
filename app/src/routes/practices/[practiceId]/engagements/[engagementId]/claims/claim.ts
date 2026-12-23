@@ -7,6 +7,8 @@ import { formatMoney } from '#lib/money.js';
 import { readRoute, routePath, routeRequest, type RouteParameters } from '#lib/bffRoute.js';
 import type {
 	ClaimListResponse,
+	ClaimLatePaper,
+	ClaimLateReason,
 	ClaimLinePaid,
 	ClaimNamedField,
 	ClaimPayerAnswer,
@@ -23,6 +25,7 @@ import type {
 export type {
 	ClaimCorrection,
 	ClaimLate,
+	ClaimLateReason,
 	ClaimLine,
 	ClaimNextPayer,
 	ClaimProblem,
@@ -112,6 +115,7 @@ const VISITS = 'GET /api/practices/{practiceId}/engagements/{engagementId}/claim
 const DRAFT = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims' as const;
 const DROP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}' as const;
 const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send' as const;
+const MAILED = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/mailed' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
 const PAYER_ANSWER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/payer-answer' as const;
 const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer' as const;
@@ -138,7 +142,7 @@ What a write on a Claim answers: the Claim as it now stands, or the refusal in w
 */
 export type ClaimResult = { claim: ClaimDraft } | { refusal: string };
 
-type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof VOID | typeof NEXT_PAYER | typeof SAVE_LINE | typeof ATTEST | typeof REFILL;
+type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof MAILED | typeof VOID | typeof NEXT_PAYER | typeof SAVE_LINE | typeof ATTEST | typeof REFILL;
 
 async function change<R extends ClaimViewRoute>(route: R, parameters: RouteParameters<R>, init?: RequestInit): Promise<ClaimResult> {
 	const response = await apiFetchWithSession(...routeRequest(route, parameters, init));
@@ -199,6 +203,40 @@ export interface SendStatements {
 
 export async function sendClaim(reference: ClaimReference, statements: SendStatements): Promise<ClaimResult> {
 	return change(SEND, reference, asJson(statements));
+}
+
+/**
+Records a late Claim the Practice mailed to its payer itself. It sends nothing.
+*/
+export async function recordMailing(
+	reference: ClaimReference,
+	mailing: { delayReason: string; delayEndedOn: string; mailedOn: string }
+): Promise<ClaimResult> {
+	return change(MAILED, reference, asJson(mailing));
+}
+
+const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
+
+export function delayDaysWords({ days, dateLabel, answeredOn, onPaper }: ClaimLateReason): string {
+	const from = answeredOn ? formatCalendarDay(answeredOn) : `the ${inSentence(dateLabel ?? '')}`;
+	return `${onPaper ? 'By mail, to arrive' : 'Send'} within ${days} days of ${from}`;
+}
+
+/**
+What goes in the envelope with a late Claim its payer takes only on paper, in the order it is packed.
+*/
+export function mailingRows(patientControlNumber: string, paper: ClaimLatePaper, reason: ClaimLateReason): { label: string; value: string }[] {
+	return [
+		{ label: 'Claim form, on top', value: `${paper.form}, signed` },
+		{ label: 'Order the form from', value: paper.orderFrom },
+		{ label: `${paper.accountField} on the form`, value: patientControlNumber },
+		...(paper.correctsNumber ? [{ label: 'Top right of the form', value: `X in box A, then ${paper.correctsNumber}` }] : []),
+		{ label: 'Cover form, behind it', value: `${paper.cover}, box ${reason.code} only` },
+		...(reason.numberLabel ? [{ label: reason.numberLabel, value: reason.number ?? "On the payer's remittance" }] : []),
+		...(reason.attach ? [{ label: 'Proof, last', value: reason.show }] : []),
+		{ label: 'Must arrive', value: `Within ${reason.days} days of the ${inSentence(reason.dateLabel ?? '')}` },
+		...paper.mailTo.map((address, index) => ({ label: index === 0 ? 'Mail to' : 'Or mail to', value: address }))
+	];
 }
 
 export async function withdrawClaim(reference: ClaimReference, reason: string): Promise<ClaimResult> {

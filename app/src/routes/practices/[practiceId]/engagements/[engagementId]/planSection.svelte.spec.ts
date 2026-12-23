@@ -152,21 +152,29 @@ describe('PlanSection starting a plan', () => {
 	});
 });
 
+// A BFF that refuses the first save over a colleague's `music`, then takes the next.
+function refusesOnce(type: PlanType, theirs: Record<string, string>, sends: unknown[]) {
+	return (changes: unknown) => {
+		sends.push(changes);
+		return sends.length === 1
+			? jsonResponse({ code: 'CONFLICT', message: 'Changed.', conflicts: ['music'], answers: theirs }, 409)
+			: jsonResponse(planOf(type, { answers: theirs }));
+	};
+}
+
 describe('PlanSection saving one answer (#3032)', () => {
 	it.each([
-		['saves it', 'Low', 'Low'],
-		// eslint-disable-next-line unicorn/no-null -- the BFF's wire shape for clearing an answer
-		['clears one saved empty', '', null]
-	])('%s', async (_name, typed, wired) => {
+		['saves it', 'Low', { fieldId: 'lights', answer: 'Low' }],
+		['clears one saved empty', '', { fieldId: 'music', was: 'Quiet' }]
+	])('%s, as one change', async (_name, typed, change) => {
 		const saved = planOf('care_plan', { answers: { music: 'Quiet', lights: 'Low' } });
-		const { section, changed } = await loaded('care_plan', {
-			stored: carePlan,
-			onPutAnswer: () => jsonResponse(saved)
-		});
+		const { section, changed } = await loaded('care_plan', { stored: carePlan, onPatch: () => jsonResponse(saved) });
 
-		await expect(section.saveAnswer(lighting, typed)).resolves.toBe(true);
+		section.openAnswer();
+		section.changeAnswer(change.fieldId, typed);
+		await expect(section.saveAnswer()).resolves.toBe(true);
 
-		expect(sent()).toEqual([['PUT', `${pathOf('care_plan')}/answers/lights`, { answer: wired }]]);
+		expect(sent()).toEqual([['PATCH', pathOf('care_plan'), { changes: [change] }]]);
 		expect(section.instance).toEqual(saved);
 		expect(changed).toHaveBeenCalledWith('planChanged');
 	});
@@ -174,10 +182,12 @@ describe('PlanSection saving one answer (#3032)', () => {
 	it('hands a refusal back to the question it was about, and keeps the plan', async () => {
 		const { section, changed } = await loaded('care_plan', {
 			stored: carePlan,
-			onPutAnswer: () => jsonResponse('answers do not match the plan', 400)
+			onPatch: () => jsonResponse('answers do not match the plan', 400)
 		});
 
-		const refusal = await section.saveAnswer(lighting, 'Low');
+		section.openAnswer();
+		section.changeAnswer(lighting.id, 'Low');
+		const refusal = await section.saveAnswer();
 
 		expect(refusal).toBeInstanceOf(RefusalError);
 		expect(section.error).toBe('');
@@ -185,19 +195,99 @@ describe('PlanSection saving one answer (#3032)', () => {
 		expect(changed).not.toHaveBeenCalled();
 	});
 
-	it('keeps the words of a save that got no answer, until they are dismissed', async () => {
+	it('keeps the words of a save that got no answer, until the question is closed', async () => {
 		const { section } = await loaded('care_plan', {
 			stored: carePlan,
-			onPutAnswer: () => Promise.reject(new TypeError('offline'))
+			onPatch: () => Promise.reject(new TypeError('offline'))
 		});
 
-		await expect(section.saveAnswer(lighting, 'Low')).resolves.toBe(false);
+		section.openAnswer();
+		section.changeAnswer(lighting.id, 'Low');
+		await expect(section.saveAnswer()).resolves.toBe(false);
 		expect(section.error).not.toBe('');
 
-		section.dismissError();
+		section.closeAnswer();
 
 		expect(section.error).toBe('');
 		expect(section.instance).toEqual(carePlan);
+	});
+});
+
+describe('PlanSection a Care Plan answer a colleague changed while it was open (#4214)', () => {
+	const theirs = { music: 'Loud' };
+
+	async function opened() {
+		let stored = carePlan;
+		const sends: unknown[] = [];
+		const set = await loaded('care_plan', {
+			stored: carePlan,
+			onRead: () => jsonResponse(stored),
+			onPatch: refusesOnce('care_plan', theirs, sends)
+		});
+		set.section.openAnswer();
+		set.section.changeAnswer('music', 'Harp');
+		const read = async () => {
+			stored = planOf('care_plan', { answers: theirs });
+			noteWrite(`${base}/a-colleague`);
+			await set.section.load();
+			await settle();
+		};
+		return { ...set, sends, read };
+	}
+
+	it('checks the save against what was opened, not against a read that landed since', async () => {
+		const { section, sends, read } = await opened();
+		await read();
+		expect(section.instance?.answers).toEqual(theirs);
+
+		await section.saveAnswer();
+
+		expect(sends).toEqual([[{ fieldId: 'music', was: 'Quiet', answer: 'Harp' }]]);
+	});
+
+	it('keeps what was typed and names what is saved', async () => {
+		const { section, changed } = await opened();
+
+		await expect(section.saveAnswer()).resolves.toBe(false);
+
+		expect(section.draft).toEqual({ music: 'Harp' });
+		expect(section.error).toBe('');
+		expect(section.instance?.answers).toEqual(theirs);
+		expect(section.conflicts.map(({ field, saved }) => [field.id, saved])).toEqual([['music', 'Loud']]);
+		expect(changed).not.toHaveBeenCalled();
+	});
+
+	it('replaces the saved answer on a second save', async () => {
+		const { section, sends } = await opened();
+		await section.saveAnswer();
+
+		await expect(section.saveAnswer()).resolves.toBe(true);
+
+		expect(sends[1]).toEqual([{ fieldId: 'music', was: 'Loud', answer: 'Harp' }]);
+		expect(section.conflicts).toEqual([]);
+	});
+
+	it('sends no change once the saved answer is taken', async () => {
+		const { section, sends } = await opened();
+		await section.saveAnswer();
+
+		section.useSaved('music');
+		await section.saveAnswer();
+
+		expect(section.draft).toEqual(theirs);
+		expect(sends[1]).toEqual([]);
+	});
+
+	it('drops the refusal and reads the plan again when the question is closed', async () => {
+		const { section } = await opened();
+		await section.saveAnswer();
+		apiFetchWithSession.mockClear();
+
+		section.closeAnswer();
+		await settle();
+
+		expect(section.conflicts).toEqual([]);
+		expect(sent()).toEqual([['GET', pathOf('care_plan'), undefined]]);
 	});
 });
 
@@ -283,12 +373,7 @@ describe('PlanSection a save refused over another answer of the same question (#
 		const sends: unknown[] = [];
 		const set = await loaded('birth_plan', {
 			stored,
-			onPatch: (changes) => {
-				sends.push(changes);
-				return sends.length === 1
-					? jsonResponse({ code: 'CONFLICT', message: 'Changed.', conflicts: ['music'], answers: theirs }, 409)
-					: jsonResponse(planOf('birth_plan', { answers: theirs }));
-			}
+			onPatch: refusesOnce('birth_plan', theirs, sends)
 		});
 		set.section.openForm();
 		set.section.changeAnswer('music', 'Harp');

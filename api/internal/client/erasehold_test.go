@@ -267,6 +267,21 @@ func TestErase_AClaimSentLateAndNeverAcceptedIsHeldSixYearsFromTheDayItWasSent(t
 	e.requireFile(file, &end)
 }
 
+func TestErase_AClaimMailedOnPaperHoldsFromTheDayItWasMailed(t *testing.T) {
+	e := newEraseEnv(t)
+	e.submitClaim("", "not_sent")
+	mustExec(t, e.DB.Admin,
+		`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at)
+		 SELECT practice_id, claim_id, id, '2', '2027-03-01', '2027-03-20', $1, $2 FROM claim_versions WHERE patient_control_number = 'PCN3479'`,
+		e.Staff.ID, serviceDayNoon)
+
+	if !reqtest.Expect[client.EraseEligibility](t, http.MethodGet, e.erasureURL(), http.StatusOK, e.SignedIn).HoldsClaim {
+		t.Error("eligibility does not say a mailed Claim would hold fields")
+	}
+	e.answer("PCN3479", false)
+	e.requireHeldUntil(e.erasureResponse().Held, "2033-03-20")
+}
+
 func TestErase_ARejectedClaimWhoseNextSendTheClearinghouseRefusedKeepsItsDate(t *testing.T) {
 	e := newEraseEnv(t)
 	e.submitClaim("", "accepted")

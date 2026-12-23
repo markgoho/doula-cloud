@@ -255,7 +255,7 @@ func queueVoidAnswer(ctx context.Context, c staffauth.Call, kind staffnotice.Kin
 // so a contractor's reach is checked before the handler runs at all.
 // Must be mounted through idempotency.Router.ExemptGated.
 func PostVoidRequestHandler() apierr.Endpoint[ContractResponse] {
-	return contractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
+	return lockedContractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ct.Status != StatusSigned {
 			apierr.WriteError(w,
 				statusClause(ct.Status)+", so you cannot ask for it to be voided. Only a signed Contract can be voided.",

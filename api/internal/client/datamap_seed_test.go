@@ -153,7 +153,7 @@ var seedStatements = []string{
 	     'zz:claim_lines.service_id', 'zz:claim_lines.procedure_code', '["zz:claim_lines.modifiers"]', 1, 'zz:claim_lines.place_of_service',
 	     'zz:claim_lines.diagnosis_code', {staff}, 'zz:claim_lines.rendering_npi', 'zz:claim_lines.rendering_name', 'zz:claim_lines.region', 'zz:claim_lines.region_place',
 	     '{"m":"zz:claim_lines.limits"}', 100, 100, 100)`,
-	`INSERT INTO claim_visits (practice_id, claim_id, visit_id) VALUES ({practice}, {id15}, {id12})`,
+	`INSERT INTO claim_visits (practice_id, claim_id, visit_id, live, withdrawal) VALUES ({practice}, {id15}, {id12}, false, 'refused')`,
 	`INSERT INTO claim_submissions (practice_id, claim_id, version_id, created_at, requested_by, status, dead_letter_reason, last_error,
 	     clearinghouse_claim_id, clearinghouse_submission_id, outcome, answered_at, problems, delay_reason, delay_ended_on)
 	 VALUES ({practice}, {id15}, {id16}, {time}, {staff}, 'dead_lettered', {dead}, 'zz:claim_submissions.last_error',
@@ -171,6 +171,8 @@ var seedStatements = []string{
 	`INSERT INTO claim_payment_lines (practice_id, payment_id, line_id, control_number, paid_cents, adjustments, remark_codes)
 	 VALUES ({practice}, {id20}, {id17}, 'zz:claim_payment_lines.control_number', 100, '[{"description":"zz:claim_payment_lines.adjustments"}]',
 	     '["zz:claim_payment_lines.remark_codes"]')`,
+	`INSERT INTO claim_paper_filings (practice_id, claim_id, version_id, delay_reason, delay_ended_on, mailed_on, recorded_by, recorded_at)
+	 VALUES ({practice}, {id15}, gen_random_uuid(), 'zz:claim_paper_filings.delay_reason', '2027-05-20', '2027-06-01', {staff}, {time})`,
 	`INSERT INTO claim_payer_answers (practice_id, claim_id, version_id, answer, spoke_to, call_reference, answered_on, recorded_by, recorded_at)
 	 VALUES ({practice}, {id15}, {id16}, 'denied', 'zz:claim_payer_answers.spoke_to', 'zz:claim_payer_answers.call_reference', '2027-01-01', {staff}, {time})`,
 	`INSERT INTO claim_status_checks (practice_id, claim_id, version_id, file_id, checked_by, checked_at, found, category, category_code,

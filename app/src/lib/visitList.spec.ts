@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { RefusalError } from './formErrors.js';
 import { jsonResponse } from './testResponse.js';
 import {
 	ListMovedOn,
@@ -43,9 +44,25 @@ describe('the acts', () => {
 		expect(new Headers(fetcher.mock.calls[1]?.[1]?.headers).get('Idempotency-Key')).toBeTruthy();
 	});
 
-	it.each([404, 409])('says the list moved on for a %i', async (status) => {
-		const fetcher = () => Promise.resolve(jsonResponse({ code: 'X', message: 'That item was already removed' }, status));
+	it.each([
+		[404, 'NOT_FOUND'],
+		[409, 'CONFLICT'],
+		[409, 'FAILED_PRECONDITION']
+	])('says the list moved on for a %i %s', async (status, code) => {
+		const fetcher = () => Promise.resolve(Response.json({ code, message: 'That item was already removed' }, { status }));
 		await expect(removePortalItem(fetcher, 'e1', 'i1')).rejects.toThrow(new ListMovedOn('That item was already removed'));
+	});
+
+	it.each([
+		[404, 'SOMETHING_ELSE'],
+		[409, 'SOMETHING_ELSE'],
+		[409, 'IDEMPOTENCY_KEY_REUSED'],
+		[409, 'IDEMPOTENCY_KEY_IN_FLIGHT']
+	])('does not say the list moved on for a %i %s', async (status, code) => {
+		const fetcher = () => Promise.resolve(Response.json({ code, message: 'That did not go through' }, { status }));
+		const refused = removePortalItem(fetcher, 'e1', 'i1');
+		await expect(refused).rejects.toBeInstanceOf(RefusalError);
+		await expect(refused).rejects.toThrow('That did not go through');
 	});
 
 	it('throws any other refusal, and a refused read, as they are', async () => {

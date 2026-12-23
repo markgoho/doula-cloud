@@ -289,6 +289,14 @@ const MsgInternalError = "internal error"
 // and bypasses DecodeJSON entirely (see its own package for why).
 const MaxRequestBodyBytes = 1 << 20 // 1 MiB
 
+// MaxFormBodyBytes is the largest multipart form a Message takes: one file of
+// MaxFormFileBytes and 64 KiB of form around it. The idempotency layer reads a
+// keyed form before the handler does, so the two must share this limit (#4199).
+const (
+	MaxFormFileBytes = 10 << 20
+	MaxFormBodyBytes = MaxFormFileBytes + 64<<10
+)
+
 // WriteJSON sends status with body v as JSON, the one success-body writer
 // for every handler in api/internal -- the counterpart Write is for a
 // refusal. #842 replaces four packages' own writeJSON (engagementrequest,

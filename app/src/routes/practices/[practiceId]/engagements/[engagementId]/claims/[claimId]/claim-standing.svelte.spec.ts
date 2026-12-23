@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
+import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, fixture, noAnswer, noDecision, noPayerToSend, notAccepted, onSuperbill, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, spokenDenied, spokenReplaced, stillPaidElsewhere, takesNoCheck, voidable, withdrawalRefused, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -282,6 +282,26 @@ describe('A Claim whose Visits another Payer covers now (#4080)', () => {
 			.element(page.getByRole('link', { name: 'Open the new Claim for line 1' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/claims/claim-2');
 		await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+	});
+});
+
+describe('A Visit whose withdrawal the payer took back (#4194)', () => {
+	it('says what stops the draft and links to the earlier Claim', async () => {
+		await setup(stillPaidElsewhere);
+
+		await expect
+			.element(page.getByRole('group', { name: 'What stops line 1' }).getByText('The payer has not accepted the withdrawal of an earlier Claim for this Visit'))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Open the earlier Claim for line 1' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/claims/claim-0');
+	});
+
+	it('says the Visit is on a Superbill, not removed', async () => {
+		await setup(onSuperbill);
+
+		await expect.element(page.getByText('On a Superbill', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Removed from this Claim')).not.toBeInTheDocument();
 	});
 });
 

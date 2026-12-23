@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 65 | 47 | 1 | 17 | 0 | 0 |
+| New York fee-for-service | 70 | 50 | 1 | 19 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
-| Sending, responses and money | 17 | 13 | 0 | 4 | 0 | 0 |
+| Sending, responses and money | 18 | 13 | 0 | 5 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **223** | **151** | **1** | **60** | **11** | **15** |
+| **All** | **229** | **154** | **1** | **63** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 114 of 186.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 117 of 192.
 
 <!-- end -->
 
@@ -82,8 +82,10 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N40a | A doula who has left the Practice is not held to a current statement; the Claim shows that it was not checked | Refusing would stop every correction for care already given, on a paper the Practice cannot renew. The Claim names what was not checked, and a refusal comes back as a denial that can be read. Asked in Q-EMED-11. | 2027-03-31 |
 | N40b | A statement must also cover the date of service of a Claim, a correction or a Claim sent again. A withdrawal and a status check are not held to it | It is the strict reading: it holds back a Claim the edit is described as refusing, says which day is not covered, and never sends one on a guess. Asked in Q-EMED-7. | 2027-03-31 |
 | N42 | A contractor's work is billed through the group like an employee's | The manual takes a "member" with a written agreement and does not ask for employment. Whether a contractor is one is the open question in "A contractor in a group". Asked in Q-DOH-1. | 2027-03-31 |
+| N46d | A mailed Claim is counted from the day the Practice mailed it, on or after the day the delay ended and within the reason's days | It only records what the Practice already did, and the screen states the stricter rule. A claim that arrives late is denied by the payer, and the Claim then shows that. | 2027-03-31 |
 | N51 | What counts as one of the two | Counting an adjustment is the strict reading: it can stop a try the payer would still take, and never sends one it would not. Asked in Q-EMED-5. | 2027-03-31 |
 | N56a | A withdrawal the payer refused leaves the Claim as it was: it can be withdrawn again, naming the last paid version's number, or corrected | The payment still stands and no source limits the number of voids. The payer refuses a void it does not want, and that answer is shown and changes nothing. Asked in Q-EMED-14. | 2027-03-31 |
+| N56b | A withdrawn Claim's Visits follow the payer's last answer: an acceptance frees them, and a later refusal puts them back. A Visit another Claim or Superbill took in between is not sent or issued until that withdrawal is accepted | It only holds care back: a Visit the payer still counts as paid is not billed a second time, and it is freed as soon as a withdrawal is accepted. | 2027-03-31 |
 | M3 | Each plan takes T1032 and T1033 with no modifier | The manual gives these codes for the benefit in both programs. The Practice's contract with the plan has the plan's own, and a line can be corrected. Asked in Q-PLAN. | 2027-03-31 |
 | M4 | Each plan pays for 8 visits and 1 birth, 30 minutes at least | The benefit is the same in both programs by the manual, and the limits are its limits. Asked in Q-PLAN. | 2027-03-31 |
 | M5 | A plan has no filing window on file, so no deadline is shown | Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN. | 2027-03-31 |
@@ -100,6 +102,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | S5a | Where the payer paid zero and no status answer says denied or paid, what it said by phone settles the Claim until it sends an answer. The call moves no deadline | It is asked only after a status check that did not settle it, or of a payer that takes none, and it is shown as spoken. A wrong answer is replaced by the payer's next one, and the payer refuses a send that does not fit. Asked in Q-EMED-15. | 2027-03-31 |
 | S7 | A deposit is matched to its remittance by trace number | An unmatched deposit is shown as unmatched and no money is marked paid by it. Asked in Q-STEDI-2. | 2027-03-31 |
 | S9 | A Claim to a plan is filed as Medicaid coverage | Stedi has six kinds and Medicaid is the only one that describes a Medicaid plan. Asked in Q-STEDI-2. | 2027-03-31 |
+| S10a | An acceptance from a clearinghouse (sender AY) is not the payer's answer. One from the payer (PR), or with no sender named, is. A rejection from either is a refusal | The two codes are Stedi's own list. A payer's acknowledgment that names no sender still counts as its answer, as it did before. | 2027-03-31 |
 | S11 | An acknowledgment in category A3, A4, A6, A7, A8 or E is a refusal, and anything else means the payer has the Claim | A3, A4, A6, A7 and A8 say in X12's words that the claim was not taken. The E group is about a request with no answer about a claim; reading it as refused shows the Claim for a person to look at. Asked in Q-STEDI-2. | 2027-03-31 |
 
 <!-- end -->
@@ -198,7 +201,11 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | # | Rule | Where | Source | Quote | Tag | Scope | Note |
 |---|---|---|---|---|---|---|---|
 | N45 | A Claim goes within 90 days of the date of service | rates.json, payerrates/claimsfacts.go | [BG] | "claims must be submitted within 90 days of the Date of Service unless acceptable circumstances for the delay can be documented." | quoted | data |  |
-| N46 | After 90 days a Claim or a correction goes only with a delay reason code the sender chose, and that reason has its own days: 30 for 1, 4 and 8, 60 for 9 | rates.json, claim/late.go | [GB], [DF], [TG] | "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code."; "It is the provider's responsibility to determine and report the appropriate delay reason code." | quoted | data | Was wrong until [#3864](https://github.com/markgoho/doula-cloud/issues/3864). 1 is for a first claim only, 9 is "invalid for adjustments" and not for a claim denied for lateness. 2, 3, 11 and 15 are not sent, because [DF] (2021) has them on paper; 7 may go electronically with the other payer's decision date, which a Claim here does not hold, so it is not sent either; 5, 6 and 10 do not fit a doula's electronic claim. "If none of the acceptable delay reasons apply, the claim is not payable." Q-EMED-8, Q-EMED-9 |
+| N46 | After 90 days a Claim or a correction goes only with a delay reason code the sender chose, and that reason has its own days: 30 for 1, 2, 3, 4, 7, 8 and 15, 60 for 9 and 11 | rates.json, claim/late.go | [GB], [DF], [TG] | "HIPAA mandates that any claim submitted beyond the timely filing limit must include a numeric delay reason code."; "It is the provider's responsibility to determine and report the appropriate delay reason code." | quoted | data | Was wrong until [#3864](https://github.com/markgoho/doula-cloud/issues/3864). 1 is for a first claim only, 9 is "invalid for adjustments" and not for a claim denied for lateness. 2, 3, 7, 11 and 15 go on paper (N46a, N46b, N46c); 5, 6 and 10 do not fit a doula's claim. "If none of the acceptable delay reasons apply, the claim is not payable." Q-EMED-9 |
+| N46a | A professional claim over 90 days old with delay reason 2, 3, 11 or 15 goes on paper, never electronically | claim/mailing.go, claim/late.go | [ED-23], [ED-3], [ED-11], [ED-15], [DF] | "Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 2 “Litigation”, cannot be electronically submitted and must be on paper claim forms"; "Effective 2/15/2018, All claims (except clinic and inpatient) with dates of service over 90 days old, submitted with Delay Reason 3 “Authorization Delay” cannot be electronically submitted"; "Professional and Dental claims with dates of service over 90 days old, submitted with Delay Reason 11 “Other” cannot be electronically submitted"; "Effective June 1, 2023, claims with dates of service over 90 days old, submitted with Delay Reason 15 “Natural Disaster”, cannot be electronically submitted" | quoted | data | Read 2026-12-23 for [#4040](https://github.com/markgoho/doula-cloud/issues/4040). [DF] says the same of professional claims: "delay reason code 11, for professional claims only, are required to be billed on paper." 11 D and E do not fit a doula's claim. DoulaCloud sends nothing: it shows what to mail and records who mailed it and when. Q-EMED-8 was answered by these notices, not by a call |
+| N46b | A claim on paper uses form 150003 with its own Delay Reason Code Form, one box marked, and goes to PO Box 4601. The Claim's number goes in field 32, and a correction has X in box A with the paid claim's number | claim/mailing.go | [GP837], [FOD-7001], [GB], [BG] | "must use the New York State eMedNY-150003"; "Attach an eMedNY Delay Reason Code form to each claim form directly behind the claim form and before any supporting documents"; "Please select ONLY one"; "This field can accommodate up to 20 alphanumeric characters and will be returned on the Remittance Advice."; "If submitting an adjustment (replacement) to a previously paid claim, enter ‘X’ in the ‘A’ box." | quoted | data | The form comes from the call center, 1-800-343-9000. [GP837]: "Providers who have a valid ETIN for the submission of electronic claims do not need an additional ETIN for paper submissions." The Certification Statement still has to be on file, so a lapsed one holds a mailing too |
+| N46c | Delay reason 7 goes on paper with the other payer's explanation of benefits, within 30 days of that payer's decision | claim/mailing.go | [ED-7], [GB], [TG] | "Delay reason 7 is not valid when NY Medicaid is the primary payer for a service."; "with paper claims, include an Explanation of Medical Benefits"; "If billed on paper supply the primary EOMB." | quoted | data | eMedNY takes 7 electronically, from a claim that names the other payer and what it paid. DoulaCloud sends every Claim with Medicaid as the only payer, so 7 on one would be untrue. [BG] p. 9: "Providers of doula services are not required to bill other insurance or Medicare before Medicaid." Decided on [#4040](https://github.com/markgoho/doula-cloud/issues/4040) |
+| N46d | A mailed Claim is counted from the day the Practice mailed it, on or after the day the delay ended and within the reason's days | claim/mailing.go | [540.6](a)(4) | "upon its receipt by the department or its fiscal agent" | inferred | generic | The regulation counts the day the claim arrives, which nobody here can see. The screen says it must arrive within the days, and the record keeps the day it was mailed |
 | N47 | Nothing is payable after 24 months | rates.json, claim/late.go | [GB] | "All claims must be finally submitted to the fiscal agent and be payable within two years from the date the care, services or supplies were furnished" | quoted | data |  |
 | N48 | A returned claim is corrected within 60 days | rates.json, payerrates/claimsfacts.go | [GB] | "it must be corrected and resubmitted within 60 days of the date of notification to the provider" | quoted | data |  |
 | N49 | The 60 days run from the day of the payment decision | claim/status.go, claim/correct.go | [TG] | "(date of the remittance)" | quoted | data | The guide says it beside the 60 days. [GB] says "the date of notification". A denied Claim sent again as an original keeps the same 60 days |
@@ -210,6 +217,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N55 | A correction or a withdrawal names the last paid version's number | claim/decision.go | [DF] | "Provider-initiated adjustments would use the most recent paid TCN number." | quoted | generic | After a denied adjustment too: "You would adjust the original paid claim TCN number since that is the only paid claim in eMedNY." A number from an acknowledgment is never used. Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863) |
 | N56 | Only a Claim with a payment standing, even one of zero, can be withdrawn with frequency 8 | claim/decision.go | [TG] | "Only previously paid claims can be voided" | quoted | generic | [DF]: "a provider can void any paid claim even if the paid amount is zero". Built by [#3863](https://github.com/markgoho/doula-cloud/issues/3863). The payment still stands when a later correction came back undecided, so that Claim can be withdrawn too ([#4080](https://github.com/markgoho/doula-cloud/issues/4080)) |
 | N56a | A withdrawal the payer refused leaves the Claim as it was: it can be withdrawn again, naming the last paid version's number, or corrected | claim/withdrawal.go, claim/view.go, claim/responses.go | [DF], [ST-RE] | "eMedNY allows providers to void claims for an unlimited amount of time."; "You can review related 277CA claim acknowledgments containing the errors you need to address before resubmitting." | inferred | generic | The words are about a void and about a claim an acknowledgment rejected; neither is about a second void after a rejected one. An acknowledgment that rejects the void, or a remittance that denies it (claim status 4), is read as a refusal. Built by [#4146](https://github.com/markgoho/doula-cloud/issues/4146). Q-EMED-14 |
+| N56b | A withdrawn Claim's Visits follow the payer's last answer: an acceptance frees them, and a later refusal puts them back. A Visit another Claim or Superbill took in between is not sent or issued until that withdrawal is accepted | claim/withdrawal.go, claim/check.go, claim/send.go, claim/submission.go, superbill/issue.go | [ST-RCR] | "You may receive additional 277CA acceptances or rejections as the claim is routed to the payer." | inferred | generic | The words say more than one answer can come, not what a second one does to a void. While the void stands refused the first payment stands, so billing the same Visit again would be a duplicate. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194) |
 | N57 | A Claim refused before the payer decided it goes again as frequency 1, with the same control number | claim/refile.go | [ST-RE] | "Same PCN as original submission", in the row for "Pre-adjudication (all payers)"; "Professional/Dental: 1 (Admit thru Discharge Claim)" for the frequency code | quoted | generic |  |
 | N58 | Records are kept 6 years from the latest of the last date of service, the last day the Claim was sent, and the date of payment | rates.json, client/erasehold.go | [517.3](b)(1); [GPOL] | "for a period of six years from the date the care, services or supplies were furnished or billed, whichever is later"; "for six years following the date of payment" | quoted | data | Read again 2026-12-22 for [#3919](https://github.com/markgoho/doula-cloud/issues/3919), which reverses part of [#3479](https://github.com/markgoho/doula-cloud/issues/3479): a Claim no payer accepted counted from the service alone. The regulation was read in Cornell's copy; the state's page refused an automated request. 517.3(c): notice of an audit "shall toll the six-year period", so no timer erases. What counts as billed is in [Our own choices](#our-own-choices) |
 | N59 | The Client is never billed the difference | payments/medicaid_block.go | [PM] §13.2.3 | "Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered." | quoted | generic | 42 CFR 447.15 says it for every state |
@@ -279,6 +287,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | S8 | Claim status is asked for in a window of 30 days | claim/checkstatus.go | [ST-ST] | "Keep the date range to 30 days or less." | quoted | generic | HIP takes no status check at all, so none is offered: [#3868](https://github.com/markgoho/doula-cloud/issues/3868) |
 | S9 | A Claim to a plan is filed as Medicaid coverage | claim/submission.go | [ST-CL] | "Pick the type that best matches the plan and payer." | inferred | generic | `MEDICAID` is defined only as "Medicaid". That it is right for a plan run by a commercial carrier is our reading. Q-STEDI-2 |
 | S10 | Status answers and remittances come under the claims id | payerenrollment/payerenrollment.go | [ST-PAY] | each payer has one id, with eligibility, claim status, claims and payment listed under it | quoted | generic | The list is data, and the row for each of the 13 payers was read |
+| S10a | An acceptance from a clearinghouse (sender AY) is not the payer's answer. One from the payer (PR), or with no sender named, is. A rejection from either is a refusal | clearinghouse/stedi.go, claim/withdrawal.go, claim/status.go | [ST-277], [ST-RCR] | "The payer or intermediary clearinghouse's business name."; "Note that this initial 277CA only indicates whether Stedi has accepted or rejected the claim submission." | inferred | generic | The two sender codes, AY for Clearinghouse and PR for Payer, are the reference's own allowed values. Reading a missing sender as the payer is ours. Built by [#4194](https://github.com/markgoho/doula-cloud/issues/4194) |
 | S11 | An acknowledgment in category A3, A4, A6, A7, A8 or E is a refusal, and anything else means the payer has the Claim | clearinghouse/clearinghouse.go | [CSC], [ST-RS] | "The claim/encounter has been rejected and has not been entered into the adjudication system."; "The claim/encounter can not be found in the adjudication system."; "Response not possible - error on submitted request data" | inferred | generic | The words are for A3, A4 and E0. A6, A7 and A8 are each "Rejected for" a reason. Every other E category is a request that got no answer about the claim, and that they are all a refusal is our reading. Q-STEDI-2 |
 | S12 | A response finds its Claim by the patient control number | claim/responses.go | [ST-RE] | "The payer returns this value in related transactions, such as the 277CA claim acknowledgment and 835 Electronic Remittance Advice (ERA), so you can correlate responses with the original claim." | quoted | generic |  |
 | S13 | A payment finds its line by the line's control number | claim/responses.go | [ST-CL] | "We strongly recommend it so you can match the 277CA and 835 ERA to the right line." | quoted | generic |  |
@@ -491,14 +500,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 15 | 37 | 13 |
+| New York fee-for-service | 17 | 40 | 13 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 4 | 0 |
-| Sending, responses and money | 16 | 1 | 0 |
+| Sending, responses and money | 17 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **78** | **132** | **13** |
+| **All** | **81** | **135** | **13** |
 
 <!-- end -->
 
@@ -570,7 +579,7 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-EMED-5** (N51): "Does an adjustment to a paid claim count toward the two resubmissions?"
 - **Q-EMED-6** (S5): "In an 835 with a paid amount of zero, what tells a denied claim from one that was approved and paid at zero? Does a 276/277 status answer give F2 for the first and F1 for the second, or can it give F0 or F4 for either?"
 - **Q-EMED-7** (N40b): "A doula's ETIN certification lapsed for two weeks and was then renewed. Is a claim paid for a visit during those two weeks, if it is sent after the renewal?"
-- **Q-EMED-8** (N46): "Your 2021 FAQ says delay reason codes 2, 3, 11 and 15 must be billed on paper for professional claims. Is that still so, or can they go on an 837P now?"
+- **Q-EMED-8** (N46a): "Your 2021 FAQ says delay reason codes 2, 3, 11 and 15 must be billed on paper for professional claims. Is that still so, or can they go on an 837P now?" **Answered on 2026-12-23 by eMedNY's own published notices, not by a call or a message: nobody was asked.** All four stay on paper for a professional claim. eMedNY said so of 2 and 3 on December 5, 2013, of 3 again on February 13, 2018, of 11 on April 29, 2014 and of 15 on May 5, 2023: each notice says "cannot be electronically submitted". The rows are N46a and its sources.
 - **Q-EMED-9** (N46): "A claim was denied and more than 60 days have passed. Can it still go again with delay reason 4 or 8 if that reason's own 30 days have not ended?"
 - **Q-EMED-10** (N35a): "A doula was enrolled and affiliated with our group on the date of service and has since left it. Is the group's claim, adjustment or resubmission for that visit still paid, and must the affiliation stay on file in eMedNY for that?"
 - **Q-EMED-11** (N40a): "A doula who left our group has not renewed the ETIN certification. Does that stop the group's claim, adjustment or void for care the doula gave while a member, when the group's own certification is current?"
@@ -690,6 +699,11 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **TG**: eMedNY, [Guide to Timely Billing](https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf), 2018
 - **DF**: eMedNY, [FAQs on Delayed Claim Submission](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf), file dated January 6, 2021
 - **FOD-7001**: eMedNY, [Submitting Claims over 90 Days from Date of Service](https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7001_Sub_Claims_Over_90_days_Old.pdf), February 19, 2026: the 90 days are calendar days, and the code goes in CLM20
+- **ED-23**: eMedNY, [Claims submitted with Delay Reason 2 or Delay Reason 3](https://www.emedny.org/listserv/PDN/Private_Duty_Nursing_Attn_Prof_Dental_Prov_Claims_Delay_Reason2_Reason3_12-05-13.pdf), December 5, 2013
+- **ED-3**: eMedNY, [Claims Submitted with Delay Reason 3](https://www.emedny.org/listserv/eMedNYGeneralUpdates/Important_Claims_Submitted_with_Delay_Reason_3_-_2-13-18.pdf), February 13, 2018
+- **ED-11**: eMedNY, [Edit 02166, Delay Reason 11 (Other Delay) Invalid](https://www.emedny.org/listserv/Midwife/Midwife_Edit_02166_-_Delay_Reason_11_Other_Delay_Invalid_will_pend_Prof_and_Dental_paper_claims_04-29-14.pdf), April 29, 2014
+- **ED-15**: eMedNY, [Claims delayed due to Natural Disaster](https://www.emedny.org/Listserv/eMedNYGeneralUpdates/Claims_delayed_due_to_Natural_Disaster_-_5-5-23.pdf), May 5, 2023
+- **ED-7**: eMedNY, [Paper Claims and Edit 02162, Delay Reason Code 7 (Third Party Processing Delay) Invalid](https://www.emedny.org/listserv/eMedNYGeneralUpdates/Paper_Claims_02162_Delay_Code7_Processing_Delay_06-13-13.pdf), June 13, 2013
 - **FAQ**: eMedNY, [HIPAA Support FAQs](https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*), GB01 and "Retros 835", updated June 1, 2026
 - **ETIN**: eMedNY, [ETIN](https://www.emedny.org/info/etin/)
 - **TPG**: eMedNY, [Trading Partner Information Companion Guide](https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf), version 3.1.2, July 7, 2026
@@ -715,6 +729,8 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **ST-ST**: Stedi, [Check claim status](https://www.stedi.com/docs/healthcare/check-claim-status)
 - **ST-CL**: Stedi, [Submit professional claims](https://www.stedi.com/docs/healthcare/submit-professional-claims)
 - **ST-CR**: Stedi, [Create a professional claim](https://www.stedi.com/docs/healthcare/api-reference/post-create-professional-claim-json)
+- **ST-277**: Stedi, [Get 277CA Report](https://www.stedi.com/docs/healthcare/api-reference/get-healthcare-reports-277)
+- **ST-RCR**: Stedi, [Receive claim responses](https://www.stedi.com/docs/healthcare/receive-claim-responses)
 - **ST-RS**: Stedi, [Claim responses](https://www.stedi.com/docs/healthcare/claim-responses-overview)
 - **ST-STC**: Stedi, [Service type codes](https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes)
 - **SO**: New York State Department of Health, [Statewide Standing Order](https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm), June 10, 2026
@@ -740,6 +756,11 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [TG]: https://www.emedny.org/ProviderManuals/AllProviders/Guide_to_Timely_Billing.pdf
 [DF]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/FAQs_on_delayed_claims.pdf
 [FOD-7001]: https://www.emedny.org/HIPAA/QuickRefDocs/FOD-7001_Sub_Claims_Over_90_days_Old.pdf
+[ED-23]: https://www.emedny.org/listserv/PDN/Private_Duty_Nursing_Attn_Prof_Dental_Prov_Claims_Delay_Reason2_Reason3_12-05-13.pdf
+[ED-3]: https://www.emedny.org/listserv/eMedNYGeneralUpdates/Important_Claims_Submitted_with_Delay_Reason_3_-_2-13-18.pdf
+[ED-11]: https://www.emedny.org/listserv/Midwife/Midwife_Edit_02166_-_Delay_Reason_11_Other_Delay_Invalid_will_pend_Prof_and_Dental_paper_claims_04-29-14.pdf
+[ED-15]: https://www.emedny.org/Listserv/eMedNYGeneralUpdates/Claims_delayed_due_to_Natural_Disaster_-_5-5-23.pdf
+[ED-7]: https://www.emedny.org/listserv/eMedNYGeneralUpdates/Paper_Claims_02162_Delay_Code7_Processing_Delay_06-13-13.pdf
 [FAQ]: https://www.emedny.org/HIPAA/5010/FAQs/FAQs.aspx?cat=*
 [ETIN]: https://www.emedny.org/info/etin/
 [TPG]: https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf
@@ -765,6 +786,8 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [ST-ST]: https://www.stedi.com/docs/healthcare/check-claim-status
 [ST-CL]: https://www.stedi.com/docs/healthcare/submit-professional-claims
 [ST-CR]: https://www.stedi.com/docs/healthcare/api-reference/post-create-professional-claim-json
+[ST-277]: https://www.stedi.com/docs/healthcare/api-reference/get-healthcare-reports-277
+[ST-RCR]: https://www.stedi.com/docs/healthcare/receive-claim-responses
 [ST-RS]: https://www.stedi.com/docs/healthcare/claim-responses-overview
 [ST-STC]: https://www.stedi.com/docs/healthcare/eligibility-stc-procedure-codes
 [SO]: https://www.health.ny.gov/health_care/medicaid/program/doula/doula_standing_order.htm

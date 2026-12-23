@@ -118,6 +118,10 @@ func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 			refuse(w, view.ClaimStatus.Reason)
 			return
 		}
+		if view.FrequencyCode != FrequencyVoid && slices.ContainsFunc(view.Lines, func(l Line) bool { return l.PaidOnClaimID != nil }) {
+			refuse(w, MsgVisitStillPaid)
+			return
+		}
 		if !statementHolds(ctx, w, c, view, view.FrequencyCode != FrequencyVoid) || !visitsOver(ctx, w, c, view) {
 			return
 		}

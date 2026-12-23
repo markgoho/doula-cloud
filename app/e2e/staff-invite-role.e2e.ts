@@ -1,6 +1,7 @@
 import { readJson } from '#lib/readJson.js';
 import { expect, test } from '@playwright/test';
 import { API_URL } from './ports';
+import { bffUrl } from './bffUrl';
 import { enterPractice, signIn } from './auth';
 import { readStaffInviteToken } from './stack';
 import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
@@ -72,17 +73,25 @@ test('A Doula invited via the Staff invite route is refused an Owner-only action
 	await expect(page.locator('h1')).toHaveText('Overview');
 	await expect(joined).toHaveCount(0);
 
-	// Still signed in as the Doula: the same Owner-only screen that just
-	// worked for Jamie refuses Robin outright -- the role rule PR-B2 names
-	// in employed-doula.md's permission boundary. Since #1028 that refusal
+	// Still signed in as the Doula: the Owner-only screen that just worked
+	// for Jamie tells Robin who can (#4167), and the route itself refuses
+	// Robin's session -- the role rule PR-B2 names in employed-doula.md's
+	// permission boundary. Since #1028 that refusal
 	// comes from the route's own staffauth.OwnerOnly declaration at the
 	// mount rather than a RequireOwner call inside InviteHandler, and
 	// requireAnyRole names the seat from that declaration (#1031), so the
 	// sentence is the one RequireOwner wrote before the move.
 	await page.goto(`/practices/${practiceId}/invite`);
-	await page.getByLabel('Email address').fill(uniqueEmail('someone-else'));
-	await page.getByRole('checkbox', { name: 'Doula' }).check();
-	await page.getByRole('radio', { name: 'Employee' }).check();
-	await page.getByRole('button', { name: 'Send invite' }).click();
-	await expect(page.getByText('You need to be an owner of this Practice to do that.')).toBeVisible();
+	await expect(page.getByText('Only a Practice owner can invite a Staff member.')).toBeVisible();
+	await expect(page.getByLabel('Email address')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Send invite' })).toHaveCount(0);
+
+	const cookies = await context.cookies();
+	const session = cookies.find((cookie) => cookie.name === '__session')?.value;
+	const refused = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId }), {
+		headers: { Cookie: `__session=${session}`, 'Idempotency-Key': crypto.randomUUID() },
+		data: { email: uniqueEmail('someone-else'), roles: ['doula'], employmentType: 'employee' }
+	});
+	expect(refused.status()).toBe(403);
+	expect(await refused.text()).toContain('You need to be an owner of this Practice to do that.');
 });

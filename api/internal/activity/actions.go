@@ -740,8 +740,12 @@ const (
 	// Payer's filing window (#3864), and the day that delay ended.
 	ActionRemittanceOverride EngagementAction = "remittance_override"
 	ActionDelayReasonGiven   EngagementAction = "delay_reason_given"
-	ActionClaimNotSent       EngagementAction = "claim_not_sent"
-	ActionClaimSendFailed    EngagementAction = "claim_send_failed"
+	// ActionClaimMailed records a person writing down that a Claim was mailed to
+	// its payer on paper (#4040): the day, the reason it was late and the day
+	// that delay ended, sealed under the Client's key. DoulaCloud sent nothing.
+	ActionClaimMailed     EngagementAction = "claim_mailed"
+	ActionClaimNotSent    EngagementAction = "claim_not_sent"
+	ActionClaimSendFailed EngagementAction = "claim_send_failed"
 	// ActionClaimFileReceived records a file the payer returned for a Claim
 	// (#3475), matched by its patient control number: DoulaCloud is the actor.
 	// ActionClaimStatusChecked records a Staff member asking the payer where

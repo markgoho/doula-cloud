@@ -170,7 +170,7 @@ func loadReturned(ctx context.Context, tx *sql.Tx, practiceID, versionID string)
 	}
 	var messages []byte
 	err = tx.QueryRowContext(ctx,
-		`SELECT accepted, messages FROM claim_acknowledgments WHERE version_id = $1 ORDER BY received_at DESC, id DESC LIMIT 1`, versionID,
+		`SELECT a.accepted, a.messages FROM claim_acknowledgments a WHERE a.version_id = $1 AND `+payersAnswer+` ORDER BY a.received_at DESC, a.id DESC LIMIT 1`, versionID,
 	).Scan(&r.ackAccepted, &messages)
 	switch {
 	case err == nil:
@@ -447,6 +447,9 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		st.Since = prettyDate(string(practicetimezone.DayOf(*since, in.zone)))
 	}
 	st.Reason = "The payer has the Claim and has not paid it yet."
+	if sub.MailedOn != "" {
+		st.Since, st.Reason = prettyDate(sub.MailedOn), "You mailed this Claim, and the payer has not answered it yet."
+	}
 	if asked {
 		st.Reason = last.words(in.zone)
 	}

@@ -46,6 +46,10 @@ func ClientContractGlance(ctx context.Context, tx *sql.Tx, engagementID string) 
 // recordFirstOpen stamps contractID with the Client's first open and records
 // it as her act. A repeat or a race changes and records nothing.
 func recordFirstOpen(ctx context.Context, tx *sql.Tx, engagementID, contractID string) error {
+	if err := holdOwnRecord(ctx, tx); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
 	res, err := tx.ExecContext(ctx,
 		`UPDATE contracts SET opened_at = $1 WHERE id = $2 AND opened_at IS NULL`,
 		clock.Now(ctx).Truncate(time.Microsecond), contractID)

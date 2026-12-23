@@ -11,7 +11,7 @@
 
 import { dayParts } from './dayParts.js';
 import { nonEmptyOf, type NonEmpty } from './nonEmpty.js';
-import type { VisitrequestRequest, VisitrequestTimeOfDay } from './bff.generated.js';
+import type { ApierrCode, VisitrequestRequest, VisitrequestTimeOfDay } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import { refusalError } from './formErrors.js';
@@ -67,14 +67,14 @@ export async function loadVisitRequest(fetcher: Fetcher, engagementId: string): 
 	return { ...state, askableDays };
 }
 
+const REQUEST_MOVED_ON = new Set<string | undefined>(['VISIT_REQUEST_NOT_WAITING', 'CONFLICT', 'FAILED_PRECONDITION'] satisfies ApierrCode[]);
+
 async function send(fetcher: Fetcher, method: 'POST' | 'PUT' | 'DELETE', engagementId: string, input?: VisitRequestInput): Promise<Response> {
 	const response = await sendKeyed(fetcher, routeRequest(SEND[method], { engagementId }), input);
-	if (response.status === 409) {
-		const refusal = await refusalError(response);
-		throw new RequestMovedOn(refusal.message);
-	}
-	if (!response.ok) throw await refusalError(response);
-	return response;
+	if (response.ok) return response;
+	const refusal = await refusalError(response);
+	if (REQUEST_MOVED_ON.has(refusal.code)) throw new RequestMovedOn(refusal.message);
+	throw refusal;
 }
 
 export async function askForVisit(fetcher: Fetcher, engagementId: string, input: VisitRequestInput): Promise<VisitRequest> {

@@ -8,7 +8,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 import { componentOf } from '#testing/componentOf.js';
 import { planOf, planSetup, type PlanSetup } from '#testing/planSection.js';
-import { loadFailure } from '#testing/sectionPane.js';
+import { expectRefusedOver, expectSavedAnswerTaken, loadFailure } from '#testing/sectionPane.js';
 import { settle } from '#testing/sectionCalls.js';
 import CarePlanPaneComponent from './CarePlanPane.svelte';
 import type { Properties } from './CarePlanPane.types.js';
@@ -64,10 +64,10 @@ describe('the Care Plan pane', () => {
 	it('saves one answer on its own, puts it back, and says Saved. under it with focus', async () => {
 		await setup({
 			stored: planOf('care_plan', { lastEdited: { at: '2026-10-24T15:00:00Z', by: 'Priya Raman' } }),
-			onPutAnswer: (_fieldId, answer) =>
+			onPatch: ([change]) =>
 				jsonResponse(
 					planOf('care_plan', {
-						answers: { music: 'Quiet', lights: answer },
+						answers: { music: 'Quiet', lights: change?.answer as string },
 						lastEdited: { at: '2026-12-01T15:00:00Z', by: 'Renata Alvarez' }
 					})
 				)
@@ -106,7 +106,7 @@ describe('the Care Plan pane', () => {
 	});
 
 	it('keeps an answer open beside the refusal when its save is refused, and drops it on Cancel', async () => {
-		await setup({ stored: carePlan, onPutAnswer: () => jsonResponse('answers do not match the plan', 400) });
+		await setup({ stored: carePlan, onPatch: () => jsonResponse('answers do not match the plan', 400) });
 
 		await button('Change: Music').click();
 		await page.getByLabelText('Music').fill('Loud');
@@ -116,6 +116,41 @@ describe('the Care Plan pane', () => {
 		await expect.element(page.getByLabelText('Music')).toHaveValue('Loud');
 		await button('Cancel').click();
 		expect(page.getByText('answers do not match the plan').elements()).toHaveLength(0);
+	});
+
+	it('keeps what was typed where a colleague answered meanwhile, and offers the saved answer (#4214)', async () => {
+		await setup({
+			stored: carePlan,
+			onPatch: () =>
+				jsonResponse({ code: 'CONFLICT', message: 'Changed.', conflicts: ['music'], answers: { music: 'Loud' } }, 409)
+		});
+
+		await button('Change: Music').click();
+		await page.getByLabelText('Music').fill('Harp');
+		await button('Save').click();
+
+		await expectRefusedOver('Loud');
+		await expect.element(page.getByRole('link', { name: 'Changed since you opened it: Music' })).toBeVisible();
+		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveValue('Harp');
+
+
+		await expectSavedAnswerTaken('Music', 'Loud');
+	});
+
+	it('keeps the question open while its save is out, so a refusal has somewhere to land (#4214)', async () => {
+		const answered = Promise.withResolvers<Response>();
+		await setup({ stored: carePlan, onPatch: () => answered.promise });
+
+		await button('Change: Music').click();
+		await page.getByLabelText('Music').fill('Harp');
+		await button('Save').click();
+		await page.getByRole('button', { name: 'Add' }).click();
+		answered.resolve(
+			jsonResponse({ code: 'CONFLICT', message: 'Changed.', conflicts: ['music'], answers: {} }, 409)
+		);
+
+		await expect.element(page.getByText('Saved now: Not answered yet')).toBeVisible();
+		await expect.element(page.getByLabelText('Music', { exact: true })).toHaveValue('Harp');
 	});
 
 	it('keeps what is being typed when a newer plan lands behind it', async () => {

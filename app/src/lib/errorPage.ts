@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { parseRefusal } from './formErrors.js';
+import { parseRefusal, type RefusalError } from './formErrors.js';
 
 /**
  * Which of the GOV.UK-aligned error states `templates/ErrorPage.svelte`
@@ -77,6 +77,14 @@ export function errorKindForStatus(status: number, code?: string): ErrorKind {
 			return 'problem';
 		}
 	}
+}
+
+/**
+ * Whether the BFF refused a reader for their role, and not for a locked
+ * Practice or a second factor, which are 403s too.
+ */
+export function isRoleRefusal({ status, code }: RefusalError): boolean {
+	return status === 403 && errorKindForStatus(status, code) === 'refused';
 }
 
 /**

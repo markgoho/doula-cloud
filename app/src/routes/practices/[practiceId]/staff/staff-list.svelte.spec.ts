@@ -219,6 +219,12 @@ describe('staff screen', () => {
 		expect(testPage.getByRole('table').elements()).toHaveLength(0);
 	});
 
+	it('says a locked Practice is locked, and does not blame the role', async () => {
+		await setup({ listOk: false, listResponse: jsonResponse({ code: 'PRACTICE_PENDING_DELETION', message: 'Locked' }, 403) });
+
+		await expect.element(testPage.getByRole('heading', { name: 'This Practice is locked' })).toBeVisible();
+	});
+
 	it('draws the problem page when the roster read fails on our side', async () => {
 		await setup({ listOk: false, listResponse: new Response('', { status: 500 }) });
 
