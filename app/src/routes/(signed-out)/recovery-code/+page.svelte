@@ -10,7 +10,7 @@
 	 * than inside one.
 	 *
 	 * Two kinds of code arrive here and the screen does not ask which: one
-	 * an Owner vouched for and read out over the phone, and one a sole
+	 * an Owner or Admin vouched for and read out over the phone, and one a sole
 	 * Owner wrote down herself. The endpoint tries both.
 	 *
 	 * #168's rule is enforced server-side and the job here is not to undo
@@ -83,7 +83,7 @@
 			text="If you have lost the phone or the app holding your authenticator codes, a recovery code gets you back in."
 		/>
 		<Text
-			text="Use a code you wrote down when you set up your account, or one an owner of your Practice has read out to you."
+			text="Use a code you wrote down when you set up your account, or one an owner or admin of your Practice has read out to you."
 			tone="variant"
 		/>
 	</stack-l>

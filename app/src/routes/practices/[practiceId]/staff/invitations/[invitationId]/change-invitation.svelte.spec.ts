@@ -8,7 +8,7 @@ import '#lib/styles/app.css';
 import Page from './+page.svelte';
 import { toPageState, type RouteVariant } from '../../../../../routeFixture.js';
 import { roster } from '../../page.fixture.js';
-import { asAdmin, fixture, invitation } from './page.fixture.js';
+import { asAdmin, asAdminOnAnOwners, fixture, invitation, ownersInvitation } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -105,10 +105,32 @@ describe('changing a pending invitation', () => {
 		expect(testPage.getByRole('button', { name: 'Save' }).elements()).toHaveLength(0);
 	});
 
-	it('tells an Admin who can change it, and reads nothing', async () => {
+	it('lets an Admin change it, with every role but Owner to give', async () => {
 		await setup({ variant: asAdmin });
+		const landing = captureLanding(goto);
 
-		await expect.element(testPage.getByText('Only a Practice owner can change an invitation.', { exact: false })).toBeVisible();
+		await testPage.getByRole('checkbox', { name: 'Admin' }).click();
+		expect(testPage.getByRole('checkbox', { name: 'Owner' }).elements()).toHaveLength(0);
+		await testPage.getByRole('button', { name: 'Save' }).click();
+
+		await vi.waitFor(() => expect(landing.href).toBe('/practices/practice-1/staff'));
+		expect(saved()?.body).toEqual({ roles: ['admin', 'doula'], employmentType: 'contractor' });
+	});
+
+	it("tells an Admin who can change an Owner's invitation, and offers no form", async () => {
+		await setup({ variant: asAdminOnAnOwners, invitations: [ownersInvitation] });
+
+		await expect
+			.element(testPage.getByText("Only a Practice owner can change an owner's invitation. Ask an owner of this Practice to do it."))
+			.toBeVisible();
+		expect(testPage.getByRole('checkbox').elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Save' }).elements()).toHaveLength(0);
+	});
+
+	it('tells a Doula who can change it, and reads nothing', async () => {
+		await setup({ variant: { ...asAdmin, pageData: { session: { roles: ['doula'] } } } });
+
+		await expect.element(testPage.getByText('Only a Practice owner or admin can change an invitation.', { exact: false })).toBeVisible();
 		expect(testPage.getByRole('button', { name: 'Save' }).elements()).toHaveLength(0);
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});

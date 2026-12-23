@@ -12,11 +12,10 @@
 	 *
 	 * ## Who sees what
 	 *
-	 * The roster and both histories are Owner-and-Admin; changing a
-	 * Membership, ending its sessions, removing it and vouching are
-	 * Owner-only (`staffauth/mount.go`). So an Admin reads the same facts
-	 * and histories with no Change, no recovery link and no Access
-	 * section. Adding a Doula to a Client is both roles' act, as it is on
+	 * The roster, both histories and every act here are Owner-and-Admin
+	 * (`staffauth/mount.go`), except that only an Owner acts on an Owner
+	 * (#4250). So an Admin reads an Owner's facts and histories with no
+	 * Change, no recovery link and no Access section. Adding a Doula to a Client is both roles' act, as it is on
 	 * the Engagement (#3764). Drawing, never a gate (roles.ts): the BFF
 	 * refuses each act regardless.
 	 */
@@ -66,6 +65,7 @@
 
 	const memberRead = new PageRead<StaffSummary>();
 	const member = $derived(memberRead.value);
+	const canChange = $derived(route.canChange(member));
 
 	/*
 	 * One work state entry as this page reads it: the endpoint's own
@@ -127,7 +127,7 @@
 	let isRecoveryOffered = $state(false);
 
 	async function readRecovery() {
-		if (!route.isOwner || route.isOwnRecord) return;
+		if (!canChange || route.isOwnRecord) return;
 		try {
 			isRecoveryOffered = await hasSecondFactorToRecover(apiFetchWithSession, route.practiceId, route.staffId);
 		} catch {
@@ -136,7 +136,6 @@
 	}
 
 	onMount(async () => {
-		void readRecovery();
 		void clients.list.ask();
 		void workStateHistory.ask();
 		void membershipHistory.ask();
@@ -148,6 +147,7 @@
 			},
 			'Failed to load this Staff member'
 		);
+		await readRecovery();
 	});
 
 	// Empty while she loads, which `RecordDetail` draws as a heading-shaped
@@ -167,14 +167,14 @@
 						labelId: rolesId,
 						icon: 'identification-card',
 						value: rolesLabel(member.roles) || 'No roles yet',
-						acts: route.isOwner ? changeRoles : undefined
+						acts: canChange ? changeRoles : undefined
 					},
 					{
 						label: 'Employment type',
 						labelId: employmentId,
 						icon: 'briefcase',
 						value: employmentTypeLabel(member.employmentType),
-						acts: route.isOwner ? changeEmployment : undefined
+						acts: canChange ? changeEmployment : undefined
 					},
 					...(member.roles.includes('doula') && !member.hasNpi ? [{ label: 'NPI', icon: 'tag' as const, value: 'No NPI on file' }] : []),
 					{
@@ -272,7 +272,7 @@
 
 {#snippet actions()}
 	<!--
-		#694's way in to Owner vouching, moved here from the roster row.
+		#694's way in to vouching, moved here from the roster row.
 		A Link, not a Button: it only navigates, to a screen with a
 		consequence to read and a re-authentication of its own.
 	-->
@@ -393,15 +393,15 @@
 	{summary}
 	summaryRows={[
 		{ label: 'Email address', value: 'given.family@example.com' },
-		{ label: 'Roles', value: 'Doula', action: route.isOwner ? 'Change' : undefined },
-		{ label: 'Employment type', value: 'Employee', action: route.isOwner ? 'Change' : undefined },
+		{ label: 'Roles', value: 'Doula', action: canChange ? 'Change' : undefined },
+		{ label: 'Employment type', value: 'Employee', action: canChange ? 'Change' : undefined },
 		{ label: 'Works from', value: 'New York, self-reported Oct 31, 2026' }
 	]}
 	actions={isRecoveryOffered ? actions : undefined}
 	sections={[
 		{ heading: 'Clients', content: clientsSection, aside: member && canBeAdded(member) ? addToClient : undefined },
 		{ heading: 'Activity', content: activitySection },
-		...(route.isOwner ? [{ heading: 'Access', content: accessSection }] : [])
+		...(canChange ? [{ heading: 'Access', content: accessSection }] : [])
 	]}
 	read={memberRead.frame('Loading this Staff member')}
 />

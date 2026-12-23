@@ -84,15 +84,15 @@ const msgOfferToSelf = "an offer goes to another person -- the sender cannot be 
 // minting an Invitation for the email path. Exactly one of the two must
 // be named -- an Offer with both would leave 00030's offer_target_named
 // satisfied but the read paths ambiguous about which target decided.
-func resolveTarget(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, req CreateRequest) (offerTarget, int, apierr.Code, string, map[string]string) {
+func resolveTarget(ctx context.Context, tx *sql.Tx, c staffauth.Call, req CreateRequest) (offerTarget, int, apierr.Code, string, map[string]string) {
 	address := staffauth.NormalizeAddress(req.Email)
 	switch {
 	case req.StaffID != "" && address != "":
 		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "name either a staff member or an email address, not both", nil
 	case req.StaffID != "":
-		return resolveStaffTarget(ctx, tx, practiceID, actorStaffID, req.StaffID)
+		return resolveStaffTarget(ctx, tx, c.PracticeID, c.StaffID, req.StaffID)
 	case address != "":
-		return resolveEmailTarget(ctx, tx, practiceID, actorStaffID, address)
+		return resolveEmailTarget(ctx, tx, c, address)
 	default:
 		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, "an offer needs a staffId or an email address", nil
 	}
@@ -170,8 +170,9 @@ func resolveStaffTarget(ctx context.Context, tx *sql.Tx, practiceID, actorStaffI
 // something an emailed link makes anyone. Someone who should be an
 // employee is invited through the Staff screen and offered work through
 // her Membership afterwards.
-func resolveEmailTarget(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID, address string) (offerTarget, int, apierr.Code, string, map[string]string) {
+func resolveEmailTarget(ctx context.Context, tx *sql.Tx, c staffauth.Call, address string) (offerTarget, int, apierr.Code, string, map[string]string) {
 	const employmentType = contractorType
+	practiceID, actorStaffID := c.PracticeID, c.StaffID
 
 	// Her own address is an Offer to herself by another door (#1598), and
 	// it is refused in the same words. It is asked before the Membership
@@ -216,7 +217,11 @@ func resolveEmailTarget(ctx context.Context, tx *sql.Tx, practiceID, actorStaffI
 		return offerTarget{}, http.StatusBadRequest, apierr.CodeInvalidArgument, msg, details
 	}
 
-	invitationID, token, _, rotated, err := staffauth.MintInvitation(ctx, tx, practiceID, actorStaffID, address, "{"+doulaRole+"}", employmentType)
+	invitationID, token, _, rotated, err := staffauth.MintInvitation(ctx, tx, practiceID, c.Reader, address, "{"+doulaRole+"}", employmentType)
+	if errors.Is(err, staffauth.ErrInvitedAsOwner) {
+		msg, details := apierr.FieldDetails("email", staffauth.MsgInvitedAsOwner)
+		return offerTarget{}, http.StatusForbidden, apierr.CodeForbidden, msg, details
+	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return offerTarget{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil

@@ -369,29 +369,6 @@ func TestInviteHandler_Rejects(t *testing.T) {
 	})
 }
 
-func TestInviteHandler_NonOwnerForbidden(t *testing.T) {
-	for _, role := range []string{adminRole, doulaRole} {
-		t.Run(role, func(t *testing.T) {
-			db := testdb.New(t)
-			uid := role + "-invites"
-			practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, uid, []string{role}, employeeType)
-
-			srv, session, _ := newInviteServer(t, db, uid)
-			defer srv.Close()
-
-			resp := postInvite(t, srv, session, practiceID, staffauth.InviteRequest{
-				Email: "nope@example.com", Roles: []string{doulaRole}, EmploymentType: employeeType,
-			})
-			defer resp.Body.Close()
-
-			reqtest.RequireStatus(t, resp, http.StatusForbidden)
-			if n := testdb.Scalar[int](t, db.Admin, `SELECT count(*) FROM practice_invitations WHERE practice_id = $1`, practiceID); n != 0 {
-				t.Fatalf("invitations = %d, want none from a refused invite", n)
-			}
-		})
-	}
-}
-
 func TestRevokeInvitationHandler_Success(t *testing.T) {
 	db := testdb.New(t)
 	const ownerUID = "owner-revokes"
@@ -540,22 +517,6 @@ func TestRevokeInvitationHandler_RequiresConfirmation(t *testing.T) {
 	if status != statusPending {
 		t.Fatalf("status = %q, want the unconfirmed request to have revoked nothing", status)
 	}
-}
-
-func TestRevokeInvitationHandler_NonOwnerForbidden(t *testing.T) {
-	db := testdb.New(t)
-	const doulaUID = "doula-revokes"
-	practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, doulaUID, []string{doulaRole}, employeeType)
-	invitationID := seedInvitation(t, db, practiceID, staffID, "safe@example.com", "{doula}", employeeType, time.Now().Add(time.Hour))
-
-	srv, session, _ := newInviteServer(t, db, doulaUID)
-	defer srv.Close()
-
-	resp := doInviteRequest(t, srv, session,
-		"/api/practices/"+practiceID+"/staff/invitations/"+invitationID+"/revoke", nil)
-	defer resp.Body.Close()
-
-	reqtest.RequireStatus(t, resp, http.StatusForbidden)
 }
 
 // revokeAsOwner withdraws invitationID as the Owner signed in as
@@ -785,25 +746,5 @@ func requireUnchanged(t *testing.T, db *testdb.DB, invitationID string) {
 		`SELECT array_to_string(roles, ',') || '/' || employment_type::text FROM practice_invitations WHERE id = $1`, invitationID)
 	if got != doulaRole+"/"+employeeType {
 		t.Fatalf("invitation offers %s, want it left doula/employee", got)
-	}
-}
-
-// TestUpdateInvitationHandler_OnlyAnOwner: the seat that may change a
-// joined person's Membership is the seat that may change an invited
-// person's, so an Admin cannot turn a pending Invitation into an Owner.
-func TestUpdateInvitationHandler_OnlyAnOwner(t *testing.T) {
-	for _, role := range []string{adminRole, doulaRole} {
-		t.Run(role, func(t *testing.T) {
-			db := testdb.New(t)
-			uid := role + "-changes"
-			practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, uid, []string{role}, employeeType)
-			invitationID := seedInvitation(t, db, practiceID, staffID, "kept@example.com", "{doula}", employeeType, time.Now().Add(time.Hour))
-			srv, session, _ := newInviteServer(t, db, uid)
-			defer srv.Close()
-
-			reqtest.ExpectStatus(t, http.MethodPatch, srv.URL+invitationMembershipPath(practiceID, invitationID), http.StatusForbidden,
-				reqtest.Session(session), reqtest.JSON(staffauth.UpdateMembershipRequest{Roles: []string{ownerRole}, EmploymentType: employeeType}))
-			requireUnchanged(t, db, invitationID)
-		})
 	}
 }

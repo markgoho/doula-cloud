@@ -38,7 +38,7 @@ async function throwRefusal(response: Response): Promise<never> {
 
 /**
  * Whether a Staff member has a second factor for a recovery code to clear.
- * Owner-only server-side, as the vouch is.
+ * Owner and Admin server-side, as the vouch is.
  */
 export async function hasSecondFactorToRecover(fetcher: Fetcher, practiceId: string, staffId: string): Promise<boolean> {
 	const response = await fetcher(...routeRequest(READ, { practiceId, staffId }));

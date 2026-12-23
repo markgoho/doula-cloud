@@ -12,7 +12,7 @@ import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
 // that bundle -- a Doula invited and accepted through the real invite
 // route -- and the one spec that asserts a role refusal (a 403 where a
 // role rule says there must be one), rather than only success paths.
-test('A Doula invited via the Staff invite route is refused an Owner-only action', async ({
+test('A Doula invited via the Staff invite route is refused an Owner or Admin action', async ({
 	page,
 	request,
 	context
@@ -73,16 +73,13 @@ test('A Doula invited via the Staff invite route is refused an Owner-only action
 	await expect(page.locator('h1')).toHaveText('Overview');
 	await expect(joined).toHaveCount(0);
 
-	// Still signed in as the Doula: the Owner-only screen that just worked
-	// for Jamie tells Robin who can (#4167), and the route itself refuses
-	// Robin's session -- the role rule PR-B2 names in employed-doula.md's
-	// permission boundary. Since #1028 that refusal
-	// comes from the route's own staffauth.OwnerOnly declaration at the
-	// mount rather than a RequireOwner call inside InviteHandler, and
-	// requireAnyRole names the seat from that declaration (#1031), so the
-	// sentence is the one RequireOwner wrote before the move.
+	// Still signed in as the Doula: the screen that just worked for Jamie
+	// tells Robin who can (#4167), and the route itself refuses Robin's
+	// session -- the role rule PR-B2 names in employed-doula.md's
+	// permission boundary -- with the sentence its OwnerAndAdmin declaration
+	// names (#1031, #4250).
 	await page.goto(`/practices/${practiceId}/invite`);
-	await expect(page.getByText('Only a Practice owner can invite a Staff member.')).toBeVisible();
+	await expect(page.getByText('Only a Practice owner or admin can invite a Staff member.')).toBeVisible();
 	await expect(page.getByLabel('Email address')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Send invite' })).toHaveCount(0);
 
@@ -93,5 +90,5 @@ test('A Doula invited via the Staff invite route is refused an Owner-only action
 		data: { email: uniqueEmail('someone-else'), roles: ['doula'], employmentType: 'employee' }
 	});
 	expect(refused.status()).toBe(403);
-	expect(await refused.text()).toContain('You need to be an owner of this Practice to do that.');
+	expect(await refused.text()).toContain('You need to be an owner or admin of this Practice to do that.');
 });

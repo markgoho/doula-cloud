@@ -175,18 +175,15 @@ type UpdateMembershipResponse struct {
 	EmploymentType string   `json:"employmentType"`
 }
 
-// UpdateMembershipHandler lets a Practice Owner edit another Staff
+// UpdateMembershipHandler lets an Owner or an Admin edit a Staff
 // member's Membership at the same Practice. The change takes effect at
 // once, with no grandfathering: ADR-0008 makes employment type the gate
 // on ambient reach, and a gate that keeps honoring the old answer is
 // not a gate. Both halves of the change are recorded with actor and
 // timestamp. Must be mounted behind staffauth.Middleware.
 //
-// Owner-only is declared at the mount, not checked here (#1028,
-// following #970, #990 and #1016): this handler no longer calls
-// RequireOwner, because an Admin or a Doula is refused by the gate
-// before it runs. Widening or narrowing this route means editing its
-// role list in mount.go.
+// Owner and Admin is declared at the mount, so a Doula is refused before
+// this runs. requireRosterAuthority keeps the Owner role for an Owner.
 func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 	return apierr.Bind[UpdateMembershipResponse](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx, practiceID := c.Tx, c.PracticeID
@@ -202,21 +199,8 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 			return
 		}
 
-		var previousRoles, previousEmploymentType string
-		err := tx.QueryRowContext(r.Context(),
-			`SELECT array_to_string(roles, ','), employment_type::text
-			   FROM practice_memberships
-			  WHERE practice_id = $1 AND staff_id = $2
-			  FOR UPDATE`,
-			practiceID, targetStaffID,
-		).Scan(&previousRoles, &previousEmploymentType)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		previousRoles, previousEmploymentType, ok := lockMembership(w, r, c, targetStaffID, next.roles)
+		if !ok {
 			return
 		}
 
@@ -272,6 +256,14 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 			}
 		}
 
+		if slices.Contains(next.roles, roleOwner) && !slices.Contains(splitRoles(previousRoles), roleOwner) {
+			if err := endVouchedCodes(r.Context(), tx, targetStaffID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
+
 		// #615's AC: an edit that adds or drops 'owner' can make the
 		// target a sole Owner, or end someone else's sole-Owner status by
 		// giving a Practice a second one.
@@ -284,6 +276,33 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 		updated := UpdateMembershipResponse{StaffID: targetStaffID, Roles: next.roles, EmploymentType: next.employmentType}
 		apierr.WriteJSON(w, http.StatusOK, updated)
 	}, PathID("staff", "staffId")))
+}
+
+// lockMembership reads staffID's Membership under the roster lock and holds
+// it, for a change that gives it nextRoles. It has already answered when
+// ok is false: no such Membership, or a caller who may not make the change.
+func lockMembership(w http.ResponseWriter, r *http.Request, c Call, staffID string, nextRoles []string) (roles, employmentType string, ok bool) {
+	actor, ok := lockRoster(w, r, c)
+	if !ok {
+		return "", "", false
+	}
+	err := c.Tx.QueryRowContext(r.Context(),
+		`SELECT array_to_string(roles, ','), employment_type::text
+		   FROM practice_memberships
+		  WHERE practice_id = $1 AND staff_id = $2
+		  FOR UPDATE`,
+		c.PracticeID, staffID,
+	).Scan(&roles, &employmentType)
+	if errors.Is(err, sql.ErrNoRows) {
+		apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
+		return "", "", false
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return "", "", false
+	}
+	return roles, employmentType, requireRosterAuthority(w, actor, splitRoles(roles), nextRoles)
 }
 
 // removesLastOwner reports whether applying nextRoles to targetStaffID's
@@ -322,30 +341,14 @@ func removesLastOwner(ctx context.Context, tx *sql.Tx, practiceID, targetStaffID
 // removed her and when survives. Must be mounted behind
 // staffauth.Middleware.
 //
-// Owner-only is declared at the mount, not checked here (#1028,
-// following #970, #990 and #1016): this handler no longer calls
-// RequireOwner, because an Admin or a Doula is refused by the gate
-// before it runs. Widening or narrowing this route means editing its
-// role list in mount.go.
+// Owner and Admin is declared at the mount, so a Doula is refused before
+// this runs. requireRosterAuthority keeps the Owner role for an Owner.
 func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		targetStaffID := c.ID("staffId")
 
-		var roles, employmentType string
-		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT array_to_string(roles, ','), employment_type::text
-			   FROM practice_memberships
-			  WHERE practice_id = $1 AND staff_id = $2
-			  FOR UPDATE`,
-			c.PracticeID, targetStaffID,
-		).Scan(&roles, &employmentType)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		roles, employmentType, ok := lockMembership(w, r, c, targetStaffID, nil)
+		if !ok {
 			return
 		}
 
@@ -376,7 +379,7 @@ func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
 
 		// Her Membership ending is one of ADR-0008's four triggers for
 		// ending an Attachment: she is no longer on any of this Practice's
-		// Engagements, and the rows say the Owner who removed her ended them.
+		// Engagements, and the rows say who removed her ended them.
 		if err := attachmentstate.EndForMembership(r.Context(), c.Tx, c.PracticeID, targetStaffID, c.StaffID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

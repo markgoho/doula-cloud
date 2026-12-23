@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -273,6 +274,13 @@ func acceptInvite(ctx context.Context, tx *sql.Tx, verified authn.VerifiedToken,
 	}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return AcceptInviteResponse{}, http.StatusInternalServerError, "", apierr.MsgInternalError, nil
+	}
+
+	if slices.Contains(splitRoles(inv.roles), roleOwner) {
+		if err := endVouchedCodes(ctx, tx, staffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return AcceptInviteResponse{}, http.StatusInternalServerError, "", apierr.MsgInternalError, nil
+		}
 	}
 
 	// #615's AC: a fresh Membership can make the new Staff member a sole

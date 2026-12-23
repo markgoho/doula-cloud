@@ -148,9 +148,18 @@ describe("a Staff member's page", () => {
 		expect(testPage.getByRole('link', { name: 'Send a recovery code' }).elements()).toHaveLength(0);
 	});
 
-	// The endpoints are Owner-only (staffauth/mount.go): an Admin reads the
-	// facts and the histories, and is offered nothing that would 403.
-	it('offers an Admin the facts and the histories, and none of the Owner-only acts', async () => {
+	it('offers an Admin every act on a member who is not an Owner', async () => {
+		await setup({ asAdmin: true, variant: asContractor });
+
+		await expect.element(testPage.getByRole('link', { name: 'Send a recovery code' })).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Change' }).elements()).toHaveLength(2);
+		await expect.element(testPage.getByRole('button', { name: 'End sessions everywhere' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Remove from this Practice' })).toBeVisible();
+	});
+
+	// #4250: only an Owner acts on an Owner, so nothing is offered that
+	// would 403, and the second factor is not asked about.
+	it("offers an Admin an Owner's facts and histories, and none of the acts", async () => {
 		await setup({ asAdmin: true });
 
 		await expect.element(testPage.getByRole('heading', { name: 'Activity' })).toBeVisible();
@@ -158,6 +167,7 @@ describe("a Staff member's page", () => {
 		expect(testPage.getByRole('link', { name: 'Change' }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('link', { name: 'Send a recovery code' }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('heading', { name: 'Access' }).elements()).toHaveLength(0);
+		expect(requests('/mfa-recovery')).toHaveLength(0);
 	});
 
 	it('says when the roster no longer holds the person', async () => {

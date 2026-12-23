@@ -6,9 +6,8 @@ import { defined } from '#testing/defined.js';
  * each with its hint under it, under a question that embeds the
  * hyphenated double-barreled name (#537).
  *
- * An Admin's page is another tree, not a subset -- the question gives way
- * to a notice saying who can change roles, and nothing is fetched -- so
- * it is declared.
+ * An Admin's page here is another tree, since only an Owner changes an
+ * Owner (#4250): the question gives way to a notice saying so.
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RouteFixture, RouteVariant } from '../../../../../routeFixture.js';
@@ -19,7 +18,7 @@ const { session } = rosterFixture.pageData as { session: Record<string, unknown>
 const owner = defined(roster.members[0]);
 
 export const asAdmin: RouteVariant = {
-	name: 'The roles question, as an Admin who cannot change roles',
+	name: 'The roles question, about an Owner, as an Admin',
 	pageData: { session: { ...session, roles: ['admin'] } },
 	readyText: 'Change roles'
 };

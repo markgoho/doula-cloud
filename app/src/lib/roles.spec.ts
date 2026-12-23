@@ -5,6 +5,9 @@ import {
 	isOwner,
 	isOwnerOrAdmin,
 	isAmbientContractor,
+	canActOnRoster,
+	rolesToGive,
+	rosterRefusal,
 	canNarrowToMine,
 	hasDoulaChoice,
 	doulaFilterOptions,
@@ -64,6 +67,33 @@ describe('isOwnerOrAdmin', () => {
 
 	it('is false with no roles at all', () => {
 		expect(isOwnerOrAdmin(session([]))).toBe(false);
+	});
+});
+
+describe('the roster rule (#4250)', () => {
+	it.each([
+		[['owner'], ['owner'], true],
+		[['owner'], ['doula'], true],
+		[['admin'], ['admin', 'doula'], true],
+		[['admin'], [], true],
+		[['admin'], ['admin', 'owner'], false],
+		[['doula'], ['doula'], false]
+	])('canActOnRoster: %j on %j is %s', (actor, target, expected) => {
+		expect(canActOnRoster(session(actor), target)).toBe(expected);
+	});
+
+	it('gives Owner only to an Owner to give', () => {
+		expect(rolesToGive(session(['owner'])).map((role) => role.value)).toEqual(['owner', 'admin', 'doula']);
+		expect(rolesToGive(session(['admin'])).map((role) => role.value)).toEqual(['admin', 'doula']);
+	});
+
+	it('names who can, for an Admin and for a Doula', () => {
+		expect(rosterRefusal(session(['admin']), 'change roles', "change an owner's roles")).toBe(
+			"Only a Practice owner can change an owner's roles. Ask an owner of this Practice to do it."
+		);
+		expect(rosterRefusal(session(['doula']), 'change roles', "change an owner's roles")).toBe(
+			'Only a Practice owner or admin can change roles. Ask an owner or admin of this Practice to do it.'
+		);
 	});
 });
 

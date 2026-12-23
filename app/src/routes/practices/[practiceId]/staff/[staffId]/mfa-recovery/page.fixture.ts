@@ -54,17 +54,20 @@ export const session: SessionInfo = {
 };
 
 /*
- * The other screen this route renders (#913). An Admin is not the Owner's
- * tree with a button removed -- the whole page is replaced by a notice
- * saying who can do this, and nothing is fetched at all -- so it is a
- * branch the sweep has to measure rather than a strict subset it can
- * infer. `readyText` is the same heading, and it is the fallback wording,
- * because no roster read ever happens to name anybody.
+ * The other screen this route renders (#913). About an Owner, an Admin
+ * meets a notice saying who can do this in place of the whole page
+ * (#4250), so it is a branch the sweep has to measure rather than a strict
+ * subset it can infer.
  */
-export const asAdmin: RouteVariant = {
-	name: 'Owner vouching, as an Admin who cannot',
+export const asAdminOnAnOwner: RouteVariant = {
+	name: 'Vouching for an Owner, as an Admin who cannot',
 	pageData: { session: { ...ownerSession, roles: ['admin'] } },
-	readyText: 'Help someone sign in again'
+	respond: (path: string) =>
+		jsonResponse(
+			path.startsWith('/api/staff/session')
+				? session
+				: { ...roster, members: roster.members.map((member) => ({ ...member, roles: ['owner'] })) }
+		)
 };
 
 /*
@@ -84,7 +87,7 @@ export const fixture: RouteFixture = {
 	params: { practiceId: 'practice-1', staffId: 'staff-2' },
 	url: 'https://example.test/practices/practice-1/staff/staff-2/mfa-recovery',
 	pageData: { session: ownerSession },
-	variants: [asAdmin, ownerWithoutSecondFactor],
+	variants: [asAdminOnAnOwner, ownerWithoutSecondFactor],
 	respond: (path: string) =>
 		jsonResponse(path.startsWith('/api/staff/session') ? session : roster),
 	readyText: 'Help Persephone Ochieng-Whitfield sign in again'

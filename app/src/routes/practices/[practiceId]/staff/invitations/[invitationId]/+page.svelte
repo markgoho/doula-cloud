@@ -2,14 +2,14 @@
 	/*
 	 * What a pending invitation offers, its roles and employment type
 	 * (#3762). Change on the invitation's card opens it. Both halves are on
-	 * one page, as the invite form asks them. Owner-only, as the endpoint
-	 * is; an Admin is told who can.
+	 * one page, as the invite form asks them. An Owner's or an Admin's, as
+	 * the endpoint is; an Admin is told who can where it invites an Owner.
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadInvitation, updateInvitation, type InvitationSummary } from '#lib/staff.js';
-	import { isOwner as checkIsOwner, membershipSummary, type EmploymentType } from '#lib/roles.js';
+	import { canActOnRoster, isOwnerOrAdmin, membershipSummary, rolesToGive, rosterRefusal, type EmploymentType } from '#lib/roles.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
@@ -24,21 +24,23 @@
 	import { rosterHref } from '../../[staffId]/member.js';
 
 	const rolesName = 'invitation-roles';
-	const rolesFieldId = checkboxFieldId(rolesName, 'owner');
 
 	const practiceId = $derived(page.params.practiceId!);
-	const isOwner = $derived(checkIsOwner((page.data as { session: PracticeSession }).session));
+	const session = $derived((page.data as { session: PracticeSession }).session);
+	const roleChoices = $derived(rolesToGive(session));
+	const rolesFieldId = $derived(checkboxFieldId(rolesName, roleChoices[0]!.value));
 	const backHref = $derived(rosterHref(practiceId));
 
 	const invitationRead = new PageRead<InvitationSummary>();
 	const invitation = $derived(invitationRead.value);
+	const isRefused = $derived(!isOwnerOrAdmin(session) || (invitation !== undefined && !canActOnRoster(session, invitation.roles)));
 	const submission = new FormSubmission();
 
 	let roles = $state<string[]>([]);
 	let employmentType = $state<EmploymentType>('employee');
 
 	onMount(async () => {
-		if (!isOwner) return;
+		if (isRefused) return;
 		await invitationRead.load(async () => {
 			const loaded = await loadInvitation(apiFetchWithSession, practiceId, page.params.invitationId!);
 			if (loaded.expired) throw new Error('This invitation has expired, so you cannot change it.');
@@ -64,7 +66,7 @@
 {/snippet}
 
 {#snippet refusal()}
-	<Notice variant="info" message="Only a Practice owner can change an invitation. Ask an owner of this Practice to do it." />
+	<Notice variant="info" message={rosterRefusal(session, 'change an invitation', "change an owner's invitation")} />
 {/snippet}
 
 {#snippet who()}
@@ -76,6 +78,7 @@
 {#snippet membership()}
 	<MembershipFields
 		{roles}
+		{roleChoices}
 		{employmentType}
 		{rolesName}
 		employmentTypeName="invitation-employment-type"
@@ -95,10 +98,10 @@
 		title="Change invitation"
 		{backHref}
 		intro={who}
-		fieldsets={[{ content: isOwner ? membership : refusal }]}
+		fieldsets={[{ content: isRefused ? refusal : membership }]}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
-		actions={isOwner ? actions : undefined}
-		read={isOwner ? invitationRead.frame('Loading this invitation') : LOADED_PAGE}
+		actions={isRefused ? undefined : actions}
+		read={isRefused ? LOADED_PAGE : invitationRead.frame('Loading this invitation')}
 	/>
 </form>
 

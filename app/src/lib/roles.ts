@@ -55,7 +55,7 @@ export const EMPLOYMENT_TYPE_LABELS: readonly LabeledValue<EmploymentType>[] = [
  * put into words (`roles.usage.spec.ts`). */
 export const ROLE_DESCRIPTIONS: Readonly<Record<string, string>> = {
 	owner: 'Runs the Practice: its Staff, its Plan Templates and its billing',
-	admin: 'Looks after Clients, Contracts, Invoices and scheduling',
+	admin: 'Looks after Clients, Contracts, Invoices, scheduling and Staff',
 	doula: 'Works with Clients and Visits'
 };
 
@@ -166,6 +166,33 @@ export function isDoula(session: Pick<RoleSession, 'roles'>): boolean {
  */
 export function isOwnerOrAdmin(session: Pick<RoleSession, 'roles'>): boolean {
 	return isOwner(session) || session.roles.includes('admin');
+}
+
+/**
+ * Whether the session's caller may act on a Staff member or an Invitation
+ * holding `targetRoles` (ADR-0006, #4250): an Owner on anyone, an Admin on
+ * anyone who is not an Owner. The mirror of `requireRosterAuthority`
+ * (api/internal/staffauth/rosterauthority.go).
+ */
+export function canActOnRoster(session: Pick<RoleSession, 'roles'>, targetRoles: readonly string[]): boolean {
+	return isOwner(session) || (isOwnerOrAdmin(session) && !targetRoles.includes('owner'));
+}
+
+/**
+ * The roles the session's caller may give: only an Owner gives Owner.
+ */
+export function rolesToGive(session: Pick<RoleSession, 'roles'>): readonly LabeledValue[] {
+	return isOwner(session) ? ROLE_LABELS : ROLE_LABELS.filter((role) => role.value !== 'owner');
+}
+
+/**
+ * What a roster page says in place of its form: to an Admin about an Owner,
+ * `ownersAct`, and to anyone who is neither, `act`.
+ */
+export function rosterRefusal(session: Pick<RoleSession, 'roles'>, act: string, ownersAct: string): string {
+	return isOwnerOrAdmin(session)
+		? `Only a Practice owner can ${ownersAct}. Ask an owner of this Practice to do it.`
+		: `Only a Practice owner or admin can ${act}. Ask an owner or admin of this Practice to do it.`;
 }
 
 /**

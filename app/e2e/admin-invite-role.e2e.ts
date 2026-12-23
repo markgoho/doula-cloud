@@ -9,13 +9,12 @@ import { seedFoundingOwner, uniqueEmail, STAFF_PASSWORD } from './staffSignup';
 // The Admin bundle -- `admin` without `owner` and without `doula` -- is
 // the one role set no other spec reaches the app as (#965). Every spec that
 // signs in does so as the Owner signup creates, who holds all three, and
-// staff-invite-role.e2e.ts invites a Doula. Since #267 and #269 the Admin
-// sits on one side of the OwnerAndAdmin/OwnerOnly line in staffauth's role
-// declarations, so this walks her through the real invite and accept
-// screens and asserts one screen ADR-0008 grants her and one it refuses her.
+// staff-invite-role.e2e.ts invites a Doula. This walks an Admin through the
+// real invite and accept screens, then through the roster work ADR-0006 gives
+// an Admin and the Owner role it keeps back (#4250).
 // The server-side table already carries the role rules; this is the browser
 // path nothing else guards.
-test('An Admin invited via the Staff invite route reaches the Credits and Staff screens and is refused an Owner-only action', async ({
+test('An Admin invited via the Staff invite route invites a Doula and an Admin, and is refused an Owner', async ({
 	page,
 	request,
 	context
@@ -81,19 +80,44 @@ test('An Admin invited via the Staff invite route reaches the Credits and Staff 
 	await expect(page.locator('dl', { has: page.getByText('Credit balance') })).toContainText('3');
 	await expect(page.getByText('Welcome credits', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
-	// The invite send is Owner-only: the screen that just worked for Jamie
-	// tells Avery who can (#4167), and the route itself refuses her session
-	// with the sentence its OwnerOnly declaration names (#1031).
-	await page.goto(`/practices/${practiceId}/invite`);
-	await expect(page.getByText('Only a Practice owner can invite a Staff member.')).toBeVisible();
-	await expect(page.getByLabel('Email address')).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Send invite' })).toHaveCount(0);
+	// An Admin invites (#4250), and is not offered the Owner role to give.
+	const invited: Record<string, string> = {};
+	for (const role of ['Doula', 'Admin']) {
+		await page.goto(`/practices/${practiceId}/invite`);
+		const email = uniqueEmail(`by-admin-${role.toLowerCase()}`);
+		await page.getByLabel('Email address').fill(email);
+		await expect(page.getByRole('checkbox', { name: 'Owner' })).toHaveCount(0);
+		await page.getByRole('checkbox', { name: role }).check();
+		await page.getByRole('radio', { name: 'Employee' }).check();
+		await page.getByRole('button', { name: 'Send invite' }).click();
+		await expect(page.getByText(`Invited. An email with a link to join is on its way to ${email}.`)).toBeVisible();
+		invited[role] = email;
+	}
 
+	// The invitation just sent is the Admin's to change.
+	await page.goto(`/practices/${practiceId}/staff`);
+	const doulaCard = page.getByRole('listitem').filter({ hasText: invited.Doula! });
+	await doulaCard.getByRole('link', { name: 'Change' }).click();
+	await page.getByRole('radio', { name: 'Contractor' }).check();
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText(`The invitation to ${invited.Doula!} is now Doula, Contractor.`)).toBeVisible();
+
+	// The Owner's own page offers no act, and its question page says who can.
+	const ownerCard = page.getByRole('listitem').filter({ hasText: 'Owner, Admin, Doula' });
+	await ownerCard.getByRole('link').click();
+	await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Change' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Access' })).toHaveCount(0);
+	const ownerPath = new URL(page.url()).pathname;
+	await page.goto(`${ownerPath}/roles`);
+	await expect(page.getByText("Only a Practice owner can change an owner's roles.")).toBeVisible();
+
+	// The route refuses an Admin who asks for the Owner role anyway.
 	const cookies = await context.cookies();
 	const session = cookies.find((cookie) => cookie.name === '__session')?.value;
 	const refused = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId }), {
 		headers: { Cookie: `__session=${session}`, 'Idempotency-Key': crypto.randomUUID() },
-		data: { email: uniqueEmail('someone-else'), roles: ['doula'], employmentType: 'employee' }
+		data: { email: uniqueEmail('someone-else'), roles: ['owner'], employmentType: 'employee' }
 	});
 	expect(refused.status()).toBe(403);
 	expect(await refused.text()).toContain('You need to be an owner of this Practice to do that.');

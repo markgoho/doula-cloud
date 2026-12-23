@@ -52,8 +52,8 @@ func TestEndSessionsHandler_RecordsActivity(t *testing.T) {
 }
 
 // TestEndSessionsHandler_Refuses covers who and what is turned away: a
-// non-Owner; an Owner elsewhere, refused by staffauth.Middleware itself
-// before RequireOwner ever runs, since she holds no membership at the
+// Doula; an Owner elsewhere, refused by staffauth.Middleware itself
+// before the route's gate ever runs, since she holds no membership at the
 // Practice named in the URL; and a Staff member nobody has.
 func TestEndSessionsHandler_Refuses(t *testing.T) {
 	cases := []struct {
@@ -63,7 +63,7 @@ func TestEndSessionsHandler_Refuses(t *testing.T) {
 		target func(e *env) (practiceID, staffID string)
 		want   int
 	}{
-		{"a non-Owner", false, func(e *env) (string, string) { return e.Practice.ID, e.Staff.ID }, http.StatusForbidden},
+		{"a Doula asks", false, func(e *env) (string, string) { return e.Practice.ID, e.Staff.ID }, http.StatusForbidden},
 		{"an Owner at a different Practice", true, func(e *env) (string, string) {
 			other := fixture.Practice(e.T, e.DB)
 			return other.ID, fixture.Staff(e.T, e.DB, other).ID

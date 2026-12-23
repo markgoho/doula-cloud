@@ -285,8 +285,7 @@ describe('staff screen', () => {
 		await expect.element(testPage.getByRole('dialog', { name: 'Revoke invitation' })).toBeVisible();
 	});
 
-	// #4123: the roster's writes are Owner-only (staffauth/mount.go).
-	it.each([[['owner']], [['owner', 'admin']], [['owner', 'doula']]])('offers %j Invite, Change, and Revoke on a live and a lapsed invitation', async (roles) => {
+	it.each([[['owner']], [['owner', 'doula']], [['admin']], [['admin', 'doula']]])('offers %j Invite, Change, and Revoke on a live and a lapsed invitation', async (roles) => {
 		await setup({ roles });
 
 		await expect.element(testPage.getByRole('link', { name: 'Invite a Staff member' })).toBeVisible();
@@ -297,17 +296,21 @@ describe('staff screen', () => {
 		}
 	});
 
-	it.each([[['admin']], [['admin', 'doula']]])('offers %j each invitation to read, and no act the BFF refuses', async (roles) => {
-		await setup({ roles });
+	// #4250: only an Owner acts on an Owner's invitation.
+	it("offers an Admin an Owner's invitation to read, and an Owner every act on it", async () => {
+		const ownersInvitation = { ...liveInvitation, roles: ['owner'] };
+		const ownersRoster = { members, invitations: [ownersInvitation] };
 
-		const live = testPage.getByRole('listitem').filter({ hasText: liveInvitation.address });
-		await expect.element(live.getByText('Doula, Contractor')).toBeVisible();
-		await expect.element(live.getByText('Invited', { exact: true })).toBeVisible();
-		const lapsed = testPage.getByRole('listitem').filter({ hasText: lapsedInvitation.address });
-		await expect.element(lapsed.getByText('Not delivered')).toBeVisible();
-		expect(testPage.getByRole('button').elements()).toHaveLength(0);
-		expect(testPage.getByRole('link', { name: 'Change' }).elements()).toHaveLength(0);
-		expect(testPage.getByRole('link', { name: 'Invite a Staff member' }).elements()).toHaveLength(0);
+		await setup({ roles: ['admin'], roster: ownersRoster });
+		const card = testPage.getByRole('listitem').filter({ hasText: ownersInvitation.address });
+		await expect.element(card.getByText('Owner, Contractor')).toBeVisible();
+		expect(card.getByRole('button').elements()).toHaveLength(0);
+		expect(card.getByRole('link').elements()).toHaveLength(0);
+		cleanup();
+
+		await setup({ roles: ['owner'], roster: ownersRoster });
+		await expect.element(card.getByRole('button', { name: 'Revoke' })).toBeVisible();
+		await expect.element(card.getByRole('link', { name: 'Change' })).toBeVisible();
 	});
 
 	it('emits no duplicate id', async () => {

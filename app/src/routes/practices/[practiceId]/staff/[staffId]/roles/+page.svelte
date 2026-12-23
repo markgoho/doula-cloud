@@ -4,16 +4,18 @@
 	 * Roles row of the Staff member's page opens it.
 	 */
 	import CheckboxGroup, { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.svelte';
-	import { ROLE_DESCRIPTIONS, ROLE_LABELS, rolesLabel, type EmploymentType } from '#lib/roles.js';
+	import { ROLE_DESCRIPTIONS, rolesLabel, rolesToGive, type EmploymentType } from '#lib/roles.js';
 	import type { FormError } from '#lib/formSubmission.svelte.js';
 	import MembershipQuestion from '../MembershipQuestion.svelte';
+	import { staffRoute } from '../staffRoute.svelte.js';
+
+	const route = staffRoute();
+	const options = $derived(rolesToGive(route.session).map((option) => ({ ...option, description: ROLE_DESCRIPTIONS[option.value] })));
 
 	const rolesName = 'membership-roles';
 	// GOV.UK sends a group's error to its first box: a <fieldset> takes no
 	// focus.
-	const rolesFieldId = checkboxFieldId(rolesName, 'owner');
-
-	const options = ROLE_LABELS.map((option) => ({ ...option, description: ROLE_DESCRIPTIONS[option.value] }));
+	const rolesFieldId = $derived(checkboxFieldId(rolesName, options[0]!.value));
 
 	let roles = $state<string[]>([]);
 	let employmentType = $state<EmploymentType>('employee');

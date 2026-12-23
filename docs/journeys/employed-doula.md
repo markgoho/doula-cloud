@@ -145,7 +145,7 @@ She is the negative-permission Persona. Half of this map is about what should be
 No owner-only route has a `+page.ts` load guard — every one is a `+page.svelte` that renders, fetches on mount, and shows whatever the API returns. So the page always appears; what differs is whether the API hands over data.
 
 - **PR-B1** — `/practices/[practiceId]/staff` — the `GET` requires Owner (`staffauth/staff.go:25`). **Expected to hold**: the page renders its heading, then shows an error instead of the roster.
-- **PR-B2** — `/practices/[practiceId]/invite` — the form renders; only `POST .../invitations` requires Owner. **Expected to hold on submit.**
+- **PR-B2** — `/practices/[practiceId]/invite` — the form renders; only `POST .../invitations` requires Owner. **Expected to hold on submit.** Since [#4250](https://github.com/markgoho/doula-cloud/issues/4250) it requires Owner or Admin, and the page tells her so in place of the form.
 - **PR-B3** — `/practices/[practiceId]/settings/plan-templates` — **expected to fail on read**. `GET` is ungated (`plans/template.go:81`); only `PUT` checks Owner (line 130). She sees the Practice's real template definitions.
 - **PR-B4** — `/practices/[practiceId]/settings/contract-template` — same shape, same expected failure (`contracts/template.go:31` ungated, `:75` gated).
 - **PR-B5** — `/practices/[practiceId]/settings/payments` — `POST .../connect` requires Owner. **Expected to hold.**

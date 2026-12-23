@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState, type RouteVariant } from '../../../routeFixture.js';
-import { asAdmin, fixture } from './page.fixture.js';
+import { asAdmin, asDoula, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -58,15 +58,36 @@ async function fillAndSubmit(email: string, { role = 'Doula', employmentType = '
 }
 
 describe('invite a Staff member screen', () => {
-	it.each([
-		['an Admin', asAdmin],
-		['a Doula', { ...asAdmin, pageData: { session: { ...(asAdmin.pageData as { session: object }).session, roles: ['doula'] } } }]
-	])('tells %s who can invite, with a way back to Staff and no form', async (_, variant) => {
-		const { container } = await setup({ variant });
+	// #4250: an Admin invites a Doula or an Admin, and only an Owner an Owner.
+	it('lets an Admin invite, with every role but Owner to give', async () => {
+		await setup({ variant: asAdmin });
+
+		await expect.element(testPage.getByRole('checkbox', { name: 'Admin' })).toBeVisible();
+		await expect.element(testPage.getByRole('checkbox', { name: 'Doula' })).toBeVisible();
+		expect(testPage.getByRole('checkbox', { name: 'Owner' }).elements()).toHaveLength(0);
+		await fillAndSubmit('lena@example.com', { role: 'Admin' });
+
+		await expect
+			.element(testPage.getByText('An email with a link to join is on its way to lena@example.com.'))
+			.toBeVisible();
+	});
+
+	it("sends an Admin's missing-role error to the first role offered", async () => {
+		await setup({ variant: asAdmin });
+
+		await fillAndSubmit('lena@example.com', { role: '' });
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Select at least one role' }))
+			.toHaveAttribute('href', '#invite-roles-admin');
+	});
+
+	it('tells a Doula who can invite, with a way back to Staff and no form', async () => {
+		const { container } = await setup({ variant: asDoula });
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Invite a Staff member' })).toBeVisible();
 		await expect
-			.element(testPage.getByText('Only a Practice owner can invite a Staff member. Ask an owner of this Practice to do it.'))
+			.element(testPage.getByText('Only a Practice owner or admin can invite a Staff member. Ask an owner or admin of this Practice to do it.'))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/practices/practice-1/staff');
 		expect(container.querySelectorAll('form, input, button')).toHaveLength(0);

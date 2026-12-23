@@ -9,7 +9,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import MembershipFields from '#lib/components/molecules/MembershipFields.svelte';
 	import { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.svelte';
-	import { isOwner as checkIsOwner, type EmploymentType } from '#lib/roles.js';
+	import { isOwnerOrAdmin, rolesToGive, rosterRefusal, type EmploymentType } from '#lib/roles.js';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { refusalErrors } from '#lib/formErrors.js';
@@ -18,13 +18,15 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import { rosterHref } from '../staff/[staffId]/member.js';
 
 	const title = 'Invite a Staff member';
-	const isOwner = $derived(checkIsOwner((page.data as { session: PracticeSession }).session));
+	const session = $derived((page.data as { session: PracticeSession }).session);
+	const canInvite = $derived(isOwnerOrAdmin(session));
+	const roleChoices = $derived(rolesToGive(session));
 
 	const emailId = 'invite-email';
 	// The role checkboxes share one name, and CheckboxGroup builds each
 	// box's id from it, so the summary entry points at the first one.
 	const rolesName = 'invite-roles';
-	const rolesFieldId = checkboxFieldId(rolesName, 'owner');
+	const rolesFieldId = $derived(checkboxFieldId(rolesName, roleChoices[0]!.value));
 	// docs/api-design.md section 7's Details is keyed by the DTO's own
 	// JSON field name -- the POST body a few lines below.
 	// The employment-type radios share one name, and RadioGroup builds
@@ -34,17 +36,17 @@ import { routeRequest } from '#lib/bffRoute.js';
 	const employmentTypeFieldId = radioFieldId(employmentTypeName, 'employee');
 	// Keyed by the BFF's own json tags (staffauth.InviteRequest), so a
 	// refusal it names lands on the control it is about (#488).
-	const inviteFieldIds = {
+	const inviteFieldIds = $derived({
 		email: emailId,
 		roles: rolesFieldId,
 		employmentType: employmentTypeFieldId
-	};
+	});
 
 	let email = $state('');
 	/*
 	 * Both open with nothing chosen (#1912, ADR-0055): the roles and the
 	 * employment type are facts about the person being invited, and an
-	 * answer chosen for the Owner could go through unread. Employment
+	 * answer chosen in advance could go through unread. Employment
 	 * type decides which work is hers (ADR-0008).
 	 */
 	let roles = $state<string[]>([]);
@@ -123,6 +125,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 {#snippet membership()}
 	<MembershipFields
 		{roles}
+		{roleChoices}
 		{employmentType}
 		{rolesName}
 		{employmentTypeName}
@@ -156,14 +159,14 @@ import { routeRequest } from '#lib/bffRoute.js';
 {/snippet}
 
 {#snippet refusal()}
-	<Notice variant="info" message="Only a Practice owner can invite a Staff member. Ask an owner of this Practice to do it." />
+	<Notice variant="info" message={rosterRefusal(session, 'invite a Staff member', 'invite an owner')} />
 {/snippet}
 
 <!--
 	Two groups, neither named. GOV.UK's grouping test is whether the fields
 	answer one question: "who are you inviting" is the address, and "what
 	will she be here" is the Membership. Naming them would print two
-	legends the Owner does not need -- the h1 already says what the page
+	legends nobody needs -- the h1 already says what the page
 	is -- so they are unnamed groups, which is the case #425 asked this
 	Template to handle. Two groups rather than one because the brief puts
 	28px between labeled field groups and 20px between consecutive
@@ -171,7 +174,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 -->
 <!-- `novalidate`: the page refuses the submit and lists every reason at
      once, rather than the browser stopping at the first empty field (#467). -->
-{#if isOwner}
+{#if canInvite}
 	<!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
 	<form onsubmit={handleSubmit} novalidate>
 		<FormPage

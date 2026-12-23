@@ -1,15 +1,16 @@
 <script lang="ts">
 	/*
-	 * Owner vouching: one Staff member has lost the phone holding her
-	 * second factor, and the Owner of her Practice is the person who can
-	 * put her back in (#615, screens by #694).
+	 * Vouching: one Staff member has lost the phone holding her second
+	 * factor, and an Owner of her Practice, or an Admin where she is not an
+	 * Owner herself (#4250), is the person who can put her back in (#615,
+	 * screens by #694).
 	 *
 	 * The one thing this screen exists to say out loud is where the code
-	 * goes. It is mailed to the **Owner's own address**, never to the
+	 * goes. It is mailed to the **sender's own address**, never to the
 	 * locked-out person's -- she is a recovery contact, not somebody
 	 * clearing the factor on her behalf, and the whole security of the
-	 * arrangement rests on the Owner having satisfied herself, on a call
-	 * she made, that she is talking to the right person. An Owner who
+	 * arrangement rests on the sender being sure, on a call they made,
+	 * who they are talking to. A sender who
 	 * assumes the mail went to the doula will conclude it was lost and
 	 * press again, so the consequence is stated on the screen and again
 	 * beside the button that acts (the same "warning on the button that
@@ -20,7 +21,7 @@
 	 * re-authentication with two steps of its own, and an outcome that
 	 * says what to do next. A table cell at 320px is not that (ADR-0024).
 	 *
-	 * The POST is Owner-only server-side and refuses on two further
+	 * The POST has the same rule server-side and refuses on two further
 	 * counts of its own -- `RequireRecentAuth`'s fresh Identity Platform
 	 * token, and `RequireConfirmed`'s `X-Confirmed` header. Both are
 	 * satisfied here by a person doing a thing, not by a header this page
@@ -34,7 +35,7 @@
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
-	import { hasSecondFactor as checkHasSecondFactor, isOwner as checkIsOwner } from '#lib/roles.js';
+	import { canActOnRoster, hasSecondFactor as checkHasSecondFactor, isOwnerOrAdmin, rosterRefusal } from '#lib/roles.js';
 	import { loadStaff, type StaffSummary } from '#lib/staff.js';
 	import { vouchForStaff } from '#lib/mfaRecovery.js';
 	import type { SessionInfo } from '#lib/landing.js';
@@ -52,7 +53,6 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import type { PracticeSession } from '../../../+layout.js';
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
-	const isOwner = $derived(checkIsOwner(session));
 	// #1532: vouching is one of the five acts the BFF refuses without a
 	// second factor of her own. `hasSecondFactor` (#lib/roles.ts)
 	// holds the rule for a session that says nothing.
@@ -61,13 +61,14 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	const staffId = $derived(page.params.staffId!);
 
 	let member = $state<StaffSummary | undefined>();
-	// The Owner's own address -- the whole point of the screen, so it is
+	// The sender's own address -- the whole point of the screen, so it is
 	// read and shown rather than described in the abstract.
 	let ownAddress = $state('');
-	// Both reads below, as one. A non-Owner asks for neither, so her page
-	// is loaded as it is.
+	// Both reads below, as one. A Doula asks for neither, so that page is
+	// loaded as it is.
 	const recoveryRead = new PageRead();
-	const isLoaded = $derived(!isOwner || recoveryRead.isLoaded);
+	const isRefused = $derived(!isOwnerOrAdmin(session) || (member !== undefined && !canActOnRoster(session, member.roles)));
+	const isLoaded = $derived(isRefused || recoveryRead.isLoaded);
 
 	/*
 	 * Every sentence on this screen names the Staff member rather than
@@ -81,10 +82,9 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	const submission = new FormSubmission();
 
 	onMount(async () => {
-		// Owner-only, both endpoints below and the vouch itself, so a
-		// non-Owner is never asked for either -- she meets the notice this
-		// screen renders instead, not three 403s in a row.
-		if (!isOwner) return;
+		// The roster and the vouch both refuse a Doula, who meets the notice
+		// this screen renders instead, not two 403s in a row.
+		if (isRefused) return;
 
 		await recoveryRead.load(async () => {
 			/*
@@ -133,11 +133,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 {/snippet}
 
 {#snippet body()}
-	{#if !isOwner}
-		<Notice
-			variant="info"
-			message="Only a Practice owner can send a recovery code. Ask an owner of this Practice to do it."
-		/>
+	{#if isRefused}
+		<Notice variant="info" message={rosterRefusal(session, 'send a recovery code', 'send a recovery code for an owner')} />
 	{:else if step === 'sent'}
 		<Notice variant="status" message={`We've sent a recovery code to ${ownAddress}.`} />
 		<Text
@@ -189,7 +186,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 {/snippet}
 
 {#snippet actions()}
-	{#if isOwner && isLoaded && step === 'intro'}
+	{#if !isRefused && isLoaded && step === 'intro'}
 		{#if hasSecondFactor}
 			<Button type="button" label="Send a recovery code" onClick={() => (step = 'reauth')} />
 		{/if}
@@ -203,5 +200,5 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	fieldsets={isLoaded ? [{ content: body }] : []}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{actions}
-	read={isOwner ? recoveryRead.frame('Loading this Staff member') : LOADED_PAGE}
+	read={isRefused ? LOADED_PAGE : recoveryRead.frame('Loading this Staff member')}
 />

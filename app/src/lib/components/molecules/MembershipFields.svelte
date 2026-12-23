@@ -6,17 +6,22 @@
 		ROLE_DESCRIPTIONS,
 		EMPLOYMENT_TYPE_LABELS,
 		EMPLOYMENT_TYPE_DESCRIPTIONS,
-		type EmploymentType
+		type EmploymentType,
+		type LabeledValue
 	} from '#lib/roles.js';
 
 	// The two halves of a Membership, edited together: ADR-0008 makes
 	// roles what a person does at a Practice and employment type what she
 	// is to the business. They are one component because they are one
-	// decision -- an Owner picks them together when she invites somebody
-	// (#266) and again when she edits an existing Membership (#261), and
+	// decision -- picked together when somebody is invited
+	// (#266) and again when an existing Membership is edited (#261), and
 	// the two screens must not drift apart.
 	interface Properties {
 		roles: string[];
+		/**
+		 * The roles offered: `rolesToGive` for whoever is signed in.
+		 */
+		roleChoices?: readonly LabeledValue[];
 		/**
 		 * `undefined` chooses nothing. The invite form asks it as a
 		 * question about somebody else, so it opens empty (#1912,
@@ -34,7 +39,7 @@
 		rolesError?: string;
 		/**
 		 * The `name` the role checkboxes share, which is also what their
-		 * ids are built from (`checkboxFieldId(rolesName, 'owner')`). Handed
+		 * ids are built from (`checkboxFieldId(rolesName, 'admin')`). Handed
 		 * in because the route builds the error summary, which sends a
 		 * reader to the group's first box -- GOV.UK's rule, since the
 		 * <fieldset> itself is not focusable -- and the two have to agree
@@ -56,6 +61,7 @@
 
 	let {
 		roles,
+		roleChoices = ROLE_LABELS,
 		employmentType,
 		onRolesChange,
 		onEmploymentTypeChange,
@@ -67,7 +73,7 @@
 
 	/* One line under each option (#2014): Owner, Admin and
 	   Contractor are the answers a person needs explained. */
-	const roleOptions = ROLE_LABELS.map((option) => ({ ...option, description: ROLE_DESCRIPTIONS[option.value] }));
+	const roleOptions = $derived(roleChoices.map((option) => ({ ...option, description: ROLE_DESCRIPTIONS[option.value] })));
 
 	const employmentOptions = EMPLOYMENT_TYPE_LABELS.map((option) => ({
 		...option,

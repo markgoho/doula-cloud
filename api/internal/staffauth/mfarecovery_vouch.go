@@ -3,7 +3,6 @@ package staffauth
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -19,7 +18,7 @@ import (
 )
 
 const (
-	msgVouchForSelf         = "You cannot send a recovery code for your own account. Ask another Owner, or use your saved recovery codes if you are the only Owner."
+	msgVouchForSelf         = "You cannot send a recovery code for your own account. Ask an owner of this Practice, or use your saved recovery codes if you are the only Owner."
 	msgNothingToRecover     = "There is nothing to recover. This Staff member has not set up two-factor authentication, and can sign in with a password alone."
 	msgSecondFactorUnproven = "DoulaCloud could not check whether this Staff member has two-factor authentication, so no recovery code was sent. Try again."
 )
@@ -38,24 +37,13 @@ func holdsSecondFactor(ctx context.Context, accounts authn.AccountManager, ident
 
 // memberSecondFactor resolves staffID's identity at the caller's Practice and
 // whether it holds a second factor. It writes the refusal itself and returns
-// ok=false for a person with no Membership here, and for a check that failed.
+// ok=false for a person memberToActOn refuses, and for a check that failed.
 func memberSecondFactor(w http.ResponseWriter, r *http.Request, c Call, accounts authn.AccountManager, staffID string) (identityUID string, enrolled, ok bool) {
-	err := c.Tx.QueryRowContext(r.Context(),
-		`SELECT s.identity_uid FROM staff s
-		 JOIN practice_memberships pm ON pm.staff_id = s.id
-		 WHERE pm.practice_id = $1 AND pm.staff_id = $2`,
-		c.PracticeID, staffID,
-	).Scan(&identityUID)
-	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
+	identityUID, ok = memberToActOn(w, r, c, staffID)
+	if !ok {
 		return "", false, false
 	}
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-		return "", false, false
-	}
-	enrolled, err = holdsSecondFactor(r.Context(), accounts, identityUID)
+	enrolled, err := holdsSecondFactor(r.Context(), accounts, identityUID)
 	if err != nil {
 		log.Printf("staffauth: check a member's second factor: %v", err)
 		apierr.WriteError(w, msgSecondFactorUnproven, http.StatusBadGateway)
@@ -69,10 +57,10 @@ type MFARecoveryResponse struct {
 	HasSecondFactor bool `json:"hasSecondFactor"`
 }
 
-// GetMFARecoveryHandler tells an Owner whether a Staff member has a second
+// GetMFARecoveryHandler tells an Owner or an Admin whether a Staff member has a second
 // factor for a recovery code to clear, so the member's page offers a code
-// only then (#4180). Drawing only: VouchHandler asks again. Owner-only at the
-// mount, the same people who may vouch.
+// only then (#4180). Drawing only: VouchHandler asks again. It answers the
+// same people about the same people as the vouch.
 func GetMFARecoveryHandler(accounts authn.AccountManager) apierr.Endpoint[MFARecoveryResponse] {
 	return HandlerOf(func(w apierr.Reply[MFARecoveryResponse], r *http.Request, c Call) {
 		if _, enrolled, ok := memberSecondFactor(w, r, c, accounts, c.ID("staffId")); ok {
@@ -81,28 +69,24 @@ func GetMFARecoveryHandler(accounts authn.AccountManager) apierr.Endpoint[MFARec
 	}, PathID("staff", "staffId"))
 }
 
-// VouchHandler lets a Practice Owner vouch for any other Staff member
-// holding a Membership at her Practice (#605 §4.2.1.3, #615's AC, and
+// VouchHandler lets an Owner vouch for any other Staff member holding a
+// Membership at her Practice, and an Admin for any who is not an Owner (#605 §4.2.1.3, #615's AC, and
 // #4168 for why never herself): a single-use,
 // 24-hour recovery code is minted for the target and delivered to the
-// *Owner's own* address, never the target's -- she is a recovery
-// contact, not someone clearing the factor herself. Owner-only (not
-// Admin, matching #167's "the Owner throws the switch"), requires both
+// *voucher's own* address, never the target's -- she is a recovery
+// contact, not someone clearing the factor herself. It requires both
 // RequireConfirmed's client-signaled confirmation and
 // RequireRecentAuth's genuine step-up re-authentication, since this is
 // the one recovery path an already-signed-in person can trigger for
 // someone else. Must be mounted behind staffauth.Middleware.
 //
-// That Owner-only rule is declared at the mount, not checked here
-// (#1028, following #970, #990 and #1016): this handler no longer calls
-// RequireOwner, because an Admin or a Doula is refused by the gate
-// before it runs. Widening or narrowing this route means editing its
-// role list in mount.go.
+// Owner and Admin is declared at the mount, so a Doula is refused before
+// this runs. requireRosterAuthority keeps the Owner role for an Owner.
 func VouchHandler(verifier authn.Verifier, accounts authn.AccountManager, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		tx := c.Tx
-		ownerStaffID := c.StaffID
-		if !RequireRecentAuth(w, r, verifier, tx, ownerStaffID) {
+		voucherStaffID := c.StaffID
+		if !RequireRecentAuth(w, r, verifier, tx, voucherStaffID) {
 			return
 		}
 		if !RequireConfirmed(w, r) {
@@ -111,7 +95,7 @@ func VouchHandler(verifier authn.Verifier, accounts authn.AccountManager, enq ta
 
 		targetStaffID := c.ID("staffId")
 		// Parsed, because the path may spell her own id in upper case.
-		if uuid.MustParse(targetStaffID) == uuid.MustParse(ownerStaffID) {
+		if uuid.MustParse(targetStaffID) == uuid.MustParse(voucherStaffID) {
 			apierr.WriteError(w, msgVouchForSelf, http.StatusBadRequest)
 			return
 		}
@@ -134,20 +118,20 @@ func VouchHandler(verifier authn.Verifier, accounts authn.AccountManager, enq ta
 
 		if _, err := tx.ExecContext(r.Context(),
 			`INSERT INTO staff_mfa_recovery_vouches (token_hash, staff_id, owner_staff_id) VALUES ($1, $2, $3)`,
-			authtoken.Digest(code), targetStaffID, ownerStaffID,
+			authtoken.Digest(code), targetStaffID, voucherStaffID,
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
-		var ownerIdentityUID string
-		if err := tx.QueryRowContext(r.Context(), `SELECT identity_uid FROM staff WHERE id = $1`, ownerStaffID).Scan(&ownerIdentityUID); err != nil {
+		var voucherIdentityUID string
+		if err := tx.QueryRowContext(r.Context(), `SELECT identity_uid FROM staff WHERE id = $1`, voucherStaffID).Scan(&voucherIdentityUID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if err := mfarecoverymail.QueueVouchedCodeMail(r.Context(), tx, ownerIdentityUID, targetStaffID, code); err != nil {
+		if err := mfarecoverymail.QueueVouchedCodeMail(r.Context(), tx, voucherIdentityUID, targetStaffID, code); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -156,4 +140,20 @@ func VouchHandler(verifier authn.Verifier, accounts authn.AccountManager, enq ta
 
 		w.WriteHeader(http.StatusNoContent)
 	}, PathID("staff", "staffId")))
+}
+
+// endVouchedCodes ends every recovery code staffID holds unspent, for a
+// person who has just become an Owner: a code an Admin asked for while the
+// person was not one must not switch off an Owner's second factor (#4250).
+func endVouchedCodes(ctx context.Context, tx *sql.Tx, staffID string) error {
+	var identityUID string
+	if err := tx.QueryRowContext(ctx, `SELECT identity_uid FROM staff WHERE id = $1`, staffID).Scan(&identityUID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffauth: read the new owner's identity: %w", err)
+	}
+	if err := authtoken.InvalidateUnspent(ctx, tx, identityUID, authtoken.PurposeStaffMFARecovery); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffauth: end vouched codes: %w", err)
+	}
+	return nil
 }

@@ -82,7 +82,7 @@ var registry = map[string]Rule{
 		// A Membership row's subject_id is a staff_id, and the row says
 		// how that person's standing at this Practice came to be what it
 		// is: joined, roles_changed, employment_type_changed, removed,
-		// and the sessions_ended an Owner performs against the same
+		// and the sessions_ended an Owner or Admin performs against the same
 		// relationship. Who may read it is who may read the roster it
 		// describes -- staffauth.ListStaffHandler and
 		// ListMembershipHistoryHandler are both mounted OwnerAndAdmin,

@@ -2,6 +2,8 @@
 
 > **Superseded by [ADR-0008](0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md).** The table below is superseded in full — ADR-0008 carries a five-column version with employment type and attachment as real columns, plus a write-side table this ADR never had. The argument in this document stands: why read-follows-write and one-practice-one-view both lost, and why the Staff roster and Templates cells fall where they do. Read this ADR for the reasoning, ADR-0008 for the current table.
 
+> **Amended 2026-12-23 on [#4250](https://github.com/markgoho/doula-cloud/issues/4250): an Admin may change the roster.** "Changing the roster stays Owner-only", below, no longer holds. [The amendment](#amendment-2026-12-23--an-admin-does-most-roster-work) says what an Admin may do and what stays with an Owner.
+
 DoulaCloud's permission model checks who you are when you try to **change** something and almost never when you try to **look** at something. `RequireOwner` (`api/internal/staffauth/roles.go:63`) is the only role gate in the codebase, and it sits on write handlers — invite, role assignment, session revocation, Stripe Connect. `staffauth.Middleware` confirms only that a membership exists; it never reads what roles that membership holds. Every `GET` behind it is therefore open to any Staff member of the Practice.
 
 Drafting the practice-side journey maps turned that up three times in one pass: an Admin reads every filled Care Plan (`plans/template.go`), a Doula reads any Engagement's Contract amount and Invoice history for Clients who are not hers, and any Staff member reads the Practice's credit balance and purchase ledger (`billing/balance.go:86`) while buying credits is gated to an Owner or an Admin (`billing/purchase.go:33`, corrected from Owner-only by [ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)). Those are not three defects. They are one unwritten rule, and this ADR writes it.
@@ -26,7 +28,7 @@ The Practice boundary is not part of this rule. Postgres row-level security alre
 
 Two alternatives were live and are recorded because both are defensible. **Read follows write** — you may read only what some role of yours lets you change — is the tidiest rule to state and to test, and it is wrong at the edge: a Doula must read a Contract's scope, which she may never edit. **One Practice, one view** — any Staff member reads everything, only writes are gated — is what the code does today, and choosing it would have made today's behavior deliberate. It was rejected because it leaves the phrase "staff-only internal notes" with no work to do and no rule for #207 to assert.
 
-The Staff roster is readable by an **Admin** and not by a Doula. This one cell was first written the other way and corrected: `GLOSSARY.md` gives an Admin *scheduling*, and assignment exists only per Visit, so booking a Visit means picking a Doula — an Admin who cannot read the roster cannot do the job the glossary gives her. The alternative was a second, narrower Doula list for the scheduling screen, which builds a list to avoid showing a list, to protect a colleague's name from a colleague. Changing the roster stays Owner-only. A Doula keeps `✗` because no journey has yet given her a reason to need it, not because reading it would harm anyone; if one does, this is a cheap cell to move.
+The Staff roster is readable by an **Admin** and not by a Doula. This one cell was first written the other way and corrected: `GLOSSARY.md` gives an Admin *scheduling*, and assignment exists only per Visit, so booking a Visit means picking a Doula — an Admin who cannot read the roster cannot do the job the glossary gives her. The alternative was a second, narrower Doula list for the scheduling screen, which builds a list to avoid showing a list, to protect a colleague's name from a colleague. Changing the roster stayed Owner-only until 2026-12-23, when [#4250](https://github.com/markgoho/doula-cloud/issues/4250) [gave most of it to an Admin](#amendment-2026-12-23--an-admin-does-most-roster-work). A Doula keeps `✗` because no journey has yet given her a reason to need it, not because reading it would harm anyone; if one does, this is a cheap cell to move.
 
 **And an Admin may record a Visit.** That follows from the paragraph above rather than adding to it — the roster is hers precisely so she can pick a Doula, and the picking is the point. It is stated here because [#274](https://github.com/markgoho/doula-cloud/issues/274) asked for it in so many words after finding the opposite in the code: the Visit writes were gated on the Doula role, so the screen offered the assignment to the one person whose job the glossary says it is and the API then refused her. The rule in full — who may log a Visit for herself, who may name a colleague, and who may set a Visit's date — is a write rule, so it lives in ADR-0008's write table with the rest of them, and [#268](https://github.com/markgoho/doula-cloud/issues/268) put it there.
 
@@ -71,3 +73,32 @@ Stating a rule whose second half is not yet buildable is deliberate, and it foll
 Read gating is new surface. Every read handler that serves gated data now needs a role check, and `Roles()` (`api/internal/staffauth/roles.go:40`) is already exported for it, but the checks are many and easy to forget — a new read endpoint is open until someone remembers. That is the price of a rule with real content; the alternative that needed no checks at all is the one rejected above.
 
 The Contract read is the sharpest instance: it must be able to return scope without money, which means the handler serves two shapes of the same record rather than one.
+
+## Amendment, 2026-12-23 — an Admin does most roster work
+
+Decided by the founder on 2026-12-23 and built on [#4250](https://github.com/markgoho/doula-cloud/issues/4250). His words: "typically we want admins to be able to do most of the work an owner can, and keep owner-only actions very light (super destructive actions, e.g.)".
+
+**An Owner or an Admin may:**
+
+- invite a person as a Doula or an Admin, and change or withdraw that Invitation;
+- change a Staff member's roles between Doula and Admin, and change their employment type;
+- remove a Staff member, and end every session they hold;
+- send a recovery code for a Staff member who has lost their second factor, and read whether they have one ([ADR-0026](0026-two-populations-two-sign-in-methods-and-one-token-table.md)).
+
+**Only an Owner may:**
+
+- give the Owner role, take it away, or invite a person as an Owner;
+- do any of the acts above to a person who is an Owner, or to an Invitation that offers the Owner role. That includes changing only an Owner's employment type and inviting again an address an Owner has invited as an Owner.
+
+Nobody sends a recovery code for their own account. An Admin may change or remove their own Membership, and may remove another Admin, the last one included, because an Owner is still there. A Doula may do none of this.
+
+**Why the Owner role is the line.** An Owner can delete the Practice, and an Admin who could make an Owner could do everything an Owner can. The same is true of an Admin who could remove an Owner, or who could switch off an Owner's second factor with a recovery code. So the rule is about whom the act is on, as well as who is asking.
+
+**Where it is enforced.** The route admits an Owner or an Admin. The handler then refuses an Admin when the person or the Invitation holds the Owner role, or would hold it after the act. It reads the roles under a lock in the transaction that writes, so an Admin's change that meets an Owner's promotion of the same person is refused.
+
+Two more rules follow from it:
+
+- **A recovery code stops working when the person it is for becomes an Owner.** Otherwise an Admin could ask for a code while the person was a Doula, and use it on an Owner.
+- **Changes to one Practice's Memberships happen one at a time.** Two Owners who each took the role off the other at the same moment could have left the Practice with no Owner.
+
+**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the claims agreement, saying that Medicaid does not cover an Invoice's service, and the Practice's name, website, request link and templates.

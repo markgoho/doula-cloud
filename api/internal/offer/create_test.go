@@ -542,3 +542,31 @@ func TestCreateHandler_ClearedSuppressionAllowsEmailTargetOffer(t *testing.T) {
 
 	f.makeOffer(t, emailOfferBody(address, &fee))
 }
+
+// TestCreateHandler_AdminLeavesAnOwnersInvitationAlone is #4250: an emailed
+// Offer rotates the address's pending Invitation to a Doula's, so an Admin
+// must not send one to somebody an Owner has invited as an Owner.
+func TestCreateHandler_AdminLeavesAnOwnersInvitationAlone(t *testing.T) {
+	f := newFixture(t)
+	testdb.SeedStaffAtPractice(t, f.db, f.practiceID, "uid-admin", []string{adminRole}, employeeType)
+	if _, err := f.db.Admin.ExecContext(t.Context(),
+		`INSERT INTO practice_invitations (practice_id, address, roles, employment_type, token_digest, invited_by, expires_at)
+		 VALUES ($1, $2, '{owner}', 'employee', 'mailed', $3, now() + interval '1 day')`, f.practiceID, testAddress, f.ownerID); err != nil {
+		t.Fatalf("seed the Owner's invitation: %v", err)
+	}
+	fee := int64(52000)
+
+	refused := do(t, http.MethodPost, f.offersURL(), seedSessionFor(t, f.db, "uid-admin"), emailOfferBody(testAddress, &fee))
+
+	expectStatus(t, refused, http.StatusForbidden)
+	if got := decodeRefusal(t, refused); got.Code != apierr.CodeForbidden || got.Details["email"] != staffauth.MsgInvitedAsOwner {
+		t.Fatalf("refusal = %+v, want FORBIDDEN on the email", got)
+	}
+	left := testdb.Scalar[string](t, f.db.Admin,
+		`SELECT array_to_string(roles, ',') || '/' || token_digest FROM practice_invitations WHERE address = $1`, testAddress)
+	if left != "owner/mailed" {
+		t.Fatalf("invitation = %s, want it left as the Owner sent it", left)
+	}
+
+	f.makeOffer(t, emailOfferBody(testAddress, &fee))
+}
