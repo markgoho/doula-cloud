@@ -7,7 +7,7 @@ import { MAILBOX_URL } from './stack';
 import { uniqueEmail } from './staffSignup';
 
 const INVITE_SUBJECT = "You've been invited to follow someone's care online";
-const MESSAGES = 'Can read all messages and send new ones';
+const MESSAGES = 'Can read and send messages, including earlier ones';
 
 const statusOf = (page: Page, path: string) =>
 	page.evaluate(async (url) => {
@@ -43,7 +43,7 @@ test('A Client shares their care with one person, and takes it back', async ({ b
 		await alex.goto(`${MAILBOX_URL}/inbox/${encodeURIComponent(alexEmail)}`);
 		await alex.getByRole('link', { name: INVITE_SUBJECT }).click();
 		await alex.getByRole('link', { name: /\/portal\/accept-support-invite#token=/ }).click();
-		await expect(alex.getByText('Someone shared their care with you.')).toBeVisible();
+		await expect(alex.getByRole('heading', { level: 1, name: 'Accept your invite' })).toBeVisible();
 		await alex.getByRole('button', { name: 'Continue' }).click();
 
 		await expect(alex).toHaveURL(new RegExp(`${care}$`));
@@ -56,7 +56,8 @@ test('A Client shares their care with one person, and takes it back', async ({ b
 
 		await page.reload();
 		await page.getByRole('switch', { name: MESSAGES }).click();
-		await expect(page.getByText('Messages shared with Alex')).toBeVisible();
+		await expect(page.getByRole('switch', { name: MESSAGES })).toBeChecked();
+		await expect(page.getByRole('switch', { name: MESSAGES })).toBeEnabled();
 		await scanSettled(page, 'Share your care, with someone in');
 
 		await alex.goto(care);
@@ -78,7 +79,6 @@ test('A Client shares their care with one person, and takes it back', async ({ b
 
 		await page.goto(`${care}/share-care`);
 		await page.getByRole('button', { name: 'Remove Alex' }).click();
-		await page.getByRole('dialog').getByRole('button', { name: 'Remove Alex' }).click();
 		await expect(page.getByText('Alex Rivera removed')).toBeFocused();
 
 		expect(await statusOf(alex, `/api${care}`)).toBe(401);

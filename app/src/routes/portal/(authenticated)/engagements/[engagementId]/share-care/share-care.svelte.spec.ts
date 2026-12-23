@@ -43,7 +43,7 @@ async function setup({ reads = [undefined], write = jsonResponse({}), offersBirt
 }
 
 const writes = () => sentRequests(apiFetchWithSession).filter(([, init]) => init?.method);
-const messagesSwitch = () => page.getByRole('switch', { name: 'Can read all messages and send new ones' });
+const messagesSwitch = () => page.getByRole('switch', { name: 'Can read and send messages, including earlier ones' });
 
 async function fillInvite() {
 	await page.getByLabelText('Name').fill('Alex Rivera');
@@ -86,7 +86,7 @@ describe('Share your care, before anybody is invited', () => {
 	it('shares messages when the box is ticked', async () => {
 		await setup({ write: jsonResponse({ person: invited }) });
 		await fillInvite();
-		await page.getByRole('checkbox', { name: 'Can read all messages and send new ones' }).click();
+		await page.getByRole('checkbox', { name: 'Can read and send messages, including earlier ones' }).click();
 
 		await page.getByRole('button', { name: 'Send invite' }).click();
 
@@ -129,7 +129,7 @@ describe('Share your care, with an invite out', () => {
 		await setup({ reads: [{ ...invited, state: 'expired', undelivered: true }], write: jsonResponse({ person: invited }) });
 
 		await expect.element(page.getByText('Invite expired')).toBeVisible();
-		await expect.element(page.getByText(/The invite email did not arrive/)).toBeVisible();
+		await expect.element(page.getByText('The invite email did not arrive')).toBeVisible();
 		await page.getByRole('button', { name: 'Send a new invite' }).click();
 
 		await expect.element(page.getByLabelText('Name')).toHaveFocus();
@@ -148,24 +148,23 @@ describe('Share your care, with an invite out', () => {
 		expect(writes()).toHaveLength(0);
 	});
 
-	it('says the invite stops working before it is removed', async () => {
-		await setup({ reads: [invited] });
+	it('removes an invite nobody accepted', async () => {
+		await setup({ reads: [invited], write: jsonResponse('', 204) });
 
 		await page.getByRole('button', { name: 'Remove Alex' }).click();
 
-		await expect.element(page.getByRole('dialog').getByText('The invite stops working.')).toBeVisible();
+		await expect.element(page.getByText('Alex Rivera removed')).toBeVisible();
 	});
 });
 
 describe('Share your care, with someone in', () => {
-	it('takes messages back at once and says so', async () => {
+	it('takes messages back at once', async () => {
 		await setup({ reads: [alex], write: jsonResponse({ person: { ...alex, seesMessages: false } }) });
 		await expect.element(page.getByText('Can see your care')).toBeVisible();
 		expect(page.getByRole('button', { name: 'Send a new invite' }).elements()).toHaveLength(0);
 
 		await messagesSwitch().click();
 
-		await expect.element(page.getByText('Messages no longer shared with Alex')).toBeVisible();
 		await expect.element(messagesSwitch()).not.toBeChecked();
 		await expect.element(messagesSwitch()).toHaveFocus();
 		const [, init] = writes()[0]!;
@@ -178,7 +177,6 @@ describe('Share your care, with someone in', () => {
 
 		await messagesSwitch().click();
 
-		await expect.element(page.getByText('Messages shared with Alex')).toBeVisible();
 		await expect.element(messagesSwitch()).toBeChecked();
 	});
 
@@ -200,14 +198,10 @@ describe('Share your care, with someone in', () => {
 		await expect.element(page.getByRole('button', { name: 'Send invite' })).toBeVisible();
 	});
 
-	it('removes the person after asking, and says so where focus is', async () => {
+	it('removes the person in one press, and says so where focus is', async () => {
 		await setup({ reads: [alex], write: jsonResponse('', 204) });
 
 		await page.getByRole('button', { name: 'Remove Alex' }).click();
-		const dialog = page.getByRole('dialog', { name: 'Remove Alex' });
-		await expect.element(dialog.getByText('Alex can no longer see your care.')).toBeVisible();
-		expect(writes()).toHaveLength(0);
-		await dialog.getByRole('button', { name: 'Remove Alex' }).click();
 
 		const status = page.getByRole('status').filter({ hasText: 'Alex Rivera removed' });
 		await expect.element(status).toHaveFocus();
@@ -215,14 +209,13 @@ describe('Share your care, with someone in', () => {
 		expect(writes()[0]![1]?.method).toBe('DELETE');
 	});
 
-	it('keeps the question open when the removal did not go through', async () => {
+	it('keeps the person on screen when the removal did not go through', async () => {
 		await setup({ reads: [alex], write: new Error('offline') });
 
 		await page.getByRole('button', { name: 'Remove Alex' }).click();
-		const dialog = page.getByRole('dialog', { name: 'Remove Alex' });
-		await dialog.getByRole('button', { name: 'Remove Alex' }).click();
 
-		await expect.element(dialog.getByText(/We could not reach the service/)).toBeVisible();
+		await expect.element(page.getByText(/We could not reach the service/)).toBeVisible();
+		await expect.element(page.getByText('Alex Rivera')).toBeVisible();
 	});
 });
 

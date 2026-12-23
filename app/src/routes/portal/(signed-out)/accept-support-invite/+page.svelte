@@ -2,8 +2,7 @@
 	/*
 	 * A person a Client invited opens the link (#4243, ADR-0083). The page
 	 * spends nothing until Continue, as the Client's own invite does
-	 * (ADR-0026). A browser holds one portal session, so it says first what
-	 * Continue costs the Client who opens the link in their own browser.
+	 * (ADR-0026). The BFF asks first where it would sign somebody else out.
 	 */
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -12,7 +11,6 @@
 	import { LINK_EXPIRED_OR_USED, refusalMessage, refusalOrConfirmable } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import { postContinue } from '#lib/portalContinue.js';
-	import Text from '#lib/components/atoms/Text.svelte';
 	import ContinueWithWarning from '#lib/components/molecules/ContinueWithWarning.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import UnusableLink, { type UnusableLinkNext } from '#lib/components/molecules/UnusableLink.svelte';
@@ -61,14 +59,12 @@
 	{:else if refused}
 		<UnusableLink message={refused.message} next={refused.next} isFocusedOnAppear />
 	{:else}
-		<Text text="Did you send this invite? Continuing here signs you out." />
 		<ContinueWithWarning warning={signOutWarning} loading={submission.isSubmitting} onClick={handleContinue} />
 	{/if}
 {/snippet}
 
 <EntryPage
 	title="Accept your invite"
-	lede={link.token && !refused ? 'Someone shared their care with you.' : undefined}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{content}
 />

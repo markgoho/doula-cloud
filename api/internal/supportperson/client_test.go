@@ -101,13 +101,36 @@ func TestInvite_AgainReplacesTheOneWaiting(t *testing.T) {
 		t.Fatalf("person = %+v, want the second invite", got)
 	}
 	e.refuseJoin(first, http.StatusNotFound)
+	e.requireActions(invited, removedByClient, invited)
+	if got := e.actedOn(); got != "Alex Rivera/false Alex Rivera/- Robin/true" {
+		t.Errorf("the entries are about %q, want each to name whose invite it was", got)
+	}
+	e.sendMail()
+	if sent := e.mail.Sent(); len(sent) != 1 || sent[0].To != "robin@example.com" {
+		t.Errorf("sent %+v, want only the invite that stands", sent)
+	}
 	e.join(e.token())
 
 	if msg := e.refuse(http.MethodPost, e.personURL(), http.StatusConflict, e.AsClient, reqtest.JSON(inviteAlex(false))); msg.Message != supportperson.MsgAlreadyHasAccess {
 		t.Errorf("message = %q", msg.Message)
 	}
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM support_people WHERE state <> 'removed'`); n != 1 {
+		t.Errorf("%d people have access, want one for one Engagement", n)
+	}
+}
+
+func TestInvite_AgainToTheSameAddressIsANewLinkForTheSamePerson(t *testing.T) {
+	e := newEnv(t)
+	e.invite(inviteAlex(false))
+	first := e.token()
+	e.invite(inviteAlex(true))
+	e.refuseJoin(first, http.StatusNotFound)
+	e.requireActions(invited, invited)
+	if got := e.actedOn(); got != "Alex Rivera/false Alex Rivera/true" {
+		t.Errorf("the entries are about %q", got)
+	}
 	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM support_people`); n != 1 {
-		t.Errorf("%d rows, want one person for one Engagement", n)
+		t.Errorf("%d rows, want the one person", n)
 	}
 }
 
@@ -188,6 +211,21 @@ func TestAccept_Refusals(t *testing.T) {
 		t.Errorf("reused says %q", got.Message)
 	}
 	e.requireActions(invited, joined)
+}
+
+func TestAccept_AsksBeforeItReplacesAnotherPersonsSession(t *testing.T) {
+	e := newEnv(t)
+	e.invite(inviteAlex(false))
+	token := e.token()
+	body := reqtest.JSON(supportperson.AcceptRequest{InviteToken: token})
+	got := e.refuse(http.MethodPost, e.URL(accept), http.StatusConflict, e.AsClient, body)
+	if got.Code != apierr.CodeSessionEvictionUnconfirmed {
+		t.Fatalf("code = %q, want the one that asks for a second press", got.Code)
+	}
+	if e.token() != token {
+		t.Error("asking spent the invite")
+	}
+	reqtest.ExpectStatus(t, http.MethodPost, e.URL(accept), http.StatusOK, e.AsClient, body, reqtest.Header("X-Confirmed", "true"))
 }
 
 func TestAccept_NotWithTheClientsOwnLogin(t *testing.T) {

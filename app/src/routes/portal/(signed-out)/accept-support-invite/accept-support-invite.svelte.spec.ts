@@ -13,7 +13,7 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
-const WARNING = 'Continuing signs you out of your Practice in this browser.';
+const WARNING = 'Continuing signs you out of the client portal in this browser.';
 const ASK_AGAIN = 'Ask the person who invited you to send a new one.';
 
 beforeEach(() => {
@@ -27,13 +27,12 @@ afterEach(() => {
 });
 
 describe('Accepting an invite to someone else\'s care (#4243)', () => {
-	it('says before anything is spent that Continue signs out the Client who opens it', async () => {
+	it('spends nothing until Continue', async () => {
 		const accept = vi.fn();
 		vi.stubGlobal('fetch', accept);
 		await render(Page);
 
-		await expect.element(testPage.getByText('Someone shared their care with you.')).toBeVisible();
-		await expect.element(testPage.getByText('Did you send this invite? Continuing here signs you out.')).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Continue' })).toBeVisible();
 		expect(accept).not.toHaveBeenCalled();
 	});
 
@@ -44,7 +43,7 @@ describe('Accepting an invite to someone else\'s care (#4243)', () => {
 		expect(isLinkKept(fixture.url)).toBe(false);
 	});
 
-	it('warns a signed-in Staff member on the button, and goes on only when pressed again', async () => {
+	it('warns whoever is signed in on the button, and goes on only when pressed again', async () => {
 		await continueWith(Page, fixture.url, async () => jsonResponse({ code: 'SESSION_EVICTION_UNCONFIRMED', message: WARNING }, 409));
 
 		await expect.element(testPage.getByText(WARNING)).toBeVisible();

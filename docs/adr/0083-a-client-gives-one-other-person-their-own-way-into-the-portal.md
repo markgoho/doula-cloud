@@ -18,7 +18,7 @@ Everything else below is the build's position. The one that matters most is [wha
 
 - **Only the Client.** No Staff member of any role can invite, change or remove a Support Person, and no endpoint of theirs does it. A Practice that thinks someone should lose access tells the Client. Staff read that a second person has access: the name, whether the invitation is waiting, expired or accepted, and whether they see Messages. Staff do not read the address, which the Client gave to DoulaCloud and not to the Practice.
 - **For one Engagement, not for the Client.** Access given for one baby does not carry into the next one. A Client who has forgotten it gives nothing away two years later, and every portal route is already keyed by Engagement.
-- **One person at a time.** The database holds it: one row per Engagement that has not ended. Inviting again while an invitation waits replaces it, and the first link stops working. Once someone has accepted, the Client removes them before inviting someone else.
+- **One person at a time.** The database holds it: one row per Engagement that has not ended. Inviting again while an invitation waits replaces it, and the first link stops working. The same address is the same person with a new link. A different address ends the first person's row and starts another, so both are on record. Once someone has accepted, the Client removes them before inviting someone else.
 - **The invitation is a link sent by email**, good for 7 days and for one use, as the Client's own is. The mail and the page it opens name no Client and no Practice, because an address can be typed wrong. The answer to the Client never says whether that address already signs in to DoulaCloud.
 - **Not the Client's own address**, and not one mail to which is suppressed ([ADR-0029](0029-email-suppression-is-address-keyed-and-outbox-wide.md)).
 - **A Client whose record is erased or merged away invites nobody**, as for every other act of theirs. Removing always works.
@@ -75,7 +75,7 @@ Ending access when a loss is recorded was considered and refused. The person who
 - **A Support Person to two people**, at one Practice or at two: the same.
 - **A Staff member, even of the same Practice:** two logins, as for a Staff member who is a Client (ADR-0026). The record does not join them, and the warning about replacing one session with another is the existing one.
 - **The Client on this Engagement:** refused at the invitation, and again when the link is used.
-- **Opening the link in the Client's own browser** signs the Client out there, because a browser holds one portal session. The link says it is for someone else before anything is spent.
+- **Opening the link in the Client's own browser** signs the Client out there, because a browser holds one portal session. The first press of Continue is refused with that warning, and nothing is spent until the second. A person with no session there, or their own, is not asked.
 
 ## Merge, erasure, export
 
@@ -86,7 +86,7 @@ Ending access when a loss is recorded was considered and refused. The person who
 
 ## Audit trail
 
-Five Activity actions on the Engagement: `support_person_invited`, `support_person_joined`, `support_person_messages_shared`, `support_person_messages_stopped`, `support_person_removed`. Joining is the Support Person's own act and names them, which makes a fifth kind of actor beside [ADR-0022](0022-one-activity-log-with-a-subject-and-three-kinds-of-actor.md)'s. The rest are the Client's. The Client and the Practice both read all five. None carries the address.
+Five Activity actions on the Engagement: `support_person_invited`, `support_person_joined`, `support_person_messages_shared`, `support_person_messages_stopped`, `support_person_removed`. Joining is the Support Person's own act and names them, which makes a fifth kind of actor beside [ADR-0022](0022-one-activity-log-with-a-subject-and-three-kinds-of-actor.md)'s. The rest are the Client's. The Client and the Practice both read all five. None carries the address. Each names its person by the id of their row, and an invitation says whether it included Messages. A Practice reads the name from that row, so an Erasure reaches every entry at once. The Client's own ledger says "the person you invited": it carries no detail of any entry ([#1150](https://github.com/markgoho/doula-cloud/issues/1150)).
 
 ## What it costs
 

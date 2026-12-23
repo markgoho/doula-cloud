@@ -146,3 +146,12 @@ func (e *env) requireActions(want ...string) {
 		e.T.Errorf("activity = %q, want %q", got, strings.Join(want, " "))
 	}
 }
+
+// actedOn is whose access each entry is about, and whether it says Messages
+// were shared, oldest first.
+func (e *env) actedOn() string {
+	e.T.Helper()
+	return testdb.Scalar[string](e.T, e.DB.Admin,
+		`SELECT string_agg(sp.name || '/' || COALESCE(a.diff ->> 'seesMessages', '-'), ' ' ORDER BY a.created_at, a.id)
+		   FROM activity a JOIN support_people sp ON sp.id = (a.diff ->> 'supportPersonId')::uuid WHERE a.subject_id = $1`, e.Engagement.ID)
+}

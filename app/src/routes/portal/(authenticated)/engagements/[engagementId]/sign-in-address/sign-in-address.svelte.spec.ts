@@ -191,7 +191,7 @@ describe('the sign-in address of a person the care is shared with (#4243)', () =
 	it('says nothing about contact details no Practice holds', async () => {
 		await setupShared();
 
-		await expect.element(page.getByText('This is your own address, for signing in.')).toBeVisible();
+		await expect.element(page.getByRole('term').filter({ hasText: 'Sign-in address' })).toBeVisible();
 		expect(page.getByText(/your Practice holds/).elements()).toHaveLength(0);
 	});
 

@@ -607,6 +607,10 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 			const reason = text(values.reason);
 			return reason ? { fact: reason } : undefined;
 		}
+		case 'support_person': {
+			const fact = [text(values.supportPersonName), values.seesMessages === true && 'can see Messages'].filter(Boolean).join(', ');
+			return { fact };
+		}
 		case 'payer': {
 			return payerValue(values, zone);
 		}

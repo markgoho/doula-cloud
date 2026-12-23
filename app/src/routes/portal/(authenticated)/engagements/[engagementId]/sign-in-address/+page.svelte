@@ -121,13 +121,13 @@
 				<Link href={row.href} label="Change" {describedBy} />
 			{/snippet}
 		</SummaryList>
-		<Text
-			text={page.data.supportAccess
-				? 'This is your own address, for signing in.'
-				: 'This is your own address. It is separate from the contact details your Practice holds for you.'}
-			step="body-sm"
-			tone="muted"
-		/>
+		{#if !page.data.supportAccess}
+			<Text
+				text="This is your own address. It is separate from the contact details your Practice holds for you."
+				step="body-sm"
+				tone="muted"
+			/>
+		{/if}
 	</stack-l>
 {/snippet}
 

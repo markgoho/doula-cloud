@@ -27,14 +27,13 @@
 	import Checkbox from '#lib/components/atoms/Checkbox.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
-	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 
 	const LOAD_FAILURE = 'Failed to load who sees your care';
-	const MESSAGES_LABEL = 'Can read all messages and send new ones';
+	const MESSAGES_LABEL = 'Can read and send messages, including earlier ones';
 	const STATUS_LABEL = 'Status';
 	const fieldIds = { name: 'share-name', email: 'share-email' };
 	const messagesId = 'share-messages';
@@ -51,10 +50,9 @@
 	const submission = new FormSubmission();
 	const isAsking = $derived(!person || isInvitingAgain);
 
-	let said = $state<{ text: string; isFocused: boolean } | undefined>();
+	let said = $state('');
 	let actError = $state('');
 	let isRemoving = $state(false);
-	let removeError = $state('');
 	let isSavingMessages = $state(false);
 	let seesMessages = $derived(person?.seesMessages ?? false);
 
@@ -94,7 +92,7 @@
 	async function inviteAgain(each: SharedWith) {
 		({ name, email, seesMessages: isIncludingMessages } = each);
 		submission.errors = [];
-		said = undefined;
+		said = '';
 		isInvitingAgain = true;
 		await tick();
 		focusOn(fieldIds.name);
@@ -118,7 +116,7 @@
 
 	async function handleSubmit(event: SubmitEvent) {
 		event.preventDefault();
-		said = undefined;
+		said = '';
 		actError = '';
 		await submission.run(async () => {
 			try {
@@ -128,7 +126,7 @@
 				throw error_;
 			}
 			isInvitingAgain = false;
-			said = { text: `Invite sent to ${email.trim()}`, isFocused: true };
+			said = `Invite sent to ${email.trim()}`;
 			name = '';
 			email = '';
 			isIncludingMessages = false;
@@ -136,13 +134,12 @@
 	}
 
 	async function handleMessages(isShared: boolean) {
-		said = undefined;
+		said = '';
 		actError = '';
 		isSavingMessages = true;
 		seesMessages = isShared;
 		try {
 			shared.set({ person: await shareMessages(apiFetchWithSession, engagementId, isShared) });
-			said = { text: isShared ? `Messages shared with ${firstName}` : `Messages no longer shared with ${firstName}`, isFocused: false };
 		} catch (error_) {
 			seesMessages = !isShared;
 			await rereadAfter(error_);
@@ -156,19 +153,19 @@
 	}
 
 	async function handleRemove() {
-		removeError = '';
-		said = undefined;
+		said = '';
 		actError = '';
+		isRemoving = true;
 		const removed = person!.name;
 		try {
 			await stopSharing(apiFetchWithSession, engagementId);
+			shared.set({});
+			said = `${removed} removed`;
 		} catch (error_) {
-			removeError = error_ instanceof Error ? error_.message : SERVICE_PROBLEM;
-			throw error_;
+			actError = error_ instanceof Error ? error_.message : SERVICE_PROBLEM;
+		} finally {
+			isRemoving = false;
 		}
-		shared.set({});
-		isInvitingAgain = false;
-		said = { text: `${removed} removed`, isFocused: true };
 	}
 </script>
 
@@ -178,7 +175,7 @@
 
 {#snippet notices()}
 	{#if said}
-		<Notice variant="status" message={said.text} isFocusedOnAppear={said.isFocused} />
+		<Notice variant="status" message={said} isFocusedOnAppear />
 	{/if}
 	{#if actError}
 		<Notice variant="error" message={actError} />
@@ -222,7 +219,7 @@
 			{/snippet}
 		</SummaryList>
 		{#if person.undelivered}
-			<Notice variant="error" message="The invite email did not arrive. Check the address and send a new invite." />
+			<Notice variant="error" message="The invite email did not arrive" />
 		{/if}
 		<LabeledField id={messagesId} label={MESSAGES_LABEL} orientation="inline">
 			{#snippet children(control)}
@@ -242,7 +239,7 @@
 		{#if person.state !== 'accepted'}
 			<Button label="Send a new invite" variant="secondary" focusOnAppearing={hasCanceled} onClick={() => inviteAgain(person)} />
 		{/if}
-		<Button label="Remove {firstName}" variant="destructive" onClick={() => (isRemoving = true)} />
+		<Button label="Remove {firstName}" variant="destructive" loading={isRemoving} onClick={handleRemove} />
 	{/if}
 {/snippet}
 
@@ -259,17 +256,6 @@
 		read={shared.frame('Loading who sees your care')}
 	/>
 </form>
-
-{#if person}
-	<ConfirmDialog
-		bind:open={isRemoving}
-		title="Remove {firstName}"
-		consequence={person.state === 'accepted' ? `${firstName} can no longer see your care.` : 'The invite stops working.'}
-		confirmLabel="Remove {firstName}"
-		error={removeError}
-		onConfirm={handleRemove}
-	/>
-{/if}
 
 <style>
 	@layer components {

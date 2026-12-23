@@ -72,6 +72,9 @@ const (
 	// (activityopen): an entry is never edited, so a copy in its diff would
 	// outlive the Client's erasure.
 	DetailDecline DetailKind = "decline"
+	// DetailSupportPerson is whose access an entry is about, by the name on
+	// that person's row now (activityopen).
+	DetailSupportPerson DetailKind = "support_person"
 )
 
 // Readers is who, of those the subject's own gate lets through, reads an
@@ -316,11 +319,11 @@ var catalog = map[string]Kind{
 	string(ActionPortalAccountProvisioned):     care(everyone, TargetEngagement),
 	string(ActionPortalAccountLinked):          care(everyone, TargetEngagement),
 	string(ActionPortalInviteRefused):          care(staffOnly, TargetEngagement),
-	string(ActionSupportPersonInvited):         care(everyone, TargetEngagement),
+	string(ActionSupportPersonInvited):         care(everyone, TargetEngagement).with(DetailSupportPerson, DiffKeySeesMessages),
 	string(ActionSupportPersonJoined):          care(everyone, TargetEngagement),
-	string(ActionSupportPersonMessagesShared):  care(everyone, TargetEngagement),
-	string(ActionSupportPersonMessagesStopped): care(everyone, TargetEngagement),
-	string(ActionSupportPersonRemoved):         care(everyone, TargetEngagement),
+	string(ActionSupportPersonMessagesShared):  care(everyone, TargetEngagement).with(DetailSupportPerson),
+	string(ActionSupportPersonMessagesStopped): care(everyone, TargetEngagement).with(DetailSupportPerson),
+	string(ActionSupportPersonRemoved):         care(everyone, TargetEngagement).with(DetailSupportPerson),
 	string(ActionPushNotificationsEnabled):     care(everyone, TargetNothing).small(),
 	string(ActionPushNotificationsDisabled):    care(everyone, TargetNothing).small(),
 
