@@ -9,9 +9,15 @@ It takes the page's definition (`defineSearchPage`, in the `search.ts`
 beside the page), so the title, description, canonical and "last updated"
 are the same ones the sitemap lists. No analytics tag: ADR-0016 allows
 Pirsch on the home page only.
+
+A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
+/pricing is (ADR-0072): a tinted first panel, then its sections as cards
+(`EntrySection`). Without it the page is a ReadingPage.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import EntrySection from '#lib/components/EntrySection.svelte';
+	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PageCards from '#lib/components/PageCards.svelte';
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { formatUpdated } from '#lib/practicePage.js';
@@ -25,11 +31,15 @@ Pirsch on the home page only.
 		// place whose bills only mention doulas in passing (#3242).
 		isIndexed?: boolean;
 		children: Snippet;
+		// The opening text, beside the title in the tinted first panel.
+		pitch?: Snippet;
+		// What stands beside the pitch in that panel, such as the receipt.
+		aside?: Snippet;
 		// The site's search pages, which a related path is looked up in.
 		pages?: SearchPage[];
 	}
 
-	let { page, isIndexed = true, children, pages = searchPages }: Properties = $props();
+	let { page, isIndexed = true, children, pitch, aside, pages = searchPages }: Properties = $props();
 
 	const related = $derived(
 		(page.related ?? []).flatMap((path) => pages.filter((candidate) => candidate.path === path))
@@ -37,6 +47,7 @@ Pirsch on the home page only.
 
 	// A comparison page sends no referrer to a page it cites (#4247, ADR-0069).
 	const sourceLinkType = $derived(sectionOf(page.path) === 'compare' ? 'noreferrer' : undefined);
+	const updated = $derived(formatUpdated(page.updated));
 	const description = $derived(page.description.trim());
 	const sources = $derived(
 		(page.sources ?? []).map((source) => {
@@ -54,29 +65,56 @@ Pirsch on the home page only.
 	<link rel="canonical" href={searchPageUrl(page.path)} />
 </svelte:head>
 
-<ReadingPage title={page.title} titleLead={page.titleLead} updated={page.updated}>
-	{@render children()}
+{#snippet sourceList()}
+	<ul>
+		{#each sources as source (source.href)}
+			<li>
+				<a href={source.href} rel={sourceLinkType}>{source.name}</a>
+				Checked on <time datetime={source.date.datetime}>{source.date.text}</time>.
+			</li>
+		{/each}
+	</ul>
+{/snippet}
 
-	{#if sources.length > 0}
-		<section class="stack-l">
-			<h2>Sources</h2>
-			<ul>
-				{#each sources as source (source.href)}
-					<li>
-						<a href={source.href} rel={sourceLinkType}>{source.name}</a>
-						Checked on <time datetime={source.date.datetime}>{source.date.text}</time>.
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+{#snippet readNext()}
 	{#if related.length > 0}
-		<section class="stack-l">
+		<section class="stack-l" class:is-wide={pitch}>
 			<h2>Read next</h2>
 			<PageCards pages={related} />
 		</section>
 	{/if}
-</ReadingPage>
+{/snippet}
+
+{#if pitch}
+	<MarketingPage>
+		<section class="first">
+			<stack-l class="pitch">
+				<h1>{page.title}</h1>
+				{@render pitch()}
+			</stack-l>
+			{#if aside}
+				<div class="bill">{@render aside()}</div>
+			{/if}
+		</section>
+		{@render children()}
+		{#if sources.length > 0}
+			<EntrySection heading="Sources">{@render sourceList()}</EntrySection>
+		{/if}
+		{@render readNext()}
+		<p class="updated">Last updated <time datetime={updated.datetime}>{updated.text}</time>.</p>
+	</MarketingPage>
+{:else}
+	<ReadingPage title={page.title} titleLead={page.titleLead} updated={page.updated}>
+		{@render children()}
+		{#if sources.length > 0}
+			<section class="stack-l">
+				<h2>Sources</h2>
+				{@render sourceList()}
+			</section>
+		{/if}
+		{@render readNext()}
+	</ReadingPage>
+{/if}
 
 <style>
 	h2 {
@@ -93,5 +131,17 @@ Pirsch on the home page only.
 
 	li {
 		overflow-wrap: anywhere;
+	}
+
+	/* The cards share the panels' two edges. */
+	.is-wide {
+		--page-measure: none;
+	}
+
+	.updated {
+		color: var(--color-on-surface-muted);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
+		letter-spacing: var(--text-meta-tracking);
 	}
 </style>

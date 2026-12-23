@@ -16,7 +16,8 @@ const fixture = defineSearchPage({
 	]
 });
 
-const body = createRawSnippet(() => ({ render: () => '<p>The body.</p>' }));
+const snippet = (text: string) => createRawSnippet(() => ({ render: () => `<p>${text}</p>` }));
+const body = snippet('The body.');
 
 describe('SearchPageFrame (#3082)', () => {
 	it('is indexable, with a canonical to its own URL, a title and a description', async () => {
@@ -47,6 +48,28 @@ describe('SearchPageFrame (#3082)', () => {
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Fee fixture' })).toBeVisible();
 		await expect.element(testPage.getByText('The body.')).toBeVisible();
 		await expect.element(testPage.getByText('Last updated')).toBeVisible();
+	});
+
+	it('draws a page with a pitch as cards, with the same title, body, sources and closing lines', async () => {
+		const pages = [{ path: '/tools/b', title: 'A tool', description: 'What the tool does.', updated: '2026-12-12' }];
+		await render(SearchPageFrame, {
+			page: { ...fixture, related: ['/tools/b'] },
+			pages,
+			children: body,
+			pitch: snippet('The pitch.'),
+			aside: snippet('The aside.')
+		});
+		await expect.element(testPage.getByRole('main').getByRole('heading', { level: 1, name: 'Fee fixture' })).toBeVisible();
+		for (const text of ['The pitch.', 'The aside.', 'The body.', 'Last updated December 9, 2026.']) {
+			await expect.element(testPage.getByText(text)).toBeVisible();
+		}
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Sources' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Tool A tool' })).toBeVisible();
+	});
+
+	it('needs nothing beside the pitch, no sources and no related page', async () => {
+		await render(SearchPageFrame, { page: { ...fixture, sources: [] }, children: body, pitch: body });
+		expect(testPage.getByRole('heading', { level: 2 }).elements()).toHaveLength(0);
 	});
 
 	it('names each source and the day it was checked', async () => {

@@ -30,3 +30,13 @@ Left-aligned to a 72rem column, the prose sat in the left half of a wide window 
 - **A wider element shares the center line.** A table sizes to its content, never narrower than the prose, and is centered. A list of three or more cards takes the column's width in equal columns. One or two cards, such as "Read next", sit in the prose column and share its edges. The site's type is fluid, so a card width in `ch` grows with the window while the 72rem column does not. A centered grid of fixed-width cards therefore fell back to two cards and an orphan on a wide screen.
 - **The measure is resolved once per page.** `--measure` is in `ch`, which each element reads in its own font, so a heading's cap came out wider than its paragraph's and the two did not line up. `ReadingPage` registers `--page-measure` as a length and sets it to `--measure` on the page, so it is worked out in the body font and every element inherits that one width.
 - **A long table's heading row is sticky,** with CSS alone. Such a table has no scroll box of its own, so it fits from 320px by its words (as above) and its heading row sticks to the page as the reader scrolls: the bills hub's places and the register counts by state.
+
+## Amendment, 2026-12-23: a page about DoulaCloud is drawn as cards
+
+The redesign of 2026-12-15 ([#3515](https://github.com/markgoho/doula-cloud/issues/3515)) gave the home page and `/pricing` a tinted first panel and a card for each section. The other pages kept the plain column, so `/pay-per-birth` and `/pricing` covered one subject in two designs. The founder said that kind of inconsistency hurts the brand, and agreed to one rule:
+
+**A page that explains or sells DoulaCloud is drawn as cards. A page that is read at length, looked up or filled in keeps the plain column.**
+
+- **Cards:** the home page, `/pricing`, `/pay-per-birth`, `/contractor-doulas`, `/doula-on-call-schedule` and the comparison pages. They share `MarketingPage` and `EntrySection`. A search page gets them by passing `SearchPageFrame` a `pitch`.
+- **Plain column:** the Terms, the Privacy Policy, `/support`, the legislation pages, the tools, the data pages and a Practice's own page.
+- The rules above on centering the prose are for the plain column. In a card the heading is on one side and its text, still held to the measure, is on the other.

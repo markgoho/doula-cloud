@@ -7,22 +7,23 @@ The waitlist card is the home page's own, unchanged: DoulaCloud opens in
 January 2027, so the page asks for nothing else.
 -->
 <script lang="ts">
-	import PageSection from '#lib/components/PageSection.svelte';
+	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
+	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
 	import page from './search.js';
 </script>
 
 <SearchPageFrame {page}>
-	<p>
-		If some of your doulas are contractors, DoulaCloud lets you keep each contractor to the births
-		you offered. You offer a birth and the contractor says yes or no. DoulaCloud then records the fee you agreed.
-	</p>
-	<p>DoulaCloud doesn't pay your doulas, so you pay them yourself.</p>
-	<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
+	{#snippet pitch()}
+		<p class="lead">
+			If some of your doulas are contractors, DoulaCloud lets you keep each contractor to the births
+			you offered. You offer a birth and the contractor says yes or no. DoulaCloud then records the fee you agreed.
+		</p>
+		<p>DoulaCloud doesn't pay your doulas, so you pay them yourself.</p>
+		<p>DoulaCloud opens in January 2027, so you can't try this yet.</p>
+	{/snippet}
 
-	<PageSection heading="Contractor or employee">
+	<EntrySection heading="Contractor or employee">
 		<p>
 			You choose whether someone you invite is an employee or a contractor. You can change it later.
 		</p>
@@ -34,9 +35,9 @@ January 2027, so the page asks for nothing else.
 		<p>
 			I can't tell you whether a doula is a contractor. DoulaCloud doesn't check.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Offering a birth">
+	<EntrySection heading="Offering a birth">
 		<p>
 			You send an offer from the birth. Pick a doula who's already in your practice, or type an email
 			address and DoulaCloud emails an invitation along with the offer. A doula who joins that way
@@ -54,9 +55,9 @@ January 2027, so the page asks for nothing else.
 			You can offer the same birth to more than one doula at once. Whoever says yes first takes it, and the other
 			offers show as taken by someone else.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="What a contractor can see">
+	<EntrySection heading="What a contractor can see">
 		<p>
 			Before saying yes, the contractor sees only the offer. After saying yes, the contractor can open
 			that one birth and work in it.
@@ -68,9 +69,9 @@ January 2027, so the page asks for nothing else.
 			When the work ends, the birth page says so. The fee, the terms and what you paid stay on the
 			contractor's list of offers.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="The agreed fee">
+	<EntrySection heading="The agreed fee">
 		<p>
 			An offer to a contractor carries a fee, one dollar amount for the whole job. The contractor sees it on the
 			offer, and again on the birth after accepting, with the terms you wrote.
@@ -80,9 +81,9 @@ January 2027, so the page asks for nothing else.
 				href="/tools/contractor-doula-pay">contractor doula pay calculator</a
 			> shows what you'd pay and what your agency keeps.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Paying a contractor">
+	<EntrySection heading="Paying a contractor">
 		<p>
 			DoulaCloud sends no money to a doula. You pay each contractor the way you do
 			now, by check, bank transfer, cash or something else.
@@ -96,10 +97,9 @@ January 2027, so the page asks for nothing else.
 			If you record one by mistake, you remove it and give a reason. DoulaCloud keeps both.
 		</p>
 		<p>DoulaCloud doesn't prepare tax forms for contractors.</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading="Get an email when DoulaCloud opens">
+	<WaitlistPanel heading="Get an email when DoulaCloud opens">
 		<p>Put your name down and I'll write when it's open.</p>
-		<WaitlistCard action={WAITLIST_FORM_ACTION} />
-	</PageSection>
+	</WaitlistPanel>
 </SearchPageFrame>

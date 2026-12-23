@@ -10,14 +10,13 @@ the arithmetic that sets a flat price beside it, so a rise changes this page
 with no edit to it.
 -->
 <script lang="ts">
-	import PageSection from '#lib/components/PageSection.svelte';
+	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
-	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
 	import type { SearchPage } from '#lib/searchPage.js';
-	import { WAITLIST_FORM_ACTION } from '#lib/waitlist.js';
 	import {
 		CHECKED,
 		DOULACLOUD_FACTS,
@@ -49,8 +48,8 @@ with no edit to it.
 </script>
 
 <SearchPageFrame {page}>
-	<stack-l>
-		<p>
+	{#snippet pitch()}
+		<p class="lead">
 			This page sets {PRODUCT_NAME} beside {comparison.tool}. Everything about {comparison.tool} is from
 			its own public pages, and each line says which page and the day I read it. {comparison.tool} is
 			open today. {PRODUCT_NAME} opens in January 2027.
@@ -59,9 +58,9 @@ with no edit to it.
 			I'm Mark, and I built {PRODUCT_NAME}. Facts rechecked each quarter, next by
 			<time datetime={due.datetime}>{due.text}</time>.
 		</p>
-	</stack-l>
+	{/snippet}
 
-	<PageSection heading={`What ${comparison.tool} says about itself`}>
+	<EntrySection heading={`What ${comparison.tool} says about itself`}>
 		<ul class="prose-list">
 			{#each comparison.facts as fact (fact.text)}
 				{@const from = source(fact.source)}
@@ -74,9 +73,9 @@ with no edit to it.
 				</li>
 			{/each}
 		</ul>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading={`What ${PRODUCT_NAME} does`}>
+	<EntrySection heading={`What ${PRODUCT_NAME} does`}>
 		<ul class="prose-list">
 			<li>
 				{price} for each birth you take on. That's one Credit, and there is no monthly fee. Sales
@@ -86,9 +85,9 @@ with no edit to it.
 				<li>{line}</li>
 			{/each}
 		</ul>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading={`Where ${comparison.tool} is the better pick`}>
+	<EntrySection heading={`Where ${comparison.tool} is the better pick`}>
 		<p>
 			{comparison.tool} is open today and you can start with it now. {PRODUCT_NAME} opens in January
 			2027.
@@ -117,9 +116,9 @@ with no edit to it.
 			These are list prices before tax. Your first three births are free. You get them once. In
 			your first year, add three births to each count above.
 		</p>
-	</PageSection>
+	</EntrySection>
 
-	<PageSection heading={`Where ${PRODUCT_NAME} may fit`}>
+	<EntrySection heading={`Where ${PRODUCT_NAME} may fit`}>
 		<p>
 			{price} for each birth you take on. If you don't take on anyone in a month, you won't be
 			charged. <a href="/pay-per-birth">More on the price</a>.
@@ -137,17 +136,20 @@ with no edit to it.
 				</li>
 			{/each}
 		</ul>
-	</PageSection>
+	</EntrySection>
 
-	<section class="stack-l">
-		<p>Put your name down and I'll write to you when {PRODUCT_NAME} opens.</p>
-		<WaitlistCard action={WAITLIST_FORM_ACTION} />
-	</section>
+	<WaitlistPanel>
+		<p class="lead">Put your name down and I'll write to you when {PRODUCT_NAME} opens.</p>
+	</WaitlistPanel>
 </SearchPageFrame>
 
 <style>
 	li {
 		overflow-wrap: anywhere;
+	}
+
+	li:has(> .source) + li {
+		margin-block-start: var(--space-4);
 	}
 
 	/* Each fact leads, and where it was read sits under it, quieter. */
