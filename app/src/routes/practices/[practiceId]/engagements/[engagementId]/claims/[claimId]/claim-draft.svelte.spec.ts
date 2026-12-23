@@ -36,6 +36,20 @@ const posted = () => apiFetchWithSession.mock.calls.find(([, init]) => init?.met
 const send = () => page.getByRole('button', { name: 'Send this Claim' });
 
 describe('The Claim draft screen (#3473)', () => {
+	it('opens only the rules behind the line, with who answered or where it was read', async () => {
+		const [first, ...rest] = draft.lines;
+		await answering({ ...draft, lines: [{ ...first, ruleIds: ['N6'] }, ...rest] });
+
+		await page.getByText('Rules and sources for line 1').click();
+
+		await expect.element(page.getByText(/^Written answer: New York State Medicaid/).first()).toBeVisible();
+		await expect.element(page.getByText("DoulaCloud's reading").first()).not.toBeVisible();
+
+		await page.getByText('Rules and sources for line 2').click();
+
+		await expect.element(page.getByText("DoulaCloud's reading").first()).toBeVisible();
+	});
+
 	it('names the Client, each line with what it was checked against, and the days left', async () => {
 		await setup();
 

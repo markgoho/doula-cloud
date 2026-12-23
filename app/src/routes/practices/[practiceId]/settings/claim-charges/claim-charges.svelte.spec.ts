@@ -5,6 +5,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { sentJson } from '#testing/sentRequests.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
+import { chargeRule } from '#testing/claimRules.js';
 import { charges, fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -17,14 +18,14 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 const visitLabel = 'Charge per 15 minutes, T1032 HD TS U7 U8';
 const birthLabel = 'Charge per birth, T1033';
 
-async function setup({ load = () => jsonResponse({ charges }), put }: { load?: () => Response; put?: () => Response } = {}) {
+async function setup({ load = () => jsonResponse({ charges, rules: [chargeRule] }), put }: { load?: () => Response; put?: () => Response } = {}) {
 	const sent: unknown[] = [];
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) => {
 		if (init?.method !== 'PUT') return Promise.resolve(load());
 		const body = sentJson(init);
 		sent.push(body);
-		return Promise.resolve(put ? put() : jsonResponse(body));
+		return Promise.resolve(put ? put() : jsonResponse({ ...(body as object), rules: [chargeRule] }));
 	});
 	await render(Page, {});
 	return { sent };
@@ -38,6 +39,15 @@ describe('Claim charges settings screen (#3705)', () => {
 
 		await expect.element(testPage.getByLabelText(visitLabel)).toHaveValue(99_999.99);
 		await expect.element(testPage.getByLabelText(birthLabel)).toHaveDisplayValue('');
+	});
+
+	it('opens the rule a charge follows, with its source and the day it was checked', async () => {
+		await setup();
+
+		await testPage.getByText('Rule and source for a charge').click();
+
+		await expect.element(testPage.getByRole('link', { name: /General Billing Guidelines/ })).toHaveAttribute('href', chargeRule.sources[0]?.url);
+		await expect.element(testPage.getByText('Last checked: Dec 22, 2026')).toBeVisible();
 	});
 
 	it('saves on Enter, sends an empty box as no charge, and says what was saved', async () => {

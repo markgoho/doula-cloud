@@ -221,6 +221,7 @@ export interface ClaimLine {
 	nowOnClaimId?: string;
 	timelyBy?: string;
 	daysLeft?: number;
+	ruleIds: string[];
 }
 
 export interface ClaimListResponse {
@@ -338,6 +339,7 @@ export interface ClaimView {
 	correction?: ClaimCorrection;
 	late?: ClaimLate;
 	nextPayers?: ClaimNextPayer[];
+	rules: PayerratesShownRule[];
 }
 
 export interface ClaimVisitOption {
@@ -356,15 +358,16 @@ export interface ClaimVisitsResponse {
 	items: ClaimVisitOption[];
 }
 
+export interface ClaimchargeAnswer {
+	charges: ClaimchargeCharge[];
+	rules: PayerratesShownRule[];
+}
+
 export interface ClaimchargeCharge {
 	procedureCode: string;
 	modifiers: string[];
 	unit: string;
 	amountCents?: number;
-}
-
-export interface ClaimchargeCharges {
-	charges: ClaimchargeCharge[];
 }
 
 export interface ClaimchargeMissing {
@@ -1857,6 +1860,8 @@ export type PayerenrollmentTransactionType = 'eligibility' | 'claim_status' | 'c
 
 export type PayerenrollmentWaitingOn = 'you' | 'clearinghouse' | 'payer';
 
+export type PayerratesBacking = 'stated' | 'answered' | 'reading';
+
 export interface PayerratesLimit {
 	kind: PayerratesLimitKind;
 	max?: number;
@@ -1867,6 +1872,27 @@ export interface PayerratesLimit {
 export type PayerratesLimitKind = 'count' | 'minimum-minutes';
 
 export type PayerratesPeriod = 'pregnancy' | 'year';
+
+export interface PayerratesRuleAnswer {
+	from: string;
+	text: string;
+	answeredOn: string;
+}
+
+export interface PayerratesRuleSource {
+	title: string;
+	url: string;
+	checkedOn: string;
+}
+
+export interface PayerratesShownRule {
+	id: string;
+	label: string;
+	says: string;
+	backing: PayerratesBacking;
+	sources: PayerratesRuleSource[];
+	answers: PayerratesRuleAnswer[];
+}
 
 export type PayerratesSupport = 'SUPPORTED' | 'ENROLLMENT_REQUIRED' | 'NOT_SUPPORTED';
 
@@ -2959,7 +2985,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/billing-setup/enrollment-tasks': PayerenrollmentTasksPage;
 	'GET /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
 	'GET /api/practices/{practiceId}/billing-setup/program-enrollments': ProgramenrollmentGrid;
-	'GET /api/practices/{practiceId}/claim-charges': ClaimchargeCharges;
+	'GET /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;
 	'GET /api/practices/{practiceId}/claim-payments': ClaimmoneyResponse;
 	'GET /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
 	'GET /api/practices/{practiceId}/clients': ClientListResponse;
@@ -3209,7 +3235,7 @@ export interface BffRoutes {
 	'PUT /api/portal/engagements/{engagementId}/visit-list/{itemId}': VisitlistPortalItem;
 	'PUT /api/portal/engagements/{engagementId}/visit-request': VisitrequestRequest;
 	'PUT /api/practices/{practiceId}/billing-details': PracticebillingDetails;
-	'PUT /api/practices/{practiceId}/claim-charges': ClaimchargeCharges;
+	'PUT /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;
 	'PUT /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientRecord;
 	'PUT /api/practices/{practiceId}/contract-template': ContractsTemplateResponse;

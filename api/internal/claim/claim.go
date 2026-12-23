@@ -125,6 +125,8 @@ type Line struct {
 	// today to it, both absent where the rates file states no window.
 	TimelyBy *string `json:"timelyBy,omitempty"`
 	DaysLeft *int    `json:"daysLeft,omitempty"`
+	// RuleIDs name the View's Rules behind this line's amount and limits.
+	RuleIDs []string `json:"ruleIds"`
 
 	// filingName is the Doula as the payer is told: frozen with the version,
 	// and never the words RenderingName shows for a deleted login.
@@ -171,6 +173,8 @@ type View struct {
 	// NextPayers are the Payers that cover Visits on this Claim now in place of
 	// its own (#4080), absent while its own Payer has yet to answer.
 	NextPayers []NextPayer `json:"nextPayers,omitempty"`
+	// Rules are what stands behind the lines' amounts and limits, each once.
+	Rules []payerrates.ShownRule `json:"rules"`
 
 	follows bool
 }

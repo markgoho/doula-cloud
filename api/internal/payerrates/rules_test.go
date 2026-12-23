@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -55,6 +54,15 @@ type claimsRule struct {
 	Note   string   `json:"note,omitempty"`
 	// Allowed is why a rule nobody has confirmed may still act on a Claim.
 	Allowed *allowance `json:"allowed,omitempty"`
+	// Shown is the rule in the words a Practice reads beside an amount.
+	Shown *shownWords `json:"shown,omitempty"`
+}
+
+type shownWords struct {
+	As      string `json:"as"`
+	Says    string `json:"says"`
+	Region  string `json:"region,omitempty"`
+	Service string `json:"service,omitempty"`
 }
 
 type allowance struct {
@@ -213,10 +221,7 @@ func covers(pattern, factPath string) bool {
 		return false
 	}
 	for at, segment := range want {
-		if !slices.ContainsFunc(strings.Split(segment, "|"), func(glob string) bool {
-			matched, err := path.Match(glob, have[at])
-			return err == nil && matched
-		}) {
+		if !payerrates.MatchesSegment(segment, have[at]) {
 			return false
 		}
 	}

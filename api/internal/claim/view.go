@@ -133,6 +133,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	}
 	v.Problems, v.Warnings, v.EnrollmentPending = result.Problems, result.Warnings, result.EnrollmentPending
 	v.Lines = result.Lines
+	v.attachRules()
 	if v.Status == StatusFrozen {
 		v.Problems = []Problem{}
 		sub, found, err := loadSubmission(ctx, tx, v.VersionID, v.Lines)
