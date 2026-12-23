@@ -17,8 +17,8 @@ import (
 type AuthEventReason string
 
 const (
-	// AuthEventOwnerVouched is #605 §4.2.1.3: an Owner vouched, and the
-	// locked-out person spent the issued code herself.
+	// AuthEventOwnerVouched is #605 §4.2.1.3: an Owner, or since #4250 an
+	// Admin, vouched, and the locked-out person spent the issued code herself.
 	AuthEventOwnerVouched AuthEventReason = "owner_vouched"
 	// AuthEventSelfService is a sole Owner spending her own saved code.
 	AuthEventSelfService AuthEventReason = "self_service"

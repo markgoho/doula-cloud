@@ -24,8 +24,7 @@ January 2027, so the page asks for nothing else.
 
 	<PageSection heading="Contractor or employee">
 		<p>
-			You choose whether someone you invite is an employee or a contractor. An owner or an admin
-			can change it later.
+			You choose whether someone you invite is an employee or a contractor. You can change it later.
 		</p>
 		<p>
 			An employee doula can see every client in your practice. A contractor can see only the work you

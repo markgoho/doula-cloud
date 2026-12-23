@@ -94,8 +94,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 				</p>
 			</li>
 			<li>
-				Wait for an invitation. An Owner at an existing Practice can invite this email address, and
-				the invitation arrives by email.
+				Wait for an invitation. An Owner or Admin at an existing Practice can invite this email address,
+				and the invitation arrives by email.
 			</li>
 		</ul>
 	</stack-l>

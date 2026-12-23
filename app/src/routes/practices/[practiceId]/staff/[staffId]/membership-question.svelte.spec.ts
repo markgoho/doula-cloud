@@ -61,6 +61,11 @@ function savedMembership(): unknown {
 	return call ? JSON.parse(bodyText(call[1])) : undefined;
 }
 
+function expectNoQuestion() {
+	expect(testPage.getByRole('checkbox').elements()).toHaveLength(0);
+	expect(testPage.getByRole('button', { name: 'Save' }).elements()).toHaveLength(0);
+}
+
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
@@ -138,8 +143,7 @@ describe('the roles question', () => {
 		await expect
 			.element(testPage.getByText("Only a Practice owner can change an owner's roles. Ask an owner of this Practice to do it."))
 			.toBeVisible();
-		expect(testPage.getByRole('checkbox').elements()).toHaveLength(0);
-		expect(testPage.getByRole('button', { name: 'Save' }).elements()).toHaveLength(0);
+		expectNoQuestion();
 	});
 
 	it('tells a Doula who can change roles, and reads nothing', async () => {

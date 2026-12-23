@@ -159,7 +159,7 @@ func QueueNewSignInIfDue(ctx context.Context, db *sql.DB, identityUID string, no
 // just ended. Unlike ordinary sign-out (authn.EndSession, the same actor
 // ending their own single browser session -- never notice-worthy), this
 // is authn.EndAllSessions: today reached only through
-// staffauth.EndSessionsHandler, an Owner ending a Staff member's
+// staffauth.EndSessionsHandler, an Owner or Admin ending a Staff member's
 // sessions everywhere (offboarding, a lost phone). Every call is its own
 // notice-worthy event, so there is no idle-window dedupe here, only the
 // same one-pending-row race guard QueueNewSignInIfDue uses. Runs on the

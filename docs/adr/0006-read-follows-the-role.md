@@ -101,4 +101,4 @@ Two more rules follow from it:
 - **A recovery code stops working when the person it is for becomes an Owner.** Otherwise an Admin could ask for a code while the person was a Doula, and use it on an Owner.
 - **Changes to one Practice's Memberships happen one at a time.** Two Owners who each took the role off the other at the same moment could have left the Practice with no Owner.
 
-**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the Practice's name, website and templates.
+**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the claims agreement, saying that Medicaid does not cover an Invoice's service, and the Practice's name, website, request link and templates.

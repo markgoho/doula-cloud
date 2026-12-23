@@ -199,30 +199,8 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 			return
 		}
 
-		actor, ok := lockRoster(w, r, c)
+		previousRoles, previousEmploymentType, ok := lockMembership(w, r, c, targetStaffID, next.roles)
 		if !ok {
-			return
-		}
-
-		var previousRoles, previousEmploymentType string
-		err := tx.QueryRowContext(r.Context(),
-			`SELECT array_to_string(roles, ','), employment_type::text
-			   FROM practice_memberships
-			  WHERE practice_id = $1 AND staff_id = $2
-			  FOR UPDATE`,
-			practiceID, targetStaffID,
-		).Scan(&previousRoles, &previousEmploymentType)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		if !requireRosterAuthority(w, actor, splitRoles(previousRoles), next.roles) {
 			return
 		}
 
@@ -300,6 +278,33 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 	}, PathID("staff", "staffId")))
 }
 
+// lockMembership reads staffID's Membership under the roster lock and holds
+// it, for a change that gives it nextRoles. It has already answered when
+// ok is false: no such Membership, or a caller who may not make the change.
+func lockMembership(w http.ResponseWriter, r *http.Request, c Call, staffID string, nextRoles []string) (roles, employmentType string, ok bool) {
+	actor, ok := lockRoster(w, r, c)
+	if !ok {
+		return "", "", false
+	}
+	err := c.Tx.QueryRowContext(r.Context(),
+		`SELECT array_to_string(roles, ','), employment_type::text
+		   FROM practice_memberships
+		  WHERE practice_id = $1 AND staff_id = $2
+		  FOR UPDATE`,
+		c.PracticeID, staffID,
+	).Scan(&roles, &employmentType)
+	if errors.Is(err, sql.ErrNoRows) {
+		apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
+		return "", "", false
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return "", "", false
+	}
+	return roles, employmentType, requireRosterAuthority(w, actor, splitRoles(roles), nextRoles)
+}
+
 // removesLastOwner reports whether applying nextRoles to targetStaffID's
 // Membership would leave practiceID with no Owner at all. It is only ever
 // true when the target currently holds 'owner', is losing it, and nobody
@@ -342,30 +347,8 @@ func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](Handler(func(w http.ResponseWriter, r *http.Request, c Call) {
 		targetStaffID := c.ID("staffId")
 
-		actor, ok := lockRoster(w, r, c)
+		roles, employmentType, ok := lockMembership(w, r, c, targetStaffID, nil)
 		if !ok {
-			return
-		}
-
-		var roles, employmentType string
-		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT array_to_string(roles, ','), employment_type::text
-			   FROM practice_memberships
-			  WHERE practice_id = $1 AND staff_id = $2
-			  FOR UPDATE`,
-			c.PracticeID, targetStaffID,
-		).Scan(&roles, &employmentType)
-		if errors.Is(err, sql.ErrNoRows) {
-			apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-
-		if !requireRosterAuthority(w, actor, splitRoles(roles)) {
 			return
 		}
 

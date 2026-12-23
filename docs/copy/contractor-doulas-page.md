@@ -12,7 +12,7 @@
 
 | The fact | Where it was read |
 |---|---|
-| A Membership carries an Employment type, employee or contractor, chosen when an Owner invites a person and changeable by an Owner | `GLOSSARY.md`, **Employment type**; [ADR-0008](../adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md), "Current rule"; `app/src/lib/components/molecules/MembershipFields.svelte` |
+| A Membership carries an Employment type, employee or contractor, chosen when an Owner or an Admin invites a person, and changeable by either (an Owner's only by an Owner) | `GLOSSARY.md`, **Employment type**; [ADR-0008](../adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md), "Current rule"; `app/src/lib/components/molecules/MembershipFields.svelte` |
 | An employee doula sees every Client at the Practice. A contractor sees only the work offered and accepted, unless also an Owner or Admin | `app/src/lib/roles.ts`, `EMPLOYMENT_TYPE_DESCRIPTIONS`; ADR-0008, the read table |
 | The Employment type setting controls what a person can see. It is not a statement of anyone's legal status | `GLOSSARY.md`, **Employment type**; ADR-0008 ("What `contractor` means in law ... stay with" the pilot-group questions). The page gives no advice on it |
 | An Owner or Admin makes an Offer to a doula already in the Practice, or to an email address. An Offer to an email address carries an invitation that joins the person as a contractor | `OfferSection.svelte` ("Offer this work", the Doula and Email address fields); `app/src/lib/offer.ts`, `NewOffer`; `GLOSSARY.md`, **Offer** |
@@ -52,7 +52,7 @@ DoulaCloud opens in January 2027, so you can't try this yet.
 
 ## Contractor or employee
 
-You choose whether someone you invite is an employee or a contractor. An owner or an admin can change it later.
+You choose whether someone you invite is an employee or a contractor. You can change it later.
 
 An employee doula can see every client in your practice. A contractor can see only the work you offered and the contractor accepted. A contractor who is also an owner or an admin can see the whole practice, because those roles do.
 

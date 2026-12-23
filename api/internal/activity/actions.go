@@ -260,7 +260,7 @@ const (
 	// diff is bare "{}" -- there is nothing to say but who did it and
 	// when. On the practice-wide feed with the rest (#1148): holding it
 	// back would leave the one Membership event with no reader at all,
-	// and an Owner performed it against a named person on a date.
+	// and an Owner or an Admin performed it against a named person on a date.
 	ActionSessionsEnded MembershipAction = "sessions_ended"
 
 	// ActionSecondFactorCleared records a Platform operator resetting a
