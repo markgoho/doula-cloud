@@ -165,15 +165,15 @@ describe.each(WIDTHS)('a Visit’s forms at %ipx', (width) => {
 	};
 
 	it.each([
-		{ opener: /^Change the Visit/, visit: { ...past, notes: 'https://example.org/a-very-long-unbroken-address-a-Doula-pasted-into-notes' } },
-		{ opener: /^Write notes on the Visit/, visit: past }
-	])('never scrolls sideways with $opener open', async ({ opener, visit }) => {
+		{ kind: 'with notes', visit: { ...past, notes: 'https://example.org/a-very-long-unbroken-address-a-Doula-pasted-into-notes' } },
+		{ kind: 'without notes', visit: past }
+	])('never scrolls sideways with a Visit $kind open to change', async ({ visit }) => {
 		await testPage.viewport(width, 900);
 		answer((path) => (path.includes('/visits') ? jsonResponse({ upcoming: [], items: [{ ...visit, startedAt: '2026-12-08T15:00:00Z', durationMinutes: 95 }], hasMore: false }) : undefined));
 		await render(Screen, { data: { ...baseDetail, session } });
 		await openPane('Visits');
 
-		await testPage.getByRole('button', { name: opener }).click();
+		await testPage.getByRole('button', { name: /^Change the Visit/ }).click();
 		await expect.element(testPage.getByLabelText('Started at')).toBeVisible();
 
 		const entry = defined(testPage.getByRole('button', { name: 'Save changes' }).element().closest('li'));

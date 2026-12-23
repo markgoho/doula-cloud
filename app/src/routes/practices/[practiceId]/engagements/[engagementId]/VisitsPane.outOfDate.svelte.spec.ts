@@ -60,7 +60,7 @@ async function setup(first = oneToCome, isDownAtFirst = false) {
 
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const notice = () => page.getByText('The Visits may be out of date. They could not be refreshed.');
-const ACTS = [/^Add a Visit/, /the Visit( on| not)/, /^Reassign/, /^Write notes/, /^Add to the list/, /^(Change|Remove|Mark done): /];
+const ACTS = [/^Add a Visit/, /the Visit( on| not)/, /^Reassign/, /^Add to the list/, /^(Change|Remove|Mark done): /];
 
 async function expectNoAct() {
 	await expect.element(notice()).toBeVisible();
@@ -79,7 +79,7 @@ describe('the Visits pane after a write whose re-read fails (#4030)', () => {
 		const { goDown } = await setup();
 		await expect.element(button(/^Reassign/)).toBeVisible();
 
-		await button(/^Write notes/).click();
+		await button(/^Change the Visit/).click();
 		await page.getByLabelText('Notes', { exact: true }).fill('Met at the clinic.');
 		goDown();
 		await button('Save changes').click();

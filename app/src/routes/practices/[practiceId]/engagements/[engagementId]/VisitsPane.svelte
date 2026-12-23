@@ -142,8 +142,7 @@
 		}
 	}
 
-	// Returns focus to the Button that opened the form: Change or Write notes,
-	// or Reassign.
+	// Returns focus to the Button that opened the form: Change or Reassign.
 	function cancelVisitChange(visit: Visit, act: 'change' | 'reassign' = 'change') {
 		openVisitForm();
 		refocusedVisitOpener = act === 'change' ? visit.visitId : `${visit.visitId}:reassign`;
@@ -581,8 +580,8 @@
 					onClick={() => openMove(visit)}
 				/>
 				<Button
-					label={visit.notes ? 'Change' : 'Write notes'}
-					ariaLabel={actName(visit.notes ? 'Change the Visit' : 'Write notes on the Visit', visit)}
+					label="Change"
+					ariaLabel={actName('Change the Visit', visit)}
 					variant="link"
 					describedBy={dayId}
 					onClick={() => openVisitForm({ visit, act: 'change' })}
