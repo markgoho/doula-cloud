@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"doula-cloud/api/db/migrations"
@@ -79,7 +80,7 @@ func Main(m *testing.M) int {
 	// coverage:ignore reason: runs after m.Run() has already finalized coverage.out, see comment above
 	if container != nil {
 		// coverage:ignore reason: unreachable in coverage.out, see comment above
-		if err := container.Terminate(context.Background()); err != nil {
+		if err := container.Terminate(context.Background(), testcontainers.StopTimeout(0)); err != nil {
 			// coverage:ignore reason: unreachable in coverage.out, see comment above
 			fmt.Fprintf(os.Stderr, "testdb: terminate postgres container: %v\n", err)
 		}

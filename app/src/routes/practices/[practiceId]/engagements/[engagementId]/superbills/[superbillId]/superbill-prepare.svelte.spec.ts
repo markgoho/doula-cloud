@@ -24,6 +24,8 @@ const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
 // jscpd:ignore-end
 
+const NOT_OVER = 'This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits';
+
 async function setup(respond: (path: string, init?: RequestInit) => Promise<Response> | Response = toApiResponder(fixture)) {
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
@@ -164,6 +166,25 @@ describe('The Superbill prepare screen (#3392)', () => {
 
 		await expect.element(page.getByRole('alert').first()).toHaveTextContent('Enter a procedure code of 5 letters or numbers');
 		await expect.element(page.getByRole('link', { name: /Enter a procedure code/ })).toHaveAttribute('href', '#line-0-code');
+	});
+
+	it.each([
+		['A Visit on these lines is not over yet.', NOT_OVER],
+		['A Visit on these lines is already on another Superbill.', 'This Visit is already on another Superbill']
+	])('shows "%s" on the line it is about, within 320px', async (message, detail) => {
+		await page.viewport(320, 800);
+		await setup((path, init) =>
+			init?.method === 'PUT' ? jsonResponse({ code: 'FAILED_PRECONDITION', message, details: { 'lines[1].visitId': detail } }, 409) : toApiResponder(fixture)(path)
+		);
+
+		await page.getByRole('button', { name: 'Save lines' }).click();
+
+		const second = page.getByRole('region', { name: 'Line 2' });
+		await expect.element(second.getByRole('alert')).toHaveTextContent(detail);
+		expect(page.getByRole('region', { name: 'Line 1' }).getByRole('alert').elements()).toHaveLength(0);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+		await page.getByRole('link', { name: detail }).click();
+		await expect.element(second).toHaveFocus();
 	});
 
 	it('adds a line and removes one', async () => {

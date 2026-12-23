@@ -1105,7 +1105,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 						// #3934: the list on the next Visit, an open item at its longest and one done.
 						takesListItems: true,
 						listItems: [
-							{ itemId: 'item-1', text: `https://example.org/${'car-seat-'.repeat(19)}`, addedBy: 'Anne-Marie Ochieng-Whitfield', addedAt: '2026-12-17T15:00:00Z' },
+							{ itemId: 'item-1', text: `https://example.org/${'car-seat-'.repeat(19)}`, addedBy: 'Anne-Marie Ochieng-Whitfield', addedByStaffId: 'staff-1', addedAt: '2026-12-17T15:00:00Z' },
 							{ itemId: 'item-2', text: 'Night feeds', addedBy: 'Jordan Reyes', addedAt: '2026-12-17T15:00:00Z', doneBy: 'Jordan Reyes', doneAt: '2026-12-18T15:00:00Z' }
 						]
 					},

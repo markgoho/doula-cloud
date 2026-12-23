@@ -21,8 +21,9 @@ var errNoClaim = errors.New("claim: no such claim")
 
 const selectLines = `
 SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l.modifiers, l.units, l.place_of_service, l.diagnosis_code,
-       l.rendering_staff_id, s.id IS NULL, COALESCE(s.name, $2), COALESCE(l.rendering_name, s.name, ''),
-       CASE WHEN v.status = 'draft' AND v.frequency_code <> $3 THEN s.npi ELSE l.rendering_npi END,
+       doula.id, s.id IS NULL, COALESCE(s.name, $2), CASE WHEN doula.live THEN COALESCE(s.name, '') ELSE COALESCE(l.rendering_name, s.name, '') END,
+       CASE WHEN doula.live THEN s.npi ELSE l.rendering_npi END,
+       CASE WHEN doula.live AND was.rendering_staff_id <> doula.id THEN COALESCE(ws.name, $2) END,
        CASE WHEN v.status = 'draft' THEN vis.duration_minutes ELSE l.minutes END,
        l.payer_id, l.program_id,
        CASE WHEN v.status = 'draft' AND v.frequency_code <> $3 THEN COALESCE((
@@ -31,15 +32,23 @@ SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l
        ELSE l.payer_period_id END,
        CASE WHEN v.status = 'draft' AND v.frequency_code <> $3 AND cl.standing = 'live' THEN COALESCE(cl.address_postal_code, '') END,
        l.region, l.region_place, l.rate_cents, l.expected_cents, l.charge_cents,
-       l.rate_effective_from::text, l.limits, l.practitioner_attested_at, l.practitioner_attested_by,
-       CASE WHEN l.practitioner_attested_by IS NOT NULL THEN COALESCE(ab.name, $2) END
+       l.rate_effective_from::text, l.limits,
+       CASE WHEN doula.attested THEN l.practitioner_attested_at END,
+       CASE WHEN doula.attested THEN COALESCE(ab.name, $2) END,
+       COALESCE(held.record_id::text, '')
   FROM claim_lines l
   JOIN claim_versions v ON v.id = l.version_id
   JOIN claims c ON c.id = v.claim_id
   LEFT JOIN engagements e ON e.id = c.engagement_id
   LEFT JOIN clients cl ON cl.id = e.client_id
-  LEFT JOIN staff s ON s.id = l.rendering_staff_id AND s.deleted_at IS NULL
   JOIN visits vis ON vis.id = l.visit_id
+  CROSS JOIN LATERAL (SELECT v.status = 'draft' AND v.frequency_code <> $3 AS live) d
+  CROSS JOIN LATERAL (SELECT d.live, CASE WHEN d.live THEN vis.staff_id ELSE l.rendering_staff_id END AS id,
+                             l.practitioner_attested_by IS NOT NULL AND (NOT d.live OR l.practitioner_attested_by = vis.staff_id) AS attested) doula
+  LEFT JOIN staff s ON s.id = doula.id AND s.deleted_at IS NULL
+  LEFT JOIN claim_lines was ON was.version_id = v.corrects_version_id AND was.visit_id = l.visit_id
+  LEFT JOIN staff ws ON ws.id = was.rendering_staff_id AND ws.deleted_at IS NULL
+  LEFT JOIN visit_billing_claims held ON held.visit_id = l.visit_id AND held.kind = 'claim'
   LEFT JOIN staff ab ON ab.id = l.practitioner_attested_by AND ab.deleted_at IS NULL
  WHERE l.version_id = $1
  ORDER BY l.position`
@@ -58,8 +67,8 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 		var modifiers, limits []byte
 		var liveZIP sql.NullString
 		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceID, &l.ProcedureCode, &modifiers, &l.Units, &l.PlaceOfService,
-			&l.DiagnosisCode, &l.RenderingStaffID, &l.loginDeleted, &l.RenderingName, &l.filingName, &l.RenderingNPI, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &liveZIP, &l.Region,
-			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.attestedBy, &l.AttestedByName); err != nil {
+			&l.DiagnosisCode, &l.RenderingStaffID, &l.loginDeleted, &l.RenderingName, &l.filingName, &l.RenderingNPI, &l.SentUnderName, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &liveZIP, &l.Region,
+			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.AttestedByName, &l.holder); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -102,7 +111,16 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
 	}
+	for i := range v.Lines {
+		if l := &v.Lines[i]; l.holder != "" && l.holder != claimID {
+			l.NowOnClaimID = &l.holder
+		}
+	}
 	if v.Status == StatusDraft && v.FrequencyCode != FrequencyVoid {
+		if err := markNextPayers(ctx, tx, practiceID, v); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return v, err
+		}
 		if err := fillCharges(ctx, tx, practiceID, v.Lines); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return v, err
@@ -133,6 +151,18 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	if v.ClaimStatus, err = deriveStatus(ctx, tx, in); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
+	}
+	if leaves := v.ClaimStatus.leaving; leaves.isOpen || leaves.isPaid {
+		if v.Status == StatusFrozen {
+			if err := markNextPayers(ctx, tx, practiceID, v); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return v, err
+			}
+		}
+		v.NextPayers = nextPayers(v.Lines, leaves.isPaid)
+	}
+	if v.Submission != nil && gone(in) > 0 {
+		v.Submission.CanSendAgain = false
 	}
 	canGo := v.Status == StatusDraft || (v.Submission != nil && v.Submission.CanSendAgain)
 	if canGo && len(v.Lines) > 0 && v.ClaimStatus.State != StateCannotSend {
@@ -350,7 +380,8 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 
 // AttestHandler records the rendering Doula's attestation that a licensed
 // practitioner attended the birth, on the birth line, with who and when. No
-// one else may attest for her.
+// one else may attest for her, and one given by the Doula the Visit has since
+// moved from is replaced.
 func AttestHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		if refuseRole(w, c.Reader) {
@@ -358,14 +389,14 @@ func AttestHandler() apierr.Endpoint[View] {
 		}
 		var line Line
 		var status Status
-		var claimEngagement string
+		var frequency, claimEngagement string
 		var attested bool
 		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT l.id, l.service_id, l.rendering_staff_id, l.practitioner_attested_at IS NOT NULL, v.status, c.engagement_id
-			   FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id JOIN claims c ON c.id = v.claim_id
+			`SELECT l.id, l.service_id, vis.staff_id, COALESCE(l.practitioner_attested_by = vis.staff_id, false), v.status, v.frequency_code, c.engagement_id
+			   FROM claim_lines l JOIN claim_versions v ON v.id = l.version_id JOIN claims c ON c.id = v.claim_id JOIN visits vis ON vis.id = l.visit_id
 			  WHERE l.id = $1 AND c.id = $2 AND c.practice_id = $3 FOR UPDATE OF l`,
 			c.ID("lineId"), c.ID("claimId"), c.PracticeID,
-		).Scan(&line.LineID, &line.ServiceID, &line.RenderingStaffID, &attested, &status, &claimEngagement)
+		).Scan(&line.LineID, &line.ServiceID, &line.RenderingStaffID, &attested, &status, &frequency, &claimEngagement)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && claimEngagement != c.EngagementID) {
 			apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
 			return
@@ -376,7 +407,7 @@ func AttestHandler() apierr.Endpoint[View] {
 			return
 		}
 		switch {
-		case status != StatusDraft:
+		case status != StatusDraft || frequency == FrequencyVoid:
 			refuse(w, MsgNotADraft)
 			return
 		case line.ServiceID != serviceBirth:
@@ -391,8 +422,7 @@ func AttestHandler() apierr.Endpoint[View] {
 			return
 		}
 		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE claim_lines SET practitioner_attested_by = $1, practitioner_attested_at = $2
-			  WHERE id = $3 AND practitioner_attested_at IS NULL`, c.StaffID, clock.Now(r.Context()), line.LineID); err != nil {
+			`UPDATE claim_lines SET practitioner_attested_by = $1, practitioner_attested_at = $2 WHERE id = $3`, c.StaffID, clock.Now(r.Context()), line.LineID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return

@@ -1,6 +1,7 @@
 package superbill_test
 
 import (
+	"encoding/json/v2"
 	"os"
 	"testing"
 	"time"
@@ -30,6 +31,9 @@ const (
 // today is the instant every Scene here runs at: noon Eastern on 2027-03-20.
 var today = time.Date(2027, 3, 20, 16, 0, 0, 0, time.UTC)
 
+// twoAM is 2am Eastern on the same day, in the middle of an overnight Visit.
+var twoAM = time.Date(2027, 3, 20, 6, 0, 0, 0, time.UTC)
+
 type env struct {
 	*fixture.Scene
 }
@@ -58,6 +62,28 @@ func (e *env) visitAt(at time.Time) string {
 	e.T.Helper()
 	return testdb.Scalar[string](e.T, e.DB.Admin,
 		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3) RETURNING id`, e.Engagement.ID, e.Staff.ID, at)
+}
+
+func (e *env) visitUntil(start, end time.Time) string {
+	e.T.Helper()
+	id := e.visitAt(start)
+	e.Exec(`UPDATE visits SET scheduled_end_at = $2 WHERE id = $1`, id, end)
+	return id
+}
+
+func wantNotOver(t *testing.T, body []byte, key string) {
+	t.Helper()
+	var refusal struct {
+		Message string            `json:"message"`
+		Details map[string]string `json:"details"`
+	}
+	if err := json.Unmarshal(body, &refusal); err != nil {
+		t.Fatal(err)
+	}
+	want := "This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits"
+	if refusal.Message != superbill.MsgVisitNotOver || len(refusal.Details) != 1 || refusal.Details[key] != want {
+		t.Fatalf("refusal = %+v, want %q at %s", refusal, want, key)
+	}
 }
 
 func (e *env) undatedVisit() {

@@ -43,6 +43,8 @@ type issuableLine struct {
 	chargeCents int64
 	staffID     *string
 	nameable    bool
+	visitID     *string
+	visitTimes  visitTimes
 }
 
 func refuse(w http.ResponseWriter, message, key, detail string) {
@@ -51,8 +53,10 @@ func refuse(w http.ResponseWriter, message, key, detail string) {
 
 func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]issuableLine, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT l.service_date::text, l.units, l.charge_cents, l.staff_id, COALESCE(s.name IS NOT NULL AND s.deleted_at IS NULL, false)
-		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
+		`SELECT l.service_date::text, l.units, l.charge_cents, l.staff_id, COALESCE(s.name IS NOT NULL AND s.deleted_at IS NULL, false),
+		        l.visit_id, `+visitTimesColumns+`
+		   FROM superbill_lines l LEFT JOIN staff s ON s.id = l.staff_id LEFT JOIN visits v ON v.id = l.visit_id
+		  WHERE l.superbill_id = $1 ORDER BY l.position`, superbillID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
@@ -61,7 +65,8 @@ func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]i
 	var lines []issuableLine
 	for rows.Next() {
 		var l issuableLine
-		if err := rows.Scan(&l.serviceDate, &l.units, &l.chargeCents, &l.staffID, &l.nameable); err != nil {
+		if err := rows.Scan(&l.serviceDate, &l.units, &l.chargeCents, &l.staffID, &l.nameable,
+			&l.visitID, &l.visitTimes.start, &l.visitTimes.minutes, &l.visitTimes.plannedEnd); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
 		}
@@ -72,8 +77,8 @@ func readIssuableLines(ctx context.Context, tx *sql.Tx, superbillID string) ([]i
 }
 
 // refuseLines writes the refusal for the first line that breaks a rule and
-// reports whether it did. No lines, then each line's units, date and doula in
-// the order they sit on the page.
+// reports whether it did. No lines, then for each line whether its Visit is
+// over, and its units, date and doula in the order they sit on the page.
 func refuseLines(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c staffauth.Call, lines []issuableLine, today string) (bool, error) {
 	if len(lines) == 0 {
 		refuse(w, MsgNoLines, DetailNoLines, "Add a line")
@@ -81,6 +86,9 @@ func refuseLines(ctx context.Context, w http.ResponseWriter, tx *sql.Tx, c staff
 	}
 	for i, l := range lines {
 		switch {
+		case l.visitID != nil && !l.visitTimes.given(clock.Now(ctx)):
+			refuse(w, MsgVisitNotOver, lineKey(i, "visitId"), detailVisitNotOver)
+			return true, nil
 		case l.units < 1:
 			refuse(w, MsgNoUnits, lineKey(i, "units"), "Enter at least one unit")
 			return true, nil

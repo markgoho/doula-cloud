@@ -61,6 +61,7 @@ async function renderVisits(
 		hasMore?: boolean;
 		loadPage?: () => Promise<{ items: Visit[]; hasMore: boolean }>;
 		doulas?: VisitAssignee[];
+		isCareEnded?: boolean;
 	} = {}
 ) {
 	await testPage.viewport(1280, 900);
@@ -84,6 +85,7 @@ async function renderVisits(
 		doulas: options.doulas,
 		rosterError: '',
 		isClientErased: false,
+		isCareEnded: options.isCareEnded ?? false,
 		erasedBecause: () => '',
 		loadFailure: failure,
 		loadVisits,
@@ -746,6 +748,33 @@ describe('the list for the next Visit', () => {
 			'/api/practices/practice-1/engagements/engagement-1/visit-list'
 		]);
 		expect(changed.mock.calls).toEqual([['visitListChanged'], ['visitListChanged']]);
+	});
+
+	it('lets the reader change and remove an item they added, and not the Client\'s', async () => {
+		const own = { itemId: 'item-2', text: 'Car seat', addedBy: 'Priya Raman', addedByStaffId: session.staffId, addedAt: '2026-12-17T15:00:00Z' };
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse(own)));
+		const { changed } = await renderVisits({ upcoming: [{ ...coming, takesListItems: true, listItems: [asked, own] }] });
+		await expect.element(list().getByRole('button', { name: 'Change: Night feeds' })).not.toBeInTheDocument();
+		await expect.element(list().getByRole('button', { name: 'Remove: Night feeds' })).not.toBeInTheDocument();
+
+		await list().getByRole('button', { name: 'Change: Car seat' }).click();
+		await list().getByLabelText('Change the item').fill('Stroller');
+		await list().getByRole('button', { name: 'Save' }).click();
+		await expect.element(list().getByText('Saved', { exact: true })).toBeVisible();
+		await list().getByRole('button', { name: 'Remove: Car seat' }).click();
+		await list().getByRole('button', { name: 'Remove', exact: true }).click();
+		await expect.element(list().getByText('Removed', { exact: true })).toBeVisible();
+
+		const url = '/api/practices/practice-1/engagements/engagement-1/visit-list/item-2';
+		expect(apiFetchWithSession.mock.calls.map(([path, init]) => [init?.method, path])).toEqual([['PUT', url], ['DELETE', url]]);
+		expect(changed.mock.calls).toEqual([['visitListChanged'], ['visitListChanged']]);
+	});
+
+	it('leaves removing alone once care has ended', async () => {
+		const own = { ...asked, addedByStaffId: session.staffId };
+		await renderVisits({ waitingListItems: [own], isCareEnded: true });
+		await expect.element(list().getByRole('button', { name: 'Remove: Night feeds' })).toBeVisible();
+		await expect.element(list().getByRole('button', { name: 'Change: Night feeds' })).not.toBeInTheDocument();
 	});
 
 	it('shows what is waiting while no Visit is to come, with nothing to add', async () => {

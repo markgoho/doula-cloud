@@ -10,7 +10,8 @@ describe('claimBadgeVariant', () => {
 		['not_paid', 'error'],
 		['cannot_send_again', 'error'],
 		['with_payer', 'accent'],
-		['voided', 'neutral']
+		['voided', 'neutral'],
+		['closed', 'neutral']
 	])('draws %s as %s', (state, variant) => {
 		expect(claimBadgeVariant(state)).toBe(variant);
 	});

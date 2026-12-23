@@ -30,7 +30,7 @@
 	let isConfirmOpen = $state(false);
 
 	const consequence = $derived(
-		`This permanently erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes every note on ${name}'s record. Contracts not yet signed are voided. ${name}'s work, signed Contracts, Invoices and Visits stay in your Practice's financial and clinical record. Messages keep their words as written, even where they name ${name}. ${eligibility?.holdsClaim ? `Because a Medicaid claim was sent for ${name}'s care, ${name}'s name, date of birth, address and member ID are kept until the payer's retention period ends, and you can finish deleting them then. ` : ''}This cannot be undone.`
+		`This erases ${name}'s name, email, phone, address, date of birth and answers to your Practice's questions, and deletes the notes on ${name}'s Client page. Contracts not yet signed are voided. ${name}'s work, signed Contracts, Invoices, Visits, Visit notes and handoff notes stay in your Practice's record. Messages keep their words, even where they name ${name}. ${eligibility?.holdsClaim ? `Because a Medicaid claim was sent for ${name}'s care, ${name}'s name, date of birth, address and member ID are kept until the payer's retention period ends, and you can finish deleting them then. ` : ''}This cannot be undone.`
 	);
 </script>
 
@@ -57,7 +57,7 @@
 {:else if !hasSecondFactor}
 	<SecondFactorNeeded message="You need two-factor authentication before you can erase {name}'s data." {returnTo} />
 {:else}
-	<Text text="Erasing removes {name}'s name, contact details, date of birth and answers to your Practice's questions for good, and deletes the notes on {name}'s record. It cannot be undone." />
+	<Text text="Erasing removes {name}'s name, contact details, date of birth, answers to your Practice's questions and Client page notes. Visit and handoff notes stay. It cannot be undone." />
 	<div><Button label="Erase {name}'s data" variant="secondary" onClick={() => (isConfirmOpen = true)} /></div>
 	<ConfirmDialog
 		bind:open={isConfirmOpen}

@@ -364,17 +364,48 @@ func queryNotes(ctx context.Context, c staffauth.Call, where string, extra []any
 	}
 	_ = rows.Close()
 
+	sealed := make([]sealedBody, len(read))
+	for i, row := range read {
+		sealed[i] = sealedBody{row.sealedUnder, row.sealed}
+	}
+	bodies, err := openNoteBodies(ctx, c.Tx, sealed)
+	if err != nil {
+		// coverage:ignore reason: a note outlives its key only if erasure skipped it, which the erase tests rule out
+		return nil, err
+	}
+
 	notes := make([]Note, 0, len(read))
-	for _, row := range read {
-		opened, err := clientkey.Open(ctx, c.Tx, row.sealedUnder, jsontext.Value(row.sealed))
-		if err != nil {
-			// coverage:ignore reason: a note outlives its key only if erasure skipped it, which the erase tests rule out
-			return nil, fmt.Errorf("client: open note: %w", err)
-		}
-		row.note.Body = string(opened)
+	for i, row := range read {
+		row.note.Body = bodies[i]
 		row.note.CanChange = row.note.AuthorID == c.StaffID
 		row.note.CanRemove = row.note.AuthorID == c.StaffID || c.Reader.IsOwnerOrAdmin()
 		notes = append(notes, row.note)
 	}
 	return notes, nil
+}
+
+type sealedBody struct {
+	under    string
+	envelope []byte
+}
+
+func openNoteBodies(ctx context.Context, tx *sql.Tx, sealed []sealedBody) ([]string, error) {
+	under := make([]string, len(sealed))
+	for i, s := range sealed {
+		under[i] = s.under
+	}
+	keys, err := clientkey.ReadKeys(ctx, tx, under)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read note keys: %w", err)
+	}
+	bodies := make([]string, len(sealed))
+	for i, s := range sealed {
+		opened, err := keys.Open(s.under, jsontext.Value(s.envelope))
+		if err != nil {
+			return nil, fmt.Errorf("client: open note: %w", err)
+		}
+		bodies[i] = string(opened)
+	}
+	return bodies, nil
 }

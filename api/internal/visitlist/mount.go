@@ -20,12 +20,14 @@ var addRules = []ratelimit.Rule{
 	ratelimit.IPRule(600, time.Hour),
 }
 
-// Mount registers the Client's list and its writes, and the two writes Staff
+// Mount registers the Client's list and its writes, and the writes Staff
 // have. Staff read the list on the Visits themselves (visit.ListHandler). The
 // Staff writes ask what a Visit's notes ask: the Engagement's reach, through
 // AttachingWrite, and no role.
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/visit-list", true, AddHandler())
+	ir.Replayable("PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}", true, ChangeHandler())
+	ir.Replayable("DELETE /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}", true, RemoveHandler())
 	ir.Exempt("PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}/done",
 		"marks an open item done and leaves one already done as it was, recording nothing, so re-sending it is a no-op",
 		true, DoneHandler())

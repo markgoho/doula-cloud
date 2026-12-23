@@ -23,6 +23,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Contact details', files: ['client.csv'] },
 			{ name: 'Practice questions and answers', files: ['client_field_template.csv', 'client.csv'] },
 			{ name: 'Consultation requests', files: ['consultation_request.csv'] },
+			{ name: 'Notes', files: ['client_note.csv'] },
 			{ name: 'Notification settings', files: ['notification_preference.csv'] }
 		]
 	},
@@ -30,10 +31,12 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Care',
 		kinds: [
 			{ name: 'Engagements', files: ['engagement.csv'] },
+			{ name: 'How care ended', files: ['engagement.csv'] },
 			{ name: 'Engagement requests', files: ['engagement_request.csv'] },
 			{ name: 'Visits and visit notes', files: ['visit.csv'] },
 			{ name: 'Handoff notes', files: ['handoff_note.csv'] },
 			{ name: 'Visit requests', files: ['visit_request.csv'] },
+			{ name: 'Times a Doula cannot be reached', files: ['coverage_gap.csv'] },
 			{ name: 'Lists for the next Visit', files: ['visit_list_item.csv'] },
 			{ name: 'Birth Plans', files: PLAN_FILES },
 			{ name: 'Care Plans', files: PLAN_FILES },
@@ -44,6 +47,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Getting paid',
 		kinds: [
 			{ name: 'Contracts', files: ['contract.csv', 'contract_template.csv'] },
+			{ name: 'Void requests', files: ['contract_void_request.csv'] },
 			{ name: 'Invoices', files: ['invoice.csv'] },
 			{ name: 'Payments', files: ['payment.csv'] }
 		]
@@ -83,6 +87,9 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Practice',
 		kinds: [
 			{ name: 'Practice details', files: ['practice.csv'] },
+			{ name: 'Rates', files: ['practice_rate.csv'] },
+			{ name: 'Payment terms', files: ['practice.csv'] },
+			{ name: 'On-call rule', files: ['practice.csv', 'engagement.csv', 'engagement_attachment.csv'] },
 			{ name: 'Website', files: ['practice_website.csv'] },
 			{ name: 'Blocked email addresses', files: ['email_suppression.csv'] },
 			{ name: 'Credits', files: ['credit_ledger.csv'] },

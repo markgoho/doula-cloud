@@ -895,17 +895,17 @@ describe('Erase data', () => {
 		await expect.element(testPage.getByText("You need two-factor authentication before you can erase Persephone's data.")).toBeVisible();
 	});
 
-	it('says the notes are deleted, in the section and the dialog', async () => {
+	it('says which notes are deleted and which stay, in the section and the dialog', async () => {
 		await setup({
 			isOwner: true,
 			roles: ['owner'],
 			eligibility: { unsettledInvoices: [], holdsClaim: false }
 		});
 
-		await expect.element(testPage.getByText(/and deletes the notes on Persephone's record/)).toBeVisible();
+		await expect.element(testPage.getByText(/and Client page notes\. Visit and handoff notes stay\./)).toBeVisible();
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
 		const dialog = testPage.getByRole('dialog', { name: "Erase Persephone's data" });
-		await expect.element(dialog.getByText(/deletes every note on Persephone's record/)).toBeVisible();
+		await expect.element(dialog.getByText(/deletes the notes on Persephone's Client page\. .*Visit notes and handoff notes stay in your Practice's record\./)).toBeVisible();
 	});
 
 	it('erases after the dialog, and reads the record as erased', async () => {

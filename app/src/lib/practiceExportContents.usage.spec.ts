@@ -18,7 +18,7 @@ const written = source
 	.matchAll(/^\s*file:\s*"([^"]+)"/gm)
 	.map((match) => defined(match[1]))
 	.toArray();
-const entityCount = source.matchAll(/^\s*query:/gm).toArray().length;
+const entityCount = source.matchAll(/^\s*(?:query|read):/gm).toArray().length;
 
 const kinds = EXPORTED_GROUPS.flatMap((group) => group.kinds);
 const described = kinds.flatMap((kind) => kind.files);

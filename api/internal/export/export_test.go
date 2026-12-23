@@ -122,7 +122,12 @@ func TestHandler_AZoneThatWillNotLoadExportsAndRecordsNothing(t *testing.T) {
 
 	reqtest.ExpectStatus(t, http.MethodGet, e.exportURL(), http.StatusInternalServerError, e.SignedIn)
 
-	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = 'practice_data_exported'`); n != 0 {
-		t.Fatalf("activity rows = %d, want none", n)
+	e.requireNoExportRecorded()
+}
+
+func (e *env) requireNoExportRecorded() {
+	e.T.Helper()
+	if n := testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM activity WHERE action = 'practice_data_exported'`); n != 0 {
+		e.T.Fatalf("activity rows = %d, want none", n)
 	}
 }

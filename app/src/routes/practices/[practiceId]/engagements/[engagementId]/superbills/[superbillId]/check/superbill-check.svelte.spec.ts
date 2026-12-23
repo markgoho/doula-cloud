@@ -71,11 +71,14 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 		expect(gotoWithOutcome).not.toHaveBeenCalled();
 	});
 
-	it('names the line an issue was refused for', async () => {
+	it.each([
+		['lines[1].staffId', 'Choose a doula who can be named, or remove the doula'],
+		['lines[1].visitId', 'This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits']
+	])('names the line an issue was refused for by %s', async (key, detail) => {
 		await setup((path, init) =>
 			init?.method === 'POST'
 				? jsonResponse(
-						{ code: 'FAILED_PRECONDITION', message: 'Choose a doula who can be named on this line, or remove the doula.', details: { 'lines[1].staffId': 'Choose a doula who can be named, or remove the doula' } },
+						{ code: 'FAILED_PRECONDITION', message: 'A line was refused.', details: { [key]: detail } },
 						409
 					)
 				: toApiResponder(fixture)(path)
@@ -83,7 +86,7 @@ describe('The Superbill check-your-answers screen (#3393)', () => {
 
 		await page.getByRole('button', { name: 'Issue Superbill' }).click();
 
-		await expect.element(page.getByText('Line 2: Choose a doula who can be named, or remove the doula').first()).toBeVisible();
+		await expect.element(page.getByText(`Line 2: ${detail}`).first()).toBeVisible();
 	});
 
 	it('says so when the Superbill cannot be read', async () => {

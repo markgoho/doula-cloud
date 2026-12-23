@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/overdue"
+	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
@@ -161,7 +162,7 @@ type PracticeInvoicesResponse struct {
 }
 
 // GetPracticeInvoicesHandler lists every Invoice the Practice has ever
-// billed, newest first, cursor-paginated, with the whole book's
+// billed, newest first, the first page only, with the whole book's
 // outstanding and paid totals alongside -- the Practice-wide view gap
 // RA-G7 (#265) found missing, where the only way to answer "who owes us
 // money" was to open every Engagement in turn.
@@ -187,6 +188,10 @@ type PracticeInvoicesResponse struct {
 // another: sent-newest, sent-oldest, due-earliest, due-latest,
 // amount-largest or amount-smallest, and anything else is a 400.
 //
+// A later page is ListPracticeInvoicesHandler's: a cursor by payment due can
+// hold a Client's own due date, since an Invoice may fall due at a week of
+// pregnancy, so a GET that carries one is refused (#4122).
+//
 // ?doula= and ?mine=true (#3763) narrow the rows and the totals to the
 // care one Doula holds, or the reader does, the Contracts list's own two.
 //
@@ -206,12 +211,15 @@ func GetPracticeInvoicesHandler() apierr.Endpoint[PracticeInvoicesResponse] {
 			apierr.WriteError(w, "Send the search in a POST to /invoices/list, not in the address.", http.StatusBadRequest)
 			return
 		}
+		if pagecursor.RefuseInURL(w, r, "/invoices/list") {
+			return
+		}
 		query := r.URL.Query()
 		period, ok := sentperiod.Parse(w, query.Get("sentFrom"), query.Get("sentTo"))
 		if !ok {
 			return
 		}
-		q, ok := newInvoiceListQuery(w, narrowingFor(r), query.Get("order"), query.Get("cursor"))
+		q, ok := newInvoiceListQuery(w, narrowingFor(r), query.Get("order"), "")
 		if !ok {
 			return
 		}
@@ -225,8 +233,8 @@ func GetPracticeInvoicesHandler() apierr.Endpoint[PracticeInvoicesResponse] {
 }
 
 // PracticeInvoicesListRequest is the body of the Practice-wide Invoice list
-// read sent as a POST (#2746): the view and cursor the GET reads from its
-// query string, plus the one thing it refuses there, a search.
+// read sent as a POST (#2746): the view the GET reads from its query string,
+// plus the two things it refuses there, a search and a cursor (#4122).
 //
 // View is "all", "unpaid" or "overdue" ("" is "all"), the screen's own
 // names for the GET's ?unpaid=true and ?overdue=true. Search is matched,
@@ -252,8 +260,8 @@ type PracticeInvoicesListRequest struct {
 const maxSearchRunes = 100
 
 // ListPracticeInvoicesHandler is GetPracticeInvoicesHandler with its view,
-// cursor and search in a request body, so a Client's name never reaches a
-// URL, a request log or a Referer (#1829). The same rows in the same order
+// cursor and search in a request body, so a Client's name or due date never
+// reaches a URL, a request log or a Referer (#1829, #4122). The same rows in the same order
 // under the same refusal, narrowed to the Invoices whose reference or Client
 // matches the search: a check "for invoice INV-0012", or a bank transfer
 // that names the Client (#2746). It writes nothing. Must be mounted behind

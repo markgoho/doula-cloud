@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/handoff"
 	"doula-cloud/api/internal/pagecursor"
+	"doula-cloud/api/internal/pagecursortest"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -176,6 +177,7 @@ func TestList_PagesNewestFirst(t *testing.T) {
 	if first.Items[0].Body != "note 31" {
 		t.Fatalf("first is %q", first.Items[0].Body)
 	}
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].CreatedAt, first.Items[29].ID)
 	last := e.list(e.Staff, "?cursor="+url.QueryEscape(*first.NextCursor))
 	reqtest.RequirePage(t, "last", len(last.Items), last.HasMore, last.NextCursor, 1, false)
 	if last.Items[0].Body != "note 1" {

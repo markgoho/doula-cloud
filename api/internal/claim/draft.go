@@ -157,7 +157,7 @@ func PostHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		lines, ok := draftLines(w, r, c, ids)
+		lines, ok := draftLines(w, r, c, ids, "")
 		if !ok {
 			return
 		}
@@ -182,7 +182,9 @@ func PostHandler() apierr.Endpoint[View] {
 	}, staffauth.EngagementReach("engagement not found"))
 }
 
-func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []string) ([]Line, bool) {
+// draftLines fills a line from each Visit, writing the refusal itself. leaving
+// is the Claim the Visits are about to come off, empty where there is none.
+func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []string, leaving string) ([]Line, bool) {
 	ctx, tx := r.Context(), c.Tx
 	facts, err := loadFacts(ctx, tx, c.PracticeID, c.EngagementID)
 	if err != nil {
@@ -212,7 +214,7 @@ func draftLines(w http.ResponseWriter, r *http.Request, c staffauth.Call, ids []
 			return nil, false
 		}
 		var billed bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM visit_billing_claims WHERE visit_id = $1)`, id).Scan(&billed); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM visit_billing_claims WHERE visit_id = $1 AND record_id::text <> $2)`, id, leaving).Scan(&billed); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 			return nil, false
