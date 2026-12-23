@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pressly/goose/v3"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"doula-cloud/api/db/migrations"
+	"doula-cloud/api/internal/migrateup"
 	"doula-cloud/api/internal/simclock"
 	"doula-cloud/api/internal/testdb"
 
@@ -142,13 +142,8 @@ func openAs(t *testing.T, dsn, role string) *sql.DB {
 func migrate(t *testing.T, dsn string) {
 	t.Helper()
 	migrating := openDSN(t, dsn)
-	goose.SetBaseFS(migrations.FS)
-	defer goose.SetBaseFS(nil)
-	if err := goose.SetDialect("postgres"); err != nil {
-		t.Fatalf("set dialect: %v", err)
-	}
-	if err := goose.Up(migrating, "."); err != nil {
-		t.Fatalf("apply migrations: %v", err)
+	if err := migrateup.Up(t.Context(), migrating, migrations.FS); err != nil {
+		t.Fatalf("migrate: %v", err)
 	}
 }
 

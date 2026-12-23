@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pressly/goose/v3"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"doula-cloud/api/db/migrations"
+	"doula-cloud/api/internal/migrateup"
 )
 
 // templateDB is the migrated database New's clones are stamped from.
@@ -161,15 +161,9 @@ func migrateTemplate(ctx context.Context) error {
 		return fmt.Errorf("open template db: %w", err)
 	}
 
-	goose.SetBaseFS(migrations.FS)
-	defer goose.SetBaseFS(nil)
-	// coverage:ignore reason: dialect registration failure, not exercised by the happy-path test
-	if err := goose.SetDialect("postgres"); err != nil {
-		return fmt.Errorf("set dialect: %w", err)
-	}
 	// coverage:ignore reason: migration failure, not exercised by the happy-path test
-	if err := goose.Up(tmpl, "."); err != nil {
-		return fmt.Errorf("apply migrations to template: %w", err)
+	if err := migrateup.Up(ctx, tmpl, migrations.FS); err != nil {
+		return fmt.Errorf("migrate template: %w", err)
 	}
 
 	// 00125 seeds the signup gate closed (#1790), which is right for the

@@ -54,5 +54,5 @@ fi
 DSN="postgres://${DB_USER}:${DB_PASS}@127.0.0.1:${PROXY_PORT}/${DB_NAME}?sslmode=disable"
 
 echo "migrate.sh: applying goose migrations..."
-(cd "$API_DIR" && go tool goose postgres "$DSN" -dir=db/migrations up)
+(cd "$API_DIR" && go tool goose postgres "$DSN" -dir=db/migrations -allow-missing up)
 echo "migrate.sh: migrations applied."

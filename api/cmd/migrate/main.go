@@ -13,9 +13,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/pressly/goose/v3"
-
 	"doula-cloud/api/db/migrations"
+	"doula-cloud/api/internal/migrateup"
 
 	// Registers the "pgx" driver with database/sql; never referenced by name.
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -63,16 +62,9 @@ func run() error {
 	}
 
 	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
-	goose.SetBaseFS(migrations.FS)
-	// coverage:ignore reason: dialect registration failure, not exercised by unit tests
-	if err := goose.SetDialect("postgres"); err != nil {
-		// coverage:ignore reason: dialect registration failure, not exercised by unit tests
-		return fmt.Errorf("migrate: set dialect: %w", err)
-	}
-	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
-	if err := goose.Up(db, "."); err != nil {
+	if err := migrateup.Up(context.Background(), db, migrations.FS); err != nil {
 		// coverage:ignore reason: migration failure, not exercised by unit tests
-		return fmt.Errorf("migrate: apply migrations: %w", err)
+		return fmt.Errorf("migrate: %w", err)
 	}
 	// coverage:ignore reason: requires a real DB connection, not exercised by unit tests
 	log.Println("migrate: migrations applied")
