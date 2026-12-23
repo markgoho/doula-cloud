@@ -154,6 +154,9 @@ func clientsExportRow(item ListItem) []string {
 	var kinds, statuses, contracts, dues, doulas []string
 	var cents int64
 	var owedCount, overdue int
+	if item.OldestOverdueDays != nil {
+		overdue = *item.OldestOverdueDays
+	}
 	if item.OwedCents != nil {
 		cents = *item.OwedCents
 	}
@@ -169,9 +172,6 @@ func clientsExportRow(item ListItem) []string {
 			if !slices.Contains(doulas, name) {
 				doulas = append(doulas, name)
 			}
-		}
-		if line.InvoiceStatus != nil && *line.InvoiceStatus == "open" && (line.PaymentProcessing == nil || !*line.PaymentProcessing) && line.DaysOverdue != nil {
-			overdue = max(overdue, *line.DaysOverdue)
 		}
 	}
 	for _, kind := range item.PendingRequestKinds {
