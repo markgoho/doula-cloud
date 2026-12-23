@@ -232,6 +232,8 @@ var practiceSeedStatements = []string{
 	 VALUES ({practice}, 'payer', 'claims', 'live', {time}, {time})`,
 	`INSERT INTO npi_registry_checks (practice_id, npi, billing_name, expected_kind, status, registry_name, registry_kind, name_differs, kind_differs, checked_by, checked_at)
 	 VALUES ({practice}, '1234567893', 'Rooted Birth', '', 'active', 'ROOTED BIRTH', 'NPI-2', false, false, {staff}, {time})`,
+	`INSERT INTO staff_npi_checks (staff_id, npi, staff_name, status, registry_name, registry_kind, name_differs, kind_differs, checked_at)
+	 VALUES ({staff}, '1234567893', 'Maya Chen', 'active', 'MAYA CHEN', 'NPI-1', false, false, {time})`,
 	`INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status)
 	 SELECT {practice}, id, 'payer', 'applied' FROM practice_memberships WHERE practice_id = {practice} AND staff_id = {staff}`,
 	`INSERT INTO certification_statements (practice_id, membership_id, signed_on)
