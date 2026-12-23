@@ -126,6 +126,7 @@ const TITLES = {
 	claim_correction_discarded: 'Claim correction dropped',
 	claim_voided: 'Claim withdrawn',
 	claim_payer_changed: 'Visits moved to another Payer',
+	claim_visits_removed: 'Visits removed from a Claim',
 
 	contractor_fee_paid: 'Doula paid',
 	contractor_fee_payment_reversed: 'Doula payment removed',

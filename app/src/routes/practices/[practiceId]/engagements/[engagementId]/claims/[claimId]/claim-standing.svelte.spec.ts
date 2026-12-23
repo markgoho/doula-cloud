@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { closed, correctionDraft, correctionMoved, deniedDraft, fixture, noDecision, notAccepted, paidInPart, pastTwoYears, payerMoved, sendFailed, voidable, withdrawn, withPayer } from './page.fixture.js';
+import { closed, closedByRemoval, correctionDraft, correctionMoved, deniedDraft, fixture, noDecision, noPayerToSend, notAccepted, paidInPart, paidNoPayerToSend, pastTwoYears, payerMoved, readyDraft, sendFailed, voidable, withdrawn, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -265,5 +265,75 @@ describe('A Claim whose Visits another Payer covers now (#4080)', () => {
 			.element(page.getByRole('link', { name: 'Open the new Claim for line 1' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/claims/claim-2');
 		await expect.element(page.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+	});
+});
+
+async function setupRemoval(claim: object, after: object, answer: () => Response) {
+	let isRemoved = false;
+	apiFetchWithSession.mockReset();
+	goto.mockClear();
+	apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) => {
+		if (init?.method !== 'POST') return jsonResponse(isRemoved ? after : claim);
+		isRemoved = true;
+		return answer();
+	});
+	await render(Page, { data: fixtureData, params: fixture.params });
+}
+
+describe('A Claim whose Visits no Payer DoulaCloud can send to covers now (#4101)', () => {
+	it('names what covers each day, asks first, and shows the Claim closed', async () => {
+		await setupRemoval(noPayerToSend, closedByRemoval, () => jsonResponse({ claimDeleted: false }));
+		const now = page.getByRole('region', { name: 'Payer now' });
+		await expect.element(now.getByText('TRICARE')).toBeVisible();
+		await expect.element(now.getByText('Pennsylvania Medical Assistance')).toBeVisible();
+		await expect.element(now.getByText('No Payer', { exact: true })).toBeVisible();
+
+		await page.getByRole('button', { name: 'Remove 3 Visits from this Claim' }).click();
+		await expect.element(page.getByText('They can then go on a Superbill. What was sent stays on record.')).toBeVisible();
+		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+		await page.getByRole('button', { name: 'Remove 3 Visits' }).click();
+
+		await expect.element(page.getByRole('heading', { name: 'Closed' })).toBeVisible();
+		await expect.element(page.getByText('Removed from this Claim')).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/claims\/claim-1\/remove-visits$/), { method: 'POST' });
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('goes back to the Engagement when the draft went with its last Visit', async () => {
+		const oneVisit = { ...readyDraft, removable: { visits: [{ serviceDate: '2027-03-01' }], withdrawFirst: false } };
+		await setupRemoval(oneVisit, oneVisit, () => jsonResponse({ claimDeleted: true }));
+
+		await page.getByRole('button', { name: 'Remove 1 Visit from this Claim' }).click();
+		await expect.element(page.getByText('It can then go on a Superbill. This draft is deleted.')).toBeVisible();
+		await page.getByRole('button', { name: 'Remove 1 Visit' }).click();
+
+		await expect.poll(() => goto.mock.calls).toEqual([['/practices/practice-1/engagements/engagement-1']]);
+	});
+
+	it('says a draft with other Visits stays, and gives focus back on Cancel', async () => {
+		const some = { ...readyDraft, lines: noPayerToSend.lines, removable: { visits: [{ serviceDate: '2027-03-01' }], withdrawFirst: false } };
+		await setup(some);
+
+		await page.getByRole('button', { name: 'Remove 1 Visit from this Claim' }).click();
+		await expect.element(page.getByText('It can then go on a Superbill.', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(page.getByRole('button', { name: 'Remove 1 Visit from this Claim' })).toHaveFocus();
+	});
+
+	it('says why it was refused', async () => {
+		await setupRemoval(noPayerToSend, noPayerToSend, () => jsonResponse({ message: 'No Visit can be removed from this Claim now' }, 409));
+
+		await page.getByRole('button', { name: 'Remove 3 Visits from this Claim' }).click();
+		await page.getByRole('button', { name: 'Remove 3 Visits' }).click();
+
+		await expect.element(page.getByText('No Visit can be removed from this Claim now')).toBeVisible();
+	});
+
+	it('names the withdrawal first where a payment stands', async () => {
+		await setup(paidNoPayerToSend);
+
+		await expect.element(page.getByText('Withdraw this Claim first.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /^Remove/ })).not.toBeInTheDocument();
 	});
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { formatMoney } from '#lib/money.js';
@@ -15,9 +16,10 @@
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import ClaimStanding from './ClaimStanding.svelte';
 	import CorrectionLine from './CorrectionLine.svelte';
+	import DeleteDraft from './DeleteDraft.svelte';
 	import NextPayer from './NextPayer.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { attestClaimLine, daysLeftWords, dropClaimCorrection, limitWords, loadClaim, namedFieldHelp, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import { attestClaimLine, daysLeftWords, deleteClaimDraft, limitWords, loadClaim, namedFieldHelp, problemLink, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -56,9 +58,11 @@
 	const wholeClaimProblems = $derived(draft?.problems.filter((problem) => !problem.lineId) ?? []);
 
 	const isCorrection = $derived(draft?.status === 'draft' && draft.correction !== undefined);
+	const isFirstDraft = $derived(draft?.status === 'draft' && draft.version === 1);
 	const isClosed = $derived(draft?.claimStatus.state === 'cannot_send_again');
 	const named = $derived(draft?.correction?.namedField);
-	const namedHelp = $derived(named ? namedFieldHelp[named] : undefined);
+	const isEveryDoulaGone = $derived(draft?.lines.every((line) => line.renderingHasLeft));
+	const namedHelp = $derived(named && !(named === 'rendering' && isEveryDoulaGone) ? namedFieldHelp[named] : undefined);
 	let dropError = $state('');
 
 	const isNamed = (field: NamedField) => named === field;
@@ -105,7 +109,7 @@
 
 	async function dropCorrection() {
 		dropError = '';
-		const refused = await dropClaimCorrection(reference);
+		const refused = await deleteClaimDraft(reference);
 		if (refused) {
 			dropError = refused.refusal;
 			return;
@@ -116,6 +120,10 @@
 	async function reloadClaim() {
 		draft = await loadClaim(practiceId, engagementId, claimId);
 	}
+
+	const openEngagement = () => goto(engagementHref);
+
+	const afterRemoval = (isClaimDeleted: boolean) => (isClaimDeleted ? openEngagement() : reloadClaim());
 
 	async function refill(line: ClaimLine) {
 		refillError = undefined;
@@ -162,8 +170,8 @@
 				{#if claim.status === 'frozen' || isCorrection || isClosed}
 					<ClaimStanding {claim} {reference} onChange={(next) => (draft = next)} />
 				{/if}
-				{#if claim.nextPayers}
-					<NextPayer payers={claim.nextPayers} {isCorrection} {reference} />
+				{#if claim.nextPayers || claim.removable}
+					<NextPayer {claim} {isCorrection} {reference} onRemoved={afterRemoval} />
 				{/if}
 				{#if isCorrection}
 					{#if claim.correction?.namedBecause}
@@ -198,6 +206,8 @@
 						<RuleSources summary="Rules and sources for line {index + 1}" rules={rulesBehind(line)} />
 						{#if line.nowOnClaimId}
 							<Link href={resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId: line.nowOnClaimId })} label="Open the new Claim for line {index + 1}" />
+						{:else if line.isRemoved}
+							<Text text="Removed from this Claim" />
 						{/if}
 						{#if isCorrection && claim.correction && !isClosed}
 							<CorrectionLine
@@ -211,7 +221,7 @@
 						{#if line.serviceId === 'birth'}
 							{#if line.practitionerAttestedAt}
 								<Text text="{line.practitionerAttestedByName} attested that a licensed practitioner attended the birth." />
-							{:else}
+							{:else if !line.renderingHasLeft}
 								<div>
 									<Button label="Attest that a licensed practitioner attended" variant="secondary" onClick={() => attest(line)} />
 								</div>
@@ -246,6 +256,9 @@
 				{/if}
 				{#if !isClosed}
 					<SendClaim {claim} {reference} onChange={(next) => (draft = next)} reload={reloadClaim} />
+				{/if}
+				{#if isFirstDraft}
+					<DeleteDraft {reference} onDeleted={openEngagement} />
 				{/if}
 				{#if attestError}
 					<Notice variant="error" message={attestError} />

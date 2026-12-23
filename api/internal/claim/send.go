@@ -369,6 +369,14 @@ func pgDates(dates []string) any {
 	return "{" + strings.Join(dates, ",") + "}"
 }
 
+// lockedView is the Claim a write is about to change, locked against another.
+func lockedView(ctx context.Context, w http.ResponseWriter, c staffauth.Call) (View, bool) {
+	if refuseRole(w, c.Reader) || !lockClaim(ctx, w, c) {
+		return View{}, false
+	}
+	return loadForSend(ctx, w, c)
+}
+
 func lockClaim(ctx context.Context, w http.ResponseWriter, c staffauth.Call) bool {
 	if _, err := c.Tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "claim-send:"+c.ID("claimId")); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

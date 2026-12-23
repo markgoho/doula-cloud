@@ -46,16 +46,16 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 
 | Table | Rules | quoted | answered | inferred | inferred, not read | Wrong |
 |---|---|---|---|---|---|---|
-| New York fee-for-service | 59 | 45 | 1 | 13 | 0 | 0 |
+| New York fee-for-service | 61 | 45 | 1 | 15 | 0 | 0 |
 | New York Managed Care | 12 | 4 | 0 | 8 | 0 | 0 |
 | Eligibility | 13 | 9 | 0 | 4 | 0 | 0 |
 | Sending, responses and money | 16 | 13 | 0 | 3 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
 | States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **215** | **149** | **1** | **54** | **11** | **15** |
+| **All** | **217** | **149** | **1** | **56** | **11** | **15** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 112 of 178.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 112 of 180.
 
 <!-- end -->
 
@@ -77,6 +77,8 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N27 | The Visit that was still going on the day the pregnancy ended is the birth, whichever day it started, unless a Staff member gave it a type | A Staff member can give the Visit a type, which overrides the times, and a Visit that could be either is held back instead of guessed (#3870). | 2027-03-31 |
 | N28 | The date of service is the day the Visit starts, in the Practice's time zone; for a birth that started on an earlier day, it is the day of the birth | The draft names both days, and the birth is the day the doula has to be there for. Asked in Q-EMED-4. | 2027-03-31 |
 | N30 | The taxonomy is 374J00000X | The code means doula in the national list, and Delaware's plan and Illinois print it. A payer that wants another says so in a rejection before it decides the Claim. Asked in Q-EMED-3. | 2027-03-31 |
+| N35a | A doula who has left the Practice is judged by the enrollment and group on file the day the Membership ended, on the date of service, for a correction, a resend and a first Claim alike | Every source read judges a provider on the date of service, and none says a later departure undoes care already given. Asked in Q-EMED-10. | 2027-03-31 |
+| N40a | A doula who has left the Practice is not held to a current statement; the Claim shows that it was not checked | Refusing would stop every correction for care already given, on a paper the Practice cannot renew. The Claim names what was not checked, and a refusal comes back as a denial that can be read. Asked in Q-EMED-11. | 2027-03-31 |
 | N41 | Only the doula's own statement is checked, not the group's | The state's own audit says the edit passes on the rendering provider's statement alone. Checking the group's too is #3999. Asked in Q-EMED-2. | 2027-03-31 |
 | N42 | A contractor's work is billed through the group like an employee's | The manual takes a "member" with a written agreement and does not ask for employment. Whether a contractor is one is the open question in "A contractor in a group". Asked in Q-DOH-1. | 2027-03-31 |
 | N51 | What counts as one of the two | Counting an adjustment is the strict reading: it can stop a try the payer would still take, and never sends one it would not. Asked in Q-EMED-5. | 2027-03-31 |
@@ -153,7 +155,7 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 | N28 | The date of service is the day the Visit starts, in the Practice's time zone; for a birth that started on an earlier day, it is the day of the birth | visit/type.go, claim/service.go | [BG] | "Enter the date on which the service was rendered in the format MM/DD/YY." | inferred | generic | One date and no range: the guidelines leave the from-and-through fields blank for a doula. No source says which day a birth that crosses midnight takes. The day of the birth is chosen because T1033 is paid for being present at the birth. The draft names both days, and a denial over the date of service is shown as one. Built by [#3870](https://github.com/markgoho/doula-cloud/issues/3870). Q-EMED-4 |
 | N29 | The charge is the Practice's customary charge, and a Claim with none is not sent | claim/submission.go, claim/check.go, claimcharge/claimcharge.go | [BG] | "The Amount Charged may not exceed the provider's customary charge for the procedure." | quoted | generic | Was wrong until [#3705](https://github.com/markgoho/doula-cloud/issues/3705): the charge was the rate we expected, which hid an underpayment. A charge below the payer's rate shows a warning |
 | N30 | The taxonomy is 374J00000X | claim/submission.go | [NUCC] | "Nursing Service Related Providers", "Doula", in the 374J00000X row | inferred | generic | The code means doula. That New York wants a taxonomy on the claim, or this one from a group, is not stated. Delaware's plan and Illinois print the same code. Q-EMED-3 |
-| N31 | One line for each Visit, and the doula's NPI on each | claim/submission.go | [PM] §13.1.2 | "The Medicaid provider number of the doula who provided the services; and, The Medicaid provider number of the group" | quoted | generic | The sentence is about a group. For an individual doula the billing provider is the doula, and the line names no other: N37. Until the send the line names the doula the Visit is with now, on a correction too, because a replacement states the whole claim again; a withdrawal names the doula of the version it withdraws. [#4079](https://github.com/markgoho/doula-cloud/issues/4079) |
+| N31 | One line for each Visit, and the doula's NPI on each | claim/submission.go | [PM] §13.1.2 | "The Medicaid provider number of the doula who provided the services; and, The Medicaid provider number of the group" | quoted | generic | The sentence is about a group. For an individual doula the billing provider is the doula, and the line names no other: N37. Until the send the line names the doula the Visit is with now, on a correction too, because a replacement states the whole claim again; a withdrawal names the doula of the version it withdraws. [#4079](https://github.com/markgoho/doula-cloud/issues/4079). Whether New York takes a replacement that names another doula is not settled: [GB] has a claim with an "incorrect beneficiary or provider identification (ID) number", which "cannot be corrected by an adjustment and must be voided", and does not say whether that is the billing provider alone. Q-EMED-12 |
 | N32 | Medicaid is billed as the first payer | clearinghouse/stedi.go | [BG] | "Providers of doula services are not required to bill other insurance or Medicare before Medicaid." | quoted | hardcoded | The same document says "Medicaid is always the payer of last resort." 18 NYCRR 540.6(e)(7) agrees with the first sentence for prenatal care. The code tells no payer about other coverage |
 | N33 | The provider accepts assignment, and signatures are on file | clearinghouse/stedi.go | [447.15] | "accept, as payment in full, the amounts paid by the agency" | quoted | generic | Assignment is quoted. The signatures are the Practice's to keep; #3461 records the choice |
 
@@ -167,12 +169,14 @@ Nobody has confirmed these, and a Claim goes out on them. Each one has a reason 
 |---|---|---|---|---|---|---|---|
 | N34 | A Practice that bills as a group is the billing provider, with the group's NPI and EIN | claim/submission.go | [PM] §13.1.2 | "The Medicaid-enrolled doula-only group or multi-professional group may serve as the billing provider when the doula providing the services is enrolled in Medicaid and affiliated with that group." | quoted | generic |  |
 | N35 | The doula has an active enrollment on the date of service | programenrollment/programenrollment.go, claim/check.go | [PM] §13.3.1 | "All doulas must be enrolled in Medicaid as a fee-for-service/billing provider to bill Medicaid for their services" | quoted | generic | 42 CFR 455.410(b) asks the same of every state |
+| N35a | A doula who has left the Practice is judged by the enrollment and group on file the day the Membership ended, on the date of service, for a correction, a resend and a first Claim alike | programenrollment/programenrollment.go, claim/departed.go | [OPR], [OSC-72] | "This Provider was Not Certified/Eligible to be Paid For this Procedure/Service on this Date of Service"; "Formally remind facilities not to delete affiliations with providers in eMedNY who are no longer affiliated with the facility in order to maintain a record of the affiliation." | inferred | generic | Both sources judge the date of service, and both are about ordering, prescribing, referring and attending providers. Neither names a rendering doula in a group. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-10 |
 | N36 | Where the Practice bills as a group, the doula is affiliated with it | rates.json, programenrollment/programenrollment.go | [PM] §13.1.2 | "affiliated with that group" | quoted | data | The Practice bills as a group when its billing NPI is no member's own NPI, never by how many doulas it has. [#3869](https://github.com/markgoho/doula-cloud/issues/3869) |
 | N37 | A doula who bills as an individual needs no group, and is the billing provider on the claim | programenrollment/biller.go, claim/submission.go | [PM] §13.1.1 | "The enrolled doula is the billing provider." | quoted | data | Known by the billing NPI being that doula's own. Changes [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 2. [#3869](https://github.com/markgoho/doula-cloud/issues/3869) |
 | N37a | An individual doula's NPI bills only for that doula's own Visits | rates.json, programenrollment/programenrollment.go | [PM] §13.4, §13.3.2 | "they are required to have rendered the service, certify as such, and utilize their individual provider number"; "An individual's Medicaid provider number may not be used to bill for services performed by other group members." | quoted | data | A second doula's Visit is held back until the Practice enters a group's NPI. [#3869](https://github.com/markgoho/doula-cloud/issues/3869) |
 | N38 | Revalidation is due on a date the Practice enters | programenrollment/programenrollment.go | [PM] §18.4 | "every five years" | quoted | generic | The code asks for the date and assumes no interval |
 | N39 | A Certification Statement lasts one year | programenrollment/programenrollment.go | [ETIN] | "ETIN certifications need to be certified every year."; "the new certification date will be 1 year from the date on the form" | quoted | hardcoded | The year runs from the form's "As of" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. No source says whether the anniversary itself is still good: the code takes it as the last good day. Q-EMED-2 |
 | N40 | The statement must be current on the day a Claim, a correction, a withdrawal or a status check is sent, whatever the date of service | rates.json, programenrollment/programenrollment.go, claim/statement.go | [ETIN], [TPG] §3.2 | "In order to have access to any electronic transaction with eMedNY, the ETIN has to be up to date and active."; "NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A." | quoted | data | Was wrong until [#3867](https://github.com/markgoho/doula-cloud/issues/3867), which reverses [#3382](https://github.com/markgoho/doula-cloud/issues/3382) §1, item 3. eMedNY has a second edit that this does not cover: "one edit requires the ETIN and provider combination on a claim to be valid on the date of service" ([OSC], page 11). One stored date cannot show a gap between two statements: [#4000](https://github.com/markgoho/doula-cloud/issues/4000). Q-EMED-7 |
+| N40a | A doula who has left the Practice is not held to a current statement; the Claim shows that it was not checked | claim/departed.go, programenrollment/programenrollment.go | [TPG] §3.2 | "NYS DOH requires the Billing Provider to be currently certified with the ETIN submitted in NM109 of loop 1000A." | inferred | hardcoded | The sentence names the billing provider, which for a group is not the doula. No source says what a former member's lapsed statement does to the group's claim. The Practice cannot renew it. [#4066](https://github.com/markgoho/doula-cloud/issues/4066). Q-EMED-11 |
 | N41 | Only the doula's own statement is checked, not the group's | claim/statement.go, claim/check.go | [TPG] §2.2.2, [OSC] | "A notarized Certification Statement must be submitted for each enrolled Provider ID and ETIN combination."; "If the rendering provider's ETIN is present on the claim and passes the affiliation check, the billing provider's ETIN affiliation does not need to pass the check." | inferred | hardcoded | A group signs its own as well. What a lapsed group statement does while the doula's is current is not settled: the guide asks for a certified billing provider, and the audit says the edit can pass without one. For an individual the doula is the billing provider. [#3999](https://github.com/markgoho/doula-cloud/issues/3999). Q-EMED-2 |
 | N42 | A contractor's work is billed through the group like an employee's | programenrollment/programenrollment.go | [PM] §13.3.1 | "Members of the group will either be owners, members or managing employees." | inferred | hardcoded | See [A contractor in a group](#a-contractor-in-a-group). Q-DOH-1 |
 | N43 | The doula needs an NPI on file | claim/check.go | [PM] §13.3.2 | "Where a group provider number is used on the Medicaid claim, the individual provider of care must be identified." | quoted | generic |  |
@@ -448,6 +452,8 @@ These are DoulaCloud's design. No payer states them and none needs to, so they a
 | A date due is shown 60 days ahead, with a second reminder at 14 | billingneeds/billingneeds.go | [#3382](https://github.com/markgoho/doula-cloud/issues/3382) |
 | A Superbill offers T1032, T1033, S9445, 99600 and 59899, with no rate and no limit | superbill | [ADR-0075](../adr/0075-a-superbill-is-rendered-never-stored-holds-no-insurance-identifier-uses-a-fixed-diagnosis-list-and-never-passes-what-was-paid.md) |
 | A Claim is billed on each day it was sent, or queued to be. One rejected, denied, corrected, withdrawn or reversed was billed; one the clearinghouse refused, or whose send never got through, was not. A remittance that paid nothing counts like a payment. A Claim the payer has never decided has no end date; one decided once and then sent again has one, from its last send | client/erasehold.go | [#3919](https://github.com/markgoho/doula-cloud/issues/3919) |
+| A Program enrollment marked ended after a Claim was sent warns on its correction and does not stop it: the send checked it, and no end date is on file | claim/departed.go | [#4066](https://github.com/markgoho/doula-cloud/issues/4066) |
+| A Visit whose day is covered by no Payer DoulaCloud can send to can be removed from its Claim, unless the payer has the Claim or has paid it | claim/removevisits.go | [#4101](https://github.com/markgoho/doula-cloud/issues/4101) |
 | The idempotency key is the control number and the version | claim/subscriber.go | [#3474](https://github.com/markgoho/doula-cloud/issues/3474) |
 | A Visit of a doula who deleted the login is not billed | claim/check.go, claim/visits.go | [#4002](https://github.com/markgoho/doula-cloud/issues/4002) |
 | A Claim goes only to a payer with a clearinghouse id | claim/draft.go, engagement/eligibility.go | [#3461](https://github.com/markgoho/doula-cloud/issues/3461) |
@@ -473,14 +479,14 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 
 | Table | generic | data | hardcoded |
 |---|---|---|---|
-| New York fee-for-service | 13 | 34 | 12 |
+| New York fee-for-service | 14 | 34 | 13 |
 | New York Managed Care | 0 | 12 | 0 |
 | Eligibility | 10 | 3 | 0 |
 | Sending, responses and money | 15 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
 | States with a rate | 0 | 60 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **75** | **128** | **12** |
+| **All** | **76** | **128** | **13** |
 
 <!-- end -->
 
@@ -552,6 +558,9 @@ MaternalAndChild.HealthPolicy@health.ny.gov, the contact the Doula Policy Manual
 - **Q-EMED-7** (N40): "A doula's ETIN certification lapsed for two weeks and was then renewed. Is a claim paid for a visit during those two weeks, if it is sent after the renewal?"
 - **Q-EMED-8** (N46): "Your 2021 FAQ says delay reason codes 2, 3, 11 and 15 must be billed on paper for professional claims. Is that still so, or can they go on an 837P now?"
 - **Q-EMED-9** (N46): "A claim was denied and more than 60 days have passed. Can it still go again with delay reason 4 or 8 if that reason's own 30 days have not ended?"
+- **Q-EMED-10** (N35a): "A doula was enrolled and affiliated with our group on the date of service and has since left it. Is the group's claim, adjustment or resubmission for that visit still paid, and must the affiliation stay on file in eMedNY for that?"
+- **Q-EMED-11** (N40a): "A doula who left our group has not renewed the ETIN certification. Does that stop the group's claim, adjustment or void for care the doula gave while a member, when the group's own certification is current?"
+- **Q-EMED-12** (N31): "A paid claim named the wrong rendering doula in the group. Is it corrected by an adjustment (frequency code 7) that names the right one, or must it be voided and billed again?"
 
 ### Each Medicaid Managed Care plan
 
@@ -668,6 +677,8 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 - **ETIN**: eMedNY, [ETIN](https://www.emedny.org/info/etin/)
 - **TPG**: eMedNY, [Trading Partner Information Companion Guide](https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf), version 3.1.2, July 7, 2026
 - **OSC**: New York State Comptroller, [audit 2024-S-34](https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf), September 25, 2026
+- **OPR**: eMedNY, [OPR providers must revalidate for claims to be paid](https://www.emedny.org/Notice/OPR_Providers_Must_Revalidate_For_Claims_To_Be_Paid_-_2-16-17.pdf), February 16, 2017
+- **OSC-72**: New York State Comptroller, [audit 2019-S-72](https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2022-19s72.pdf)
 - **x12-CG**: eMedNY, [Transaction Information Companion Guide](https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Transaction_Information_CAQH-CORE_CG_X12_version_5010.pdf), version 5.2.1, July 7, 2026
 - **MC**: eMedNY, [Managed Care Information](https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf)
 - **DM**: New York State Department of Health, [Doula provider manual](https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm)
@@ -713,6 +724,8 @@ These sources refuse a job, or answer it with a page that holds nothing. A perso
 [ETIN]: https://www.emedny.org/info/etin/
 [TPG]: https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf
 [OSC]: https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf
+[OPR]: https://www.emedny.org/Notice/OPR_Providers_Must_Revalidate_For_Claims_To_Be_Paid_-_2-16-17.pdf
+[OSC-72]: https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2022-19s72.pdf
 [x12-CG]: https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Transaction_Information_CAQH-CORE_CG_X12_version_5010.pdf
 [MC]: https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers_Managed_Care_Information.pdf
 [DM]: https://www.health.ny.gov/health_care/medicaid/redesign/doulapilot/provider_manual.htm

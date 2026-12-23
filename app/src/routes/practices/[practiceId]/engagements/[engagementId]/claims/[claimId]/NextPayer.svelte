@@ -7,23 +7,38 @@
 	import Text from '#lib/components/atoms/Text.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import { formatCalendarDay } from '#lib/dates.js';
-	import { billNextPayer, type ClaimNextPayer, type ClaimReference } from '../claim.js';
+	import { payerLabel } from '#lib/engagementPayer.js';
+	import RemoveVisits from './RemoveVisits.svelte';
+	import { billNextPayer, type ClaimDraft, type ClaimNextPayer, type ClaimReference } from '../claim.js';
 
 	interface Properties {
-		payers: readonly ClaimNextPayer[];
+		claim: ClaimDraft;
 		isCorrection: boolean;
 		reference: ClaimReference;
+		onRemoved: (isClaimDeleted: boolean) => void | Promise<void>;
 	}
 
-	let { payers, isCorrection, reference }: Properties = $props();
+	let { claim, isCorrection, reference, onRemoved }: Properties = $props();
 
 	let workingOn = $state('');
 	let refusal = $state('');
 
+	const payers = $derived(claim.nextPayers ?? []);
+	const unbillable = $derived(claim.removable?.visits ?? []);
+	const days = $derived([
+		...payers.flatMap((payer) => payer.serviceDates.map((day) => ({ day, value: payer.payerName }))),
+		...unbillable.map(({ serviceDate, payerKind, payerName }) => ({
+			day: serviceDate,
+			value: payerKind ? payerLabel({ kind: payerKind, planName: payerName }) : 'No Payer'
+		}))
+	]);
 	const rows = $derived(
-		payers.flatMap((payer) => payer.serviceDates.map((day) => ({ label: formatCalendarDay(day), value: payer.payerName })))
+		days
+			.filter(({ day }, index) => days.findIndex((other) => other.day === day) === index)
+			.toSorted((a, b) => a.day.localeCompare(b.day))
+			.map(({ day, value }) => ({ label: formatCalendarDay(day), value }))
 	);
-	const isWithdrawnFirst = $derived(payers.some((payer) => payer.withdrawFirst));
+	const isWithdrawnFirst = $derived(claim.removable?.withdrawFirst || payers.some((payer) => payer.withdrawFirst));
 
 	async function bill(payer: ClaimNextPayer) {
 		refusal = '';
@@ -54,6 +69,9 @@
 				/>
 			</div>
 		{/each}
+		{#if unbillable.length > 0}
+			<RemoveVisits {claim} visitCount={unbillable.length} {reference} {onRemoved} />
+		{/if}
 	{/if}
 	{#if refusal}
 		<Notice variant="error" message={refusal} isFocusedOnAppear />

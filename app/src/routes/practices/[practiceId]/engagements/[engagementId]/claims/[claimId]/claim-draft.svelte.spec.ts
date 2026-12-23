@@ -6,16 +6,17 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { practiceSession, toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { draft, fixture, lateDraft, notSent, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
+import { correctionDraft, departedBirth, draft, fixture, lateDraft, notSent, readyDraft, sendFailed, unanswered, withoutRemittance } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
-import { pageState } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 // jscpd:ignore-end
 
 // jscpd:ignore-start -- the route spec's own mocks of the page state and the API, which a spec file must declare itself
 vi.mock('$app/state', () => import('#testing/routePage.js'));
+vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
 
 const longDoula = 'Persephone Abernathy-Castellanos of the Finger Lakes';
@@ -348,5 +349,61 @@ describe('The Claim draft screen (#3473)', () => {
 		await page.getByRole('button', { name: 'Attest that a licensed practitioner attended' }).click();
 
 		await expect.element(page.getByText('Only the Doula who rendered this care can attest to it')).toBeVisible();
+	});
+});
+
+const deleteButton = () => page.getByRole('button', { name: 'Delete this draft' });
+
+describe('Deleting a first draft (#4101)', () => {
+	it('asks first, then goes back to the Engagement', async () => {
+		goto.mockClear();
+		await setup((path, init) => (init?.method === 'DELETE' ? new Response(undefined, { status: 204 }) : jsonResponse(readyDraft)));
+
+		await deleteButton().click();
+		await expect.element(page.getByText('Nothing was sent. Its Visits can go on another Claim or a Superbill.')).toBeVisible();
+		expect(goto).not.toHaveBeenCalled();
+		await deleteButton().click();
+
+		await expect.poll(() => goto.mock.calls).toEqual([['/practices/practice-1/engagements/engagement-1']]);
+	});
+
+	it('says why it was refused, and gives focus back on Cancel', async () => {
+		await setup((path, init) =>
+			init?.method === 'DELETE' ? jsonResponse({ message: 'You can only bill your own Visits' }, 403) : jsonResponse(readyDraft)
+		);
+
+		await deleteButton().click();
+		await deleteButton().click();
+		await expect.element(page.getByText('You can only bill your own Visits')).toBeVisible();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(deleteButton()).toHaveFocus();
+	});
+
+	it.each([
+		['a sent Claim', notSent],
+		['a correction', correctionDraft]
+	])('is not offered on %s', async (_name, claim) => {
+		await setup(() => jsonResponse(claim));
+
+		await expect.element(page.getByRole('region', { name: 'Line 1, Mar 1, 2027' })).toBeVisible();
+		await expect.element(deleteButton()).not.toBeInTheDocument();
+	});
+});
+
+describe('A Claim for a Doula who has left (#4066)', () => {
+	it('says why the birth cannot be billed, and offers no one else the attestation', async () => {
+		await setup(() => jsonResponse(departedBirth));
+
+		await expect.element(page.getByText(/is no longer on Staff and did not attest/)).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /Attest/ })).not.toBeInTheDocument();
+	});
+
+	it('does not send anyone to a Staff account that is gone', async () => {
+		const named = { ...correctionDraft.correction, namedField: 'rendering' };
+		await setup(() => jsonResponse({ ...correctionDraft, correction: named, lines: departedBirth.lines }));
+
+		await expect.element(page.getByText('The payer named this.')).toBeVisible();
+		await expect.element(page.getByText(/Staff account/)).not.toBeInTheDocument();
 	});
 });

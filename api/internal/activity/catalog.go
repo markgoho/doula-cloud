@@ -372,6 +372,7 @@ var catalog = map[string]Kind{
 	string(ActionClaimCorrectionDiscarded): money(staffOnly, TargetClaim).opensNothingWithoutID(),
 	string(ActionClaimVoided):              money(staffOnly, TargetClaim).opensNothingWithoutID(),
 	string(ActionClaimPayerChanged):        money(staffOnly, TargetClaim).opensNothingWithoutID(),
+	string(ActionClaimVisitsRemoved):       money(staffOnly, TargetClaim).opensNothingWithoutID(),
 	string(ActionEligibilityChecked):       money(staffOnly, TargetEngagement).with(DetailPayer),
 	string(ActionInvoiceMedicaidOverride):  money(insideOnly, TargetNothing).with(DetailChange, "service"),
 

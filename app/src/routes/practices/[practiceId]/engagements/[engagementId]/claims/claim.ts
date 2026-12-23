@@ -21,6 +21,7 @@ export type {
 	ClaimLine,
 	ClaimNextPayer,
 	ClaimProblem,
+	ClaimRemovable,
 	ClaimStanding,
 	ClaimState,
 	ClaimSubmission,
@@ -106,6 +107,7 @@ const DROP = 'DELETE /api/practices/{practiceId}/engagements/{engagementId}/clai
 const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void' as const;
 const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/next-payer' as const;
+const REMOVE_VISITS = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/remove-visits' as const;
 const SAVE_LINE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}' as const;
 const ATTEST = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation' as const;
 const REFILL = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit' as const;
@@ -165,7 +167,10 @@ export async function draftClaim(practiceId: string, engagementId: string, visit
 	return change(DRAFT, { practiceId, engagementId }, asJson({ visitIds }));
 }
 
-export async function dropClaimCorrection(reference: ClaimReference): Promise<{ refusal: string } | undefined> {
+/**
+Deletes a draft that was never sent: a first draft, or a correction, which leaves the Claim as it stood.
+*/
+export async function deleteClaimDraft(reference: ClaimReference): Promise<{ refusal: string } | undefined> {
 	const response = await apiFetchWithSession(...routeRequest(DROP, reference));
 	return response.ok ? undefined : { refusal: await apiErrorMessage(response) };
 }
@@ -197,6 +202,16 @@ Answers with the new Claim, to the Payer that covers the Visits now.
 */
 export async function billNextPayer(reference: ClaimReference, payerId: string): Promise<ClaimResult> {
 	return change(NEXT_PAYER, reference, asJson({ payerId }));
+}
+
+/**
+Takes off the Visits no Claim can carry now, which deletes a first draft left with none.
+*/
+export async function removeClaimVisits(reference: ClaimReference): Promise<{ isClaimDeleted: boolean } | { refusal: string }> {
+	const response = await apiFetchWithSession(...routeRequest(REMOVE_VISITS, reference));
+	if (!response.ok) return { refusal: await apiErrorMessage(response) };
+	const { claimDeleted } = await readRoute(REMOVE_VISITS, response);
+	return { isClaimDeleted: claimDeleted };
 }
 
 export async function saveClaimLine(

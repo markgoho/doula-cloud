@@ -33,7 +33,8 @@ const (
 	StateNotPaid     State = "not_paid"
 	StateCannotSend  State = "cannot_send_again"
 	StateVoided      State = "voided"
-	// StateClosed is a Claim whose Visits have all gone to another Payer (#4080).
+	// StateClosed is a Claim whose Visits have all gone to another Payer (#4080)
+	// or were removed (#4101).
 	StateClosed State = "closed"
 )
 

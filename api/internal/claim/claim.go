@@ -99,6 +99,8 @@ type Line struct {
 	RenderingStaffID string    `json:"renderingStaffId"`
 	RenderingName    string    `json:"renderingName"`
 	RenderingNPI     *string   `json:"renderingNpi,omitempty"`
+	// RenderingHasLeft is true once the Doula's Membership here has ended.
+	RenderingHasLeft bool `json:"renderingHasLeft,omitzero"`
 	// SentUnderName is the Doula the corrected version named for this Visit,
 	// present on a correction whose Visit has moved to another since.
 	SentUnderName     *string            `json:"sentUnderName,omitempty"`
@@ -118,6 +120,9 @@ type Line struct {
 	ChargeCents *int `json:"chargeCents,omitempty"`
 	// NowOnClaimID is the Claim the Visit has gone to since this one let it go.
 	NowOnClaimID *string `json:"nowOnClaimId,omitempty"`
+	// IsRemoved is true on a sent Claim whose Visit was taken off it and is on
+	// no other Claim.
+	IsRemoved bool `json:"isRemoved,omitzero"`
 	// TimelyBy is the last day to send in time and DaysLeft the days from
 	// today to it, both absent where the rates file states no window.
 	TimelyBy *string `json:"timelyBy,omitempty"`
@@ -127,14 +132,21 @@ type Line struct {
 
 	// filingName is the Doula as the payer is told: frozen with the version,
 	// and never the words RenderingName shows for a deleted login.
-	filingName   string
+	filingName string
+	// loginDeleted is true where the login is gone and, on a draft, no sent
+	// Claim holds the name and NPI to file under.
 	loginDeleted bool
-	programID    string
-	periodID     string
+	// wasFiled is true on a draft where a sent Claim named this Doula to this
+	// Payer for this Visit and date.
+	wasFiled  bool
+	programID string
+	periodID  string
 	// holder is the Claim that holds the Visit now, empty where none does.
 	holder   string
 	next     *payerrates.Payer
 	nextDate string
+	// unbillable is set where no Payer DoulaCloud can send to covers the Visit now.
+	unbillable *RemovableVisit
 }
 
 // View is a Claim's newest version with what stands between it and sending.
@@ -172,6 +184,9 @@ type View struct {
 	NextPayers []NextPayer `json:"nextPayers,omitempty"`
 	// Rules are what stands behind the lines' amounts and limits, each once.
 	Rules []payerrates.ShownRule `json:"rules"`
+	// Removable is the Visits no Claim can carry now, absent where there are none
+	// or the payer has not decided this Claim.
+	Removable *Removable `json:"removable,omitempty"`
 
 	follows bool
 }

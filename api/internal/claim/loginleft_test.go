@@ -34,9 +34,7 @@ func (e *env) sentBy(second fixture.StaffRecord) claim.View {
 // paidFor is a paid Claim for one Visit of second's.
 func (e *env) paidFor(second fixture.StaffRecord) claim.View {
 	e.T.Helper()
-	v := e.draft(e.visitBy(e.Engagement.ID, second.ID, visitDay, 45))
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	e.drain()
+	v := e.sentFor(second)
 	e.remit("TRN-1", paying(v.PatientControlNumber, 8437))
 	return v
 }

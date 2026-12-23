@@ -80,8 +80,8 @@ const visitMoment = `COALESCE(v.started_at, v.scheduled_at) IS NOT NULL, COALESC
 
 func loadVisit(ctx context.Context, tx *sql.Tx, engagementID, visitID string) (visitRow, error) {
 	v := visitRow{id: visitID}
-	err := tx.QueryRowContext(ctx, `SELECT v.staff_id, s.id IS NULL, s.npi, `+visitMoment+`
-		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL WHERE v.id = $1 AND v.engagement_id = $2`, visitID, engagementID,
+	err := tx.QueryRowContext(ctx, `SELECT v.staff_id, s.id IS NULL AND filed.npi IS NULL, COALESCE(s.npi, filed.npi), `+visitMoment+`
+		   FROM visits v LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL`+visitFiledAs+`WHERE v.id = $1 AND v.engagement_id = $2`, visitID, engagementID,
 	).Scan(&v.staffID, &v.loginDeleted, &v.npi, &v.hasStart, &v.moment.Start, &v.moment.Minutes, &v.moment.Recorded, &v.moment.PlannedEnd, &v.place)
 	return v, err //nolint:wrapcheck // the caller tells a missing Visit from a failure
 }
@@ -256,6 +256,11 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 		  WHERE id = $1`,
 		was.LineID, now.ServiceDate, now.periodID, now.ServiceID, now.ProcedureCode, modifiers, now.Units, now.PlaceOfService, now.DiagnosisCode,
 		now.Region, now.RegionPlace, now.RateCents, now.ExpectedCents, now.RateEffectiveFrom, limits); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		internalError(w)
+		return false
+	}
+	if err := carryAttestations(ctx, c.Tx, view.VersionID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		internalError(w)
 		return false

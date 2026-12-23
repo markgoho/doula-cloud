@@ -21,8 +21,10 @@ var errNoClaim = errors.New("claim: no such claim")
 
 const selectLines = `
 SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l.modifiers, l.units, l.place_of_service, l.diagnosis_code,
-       doula.id, s.id IS NULL, COALESCE(s.name, $2), CASE WHEN doula.live THEN COALESCE(s.name, '') ELSE COALESCE(l.rendering_name, s.name, '') END,
-       CASE WHEN doula.live THEN s.npi ELSE l.rendering_npi END,
+       doula.id, s.id IS NULL AND NOT (doula.live AND filed.npi IS NOT NULL), COALESCE(s.name, $2),
+       CASE WHEN doula.live THEN COALESCE(s.name, filed.name, '') ELSE COALESCE(l.rendering_name, s.name, '') END,
+       CASE WHEN NOT doula.live THEN l.rendering_npi WHEN m.id IS NULL THEN COALESCE(s.npi, filed.npi) ELSE s.npi END,
+       m.id IS NULL, COALESCE(doula.live AND filed.payer_id = l.payer_id AND filed.service_date = l.service_date, false),
        CASE WHEN doula.live AND was.rendering_staff_id <> doula.id THEN COALESCE(ws.name, $2) END,
        CASE WHEN v.status = 'draft' THEN vis.duration_minutes ELSE l.minutes END,
        l.payer_id, l.program_id,
@@ -46,6 +48,8 @@ SELECT l.id, l.visit_id, l.service_date::text, l.service_id, l.procedure_code, l
   CROSS JOIN LATERAL (SELECT d.live, CASE WHEN d.live THEN vis.staff_id ELSE l.rendering_staff_id END AS id,
                              l.practitioner_attested_by IS NOT NULL AND (NOT d.live OR l.practitioner_attested_by = vis.staff_id) AS attested) doula
   LEFT JOIN staff s ON s.id = doula.id AND s.deleted_at IS NULL
+  LEFT JOIN practice_memberships m ON m.practice_id = l.practice_id AND m.staff_id = doula.id
+ ` + lineFiledAs + `
   LEFT JOIN claim_lines was ON was.version_id = v.corrects_version_id AND was.visit_id = l.visit_id
   LEFT JOIN staff ws ON ws.id = was.rendering_staff_id AND ws.deleted_at IS NULL
   LEFT JOIN visit_billing_claims held ON held.visit_id = l.visit_id AND held.kind = 'claim'
@@ -67,7 +71,7 @@ func loadLines(ctx context.Context, tx *sql.Tx, versionID string) ([]Line, error
 		var modifiers, limits []byte
 		var liveZIP sql.NullString
 		if err := rows.Scan(&l.LineID, &l.VisitID, &l.ServiceDate, &l.ServiceID, &l.ProcedureCode, &modifiers, &l.Units, &l.PlaceOfService,
-			&l.DiagnosisCode, &l.RenderingStaffID, &l.loginDeleted, &l.RenderingName, &l.filingName, &l.RenderingNPI, &l.SentUnderName, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &liveZIP, &l.Region,
+			&l.DiagnosisCode, &l.RenderingStaffID, &l.loginDeleted, &l.RenderingName, &l.filingName, &l.RenderingNPI, &l.RenderingHasLeft, &l.wasFiled, &l.SentUnderName, &l.Minutes, &l.PayerID, &l.programID, &l.periodID, &liveZIP, &l.Region,
 			&l.RegionPlace, &l.RateCents, &l.ExpectedCents, &l.ChargeCents, &l.RateEffectiveFrom, &limits, &l.AttestedAt, &l.AttestedByName, &l.holder); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return nil, wrap(err)
@@ -114,6 +118,8 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 	for i := range v.Lines {
 		if l := &v.Lines[i]; l.holder != "" && l.holder != claimID {
 			l.NowOnClaimID = &l.holder
+		} else if l.holder == "" && v.Status == StatusFrozen && v.FrequencyCode != FrequencyVoid {
+			l.IsRemoved = true
 		}
 	}
 	if v.Status == StatusDraft && v.FrequencyCode != FrequencyVoid {
@@ -161,6 +167,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			}
 		}
 		v.NextPayers = nextPayers(v.Lines, leaves.isPaid)
+		v.Removable = removable(v.Lines, leaves.isPaid)
 	}
 	if v.Submission != nil && gone(in) > 0 {
 		v.Submission.CanSendAgain = false

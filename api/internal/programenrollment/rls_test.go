@@ -50,3 +50,30 @@ func TestRLS_APracticeCannotWriteForAnother(t *testing.T) {
 		t.Fatal("expected another Practice's insert to be refused by RLS")
 	}
 }
+
+func TestRLS_ADepartedDoulasEnrollmentIsReadByItsPracticeAlone(t *testing.T) {
+	db := testdb.New(t)
+	a, b := fixture.Practice(t, db), fixture.Practice(t, db)
+	seedEnrollment(t, db, a)
+	if _, err := db.Admin.ExecContext(t.Context(), `DELETE FROM practice_memberships WHERE practice_id = $1`, a.ID); err != nil {
+		t.Fatalf("ending the Membership: %v", err)
+	}
+	const count = `SELECT count(*) FROM departed_program_enrollments`
+
+	if n := testdb.Scalar[int](t, db.App, count); n != 0 {
+		t.Errorf("rows with no session variable = %d, want 0", n)
+	}
+	for name, tc := range map[string]struct {
+		practiceID string
+		want       int
+	}{
+		"its own Practice": {a.ID, 1},
+		"another Practice": {b.ID, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if n := testdb.Scalar[int](t, db.BeginAs(t, testdb.Practice(tc.practiceID)), count); n != tc.want {
+				t.Errorf("rows = %d, want %d", n, tc.want)
+			}
+		})
+	}
+}

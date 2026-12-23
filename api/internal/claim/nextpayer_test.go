@@ -84,29 +84,30 @@ func (e *env) sendGaveUp(v claim.View) claim.View {
 func (e *env) notAccepted() claim.View {
 	e.T.Helper()
 	v := e.sent()
-	e.acknowledge(v.PatientControlNumber, rejected("Subscriber not eligible"))
+	e.acknowledge(v.PatientControlNumber, rejected(subscriberGone))
 	return e.read(v.ClaimID)
 }
 
+var noPaymentStanding = map[string]struct {
+	claim func(*env) claim.View
+	sent  int
+}{
+	aNewDraft:                        {(*env).readyDraft, 0},
+	"refused by the clearinghouse":   {(*env).notSent, 1},
+	"a send that never got through":  {func(e *env) claim.View { return e.sendGaveUp(e.readyDraft()) }, 1},
+	notTaken:                         {(*env).notAccepted, 1},
+	"returned to fix":                {(*env).returnedToFix, 1},
+	"denied":                         {(*env).denied, 1},
+	"a correction of a denied Claim": {func(e *env) claim.View { return e.correct(e.denied().ClaimID) }, 1},
+	"a correction the payer returned": {func(e *env) claim.View {
+		sent := e.correctAndSend(e.denied())
+		e.acknowledge(sent.PatientControlNumber, rejected(subscriberGone))
+		return e.read(sent.ClaimID)
+	}, 2},
+}
+
 func TestNextPayer_TheVisitGoesToThePayerThatCoversItNowAndWhatWasSentStays(t *testing.T) {
-	cases := map[string]struct {
-		claim func(*env) claim.View
-		sent  int
-	}{
-		aNewDraft:                        {(*env).readyDraft, 0},
-		"refused by the clearinghouse":   {(*env).notSent, 1},
-		"a send that never got through":  {func(e *env) claim.View { return e.sendGaveUp(e.readyDraft()) }, 1},
-		notTaken:                         {(*env).notAccepted, 1},
-		"returned to fix":                {(*env).returnedToFix, 1},
-		"denied":                         {(*env).denied, 1},
-		"a correction of a denied Claim": {func(e *env) claim.View { return e.correct(e.denied().ClaimID) }, 1},
-		"a correction the payer returned": {func(e *env) claim.View {
-			sent := e.correctAndSend(e.denied())
-			e.acknowledge(sent.PatientControlNumber, rejected("Subscriber not eligible"))
-			return e.read(sent.ClaimID)
-		}, 2},
-	}
-	for name, tc := range cases {
+	for name, tc := range noPaymentStanding {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
 			v := tc.claim(e)
@@ -243,13 +244,13 @@ func TestNextPayer_OnlyTheVisitsItCoversLeaveTheClaim(t *testing.T) {
 		notTaken: {func(e *env, v claim.View) claim.View {
 			e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 			e.drain()
-			e.acknowledge(v.PatientControlNumber, rejected("Subscriber not eligible"))
+			e.acknowledge(v.PatientControlNumber, rejected(subscriberGone))
 			return e.read(v.ClaimID)
 		}, true},
 		"returned to fix": {func(e *env, v claim.View) claim.View {
 			e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
 			e.drain()
-			e.acknowledge(v.PatientControlNumber, rejected("Subscriber not eligible"))
+			e.acknowledge(v.PatientControlNumber, rejected(subscriberGone))
 			e.act(v.ClaimID, "refile", http.StatusOK)
 			return e.read(v.ClaimID)
 		}, false},

@@ -175,14 +175,17 @@ func entities() []entity {
 		},
 		{
 			file:        "program_enrollment.csv",
-			description: "Every Program enrollment a doula recorded at this Practice: the program or plan, her ID with it, its status and dates, and her New York group.",
-			header:      []string{"id", colStaffID, colPayerID, "provider_id", colStatus, "effective_from", "revalidation_due", "group_npi", colCreatedAt, "updated_at"},
+			description: "Every Program enrollment a doula recorded at this Practice: the program or plan, her ID with it, its status and dates, and her New York group. For a doula who has left, what was on file the day her Membership ended, without her ID.",
+			header:      []string{"id", colStaffID, colPayerID, "provider_id", colStatus, "effective_from", "revalidation_due", "group_npi", colCreatedAt, "updated_at", "membership_ended_at"},
 			query: `SELECT pe.id::text, pm.staff_id::text, pe.payer_id, pe.provider_id, pe.status, pe.effective_from::text, pe.revalidation_due::text,
-			               pe.group_npi, pe.created_at::text, pe.updated_at::text
+			               pe.group_npi, pe.created_at::text, pe.updated_at::text, NULL::text
 			          FROM program_enrollments pe
 			          JOIN practice_memberships pm ON pm.id = pe.membership_id
 			         WHERE pe.practice_id = $1
-			         ORDER BY pm.staff_id, pe.payer_id`,
+			        UNION ALL
+			        SELECT id::text, staff_id::text, payer_id, '', status, effective_from::text, revalidation_due::text, group_npi, NULL, NULL, membership_ended_at::text
+			          FROM departed_program_enrollments WHERE practice_id = $1
+			         ORDER BY 2, 3, 11 DESC`,
 		},
 		{
 			file:        "staff_invitation.csv",
