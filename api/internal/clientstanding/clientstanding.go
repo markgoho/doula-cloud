@@ -135,6 +135,11 @@ var (
 	// is an ending and not an Act.
 	ActRequestVisit       = Act{Does: "ask for a visit"}
 	ActChangeVisitRequest = Act{Does: "change a request for a visit"}
+	// ActAddToVisitList is visitlist's add, for Staff and Client alike, and
+	// ActChangeVisitList the Client's change of an item (#3934). Removing one
+	// or marking it done is an ending and not an Act.
+	ActAddToVisitList  = Act{Does: "add to the list for a visit"}
+	ActChangeVisitList = Act{Does: "change the list for a visit"}
 )
 
 // Acts is every declared Act, walked by standing_test.go.
@@ -146,6 +151,7 @@ var Acts = []Act{
 	ActStartPlan, ActInviteToPortal, ActOfferWork, ActCreateInvoice,
 	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,
+	ActAddToVisitList, ActChangeVisitList,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

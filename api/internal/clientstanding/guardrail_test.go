@@ -36,6 +36,7 @@ var gatedRoutes = map[string][]string{
 	"engagement/attach_self.go":    {"ActAttachDoula"},
 	"engagement/payer.go":          {"ActRecordPayer"},
 	"visitrequest/portal.go":       {"ActRequestVisit", "ActChangeVisitRequest"},
+	"visitlist/portal.go":          {"ActAddToVisitList", "ActChangeVisitList"},
 }
 
 // TestActs_EachRouteConsultsItsAct proves every declared Act has a route
@@ -72,15 +73,17 @@ var writesUnderAClient = []string{
 	"INSERT INTO invoices",
 	"INSERT INTO client_notes",
 	"INSERT INTO visit_requests",
+	"INSERT INTO visit_list_items",
 }
 
 // gatedElsewhere are files that hold such a statement and are reached
 // only through a route that has already consulted its Act, or are not a
 // route at all.
 var gatedElsewhere = map[string]string{
-	"client/db.go":       "updateRecord is EditHandler's write, and edit.go consults ActEdit before it",
-	"testdb/seed.go":     "test scaffolding: seeds rows directly, outside any route",
-	"fixture/fixture.go": "test scaffolding: builds records directly, outside any route",
+	"visitlist/visitlist.go": "add is reached only through PortalAddHandler and AddHandler, which each consult ActAddToVisitList before it",
+	"client/db.go":           "updateRecord is EditHandler's write, and edit.go consults ActEdit before it",
+	"testdb/seed.go":         "test scaffolding: seeds rows directly, outside any route",
+	"fixture/fixture.go":     "test scaffolding: builds records directly, outside any route",
 }
 
 // TestWrites_EveryWriterConsultsTheGate is self-updating: a new file that

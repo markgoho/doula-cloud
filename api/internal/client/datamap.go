@@ -250,6 +250,11 @@ var dataTables = []DataTable{
 		ExportFile: "visit_request.csv",
 	},
 	{
+		Name: "visit_list_items", Deleted: true,
+		Stays:      followsEngagement,
+		ExportFile: "visit_list_item.csv",
+	},
+	{
 		Name:       "visits",
 		Kept:       map[string][]string{careRecord: {"notes", "place", "recorded_type"}},
 		Stays:      followsEngagement,

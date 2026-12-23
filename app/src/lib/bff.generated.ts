@@ -2633,6 +2633,8 @@ export interface Visit {
 	place?: VisitPlace;
 	type: VisitType;
 	isOffEngagement: boolean;
+	listItems?: VisitlistItem[];
+	takesListItems?: boolean;
 }
 
 export interface VisitAddedVisit {
@@ -2674,6 +2676,7 @@ export interface VisitListResponse {
 	hasMore: boolean;
 	next?: Visit;
 	last?: Visit;
+	waitingListItems?: VisitlistItem[];
 }
 
 export type VisitNameableReason = 'not_at_practice' | 'not_a_doula' | 'contractor_without_accepted_offer';
@@ -2766,6 +2769,29 @@ export interface VisitWaitingVisitsResponse {
 	hasMore: boolean;
 }
 
+export interface VisitlistItem {
+	itemId: string;
+	text: string;
+	addedBy: string;
+	addedAt: string;
+	doneBy?: string;
+	doneAt?: string;
+}
+
+export interface VisitlistPortalItem {
+	itemId: string;
+	text: string;
+	isYours: boolean;
+	addedBy?: string;
+	isDone: boolean;
+}
+
+export interface VisitlistPortalList {
+	items: VisitlistPortalItem[];
+	canAdd: boolean;
+	hasEnded: boolean;
+}
+
 export interface VisitrequestDoula {
 	staffId: string;
 	name: string;
@@ -2838,6 +2864,7 @@ export interface BffAlsoBodies {
 
 export interface BffRoutes {
 	'DELETE /api/portal/engagements/{engagementId}/push-subscriptions': void;
+	'DELETE /api/portal/engagements/{engagementId}/visit-list/{itemId}': void;
 	'DELETE /api/portal/engagements/{engagementId}/visit-request': void;
 	'DELETE /api/portal/sessions': void;
 	'DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}': void;
@@ -2872,6 +2899,7 @@ export interface BffRoutes {
 	'GET /api/portal/engagements/{engagementId}/notification-preference': NotificationprefPreferenceResponse;
 	'GET /api/portal/engagements/{engagementId}/superbills': SuperbillPortalList;
 	'GET /api/portal/engagements/{engagementId}/superbills/{superbillId}/pdf': Blob;
+	'GET /api/portal/engagements/{engagementId}/visit-list': VisitlistPortalList;
 	'GET /api/portal/engagements/{engagementId}/visit-request': VisitrequestPortalState;
 	'GET /api/portal/engagements/{engagementId}/visits': PortalVisitsResponse;
 	'GET /api/portal/session': ClientauthSessionResponse;
@@ -3017,6 +3045,7 @@ export interface BffRoutes {
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractResponse;
 	'POST /api/portal/engagements/{engagementId}/messages': Message;
 	'POST /api/portal/engagements/{engagementId}/push-subscriptions': void;
+	'POST /api/portal/engagements/{engagementId}/visit-list': VisitlistPortalItem;
 	'POST /api/portal/engagements/{engagementId}/visit-request': VisitrequestRequest;
 	'POST /api/portal/engagements/{engagementId}/visits/list': PortalVisitsResponse;
 	'POST /api/portal/feedback': ClientauthPortalFeedbackResponse;
@@ -3079,6 +3108,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/issue': SuperbillDraftView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/void': SuperbillDraftView;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/visit-list': VisitlistItem;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitBatchResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/list': VisitListResponse;
@@ -3122,6 +3152,7 @@ export interface BffRoutes {
 	'POST /api/stripe/connect-webhook': void;
 	'POST /api/stripe/webhook': void;
 	'PUT /api/portal/engagements/{engagementId}/notification-preference': NotificationprefPreferenceResponse;
+	'PUT /api/portal/engagements/{engagementId}/visit-list/{itemId}': VisitlistPortalItem;
 	'PUT /api/portal/engagements/{engagementId}/visit-request': VisitrequestRequest;
 	'PUT /api/practices/{practiceId}/billing-details': PracticebillingDetails;
 	'PUT /api/practices/{practiceId}/claim-charges': ClaimchargeCharges;
@@ -3144,6 +3175,7 @@ export interface BffRoutes {
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}/answers/{fieldId}': PlansInstanceResponse;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}/lines': SuperbillDraftView;
+	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}/done': VisitlistItem;
 	'PUT /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/type': VisitSetTypeResponse;
 	'PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee': PayerenrollmentTask;
 	'PUT /api/practices/{practiceId}/mfa-required': void;

@@ -562,6 +562,17 @@ const (
 	ActionVisitRequestClosed   EngagementAction = "visit_request_closed"
 	DiffKeyVisitRequestID                       = "visitRequestId"
 
+	// ActionVisitListItemAdded, ActionVisitListItemChanged,
+	// ActionVisitListItemRemoved and ActionVisitListItemDone are the list kept
+	// for the next Visit (#3934). A Client adds, changes and removes; Staff add
+	// and mark done. DiffKeyVisitListItemID names the item; its words are never
+	// carried.
+	ActionVisitListItemAdded   EngagementAction = "visit_list_item_added"
+	ActionVisitListItemChanged EngagementAction = "visit_list_item_changed"
+	ActionVisitListItemRemoved EngagementAction = "visit_list_item_removed"
+	ActionVisitListItemDone    EngagementAction = "visit_list_item_done"
+	DiffKeyVisitListItemID                      = "visitListItemId"
+
 	// ActionVisitScheduled records a Visit's scheduled date/time being
 	// set, changed or cleared (#250) -- its own action, distinct from
 	// ActionVisitLogged (the row being typed) and ActionVisitReassigned
