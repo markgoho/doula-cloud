@@ -50,12 +50,12 @@
 		today: string;
 		timeZone: string;
 		/**
-		Called once a Payer is recorded and the list has been read again.
+		Called once a Payer is recorded, ended or checked and the list has been read again.
 		*/
-		onRecorded?: () => void | Promise<void>;
+		onChanged?: () => void | Promise<void>;
 	}
 
-	let { practiceId, engagementId, read = new PageRead<PayerPeriod[]>(), canWrite, today, timeZone, onRecorded }: Properties = $props();
+	let { practiceId, engagementId, read = new PageRead<PayerPeriod[]>(), canWrite, today, timeZone, onChanged }: Properties = $props();
 
 	const KIND_NAME = 'payer-kind';
 	const SEX_NAME = 'payer-sex';
@@ -149,7 +149,7 @@
 			mode = 'idle';
 			offer = undefined;
 			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
-			await onRecorded?.();
+			await onChanged?.();
 		}, mapRefusal);
 	}
 
@@ -163,6 +163,7 @@
 			payerActed.say(`${payerLabel(period)} ends on ${formatCalendarDay(to.value)}.`);
 			mode = 'idle';
 			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+			await onChanged?.();
 		}, mapRefusal);
 	}
 
@@ -172,6 +173,7 @@
 		try {
 			heard[item.id] = await checkEligibility(apiFetchWithSession, practiceId, engagementId, item.id);
 			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+			await onChanged?.();
 		} catch (error) {
 			checkError = error instanceof Error && error.message ? error.message : SERVICE_PROBLEM;
 		} finally {

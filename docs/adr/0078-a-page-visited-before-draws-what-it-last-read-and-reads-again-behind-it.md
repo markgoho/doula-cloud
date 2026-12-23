@@ -33,3 +33,9 @@ ADR-0059 makes the app offline-maybe: the shell precached, and a doula's own Cli
 - **Caching responses inside `apiFetch`, keyed by URL.** It needs no change to a page, but a cached response still reaches the page through `await` and `response.json()`, so the first frame is still the skeleton, and the Overview's composed read and the Clients list's accumulated pages are not one URL. Telling which URLs a write makes stale needs a map from each write to every read it affects, which nothing in the app keeps.
 - **TanStack Query for Svelte.** It does the same things, and more, but each page's read would be rewritten as queries beside `PageRead` and `Streamed`, which it duplicates. Its invalidation by key would still be "drop everything" here, for the same reason as above. A dependency did not earn its place.
 - **Drawing held data after a write and refreshing it.** The page would show the change undone until the refresh lands.
+
+## Added 2026-12-22: one record keeps a write-to-read map ([#4025](https://github.com/markgoho/doula-cloud/issues/4025))
+
+The first rejection above says that nothing keeps a map from each write to every read it affects. That was about caching for the whole app: any write anywhere, against the reads of every page. It still stands.
+
+The Engagement record now keeps such a map for itself, in `engagementFacts.svelte.ts`. It covers one record's own sections and the writes made on that record. Those choices were already there, written out by hand in each write handler; the module states them in one place, where a test can read them. It does not touch the held reads: a write still drops all of them.

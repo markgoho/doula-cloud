@@ -4336,8 +4336,12 @@ describe('the birth outcome section', () => {
 		await openSection('Birth outcome');
 		await testPage.getByLabelText('Not known how the pregnancy ended').click();
 		apiFetchWithSession.mockClear();
-		apiFetchWithSession.mockResolvedValue(
-			jsonResponse({ engagementId: 'engagement-1', birthOutcome: 'unknown' })
+		apiFetchWithSession.mockImplementation((path: string) =>
+			Promise.resolve(
+				path.endsWith('/birth-outcome')
+					? jsonResponse({ engagementId: 'engagement-1', birthOutcome: 'unknown' })
+					: jsonResponse('not available', 403)
+			)
 		);
 		await testPage.getByRole('button', { name: 'Record this outcome' }).click();
 

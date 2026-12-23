@@ -63,13 +63,14 @@ async function setupOnCall(
 ) {
 	await testPage.viewport(1440, 900);
 	const respond = toApiResponder(fixture);
+	const rendered = { ...(data ?? { ...fixtureDetail, session }), birthOutcome: undefined, pregnancyEndedOn: undefined };
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const extraAnswer = extra(path, init);
-		return extraAnswer ? Promise.resolve(extraAnswer) : respond(path);
+		if (extraAnswer) return Promise.resolve(extraAnswer);
+		// A write reads the Engagement again, and it is this one.
+		return path.endsWith('/engagements/engagement-1') ? Promise.resolve(jsonResponse(rendered)) : respond(path);
 	});
-	await render(Page, {
-		data: { ...(data ?? { ...fixtureDetail, session }), birthOutcome: undefined, pregnancyEndedOn: undefined }
-	});
+	await render(Page, { data: rendered });
 	await expect.element(testPage.getByRole('region', { name: 'On call' })).toBeVisible();
 }
 

@@ -27,7 +27,7 @@ const byPractice: EngagementOnCall = { ...onCallPanel, gaps: [] };
 const byWeek39: EngagementOnCall = { ...byPractice, rule: { ...onCallPanel.rule, startWeek: 39, overridden: true } };
 
 const loadOnCall = vi.fn(async () => {});
-const loadActivity = vi.fn(async () => {});
+const changed = vi.fn(async () => {});
 
 const button = (name: string) => testPage.getByRole('button', { name, exact: true });
 const radio = (name: string | RegExp) => testPage.getByRole('radio', { name });
@@ -55,7 +55,7 @@ async function open(onCall: EngagementOnCall = byPractice) {
 		narrowTo: {},
 		loadFailure: createRawSnippet(() => ({ render: () => '<p>Could not load.</p>' })),
 		loadOnCall,
-		loadActivity,
+		facts: { changed },
 		onPutDoulaOn: () => {},
 		onFilled: () => {}
 	});
@@ -112,8 +112,7 @@ describe('when on call starts for one birth', () => {
 
 		await expect.element(testPage.getByText('On-call start saved.')).toBeVisible();
 		expect(bodies()).toEqual([[rulePath, { startRule: 'gestational_week', startWeek: 39 }]]);
-		expect(loadOnCall).toHaveBeenCalledOnce();
-		expect(loadActivity).toHaveBeenCalledOnce();
+		expect(changed).toHaveBeenCalledExactlyOnceWith('onCallChanged');
 		await expect.element(drawer()).not.toBeInTheDocument();
 	});
 

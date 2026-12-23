@@ -69,7 +69,7 @@ function properties(overrides: Partial<Properties> = {}): Properties {
 		narrowTo: {},
 		loadFailure,
 		loadOnCall: async () => {},
-		loadActivity: async () => {},
+		facts: { changed: async () => {} },
 		onPutDoulaOn: () => {},
 		onFilled: () => {},
 		...overrides
