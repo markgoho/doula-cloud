@@ -98,11 +98,7 @@ type OwedTotal struct {
 
 const standingQuery = `
 	SELECT e.id, to_char(e.due_date, 'YYYY-MM-DD'), e.birth_outcome::text, to_char(e.pregnancy_ended_on, 'YYYY-MM-DD'),
-	       (SELECT ` + DoulaAgg + `
-	        FROM engagement_attachments ea
-	        JOIN staff s ON s.id = ea.staff_id
-	        WHERE ea.engagement_id = e.id
-	          AND ` + CareDoulaExpr + `),
+	       ` + CareDoulasExpr + `,
 	       ct.status::text, ct.sent_at, ct.signed_at, ct.voided_by_erasure,
 	       CASE WHEN e.status = 'completed' THEN (
 	           SELECT max(ea.ended_at) FROM engagement_attachments ea

@@ -9,7 +9,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
@@ -261,11 +260,7 @@ const listColumns = `SELECT c.id, e.id, cl.id, cl.given_name, cl.preferred_name,
 	       (SELECT s.name FROM staff s WHERE s.id = c.voided_by), c.voided_by_erasure,
 	       CASE c.status WHEN 'draft' THEN c.created_by WHEN 'voided' THEN c.voided_by ELSE c.sent_by END,
 	       to_char(e.due_date, 'YYYY-MM-DD'), to_char(e.pregnancy_ended_on, 'YYYY-MM-DD'), e.birth_outcome::text,
-	       (SELECT ` + client.DoulaAgg + `
-	          FROM (SELECT DISTINCT ea.staff_id AS id, COALESCE(st.name, '` + activity.DepartedStaffName + `') AS name, st.last_name, st.first_name
-	                  FROM engagement_attachments ea
-	                  LEFT JOIN staff st ON st.id = ea.staff_id
-	                 WHERE ea.engagement_id = e.id AND ` + client.CareDoulaExpr + `) s),
+	       ` + client.CareDoulasExpr + `,
 	       c.amount_cents, c.signed_pdf_object_path IS NOT NULL,
 	       EXISTS (SELECT 1 FROM contract_void_requests v WHERE v.contract_id = c.id AND v.status = 'open'),
 	       ` + nameKeyExpr

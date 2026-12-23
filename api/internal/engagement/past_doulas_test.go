@@ -16,15 +16,15 @@ func seedEndedAttachment(t *testing.T, e *env, staffID, attachedAt, reason strin
 	e.Exec(`INSERT INTO engagement_attachments (engagement_id, staff_id, origin, attached_by, attached_at)
 		 VALUES ($1, $2, 'granted', $2, $3::timestamptz)`, e.Engagement.ID, staffID, attachedAt)
 	e.Exec(`UPDATE engagement_attachments SET ended_at = now(), ended_by = staff_id, ended_reason = $3::attachment_ending
-		 WHERE engagement_id = $1 AND staff_id = $2`, e.Engagement.ID, staffID, reason)
+		 WHERE engagement_id = $1 AND staff_id = $2 AND ended_at IS NULL`, e.Engagement.ID, staffID, reason)
 }
 
 // #2755: a completed Engagement names the Doulas whose Attachments ended with
-// the work, newest first, and nobody who left before it.
+// the work, by family name as Contracts does, and nobody who left before it.
 func TestDetailHandler_CompletedEngagementNamesItsPastDoulas(t *testing.T) {
 	e := newEnv(t, withEngagement(fixture.Status(fixture.StatusCompleted)))
-	first := e.Colleague(fixture.Doula())
-	second := e.Colleague(fixture.Doula())
+	first := e.Colleague(fixture.Doula(), fixture.StaffName("Priya Raman"))
+	second := e.Colleague(fixture.Doula(), fixture.StaffName("Lena Vasquez"))
 	droppedOut := e.Colleague(fixture.Doula())
 	seedEndedAttachment(t, e, first.ID, "2026-05-01T12:00:00Z", "engagement_completed")
 	seedEndedAttachment(t, e, second.ID, "2026-06-01T12:00:00Z", "engagement_completed")
@@ -32,8 +32,8 @@ func TestDetailHandler_CompletedEngagementNamesItsPastDoulas(t *testing.T) {
 
 	d := e.detail()
 
-	if want := []string{second.Name, first.Name}; !slices.Equal(d.PastDoulas, want) {
-		t.Fatalf("pastDoulas = %v, want %v, newest first and without the Doula who dropped out", d.PastDoulas, want)
+	if want := []string{first.Name, second.Name}; !slices.Equal(d.PastDoulas, want) {
+		t.Fatalf("pastDoulas = %v, want %v, by family name and without the Doula who dropped out", d.PastDoulas, want)
 	}
 	if len(d.Doulas) != 0 {
 		t.Errorf("doulas = %+v, want none: completion ended every Attachment", d.Doulas)
