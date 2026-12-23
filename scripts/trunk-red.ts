@@ -128,6 +128,11 @@ const MEANING: Record<string, Meaning> = {
     whileOpen:
       "This job compares what each payer needs an enrollment for, in `rates.json`, with Stedi's public payer list once a week. While this issue is open, **a payer that Stedi has changed can have its Claims held for an enrollment it does not need, or sent without one it does**. An `HTTP` error is possibly Stedi being down, and a rerun settles it. Any other error means that the list has another shape: fix `scripts/payer-support.ts`.",
   },
+  '.github/workflows/stedi-test-claims.yml': {
+    unproven: "the filing of the code's own claims in Stedi's test mode has",
+    whileOpen:
+      "This job builds one claim of each kind once a week and files it in Stedi's test mode. While this issue is open, **a claim the code builds can be one that Stedi refuses**. The failed test names the kind of claim, and either Stedi's edits in its own words or the HTTP status. A `403` means that the key is not the test key: nothing else may run with it until docs/environment.md, \"The claims the code builds, in Stedi's test mode\", is checked. A `PERMISSION_DENIED` on the secret means that the grant in `terraform/secrets.tf` is not applied. A `5xx` is possibly Stedi being down, and a rerun settles it.",
+  },
   '.github/workflows/terraform-plan.yml': {
     unproven: 'the comparison of the live project with `terraform/` has',
     whileOpen:

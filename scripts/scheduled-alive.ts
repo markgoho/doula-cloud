@@ -10,6 +10,7 @@ export const WATCHED = [
   { file: 'payer-support.yml', maxDays: 15 },
   { file: 'claims-sources.yml', maxDays: 15 },
   { file: 'claim-differences.yml', maxDays: 15 },
+  { file: 'stedi-test-claims.yml', maxDays: 15 },
 ];
 const DAY = 86_400_000;
 

@@ -179,6 +179,24 @@ Each Monday it fetches every page that `rules.json` or `rates.json` names, once,
 
 **To run it now:** `gh workflow run claim-differences.yml`. A failed run opens a `trunk-red` issue, and the `scheduled-alive` job fails when none has passed for 15 days.
 
+### The claims the code builds, in Stedi's test mode
+
+`stedi-test-claims.yml` ([#3703](https://github.com/markgoho/doula-cloud/issues/3703)) runs each Wednesday. It builds one claim of each kind through a Practice, a draft and a send, as the app does, and files it through the real adapter: a group, a Doula who bills alone, a video Visit, a phone Visit, a late claim with a delay reason, a correction and a void. Stedi runs its edits on a test claim and sends it to no payer. A claim that Stedi refuses fails the run and opens a `trunk-red` issue.
+
+**Every value is synthetic.** The Practice, the Client and the Visits are the test suite's. The NPI is Stedi's mock `1999999984`, and the subscriber is its mock `Jane Doe`.
+
+**It cannot use the production key.** The test key is version 1 of `doula-cloud-stedi-api-key`, and `latest` is the production key. A Stedi key does not show which one it is, so three things hold the line:
+
+1. The workflow's grant in `terraform/secrets.tf` has a condition that names version 1. Google Cloud refuses any other version.
+2. The workflow pins version 1, runs only from trunk, and sets `STEDI_MODE=test`, without which the test stops before the first request.
+3. Every request passes through `testClaimsOnly` (`api/internal/claim/testmode_test.go`), which marks each claim `usageIndicator` `T` and refuses any request that is not a claim. Stedi answers `403` to a test claim filed with a production key, and the run sends nothing more after a refused request.
+
+**It leaves one of each a day at most.** The Idempotency-Key is made from the day and the claim's content, so a second run on the same day files nothing new.
+
+**What it does not prove:** an enrollment and a real-time status check, which Stedi's test mode does not have.
+
+**To run it now:** `gh workflow run stedi-test-claims.yml`.
+
 ### `PUBLIC_ORIGINS` is not `EXPECTED_ORIGINS`
 
 `csrf.WrapWithPublic` checks a state-changing request's `Origin` against `EXPECTED_ORIGINS` for every route except `/api/public/**`, and against `PUBLIC_ORIGINS` for that prefix alone ([ADR-0070](adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Neither list admits the other's origin: the marketing site posts the request form to the public endpoint and to nothing else, so a Lax `__session` cookie that rides a post from `https://doula.cloud` still reaches no app route. `https://doula.cloud` is never added to `EXPECTED_ORIGINS`. A request with no `Origin` header passes both checks, as it always has; the public handler reads no cookie. The post reaches the BFF through the one rewrite on the `site` Hosting target in `firebase.json`, `/api/public/**` to `doula-api` (#3178). App and ops no longer carry a Hosting target: `doula-api` and `doula-ops` serve their static bundles and `/api/*` themselves, behind the external Application Load Balancer for `app.doula.cloud` and `ops.doula.cloud` ([#3716](https://github.com/markgoho/doula-cloud/issues/3716), ADR-0056 as amended).
