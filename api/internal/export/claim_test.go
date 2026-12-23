@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -13,6 +14,7 @@ const (
 	claimIDColumn   = "claim_id"
 	versionIDColumn = "version_id"
 	yes             = "true"
+	heldFile        = "held_claim_record.csv"
 )
 
 // claimRows are the ids of one Claim with a row in every claim table.
@@ -162,22 +164,76 @@ func TestHandler_ExportNeverCarriesAnotherPracticesClaims(t *testing.T) {
 	}
 }
 
-func TestHandler_AnErasedClientsReturnedFileIsNotExportedWhileItIsHeld(t *testing.T) {
-	e := newEnv(t, fixture.WithClient(fixture.ClientName("Ada Lovelace")))
+func TestHandler_AnErasedClientsHeldRecordsAreExportedInTheirOwnFileWhileTheHoldIsOpen(t *testing.T) {
+	e := newEnv(t, fixture.At(time.Date(2027, 4, 1, 12, 0, 0, 0, time.UTC)), fixture.WithEngagement())
+	clientID := e.Engagement.Client.ID
+	e.Exec(`UPDATE clients SET given_name = 'Ada', family_name = 'Byron', preferred_name = 'Addie', date_of_birth = '1990-04-05', address_line1 = '1 Elm St', address_line2 = 'Apt 2',
+	        address_locality = 'Rochester', address_region = 'NY', address_postal_code = '14604' WHERE id = $1`, clientID)
 	r := seedClaim(t, e, e.Engagement, e.Staff.ID, "PCN1")
-	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+e.Engagement.Client.ID+"/erasure"), http.StatusOK, e.SignedIn)
-	if held := scalar(t, e, `SELECT raw IS NOT NULL FROM claim_files WHERE id = $1`, r.file); held != yes {
-		t.Fatal("the Erasure emptied a file its hold covers")
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+clientID+"/erasure"), http.StatusOK, e.SignedIn)
+
+	files := e.archive()
+
+	held := onlyRow(t, heldFile, parseCSV(t, files[heldFile]))
+	for column, want := range map[string]string{
+		"client_id": clientID, "engagement_id": e.Engagement.ID, "given_name": "Ada", "family_name": "Byron", "preferred_name": "Addie",
+		"date_of_birth": "1990-04-05", "address_line1": "1 Elm St", "address_line2": "Apt 2", "address_locality": "Rochester",
+		"address_region": "NY", "address_postal_code": "14604", "member_id": "AB12345C", "sex": "F",
+	} {
+		if got := held.get(column); got != want {
+			t.Errorf("%s %s = %q, want %q", heldFile, column, got, want)
+		}
+	}
+	if held.get("payer_period_id") == "" || held.get("held_at") == "" {
+		t.Errorf("%s = %+v, want the payer period and when it was held", heldFile, held)
+	}
+	if !strings.Contains(held.get("reason"), "law") {
+		t.Errorf("%s reason = %q, want why it is held", heldFile, held.get("reason"))
+	}
+	rawFile := "claim-files/" + r.file + ".json"
+	if files[rawFile] != rawRemittance("PCN1") || !strings.Contains(files["claim_file.csv"], rawFile) {
+		t.Errorf("%s = %q, want the held file as received, named by claim_file.csv", rawFile, files[rawFile])
+	}
+	for name, content := range files {
+		if name == heldFile || name == rawFile {
+			continue
+		}
+		for _, value := range []string{"Byron", "AB12345C", "1990-04-05", "1 Elm St"} {
+			if strings.Contains(content, value) {
+				t.Errorf("%s shows %q of an erased Client", name, value)
+			}
+		}
+	}
+
+	e.MoveClockTo(time.Date(2040, 1, 1, 12, 0, 0, 0, time.UTC))
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+clientID+"/erasure-hold/finish"), http.StatusOK, e.As(e.Staff))
+	files = e.archiveAs(e.As(e.Staff))
+	if rows := parseCSV(t, files[heldFile]); len(rows) != 1 {
+		t.Errorf("%s carries %d rows after the Erasure was finished", heldFile, len(rows)-1)
+	}
+	if _, ok := files[rawFile]; ok {
+		t.Error("the archive carries a returned file after the Erasure was finished")
+	}
+}
+
+func TestHandler_ExportNeverCarriesAnotherPracticesHeldRecords(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement())
+	other := fixture.Practice(t, e.DB)
+	otherOwner := fixture.Staff(t, e.DB, other, fixture.Owner())
+	engagement := fixture.Engagement(t, e.DB, other)
+	r := seedClaim(t, e, engagement, otherOwner.ID, "THEIRS")
+	reqtest.ExpectStatus(t, http.MethodPost, e.URL("/api/practices/"+other.ID+"/clients/"+engagement.Client.ID+"/erasure"), http.StatusOK, e.As(otherOwner))
+	if held := scalar(t, e, `SELECT count(*) FROM client_erasure_holds WHERE practice_id = $1 AND finished_at IS NULL`, other.ID); held != "1" {
+		t.Fatalf("holds of the other Practice = %s, want one open", held)
 	}
 
 	files := e.archive()
-	if strings.Contains(files["claim_file.csv"], "claim-files/") {
-		t.Error("claim_file.csv names a file the archive does not carry")
+
+	if rows := parseCSV(t, files[heldFile]); len(rows) != 1 {
+		t.Errorf("%s carries %d rows of another Practice", heldFile, len(rows)-1)
 	}
-	for name, content := range files {
-		if strings.Contains(content, "Lovelace") || strings.HasPrefix(name, "claim-files/") {
-			t.Errorf("%s shows an erased Client's name", name)
-		}
+	if _, ok := files["claim-files/"+r.file+".json"]; ok {
+		t.Error("the archive carries another Practice's held file")
 	}
 }
 

@@ -48,7 +48,12 @@ func (e *env) exportURL() string {
 // and returns a lookup from filename to its contents.
 func (e *env) archive() map[string]string {
 	e.T.Helper()
-	return readZIP(e.T, reqtest.ExpectBody(e.T, http.MethodGet, e.exportURL(), http.StatusOK, e.SignedIn))
+	return e.archiveAs(e.SignedIn)
+}
+
+func (e *env) archiveAs(signedIn reqtest.Option) map[string]string {
+	e.T.Helper()
+	return readZIP(e.T, reqtest.ExpectBody(e.T, http.MethodGet, e.exportURL(), http.StatusOK, signedIn))
 }
 
 // csvFile downloads the export and parses one of its files.

@@ -86,6 +86,9 @@ type finalizedScope struct {
 	// ClaimFilesErased counts the files payers returned that the cascade
 	// emptied (#3491).
 	ClaimFilesErased int `json:"claimFilesErased"`
+	// HeldRecordsErased counts the Clients an Owner had already erased whose
+	// held claim records the cascade emptied (#3907).
+	HeldRecordsErased int `json:"heldRecordsErased"`
 }
 
 // StatusResponse is what an Owner reads on the pending-deletion screen

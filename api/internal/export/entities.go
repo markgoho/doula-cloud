@@ -49,6 +49,7 @@ const (
 	colMethod             = "method"
 	colPosition           = "position"
 	colClaimID            = "claim_id"
+	colPayerPeriodID      = "payer_period_id"
 	colVersionID          = "version_id"
 	colFileID             = "file_id"
 	colPayerClaimNumber   = "payer_claim_number"
@@ -491,14 +492,33 @@ func entities() []entity {
 			         ORDER BY superbill_id, position`,
 		},
 		{
-			// member_id and sex read as empty cells once Erasure has emptied them.
 			file:        "payer_period.csv",
-			description: "Who pays for each piece of work over each stretch of dates, with the member ID and sex as the payer records them. An erased Client's member ID and sex are empty.",
+			description: "Who pays for each piece of work over each stretch of dates, with the member ID and sex as the payer records them. An erased Client's member ID and sex are empty here. Where the law makes the Practice keep them, they are in held_claim_record.csv.",
 			header:      []string{"id", colEngagementID, colKind, "jurisdiction", "plan", "member_id", "sex", "effective_from", "effective_to", "confirmed_by_check_id", colCreatedAt, colCreatedByStaff},
-			query: `SELECT id::text, engagement_id::text, kind, jurisdiction, plan, member_id, sex, effective_from::text, effective_to::text,
-			               confirmed_by_check_id::text, created_at::text, created_by::text
-			          FROM payer_periods WHERE practice_id = $1
-			         ORDER BY engagement_id, effective_from`,
+			query: `SELECT p.id::text, p.engagement_id::text, p.kind, p.jurisdiction, p.plan,
+			               CASE WHEN live.is THEN p.member_id END, CASE WHEN live.is THEN p.sex END, p.effective_from::text, p.effective_to::text,
+			               p.confirmed_by_check_id::text, p.created_at::text, p.created_by::text
+			          FROM payer_periods p
+			          JOIN engagements e ON e.id = p.engagement_id
+			          JOIN clients cl ON cl.id = e.client_id
+			         CROSS JOIN LATERAL (SELECT cl.standing NOT IN ('erased', 'merged_then_erased') AS is) live
+			         WHERE p.practice_id = $1
+			         ORDER BY p.engagement_id, p.effective_from`,
+		},
+		{
+			file: "held_claim_record.csv",
+			description: "What is kept of each erased Client whose care was billed on a Claim, one row per payer the Claim went to: the name, date of birth, address, member ID and sex the Claim carried. " +
+				"The law makes the Practice keep these to support a Claim, for New York Medicaid six years (18 NYCRR 517.3). The files payers returned about the Claim are in claim-files/. A Client whose erasure is finished has no row.",
+			header: []string{colClientID, colEngagementID, colPayerPeriodID, colReason, "held_at", "given_name", "family_name", "preferred_name", "date_of_birth",
+				"address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "member_id", "sex"},
+			query: `SELECT h.client_id::text, p.engagement_id::text, p.id::text, 'Kept because the law requires the records behind a Claim', h.held_at::text,
+			               h.given_name, h.family_name, h.preferred_name, h.date_of_birth::text,
+			               h.address_line1, h.address_line2, h.address_locality, h.address_region, h.address_postal_code, p.member_id, p.sex
+			          FROM client_erasure_holds h
+			          LEFT JOIN (engagements e JOIN payer_periods p ON p.engagement_id = e.id AND (p.member_id IS NOT NULL OR p.sex IS NOT NULL))
+			            ON e.client_id = h.client_id
+			         WHERE h.practice_id = $1 AND h.finished_at IS NULL
+			         ORDER BY h.held_at, h.client_id, p.effective_from`,
 		},
 		{
 			file:        "claim.csv",
@@ -521,7 +541,7 @@ func entities() []entity {
 		{
 			file:        "claim_line.csv",
 			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged. The Payer period, rendering Doula, minutes, region, rate and amounts are empty until the version is sent.",
-			header:      []string{"id", colVersionID, colClaimID, "version", colPosition, colVisitID, "service_date", colPayerID, "program_id", "payer_period_id", "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at"},
+			header:      []string{"id", colVersionID, colClaimID, "version", colPosition, colVisitID, "service_date", colPayerID, "program_id", colPayerPeriodID, "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at"},
 			query: `SELECT l.id::text, l.version_id::text, v.claim_id::text, v.version::text, l.position::text, l.visit_id::text, l.service_date::text,
 			               l.payer_id, l.program_id, sent.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
 			               l.place_of_service, l.diagnosis_code, sent.rendering_staff_id::text, sent.rendering_name, sent.rendering_npi, sent.minutes::text, sent.region, sent.region_place,
@@ -573,7 +593,7 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_file.csv",
-			description: "Every file a payer returned about a Claim (an acknowledgment, a remittance or a status answer), with what DoulaCloud read from it. raw_file names the file as received, in claim-files/. It is empty for a file that names an erased Client, that was itself erased (raw_erased_at says when), or that arrived with Claims from outside this Practice.",
+			description: "Every file a payer returned about a Claim (an acknowledgment, a remittance or a status answer), with what DoulaCloud read from it. raw_file names the file as received, in claim-files/. A file kept for an erased Client held in held_claim_record.csv is there too. It is empty for a file that was erased (raw_erased_at says when) or that arrived with Claims from outside this Practice.",
 			header:      []string{"id", colKind, "transaction_id", colReceivedAt, "received_by_staff_id", "contents", "raw_file", "raw_erased_at"},
 			query: `SELECT id::text, kind, transaction_id, received_at::text, received_by::text, contents::text,
 			               CASE WHEN ` + claimFileIsExported + ` THEN '` + claimFileDirectory + `' || f.id::text || '.json' ELSE '' END,
@@ -612,7 +632,7 @@ func entities() []entity {
 			// payer's spelling reads as empty cells once Erasure has emptied it.
 			file:        "eligibility_check.csv",
 			description: "Every Eligibility check made for a Payer: who asked, when, the date it was asked for, what the payer said and the plan it named, with the payer's own spelling of the name and date of birth. An erased Client's spelling is empty.",
-			header:      []string{"id", colEngagementID, "payer_period_id", colRequestedByStaffID, "checked_at", "date_of_service", "outcome", "reason", "plan_name", "plan", "coverage_from", "coverage_through", "reported_first_name", "reported_last_name", "reported_date_of_birth"},
+			header:      []string{"id", colEngagementID, colPayerPeriodID, colRequestedByStaffID, "checked_at", "date_of_service", "outcome", "reason", "plan_name", "plan", "coverage_from", "coverage_through", "reported_first_name", "reported_last_name", "reported_date_of_birth"},
 			query: `SELECT id::text, engagement_id::text, payer_period_id::text, requested_by::text, checked_at::text, date_of_service::text, outcome, reason,
 			               plan_name, plan, coverage_from::text, coverage_through::text, reported_first_name, reported_last_name, reported_date_of_birth::text
 			          FROM eligibility_checks WHERE practice_id = $1

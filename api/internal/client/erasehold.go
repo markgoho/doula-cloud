@@ -320,7 +320,7 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 			return
 		}
 		now := clock.Now(ctx).UTC()
-		if err := finishHold(ctx, c.Tx, c.PracticeID, clientID, c.StaffID, now); err != nil {
+		if _, err := finishHold(ctx, c.Tx, c.PracticeID, clientID, activity.StaffActor(c.StaffID), now); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -341,28 +341,59 @@ type finishedScope struct {
 	ClaimFiles int `json:"claimFiles"`
 }
 
-func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID, staffID string, now time.Time) error {
+// FinishHoldsOfPractice finishes every open hold of a Practice whose Deletion
+// is being finalized, whatever its end: the export has handed the records to
+// the Practice (ADR-0031). It answers how many holds and how many returned
+// claim files it emptied.
+func FinishHoldsOfPractice(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time) (holds, claimFiles int, err error) {
+	var joined string
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(string_agg(h.client_id::text, ','), '') FROM (
+		        SELECT client_id FROM client_erasure_holds WHERE practice_id = $1 AND finished_at IS NULL ORDER BY client_id FOR UPDATE) h`,
+		practiceID).Scan(&joined); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, 0, fmt.Errorf("client: read open holds: %w", err)
+	}
+	for clientID := range strings.FieldsFuncSeq(joined, func(r rune) bool { return r == ',' }) {
+		if err := lockClaims(ctx, tx, clientID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return 0, 0, err
+		}
+		files, err := finishHold(ctx, tx, practiceID, clientID, activity.SystemActor(), now)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return 0, 0, err
+		}
+		holds++
+		claimFiles += files
+	}
+	return holds, claimFiles, nil
+}
+
+// finishHold empties what a hold kept. finished_by is empty where DoulaCloud
+// finished it, on a Deletion.
+func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, actor activity.Actor, now time.Time) (claimFiles int, err error) {
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE client_erasure_holds SET finished_at = $2, finished_by = $3,
+		`UPDATE client_erasure_holds SET finished_at = $2, finished_by = NULLIF($3, '')::uuid,
 		        given_name = NULL, family_name = NULL, preferred_name = NULL, date_of_birth = NULL,
 		        address_line1 = NULL, address_line2 = NULL, address_locality = NULL, address_region = NULL, address_postal_code = NULL
-		  WHERE client_id = $1`, clientID, now, staffID); err != nil {
+		  WHERE client_id = $1`, clientID, now, actor.StaffID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("client: finish hold: %w", err)
+		return 0, fmt.Errorf("client: finish hold: %w", err)
 	}
 	if _, err := redactPayerPeriods(ctx, tx, clientID, false); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
+		return 0, err
 	}
-	claimFiles, err := eraseClaimFiles(ctx, tx, clientID, now, false)
+	claimFiles, err = eraseClaimFiles(ctx, tx, clientID, now, false)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
+		return 0, err
 	}
 	diff, err := json.Marshal(finishedScope{ClaimFiles: claimFiles})
 	if err != nil {
 		// coverage:ignore reason: a struct of one int always marshals
-		return fmt.Errorf("client: marshal finish diff: %w", err)
+		return 0, fmt.Errorf("client: marshal finish diff: %w", err)
 	}
 	if err := activity.Record(ctx, tx, activity.Entry{
 		PracticeID:  practiceID,
@@ -370,11 +401,11 @@ func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID, staffID s
 		SubjectID:   clientID,
 		Action:      string(eventErasureFinished),
 		Diff:        diff,
-		Actor:       activity.StaffActor(staffID),
+		Actor:       actor,
 		CreatedAt:   now,
 	}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("client: record erasure finished: %w", err)
+		return 0, fmt.Errorf("client: record erasure finished: %w", err)
 	}
-	return nil
+	return claimFiles, nil
 }
