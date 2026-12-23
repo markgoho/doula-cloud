@@ -311,6 +311,7 @@ function respondForPopulatedPractice(path: string): Response {
 				{
 					visitId: 'visit-1',
 					engagementId: 'engagement-1',
+					clientId: 'client-1',
 					clientName: 'Anne-Marie Ochieng-Whitfield',
 					staffName: 'Rowan Petrosyan-Abernathy',
 					scheduledAt: '2026-12-20T15:00:00Z'

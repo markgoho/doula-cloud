@@ -131,13 +131,6 @@ This does **not** reopen the `contents` region above. That one stays a boolean d
 - **The error summary is a position, never markup.** Both Templates take `errorSummary?: Snippet` and render it below the back link and above the `<h1>`, which is GOV.UK's position and is page-level arrangement. Neither renders a `Notice` or an error box of its own; the component is [#467](https://github.com/markgoho/doula-cloud/issues/467)'s, and a second one built here is the duplication that ticket exists to remove.
 - **`CheckAnswers` keeps its row markup internal rather than growing `DescriptionList`.** A check-answers row is a label, a value and an action, and `DescriptionList` has no action column. Growing a molecule for exactly one consumer is what the extraction bar exists to prevent. The row moves out when a second page wants it.
 
-## Amendment, 2026-12-23: `StaffName` and `AskedBy` are molecules
-
-Filed as [#4353](https://github.com/markgoho/doula-cloud/issues/4353), placed here rather than at the end so that two amendments of one day do not collide.
-
-- **`StaffName` (molecule) is a Staff member's circle directly before their own name.** Its consumers are the Schedule, the Clients cards, the Invoices list, the Contract panel and Visit request cards, which should change together under the 2026-10-25 bar.
-- **`AskedBy` (molecule) is "Asked by", a `StaffName`, the asker's roles where the answer carries them, and when.** Its consumers are the Contracts list, the Contract panel and `ContractStatus`.
-
 ## Amendment, 2026-08-30 — a Template owns its own loading and load-error states
 
 Filed as [#480](https://github.com/markgoho/doula-cloud/issues/480), found while retrofitting the two Engagement detail pages: every retrofitted route had the same three-branch shape — `{#if error}<Notice/>{:else if data}<Template/>{:else}<Skeleton/>{/if}` — and only the middle branch ever reached the Template's frame. A `Notice` or a `Skeleton` rendered bare, at the viewport edge, so the loaded state jumped into gutters and a max-width that its own placeholder never reserved.
@@ -367,6 +360,13 @@ Filed as [#3493](https://github.com/markgoho/doula-cloud/issues/3493), for the P
 Filed as [#3764](https://github.com/markgoho/doula-cloud/issues/3764), for "Add to a Client" on a Staff member's page.
 
 - **`ChosenCare` (molecule) is the piece of care a Drawer is about, once picked**: the Client's name, the kind and due date, and "Change" where another can be picked. It came out of `AddVisitDrawer` when `AddToClientDrawer` drew the same block, two consumers that should change together under the 2026-10-25 bar.
+
+## Amendment, 2026-12-23: `StaffName` and `AskedBy` are molecules
+
+Filed as [#4353](https://github.com/markgoho/doula-cloud/issues/4353).
+
+- **`StaffName` (molecule) is a Staff member's circle directly before their own name.** Its consumers are the Schedule, the Clients cards, the Invoices list, the Contract panel and Visit request cards, which should change together under the 2026-10-25 bar.
+- **`AskedBy` (molecule) is "Asked by", a `StaffName`, the asker's roles where the answer carries them, and when.** Its consumers are the Contracts list, the Contract panel and `ContractStatus`.
 
 ## Amendment, 2026-12-23: `RuleSources` is a molecule
 

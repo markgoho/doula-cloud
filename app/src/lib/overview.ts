@@ -391,6 +391,7 @@ export function leadWithEveryKind(needs: readonly Need[]): Need[] {
 export interface OverviewVisit {
 	visitId: string;
 	engagementId: string;
+	clientId: string;
 	clientName: string;
 	staffName: string;
 	when: string;
@@ -400,6 +401,7 @@ export function visitRows(visits: readonly ScheduledVisit[], timeZone: string, n
 	return visits.slice(0, limit).map((visit) => ({
 		visitId: visit.visitId,
 		engagementId: visit.engagementId,
+		clientId: visit.clientId,
 		clientName: visit.clientName,
 		staffName: visit.staffName,
 		when: formatPlannedVisit(visit, timeZone, now).replace(',', '')
