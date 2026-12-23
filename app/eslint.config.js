@@ -114,6 +114,7 @@ const ownerRestrictionBlocks = [...new Set(restrictionGroups.flatMap((group) => 
  * here that needs types, so it runs in eslint.typed.config.js instead.
  */
 export default defineConfig(
+	{ ignores: ['scripts/prototype-help-*.ts'] }, // PROTOTYPE (#4303), branch only
 	includeIgnoreFile(gitignorePath),
 	svelte.configs.recommended,
 	directivePlugins,

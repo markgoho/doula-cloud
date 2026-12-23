@@ -1,0 +1,45 @@
+# PROTOTYPE (#4303), on this branch only: times the Help screenshots on a hosted
+# runner, twice at once, so the two runs' images can be compared.
+name: PROTOTYPE help shots
+on:
+  push:
+    branches: [prototype/4303-help-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    strategy:
+      matrix:
+        leg: [a, b]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    env:
+      CONTAINER_ENGINE: docker
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-go
+        with:
+          cache: e2e
+      - uses: ./.github/actions/setup-bun
+      - uses: actions/cache@v6
+        with:
+          path: app/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}
+      - working-directory: app
+        run: bun install --frozen-lockfile
+      - uses: ./.github/actions/setup-playwright
+      - run: |
+          mapfile -t images < <(grep -oP '^\s*image:\s*\K\S+' app/compose.e2e.yaml)
+          bash scripts/pull-hub-images.sh "${images[@]}"
+      - name: Take the screenshots
+        working-directory: app
+        run: bun scripts/prototype-help-shots.ts "$RUNNER_TEMP/shots" 2
+        timeout-minutes: 15
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shots-${{ matrix.leg }}
+          path: ${{ runner.temp }}/shots/
+          retention-days: 7
