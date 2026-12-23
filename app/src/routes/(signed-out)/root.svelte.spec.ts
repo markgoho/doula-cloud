@@ -2,29 +2,22 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { SIGN_OUT_FAILED_MESSAGE } from '#lib/signOut.js';
-import { captureLanding } from '#lib/testOutcome.js';
 import { inReaderZone } from '#lib/testZone.js';
 import type { RootLanding } from './+page.js';
 import Page from './+page.svelte';
 import { data as staffPickerData, fixture, portalPickerData, signedOut } from './page.fixture.js';
 import { defined } from '#testing/defined.js';
-import { goto, refreshAll } from '#testing/routePage.js';
 
 const SIGNED_OUT = signedOut.props.data;
 
-vi.mock('$app/navigation', () => import('#testing/routePage.js'));
-
-const signOutOfSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/signOut.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('#lib/signOut.js')>()),
-	signOutOfSession
-}));
+const signOutTo = vi.hoisted(() => vi.fn());
+vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
 const SIGN_IN_ADDRESS = 'tasha.bell@example.test';
 const NO_ENGAGEMENT: RootLanding = { type: 'portal-picker', engagements: [], signInAddress: SIGN_IN_ADDRESS };
 
 beforeEach(() => {
-	for (const mock of [goto, refreshAll, signOutOfSession]) mock.mockReset();
+	signOutTo.mockReset();
 });
 
 afterEach(() => {
@@ -36,17 +29,14 @@ afterEach(() => {
 // true in rather than trusting the runner's (#1982).
 inReaderZone('America/New_York');
 
-async function signOutAndExpectLanding(href: string) {
-	signOutOfSession.mockResolvedValue({ ok: true });
-	const landing = captureLanding(goto);
+async function signOutAndExpectLanding(door: string) {
+	signOutTo.mockResolvedValue({ ok: true });
 	await testPage.getByRole('button', { name: 'Sign out' }).click();
-	await vi.waitFor(() => expect(landing).toEqual({ href, message: 'Signed out' }));
-	expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ pushOwner: undefined }));
-	expect(refreshAll).toHaveBeenCalled();
+	expect(signOutTo).toHaveBeenCalledWith(door, { isLoadStale: true });
 }
 
 async function failSignOut() {
-	signOutOfSession.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
+	signOutTo.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
 	await testPage.getByRole('button', { name: 'Sign out' }).click();
 }
 
@@ -248,7 +238,7 @@ describe('/+page.svelte', () => {
 			.element(testPage.getByRole('button', { name: 'Tell us what you think' }))
 			.not.toBeInTheDocument();
 
-		await signOutAndExpectLanding('/portal/login');
+		await signOutAndExpectLanding('/portal/(signed-out)/login');
 	});
 
 	it('names who is signed in on the Practice chooser, offers Account, and signs her out to the Staff login', async () => {
@@ -257,7 +247,7 @@ describe('/+page.svelte', () => {
 		await expect.element(testPage.getByText(staffPickerData.person.email)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
 
-		await signOutAndExpectLanding('/login');
+		await signOutAndExpectLanding('/(signed-out)/login');
 	});
 
 	it.each([
@@ -270,7 +260,6 @@ describe('/+page.svelte', () => {
 		await failSignOut();
 
 		await expect.element(testPage.getByText(SIGN_OUT_FAILED_MESSAGE)).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
 	});
 
 	it('still offers Sign out when the Portal Account has no sign-in address on record', async () => {
@@ -300,9 +289,9 @@ describe('/+page.svelte', () => {
 		await setup({ data: NO_ENGAGEMENT });
 
 		// The portal's own login screen, not the Staff one (#153).
-		await signOutAndExpectLanding('/portal/login');
+		await signOutAndExpectLanding('/portal/(signed-out)/login');
 
-		expect(goto).toHaveBeenCalledOnce();
+		expect(signOutTo).toHaveBeenCalledOnce();
 	});
 
 	it('offers a signed-out visitor no sign-out', async () => {

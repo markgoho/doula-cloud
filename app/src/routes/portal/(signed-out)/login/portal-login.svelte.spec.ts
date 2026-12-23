@@ -1,7 +1,6 @@
 import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { gotoWithOutcome } from '#lib/outcome.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toApiResponder, toPageState } from '../../../routeFixture.js';
@@ -11,6 +10,7 @@ import { defined } from '#testing/defined.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetch } from '#testing/apiMock.js';
 import { expectOrdinaryLoginForm } from '#testing/loginForm.js';
+import { expectSignedOutOverSessionEnded, expectSignedOutSaidOnce } from '#testing/signedOutStatus.js';
 
 /*
  * The screen reads its own URL for #757's `sessionEnded` flag, through
@@ -30,13 +30,7 @@ Object.assign(pageState, toPageState(fixture));
 // probe; the sign-in form's own submit flow is unchanged and untouched
 // here.
 
-const arrival = vi.hoisted(() => ({ arrived: undefined as (() => void) | undefined }));
-vi.mock('$app/navigation', async () => ({
-	...(await import('#testing/routePage.js')),
-	afterNavigate: (callback: () => void) => {
-		arrival.arrived = callback;
-	}
-}));
+vi.mock('$app/navigation', async () => ({ ...(await import('#testing/routePage.js')), ...(await import('#testing/arrival.js')) }));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
@@ -83,6 +77,13 @@ const secondEngagement = defined(session.engagements[1]);
 
 async function setup() {
 	await render(Page, {});
+}
+
+async function askForLink() {
+	await testPage.getByLabelText('Email address').fill('priya@example.com');
+	await testPage.getByRole('button', { name: 'Send me a sign-in link' }).click();
+
+	await expect.element(testPage.getByText(/we have sent a sign-in link/i)).toBeVisible();
 }
 
 async function landWithSeveralEngagements() {
@@ -192,40 +193,22 @@ describe('Client-portal login -- the session-ended notice (#757)', () => {
 		vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, 200)));
 
 		await setupSessionEnded();
-		await testPage.getByLabelText('Email address').fill('priya@example.com');
-		await testPage.getByRole('button', { name: 'Send me a sign-in link' }).click();
-
-		await expect.element(testPage.getByText(/we have sent a sign-in link/i)).toBeVisible();
+		await askForLink();
 		expect(testPage.getByText(NOTICE).elements()).toHaveLength(0);
 	});
 });
 
-async function setupAfterSignOut({ hasSessionEnded = false } = {}) {
-	await setupSessionEnded({ hasSessionEnded });
-	goto.mockImplementationOnce(async () => arrival.arrived?.());
-	await gotoWithOutcome(pageState.url.pathname, 'Signed out');
-	return testPage.getByRole('status');
-}
-
 describe('Client-portal login -- after Sign out (#4110)', () => {
-	it('says it in a focused status, with the form ready under it', async () => {
-		const status = await setupAfterSignOut();
+	it('says it once, in a focused status', async () => {
+		await setupSessionEnded({ hasSessionEnded: false });
 
-		await expect.element(status).toHaveTextContent('Signed out');
-		await expect.element(status).toHaveFocus();
-		await expect.element(testPage.getByLabelText('Email address')).toBeVisible();
+		await expectSignedOutSaidOnce(goto);
 	});
 
-	it('shows it alone when the session had also ended by itself, and still after a refused submit', async () => {
-		const status = await setupAfterSignOut({ hasSessionEnded: true });
+	it('says it in place of the session-ended notice, never beside it', async () => {
+		await setupSessionEnded();
 
-		await expect.element(status).toHaveTextContent('Signed out');
-		expect(testPage.getByText(/For your security/).elements()).toHaveLength(0);
-
-		await testPage.getByRole('button', { name: 'Send me a sign-in link' }).click();
-		await expect.element(testPage.getByRole('link', { name: 'Enter your email address' })).toBeVisible();
-		await expect.element(testPage.getByText('Signed out')).not.toBeInTheDocument();
-		expect(testPage.getByText(/For your security/).elements()).toHaveLength(0);
+		await expectSignedOutOverSessionEnded(goto, 'Send me a sign-in link');
 	});
 });
 
@@ -250,10 +233,7 @@ describe('Client-portal login -- the page she asked for (#2496)', () => {
 		vi.stubGlobal('fetch', request);
 
 		await setupWithReturnTo();
-		await testPage.getByLabelText('Email address').fill('priya@example.com');
-		await testPage.getByRole('button', { name: 'Send me a sign-in link' }).click();
-
-		await expect.element(testPage.getByText(/we have sent a sign-in link/i)).toBeVisible();
+		await askForLink();
 		expect(request).toHaveBeenCalledWith(
 			'/api/portal/magic-link/request',
 			expect.objectContaining({ body: JSON.stringify({ email: 'priya@example.com', returnTo: BIRTH_PLAN }) })
@@ -271,10 +251,7 @@ describe('Client-portal login -- the page she asked for (#2496)', () => {
 		vi.stubGlobal('fetch', request);
 
 		await render(Page, {});
-		await testPage.getByLabelText('Email address').fill('priya@example.com');
-		await testPage.getByRole('button', { name: 'Send me a sign-in link' }).click();
-
-		await expect.element(testPage.getByText(/we have sent a sign-in link/i)).toBeVisible();
+		await askForLink();
 		expect(request).toHaveBeenCalledWith(
 			'/api/portal/magic-link/request',
 			expect.objectContaining({ body: JSON.stringify({ email: 'priya@example.com', priorToken: 'dead-token-1' }) })

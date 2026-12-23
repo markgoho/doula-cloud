@@ -1,9 +1,7 @@
 import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { SIGN_OUT_FAILED_MESSAGE } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { captureLanding } from '#lib/testOutcome.js';
 import Page from './+page.svelte';
 import { toApiResponder } from '../../routeFixture.js';
 import { fixture } from './page.fixture.js';
@@ -17,19 +15,16 @@ import { apiFetch } from '#testing/apiMock.js';
  */
 
 const goto = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto, refreshAll: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto }));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('#lib/pushRegistration.js', () => ({ unregisterPushSubscription: vi.fn() }));
 
-const signOutOfSession = vi.hoisted(() => vi.fn());
-vi.mock('#lib/signOut.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('#lib/signOut.js')>()),
-	signOutOfSession
-}));
+const signOutTo = vi.hoisted(() => vi.fn());
+vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
 beforeEach(() => {
-	for (const mock of [goto, apiFetch, signOutOfSession]) mock.mockReset();
+	for (const mock of [goto, apiFetch, signOutTo]) mock.mockReset();
 	apiFetch.mockImplementation(toApiResponder(fixture));
 });
 
@@ -53,23 +48,21 @@ describe('the no-Practice landing screen', () => {
 	// She holds a live session that leads nowhere, so the door out of it
 	// has to be on the screen that says so.
 	it('lets her sign out from here', async () => {
-		signOutOfSession.mockResolvedValue({ ok: true });
+		signOutTo.mockResolvedValue({ ok: true });
 		await setup();
-		const landing = captureLanding(goto);
 
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
-		await vi.waitFor(() => expect(landing).toEqual({ href: '/login', message: 'Signed out' }));
+		expect(signOutTo).toHaveBeenCalledWith('/(signed-out)/login');
 	});
 
-	it('stays put and says so when sign-out fails', async () => {
-		signOutOfSession.mockResolvedValue({ ok: false, message: SIGN_OUT_FAILED_MESSAGE });
+	it('keeps her here, told so, when sign-out does not go through', async () => {
+		signOutTo.mockResolvedValue({ ok: false, message: 'Sign-out failed.' });
 		await setup();
 
 		await testPage.getByRole('button', { name: 'Sign out' }).click();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent(SIGN_OUT_FAILED_MESSAGE);
-		expect(goto).not.toHaveBeenCalled();
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent('Sign-out failed.');
 	});
 
 	it('sends a visitor with no session at all to the login screen instead', async () => {

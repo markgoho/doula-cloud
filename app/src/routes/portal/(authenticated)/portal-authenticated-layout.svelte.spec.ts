@@ -4,14 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { PRIVACY_LINK_AFTER_MAIN, readPrivacyLink } from '#lib/testPrivacyLink.js';
-import { captureLanding } from '#lib/testOutcome.js';
 import { inReaderZone } from '#lib/testZone.js';
 import type { PortalSupportAccess } from '#lib/bff.generated.js';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
 import Layout from './+layout.svelte';
 import { apiFetchWithSession } from '#testing/apiMock.js';
-import { goto, refreshAll } from '#testing/routePage.js';
+import { goto } from '#testing/routePage.js';
 
 // The nav marks the current section off the pathname, so the URL moves per
 // test the way the route parameters do. `data` stands in for
@@ -40,11 +39,8 @@ vi.mock('$app/state', () => ({ page: pageState }));
 
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
-const signOutOfSession = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
-vi.mock('#lib/signOut.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('#lib/signOut.js')>()),
-	signOutOfSession
-}));
+const signOutTo = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
+vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
@@ -99,10 +95,9 @@ async function setup({
 				supportAccess
 			};
 	goto.mockReset();
-	refreshAll.mockReset();
 	registerPushSubscriptionIfEnabled.mockReset();
-	signOutOfSession.mockReset();
-	signOutOfSession.mockResolvedValue(outcome);
+	signOutTo.mockReset();
+	signOutTo.mockResolvedValue(outcome);
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockResolvedValue(jsonResponse({ signInAddress: 'tasha.bell@example.test', engagements: [] }));
 	await render(Layout, {
@@ -222,24 +217,18 @@ describe('Client portal authenticated layout', () => {
 
 	it('signs out of the current Engagement and lands on the portal login screen', async () => {
 		await setup();
-		const landing = captureLanding(goto);
 
 		await openAccountMenu();
 		const signOutButton = signOutButtonOf();
 		await signOutButton.click();
 
-		// The portal door, not the Staff one -- a Client sent to /login
-		// would be looking at a screen that is not theirs.
-		await vi.waitFor(() => expect(landing).toEqual({ href: '/portal/login', message: 'Signed out' }));
-		expect(signOutOfSession).toHaveBeenCalledWith(
-			expect.objectContaining({
-				pushOwner: { engagementId: 'engagement-1' }
-			})
-		);
-		// Otherwise a Back press to the Engagement URL would reuse the
-		// still-signed-in load result instead of re-checking the session
-		// (#487).
-		expect(refreshAll).toHaveBeenCalled();
+		// The portal door, not the Staff one: a Client sent to /login would be
+		// looking at a screen that is not theirs. `isLoadStale`, or Back would
+		// reuse the still-signed-in load result (#487).
+		expect(signOutTo).toHaveBeenCalledWith('/portal/(signed-out)/login', {
+			pushOwner: { engagementId: 'engagement-1' },
+			isLoadStale: true
+		});
 	});
 
 	it('stays put and reports a sign-out that failed', async () => {
@@ -392,7 +381,7 @@ describe('a person the care is shared with (#4243, ADR-0083)', () => {
 		await openAccountMenu();
 		await signOutButtonOf().click();
 
-		expect(signOutOfSession).toHaveBeenCalledWith(expect.objectContaining({ pushOwner: undefined }));
+		expect(signOutTo).toHaveBeenCalledWith('/portal/(signed-out)/login', { pushOwner: undefined, isLoadStale: true });
 		expect(registerPushSubscriptionIfEnabled).not.toHaveBeenCalled();
 	});
 
