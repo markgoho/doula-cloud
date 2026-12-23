@@ -428,7 +428,12 @@
       "quote": "\"Include ICD-10-CM diagnosis code Z32.2 or Z32.3 as appropriate.\"",
       "tag": "quoted",
       "scope": "hardcoded",
-      "note": "Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth"
+      "note": "Michigan asks for Z33.1 and Z39.2, Washington for Z39.2 after the birth",
+      "against": [
+        "11",
+        "M76"
+      ],
+      "againstPayers": "*"
     },
     {
       "id": "N20",
@@ -449,7 +454,12 @@
       "allowed": {
         "because": "Both diagnoses are on the T1032 row, so either is one New York takes for a visit. Asked in Q-DOH-4.",
         "until": "2027-03-31"
-      }
+      },
+      "against": [
+        "11",
+        "M76"
+      ],
+      "againstPayers": "*"
     },
     {
       "id": "N21",
@@ -1278,7 +1288,12 @@
       "allowed": {
         "because": "The manual gives these codes for the benefit in both programs. The Practice's contract with the plan has the plan's own, and a line can be corrected. Asked in Q-PLAN.",
         "until": "2027-03-31"
-      }
+      },
+      "against": [
+        "181",
+        "M51",
+        "4"
+      ]
     },
     {
       "id": "M4",
@@ -1324,7 +1339,11 @@
       "allowed": {
         "because": "Nothing is shown and nothing is refused, so no wrong date is given. Asked in Q-PLAN.",
         "until": "2027-03-31"
-      }
+      },
+      "against": [
+        "29"
+      ],
+      "againstPayers": "mmc-ny-*"
     },
     {
       "id": "M6",

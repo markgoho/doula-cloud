@@ -58,6 +58,8 @@ type claimsRule struct {
 	Shown *shownWords `json:"shown,omitempty"`
 	// Against are the payer's reason codes that say this rule did not hold.
 	Against []string `json:"against,omitempty"`
+	// AgainstPayers says whose codes those are, for a rule with no facts.
+	AgainstPayers string `json:"againstPayers,omitempty"`
 }
 
 type shownWords struct {

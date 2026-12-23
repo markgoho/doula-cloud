@@ -52,6 +52,7 @@ type ShownRule struct {
 	Rule string `json:"-"`
 
 	facts, against  []string
+	againstPayers   string
 	region, service string
 	isShown         bool
 }
@@ -62,6 +63,7 @@ type rulesInventory struct {
 		Rule    string   `json:"rule"`
 		Facts   []string `json:"facts"`
 		Against []string `json:"against"`
+		Payers  string   `json:"againstPayers"`
 		Source  string   `json:"source"`
 		Tag     string   `json:"tag"`
 		Shown   *struct {
@@ -103,7 +105,7 @@ func parseRules(data []byte, file File) ([]ShownRule, error) {
 	}
 	var rules []ShownRule
 	for _, r := range inventory.Rules {
-		rule := ShownRule{ID: r.ID, Rule: r.Rule, Backing: backingOf(r.Tag), facts: r.Facts, against: r.Against}
+		rule := ShownRule{ID: r.ID, Rule: r.Rule, Backing: backingOf(r.Tag), facts: r.Facts, against: r.Against, againstPayers: r.Payers}
 		if r.Shown != nil {
 			rule.isShown, rule.Label, rule.Says = true, r.Shown.As, r.Shown.Says
 			rule.region, rule.service = r.Shown.Region, r.Shown.Service
@@ -234,10 +236,22 @@ func about(fact string, rules []ShownRule) []ShownRule {
 func RulesAgainst(payerID, serviceID string, codes []string) []ShownRule {
 	return rulesWhere(func(r ShownRule) bool {
 		return slices.ContainsFunc(r.against, func(code string) bool { return slices.Contains(codes, code) }) &&
-			slices.ContainsFunc(r.facts, func(fact string) bool {
-				isOfAService := strings.HasPrefix(fact, payerID+".services.")
-				return touches([]string{fact}, payerID) && (!isOfAService || touches([]string{fact}, payerID+".services."+serviceID))
-			})
+			r.isAbout(payerID, serviceID)
+	})
+}
+
+// isAbout is whether a rule bears on a payer's service. A rule with facts about
+// services bears on those services alone, whatever else of the payer's it names.
+func (r ShownRule) isAbout(payerID, serviceID string) bool {
+	if r.againstPayers != "" {
+		return matchesSegment(r.againstPayers, payerID)
+	}
+	about := payerID
+	if slices.ContainsFunc(r.facts, func(fact string) bool { return strings.Contains(fact, ".services.") }) {
+		about = payerID + ".services." + serviceID
+	}
+	return slices.ContainsFunc(r.facts, func(fact string) bool {
+		return strings.Contains(fact, ".services.") == (about != payerID) && touches([]string{fact}, about)
 	})
 }
 
