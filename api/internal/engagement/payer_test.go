@@ -297,7 +297,7 @@ func TestRecordSealedFact_SealsAFactFromAnotherPackageUnderTheClientsKey(t *test
 		t.Fatal(err)
 	}
 	if err := engagement.RecordSealedFact(t.Context(), tx, e.Practice.ID, e.Engagement.ID, activity.StaffActor(e.Staff.ID),
-		activity.ActionClaimSubmitted, map[string]any{fieldMember: memberID}); err != nil {
+		activity.ActionClaimSubmitted, map[string]any{fieldMember: memberID, activity.DiffKeyClaimID: "claim-1"}); err != nil {
 		_ = tx.Rollback()
 		t.Fatal(err)
 	}

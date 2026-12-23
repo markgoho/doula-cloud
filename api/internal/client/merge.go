@@ -285,13 +285,13 @@ func setMergedInto(ctx context.Context, tx *sql.Tx, clientID, survivorID, staffI
 	return nil
 }
 
-// absorbedChainCTE names every record merged into $1, directly or
-// through a chain, as `absorbed(id, depth)` -- depth 1 is a record
-// absorbed into $1 itself. Nothing refuses absorbing B into C while A is
+// absorbedChainCTE names every record merged into one of $1, directly or
+// through a chain, as `absorbed(root, id, depth)` -- depth 1 is a record
+// absorbed into root itself. Nothing refuses absorbing B into C while A is
 // already merged into B, so a chain is a state the endpoint can produce
 // and every reader of the merged set has to walk it.
 //
-// Shared because the two readers must agree on what "her records" means:
+// Shared because its readers must agree on what "her records" means:
 // erase.go's absorbedRecordIDs decides which tombstones an erasure
 // destroys, and detail.go's listMergedRecords decides which ones the
 // screen names. A record in one set and not the other is either a
@@ -300,11 +300,38 @@ func setMergedInto(ctx context.Context, tx *sql.Tx, clientID, survivorID, staffI
 // redaction admits the next, the screen shows oldest merge first -- so
 // the ORDER BY stays at each call site.
 const absorbedChainCTE = `WITH RECURSIVE absorbed AS (
-		     SELECT id, 1 AS depth FROM clients WHERE merged_into = $1
+		     SELECT merged_into AS root, id, 1 AS depth FROM clients WHERE merged_into = ANY($1::uuid[])
 		     UNION ALL
-		     SELECT c.id, a.depth + 1 FROM clients c JOIN absorbed a ON c.merged_into = a.id
+		     SELECT a.root, c.id, a.depth + 1 FROM clients c JOIN absorbed a ON c.merged_into = a.id
 		 )
 		 `
+
+// AbsorbedQuery is what AbsorbedRecords runs, exported so its plan can be checked.
+const AbsorbedQuery = absorbedChainCTE + `SELECT root::text, id::text FROM absorbed`
+
+// AbsorbedRecords is, for each of clientIDs, the records merged into it.
+func AbsorbedRecords(ctx context.Context, tx *sql.Tx, clientIDs []string) (map[string][]string, error) {
+	rows, err := tx.QueryContext(ctx, AbsorbedQuery, clientIDs)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read absorbed records: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string][]string{}
+	for rows.Next() {
+		var root, id string
+		if err := rows.Scan(&root, &id); err != nil {
+			// coverage:ignore reason: row scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("client: scan absorbed record: %w", err)
+		}
+		out[root] = append(out[root], id)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: row iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: iterate absorbed records: %w", err)
+	}
+	return out, nil
+}
 
 // movingTables is the tables whose client_id a merge re-points, read by the
 // merge and by its preview. client_portal_users moves too, through its own

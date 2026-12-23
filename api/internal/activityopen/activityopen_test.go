@@ -103,7 +103,8 @@ func TestResolve_OpensWhatIsStillThereForTheOwner(t *testing.T) {
 		{b.on(string(activity.ActionOfferSent), map[string]any{"offerId": unknownID}), &activityopen.Opens{Kind: activity.TargetOffers, EngagementID: b.engagementID, OfferID: unknownID}},
 		{b.on(string(activity.ActionContractorFeePaid), nil), &activityopen.Opens{Kind: activity.TargetDoulaFees, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionSuperbillIssued), map[string]any{activity.DiffKeySuperbillID: b.superbill}), &activityopen.Opens{Kind: activity.TargetSuperbill, EngagementID: b.engagementID, SuperbillID: b.superbill}},
-		{b.on(string(activity.ActionClaimSubmitted), map[string]any{"claimId": b.claim}), &activityopen.Opens{Kind: activity.TargetClaim, EngagementID: b.engagementID, ClaimID: b.claim}},
+		{b.sealedClaim(t, activity.ActionClaimSubmitted), &activityopen.Opens{Kind: activity.TargetClaim, EngagementID: b.engagementID, ClaimID: b.claim}},
+		{b.sealedPayer(t), &activityopen.Opens{Kind: activity.TargetEngagement, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionCarePlanStarted), nil), &activityopen.Opens{Kind: activity.TargetCarePlan, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionBirthPlanStarted), nil), &activityopen.Opens{Kind: activity.TargetBirthPlan, EngagementID: b.engagementID}},
 		{b.on(string(activity.ActionInvoiceMedicaidOverride), nil), nil},
@@ -199,7 +200,7 @@ func TestResolve_DetailCarriesTheDecidedValuesAndNamesTheDoula(t *testing.T) {
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active", activity.DiffKeyCausedBy: activity.ActionVisitLogged, activity.DiffKeyVisitID: b.visit, activity.DiffKeyVisitScheduledAt: "2027-03-07T15:00:00Z"}),
 		b.on(string(activity.ActionCarePhaseChanged), map[string]any{"statusBefore": "intake", "statusAfter": "active"}),
 		activityopen.Entry{SubjectKind: activity.SubjectEngagement, SubjectID: b.engagementID, Action: string(activity.ActionPayerRecorded), Diff: sealed},
-		b.on(string(activity.ActionPayerRecorded), map[string]any{keyAfter: map[string]any{"kind": "tricare", "memberId": "AB12345C"}}),
+		b.on(string(activity.ActionPayerRecorded), map[string]any{keyAfter: map[string]any{"kind": "tricare", keyMemberID: "AB12345C"}}),
 		b.on(string(activity.ActionOnCallRuleChanged), map[string]any{"before": map[string]any{"startRule": nil, "startWeek": nil}, keyAfter: map[string]any{"startRule": "gestational_week", "startWeek": 39}}),
 	)
 	want := []string{
