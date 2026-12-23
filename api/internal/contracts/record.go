@@ -18,10 +18,12 @@ func stampTransition(w http.ResponseWriter, r *http.Request, c staffauth.Call, c
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
+	// jscpd:ignore-start -- the refusal each handler writes after its own record
 	if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), action, nil, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false
 	}
+	// jscpd:ignore-end
 	return true
 }

@@ -1,7 +1,6 @@
 package contracts
 
 import (
-	"encoding/json/v2"
 	"net/http"
 
 	"doula-cloud/api/internal/activity"
@@ -74,18 +73,13 @@ func PutContractAmountHandler() apierr.Endpoint[ContractAmountResponse] {
 				return
 			}
 
-			diffJSON, err := json.Marshal(activity.AmountDiff{AmountCentsBefore: ct.AmountCents, AmountCentsAfter: req.AmountCents})
-			if err != nil {
-				// coverage:ignore reason: marshal of a fixed, always-serializable struct never fails
-				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-				return
-			}
-
-			if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractAmountOverridden, diffJSON, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
+			// jscpd:ignore-start -- the refusal each handler writes after its own record
+			if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionContractAmountOverridden, activity.AmountDiff{AmountCentsBefore: ct.AmountCents, AmountCentsAfter: req.AmountCents}, activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return
 			}
+			// jscpd:ignore-end
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, ContractAmountResponse(req))
