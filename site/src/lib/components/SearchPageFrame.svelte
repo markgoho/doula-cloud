@@ -16,7 +16,7 @@ Pirsch on the home page only.
 	import ReadingPage from '#lib/components/ReadingPage.svelte';
 	import { formatUpdated } from '#lib/practicePage.js';
 	import { PRODUCT_NAME } from '#lib/product.js';
-	import { searchPageUrl, type SearchPage } from '#lib/searchPage.js';
+	import { searchPageUrl, sectionOf, type SearchPage } from '#lib/searchPage.js';
 	import { searchPages } from '#lib/searchPages.js';
 
 	interface Properties {
@@ -35,6 +35,8 @@ Pirsch on the home page only.
 		(page.related ?? []).flatMap((path) => pages.filter((candidate) => candidate.path === path))
 	);
 
+	// A comparison page sends no referrer to a page it cites (#4247, ADR-0069).
+	const sourceLinkType = $derived(sectionOf(page.path) === 'compare' ? 'noreferrer' : undefined);
 	const description = $derived(page.description.trim());
 	const sources = $derived(
 		(page.sources ?? []).map((source) => {
@@ -61,7 +63,7 @@ Pirsch on the home page only.
 			<ul>
 				{#each sources as source (source.href)}
 					<li>
-						<a href={source.href}>{source.name}</a>
+						<a href={source.href} rel={sourceLinkType}>{source.name}</a>
 						Checked on <time datetime={source.date.datetime}>{source.date.text}</time>.
 					</li>
 				{/each}

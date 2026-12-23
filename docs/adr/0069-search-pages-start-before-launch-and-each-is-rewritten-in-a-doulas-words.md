@@ -49,6 +49,7 @@ The founder decided it on 2026-12-09 ([#3070](https://github.com/markgoho/doula-
 - **A fact is sourced to the tool's own public page**, the page itself and not a review of it or a note of ours, with the date it was checked written beside the fact. A fact with no public page to point at is not on the comparison page.
 - **Facts are rechecked each quarter.** A fact that has changed is corrected, and one that can no longer be found is taken off the page.
 - **Every page has a section on where the other tool is the better pick**, said plainly, as item 2 above already requires.
+- **A link from a comparison page to a page it cites carries no `utm_*` value and has `rel="noreferrer"`** (added 2026-12-23, [#4247](https://github.com/markgoho/doula-cloud/issues/4247)). A tag or a referrer would tell the other tool's analytics that DoulaCloud's comparison pages send it readers. Every other outbound link on the site keeps its referral tags; `site/src/lib/outboundLinks.usage.spec.ts` checks both rules.
 
 This squares with [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s words, "says who else sells to doulas when asked". A comparison page is the answer to a question a doula typed into a search box, which is how the two tools differ, so it names the competition when asked and does not name it unasked. The rest of ADR-0048 holds on every page: no "the only", "the first" or "unlike every other tool".
 
