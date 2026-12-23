@@ -178,7 +178,7 @@ describe('the search', () => {
 		await expect.element(testPage.getByRole('searchbox')).not.toBeInTheDocument();
 
 		await render(Page, { data: longBook() });
-		await expect.element(testPage.getByRole('searchbox', { name: 'Name, amount or number' })).toBeVisible();
+		await expect.element(testPage.getByRole('searchbox', { name: 'Find an Invoice by name, amount or number' })).toBeVisible();
 	});
 
 	it('reads every group under what was typed and whose list it is, in a POST that keeps it out of the address', async () => {
@@ -200,8 +200,9 @@ describe('the search', () => {
 
 		await testPage.getByRole('searchbox').fill('nobody');
 
-		await expect.element(testPage.getByText('No Invoices match.')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Clear search' }).click();
+		await expect.element(testPage.getByRole('paragraph').getByText('No Invoices match.')).toBeVisible();
+		await expect.element(testPage.getByRole('status').getByText('No Invoices match')).toBeInTheDocument();
+		await testPage.getByRole('button', { name: 'Clear search' }).last().click();
 		await expect.element(testPage.getByRole('link', { name: /^Client 1 / }).first()).toBeVisible();
 	});
 });

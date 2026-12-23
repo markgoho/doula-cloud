@@ -49,7 +49,7 @@ func newInviteServer(t *testing.T, db *testdb.DB, uid string) (srv *httptest.Ser
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, authntest.NewFakeAccountManager(), enq,
 		func(ctx context.Context, tx *sql.Tx, address string) (bool, error) {
 			return mailsuppress.Active(ctx, tx, address)
-		}, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+		}, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 	return httptest.NewServer(mux), authntest.SeedSession(t, db.App, uid), enq
 }
 

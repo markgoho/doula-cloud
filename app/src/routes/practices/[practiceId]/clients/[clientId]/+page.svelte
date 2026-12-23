@@ -62,6 +62,7 @@
 	import HeldRecords from './HeldRecords.svelte';
 	import NotesSection from './NotesSection.svelte';
 	import QuestionsSection from './QuestionsSection.svelte';
+	import SealedReads from './SealedReads.svelte';
 	import TelehealthConsent from './TelehealthConsent.svelte';
 	import WrittenRecommendation from './WrittenRecommendation.svelte';
 	import { callHrefOf, erasedContact, isUnderWay, mailHref, type ErasedContact } from './clientSections.js';
@@ -529,6 +530,9 @@
 						<Heading level={3} variant="card" text="History" />
 						{@render activitySection()}
 					</div>
+					{#if isOwner}
+						<SealedReads {practiceId} {clientId} {zone} {staffId} />
+					{/if}
 				{/if}
 				{#if isEraseShown && isDetailsOpen}
 					<div class="erase" id="erase-data">

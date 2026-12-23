@@ -1,11 +1,12 @@
 import { defined } from '#testing/defined.js';
 import { coveredGap } from '#testing/coveredGap.js';
 import { describe, expect, it } from 'vitest';
-import { axisLabels, barScale, barSegments, isHole, segmentWords, shortNameAmong, spanWords, spanList, stretchKeys, stretchNames, type BarSource, type DoulaSegment } from './onCallBar.js';
+import { axisLabels, barScale, barSegments, holeKeys, isHole, segmentDates, segmentLabels, segmentWords, shortNameAmong, spanWords, spanList, stretchKeys, stretchNames, type BarSource, type DoulaSegment } from './onCallBar.js';
 
 const zone = 'America/New_York';
 const options = { today: '2026-12-15', to: '2027-01-18', clock: { timeZone: zone, changesAt: '00:00' } };
-const words = { isSolo: false, to: '2027-01-18' };
+const words = { isSolo: false, from: '2026-12-15' };
+const solo = { ...words, isSolo: true };
 
 const maya = { staffId: 'maya', name: 'Maya Okonkwo', from: '2026-12-15', to: '2027-02-01' };
 const base: BarSource = { window: { start: '2026-12-01', end: '2027-02-01' }, doulas: [maya], gaps: [] };
@@ -179,24 +180,13 @@ describe('the words of a segment', () => {
 		expect(spanWords('2026-12-24', '2026-12-30')).toBe('Dec 24 to Dec 30');
 	});
 
-	it('names a Doula by first name on the drawing and in full in the text', () => {
-		const segment = defined(barSegments(base, options)[0]);
-		expect(segmentWords(segment, words)).toEqual({
-			label: 'Maya',
-			text: 'Maya Okonkwo on call, Dec 15 to Jan 18'
-		});
-	});
-
-	it('says On call to a day for one Doula, with no end where it runs to the edge', () => {
-		const [open, closed] = [
-			defined(barSegments(base, options)[0]),
-			defined(barSegments({ ...base, doulas: [{ ...maya, to: '2026-12-30' }] }, options)[0])
-		];
-		expect(segmentWords(open, { ...words, isSolo: true }).label).toBe('On call');
-		expect(segmentWords(closed, { ...words, isSolo: true })).toEqual({
-			label: 'On call to Dec 30',
-			text: 'On call, Dec 15 to Dec 30'
-		});
+	it('says each segment in full, with no end where it runs past the days shown', () => {
+		const open = defined(barSegments(base, options)[0]);
+		const closed = defined(barSegments({ ...base, doulas: [{ ...maya, to: '2026-12-30' }] }, options)[0]);
+		const later = defined(barSegments({ ...base, doulas: [{ ...maya, from: '2026-12-24' }] }, options)[1]);
+		expect(segmentWords(open, words)).toBe('Maya Okonkwo on call, past Jan 18');
+		expect(segmentWords(later, words)).toBe('Maya Okonkwo on call, from Dec 24');
+		expect(segmentWords(closed, solo)).toBe('On call, Dec 15 to Dec 30');
 	});
 
 	it('says who covers', () => {
@@ -209,8 +199,8 @@ describe('the words of a segment', () => {
 			},
 			options
 		)[1]);
-		expect(segmentWords(cover, words).text).toBe('Joss Adeyemi on call, covering, Jan 10');
-		expect(segmentWords(cover, { ...words, isSolo: true }).text).toBe('On call, covering, Jan 10');
+		expect(segmentWords(cover, words)).toBe('Joss Adeyemi on call, covering, Jan 10');
+		expect(segmentWords(cover, solo)).toBe('On call, covering, Jan 10');
 	});
 
 	it('calls a hole Nobody, and a Doula away with no backup Away when she is the only one', () => {
@@ -218,10 +208,72 @@ describe('the words of a segment', () => {
 			{ ...base, gaps: [{ id: 'g', staffId: 'maya', startsAt: '2027-01-10T05:00:00Z', endsAt: '2027-01-11T05:00:00Z' }] },
 			options
 		)[1]);
-		expect(segmentWords(away, { ...words, isSolo: true })).toEqual({ label: 'Away', text: 'Away, no backup, Jan 10' });
-		expect(segmentWords(away, words)).toEqual({ label: 'Nobody', text: 'Nobody on call, Jan 10' });
+		expect(segmentWords(away, solo)).toBe('Away, no backup, Jan 10');
+		expect(segmentWords(away, words)).toBe('Nobody on call, Jan 10');
 		const nobody = defined(barSegments({ ...base, doulas: [{ ...maya, to: '2026-12-23' }] }, options)[1]);
-		expect(segmentWords(nobody, words)).toEqual({ label: 'Nobody', text: 'Nobody on call, Dec 24 to Jan 18' });
+		expect(segmentWords(nobody, words)).toBe('Nobody on call, from Dec 24');
+	});
+});
+
+const firstOf = (doulas: BarSource['doulas'], window = base.window) => defined(barSegments({ ...base, window, doulas }, options)[0]);
+
+describe('the days written on a bar', () => {
+	it.each([
+		['a stretch inside the days shown', { from: '2026-12-20', to: '2026-12-30' }, 1, 'Dec 20 to 30'],
+		['a stretch of one day', { from: '2026-12-20', to: '2026-12-20' }, 1, 'Dec 20'],
+		['a stretch from the first day', { from: '2026-12-15', to: '2026-12-30' }, 0, 'to Dec 30'],
+		['a stretch that ends on the last day', { from: '2026-12-15', to: '2027-01-18' }, 0, 'to Jan 18'],
+		['a stretch that runs past the last day', { from: '2026-12-20', to: '2027-02-01' }, 1, 'from Dec 20'],
+		['a stretch over every day shown and past them', { from: '2026-12-15', to: '2027-02-01' }, 0, 'past Jan 18']
+	])('says %s', (_case, days, index, said) => {
+		const segment = defined(barSegments({ ...base, doulas: [{ ...maya, ...days }] }, options)[index]);
+		expect(segmentDates(segment, '2026-12-15')).toBe(said);
+	});
+
+	it('ends a stretch at the last day of the birth where the birth ends there', () => {
+		expect(firstOf([maya], { start: '2026-12-01', end: '2027-01-18' }).runsOn).toBeUndefined();
+	});
+
+	it('does not run a stretch on where somebody else has the next day', () => {
+		const segment = firstOf([
+			{ ...maya, to: '2027-01-18' },
+			{ staffId: 'priya', name: 'Priya Raman', from: '2027-01-19', to: '2027-02-01' }
+		]);
+		expect(segmentDates(segment, '2026-12-15')).toBe('to Jan 18');
+	});
+
+	it('tries shorter words in turn for one Doula', () => {
+		const segment = firstOf([{ ...maya, to: '2026-12-30' }]);
+		expect(segmentLabels(segment, [segment], solo)).toEqual(['On call to Dec 30', 'to Dec 30']);
+	});
+
+	it('keeps the name in every label where there are several Doulas', () => {
+		const segment = firstOf([{ ...maya, to: '2026-12-30' }]);
+		expect(segmentLabels(segment, [segment], words)).toEqual(['Maya Okonkwo, to Dec 30', 'Maya, to Dec 30', 'Maya Okonkwo', 'Maya']);
+	});
+
+	it.each([
+		['the way to fill it', 'away', { ...solo, verb: 'Find a backup' }, ['Find a backup, Jan 10', 'Find a backup']],
+		['the only Doula’s time away', 'away', solo, ['Away Jan 10', 'Jan 10']],
+		['nobody on call', 'away', words, ['Nobody on call Jan 10', 'Nobody Jan 10', 'Jan 10']]
+	])('words a gap by %s', (_case, kind, how, labels) => {
+		const segments = barSegments({ ...base, gaps: [awayGap('g', '2027-01-10', '2027-01-11')] }, options);
+		const gap = defined(segments[1]);
+		expect(gap.kind).toBe(kind);
+		expect(segmentLabels(gap, segments, how)).toEqual(labels);
+	});
+
+	it('gives one line for the gaps and one for the only Doula’s time away, where any has no days on the bar', () => {
+		const segments = barSegments(
+			{ ...base, doulas: [{ ...maya, to: '2027-01-12' }], gaps: [awayGap('g', '2026-12-20', '2026-12-21')] },
+			options
+		);
+		expect(holeKeys(segments, () => false, solo)).toEqual([
+			{ name: 'Away', days: ['Dec 20'] },
+			{ name: 'Nobody on call', days: ['from Jan 13'] }
+		]);
+		expect(holeKeys(segments, () => false, words)).toEqual([{ name: 'Nobody on call', days: ['Dec 20', 'from Jan 13'] }]);
+		expect(holeKeys(segments, () => true, words)).toEqual([]);
 	});
 });
 

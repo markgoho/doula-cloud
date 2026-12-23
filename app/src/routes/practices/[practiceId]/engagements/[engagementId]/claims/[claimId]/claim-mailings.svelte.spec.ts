@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { awaitingPaper, deniedOnPaper, fixture, mailed, mailedInTime, mailedPastTwoYears, paidOnPaper, paidOnPaperWithoutNumber, paperQuestion, withPayer } from './page.fixture.js';
+import { answeredBeforeMailing, awaitingPaper, deniedOnPaper, fixture, mailed, mailedInTime, mailedPastTwoYears, paidOnPaper, paidOnPaperWithoutNumber, paperQuestion, withPayer } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { ClaimDraft } from '../claim.js';
 import type { PageProps as PageProperties } from './$types';
@@ -38,6 +38,20 @@ async function open(summary: string) {
 	await page.getByText(summary, { exact: true }).click();
 	return formOf(summary);
 }
+
+describe('an answer that came before the mailing was recorded (#4375)', () => {
+	it('says the payer answered, and takes only the mailing', async () => {
+		await setup(answeredBeforeMailing, () => jsonResponse(paidOnPaper));
+		await expect.element(page.getByRole('heading', { name: 'Answered by the payer' })).toBeVisible();
+		await expect.element(page.getByText('Record the day you mailed this Claim to see the answer.')).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Record the mailing' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Send this Claim' })).not.toBeInTheDocument();
+		await expect.element(page.getByText(/Delete this draft/)).not.toBeInTheDocument();
+
+		await page.getByRole('radio', { name: 'A court case' }).click();
+		await expect.element(page.getByRole('button', { name: 'Record the mailing' })).toBeVisible();
+	});
+});
 
 describe('the mailings of a Claim (#4232)', () => {
 	it('shows each mailing, and what one said before it was corrected', async () => {

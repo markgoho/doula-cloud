@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
+	"doula-cloud/api/internal/sealedread"
 )
 
 // ClaimIdentity is who a Claim tells the payer its Client is. Held is true
@@ -13,12 +15,15 @@ import (
 // values at all, never the redacted ones.
 type ClaimIdentity struct {
 	Erased, Held                             bool
+	MemberID, Sex                            string
 	GivenName, FamilyName, DateOfBirth       string
 	Line1, Line2, Locality, Region, PostCode string
 }
 
 const claimIdentityQuery = `
 SELECT cl.standing IN ('erased', 'merged_then_erased'), COALESCE(h.covers, false),
+       COALESCE((SELECT p.member_id FROM payer_periods p WHERE p.id = $3 AND (live.is OR h.covers)), ''),
+       COALESCE((SELECT p.sex FROM payer_periods p WHERE p.id = $3 AND (live.is OR h.covers)), ''),
        COALESCE(CASE WHEN filed.id IS NOT NULL THEN filed.reported_first_name WHEN h.covers THEN h.given_name WHEN NOT live.is THEN NULL ELSE cl.given_name END, ''),
        COALESCE(CASE WHEN filed.id IS NOT NULL THEN filed.reported_last_name WHEN h.covers THEN h.family_name WHEN NOT live.is THEN NULL ELSE cl.family_name END, ''),
        COALESCE((CASE WHEN h.covers THEN COALESCE(filed.reported_date_of_birth, h.date_of_birth) WHEN NOT live.is THEN NULL ELSE cl.date_of_birth END)::text, ''),
@@ -39,8 +44,9 @@ SELECT cl.standing IN ('erased', 'merged_then_erased'), COALESCE(h.covers, false
  WHERE cl.id = $1`
 
 // ReadClaimIdentity reads who a Claim's Client is to the payer of the Payer
-// period. The standing and the values come from one statement, so an Erasure
-// running beside it cannot leave a redacted name in them.
+// period, to put the Claim to that payer, and records the read (sealedread).
+// The standing and the values come from one statement, so an Erasure running
+// beside it cannot leave a redacted name in them.
 func ReadClaimIdentity(ctx context.Context, tx *sql.Tx, claimID, periodID string) (ClaimIdentity, error) {
 	var id ClaimIdentity
 	clientID, _, err := claimClient(ctx, tx, claimID)
@@ -48,12 +54,44 @@ func ReadClaimIdentity(ctx context.Context, tx *sql.Tx, claimID, periodID string
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return id, err
 	}
-	if err := tx.QueryRowContext(ctx, claimIdentityQuery, clientID, claimID, periodID).Scan(&id.Erased, &id.Held, &id.GivenName, &id.FamilyName, &id.DateOfBirth,
+	if err := tx.QueryRowContext(ctx, claimIdentityQuery, clientID, claimID, periodID).Scan(&id.Erased, &id.Held, &id.MemberID, &id.Sex, &id.GivenName, &id.FamilyName, &id.DateOfBirth,
 		&id.Line1, &id.Line2, &id.Locality, &id.Region, &id.PostCode); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return id, fmt.Errorf("client: read claim identity: %w", err)
 	}
+	if id.Erased && !id.Held {
+		return id, nil
+	}
+	if err := sealedread.Record(ctx, tx, sealedread.Read{ClientID: clientID, ClaimID: claimID, Source: sealedread.ClaimToPayer,
+		Fields: []sealedread.Field{sealedread.MemberID, sealedread.Sex, sealedread.Name, sealedread.DateOfBirth, sealedread.Address}}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return id, fmt.Errorf("client: %w", err)
+	}
 	return id, nil
+}
+
+// ClaimAddressGaps names the parts of a live Client's address a Claim cannot
+// go without that are blank. It is empty for an erased one.
+func ClaimAddressGaps(ctx context.Context, tx *sql.Tx, claimID string) ([]string, error) {
+	var line, locality, region bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT live.is AND btrim(COALESCE(cl.address_line1, '')) = '', live.is AND btrim(COALESCE(cl.address_locality, '')) = '', live.is AND btrim(COALESCE(cl.address_region, '')) = ''
+		   FROM claims c JOIN engagements e ON e.id = c.engagement_id JOIN clients cl ON cl.id = e.client_id
+		  CROSS JOIN LATERAL (SELECT cl.standing NOT IN ('erased', 'merged_then_erased') AS is) live
+		  WHERE c.id = $1`, claimID).Scan(&line, &locality, &region); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read claim address: %w", err)
+	}
+	var gaps []string
+	for _, part := range [...]struct {
+		blank bool
+		name  string
+	}{{line, "street"}, {locality, "city"}, {region, "state"}} {
+		if part.blank {
+			gaps = append(gaps, part.name)
+		}
+	}
+	return gaps, nil
 }
 
 // ClaimHeld is whether a Claim's Client is erased, and whether an open hold

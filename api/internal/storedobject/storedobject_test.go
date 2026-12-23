@@ -93,7 +93,7 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 		message.Mount(g, ir, app, e.store, push.NewFakePusher())
 		payerenrollment.Mount(g, ir, clearinghouse.NewFake(), nil, clearinghouse.NewRegistry(), e.store)
-		staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, nil, e.store, offer.WithdrawForDeparture)
+		staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, nil, e.store, offer.WithdrawForDeparture, nil)
 		client.Mount(g, ir)
 	}
 	if len(opts) == 0 {

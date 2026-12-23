@@ -159,19 +159,10 @@ func checkParties(ctx context.Context, tx *sql.Tx, practiceID string, v View, re
 	if missing := payerenrollment.Missing(billing); len(missing) > 0 {
 		res.add(CodeBillingDetailsMissing, "Billing details needed: "+strings.Join(missing, ", ")+". An Owner or Admin adds them in Settings, Billing details", "")
 	}
-	id, err := client.ReadClaimIdentity(ctx, tx, v.ClaimID, v.Lines[0].periodID)
+	missing, err := client.ClaimAddressGaps(ctx, tx, v.ClaimID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
-	}
-	if id.Erased {
-		return nil
-	}
-	var missing []string
-	for _, part := range [...]struct{ value, name string }{{id.Line1, "street"}, {id.Locality, "city"}, {id.Region, "state"}} {
-		if strings.TrimSpace(part.value) == "" {
-			missing = append(missing, part.name)
-		}
 	}
 	if len(missing) > 0 {
 		res.add(CodeClientAddressMissing, "Client address needed: "+strings.Join(missing, ", "), "")
@@ -221,7 +212,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		}
 	}
 	checkPrice(res, l, payer)
-	checkCharge(res, l, payer)
+	checkCharge(res, l, payer, amountsClosed(ctx))
 	if err := checkLimits(ctx, tx, practiceID, v, res, l, payer); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -318,7 +309,7 @@ func checkPrice(res *Result, l *Line, payer payerrates.Payer) {
 
 // checkCharge blocks a Claim with no customary charge for a line, once for each
 // code, and warns of a charge below the payer's rate, which caps the payment.
-func checkCharge(res *Result, l *Line, payer payerrates.Payer) {
+func checkCharge(res *Result, l *Line, payer payerrates.Payer, isAmountClosed bool) {
 	if l.ChargeCents == nil {
 		text := "Your Practice has no charge for " + l.ProcedureCode + ". An Owner or Admin sets it in Settings, Claim charges"
 		if !slices.ContainsFunc(res.Problems, func(p Problem) bool { return p.Text == text }) {
@@ -326,7 +317,7 @@ func checkCharge(res *Result, l *Line, payer payerrates.Payer) {
 		}
 		return
 	}
-	if l.ExpectedCents == nil || *l.ChargeCents >= *l.ExpectedCents {
+	if isAmountClosed || l.ExpectedCents == nil || *l.ChargeCents >= *l.ExpectedCents {
 		return
 	}
 	warning := "Your charge for " + l.ProcedureCode + " is below the " + payer.Name + " rate, so the payer may pay only your charge"

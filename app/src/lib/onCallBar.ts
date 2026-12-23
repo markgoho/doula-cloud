@@ -50,6 +50,10 @@ interface SegmentBase {
 	*/
 	gapIds: string[];
 	coveringFor?: string;
+	/**
+	Set where the same people, or nobody, still have the day after the last one drawn: the segment's end is only the drawing's.
+	*/
+	runsOn?: true;
 }
 
 export interface DoulaSegment extends SegmentBase {
@@ -116,6 +120,15 @@ function holdersOn(day: string, doulas: readonly BarDoula[], gaps: readonly Date
 	return found;
 }
 
+function onDay(day: string, doulas: readonly BarDoula[], gaps: readonly DatedGap[]) {
+	const { holders, awayGapIds, coveringFor } = holdersOn(day, doulas, gaps);
+	const staffIds = holders.keys().toArray();
+	const holding = holders.entries().map(([staffId, name]) => ({ staffId, name })).toArray();
+	const holeKind: HoleSegment['kind'] = awayGapIds.length > 0 ? 'away' : 'nobody';
+	const key = `${holding.length > 0 ? 'doula' : holeKind}:${dayKey(staffIds)}:${dayKey(awayGapIds)}`;
+	return { key, holding, holeKind, staffIds, awayGapIds, coveringFor };
+}
+
 export function barSegments(source: BarSource, options: BarOptions): BarSegment[] {
 	const first = options.from ?? options.today;
 	const gaps = source.gaps.map((gap) => ({ gap, days: gapDays(gap, options.clock) }));
@@ -125,11 +138,7 @@ export function barSegments(source: BarSource, options: BarOptions): BarSegment[
 		if (day < source.window.start || day > source.window.end) {
 			open = undefined;
 		} else {
-			const { holders, awayGapIds, coveringFor } = holdersOn(day, source.doulas, gaps);
-			const staffIds = holders.keys().toArray();
-			const [firstHolder, ...otherHolders] = holders.entries().map(([staffId, name]) => ({ staffId, name }));
-			const holeKind = awayGapIds.length > 0 ? 'away' : 'nobody';
-			const key = `${firstHolder ? 'doula' : holeKind}:${dayKey(staffIds)}:${dayKey(awayGapIds)}`;
+			const { key, holding, holeKind, staffIds, awayGapIds, coveringFor } = onDay(day, source.doulas, gaps);
 			if (open?.key === key) {
 				open.segment.end = day;
 			} else {
@@ -140,6 +149,7 @@ export function barSegments(source: BarSource, options: BarOptions): BarSegment[
 					gapIds: awayGapIds,
 					coveringFor: onlyStaffId === undefined ? undefined : coveringFor.get(onlyStaffId)
 				};
+				const [firstHolder, ...otherHolders] = holding;
 				const segment: BarSegment = firstHolder
 					? { ...shared, kind: 'doula', holders: [firstHolder, ...otherHolders], hueId: options.clientHueId ?? firstHolder.staffId }
 					: { ...shared, kind: holeKind, holders: [] };
@@ -147,6 +157,11 @@ export function barSegments(source: BarSource, options: BarOptions): BarSegment[
 				open = { segment, key };
 			}
 		}
+	}
+	const after = addDays(options.to, 1);
+	// A hole's next day is not asked who holds it: a Doula whose days begin then may not be in the read.
+	if (open && after <= source.window.end && (open.segment.kind !== 'doula' || onDay(after, source.doulas, gaps).key === open.key)) {
+		open.segment.runsOn = true;
 	}
 	return segments;
 }
@@ -161,16 +176,17 @@ function offsetOf(from: string, day: string): number {
 
 const HIT_TARGET = 44;
 const SHORTEST_STRETCH = 12;
+const SHORTEST_PRESSED = 28;
 const LEAST_KEPT = 1 / 3;
 
 const sumOf = (widths: readonly number[]) => widths.reduce((all, width) => all + width, 0);
 
-function wantedByDay(segments: readonly BarSegment[], from: string, total: number): number[] {
+function wantedByDay(segments: readonly BarSegment[], from: string, total: number, shortest: number): number[] {
 	const wanted = Array.from({ length: total }, () => 0);
 	for (const segment of segments) {
 		const start = offsetOf(from, segment.start);
 		const days = offsetOf(segment.start, segment.end) + 1;
-		const each = (isHole(segment) ? HIT_TARGET : SHORTEST_STRETCH) / days;
+		const each = (isHole(segment) ? HIT_TARGET : shortest) / days;
 		for (let day = start; day < start + days; day += 1) wanted[day] = Math.max(wanted[day]!, each);
 	}
 	return wanted;
@@ -201,11 +217,12 @@ export interface BarScale {
 }
 
 /**
-Where each day is drawn on a lane this many pixels wide, in percent of it. The days of a short gap or stretch are widened until it can be pressed or seen, and the other days share what is left: so the dates over a bar, and every bar under them, take one scale.
+Where each day is drawn on a lane this many pixels wide, in percent of it. The days of a short gap or stretch are widened until it can be pressed or seen (a stretch wider still where stretches are pressed), and the other days share what is left: so the dates over a bar, and every bar under them, take one scale.
 */
-export function barScale(segments: readonly BarSegment[], from: string, to: string, lane: number): BarScale {
+export function barScale(segments: readonly BarSegment[], from: string, to: string, lane: number, isStretchPressed = false): BarScale {
 	const total = offsetOf(from, to) + 1;
-	const widths = lane === 0 ? Array.from({ length: total }, () => 1) : dayWidths(wantedByDay(segments, from, total), lane);
+	const shortest = isStretchPressed ? SHORTEST_PRESSED : SHORTEST_STRETCH;
+	const widths = lane === 0 ? Array.from({ length: total }, () => 1) : dayWidths(wantedByDay(segments, from, total, shortest), lane);
 	const whole = sumOf(widths);
 	const startAt = (offset: number) => (sumOf(widths.slice(0, offset)) / whole) * 100;
 	const startOf = (day: string) => startAt(offsetOf(from, day));
@@ -286,15 +303,15 @@ export interface StretchKey {
 export const stretchKeyId = (segment: BarSegment): string => dayKey(segment.holders.map((holder) => holder.staffId));
 
 /**
-One line for each Doula, or Doulas sharing, with a stretch the bar has no room to name: the whole name and every day held on this bar.
+One line for each Doula, or Doulas sharing, with a stretch whose dates are not on the bar: the whole name and every day held on this bar.
 */
-export function stretchKeys(segments: readonly BarSegment[], isNamed: (segment: DoulaSegment) => boolean): StretchKey[] {
+export function stretchKeys(segments: readonly BarSegment[], isDated: (segment: DoulaSegment) => boolean, from?: string): StretchKey[] {
 	const stretches = segments.filter((each) => isStretch(each));
-	const unnamed = new Set(stretches.filter((each) => !isNamed(each)).map((each) => stretchKeyId(each)));
+	const undated = new Set(stretches.filter((each) => !isDated(each)).map((each) => stretchKeyId(each)));
 	const held = Map.groupBy(stretches, (each) => stretchKeyId(each));
 	const daysIn = (each: readonly BarSegment[]) => each.reduce((sum, { start, end }) => sum + offsetOf(start, end) + 1, 0);
 	const most = held.entries().toArray().toSorted(([, a], [, b]) => daysIn(b) - daysIn(a))[0]?.[0];
-	return unnamed
+	return undated
 		.values()
 		.map((id) => {
 			const own = held.get(id)!;
@@ -302,37 +319,39 @@ export function stretchKeys(segments: readonly BarSegment[], isNamed: (segment: 
 				id,
 				hueId: own[0]!.hueId,
 				name: own[0]!.holders.map((holder) => holder.name).join(' and '),
-				days: spanList(own),
+				days: spanList(own, from),
 				isMost: id === most
 			};
 		})
 		.toArray();
 }
 
-export interface SegmentWords {
-	/**
-	What the drawing writes on the segment, or nothing where it has no room for it.
-	*/
-	label: string;
-	/**
-	The same fact in full, for a person who cannot see the drawing.
-	*/
-	text: string;
-}
-
-export interface WordsOptions {
-	isSolo: boolean;
-	to: string;
+/**
+One line for the times nobody is on call, and one for the only Doula's own time away, where any of them has no dates on the bar.
+*/
+export function holeKeys(segments: readonly BarSegment[], isDated: (segment: HoleSegment) => boolean, options: WordsOptions): { name: string; days: string[] }[] {
+	const holes = segments.filter((each) => isHole(each));
+	return Map.groupBy(holes, (each) => (options.isSolo && each.kind === 'away' ? 'Away' : 'Nobody on call'))
+		.entries()
+		.filter(([, own]) => own.some((each) => !isDated(each)))
+		.map(([name, own]) => ({ name, days: spanList(own, options.from) }))
+		.toArray();
 }
 
 export function spanWords(start: string, end: string): string {
 	return start === end ? shortDay(start) : `${shortDay(start)} to ${shortDay(end)}`;
 }
 
+type Span = DayRange & { runsOn?: true; kind?: string };
+
 /**
-Several spans in as few words as they take, a month said once until it changes: "Oct 9", "11", "13 to 15", "Nov 1".
-*/
-export function spanList(spans: readonly DayRange[]): string[] {
+ * Several spans in as few words as they take, a month said once until it
+ * changes: "Oct 9", "11", "13 to 15", "Nov 1". Read against the first day
+ * drawn (`from`), a span that starts there is "to" its end, and one that runs
+ * past the last day never says it ends: "from" its start, or for a Doula on
+ * call the whole way, "past" the last day.
+ */
+export function spanList(spans: readonly Span[], from?: string): string[] {
 	let month = '';
 	const say = (day: string) => {
 		const [own, date] = shortDay(day).split(' ') as [string, string];
@@ -340,25 +359,55 @@ export function spanList(spans: readonly DayRange[]): string[] {
 		month = own;
 		return words;
 	};
-	return spans.map(({ start, end }) => {
-		const first = say(start);
-		return start === end ? first : `${first} to ${say(end)}`;
+	return spans.map(({ start, end, runsOn, kind }) => {
+		if (runsOn) return start === from && kind === 'doula' ? `past ${say(end)}` : `from ${say(start)}`;
+		if (start === end) return say(start);
+		if (start === from) return `to ${say(end)}`;
+		return `${say(start)} to ${say(end)}`;
 	});
 }
 
-export function segmentWords(segment: BarSegment, options: WordsOptions): SegmentWords {
-	const days = spanWords(segment.start, segment.end);
-	if (segment.kind === 'nobody') return { label: 'Nobody', text: `Nobody on call, ${days}` };
-	if (segment.kind === 'away') {
-		return options.isSolo
-			? { label: 'Away', text: `Away, no backup, ${days}` }
-			: { label: 'Nobody', text: `Nobody on call, ${days}` };
+/**
+The days of one segment as the bar writes them.
+*/
+export const segmentDates = (segment: BarSegment, from: string): string => spanList([segment], from)[0]!;
+
+export interface WordsOptions {
+	isSolo: boolean;
+	/**
+	The first day drawn.
+	*/
+	from: string;
+}
+
+/**
+What a segment may have written on it, longest first. Where there are several Doulas, a name is never left out to make room for the days.
+*/
+export function segmentLabels(segment: BarSegment, segments: readonly BarSegment[], options: WordsOptions & { verb?: string }): string[] {
+	const dates = segmentDates(segment, options.from);
+	if (isHole(segment)) {
+		if (options.verb) return [`${options.verb}, ${dates}`, options.verb];
+		if (options.isSolo && segment.kind === 'away') return [`Away ${dates}`, dates];
+		return [`Nobody on call ${dates}`, `Nobody ${dates}`, dates];
 	}
-	const who = segment.holders.map((holder) => holder.name).join(' and ');
+	if (options.isSolo) return [`On call ${dates}`, dates];
+	const names = stretchNames(segment, segments);
+	return [...names.map((name) => `${name}, ${dates}`), ...names];
+}
+
+/**
+The days of a segment for a person who cannot see the drawing.
+*/
+export const saidDates = (segment: BarSegment, from: string): string => (segment.runsOn ? segmentDates(segment, from) : spanWords(segment.start, segment.end));
+
+/**
+What a segment draws, in full, for a person who cannot see it.
+*/
+export function segmentWords(segment: BarSegment, options: WordsOptions): string {
+	const days = saidDates(segment, options.from);
+	if (segment.kind === 'nobody') return `Nobody on call, ${days}`;
+	if (segment.kind === 'away') return options.isSolo ? `Away, no backup, ${days}` : `Nobody on call, ${days}`;
 	const covering = segment.coveringFor ? ', covering' : '';
-	if (options.isSolo) {
-		const ends = segment.end < options.to ? ` to ${shortDay(segment.end)}` : '';
-		return { label: `On call${ends}`, text: `On call${covering}, ${days}` };
-	}
-	return { label: firstName(segment.holders[0].name), text: `${who} on call${covering}, ${days}` };
+	if (options.isSolo) return `On call${covering}, ${days}`;
+	return `${segment.holders.map((holder) => holder.name).join(' and ')} on call${covering}, ${days}`;
 }

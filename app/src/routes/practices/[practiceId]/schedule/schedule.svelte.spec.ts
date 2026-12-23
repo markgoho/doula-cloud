@@ -454,7 +454,7 @@ describe('narrowing', () => {
 		});
 
 		await expect.element(testPage.getByRole('checkbox', { name: 'Needs a Doula' })).toHaveAttribute('aria-checked', 'true');
-		await expect.element(testPage.getByText('No Visits match')).toBeVisible();
+		await expect.element(testPage.getByRole('paragraph').getByText('No Visits match')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Show all Visits' }))
 			.toHaveAttribute('href', schedulePath);
@@ -469,14 +469,14 @@ describe('narrowing', () => {
 
 	it('leaves the search out of a short month', async () => {
 		await setup({ data: withVisits([anneToday, urlVisit]) });
-		await expect.element(testPage.getByRole('searchbox', { name: 'Client' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('searchbox', { name: 'Find a Visit by Client' })).not.toBeInTheDocument();
 	});
 
 	it('finds a Client by name among a long month', async () => {
 		setAddress('?view=list');
 		await setup({ data: withVisits(manyVisits(12)) });
 
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('client c');
+		await testPage.getByRole('searchbox', { name: 'Find a Visit by Client' }).fill('client c');
 
 		await expect.element(testPage.getByRole('link', { name: /^Client C/ })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /^Client D/ })).not.toBeInTheDocument();
@@ -486,9 +486,24 @@ describe('narrowing', () => {
 	it('says nothing matches a name that finds nobody', async () => {
 		await setup({ data: withVisits(manyVisits(12)) });
 
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('zzz');
+		await testPage.getByRole('searchbox', { name: 'Find a Visit by Client' }).fill('zzz');
 
-		await expect.element(testPage.getByText('No Visits match')).toBeVisible();
+		await expect.element(testPage.getByRole('paragraph').getByText('No Visits match')).toBeVisible();
+	});
+
+	it('announces what a search found, and brings the month back when cleared', async () => {
+		setAddress('?view=list');
+		await setup({ data: withVisits(manyVisits(12)) });
+		const box = testPage.getByRole('searchbox', { name: 'Find a Visit by Client' });
+
+		await box.fill('zzz');
+		await vi.advanceTimersByTimeAsync(250);
+		await expect.element(testPage.getByRole('status').getByText('No Visits match')).toBeInTheDocument();
+		await testPage.getByRole('button', { name: 'Clear search' }).last().click();
+
+		await expect.element(box).toHaveValue('');
+		await expect.element(testPage.getByRole('status').getByText('12 Visits')).toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: /^Client D/ })).toBeVisible();
 	});
 });
 
@@ -572,7 +587,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await expect.element(drawer.getByRole('button', { name: 'Alma Sutherland Birth, due Dec 30' })).toBeVisible();
 		await expect.element(drawer.getByRole('button', { name: 'Alma Sutherland Postpartum' })).toBeVisible();
 		await expect.element(drawer.getByText('Joanna Ferreira')).not.toBeInTheDocument();
-		await expect.element(drawer.getByRole('searchbox', { name: 'Client' })).not.toBeInTheDocument();
+		await expect.element(drawer.getByRole('searchbox', { name: 'Find a Client by name' })).not.toBeInTheDocument();
 	});
 
 	it('asks for the day and the time before anything is sent', async () => {
@@ -659,7 +674,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await setup();
 		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
-		await testPage.getByRole('searchbox', { name: 'Client' }).fill('client c');
+		await testPage.getByRole('searchbox', { name: 'Find a Client by name' }).fill('client c');
 		await vi.advanceTimersByTimeAsync(250);
 
 		await expect.element(testPage.getByRole('button', { name: 'Client C Birth' })).toBeVisible();
@@ -685,10 +700,10 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await expect.element(drawer.getByRole('button', { name: 'Quinn Dunmore Birth' }).first()).toBeVisible();
 		expect(drawer.getByText('Erased Client').elements()).toHaveLength(0);
 
-		await drawer.getByRole('searchbox', { name: 'Client' }).fill('erased');
+		await drawer.getByRole('searchbox', { name: 'Find a Client by name' }).fill('erased');
 		await vi.advanceTimersByTimeAsync(250);
 
-		await expect.element(drawer.getByText('No Clients in care match')).toBeVisible();
+		await expect.element(drawer.getByRole('paragraph').getByText('No Clients in care match')).toBeVisible();
 	});
 
 	it('says the Clients did not load, and reads them again', async () => {

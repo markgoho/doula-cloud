@@ -44,7 +44,7 @@
 				{/snippet}
 				{#snippet body()}
 					<p>No notes yet.</p>
-					<Button label="Write notes" variant="secondary" size="sm" />
+					<Button label="Change" variant="secondary" size="sm" />
 				{/snippet}
 				{#snippet form()}
 					<Heading level={4} text="Change the Visit" />

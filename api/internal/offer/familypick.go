@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/familypick"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/staffnotice"
@@ -645,17 +646,13 @@ type FamilyPick struct {
 func readFamilyPick(ctx context.Context, tx *sql.Tx, engagementID string) (fp FamilyPick, ok bool, err error) {
 	var isLive, isSettled bool
 	err = tx.QueryRowContext(ctx,
-		`SELECT fp.id, fp.family_decides_by::text, fp.runs_out_at <= $2,
-		        EXISTS (SELECT 1 FROM engagement_offers o WHERE o.family_pick_id = fp.id AND offer_live_at(o.state, o.expires_at, $2)),
-		        EXISTS (SELECT 1 FROM engagement_offers o WHERE o.engagement_id = fp.engagement_id
-		                   AND (o.state = 'accepted' OR offer_live_at(o.state, o.expires_at, $2)) AND o.offered_at >= fp.opened_at)
-		          OR EXISTS (SELECT 1 FROM engagement_attachments ea WHERE ea.engagement_id = fp.engagement_id
-		                        AND ea.origin = 'granted' AND ea.attached_at >= fp.opened_at)
-		          OR EXISTS (SELECT 1 FROM engagements e WHERE e.id = fp.engagement_id AND e.status = 'completed')
+		`SELECT fp.id, fp.family_decides_by::text, fp.runs_out_at <= $1,
+		        EXISTS (SELECT 1 FROM engagement_offers o WHERE o.family_pick_id = fp.id AND offer_live_at(o.state, o.expires_at, $1)),
+		        `+familypick.SettledSQL+`
 		   FROM family_picks fp
-		  WHERE fp.engagement_id = $1
+		  WHERE fp.engagement_id = $2
 		  ORDER BY fp.opened_at DESC, fp.id DESC
-		  LIMIT 1`, engagementID, clock.Now(ctx),
+		  LIMIT 1`, clock.Now(ctx), engagementID,
 	).Scan(&fp.id, &fp.FamilyDecidesBy, &fp.DayPassed, &isLive, &isSettled)
 	if errors.Is(err, sql.ErrNoRows) {
 		return FamilyPick{}, false, nil

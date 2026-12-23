@@ -366,7 +366,7 @@ func RecordNextMailingHandler() apierr.Endpoint[View] {
 		if !ok {
 			return errAnswered
 		}
-		return keepMailing(ctx, c, view, given, req.MailedOn)
+		return keepMailing(ctx, c, view, given, req.MailedOn, nil)
 	})
 }
 

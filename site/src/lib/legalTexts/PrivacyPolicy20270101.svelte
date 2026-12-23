@@ -1,7 +1,7 @@
 <!--
 @component
 The text of the version of the Privacy Policy that takes effect on 2027-01-01
-(#1556, #1816, #3138, #3178, #3671, #1393). Copy, and the record behind each sentence:
+(#1556, #1816, #3138, #3178, #3671, #1393, #1930). Copy, and the record behind each sentence:
 docs/copy/privacy-policy-page.md. This text never changes: a change to a
 sentence is a new version, with its own component beside this one, its
 entry in site/src/lib/legal.ts and api/internal/legal, and its line in
@@ -340,8 +340,19 @@ site/src/lib/legalTexts.ts, all in one commit.
 
 <PageSection heading="Cookies and storage on your device">
 	<p>
-		{PRODUCT_NAME} sets one cookie, <code>__session</code>, which keeps you signed in. It is used for
-		nothing else, and it ends when you sign out or your session expires.
+		{PRODUCT_NAME} sets two cookies. <code>__session</code> keeps you signed in. A person who
+		owns or works at a practice also gets <code>__Host-device</code>, which opens the copy of
+		their clients kept on their device, described below. Neither is used for anything else, and
+		both end when you sign out or your session expires.
+	</p>
+	<p>
+		While a person who works at a practice is signed in, the app keeps an encrypted copy of data
+		about the clients they are working with on their device, so they can read it with no signal.
+		It holds only the clients that person is assigned to. The app cannot open the copy once they
+		sign out or their session expires. It deletes the copy when they sign out, and after an
+		expired session, the next time it is opened. If a client is erased, or the person stops
+		working with that client, the copy of that client is deleted the next time the app on that
+		device reaches us.
 	</p>
 	<p>
 		When a person who owns or works at a practice signs in, Google's sign-in library keeps a record of

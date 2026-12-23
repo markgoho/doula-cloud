@@ -60,6 +60,7 @@ var wantDefinerFunctions = map[string][]string{
 		"staff_was_ever_a_member_at_practice(uuid,uuid)",
 		"sweep_consultation_request_rate_limits(timestamp with time zone)",
 		"sweep_expired_idempotency_keys(timestamp with time zone)",
+		"sweep_sealed_reads(timestamp with time zone)",
 		"sweep_webhook_arrivals(timestamp with time zone)",
 		"unnamed_objects(text[])",
 	},

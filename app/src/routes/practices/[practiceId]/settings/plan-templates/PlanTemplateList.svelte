@@ -9,6 +9,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import SetByPractice from '#lib/components/molecules/SetByPractice.svelte';
 	import PracticeQuestionList, {
 		type ListedQuestion
 	} from '#lib/components/organisms/PracticeQuestionList.svelte';
@@ -70,6 +71,9 @@
 </script>
 
 {#snippet intro()}
+	{#if !canChange}
+		<SetByPractice practiceName={session.practiceName} />
+	{/if}
 	<Text text="Plans already filled in keep their questions" tone="muted" />
 {/snippet}
 
@@ -93,17 +97,13 @@
 		{#if template.state.status === 'failed'}
 			<Notice variant="error" message={template.state.message} />
 		{/if}
-		<!-- #2244: a reader the PUT refuses gets nothing to open and no add,
-			and is told why. -->
+		<!-- #2244: a reader the PUT refuses gets nothing to open and no add. -->
 		{#if template.state.status === 'loaded'}
 			<PracticeQuestionList
 				questions={template.state.value}
 				emptyMessage="No questions yet."
 				changeHref={canChange ? changeHref : undefined}
 			/>
-		{/if}
-		{#if !canChange}
-			<Text text="Only an Owner or Admin can change these" tone="muted" />
 		{/if}
 	</stack-l>
 {/snippet}

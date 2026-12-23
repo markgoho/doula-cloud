@@ -112,6 +112,10 @@ func (n *NPPES) Lookup(ctx context.Context, npi string) (Entry, error) {
 	}
 	resp, err := n.HTTP.Do(req)
 	if err != nil {
+		// A *url.Error prints the address, which holds the NPI.
+		if failed, ok := errors.AsType[*url.Error](err); ok {
+			err = failed.Err
+		}
 		return Entry{}, fmt.Errorf("npiregistry: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()

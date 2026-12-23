@@ -5,6 +5,7 @@ import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import { decideLanding } from '#lib/landing.js';
 import { PRACTICE_SESSION_DEPENDENCY, noteSessionRead, practiceDetour, sessionHeldFor } from '#lib/practiceSession.js';
 import { staffLoginAfterRefusal } from '#lib/sessionEnded.js';
+import { forgetPractice } from '#lib/deviceStore.js';
 import { forgetHeldReads, holdScope } from '#lib/heldReads.svelte.js';
 import { rememberPracticePictures } from '#lib/personPictures.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
@@ -178,6 +179,7 @@ export const load: LayoutLoad = async ({
 		redirect(303, agreementPath(params.practiceId));
 	} else if (response.status === 403 || response.status === 404) {
 		forgetHeldReads();
+		await forgetPractice(params.practiceId);
 		await redirectAwayFromStalePractice(returnTo, fetch);
 	} else if (!response.ok) {
 		const kept =

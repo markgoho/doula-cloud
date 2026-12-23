@@ -462,8 +462,8 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 	await openSection(page, 'Visits');
 	await press(
 		page,
-		page.getByRole('button', { name: /Write notes on the Visit/ }),
-		'Write notes'
+		page.getByRole('button', { name: /Change the Visit/ }),
+		'Change the Visit'
 	);
 	await expect(
 		page.getByRole('heading', { level: 4, name: 'Change the Visit' })

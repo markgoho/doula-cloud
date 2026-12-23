@@ -184,9 +184,9 @@ describe('Visits: the acts in the entry', () => {
 	it("describes each act by the Visit's day, in the entry's left column", async () => {
 		await renderVisits({ upcoming: [coming, unscheduled], items: [], doulas: twoDoulas });
 
-		const write = testPage.getByRole('button', { name: 'Write notes' });
-		await expect.element(write).toHaveAccessibleDescription('Not yet scheduled');
-		const change = testPage.getByRole('button', { name: 'Change' });
+		const unnoted = testPage.getByRole('button', { name: 'Change the Visit not yet scheduled' });
+		await expect.element(unnoted).toHaveAccessibleDescription('Not yet scheduled');
+		const change = testPage.getByRole('button', { name: 'Change the Visit on' });
 		await expect.element(change).toHaveAccessibleDescription(/Tue Dec 22, 1:00pm/);
 		await expect
 			.element(testPage.getByRole('button', { name: 'Reassign' }).first())
@@ -207,17 +207,17 @@ describe('Visits: the acts in the entry', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Change' })).toHaveFocus();
 	});
 
-	it("puts focus in the notes of an earlier Visit's Write notes", async () => {
+	it('puts focus in Notes on changing an earlier Visit with none (#4036)', async () => {
 		await renderVisits({ upcoming: [], items: [earliestNoNotes] });
 
-		await testPage.getByRole('button', { name: 'Write notes' }).click();
+		await testPage.getByRole('button', { name: 'Change' }).click();
 		await expect.element(testPage.getByLabelText('Notes')).toHaveFocus();
 	});
 
-	it("puts focus in the notes of an upcoming Visit's Write notes", async () => {
+	it('puts focus in Notes on changing an upcoming Visit with none (#4036)', async () => {
 		await renderVisits({ upcoming: [unscheduled], items: [] });
 
-		await testPage.getByRole('button', { name: 'Write notes' }).click();
+		await testPage.getByRole('button', { name: 'Change' }).click();
 		await expect.element(testPage.getByLabelText('Notes')).toHaveFocus();
 	});
 
@@ -225,7 +225,7 @@ describe('Visits: the acts in the entry', () => {
 		await renderVisits({ upcoming: [coming, unscheduled], items: [], doulas: twoDoulas });
 
 		await expect
-			.element(testPage.getByRole('button', { name: 'Write notes on the Visit not yet scheduled', exact: true }))
+			.element(testPage.getByRole('button', { name: 'Change the Visit not yet scheduled', exact: true }))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('button', { name: 'Change the Visit on Tue Dec 22, 1:00pm', exact: true }))
@@ -255,7 +255,7 @@ describe('Visits: what a save says (20a)', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
 		await renderVisits({ upcoming: [unscheduled], items: [] });
 
-		await testPage.getByRole('button', { name: 'Write notes' }).click();
+		await testPage.getByRole('button', { name: 'Change' }).click();
 		await testPage.getByLabelText('Notes', { exact: true }).fill('Met at the clinic.');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 

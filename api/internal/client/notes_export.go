@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
+	"doula-cloud/api/internal/sealedread"
 )
 
 // ExportedNote is one Staff-only note as the Practice export writes it, its
@@ -38,6 +40,7 @@ func ExportNotes(ctx context.Context, tx *sql.Tx, practiceID string) ([]Exported
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("client: scan exported note: %w", err)
 		}
+		s.clientID = n.ClientID
 		notes = append(notes, n)
 		sealed = append(sealed, s)
 	}
@@ -47,7 +50,7 @@ func ExportNotes(ctx context.Context, tx *sql.Tx, practiceID string) ([]Exported
 	}
 	_ = rows.Close()
 
-	bodies, err := openNoteBodies(ctx, tx, sealed)
+	bodies, err := openNoteBodies(ctx, tx, sealedread.Archive, sealed)
 	if err != nil {
 		return nil, err
 	}

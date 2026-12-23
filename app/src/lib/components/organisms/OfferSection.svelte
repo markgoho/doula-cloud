@@ -19,6 +19,7 @@
 	import {
 		answerBy,
 		askedLabel,
+		bookedMessage,
 		formatFee,
 		getsWorkLabels,
 		getsWorkRows,
@@ -410,7 +411,7 @@
 	async function book(offer: Offer) {
 		offerSent.clear();
 		await onBook(offer.offerId);
-		offerSent.say(`${offerName(offer)} booked`);
+		offerSent.say(bookedMessage(offerName(offer)));
 	}
 
 	let isSettingDay = $state(false);

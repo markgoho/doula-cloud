@@ -181,6 +181,10 @@ func NextPayerHandler() apierr.Endpoint[View] {
 		if !ok {
 			return
 		}
+		if view.ClaimStatus.AnswerWaits {
+			refuse(w, MsgAnswerWaiting)
+			return
+		}
 		at := slices.IndexFunc(view.NextPayers, func(n NextPayer) bool { return n.PayerID == req.PayerID })
 		if at < 0 {
 			refuse(w, MsgNotNextPayer)
@@ -211,7 +215,7 @@ func NextPayerHandler() apierr.Endpoint[View] {
 			internalError(w)
 			return
 		}
-		w.JSON(http.StatusCreated, next)
+		w.JSON(http.StatusCreated, next.forReader(ctx))
 	}, staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId"))
 }
 

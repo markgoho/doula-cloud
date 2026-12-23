@@ -9,6 +9,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
+	import { keepDeviceCopyCurrent } from '#lib/deviceCopy.js';
 	import { heldReadState } from '#lib/heldReads.svelte.js';
 	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -59,6 +60,9 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		const detour = practiceDetour(practiceId, page.url.pathname, practiceSession);
 		if (detour !== undefined) void goto(detour, { replaceState: true });
 	});
+
+	const copiedPracticeId = $derived(practiceSession?.practiceId);
+	$effect(() => (copiedPracticeId === undefined ? undefined : keepDeviceCopyCurrent(copiedPracticeId)));
 
 	afterNavigate(() => {
 		heldReadState.isOutOfDate = false;

@@ -3,6 +3,7 @@ import {
 	ANY_DUE,
 	clientsDueFrom,
 	dueAddressParts,
+	dueErrors,
 	dueMonthDays,
 	dueMonthName,
 	dueMonthOptions,
@@ -10,6 +11,7 @@ import {
 	dueWhen,
 	isDueApplied
 } from './clientsDue.js';
+import { ENTER_FROM_DAY, ENTER_TO_DAY, TO_BEFORE_FROM } from './dayRange.js';
 
 const parameters = (query: string) => new URLSearchParams(query);
 
@@ -32,14 +34,36 @@ describe('clientsDueFrom (#2871)', () => {
 		['a month with no number', 'due=March'],
 		['a month 13', 'due=2027-13'],
 		['a one-digit month', 'due=2027-3'],
-		['From without To', 'dueFrom=2027-03-01'],
-		['To without From', 'dueTo=2027-03-01'],
-		['a day that is not a day', 'dueFrom=2027-02-30&dueTo=2027-03-01'],
-		['To before From', 'dueFrom=2027-03-15&dueTo=2027-03-01']
+		['neither day', 'dueFrom=&dueTo=']
 	])('reads %s as no narrowing, which the BFF would refuse', (_name, query) => {
 		const read = clientsDueFrom(parameters(query));
-		expect(read).toBe(ANY_DUE);
+		expect(read).toEqual(ANY_DUE);
 		expect(isDueApplied(read)).toBe(false);
+		expect(dueErrors(read)).toEqual({});
+	});
+});
+
+describe('days in an address that are not a range (#3923)', () => {
+	it.each([
+		['From without To', 'dueFrom=2027-03-01', { month: '', from: '2027-03-01', to: '' }, { to: ENTER_TO_DAY }],
+		['To without From', 'dueTo=2027-03-01', { month: '', from: '', to: '2027-03-01' }, { from: ENTER_FROM_DAY }],
+		['a day that is not a day', 'dueFrom=2027-02-30&dueTo=2027-03-01', { month: '', from: '2027-02-30', to: '2027-03-01' }, { from: ENTER_FROM_DAY }],
+		['To before From', 'dueFrom=2027-03-15&dueTo=2027-03-01', { month: '', from: '2027-03-15', to: '2027-03-01' }, { to: TO_BEFORE_FROM }]
+	])('keeps %s, stays in the address, and says what is wrong', (_, query, due, errors) => {
+		const read = clientsDueFrom(parameters(query));
+		expect(read).toEqual(due);
+		expect(isDueApplied(read)).toBe(true);
+		expect(dueAddressParts(read).join('&')).toBe(query);
+		expect(dueErrors(read)).toEqual(errors);
+	});
+
+	it.each(['due=2027-03', 'dueFrom=2027-03-01&dueTo=2027-03-15'])('finds nothing wrong with %s', (query) => {
+		const read = clientsDueFrom(parameters(query));
+		expect(dueErrors(read)).toEqual({});
+	});
+
+	it('writes what was typed so it cannot add a part to the address', () => {
+		expect(dueAddressParts({ month: '', from: 'a&all=true', to: '' })).toEqual(['dueFrom=a%26all%3Dtrue']);
 	});
 });
 

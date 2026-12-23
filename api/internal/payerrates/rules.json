@@ -2498,9 +2498,10 @@
     {
       "id": "S17",
       "group": "sending",
-      "rule": "An NPI the public NPI registry does not list, or lists as deactivated, cannot start a Payer enrollment",
+      "rule": "An NPI the public NPI registry does not list, or lists as deactivated, cannot start a Payer enrollment, and is not kept as a doula's own",
       "where": [
-        "payerenrollment/npi.go"
+        "payerenrollment/npi.go",
+        "staffauth/npicheck.go"
       ],
       "code": [
         "payerenrollment.msgNPINotListed",
@@ -2510,14 +2511,15 @@
       "quote": "\"An active NPI is required for claim submission. Correct and resubmit.\"",
       "tag": "quoted",
       "scope": "generic",
-      "note": "Stedi refuses the Claim, so DoulaCloud refuses the enrollment before it. [#3917](https://github.com/markgoho/doula-cloud/issues/3917)"
+      "note": "Stedi refuses the Claim, so DoulaCloud refuses the enrollment, or the doula's save, before it. [#3917](https://github.com/markgoho/doula-cloud/issues/3917), [#4297](https://github.com/markgoho/doula-cloud/issues/4297)"
     },
     {
       "id": "S18",
       "group": "sending",
-      "rule": "A doula's own NPI is listed for a person and a group's for an organization. One that is not is shown before the enrollment, with a way to go on",
+      "rule": "A doula's own NPI is listed for a person and a group's for an organization. One that is not is shown before the enrollment, or before the doula's own is kept, with a way to go on",
       "where": [
-        "payerenrollment/npi.go"
+        "payerenrollment/npi.go",
+        "staffauth/npicheck.go"
       ],
       "code": [
         "payerenrollment.msgNPIDiffers"
@@ -2526,14 +2528,15 @@
       "quote": "\"NPI-1: Individual Providers (Type 1) NPIs\", \"NPI-2: Organizational Providers (Type 2) NPIs\"",
       "tag": "quoted",
       "scope": "generic",
-      "note": "Who the NPI belongs to is N37. [#3917](https://github.com/markgoho/doula-cloud/issues/3917)"
+      "note": "Who the NPI belongs to is N37. [#3917](https://github.com/markgoho/doula-cloud/issues/3917), [#4297](https://github.com/markgoho/doula-cloud/issues/4297)"
     },
     {
       "id": "S19",
       "group": "sending",
-      "rule": "The registry's name for the billing NPI is the billing name or the doula's own. One that is not is shown before the enrollment, with a way to go on",
+      "rule": "The registry's name for the billing NPI is the billing name or the doula's own, and for a doula's own NPI the doula's. One that is not is shown first, with a way to go on",
       "where": [
         "payerenrollment/npi.go",
+        "staffauth/npicheck.go",
         "npiregistry/name.go"
       ],
       "code": [
@@ -2543,7 +2546,7 @@
       "quote": "\"Provider Organization Name (Legal Business Name)\"",
       "tag": "inferred",
       "scope": "generic",
-      "note": "The registry holds the legal name. No source says a billing name must match it, or how closely. [#3917](https://github.com/markgoho/doula-cloud/issues/3917)",
+      "note": "The registry holds the legal name. No source says a billing name must match it, or how closely. [#3917](https://github.com/markgoho/doula-cloud/issues/3917), [#4297](https://github.com/markgoho/doula-cloud/issues/4297)",
       "allowed": {
         "because": "A difference is never a refusal: the person is shown both names and may go on.",
         "until": "2027-03-31"
@@ -4356,17 +4359,21 @@
       ]
     },
     {
-      "choice": "One answer from the NPI registry covers the enrollments of the next 24 hours",
+      "choice": "One answer from the NPI registry covers the enrollments and saves of the next 24 hours",
       "where": [
-        "payerenrollment/npi.go"
+        "npiregistry/answer.go"
       ],
-      "recordedIn": "[#3917](https://github.com/markgoho/doula-cloud/issues/3917)",
-      "code": [
-        "payerenrollment.npiCheckLasts=24"
-      ]
+      "recordedIn": "[#3917](https://github.com/markgoho/doula-cloud/issues/3917)"
     }
   ],
   "notRules": [
+    {
+      "because": "Keeps a Claim whose payer has answered until DoulaCloud's own record says it went, so the answer is not lost and the Claim is not sent twice",
+      "code": [
+        "claim.MsgAnswerWaiting",
+        "claim.MsgRecordMailingFirst"
+      ]
+    },
     {
       "because": "Finds the mailing a correction names, and reads its day at noon so no time zone moves it",
       "code": [
