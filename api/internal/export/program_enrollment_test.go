@@ -31,7 +31,7 @@ func TestHandler_ExportCarriesProgramEnrollmentsAndTheCertificationStatements(t 
 	}
 	var got []string
 	for _, row := range statements[1:] {
-		got = append(got, strings.Join(row[:3], " "))
+		got = append(got, strings.Join(row[1:4], " "))
 	}
 	if want := []string{e.Staff.ID + "  2026-01-10", e.Staff.ID + "  2027-01-15", " 1234567893 2027-01-20"}; !slices.Equal(got, want) {
 		t.Errorf("certification statements = %q, want %q", got, want)

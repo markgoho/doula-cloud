@@ -190,8 +190,8 @@ func entities() []entity {
 		{
 			file:        "certification_statement.csv",
 			description: "Every New York Certification Statement on file: the doula who signed it, or the NPI of the group it was signed for, and the date.",
-			header:      []string{colStaffID, "group_npi", "signed_on", "recorded_at"},
-			query: `SELECT pm.staff_id::text, cs.group_npi, cs.signed_on::text, cs.recorded_at::text
+			header:      []string{"id", colStaffID, "group_npi", "signed_on", "recorded_at"},
+			query: `SELECT cs.id::text, pm.staff_id::text, cs.group_npi, cs.signed_on::text, cs.recorded_at::text
 			          FROM certification_statements cs
 			          LEFT JOIN practice_memberships pm ON pm.id = cs.membership_id
 			         WHERE cs.practice_id = $1
