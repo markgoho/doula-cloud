@@ -125,7 +125,7 @@ describe('the Care Plan pane', () => {
 
 		await button('Change: Music').click();
 		await page.getByLabelText('Music').fill('Loud');
-		(document.activeElement as HTMLElement).blur();
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 		answered.resolve(jsonResponse(planOf('care_plan', { answers: { lights: 'Low' } })));
 		await settle();
 

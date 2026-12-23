@@ -38,7 +38,6 @@ async function setup(options?: PlanSetup, properties: Partial<Properties> = {}) 
 		loadFailure,
 		...properties
 	};
-	// An erased Client is the one case the screen's own words reach the pane.
 	const screen = await render(BirthPlanPane, drawn);
 	return { ...set, screen, drawn };
 }
