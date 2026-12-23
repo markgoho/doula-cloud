@@ -44,6 +44,7 @@
 	import OverviewHub from '#lib/components/templates/OverviewHub.svelte';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { CoveredFold } from '#lib/coveredFold.svelte.js';
 	import SecondFactorRecommendation from '#lib/components/molecules/SecondFactorRecommendation.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
@@ -334,6 +335,7 @@
 	const awayNames = $derived(namesOf(tonight?.away ?? []));
 	const freeNames = $derived(namesOf(tonight?.free ?? []));
 	const hasBirthsTonight = $derived(tonight !== undefined && tonight.covered.length + tonight.nobody.length > 0);
+	const coveredFold = new CoveredFold(() => tonight?.covered ?? []);
 	const isTonightByBirth = $derived((tonight?.doulas ?? 0) > 1 && (hasBirthsTonight || awayNames !== ''));
 
 	const coverNeedOf = (engagementId: string) =>
@@ -476,7 +478,7 @@
 	<section aria-label="Tonight">
 		<stack-l space="var(--space-1)">
 			<Heading level={2} variant="card" id="tonight" text="Tonight" />
-			<ul>
+			<ul bind:this={coveredFold.list}>
 				{#each tonight!.nobody as row (row.engagementId)}
 					{@const need = coverNeedOf(row.engagementId)}
 					<li>
@@ -489,14 +491,17 @@
 						{/if}
 					</li>
 				{/each}
-				{#each tonight!.covered as { row, holders } (row.engagementId)}
-					<li>
+				{#each coveredFold.shown as { row, holders } (row.engagementId)}
+					<li data-covered>
 						<ListRow href={`${offerEngagementHref(row.engagementId)}#on-call`} name={row.clientName}>
 							{#snippet lead()}<IconCircle icon="phone-call" />{/snippet}
 							{#snippet detail()}<OnCallDoulas doulas={holders} readerId={session.staffId} />{/snippet}
 						</ListRow>
 					</li>
 				{/each}
+				{#if coveredFold.hidden > 0}
+					<li class="flush"><Button label={coveredFold.label} variant="text" onClick={coveredFold.open} /></li>
+				{/if}
 				{#if awayNames}
 					<li>
 						<ListRow href={resolve('/practices/[practiceId]/on-call', { practiceId })} name="Doulas away" status={awayNames}>
