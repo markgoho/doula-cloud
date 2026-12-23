@@ -46,7 +46,12 @@ func ConsumeCredit(ctx context.Context, tx *sql.Tx, practiceID, engagementID str
 	// serialized to a plain read-balance-then-insert instead of a
 	// check-then-act race. practices carries no RLS policy, so this
 	// lock is unaffected by app.current_practice_id.
-	if _, err := tx.ExecContext(ctx, `SELECT id FROM practices WHERE id = $1 FOR UPDATE`, practiceID); err != nil {
+	//
+	// Lock order: the Request, the Practice, then the lot (00176's trigger).
+	// NO KEY, because the caller's Engagement already holds a foreign-key
+	// share lock on the Practice: under FOR UPDATE, two callers each wait on
+	// the other's and deadlock (#4216).
+	if _, err := tx.ExecContext(ctx, `SELECT id FROM practices WHERE id = $1 FOR NO KEY UPDATE`, practiceID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("billing: lock practice: %w", err)
 	}
