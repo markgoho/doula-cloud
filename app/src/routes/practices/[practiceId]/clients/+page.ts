@@ -49,8 +49,6 @@ export interface ClientsListGate {
 	doulas: Promise<LabeledValue[]>;
 	// Every Doula on the roster, the ones who hold no Client included, so a shared link names her.
 	everyDoula: Promise<LabeledValue[]>;
-	// Whether she may choose a Doula (an Owner or an Admin), which draws the select before the roster lands.
-	canChooseDoula: boolean;
 	// Whether the list opens on "Mine" for her, which decides what an empty result offers.
 	opensOnMine: boolean;
 }
@@ -123,7 +121,6 @@ export const load: PageLoad = async ({ params, parent, fetch, depends }): Promis
 	const counts = wantsMine || wantsMarks ? loadCounts(params.practiceId, fetch) : Promise.resolve(undefined);
 	const roster = wantsMarks ? loadRoster(params.practiceId, fetch) : Promise.resolve([]);
 	return {
-		canChooseDoula: wantsMarks,
 		opensOnMine: opensOnMine(session),
 		isContractor,
 		isOwner: isOwner(session),

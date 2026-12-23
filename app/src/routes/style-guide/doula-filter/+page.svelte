@@ -30,6 +30,11 @@
 	</section>
 
 	<section>
+		<h2>One control in a row of them, with no group of its own</h2>
+		<DoulaFilter session={owner} {doulas} isRosterLanded narrowing={EVERY_DOULA} onChoose={noop} />
+	</section>
+
+	<section>
 		<h2>Before the roster lands</h2>
 		<DoulaFilter session={owner} doulas={[]} isRosterLanded={false} narrowing={EVERY_DOULA} label="Which Clients" onChoose={noop} />
 	</section>

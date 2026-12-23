@@ -5,7 +5,8 @@ import { SvelteURL } from 'svelte/reactivity';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './ScheduleScreen.svelte';
-import { practiceSession, toPageState } from '../../../routeFixture.js';
+import { optionsOf, readers, saidBy, type Reader } from '../doulaFilterReaders.js';
+import { toPageState } from '../../../routeFixture.js';
 import { data, fixture } from './page.fixture.js';
 import type { SchedulePageData } from './+page.js';
 import { pageState } from '#testing/routePage.js';
@@ -27,16 +28,6 @@ vi.mock('#lib/staffVisitRequest.js', async (original) => ({
 
 const schedulePath = `/practices/${fixture.params.practiceId}/schedule`;
 const persephone = 'Persephone Vandermeulen-Achterberg, CD(DONA)';
-
-const many = { hasOtherDoulas: true, hasMultipleDoulas: true };
-const readers = {
-	ownerDoula: { ...practiceSession(['owner', 'doula']).session, ...many },
-	admin: { ...practiceSession(['admin'], { staffId: 'staff-9' }).session, ...many },
-	employed: { ...practiceSession(['doula']).session, ...many },
-	contractor: { ...practiceSession(['doula']).session, ...many, isContractor: true },
-	solo: { ...practiceSession(['owner', 'admin', 'doula']).session, hasOtherDoulas: false, hasMultipleDoulas: false }
-};
-type Reader = keyof typeof readers;
 
 const doulasReadBy = (reader: Reader) => {
 	if (reader === 'solo') return data.doulas.slice(0, 1);
@@ -62,11 +53,7 @@ async function setup(reader: Reader, query = '', read: Partial<SchedulePageData>
 	return testPage.getByRole('combobox', { name: 'Doula', exact: true });
 }
 
-const optionsOf = (select: ReturnType<typeof testPage.getByRole>) =>
-	[...(select.element() as HTMLSelectElement).options].map((option) => option.label);
-const saidBy = (select: ReturnType<typeof testPage.getByRole>) =>
-	(select.element() as HTMLSelectElement).selectedOptions[0]?.label ?? '';
-
+// jscpd:ignore-start -- the same questions of three lists, each with its own answers, so a change to one list cannot edit what another promises
 describe('the Doula select on the Schedule (#4120)', () => {
 	it.each<[Reader, string[]]>([
 		['ownerDoula', ['Any Doula', 'You', 'Bo Ng']],
@@ -161,3 +148,4 @@ describe('the Doula select on the Schedule (#4120)', () => {
 		expect(saidBy(select)).toBe(said);
 	});
 });
+// jscpd:ignore-end

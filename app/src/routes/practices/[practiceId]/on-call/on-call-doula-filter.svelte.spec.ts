@@ -5,7 +5,8 @@ import { SvelteURL } from 'svelte/reactivity';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './OnCallScreen.svelte';
-import { practiceSession, toPageState } from '../../../routeFixture.js';
+import { optionsOf, readers, saidBy, type Reader } from '../doulaFilterReaders.js';
+import { toPageState } from '../../../routeFixture.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 import { goto } from '$app/navigation';
@@ -26,16 +27,6 @@ const names = roster.doulas.map((doula) => doula.name);
 const own = defined(roster.doulas.find((doula) => doula.staffId === 'staff-1')).name;
 const second = defined(roster.doulas.find((doula) => doula.staffId === 'staff-2')).name;
 
-const many = { hasOtherDoulas: true, hasMultipleDoulas: true };
-const readers = {
-	ownerDoula: { ...practiceSession(['owner', 'doula']).session, ...many },
-	admin: { ...practiceSession(['admin'], { staffId: 'staff-99' }).session, ...many },
-	employed: { ...practiceSession(['doula']).session, ...many },
-	contractor: { ...practiceSession(['doula']).session, ...many, isContractor: true },
-	solo: { ...practiceSession(['owner', 'admin', 'doula']).session, hasOtherDoulas: false, hasMultipleDoulas: false }
-};
-type Reader = keyof typeof readers;
-
 beforeEach(async () => {
 	await testPage.viewport(1440, 900);
 	vi.mocked(goto).mockReset();
@@ -52,11 +43,7 @@ async function setup(reader: Reader, query = '', read: 'landed' | 'pending' | 'f
 	return testPage.getByRole('combobox', { name: 'Doula', exact: true });
 }
 
-const optionsOf = (select: ReturnType<typeof testPage.getByRole>) =>
-	[...(select.element() as HTMLSelectElement).options].map((option) => option.label);
-const saidBy = (select: ReturnType<typeof testPage.getByRole>) =>
-	(select.element() as HTMLSelectElement).selectedOptions[0]?.label ?? '';
-
+// jscpd:ignore-start -- the same questions of three lists, each with its own answers, so a change to one list cannot edit what another promises
 describe('the Doula select on On call (#4120)', () => {
 	it.each<[Reader, string[]]>([
 		['ownerDoula', ['Any Doula', 'You', ...names.filter((name) => name !== own)]],
@@ -133,6 +120,13 @@ describe('the Doula select on On call (#4120)', () => {
 		expect(saidBy(select)).toBe(said);
 	});
 
+	it.each(['?mine=true', '?doula=staff-1'])('says "You" at "%s" for an Owner who is a Doula before the roster lands', async (query) => {
+		const select = await setup('ownerDoula', query, 'pending');
+
+		await expect.element(select).toBeDisabled();
+		expect(saidBy(select)).toBe('You');
+	});
+
 	it.each(['pending', 'failed'] as const)('stays usable for an employed Doula while the read is %s', async (read) => {
 		const select = await setup('employed', '?mine=true', read);
 
@@ -140,3 +134,4 @@ describe('the Doula select on On call (#4120)', () => {
 		expect(saidBy(select)).toBe('You');
 	});
 });
+// jscpd:ignore-end

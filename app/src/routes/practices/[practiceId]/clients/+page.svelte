@@ -23,7 +23,7 @@
 	import { typedIn } from '#lib/typedIn.js';
 	import { clientsDownloadedWords, requestClientsExport } from '#lib/clientExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
-	import { ANY_DOULA, hasSecondFactor, isOwnerOrAdmin, YOU } from '#lib/roles.js';
+	import { hasSecondFactor, isOwnerOrAdmin } from '#lib/roles.js';
 	import type { PracticeSession } from '../+layout.js';
 	import { RefusalError } from '#lib/formErrors.js';
 	import { holdClientsName } from '#lib/clientsReturn.js';
@@ -54,6 +54,7 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ClientCard from '#lib/components/molecules/ClientCard.svelte';
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
+	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import SecondFactorNeeded from '#lib/components/molecules/SecondFactorNeeded.svelte';
@@ -114,7 +115,6 @@
 	let doulas = $state.raw<LabeledValue[]>(heldGates.doulas ?? []);
 	let everyDoula = $state.raw<LabeledValue[]>(heldGates.everyDoula ?? []);
 	let isRosterLanded = $state(heldGates.doulas !== undefined);
-	const canChooseDoula = $derived(data?.canChooseDoula ?? false);
 	$effect(() => {
 		const gate = Promise.all([data?.doulas ?? Promise.resolve([]), data?.everyDoula ?? data?.doulas ?? Promise.resolve([])]);
 		let isCurrent = true;
@@ -174,9 +174,6 @@
 	// "No work yet" holds no Engagement to owe on, hold or be due, and "Past" holds none still open.
 	const isInCare = $derived(!isShowingPast && !isShowingNoWork);
 	const isYouOffered = $derived(canNarrowToMine && (hasMine || isShowingMine) && (!isShowingNoWork || isShowingMine));
-	const isDoulaFilterDrawn = $derived(
-		(canChooseDoula && ((data?.hasDoulaChoice ?? true) || appliedDoula !== '') && (isInCare || appliedDoula !== '')) || isYouOffered
-	);
 	// A Client's name is in no address (#1829): it rides in the history entry's state.
 	let appliedName = $derived((page.state.clientsName ?? '').trim());
 	let appliedDue = $derived(isContractor ? ANY_DUE : clientsDueFrom(page.url.searchParams));
@@ -410,11 +407,6 @@
 
 	const session = $derived((page.data as { session?: PracticeSession }).session);
 	const ownId = $derived(session?.staffId ?? '');
-	const doulaValue = $derived(isShowingMine ? ownId : appliedDoula);
-	function chooseDoula(doula: string) {
-		const isOwn = canNarrowToMine && doula !== '' && doula === ownId;
-		return applyDrawn(isOwn ? '' : doula, { replace: false }, isOwn);
-	}
 
 	// A pill is a link, so it works with no script; with one it keeps the typed name.
 	function pickPill(event: MouseEvent, href: string) {
@@ -450,14 +442,11 @@
 		].filter((item) => item.isDrawn)
 	);
 
-	const isDoulaPending = $derived(!isRosterLanded && appliedDoula !== '');
-	const doulaOptions = $derived.by(() => {
-		if (isDoulaPending) return [{ value: appliedDoula, label: '' }];
-		const named = doulas.some((doula) => doula.value === appliedDoula) ? undefined : everyDoula.find((doula) => doula.value === appliedDoula);
-		const own = isYouOffered ? [{ value: ownId, label: YOU }] : [];
-		const others = isYouOffered ? doulas.filter((doula) => doula.value !== ownId) : doulas;
-		return [{ value: '', label: ANY_DOULA }, ...own, ...others, ...(named ? [named] : [])];
-	});
+	// The Doulas who hold a Client, then the one the address names where that Doula holds none.
+	const doulaChoices = $derived([
+		...doulas,
+		...everyDoula.filter(({ value }) => value === appliedDoula && doulas.every((doula) => doula.value !== value))
+	]);
 	const thisMonth = $derived(dayIn(new Date(), practiceTimeZone()).slice(0, 7));
 	const dueOptions = $derived.by(() => {
 		const months = dueMonthOptions(`${thisMonth}-01`).map((option) => ({ ...option, label: `Due ${option.label}` }));
@@ -727,8 +716,16 @@
 	{#each switches as item (item.label)}
 		<Link href={item.href} label={item.label} variant="box" pressed={item.isOn} onClick={(event) => pickPill(event, item.href)} />
 	{/each}
-	{#if isDoulaFilterDrawn}
-		<Select pill ariaLabel="Doula" name="doula" options={doulaOptions} value={doulaValue} disabled={canChooseDoula && !isRosterLanded} onChange={chooseDoula} />
+	{#if session}
+		<DoulaFilter
+			{session}
+			doulas={doulaChoices}
+			{isRosterLanded}
+			narrowing={{ isMine: isShowingMine, doula: appliedDoula }}
+			canPickMatch={isInCare}
+			{isYouOffered}
+			onChoose={({ isMine, doula }) => void applyDrawn(doula, { replace: false }, isMine)}
+		/>
 	{/if}
 	{#if isInCare || isDueApplied(appliedDue)}
 		<Select pill ariaLabel="Due" name="due" options={dueOptions} value={draftDue} onChange={chooseDue} />

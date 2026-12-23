@@ -11,7 +11,8 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { loadEvent } from '#testing/loadEvent.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { apiFetch, apiFetchWithSession } from '#testing/apiMock.js';
-import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
+import { optionsOf, readers, saidBy, type Reader } from '../doulaFilterReaders.js';
+import { toApiResponder, toPageState } from '../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 
 // jscpd:ignore-start -- the route spec header every route spec repeats over its own fixture
@@ -30,16 +31,6 @@ vi.mock('$app/navigation', async () => ({
 // jscpd:ignore-end
 
 const clientsPath = `/practices/${fixture.params['practiceId']}/clients`;
-
-const many = { hasOtherDoulas: true, hasMultipleDoulas: true };
-const readers = {
-	ownerDoula: { ...practiceSession(['owner', 'doula']).session, ...many },
-	admin: { ...practiceSession(['admin'], { staffId: 'staff-9' }).session, ...many },
-	employed: { ...practiceSession(['doula']).session, ...many },
-	contractor: { ...practiceSession(['doula']).session, ...many, isContractor: true },
-	solo: { ...practiceSession(['owner', 'admin', 'doula']).session, hasOtherDoulas: false, hasMultipleDoulas: false }
-};
-type Reader = keyof typeof readers;
 
 const member = (staffId: string, name: string) => ({ staffId, name, roles: ['doula'], employmentType: 'employee' });
 const agency = [member('staff-1', 'Renata Alvarez'), member('staff-2', 'Priya Raman'), member('staff-3', 'Joss Adeyemi')];
@@ -83,13 +74,9 @@ async function setup(reader: Reader, query = '', answers: Answers = {}) {
 	return testPage.getByRole('combobox', { name: 'Doula', exact: true });
 }
 
-const optionsOf = (select: ReturnType<typeof testPage.getByRole>) =>
-	[...(select.element() as HTMLSelectElement).options].map((option) => option.label);
-const saidBy = (select: ReturnType<typeof testPage.getByRole>) =>
-	(select.element() as HTMLSelectElement).selectedOptions[0]?.label ?? '';
-
 const noClients = { mine: 0, doulas: { 'staff-2': 4 } };
 
+// jscpd:ignore-start -- the same questions of three lists, each with its own answers, so a change to one list cannot edit what another promises
 describe('the Doula select on Clients (#4120)', () => {
 	it.each<[string, Reader, string, Answers, string[]]>([
 		['Doulas with a Client', 'ownerDoula', '', {}, ['Any Doula', 'You', 'Priya Raman']],
@@ -185,6 +172,21 @@ describe('the Doula select on Clients (#4120)', () => {
 		await vi.waitFor(() => expect(saidBy(select)).toBe(said));
 	});
 
+	it('says "You", not the reader\'s own name, to the only Doula of a Practice', async () => {
+		const select = await setup('solo', '?doula=staff-1');
+
+		await expect.element(select).toBeEnabled();
+		await vi.waitFor(() => expect(optionsOf(select)).toEqual(['Any Doula', 'You']));
+		expect(saidBy(select)).toBe('You');
+	});
+
+	it('says "You" for the reader\'s own id before the roster lands', async () => {
+		const select = await setup('ownerDoula', '?doula=staff-1', { roster: 'pending' });
+
+		await expect.element(select).toBeDisabled();
+		await vi.waitFor(() => expect(saidBy(select)).toBe('You'));
+	});
+
 	describe.each(['refused', 'offline'] as const)('with the roster read %s', (roster) => {
 		it.each<[Reader, string, string[], string]>([
 			['ownerDoula', '', ['Any Doula', 'You'], 'Any Doula'],
@@ -202,3 +204,4 @@ describe('the Doula select on Clients (#4120)', () => {
 		});
 	});
 });
+// jscpd:ignore-end

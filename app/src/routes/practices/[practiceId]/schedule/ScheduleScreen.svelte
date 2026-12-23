@@ -27,7 +27,7 @@
 	import { shortDay } from '#lib/onCallBar.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { firstWord, soleOf } from '#lib/nonEmpty.js';
-	import { canNarrowToMine, doulaFilterOptions, hasDoulaChoice, isDoula, isDoulaFilterOffered, isOwnerOrAdmin } from '#lib/roles.js';
+	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay, weekDays, weekOf, whenWords } from '#lib/scheduleMonth.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
@@ -53,6 +53,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import DateStepper from '#lib/components/molecules/DateStepper.svelte';
+	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
 	import EmptyState, { type EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
 	import JoinedChoices from '#lib/components/molecules/JoinedChoices.svelte';
@@ -109,7 +110,6 @@
 			isDoulaPickerOffered ? undefined : { staffId: session.staffId }
 		)
 	);
-	const isDoulaFilterDrawn = $derived(isDoulaFilterOffered(session, isDoulaPickerOffered, view.doula !== ''));
 
 	const requestStaffId = $derived((view.isMine ? session.staffId : view.doula) || undefined);
 	const requests = new VisitRequestList(
@@ -205,12 +205,6 @@
 	}
 
 	const doulas = $derived(data?.doulas ?? []);
-	const doulaOptions = $derived(doulaFilterOptions(session, doulas, isDoulaPickerOffered));
-	const doulaValue = $derived(view.isMine ? (session.staffId ?? '') : view.doula);
-	function onDoulaChange(chosen: string) {
-		const isOwn = canMine && chosen !== '' && chosen === session.staffId;
-		void go({ ...view, isMine: isOwn, doula: isOwn ? '' : chosen });
-	}
 	const readRange = $derived(data?.filters.range);
 	const isRangeRead = $derived(readRange === shownRange);
 
@@ -503,17 +497,13 @@
 				/>
 			{/each}
 		</JoinedChoices>
-		{#if isDoulaFilterDrawn}
-			<Select
-				pill
-				ariaLabel="Doula"
-				name="doula"
-				options={doulaOptions}
-				value={doulaValue}
-				disabled={isDoulaPickerOffered && (!data || data.isRosterUnavailable)}
-				onChange={onDoulaChange}
-			/>
-		{/if}
+		<DoulaFilter
+			{session}
+			{doulas}
+			isRosterLanded={data !== undefined && !data.isRosterUnavailable}
+			narrowing={view}
+			onChoose={(chosen) => void go({ ...view, ...chosen })}
+		/>
 		{#if isTypeDrawn}
 			<Select
 				pill

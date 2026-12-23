@@ -148,7 +148,6 @@ async function setup(
 			hasAnyClient: Promise.resolve(hasAnyClient),
 			doulas: roster ?? Promise.resolve(doulas),
 			everyDoula: roster ?? Promise.resolve(everyDoula),
-			canChooseDoula,
 			opensOnMine,
 			session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 		}
@@ -540,7 +539,6 @@ describe('the Name field', () => {
 					hasAnyClient: Promise.resolve(true),
 					doulas: Promise.resolve([]),
 					everyDoula: Promise.resolve([]),
-					canChooseDoula: false,
 					opensOnMine: false,
 					session: { practiceId, staffId: 'staff-1', practiceName: 'Riverside Doula Collective', roles: [], isContractor: false, timezone: 'America/New_York', onCallChangesAt: '08:00' }
 				}

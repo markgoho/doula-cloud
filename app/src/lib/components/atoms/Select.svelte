@@ -61,8 +61,6 @@
 		/*
 		 * A filter's select, drawn as the chips beside it: a quiet tint and a
 		 * round end, as wide as its own text. A form field keeps the box.
-		 * The Clients list's and the Schedule's Doula filters are its two
-		 * consumers.
 		 */
 		pill?: boolean;
 	}
