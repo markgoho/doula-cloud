@@ -3,7 +3,8 @@
 // previously stored response for a key already seen in the caller's own
 // scope, or run the handler and persist its result when a key is present.
 // A key is bound to the request that first carried it (requestHash), and
-// the same key on any other request is refused (#4179).
+// the same key on any other request is refused (#4179). Requests sent
+// together under one key run one at a time (claim, #4198).
 //
 // A caller is one of two populations, and each has its own decorator:
 // Wrap for a Staff member, mounted inside staffauth.Middleware, and
@@ -33,7 +34,10 @@ import (
 
 const headerName = "Idempotency-Key"
 
-const msgKeyReused = "That did not go through. Reload the page and try again."
+const (
+	msgKeyReused = "That did not go through. Reload the page and try again."
+	msgInFlight  = "That is still being saved. Wait a moment, then try again."
+)
 
 // maxKeyLength bounds the caller-chosen key so an unbounded header value
 // can't be used to bloat the table. A key over this length is treated the
@@ -137,6 +141,18 @@ func serve(w http.ResponseWriter, r *http.Request, next http.Handler, tx *sql.Tx
 		}
 	}()
 
+	err := claim(r.Context(), tx, key, sc)
+	if errors.Is(err, errInFlight) {
+		w.Header().Set("Retry-After", inFlightRetryAfter)
+		apierr.Write(w, http.StatusConflict, apierr.CodeIdempotencyKeyInFlight, msgInFlight, nil)
+		return
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+
 	found, storedHash, status, body, err := lookup(r.Context(), tx, key, sc)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -207,9 +223,9 @@ func lookup(ctx context.Context, tx *sql.Tx, key string, sc scope) (found bool, 
 }
 
 // save persists status and body against key, in the caller's scope. On
-// conflict with an existing row still within ttl, the insert no-ops -- a
-// concurrent retry racing this same insert loses harmlessly, whichever
-// write lands first is what future replays return. On conflict with a row
+// conflict with an existing row still within ttl, the insert no-ops: claim
+// leaves no second request to write one, so this is a backstop, and the
+// first answer stays the one replayed. On conflict with a row
 // past ttl (lookup already treats it as not-found, so the handler just
 // re-ran), the row is refreshed in place instead of staying stale
 // forever, since ON CONFLICT DO NOTHING would otherwise silently drop

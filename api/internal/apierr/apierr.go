@@ -203,6 +203,10 @@ const (
 	// CodeIdempotencyKeyReused is #4179's 409 on a request whose
 	// Idempotency-Key already belongs to a different request. Nothing ran.
 	CodeIdempotencyKeyReused Code = "IDEMPOTENCY_KEY_REUSED"
+	// CodeIdempotencyKeyInFlight is #4198's 409 on a duplicate of a request
+	// that is still running. It carries Retry-After, and the caller sends
+	// the same key again.
+	CodeIdempotencyKeyInFlight Code = "IDEMPOTENCY_KEY_IN_FLIGHT"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

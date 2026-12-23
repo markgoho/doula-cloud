@@ -26,6 +26,7 @@ function answer(status: number, body: unknown = {}): Response {
 	return {
 		ok: status < 400,
 		status,
+		headers: new Headers(),
 		json: () => Promise.resolve(body),
 		text: () => Promise.resolve(JSON.stringify(body))
 	} as Response;

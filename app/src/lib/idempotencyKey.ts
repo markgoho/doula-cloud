@@ -17,7 +17,8 @@
  * against the key, or refused the request for a reason the next press will
  * meet again -- and the next submit then gets a new key. A dropped
  * connection (`fetch` threw) or a 5xx leaves the key in place, so "Try
- * again" sends the same one.
+ * again" sends the same one. So does a `409` with `Retry-After`: the first
+ * attempt is still running, and a new key would do the act twice (#4198).
  *
  * ## A key the caller made
  *
@@ -35,6 +36,14 @@ export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
  */
 export function newIdempotencyKey(): string {
 	return crypto.randomUUID();
+}
+
+/**
+ * Whether a response ends its submit, so the next one gets a new key.
+ */
+export function isSettled(response: Response): boolean {
+	if (response.status === 409) return !response.headers.has('Retry-After');
+	return response.status < 500;
 }
 
 /**
@@ -73,7 +82,7 @@ export function keyRequest(path: string, init: RequestInit): KeyedRequest {
 	return {
 		init: { ...init, headers },
 		settle: (response) => {
-			if (response.status < 500) pending.delete(submit);
+			if (isSettled(response)) pending.delete(submit);
 		}
 	};
 }

@@ -34,6 +34,24 @@ func TestIsForeignKeyViolation(t *testing.T) {
 	}
 }
 
+func TestIsLockTimeout(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"a wrapped lock timeout", fmt.Errorf("wait: %w", &pgconn.PgError{Code: "55P03"}), true},
+		{"a statement timeout", &pgconn.PgError{Code: "57014"}, false},
+		{"a non-Postgres error", errors.New("connection refused"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := pgerr.IsLockTimeout(tc.err); got != tc.want {
+				t.Errorf("IsLockTimeout(%v) = %v, want %v", tc.err, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestIsUniqueViolation(t *testing.T) {
 	for _, tc := range []struct {
 		name string
