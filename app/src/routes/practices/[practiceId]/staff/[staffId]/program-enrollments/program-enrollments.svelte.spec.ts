@@ -51,7 +51,7 @@ describe('Program enrollments', () => {
 		await setup(empty);
 
 		await expect.element(testPage.getByText('No enrollment recorded yet.')).toBeVisible();
-		await expect.element(testPage.getByText(/Due again/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText('Due again')).not.toBeInTheDocument();
 	});
 
 	it('saves an enrollment and shows it recorded', async () => {
@@ -116,20 +116,38 @@ describe('Program enrollments', () => {
 		await expect.element(testPage.getByLabelText('ID with this program')).toHaveValue('');
 	});
 
-	it('shows when the Certification Statement is due again, and saves a new date', async () => {
+	it('shows every Certification Statement and when the next is due, and adds one', async () => {
 		await setup();
 		apiFetchWithSession.mockResolvedValueOnce(
-			jsonResponse({ ...record, certification: { signedOn: '2027-02-01', dueOn: '2028-02-01' } })
+			jsonResponse({ ...record, certification: { signedOn: '2027-02-01', dueOn: '2028-02-01', dates: ['2027-02-01', ...record.certification.dates] } })
 		);
 
-		await expect.element(testPage.getByText('Due again Jan 15, 2028.')).toBeVisible();
+		await expect.element(testPage.getByText('Jan 15, 2028', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Jan 20, 2026', { exact: true })).toBeVisible();
 		await testPage.getByLabelText('Date signed').fill('2027-02-01');
-		await testPage.getByRole('button', { name: 'Save date' }).click();
+		await testPage.getByRole('button', { name: 'Add date' }).click();
 
 		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
 		expect(sentPath).toBe(`${path}/certification-statement`);
 		expect(sentJson(init)).toEqual({ signedOn: '2027-02-01' });
-		await expect.element(testPage.getByText('Due again Feb 1, 2028.')).toBeVisible();
+		await expect.element(testPage.getByText('Feb 1, 2028', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Jan 20, 2026', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Date added.')).toBeVisible();
+		await expect.element(testPage.getByLabelText('Date signed')).toHaveValue('');
+	});
+
+	it('removes a Certification Statement date', async () => {
+		await setup();
+		apiFetchWithSession.mockResolvedValueOnce(
+			jsonResponse({ ...record, certification: { ...record.certification, dates: ['2027-01-15'] } })
+		);
+
+		await testPage.getByRole('button', { name: 'Remove' }).last().click();
+
+		const [sentPath, init] = defined(apiFetchWithSession.mock.calls[1]);
+		expect(`${init?.method} ${sentPath}`).toBe(`DELETE ${path}/certification-statement/2026-01-20`);
+		await expect.element(testPage.getByText('Date removed.')).toBeVisible();
+		await expect.element(testPage.getByText('Jan 20, 2026', { exact: true })).not.toBeInTheDocument();
 	});
 
 	it('shows a refused date', async () => {
@@ -138,7 +156,7 @@ describe('Program enrollments', () => {
 			jsonResponse({ code: 'INVALID_ARGUMENT', message: 'The date could not be saved', details: { signedOn: 'Enter a date that has already passed' } }, 400)
 		);
 
-		await testPage.getByRole('button', { name: 'Save date' }).click();
+		await testPage.getByRole('button', { name: 'Add date' }).click();
 
 		await expect.element(testPage.getByText('Enter a date that has already passed').first()).toBeVisible();
 	});

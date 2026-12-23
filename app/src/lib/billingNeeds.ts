@@ -52,11 +52,12 @@ function when(date: BillingDate): string {
 }
 
 export function dateLine(date: BillingDate): string {
-	const what =
-		date.kind === 'certification_statement'
-			? 'Certification Statement renewal'
-			: `${date.payerName} revalidation`;
-	return `${date.doulaName}: ${what} ${when(date)}`;
+	const what = date.kind === 'revalidation' ? `${date.payerName} revalidation` : 'Certification Statement renewal';
+	return `${what} ${when(date)}`;
+}
+
+export function dateName(date: BillingDate): string {
+	return date.kind === 'group_certification_statement' ? 'Your group' : date.doulaName;
 }
 
 export function checkLine(check: BillingNeeds['checks'][number]): string {

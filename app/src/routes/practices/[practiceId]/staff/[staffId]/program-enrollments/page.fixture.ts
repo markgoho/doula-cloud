@@ -3,7 +3,7 @@
  *
  * The base is a doula on her own page with the longest names a program, a
  * provider ID and a person hold: two enrollments recorded, the Certification
- * Statement signed, and the form open on the first program. The screen draws
+ * Statement signed twice, and the form open on the first program. The screen draws
  * one other tree: an Owner on a doula's page with nothing recorded and no
  * date signed, which is every empty state at once.
  */
@@ -41,7 +41,7 @@ export const record: EnrollmentRecord = {
 			groupNpi: ''
 		}
 	],
-	certification: { signedOn: '2027-01-15', dueOn: '2028-01-15' },
+	certification: { signedOn: '2027-01-15', dueOn: '2028-01-15', dates: ['2027-01-15', '2026-01-20'] },
 	biller: { billsAs: 'group', npi: '1234567893', name: '' },
 	npi: '1245319599',
 	certificationRequired: true
@@ -56,7 +56,7 @@ const tasks: EnrollmentTask[] = [{ ...task, assignedTo: { staffId: 'staff-1', na
 export const empty: EnrollmentRecord = {
 	...record,
 	enrollments: [],
-	certification: { signedOn: '', dueOn: '' }
+	certification: { signedOn: '', dueOn: '', dates: [] }
 };
 
 export const individual: EnrollmentRecord = {

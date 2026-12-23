@@ -67,7 +67,7 @@ func CheckStatusHandler(client clearinghouse.Client) apierr.Endpoint[View] {
 			refuse(w, msgStatusNotEnrolled+payer.Name+" yet")
 			return
 		}
-		if !statementHolds(ctx, w, c, view) {
+		if !statementHolds(ctx, w, c, view, false) {
 			return
 		}
 		req, err := buildStatusRequest(ctx, c.Tx, c.PracticeID, view, payer)

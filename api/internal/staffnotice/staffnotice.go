@@ -301,15 +301,15 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			subject, text = visitRequestedSubject, visitRequestedText(link)
 			// jscpd:ignore-end
 		case KindBillingDateDue:
-			doulaID, err := billingDateDoula(ctx, tx, p.subjectID)
+			path, err := billingDatePath(ctx, tx, p.subjectID)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return "", "", "", err
 			}
-			if doulaID == "" {
+			if path == "" {
 				return "", "", "", outbox.ErrAlreadyDone
 			}
-			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/staff/" + doulaID + "/program-enrollments"
+			link := mailer.AppBaseURL + "/practices/" + p.practiceID + path
 			subject, text = billingDateDueSubject, billingDateDueText(link)
 		default:
 			// coverage:ignore reason: staff_notice_kind admits no value without a case here
@@ -497,22 +497,22 @@ func enrollmentTaskStillHers(ctx context.Context, tx *sql.Tx, taskID, staffID st
 	return open, nil
 }
 
-// billingDateDoula reports whose date subjectID is, or no one once the date
-// is gone: the Membership's own Certification Statement date, or the
-// Membership a not-ended Program enrollment with a revalidation date is on.
-// Read through 00033's practice_memberships and 00239's program_enrollments
-// notification-worker policies.
-func billingDateDoula(ctx context.Context, tx *sql.Tx, subjectID string) (string, error) {
-	var staffID string
+// billingDatePath is the page under the Practice where the date subjectID
+// names is kept, empty once the date is gone: a doula's Program enrollments for
+// a Membership's Certification Statement or a not-ended Program enrollment's
+// revalidation, and Claims in Settings for the group's own statement, whose
+// subject is the Practice. Read through the notification-worker policies.
+func billingDatePath(ctx context.Context, tx *sql.Tx, subjectID string) (string, error) {
+	var path string
 	err := tx.QueryRowContext(ctx,
-		`SELECT staff_id::text FROM practice_memberships
-		  WHERE id = $1 AND certification_statement_signed_on IS NOT NULL
+		`SELECT COALESCE('/staff/' || staff_id || '/program-enrollments', '/settings/billing-setup')
+		   FROM certification_statements_due WHERE subject_id = $1
 		 UNION ALL
-		 SELECT pm.staff_id::text FROM program_enrollments pe
+		 SELECT '/staff/' || pm.staff_id || '/program-enrollments' FROM program_enrollments pe
 		   JOIN practice_memberships pm ON pm.id = pe.membership_id
 		  WHERE pe.id = $1 AND pe.revalidation_due IS NOT NULL AND pe.status <> 'ended'
 		 LIMIT 1`, subjectID,
-	).Scan(&staffID)
+	).Scan(&path)
 	if err == sql.ErrNoRows {
 		return "", nil
 	}
@@ -520,7 +520,7 @@ func billingDateDoula(ctx context.Context, tx *sql.Tx, subjectID string) (string
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return "", fmt.Errorf("staffnotice: read billing date: %w", err)
 	}
-	return staffID, nil
+	return path, nil
 }
 
 // inZone is t in the Practice's own zone (ADR-0036).

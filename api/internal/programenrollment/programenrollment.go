@@ -64,6 +64,10 @@ const (
 	ReasonBillsAsAnother       = "bills_as_another_doula"
 	ReasonNoCertification      = "no_certification_statement"
 	ReasonCertificationExpired = "certification_statement_expired"
+	ReasonCertificationGap     = "certification_statement_gap"
+	ReasonGroupNoCertification = "group_no_certification_statement"
+	ReasonGroupExpired         = "group_certification_statement_expired"
+	ReasonGroupGap             = "group_certification_statement_gap"
 )
 
 // Reason is one thing standing between a doula and being billed, in words
@@ -92,11 +96,14 @@ type Enrollment struct {
 	GroupNPI        string `json:"groupNpi"`
 }
 
-// Certification is a doula's New York Certification Statement. DueOn is
-// derived: one year after SignedOn. Both are empty before one is recorded.
+// Certification is the New York Certification Statements of a doula or of the
+// Practice's group. SignedOn is the newest, and DueOn is derived: one year
+// after it. Both are empty before one is recorded. Dates is every one on file,
+// newest first.
 type Certification struct {
-	SignedOn string `json:"signedOn"`
-	DueOn    string `json:"dueOn"`
+	SignedOn string   `json:"signedOn"`
+	DueOn    string   `json:"dueOn"`
+	Dates    []string `json:"dates"`
 }
 
 // Program is a program or plan a doula can enroll with.
@@ -145,59 +152,6 @@ func individualOwnServicesOnly(p payerrates.Payer) bool {
 	return p.BillingProvider != nil && p.BillingProvider.IndividualOwnServicesOnly
 }
 
-// DueOn is the last day a Certification Statement signed on signedOn is
-// current: one year on, and February 28 for one signed on February 29, as the
-// reminders and the Overview work it out in SQL.
-func DueOn(signedOn string) string {
-	t, err := time.Parse(dateLayout, signedOn)
-	if err != nil {
-		return ""
-	}
-	due := t.AddDate(1, 0, 0)
-	if due.Day() != t.Day() {
-		due = due.AddDate(0, 0, -1)
-	}
-	return due.Format(dateLayout)
-}
-
-// statementReason is what a missing or lapsed Certification Statement stops
-// on the day a transaction is sent.
-func statementReason(p payerrates.Payer, signedOn, sentOn string) (Reason, bool) {
-	if p.CertificationStatement == nil {
-		return Reason{}, false
-	}
-	switch due := DueOn(signedOn); {
-	case signedOn == "":
-		return Reason{Code: ReasonNoCertification,
-			Text: "No Certification Statement on file. Enter the date signed in Program enrollments"}, true
-	case due < sentOn:
-		return Reason{Code: ReasonCertificationExpired, Text: "Certification Statement expired " + friendly(due) +
-			". Sign a new one and enter its date in Program enrollments"}, true
-	}
-	return Reason{}, false
-}
-
-// StatementStops answers for a transaction about care already billed (a
-// resend, a withdrawal, a status check) whether the doula's Certification
-// Statement stops it on the day it is sent. A doula who has left the Practice
-// has no date on file here and is not judged.
-func StatementStops(ctx context.Context, tx *sql.Tx, practiceID, staffID, payerID, sentOn string) (Reason, bool, error) {
-	p, _ := payerrates.Must().Payer(payerID)
-	var signedOn string
-	err := tx.QueryRowContext(ctx,
-		`SELECT COALESCE(to_char(certification_statement_signed_on, 'YYYY-MM-DD'), '')
-		   FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2`, practiceID, staffID).Scan(&signedOn)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Reason{}, false, nil
-	}
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return Reason{}, false, fmt.Errorf("programenrollment: read statement: %w", err)
-	}
-	r, stops := statementReason(p, signedOn, sentOn)
-	return r, stops, nil
-}
-
 func friendly(date string) string {
 	t, err := time.Parse(dateLayout, date)
 	if err != nil {
@@ -210,14 +164,15 @@ type facts struct {
 	// hasLeft is true where the doula has no Membership at this Practice now.
 	hasLeft    bool
 	enrollment *Enrollment
-	signedOn   string
+	doula      statementDates
+	group      statementDates
 	biller     Biller
 	doulaNPI   string
 }
 
-// evaluate is the whole rule. The enrollment is judged on the date of service
-// and the Certification Statement on the day the Claim is sent. Dates compare
-// as YYYY-MM-DD strings.
+// evaluate is the whole rule. The enrollment is judged on the date of service,
+// and the Certification Statements on that date and on the day the Claim is
+// sent. Dates compare as YYYY-MM-DD strings.
 func evaluate(p payerrates.Payer, in facts, on, sentOn string) Readiness {
 	var reasons []Reason
 	add := func(code, text string) { reasons = append(reasons, Reason{Code: code, Text: text}) }
@@ -237,9 +192,7 @@ func evaluate(p payerrates.Payer, in facts, on, sentOn string) Readiness {
 	if r, stops := billerReason(p, in); stops {
 		reasons = append(reasons, r)
 	}
-	if r, stops := statementReason(p, in.signedOn, sentOn); stops && !in.hasLeft {
-		reasons = append(reasons, r)
-	}
+	reasons = append(reasons, statementReasons(p, in, on, sentOn)...)
 	return Readiness{Ready: len(reasons) == 0, Reasons: nonNil(reasons)}
 }
 
@@ -275,12 +228,12 @@ var ErrUnknownProgram = errors.New("programenrollment: not a program or plan")
 // the Practice's zone): an active Program enrollment that has started and is
 // not past its revalidation date on the date of service, the NPIs a Claim
 // names, an affiliation with the group where the Practice bills New York as
-// one, and, for a payer that asks for a Certification Statement, one that is
-// current on sentOn. It reads the rates file, not the Practice's Payers: #3473 adds the Practice's
+// one, and, for a payer that asks for a Certification Statement, the doula's and
+// the group's current on sentOn and covering the date of service. It reads the rates file, not the Practice's Payers: #3473 adds the Practice's
 // own Payer enrollment to it.
 //
 // A doula who has left is judged by the enrollment kept when the Membership
-// ended, and not by a Certification Statement, as StatementStops does. npi is
+// ended, and not by a Certification Statement of their own, as StatementStops does. npi is
 // the one the Claim names, for a doula whose Staff row holds none any more.
 func Ready(ctx context.Context, tx *sql.Tx, practiceID, staffID, npi, payerID, on, sentOn string) (Readiness, error) {
 	f, err := payerrates.Load()
@@ -303,11 +256,11 @@ func Ready(ctx context.Context, tx *sql.Tx, practiceID, staffID, npi, payerID, o
 func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, staffID, npi, payerID, on string) (facts, error) {
 	in := facts{}
 	err := tx.QueryRowContext(ctx,
-		`SELECT pm.id IS NULL, COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''), COALESCE(s.npi, $3)
+		`SELECT pm.id IS NULL, COALESCE(s.npi, $3)
 		   FROM (SELECT $2::uuid AS id) doula
 		   LEFT JOIN staff s ON s.id = doula.id
 		   LEFT JOIN practice_memberships pm ON pm.staff_id = doula.id AND pm.practice_id = $1`,
-		practiceID, staffID, npi).Scan(&in.hasLeft, &in.signedOn, &in.doulaNPI)
+		practiceID, staffID, npi).Scan(&in.hasLeft, &in.doulaNPI)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return in, fmt.Errorf("programenrollment: read facts: %w", err)
@@ -319,6 +272,12 @@ func loadFacts(ctx context.Context, tx *sql.Tx, practiceID, staffID, npi, payerI
 	if in.doulaNPI != "" && in.doulaNPI == in.biller.NPI {
 		in.biller.BillsAs = BillsAsIndividual
 	}
+	file, err := loadStatements(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return in, err
+	}
+	in.doula, in.group = file.doula[staffID], file.group[in.biller.NPI]
 	all, err := loadEnrollments(ctx, tx, practiceID, staffID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

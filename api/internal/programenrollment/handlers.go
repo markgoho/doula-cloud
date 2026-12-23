@@ -29,7 +29,6 @@ const (
 	fieldEffectiveFrom   = "effectiveFrom"
 	fieldRevalidationDue = "revalidationDue"
 	fieldGroupNPI        = "groupNpi"
-	fieldSignedOn        = "signedOn"
 )
 
 const (
@@ -37,7 +36,6 @@ const (
 	msgNoMembership     = "Staff member not found"
 	msgUnknownProgram   = "Program not found"
 	msgSaveRefused      = "This enrollment could not be saved"
-	msgCertRefused      = "The date could not be saved"
 	msgStatusInvalid    = "Choose applied, active or ended"
 	msgProviderRequired = "Enter your ID with this program"
 	msgProviderTooLong  = "Enter an ID of 40 characters or fewer"
@@ -47,7 +45,6 @@ const (
 	msgGroupRequired    = "Enter the NPI of the group you are affiliated with"
 	msgGroupInvalid     = "Enter a ten-digit NPI that passes the NPI check"
 	msgGroupNotNeeded   = "This program does not ask for a group"
-	msgSignedInFuture   = "Enter a date that has already passed"
 )
 
 // Record is what one doula's Program enrollments read as: what she can
@@ -76,20 +73,10 @@ type PutRequest struct {
 	GroupNPI        string `json:"groupNpi"`
 }
 
-// CertificationRequest is the body of a Certification Statement save. An
-// empty date clears the one recorded.
-type CertificationRequest struct {
-	SignedOn string `json:"signedOn"`
-}
-
 type enrollmentDiff struct {
 	PayerID string   `json:"payerId"`
 	Status  Status   `json:"status"`
 	Changed []string `json:"changed"`
-}
-
-type certificationDiff struct {
-	SignedOn string `json:"signedOn"`
 }
 
 func fail(w http.ResponseWriter) {
@@ -110,7 +97,7 @@ func authorize(w http.ResponseWriter, c staffauth.Call) bool {
 type member struct {
 	membershipID string
 	name         string
-	signedOn     string
+	statements   statementDates
 	npi          string
 	biller       Biller
 }
@@ -118,10 +105,10 @@ type member struct {
 func findMember(ctx context.Context, tx *sql.Tx, practiceID, staffID string) (member, bool, error) {
 	var m member
 	err := tx.QueryRowContext(ctx,
-		`SELECT pm.id, s.name, COALESCE(to_char(pm.certification_statement_signed_on, 'YYYY-MM-DD'), ''), COALESCE(s.npi, '')
+		`SELECT pm.id, s.name, COALESCE(s.npi, '')
 		   FROM practice_memberships pm JOIN staff s ON s.id = pm.staff_id
 		  WHERE pm.practice_id = $1 AND pm.staff_id = $2`,
-		practiceID, staffID).Scan(&m.membershipID, &m.name, &m.signedOn, &m.npi)
+		practiceID, staffID).Scan(&m.membershipID, &m.name, &m.npi)
 	if errors.Is(err, sql.ErrNoRows) {
 		return m, false, nil
 	}
@@ -133,6 +120,12 @@ func findMember(ctx context.Context, tx *sql.Tx, practiceID, staffID string) (me
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return m, false, err
 	}
+	file, err := loadStatements(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return m, false, err
+	}
+	m.statements = file.doula[staffID]
 	return m, true, nil
 }
 
@@ -158,7 +151,7 @@ func record(ctx context.Context, tx *sql.Tx, f payerrates.File, practiceID, staf
 		NPI:           m.npi,
 		Programs:      programs,
 		Enrollments:   list,
-		Certification: Certification{SignedOn: m.signedOn, DueOn: DueOn(m.signedOn)},
+		Certification: m.statements.certification(),
 		CertificationRequired: slices.ContainsFunc(programs, func(p Program) bool {
 			payer, _ := f.Payer(p.PayerID)
 			return payer.CertificationStatement != nil
@@ -271,7 +264,7 @@ func changedFields(old *Enrollment, req PutRequest) []string {
 	return out
 }
 
-func recordAct(ctx context.Context, tx *sql.Tx, practiceID, actorID, subjectStaffID, action string, diff any) error {
+func recordAct(ctx context.Context, tx *sql.Tx, practiceID, actorID string, kind string, subjectID, action string, diff any) error {
 	body, err := json.Marshal(diff)
 	if err != nil {
 		// coverage:ignore reason: json.Marshal of a struct of strings cannot fail
@@ -279,8 +272,8 @@ func recordAct(ctx context.Context, tx *sql.Tx, practiceID, actorID, subjectStaf
 	}
 	if err := activity.Record(ctx, tx, activity.Entry{
 		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectMembership,
-		SubjectID:   subjectStaffID,
+		SubjectKind: kind,
+		SubjectID:   subjectID,
 		Action:      action,
 		Diff:        body,
 		Actor:       activity.StaffActor(actorID),
@@ -368,84 +361,8 @@ func save(ctx context.Context, c staffauth.Call, m member, payerID string, req P
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("programenrollment: save: %w", err)
 	}
-	return recordAct(ctx, c.Tx, c.PracticeID, c.StaffID, c.ID("staffId"), string(activity.ActionProgramEnrollmentRecorded),
+	return recordAct(ctx, c.Tx, c.PracticeID, c.StaffID, activity.SubjectMembership, c.ID("staffId"), string(activity.ActionProgramEnrollmentRecorded),
 		enrollmentDiff{PayerID: payerID, Status: req.Status, Changed: changed})
-}
-
-// PutCertificationHandler records the date a doula signed New York's
-// Certification Statement, replacing the one before; an empty date clears
-// it. The doula herself, an Owner or an Admin. Saving what is already
-// stored records nothing.
-func PutCertificationHandler() apierr.Endpoint[Record] {
-	return staffauth.HandlerOf(func(w apierr.Reply[Record], r *http.Request, c staffauth.Call) {
-		if !authorize(w, c) {
-			return
-		}
-		var req CertificationRequest
-		if !apierr.DecodeJSON(w, r, &req) {
-			return
-		}
-		ctx, staffID := r.Context(), c.ID("staffId")
-		req.SignedOn = strings.TrimSpace(req.SignedOn)
-		msg, err := certificationRefusal(ctx, c, req.SignedOn)
-		if err != nil {
-			fail(w)
-			return
-		}
-		if msg != "" {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgCertRefused, map[string]string{fieldSignedOn: msg})
-			return
-		}
-		m, ok, err := findMember(ctx, c.Tx, c.PracticeID, staffID)
-		if err == nil && ok && m.signedOn != req.SignedOn {
-			err = saveCertification(ctx, c, m, req.SignedOn)
-			m.signedOn = req.SignedOn
-		}
-		if err != nil {
-			// coverage:ignore reason: DB failure, not exercised by unit tests
-			fail(w)
-			return
-		}
-		if !ok {
-			apierr.WriteError(w, msgNoMembership, http.StatusNotFound)
-			return
-		}
-		rec, err := record(ctx, c.Tx, payerrates.Must(), c.PracticeID, staffID, m)
-		if err != nil {
-			// coverage:ignore reason: DB failure, not exercised by unit tests
-			fail(w)
-			return
-		}
-		w.JSON(http.StatusOK, rec)
-	}, staffauth.PathID("staff", "staffId"))
-}
-
-func certificationRefusal(ctx context.Context, c staffauth.Call, signedOn string) (string, error) {
-	if signedOn == "" {
-		return "", nil
-	}
-	if _, ok := parseDate(signedOn); !ok {
-		return msgDateInvalid, nil
-	}
-	now, err := today(ctx, c.Tx, c.PracticeID)
-	if err != nil {
-		return "", err
-	}
-	if signedOn > now {
-		return msgSignedInFuture, nil
-	}
-	return "", nil
-}
-
-func saveCertification(ctx context.Context, c staffauth.Call, m member, signedOn string) error {
-	if _, err := c.Tx.ExecContext(ctx,
-		`UPDATE practice_memberships SET certification_statement_signed_on = NULLIF($1, '')::date WHERE id = $2`,
-		signedOn, m.membershipID); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("programenrollment: save certification: %w", err)
-	}
-	return recordAct(ctx, c.Tx, c.PracticeID, c.StaffID, c.ID("staffId"), string(activity.ActionCertificationStatementRecorded),
-		certificationDiff{SignedOn: signedOn})
 }
 
 // Mount registers Program enrollment (#3468). The doula herself, an Owner or
@@ -456,7 +373,16 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 		"full-replace UPSERT of one doula's enrollment with one program; re-sending the same body writes and records nothing",
 		false, staffauth.AnyStaff, PutHandler())
 	ir.ExemptGated("PUT /api/practices/{practiceId}/staff/{staffId}/certification-statement",
-		"full-replace of one date; re-sending the same date writes and records nothing",
+		"adds one date to the statements on file; re-sending a date already there writes and records nothing",
 		false, staffauth.AnyStaff, PutCertificationHandler())
+	ir.ExemptGated("DELETE /api/practices/{practiceId}/staff/{staffId}/certification-statement/{signedOn}",
+		"removes one date from the statements on file; a date already gone writes and records nothing",
+		false, staffauth.AnyStaff, DeleteCertificationHandler())
+	ir.ExemptGated("PUT /api/practices/{practiceId}/billing-setup/certification-statement",
+		"adds one date to the group's statements on file; re-sending a date already there writes and records nothing",
+		false, staffauth.OwnerAndAdmin, PutGroupCertificationHandler())
+	ir.ExemptGated("DELETE /api/practices/{practiceId}/billing-setup/certification-statement/{signedOn}",
+		"removes one date from the group's statements on file; a date already gone writes and records nothing",
+		false, staffauth.OwnerAndAdmin, DeleteGroupCertificationHandler())
 	g.Get("/api/practices/{practiceId}/billing-setup/program-enrollments", staffauth.OwnerAndAdmin, GridHandler())
 }

@@ -179,7 +179,7 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 		return w.giveUp(ctx, tx, inner, p, engagementID, err)
 	}
 	req.DelayReasonCode = p.delay.code
-	refusal, err := statementRefusal(at, tx, p.practiceID, lines)
+	refusal, err := statementRefusal(at, tx, p.practiceID, lines, req.Resubmission == nil || !req.Resubmission.Void)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
@@ -247,7 +247,7 @@ var (
 	errNoRenderingNPI       = errors.New("claim: a line has no NPI for its Doula")
 	errNoRenderingName      = errors.New("claim: a line has no name for its Doula")
 	errNoLines              = errors.New("claim: a version has no lines")
-	errStatementLapsed      = errors.New("claim: a Doula's Certification Statement is not current")
+	errStatementLapsed      = errors.New("claim: a Certification Statement is not on file for this Claim")
 )
 
 // buildSubmission is the clearinghouse request for a frozen version: the

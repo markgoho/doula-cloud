@@ -46,7 +46,7 @@ func (r *Result) warn(text string) {
 // addDoulaReasons turns what programenrollment.Ready found into Problems. An
 // enrollment that ended after this care was sent is a warning: the send checked
 // it, and no end date is on file to compare with the date of service.
-func (r *Result) addDoulaReasons(l *Line, payer payerrates.Payer, reasons []programenrollment.Reason) {
+func (r *Result) addDoulaReasons(l *Line, payer payerrates.Payer, reasons []programenrollment.Reason, asksToPay bool) {
 	who := l.RenderingName
 	if l.RenderingHasLeft {
 		who += ", no longer on Staff"
@@ -56,7 +56,11 @@ func (r *Result) addDoulaReasons(l *Line, payer payerrates.Payer, reasons []prog
 	}
 	for _, reason := range reasons {
 		switch {
-		case reason.Code == programenrollment.ReasonNoDoulaNPI:
+		case reason.Code == programenrollment.ReasonNoDoulaNPI, reason.IsGap() && !asksToPay:
+		case reason.OfGroup():
+			if !slices.ContainsFunc(r.Problems, func(p Problem) bool { return p.Text == reason.Text }) {
+				r.add(reason.Code, reason.Text, "")
+			}
 		case reason.Code == programenrollment.ReasonEnded && l.wasFiled:
 			r.warn(l.RenderingName + ": Enrollment ended since this Claim was sent")
 		default:

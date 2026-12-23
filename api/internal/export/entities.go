@@ -152,10 +152,10 @@ func entities() []entity {
 			// last_practice_id (which Practice she last visited, not
 			// specific to this one) are deliberately not selected.
 			file:        "staff.csv",
-			description: "Every Staff member's Membership at this Practice: her roles, employment type, work state, the date she signed New York's Certification Statement, and the file of her picture when she has one.",
-			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at", "certification_statement_signed_on", "picture_file", "npi", "certification", "work_state_reported_at"},
+			description: "Every Staff member's Membership at this Practice: her roles, employment type, work state, and the file of her picture when she has one.",
+			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at", "picture_file", "npi", "certification", "work_state_reported_at"},
 			query: `SELECT s.id::text, s.first_name, s.last_name, s.email, array_to_string(pm.roles, ','), pm.employment_type::text,
-			               s.work_state, s.last_active_at::text, pm.created_at::text, pm.certification_statement_signed_on::text,
+			               s.work_state, s.last_active_at::text, pm.created_at::text,
 			               CASE WHEN s.picture_version IS NULL THEN '' ELSE '` + pictureDirectory + `' || s.id::text || '.jpg' END,
 			               s.npi, s.certification, s.work_state_reported_at::text
 			          FROM practice_memberships pm
@@ -186,6 +186,16 @@ func entities() []entity {
 			        SELECT id::text, staff_id::text, payer_id, '', status, effective_from::text, revalidation_due::text, group_npi, NULL, NULL, membership_ended_at::text
 			          FROM departed_program_enrollments WHERE practice_id = $1
 			         ORDER BY 2, 3, 11 DESC`,
+		},
+		{
+			file:        "certification_statement.csv",
+			description: "Every New York Certification Statement on file: the doula who signed it, or the NPI of the group it was signed for, and the date.",
+			header:      []string{colStaffID, "group_npi", "signed_on", "recorded_at"},
+			query: `SELECT pm.staff_id::text, cs.group_npi, cs.signed_on::text, cs.recorded_at::text
+			          FROM certification_statements cs
+			          LEFT JOIN practice_memberships pm ON pm.id = cs.membership_id
+			         WHERE cs.practice_id = $1
+			         ORDER BY pm.staff_id, cs.signed_on`,
 		},
 		{
 			file:        "staff_invitation.csv",

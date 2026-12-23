@@ -194,7 +194,8 @@ describe('needsFrom', () => {
 						{ kind: 'revalidation', staffId: 's9', doulaName: 'Lena', payerName: 'Aetna', dueOn: '2026-12-01', daysLeft: -15 },
 						{ kind: 'certification_statement', staffId: 's8', doulaName: 'Joss', payerName: 'Aetna', dueOn: '2027-01-01', daysLeft: 16 },
 						{ kind: 'revalidation', staffId: 's7', doulaName: 'Fern', payerName: 'Cigna', dueOn: '2026-12-16', daysLeft: 0 },
-						{ kind: 'revalidation', staffId: 's6', doulaName: 'Yolanda', payerName: 'Cigna', dueOn: '2026-12-17', daysLeft: 1 }
+						{ kind: 'revalidation', staffId: 's6', doulaName: 'Yolanda', payerName: 'Cigna', dueOn: '2026-12-17', daysLeft: 1 },
+						{ kind: 'group_certification_statement', staffId: '', doulaName: '', payerName: '', dueOn: '2027-01-20', daysLeft: 35 }
 					],
 					checks: [{ id: 'p1', engagementId: 'e1', clientName: 'Amara Okafor', payerName: 'New York Medicaid' }],
 					charges: [
@@ -204,14 +205,16 @@ describe('needsFrom', () => {
 				} as never
 			})
 		);
-		expect(needs).toHaveLength(10);
+		expect(needs).toHaveLength(11);
 		expect(needs.every((need) => need.kind === 'billing')).toBe(true);
-		expect(needs.map((need) => need.tone)).toEqual(['neutral', 'neutral', 'attention', 'attention', 'attention', 'attention', 'overdue', 'attention', 'attention', 'attention']);
+		expect(needs.map((need) => need.tone)).toEqual(['neutral', 'neutral', 'attention', 'attention', 'attention', 'attention', 'overdue', 'attention', 'attention', 'attention', 'attention']);
 		expect(needs[0]?.status).toBe('enrollment task, waiting on Dee');
 		expect(needs[3]).toMatchObject({ source: 'charge', name: 'T1032 per visit', status: 'No charge set, 3 draft Claims' });
 		expect(needs[4]).toMatchObject({ source: 'charge', name: 'T1033 HD per birth', status: 'No charge set, 1 draft Claim' });
 		expect(needs[5]).toMatchObject({ source: 'check', key: 'e1', name: 'Amara Okafor', status: 'Eligibility check, New York Medicaid' });
 		expect(needs[6]?.status).toContain('revalidation');
+		expect(needs[7]?.name).toBe('Joss');
+		expect(needs[10]).toMatchObject({ name: 'Your group', status: 'Certification Statement renewal is due 2027-01-20, in 35 days', staffId: undefined });
 	});
 
 	it('says what is missing from card payments', () => {

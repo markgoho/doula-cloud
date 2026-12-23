@@ -68,7 +68,7 @@ func SendHandler(elig *engagement.Eligibility) apierr.Endpoint[View] {
 			return
 		}
 		if view.FrequencyCode == FrequencyVoid {
-			if !statementHolds(ctx, w, c, view) {
+			if !statementHolds(ctx, w, c, view, false) {
 				return
 			}
 			sendWithdrawal(ctx, w, r, c, view)
@@ -118,7 +118,7 @@ func sendAgain(ctx context.Context, w apierr.Reply[View], r *http.Request, c sta
 			refuse(w, view.ClaimStatus.Reason)
 			return
 		}
-		if !statementHolds(ctx, w, c, view) || !visitsOver(ctx, w, c, view) {
+		if !statementHolds(ctx, w, c, view, view.FrequencyCode != FrequencyVoid) || !visitsOver(ctx, w, c, view) {
 			return
 		}
 		late, ok := delayGiven(ctx, w, c, view, req)

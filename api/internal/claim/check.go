@@ -59,8 +59,8 @@ var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visits", servic
 // each date (confirmed by an Eligibility check), a live claims enrollment on
 // the day it is sent where the Payer needs one, a live remittance enrollment,
 // each rendering Doula's Program enrollment on the date of service, that
-// Doula's Certification Statement on the day it is sent where the Payer asks
-// for one, the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
+// Doula's Certification Statement and the group's own on the day it is sent and
+// on the date of service where the Payer asks for one, the Practice's charge for each service, what each line's Visit bills as now, the minimum duration, the count limits across the Client's Engagements for
 // the pregnancy, and the birth attestation. A limit the rates file cannot
 // model is a warning, never a refusal. The send (#3474) calls it and refuses
 // while Problems is not empty.
@@ -157,7 +157,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 		if v.FrequencyCode != FrequencyVoid {
 			res.add(CodeLoginDeleted, reasonWords[ReasonLoginDeleted], l.LineID)
 		}
-	} else if err := checkDoula(ctx, tx, practiceID, res, l, payer, today); err != nil {
+	} else if err := checkDoula(ctx, tx, practiceID, res, l, payer, today, v.FrequencyCode != FrequencyVoid); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
@@ -177,7 +177,7 @@ func checkLine(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *
 	return nil
 }
 
-func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result, l *Line, payer payerrates.Payer, today string) error {
+func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result, l *Line, payer payerrates.Payer, today string, asksToPay bool) error {
 	npi := ""
 	if l.RenderingNPI != nil {
 		npi = *l.RenderingNPI
@@ -190,7 +190,7 @@ func checkDoula(ctx context.Context, tx *sql.Tx, practiceID string, res *Result,
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	default:
-		res.addDoulaReasons(l, payer, ready.Reasons)
+		res.addDoulaReasons(l, payer, ready.Reasons, asksToPay)
 	}
 	if l.RenderingNPI == nil {
 		res.add(CodeRenderingNPIMissing, l.npiMissing(), l.LineID)

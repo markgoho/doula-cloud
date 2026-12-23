@@ -134,7 +134,7 @@ export interface BillingneedsCheck {
 	payerName: string;
 }
 
-export type BillingneedsDateKind = 'certification_statement' | 'revalidation';
+export type BillingneedsDateKind = 'certification_statement' | 'group_certification_statement' | 'revalidation';
 
 export interface BillingneedsDueDate {
 	kind: BillingneedsDateKind;
@@ -2322,6 +2322,7 @@ export type ProgramenrollmentCellStatus = 'applied' | 'active' | 'ended' | 'none
 export interface ProgramenrollmentCertification {
 	signedOn: string;
 	dueOn: string;
+	dates: string[];
 }
 
 export interface ProgramenrollmentEnrollment {
@@ -2339,6 +2340,7 @@ export interface ProgramenrollmentGrid {
 	biller: ProgramenrollmentBiller;
 	columns: ProgramenrollmentProgram[];
 	rows: ProgramenrollmentGridRow[];
+	groupCertification?: ProgramenrollmentCertification;
 }
 
 export interface ProgramenrollmentGridRow {
@@ -3010,6 +3012,7 @@ export interface BffRoutes {
 	'DELETE /api/portal/engagements/{engagementId}/visit-list/{itemId}': void;
 	'DELETE /api/portal/engagements/{engagementId}/visit-request': void;
 	'DELETE /api/portal/sessions': void;
+	'DELETE /api/practices/{practiceId}/billing-setup/certification-statement/{signedOn}': ProgramenrollmentGrid;
 	'DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}': void;
 	'DELETE /api/practices/{practiceId}/deletion': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}': EngagementAttachSelfResponse;
@@ -3018,6 +3021,7 @@ export interface BffRoutes {
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/visit-list/{itemId}': void;
 	'DELETE /api/practices/{practiceId}/rates/{kind}': PracticerateRate;
+	'DELETE /api/practices/{practiceId}/staff/{staffId}/certification-statement/{signedOn}': ProgramenrollmentRecord;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/membership': void;
 	'DELETE /api/practices/{practiceId}/staff/{staffId}/sessions': void;
 	'DELETE /api/session': SessionStatusResponse;
@@ -3306,6 +3310,7 @@ export interface BffRoutes {
 	'PUT /api/portal/engagements/{engagementId}/visit-list/{itemId}': VisitlistPortalItem;
 	'PUT /api/portal/engagements/{engagementId}/visit-request': VisitrequestRequest;
 	'PUT /api/practices/{practiceId}/billing-details': PracticebillingDetails;
+	'PUT /api/practices/{practiceId}/billing-setup/certification-statement': ProgramenrollmentGrid;
 	'PUT /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;
 	'PUT /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
 	'PUT /api/practices/{practiceId}/clients/{clientId}': ClientRecord;

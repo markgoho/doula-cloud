@@ -930,7 +930,7 @@
       "retention": {"years": 6, "from": [{"event": "service", "source": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3"}, {"event": "billed", "source": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3"}, {"event": "payment", "source": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf"}]},
       "standingOrder": {"from": "2024-06-10", "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
       "billingProvider": {"groupAffiliation": true, "individualOwnServicesOnly": true, "source": "https://www.emedny.org/ProviderManuals/DOULA/PDFS/Doula_Policy_Guidelines.pdf"},
-      "certificationStatement": {"source": "https://www.emedny.org/info/etin/"},
+      "certificationStatement": {"source": "https://www.emedny.org/info/etin/", "group": {"source": "https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf"}, "serviceDate": {"source": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf"}, "eligibility": {"source": "https://www.emedny.org/info/etin/"}},
       "placesOfService": [
         {"visit": "home", "code": "12", "source": "https://www.emedny.org/ProviderManuals/Doula/PDFS/Doula_Billing_Guidelines.pdf"},
         {"visit": "office", "code": "11", "source": "https://www.cms.gov/medicare/coding-billing/place-of-service-codes/code-sets"},
@@ -980,6 +980,8 @@
         {"url": "https://www.law.cornell.edu/regulations/new-york/18-NYCRR-517.3", "title": "18 NYCRR 517.3, Audit and record retention", "checked": "2026-12-22"},
         {"url": "https://www.emedny.org/ProviderManuals/AllProviders/PDFS/Information_for_All_Providers-General_Policy.pdf", "title": "Information for All Providers, General Policy, record keeping", "checked": "2026-12-22"},
         {"url": "https://www.emedny.org/info/etin/", "title": "eMedNY, ETIN Information", "checked": "2026-12-22"},
+        {"url": "https://www.emedny.org/HIPAA/5010/transactions/eMedNY_Trading_Partner_Information_CG.pdf", "title": "eMedNY Trading Partner Information Companion Guide, version 3.1.2", "checked": "2026-12-22"},
+        {"url": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2026-24s34.pdf", "title": "New York State Comptroller, audit 2024-S-34, Oversight of Electronic Transmitter Identification Numbers", "checked": "2026-12-22"},
         {"url": "https://payers.us.stedi.com/2024-04-01/public/payers", "title": "Stedi public payer list", "checked": "2026-12-22"},
         {"url": "https://www.huduser.gov/hudapi/public/usps?type=2&query=NY&year=2026&quarter=3", "title": "HUD USPS ZIP Code Crosswalk, ZIP to county, 2026 quarter 3", "checked": "2026-12-22"},
         {"url": "https://data.ny.gov/d/juva-r6g2", "title": "New York State ZIP Codes-County FIPS Cross-Reference (NYS Office of Information Technology Services)", "checked": "2026-12-22"}

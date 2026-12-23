@@ -911,6 +911,19 @@ describe('the Practice landing page', () => {
 				.toHaveAttribute('href', `/practices/${practiceId}/settings/claim-charges`);
 		});
 
+		it("opens Claims for the group's own Certification Statement", async () => {
+			await choose('Your group', 'Certification Statement renewal is due 2027-02-28', {
+				'billing-needs-you': jsonResponse({
+					...noBillingNeeds,
+					dates: [{ kind: 'group_certification_statement', staffId: '', doulaName: '', payerName: '', dueOn: '2027-02-28', daysLeft: 18 }]
+				})
+			});
+
+			await expect
+				.element(testPage.getByRole('link', { name: 'Open', exact: true }))
+				.toHaveAttribute('href', `/practices/${practiceId}/settings/billing-setup`);
+		});
+
 		it('opens the Payer whose check can run', async () => {
 			await choose('Amara Okafor', 'Eligibility check, New York Medicaid', {
 				'billing-needs-you': jsonResponse({

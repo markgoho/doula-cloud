@@ -10,11 +10,13 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/testdb"
 )
 
 const (
@@ -384,5 +386,43 @@ func TestEligibilityActivityCarriesThePayerAndTheOutcome(t *testing.T) {
 	got := e.entryOf(e.Staff, activity.ActionEligibilityChecked, e.Staff.Name).Facts.Values
 	if len(got) != 2 || got[factPayer] != nyMedicaid || got["outcome"] != "covered" {
 		t.Fatalf("facts = %v, want the Payer and covered, and nothing else", got)
+	}
+}
+
+func TestCheckPayer_ALapsedStatementStopsAFeeForServiceCheckBeforeItIsAskedOrStored(t *testing.T) {
+	e := newPayerEnv(t)
+	e.ready()
+	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, e.Staff.ID)
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2025-06-01")
+
+	got := e.recordPayer(medicaid(periodStart), http.StatusCreated)
+
+	want := "Your group: Certification Statement expired June 1, 2026. Sign a new one and enter its date in Claims in Settings, then check again."
+	if got.LastCheck == nil || got.LastCheck.Reason != "statement_lapsed" || got.LastCheck.Message != want {
+		t.Fatalf("last check = %+v, want %q", got.LastCheck, want)
+	}
+	refused := apierrtest.Expect(t, http.MethodPost, e.engagementURL("/payer-periods/"+got.ID+"/eligibility-check"), http.StatusConflict, e.SignedIn,
+		reqtest.Header("Idempotency-Key", nextPayerKey()))
+	if refused.Message != want || e.storedChecks() != 0 || len(e.Clearinghouse.Calls(clearinghouse.MethodCheckEligibility)) != 0 {
+		t.Fatalf("refusal = %q with %d checks stored", refused.Message, e.storedChecks())
+	}
+
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2026-06-01")
+	e.script(activePlan(medicaidName), nil)
+	if again := e.check(got.ID, http.StatusOK); !again.Confirmed {
+		t.Fatalf("after signing again = %+v, want confirmed", again)
+	}
+}
+
+func TestCheckPayer_APlansCheckDoesNotAskForTheStatement(t *testing.T) {
+	e := newPayerEnv(t)
+	e.ready()
+	e.Exec(`UPDATE staff SET npi = '1999999984' WHERE id = $1`, e.Staff.ID)
+	e.script(activePlan(fidelisName), nil)
+	req := medicaid(periodStart)
+	req.Kind, req.Plan = engagement.PayerMedicaidManaged, nyPlan
+
+	if got := e.recordPayer(req, http.StatusCreated); !got.Confirmed {
+		t.Fatalf("period = %+v, want the plan's check made with no statement on file", got)
 	}
 }

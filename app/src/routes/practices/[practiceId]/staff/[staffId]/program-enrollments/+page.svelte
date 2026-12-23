@@ -9,8 +9,7 @@
 	 * The page shows what is recorded, then one form to record or change an
 	 * enrollment (choosing the program loads what is there; it asks for a
 	 * group only where the Practice bills as one, #3869), then the
-	 * Certification Statement date where a program asks for it, with the
-	 * renewal date worked out from it.
+	 * Certification Statement dates where a program asks for them.
 	 */
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -23,7 +22,8 @@
 	import {
 		billerRowsFor,
 		loadEnrollmentRecord,
-		saveCertification,
+		addCertification,
+		removeCertification,
 		saveEnrollment,
 		STATUS_LABELS,
 		type Enrollment,
@@ -39,6 +39,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import CertificationStatements from './CertificationStatements.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../../+layout.js';
 	import EnrollmentTasks from '../../../enrollment-tasks/EnrollmentTasks.svelte';
@@ -49,8 +50,7 @@
 		status: 'enrollment-status',
 		effectiveFrom: 'enrollment-effective-from',
 		revalidationDue: 'enrollment-revalidation-due',
-		groupNpi: 'enrollment-group-npi',
-		signedOn: 'certification-signed-on'
+		groupNpi: 'enrollment-group-npi'
 	} as const;
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
@@ -70,7 +70,6 @@
 	let effectiveFrom = $state('');
 	let revalidationDue = $state('');
 	let groupNpi = $state('');
-	let signedOn = $state('');
 
 	const program = $derived(record?.programs.find((candidate) => candidate.payerId === payerId));
 
@@ -88,7 +87,6 @@
 		recordRead.load(async () => {
 			const read = await loadEnrollmentRecord(apiFetchWithSession, practiceId, staffId);
 			choose(read.programs[0]?.payerId ?? '', read);
-			signedOn = read.certification.signedOn;
 			return read;
 		}, 'Failed to load the program enrollments')
 	);
@@ -107,16 +105,6 @@
 			if (!response.ok) return await refusalErrors(response, ids);
 			recordRead.set(await response.json());
 			savedMessage = `${program?.name ?? 'The program'} saved.`;
-		}, orServiceProblem);
-	}
-
-	async function saveSignedOn() {
-		savedMessage = '';
-		await certificationSubmission.run(async () => {
-			const response = await saveCertification(apiFetchWithSession, practiceId, staffId, signedOn);
-			if (!response.ok) return await refusalErrors(response, ids);
-			recordRead.set(await response.json());
-			savedMessage = 'The Certification Statement date is saved.';
 		}, orServiceProblem);
 	}
 
@@ -240,20 +228,14 @@
 	{#if record}
 		<Heading level={2} variant="section" text="New York Certification Statement" />
 		<Text text="New York Medicaid fee-for-service asks for a new notarized statement every year." />
-		<LabeledField
-			id={ids.signedOn}
-			label="Date signed"
-			hint="If the form has an earlier “As of” date, enter that one."
-			error={certificationSubmission.errorFor(ids.signedOn)}
-		>
-			{#snippet children({ id, describedBy, invalid })}
-				<TextInput {id} {describedBy} {invalid} type="date" value={signedOn} onInput={(value) => (signedOn = value)} />
-			{/snippet}
-		</LabeledField>
-		{#if record.certification.dueOn}
-			<Text text={`Due again ${formatCalendarDay(record.certification.dueOn)}.`} />
-		{/if}
-		<Button type="button" variant="secondary" label="Save date" loading={certificationSubmission.isSubmitting} onClick={saveSignedOn} />
+		<CertificationStatements
+			id="certification-signed-on"
+			certification={record.certification}
+			submission={certificationSubmission}
+			add={(signedOn) => addCertification(apiFetchWithSession, practiceId, staffId, signedOn)}
+			remove={(signedOn) => removeCertification(apiFetchWithSession, practiceId, staffId, signedOn)}
+			onSaved={async (response) => recordRead.set(await response.json())}
+		/>
 	{/if}
 {/snippet}
 

@@ -87,6 +87,7 @@ describe('membershipChangeSentence', () => {
 		expect(membershipChangeSentence(change({ action: 'certification_statement_recorded' }))).toBe(
 			'Certification Statement date recorded'
 		);
+		expect(membershipChangeSentence(change({ action: 'certification_statement_removed' }))).toBe('Certification Statement date removed');
 	});
 
 	it('says what a two-factor reset did', () => {

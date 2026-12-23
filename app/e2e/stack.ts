@@ -692,8 +692,8 @@ export const CLAIMS_DOULA_NPI = '1245319599';
 /**
  * What a Practice has to hold before an Owner can bill New York Medicaid
  * that no screen in the Owner's path writes (#3477): the Owner is also the
- * rendering Doula with an NPI, her Program enrollment and Certification
- * Statement, the Client's name, date of birth and ZIP code, and the Practice's billing
+ * rendering Doula with an NPI, her Program enrollment, her Certification
+ * Statement and the group's, the Client's name, date of birth and ZIP code, and the Practice's billing
  * details, with an EIN of its own, because the clearinghouse keeps an NPI and
  * EIN for the one Practice that registered it. The path itself, from the agreement to the 835, goes through the
  * screens.
@@ -707,9 +707,13 @@ export function seedClaimsBillingFacts(practiceId: string, staffId: string, clie
 		        billing_address_postal_code = '14604', billing_phone = '585-555-0100' WHERE id = ${practice};
 		 UPDATE staff SET npi = '${CLAIMS_DOULA_NPI}' WHERE id = ${staff};
 		 UPDATE clients SET family_name = 'Okafor', date_of_birth = '1992-04-01', address_postal_code = '14604' WHERE id = ${sqlLiteral(clientId)};
-		 UPDATE practice_memberships SET roles = array_append(roles, 'doula'::practice_role),
-		        certification_statement_signed_on = (sim.now() AT TIME ZONE 'America/New_York')::date - 30
+		 UPDATE practice_memberships SET roles = array_append(roles, 'doula'::practice_role)
 		  WHERE practice_id = ${practice} AND staff_id = ${staff};
+		 INSERT INTO certification_statements (practice_id, membership_id, signed_on)
+		 SELECT ${practice}, id, (sim.now() AT TIME ZONE 'America/New_York')::date - 30
+		   FROM practice_memberships WHERE practice_id = ${practice} AND staff_id = ${staff};
+		 INSERT INTO certification_statements (practice_id, group_npi, signed_on)
+		 VALUES (${practice}, '${CLAIMS_GROUP_NPI}', (sim.now() AT TIME ZONE 'America/New_York')::date - 30);
 		 INSERT INTO program_enrollments (practice_id, membership_id, payer_id, status, effective_from, group_npi)
 		 SELECT ${practice}, id, 'medicaid-ny', 'active', (sim.now() AT TIME ZONE 'America/New_York')::date - 30, '${CLAIMS_GROUP_NPI}'
 		   FROM practice_memberships WHERE practice_id = ${practice} AND staff_id = ${staff};
