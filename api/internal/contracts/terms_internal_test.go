@@ -212,7 +212,7 @@ func TestTermLines(t *testing.T) {
 // the instant fpdf stamps on every file.
 func TestRenderContractPDF_WithoutHoursIsTheSameFile(t *testing.T) {
 	pdf, err := renderContractPDF("Care for Jamie.\n\nPrice: $2,400.00", nil, signature{
-		version: 1, fullLegalName: "Jamie Rivera", signedAt: time.Date(2026, time.October, 27, 18, 5, 0, 0, time.UTC),
+		version: 1, fullLegalName: "Jamie Rivera", signedAt: time.Date(2026, time.October, 27, 18, 5, 0, 0, time.UTC), consent: signConsentLine,
 	})
 	if err != nil {
 		t.Fatalf("render: %v", err)

@@ -637,7 +637,7 @@ describe('ContractSection for a contractor (#4389)', () => {
 
 		await section.load();
 
-		expect(section.termsOffer).toEqual({ soldBy: ['hour'], hasOvernight: true });
+		expect(section.termsOffer).toMatchObject({ soldBy: ['hour'], hasOvernight: true });
 		expect(section.terms).toMatchObject({ price: '', hourlyRate: '', overnightRate: '' });
 		expect(section.canCreate).toBe(true);
 	});
@@ -653,5 +653,54 @@ describe('ContractSection for a contractor (#4389)', () => {
 
 		expect(section.isRatesUnread).toBe(true);
 		expect(section.canCreate).toBe(false);
+	});
+});
+
+describe('ContractSection, terms of one Client (#4284)', () => {
+	const hourly = draftOf({ amountCents: 40_000, postpartumHours: { minutes: 600, hourlyCents: 4000, included: false } });
+
+	it('saves the hours included with one birth', async () => {
+		const { section } = await loaded({ stored: draftOf({ mergeFields: [], values: {}, postpartumHours: { minutes: 720, included: true } }) });
+		expect(section.canChange).toBe(true);
+		section.openForm();
+		expect(section.terms.includedHours).toBe('12');
+		section.changeTerms({ includedHours: '20' });
+
+		await section.save(submit());
+
+		expect(sent()).toContainEqual(['PUT', path, expect.objectContaining({ terms: { soldBy: 'price', minutes: 1200 } })]);
+	});
+
+	it('adds an overnight rate without changing how the care is sold', async () => {
+		const { section } = await loaded({ stored: hourly, engagement: { kind: 'postpartum' } });
+		section.openForm();
+		expect(section.termsOffer).toMatchObject({ hasOvernight: false, canAddOvernight: true });
+
+		section.changeTerms({ isOvernightAdded: true });
+		expect(section.termsOffer).toMatchObject({ hasOvernight: true, canAddOvernight: false });
+		section.changeTerms({ overnightHours: '2', overnightRate: '50' });
+		await section.save(submit());
+
+		expect(sent()).toContainEqual([
+			'PUT',
+			path,
+			expect.objectContaining({ terms: { soldBy: 'hour', minutes: 600, overnightMinutes: 120, hourlyCents: 4000, overnightHourlyCents: 5000 } })
+		]);
+	});
+
+	it('offers a Doula neither', async () => {
+		const doula = { session: () => ({ ...session, roles: ['doula' as const], isContractor: false }) };
+		const birth = await loaded({ screen: doula });
+		expect(birth.section.termsOffer.hasIncluded).toBe(false);
+		const postpartum = await loaded({ stored: hourly, engagement: { kind: 'postpartum' }, screen: doula });
+		expect(postpartum.section.termsOffer.canAddOvernight).toBe(false);
+	});
+
+	it('reads the signed PDF of added hours', async () => {
+		const { section } = await loaded({ answer: (called) => (called.endsWith('/pdf') ? new Response(new Blob(['PDF'])) : undefined) });
+
+		await expect(section.fetchAddedHoursPdf('added-1')).resolves.toBeInstanceOf(Blob);
+
+		expect(asked()).toEqual([`${path}/added-hours/added-1/pdf`]);
 	});
 });

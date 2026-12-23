@@ -105,4 +105,27 @@ describe('ContractTermsFields', () => {
 		expect(page.getByLabelText(/^Hours/).elements()).toHaveLength(soldBy === 'hour' ? 2 : 0);
 		expect(page.getByText(/\$|Price/).elements()).toHaveLength(0);
 	});
+
+	it('asks for the hours included with one birth', async () => {
+		const { onChange } = await setup({ terms: { includedHours: '12' }, offer: { soldBy: [], hasOvernight: false, hasIncluded: true } });
+
+		await field('Postpartum hours included').fill('20');
+
+		expect(onChange).toHaveBeenCalledWith({ includedHours: '20' });
+		expect(page.getByRole('spinbutton').elements()).toHaveLength(1);
+	});
+
+	it('adds an overnight rate to a Draft at one rate', async () => {
+		const { onChange } = await setup({ offer: { soldBy: ['hour'], hasOvernight: false, canAddOvernight: true } });
+
+		await page.getByRole('button', { name: 'Add an overnight rate' }).click();
+
+		expect(onChange).toHaveBeenCalledWith({ isOvernightAdded: true });
+	});
+
+	it('puts the cursor in the overnight hours once they are asked for', async () => {
+		await setup({ terms: { isOvernightAdded: true }, offer: { soldBy: ['hour'], hasOvernight: true } });
+
+		await expect.element(field('Hours, overnight')).toHaveFocus();
+	});
 });

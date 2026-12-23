@@ -172,7 +172,9 @@ func TestPutPostpartumHours_IncludedHoursReachUnsignedBirthContracts(t *testing.
 		nameSigned:     e.seedContract(fixture.KindBirth, "signed", false),
 		nameOverridden: e.seedContract(fixture.KindBirth, "draft", true),
 		"postpartum":   e.seedContract(fixture.KindPostpartum, "draft", false),
+		"its own":      e.seedContract(fixture.KindBirth, "draft", false),
 	}
+	e.Exec(`UPDATE contracts SET included_minutes_overridden = true WHERE engagement_id = $1`, kept["its own"])
 
 	e.putHours(card(720, 0, 0))
 

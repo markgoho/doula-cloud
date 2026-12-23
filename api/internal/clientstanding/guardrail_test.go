@@ -28,6 +28,7 @@ var gatedRoutes = map[string][]string{
 	"message/create.go":            {"ActSendMessage"},
 	"contracts/contract.go":        {"ActCreateContract"},
 	"contracts/send.go":            {"ActSendContract"},
+	"contracts/added_hours.go":     {"ActAddHours"},
 	"contracts/remindable.go":      {"ActRemindContract"},
 	"plans/instance.go":            {"ActStartPlan"},
 	"portalinvite/invite.go":       {"ActInviteToPortal"},

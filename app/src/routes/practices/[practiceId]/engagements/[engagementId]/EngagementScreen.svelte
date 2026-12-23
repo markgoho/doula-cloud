@@ -1719,7 +1719,13 @@
 {/snippet}
 
 {#snippet hoursSection()}
-	<HoursPane section={hours} {timeZone} {isClientErased} {loadFailure} />
+	<HoursPane
+		section={hours}
+		{timeZone}
+		{isClientErased}
+		adding={{ section: contract, clientName: detail.clientName, firstName: clientFirstName ?? detail.clientName }}
+		{loadFailure}
+	/>
 {/snippet}
 
 {#snippet birthPlanSection()}

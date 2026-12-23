@@ -30,19 +30,25 @@ func (e *env) signsWhatWasShown(shown contracts.ContractResponse) act {
 	}))
 }
 
-func (e *raceEnv) requireChanged(got raceAnswer, wantVersion int64) contracts.ContractResponse {
+func (e *raceEnv) requireRefusal(got raceAnswer, message string) contracts.ContractResponse {
 	e.T.Helper()
 	var refused contracts.ContractChangedResponse
 	if err := json.Unmarshal(got.body, &refused); err != nil {
 		e.T.Fatalf("read the refusal %s: %v", got, err)
 	}
-	if got.status != http.StatusConflict || refused.Code != apierr.CodeContractChanged || refused.Message != contracts.MsgContractChanged {
-		e.T.Errorf("signature = %s, want 409 %s", got, apierr.CodeContractChanged)
-	}
-	if refused.Conflict.Version != wantVersion || refused.Conflict.Status != contracts.StatusSent {
-		e.T.Errorf("Contract to read again = %+v, want version %d, sent", refused.Conflict, wantVersion)
+	if got.status != http.StatusConflict || refused.Code != apierr.CodeContractChanged || refused.Message != message {
+		e.T.Errorf("answer = %s, want 409 %s, %q", got, apierr.CodeContractChanged, message)
 	}
 	return refused.Conflict
+}
+
+func (e *raceEnv) requireChanged(got raceAnswer, wantVersion int64) contracts.ContractResponse {
+	e.T.Helper()
+	conflict := e.requireRefusal(got, contracts.MsgContractChanged)
+	if conflict.Version != wantVersion || conflict.Status != contracts.StatusSent {
+		e.T.Errorf("Contract to read again = %+v, want version %d, sent", conflict, wantVersion)
+	}
+	return conflict
 }
 
 func (e *raceEnv) requireNothingSigned() {

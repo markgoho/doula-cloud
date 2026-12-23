@@ -110,7 +110,7 @@ func TestExportContracts_AContractVoidedByErasureSaysWhy(t *testing.T) {
 	e.seedContract(statusSent)
 	fixture.EraseClient(t, e.DB, e.Engagement.Client.ID)
 
-	rows := e.exportRows(contracts.ListRequest{View: "voided"})
+	rows := e.exportRows(contracts.ListRequest{View: statusVoided})
 	if len(rows) != 2 || rows[1][6] != "Voided because the Client was erased" {
 		t.Fatalf("rows = %v, want one Contract whose Who reads Voided because the Client was erased", rows)
 	}

@@ -61,6 +61,7 @@ export function contractPaneSection(section: Partial<Properties['section']> = {}
 		requestVoid: async () => {},
 		declineVoidRequest: async () => {},
 		downloadSignedPdf: async () => {},
+		fetchAddedHoursPdf: async () => new Blob(),
 		...section
 	};
 }

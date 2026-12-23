@@ -59,6 +59,7 @@
 		onRequestVoid,
 		onDeclineVoidRequest,
 		price,
+		priceLabel = 'Price',
 		rows = [],
 		drafted,
 		sent,
@@ -390,7 +391,7 @@
 		</ol>
 		{#if price}
 			<div class="fee">
-				<span class="fee-label">Price</span>
+				<span class="fee-label">{priceLabel}</span>
 				<span class="fee-value">{price}</span>
 				{#if amountChangedAt}
 					<span class="quiet"

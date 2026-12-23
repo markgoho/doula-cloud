@@ -156,7 +156,7 @@ func lockUnsigned(ctx context.Context, tx *sql.Tx, practiceID, which string) ([]
 
 const (
 	hourlyOnes = `c.hourly_cents IS NOT NULL`
-	birthOnes  = `c.hourly_cents IS NULL AND e.kind = 'birth'`
+	birthOnes  = `c.hourly_cents IS NULL AND e.kind = 'birth' AND NOT c.included_minutes_overridden`
 )
 
 // repriceHourlyContracts moves every unsigned hourly Contract that follows
@@ -200,7 +200,8 @@ func repriceHourlyContracts(ctx context.Context, tx *sql.Tx, practiceID string, 
 }
 
 // followIncludedHours gives every unsigned birth Contract that follows the
-// rate card the hours a birth now includes, or none.
+// rate card the hours a birth now includes, or none. One whose included hours
+// were set for its Client keeps them (#4284).
 func followIncludedHours(ctx context.Context, tx *sql.Tx, practiceID string, minutes *int64) error {
 	unsigned, err := lockUnsigned(ctx, tx, practiceID, birthOnes)
 	if err != nil {

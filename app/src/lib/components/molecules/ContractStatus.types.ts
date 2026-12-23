@@ -66,6 +66,7 @@ export interface Properties {
 	What the Contract charges, absent for a reader who may not see it (ADR-0008).
 	*/
 	price?: string;
+	priceLabel?: string;
 	/**
 	What else the Contract states, under the price.
 	*/

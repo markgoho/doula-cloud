@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
 import type { Contract } from '#lib/contract.js';
+import { contractAfter } from '../more-hours/page.fixture.js';
 import { byTheHour, contract, fixture } from './page.fixture.js';
 import Page from './+page.svelte';
 // The loading Skeleton reserves space with `var(--text-body-size)`, which
@@ -121,7 +122,7 @@ describe('Client-portal Contract signing ends in a Notice (#2037)', () => {
 			jsonResponse(path.endsWith('/sign') ? { ...contract, status: 'signed', hasSignedPdf: true } : contract)
 		);
 
-		await page.getByRole('button', { name: 'I agree to sign electronically, continue' }).click();
+		await page.getByRole('button', { name: 'I agree to sign electronically' }).click();
 		await page.getByLabelText('Full legal name').fill('Anne-Marie Ochieng-Whitfield');
 		await page.getByLabelText('I have read this contract and I am signing it electronically').click();
 		await page.getByRole('button', { name: 'Sign', exact: true }).click();
@@ -150,7 +151,7 @@ describe('Client-portal Contract signing ends in a Notice (#2037)', () => {
 		});
 		const consent = page.getByLabelText('I have read this contract and I am signing it electronically');
 		const sign = page.getByRole('button', { name: 'Sign', exact: true });
-		await page.getByRole('button', { name: 'I agree to sign electronically, continue' }).click();
+		await page.getByRole('button', { name: 'I agree to sign electronically' }).click();
 		await page.getByLabelText('Full legal name').fill('Anne-Marie Ochieng-Whitfield');
 		await consent.click();
 		await sign.click();
@@ -305,5 +306,21 @@ describe('the hours a contract holds (#4282)', () => {
 
 		await expect.element(page.getByText('12 hours')).toBeVisible();
 		expect(page.getByText('$2,500.00').elements()).toHaveLength(0);
+	});
+});
+
+describe('Client-portal Contract with added hours (#4284)', () => {
+	it('keeps what was signed, says the price now, and gives each signed record', async () => {
+		await setup((path) => (path.endsWith('/pdf') ? new Response(new Blob(['PDF'])) : jsonResponse({ ...contractAfter, postpartumHours: { included: false, minutes: 7215 } })));
+
+		const main = page.getByRole('definition');
+		await expect.element(main.filter({ hasText: '$11,131.25' })).toBeVisible();
+		await expect.element(page.getByText('Price with added hours')).toBeVisible();
+		await expect.element(main.filter({ hasText: '$22,262.50' })).toBeVisible();
+		await page.getByRole('button', { name: /^Download \(PDF\)/ }).click();
+
+		await vi.waitFor(() => {
+			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/portal/engagements/engagement-1/contract/added-hours/added-1/pdf');
+		});
 	});
 });

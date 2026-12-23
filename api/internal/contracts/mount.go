@@ -88,6 +88,16 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	ir.ExemptGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void",
 		"state-guarded (status != 'signed' -> 409); a retry after the first commit 409s instead of voiding twice",
 		true, staffauth.OwnerAndAdmin, PostVoidContractHandler())
+	// #4284: hours added to a Signed Contract for the Client to agree to.
+	// Owner and Admin, as every change to a Contract's price is. Adding is
+	// Replayable: a repeat must not queue a second mail once the first hours
+	// are agreed to.
+	ir.ReplayableGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours",
+		true, staffauth.OwnerAndAdmin, PostAddedHoursHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours/{addedHoursId}/withdraw",
+		"state-guarded (state != 'waiting' -> 409); a retry after the first commit 409s instead of withdrawing twice",
+		true, staffauth.OwnerAndAdmin, PostWithdrawAddedHoursHandler())
+	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours/{addedHoursId}/pdf", staffauth.AnyStaff, GetSignedAddedHoursPDFHandler(store))
 	// #971: a Doula who reaches the Engagement at all -- the same AnyStaff
 	// reach Create/Send/Edit already carry -- asks for a Signed Contract
 	// to be voided instead of voiding it herself, which #970 refuses her.
@@ -130,4 +140,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 		ClientPostOpenContractHandler().Through(clientauth.Middleware(db)))
 	g.OpenGet("/api/portal/engagements/{engagementId}/contract/pdf", clientauth.PortalPopulation,
 		ClientGetSignedContractPDFHandler(store).Through(clientauth.Middleware(db)))
+	ir.PortalReplayable("POST /api/portal/engagements/{engagementId}/contract/added-hours/sign", ClientPostSignAddedHoursHandler(store))
+	g.OpenGet("/api/portal/engagements/{engagementId}/contract/added-hours/{addedHoursId}/pdf", clientauth.PortalPopulation,
+		ClientGetSignedAddedHoursPDFHandler(store).Through(clientauth.Middleware(db)))
 }

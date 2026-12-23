@@ -105,6 +105,12 @@ func PostVoidContractHandler() apierr.Endpoint[ContractResponse] {
 			return
 		}
 
+		if err := withdrawWaitingHours(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		voidRequests, err := listVoidRequests(r.Context(), c.Tx, ct.ID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

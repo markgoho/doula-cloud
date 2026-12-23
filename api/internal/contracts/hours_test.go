@@ -85,7 +85,7 @@ func TestPostContract_ByTheHour(t *testing.T) {
 
 	out := e.draftsAt(byTheHour(1440, 480))
 
-	if out.AmountCents == nil || *out.AmountCents != 152000 || out.Values[priceKey] != "$1,520.00" {
+	if out.AmountCents == nil || *out.AmountCents != 152000 || out.Values[priceKey] != hoursPriceDollars {
 		t.Errorf("price = %v %q, want 152000", out.AmountCents, out.Values[priceKey])
 	}
 	want := []carehours.Term{

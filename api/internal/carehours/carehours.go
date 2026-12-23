@@ -86,14 +86,7 @@ type Term struct {
 // all print, in order. withRates false leaves the rates out.
 func (h Hours) Terms(withRates bool) []Term {
 	line := func(label string, minutes, centsPerHour *int64) []Term {
-		if minutes == nil || *minutes == 0 {
-			return nil
-		}
-		value := Words(*minutes)
-		if withRates && centsPerHour != nil {
-			value += " at " + money.Dollars(*centsPerHour) + " an hour"
-		}
-		return []Term{{Label: label, Value: value}}
+		return hoursLine(label, minutes, centsPerHour, withRates)
 	}
 	switch {
 	case !h.ByTheHour():
@@ -104,6 +97,28 @@ func (h Hours) Terms(withRates bool) []Term {
 		return append(line("Postpartum hours, daytime", h.Minutes, h.HourlyCents),
 			line("Postpartum hours, overnight", h.OvernightMinutes, h.OvernightHourlyCents)...)
 	}
+}
+
+// AddedTerms are the lines for hours added to a Contract (#4284), as the
+// Client reads them and the signed record prints them. They do not name the
+// care. withRates false leaves the rates out.
+func (h Hours) AddedTerms(withRates bool) []Term {
+	if h.OvernightHourlyCents == nil {
+		return hoursLine("Hours", h.Minutes, h.HourlyCents, withRates)
+	}
+	return append(hoursLine("Hours, daytime", h.Minutes, h.HourlyCents, withRates),
+		hoursLine("Hours, overnight", h.OvernightMinutes, h.OvernightHourlyCents, withRates)...)
+}
+
+func hoursLine(label string, minutes, centsPerHour *int64, withRates bool) []Term {
+	if minutes == nil || *minutes == 0 {
+		return nil
+	}
+	value := Words(*minutes)
+	if withRates && centsPerHour != nil {
+		value += " at " + money.Dollars(*centsPerHour) + " an hour"
+	}
+	return []Term{{Label: label, Value: value}}
 }
 
 // Words is minutes as a person says it: "1 hour", "9.5 hours".

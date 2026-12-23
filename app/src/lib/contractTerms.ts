@@ -38,6 +38,14 @@ export interface TermsDraft {
 	overnightHours: string;
 	hourlyRate: string;
 	overnightRate: string;
+	/**
+	An overnight rate asked for on a Draft that was agreed at one rate.
+	*/
+	isOvernightAdded?: boolean;
+	/**
+	The hours included with this Client's birth.
+	*/
+	includedHours?: string;
 }
 
 /**
@@ -46,7 +54,17 @@ What the form can ask. No way to sell it means the care has no terms to ask for.
 export interface TermsOffer {
 	soldBy: readonly SoldBy[];
 	hasOvernight: boolean;
+	/**
+	A Draft agreed at one hourly rate, which an overnight rate can join.
+	*/
+	canAddOvernight?: boolean;
+	/**
+	A birth's Draft, whose included hours can be this Client's own.
+	*/
+	hasIncluded?: boolean;
 }
+
+export const hasTermsToAsk = ({ soldBy, hasIncluded }: TermsOffer) => soldBy.length > 0 || hasIncluded === true;
 
 export const SOLD_BY_NAME = 'contract-sold-by';
 
@@ -56,7 +74,8 @@ export const TERMS_FIELD_IDS = {
 	minutes: 'contract-hours',
 	hourlyCents: 'contract-hourly-rate',
 	overnightMinutes: 'contract-overnight-hours',
-	overnightHourlyCents: 'contract-overnight-rate'
+	overnightHourlyCents: 'contract-overnight-rate',
+	includedHours: 'contract-included-hours'
 } as const;
 
 const isByTheHour = (contract: Contract | undefined) => contract?.postpartumHours !== undefined && !contract.postpartumHours.included;
@@ -79,12 +98,17 @@ export function soldOf(kind: EngagementKind, source: RatesResponse | ContractSol
 export function termsOffer(kind: EngagementKind, contract: Contract | undefined, source: RatesResponse | ContractSoldAs | undefined): TermsOffer {
 	const sold = soldOf(kind, source);
 	const isHeldByTheHour = isByTheHour(contract);
-	if (kind !== 'postpartum' && !isHeldByTheHour) return { soldBy: [], hasOvernight: false };
+	if (kind !== 'postpartum' && !isHeldByTheHour) {
+		return { soldBy: [], hasOvernight: false, canAddOvernight: false, hasIncluded: contract?.status === 'draft' };
+	}
 	const isAtOnePrice = (contract !== undefined && !isHeldByTheHour) || sold.price;
 	const isSoldByTheHour = isHeldByTheHour || sold.hour;
+	const isHeldOvernight = contract?.postpartumHours?.overnightMinutes !== undefined;
 	return {
 		soldBy: [...(isAtOnePrice ? (['price'] as const) : []), ...(isSoldByTheHour ? (['hour'] as const) : [])],
-		hasOvernight: isHeldByTheHour ? contract?.postpartumHours?.overnightMinutes !== undefined : sold.overnight
+		hasOvernight: isHeldByTheHour ? isHeldOvernight : sold.overnight,
+		canAddOvernight: isHeldByTheHour && !isHeldOvernight,
+		hasIncluded: false
 	};
 }
 
@@ -112,7 +136,8 @@ export function startingTerms(
 		hours: hoursOf(held?.minutes),
 		overnightHours: hoursOf(held?.overnightMinutes),
 		hourlyRate: dollarsOf(rates?.hourlyCents),
-		overnightRate: dollarsOf(rates?.overnightHourlyCents)
+		overnightRate: dollarsOf(rates?.overnightHourlyCents ?? card?.postpartumHours.overnightHourlyCents),
+		includedHours: hoursOf(contract?.postpartumHours?.included ? contract.postpartumHours.minutes : undefined)
 	};
 }
 
@@ -136,6 +161,12 @@ const isNone = (hours: string) => Number(hours) === 0;
 What to send, or why the form cannot be sent. Only an Owner or an Admin sends a rate or a price.
 */
 export function askedTerms(draft: TermsDraft, offer: TermsOffer, canPrice: boolean): ContractTerms | FormError[] {
+	if (offer.hasIncluded) {
+		const minutes = isNone(draft.includedHours ?? '') ? 0 : hoursToMinutes(draft.includedHours!);
+		return minutes === undefined
+			? [{ message: 'Enter the hours, to the nearest quarter of an hour', targetId: TERMS_FIELD_IDS.includedHours }]
+			: { soldBy: 'price', minutes };
+	}
 	if (draft.soldBy === undefined) return [{ message: 'Select how this care is sold', targetId: TERMS_FIELD_IDS.soldBy }];
 	const errors: FormError[] = [];
 	const refuse = (isRefused: boolean, field: keyof typeof TERMS_FIELD_IDS, message: string) => {

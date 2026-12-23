@@ -80,9 +80,13 @@ var TransitionBill = Transition{Act: "create an Invoice for it", Requires: Statu
 // once a Contract leaves Draft (TransitionEdit).
 var TransitionOverrideAmount = Transition{Act: "change its amount", Requires: StatusDraft}
 
+// TransitionAddHours is PostAddedHoursHandler's precondition (#4284): only a
+// Signed Contract takes more hours. A Draft is changed instead.
+var TransitionAddHours = Transition{Act: "add hours to it", Requires: StatusSigned}
+
 // Transitions is every declared Contract lifecycle precondition, walked
 // by lifecycle_test.go's guardrail.
-var Transitions = []Transition{TransitionEdit, TransitionSend, TransitionSign, TransitionOpen, TransitionRemind, TransitionVoid, TransitionBill, TransitionOverrideAmount}
+var Transitions = []Transition{TransitionEdit, TransitionSend, TransitionSign, TransitionOpen, TransitionRemind, TransitionVoid, TransitionBill, TransitionOverrideAmount, TransitionAddHours}
 
 // Check reports whether current satisfies t (ok=true, no refusal
 // message), or, if not, the 409 message a caller should write -- naming

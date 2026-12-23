@@ -763,6 +763,17 @@ export function seedSignedContract(engagementId: string, amountCents = 335_000):
 }
 
 /**
+A signed Contract for 24 hours at $45.00 an hour, so hours can be added to it.
+*/
+export function seedSignedHourlyContract(engagementId: string): void {
+	execSQL(
+		`UPDATE engagements SET kind = 'postpartum' WHERE id = ${sqlLiteral(engagementId)};
+		 INSERT INTO contracts (engagement_id, status, prose, amount_cents, postpartum_minutes, hourly_cents, sent_at, signed_at)
+		 VALUES (${sqlLiteral(engagementId)}, 'signed', 'Test prose', 108000, 1440, 4500, now(), now())`
+	);
+}
+
+/**
 The Visits kept on an Engagement, newest first.
 */
 export function keptVisitIdsOf(engagementId: string): string[] {

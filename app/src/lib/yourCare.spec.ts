@@ -134,6 +134,14 @@ describe('whatNeedsYou', () => {
 		expect(needs[1]).toMatchObject({ figure: '$750.00', actionLabel: 'Pay this invoice' });
 	});
 
+	it('asks for more hours to be agreed to before money to pay', () => {
+		const waitingHours = { id: 'a', state: 'waiting', minutes: 600, amountCents: 45_000, added: { at: '', by: '' }, terms: [] } as const;
+		const needs = whatNeedsYou({ status: 'signed', waitingHours: { ...waitingHours, terms: [] } }, 1, 75_000);
+
+		expect(needs.map((need) => need.kind)).toEqual(['hours', 'invoice']);
+		expect(needs[0]).toMatchObject({ status: 'To agree to', title: '10 more hours', figure: '$450.00', actionLabel: 'Read and agree' });
+	});
+
 	it('counts several open invoices', () => {
 		const [need] = whatNeedsYou(undefined, 2, 150_000);
 

@@ -25,7 +25,7 @@ func TestHandler_ExportWritesAnErasedClientsOfferRedacted(t *testing.T) {
 			t.Fatalf("%s = %q, want empty", column, got)
 		}
 	}
-	if got := offer.get("amount_cents"); got != "45000" {
+	if got := offer.get(amountCentsColumn); got != "45000" {
 		t.Fatalf("amount_cents = %q, want 45000", got)
 	}
 }

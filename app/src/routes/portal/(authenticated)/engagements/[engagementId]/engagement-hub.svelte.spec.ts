@@ -167,6 +167,14 @@ describe('Client portal Engagement hub', () => {
 		await expect.element(page.getByRole('heading', { name: 'Next visit' })).not.toBeInTheDocument();
 	});
 
+	it('leads with more hours to agree to, linked to them (#4284)', async () => {
+		const waitingHours = { id: 'added-1', state: 'waiting' as const, minutes: 600, amountCents: 45_000, added: { at: '2026-12-22T15:00:00Z', by: '' }, terms: [] };
+		await setupHub({ record: { ...detail, contract: { status: 'signed', waitingHours } } });
+
+		await expect.element(page.getByText('10 more hours')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Read and agree' })).toHaveAttribute('href', '/portal/engagements/engagement-1/more-hours');
+	});
+
 	// A Contract waiting for her signature is a need, linked to its page.
 	it('leads with a contract to sign, linked to it', async () => {
 		await setupHub({ record: { ...detail, contract: { status: 'sent' } } });

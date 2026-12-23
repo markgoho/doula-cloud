@@ -1,6 +1,6 @@
 # Postpartum care is sold with a birth, at one price, or by the hour
 
-Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. The rest is [#4284](https://github.com/markgoho/doula-cloud/issues/4284) and [#4285](https://github.com/markgoho/doula-cloud/issues/4285).
+Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. Amended 2026-12-23: hours added to a signed Contract, and one Client's own included hours, built on [#4284](https://github.com/markgoho/doula-cloud/issues/4284). The rest is [#4285](https://github.com/markgoho/doula-cloud/issues/4285).
 
 Until now a Practice had two rates, one for a birth and one for postpartum care, and a Contract had one price. A Practice that sells 40 hours at $45 an hour, or that includes 12 hours after a birth, had to keep the hours somewhere else.
 
@@ -41,6 +41,9 @@ Everything below is the build's position.
 | Set the rate card | Yes | No | No | No |
 | Choose how a Draft is sold, and its hours | Yes | Yes | Yes, on their own Engagements | No |
 | Change a Draft's rate or its one price | Yes | No | No | No |
+| Change the hours included with one Client's birth | Yes | No | No | No |
+| Add hours to a signed Contract, and withdraw them | Yes | No | No | No |
+| Agree to added hours | No | No | No | Yes |
 | Read a Contract's hours | Yes | Yes | Yes, on their own Engagements | Yes, once sent |
 | Read a Contract's rate and price | Yes | Yes | No | Yes, once sent |
 
@@ -96,14 +99,29 @@ The Engagement shows the hours unused, what they are worth, what was paid and an
 
 ### What comes next reads the same place
 
-- **Hours added to a signed Contract (#4284)** go into `engagement_hours_bought`, the one database function that says what was bought. Every reader follows.
+- **Hours added to a signed Contract**, once the Client agrees, count in `engagement_hours_bought`, the one database function that says what was bought. Every reader follows.
 - **Hours worked between two dates (#4285)** can use the same Visits: each has its day, its Doula, its minutes and its kind.
+
+## Hours added after the signature
+
+An Owner or an Admin adds hours to a signed Contract sold by the hour. The Client reads them in the portal and signs for them. Until then nothing changes.
+
+- **They are priced at the Contract's own rates**, day and overnight, whatever the rate card says that day.
+- **What the Client signs is stored when the hours are added**: the hours, the rates, their price, and the Contract's price before and after. Nothing works them out again. The database refuses a change to any of them.
+- **One set waits at a time.** A second person who adds at the same moment is told that hours already wait. To change what was sent, withdraw it and add again.
+- **The signature is the Contract's**: the same disclosure, typed name, consent, time and address, through the same code. It names the set that was on the screen. If that set was withdrawn or replaced, the signature is refused and the page shows what there is now.
+- **They have their own signed PDF**, which Staff who read money and the Client can download. The Contract's Signed PDF, its text and its version stay as they were signed.
+- **The price rises once, in the transaction that records the signature.** `contracts.amount_cents` is the price every reader uses, so it holds the new total, and `contracts.added_cents` holds how much of it was added. The hours in the Contract's own columns stay the ones that were signed with it.
+- **A set that waits is withdrawn by whatever ends the agreement**: a void, the end of care, or an Erasure. Each is recorded.
+- **The Client gets one email** that there is something to read and agree to. It says nothing of hours, money or care, and is not sent if nothing waits any more.
+- A contractor reads the hours and not the money. A person the Client shares care with reads none of it, as with the Contract.
+- Adding, withdrawing and agreeing are each in the Activity log, and every set is in the Practice's export.
 
 ## When Rates change
 
-- **A signed Contract never changes.** It holds its own hours and rates.
-- **A Contract not yet signed follows the rate card**, as it already did for one price, unless someone set its rate or price by hand. A changed hourly rate changes the price of the Contracts sold by the hour. Changed included hours change on the Contracts for a birth.
-- **It never changes what kind of agreement it is.** A new overnight rate does not split a Contract agreed at one rate, and a rate taken off the card stays on the Contracts that already hold it.
+- **A signed Contract never changes with Rates.** It holds its own hours and rates.
+- **A Contract not yet signed follows the rate card**, as it already did for one price, unless someone set its rate or price by hand. A changed hourly rate changes the price of the Contracts sold by the hour. Changed included hours change on the Contracts for a birth, unless an Owner or an Admin set that Client's hours by hand. Setting them back to what Rates include makes the Contract follow Rates again.
+- **It never changes what kind of agreement it is.** A new overnight rate does not split a Contract agreed at one rate (an Owner or an Admin can add one to a Draft), and a rate taken off the card stays on the Contracts that already hold it.
 - **A Sent Contract takes a new version**, and a signature on the old one is refused ([#4240](https://github.com/markgoho/doula-cloud/issues/4240)). The hours and rates count toward the version, as the text and the price do.
 
 ## Two people on one Draft
@@ -118,6 +136,5 @@ A Draft carries a revision that changes with every write to it. A save that sets
 
 ## Not built
 
-- Changing the included hours on one Client's Contract. The hours come from Rates.
 - Hours that expire, and refunds for hours not used.
 - A bill for hours over.

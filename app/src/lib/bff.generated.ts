@@ -47,7 +47,10 @@ export type ActivityAction =
 	| 'contract_amount_repriced'
 	| 'contract_created'
 	| 'contract_edited'
+	| 'contract_hours_added'
+	| 'contract_hours_agreed'
 	| 'contract_hours_changed'
+	| 'contract_hours_withdrawn'
 	| 'contract_opened'
 	| 'contract_priced'
 	| 'contract_reminded'
@@ -980,6 +983,9 @@ export type ClientActivityAction =
 	| 'contract_amount_overridden'
 	| 'contract_amount_repriced'
 	| 'contract_created'
+	| 'contract_hours_added'
+	| 'contract_hours_agreed'
+	| 'contract_hours_withdrawn'
 	| 'contract_priced'
 	| 'contract_sent'
 	| 'contract_signed'
@@ -1769,6 +1775,7 @@ export interface ContractResponse {
 	postpartumHours?: ContractsPostpartumHours;
 	terms?: CarehoursTerm[];
 	revision?: string;
+	addedHours?: ContractsAddedHours[];
 }
 
 export interface ContractSoldAs {
@@ -1777,9 +1784,29 @@ export interface ContractSoldAs {
 	overnight: boolean;
 }
 
+export interface ContractsAddedHours {
+	id: string;
+	state: ContractsAddedHoursState;
+	minutes: number;
+	overnightMinutes?: number;
+	hourlyCents?: number;
+	overnightHourlyCents?: number;
+	amountCents?: number;
+	contractAmountBeforeCents?: number;
+	contractAmountAfterCents?: number;
+	added: ActivitypageStamp;
+	withdrawn?: ActivitypageStamp;
+	withdrawnByErasure?: boolean;
+	agreed?: ActivitypageStamp;
+	terms: CarehoursTerm[];
+}
+
+export type ContractsAddedHoursState = 'waiting' | 'agreed' | 'withdrawn';
+
 export interface ContractsClientGlance {
 	status: string;
 	signedAt?: string;
+	waitingHours?: ContractsAddedHours;
 }
 
 export interface ContractsEarlierContract {
@@ -3958,8 +3985,10 @@ export interface BffAlsoBodies {
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitOverlapResponse;
 	'PATCH /api/practices/{practiceId}/staff/invitations/{invitationId}/membership': StaffauthOpenOfferResponse;
 	'PATCH /api/practices/{practiceId}/staff/{staffId}/membership': StaffauthOpenOfferResponse;
+	'POST /api/portal/engagements/{engagementId}/contract/added-hours/sign': ContractChangedResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractChangedResponse;
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours': ContractChangedResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitOverlapResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitOverlapResponse;
@@ -3996,6 +4025,7 @@ export interface BffRoutes {
 	'GET /api/portal/engagements/{engagementId}/birth-plan': PlansInstanceResponse;
 	'GET /api/portal/engagements/{engagementId}/birth-plan/pdf': Blob;
 	'GET /api/portal/engagements/{engagementId}/contract': ContractResponse;
+	'GET /api/portal/engagements/{engagementId}/contract/added-hours/{addedHoursId}/pdf': Blob;
 	'GET /api/portal/engagements/{engagementId}/contract/pdf': Blob;
 	'GET /api/portal/engagements/{engagementId}/doula-pictures/{version}': Blob;
 	'GET /api/portal/engagements/{engagementId}/hours': PortalHoursResponse;
@@ -4052,6 +4082,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims/visits': ClaimVisitsResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}': ClaimView;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours/{addedHoursId}/pdf': Blob;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsListInvoicesResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/medicaid-block': PaymentsMedicaidBlock;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/contract/pdf': Blob;
@@ -4171,6 +4202,7 @@ export interface BffRoutes {
 	'POST /api/offers/{offerId}/lookup': OfferPreAccountOffer;
 	'POST /api/portal/accept-invite': PortalinviteAcceptInviteResponse;
 	'POST /api/portal/engagements/{engagementId}/birth-plan/acknowledge': PlansInstanceResponse;
+	'POST /api/portal/engagements/{engagementId}/contract/added-hours/sign': ContractResponse;
 	'POST /api/portal/engagements/{engagementId}/contract/open': void;
 	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractResponse;
 	'POST /api/portal/engagements/{engagementId}/messages': Message;
@@ -4234,6 +4266,8 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/send': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/void': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract': ContractResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours': ContractResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours/{addedHoursId}/withdraw': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsInvoiceView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule': PaymentScheduleResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind': ContractResponse;

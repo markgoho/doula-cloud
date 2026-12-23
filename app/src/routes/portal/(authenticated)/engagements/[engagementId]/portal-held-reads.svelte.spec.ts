@@ -125,7 +125,7 @@ describe('a portal page already visited', () => {
 		const second = await visit();
 		defined(second.answers[0]).resolve(jsonResponse(sent, 200));
 		await expect.element(page.getByText(SENT_LABEL)).toBeVisible();
-		await page.getByRole('button', { name: 'I agree to sign electronically, continue' }).click();
+		await page.getByRole('button', { name: 'I agree to sign electronically' }).click();
 		await page.getByLabelText('Full legal name').fill('Persephone Ochieng-Whitfield');
 		await page.getByLabelText('I have read this contract and I am signing it electronically').click();
 		await page.getByRole('button', { name: 'Sign', exact: true }).click();

@@ -180,6 +180,7 @@ func TestCatalog_AClientReadsExactlyThese(t *testing.T) {
 		"birth_plan_acknowledged", "birth_plan_edited", "birth_plan_started",
 		"care_phase_changed", "engagement_completed", "engagement_created",
 		"contract_amount_overridden", "contract_amount_repriced", "contract_created", "contract_priced",
+		"contract_hours_added", "contract_hours_agreed", "contract_hours_withdrawn",
 		"contract_sent", "contract_signed", "contract_voided", "doula_picked",
 		"invoice_paid", "invoice_payment_failed", "invoice_payment_processing", "invoice_raised", "invoice_receipt_downloaded",
 		"invoice_voided", "invoice_written_off",
