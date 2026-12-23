@@ -178,11 +178,13 @@ func PostInstanceHandler() apierr.Endpoint[InstanceResponse] {
 			return
 		}
 
+		// jscpd:ignore-start -- the refusal each handler writes after its own record
 		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), startedAction(planType), nil); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		// jscpd:ignore-end
 
 		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: Answers{}}
 		writeInstance(w, r, c, http.StatusCreated, out)
