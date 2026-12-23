@@ -45,6 +45,20 @@ const submittedClaimLines = `
 	WHERE e.client_id = $1
 	  AND EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND ` + submitted + `)`
 
+// filedSpellings picks, for each Claim of the Client in $1 a payer was sent,
+// the Eligibility check whose spelling of the name and date of birth the Claim
+// last went with before the Erasure: the newest one that gave a spelling by the
+// time of that send. A Claim still queued goes with the newest of all (#4072).
+const filedSpellings = `
+	SELECT filed.id, sent.claim_id, sent.payer_period_id
+	  FROM (SELECT c.id AS claim_id, l.payer_period_id, (SELECT max(s.sent_at) FROM claim_submissions s
+	                 WHERE s.claim_id = c.id AND ` + submitted + `
+	                   AND s.sent_at <= COALESCE((SELECT h.held_at FROM client_erasure_holds h WHERE h.client_id = $1), 'infinity')) AS at` + submittedClaimLines + `
+	         GROUP BY c.id, l.payer_period_id) sent
+	  JOIN LATERAL (SELECT k.id FROM eligibility_checks k
+	                 WHERE k.payer_period_id = sent.payer_period_id AND k.reported_last_name IS NOT NULL AND k.checked_at <= COALESCE(sent.at, 'infinity')
+	                 ORDER BY k.checked_at DESC LIMIT 1) filed ON true`
+
 const submitted = `s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent'`
 
 // billedDay is the last day the Claim was sent, in the Practice's zone ($2).
@@ -181,6 +195,14 @@ type HeldFields struct {
 	AddressPostalCode *string `json:"addressPostalCode,omitempty"`
 }
 
+// FiledSpelling is the name and date of birth a held Claim went to its payer
+// with, where the payer had given its own spelling of them.
+type FiledSpelling struct {
+	GivenName   *string `json:"givenName,omitempty"`
+	FamilyName  *string `json:"familyName,omitempty"`
+	DateOfBirth *string `json:"dateOfBirth,omitempty"`
+}
+
 // Hold is what an Owner reads of an erased Client's held records.
 type Hold struct {
 	Held            bool        `json:"held"`
@@ -192,6 +214,8 @@ type Hold struct {
 	Notice          string      `json:"notice,omitempty"`
 	Fields          *HeldFields `json:"fields,omitempty"`
 	MemberIDs       []string    `json:"memberIds,omitempty"`
+	// PayerSpellings is each different spelling the held Claims were filed with.
+	PayerSpellings []FiledSpelling `json:"payerSpellings,omitempty"`
 }
 
 func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forUpdate bool) (Hold, error) {
@@ -239,8 +263,37 @@ func readHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, forU
 	summary := summarize(claims)
 	out.Until, out.AwaitingPayment, out.Notice = summary.Until, summary.AwaitingPayment, summary.Notice
 	out.CanFinish = summary.Until != nil && string(practicetimezone.DayOf(clock.Now(ctx), zone)) >= *summary.Until
-	out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID)
+	if out.MemberIDs, err = heldMemberIDs(ctx, tx, clientID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return Hold{}, err
+	}
+	out.PayerSpellings, err = heldSpellings(ctx, tx, clientID)
 	return out, err
+}
+
+func heldSpellings(ctx context.Context, tx *sql.Tx, clientID string) ([]FiledSpelling, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT DISTINCT k.reported_first_name, k.reported_last_name, k.reported_date_of_birth::text
+		   FROM eligibility_checks k JOIN (`+filedSpellings+`) f ON f.id = k.id ORDER BY 2, 1, 3`, clientID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: read held spellings: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []FiledSpelling
+	for rows.Next() {
+		var s FiledSpelling
+		if err := rows.Scan(&s.GivenName, &s.FamilyName, &s.DateOfBirth); err != nil {
+			// coverage:ignore reason: DB scan failure, not exercised by unit tests
+			return nil, fmt.Errorf("client: scan held spelling: %w", err)
+		}
+		out = append(out, s)
+	}
+	if err := rows.Err(); err != nil {
+		// coverage:ignore reason: DB iteration failure, not exercised by unit tests
+		return nil, fmt.Errorf("client: iterate held spellings: %w", err)
+	}
+	return out, nil
 }
 
 // lockClaims holds off a send or a payment on the Client's Claims until the
@@ -382,6 +435,10 @@ func finishHold(ctx context.Context, tx *sql.Tx, practiceID, clientID string, ac
 		return 0, fmt.Errorf("client: finish hold: %w", err)
 	}
 	if _, err := redactPayerPeriods(ctx, tx, clientID, false); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return 0, err
+	}
+	if err := redactEligibilityChecks(ctx, tx, clientID, false); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return 0, err
 	}

@@ -173,6 +173,9 @@ func TestHandler_AnErasedClientsHeldRecordsAreExportedInTheirOwnFileWhileTheHold
 	e.Exec(`UPDATE clients SET given_name = 'Ada', family_name = 'Byron', preferred_name = 'Addie', date_of_birth = '1990-04-05', address_line1 = '1 Elm St', address_line2 = 'Apt 2',
 	        address_locality = 'Rochester', address_region = 'NY', address_postal_code = '14604' WHERE id = $1`, clientID)
 	r := seedClaim(t, e, e.Engagement, e.Staff.ID, "PCN1")
+	e.Exec(`INSERT INTO eligibility_checks (practice_id, engagement_id, payer_period_id, checked_at, date_of_service, clearinghouse_payer_id, outcome,
+	                                        reported_first_name, reported_last_name, reported_date_of_birth)
+	        SELECT practice_id, engagement_id, id, now() - interval '1 day', '2027-03-10', 'MCDNY', 'covered', 'ADA', 'BYRON-KING', '1990-05-04' FROM payer_periods`)
 	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+clientID+"/erasure"), http.StatusOK, e.SignedIn)
 
 	files := e.archive()
@@ -182,6 +185,7 @@ func TestHandler_AnErasedClientsHeldRecordsAreExportedInTheirOwnFileWhileTheHold
 		"client_id": clientID, "engagement_id": e.Engagement.ID, "given_name": "Ada", "family_name": "Byron", "preferred_name": "Addie",
 		"date_of_birth": "1990-04-05", "address_line1": "1 Elm St", "address_line2": "Apt 2", "address_locality": "Rochester",
 		"address_region": "NY", "address_postal_code": "14604", "member_id": "AB12345C", "sex": "F",
+		"filed_first_name": "ADA", "filed_last_name": "BYRON-KING", "filed_date_of_birth": "1990-05-04",
 	} {
 		if got := held.get(column); got != want {
 			t.Errorf("%s %s = %q, want %q", heldFile, column, got, want)
@@ -201,7 +205,7 @@ func TestHandler_AnErasedClientsHeldRecordsAreExportedInTheirOwnFileWhileTheHold
 		if name == heldFile || name == rawFile {
 			continue
 		}
-		for _, value := range []string{"Byron", "AB12345C", "1990-04-05", "1 Elm St"} {
+		for _, value := range []string{"Byron", "AB12345C", "1990-04-05", "1 Elm St", "BYRON-KING", "1990-05-04"} {
 			if strings.Contains(content, value) {
 				t.Errorf("%s shows %q of an erased Client", name, value)
 			}

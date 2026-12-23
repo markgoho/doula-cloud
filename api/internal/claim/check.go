@@ -94,7 +94,7 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 	if len(v.Lines) == 0 {
 		return res, nil
 	}
-	if err := checkParties(ctx, tx, practiceID, v.ClaimID, &res); err != nil {
+	if err := checkParties(ctx, tx, practiceID, v, &res); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return res, err
 	}
@@ -136,7 +136,7 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 
 // checkParties refuses a Claim that could not name the Practice or the Client
 // in full: the clearinghouse takes none with a blank in either.
-func checkParties(ctx context.Context, tx *sql.Tx, practiceID, claimID string, res *Result) error {
+func checkParties(ctx context.Context, tx *sql.Tx, practiceID string, v View, res *Result) error {
 	billing, err := practicebilling.Read(ctx, tx, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -145,7 +145,7 @@ func checkParties(ctx context.Context, tx *sql.Tx, practiceID, claimID string, r
 	if missing := payerenrollment.Missing(billing); len(missing) > 0 {
 		res.add(CodeBillingDetailsMissing, "Billing details needed: "+strings.Join(missing, ", ")+". An Owner or Admin adds them in Settings, Billing details", "")
 	}
-	id, err := client.ReadClaimIdentity(ctx, tx, claimID)
+	id, err := client.ReadClaimIdentity(ctx, tx, v.ClaimID, v.Lines[0].periodID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)

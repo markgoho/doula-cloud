@@ -31,7 +31,8 @@ type subscriber struct {
 // loadSubscriber is who the payer covers: the Payer period's member ID and
 // sex, and the Client's name, date of birth and address, spelled as the payer
 // last spelled them when an eligibility check said. For an erased Client they
-// are the values the Erasure held for this Claim, or errClientErased.
+// are the values the Erasure held for this Claim, spelled as it was filed, or
+// errClientErased.
 func loadSubscriber(ctx context.Context, tx *sql.Tx, claimID, periodID string) (subscriber, error) {
 	var s subscriber
 	var memberID, sex sql.NullString
@@ -41,7 +42,7 @@ func loadSubscriber(ctx context.Context, tx *sql.Tx, claimID, periodID string) (
 	}
 	s.memberID, s.gender = memberID.String, sex.String
 
-	id, err := client.ReadClaimIdentity(ctx, tx, claimID)
+	id, err := client.ReadClaimIdentity(ctx, tx, claimID, periodID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return s, wrap(err)
@@ -52,6 +53,9 @@ func loadSubscriber(ctx context.Context, tx *sql.Tx, claimID, periodID string) (
 	s.name = clearinghouse.Person{FirstName: id.GivenName, LastName: id.FamilyName}
 	s.dateOfBirth = clearinghouse.Date(id.DateOfBirth)
 	s.address = clearinghouse.Address{Line1: id.Line1, Line2: id.Line2, City: id.Locality, State: id.Region, PostalCode: id.PostCode}
+	if id.Held {
+		return s, nil
+	}
 	var reportedFirst, reportedLast, reportedDOB sql.NullString
 	err = tx.QueryRowContext(ctx,
 		`SELECT reported_first_name, reported_last_name, reported_date_of_birth::text FROM eligibility_checks

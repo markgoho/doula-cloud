@@ -699,6 +699,12 @@ export interface ClientErasureResponse {
 	held?: ClientHeldSummary;
 }
 
+export interface ClientFiledSpelling {
+	givenName?: string;
+	familyName?: string;
+	dateOfBirth?: string;
+}
+
 export interface ClientHeldFields {
 	givenName?: string;
 	familyName?: string;
@@ -727,6 +733,7 @@ export interface ClientHold {
 	notice?: string;
 	fields?: ClientHeldFields;
 	memberIds?: string[];
+	payerSpellings?: ClientFiledSpelling[];
 }
 
 export interface ClientLatestCare {
