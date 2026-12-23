@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/engagementstatus"
@@ -43,6 +44,9 @@ type ListItem struct {
 	Name    string `json:"name"`
 	Email   string `json:"email"`
 	HasWork bool   `json:"hasWork"`
+
+	// Standing is live or erased: a tombstone is never listed.
+	Standing clientstanding.Standing `json:"standing"`
 
 	// PortalInviteStatus is her portal access (portalinvite.State, from
 	// portalinvite.Derive): nil when the Client was never invited.
@@ -261,6 +265,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 			Owes:       queryFlag(r, "owes"),
 			NoContract: queryFlag(r, "noContract"),
 			Needs:      queryFlag(r, "needs"),
+			Live:       queryFlag(r, "live"),
 			Care:       query.Get("care"),
 			Doula:      doula,
 			Due:        query.Get("due"),
@@ -282,6 +287,9 @@ type ListRequest struct {
 	// Needs is "Needs you": only the Clients with something waiting on someone
 	// (needsExpr).
 	Needs bool `json:"needs"`
+	// Live leaves out an erased Client, whose record admits no new Doula, Visit
+	// or other clientstanding.Act: for a screen that picks a Client to act on.
+	Live bool `json:"live"`
 	// Care is "" for Clients in care or with a Request waiting, "past" for the
 	// ones whose care has ended, or "nowork" for the ones with no work yet.
 	// `all` shows every Client, past included.
@@ -359,6 +367,7 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 		name:       req.Name,
 		scope:      scopeFor(req),
 		needs:      req.Needs,
+		live:       req.Live,
 		owes:       req.Owes,
 		noContract: req.NoContract,
 	}, true
@@ -560,6 +569,7 @@ type listFilters struct {
 	// scope is which of the Clients the list holds (scopeFor, scopeExpr).
 	scope      string
 	needs      bool
+	live       bool
 	owes       bool
 	noContract bool
 	// now is the request's one instant, and attachedStaff the Staff id an
@@ -632,6 +642,14 @@ func (f listFilters) narrowing(first int) (string, []any) {
 	}
 	args := append([]any{doula, textmatch.Contains(f.name)}, f.due.args()...)
 	return fmt.Sprintf(doulaExpr, first) + " AND " + nameMatchExpr(first+1) + " AND " + dueNarrowing(first+2), args
+}
+
+// standings is the standings the list admits, as a condition on c.
+func (f listFilters) standings() string {
+	if f.live {
+		return `c.standing = 'live'`
+	}
+	return `c.standing IN ('live', 'erased')`
 }
 
 // queryFlag is whether the address carries name=true.
@@ -720,7 +738,7 @@ func disableJIT(ctx context.Context, tx *sql.Tx) error {
 func listClientsQuery(practiceID string, filters listFilters, order string, after *listAfter) (string, []any) {
 	from, args := clientsFromWhere(practiceID, filters, order)
 	//nolint:gosec // from is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
-	query := `SELECT c.id, c.given_name, c.preferred_name, c.family_name, COALESCE(c.email, ''), ` + hasWorkExpr + `,
+	query := `SELECT c.id, c.given_name, c.preferred_name, c.family_name, COALESCE(c.email, ''), ` + hasWorkExpr + `, c.standing::text,
 		        ` + portalinvite.HerAccessColumns + `, ` + emailSuppressedExpr + `, ` + pendingRequestKindsExpr + `, due.sort_at,
 		        ` + nameKeyExpr + `, ` + owedColumn(order) + `, ` + overdueColumn(order) + `
 		 ` + from
@@ -767,7 +785,7 @@ func clientsFromWhere(practiceID string, filters listFilters, order string) (str
 	needs, needsArgs := filters.needsClause(5 + len(narrowArgs) + len(joinArgs))
 	//nolint:gosec // narrow is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	from := `FROM clients c` + portalinvite.HerAccessJoin + dueSortJoin + join + `
-		 WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased') AND ` + scopeExpr(2) + `
+		 WHERE c.practice_id = $1 AND ` + filters.standings() + ` AND ` + scopeExpr(2) + `
 		   AND (NOT $3 OR ` + owesExpr + `) AND (NOT $4 OR ` + noContractExpr + `)
 		   AND ` + narrow + ` AND ` + needs
 	return from, slices.Concat([]any{practiceID, filters.scope, filters.owes, filters.noContract}, narrowArgs, joinArgs, needsArgs)
@@ -784,7 +802,7 @@ func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, o
 	//nolint:gosec // narrow is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	from := `FROM clients c
 		     ` + portalinvite.HerAccessJoin + dueSortJoin + join + `
-		     WHERE c.practice_id = $1 AND c.standing IN ('live', 'erased')
+		     WHERE c.practice_id = $1 AND ` + filters.standings() + `
 		       AND (EXISTS (SELECT 1 FROM engagements e
 		                    JOIN engagement_attachments ea ON ea.engagement_id = e.id
 		                    WHERE e.client_id = c.id AND ea.staff_id = $2 AND ea.state = 'granted')
@@ -836,7 +854,7 @@ func listAttachedClients(ctx context.Context, tx *sql.Tx, practiceID, staffID st
 	from, args := attachedClientsFromWhere(practiceID, staffID, filters, order)
 	//nolint:gosec // from is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	query := `SELECT * FROM (
-		     SELECT DISTINCT c.id, c.given_name, c.preferred_name, c.family_name, COALESCE(c.email, '') AS email, ` + hasWorkExpr + ` AS has_work,
+		     SELECT DISTINCT c.id, c.given_name, c.preferred_name, c.family_name, COALESCE(c.email, '') AS email, ` + hasWorkExpr + ` AS has_work, c.standing::text AS standing,
 		            ` + portalinvite.HerAccessColumns + `,
 		            ` + emailSuppressedExpr + ` AS email_suppressed,
 		            ` + pendingRequestKindsExpr + ` AS pending_request_kinds, due.sort_at,
@@ -1191,7 +1209,7 @@ func scanListItems(ctx context.Context, rows *sql.Rows) ([]ListItem, error) {
 		var owedCents int64
 		var overdueAt time.Time
 		if err := rows.Scan(
-			&item.ClientID, &givenName, &preferredName, &familyName, &item.Email, &item.HasWork,
+			&item.ClientID, &givenName, &preferredName, &familyName, &item.Email, &item.HasWork, &item.Standing,
 			&accessState, &expiresAt, &delivery, &item.EmailSuppressed, &pendingKinds, &sortAt, &sortName, &owedCents, &overdueAt,
 		); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests

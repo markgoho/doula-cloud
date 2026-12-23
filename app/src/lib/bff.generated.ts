@@ -652,6 +652,7 @@ export interface ClientListItem {
 	name: string;
 	email: string;
 	hasWork: boolean;
+	standing: ClientstandingStanding;
 	portalInviteStatus?: PortalinviteState;
 	portalInviteDelivery?: PortalinviteDelivery;
 	emailSuppressed: boolean;

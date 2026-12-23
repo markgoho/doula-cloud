@@ -421,7 +421,7 @@ const freeClient = {
 const freeEngagementId = freeClient.openEngagements![0]!.engagementId;
 
 const isAttach = (path: string, init?: RequestInit) => init?.method === 'PUT' && path.includes('/attachments/');
-const isPickerRead = (path: string) => path.endsWith('/clients');
+const isPickerRead = (path: string) => path.endsWith('/clients?live=true');
 const isClientsPost = (path: string) => path.endsWith('/clients/list');
 
 function bodyOf(init?: RequestInit): Record<string, unknown> {
@@ -447,7 +447,7 @@ describe('the Clients section', () => {
 	it("leaves out a Client's other care, which someone else holds", async () => {
 		const [first] = herCare.items;
 		const held = { ...first!, openEngagements: [...first!.openEngagements!, { engagementId: 'other', kind: 'postpartum', engagementStatus: 'active', doulaIds: ['staff-9'], doulaNames: ['Joss'] }] };
-		await setup({ variant: asBusyDoula, answer: (path) => (path.includes('/clients?') ? jsonResponse({ items: [held], hasMore: false }) : undefined) });
+		await setup({ variant: asBusyDoula, answer: (path) => (path.includes('/clients?doula=') ? jsonResponse({ items: [held], hasMore: false }) : undefined) });
 
 		await expect.element(testPage.getByRole('link', { name: first!.name })).toBeVisible();
 		expect(testPage.getByRole('region', { name: 'Clients' }).getByRole('link').elements()).toHaveLength(1);
@@ -478,7 +478,7 @@ describe('the Clients section', () => {
 
 	it('says when the Clients could not be read, and reads them again when asked', async () => {
 		let isDown = true;
-		await setup({ variant: asBusyDoula, answer: (path) => (isDown && path.includes('/clients?') ? refusal('no', 500) : undefined) });
+		await setup({ variant: asBusyDoula, answer: (path) => (isDown && path.includes('/clients?doula=') ? refusal('no', 500) : undefined) });
 
 		await expect.element(testPage.getByText('The Clients did not load.')).toBeVisible();
 		isDown = false;
@@ -502,7 +502,7 @@ describe('adding a Doula to a Client from the page', () => {
 					isAdded = true;
 					return jsonResponse({ engagementId: freeEngagementId, doulas: [], canAttachSelf: false });
 				}
-				if (isAdded && path.includes('/clients?')) {
+				if (isAdded && path.includes('/clients?doula=')) {
 					return jsonResponse({ items: [{ ...freeClient, openEngagements: [{ ...freeClient.openEngagements![0]!, doulaIds: [busyDoula.staffId] }] }], hasMore: false });
 				}
 				return picking(herCare.items[0], freeClient)(path, init);
@@ -610,6 +610,27 @@ describe('adding a Doula to a Client from the page', () => {
 		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
 
 		await expect.element(testPage.getByRole('dialog').getByRole('button', { name: freeClient.name })).toBeVisible();
+	});
+
+	it('offers no erased Client, and says nobody matches a search that finds only one', async () => {
+		const erased = { ...freeClient, clientId: 'erased', name: 'Erased Client', standing: 'erased', openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: 'erased-care' }] };
+		const others = Array.from({ length: 6 }, (_, index) => ({ ...freeClient, clientId: `c-${index}`, name: `Client ${index}`, openEngagements: [{ ...freeClient.openEngagements![0]!, engagementId: `free-${index}` }] }));
+		await setup({
+			variant: asBusyDoula,
+			answer: (path, init) => {
+				if (isClientsPost(path)) return jsonResponse({ items: bodyOf(init)['live'] === true ? [] : [erased], hasMore: false });
+				if (isPickerRead(path)) return jsonResponse({ items: others, hasMore: false });
+				return path.endsWith('/clients') ? jsonResponse({ items: [erased, ...others], hasMore: false }) : undefined;
+			}
+		});
+
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+		const drawer = testPage.getByRole('dialog');
+		await expect.element(drawer.getByRole('button', { name: 'Client 0' })).toBeVisible();
+		expect(drawer.getByText('Erased Client').elements()).toHaveLength(0);
+		await drawer.getByRole('searchbox', { name: 'Find a Client by name' }).fill('erased');
+
+		await expect.element(drawer.getByText('No other Clients in care match')).toBeVisible();
 	});
 
 	it('says when there is nobody left to add, and when the read failed', async () => {

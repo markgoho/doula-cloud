@@ -134,6 +134,7 @@ describe('loadClients', () => {
 			dueTo: '',
 			order: 'owed',
 			needs: false,
+			live: false,
 			care: '',
 			cursor: 'next-page'
 		});
@@ -203,6 +204,7 @@ describe('loadClients', () => {
 			dueTo: '2027-03-15',
 			order: 'name',
 			needs: false,
+			live: false,
 			care: '',
 			cursor: 'next-page'
 		});
@@ -218,6 +220,16 @@ describe('loadClients', () => {
 		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/clients?doula=staff-1&due=2027-03&order=name');
 		expect(fetcher).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/clients?dueFrom=2027-03-01&dueTo=2027-03-15');
 		expect(fetcher).toHaveBeenNthCalledWith(3, '/api/practices/practice-1/clients');
+	});
+
+	it('asks for live records only, in the address and in a body (#4127)', async () => {
+		const fetcher = vi.fn().mockImplementation(async () => response({ items: [], hasMore: false }));
+
+		await loadClients(fetcher, 'practice-1', { live: true });
+		await loadClients(fetcher, 'practice-1', { live: true, name: 'Camille' });
+
+		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/clients?live=true');
+		expect(sentJson(sentRequests(fetcher)[1]?.[1])).toMatchObject({ live: true, name: 'Camille' });
 	});
 
 	it('sends the unset filters of a named list as off', async () => {
@@ -237,6 +249,7 @@ describe('loadClients', () => {
 			dueTo: '',
 			order: '',
 			needs: false,
+			live: false,
 			care: '',
 			cursor: ''
 		});

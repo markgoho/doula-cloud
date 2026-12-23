@@ -93,7 +93,7 @@ export async function loadCareToAdd(reader: MemberCareReader, name: string): Pro
 	const found: CareChoice[] = [];
 	let cursor: string | undefined;
 	do {
-		const page = await loadClients(reader.fetcher, reader.practiceId, { name, cursor });
+		const page = await loadClients(reader.fetcher, reader.practiceId, { name, live: true, cursor });
 		found.push(...careWhere(page.items, (care) => !isOn(care, reader.staffId), reader));
 		cursor = page.hasMore ? page.nextCursor : undefined;
 	} while (cursor && found.length <= CHOICES_SHOWN);

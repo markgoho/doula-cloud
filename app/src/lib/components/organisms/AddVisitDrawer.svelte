@@ -159,7 +159,7 @@
 	async function readCare(name: string) {
 		const mine = ++readCount;
 		isCareFailed = false;
-		const read = () => loadClients(apiFetchWithSession, practiceId, name ? { name } : {});
+		const read = () => loadClients(apiFetchWithSession, practiceId, { name, live: true });
 		if (!name) page = heldRead<ClientListPage>(careKey)?.value ?? page;
 		try {
 			const landed = await (name ? read() : sharedRead(careKey, read));
