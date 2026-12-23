@@ -451,12 +451,12 @@ func TestRender_NamesTheRouteWhoseBodyItCannotRead(t *testing.T) {
 }
 
 func TestRenderFor_WritesAUnionOfStringsAndRefusesANameTaken(t *testing.T) {
-	routes := []tsgen.Route{{Method: "GET", Path: "/x", Responses: []reflect.Type{reflect.TypeFor[apierr.NoBody]()}}}
+	routes := []tsgen.Route{{Method: http.MethodGet, Path: "/x", Responses: []reflect.Type{reflect.TypeFor[apierr.NoBody]()}}}
 	out, err := tsgen.RenderFor("../..", routes, tsgen.Target{Strings: map[string][]string{"Action": {"a", "b"}}})
 	if err != nil || !strings.Contains(out, "export type Action = 'a' | 'b';\n") {
 		t.Fatalf("out = %q, err = %v", out, err)
 	}
-	named := []tsgen.Route{{Method: "GET", Path: "/x", Responses: []reflect.Type{reflect.TypeFor[Taken]()}}}
+	named := []tsgen.Route{{Method: http.MethodGet, Path: "/x", Responses: []reflect.Type{reflect.TypeFor[Taken]()}}}
 	if _, err := tsgen.RenderFor("../..", named, tsgen.Target{Unprefixed: true, Strings: map[string][]string{"Taken": {"a"}}}); err == nil {
 		t.Fatal("a union took a type's name, want a refusal")
 	}
@@ -468,7 +468,7 @@ type Taken struct {
 }
 
 func TestRenderFor_GivesEachValueOfALongUnionItsOwnLine(t *testing.T) {
-	routes := []tsgen.Route{{Method: "GET", Path: "/x", Responses: []reflect.Type{reflect.TypeFor[apierr.NoBody]()}}}
+	routes := []tsgen.Route{{Method: http.MethodGet, Path: "/x", Responses: []reflect.Type{reflect.TypeFor[apierr.NoBody]()}}}
 	out, err := tsgen.RenderFor("../..", routes, tsgen.Target{Strings: map[string][]string{
 		"Short": {"a", "b", "c", "d", "e", "f"},
 		"Long":  {"a", "b", "c", "d", "e", "f", "g"},
