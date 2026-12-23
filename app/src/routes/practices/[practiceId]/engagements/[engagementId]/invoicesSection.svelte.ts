@@ -52,6 +52,7 @@ export class InvoicesSection {
 	readonly #paymentTerms = new SectionState(0);
 	#billing = $state<ContractBilling | undefined>();
 	#owed = $state<OwedSummary | undefined>();
+	#isOwedUnread = $state(false);
 	#hasUnbilled = $state(true);
 	#contractorOpen = $state<ContractorOpenSummary>({ openCount: 0, overdueCount: 0 });
 	#medicaidBlock = $state<MedicaidBlock>();
@@ -65,7 +66,7 @@ export class InvoicesSection {
 		const { timezone } = this.#screen.session();
 		const canReadMoney = this.canReadMoney;
 		let read: ReadStatus = 'ready';
-		if (this.error || (canReadMoney && this.#isSettled && !this.#owed)) read = 'failed';
+		if (this.error || this.isOutOfDate || (canReadMoney && this.#isSettled && !this.#owed)) read = 'failed';
 		else if (!this.#isSettled) read = 'loading';
 		return invoicesLine({
 			read,
@@ -80,7 +81,7 @@ export class InvoicesSection {
 
 	// A money reader's sums are the three figures over the table, so only a contractor is told in a line.
 	readonly #contractorStateLine = $derived.by((): { text: string; isOverdue: boolean } | undefined => {
-		if (this.canReadMoney || this.error || !this.#isSettled) return;
+		if (this.canReadMoney || this.error || this.isOutOfDate || !this.#isSettled) return;
 		const { openCount, overdueCount, nextDueOn } = this.#contractorOpen;
 		if (openCount === 0) return { text: 'No Invoice is open.', isOverdue: false };
 		const noun = openCount === 1 ? 'Invoice' : 'Invoices';
@@ -179,8 +180,10 @@ export class InvoicesSection {
 		try {
 			const read = await loadInvoices(apiFetchWithSession, practiceId, engagementId);
 			this.#owed = read.owed;
+			this.#isOwedUnread = false;
 		} catch {
 			this.#owed = undefined;
+			this.#isOwedUnread = true;
 		}
 	}
 
@@ -200,6 +203,7 @@ export class InvoicesSection {
 				apply: (read) => {
 					this.#billing = read.billing;
 					this.#owed = read.owed;
+					this.#isOwedUnread = false;
 				}
 			});
 		} else {
@@ -241,7 +245,15 @@ export class InvoicesSection {
 		return this.#contractorStateLine;
 	}
 
+	/**
+	A read after the first one failed: the rows stand, and no figure does.
+	*/
+	get isOutOfDate(): boolean {
+		return this.#invoices.isOutOfDate || this.#contractorInvoices.isOutOfDate || this.#isOwedUnread;
+	}
+
 	get error(): string {
+		if (this.isOutOfDate) return '';
 		return this.#invoices.error || this.#contractorInvoices.error;
 	}
 
@@ -271,11 +283,11 @@ export class InvoicesSection {
 	}
 
 	get billing(): ContractBilling | undefined {
-		return this.#billing;
+		return this.isOutOfDate ? undefined : this.#billing;
 	}
 
 	get owed(): OwedSummary | undefined {
-		return this.#owed;
+		return this.isOutOfDate ? undefined : this.#owed;
 	}
 
 	get hasUnbilled(): boolean {

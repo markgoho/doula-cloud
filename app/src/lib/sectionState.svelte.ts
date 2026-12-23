@@ -62,6 +62,7 @@ export interface SectionHold<R, T = R> {
 export class SectionState<T> {
 	#generation = 0;
 	#drawnKey: string | undefined;
+	#hasRead = false;
 	value = $state<T>() as T;
 	/**
 	The last failure's message, or the empty string. Cleared when a load
@@ -77,21 +78,34 @@ export class SectionState<T> {
 	until then a section has nothing to say, empty or not (#2258).
 	*/
 	hasSettled = $state(false);
+	/**
+	 * Whether a `load` failed while `value` still holds what an earlier one
+	 * read: the section draws it on, and says it may be out of date. Cleared
+	 * only by a read that answers, so it holds while a retry is out.
+	 */
+	isOutOfDate = $state(false);
 
 	constructor(initial: T) {
 		this.value = initial;
 	}
 
-	async #run(function_: () => Promise<T>, failureMessage: string): Promise<boolean> {
+	#drew(): void {
+		this.#hasRead = true;
+		this.isOutOfDate = false;
+	}
+
+	async #run(function_: () => Promise<T>, failureMessage: string, isRead = true): Promise<boolean> {
 		this.#generation += 1;
 		this.error = '';
 		this.isBusy = true;
 		try {
 			this.value = await function_();
+			if (isRead) this.#drew();
 			return true;
 		} catch (error_) {
 			if (error_ instanceof TypeError) this.error = CONNECTION_PROBLEM;
 			else this.error = error_ instanceof Error ? error_.message : failureMessage;
+			if (isRead && this.#hasRead) this.isOutOfDate = true;
 			return false;
 		} finally {
 			this.isBusy = false;
@@ -178,6 +192,7 @@ export class SectionState<T> {
 			failureMessage,
 			async (value) => {
 				this.value = select(value);
+				this.#drew();
 				await apply?.(value);
 			},
 			canRedraw
@@ -191,6 +206,6 @@ export class SectionState<T> {
 	 */
 	async mutate(function_: () => Promise<T>, failureMessage: string): Promise<boolean> {
 		if (this.isBusy) return false;
-		return this.#run(function_, failureMessage);
+		return this.#run(function_, failureMessage, false);
 	}
 }

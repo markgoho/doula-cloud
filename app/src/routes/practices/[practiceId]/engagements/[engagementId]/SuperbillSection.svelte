@@ -13,6 +13,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
+	import OutOfDateNotice from './OutOfDateNotice.svelte';
 	import {
 		VOID_REASON_LIMIT,
 		downloadSuperbillPdf,
@@ -84,15 +85,12 @@
 		voidingId = '';
 		superbillVoided.say(`${item.reference ?? 'The Superbill'} is voided. Start a Superbill to issue a corrected one.`);
 		void onVoided?.();
-		await read.load(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
-	}
-
-	let isRetrying = $state(false);
-
-	async function retry() {
-		isRetrying = true;
+		// The void stands whether or not the list can be read again, so the row says it at once.
+		read.set({
+			...list!,
+			items: list!.items.map((row) => (row.superbillId === item.superbillId ? { ...row, status: 'voided', voidReason: reason } : row))
+		});
 		await read.refresh(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.');
-		isRetrying = false;
 	}
 
 	async function start() {
@@ -118,11 +116,12 @@
 	{:else if read.state.status === 'failed'}
 		<Notice variant="error" message={read.state.message} />
 	{:else if list}
-		{#if read.refreshError || isRetrying}
-			<Notice variant="error" message="The Superbills may be out of date. They could not be refreshed." />
-			<div><Button label="Try again" variant="secondary" onClick={retry} loading={isRetrying} /></div>
-		{/if}
-		{#if list.outOfDate}
+		<OutOfDateNotice
+			what="Superbills"
+			isOutOfDate={read.refreshError !== ''}
+			onRetry={() => read.refresh(() => loadSuperbills(practiceId, engagementId), 'We could not load the Superbills.')}
+		/>
+		{#if list.outOfDate && !read.refreshError}
 			<Notice
 				variant="info"
 				message="A Refund or a reversed Payment left {formatMoney(list.amountPaidCents, 'usd')} paid, below the {formatMoney(list.issuedChargesCents, 'usd')} these Superbills charge. The Client cannot download them. Void each one, then issue a Superbill within {formatMoney(list.amountPaidCents, 'usd')}."

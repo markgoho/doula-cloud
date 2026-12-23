@@ -155,6 +155,29 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Only an issued Superbill can be voided.');
 	});
 
+	it('keeps the list, says the Superbill is voided and offers no second void when the read after it fails (#4153)', async () => {
+		let isVoided = false;
+		await setup((_path, init) => {
+			if (init?.method === 'POST') {
+				isVoided = true;
+				return jsonResponse({}, 200);
+			}
+			return isVoided ? down() : jsonResponse({ ...list, outOfDate: true });
+		});
+
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+		await page.getByLabelText('Reason').fill('Wrong dates');
+		await page.getByRole('button', { name: 'Void SB-0001' }).click();
+
+		await expect.element(page.getByRole('status').filter({ hasText: 'SB-0001 is voided.' })).toBeVisible();
+		await expect.element(outOfDateNotice()).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect.element(page.getByText('Voided: Wrong dates')).toBeVisible();
+		expect(page.getByRole('button', { name: 'Void SB-0001' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Download PDF' }).elements()).toHaveLength(0);
+		expect(page.getByText(/these Superbills charge/).elements()).toHaveLength(0);
+	});
+
 	it('says so when there is none', async () => {
 		await setup(() => jsonResponse({ ...list, items: [] }));
 
