@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"doula-cloud/api/internal/pdftext"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/superbill"
 	"doula-cloud/api/internal/testdb"
@@ -135,9 +134,7 @@ func TestContractPrice_IsPrintedUnderTheTotalPaidAndFrozenAtIssue(t *testing.T) 
 	e.undo("refund", first, -500, today)
 	e.Exec(`UPDATE contracts SET status = 'voided', voided_at = now() WHERE engagement_id = $1`, e.Engagement.ID)
 	e.medicaid()
-	wantLines(t, e.pdfLines(draft.SuperbillID), before...)
-	portal := e.portalURL(e.Engagement.ID, "/"+draft.SuperbillID+"/pdf")
-	wantLines(t, strings.Split(pdftext.Text(reqtest.ExpectPDF(t, http.MethodGet, portal, e.AsClient).Body), "\n"), before...)
+	e.wantFrozenEverywhere(draft.SuperbillID, before)
 	view := reqtest.Expect[superbill.DraftView](t, http.MethodGet, e.base()+"/"+draft.SuperbillID, http.StatusOK, e.SignedIn)
 	if view.ContractPrice == nil || view.ContractPrice.NotPaidCents != 50000 || view.ContractPriceRefusal != "" {
 		t.Fatalf("issued view = %+v, want the frozen 50000", view)
