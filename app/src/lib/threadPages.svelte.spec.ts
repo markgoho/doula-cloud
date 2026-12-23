@@ -118,28 +118,19 @@ describe('ThreadPages with a read of the first page', () => {
 		expect(thread.error).toBe('');
 	});
 
-	it('waits for a push still out, then drops the older page it made stale', async () => {
+	it.each([
+		['drops the older page it made stale', pageOf([6, 7], 'before-6'), ['m6', 'm7']],
+		['keeps the older page that still joins', pageOf([5, 6], 'before-5'), ['m3', 'm4', 'm5', 'm6']]
+	])('waits for a push still out, then %s', async (_what, fresh, shown) => {
 		const { thread, older, refresh, ids } = setup();
 
 		const run = thread.loadOlder();
 		const push = refresh();
 		older.resolve(pageOf([3, 4], 'before-3'));
-		push.resolve(pageOf([6, 7], 'before-6'));
+		push.resolve(fresh);
 		await Promise.all([run, push.done]);
 
-		expect(ids()).toEqual(['m6', 'm7']);
-	});
-
-	it('waits for a push still out, then keeps the older page that still joins', async () => {
-		const { thread, older, refresh, ids } = setup();
-
-		const run = thread.loadOlder();
-		const push = refresh();
-		older.resolve(pageOf([3, 4], 'before-3'));
-		push.resolve(pageOf([5, 6], 'before-5'));
-		await Promise.all([run, push.done]);
-
-		expect(ids()).toEqual(['m3', 'm4', 'm5', 'm6']);
+		expect(ids()).toEqual(shown);
 	});
 
 	it('waits for the last of two pushes', async () => {
