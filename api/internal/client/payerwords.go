@@ -11,7 +11,7 @@ import (
 // while a hold covers the Claim, since the Client's key is already destroyed,
 // and go when nothing does (#4073, ADR-0031). The codes, the amounts and the
 // claim numbers beside them stay. claim_submissions.last_error has none of
-// them: the adapter writes it from fixed sentences.
+// them: the adapter writes it from its own sentences and the names of fields.
 var payerWordErasures = []string{
 	`UPDATE claim_submissions SET problems = '[]' WHERE claim_id = ANY (string_to_array($1, ',')::uuid[]) AND problems <> '[]'`,
 	`UPDATE claim_acknowledgments SET messages = without_payer_words(messages)

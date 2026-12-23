@@ -182,3 +182,36 @@ func TestErase_TheWordsAboutAnotherClientsClaimStayInARemittanceTheyShare(t *tes
 		t.Errorf("contents = %s, want %s", got, want)
 	}
 }
+
+func TestEraseArrivedPayerWords_EmptiesOnlyAClaimOfAnErasedClientThatNothingHolds(t *testing.T) {
+	const held, refused = "accepted", "not_sent"
+	for _, tc := range []struct {
+		name, outcome string
+		erased        bool
+		want          string
+	}{
+		{"a Client who was not erased", refused, false, `["Lovelace"]`},
+		{"a Claim under a hold", held, true, `["Lovelace"]`},
+		{"a Claim nothing holds", refused, true, `[]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)))
+			e.submitClaim("", tc.outcome)
+			if tc.erased {
+				e.erase()
+			}
+			mustExec(t, e.DB.Admin, `UPDATE claim_submissions SET problems = '["Lovelace"]'`)
+			claimID := testdb.Scalar[string](t, e.DB.Admin, `SELECT id FROM claims`)
+
+			e.inTx(func(tx *sql.Tx) {
+				if err := client.EraseArrivedPayerWords(t.Context(), tx, claimID); err != nil {
+					t.Fatal(err)
+				}
+			})
+
+			if got := testdb.Scalar[string](t, e.DB.Admin, `SELECT problems::text FROM claim_submissions`); got != tc.want {
+				t.Errorf("problems = %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
