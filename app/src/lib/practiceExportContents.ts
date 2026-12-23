@@ -63,6 +63,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Payers', files: ['payer_period.csv'] },
 			{ name: 'Eligibility checks', files: ['eligibility_check.csv'] },
 			{ name: 'Payer enrollments and tasks', files: ['payer_enrollment.csv', 'payer_enrollment_task.csv'] },
+			{ name: 'NPI checks', files: ['npi_registry_check.csv'] },
 			{
 				name: 'Claims',
 				files: ['claim.csv', 'claim_version.csv', 'claim_line.csv', 'claim_visit.csv', 'claim_submission.csv', 'claim_paper_filing.csv']

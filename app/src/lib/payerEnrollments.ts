@@ -8,7 +8,9 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 import type {
 	ClearinghouseEnrollmentStatus,
+	NpiregistryKind,
 	PayerenrollmentNeed,
+	PayerenrollmentNPICheck,
 	PayerenrollmentOverview,
 	PayerenrollmentPayerView,
 	PayerenrollmentRow,
@@ -27,6 +29,8 @@ export type PayerEnrollmentPayer = PayerenrollmentPayerView;
 export type PayerEnrollmentNeed = PayerenrollmentNeed;
 
 export type PayerEnrollments = PayerenrollmentOverview;
+
+export type NpiCheck = PayerenrollmentNPICheck;
 
 const TRANSACTION_LABELS: Record<TransactionType, string> = {
 	eligibility: 'Eligibility checks',
@@ -66,13 +70,46 @@ export function waitingLabel(row: Pick<PayerEnrollmentRow, 'waitingOn'>): string
 	return row.waitingOn ? `Waiting on ${WAITING_LABELS[row.waitingOn]}` : '';
 }
 
+const KIND_LABELS: Record<NpiregistryKind, string> = { 'NPI-1': 'Person', 'NPI-2': 'Organization' };
+
+/**
+What the NPI Registry said that holds an enrollment back, in a few words.
+*/
+export function npiCheckTitle(check: NpiCheck): string {
+	if (check.status === 'not_listed') return 'NPI not listed in the NPI Registry';
+	if (check.status === 'deactivated') return 'NPI deactivated in the NPI Registry';
+	if (check.status === 'unavailable') return 'NPI not checked: no answer from the NPI Registry';
+	if (!check.kindDiffers) return 'NPI listed under another name';
+	const kind = check.registryKind === 'NPI-1' ? 'a person' : 'an organization';
+	return check.nameDiffers ? `NPI listed under another name, for ${kind}` : `NPI listed for ${kind}`;
+}
+
+/**
+The registry's answer beside what is on file, only where the two differ.
+*/
+export function npiCheckRows(check: NpiCheck): { label: string; value: string }[] {
+	const rows = [{ label: 'NPI', value: check.npi }];
+	if (check.nameDiffers) {
+		rows.push({ label: 'NPI Registry name', value: check.registryName || 'None' }, { label: 'Billing name', value: check.billingName });
+	}
+	if (check.kindDiffers) {
+		rows.push(
+			{ label: 'NPI Registry kind', value: check.registryKind ? KIND_LABELS[check.registryKind] : 'None' },
+			check.doulaName ? { label: 'Doula with the same NPI', value: check.doulaName } : { label: 'Bills as', value: 'Group' }
+		);
+	}
+	return rows;
+}
+
 const READ = 'GET /api/practices/{practiceId}/billing-setup/payer-enrollments' as const;
 const START = 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments' as const;
 const SEND = 'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/send' as const;
 const SEND_AGAIN =
 	'POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again' as const;
+const ACCEPT_NPI =
+	'POST /api/practices/{practiceId}/billing-setup/npi-checks/{checkId}/acceptance' as const;
 
-async function readOverview(route: typeof READ | typeof START | typeof SEND | typeof SEND_AGAIN, response: Response): Promise<PayerEnrollments> {
+async function readOverview(route: typeof READ | typeof START | typeof SEND | typeof SEND_AGAIN | typeof ACCEPT_NPI, response: Response): Promise<PayerEnrollments> {
 	if (!response.ok) {
 		throw new Error(await apiErrorMessage(response));
 	}
@@ -97,6 +134,13 @@ export async function startPayerEnrollment(fetcher: Fetcher, practiceId: string,
 		})
 	);
 	return readOverview(START, response);
+}
+
+/**
+Goes on with an NPI whose registry entry differs, or that could not be checked.
+*/
+export async function acceptNpiCheck(fetcher: Fetcher, practiceId: string, checkId: string): Promise<PayerEnrollments> {
+	return readOverview(ACCEPT_NPI, await fetcher(...routeRequest(ACCEPT_NPI, { practiceId, checkId })));
 }
 
 /**

@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/npiregistry"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/pgerr"
@@ -91,7 +92,7 @@ func answer(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 // has no open one for. Nothing
 // goes to the payer until SendHandler, a request of its own, so that every id
 // is committed before anything is sent.
-func StartHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
+func StartHandler(client upstream) apierr.Endpoint[Overview] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 		var req StartRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -105,7 +106,7 @@ func StartHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
 
 // SendHandler sends the payer's drafted enrollments to the clearinghouse to be
 // worked. Pressing it with nothing drafted sends nothing.
-func SendHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
+func SendHandler(client upstream) apierr.Endpoint[Overview] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 		var req SendRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -127,7 +128,7 @@ func chosenPayer(w apierr.Reply[Overview], id string) (payerrates.Payer, bool) {
 
 // SendAgainHandler drafts a new request for the payer and transaction type of a
 // rejected or canceled enrollment. The old row stays as history.
-func SendAgainHandler(client clearinghouse.Client) apierr.Endpoint[Overview] {
+func SendAgainHandler(client upstream) apierr.Endpoint[Overview] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Overview], r *http.Request, c staffauth.Call) {
 		var payerID, kind, status string
 		err := c.Tx.QueryRowContext(r.Context(),
@@ -191,9 +192,9 @@ func ready(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, payer pa
 }
 
 // begin answers what the request has left to do, and who it is for with the
-// provider resolved. It has answered the caller already when ok is false,
+// NPI checked and the provider resolved. It has answered the caller already when ok is false,
 // and calls the clearinghouse for nothing when nothing is left.
-func begin[T any](w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, left func(context.Context) ([]T, error)) (who requester, todo []T, ok bool) {
+func begin[T any](w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client upstream, payer payerrates.Payer, left func(context.Context) ([]T, error)) (who requester, todo []T, ok bool) {
 	if who, ok = ready(w, r, c, payer); !ok {
 		return who, nil, false
 	}
@@ -207,11 +208,14 @@ func begin[T any](w apierr.Reply[Overview], r *http.Request, c staffauth.Call, c
 		answer(w, r, c)
 		return who, nil, false
 	}
+	if !npiPasses(r.Context(), w, c, client.registry) {
+		return who, nil, false
+	}
 	who.providerID, ok = provider(r.Context(), w, c, client, who.provider)
 	return who, todo, ok
 }
 
-func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer, wanted []string) {
+func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client upstream, payer payerrates.Payer, wanted []string) {
 	who, todo, ok := begin(w, r, c, client, payer, func(ctx context.Context) ([]string, error) { return unopened(ctx, c, payer.ID, wanted) })
 	if !ok {
 		return
@@ -238,7 +242,7 @@ func draft(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client c
 
 type drafted struct{ rowID, enrollmentID, kind string }
 
-func send(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client clearinghouse.Client, payer payerrates.Payer) {
+func send(w apierr.Reply[Overview], r *http.Request, c staffauth.Call, client upstream, payer payerrates.Payer) {
 	ctx := r.Context()
 	// A 500 still commits, and begin writes the provider, so the day is read first.
 	day, err := practiceToday(ctx, c.Tx, c.PracticeID)
@@ -564,20 +568,24 @@ func syncTasks(ctx context.Context, tx *sql.Tx, practiceID string, e clearinghou
 }
 
 // Mount registers the Payer enrollments routes and the webhook handlers that
-// keep them true. Owner and Admin read and start.
-func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghouse.Client, events *clearinghouse.Registry, store objectstore.ObjectStore) {
+// keep them true. Owner and Admin read and start. A nil registry checks no NPI.
+func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghouse.Client, registry npiregistry.Registry, events *clearinghouse.Registry, store objectstore.ObjectStore) {
 	events.Register(clearinghouse.KindEnrollmentChanged, SyncHandler(client))
 	events.Register(clearinghouse.KindEnrollmentTask, SyncHandler(client))
+	asks := upstream{Client: client, registry: registry}
 	g.Get("/api/practices/{practiceId}/billing-setup/payer-enrollments", staffauth.OwnerAndAdmin, GetHandler())
 	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments",
 		"state-guarded: a transaction type with an open enrollment is skipped, so a repeat asks the clearinghouse for nothing",
-		false, staffauth.OwnerAndAdmin, StartHandler(client))
+		false, staffauth.OwnerAndAdmin, StartHandler(asks))
 	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/send",
 		"state-guarded: only a draft is sent, and the clearinghouse is asked first whether it still is one, so a repeat sends nothing",
-		false, staffauth.OwnerAndAdmin, SendHandler(client))
+		false, staffauth.OwnerAndAdmin, SendHandler(asks))
 	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again",
 		"state-guarded: only a rejected or canceled enrollment with no open request sends again, so a repeat asks for nothing",
-		false, staffauth.OwnerAndAdmin, SendAgainHandler(client))
+		false, staffauth.OwnerAndAdmin, SendAgainHandler(asks))
+	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/npi-checks/{checkId}/acceptance",
+		"state-guarded: a check already accepted is answered as it stands, and records nothing again",
+		false, staffauth.OwnerAndAdmin, AcceptNPICheckHandler())
 	g.Get("/api/practices/{practiceId}/billing-setup/enrollment-tasks", staffauth.OwnerAndAdmin, AllTasksHandler())
 	g.Get("/api/practices/{practiceId}/staff/{staffId}/enrollment-tasks", staffauth.AnyStaff, MyTasksHandler())
 	g.Get("/api/practices/{practiceId}/enrollment-tasks/{taskId}", staffauth.AnyStaff, TaskHandler())

@@ -17,6 +17,7 @@ import (
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/npiregistry"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/reqtest"
@@ -42,6 +43,7 @@ type env struct {
 	fake     *clearinghouse.Fake
 	registry *clearinghouse.Registry
 	store    *objectstore.MemoryStore
+	npis     npiregistry.Registry
 }
 
 func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
@@ -243,12 +245,26 @@ func TestStart_PressedAgainAsksForNothing(t *testing.T) {
 	}
 }
 
+type answersNow struct{ e *env }
+
+func (a answersNow) Lookup(ctx context.Context, npi string) (npiregistry.Entry, error) {
+	return a.e.npis.Lookup(ctx, npi) //nolint:wrapcheck // the fake's own error
+}
+
 func newEnvWith(t *testing.T, fake *clearinghouse.Fake, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	e := &env{fake: fake, registry: clearinghouse.NewRegistry(), store: objectstore.NewMemoryStore()}
+	return newEnvAsking(t, fake, func(e *env) npiregistry.Registry { return answersNow{e} }, opts...)
+}
+
+func newEnvAsking(t *testing.T, fake *clearinghouse.Fake, registry func(*env) npiregistry.Registry, opts ...fixture.SceneOption) *env {
+	t.Helper()
+	e := &env{
+		fake: fake, registry: clearinghouse.NewRegistry(), store: objectstore.NewMemoryStore(),
+		npis: &npiregistry.Fake{Entry: npiregistry.Entry{Status: npiregistry.Active, Kind: npiregistry.Organization, Name: "MAYA CHEN DOULA CARE"}},
+	}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, _ *sql.DB) {
 		claimsagreement.Mount(g, ir)
-		payerenrollment.Mount(g, ir, e.fake, e.registry, e.store)
+		payerenrollment.Mount(g, ir, e.fake, registry(e), e.registry, e.store)
 		engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(e.fake, payerenrollment.Enrollment{})))
 	}
 	defaults := []fixture.SceneOption{fixture.At(now)}

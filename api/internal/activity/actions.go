@@ -152,6 +152,13 @@ const (
 	ActionEnrollmentTaskUploaded PracticeAction = "enrollment_task_uploaded"
 	ActionEnrollmentTaskClosed   PracticeAction = "enrollment_task_closed"
 
+	// ActionNPIChecked is an Owner or Admin asking the public NPI registry about
+	// the Practice's billing NPI (#3917) -- diff status, nameDiffers,
+	// kindDiffers. ActionNPICheckAccepted is one of them going on where the
+	// registry's answer differed or never came.
+	ActionNPIChecked       PracticeAction = "npi_checked"
+	ActionNPICheckAccepted PracticeAction = "npi_check_accepted"
+
 	// The group's own Certification Statement (#3999), added to the file or
 	// taken off it. Diff signedOn.
 	ActionGroupCertificationStatementRecorded PracticeAction = "group_certification_statement_recorded"

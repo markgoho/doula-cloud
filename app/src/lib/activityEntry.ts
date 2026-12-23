@@ -234,6 +234,8 @@ const TITLES = {
 	enrollment_task_assigned: 'Enrollment task assigned',
 	enrollment_task_uploaded: 'Enrollment form uploaded',
 	enrollment_task_closed: 'Enrollment task closed',
+	npi_checked: 'NPI checked in the registry',
+	npi_check_accepted: 'NPI kept after the check',
 	group_certification_statement_recorded: "Group's Certification Statement recorded",
 	group_certification_statement_removed: "Group's Certification Statement removed"
 } satisfies Record<ActivityAction, string>;

@@ -11,7 +11,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClaimsAgreement } from '#lib/billingSetup.js';
 import type { Grid } from '#lib/programEnrollment.js';
-import type { PayerEnrollmentNeed, PayerEnrollments } from '#lib/payerEnrollments.js';
+import type { NpiCheck, PayerEnrollmentNeed, PayerEnrollments } from '#lib/payerEnrollments.js';
 import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { done, task } from '../../enrollment-tasks/[taskId]/page.fixture.js';
@@ -187,10 +187,34 @@ export const enrollmentTasks: EnrollmentTask[] = [
 	}
 ];
 
-const answer = (body: ClaimsAgreement, doulas: Grid = grid) => (path: string) => {
+export const npiUnderAnotherName: NpiCheck = {
+	id: 'check-1',
+	npi: '1234567893',
+	billingName: 'Anne-Marie Ochieng-Whitfield Birth and Postpartum Doula Collective LLC',
+	status: 'active',
+	nameDiffers: true,
+	kindDiffers: true,
+	registryName: 'THE UNIVERSITY OF ROCHESTER MEDICAL CENTER STRONG MEMORIAL HOSPITAL',
+	registryKind: 'NPI-2',
+	doulaName: 'Anne-Marie Ochieng-Whitfield',
+	checkedAt: '2027-01-12T15:04:00Z',
+	canGoOn: true
+};
+
+export const npiNotListed: NpiCheck = {
+	...npiUnderAnotherName,
+	status: 'not_listed',
+	nameDiffers: false,
+	kindDiffers: false,
+	registryName: '',
+	registryKind: undefined,
+	canGoOn: false
+};
+
+const answer = (body: ClaimsAgreement, doulas: Grid = grid, npiCheck?: NpiCheck) => (path: string) => {
 	if (path === gridPath) return jsonResponse(doulas);
 	if (path.endsWith('/enrollment-tasks')) return jsonResponse({ items: enrollmentTasks, hasMore: false });
-	return jsonResponse(path.endsWith('/payer-enrollments') ? payerEnrollments : body);
+	return jsonResponse(path.endsWith('/payer-enrollments') ? { ...payerEnrollments, npiCheck } : body);
 };
 
 export const asOwnerWithNothingAccepted: RouteVariant = {
@@ -206,6 +230,16 @@ export const asOwnerAfterWithdrawal: RouteVariant = {
 export const asIndividual: RouteVariant = {
 	name: 'Claims, as an Owner whose Practice bills as an individual',
 	respond: answer(agreement, individualGrid)
+};
+
+export const asOwnerWithAnotherName: RouteVariant = {
+	name: 'Claims, as an Owner whose NPI is listed under another name',
+	respond: answer(agreement, grid, npiUnderAnotherName)
+};
+
+export const asOwnerWithNoListing: RouteVariant = {
+	name: 'Claims, as an Owner whose NPI is not listed',
+	respond: answer(agreement, grid, npiNotListed)
 };
 
 export const asAdmin: RouteVariant = {
@@ -227,5 +261,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: answer(agreement),
 	readyText: 'Claims',
-	variants: [asOwnerWithNothingAccepted, asOwnerAfterWithdrawal, asIndividual, asAdmin, asDoula]
+	variants: [asOwnerWithNothingAccepted, asOwnerAfterWithdrawal, asIndividual, asOwnerWithAnotherName, asOwnerWithNoListing, asAdmin, asDoula]
 };

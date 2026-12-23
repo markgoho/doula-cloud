@@ -61,6 +61,8 @@ const (
 	colOnCallStartRule    = "on_call_start_rule"
 	colOnCallStartWeek    = "on_call_start_week"
 	colChangedAt          = "changed_at"
+	colCheckedAt          = "checked_at"
+	colAcceptedAt         = "accepted_at"
 	colActorStaffID       = "actor_staff_id"
 	colName               = "name"
 )
@@ -205,7 +207,7 @@ func entities() []entity {
 		{
 			file:        "staff_invitation.csv",
 			description: "Every invitation this Practice has sent a prospective Staff member, accepted or not.",
-			header:      []string{"id", "address", "roles", colEmploymentType, colStatus, "invited_by_staff_id", colCreatedAt, "expires_at", "revoked_by_staff_id", "revoked_at", "accepted_staff_id", "accepted_at"},
+			header:      []string{"id", "address", "roles", colEmploymentType, colStatus, "invited_by_staff_id", colCreatedAt, "expires_at", "revoked_by_staff_id", "revoked_at", "accepted_staff_id", colAcceptedAt},
 			query: `SELECT id::text, address, array_to_string(roles, ','), employment_type::text, status::text,
 			               invited_by::text, created_at::text, expires_at::text, revoked_by::text,
 			               revoked_at::text, accepted_staff_id::text, accepted_at::text
@@ -303,7 +305,7 @@ func entities() []entity {
 		{
 			file:        "support_person.csv",
 			description: "Every other person a Client gave their own way into the portal for one piece of care, whether that person sees Messages, and when each joined and was removed. Their email address is the Client's to give and is not here. The name of a person given access by a Client who was erased is already gone.",
-			header:      []string{"id", colEngagementID, colState, colName, "sees_messages", "invited_at", "accepted_at", "removed_at", "removed_by"},
+			header:      []string{"id", colEngagementID, colState, colName, "sees_messages", "invited_at", colAcceptedAt, "removed_at", "removed_by"},
 			query: `SELECT id::text, engagement_id::text, state::text, name, sees_messages::text, invited_at::text, accepted_at::text,
 			               removed_at::text, removed_by::text
 			          FROM support_people WHERE practice_id = $1
@@ -624,7 +626,7 @@ func entities() []entity {
 		{
 			file:        "claim_status_check.csv",
 			description: "Every time a Staff member asked a payer where a Claim stood, and the answer.",
-			header:      []string{"id", colClaimID, colVersionID, colFileID, "checked_by_staff_id", "checked_at", "found", "category_code", "status_code", "category", colStatus, "effective_date", colPaidCents, "check_number"},
+			header:      []string{"id", colClaimID, colVersionID, colFileID, "checked_by_staff_id", colCheckedAt, "found", "category_code", "status_code", "category", colStatus, "effective_date", colPaidCents, "check_number"},
 			query: `SELECT id::text, claim_id::text, version_id::text, file_id::text, checked_by::text, checked_at::text, found::text, category_code,
 			               status_code, category, status, effective_date::text, paid_cents::text, check_number
 			          FROM claim_status_checks WHERE practice_id = $1
@@ -695,7 +697,7 @@ func entities() []entity {
 			// payer's spelling reads as empty cells once Erasure has emptied it.
 			file:        "eligibility_check.csv",
 			description: "Every Eligibility check made for a Payer: who asked, when, the date it was asked for, what the payer said and the plan it named, with the payer's own spelling of the name and date of birth. An erased Client's spelling is empty here. Where a Claim was filed with it and is kept, it is in held_claim_record.csv.",
-			header:      []string{"id", colEngagementID, colPayerPeriodID, colRequestedByStaffID, "checked_at", "date_of_service", "outcome", "reason", "plan_name", "plan", "coverage_from", "coverage_through", "reported_first_name", "reported_last_name", "reported_date_of_birth"},
+			header:      []string{"id", colEngagementID, colPayerPeriodID, colRequestedByStaffID, colCheckedAt, "date_of_service", "outcome", "reason", "plan_name", "plan", "coverage_from", "coverage_through", "reported_first_name", "reported_last_name", "reported_date_of_birth"},
 			query: `SELECT k.id::text, k.engagement_id::text, k.payer_period_id::text, k.requested_by::text, k.checked_at::text, k.date_of_service::text, k.outcome, k.reason,
 			               k.plan_name, k.plan, k.coverage_from::text, k.coverage_through::text,
 			               CASE WHEN live.is THEN k.reported_first_name END, CASE WHEN live.is THEN k.reported_last_name END, CASE WHEN live.is THEN k.reported_date_of_birth END::text
@@ -716,6 +718,16 @@ func entities() []entity {
 			               requested_by::text, requested_at::text
 			          FROM payer_enrollments WHERE practice_id = $1
 			         ORDER BY requested_at, transaction_type, id`,
+		},
+		{
+			file:        "npi_registry_check.csv",
+			description: "Every time this Practice's billing NPI was looked up in the public NPI registry before a payer enrollment: what was on file, what the registry answered, who asked, and who went on where the two differed or no answer came.",
+			header: []string{"id", "npi", "billing_name", "expected_kind", colStatus, "registry_name", "registry_kind", "name_differs", "kind_differs",
+				"checked_by_staff_id", colCheckedAt, "accepted_by_staff_id", colAcceptedAt},
+			query: `SELECT id::text, npi, billing_name, expected_kind, status, registry_name, registry_kind, name_differs::text, kind_differs::text,
+			               checked_by::text, checked_at::text, accepted_by::text, accepted_at::text
+			          FROM npi_registry_checks WHERE practice_id = $1
+			         ORDER BY checked_at, id`,
 		},
 		{
 			file:        "payer_enrollment_task.csv",
