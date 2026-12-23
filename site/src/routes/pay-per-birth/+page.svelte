@@ -1,7 +1,7 @@
 <!--
-/pay-per-client (#3088): the job page for a doula or an agency owner who
+/pay-per-birth (#3088): the job page for a doula or an agency owner who
 searches for how to pay for practice software without a monthly fee. Copy,
-and why each line says what it says: docs/copy/pay-per-client-page.md. The
+and why each line says what it says: docs/copy/pay-per-birth-page.md. The
 founder rewrote it in his own voice when he read it aloud on 2026-12-10,
 and it no longer carries message.md's fixed sentences.
 

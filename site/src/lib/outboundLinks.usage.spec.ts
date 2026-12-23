@@ -66,7 +66,7 @@ describe('an address outside doula.cloud written in a page', () => {
 		expect(written.filter(({ file, address }) => !file.startsWith(COMPARE) && isUntagged(address))).toEqual([]);
 	});
 
-	it.each(['pricing/+page.svelte', 'pay-per-client/+page.svelte'])('is found in %s, for Stripe', (file) => {
+	it.each(['pricing/+page.svelte', 'pay-per-birth/+page.svelte'])('is found in %s, for Stripe', (file) => {
 		expect(written).toContainEqual({
 			file,
 			address: 'https://stripe.com/pricing?utm_source=doula.cloud&utm_medium=referral'

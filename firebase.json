@@ -29,6 +29,11 @@
           "type": 301
         },
         {
+          "source": "/pay-per-client",
+          "destination": "/pay-per-birth",
+          "type": 301
+        },
+        {
           "source": "/tools/ny-medicaid-doula-fees",
           "destination": "/tools/medicaid-doula-fees/new-york",
           "type": 301

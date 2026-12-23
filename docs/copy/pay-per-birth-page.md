@@ -1,4 +1,4 @@
-# `/pay-per-client` — paying by the birth
+# `/pay-per-birth` — paying by the birth
 
 **Draft of 2026-12-10, written on [#3088](https://github.com/markgoho/doula-cloud/issues/3088), under [ADR-0069](../adr/0069-search-pages-start-before-launch-and-each-is-rewritten-in-a-doulas-words.md). Rewritten in the founder's own voice after pass two, the same day.** It is a job page, one of the search pages: a doula or an agency owner who searches for how to pay for practice software without a monthly fee lands here. The page is in our words, not a doula's, because no doula has been heard ([ADR-0066](../adr/0066-positioning-proceeds-before-the-calls-and-no-primary-buyer-is-named.md)); it is rewritten in hers once an interview supplies them.
 
@@ -8,7 +8,7 @@ The price is printed from `creditPrice` in `site/src/lib/legal.ts` ([#1841](http
 
 ## Why this address
 
-`/pay-per-client`. A doula who has the problem searches for "doula software pay per client" or "doula software no monthly fee", and the address says the answer in the words she would type. It is short, it names the job and not the product, and it is not taken by an existing route. Since 2026-12-22 (#4022) the page says the price is for each birth, and the address stays, because it is what people type into a search.
+`/pay-per-birth`. It says how the price works, in the words the page uses. It was `/pay-per-client` until 2026-12-23, chosen because a doula might search for "pay per client"; no search data ever showed that. The founder changed it, because a search result shows the address and it repeated the idea #4022 removed. The old address redirects here (`firebase.json`).
 
 ## The page's other strings
 

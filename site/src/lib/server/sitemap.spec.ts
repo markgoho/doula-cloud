@@ -48,7 +48,7 @@ describe('renderSitemap', () => {
 			[
 				{ path: '/tools/a', title: 'A', description: 'a', updated: '2026-12-01' },
 				{ path: '/tools/c', title: 'C', description: 'c', updated: '2026-12-05' },
-				{ path: '/pay-per-client', title: 'B', description: 'b', updated: '2026-12-09' }
+				{ path: '/pay-per-birth', title: 'B', description: 'b', updated: '2026-12-09' }
 			]
 		);
 		expect(xml).toContain('<url><loc>https://doula.cloud/tools</loc><lastmod>2026-12-05</lastmod></url>');

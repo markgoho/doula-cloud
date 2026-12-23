@@ -6,7 +6,7 @@ import { comparison } from './comparison.js';
 // docs/copy/compare-honeybook.md.
 export default defineSearchPage({
 	path: '/compare/honeybook',
-	related: ['/pay-per-client', '/tools/due-date-capacity'],
+	related: ['/pay-per-birth', '/tools/due-date-capacity'],
 	title: 'DoulaCloud and HoneyBook for a doula practice',
 	description:
 		'DoulaCloud and HoneyBook side by side. Each fact about HoneyBook is from its own pages with the day it was read, and the page says where HoneyBook is the better pick. DoulaCloud opens in January 2027.',

@@ -6,11 +6,11 @@ import { defineSearchPage } from '#lib/searchPage.js';
 const price = creditPriceForCopy(versionInForce(TERMS, new Date()));
 
 // The job page for paying by the birth (#3088). Copy and the reason for
-// each line: docs/copy/pay-per-client-page.md.
+// each line: docs/copy/pay-per-birth-page.md.
 export default defineSearchPage({
-	path: '/pay-per-client',
+	path: '/pay-per-birth',
 	related: ['/compare/honeybook', '/compare/dubsado'],
 	title: 'Doula software you pay for by the birth',
 	description: `${PRODUCT_NAME} is software for running a doula practice, and it opens in January 2027. ${price} for each birth you take on. Your first three are free.`,
-	updated: '2026-12-22'
+	updated: '2026-12-23'
 });
