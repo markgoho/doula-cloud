@@ -60,8 +60,19 @@ func (e *env) endPregnancyOn(day string) {
 
 func (e *env) visitAt(at time.Time) string {
 	e.T.Helper()
+	return e.visitWith(e.Staff.ID, at)
+}
+
+func (e *env) visitWith(staffID string, at time.Time) string {
+	e.T.Helper()
 	return testdb.Scalar[string](e.T, e.DB.Admin,
-		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3) RETURNING id`, e.Engagement.ID, e.Staff.ID, at)
+		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3) RETURNING id`, e.Engagement.ID, staffID, at)
+}
+
+func (e *env) prenatalAndBirthVisits() (prenatal, birth string) {
+	e.T.Helper()
+	e.endPregnancyOn(birthDay)
+	return e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC)), e.visitAt(time.Date(2027, 3, 10, 18, 0, 0, 0, time.UTC))
 }
 
 func (e *env) visitUntil(start, end time.Time) string {

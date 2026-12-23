@@ -6,7 +6,8 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { draft, fixture } from './page.fixture.js';
+import { draft, emptyDraft, fixture, oneVisitDraft, severalVisitsDraft } from './page.fixture.js';
+import type { SuperbillDraft } from '../superbill.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
 import { pageState } from '#testing/routePage.js';
@@ -25,6 +26,10 @@ vi.mock('$app/navigation', () => ({ goto }));
 // jscpd:ignore-end
 
 const NOT_OVER = 'This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits';
+
+const VISITS = 'Visits not on a line';
+
+const answering = (answer: SuperbillDraft) => () => jsonResponse(answer);
 
 async function setup(respond: (path: string, init?: RequestInit) => Promise<Response> | Response = toApiResponder(fixture)) {
 	apiFetchWithSession.mockReset();
@@ -194,6 +199,95 @@ describe('The Superbill prepare screen (#3392)', () => {
 		await expect.element(page.getByRole('region', { name: /^Line 4/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Remove line 4' }).click();
 		expect(page.getByRole('region', { name: /^Line 4/ }).elements()).toHaveLength(0);
+	});
+
+	it.each([
+		['every Visit is on a line', draft],
+		['there is no Visit', emptyDraft]
+	])('shows nothing extra when %s', async (_, answer) => {
+		await setup(answering(answer));
+
+		await expect.element(page.getByRole('button', { name: 'Add a line' })).toBeVisible();
+		expect(page.getByRole('heading', { name: VISITS }).elements()).toHaveLength(0);
+	});
+
+	it('adds a Visit as its own line, says so with focus on the line, and keeps the other edits', async () => {
+		await setup(answering(oneVisitDraft));
+		await page.getByLabelText('Charge').first().fill('75.00');
+
+		const add = page.getByRole('button', { name: 'Add, Mar 13, 2027, Postpartum visit, Priya Raman' });
+		(add.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+
+		const line = page.getByRole('region', { name: 'Line 4' });
+		await expect.element(line.getByRole('status')).toHaveTextContent('Line 4 added from the Visit.');
+		await expect.element(line.getByRole('status')).toHaveFocus();
+		await expect.element(line.getByLabelText('Day')).toHaveValue('13');
+		await expect.element(line.getByLabelText('Care given')).toHaveValue('postpartum');
+		await expect.element(line.getByLabelText('Diagnosis code')).toHaveValue('Z39.2');
+		await expect.element(line.getByLabelText('Units')).toHaveValue('0');
+		await expect.element(line.getByLabelText('Doula')).toHaveValue('staff-2');
+		await expect.element(line.getByLabelText('Charge')).toHaveValue('0.00');
+		await expect.element(page.getByLabelText('Charge').first()).toHaveValue('75.00');
+		expect(page.getByRole('heading', { name: VISITS }).elements()).toHaveLength(0);
+
+		await page.getByRole('button', { name: 'Save lines' }).click();
+		await expect.element(page.getByText('Lines saved.')).toBeVisible();
+		expect(savedBody<{ visitId?: string }>().lines.map((entry) => entry.visitId)).toEqual(['visit-1', 'visit-2', undefined, 'visit-12']);
+		expect(page.getByText('Line 4 added from the Visit.').elements()).toHaveLength(0);
+	});
+
+	it('offers a Visit again as soon as its line is removed, before anything is saved', async () => {
+		await setup();
+
+		await page.getByRole('button', { name: 'Remove line 2' }).click();
+		await page.getByRole('button', { name: /^Add, Mar 3, 2027, Labor and birth support/ }).click();
+
+		const line = page.getByRole('region', { name: 'Line 3' });
+		await expect.element(line.getByLabelText('Procedure code')).toHaveValue('T1033');
+		await expect.element(line.getByLabelText('Place of service')).toHaveValue('21');
+		expect(page.getByRole('heading', { name: VISITS }).elements()).toHaveLength(0);
+		expect(apiFetchWithSession.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+	});
+
+	it('lists several Visits within 320px and takes them one at a time', async () => {
+		await page.viewport(320, 800);
+		await setup(answering(severalVisitsDraft));
+
+		await expect.element(page.getByRole('heading', { name: VISITS })).toBeVisible();
+		expect(page.getByRole('button', { name: /^Add, / }).elements()).toHaveLength(4);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+		await page.getByRole('button', { name: /^Add, / }).first().click();
+		await page.getByRole('button', { name: /^Add, / }).first().click();
+
+		await expect.element(page.getByText('Line 2 added from the Visit.')).toHaveFocus();
+		expect(page.getByText('Line 1 added from the Visit.').elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: /^Add, / }).elements()).toHaveLength(2);
+	});
+
+	it('moves focus to the line that follows a removed one, then to the words that say there are none', async () => {
+		await setup();
+
+		await page.getByRole('button', { name: 'Remove line 3' }).click();
+		await expect.element(page.getByRole('region', { name: 'Line 2' })).toHaveFocus();
+		await page.getByRole('button', { name: 'Remove line 1' }).click();
+		await expect.element(page.getByRole('region', { name: 'Line 1' })).toHaveFocus();
+		await page.getByRole('button', { name: 'Remove line 1' }).click();
+		await vi.waitFor(() => expect(document.activeElement).toHaveTextContent(/^No lines yet\./));
+	});
+
+	it('takes a refusal away with the line it was about', async () => {
+		await setup((path, init) =>
+			init?.method === 'PUT'
+				? jsonResponse({ code: 'FAILED_PRECONDITION', message: 'A Visit on these lines is not over yet.', details: { 'lines[1].visitId': NOT_OVER } }, 409)
+				: toApiResponder(fixture)(path)
+		);
+		await page.getByRole('button', { name: 'Save lines' }).click();
+		await expect.element(page.getByRole('region', { name: 'Line 2' }).getByRole('alert')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Remove line 2' }).click();
+
+		expect(page.getByRole('alert').elements()).toHaveLength(0);
 	});
 
 	it('deletes the draft after asking, then returns to the Superbills', async () => {

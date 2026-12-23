@@ -3,11 +3,13 @@ package superbill_test
 import (
 	"encoding/json/v2"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -17,9 +19,7 @@ import (
 
 func TestStartingADraft_DraftsOneLineForEachVisitThatHappened(t *testing.T) {
 	e := newEnv(t)
-	e.endPregnancyOn(birthDay)
-	prenatal := e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
-	birth := e.visitAt(time.Date(2027, 3, 10, 18, 0, 0, 0, time.UTC))
+	prenatal, birth := e.prenatalAndBirthVisits()
 	postpartum := e.visitAt(time.Date(2027, 3, 15, 15, 0, 0, 0, time.UTC))
 	e.visitAt(time.Date(2027, 4, 1, 15, 0, 0, 0, time.UTC))
 	e.undatedVisit()
@@ -323,8 +323,7 @@ func TestReplacingLines_RefusesAVisitAlreadyOnAnotherSuperbill(t *testing.T) {
 func TestADepartedDoulaOnADraftLineStillResolves(t *testing.T) {
 	e := newEnv(t)
 	colleague := e.Colleague(fixture.Doula())
-	visit := testdb.Scalar[string](t, e.DB.Admin,
-		`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3) RETURNING id`, e.Engagement.ID, colleague.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	visit := e.visitWith(colleague.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
 	draft := e.startDraft()
 	testdb.RemoveMembership(t, e.DB, colleague.ID)
 	staff := colleague.ID
@@ -589,5 +588,94 @@ func TestStartingADraft_At2amLeavesOutTheVisitStillGoingOn(t *testing.T) {
 
 	if want := []string{noEnd, recorded, leftEarly}; !slices.Equal(got, want) {
 		t.Fatalf("offered %v, want %v and not %s, which ends at 6am", got, want, goingOn)
+	}
+}
+
+func (e *env) read(id string) superbill.DraftView {
+	e.T.Helper()
+	return reqtest.Expect[superbill.DraftView](e.T, http.MethodGet, e.base()+"/"+id, http.StatusOK, e.SignedIn)
+}
+
+func visitsOffered(d superbill.DraftView) []string {
+	ids := []string{}
+	for _, l := range d.VisitLines {
+		ids = append(ids, l.VisitID)
+	}
+	return ids
+}
+
+func TestADraft_OffersARemovedVisitAsTheLineANewDraftGivesIt(t *testing.T) {
+	e := newEnv(t)
+	prenatal, birth := e.prenatalAndBirthVisits()
+	draft := e.startDraft()
+
+	if got, want := visitsOffered(e.read(draft.SuperbillID)), []string{prenatal, birth}; !slices.Equal(got, want) {
+		t.Fatalf("Visits with both on lines = %v, want %v", got, want)
+	}
+
+	removed := e.replace(draft.SuperbillID, goodLine())
+	if got, want := visitsOffered(removed), []string{prenatal, birth}; !slices.Equal(got, want) {
+		t.Fatalf("Visits after both lines are removed = %v, want %v", got, want)
+	}
+	for i, l := range removed.VisitLines {
+		drafted := draft.Lines[i]
+		again := superbill.Line{
+			LineID: drafted.LineID, VisitID: &l.VisitID, ServiceDate: l.ServiceDate, ServiceType: l.ServiceType, ProcedureCode: l.ProcedureCode,
+			Units: l.Units, PlaceOfService: l.PlaceOfService, DiagnosisCode: l.DiagnosisCode, ChargeCents: l.ChargeCents,
+			StaffID: &l.StaffID, StaffName: &l.StaffName,
+		}
+		if !reflect.DeepEqual(again, drafted) {
+			t.Errorf("line offered for Visit %d = %+v, want the one the draft started with, %+v", i, again, drafted)
+		}
+	}
+}
+
+func TestADraft_OffersOnlyVisitsANewDraftWould(t *testing.T) {
+	e := newEnv(t, fixture.At(twoAM))
+	over := e.visitAt(twoAM.Add(-48 * time.Hour))
+	onAnother := e.visitAt(twoAM.Add(-47 * time.Hour))
+	onClaim := e.visitAt(twoAM.Add(-46 * time.Hour))
+	other := e.startDraft()
+	line := goodLine()
+	line.VisitID = &onAnother
+	e.replace(other.SuperbillID, line)
+	e.Exec(`INSERT INTO visit_billing_claims (practice_id, visit_id, kind, record_id, line_id)
+		VALUES ($1, $2, 'claim', gen_random_uuid(), gen_random_uuid())`, e.Practice.ID, onClaim)
+	e.Exec(`INSERT INTO visits (engagement_id, staff_id, scheduled_at) VALUES ($1, $2, $3)`, e.AnotherEngagement().ID, e.Staff.ID, twoAM.Add(-48*time.Hour))
+	draft := e.startDraft()
+	goingOn := e.visitUntil(twoAM.Add(-4*time.Hour), twoAM.Add(4*time.Hour))
+	e.visitAt(twoAM.Add(time.Hour))
+	e.undatedVisit()
+
+	if got, want := visitsOffered(e.read(draft.SuperbillID)), []string{over}; !slices.Equal(got, want) {
+		t.Fatalf("offered %v, want only %v", got, want)
+	}
+
+	e.Exec(`UPDATE visits SET started_at = scheduled_at, duration_minutes = 180 WHERE id = $1`, goingOn)
+	if got, want := visitsOffered(e.read(draft.SuperbillID)), []string{over, goingOn}; !slices.Equal(got, want) {
+		t.Fatalf("offered %v, want the Visit that ended after the draft was started too, %v", got, want)
+	}
+}
+
+func TestASuperbillThatIsNotADraftOffersNoVisit(t *testing.T) {
+	e := newEnv(t)
+	e.visitAt(time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	draft := e.startDraft()
+	e.Exec(`UPDATE superbills SET status = 'issued' WHERE id = $1`, draft.SuperbillID)
+
+	if got := visitsOffered(e.read(draft.SuperbillID)); len(got) != 0 {
+		t.Fatalf("offered %v, want none", got)
+	}
+}
+
+func TestADraft_NamesADepartedDoulaOnTheVisitItOffers(t *testing.T) {
+	e := newEnv(t)
+	colleague := e.Colleague(fixture.Doula())
+	e.visitWith(colleague.ID, time.Date(2027, 3, 1, 15, 0, 0, 0, time.UTC))
+	draft := e.startDraft()
+	testdb.RemoveMembership(t, e.DB, colleague.ID)
+
+	if got := e.read(draft.SuperbillID).VisitLines; len(got) != 1 || got[0].StaffName != activity.DepartedStaffName {
+		t.Fatalf("Visits = %+v, want one that names %q", got, activity.DepartedStaffName)
 	}
 }

@@ -4,7 +4,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RouteFixture } from '../../../../../../routeFixture.js';
-import type { SuperbillDraft, SuperbillLine, SuperbillOptions } from '../superbill.js';
+import type { SuperbillDraft, SuperbillLine, SuperbillOptions, VisitLine } from '../superbill.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
@@ -28,6 +28,22 @@ const line = (index: number, overrides: Partial<SuperbillLine> = {}): SuperbillL
 	staffName: longDoula,
 	...overrides
 });
+
+const visitLine = (index: number, overrides: Partial<VisitLine> = {}): VisitLine => ({
+	visitId: `visit-${index}`,
+	serviceDate: `2027-03-${String(index + 1).padStart(2, '0')}`,
+	serviceType: 'prenatal',
+	procedureCode: 'T1032',
+	units: 0,
+	placeOfService: '12',
+	diagnosisCode: 'Z32.2',
+	chargeCents: 0,
+	staffId: 'staff-1',
+	staffName: longDoula,
+	...overrides
+});
+
+const birthVisit = visitLine(2, { serviceType: 'labor_and_birth', procedureCode: 'T1033', placeOfService: '21', units: 1 });
 
 export const options: SuperbillOptions = {
 	serviceTypes: [
@@ -62,6 +78,7 @@ export const draft: SuperbillDraft = {
 		line(2, { serviceType: 'labor_and_birth', procedureCode: 'T1033', placeOfService: '21', units: 1, minutes: undefined, modifier: 'U1' }),
 		line(3, { serviceType: 'postpartum', diagnosisCode: 'Z39.2', visitId: undefined, staffId: undefined, staffName: undefined })
 	],
+	visitLines: [visitLine(1), birthVisit],
 	amountPaidCents: 450_000,
 	onLinesCents: 29_999_997,
 	onOtherSuperbillsCents: 0,
@@ -72,9 +89,25 @@ export const draft: SuperbillDraft = {
 export const emptyDraft: SuperbillDraft = {
 	...draft,
 	lines: [],
+	visitLines: [],
 	amountPaidCents: 0,
 	onLinesCents: 0,
 	leftCents: 0
+};
+
+export const oneVisitDraft: SuperbillDraft = {
+	...draft,
+	visitLines: [...draft.visitLines, visitLine(12, { serviceType: 'postpartum', diagnosisCode: 'Z39.2', staffId: 'staff-2', staffName: 'Priya Raman' })]
+};
+
+export const severalVisitsDraft: SuperbillDraft = {
+	...emptyDraft,
+	visitLines: [...oneVisitDraft.visitLines, visitLine(15, { serviceType: 'postpartum', diagnosisCode: 'Z39.2' })]
+};
+
+const respondWith = (answer: SuperbillDraft) => (path: string) => {
+	if (path.endsWith('/superbills/superbill-1')) return jsonResponse(answer);
+	throw new Error(`superbill fixture: unmatched fetch path ${path}`);
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
@@ -94,18 +127,14 @@ export const fixture: RouteFixture<RouteParameters> = {
 			statusMoves: ['completed']
 		}
 	},
-	respond: (path) => {
-		if (path.endsWith('/superbills/superbill-1')) return jsonResponse(draft);
-		throw new Error(`superbill fixture: unmatched fetch path ${path}`);
-	},
+	respond: respondWith(draft),
 	readyText: `Superbill for ${clientDisplayName}`,
 	variants: [
 		{
 			name: 'The Superbill prepare screen, with no lines',
-			respond: (path) => {
-				if (path.endsWith('/superbills/superbill-1')) return jsonResponse(emptyDraft);
-				throw new Error(`superbill fixture: unmatched fetch path ${path}`);
-			}
-		}
+			respond: respondWith(emptyDraft)
+		},
+		{ name: 'The Superbill prepare screen, with one Visit not on a line', respond: respondWith(oneVisitDraft) },
+		{ name: 'The Superbill prepare screen, with several Visits and no lines', respond: respondWith(severalVisitsDraft) }
 	]
 };
