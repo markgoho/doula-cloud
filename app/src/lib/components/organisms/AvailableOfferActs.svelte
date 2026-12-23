@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
+	import BookDoulaButton from '#lib/components/molecules/BookDoulaButton.svelte';
 	import InPlaceDate from '#lib/components/molecules/InPlaceDate.svelte';
 	import type { Offer } from '#lib/offer.js';
 
@@ -23,31 +24,30 @@
 
 	const firstName = $derived(name.split(' ', 1)[0]!);
 
-	let busy = $state<'book' | 'show'>();
+	let isShowing = $state(false);
 	let error = $state('');
 	let shownStatus = $state('');
 	let isDating = $state(false);
 	let wasDating = $state(false);
 
-	async function run(act: 'book' | 'show', send: () => Promise<void>, fallback: string) {
-		error = '';
+	function book() {
 		shownStatus = '';
-		busy = act;
-		try {
-			await send();
-		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : fallback;
-		} finally {
-			busy = undefined;
-		}
+		return onBook();
 	}
 
-	function show() {
+	async function show() {
 		const isShown = !offer.isShown;
-		return run('show', async () => {
+		error = '';
+		shownStatus = '';
+		isShowing = true;
+		try {
 			await onShow(isShown);
 			shownStatus = isShown ? `${name} shown to the family` : `${name} not shown to the family`;
-		}, 'We could not change who the family sees.');
+		} catch (error_) {
+			error = error_ instanceof Error ? error_.message : 'We could not change who the family sees.';
+		} finally {
+			isShowing = false;
+		}
 	}
 
 	function closeDate() {
@@ -70,18 +70,12 @@
 {:else}
 	<stack-l space="var(--space-3)">
 		<cluster-l space="var(--space-3)">
-			<Button
-				label="Book {firstName}"
-				ariaLabel="Book {name}"
-				variant={isPrimary ? 'primary' : 'secondary'}
-				loading={busy === 'book'}
-				onClick={() => run('book', onBook, 'We could not book this Doula.')}
-			/>
+			<BookDoulaButton {name} {isPrimary} onBook={book} bind:error />
 			<Button
 				label={offer.isShown ? 'Stop showing' : 'Show to the family'}
 				ariaLabel={offer.isShown ? `Stop showing ${name} to the family` : `Show to the family: ${name}`}
 				variant="secondary"
-				loading={busy === 'show'}
+				loading={isShowing}
 				onClick={show}
 			/>
 		</cluster-l>

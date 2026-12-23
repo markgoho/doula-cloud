@@ -39,7 +39,7 @@ func newRosterFixture(t *testing.T) fixture {
 	accounts := authntest.NewFakeAccountManager()
 	accounts.Seed(inviteeUID, testAddress, true)
 	srv, session := fixtures.ServeStaff(t, f.db, "uid-owner", func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		staffauth.Mount(g, ir, app, authntest.Verifier{UID: inviteeUID, Email: testAddress}, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+		staffauth.Mount(g, ir, app, authntest.Verifier{UID: inviteeUID, Email: testAddress}, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 		offer.Mount(g, ir, app, f.enq)
 	})
 	f.srv, f.ownerSession = srv.URL, session

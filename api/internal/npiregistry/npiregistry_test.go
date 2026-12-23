@@ -10,7 +10,12 @@ import (
 	"doula-cloud/api/internal/npiregistry"
 )
 
-const npi = "1234567893"
+const (
+	npi         = "1234567893"
+	mayaListed  = "MAYA CHEN"
+	maya        = "Maya Chen"
+	rootedBirth = "Rooted Birth"
+)
 
 func registry(t *testing.T, status int, body string) (*npiregistry.NPPES, *[]string) {
 	t.Helper()
@@ -37,7 +42,7 @@ func TestLookup_ReadsWhatTheRegistrySays(t *testing.T) {
 		},
 		"a person": {
 			`{"result_count":1,"results":[{"number":"1234567893","enumeration_type":"NPI-1","basic":{"first_name":"MAYA","last_name":"CHEN","status":"A"},"other_names":[]}]}`,
-			npiregistry.Entry{Status: npiregistry.Active, Kind: npiregistry.Individual, Name: "MAYA CHEN"},
+			npiregistry.Entry{Status: npiregistry.Active, Kind: npiregistry.Individual, Name: mayaListed},
 		},
 		"none":                          {`{"result_count":0,"results":[]}`, npiregistry.Entry{Status: npiregistry.NotListed}},
 		"deactivated, as an entry":      {`{"result_count":1,"results":[{"number":"1234567893","basic":{"status":"D"}}]}`, npiregistry.Entry{Status: npiregistry.Deactivated}},

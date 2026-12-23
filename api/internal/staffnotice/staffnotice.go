@@ -8,6 +8,7 @@ package staffnotice
 import (
 	"context"
 	"database/sql"
+	"doula-cloud/api/internal/familypick"
 	"doula-cloud/api/internal/ianazone"
 	"fmt"
 	"time"
@@ -74,6 +75,19 @@ const KindBillingDateDue Kind = "billing_date_due"
 // to each Owner and Admin. Its subject is the visit_requests row.
 const KindVisitRequested Kind = "visit_requested"
 
+// KindFamilyPickWaiting is the family picking a Doula, or the Doula they
+// picked dropping out (#4367), told to each Owner and Admin. Its subject is
+// the family_picks row, and which of the two the mail says is read as it is
+// sent.
+const KindFamilyPickWaiting Kind = "family_pick_waiting"
+
+// FamilyPickHold is how long a KindFamilyPickWaiting notice waits before it is
+// due. A family that changes its mind, or picks again when a Doula drops out,
+// does so within a few minutes, and each change in that time finds the first
+// one's row pending and adds none. A later change does not start the wait
+// again: with the drain's own five minutes, a pick is mailed within ten.
+const FamilyPickHold = 5 * time.Minute
+
 // Notice is one person to tell about one record.
 type Notice struct {
 	PracticeID       string
@@ -106,6 +120,27 @@ func Queue(ctx context.Context, tx *sql.Tx, n Notice) error {
 	return nil
 }
 
+// QueueFamilyPick tells each Owner and Admin of practiceID about familyPickID,
+// except actorStaffID when the act was theirs. A family's own act has no Staff
+// actor, and is empty.
+func QueueFamilyPick(ctx context.Context, tx *sql.Tx, practiceID, familyPickID, actorStaffID string) error {
+	now := clock.Now(ctx)
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO staff_notice_outbox
+		     (practice_id, recipient_staff_id, kind, subject_id, triggered_by_staff_id, next_attempt_at, created_at)
+		 SELECT pm.practice_id, pm.staff_id, $2::staff_notice_kind, $3, NULLIF($4, '')::uuid, $5, $6
+		   FROM practice_memberships pm
+		  WHERE pm.practice_id = $1 AND pm.roles && ARRAY['owner', 'admin']::practice_role[]
+		    AND pm.staff_id IS DISTINCT FROM NULLIF($4, '')::uuid
+		 ON CONFLICT (kind, subject_id, recipient_staff_id) WHERE status = 'pending' DO NOTHING`,
+		practiceID, string(KindFamilyPickWaiting), familyPickID, actorStaffID, now.Add(FamilyPickHold), now,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffnotice: queue family pick: %w", err)
+	}
+	return nil
+}
+
 // Worker sends due staff_notice_outbox rows through outbox.MailWorker.
 type Worker = outbox.MailWorker[pendingRow]
 
@@ -131,6 +166,7 @@ type pendingRow struct {
 	isContractor bool
 	timezone     string
 	isVisitSet   bool
+	isOwnerAdmin bool
 }
 
 const claimQuery = `SELECT o.id, o.attempt_count, o.id, o.practice_id, o.recipient_staff_id, o.kind::text, o.subject_id, s.email,
@@ -140,7 +176,10 @@ const claimQuery = `SELECT o.id, o.attempt_count, o.id, o.practice_id, o.recipie
 	        EXISTS (SELECT 1 FROM practice_memberships pm
 	                 WHERE pm.practice_id = o.practice_id AND pm.staff_id = o.recipient_staff_id
 	                   AND pm.employment_type = 'contractor' AND NOT ('owner' = ANY(pm.roles) OR 'admin' = ANY(pm.roles))),
-	        o.visit_ids IS NOT NULL
+	        o.visit_ids IS NOT NULL,
+	        EXISTS (SELECT 1 FROM practice_memberships pm
+	                 WHERE pm.practice_id = o.practice_id AND pm.staff_id = o.recipient_staff_id
+	                   AND ('owner' = ANY(pm.roles) OR 'admin' = ANY(pm.roles)))
 	   FROM staff_notice_outbox o
 	   JOIN staff s ON s.id = o.recipient_staff_id
 	   JOIN practices p ON p.id = o.practice_id
@@ -154,7 +193,7 @@ func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 	var p pendingRow
 	var kind string
 	if err := rows.Scan(&meta.ID, &meta.AttemptCount, &p.id, &p.practiceID, &p.recipientID, &kind, &p.subjectID,
-		&p.address, &p.isMember, &p.timezone, &p.isContractor, &p.isVisitSet); err != nil {
+		&p.address, &p.isMember, &p.timezone, &p.isContractor, &p.isVisitSet, &p.isOwnerAdmin); err != nil {
 		// coverage:ignore reason: DB scan failure, not exercised by unit tests
 		return meta, p, fmt.Errorf("staffnotice: scan outbox row: %w", err)
 	}
@@ -318,6 +357,20 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			}
 			link := mailer.AppBaseURL + "/practices/" + p.practiceID + path
 			subject, text = billingDateDueSubject, billingDateDueText(link)
+		case KindFamilyPickWaiting:
+			news, ok, err := familypick.NewsOf(ctx, tx, p.subjectID, now)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return "", "", "", fmt.Errorf("staffnotice: read family pick: %w", err)
+			}
+			if !ok || !p.isOwnerAdmin || news.DroppedBy == p.recipientID {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + news.EngagementID + "#offers"
+			subject, text = familyPickedSubject, familyPickedText(link)
+			if news.DroppedBy != "" {
+				subject, text = familyPickLostSubject, familyPickLostText(link)
+			}
 		default:
 			// coverage:ignore reason: staff_notice_kind admits no value without a case here
 			return "", "", "", &outbox.DeadLetterError{Reason: "unknown staff notice kind " + string(p.kind)}

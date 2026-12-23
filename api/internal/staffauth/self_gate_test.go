@@ -49,6 +49,7 @@ var selfResolvingRoutes = map[string]selfRoute{
 	"PUT /api/staff/work-state":                       {body: `{"workState":"NY"}`},
 	"PUT /api/staff/name":                             {body: `{"firstName":"A","lastName":"B"}`},
 	"PUT /api/staff/credentials":                      {body: `{"npi":"","certification":""}`},
+	"GET /api/staff/npi-check":                        {},
 	"PUT /api/staff/picture":                          {},
 	"DELETE /api/staff/picture":                       {},
 	"GET /api/staff/picture":                          {},
@@ -91,7 +92,7 @@ func TestEveryPrePracticeRouteRefusesAStrandedSession(t *testing.T) {
 	// family read a Bearer ID token, and it has to verify to the same
 	// stranded uid the session cookie names.
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{UID: strandedUID, SecondFactor: true},
-		authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+		authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 

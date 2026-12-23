@@ -158,6 +158,41 @@ export const tonightRoster = {
 };
 
 /*
+ * #4367: a family's pick of a Doula in each state the row words differently.
+ */
+export const familyPicks = [
+	{
+		engagementId: 'engagement-7',
+		clientId: 'client-7',
+		clientName: 'Guadalupe Villanueva-Castellanos',
+		kind: 'birth',
+		dueDate: '2027-02-10',
+		state: 'day_passed',
+		familyDecidesBy: '2026-12-20'
+	},
+	{
+		engagementId: 'engagement-8',
+		clientId: 'client-8',
+		clientName: 'Anne-Marie Ochieng-Whitfield',
+		kind: 'birth',
+		dueDate: '2027-03-01',
+		state: 'not_available',
+		doulaName: 'Rowan Petrosyan-Abernathy',
+		familyDecidesBy: '2026-12-28'
+	},
+	{
+		engagementId: 'engagement-9',
+		clientId: 'client-9',
+		clientName: 'Camille Boyd',
+		kind: 'postpartum',
+		state: 'picked',
+		offerId: 'offer-9',
+		doulaName: 'Charlene Boateng-Okonkwo',
+		familyDecidesBy: '2026-12-28'
+	}
+];
+
+/*
  * Each read the hub makes on a Practice that has a Client, answered by
  * path. It is a named function and not a property of `fixture` because
  * two subjects call it (#1621): the base fixture, and through it
@@ -222,6 +257,9 @@ function respondForPopulatedPractice(path: string): Response {
 			],
 			hasMore: false
 		});
+	}
+	if (path.includes('/family-picks-waiting')) {
+		return jsonResponse({ items: familyPicks, hasMore: false });
 	}
 	if (path.includes('/no-doula-yet')) {
 		return jsonResponse({

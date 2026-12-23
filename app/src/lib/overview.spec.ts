@@ -62,6 +62,10 @@ function noDoulaItem(extra: Partial<NoDoulaItem> = {}): NoDoulaItem {
 	return { engagementId: 'e', clientName: 'Casey Estrada', kind: 'birth', reason: 'declined', name: 'Lena Vasquez', at: '2026-10-30T15:00:00Z', ...extra };
 }
 
+function pick(id: string, extra: object) {
+	return { engagementId: id, clientId: `c-${id}`, clientName: id, kind: 'birth', familyDecidesBy: '2026-12-15', ...extra };
+}
+
 describe('nameOnly', () => {
 	it('splits the last word off as the family name', () => {
 		expect(nameOnly('Mary Ann Smith')).toEqual({ firstName: 'Mary Ann', lastName: 'Smith' });
@@ -201,6 +205,29 @@ describe('needsFrom', () => {
 		expect(byName('L., Pittsford').amount).toBeUndefined();
 		expect(byName('Birth Req').status).toBe('Request to start, birth');
 		expect(byName('Pp Req').status).toBe('Request to start, postpartum');
+	});
+
+	it("says why a family's pick needs somebody, most pressing first, and once for each Client", () => {
+		const noDoulaWindow = window({ engagementId: 'picked', clientName: 'picked', noDoula: true });
+		const needs = needsFrom(
+			inputs({
+				familyPicks: [
+					pick('picked', { state: 'picked', doulaName: 'Lena Vasquez' }),
+					pick('gone', { state: 'not_available', doulaName: 'Imani Brooks' }),
+					pick('unnamed', { state: 'not_available' }),
+					pick('passed', { state: 'day_passed', dueDate: '2027-01-05' })
+				] as never,
+				noDoula: [{ id: 'o1', engagementId: 'gone', clientName: 'gone', kind: 'birth' } as never],
+				roster: roster([noDoulaWindow])
+			})
+		);
+		expect(needs.map((need) => `${need.name}: ${need.status}`)).toEqual([
+			'passed: Nobody booked by Dec 15',
+			'gone: Imani Brooks not available',
+			'unnamed: Doula not available',
+			'picked: Picked Lena Vasquez'
+		]);
+		expect(needs.every((need) => need.kind === 'familyPick')).toBe(true);
 	});
 
 	it('lists each Practice billing need on its own', () => {

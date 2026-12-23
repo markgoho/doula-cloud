@@ -14,6 +14,7 @@ import { snapshot } from '$app/navigation';
 import type { ListReturn } from '#lib/listReturn.js';
 import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
 import { clients, fixture, typical } from './page.fixture.js';
+import { ENTER_FROM_DAY, ENTER_TO_DAY, TO_BEFORE_FROM } from '#lib/dayRange.js';
 import { heldClientsName } from '#lib/clientsReturn.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -777,6 +778,89 @@ describe('the narrowing filters', () => {
 		await testPage.getByRole('link', { name: 'Clear filters' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${base}?needs=true`, { state: { clientsName: '' } });
+	});
+});
+
+const dueSelect = () => testPage.getByRole('combobox', { name: 'Due' });
+const nameDays = (from: string, to: string) => {
+	if (from) pageState.url.searchParams.set('dueFrom', from);
+	if (to) pageState.url.searchParams.set('dueTo', to);
+};
+
+describe('an address whose due days are not a range (#3923)', () => {
+	it.each([
+		{ kind: 'To before From', from: '2027-03-31', to: '2027-03-01', message: TO_BEFORE_FROM, atFault: 'To', shown: ['2027-03-31', '2027-03-01'] },
+		{ kind: 'From alone', from: '2027-03-31', to: '', message: ENTER_TO_DAY, atFault: 'To', shown: ['2027-03-31', ''] },
+		{ kind: 'To alone', from: '', to: '2027-03-01', message: ENTER_FROM_DAY, atFault: 'From', shown: ['', '2027-03-01'] },
+		{ kind: 'a day that is not a day', from: '2027-02-31', to: '2027-03-01', message: ENTER_FROM_DAY, atFault: 'From', shown: ['', '2027-03-01'] }
+	])('opens on the days with the message at the box at fault: $kind', async ({ from, to, message, atFault, shown }) => {
+		nameDays(from, to);
+		await setup();
+		navigation.onMove!({});
+
+		await expect.element(dueSelect()).toHaveDisplayValue('Due on chosen days');
+		await expect.element(testPage.getByLabelText('From')).toHaveValue(shown[0]);
+		await expect.element(testPage.getByLabelText('To')).toHaveValue(shown[1]);
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent(message);
+		await expect.element(testPage.getByLabelText(atFault)).toHaveAccessibleDescription(`Both days are included. ${message}`);
+		await expect.element(testPage.getByLabelText(atFault)).toHaveFocus();
+	});
+
+	it('asks for no Clients and shows none', async () => {
+		nameDays('2027-03-31', '2027-03-01');
+		await setup();
+
+		await expect.element(testPage.getByRole('alert')).toBeVisible();
+		expect(requestUrls()).toEqual([]);
+		await expect.element(cardLink(clientAt(0).name)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText(/^\d+ Clients?$/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('status', { name: 'Loading Clients' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Clear filters' })).toBeVisible();
+	});
+
+	it('takes away the Clients of the view before it, and brings the list back once the days are a range', async () => {
+		await setup();
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
+
+		nameDays('2027-03-31', '2027-03-01');
+		navigation.onMove!({});
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent(TO_BEFORE_FROM);
+		await expect.element(cardLink(clientAt(0).name)).not.toBeInTheDocument();
+
+		pageState.url.searchParams.set('dueTo', '2027-04-30');
+		navigation.onMove!({});
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
+		await expect.element(testPage.getByRole('alert')).not.toBeInTheDocument();
+		expect(requestUrls().at(-1)).toContain('dueFrom=2027-03-31&dueTo=2027-04-30');
+	});
+
+	it('leaves out the answer to a read the refused days overtook', async () => {
+		const slow = Promise.withResolvers<Response>();
+		await setup(undefined, { responder: () => slow.promise });
+		nameDays('2027-03-31', '2027-03-01');
+		navigation.onMove!({});
+		await expect.element(testPage.getByRole('alert')).toBeVisible();
+
+		slow.resolve(jsonResponse({ items: [clientAt(0)], hasMore: false }));
+		await slow.promise;
+		await expect.element(cardLink(clientAt(0).name)).not.toBeInTheDocument();
+	});
+
+	it('keeps the days on the way to another list, and leaves them with "Due any time"', async () => {
+		nameDays('2027-03-31', '2027-03-01');
+		await setup();
+
+		await expect.element(pill('Needs you')).toHaveAttribute('href', `${base}?needs=true&dueFrom=2027-03-31&dueTo=2027-03-01`);
+		await dueSelect().selectOptions('');
+		expect(goto).toHaveBeenCalledWith(base, { ...noName, replaceState: false, reset: false });
+	});
+
+	it('means nothing to a contractor Doula, who has no Due filter', async () => {
+		nameDays('2027-03-31', '2027-03-01');
+		await setup(undefined, { isContractor: true });
+
+		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
+		await expect.element(testPage.getByRole('alert')).not.toBeInTheDocument();
 	});
 });
 

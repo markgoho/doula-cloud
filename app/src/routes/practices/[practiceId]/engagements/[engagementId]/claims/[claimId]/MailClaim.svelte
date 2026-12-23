@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '#lib/appState.svelte.js';
+	import { isAmbientContractor } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -6,6 +8,7 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import { mailingRows, paperRemittanceRows, type ClaimDraft, type ClaimLateReason } from '../claim.js';
+	import type { PracticeSession } from '../../../../+layout.js';
 
 	interface Properties {
 		claim: ClaimDraft;
@@ -21,6 +24,7 @@
 	let error = $state('');
 
 	const paper = $derived(claim.late?.paper);
+	const session = $derived((page.data as { session: PracticeSession }).session);
 
 	function record() {
 		error = mailedOn ? '' : 'Enter the day you mailed it';
@@ -30,7 +34,7 @@
 
 {#if paper}
 	<Heading level={3} variant="card" text="Mail this Claim yourself" />
-	<SummaryList rows={mailingRows(claim.patientControlNumber, paper, reason, arrives)} />
+	<SummaryList rows={mailingRows(claim.patientControlNumber, paper, reason, arrives, isAmbientContractor(session))} />
 	<div>
 		<Link href={paper.coverUrl} label="Open the {paper.cover}" />
 	</div>

@@ -83,6 +83,9 @@ type SentAnswer struct {
 	// Status is the payer's words, absent for a remittance.
 	Status    string `json:"status,omitempty"`
 	PaidCents *int64 `json:"paidCents,omitempty"`
+	// IsRemittance says it was a remittance where PaidCents is closed to the
+	// reader.
+	IsRemittance bool `json:"isRemittance,omitzero"`
 }
 
 // isSpokenFor is whether a person may say what the payer answered by phone: the

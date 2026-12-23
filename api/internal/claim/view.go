@@ -219,6 +219,10 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
 	}
+	if err := v.markWaiting(ctx, tx); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return v, err
+	}
 	if a := v.ClaimStatus.Action; a != nil && a.Code == ActionCheckStatus && len(v.Lines) > 0 {
 		if payer, _ := payerrates.Must().Payer(v.Lines[0].PayerID); !takesStatusCheck(payer) {
 			v.ClaimStatus.Action = nil
@@ -237,6 +241,10 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		}
 	}
 	return v, nil
+}
+
+func (v View) match(practiceID string) match {
+	return match{practiceID: practiceID, claimID: v.ClaimID, versionID: v.VersionID, engagementID: v.EngagementID}
 }
 
 func (v View) input(practiceID string) statusInput {
@@ -305,7 +313,7 @@ func writeView(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
 		apierr.WriteError(w, MsgClaimNotFound, http.StatusNotFound)
 		return
 	}
-	w.JSON(http.StatusOK, view)
+	w.JSON(http.StatusOK, view.forReader(r.Context()))
 }
 
 // GetHandler reads one Claim with its newest version and what stands between
@@ -367,7 +375,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 				internalError(w)
 				return
 			}
-			if slices.ContainsFunc(lines, func(l Line) bool { return l.ExpectedCents != nil }) {
+			if slices.ContainsFunc(lines, func(l Line) bool { return l.ExpectedCents != nil }) && !amountsClosed(r.Context()) {
 				items[i].ExpectedCents = &st.ExpectedCents
 			}
 			items[i].StatusState, items[i].StatusLabel, items[i].StatusSince = st.State, st.Label, st.Since
@@ -404,6 +412,10 @@ func DeleteHandler() apierr.Endpoint[apierr.NoBody] {
 					return
 				}
 			}
+		}
+		if view.ClaimStatus.AnswerWaits {
+			refuse(w, MsgAnswerWaiting)
+			return
 		}
 		if discarding {
 			discardCorrection(w, r, c, view)

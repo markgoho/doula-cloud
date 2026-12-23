@@ -20,6 +20,7 @@ import (
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/programenrollment"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -291,6 +292,11 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 	}
 	if stops != "" {
 		return CheckResult{}, &RefusedError{Reason: reasonStatementLapsed, Message: stops + ", then check again."}
+	}
+	if err := sealedread.Record(ctx, tx, sealedread.Read{ClientID: who.clientID, EngagementID: who.engagementID, Source: sealedread.EligibilityCheck,
+		Fields: []sealedread.Field{sealedread.MemberID, sealedread.Sex, sealedread.Name, sealedread.DateOfBirth}}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return CheckResult{}, fmt.Errorf("engagement: %w", err)
 	}
 	row := checkRow{who: who, period: period, payerID: payerID, date: date.Format(time.DateOnly), at: clock.Now(ctx)}
 	if last == "" || !dob.Valid {

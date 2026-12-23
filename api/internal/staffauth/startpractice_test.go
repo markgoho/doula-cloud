@@ -43,7 +43,7 @@ func newStartPracticeEnv(t *testing.T) *startPracticeEnv {
 	mux := http.NewServeMux()
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
-	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, accounts, tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return &startPracticeEnv{DB: db, Srv: srv, Accounts: accounts}

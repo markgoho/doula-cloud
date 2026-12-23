@@ -20,7 +20,7 @@ func noSuppression(context.Context, *sql.Tx, string) (bool, error) {
 }
 
 func mountStaffauth(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-	staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, noSuppression, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+	staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, noSuppression, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 }
 
 // DeleteLogin has who delete their own login through staffauth's own route,

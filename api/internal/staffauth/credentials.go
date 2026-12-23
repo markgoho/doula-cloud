@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/npi"
+	"doula-cloud/api/internal/npiregistry"
 )
 
 const (
@@ -31,6 +32,9 @@ const (
 type UpdateCredentialsRequest struct {
 	NPI           string `json:"npi"`
 	Certification string `json:"certification"`
+	// GoOnWithNPICheckID is the check the person read and went on from, where
+	// the registry's entry differs from them.
+	GoOnWithNPICheckID string `json:"goOnWithNpiCheckId,omitempty"`
 }
 
 // CredentialsResponse is what a save returns: the stored values, empty
@@ -38,6 +42,9 @@ type UpdateCredentialsRequest struct {
 type CredentialsResponse struct {
 	NPI           string `json:"npi"`
 	Certification string `json:"certification"`
+	// NPIStatus is the NPI registry's answer about the NPI. Absent where no NPI
+	// is stored, or where this deployment asks no registry.
+	NPIStatus npiregistry.Status `json:"npiStatus,omitempty"`
 }
 
 // normalizeNPI drops the spaces and hyphens a person types between digit
@@ -75,7 +82,12 @@ func credentialDetails(number, certification string) map[string]string {
 // Memberships, since Activity is scoped to a Practice, in the same
 // transaction as the change. Saving what is already stored records
 // nothing.
-func UpdateCredentialsHandler(db *sql.DB) apierr.Endpoint[CredentialsResponse] {
+//
+// An NPI is checked in the public NPI registry first (#4297). One it does not
+// list, or lists as deactivated, is not kept. One listed under another name or
+// for an organization is held back until the person goes on with it. A refusal
+// here still commits, so its check is kept.
+func UpdateCredentialsHandler(db *sql.DB, registry npiregistry.Registry) apierr.Endpoint[CredentialsResponse] {
 	return apierr.Bind[CredentialsResponse](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req UpdateCredentialsRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -92,6 +104,24 @@ func UpdateCredentialsHandler(db *sql.DB) apierr.Endpoint[CredentialsResponse] {
 			return
 		}
 
+		var check ownNPICheck
+		if number != "" && registry != nil {
+			var err error
+			if check, err = checkOwnNPI(r.Context(), tx, registry, self, number, req.GoOnWithNPICheckID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			if check.holds() {
+				if !dbtx.Commit(w, tx) {
+					// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
+					return
+				}
+				refuseNPI(w, check)
+				return
+			}
+		}
+
 		var fields []string
 		if number != self.NPI {
 			fields = append(fields, fieldNPI)
@@ -100,7 +130,7 @@ func UpdateCredentialsHandler(db *sql.DB) apierr.Endpoint[CredentialsResponse] {
 			fields = append(fields, fieldCertification)
 		}
 		if len(fields) > 0 {
-			if err := saveCredentials(r.Context(), tx, self.ID, number, certification, fields); err != nil {
+			if err := saveCredentials(r.Context(), tx, self.ID, number, certification, fields, check.Status); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return
@@ -111,7 +141,7 @@ func UpdateCredentialsHandler(db *sql.DB) apierr.Endpoint[CredentialsResponse] {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure or a missing Middleware value, not exercised by unit tests
 			return
 		}
-		apierr.WriteJSON(w, http.StatusOK, CredentialsResponse{NPI: number, Certification: certification})
+		apierr.WriteJSON(w, http.StatusOK, CredentialsResponse{NPI: number, Certification: certification, NPIStatus: check.Status})
 	}))
 }
 
@@ -119,7 +149,7 @@ func UpdateCredentialsHandler(db *sql.DB) apierr.Endpoint[CredentialsResponse] {
 // APIError.Message; the per-field sentences are in Details.
 const MsgSaveRefused = "NPI or certification could not be saved"
 
-func saveCredentials(ctx context.Context, tx *sql.Tx, staffID, number, certification string, fields []string) error {
+func saveCredentials(ctx context.Context, tx *sql.Tx, staffID, number, certification string, fields []string, status npiregistry.Status) error {
 	practiceIDs, err := membershipPracticeIDs(ctx, tx, staffID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -133,8 +163,9 @@ func saveCredentials(ctx context.Context, tx *sql.Tx, staffID, number, certifica
 		return fmt.Errorf("staffauth: save credentials: %w", err)
 	}
 	diff, err := json.Marshal(struct {
-		Fields []string `json:"fields"`
-	}{fields})
+		Fields    []string           `json:"fields"`
+		NPIStatus npiregistry.Status `json:"npiStatus,omitempty"`
+	}{fields, status})
 	if err != nil {
 		// coverage:ignore reason: a struct of strings always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("staffauth: marshal credentials diff: %w", err)

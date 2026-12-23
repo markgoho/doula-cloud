@@ -9,6 +9,7 @@ import (
 	"log"
 	"strconv"
 	"strings"
+	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/clearinghouse"
@@ -34,8 +35,11 @@ func RegisterResponses(events *clearinghouse.Registry, client clearinghouse.Clie
 	events.Register(clearinghouse.KindRemittance, remittanceHandler(client))
 }
 
+// match is the version an answer names. waits is true where DoulaCloud has no
+// record yet that the version went to its payer.
 type match struct {
 	practiceID, claimID, versionID, engagementID string
+	waits                                        bool
 }
 
 // withdrawnByReversal is whether the payer answered a withdrawal by taking its
@@ -50,23 +54,35 @@ func withdrawnByReversal(ctx context.Context, tx *sql.Tx, claimID string) (bool,
 // reversalStatus is the 835 claim status code for a claim the payer reversed.
 const reversalStatus = "22"
 
+const numbered = `
+SELECT v.practice_id, v.claim_id, v.id, NOT ` + wentOut + ` FROM claim_versions v
+ WHERE v.patient_control_number = $1
+ ORDER BY ` + wentOut + ` DESC, v.version DESC LIMIT 1`
+
 // matchVersion finds the version a patient control number names: the newest
-// frozen version that was actually sent, never a draft made since. The
-// webhook has no session, so it opens the trusted door for that one read and
-// scopes the transaction to the Practice the version belongs to.
+// frozen version that was actually sent, never a draft made since, and where
+// none was, the one still to be recorded as sent. The webhook has no session,
+// so it opens the trusted door for that one read and scopes the transaction to
+// the Practice the version belongs to. It reads a version that waits again
+// under the Claim's lock, since its mailing may be recorded at that moment.
 func matchVersion(ctx context.Context, tx *sql.Tx, pcn string) (match, bool, error) {
 	var m match
+	pcn = strings.ToUpper(strings.TrimSpace(pcn))
 	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'true', true)`); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return m, false, wrap(err)
 	}
-	err := tx.QueryRowContext(ctx,
-		`SELECT v.practice_id, v.claim_id, v.id FROM claim_versions v
-		  WHERE v.patient_control_number = $1 AND v.status = 'frozen'
-		    AND (EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.status = 'sent' AND s.outcome IS DISTINCT FROM 'not_sent')
-		         OR EXISTS (SELECT 1 FROM claim_paper_filings f WHERE f.version_id = v.id))
-		  ORDER BY v.version DESC LIMIT 1`,
-		strings.ToUpper(strings.TrimSpace(pcn))).Scan(&m.practiceID, &m.claimID, &m.versionID)
+	read := func() error {
+		return tx.QueryRowContext(ctx, numbered, pcn).Scan(&m.practiceID, &m.claimID, &m.versionID, &m.waits)
+	}
+	err := read()
+	if err == nil && m.waits {
+		if err := lockClaimSend(ctx, tx, m.claimID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return m, false, wrap(err)
+		}
+		err = read()
+	}
 	if _, closeErr := tx.ExecContext(ctx, `SELECT set_config('app.clearinghouse_webhook_trusted', 'false', true)`); closeErr != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return m, false, wrap(closeErr)
@@ -138,6 +154,9 @@ func recordReceived(ctx context.Context, tx *sql.Tx, m match, fileID string, dif
 		return wrap(err)
 	}
 	diff[diffFileID], diff[diffClaimID], diff[diffVersionID], diff[diffFileErased] = fileID, m.claimID, m.versionID, fileErased
+	if m.waits {
+		diff["waitsForMailing"] = true
+	}
 	return recordFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimFileReceived, diff)
 }
 
@@ -145,6 +164,15 @@ type acknowledgmentMessage struct {
 	CategoryCode string `json:"categoryCode"`
 	StatusCode   string `json:"statusCode"`
 	Message      string `json:"message"`
+}
+
+// keptAcknowledgment is an acknowledgment as claim_files keeps it.
+type keptAcknowledgment struct {
+	PatientControlNumber string                  `json:"patientControlNumber"`
+	PayerClaimNumber     string                  `json:"payerClaimNumber"`
+	FromClearinghouse    bool                    `json:"fromClearinghouse"`
+	Rejected             bool                    `json:"rejected"`
+	Messages             []acknowledgmentMessage `json:"messages"`
 }
 
 func acknowledgmentHandler(client clearinghouse.Client) clearinghouse.Handler {
@@ -173,31 +201,39 @@ func applyAcknowledgment(ctx context.Context, tx *sql.Tx, transactionID string, 
 	for _, s := range ack.Statuses {
 		messages = append(messages, acknowledgmentMessage{CategoryCode: s.CategoryCode, StatusCode: s.StatusCode, Message: s.Message})
 	}
-	fileID, fresh, err := storeFile(ctx, tx, m.practiceID, fileAcknowledgment, transactionID, nil,
-		map[string]any{"patientControlNumber": ack.PatientControlNumber, "payerClaimNumber": ack.PayerClaimNumber, "messages": messages}, ack.Raw)
+	kept := keptAcknowledgment{PatientControlNumber: ack.PatientControlNumber, PayerClaimNumber: ack.PayerClaimNumber,
+		FromClearinghouse: ack.FromClearinghouse, Rejected: ack.Rejected(), Messages: messages}
+	fileID, fresh, err := storeFile(ctx, tx, m.practiceID, fileAcknowledgment, transactionID, nil, kept, ack.Raw)
 	if err != nil || !fresh {
 		return err
 	}
-	encoded, err := json.Marshal(messages)
+	var visits takenBack
+	if !m.waits {
+		if err := insertAcknowledgment(ctx, tx, m, fileID, kept, clock.Now(ctx)); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+		if visits, err = settleVisits(ctx, tx, m); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+	}
+	return recordReceived(ctx, tx, m, fileID, visits.into(map[string]any{diffFile: fileAcknowledgment, "transactionId": transactionID,
+		outcomeAccepted: !kept.Rejected, "fromClearinghouse": ack.FromClearinghouse}))
+}
+
+func insertAcknowledgment(ctx context.Context, tx *sql.Tx, m match, fileID string, kept keptAcknowledgment, at time.Time) error {
+	encoded, err := json.Marshal(kept.Messages)
 	if err != nil {
 		// coverage:ignore reason: a slice of plain structs always marshals
 		return wrap(err)
 	}
-	accepted := !ack.Rejected()
-	if _, err := tx.ExecContext(ctx,
+	_, err = tx.ExecContext(ctx,
 		`INSERT INTO claim_acknowledgments (practice_id, claim_id, version_id, file_id, accepted, payer_claim_number, messages, received_at, from_clearinghouse)
 		 VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7::jsonb, $8, $9)`,
-		m.practiceID, m.claimID, m.versionID, fileID, accepted, ack.PayerClaimNumber, string(encoded), clock.Now(ctx), ack.FromClearinghouse); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return wrap(err)
-	}
-	visits, err := settleVisits(ctx, tx, m)
-	if err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return err
-	}
-	return recordReceived(ctx, tx, m, fileID, visits.into(map[string]any{diffFile: fileAcknowledgment, "transactionId": transactionID,
-		outcomeAccepted: accepted, "fromClearinghouse": ack.FromClearinghouse}))
+		m.practiceID, m.claimID, m.versionID, fileID, !kept.Rejected, kept.PayerClaimNumber, string(encoded), at, kept.FromClearinghouse)
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	return wrap(err)
 }
 
 // adjustment is a payer's reduction as kept: its codes, never words, so the
@@ -280,7 +316,10 @@ func applyRemittance(ctx context.Context, tx *sql.Tx, transactionID string, r cl
 			continue
 		}
 		item.fileID = fileID
-		if err := applyPayment(ctx, tx, item, r); err != nil {
+		if item.m.waits {
+			continue
+		}
+		if err := applyPayment(ctx, tx, item, r, clock.Now(ctx)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
@@ -314,10 +353,13 @@ func recordRemitted(ctx context.Context, tx *sql.Tx, matched []remitted, r clear
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return err
 		}
-		visits, err := settleVisits(ctx, tx, item.m)
-		if err != nil {
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			return err
+		var visits takenBack
+		if !item.m.waits {
+			var err error
+			if visits, err = settleVisits(ctx, tx, item.m); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return err
+			}
 		}
 		if err := recordReceived(ctx, tx, item.m, item.fileID, visits.into(map[string]any{diffFile: fileRemittance,
 			"traceNumber": r.TraceNumber, "paidCents": item.claim.PaidCents, "duplicate": item.duplicate})); err != nil {
@@ -328,9 +370,9 @@ func recordRemitted(ctx context.Context, tx *sql.Tx, matched []remitted, r clear
 	return nil
 }
 
-func applyPayment(ctx context.Context, tx *sql.Tx, item *remitted, r clearinghouse.Remittance) error {
+func applyPayment(ctx context.Context, tx *sql.Tx, item *remitted, r clearinghouse.Remittance, at time.Time) error {
 	c, m := item.claim, item.m
-	today, err := practicetimezone.Today(ctx, tx, m.practiceID)
+	arrivedOn, err := practicetimezone.On(ctx, tx, m.practiceID, at)
 	if err != nil {
 		// coverage:ignore reason: a Practice always holds a valid zone, written by signup and validated on change
 		return wrap(err)
@@ -353,7 +395,7 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item *remitted, r clearinghou
 		 ON CONFLICT (practice_id, trace_number, version_id, status_code) DO NOTHING
 		 RETURNING id`,
 		m.practiceID, m.claimID, m.versionID, item.fileID, r.TraceNumber, r.PayerName, string(r.PaidOn), c.PayerClaimNumber,
-		c.StatusCode, c.PaidCents, string(adjustments), string(remarks), clock.Now(ctx)).Scan(&paymentID)
+		c.StatusCode, c.PaidCents, string(adjustments), string(remarks), at).Scan(&paymentID)
 	item.duplicate = errors.Is(err, sql.ErrNoRows)
 	if item.duplicate {
 		return nil
@@ -371,7 +413,7 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item *remitted, r clearinghou
 	if c.PaidCents > 0 {
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE claims SET paid_on = COALESCE(NULLIF($2, '')::date, $3::date) WHERE id = $1`,
-			m.claimID, string(r.PaidOn), string(today)); err != nil {
+			m.claimID, string(r.PaidOn), string(arrivedOn)); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return wrap(err)
 		}

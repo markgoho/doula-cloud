@@ -10,6 +10,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { startHref } from '../../clients/new/intake.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import SetByPractice from '#lib/components/molecules/SetByPractice.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
@@ -74,15 +75,15 @@
 	rather than aspirational.
 -->
 {#snippet intro()}
+	{#if !isPracticeOwner}
+		<SetByPractice practiceName={session.practiceName} />
+	{/if}
 	<Text text="Contracts already written keep their terms" tone="muted" />
 {/snippet}
 
 {#snippet editor()}
 	{#if error}
 		<Notice variant="error" message={error} />
-	{/if}
-	{#if !isPracticeOwner}
-		<Notice variant="info" message="Only a Practice Owner can change these terms." />
 	{/if}
 	<!-- #2244: a non-Owner reads the terms; she is handed no field whose
 		typing nothing would save. -->

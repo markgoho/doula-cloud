@@ -16,6 +16,14 @@
 		href?: string;
 		name: string;
 		status?: string;
+		/**
+		A status that holds more than words, such as each Doula's circle and name. Drawn in place of `status`.
+		*/
+		detail?: Snippet;
+		/**
+		A status that asks someone to act is orange.
+		*/
+		isStatusAttention?: boolean;
 		amount?: string;
 		/**
 		An amount that is overdue money is red, in the same semibold.
@@ -34,13 +42,13 @@
 		badge?: { label: string; variant: 'success' | 'warning' | 'error' | 'neutral' | 'accent' };
 	}
 
-	let { href, name, status, amount, isAmountOverdue = false, isCurrent = false, lead, onClick, badge }: Properties = $props();
+	let { href, name, status, detail, isStatusAttention = false, amount, isAmountOverdue = false, isCurrent = false, lead, onClick, badge }: Properties = $props();
 </script>
 
 {#snippet parts()}
 	{#if lead}<span class="lead">{@render lead()}</span>{/if}
 	<span class="name">{name}</span>
-	{#if status}<span class="status">{status}</span>{/if}
+	{#if detail}<span class="status">{@render detail()}</span>{:else if status}<span class="status" class:attention={isStatusAttention}>{status}</span>{/if}
 	{#if badge}<span class="badge"><Badge label={badge.label} variant={badge.variant} /></span>{/if}
 	{#if amount}<span class="amount" class:overdue={isAmountOverdue}>{amount}</span>{/if}
 {/snippet}
@@ -103,6 +111,11 @@
 			color: var(--color-on-surface-muted);
 			line-height: var(--text-label-leading);
 			overflow-wrap: anywhere;
+		}
+
+		.attention {
+			color: var(--color-warning);
+			font-weight: var(--font-weight-semibold);
 		}
 
 		.amount {

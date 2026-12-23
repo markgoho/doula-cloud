@@ -60,6 +60,7 @@ var staffFamilyGroups = map[string]routeGroup{
 	"PUT /api/staff/work-state":                       groupSession,
 	"PUT /api/staff/name":                             groupSession,
 	"PUT /api/staff/credentials":                      groupSession,
+	"GET /api/staff/npi-check":                        groupSession,
 	"PUT /api/staff/picture":                          groupSession,
 	"DELETE /api/staff/picture":                       groupSession,
 	"GET /api/staff/picture":                          groupSession,
@@ -138,7 +139,7 @@ func TestStaffFamilyRefusesAPortalSession(t *testing.T) {
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{}, authntest.NewFakeAccountManager(),
-		tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+		tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 	// jscpd:ignore-end
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)

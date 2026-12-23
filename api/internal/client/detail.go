@@ -388,7 +388,7 @@ func openDiff(ctx context.Context, tx *sql.Tx, clientID string, stored []byte) j
 	if !clientkey.IsSealed(stored) {
 		return stored
 	}
-	opened, err := clientkey.Open(ctx, tx, clientID, stored)
+	opened, err := clientkey.OpenUnrecorded(ctx, tx, clientID, stored)
 	if err != nil {
 		return jsontext.Value(unreadableDiff)
 	}

@@ -8,7 +8,7 @@
 	import { dueLine, nameOnly, noDoulaFact, type Need } from '#lib/overview.js';
 	import { CONNECT_STATUS_BADGES } from '#lib/payments.js';
 	import type { ConnectHealth } from '#lib/practiceLanding.js';
-	import type { DecideOffer } from '#lib/offer.js';
+	import { bookedMessage, bookOffer, type DecideOffer } from '#lib/offer.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import IconCircle from '#lib/components/atoms/IconCircle.svelte';
@@ -17,6 +17,7 @@
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
 	import RecordPaymentForm from '#lib/components/organisms/RecordPaymentForm.svelte';
+	import BookDoulaButton from '#lib/components/molecules/BookDoulaButton.svelte';
 	import PanelHeader from '#lib/components/molecules/PanelHeader.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import FindBackupDrawer from './on-call/FindBackupDrawer.svelte';
@@ -108,6 +109,13 @@
 
 	const now = new Date();
 	const weeksLine = $derived(dueLine(need.dueDate, timeZone, now));
+
+	let bookError = $state('');
+
+	async function book(offerId: string, name: string) {
+		await bookOffer(apiFetchWithSession, practiceId, offerId);
+		onResolved(need.id, bookedMessage(name));
+	}
 
 	let isRecording = $state(false);
 	let isBackupOpen = $state(false);
@@ -324,6 +332,31 @@
 			}
 		])}
 		<div class="acts">{@render recordLink(`${engagementHref(item.engagementId)}#offers`, 'Offer to a Doula')}</div>
+	{:else if need.kind === 'familyPick'}
+		{@const pick = need.pick}
+		{@const isDayPassed = pick.state === 'day_passed'}
+		{@const offersHref = `${engagementHref(pick.engagementId)}#offers`}
+		<PanelHeader
+			name={need.name}
+			line={weeksLine ?? kindLabel(pick.kind)}
+			badge={isDayPassed ? undefined : { label: 'Nobody booked', variant: 'warning', icon: 'warning' }}
+			{lead}
+			{isFocusedOnAppear}
+		/>
+		{@render facts([
+			pick.doulaName ? { label: "Family's pick", icon: 'hand-heart', value: pick.state === 'not_available' ? need.status : `Picked ${pick.doulaName}` } : false,
+			{ label: 'Day', icon: 'calendar-blank', value: isDayPassed ? need.status : `Family decides by ${day(pick.familyDecidesBy)}` }
+		])}
+		{#if bookError}<Notice variant="error" message={bookError} />{/if}
+		<div class="acts">
+			{#if pick.offerId && pick.doulaName}
+				{@const { offerId, doulaName } = pick}
+				<BookDoulaButton name={doulaName} isPrimary onBook={() => book(offerId, doulaName)} bind:error={bookError} />
+				{@render recordLink(offersHref, 'Open Offers')}
+			{:else}
+				<Link href={offersHref} label="Open Offers" variant="start" />
+			{/if}
+		</div>
 	{:else if need.kind === 'offer'}
 		<PanelHeader name={need.name} line={`Due ${day(need.offer.dueDate)}`} {lead} {isFocusedOnAppear} />
 		<OfferInbox

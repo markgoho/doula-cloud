@@ -841,5 +841,13 @@ func entities() []entity {
 			          FROM activity WHERE practice_id = $1
 			         ORDER BY created_at`,
 		},
+		{
+			file:        "sealed_read.csv",
+			description: "Who read a Client's sealed values, when, where and which fields, never the values. No staff_id means DoulaCloud read them to send a Claim. A read in an Activity list stands for that person's whole day. Each row is kept six years. This archive's own reads are in it.",
+			header:      []string{"id", colClientID, colEngagementID, colClaimID, "staff_id", "read_at", "source", colFields},
+			query: `SELECT id::text, client_id::text, engagement_id::text, claim_id::text, staff_id::text, read_at::text, source, array_to_string(fields, ' ')
+			          FROM sealed_reads WHERE practice_id = $1
+			         ORDER BY read_at, id`,
+		},
 	}
 }

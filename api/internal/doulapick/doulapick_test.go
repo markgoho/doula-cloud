@@ -217,6 +217,9 @@ func TestPick_IsKeptAndChangedAndBooksNobody(t *testing.T) {
 	if n := e.count(`SELECT count(*) FROM activity WHERE subject_id = $1 AND action = 'doula_picked' AND actor_kind = 'client' AND actor_client_id = $2`, e.Engagement.ID, e.Engagement.Client.ID); n != 2 {
 		t.Fatalf("doula_picked recorded %d times, want one for each change", n)
 	}
+	if n := e.count(`SELECT count(*) FROM staff_notice_outbox WHERE kind = 'family_pick_waiting' AND recipient_staff_id = $1`, e.Staff.ID); n != 1 {
+		t.Fatalf("the Owner has %d notices, want one for the two changes", n)
+	}
 }
 
 func TestPick_ADoulaWhoDropsOutReadsAsNotAvailableAndTheClientPicksAgain(t *testing.T) {

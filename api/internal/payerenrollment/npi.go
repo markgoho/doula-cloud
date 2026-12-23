@@ -6,7 +6,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"time"
 
@@ -27,25 +26,14 @@ type upstream struct {
 	registry npiregistry.Registry
 }
 
-// NPIStatus is the NPI registry's answer about the Practice's NPI.
-type NPIStatus string
-
-// The four answers. NPIUnavailable is a registry that gave none.
-const (
-	NPIActive      NPIStatus = "active"
-	NPIDeactivated NPIStatus = "deactivated"
-	NPINotListed   NPIStatus = "not_listed"
-	NPIUnavailable NPIStatus = "unavailable"
-)
-
 // NPICheck is one answer that holds an enrollment back, beside what is on file.
 type NPICheck struct {
-	ID          string    `json:"id"`
-	NPI         string    `json:"npi"`
-	BillingName string    `json:"billingName"`
-	Status      NPIStatus `json:"status"`
-	NameDiffers bool      `json:"nameDiffers"`
-	KindDiffers bool      `json:"kindDiffers"`
+	ID          string             `json:"id"`
+	NPI         string             `json:"npi"`
+	BillingName string             `json:"billingName"`
+	Status      npiregistry.Status `json:"status"`
+	NameDiffers bool               `json:"nameDiffers"`
+	KindDiffers bool               `json:"kindDiffers"`
 	// RegistryName and RegistryKind are empty unless Status is active.
 	RegistryName string           `json:"registryName"`
 	RegistryKind npiregistry.Kind `json:"registryKind,omitempty"`
@@ -56,10 +44,6 @@ type NPICheck struct {
 	// CanGoOn is whether an Owner or Admin may enroll with this NPI anyway.
 	CanGoOn bool `json:"canGoOn"`
 }
-
-// npiCheckLasts is how long one answer covers the requests after it: Start and
-// Send are two requests, and a Practice enrolls with several payers in a day.
-const npiCheckLasts = 24 * time.Hour
 
 const (
 	msgNPINotListed   = "The NPI Registry does not list this NPI. Check it in Billing details"
@@ -77,36 +61,25 @@ type onFile struct {
 }
 
 type npiCheck struct {
-	id           string
-	status       NPIStatus
-	registryName string
-	registryKind npiregistry.Kind
-	nameDiffers  bool
-	kindDiffers  bool
-	checkedAt    time.Time
-	acceptedBy   sql.NullString
-	acceptedAt   sql.NullTime
+	npiregistry.Answer
+	id         string
+	checkedAt  time.Time
+	acceptedBy sql.NullString
+	acceptedAt sql.NullTime
 }
 
 func (k npiCheck) holds() bool {
-	return !k.acceptedAt.Valid && (k.status != NPIActive || k.nameDiffers || k.kindDiffers)
-}
-
-func (k npiCheck) canGoOn() bool { return k.status == NPIActive || k.status == NPIUnavailable }
-
-func (k npiCheck) isAnsweredAs(other npiCheck) bool {
-	return k.status == NPIActive && other.status == NPIActive &&
-		k.registryName == other.registryName && k.registryKind == other.registryKind
+	return !k.acceptedAt.Valid && (k.Status != npiregistry.Active || k.Differs())
 }
 
 func (k npiCheck) refusal() string {
 	//nolint:exhaustive // an active NPI that holds an enrollment back differs
-	switch k.status {
-	case NPINotListed:
+	switch k.Status {
+	case npiregistry.NotListed:
 		return msgNPINotListed
-	case NPIDeactivated:
+	case npiregistry.Deactivated:
 		return msgNPIDeactivated
-	case NPIUnavailable:
+	case npiregistry.Unavailable:
 		return msgNPINotChecked
 	}
 	return msgNPIDiffers
@@ -146,7 +119,7 @@ func latestCheck(ctx context.Context, tx *sql.Tx, practiceID string) (onFile, np
 		   FROM npi_registry_checks
 		  WHERE practice_id = $1 AND npi = $2 AND billing_name = $3 AND expected_kind = $4
 		  ORDER BY checked_at DESC LIMIT 1`, practiceID, f.npi, f.billingName, string(f.kind)).
-		Scan(&k.id, &k.status, &k.registryName, &k.registryKind, &k.nameDiffers, &k.kindDiffers, &k.checkedAt, &k.acceptedBy, &k.acceptedAt)
+		Scan(&k.id, &k.Status, &k.Name, &k.Kind, &k.NameDiffers, &k.KindDiffers, &k.checkedAt, &k.acceptedBy, &k.acceptedAt)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return f, npiCheck{}, fmt.Errorf("payerenrollment: read npi check: %w", err)
@@ -160,9 +133,9 @@ func holdingCheck(ctx context.Context, tx *sql.Tx, practiceID string) (*NPICheck
 		return nil, err
 	}
 	return &NPICheck{
-		ID: k.id, NPI: f.npi, BillingName: f.billingName, Status: k.status, NameDiffers: k.nameDiffers, KindDiffers: k.kindDiffers,
-		RegistryName: k.registryName, RegistryKind: k.registryKind, DoulaName: f.doulaName,
-		CheckedAt: k.checkedAt.UTC().Format(time.RFC3339), CanGoOn: k.canGoOn(),
+		ID: k.id, NPI: f.npi, BillingName: f.billingName, Status: k.Status, NameDiffers: k.NameDiffers, KindDiffers: k.KindDiffers,
+		RegistryName: k.Name, RegistryKind: k.Kind, DoulaName: f.doulaName,
+		CheckedAt: k.checkedAt.UTC().Format(time.RFC3339), CanGoOn: !k.IsRefused(),
 	}, nil
 }
 
@@ -191,20 +164,11 @@ func checkNPI(ctx context.Context, c staffauth.Call, registry npiregistry.Regist
 		return npiCheck{}, err
 	}
 	now := clock.Now(ctx)
-	if last.id != "" && !last.holds() && now.Sub(last.checkedAt) < npiCheckLasts {
+	if last.id != "" && !last.holds() && now.Sub(last.checkedAt) < npiregistry.AnswerLasts {
 		return last, nil
 	}
-	k := npiCheck{status: NPIUnavailable, checkedAt: now}
-	entry, err := registry.Lookup(ctx, f.npi)
-	if err != nil {
-		log.Printf("payerenrollment: NPI registry: %v", err)
-	} else {
-		k.status = NPIStatus(entry.Status)
-		k.registryName, k.registryKind = entry.Name, entry.Kind
-		k.nameDiffers = k.status == NPIActive && !entry.IsNamed(f.billingName) && !entry.IsNamed(f.doulaName)
-		k.kindDiffers = k.status == NPIActive && f.kind != "" && entry.Kind != f.kind
-	}
-	if last.acceptedAt.Valid && last.isAnsweredAs(k) {
+	k := npiCheck{Answer: npiregistry.Ask(ctx, registry, f.npi, f.kind, f.billingName, f.doulaName), checkedAt: now}
+	if last.acceptedAt.Valid && last.IsSameEntry(k.Answer) {
 		k.acceptedBy, k.acceptedAt = last.acceptedBy, last.acceptedAt
 	}
 	return k, keepCheck(ctx, c, f, k)
@@ -215,8 +179,8 @@ func keepCheck(ctx context.Context, c staffauth.Call, f onFile, k npiCheck) erro
 		`INSERT INTO npi_registry_checks
 		   (practice_id, npi, billing_name, expected_kind, status, registry_name, registry_kind, name_differs, kind_differs, checked_by, checked_at, accepted_by, accepted_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		c.PracticeID, f.npi, f.billingName, string(f.kind), string(k.status), k.registryName, string(k.registryKind),
-		k.nameDiffers, k.kindDiffers, c.StaffID, k.checkedAt, k.acceptedBy, k.acceptedAt); err != nil {
+		c.PracticeID, f.npi, f.billingName, string(f.kind), string(k.Status), k.Name, string(k.Kind),
+		k.NameDiffers, k.KindDiffers, c.StaffID, k.checkedAt, k.acceptedBy, k.acceptedAt); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("payerenrollment: keep npi check: %w", err)
 	}
@@ -224,13 +188,13 @@ func keepCheck(ctx context.Context, c staffauth.Call, f onFile, k npiCheck) erro
 }
 
 type npiDiff struct {
-	Status      NPIStatus `json:"status"`
-	NameDiffers bool      `json:"nameDiffers"`
-	KindDiffers bool      `json:"kindDiffers"`
+	Status      npiregistry.Status `json:"status"`
+	NameDiffers bool               `json:"nameDiffers"`
+	KindDiffers bool               `json:"kindDiffers"`
 }
 
 func recordNPI(ctx context.Context, c staffauth.Call, action activity.PracticeAction, k npiCheck, at time.Time) error {
-	body, _ := json.Marshal(npiDiff{Status: k.status, NameDiffers: k.nameDiffers, KindDiffers: k.kindDiffers})
+	body, _ := json.Marshal(npiDiff{Status: k.Status, NameDiffers: k.NameDiffers, KindDiffers: k.KindDiffers})
 	if err := activity.Record(ctx, c.Tx, activity.Entry{
 		PracticeID: c.PracticeID, SubjectKind: activity.SubjectPractice, SubjectID: c.PracticeID,
 		Action: string(action), Diff: body, Actor: activity.StaffActor(c.StaffID), CreatedAt: at,
@@ -270,7 +234,7 @@ func AcceptNPICheckHandler() apierr.Endpoint[Overview] {
 		case k.id != id:
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgCheckReplaced, nil)
 			return
-		case !k.canGoOn():
+		case k.IsRefused():
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, k.refusal(), nil)
 			return
 		case k.holds():

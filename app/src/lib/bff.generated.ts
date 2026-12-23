@@ -593,9 +593,9 @@ export interface ClaimLine {
 }
 
 export interface ClaimLinePaid {
-	paidCents: number;
+	paidCents?: number;
 	clientCents?: number;
-	compared: ClaimComparison;
+	compared?: ClaimComparison;
 	differenceCents?: number;
 	atLeast?: boolean;
 	reasons: string[];
@@ -738,6 +738,7 @@ export interface ClaimSentAnswer {
 	on: string;
 	status?: string;
 	paidCents?: number;
+	isRemittance?: boolean;
 }
 
 export type ClaimServiceID = 'birth' | 'perinatal';
@@ -766,8 +767,9 @@ export interface ClaimStanding {
 	deadline?: ClaimStatusDeadline;
 	correctionsLeft?: number;
 	paidCents?: number;
-	expectedCents: number;
+	expectedCents?: number;
 	lastCheck?: ClaimStatusCheck;
+	answerWaits?: boolean;
 	canVoid: boolean;
 	canRecordAnswer?: boolean;
 	canCheckStatus?: boolean;
@@ -1504,6 +1506,23 @@ export interface ClientResolvedField {
 	note?: string;
 }
 
+export interface ClientSealedRead {
+	id: string;
+	at: string;
+	readerName: string;
+	readerStaffId?: string;
+	source: SealedreadSource;
+	fields: SealedreadField[];
+	engagementId?: string;
+	claimId?: string;
+}
+
+export interface ClientSealedReadsPage {
+	items: ClientSealedRead[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
 export type ClientSearchBox = 'name' | 'dateOfBirth' | 'email' | 'phone';
 
 export interface ClientSearchMatch {
@@ -1837,6 +1856,18 @@ export interface ContractsVoidRequestsAwaitingResponse {
 	total: number;
 }
 
+export interface DevicecopyEngagement {
+	engagementId: string;
+	clientId: string;
+	clientName: string;
+}
+
+export interface DevicecopyResponse {
+	staffId: string;
+	unsentKey: string;
+	engagements: DevicecopyEngagement[];
+}
+
 export interface DoulapickChoice {
 	id: string;
 	name: string;
@@ -2092,6 +2123,20 @@ export type EngagementrequestState = 'pending' | 'approved' | 'refused' | 'withd
 
 export type EngagementstatusStatus = 'intake' | 'active' | 'completed';
 
+export type FamilypickState = 'day_passed' | 'not_available' | 'picked';
+
+export interface FamilypickWaiting {
+	engagementId: string;
+	clientId: string;
+	clientName: string;
+	kind: EngagementkindKind;
+	dueDate?: string;
+	state: FamilypickState;
+	doulaName?: string;
+	offerId?: string;
+	familyDecidesBy: string;
+}
+
 export interface FeepaymentDoulaFee {
 	attachmentId: string;
 	staffId: string;
@@ -2198,6 +2243,8 @@ export interface NotificationprefPreferenceResponse {
 
 export type NpiregistryKind = 'NPI-1' | 'NPI-2';
 
+export type NpiregistryStatus = 'unavailable' | 'active' | 'deactivated' | 'not_listed';
+
 export interface OfferCreateResponse {
 	offerId: string;
 	expiresAt: string;
@@ -2223,6 +2270,12 @@ export interface OfferFamilyPick {
 	familyDecidesBy: string;
 	dayPassed: boolean;
 	canSetNewDay: boolean;
+}
+
+export interface OfferFamilyPicksWaitingResponse {
+	items: FamilypickWaiting[];
+	nextCursor?: string;
+	hasMore: boolean;
 }
 
 export interface OfferFeePaid {
@@ -2538,7 +2591,7 @@ export interface PayerenrollmentNPICheck {
 	id: string;
 	npi: string;
 	billingName: string;
-	status: PayerenrollmentNPIStatus;
+	status: NpiregistryStatus;
 	nameDiffers: boolean;
 	kindDiffers: boolean;
 	registryName: string;
@@ -2547,8 +2600,6 @@ export interface PayerenrollmentNPICheck {
 	checkedAt: string;
 	canGoOn: boolean;
 }
-
-export type PayerenrollmentNPIStatus = 'active' | 'deactivated' | 'not_listed' | 'unavailable';
 
 export interface PayerenrollmentNeed {
 	transactionType: PayerenrollmentTransactionType;
@@ -3141,6 +3192,29 @@ export interface RequestlinkResponse {
 
 export type RequestlinkState = 'off' | 'pending' | 'live' | 'failed';
 
+export type SealedreadField =
+	| 'note'
+	| 'member_id'
+	| 'sex'
+	| 'name'
+	| 'date_of_birth'
+	| 'address'
+	| 'payer_spelling'
+	| 'payer'
+	| 'payer_dates'
+	| 'coverage_outcome'
+	| 'paper_claim'
+	| 'claim_file';
+
+export type SealedreadSource =
+	| 'notes'
+	| 'payer'
+	| 'eligibility_check'
+	| 'claim_to_payer'
+	| 'held_records'
+	| 'activity'
+	| 'archive';
+
 export interface SessionCreateResponse {
 	ok: boolean;
 	staff?: StaffauthSessionResponse;
@@ -3179,6 +3253,7 @@ export interface StaffauthComingVersionsResponse {
 export interface StaffauthCredentialsResponse {
 	npi: string;
 	certification: string;
+	npiStatus?: NpiregistryStatus;
 }
 
 export type StaffauthDocumentName = 'terms' | 'privacy';
@@ -3292,6 +3367,17 @@ export interface StaffauthOpenOfferResponse {
 	message: string;
 	details?: Record<string, string>;
 	conflict: StaffauthOpenOfferConflict;
+}
+
+export interface StaffauthOwnNPICheck {
+	id: string;
+	npi: string;
+	name: string;
+	status: NpiregistryStatus;
+	nameDiffers: boolean;
+	kindDiffers: boolean;
+	registryName: string;
+	registryKind: NpiregistryKind;
 }
 
 export interface StaffauthPictureReference {
@@ -3955,6 +4041,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/clients/{clientId}/merge-preview': ClientMergePreview;
 	'GET /api/practices/{practiceId}/clients/{clientId}/moments': ActivityfeedPracticeListResponse;
 	'GET /api/practices/{practiceId}/clients/{clientId}/notes': ClientNotesPage;
+	'GET /api/practices/{practiceId}/clients/{clientId}/sealed-reads': ClientSealedReadsPage;
 	'GET /api/practices/{practiceId}/consultation-requests': ConsultationrequestListResponse;
 	'GET /api/practices/{practiceId}/consultation-requests/{requestId}': ConsultationrequestDetailResponse;
 	'GET /api/practices/{practiceId}/contract-template': ContractsTemplateResponse;
@@ -3962,6 +4049,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/contracts/void-requests': ContractsVoidRequestsAwaitingResponse;
 	'GET /api/practices/{practiceId}/coverage-gaps/preview': OncallGapPreview;
 	'GET /api/practices/{practiceId}/deletion': PracticedeletionStatusResponse;
+	'GET /api/practices/{practiceId}/device-copy': DevicecopyResponse;
 	'GET /api/practices/{practiceId}/email-suppressions': MailsuppressListResponse;
 	'GET /api/practices/{practiceId}/engagement-request-doulas': EngagementrequestDoulasResponse;
 	'GET /api/practices/{practiceId}/engagement-requests': EngagementrequestListResponse;
@@ -3996,6 +4084,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}': PayerenrollmentTask;
 	'GET /api/practices/{practiceId}/enrollment-tasks/{taskId}/documents/{documentId}': Blob;
 	'GET /api/practices/{practiceId}/export': Blob;
+	'GET /api/practices/{practiceId}/family-picks-waiting': OfferFamilyPicksWaitingResponse;
 	'GET /api/practices/{practiceId}/invoices': PaymentsPracticeInvoicesResponse;
 	'GET /api/practices/{practiceId}/messages/awaiting-reply': MessageAwaitingReplyResponse;
 	'GET /api/practices/{practiceId}/mfa-required/impact': StaffauthMFAImpactResponse;
@@ -4028,6 +4117,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/website': WebsiteResponse;
 	'GET /api/session': SessionCurrentResponse;
 	'GET /api/staff/identity': StaffauthIdentityResponse;
+	'GET /api/staff/npi-check': StaffauthOwnNPICheck;
 	'GET /api/staff/picture': Blob;
 	'GET /api/staff/session': StaffauthSessionResponse;
 	'PATCH /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}': ClientNote;
@@ -4078,6 +4168,7 @@ export interface BffRoutes {
 	'POST /api/internal/notifications/process-visit-request-notice-outbox': void;
 	'POST /api/internal/notifications/process-welcome-credits-outbox': void;
 	'POST /api/internal/outboxes/drain': void;
+	'POST /api/internal/sealed-reads/sweep': void;
 	'POST /api/internal/site/process-build-outbox': void;
 	'POST /api/internal/site/verify-pages': void;
 	'POST /api/internal/staff/sweep-pictures': void;

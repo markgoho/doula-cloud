@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -14,6 +15,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/payerrates"
+	"doula-cloud/api/internal/sealedread"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -151,6 +153,20 @@ func scanPayerPeriod(row payerScanner) (PayerPeriod, error) {
 	return p, nil
 }
 
+// recordPayerRead records that a reader was given an Engagement's member ID and
+// the sex the payer records, where there is one to give.
+func recordPayerRead(ctx context.Context, tx *sql.Tx, engagementID string, periods ...PayerPeriod) error {
+	if !slices.ContainsFunc(periods, func(p PayerPeriod) bool { return p.MemberID != "" || p.Sex != "" }) {
+		return nil
+	}
+	if err := sealedread.Record(ctx, tx, sealedread.Read{EngagementID: engagementID, Source: sealedread.Payer,
+		Fields: []sealedread.Field{sealedread.MemberID, sealedread.Sex}}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("engagement: %w", err)
+	}
+	return nil
+}
+
 // payerPlanName is the rates file's name for a plan id, "" for none or one
 // the file no longer holds.
 func payerPlanName(plan string) string {
@@ -219,6 +235,10 @@ func listPayerPeriods(ctx context.Context, tx *sql.Tx, practiceID, engagementID 
 		return nil, fmt.Errorf("engagement: list payer periods: %w", err)
 	}
 	_ = rows.Close()
+	if err := recordPayerRead(ctx, tx, engagementID, items...); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
 	today, err := practiceToday(ctx, tx, practiceID)
 	if err != nil {
 		return nil, err
@@ -376,6 +396,11 @@ func EndPayerHandler() apierr.Endpoint[PayerPeriod] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		if err := recordPayerRead(r.Context(), c.Tx, c.EngagementID, period); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
 		w.JSON(http.StatusOK, period)
 	}, staffauth.Engagement(), staffauth.PathID("payer period", "periodId"))
 }
@@ -402,6 +427,9 @@ func PayerOfferHandler() apierr.Endpoint[PayerOfferResponse] {
 		if errors.Is(err, sql.ErrNoRows) {
 			w.JSON(http.StatusOK, PayerOfferResponse{})
 			return
+		}
+		if err == nil {
+			err = recordPayerRead(r.Context(), c.Tx, c.EngagementID, PayerPeriod{MemberID: offer.MemberID})
 		}
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests

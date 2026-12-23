@@ -164,6 +164,29 @@ func visitRequestedText(link string) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// familyPickedSubject, familyPickLostSubject and their texts are the mail to
+// the Owners and Admins when a family picks a Doula, and when that Doula can no
+// longer do it (#4367). ADR-0009 as the others keep it: no Client, Doula, day
+// or reason; the Offers section, one sign-in away, names them.
+const (
+	familyPickedSubject   = "A client picked a doula on DoulaCloud"
+	familyPickLostSubject = "The doula a client picked is not available on DoulaCloud"
+)
+
+func familyPickedText(link string) string {
+	return "Hello,\n\n" +
+		"A client at your practice picked a doula on DoulaCloud, and nobody is booked. This link opens that client's offers at your practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
+func familyPickLostText(link string) string {
+	return "Hello,\n\n" +
+		"The doula a client at your practice picked on DoulaCloud is no longer available, and nobody is booked. This link opens that client's offers at your practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 // billingDateDueSubject and billingDateDueText are the mail for a date the
 // law sets coming due (#3471), at 60 and again at 14 days. One text for both:
 // it names no date, doula, payer or program; the page, one sign-in away, does.

@@ -2,6 +2,7 @@ package client_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -45,6 +46,33 @@ func TestReadClaimIdentity_IsTheRecordThenTheHeldValuesThenNothing(t *testing.T)
 	e.finish(time.Date(2033, 1, 2, 17, 0, 0, 0, time.UTC))
 	if gone := read(true, false); gone != (client.ClaimIdentity{}) {
 		t.Fatalf("after the hold = %+v, want no value and no redacted name", gone)
+	}
+}
+
+func TestClaimAddressGaps_NamesTheBlankPartsOfALiveAddressAndReadsNothingSealed(t *testing.T) {
+	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)))
+	e.submitClaim("2026-12-10", "accepted")
+	claimID := testdb.Scalar[string](t, e.DB.Admin, `SELECT id::text FROM claims`)
+	gaps := func() []string {
+		t.Helper()
+		tx := e.DB.BeginAs(t, testdb.Practice(e.Practice.ID))
+		defer func() { _ = tx.Rollback() }()
+		got, err := client.ClaimAddressGaps(t.Context(), tx, claimID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	mustExec(t, e.DB.Admin, `UPDATE clients SET address_line1 = '1 Elm St', address_locality = ' ', address_region = NULL WHERE id = $1`, e.ClientID)
+	if got := gaps(); !slices.Equal(got, []string{"city", "state"}) {
+		t.Errorf("gaps = %v, want the city and the state", got)
+	}
+	e.erase()
+	if got := gaps(); len(got) != 0 {
+		t.Errorf("gaps after the Erasure = %v, want none", got)
+	}
+	if n := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM sealed_reads`); n != 0 {
+		t.Errorf("%d reads recorded, want none", n)
 	}
 }
 

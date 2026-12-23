@@ -95,6 +95,16 @@ const connectStatus = {
 	requirementsDue: ['individual.dob']
 };
 
+const familyPick = {
+	engagementId: 'engagement-5',
+	clientId: 'client-5',
+	clientName: 'Camille Boyd',
+	kind: 'postpartum',
+	state: 'picked',
+	doulaName: 'Lena Vasquez',
+	familyDecidesBy: '2026-12-28'
+};
+
 const declinedOffer = {
 	reason: 'declined',
 	engagementId: 'engagement-9',
@@ -118,6 +128,7 @@ function fetcherFor(overrides: Record<string, Response> = {}) {
 	const answers: Record<string, Response> = {
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [declinedOffer], hasMore: false }),
+		'family-picks-waiting': jsonResponse({ items: [familyPick], hasMore: false }),
 		offers: jsonResponse({ items: [openOffer, decidedOffer] }),
 		clients: jsonResponse({ records: 3 }),
 		staff: jsonResponse(roster),
@@ -179,7 +190,7 @@ describe('isRosterBlockShown', () => {
 });
 
 describe('isTonightBlockShown', () => {
-	const tonight = { onCall: [], free: [{ staffId: 's1', name: 'Joss Adeyemi' }, { staffId: 's2', name: 'Rowan Petrosyan' }], away: [], uncovered: [], doulas: 2 };
+	const tonight = { covered: [], nobody: [], free: [{ staffId: 's1', name: 'Joss Adeyemi' }, { staffId: 's2', name: 'Rowan Petrosyan' }], away: [], doulas: 2 };
 
 	it('is drawn for a Practice with more than one Doula', () => {
 		expect(isTonightBlockShown(tonight)).toBe(true);
@@ -293,11 +304,11 @@ describe('loadPracticeLanding', () => {
 		const landing = await loadPracticeLanding(fetcher, 'practice-1', session);
 
 		expect(fetcher.mock.calls.map(([path]) => path)).toContain('/api/practices/practice-1/on-call');
-		expect(landing.tonight).toEqual({
-			onCall: [{ staffId: 'staff-1', name: 'Rowan Petrosyan', clients: ['Casey Estrada'] }],
+		expect(landing.tonight).toMatchObject({
+			covered: [{ row: { clientName: 'Casey Estrada' }, holders: [{ staffId: 'staff-1', name: 'Rowan Petrosyan' }] }],
+			nobody: [{ clientName: 'Quinn Estrada' }],
 			free: [{ staffId: 'staff-2', name: 'Joss Adeyemi' }],
 			away: [{ staffId: 'staff-3', name: 'Marisol Terrazas' }],
-			uncovered: ['Quinn Estrada'],
 			doulas: 3
 		});
 	});
@@ -486,6 +497,19 @@ describe('loadPracticeLanding', () => {
 		expect(isBillingNeedsShown(failed.billingNeeds)).toBe(true);
 		expect(isBillingNeedsShown({ tasks: [], rejections: [], dates: [], checks: [], charges: [] })).toBe(false);
 		expect(isBillingNeedsShown(undefined)).toBe(false);
+	});
+
+	it("reads the family's picks for an Owner or Admin alone, and marks a failed read unavailable", async () => {
+		const landing = await loadPracticeLanding(fetcherFor(), 'practice-1', { practiceName: 'P', roles: ['admin'] });
+		expect(landing.familyPicks).toEqual([familyPick]);
+
+		const failed = await loadPracticeLanding(fetcherFor({ 'family-picks-waiting': refusal('nope') }), 'practice-1', { practiceName: 'P', roles: ['owner'] });
+		expect(failed.familyPicks).toBe('unavailable');
+
+		const fetcher = fetcherFor();
+		const asDoula = await loadPracticeLanding(fetcher, 'practice-1', { practiceName: 'P', roles: ['doula'] });
+		expect(asDoula.familyPicks).toBeUndefined();
+		expect(fetcher.mock.calls.some(([path]) => String(path).includes('family-picks-waiting'))).toBe(false);
 	});
 
 	it('draws no declined block for an empty list or a reader who may not ask', () => {

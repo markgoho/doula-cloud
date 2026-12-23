@@ -11,6 +11,7 @@
 		CHOOSE_DAYS,
 		clientsDueFrom,
 		dueAddressParts,
+		dueErrors,
 		dueMonthDays,
 		dueMonthName,
 		dueMonthOptions,
@@ -177,6 +178,8 @@
 	// A Client's name is in no address (#1829): it rides in the history entry's state.
 	let appliedName = $derived((page.state.clientsName ?? '').trim());
 	let appliedDue = $derived(isContractor ? ANY_DUE : clientsDueFrom(page.url.searchParams));
+	const refusedDays = $derived(dueErrors(appliedDue));
+	const isDueRefused = $derived(Boolean(refusedDays.from ?? refusedDays.to));
 	$effect(() => {
 		holdClientsName(appliedName);
 	});
@@ -259,7 +262,10 @@
 	afterNavigate(({ from }) => {
 		isLeaving = false;
 		seedDrafts();
-		if (from?.route.id === CLIENT_HUB_ROUTE) {
+		if (isDueRefused) {
+			pendingFocus = undefined;
+			if (changeApplies === 0) void focusDayAtFault(refusedDays);
+		} else if (from?.route.id === CLIENT_HUB_ROUTE) {
 			pendingFocus = { clientId: from.params!.clientId };
 		} else if (changeApplies === 0 && lastFilterKey !== undefined && lastFilterKey !== filterKey) {
 			pendingFocus = {};
@@ -313,10 +319,10 @@
 	function seedDrafts() {
 		if (!touched.includes('name')) draftName = appliedName;
 		if (!touched.includes('due')) {
-			draftDue = appliedDue.from ? CHOOSE_DAYS : appliedDue.month;
+			draftDue = appliedDue.from || appliedDue.to ? CHOOSE_DAYS : appliedDue.month;
 			draftFrom = appliedDue.from;
 			draftTo = appliedDue.to;
-			rangeErrors = {};
+			rangeErrors = refusedDays;
 		}
 	}
 	seedDrafts();
@@ -388,6 +394,11 @@
 		);
 	}
 
+	async function focusDayAtFault(problems: ScheduleRangeErrors) {
+		await tick();
+		document.querySelector<HTMLInputElement>(problems.from ? 'input[name="from"]' : 'input[name="to"]')?.focus();
+	}
+
 	// jscpd:ignore-start -- the range check the Schedule runs before it applies; two screens, one rule (scheduleRangeErrors)
 	async function applyFilters(event: SubmitEvent) {
 		event.preventDefault();
@@ -395,9 +406,7 @@
 			const problems = scheduleRangeErrors(draftFrom, draftTo);
 			if (problems.from || problems.to) {
 				rangeErrors = problems;
-				await tick();
-				document.querySelector<HTMLInputElement>(problems.from ? 'input[name="from"]' : 'input[name="to"]')?.focus();
-				return;
+				return focusDayAtFault(problems);
 			}
 		}
 		rangeErrors = {};
@@ -532,10 +541,20 @@
 	// start a first page that throws away the pages already loaded.
 	$effect(() => {
 		void filterKey;
-		untrack(() => void loadFirstPage(appliedView()));
+		untrack(() => {
+			if (isDueRefused) dropList();
+			else void loadFirstPage(appliedView());
+		});
 	});
 
 	let latestLoad = 0;
+	function dropList() {
+		latestLoad += 1;
+		error = '';
+		isLoaded = false;
+		isRefreshing = false;
+	}
+
 	async function retry() {
 		void invalidate(CLIENTS_READ);
 		await loadFirstPage(appliedView());
@@ -804,7 +823,7 @@
 					<div class="more"><Button label="Load more" variant="secondary" loading={clients.isLoadingMore} onClick={loadMore} /></div>
 				{/if}
 			{/if}
-		{:else}
+		{:else if !isDueRefused}
 			<Skeleton variant="row" lines={8} label="Loading Clients" />
 		{/if}
 	</stack-l>

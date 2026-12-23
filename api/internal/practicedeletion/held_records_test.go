@@ -66,12 +66,16 @@ func TestWorker_FinalizeDestroysWhatAnErasureHeldAndCountsIt(t *testing.T) {
 	theirs := newHeldClient(e, other, fixture.Staff(t, e.DB, other, fixture.Owner()), "PCN3907B")
 	ours.requireHeld(t, e.DB, true)
 	theirs.requireHeld(t, e.DB, true)
+	reqtest.ExpectStatus(t, http.MethodGet, e.URL("/api/practices/"+ours.practiceID+"/clients/"+ours.clientID+"/erasure-hold"), http.StatusOK, e.As(e.Staff))
 	markPendingDeletion(t, e.DB, e.Practice.ID, time.Now())
 
 	runAct(t, e.DB, e.Practice.ID, "finalize", &mail.FakeSender{})
 
 	ours.requireHeld(t, e.DB, false)
 	theirs.requireHeld(t, e.DB, true)
+	if reads := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM sealed_reads WHERE client_id = $1 AND source = 'held_records'`, ours.clientID); reads != 1 {
+		t.Errorf("records of who read the held values = %d, want the one kept through the Deletion", reads)
+	}
 	if ended := testdb.Scalar[string](t, e.DB.Admin,
 		`SELECT string_agg(practice_id || ' ' || (finished_at IS NOT NULL) || ' ' || (finished_by IS NULL), ' ' ORDER BY finished_at) FROM client_erasure_holds`,
 	); ended != ours.practiceID+" true true "+theirs.practiceID+" false true" {

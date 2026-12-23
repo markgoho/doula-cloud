@@ -29,7 +29,7 @@ func TestSignupHandler_EnqueuesTheWelcomeCreditsEmailOnce(t *testing.T) {
 	g := staffauth.NewGatedRouter(mux, db.App)
 	ir := idempotency.NewRouter(g, db.App)
 	staffauth.Mount(g, ir, db.App, authntest.Verifier{UID: "welcome-owner", Email: jamieEmail},
-		authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+		authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{}, neverSuppressed, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 	srv := httptest.NewServer(clock.Middleware(func() time.Time { return signedUpAt })(mux))
 	defer srv.Close()
 

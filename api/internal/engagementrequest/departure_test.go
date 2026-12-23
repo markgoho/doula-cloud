@@ -23,7 +23,7 @@ import (
 func (e *env) deletingLogin(who fixture.StaffRecord) func() raceAnswer {
 	srv, session := fixture.ServeStaff(e.T, e.DB, who.UID, func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 		staffauth.Mount(g, ir, app, authntest.Verifier{}, authntest.NewFakeAccountManager(), tasknudge.NoOpEnqueuer{},
-			func(context.Context, *sql.Tx, string) (bool, error) { return false, nil }, objectstore.NewMemoryStore(), offer.WithdrawForDeparture)
+			func(context.Context, *sql.Tx, string) (bool, error) { return false, nil }, objectstore.NewMemoryStore(), offer.WithdrawForDeparture, nil)
 	})
 	return func() raceAnswer {
 		resp := reqtest.Do(e.T, http.MethodDelete, srv.URL+"/api/staff/account", reqtest.Session(session), reqtest.Header("X-Confirmed", "true"))

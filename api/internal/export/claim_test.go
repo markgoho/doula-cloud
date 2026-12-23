@@ -1,6 +1,7 @@
 package export_test
 
 import (
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
@@ -263,5 +264,33 @@ func TestHandler_ASealedClaimEntryIsExportedSealed(t *testing.T) {
 
 	if content := e.archive()["activity.csv"]; !strings.Contains(content, `c2VhbGVk`) {
 		t.Errorf("activity.csv = %s, want the sealed envelope as stored", content)
+	}
+}
+
+func TestHandler_TheArchiveRecordsWhoseSealedValuesTheOwnerTook(t *testing.T) {
+	e := newEnv(t, fixture.WithEngagement())
+	seedClaim(t, e, e.Engagement, e.Staff.ID, "PCN1")
+	held := e.AnotherEngagement()
+	seedClaim(t, e, held, e.Staff.ID, "PCN2")
+	reqtest.ExpectStatus(t, http.MethodPost, e.PracticeURL("/clients/"+held.Client.ID+"/erasure"), http.StatusOK, e.SignedIn)
+	nothing := e.AnotherEngagement()
+
+	files := e.archive()
+
+	rows := parseCSV(t, files["sealed_read.csv"])
+	got := map[string]string{}
+	for _, row := range rows[1:] {
+		r := onlyRow(t, "sealed_read.csv", [][]string{rows[0], row})
+		if r.get("staff_id") != e.Staff.ID || r.get("source") != "archive" || r.get("read_at") == "" {
+			t.Errorf("row = %+v, want the Owner's own archive", r)
+		}
+		got[r.get("client_id")] = r.get("fields")
+	}
+	want := map[string]string{
+		e.Engagement.Client.ID: "claim_file member_id sex",
+		held.Client.ID:         "address claim_file date_of_birth member_id name payer_spelling sex",
+	}
+	if !maps.Equal(got, want) || got[nothing.Client.ID] != "" {
+		t.Errorf("reads = %v, want %v", got, want)
 	}
 }

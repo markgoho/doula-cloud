@@ -13,6 +13,7 @@ import Page from './+page.svelte';
 import '#lib/styles/app.css';
 import { toPageState } from '../../routeFixture.js';
 import {
+	familyPicks,
 	fixture,
 	practiceName,
 	tonightRoster
@@ -109,6 +110,7 @@ async function setup({
 	const answers: Record<string, Response | Promise<Response>> = {
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [], hasMore: false }),
+		'family-picks-waiting': jsonResponse({ items: [], hasMore: false }),
 		waiting: jsonResponse(noneWaiting),
 		// The declined Offer has no counterpart in the fixture, which
 		// answers `/offers` with only the still-open one -- so it is
@@ -223,6 +225,8 @@ const consultation = {
 	receivedAt: '2026-12-01T10:00:00Z',
 	deleteOn: '2027-03-01T10:00:00Z'
 };
+
+const picksWaiting = () => ({ 'family-picks-waiting': jsonResponse({ items: familyPicks, hasMore: false }) });
 
 const lead = {
 	'consultation-requests': jsonResponse({
@@ -387,34 +391,75 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByRole('heading', { name: 'Tonight' })).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: /Rowan Petrosyan-Abernathy/ }).first()).toBeVisible();
-			await expect.element(testPage.getByRole('link', { name: /Free/ })).toBeVisible();
-			await expect.element(testPage.getByRole('link', { name: /Free.*Charlene Boateng-Okonkwo/ })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: /Doulas free/ })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: /Doulas free.*Charlene Boateng-Okonkwo/ })).toBeVisible();
 		});
 
 		it('shows the reader as You, first, in Free (#3765)', async () => {
 			await setup({ staffId: 'staff-2' });
 
-			await expect.element(testPage.getByRole('link', { name: /Free.*You/ })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: /Doulas free.*You/ })).toBeVisible();
 			expect(testPage.getByText('Charlene Boateng-Okonkwo').elements()).toHaveLength(0);
 		});
 
-		it('shows the reader as You in her on-call row, after the gap and before the others (#3765)', async () => {
+		it('lists each birth by its Client, after the gap, with the reader as You on it (#4352)', async () => {
 			await setup({ staffId: 'staff-1' });
 
 			const tonight = testPage.getByRole('region', { name: 'Tonight' });
-			await expect.element(tonight.getByRole('link', { name: /^You.*On call/ })).toBeVisible();
+			await expect.element(tonight.getByRole('link', { name: /^Quinn Estrada.*On call.*You/ })).toBeVisible();
 			expect(tonight.getByText('Rowan Petrosyan-Abernathy').elements()).toHaveLength(0);
 			const rows = tonight.getByRole('listitem').elements();
-			expect(rows[0]?.textContent).toContain('Morgan Grier');
-			expect(rows[1]?.textContent).toContain('You');
+			expect(rows.map((item) => item.querySelector('.name')?.textContent)).toEqual([
+				'Morgan Grier',
+				'Anne-Marie Ochieng-Whitfield',
+				'Quinn Estrada',
+				'Doulas away',
+				'Doulas free'
+			]);
 		});
 
-		it('shows the reader as You in her Away row (#3765)', async () => {
+		it('names both Doulas on one birth, though they share a name (#4352)', async () => {
+			const [first, ...others] = tonightRoster.windows;
+			const twins = [
+				{ staffId: 'staff-1', name: 'Jo Park' },
+				{ staffId: 'staff-2', name: 'Jo Park' }
+			];
+			await setup({
+				staffId: 'staff-9',
+				overrides: {
+					'on-call': jsonResponse({
+						...tonightRoster,
+						windows: [{ ...first, tonight: { holders: twins, isNobody: false } }, ...others]
+					})
+				}
+			});
+
+			const tonight = testPage.getByRole('region', { name: 'Tonight' });
+			await expect.element(tonight.getByRole('link', { name: /^Anne-Marie.*On call.*Jo Park.*Jo Park/ })).toBeVisible();
+		});
+
+		it('names the Doulas away in one row, the reader as You (#3765)', async () => {
 			await setup({ staffId: 'staff-3' });
 
 			const tonight = testPage.getByRole('region', { name: 'Tonight' });
-			await expect.element(tonight.getByRole('link', { name: /^You.*Away/ })).toBeVisible();
+			await expect.element(tonight.getByRole('link', { name: /^Doulas away.*You/ })).toBeVisible();
 			expect(tonight.getByText('Marisol Terrazas').elements()).toHaveLength(0);
+		});
+
+		it('links a gap that has no need of its own to the birth’s record', async () => {
+			const gap = tonightRoster.windows[2]!;
+			await setup({
+				overrides: {
+					'on-call': jsonResponse({
+						...tonightRoster,
+						windows: [{ ...gap, uncovered: false, unstaffedDays: [] }]
+					})
+				}
+			});
+
+			await expect
+				.element(testPage.getByRole('region', { name: 'Tonight' }).getByRole('link', { name: /^Morgan Grier.*Nobody on call/ }))
+				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-3#on-call`);
 		});
 
 		it('names the birth nobody covers inside Tonight, first, and not in Needs you (#3765)', async () => {
@@ -750,14 +795,14 @@ describe('the Practice landing page', () => {
 		});
 
 		it('names the birth nobody covers tonight, with the weeks along and the way to its record', async () => {
-			await choose('Morgan Grier', 'Nobody on call tonight');
+			await choose('Morgan Grier', 'Nobody on call');
 
-			await expect.element(testPage.getByText('Nobody on call', { exact: true })).toBeVisible();
+			await expect.element(testPage.getByText('Nobody on call', { exact: true }).last()).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: 'Open record' })).toBeVisible();
 		});
 
 		it('keeps a birth on the list while another hour of it is still uncovered', async () => {
-			await choose('Morgan Grier', 'Nobody on call tonight');
+			await choose('Morgan Grier', 'Nobody on call');
 			await testPage.getByRole('button', { name: 'Fill the gap' }).click();
 
 			await expect.element(testPage.getByText('Doula put on call.')).toBeVisible();
@@ -766,7 +811,7 @@ describe('the Practice landing page', () => {
 		});
 
 		it('takes a birth off the list once nothing of it is uncovered', async () => {
-			await choose('Morgan Grier', 'Nobody on call tonight');
+			await choose('Morgan Grier', 'Nobody on call');
 			const before = apiFetchWithSession.getMockImplementation()!;
 			const covered = { ...tonightRoster, windows: tonightRoster.windows.map((window) => ({ ...window, uncovered: false, tonight: undefined, unstaffedDays: [] })) };
 			apiFetchWithSession.mockImplementation((path: string) =>
@@ -821,6 +866,67 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByText(/^Login deleted, /)).toBeVisible();
 			expect(needsYou().getByRole('link', { name: /Morgan Grier/ }).elements()).toHaveLength(0);
+		});
+
+		it.each([
+			['Guadalupe Villanueva-Castellanos', 'Nobody booked by Dec 20', ['Nobody booked by Dec 20']],
+			['Anne-Marie Ochieng-Whitfield', 'Rowan Petrosyan-Abernathy not available', ['Rowan Petrosyan-Abernathy not available']],
+			['Camille Boyd', 'Picked Charlene Boateng-Okonkwo', ['Picked Charlene Boateng-Okonkwo']]
+		])("says where the family's pick stands for %s and links to those Offers", async (name, status, facts) => {
+			const pick = defined(familyPicks.find((each) => each.clientName === name));
+			await choose(name, status, picksWaiting());
+
+			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
+			for (const fact of facts) await expect.element(testPage.getByText(fact, { exact: true }).last()).toBeVisible();
+			await expect
+				.element(testPage.getByRole('link', { name: 'Open Offers' }))
+				.toHaveAttribute('href', `/practices/${practiceId}/engagements/${pick.engagementId}#offers`);
+		});
+
+		it('says the day passed once in the panel, and offers no booking', async () => {
+			await choose('Guadalupe Villanueva-Castellanos', 'Nobody booked by Dec 20', picksWaiting());
+
+			await expect.element(testPage.getByRole('link', { name: 'Open Offers' })).toBeVisible();
+			expect(testPage.getByText('Nobody booked', { exact: true }).elements()).toHaveLength(0);
+			expect(testPage.getByText('Family decides by', { exact: false }).elements()).toHaveLength(0);
+			expect(testPage.getByRole('button', { name: /^Book / }).elements()).toHaveLength(0);
+		});
+
+		it("books the family's pick from the panel, takes the row away and moves to the next one", async () => {
+			await choose('Camille Boyd', 'Picked Charlene Boateng-Okonkwo', {
+				...picksWaiting(),
+				'engagement-requests': jsonResponse({ items: [], hasMore: false })
+			});
+			const reads = apiFetchWithSession.getMockImplementation()!;
+			const booked = familyPicks.filter((pick) => pick.state !== 'picked');
+			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
+				if (init?.method === 'POST') return Promise.resolve(jsonResponse({ offerId: 'offer-9', state: 'accepted' }));
+				return path.includes('/family-picks-waiting') ? Promise.resolve(jsonResponse({ items: booked, hasMore: false })) : reads(path, init);
+			});
+			await testPage.getByRole('button', { name: 'Book Charlene Boateng-Okonkwo' }).click();
+
+			await expect.element(testPage.getByText('Charlene Boateng-Okonkwo booked')).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Picked Charlene/ }).elements()).toHaveLength(0);
+			await vi.waitFor(() => expect(document.activeElement?.tagName).toBe('H2'));
+			expect(apiFetchWithSession.mock.calls.some(([path]) => String(path).endsWith('/offers/offer-9/book'))).toBe(true);
+		});
+
+		it('says why a booking was refused and keeps the row', async () => {
+			await choose('Camille Boyd', 'Picked Charlene Boateng-Okonkwo', picksWaiting());
+			const reads = apiFetchWithSession.getMockImplementation()!;
+			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
+				init?.method === 'POST' ? Promise.resolve(Response.json({ code: 'CONFLICT', message: 'This Doula is not available.' }, { status: 409 })) : reads(path, init)
+			);
+			await testPage.getByRole('button', { name: 'Book Charlene Boateng-Okonkwo' }).click();
+
+			await expect.element(testPage.getByText('This Doula is not available.')).toBeVisible();
+			await expect.element(row('Camille Boyd', 'Picked Charlene Boateng-Okonkwo')).toBeVisible();
+		});
+
+		it("says when the family's picks could not load", async () => {
+			await setup({ overrides: { 'family-picks-waiting': refusal('nope') } });
+
+			await expect.element(testPage.getByText('Some of what needs you could not load.')).toBeVisible();
 		});
 
 		it('names the days she is away with no backup', async () => {

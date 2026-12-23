@@ -6,7 +6,8 @@
  * slowest of them rather than their sum.
  *
  * Each setting is drawn only for someone who may change it (#2028's
- * "a Doula sees only what she may change"), so `MAY_CHANGE` mirrors each
+ * "a Doula sees only what she may change"), bar the templates every Staff
+ * role reads, so `MAY_CHANGE` mirrors each
  * setting's write guard on the BFF -- the mount line named beside it.
  * Drawing only, like every predicate in `roles.ts`: the BFF is what
  * refuses the write. A value is read only for a setting the caller is
@@ -107,18 +108,17 @@ export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boole
 };
 
 /**
-The settings a Staff member who may change none is still shown, to read:
-every Staff role reads the templates (ADR-0008).
+The templates every Staff role reads (ADR-0008), whoever may change them.
 */
-export const READ_ONLY_SETTINGS: readonly SettingKey[] = ['carePlan', 'birthPlan', 'contractTemplate'];
+const EVERY_STAFF_READS: ReadonlySet<SettingKey> = new Set(['carePlan', 'birthPlan', 'contractTemplate']);
 
 /**
-The settings a caller is shown: the ones she may change, and where she may
-change none, the templates she may read (#2244).
+The settings a caller is shown: the ones she may change, and the templates.
 */
 export function shownSettings(session: Session): readonly SettingKey[] {
-	const changeable = (Object.keys(MAY_CHANGE) as SettingKey[]).filter((key) => key !== 'planTemplates' && MAY_CHANGE[key](session));
-	return changeable.length > 0 ? changeable : READ_ONLY_SETTINGS;
+	return (Object.keys(MAY_CHANGE) as SettingKey[]).filter(
+		(key) => key !== 'planTemplates' && (EVERY_STAFF_READS.has(key) || MAY_CHANGE[key](session))
+	);
 }
 
 /**

@@ -6,6 +6,7 @@ import { forgetSessionRead } from './practiceSession.js';
 import { forgetRecordNames } from './recordNames.svelte.js';
 import { forgetPictures } from './personPictures.svelte.js';
 import { forgetHeldReads } from './heldReads.svelte.js';
+import { deviceSecret, forgetAtSignOut } from './deviceStore.js';
 import type { SignOutOutcome } from './signOutOutcome.js';
 
 /**
@@ -30,6 +31,13 @@ export type { SignOutOutcome } from './signOutOutcome.js';
  * is not going to.
  */
 export const UNREGISTER_TIMEOUT_MS = 3000;
+
+/**
+ * How long sign-out waits for the device's copy to be deleted (#1930). It
+ * cannot be read from the moment the session ends, so a slow disk does not
+ * hold the person here.
+ */
+export const DELETE_COPY_TIMEOUT_MS = 3000;
 
 export interface SignOutRequest {
 	/**
@@ -81,6 +89,7 @@ export async function signOutOfSession({
 		await bestEffort(() => unregisterPush(pushOwner, fetcher), UNREGISTER_TIMEOUT_MS);
 	}
 
+	const secret = deviceSecret();
 	try {
 		const response = await fetcher(...routeRequest('DELETE /api/session', {}));
 		if (!response.ok) return { ok: false, message: SIGN_OUT_FAILED_MESSAGE };
@@ -92,6 +101,7 @@ export async function signOutOfSession({
 	forgetRecordNames();
 	forgetPictures();
 	forgetHeldReads();
+	await bestEffort(() => forgetAtSignOut(secret), DELETE_COPY_TIMEOUT_MS);
 	return { ok: true };
 }
 

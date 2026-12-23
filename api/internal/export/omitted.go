@@ -74,6 +74,8 @@ var notExported = map[string]string{
 	"staff.last_practice_id":                        bookkeeping,
 	"staff.deleted_at":                              "a deleted login holds no membership, so no row of staff.csv would have it",
 	"staff_name_events":                             "no screen shows an Owner a Staff member's name changes",
+	"staff_npi_checks":                              "the person's own lookups of their NPI, at no Practice; staff.csv carries the NPI and activity.csv the answer it was kept on",
 	"staff.name":                                    "staff.csv carries first_name and last_name",
 	"staff.created_at":                              "when the person's own login was made; staff.csv carries when they joined",
+	"staff.unsent_key":                              "a key that opens what a person has not sent yet, never the Practice's record",
 }
