@@ -41,6 +41,12 @@ describe('gapCover', () => {
 		expect(cover?.when).toBe('Until Thu Dec 17, 10:00am');
 	});
 
+	it('starts the cover today for a time that began yesterday and is still open', () => {
+		const cover = gapCover(onCall({ gaps: [away] }), ZONE, '2026-12-17', new Date('2026-12-17T05:30:00Z'));
+
+		expect(cover).toMatchObject({ when: 'Until 10:00am', start: '2026-12-17', end: '2026-12-17', gapIds: ['gap-1'] });
+	});
+
 	it('names no cover for a time somebody covers', () => {
 		const cover = gapCover(onCall({ gaps: [{ ...away, coveringStaffId: 'bethany', coveringStaffName: 'Bethany Kroll' }] }), ZONE, '2026-12-16', now);
 
