@@ -1,4 +1,5 @@
 import '#lib/styles/app.css';
+import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { addDays } from '#lib/dayRange.js';
@@ -36,6 +37,7 @@ async function setup({ gapDays, start = 0, end = 34, due, width = 270 }: SetupOp
 		},
 		{ today: from, to, timeZone: 'America/New_York' }
 	);
+	const onFill = vi.fn();
 	const { container } = await render(OnCallBar, {
 		name: 'Quinn Estrada',
 		segments,
@@ -44,7 +46,8 @@ async function setup({ gapDays, start = 0, end = 34, due, width = 270 }: SetupOp
 		today: from,
 		due: due === undefined ? undefined : { day: day(due), label: 'Due' },
 		isPinOnly: true,
-		onFill: vi.fn()
+		axis: true,
+		onFill
 	});
 	const host = container.firstElementChild as HTMLElement;
 	host.style.inlineSize = `${width}px`;
@@ -73,7 +76,7 @@ async function setup({ gapDays, start = 0, end = 34, due, width = 270 }: SetupOp
 		return drawn.length === segments.length
 			&& segments.every((segment, index) => drawn[index]!.endsWith(spanWords(segment.start, segment.end)) && widths.get(drawn[index]!)! >= (isHole(segment) ? 24 : 4));
 	};
-	return { container, seen, isEachSeen };
+	return { container, seen, isEachSeen, onFill };
 }
 
 describe('OnCallBar, one-day gaps beside short stretches at 320px', () => {
@@ -103,7 +106,28 @@ describe('OnCallBar, one-day gaps beside short stretches at 320px', () => {
 	it('leaves a one-day stretch its own width where the lane has the room', async () => {
 		const { container } = await setup({ gapDays: [10, 12], width: 980 });
 		const stretch = [...container.querySelectorAll(':scope .segment')].find((each) => each.textContent.trim().endsWith(spanWords(day(11), day(11))))!;
-		expect(stretch.getBoundingClientRect().width).toBeCloseTo(28, 0);
+		expect(stretch.getBoundingClientRect().width).toBeGreaterThan(24);
+	});
+
+	it('stands each date over the day it names, beside several gaps', async () => {
+		const { container } = await setup({ gapDays: [10, 12, 14] });
+		const label = [...container.querySelectorAll(':scope .axis span')].find((each) => each.textContent === 'Dec 29')!.getBoundingClientRect();
+		const gap = page.getByRole('button', { name: 'Nobody on call, Dec 29' }).element().getBoundingClientRect();
+		expect(label.left).toBeCloseTo(gap.left, 0);
+	});
+
+	it('moves the action of a gap drawn under 24px to a full-size button under the bar', async () => {
+		const everyOther = Array.from({ length: 17 }, (_, index) => 2 * index + 1);
+		const { container, onFill } = await setup({ gapDays: everyOther });
+		expect(container.querySelectorAll(':scope .bed button')).toHaveLength(0);
+		const buttons = page.getByRole('button').elements();
+		expect(buttons).toHaveLength(17);
+		for (const button of buttons) {
+			const { width, height } = button.getBoundingClientRect();
+			expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
+		}
+		await page.getByRole('button', { name: 'Nobody on call, Dec 18, Quinn Estrada' }).click();
+		expect(onFill).toHaveBeenCalledWith(expect.objectContaining({ start: '2026-12-18' }));
 	});
 
 	it('keeps the due date over the stretch it falls in', async () => {

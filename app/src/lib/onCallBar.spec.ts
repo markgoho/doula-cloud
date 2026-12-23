@@ -139,15 +139,21 @@ describe('where a segment sits', () => {
 		}
 	});
 
-	it('widens a short gap to 44px about its own days, and leaves the days away from it where they are', () => {
-		const segments = barSegments({ ...base, gaps: [awayGap('g1', '2026-12-25', '2026-12-26'), awayGap('g2', '2027-01-08', '2027-01-19')] }, options);
-		const { spanOf } = barScale(segments, '2026-12-15', '2027-01-18', 350);
-		const px = (index: number) => {
-			const { left, width } = spanOf(segments[index]!);
-			return [left * 3.5, width * 3.5].map((each) => Math.round(each));
-		};
-		expect(px(1)).toEqual([83, 44]);
-		expect(px(3)).toEqual([240, 110]);
+	it('widens the day of a short gap to 44px, and every other day gives up the same', () => {
+		const segments = barSegments({ ...base, gaps: [awayGap('g1', '2026-12-25', '2026-12-26')] }, options);
+		const { spanOf } = barScale(segments, '2026-12-15', '2027-01-18', 384);
+		const px = (start: string, end: string) => Math.round(spanOf({ start, end }).width * 3.84);
+		expect(px('2026-12-25', '2026-12-25')).toBe(44);
+		expect(px('2026-12-15', '2026-12-24')).toBe(100);
+		expect(px('2027-01-01', '2027-01-10')).toBe(100);
+	});
+
+	it('labels only the weeks with room for their words', () => {
+		const from = '2026-12-15';
+		const end = '2027-01-18';
+		const shownAt = (lane: number) => axisLabels(from, end, from, barScale([], from, end, lane), { lane, label: 64 }).map((label) => label.label);
+		expect(shownAt(270)).toEqual(['Today', 'Dec 29', 'Jan 12']);
+		expect(shownAt(980)).toEqual(['Today', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
 	});
 
 	it('draws at true scale when every day is its own mark and the lane has no room to widen any', () => {
@@ -162,14 +168,14 @@ describe('where a segment sits', () => {
 	});
 
 	it('labels every week from the first day, with Today for today', () => {
-		const labels = axisLabels('2026-12-15', '2027-01-18', '2026-12-15');
+		const labels = axisLabels('2026-12-15', '2027-01-18', '2026-12-15', barScale([], '2026-12-15', '2027-01-18', 0));
 		expect(labels.map((label) => label.label)).toEqual(['Today', 'Dec 22', 'Dec 29', 'Jan 5', 'Jan 12']);
 		expect(labels[1]?.left).toBeCloseTo(20);
 	});
 
 	it('labels every second week past five weeks, and every fourth past ten', () => {
-		expect(axisLabels('2026-12-15', '2027-02-10', '2026-12-15').map((label) => label.label)).toEqual(['Today', 'Dec 29', 'Jan 12', 'Jan 26', 'Feb 9']);
-		expect(axisLabels('2026-12-15', '2027-03-15', '2026-12-15').map((label) => label.label)).toEqual(['Today', 'Jan 12', 'Feb 9', 'Mar 9']);
+		expect(axisLabels('2026-12-15', '2027-02-10', '2026-12-15', barScale([], '2026-12-15', '2027-02-10', 0)).map((label) => label.label)).toEqual(['Today', 'Dec 29', 'Jan 12', 'Jan 26', 'Feb 9']);
+		expect(axisLabels('2026-12-15', '2027-03-15', '2026-12-15', barScale([], '2026-12-15', '2027-03-15', 0)).map((label) => label.label)).toEqual(['Today', 'Jan 12', 'Feb 9', 'Mar 9']);
 	});
 });
 

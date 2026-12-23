@@ -160,87 +160,60 @@ function offsetOf(from: string, day: string): number {
 }
 
 const HIT_TARGET = 44;
-const SHORTEST_MARK = 12;
+const SHORTEST_STRETCH = 12;
 const LEAST_KEPT = 1 / 3;
-
-interface Mark {
-	start: number;
-	days: number;
-	least: number;
-}
-
-function marksOf(segments: readonly BarSegment[], from: string, total: number): Mark[] {
-	const marks: Mark[] = [];
-	let next = 0;
-	const blankUntil = (start: number) => {
-		if (start > next) marks.push({ start: next, days: start - next, least: SHORTEST_MARK });
-	};
-	for (const segment of segments) {
-		const start = offsetOf(from, segment.start);
-		const days = offsetOf(segment.start, segment.end) + 1;
-		blankUntil(start);
-		marks.push({ start, days, least: isHole(segment) ? HIT_TARGET : SHORTEST_MARK });
-		next = start + days;
-	}
-	blankUntil(total);
-	return marks;
-}
 
 const sumOf = (widths: readonly number[]) => widths.reduce((all, width) => all + width, 0);
 
-function leastWidths(marks: readonly Mark[], dayWidth: number, lane: number): number[] {
-	const kept = marks.map(({ days, least }) => Math.max(Math.min(days * dayWidth, least), days * dayWidth * LEAST_KEPT));
-	const extra = marks.map(({ days, least }, index) => Math.max(least - kept[index]!, Math.min(days * dayWidth, HIT_TARGET) - kept[index]!, 0));
-	const share = Math.min(1, (lane - sumOf(kept)) / Math.max(sumOf(extra), 1));
-	return kept.map((width, index) => width + extra[index]! * share);
+function wantedByDay(segments: readonly BarSegment[], from: string, total: number): number[] {
+	const wanted = Array.from({ length: total }, () => 0);
+	for (const segment of segments) {
+		const start = offsetOf(from, segment.start);
+		const days = offsetOf(segment.start, segment.end) + 1;
+		const each = (isHole(segment) ? HIT_TARGET : SHORTEST_STRETCH) / days;
+		for (let day = start; day < start + days; day += 1) wanted[day] = Math.max(wanted[day]!, each);
+	}
+	return wanted;
 }
 
-/**
-Least squares, by pooling adjacent violators.
-*/
-function nearestRising(values: readonly number[]): number[] {
-	const pools: { sum: number; count: number }[] = [];
-	for (const value of values) {
-		let pool = { sum: value, count: 1 };
-		for (let last = pools.at(-1); last && last.sum / last.count > pool.sum / pool.count; last = pools.at(-1)) {
-			pools.pop();
-			pool = { sum: pool.sum + last.sum, count: pool.count + last.count };
-		}
-		pools.push(pool);
+function dayWidths(wanted: readonly number[], lane: number): number[] {
+	const even = lane / wanted.length;
+	const floor = even * LEAST_KEPT;
+	const most = wanted.map((width) => Math.max(width, floor));
+	if (sumOf(most) > lane) {
+		const least = wanted.map((width) => Math.max(Math.min(width, even), floor));
+		const share = (lane - sumOf(least)) / (sumOf(most) - sumOf(least));
+		return least.map((width, day) => width + (most[day]! - width) * share);
 	}
-	return pools.flatMap(({ sum, count }) => Array.from({ length: count }, () => sum / count));
+	let rest = even;
+	let widened: number[] = [];
+	for (let next = wanted.filter((width) => width > rest); next.length > widened.length; next = wanted.filter((width) => width > rest)) {
+		widened = next;
+		rest = (lane - sumOf(widened)) / (wanted.length - widened.length);
+	}
+	return wanted.map((width) => Math.max(width, rest));
 }
 
 export interface BarScale {
-	spanOf: (segment: Pick<BarSegment, 'start' | 'end'>) => { left: number; width: number };
+	startOf: (day: string) => number;
 	middleOf: (day: string) => number;
+	spanOf: (segment: Pick<BarSegment, 'start' | 'end'>) => { left: number; width: number };
 }
 
 /**
-Where each day is drawn on a lane this many pixels wide, in percent of it: at its true place, moved only as far as every stretch and gap needs to be seen and every gap to be pressed.
+Where each day is drawn on a lane this many pixels wide, in percent of it. The days of a short gap or stretch are widened until it can be pressed or seen, and the other days share what is left: so the dates over a bar, and every bar under them, take one scale.
 */
 export function barScale(segments: readonly BarSegment[], from: string, to: string, lane: number): BarScale {
 	const total = offsetOf(from, to) + 1;
-	const dayWidth = lane / total;
-	const marks = marksOf(segments, from, total);
-	const least = leastWidths(marks, dayWidth, lane);
-	const taken = least.map((_, index) => sumOf(least.slice(0, index)));
-	const spare = Math.max(lane - sumOf(least), 0);
-	const moved = nearestRising(marks.slice(1).map((mark, index) => mark.start * dayWidth - taken[index + 1]!));
-	const lefts = [0, ...moved.map((value, index) => Math.min(Math.max(value, 0), spare) + taken[index + 1]!), lane];
-	const placeOf = (offset: number) => {
-		if (lane === 0) return (offset / total) * 100;
-		const index = marks.findLastIndex((mark) => mark.start <= offset);
-		const { start, days } = marks[index]!;
-		const left = lefts[index]!;
-		return ((left + ((offset - start) / days) * (lefts[index + 1]! - left)) / lane) * 100;
-	};
+	const widths = lane === 0 ? Array.from({ length: total }, () => 1) : dayWidths(wantedByDay(segments, from, total), lane);
+	const whole = sumOf(widths);
+	const startAt = (offset: number) => (sumOf(widths.slice(0, offset)) / whole) * 100;
+	const startOf = (day: string) => startAt(offsetOf(from, day));
+	const endOf = (day: string) => startAt(offsetOf(from, day) + 1);
 	return {
-		spanOf: ({ start, end }) => {
-			const left = placeOf(offsetOf(from, start));
-			return { left, width: placeOf(offsetOf(from, end) + 1) - left };
-		},
-		middleOf: (day) => placeOf(offsetOf(from, day) + 0.5)
+		startOf,
+		middleOf: (day) => (startOf(day) + endOf(day)) / 2,
+		spanOf: ({ start, end }) => ({ left: startOf(start), width: endOf(end) - startOf(start) })
 	};
 }
 
@@ -250,20 +223,27 @@ export interface AxisLabel {
 	left: number;
 }
 
+export interface AxisRoom {
+	lane: number;
+	label: number;
+}
+
 /**
-A label for every week from the first day, "Today" for today itself; every second or fourth week once the range is long enough that weekly labels would touch.
+A label for every week from the first day, "Today" for today itself; every second or fourth week once the range is long, and none that would touch the one before it.
 */
-export function axisLabels(from: string, to: string, today: string): AxisLabel[] {
+export function axisLabels(from: string, to: string, today: string, scale: BarScale, room?: AxisRoom): AxisLabel[] {
 	const total = offsetOf(from, to) + 1;
 	const labels: AxisLabel[] = [];
 	const stride = total > 70 ? 28 : (total > 35 ? 14 : 7);
+	let clear = 0;
 	for (let index = 0; index < total; index += stride) {
 		const day = addDays(from, index);
-		labels.push({
-			day,
-			label: day === today ? 'Today' : shortDay(day),
-			left: (index / total) * 100
-		});
+		const left = scale.startOf(day);
+		const drawnAt = room ? Math.min((left / 100) * room.lane, room.lane - room.label) : left;
+		if (index === 0 || drawnAt >= clear) {
+			labels.push({ day, label: day === today ? 'Today' : shortDay(day), left });
+			clear = drawnAt + (room?.label ?? 0);
+		}
 	}
 	return labels;
 }

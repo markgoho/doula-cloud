@@ -170,6 +170,22 @@ describe('the timeline of births', () => {
 		expect(testPage.getByLabelText('Order').elements()).toHaveLength(0);
 	});
 
+	it('stands each date over the day it names at 320px, though another birth has the short gap', async () => {
+		await testPage.viewport(320, 900);
+		asSolo();
+		const birth = defined(soloRoster.windows[0]);
+		const away = defined(birth.gaps[0]);
+		const other = { ...birth, engagementId: 'eng-9', clientName: 'Quinn Estrada', gaps: [{ ...away, id: 'away-9', startsAt: '2026-11-20T05:00:00Z', endsAt: '2026-11-21T05:00:00Z' }] };
+		const held = { ...birth, gaps: [{ ...away, startsAt: '2026-11-21T05:00:00Z', endsAt: '2026-12-04T05:00:00Z' }] };
+		await setup({ data: { ...soloData, roster: { ...soloRoster, windows: [held, other] } } });
+
+		const date = testPage.getByText('Nov 21', { exact: true });
+		await expect.element(date).toBeVisible();
+		const gap = testPage.getByRole('button', { name: /^Find a backup, .*, Nov 21 to Dec 3$/ });
+		await expect.poll(() => Math.abs(date.element().getBoundingClientRect().left - gap.element().getBoundingClientRect().left)).toBeLessThan(1);
+		await expect.poll(() => testPage.getByRole('button', { name: 'Find a backup, Quinn Estrada, Nov 20' }).element().getBoundingClientRect().width).toBeGreaterThan(40);
+	});
+
 	it('draws each birth as one bar on the same days, named for the Client and the due date', async () => {
 		await setup();
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { hueOfPerson } from '#lib/personHue.js';
+	import Button from '#lib/components/atoms/Button.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import { fitLabel, fontOf, forgetMeasured } from '#lib/textFit.js';
 	import {
@@ -11,6 +12,7 @@
 		stretchKeyId,
 		stretchKeys,
 		stretchNames,
+		type BarScale,
 		type BarSegment
 	} from '#lib/onCallBar.js';
 
@@ -24,8 +26,8 @@
 	 * segments, each with its words in full, so a screen reader hears what a
 	 * sighted reader sees. A hole is a button only when a way to fill it is
 	 * passed; a hole of a day or two is drawn at 44px where the lane has the
-	 * room, so the drawing is the target, and `barScale` moves what is beside it
-	 * so that nothing is covered.
+	 * room, so the drawing is the target. One drawn under 24px is not a button:
+	 * a full-size one stands under the bar in its place.
 	 *
 	 * On the On call page (#3669) a hole is worded as what pressing it does:
 	 * `fillLabel` names it ("Add a Doula"), a plus leads the words, and a hole
@@ -46,9 +48,13 @@
 		onFill?: (segment: BarSegment) => void;
 		fillLabel?: (segment: BarSegment) => string;
 		isPinOnly?: boolean;
+		/**
+		The scale of the dates this bar stands under, where they are drawn outside it.
+		*/
+		scale?: BarScale;
 	}
 
-	let { name, segments, from, to, today, isSolo = false, due, axis = false, onFill, fillLabel, isPinOnly = false }: Properties = $props();
+	let { name, segments, from, to, today, isSolo = false, due, axis = false, onFill, fillLabel, isPinOnly = false, scale: sharedScale }: Properties = $props();
 
 	let laneWidth = $state(0);
 	const CHARACTER_WIDTH = 9;
@@ -56,15 +62,17 @@
 
 	const SIDES_IN_REM = 2.25;
 	const PLUS = 24;
+	const SMALLEST_TARGET = 24;
+	const AXIS_LABEL_IN_REM = 4;
 	let scopeElement = $state<HTMLElement>();
-	let measure = $state.raw({ font: '', sides: SIDES_IN_REM * 16, width: 0 });
+	let measure = $state.raw({ font: '', rem: 16, width: 0 });
 	$effect(() => {
 		const element = scopeElement!;
 		const read = () => {
 			forgetMeasured();
 			measure = {
 				font: fontOf(element.querySelector('.segment') ?? element),
-				sides: SIDES_IN_REM * Number(getComputedStyle(document.documentElement).fontSize.replace('px', '')),
+				rem: Number(getComputedStyle(document.documentElement).fontSize.replace('px', '')),
 				width: laneWidth
 			};
 		};
@@ -72,10 +80,10 @@
 		void document.fonts.ready.then(read);
 	});
 
-	const scale = $derived(barScale(segments, from, to, laneWidth));
+	const scale = $derived(sharedScale ?? barScale(segments, from, to, laneWidth));
 
 	function shownOf(segment: BarSegment, span: { width: number; pad: number | undefined }, verb: string | undefined, said: string): string {
-		let room = (span.width / 100) * laneWidth - measure.sides;
+		let room = (span.width / 100) * laneWidth - SIDES_IN_REM * measure.rem;
 		if (verb) room -= PLUS;
 		if (span.pad !== undefined) room -= (span.pad / 100) * laneWidth;
 		return fitLabel(isSolo || isHole(segment) ? [verb ?? said] : stretchNames(segment, segments), room, measure.font);
@@ -85,7 +93,8 @@
 			const span = spanOf(segment);
 			const said = segmentWords(segment, { isSolo, to });
 			const verb = onFill && isHole(segment) ? fillLabel?.(segment) : undefined;
-			return { segment, span, said, verb, shown: shownOf(segment, span, verb, said.label) };
+			const isPressed = isHole(segment) && onFill !== undefined && (laneWidth === 0 || Math.round((span.width / 100) * laneWidth) >= SMALLEST_TARGET);
+			return { segment, span, said, verb, isPressed, shown: shownOf(segment, span, verb, said.label) };
 		})
 	);
 	const PATTERNS = ['striped', 'dotted', 'barred', 'checked'] as const;
@@ -100,7 +109,8 @@
 	});
 	const patternOf = (segment: BarSegment, shown: string) => (shown === '' ? keys.find((key) => key.id === stretchKeyId(segment))?.pattern : undefined);
 	const hueOf = (hueId: string | undefined) => (hueId === undefined ? '' : hueOfPerson(hueId));
-	const labels = $derived(axisLabels(from, to, today));
+	const labels = $derived(axisLabels(from, to, today, scale, { lane: laneWidth, label: measure.rem * AXIS_LABEL_IN_REM }));
+	const fills = $derived(onFill ? drawn.filter(({ segment, isPressed }) => isHole(segment) && !isPressed) : []);
 	const pin = $derived(due && due.day >= from && due.day <= to ? scale.middleOf(due.day) : undefined);
 	const isLate = $derived(pin !== undefined && pin > 45);
 	const summary = $derived(due ? `${name}, ${due.label}` : name);
@@ -125,7 +135,7 @@
 	{/if}
 	<div class="row" class:pin-only={isPinOnly}>
 	<ol class="bed" bind:clientWidth={laneWidth}>
-		{#each drawn as { segment, span, said, verb, shown } (segment.start)}
+		{#each drawn as { segment, span, said, verb, isPressed, shown } (segment.start)}
 			<li
 				class={['segment', hueOf(segment.hueId), patternOf(segment, shown)]}
 				class:hole={isHole(segment)}
@@ -134,9 +144,9 @@
 				style:--width="{span.width}%"
 				style:--pad-start={span.pad === undefined ? undefined : `calc(${span.pad}% + var(--space-3))`}
 			>
-				{#if isHole(segment) && onFill}
+				{#if isPressed}
 					<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a hole is a stretch of the drawing that is itself the target, which the Button atom's own padding, minimum size and label cannot draw -->
-					<button type="button" onclick={() => onFill(segment)}>
+					<button type="button" onclick={() => onFill?.(segment)}>
 						{#if verb}<Icon name="plus" size={16} />{/if}
 						{#if shown !== ''}<span class="label" aria-hidden="true">{shown}</span>{/if}
 						<span class="visually-hidden">{verb ? `${verb}, ${name}, ${spanWords(segment.start, segment.end)}` : said.text}</span>
@@ -158,6 +168,14 @@
 		{/if}
 	{/if}
 	</div>
+	{#if fills.length > 0}
+		<div class="fills">
+			{#each fills as { segment, said, verb } (segment.start)}
+				{@const words = verb ? `${verb}, ${spanWords(segment.start, segment.end)}` : said.text}
+				<Button label={words} ariaLabel="{words}, {name}" variant="secondary" size="sm" onClick={() => onFill?.(segment)} />
+			{/each}
+		</div>
+	{/if}
 	{#if keys.length > 0}
 		<ul class="keys" aria-hidden="true">
 			{#each keys as key (key.id)}
@@ -174,7 +192,6 @@
 <style>
 	@layer components {
 		.scope {
-			container: on-call-bar / inline-size;
 			inline-size: 100%;
 			isolation: isolate;
 		}
@@ -203,16 +220,6 @@
 			position: absolute;
 			white-space: nowrap;
 			line-height: var(--space-6);
-		}
-
-		.axis span:nth-child(even) {
-			visibility: hidden;
-		}
-
-		@container on-call-bar (min-width: 32rem) {
-			.axis span:nth-child(even) {
-				visibility: visible;
-			}
 		}
 
 		.bed {
@@ -306,6 +313,13 @@
 
 		.checked {
 			background-image: repeating-linear-gradient(var(--segment-fg) 0 calc(3 * var(--border-active)), transparent calc(3 * var(--border-active)) calc(6 * var(--border-active)));
+		}
+
+		.fills {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2);
+			margin-block-start: var(--space-2);
 		}
 
 		.keys {
