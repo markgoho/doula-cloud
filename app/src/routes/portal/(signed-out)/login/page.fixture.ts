@@ -26,7 +26,7 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: {},
 	url: 'https://example.test/portal/(signed-out)/login',
-	respond: () => jsonResponse('no matching portal session', 404),
+	respond: () => jsonResponse({ signedInAs: 'nobody' }),
 	readyText: 'Sign in',
 	variants: [afterSessionEnded]
 };

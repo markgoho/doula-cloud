@@ -98,18 +98,14 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	 * (#283), not see the form again. The form above always renders
 	 * immediately regardless -- this probe runs after mount and only ever
 	 * redirects her out from under it, or fills in the same picker a fresh
-	 * sign-in would; it never blocks or delays the form's own render. It
-	 * checks only the Staff session, never the Client-portal one -- see
-	 * `probeSession`'s own doc comment (#lib/api.js) for why a non-OK
-	 * response here reads as "not signed in", not as an expired session.
+	 * sign-in would; it never blocks or delays the form's own render. A
+	 * Client's session changes nothing here.
 	 */
 	onMount(async () => {
 		// #2233: the Overview's code loads while she types, not after she presses Sign in.
 		void preloadCode('/practices/[practiceId]');
-		const session = await probeSession('GET /api/staff/session');
-		if (!session) return;
-
-		await land(session);
+		const current = await probeSession('GET /api/session');
+		if (current?.staff) await land(current.staff);
 	});
 
 	/*
@@ -309,8 +305,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			 * to do instead.
 			 */
 			if (response.status === 404) {
-				const portal = await probeSession('GET /api/portal/session');
-				if (!portal) {
+				const current = await probeSession('GET /api/session');
+				if (!current?.client) {
 					await goto(resolve('/(signed-out)/no-practice'));
 					return undefined;
 				}

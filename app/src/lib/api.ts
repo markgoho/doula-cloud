@@ -180,8 +180,11 @@ export async function apiFetch(
 		throw error;
 	}
 	keyed.settle(response);
-	if (response.ok) noteSessionHeld();
-	if (response.ok && !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase())) noteWrite(path);
+	const isWrite = !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase());
+	// This read answers 200 for nobody too, so `probeSession` reads its body.
+	const isWhoIsSignedIn = !isWrite && path === routePath('GET /api/session', {});
+	if (!isWhoIsSignedIn && response.ok) noteSessionHeld();
+	if (isWrite && response.ok) noteWrite(path);
 	return response;
 }
 
@@ -198,17 +201,15 @@ async function handleExpiredSession(): Promise<void> {
 /**
 The reads of who is signed in, which take no wildcard.
 */
-export type SessionRoute = 'GET /api/staff/session' | 'GET /api/portal/session' | 'GET /api/staff/identity';
+export type SessionRoute = 'GET /api/session' | 'GET /api/staff/session' | 'GET /api/portal/session' | 'GET /api/staff/identity';
 
 /**
-Reads a session endpoint (`/api/staff/session` or `/api/portal/session`)
-without treating an absent session as a failure. `apiFetchWithSession`
-is the wrong tool for this: it treats every non-OK response as an
-expired session and sends the browser to a login screen. The callers of
-`probeSession` -- `/` and both login screens themselves -- ask this
-question before any sign-in has happened, so "no session of this kind"
-is the ordinary case here, not a failure, and reads as `undefined`
-rather than a redirect. A thrown fetch (offline, the wrong host, a
+Reads who is signed in without treating an absent session as a failure.
+`apiFetchWithSession` is the wrong tool for this: it treats every non-OK
+response as an expired session and sends the browser to a login screen.
+A signed-out screen asks `GET /api/session`, which answers 200 for
+nobody too, so an ordinary visit logs no 401 (#4291). A non-OK response
+reads as `undefined` rather than a redirect. A thrown fetch (offline, the wrong host, a
 non-JSON body from a rewrite miss) reads the same way, so the caller can
 treat every one of these outcomes as "can't tell, proceed as signed out".
 */
@@ -219,7 +220,9 @@ export async function probeSession<R extends SessionRoute>(
 	try {
 		const response = await apiFetch(routePath<SessionRoute>(route, {}), {}, fetcher);
 		if (!response.ok) return undefined;
-		return await readRoute(route, response);
+		const body = await readRoute(route, response);
+		if ('signedInAs' in body && body.signedInAs !== 'nobody') noteSessionHeld();
+		return body;
 	} catch {
 		return undefined;
 	}

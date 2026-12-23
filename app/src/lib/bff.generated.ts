@@ -2590,6 +2590,14 @@ export interface SessionCreateResponse {
 	staff?: StaffauthSessionResponse;
 }
 
+export interface SessionCurrentResponse {
+	signedInAs: SessionSignedInAs;
+	staff?: StaffauthSessionResponse;
+	client?: ClientauthSessionResponse;
+}
+
+export type SessionSignedInAs = 'staff' | 'client' | 'nobody';
+
 export interface SessionStatusResponse {
 	ok: boolean;
 }
@@ -3371,6 +3379,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/visits': VisitPracticeScheduleResponse;
 	'GET /api/practices/{practiceId}/visits/waiting': VisitWaitingVisitsResponse;
 	'GET /api/practices/{practiceId}/website': WebsiteResponse;
+	'GET /api/session': SessionCurrentResponse;
 	'GET /api/staff/identity': StaffauthIdentityResponse;
 	'GET /api/staff/picture': Blob;
 	'GET /api/staff/session': StaffauthSessionResponse;

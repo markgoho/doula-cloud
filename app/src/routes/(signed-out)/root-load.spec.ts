@@ -23,9 +23,12 @@ afterEach(() => {
 describe('/+page.ts load', () => {
 	it('redirects a signed-in Staff visitor to her only Practice', async () => {
 		setup({
-			'/api/staff/session': {
+			'/api/session': {
 				status: 200,
-				body: { memberships: [{ practiceId: 'practice-1', practiceName: 'Riverside Doulas', roles: ['owner'] }] }
+				body: {
+					signedInAs: 'staff',
+					staff: { memberships: [{ practiceId: 'practice-1', practiceName: 'Riverside Doulas', roles: ['owner'] }] }
+				}
 			}
 		});
 
@@ -41,15 +44,18 @@ describe('/+page.ts load', () => {
 			{ practiceId: 'practice-2', practiceName: 'Hilltop Doulas', roles: ['doula'] }
 		];
 		setup({
-			'/api/staff/session': {
+			'/api/session': {
 				status: 200,
 				body: {
-					memberships,
-					lastPracticeId: undefined,
-					firstName: 'Priya',
-					lastName: 'Raman',
-					email: 'priya@example.test',
-					workState: 'NY'
+					signedInAs: 'staff',
+					staff: {
+						memberships,
+						lastPracticeId: undefined,
+						firstName: 'Priya',
+						lastName: 'Raman',
+						email: 'priya@example.test',
+						workState: 'NY'
+					}
 				}
 			}
 		});
@@ -68,7 +74,7 @@ describe('/+page.ts load', () => {
 	// state with two ways out of it, not a picker with nothing in it.
 	it('sends a Staff visitor with no Membership to the no-Practice screen', async () => {
 		setup({
-			'/api/staff/session': { status: 200, body: { memberships: [], lastPracticeId: undefined } }
+			'/api/session': { status: 200, body: { signedInAs: 'staff', staff: { memberships: [], lastPracticeId: undefined } } }
 		});
 
 		await expect(load({} as Parameters<typeof load>[0])).rejects.toMatchObject({
@@ -81,10 +87,9 @@ describe('/+page.ts load', () => {
 	// row at all -- a signup whose second half failed. It is not "signed
 	// out", and offering her the sign-up and sign-in links is offering the
 	// two things that have already stopped working for her.
-	it('sends a signed-in identity that belongs to neither population to the no-Practice screen', async () => {
+	it('sends a Staff session with no Staff row to the no-Practice screen', async () => {
 		setup({
-			'/api/staff/session': { status: 404, body: 'no matching staff account' },
-			'/api/portal/session': { status: 404, body: 'no matching client account' }
+			'/api/session': { status: 200, body: { signedInAs: 'staff' } }
 		});
 
 		await expect(load({} as Parameters<typeof load>[0])).rejects.toMatchObject({
@@ -93,12 +98,14 @@ describe('/+page.ts load', () => {
 		});
 	});
 
-	it('redirects a signed-in Client-portal visitor to her only Engagement, once no Staff session answers', async () => {
+	it('redirects a signed-in Client-portal visitor to her only Engagement', async () => {
 		setup({
-			'/api/staff/session': { status: 401, body: 'no session' },
-			'/api/portal/session': {
+			'/api/session': {
 				status: 200,
-				body: { engagements: [{ engagementId: 'engagement-1', practiceName: 'Riverside Doulas', status: 'active' }] }
+				body: {
+					signedInAs: 'client',
+					client: { engagements: [{ engagementId: 'engagement-1', practiceName: 'Riverside Doulas', status: 'active' }] }
+				}
 			}
 		});
 
@@ -114,8 +121,10 @@ describe('/+page.ts load', () => {
 			{ engagementId: 'engagement-2', practiceName: 'Hilltop Doulas', status: 'active' }
 		];
 		setup({
-			'/api/staff/session': { status: 401, body: 'no session' },
-			'/api/portal/session': { status: 200, body: { signInAddress: 'tasha.bell@example.test', engagements } }
+			'/api/session': {
+				status: 200,
+				body: { signedInAs: 'client', client: { signInAddress: 'tasha.bell@example.test', engagements } }
+			}
 		});
 
 		const result = await load({} as Parameters<typeof load>[0]);
@@ -123,16 +132,22 @@ describe('/+page.ts load', () => {
 		expect(result).toEqual({ type: 'portal-picker', engagements, signInAddress: 'tasha.bell@example.test' });
 	});
 
-	it('lands a visitor with neither session on the signed-out page, without treating either 401 as an expired session', async () => {
-		setup({
-			'/api/staff/session': { status: 401, body: 'no session' },
-			'/api/portal/session': { status: 401, body: 'no session' }
+	it('lands a visitor with neither session on the signed-out page, in one read', async () => {
+		const { fetchMock } = setup({
+			'/api/session': { status: 200, body: { signedInAs: 'nobody' } }
 		});
 
 		const result = await load({} as Parameters<typeof load>[0]);
 
 		expect(result).toEqual({ type: 'signed-out' });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('lands a Client session that reaches no Client on the signed-out page', async () => {
+		setup({ '/api/session': { status: 200, body: { signedInAs: 'client' } } });
+
+		await expect(load({} as Parameters<typeof load>[0])).resolves.toEqual({ type: 'signed-out' });
 	});
 
 	it('fails toward the signed-out landing when a probe throws, rather than a broken page', async () => {

@@ -23,7 +23,7 @@ export const session: SessionInfo = {
 		},
 		{ practiceId: 'practice-2', practiceName: 'Anne-Marie Ochieng-Whitfield Doula Care', roles: ['doula'], employmentType: 'contractor', timezone: 'America/New_York' }
 	],
-	// jscpd:ignore-start -- a signed-in session body, restated by each screen that probes /api/staff/session
+	// jscpd:ignore-start -- a signed-in session body, restated by each screen that reads one
 	lastPracticeId: undefined,
 	staffId: 'staff-1',
 	name: 'Anne-Marie Ochieng-Whitfield',
@@ -51,7 +51,7 @@ export const session: SessionInfo = {
 export const afterSessionEnded: RouteVariant = {
 	name: 'The Staff login screen, after a session ended',
 	url: 'https://example.test/(signed-out)/login?sessionEnded=true',
-	respond: () => jsonResponse('no matching staff session', 404)
+	respond: () => jsonResponse({ signedInAs: 'nobody' })
 };
 
 export const fixture: RouteFixture = {
@@ -59,7 +59,7 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: {},
 	url: 'https://example.test/(signed-out)/login',
-	respond: () => jsonResponse(session),
+	respond: () => jsonResponse({ signedInAs: 'staff', staff: session }),
 	readyText: 'Sign in',
 	variants: [afterSessionEnded]
 };

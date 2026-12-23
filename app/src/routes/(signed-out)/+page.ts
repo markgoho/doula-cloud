@@ -1,7 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { apiFetch, probeSession } from '#lib/api.js';
-import { readRoute, routePath } from '#lib/bffRoute.js';
+import { probeSession } from '#lib/api.js';
 import { decideLanding, type Membership } from '#lib/landing.js';
 import { decidePortalLanding, type Engagement } from '#lib/portalLanding.js';
 import type { PageLoad } from './$types';
@@ -18,28 +17,15 @@ export type RootLanding =
 	| { type: 'signed-out' };
 
 /**
- * / has no session of its own to protect, so it probes for one of each
- * kind and reuses whichever population's own login screen already decides
+ * / has no session of its own to protect, so it asks whose this browser
+ * holds and reuses whichever population's own login screen already decides
  * where she lands (#357) -- decideLanding for a Staff member, decidePortalLanding
  * for a Client-portal user -- rather than a third copy of either decision.
- * `probeSession` (#lib/api.js) is the same helper both login screens now
- * use for their own on-load check (#283) -- see its own doc comment for
- * why `apiFetchWithSession` is the wrong tool here.
  */
 export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
-	/*
-	 * Read as a status rather than through `probeSession` (#745). That
-	 * helper answers "is there a Staff session" with one `undefined` for
-	 * two different people: nobody signed in, and somebody signed in whose
-	 * identity resolves to no staff row -- a signup whose second half
-	 * failed. The first belongs on the signed-out home below; the second
-	 * belongs on `/no-practice`, and telling her to sign up or sign in is
-	 * telling her to do the two things that have already stopped working
-	 * for her.
-	 */
-	const staffResponse = await readSession(routePath('GET /api/staff/session', {}), fetch);
-	if (staffResponse?.ok) {
-		const session = await readRoute('GET /api/staff/session', staffResponse);
+	const current = await probeSession('GET /api/session', fetch);
+	if (current?.staff) {
+		const session = current.staff;
 		const landing = decideLanding(session);
 		if (landing.type === 'redirect') {
 			redirect(303, resolve('/practices/[practiceId]', { practiceId: landing.practiceId }));
@@ -56,9 +42,8 @@ export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
 		};
 	}
 
-	const portalSession = await probeSession('GET /api/portal/session', fetch);
-	if (portalSession) {
-		const landing = decidePortalLanding(portalSession);
+	if (current?.client) {
+		const landing = decidePortalLanding(current.client);
 		if (landing.type === 'redirect') {
 			redirect(
 				303,
@@ -70,29 +55,16 @@ export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
 		return {
 			type: 'portal-picker',
 			engagements: landing.engagements,
-			signInAddress: portalSession.signInAddress
+			signInAddress: current.client.signInAddress
 		};
 	}
 
-	// A live credential that resolves to neither population: the 404 is
-	// the BFF saying "your session is fine, and it is nobody's" (#745).
-	if (staffResponse?.status === 404) {
+	// A live Staff session with no Staff row (#745): a signup whose second
+	// half failed. Signing up or in again is what has already stopped
+	// working for her.
+	if (current?.signedInAs === 'staff') {
 		redirect(303, resolve('/(signed-out)/no-practice'));
 	}
 
 	return { type: 'signed-out' };
 };
-
-/**
- * The session read `probeSession` cannot do: the status survives, so
- * "no session" and "a session belonging to nobody" stay apart. A thrown
- * fetch -- offline, a rewrite miss -- is still `undefined`, which reads
- * as "can't tell, proceed as signed out" exactly as it does there.
- */
-async function readSession(path: string, fetcher: typeof globalThis.fetch): Promise<Response | undefined> {
-	try {
-		return await apiFetch(path, {}, fetcher);
-	} catch {
-		return undefined;
-	}
-}

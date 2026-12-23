@@ -19,10 +19,11 @@ var loginRules = []ratelimit.Rule{
 	ratelimit.IPRule(100, time.Hour),
 }
 
-// Mount registers the Staff session itself: starting one and ending it.
-// Neither carries a role declaration or an idempotency stance -- there is
-// no Membership yet for the first, and ending a session is naturally
-// idempotent (EndHandler's own doc comment).
+// Mount registers the session itself: starting a Staff one, ending either
+// population's, and saying whose this browser holds. The two writes carry
+// no role declaration or idempotency stance -- there is no Membership yet
+// for the first, and ending a session is naturally idempotent
+// (EndHandler's own doc comment).
 func Mount(g *staffauth.GatedRouter, db *sql.DB, verifier authn.Verifier, nudge tasknudge.Enqueuer) {
 	// Not rate limited: a liveness/readiness probe with no side effect and
 	// no cost is a different route (the health probe); this one is the
@@ -30,4 +31,9 @@ func Mount(g *staffauth.GatedRouter, db *sql.DB, verifier authn.Verifier, nudge 
 	g.Write("POST /api/session",
 		CreateHandler(verifier, db, nudge).Through(ratelimit.Wrap(db, "staff_login", loginRules)))
 	g.Write("DELETE /api/session", EndHandler(db))
+	// Not rate limited: the cookie is the only input, as on the two session
+	// reads it stands in for.
+	g.OpenGet("/api/session",
+		"says who is signed in, if anyone, to a screen that asks before it knows -- there is no Membership yet for a role declaration to be about",
+		CurrentHandler(db))
 }
