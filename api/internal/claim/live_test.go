@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/claim"
-	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -136,10 +135,7 @@ func TestDraft_AReturnedClaimAndACorrectionFollowTheZIPAndTheSentVersionDoesNot(
 
 func TestDraft_AWithdrawalKeepsTheRateItWasFiledAt(t *testing.T) {
 	e := newEnv(t)
-	v := e.partlyPaid()
-	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
-	clearinghouse.Script(e.fake, clearinghouse.MethodSubmitClaim, clearinghouse.SubmissionReceipt{Accepted: false, Problems: []string{zipProblem}}, nil)
-	e.drain()
+	v := e.refusedWithdrawal()
 	e.act(v.ClaimID, "refile", http.StatusOK)
 
 	e.setZIP(zipBrooklyn)
