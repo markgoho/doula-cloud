@@ -131,6 +131,17 @@ func decide(w apierr.Reply[DecisionResponse], r *http.Request, c staffauth.Call,
 	apierr.WriteJSON(w, http.StatusOK, resp)
 }
 
+// recordAnswer writes the Activity entry for the Doula's own yes or no.
+func recordAnswer(ctx context.Context, tx *sql.Tx, action activity.EngagementAction, practiceID, engagementID, offerID, staffID string) error {
+	return activity.Record(ctx, tx, activity.Entry{
+		PracticeID:  practiceID,
+		SubjectKind: activity.SubjectEngagement,
+		SubjectID:   engagementID,
+		Action:      string(action),
+		Actor:       activity.StaffActor(staffID),
+	}, activity.About(activity.DiffKeyOfferID, offerID))
+}
+
 // accept runs the whole acceptance in one locked window.
 func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, staffID string) (DecisionResponse, int, string) {
 	now := clock.Now(ctx)
@@ -147,13 +158,7 @@ func accept(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID, 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionOfferAccepted),
-		Actor:       activity.StaffActor(staffID),
-	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+	if err := recordAnswer(ctx, tx, activity.ActionOfferAccepted, practiceID, engagementID, offerID, staffID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}
@@ -250,13 +255,7 @@ func decline(ctx context.Context, tx *sql.Tx, practiceID, engagementID, offerID,
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}
-	if err := activity.Record(ctx, tx, activity.Entry{
-		PracticeID:  practiceID,
-		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
-		Action:      string(activity.ActionOfferDeclined),
-		Actor:       activity.StaffActor(staffID),
-	}, activity.About(activity.DiffKeyOfferID, offerID)); err != nil {
+	if err := recordAnswer(ctx, tx, activity.ActionOfferDeclined, practiceID, engagementID, offerID, staffID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return DecisionResponse{}, http.StatusInternalServerError, apierr.MsgInternalError
 	}
