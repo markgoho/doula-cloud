@@ -12,14 +12,17 @@ type ExportedNote struct {
 	ID, ClientID, AuthorID, Body, CreatedAt, ChangedAt string
 }
 
+// ExportNotesQuery is what ExportNotes reads, exported so the Practice
+// export's guard can see which columns it takes.
+const ExportNotesQuery = `SELECT id::text, client_id::text, author_staff_id::text, created_at::text, coalesce(changed_at::text, ''),
+	        sealed_under_client_id::text, body
+	   FROM client_notes WHERE practice_id = $1
+	  ORDER BY created_at, id`
+
 // ExportNotes opens every note of the Practice. It reads what RLS shows the
 // caller, which is every note for an Owner (client_notes_reach).
 func ExportNotes(ctx context.Context, tx *sql.Tx, practiceID string) ([]ExportedNote, error) {
-	rows, err := tx.QueryContext(ctx,
-		`SELECT id::text, client_id::text, author_staff_id::text, created_at::text, coalesce(changed_at::text, ''),
-		        sealed_under_client_id::text, body
-		   FROM client_notes WHERE practice_id = $1
-		  ORDER BY created_at, id`, practiceID)
+	rows, err := tx.QueryContext(ctx, ExportNotesQuery, practiceID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("client: export notes: %w", err)

@@ -58,7 +58,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Superbills', files: ['superbill.csv', 'superbill_line.csv', 'superbill_payment.csv'] },
 			{ name: 'Payers', files: ['payer_period.csv'] },
 			{ name: 'Eligibility checks', files: ['eligibility_check.csv'] },
-			{ name: 'Payer enrollments', files: ['payer_enrollment.csv'] },
+			{ name: 'Payer enrollments and tasks', files: ['payer_enrollment.csv', 'payer_enrollment_task.csv'] },
 			{
 				name: 'Claims',
 				files: ['claim.csv', 'claim_version.csv', 'claim_line.csv', 'claim_visit.csv', 'claim_submission.csv']
@@ -75,6 +75,8 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Staff',
 		kinds: [
 			{ name: 'Names and roles', files: ['staff.csv'] },
+			{ name: 'NPI numbers and certifications', files: ['staff.csv'] },
+			{ name: 'Work state changes', files: ['staff_work_state_event.csv'] },
 			{ name: 'Profile pictures', files: ['staff.csv'] },
 			{ name: 'Invitations', files: ['staff_invitation.csv'] },
 			{ name: 'Program enrollments', files: ['program_enrollment.csv'] },
@@ -90,7 +92,9 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Rates', files: ['practice_rate.csv'] },
 			{ name: 'Payment terms', files: ['practice.csv'] },
 			{ name: 'On-call rule', files: ['practice.csv', 'engagement.csv', 'engagement_attachment.csv'] },
-			{ name: 'Website', files: ['practice_website.csv'] },
+			{ name: 'Website', files: ['practice_website.csv', 'practice_website_event.csv'] },
+			{ name: 'Request link', files: ['practice.csv'] },
+			{ name: 'Billing details', files: ['practice.csv'] },
 			{ name: 'Blocked email addresses', files: ['email_suppression.csv'] },
 			{ name: 'Credits', files: ['credit_ledger.csv'] },
 			{ name: 'Activity', files: ['activity.csv'] }
