@@ -55,6 +55,13 @@ type env struct {
 	eligibilityOff *atomic.Bool
 	// now is when the payer answers and the outbox drains; moveTo changes it.
 	now time.Time
+	// tick is how far the webhook's clock moves each time it is read.
+	tick time.Duration
+}
+
+func (e *env) tickingClock() time.Time {
+	e.now = e.now.Add(e.tick)
+	return e.now
 }
 
 // newEnv is an Owner who is also a Doula, at a Brooklyn Practice with a Rochester Client, ready to

@@ -39,7 +39,7 @@ func (e *env) deliver(eventID, resource, transactionID string) int {
 	handler := webhookarrival.Record(e.DB.App, webhookarrival.Stedi,
 		clearinghouse.WebhookHandler(e.DB.App, e.fake, webhookKey, clearinghouse.Test, e.registry))
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		handler.ServeHTTP(w, r.WithContext(clock.Into(r.Context(), func() time.Time { return e.now })))
+		handler.ServeHTTP(w, r.WithContext(clock.Into(r.Context(), e.tickingClock)))
 	}))
 	e.T.Cleanup(srv.Close)
 	body := []byte(`{"id":"evt","object":"v1.event","environment":"TEST","created":"2027-03-20T15:59:00Z","type":"transaction.processed",` +

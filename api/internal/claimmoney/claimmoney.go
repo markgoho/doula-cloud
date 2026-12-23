@@ -228,18 +228,20 @@ SELECT COALESCE(pid.ours, ` + payerLabel + `), SUM(p.paid_cents), COUNT(DISTINCT
  GROUP BY 1 ORDER BY 2 DESC, 1`
 }
 
+// claimsQuery lists a Claim's payments as they arrived. A reversal comes before
+// the payment that replaces it when one remittance brought both.
 const claimsQuery = `
 SELECT p.trace_number, p.claim_id, c.engagement_id, cl.given_name, cl.preferred_name, cl.family_name,
        COALESCE((SELECT MIN(l.service_date)::text FROM claim_lines l WHERE l.version_id = p.version_id), ''),
        p.paid_cents,
        COALESCE((SELECT SUM(l.expected_cents) FROM claim_lines l WHERE l.version_id = p.version_id), 0),
-       (SELECT SUM(q.paid_cents) FROM claim_payments q WHERE q.version_id = p.version_id AND (q.received_at, q.id) <= (p.received_at, p.id))
+       (SELECT SUM(q.paid_cents) FROM claim_payments q WHERE q.version_id = p.version_id AND (q.received_at, q.status_code IS DISTINCT FROM '22', q.id) <= (p.received_at, p.status_code IS DISTINCT FROM '22', p.id))
   FROM claim_payments p
   JOIN claims c ON c.id = p.claim_id
   JOIN engagements e ON e.id = c.engagement_id
   JOIN clients cl ON cl.id = e.client_id
  WHERE p.practice_id = $1 AND p.paid_cents <> 0 AND p.trace_number = ANY($2)
- ORDER BY p.trace_number, cl.family_name, cl.given_name, p.claim_id`
+ ORDER BY p.trace_number, cl.family_name, cl.given_name, p.claim_id, p.received_at, p.status_code IS DISTINCT FROM '22', p.id`
 
 func read(ctx context.Context, tx *sql.Tx, practiceID, zone string, per period, after *cursor) (Response, error) {
 	var cutDay, cutTrace sql.NullString

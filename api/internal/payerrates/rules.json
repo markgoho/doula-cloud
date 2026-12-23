@@ -1878,17 +1878,19 @@
       "group": "sending",
       "rule": "835 claim status 22 is a reversal, and the payment that replaces it can be in the same remittance",
       "where": [
-        "claim/responses.go"
+        "claim/responses.go",
+        "claimmoney/claimmoney.go"
       ],
       "code": [
         "claim.reversalStatus=22",
+        "claimmoney.claimsQuery=sql 22",
         "client.decided=sql 22"
       ],
       "source": "[FAQ]",
       "quote": "\"The CLP segment contains 22 (Reversal) in CLP02\"",
       "tag": "quoted",
       "scope": "generic",
-      "note": "Both are kept. A reversal frees the Visits only of a Claim that was withdrawn"
+      "note": "Both are kept, and the reversal is read first however the file lists them. A reversal frees the Visits only of a Claim that was withdrawn"
     },
     {
       "id": "S5",
