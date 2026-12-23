@@ -52,11 +52,11 @@ const (
 )
 
 const (
-	msgAgreementRequired      = "The business associate agreement has not been accepted. Accept it in Billing setup in Settings"
-	msgAgreementRequiredToAsk = "The business associate agreement has not been accepted. Ask an Owner to accept it in Billing setup in Settings"
-	msgConsentWithdrawn       = "Consent for the clearinghouse to sign for this Practice was withdrawn. Give it again in Billing setup in Settings"
-	msgConsentWithdrawnToAsk  = "The Owner withdrew consent for the clearinghouse to sign for this Practice. Ask an Owner to give it again in Billing setup in Settings"
-	msgStaleVersions          = "The agreement changed while this page was open. Reload Billing setup and read it again"
+	msgAgreementRequired      = "The business associate agreement has not been accepted. Accept it in Claims in Settings"
+	msgAgreementRequiredToAsk = "The business associate agreement has not been accepted. Ask an Owner to accept it in Claims in Settings"
+	msgConsentWithdrawn       = "Consent for the clearinghouse to sign for this Practice was withdrawn. Give it again in Claims in Settings"
+	msgConsentWithdrawnToAsk  = "The Owner withdrew consent for the clearinghouse to sign for this Practice. Ask an Owner to give it again in Claims in Settings"
+	msgStaleVersions          = "The agreement changed while this page was open. Reload Claims and read it again"
 )
 
 // ErrClaimsAgreementRequired is the refusal of an act that needs the

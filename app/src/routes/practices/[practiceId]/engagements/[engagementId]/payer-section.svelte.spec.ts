@@ -285,7 +285,7 @@ describe('The Payer section of an Engagement (#3466)', () => {
 				items: [open],
 				respond: (path) =>
 					path === checkUrl
-						? jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'The business associate agreement has not been accepted. An Owner accepts it in Settings, under Billing setup' }, 409)
+						? jsonResponse({ code: 'CLAIMS_AGREEMENT_REQUIRED', message: 'The business associate agreement has not been accepted. Accept it in Claims in Settings' }, 409)
 						: undefined
 			});
 

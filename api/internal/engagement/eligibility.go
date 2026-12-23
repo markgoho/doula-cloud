@@ -238,12 +238,12 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 	}
 	if err := claimsagreement.RequireClaimsAgreement(ctx, tx, who.practiceID); err != nil {
 		if errors.Is(err, claimsagreement.ErrClaimsAgreementRequired) {
-			message := "Your Practice has not accepted the business associate agreement. Ask an Owner to accept it in Billing setup in Settings, then check again."
+			message := "Your Practice has not accepted the business associate agreement. Ask an Owner to accept it in Claims in Settings, then check again."
 			var isOwner bool
 			if err := tx.QueryRowContext(ctx,
 				`SELECT 'owner' = ANY(roles) FROM practice_memberships WHERE practice_id = $1 AND staff_id = $2`,
 				who.practiceID, who.staffID).Scan(&isOwner); err == nil && isOwner {
-				message = "Your Practice has not accepted the business associate agreement. Accept it in Billing setup in Settings, then check again."
+				message = "Your Practice has not accepted the business associate agreement. Accept it in Claims in Settings, then check again."
 			}
 			return CheckResult{}, &RefusedError{Reason: reasonAgreementRequired, cause: err, Message: message}
 		}
@@ -268,7 +268,7 @@ func (e *Eligibility) check(ctx context.Context, tx *sql.Tx, who asker, period P
 		return CheckResult{}, fmt.Errorf("engagement: eligibility enrollment: %w", err)
 	}
 	if !live {
-		return CheckResult{}, &RefusedError{Reason: reasonNotEnrolled, Message: "Your Practice is not enrolled for eligibility checks with " + label + ". Ask for the enrollment in Billing setup in Settings, then check again."}
+		return CheckResult{}, &RefusedError{Reason: reasonNotEnrolled, Message: "Your Practice is not enrolled for eligibility checks with " + label + ". Ask for the enrollment in Claims in Settings, then check again."}
 	}
 
 	var first, last string
@@ -578,7 +578,7 @@ func eligibilityMessage(o EligibilityOutcome, label, payerWords string) string {
 	case EligibilityNotCovered:
 		return "The payer says the Client is not covered on " + payerDay(o.DateOfService) + ". The Payer stays on the record as not confirmed. You can end it from the day coverage stops."
 	case EligibilityPlanNotEnrolled:
-		return "Covered by " + plan + ", which your Practice is not enrolled with. The Payer is recorded. Ask for enrollment with " + plan + " in Billing setup in Settings, then check again."
+		return "Covered by " + plan + ", which your Practice is not enrolled with. The Payer is recorded. Ask for enrollment with " + plan + " in Claims in Settings, then check again."
 	case EligibilityFailed, EligibilityRefused:
 	}
 	switch o.Reason {
