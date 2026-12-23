@@ -481,9 +481,7 @@
 						</div>
 					{/if}
 					<Link href={routes.messages} label="Send a message" variant="pill" icon="chat-circle" />
-					{#if detail.urgentCallPhone}
-						<UrgentCall phone={detail.urgentCallPhone} line={detail.urgentCallLine} />
-					{/if}
+					<UrgentCall phone={detail.urgentCallPhone} line={detail.urgentCallLine} />
 				</div>
 			</section>
 
@@ -580,9 +578,7 @@
 	item reads (#311, #294): where none is offered she meets no mention of it.
 -->
 {#snippet urgentCallAlone()}
-	{#if page.data.urgentCallPhone}
-		<UrgentCall phone={page.data.urgentCallPhone} line={page.data.urgentCallLine} />
-	{/if}
+	<UrgentCall phone={page.data.urgentCallPhone} line={page.data.urgentCallLine} />
 {/snippet}
 
 <DocumentPage

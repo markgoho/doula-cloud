@@ -92,11 +92,18 @@ describe('Client portal Engagement hub', () => {
 		await expect.element(page.getByText(detail.urgentCallLine)).toBeVisible();
 	});
 
-	it('draws no label for it where the Practice set none (#3933)', async () => {
+	it('gives 911 alone where the Practice set no number (#4241)', async () => {
 		await setupHub({ record: { ...detail, urgentCallPhone: undefined, urgentCallLine: undefined } });
 
-		await expect.element(page.getByRole('link', { name: 'Send a message' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'In an emergency, call 911' })).toHaveAttribute('href', 'tel:911');
 		expect(page.getByText(/urgent/).elements()).toHaveLength(0);
+	});
+
+	it('gives 911 after a loss and once care has ended (#4241)', async () => {
+		await setupHub({ record: { ...detail, careEnded: true, urgentCallLine: undefined } });
+
+		await expect.element(page.getByText('Care ended')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'In an emergency, call 911' })).toHaveAttribute('href', 'tel:911');
 	});
 
 	it('says who pays only when the read carries a confirmed Payer (#3466)', async () => {

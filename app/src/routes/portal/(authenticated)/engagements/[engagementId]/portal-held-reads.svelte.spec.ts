@@ -243,13 +243,14 @@ describe('the number for urgent calls with no signal (#3933)', () => {
 		await expect.element(call()).toBeVisible();
 	});
 
-	it('draws no empty label on that home where the Practice set none', async () => {
+	it('gives 911 alone on that home where the Practice set none (#4241)', async () => {
 		pageState.data = { ...pageState.data, urgentCallPhone: undefined, urgentCallLine: undefined };
 		loseSignal();
 
 		await render(Hub);
 
 		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'In an emergency, call 911' })).toBeVisible();
 		expect(page.getByText(/urgent/).elements()).toHaveLength(0);
 	});
 });

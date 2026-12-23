@@ -1,9 +1,27 @@
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it } from 'vitest';
 import UrgentCall from './UrgentCall.svelte';
 
+const emergency = () => page.getByRole('link', { name: 'In an emergency, call 911', exact: true });
+
 describe('UrgentCall', () => {
+	it('links to 911 alone where the Practice set no number', async () => {
+		const { container } = await render(UrgentCall);
+
+		await expect.element(emergency()).toHaveAttribute('href', 'tel:911');
+		expect(container).toHaveTextContent(/^\s*In an emergency, call 911\s*$/);
+	});
+
+	it("reaches 911 first by keyboard, then the Practice's number", async () => {
+		await render(UrgentCall, { phone: '+15855550142' });
+
+		await userEvent.keyboard('{Tab}');
+		await expect.element(emergency()).toHaveFocus();
+		await userEvent.keyboard('{Tab}');
+		await expect.element(page.getByRole('link', { name: 'Call (585) 555-0142' })).toHaveFocus();
+	});
+
 	it('links the number to a call and says when to', async () => {
 		await render(UrgentCall, { phone: '+15855550142', line: 'Labor, or bleeding' });
 
@@ -27,13 +45,13 @@ describe('UrgentCall', () => {
 		await render(UrgentCall, { phone: '+15855550142', line });
 
 		await expect.element(page.getByText(line)).toBeVisible();
-		expect(page.getByRole('link').elements()).toHaveLength(1);
+		expect(page.getByRole('link').elements()).toHaveLength(2);
 	});
 
-	it('draws the number alone with no line', async () => {
+	it('draws the number with no line', async () => {
 		const { container } = await render(UrgentCall, { phone: '+15855550142' });
 
 		await expect.element(page.getByRole('link', { name: 'Call (585) 555-0142' })).toBeVisible();
-		expect(container).toHaveTextContent(/^\s*For anything urgent, call\s*\(585\) 555-0142\s*$/);
+		expect(container).toHaveTextContent(/^\s*In an emergency, call 911\s*For anything urgent, call\s*\(585\) 555-0142\s*$/);
 	});
 });

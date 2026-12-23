@@ -90,6 +90,11 @@ export function callHref(phone: string): string | undefined {
 }
 
 /**
+ * The address a phone opens to dial 911: a short code, so no country code.
+ */
+export const EMERGENCY_CALL_HREF = 'tel:911';
+
+/**
  * The address a phone opens to text a number, the same number `callHref` dials.
  */
 export function smsHref(phone: string): string | undefined {
