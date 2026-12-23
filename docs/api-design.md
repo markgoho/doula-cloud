@@ -124,7 +124,7 @@ A cursor is encoded, not encrypted: anyone can decode it. A URL is written to th
 The request log keeps a URL's path and query, and the page that made the request (#4012).
 
 1. **A token, a code, a secret or a push endpoint goes in a request body**, never in a path or a query string. A read that needs one is a POST.
-2. **An emailed link carries its token in the fragment** (`/verify-email#token=...`), which a browser does not send to a server. The page reads it with `openEmailedLink` (`app/src/lib/emailedLink.svelte.ts`), takes it off the address bar and sends it in a body.
+2. **An emailed link carries its token in the fragment** (`/verify-email#token=...`), which a browser does not send to a server. The page reads it with `openEmailedLink` (`app/src/lib/emailedLink.svelte.ts`), takes it off the address bar and sends it in a body. The tab keeps a copy for a reload, and the page drops it once the token is spent or the BFF refuses the link for good (#4169).
 3. **`api/credential_url_guardrail_test.go` and `app/src/lib/emailedLink.usage.spec.ts` fail the build** on a new one. An exception is named there with its reason.
 
 ### Ordering

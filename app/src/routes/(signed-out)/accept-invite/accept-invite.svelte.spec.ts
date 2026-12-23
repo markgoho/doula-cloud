@@ -3,6 +3,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
+import { isLinkKept, keepLink } from '#lib/emailedLink.testing.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../routeFixture.js';
 import { fixture, invitation, returningInvitation } from './page.fixture.js';
@@ -112,6 +113,7 @@ async function setup({
 }
 
 beforeEach(() => {
+	sessionStorage.clear();
 	for (const mock of [
 		createUserWithEmailAndPassword,
 		signInWithEmailAndPassword,
@@ -553,5 +555,57 @@ describe('accepting over a live portal session (#816)', () => {
 		await expect.element(testPage.getByText('This link has expired or was already used.')).toBeVisible();
 		await expect.element(acceptButton()).not.toBeInTheDocument();
 		expect(signOut).toHaveBeenCalled();
+	});
+});
+
+const OFFER_URL = `https://example.test/offers/offer-1#token=${inviteToken}`;
+
+describe('the token the tab keeps for a reload (#4169)', () => {
+	beforeEach(() => {
+		keepLink(fixture.url);
+		keepLink(OFFER_URL);
+	});
+
+	it('is dropped once accepted, with the copy the Offer page kept, even when the session read then fails', async () => {
+		await setup({ afterAccept: refusal(500, 'no session for you') });
+		await answerAsNewPerson();
+		await acceptButton().click();
+
+		await expect.element(testPage.getByRole('alert')).toBeVisible();
+		expect(isLinkKept(OFFER_URL)).toBe(false);
+	});
+
+	it('is dropped when the read finds the invite unusable', async () => {
+		await setup({ lookup: () => deadLink(404, 'revoked') });
+
+		await expect.element(testPage.getByText('This link has expired or was already used.')).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(false);
+	});
+
+	it('is dropped when the accept finds the invite unusable', async () => {
+		await setup({ accepts: [() => deadLink(410, 'expired')] });
+		await answerAsNewPerson();
+		await acceptButton().click();
+
+		await expect.element(testPage.getByText('This link has expired or was already used.')).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(false);
+	});
+
+	it.each([
+		['a server failure', () => refusal(500, 'boom')],
+		['a duplicate still running', () => jsonResponse({ code: 'IDEMPOTENCY_KEY_IN_FLIGHT', message: 'still running' }, 409)],
+		[
+			'a lost connection',
+			() => {
+				throw new TypeError('offline');
+			}
+		]
+	])('is kept when the accept meets %s', async (_, accept) => {
+		await setup({ accepts: [accept] });
+		await answerAsNewPerson();
+		await acceptButton().click();
+
+		await expect.element(testPage.getByRole('alert')).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(true);
 	});
 });

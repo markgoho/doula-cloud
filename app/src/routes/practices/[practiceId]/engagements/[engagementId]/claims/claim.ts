@@ -103,7 +103,7 @@ export function problemLink(
 	if (['enrollment_not_live', 'remittance_not_live'].includes(code) && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open payer enrollment' };
 	if (code.startsWith('group_') && isOwnerOrAdmin(session)) return { href: hrefs.billingSetup, label: 'Open Claims' };
 	if (code === 'no_charge' && isOwnerOrAdmin(session)) return { href: hrefs.claimCharges, label: 'Open Claim charges' };
-	if (['not_yet', 'no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
+	if (['not_yet', 'no_start', 'no_length', 'not_birth_day', 'birth_unclear', 'no_place', 'place_not_paid', 'exception_needed'].includes(code)) return { href: hrefs.visits, label: 'Open Visits' };
 	if (code === 'telehealth_consent_needed') return { href: hrefs.telehealthConsent, label: 'Open telehealth consent' };
 	if (code === 'no_birth_day') return { href: hrefs.birthOutcome, label: 'Open Birth outcome' };
 	if (code === 'payer_not_confirmed' && !isAmbientContractor(session) && (isOwnerOrAdmin(session) || isDoula(session))) {
@@ -125,6 +125,7 @@ const NEXT_PAYER = 'POST /api/practices/{practiceId}/engagements/{engagementId}/
 const REMOVE_VISITS = 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/remove-visits' as const;
 const SAVE_LINE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}' as const;
 const ATTEST = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/practitioner-attestation' as const;
+const STATE_EXCEPTION = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/in-person-exception' as const;
 const REFILL = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/lines/{lineId}/from-visit' as const;
 const STEPS = {
 	'check-status': 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status',
@@ -145,7 +146,7 @@ What a write on a Claim answers: the Claim as it now stands, or the refusal in w
 */
 export type ClaimResult = { claim: ClaimDraft } | { refusal: string };
 
-type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof MAILED | typeof VOID | typeof NEXT_PAYER | typeof SAVE_LINE | typeof ATTEST | typeof REFILL;
+type ClaimViewRoute = (typeof STEPS)[ClaimStep] | typeof DRAFT | typeof SEND | typeof MAILED | typeof VOID | typeof NEXT_PAYER | typeof SAVE_LINE | typeof ATTEST | typeof STATE_EXCEPTION | typeof REFILL;
 
 async function change<R extends ClaimViewRoute>(route: R, parameters: RouteParameters<R>, init?: RequestInit): Promise<ClaimResult> {
 	const response = await apiFetchWithSession(...routeRequest(route, parameters, init));
@@ -324,6 +325,10 @@ export async function saveClaimLine(
 
 export async function attestClaimLine(reference: ClaimReference, lineId: string): Promise<ClaimResult> {
 	return change(ATTEST, { ...reference, lineId });
+}
+
+export async function stateClaimException(reference: ClaimReference, lineId: string, exception: string): Promise<ClaimResult> {
+	return change(STATE_EXCEPTION, { ...reference, lineId }, asJson({ exception }));
 }
 
 export async function refillClaimLine(reference: ClaimReference, lineId: string): Promise<ClaimResult> {

@@ -246,17 +246,17 @@ func readRecordFlags(ctx context.Context, tx *sql.Tx, d *Detail, offersReadable 
 	return nil
 }
 
+const pastDoulasQuery = `SELECT COALESCE(s.name, $2)
+	   FROM engagement_attachments ea
+	   LEFT JOIN staff s ON s.id = ea.staff_id
+	  WHERE ea.engagement_id = $1 AND ` + client.CompletionEndedExpr + `
+	  ORDER BY ea.attached_at DESC, ea.staff_id`
+
 // readPastDoulas answers Detail.PastDoulas: the granted Attachments
 // attachmentstate.EndForCompletion ended, newest first, a Doula whose staff
 // row the reader can no longer reach reading as activity.DepartedStaffName.
 func readPastDoulas(ctx context.Context, tx *sql.Tx, engagementID string) ([]string, error) {
-	rows, err := tx.QueryContext(ctx,
-		`SELECT COALESCE(s.name, $2)
-		   FROM engagement_attachments ea
-		   LEFT JOIN staff s ON s.id = ea.staff_id
-		  WHERE ea.engagement_id = $1 AND ea.origin = 'granted' AND ea.ended_reason = 'engagement_completed'
-		  ORDER BY ea.attached_at DESC, ea.staff_id`,
-		engagementID, activity.DepartedStaffName)
+	rows, err := tx.QueryContext(ctx, pastDoulasQuery, engagementID, activity.DepartedStaffName)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("engagement: read past doulas: %w", err)

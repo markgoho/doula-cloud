@@ -191,7 +191,7 @@ func checkVisit(res *Result, f engagementFacts, all []visitFound, row visitRow, 
 // RefillLineHandler fills one line of a draft again from its Visit as it
 // stands now, so a Visit whose type, start or length was corrected after the
 // draft does not leave a wrong service or date on the Claim. A birth
-// attestation given for what the line said before is taken off with it. A line
+// attestation or an exception stated for what the line said before is taken off with it. A line
 // that already agrees with its Visit is left as it is.
 func RefillLineHandler() apierr.Endpoint[View] {
 	return staffauth.HandlerOf(func(w apierr.Reply[View], r *http.Request, c staffauth.Call) {
@@ -252,7 +252,8 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 	if _, err := c.Tx.ExecContext(ctx,
 		`UPDATE claim_lines SET service_date = $2, payer_period_id = $3, service_id = $4, procedure_code = $5, modifiers = $6, units = $7,
 		        place_of_service = $8, diagnosis_code = $9, region = $10, region_place = $11, rate_cents = $12, expected_cents = $13,
-		        rate_effective_from = $14, limits = $15, practitioner_attested_by = NULL, practitioner_attested_at = NULL
+		        rate_effective_from = $14, limits = $15, practitioner_attested_by = NULL, practitioner_attested_at = NULL,
+		        in_person_exception = NULL, exception_stated_by = NULL, exception_stated_at = NULL
 		  WHERE id = $1`,
 		was.LineID, now.ServiceDate, now.periodID, now.ServiceID, now.ProcedureCode, modifiers, now.Units, now.PlaceOfService, now.DiagnosisCode,
 		now.Region, now.RegionPlace, now.RateCents, now.ExpectedCents, now.RateEffectiveFrom, limits); err != nil {
@@ -278,15 +279,4 @@ func refill(ctx context.Context, w http.ResponseWriter, c staffauth.Call, view V
 func (l Line) words() string {
 	return strings.Join(append([]string{l.ProcedureCode}, l.Modifiers...), " ") + ", " + l.DiagnosisCode + ", on " + friendlyDay(l.ServiceDate) +
 		", place " + l.PlaceOfService
-}
-
-func checkPlace(res *Result, payer payerrates.Payer, now billed, l *Line) {
-	place, _ := payer.PlaceFor(string(now.place))
-	if slices.Contains(place.NotFor, string(now.service)) {
-		res.add(CodePlaceNotPaid, place.Because, l.LineID)
-		return
-	}
-	if place.Warning != "" && !slices.Contains(res.Warnings, place.Warning) {
-		res.Warnings = append(res.Warnings, place.Warning)
-	}
 }

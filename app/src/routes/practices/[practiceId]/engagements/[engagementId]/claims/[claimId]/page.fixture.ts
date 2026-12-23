@@ -56,7 +56,8 @@ export const draft: ClaimDraft = {
 	status: 'draft',
 	lines: [
 		line(1),
-		line(2, { serviceId: 'birth', procedureCode: 'T1033', placeOfService: '21', rateCents: 67_500, expectedCents: 67_500, chargeCents: undefined, minutes: undefined }),
+		line(2, { serviceId: 'birth', procedureCode: 'T1033', placeOfService: '21', rateCents: 67_500, expectedCents: 67_500, chargeCents: undefined, minutes: undefined,
+			exceptionOptions: [{ id: 'illness', label: 'Illness' }, { id: 'emergency', label: 'Emergency' }, { id: 'precipitous_birth', label: 'Precipitous birth' }] }),
 		line(3, { expectedCents: undefined, rateCents: undefined, daysLeft: undefined, timelyBy: undefined })
 	],
 	problems: [

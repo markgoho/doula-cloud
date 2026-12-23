@@ -3,12 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetch } from '#lib/api.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
-	import {
-		isUnusableLink,
-		LINK_EXPIRED_OR_USED,
-		LINK_NOT_COMPLETE,
-		refusalOrConfirmable
-	} from '#lib/formErrors.js';
+	import { LINK_EXPIRED_OR_USED, refusalOrConfirmable } from '#lib/formErrors.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import { decidePortalLanding } from '#lib/portalLanding.js';
 	import { landInPortal, postContinue } from '#lib/portalContinue.js';
@@ -17,7 +12,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import UnusableLink, { type UnusableLinkNext } from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 
-	const { token: inviteToken } = openEmailedLink();
+	const link = openEmailedLink();
+	const { token: inviteToken } = link;
 	const PORTAL_ACCESS_ALREADY_HERE = 'PORTAL_ACCESS_ALREADY_HERE';
 
 	const submission = new FormSubmission();
@@ -59,7 +55,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	async function handleContinue() {
 		await submission.run(async () => {
 			const acceptResponse = await postContinue('POST /api/portal/accept-invite', { inviteToken }, !!signOutWarning);
-			if (await isUnusableLink(acceptResponse)) {
+			if (await link.isRefused(acceptResponse)) {
 				isLinkUnusable = true;
 				return;
 			}
@@ -70,12 +66,14 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 					return;
 				}
 				if (refusal.code === PORTAL_ACCESS_ALREADY_HERE) {
+					link.forget();
 					alreadyHere = { message: refusal.errors[0].message, next: await wayOnToHerCare() };
 					return;
 				}
 				return refusal.errors;
 			}
 
+			link.forget();
 			// AcceptInviteHandler already set the session cookie on its own
 			// response (#145).
 			return await landInPortal();
@@ -95,7 +93,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		ask whose invite this is.
 	-->
 	{#if !inviteToken}
-		<UnusableLink message={LINK_NOT_COMPLETE} next={{ text: 'Ask your doula to send the invite again.' }} />
+		<UnusableLink message={link.noTokenMessage} next={{ text: 'Ask your doula to send the invite again.' }} />
 	{:else if isLinkUnusable}
 		<UnusableLink
 			message={LINK_EXPIRED_OR_USED}

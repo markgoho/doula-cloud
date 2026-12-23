@@ -35,9 +35,8 @@ type PreAccountOffer struct {
 	ExpiresAt          string  `json:"expiresAt"`
 }
 
-// ReadHandler is the pre-account Offer read (#230) -- the one route in
-// this codebase mounted outside staffauth.Middleware and behind neither
-// a Staff nor a Client session. It is authenticated by two things
+// ReadHandler is the pre-account Offer read (#230), behind neither a
+// Staff nor a Client session. It is authenticated by two things
 // together: the Invitation token from the emailed link, and the six-digit
 // code mailed to the same address. Both travel in a POST body, because the
 // request log keeps a URL (#4012), and the code is bounded
@@ -49,11 +48,6 @@ type PreAccountOffer struct {
 // runs under 00041's engagement_offers_token_lookup policy, keyed on the
 // token digest set below, so a request carrying a token opens exactly the
 // Offers that token was mailed with and nothing else.
-//
-// This route must be declared exempt by name in GatedRouter's registry
-// (staffauth.GatedRouter.Exempt) -- ADR-0008 requires the declaration in
-// the same change that mounts the route, so the guardrail test sees a
-// deliberate entry rather than an absence.
 func ReadHandler(db *sql.DB) apierr.Endpoint[PreAccountOffer] {
 	return apierr.Bind[PreAccountOffer](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req ReadByTokenRequest

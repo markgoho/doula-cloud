@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { pushState } from '$app/navigation';
 	import { postSignedOut } from '#lib/signedOutPost.js';
-	import { isUnusableLink, LINK_EXPIRED_OR_USED, refusalErrors } from '#lib/formErrors.js';
+	import { LINK_EXPIRED_OR_USED, refusalErrors } from '#lib/formErrors.js';
 	import {
 		PASSWORD_HINT,
 		PASSWORD_RULES,
@@ -71,7 +71,7 @@
 			if (refusal) return [{ message: refusal, targetId: passwordId }];
 
 			const response = await postSignedOut('POST /api/staff/password-reset', { token, newPassword });
-			if (await isUnusableLink(response)) {
+			if (await link.isRefused(response)) {
 				isLinkUnusable = true;
 				return;
 			}

@@ -7,9 +7,7 @@
 import { postSignedOut } from '#lib/signedOutPost.js';
 	import type { SessionInfo } from '#lib/landing.js';
 	import {
-		isUnusableLink,
 		LINK_EXPIRED_OR_USED,
-		LINK_NOT_COMPLETE,
 		refusalMessage,
 		SERVICE_PROBLEM
 	} from '#lib/formErrors.js';
@@ -18,7 +16,8 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	import UnusableLink from '#lib/components/molecules/UnusableLink.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
 
-	const { token } = openEmailedLink();
+	const link = openEmailedLink();
+	const { token } = link;
 
 	// #2025: `unusable` is the link's own fault -- not complete, expired or
 	// used -- and offers the way to a new one; `failed` is ours, and a
@@ -33,12 +32,12 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	onMount(async () => {
 		if (!token) {
 			status = 'unusable';
-			errorMessage = LINK_NOT_COMPLETE;
+			errorMessage = link.noTokenMessage;
 			return;
 		}
 		try {
 			const response = await postSignedOut('POST /api/staff/verify-email', { token });
-			if (await isUnusableLink(response)) {
+			if (await link.isRefused(response)) {
 				errorMessage = LINK_EXPIRED_OR_USED;
 				status = 'unusable';
 				return;
@@ -48,6 +47,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 				status = 'failed';
 				return;
 			}
+			link.forget();
 			// #613: the cached ID token still says email_verified: false
 			// until it's force-refreshed. Only matters if a live Firebase
 			// user exists here, which is the exception, not the rule -- every

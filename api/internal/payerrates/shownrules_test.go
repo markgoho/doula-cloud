@@ -100,7 +100,7 @@ func TestRulesFor_FollowTheServiceTheRegionAndThePayer(t *testing.T) {
 		want                   []string
 	}{
 		"a visit upstate":   {nyMedicaid, visits, upstate, []string{"N3", "N5", "N6", "N7", "N8", "N10", "N12", chargeID, "N45", "N47"}},
-		"a birth in NYC":    {nyMedicaid, births, city, []string{"N4", "N5", "N6", "N7", "N10", "N15", chargeID, "N45", "N47"}},
+		"a birth in NYC":    {nyMedicaid, births, city, []string{"N4", "N5", "N6", "N7", "N10", "N15", "N15a", chargeID, "N45", "N47"}},
 		"a visit on a plan": {fidelis, visits, upstate, []string{chargeID, "M2", "M4"}},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -2,6 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { expectFieldError } from '#lib/components/molecules/LabeledField.testing.js';
+import { isLinkKept, keepLink } from '#lib/emailedLink.testing.js';
 import Page from './+page.svelte';
 import { fixture } from './page.fixture.js';
 import { apiFetch } from '#testing/apiMock.js';
@@ -44,12 +45,12 @@ function jsonOK(body: unknown): Response {
 	return { ok: true, status: 200, json: () => Promise.resolve(body) } as Response;
 }
 
-function refusal(message: string, status = 400): Response {
+function refusal(message: string, status = 400, code?: string): Response {
 	return {
 		ok: false,
 		status,
-		text: () => Promise.resolve(JSON.stringify({ message })),
-		json: () => Promise.resolve({ message })
+		text: () => Promise.resolve(JSON.stringify({ message, code })),
+		json: () => Promise.resolve({ message, code })
 	} as Response;
 }
 
@@ -79,6 +80,7 @@ const summaryHeading = () => testPage.getByRole('heading', { name: 'There is a p
 
 beforeEach(() => {
 	apiFetch.mockReset();
+	sessionStorage.clear();
 });
 
 describe('the pre-account Offer read refuses its own submit', () => {
@@ -219,5 +221,90 @@ describe('declining from the emailed link', () => {
 
 		await expect.element(testPage.getByText('This Offer has been withdrawn, so you cannot decline it.')).toBeVisible();
 		await expect.element(testPage.getByLabelText('Reason (optional)')).toHaveValue('I am away that week');
+	});
+});
+
+const JOIN_URL = 'https://example.test/(signed-out)/accept-invite#token=offer-token-1';
+const OTHER_OFFER_URL = 'https://example.test/(signed-out)/offers/offer-2#token=offer-token-1';
+
+async function openWith(answer: Response | Error) {
+	keepLink(fixture.url);
+	await setup();
+	apiFetch.mockImplementation(() => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)));
+	await testPage.getByLabelText('Access code').fill('123456');
+	await openButton().click();
+}
+
+describe('the token the tab keeps for a reload (#4169)', () => {
+	it.each(['accepted', 'declined', 'withdrawn', 'superseded', 'expired'])('is dropped when the Offer opens %s', async (state) => {
+		await openWith(jsonOK({ ...offerBody, state }));
+
+		await expect.element(testPage.getByText('Status')).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(false);
+	});
+
+	it.each([
+		['no such Offer', 404, 'NOT_FOUND'],
+		['every code guess spent', 429, 'OFFER_CODE_EXHAUSTED']
+	])('is dropped when the read answers %s', async (_, status, code) => {
+		await openWith(refusal('refused', status, code));
+
+		await expect.element(testPage.getByText('refused')).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(false);
+	});
+
+	it.each([
+		['a wrong code', refusal('refused', 403, 'FORBIDDEN')],
+		['a rate limit', refusal('refused', 429, 'RATE_LIMITED')],
+		['a duplicate still running', refusal('refused', 409, 'IDEMPOTENCY_KEY_IN_FLIGHT')],
+		['a server failure', refusal('refused', 500, 'INTERNAL')],
+		['a lost connection', new TypeError('refused')]
+	])('is kept after %s', async (_, answer) => {
+		await openWith(answer);
+
+		await expect.element(testPage.getByText('refused')).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(true);
+	});
+
+	it('is kept while the Offer is open', async () => {
+		await openWith(jsonOK(offerBody));
+
+		await expect.element(testPage.getByText('Brighton')).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(true);
+	});
+
+	it('is dropped by a decline, with the copy the join page kept', async () => {
+		keepLink(fixture.url);
+		keepLink(JOIN_URL);
+		await openAndDecline(jsonOK({ offerId: 'offer-1', state: 'declined' }));
+
+		await expect.element(testPage.getByText('Declined', { exact: true })).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(false);
+	});
+
+	it('is kept for another Offer that carries the same token', async () => {
+		keepLink(OTHER_OFFER_URL);
+		await openAndDecline(jsonOK({ offerId: 'offer-1', state: 'declined' }));
+
+		await expect.element(testPage.getByText('Declined', { exact: true })).toBeVisible();
+		expect(isLinkKept(OTHER_OFFER_URL)).toBe(true);
+	});
+
+	it.each([
+		['found answered already', 409, 'CONFLICT', false],
+		['refused by a server failure', 500, 'INTERNAL', true]
+	])('after a decline %s', async (_, status, code, isKept) => {
+		keepLink(fixture.url);
+		await openAndDecline(refusal('not declined', status, code));
+
+		await expect.element(testPage.getByText('not declined')).toBeVisible();
+		expect(isLinkKept(fixture.url)).toBe(isKept);
+	});
+
+	it('says the link was used on a reload after the answer', async () => {
+		sessionStorage.setItem('doula-cloud:emailed-link:/(signed-out)/offers/offer-1', 'spent');
+		await setup({ url: 'https://example.test/(signed-out)/offers/offer-1' });
+
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent('This link has expired or was already used.');
 	});
 });

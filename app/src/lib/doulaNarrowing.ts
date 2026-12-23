@@ -19,7 +19,7 @@ export const DOULA_PARAMETERS = ['mine', 'doula'] as const;
 
 type NarrowingSession = RoleSession & { hasOtherDoulas?: boolean; hasMultipleDoulas?: boolean; staffId?: string };
 
-export function doulaNarrowingOf(search: URLSearchParams, session: NarrowingSession): DoulaNarrowing {
+export function doulaNarrowingOf(search: Pick<URLSearchParams, 'get'>, session: NarrowingSession): DoulaNarrowing {
 	return { isMine: canNarrowToMine(session) && search.get('mine') === 'true', doula: search.get('doula') ?? '' };
 }
 

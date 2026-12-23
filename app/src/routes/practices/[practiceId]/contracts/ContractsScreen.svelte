@@ -17,12 +17,12 @@
 		type ContractGroupPages,
 		type ContractGroupsData,
 		type ContractListItem,
-		type VoidRequestsPage
+		type VoidRequestsData
 	} from '#lib/contract.js';
 	import { contractsDownloadedWords, requestContractsExport } from '#lib/contractExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
-	import { isDoulaNamed, isNarrowed, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
+	import { doulaNarrowingOf, EVERY_DOULA, isDoulaNamed, isNarrowed, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
 	import { formatAmount } from '#lib/invoice.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { isSearchShown } from '#lib/listSearch.js';
@@ -63,7 +63,7 @@
 		hasReadFailed?: boolean;
 		onRetry?: () => Promise<void>;
 		isQueueExpected?: boolean;
-		queue?: VoidRequestsPage;
+		queue?: VoidRequestsData;
 		hasQueueFailed?: boolean;
 		doulas?: LabeledValue[];
 		isRosterLanded?: boolean;
@@ -102,29 +102,34 @@
 		first: { items: [], hasMore: false },
 		loadPage: async (cursor) => {
 			try {
-				return await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, cursor);
+				return await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, landedQueue ?? EVERY_DOULA, cursor);
 			} catch {
 				throw new Error(QUEUE_MORE_FAILED);
 			}
 		},
 		failureMessage: QUEUE_MORE_FAILED
 	});
-	let retriedQueue = $state.raw<VoidRequestsPage>();
+	let retriedQueue = $state.raw<VoidRequestsData>();
 	let queueTotal = $state(0);
-	const landedQueue = $derived(queue ?? retriedQueue);
+	const addressNarrowing = $derived(doulaNarrowingOf(page.url.searchParams, session));
+	const isRetriedCurrent = $derived(
+		retriedQueue !== undefined && narrowedAddress('', retriedQueue) === narrowedAddress('', addressNarrowing)
+	);
+	const landedQueue = $derived(queue ?? (isRetriedCurrent ? retriedQueue : undefined));
+	const isQueueFailed = $derived(isQueueExpected && landedQueue === undefined && hasQueueFailed);
 	$effect(() => {
-		const landed = landedQueue;
+		const landed = landedQueue ?? (isQueueFailed ? { items: [], hasMore: false, total: 0 } : undefined);
 		if (!landed) return;
 		untrack(() => {
 			queueList.reset(landed);
 			queueTotal = landed.total;
 		});
 	});
-	const isQueueFailed = $derived(isQueueExpected && landedQueue === undefined && hasQueueFailed);
 	const isQueueSettled = $derived(!isQueueExpected || landedQueue !== undefined || hasQueueFailed);
 	async function retryQueue() {
+		const asked = addressNarrowing;
 		try {
-			retriedQueue = await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!);
+			retriedQueue = { ...(await loadPracticeVoidRequests(apiFetchWithSession, page.params.practiceId!, asked)), ...asked };
 		} catch {
 			retriedQueue = undefined;
 		}
