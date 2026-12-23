@@ -748,7 +748,7 @@
       "quote": "\"The Medicaid provider number of the doula who provided the services; and, The Medicaid provider number of the group\"",
       "tag": "quoted",
       "scope": "generic",
-      "note": "The sentence is about a group. For an individual doula the billing provider is the doula, and the line names no other: N37. Until the send the line names the doula the Visit is with now, on a correction too, because a replacement states the whole claim again; a withdrawal names the doula of the version it withdraws. [#4079](https://github.com/markgoho/doula-cloud/issues/4079). Whether New York takes a replacement that names another doula is not settled: [GB] has a claim with an \"incorrect beneficiary or provider identification (ID) number\", which \"cannot be corrected by an adjustment and must be voided\", and does not say whether that is the billing provider alone. Q-EMED-12"
+      "note": "The sentence is about a group. For an individual doula the billing provider is the doula, and the line names no other: N37. Until the send the line names the doula the Visit is with now, on a correction too, because a replacement states the whole claim again; a withdrawal names the doula of the version it withdraws. [#4079](https://github.com/markgoho/doula-cloud/issues/4079). A paid Claim that named another doula takes no correction: N54a"
     },
     {
       "id": "N32",
@@ -1414,6 +1414,33 @@
       "quote": "\"Only previously paid claims can be adjusted\"",
       "tag": "quoted",
       "scope": "hardcoded"
+    },
+    {
+      "id": "N54a",
+      "group": "ny-time",
+      "rule": "A paid Claim that named another Doula or NPI takes no correction: it is withdrawn, then its Visits are billed on a new Claim. One that keeps the Doula and the NPI still goes as frequency 7",
+      "where": [
+        "claim/doulachange.go",
+        "claim/correct.go"
+      ],
+      "facts": [
+        "medicaid-ny.withdrawToChangeDoula"
+      ],
+      "pin": "23f95abed49a",
+      "code": [
+        "claim.msgDoulaOnNewClaim",
+        "claim.msgWithdrawIt",
+        "claim.msgDropAndWithdraw"
+      ],
+      "source": "[GB]",
+      "quote": "\"incorrect beneficiary or provider identification (ID) number. Such claims cannot be corrected by an adjustment and must be voided.\"",
+      "tag": "inferred",
+      "scope": "data",
+      "note": "No source says whether \"provider\" takes in the rendering doula. For it: the Guide to Timely Billing says \"Provider ID number or the Member's Medicaid ID number cannot be adjusted.\", and the Professional billing guidelines map the \"Provider Identification Number\" of a claim to \"Loop 2010AA NM109 OR Loop 2310B NM109\", the second being the rendering provider. Against it: the same guidelines list what an adjustment cannot correct as \"Billing Provider ID\", \"Group Provider ID\" and \"Member ID\". No plan has said, so a plan's Claim is still corrected. Q-EMED-12. Built by [#4148](https://github.com/markgoho/doula-cloud/issues/4148)",
+      "allowed": {
+        "because": "A void and a new claim is a way New York takes in every case, while a replacement it does not take spends one of two corrections. The payment goes back until the new claim is paid. Asked in Q-EMED-12.",
+        "until": "2027-03-31"
+      }
     },
     {
       "id": "N55",

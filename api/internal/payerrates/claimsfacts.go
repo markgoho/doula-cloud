@@ -100,6 +100,12 @@ type AfterDenial struct {
 	Source string     `json:"source"`
 }
 
+// WithdrawToChangeDoula is the payer's rule for a paid claim that named the
+// wrong doula, and where it says so.
+type WithdrawToChangeDoula struct {
+	Source string `json:"source"`
+}
+
 // Counted names a date a retention period counts from.
 type Counted string
 
@@ -499,6 +505,9 @@ func (p Payer) validateClaimsFacts() error {
 			return fail("afterDenial", "needs original or replacement and a source the payer lists")
 		}
 	}
+	if w := p.WithdrawToChangeDoula; w != nil && !listed(w.Source) {
+		return fail("withdrawToChangeDoula", "needs a source the payer lists")
+	}
 	if r := p.Retention; r != nil {
 		unusable := func(s RetentionStart) bool {
 			return !slices.Contains([]Counted{FromService, FromBilled, FromPayment}, s.Event) || !listed(s.Source)
@@ -596,9 +605,9 @@ func (f File) validateProgram(p Payer) error {
 // inherit gives each Managed Care plan the program's region rule, standing
 // order, written recommendation rule, billing provider rules, not-covered list and unmodeled limits, so a plan answers every
 // lookup the program does, and the program's places of service where the plan
-// states none of its own. Filing, LateClaims, LateReview and AfterDenial are
-// not inherited: a plan's own deadlines and its rule for a denied claim are not
-// published.
+// states none of its own. Filing, LateClaims, LateReview, AfterDenial and
+// WithdrawToChangeDoula are not inherited: a plan's own deadlines and its rules
+// for a denied claim and a wrong doula are not published.
 func (f File) inherit() {
 	for index, p := range f.Payers {
 		if p.Kind != KindManagedCare {

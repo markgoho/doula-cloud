@@ -99,8 +99,9 @@ type Standing struct {
 	// where the payer's rules on file give no route (#3866).
 	Review *Review `json:"review,omitempty"`
 
-	reach   reach
-	leaving leaving
+	reach        reach
+	leaving      leaving
+	doulaChanges map[string]DoulaChange
 }
 
 func (s Standing) offers(code ActionCode) bool { return s.Action != nil && s.Action.Code == code }
@@ -318,6 +319,11 @@ func deriveStatus(ctx context.Context, tx *sql.Tx, in statusInput) (Standing, er
 		return st, err
 	}
 	st.CanVoid = canVoid(in, st, decisions)
+	if st.doulaChanges, err = doulaChanges(ctx, tx, in, decisions); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return st, err
+	}
+	st = afterDoulaChange(in, st)
 	if st.reach, err = reachOf(ctx, tx, in.claimID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return st, err

@@ -128,6 +128,9 @@ func TestAManagedCarePlanAnswersEveryLookupTheProgramDoesExceptItsDeadlines(t *t
 	if plan.AfterDenial != nil {
 		t.Errorf("a plan has a rule for a denied claim the file does not state: %+v", plan.AfterDenial)
 	}
+	if program.WithdrawToChangeDoula == nil || plan.WithdrawToChangeDoula != nil {
+		t.Error("withdrawing a paid claim to change its doula is New York fee-for-service's rule, and no plan's")
+	}
 	if program.AfterDenial == nil || program.AfterDenial.Send != payerrates.SendOriginal {
 		t.Errorf("New York takes a denied claim as %+v, want a new original", program.AfterDenial)
 	}
@@ -471,6 +474,7 @@ func TestParseRefusesClaimsFactsThatAreWrong(t *testing.T) {
 		"a retention of no years":                         withFact(`"retention":{"years":0,"from":[{"event":"payment","source":"https://s.example"}]}`),
 		"a rule for a denied claim that is neither way":   withFact(`"afterDenial":{"send":"fax","source":"https://s.example"}`),
 		"a rule for a denied claim from an unlisted page": withFact(`"afterDenial":{"send":"original","source":"https://elsewhere.example"}`),
+		"a rule for a wrong doula from an unlisted page":  withFact(`"withdrawToChangeDoula":{"source":"https://elsewhere.example"}`),
 		"a filing window of no days":                      withFact(`"filing":{"timelyDays":0,"correctionDays":0,"correctionTries":0,"finalMonths":0,"source":"https://s.example"}`),
 		"late claims with no reason":                      withFact(`"lateClaims":{"timelinessCode":"29","recordsYears":6,"source":"https://s.example","reasons":[]}`),
 		"a delay reason with no words":                    withFact(lateReason(`"code":"8","send":"electronic","fits":["first"],"show":"S","dateLabel":"D","days":30`)),

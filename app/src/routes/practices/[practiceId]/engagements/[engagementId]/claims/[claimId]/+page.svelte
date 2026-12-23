@@ -22,7 +22,7 @@
 	import Mailings from './Mailings.svelte';
 	import NextPayer from './NextPayer.svelte';
 	import SendClaim from './SendClaim.svelte';
-	import { attestClaimLine, daysLeftWords, deleteClaimDraft, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, recordPastMailing, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
+	import { attestClaimLine, daysLeftWords, deleteClaimDraft, DOULA_ON_NEW_CLAIM, doulaChangeWords, limitWords, loadClaim, namedFieldHelp, paidWords, problemLink, recordPastMailing, refillClaimLine, type ClaimDraft, type ClaimLine, type ClaimProblem, type NamedField } from '../claim.js';
 	import type { PracticeSession } from '../../../../+layout.js';
 	import type { PageProps as PageProperties } from './$types';
 
@@ -69,7 +69,10 @@
 	const mailings = $derived(draft?.submission?.mailings);
 	const named = $derived(draft?.correction?.namedField);
 	const isEveryDoulaGone = $derived(draft?.lines.every((line) => line.renderingHasLeft));
-	const namedHelp = $derived(named && !(named === 'rendering' && isEveryDoulaGone) ? namedFieldHelp[named] : undefined);
+	const namedHelp = $derived.by(() => {
+		if (named === 'rendering' && draft?.correction?.withdrawForDoula) return isClosed ? undefined : DOULA_ON_NEW_CLAIM;
+		return named && !(named === 'rendering' && isEveryDoulaGone) ? namedFieldHelp[named] : undefined;
+	});
 	let dropError = $state('');
 
 	const isNamed = (field: NamedField) => named === field;
@@ -85,10 +88,11 @@
 			fact('placeOfService', { label: 'Place of service', icon: 'map-pin', value: `Place ${line.placeOfService}` }),
 			fact('diagnosis', { label: 'Diagnosis', icon: 'clipboard-text', value: line.diagnosisCode }),
 			fact('rendering', {
+				...(line.doulaChange && { tone: 'attention' as const }),
 				label: 'Rendering Doula',
 				avatar: { name: line.renderingName },
 				value: line.renderingNpi ? `${line.renderingName}, NPI ${line.renderingNpi}` : line.renderingName,
-				more: line.sentUnderName && `As sent: ${line.sentUnderName}`
+				more: line.doulaChange ? doulaChangeWords(line.doulaChange, draft?.status === 'draft') : line.sentUnderName && `As sent: ${line.sentUnderName}`
 			}),
 			{
 				label: 'Charge',

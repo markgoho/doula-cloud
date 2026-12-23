@@ -180,6 +180,11 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return v, err
 	}
+	for i := range v.Lines {
+		if change, ok := v.ClaimStatus.doulaChanges[v.Lines[i].VisitID]; ok {
+			v.Lines[i].DoulaChange = &change
+		}
+	}
 	if leaves := v.ClaimStatus.leaving; leaves.isOpen || leaves.isPaid {
 		if v.Status == StatusFrozen {
 			if err := markNextPayers(ctx, tx, practiceID, v); err != nil {
@@ -221,6 +226,7 @@ func loadView(ctx context.Context, tx *sql.Tx, practiceID, claimID string) (View
 			return v, err
 		}
 		v.Correction.PlacesOfService = []string{}
+		v.Correction.WithdrawForDoula = v.FrequencyCode == FrequencyCorrection && withdrawsForDoula(v.Lines)
 		if len(v.Lines) > 0 {
 			payer, _ := payerrates.Must().Payer(v.Lines[0].PayerID)
 			v.Correction.PlacesOfService = payer.PlaceCodes()
