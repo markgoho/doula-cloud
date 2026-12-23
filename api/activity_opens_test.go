@@ -42,7 +42,10 @@ func TestTargetRoutes_MatchTheMounts(t *testing.T) {
 	}
 }
 
-const sealedMemberID = "ZZ99999Z"
+const (
+	sealedMemberID = "ZZ99999Z"
+	sealedReason   = "sentinel reason text"
+)
 
 type walkBook struct {
 	practiceID, engagementID, clientID, requestID, memberID string
@@ -125,7 +128,7 @@ var sealedActions = []activity.EngagementAction{
 
 func (b walkBook) recordSealed(t *testing.T, db *testdb.DB, staffID string, action activity.EngagementAction) {
 	t.Helper()
-	diff := map[string]any{"memberId": sealedMemberID, "after": map[string]any{"kind": "tricare", "memberId": sealedMemberID}}
+	diff := map[string]any{"memberId": sealedMemberID, "reason": sealedReason, "after": map[string]any{"kind": "tricare", "memberId": sealedMemberID}}
 	for key, id := range b.ids {
 		diff[key] = id
 	}
@@ -171,12 +174,11 @@ func TestActivityOpens_SealedEntriesThroughMergesAndErasure(t *testing.T) {
 	defer srv.Close()
 	session := reqtest.Session(authntest.SeedSessionWithSecondFactor(t, db.App, ownerUID, true))
 	clientURL := srv.URL + "/api/practices/" + practiceID + "/clients/"
-	for _, merge := range [][2]string{{absorbedID, middleID}, {middleID, survivorID}} {
-		reqtest.ExpectStatus(t, http.MethodPost, clientURL+merge[0]+"/merge", http.StatusOK, session,
-			reqtest.JSON(client.MergeRequest{GivenName: "Merge Client", OtherClientID: merge[1]}))
-	}
+	contractorID := testdb.SeedContractorAtPractice(t, db, practiceID, "contractor-merges-activity")
+	testdb.SeedGrantedAttachment(t, db, b.engagementID, contractorID)
+	contractorSession := reqtest.Session(authntest.SeedSessionWithSecondFactor(t, db.App, "contractor-merges-activity", true))
 
-	feed := func() string {
+	feed := func(session reqtest.Option) string {
 		resp := reqtest.Get(t, srv.URL+"/api/practices/"+practiceID+"/activity", session)
 		defer func() { _ = resp.Body.Close() }()
 		body, err := io.ReadAll(resp.Body)
@@ -185,12 +187,24 @@ func TestActivityOpens_SealedEntriesThroughMergesAndErasure(t *testing.T) {
 		}
 		return string(body)
 	}
-	before := feed()
-	for _, want := range []string{claimID, "TRICARE"} {
-		if !strings.Contains(before, want) {
-			t.Errorf("after two merges the feed has no %q: %s", want, before)
+	wantClaim := func(when string) {
+		t.Helper()
+		for who, body := range map[string]string{"the Owner": feed(session), "a contractor Doula": feed(contractorSession)} {
+			for _, want := range []string{claimID, "TRICARE"} {
+				if !strings.Contains(body, want) {
+					t.Errorf("%s, %s: the feed has no %q: %s", when, who, want, body)
+				}
+			}
 		}
 	}
+	wantClaim("before the merges")
+	for _, merge := range [][2]string{{absorbedID, middleID}, {middleID, survivorID}} {
+		reqtest.ExpectStatus(t, http.MethodPost, clientURL+merge[0]+"/merge", http.StatusOK, session,
+			reqtest.JSON(client.MergeRequest{GivenName: "Merge Client", OtherClientID: merge[1]}))
+	}
+
+	wantClaim("after two merges")
+	before := feed(contractorSession) + feed(session)
 	refuse := func(body string, leaks ...string) {
 		t.Helper()
 		for _, leak := range leaks {
@@ -199,10 +213,10 @@ func TestActivityOpens_SealedEntriesThroughMergesAndErasure(t *testing.T) {
 			}
 		}
 	}
-	refuse(before, sealedMemberID, `"enc"`)
+	refuse(before, sealedMemberID, sealedReason, `"enc"`)
 
 	reqtest.ExpectStatus(t, http.MethodPost, clientURL+survivorID+"/erasure", http.StatusOK, session)
-	refuse(feed(), sealedMemberID, `"enc"`, claimID, "TRICARE")
+	refuse(feed(session), sealedMemberID, sealedReason, `"enc"`, claimID, "TRICARE")
 }
 
 func seedWalkBook(t *testing.T, db *testdb.DB, practiceID string) walkBook {
