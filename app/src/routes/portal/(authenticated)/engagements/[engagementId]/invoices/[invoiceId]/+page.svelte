@@ -144,6 +144,9 @@
 		{#if invoice}
 			<SummaryList rows={invoiceFacts(invoice)} />
 			{#if invoice.status === 'paid'}
+				{#if receiptPdf.error}
+					<Notice variant="error" message={receiptPdf.error} />
+				{/if}
 				<div>
 					<Button
 						label={PAYMENT_RECEIPT_DOWNLOAD_LABEL}
@@ -153,9 +156,6 @@
 						loading={receiptPdf.isBusy}
 					/>
 				</div>
-				{#if receiptPdf.error}
-					<Notice variant="error" message={receiptPdf.error} />
-				{/if}
 			{/if}
 			{#if invoice.status === 'open'}
 				{#if invoice.billingMode === 'stripe' && invoice.paymentProcessing}

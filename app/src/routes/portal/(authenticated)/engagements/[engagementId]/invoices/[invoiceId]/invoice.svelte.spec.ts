@@ -529,6 +529,17 @@ describe('the payment receipt of a paid Invoice (#3981)', () => {
 		expect(receiptButton().elements()).toHaveLength(0);
 	});
 
+	it('says why above the button, where a narrow screen shows it', async () => {
+		await page.viewport(320, 640);
+		await setupReceipt(() => Promise.reject(new TypeError('Failed to fetch')));
+
+		await receiptButton().click();
+
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		const alertBottom = page.getByRole('alert').element().getBoundingClientRect().bottom;
+		expect(alertBottom).toBeLessThanOrEqual(receiptButton().element().getBoundingClientRect().top);
+	});
+
 	it('fits at 320px', async () => {
 		await page.viewport(320, 640);
 		await setupInvoice(asPaidAndReturned.respond);
