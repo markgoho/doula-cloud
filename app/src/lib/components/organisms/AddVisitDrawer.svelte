@@ -51,6 +51,10 @@
 		An Owner or an Admin, who may name a colleague.
 		*/
 		canName: boolean;
+		/**
+		With several Doulas the Doulas carry the hues, so a Client's circle is neutral.
+		*/
+		hasManyDoulas?: boolean;
 		timeZone: string;
 		now: Date;
 		zoneHint?: string;
@@ -85,6 +89,7 @@
 		practiceId,
 		callerStaffId,
 		canName,
+		hasManyDoulas = false,
 		timeZone,
 		now,
 		zoneHint,
@@ -248,7 +253,7 @@
 </script>
 
 {#snippet careLead(choice: CareChoice)}
-	<Avatar size="md" personId={choice.engagementId} />
+	<Avatar size="md" personId={hasManyDoulas ? undefined : choice.engagementId} />
 {/snippet}
 
 <Drawer bind:open heading="Add a Visit" description={care || request ? undefined : dayInWords} initialFocus="first-field">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doulaWords } from './doulaNames.js';
+import { doulaWords, namedDoulas } from './doulaNames.js';
 
 describe('doulaWords', () => {
 	it('names one Doula whole', () => {
@@ -36,5 +36,14 @@ describe('doulaWords', () => {
 
 	it('leaves the reader out when no id says she is one', () => {
 		expect(doulaWords(['Joss Adeyemi'], [], 'b').full).toBe('Joss Adeyemi');
+	});
+});
+
+describe('namedDoulas', () => {
+	it.each([
+		['puts the reader first as You', ['Priya Raman', 'Lena Vasquez'], ['a', 'b'], 'b', [{ id: 'b', name: 'You' }, { id: 'a', name: 'Priya Raman' }]],
+		['keys a Doula with no id by name', ['Priya Raman'], undefined, undefined, [{ id: 'Priya Raman', name: 'Priya Raman' }]]
+	] as const)('%s', (_case, names, ids, readerId, expected) => {
+		expect(namedDoulas(names, ids, readerId)).toEqual(expected);
 	});
 });

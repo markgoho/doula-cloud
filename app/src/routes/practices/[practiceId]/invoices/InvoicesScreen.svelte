@@ -5,7 +5,8 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { isDoulaNamed, isNarrowed as isNarrowedTo, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
-	import { doulaWords } from '#lib/doulaNames.js';
+	import { namedDoulas } from '#lib/doulaNames.js';
+	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
 	import { NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import { downloadedWords as downloadedWordsOf, requestInvoicesExport } from '#lib/invoiceExport.js';
@@ -127,8 +128,7 @@
 	const isDoulaShown = $derived(
 		session !== undefined && isDoulaNamed(session, isRosterLanded ? doulas : undefined, entries.map(({ invoice }) => invoice))
 	);
-	const doulasOf = (invoice: PracticeInvoice) =>
-		isDoulaShown ? doulaWords(invoice.doulaNames ?? [], invoice.doulaIds, session?.staffId).full || NO_DOULA_YET_LABEL : undefined;
+	const doulasOf = (invoice: PracticeInvoice) => namedDoulas(invoice.doulaNames ?? [], invoice.doulaIds, session?.staffId);
 
 	$effect(() => {
 		rememberRecordNames(entries.map(({ invoice }) => ({ engagementId: invoice.engagementId, name: invoice.clientName })));
@@ -185,7 +185,16 @@
 			<span class="text">
 				<span class="who">
 					<span class="name">{invoice.clientName}</span>
-					<span class="line">{invoiceRowLine(invoice, group, timeZone, doulasOf(invoice))}</span>
+					<span class="line">
+					<span>{invoiceRowLine(invoice, group, timeZone)}{isDoulaShown ? ' ·' : ''}</span>
+					{#if isDoulaShown}
+						{#each doulasOf(invoice) as doula, index (doula.id)}
+							<StaffName staffId={doula.id} name={doula.name} />{#if index < doulasOf(invoice).length - 1}<span class="visually-hidden">,</span>{/if}
+						{:else}
+							<span>{NO_DOULA_YET_LABEL}</span>
+						{/each}
+					{/if}
+				</span>
 				</span>
 				<span class="amount" class:late={group === 'overdue'}>{formatAmount(invoice.amountCents)}</span>
 			</span>
@@ -396,6 +405,10 @@
 		}
 
 		.line {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0 var(--space-2);
 			overflow-wrap: anywhere;
 			color: var(--color-on-surface-muted);
 		}

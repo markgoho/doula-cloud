@@ -352,17 +352,17 @@ describe('the void request queue', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'To decide' })).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: /Jamie Doula asked 11 days ago/ })).toHaveAttribute(
+		await expect.element(testPage.getByRole('link', { name: /Asked by Jamie Doula ?, Doula 11 days ago/ })).toHaveAttribute(
 			'href',
 			'/practices/practice-1/contracts?request=request-1'
 		);
-		await expect.element(testPage.getByRole('link', { name: /Joss Adeyemi asked today/ })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /Asked by Joss Adeyemi today/ })).toBeVisible();
 	});
 
 	it('opens the first request in the panel, with why it was asked and the two answers', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('link', { name: /Jamie Doula asked 11 days ago/ })).toHaveAttribute('aria-current', 'true');
+		await expect.element(testPage.getByRole('link', { name: /Asked by Jamie Doula ?, Doula 11 days ago/ })).toHaveAttribute('aria-current', 'true');
 		await expect.element(testPage.getByText(defined(queue.items[0]).reason)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Void this Contract' })).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Decline' })).toBeVisible();
@@ -371,7 +371,7 @@ describe('the void request queue', () => {
 	it('opens the request the address names', async () => {
 		await setup({ query: '?request=request-2' });
 
-		await expect.element(testPage.getByRole('link', { name: /Joss Adeyemi asked today/ })).toHaveAttribute('aria-current', 'true');
+		await expect.element(testPage.getByRole('link', { name: /Asked by Joss Adeyemi today/ })).toHaveAttribute('aria-current', 'true');
 		await expect.element(testPage.getByText('Jamie changed from birth to postpartum-only care.')).toBeVisible();
 	});
 

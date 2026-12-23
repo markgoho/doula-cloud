@@ -11,7 +11,7 @@
 		loadContractGroups,
 		loadPracticeContracts,
 		loadPracticeVoidRequests,
-		voidRequestAsked,
+		daysAgoWords,
 		type AwaitingVoidRequest,
 		type ContractGroup,
 		type ContractGroupPages,
@@ -32,6 +32,7 @@
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { hasDoulaChoice, hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import AskedBy from '#lib/components/molecules/AskedBy.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -233,7 +234,7 @@
 	{/if}
 {/snippet}
 
-{#snippet entry(href: string, isCurrent: boolean, clientName: string, clientId: string, line: string, amountCents?: number)}
+{#snippet entry(href: string, isCurrent: boolean, clientName: string, clientId: string, line: string, amountCents?: number, request?: AwaitingVoidRequest)}
 	<li>
 		<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a list entry is a whole-row link with its own two-line shape, which Link does not draw -->
 		<a {href} class="row" aria-current={isCurrent ? 'true' : undefined} data-sveltekit-noscroll data-sveltekit-keepfocus>
@@ -241,7 +242,15 @@
 			<span class="text">
 				<span class="who">
 					<span class="name">{clientName}</span>
-					<span class="line">{line}</span>
+					<span class="line">
+						{#if request}
+							<AskedBy staffId={request.requestedById} name={request.requestedByName} roles={request.requestedByRoles}>
+								{#snippet when()}{daysAgoWords(request.daysAgo)}{/snippet}
+							</AskedBy>
+						{:else}
+							{line}
+						{/if}
+					</span>
 				</span>
 				{#if amountCents !== undefined}
 					<span class="amount">{formatAmount(amountCents)}</span>
@@ -268,7 +277,9 @@
 		shown?.kind === 'request' && shown.request?.requestId === request.requestId,
 		request.clientName,
 		request.clientId,
-		`${request.requestedByName} ${voidRequestAsked(request.daysAgo)}`
+		'',
+		undefined,
+		request
 	)}
 {/snippet}
 

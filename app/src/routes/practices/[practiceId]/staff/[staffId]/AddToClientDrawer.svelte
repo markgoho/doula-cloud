@@ -11,6 +11,8 @@
 	import { attachDoula } from '#lib/engagementDetail.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
+	import { page } from '#lib/appState.svelte.js';
+	import { hasDoulaChoice } from '#lib/roles.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
@@ -41,6 +43,8 @@
 	}
 
 	let { open = $bindable(), practiceId, staffId, who, onAdded }: Properties = $props();
+
+	const isOneDoula = $derived(!hasDoulaChoice({ ...page.data.session }));
 
 	const SEARCH_ID = 'add-to-client-search';
 	const SEARCH_SETTLE_MS = 250;
@@ -137,7 +141,7 @@
 							<li>
 								<ListRow name={choice.clientName} status={choice.line} onClick={() => (chosen = choice)}>
 									{#snippet lead()}
-										<Avatar size="md" personId={choice.engagementId} />
+										<Avatar size="md" personId={isOneDoula ? choice.engagementId : undefined} />
 									{/snippet}
 								</ListRow>
 							</li>

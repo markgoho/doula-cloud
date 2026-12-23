@@ -11,6 +11,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import AskedBy from '#lib/components/molecules/AskedBy.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -292,11 +293,13 @@
 					<Heading
 						level={3}
 						id="void-request-{openRequest.id}-heading"
-						text="{openRequest.requestedByName} asked to void this Contract"
+						text="Void requested"
 					/>
 				</div>
-				<p class="quiet">
-					<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>
+				<p>
+					<AskedBy staffId={openRequest.requestedBy} name={openRequest.requestedByName}>
+						{#snippet when()}<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>{/snippet}
+					</AskedBy>
 				</p>
 				<p>{openRequest.reason}</p>
 				{#if isRequestVoidShown}
@@ -358,11 +361,12 @@
 				{/if}
 			</section>
 		{:else}
-			<p role="status">
-				Void requested. {openRequest.requestedBy === viewerId ? 'You asked' : `${openRequest.requestedByName} asked`} on
-				<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>. An Owner or an Admin will
-				decide.
-			</p>
+			<div role="status">
+				<p>Void requested. An Owner or an Admin will decide.</p>
+				<AskedBy staffId={openRequest.requestedBy} name={openRequest.requestedBy === viewerId ? 'You' : openRequest.requestedByName}>
+					{#snippet when()}<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>{/snippet}
+				</AskedBy>
+			</div>
 		{/if}
 	{/if}
 
