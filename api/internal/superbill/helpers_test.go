@@ -107,7 +107,7 @@ func (e *env) payment(invoiceID, kind string, cents int64, target *string) strin
 	e.T.Helper()
 	return testdb.Scalar[string](e.T, e.DB.Admin,
 		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, method, reason)
-		 VALUES ($1, $2, now(), $3::payment_kind, $4,
+		 VALUES ($1, $2, $5, $3::payment_kind, $4,
 		         CASE WHEN $3 = 'manual' THEN 'cash'::payment_method END, CASE WHEN $3 = 'reversal' THEN 'entered in error' END)
-		 RETURNING id`, invoiceID, cents, kind, target)
+		 RETURNING id`, invoiceID, cents, kind, target, today)
 }

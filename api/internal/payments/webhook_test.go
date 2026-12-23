@@ -51,7 +51,7 @@ const (
 )
 
 func newConnectWebhookServer(db *testdb.DB) *httptest.Server {
-	return newConnectWebhookServerWith(db, payments.NewStripeAPIClient("sk_test_unused", "https://app.test"))
+	return newConnectWebhookServerWith(db, plainClient())
 }
 
 // newConnectWebhookServerWith is newConnectWebhookServer with the Client
@@ -73,9 +73,10 @@ func newConnectWebhookServerWithEnqueuer(db *testdb.DB, client payments.Client, 
 }
 
 // plainClient is the Stripe port the Connect webhook tests deliver through:
-// real signature verification, no network.
+// real signature verification, no network. Every PaymentIntent it looks up was
+// paid by card.
 func plainClient() payments.Client {
-	return payments.NewStripeAPIClient("sk_test_unused", "https://app.test")
+	return newProcessingClient(payments.PaymentIntent{PaymentMethodType: methodCard}, nil)
 }
 
 // connectHook mounts the Connect webhook on a server of its own, answering
@@ -710,7 +711,10 @@ func clientOfEngagement(t *testing.T, db *testdb.DB, engagementID string) string
 
 // methodUSBankAccount is Stripe's payment method type for a US bank
 // (ACH) debit.
-const methodUSBankAccount = "us_bank_account"
+const (
+	methodCard          = "card"
+	methodUSBankAccount = "us_bank_account"
+)
 
 const (
 	statusSucceeded = "succeeded"
@@ -806,7 +810,7 @@ func TestPostConnectWebhookHandler_AcknowledgesWhatItCannotApply(t *testing.T) {
 			return paymentSucceededPayload(t, "evt_unknown_pi", id, "pi_does_not_exist")
 		}},
 		{"a failed PaymentIntent no Invoice stores", func(t *testing.T, id string) []byte {
-			return paymentFailedPayload(t, "evt_unknown_pi_failed", id, "pi_does_not_exist_failed", "card")
+			return paymentFailedPayload(t, "evt_unknown_pi_failed", id, "pi_does_not_exist_failed", methodCard)
 		}},
 		{"a canceled PaymentIntent no Invoice stores", func(t *testing.T, id string) []byte {
 			return paymentCanceledPayload(t, "evt_unknown_pi_canceled", id, "pi_does_not_exist_canceled")
@@ -866,6 +870,40 @@ func TestPostConnectWebhookHandler_PaymentSucceededRecordsACardPayment(t *testin
 	outbox := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM payment_received_outbox pro JOIN payments p ON p.id = pro.payment_id WHERE p.invoice_id = $1`, invoiceID)
 	if outbox != 1 {
 		t.Fatalf("payment_received_outbox rows = %d, want 1", outbox)
+	}
+}
+
+// TestPostConnectWebhookHandler_PaymentSucceededStoresOnlyAMethodItKnows is
+// #3980: a Superbill prints the method from this value, so one Stripe does not
+// name, or names as something the pay page never offers, is stored as nothing,
+// and the money is recorded whatever the lookup answers.
+func TestPostConnectWebhookHandler_PaymentSucceededStoresOnlyAMethodItKnows(t *testing.T) {
+	for name, tc := range map[string]struct {
+		used string
+		err  error
+		want string
+	}{
+		methodCard:       {used: methodCard, want: methodCard},
+		"bank":           {used: methodUSBankAccount, want: methodUSBankAccount},
+		"missing":        {},
+		"unknown":        {used: "link"},
+		"stripe is down": {used: methodCard, err: errRetrieveFailed},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t, connectAccountOnly())
+			_, invoiceID := e.seedStripeInvoice("pi_method", invoiceStatusOpen, 5000)
+			srv := e.connectHook(newProcessingClient(payments.PaymentIntent{PaymentMethodType: tc.used}, tc.err))
+
+			deliverConnect(t, srv, paymentSucceededPayload(t, "evt_method", e.AccountID, "pi_method"))
+
+			if rows := paymentsForInvoice(t, e.DB, invoiceID); len(rows) != 1 || rows[0].amountCents != 5000 {
+				t.Fatalf("payments = %+v, want the 5000 recorded once", rows)
+			}
+			got := testdb.Scalar[sql.NullString](t, e.DB.Admin, `SELECT stripe_method::text FROM payments WHERE invoice_id = $1`, invoiceID)
+			if got.String != tc.want || got.Valid != (tc.want != "") {
+				t.Fatalf("stripe_method = %+v, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -1006,7 +1044,7 @@ func TestPostConnectWebhookHandler_PaymentSucceededUnrecognizedAccountDropped(t 
 // Engagement's ledger -- with no method when the event names none.
 func TestPostConnectWebhookHandler_PaymentFailedLeavesInvoicePayable(t *testing.T) {
 	cases := []struct{ name, method string }{
-		{"a declined card", "card"},
+		{"a declined card", methodCard},
 		{"a failed bank debit", methodUSBankAccount},
 		{"no method named", ""},
 	}
@@ -1049,7 +1087,7 @@ func TestPostConnectWebhookHandler_PaymentFailedReplayIsNoOp(t *testing.T) {
 	e := newEnv(t, connectAccountOnly())
 	engagementID, _ := e.seedStripeInvoice("pi_failed_replay", invoiceStatusOpen, 5000)
 	srv := e.connectHook(plainClient())
-	payload := paymentFailedPayload(t, "evt_pi_failed_replay", e.AccountID, "pi_failed_replay", "card")
+	payload := paymentFailedPayload(t, "evt_pi_failed_replay", e.AccountID, "pi_failed_replay", methodCard)
 
 	deliverConnect(t, srv, payload)
 	deliverConnect(t, srv, payload)

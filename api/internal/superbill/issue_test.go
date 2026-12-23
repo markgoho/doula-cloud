@@ -136,7 +136,9 @@ func TestIssue_ThePDFCarriesWhatAPayerReads(t *testing.T) {
 		"Provider: " + e.Staff.Name + " | NPI: " + npi + " | Taxonomy: 374J00000X",
 		"Certification: " + certified,
 		"Total charges: $50.00",
-		"Amount paid: $100.00",
+		"Payments",
+		"Mar 20, 2027 | Cash | $100.00",
+		"Total paid for the whole course of care: $100.00",
 		"This Superbill itemizes care that has been paid for. The payer decides whether to reimburse the patient.",
 	}
 	if got := strings.Split(pdftext.Text(pdf.Body), "\n"); strings.Join(got, "|") != strings.Join(want, "|") {

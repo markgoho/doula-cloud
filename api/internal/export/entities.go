@@ -39,6 +39,8 @@ const (
 	colState              = "state"
 	colReceivedAt         = "received_at"
 	colPaidOn             = "paid_on"
+	colMethod             = "method"
+	colPosition           = "position"
 	colClaimID            = "claim_id"
 	colVersionID          = "version_id"
 	colFileID             = "file_id"
@@ -222,7 +224,7 @@ func entities() []entity {
 		{
 			file:        "doula_fee_payment.csv",
 			description: "Every record that this Practice paid a contractor Doula her accepted fee, and every reversal of one.",
-			header:      []string{"id", "attachment_id", colKind, colAmountCents, "method", colNote, colPaidOn, "target_id", colReason, "recorded_by_staff_id", "recorded_at"},
+			header:      []string{"id", "attachment_id", colKind, colAmountCents, colMethod, colNote, colPaidOn, "target_id", colReason, "recorded_by_staff_id", "recorded_at"},
 			query: `SELECT f.id::text, f.attachment_id::text, f.kind, f.amount_cents::text, f.method::text, f.note,
 			               f.paid_on::text, f.target_id::text, f.reason, f.recorded_by::text, f.recorded_at::text
 			          FROM attachment_fee_payments f
@@ -302,8 +304,8 @@ func entities() []entity {
 			// sweep, client.redactPaymentReversalReasons.
 			file:        "payment.csv",
 			description: "Every Payment recorded against one of this Practice's Invoices.",
-			header:      []string{"id", "invoice_id", "stripe_payment_reference", colKind, "method", colNote, "target_payment_id", colReason, colAmountCents, "paid_at", colCreatedAt},
-			query: `SELECT p.id::text, p.invoice_id::text, p.stripe_payment_reference, p.kind::text, p.method::text, p.note,
+			header:      []string{"id", "invoice_id", "stripe_payment_reference", colKind, colMethod, "stripe_method", colNote, "target_payment_id", colReason, colAmountCents, "paid_at", colCreatedAt},
+			query: `SELECT p.id::text, p.invoice_id::text, p.stripe_payment_reference, p.kind::text, p.method::text, p.stripe_method::text, p.note,
 			               p.target_payment_id::text, p.reason,
 			               p.amount_cents::text, p.paid_at::text, p.created_at::text
 			          FROM payments p
@@ -337,13 +339,21 @@ func entities() []entity {
 			file:        "superbill_line.csv",
 			description: "Every line of every Superbill, with the doula's name, NPI and certification as they were when it was issued.",
 			header: []string{
-				"id", "superbill_id", "position", colVisitID, "live", "service_date", "service_type", colProcedureCode, "modifier", "minutes", "units",
+				"id", "superbill_id", colPosition, colVisitID, "live", "service_date", "service_type", colProcedureCode, "modifier", "minutes", "units",
 				"place_of_service", "diagnosis_code", "charge_cents", colStaffID, "staff_name", "staff_npi", "staff_certification",
 			},
 			query: `SELECT id::text, superbill_id::text, position::text, visit_id::text, live::text, service_date::text, service_type::text,
 			               procedure_code, modifier, minutes::text, units::text, place_of_service, diagnosis_code, charge_cents::text,
 			               staff_id::text, staff_name, staff_npi, staff_certification
 			          FROM superbill_lines WHERE practice_id = $1
+			         ORDER BY superbill_id, position`,
+		},
+		{
+			file:        "superbill_payment.csv",
+			description: "Every Payment and Refund printed on a Superbill, as it stood when the Superbill was issued. A Refund has no method and a negative amount.",
+			header:      []string{"id", "superbill_id", colPosition, "payment_id", colKind, colPaidOn, colMethod, colAmountCents},
+			query: `SELECT id::text, superbill_id::text, position::text, payment_id::text, kind::text, paid_on::text, method::text, amount_cents::text
+			          FROM superbill_payments WHERE practice_id = $1
 			         ORDER BY superbill_id, position`,
 		},
 		{
@@ -377,7 +387,7 @@ func entities() []entity {
 		{
 			file:        "claim_line.csv",
 			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged.",
-			header:      []string{"id", colVersionID, colClaimID, "version", "position", colVisitID, "service_date", colPayerID, "program_id", "payer_period_id", "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at"},
+			header:      []string{"id", colVersionID, colClaimID, "version", colPosition, colVisitID, "service_date", colPayerID, "program_id", "payer_period_id", "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at"},
 			query: `SELECT l.id::text, l.version_id::text, v.claim_id::text, v.version::text, l.position::text, l.visit_id::text, l.service_date::text,
 			               l.payer_id, l.program_id, l.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
 			               l.place_of_service, l.diagnosis_code, l.rendering_staff_id::text, l.rendering_name, l.rendering_npi, l.minutes::text, l.region, l.region_place,

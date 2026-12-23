@@ -3,6 +3,8 @@ package payments
 import (
 	"database/sql"
 	"time"
+
+	"doula-cloud/api/internal/paymentstanding"
 )
 
 // An Invoice carries two instants a person reads as calendar days: when
@@ -41,10 +43,7 @@ func invoicePaidOn(paidAt sql.NullTime, recordedByHand bool, loc *time.Location)
 	if !paidAt.Valid {
 		return nil
 	}
-	day := practiceDay(paidAt.Time, loc)
-	if recordedByHand {
-		day = paidAt.Time.UTC().Format(paidOnLayout)
-	}
+	day := paymentstanding.PaidOn(paidAt.Time, recordedByHand, loc)
 	return &day
 }
 

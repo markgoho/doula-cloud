@@ -118,6 +118,8 @@ var seedStatements = []string{
 	 VALUES ({practice}, {id14}, 1, '2026-01-02', 'prenatal', 'zz:superbill_lines.procedure_code', 'zz:superbill_lines.modifier', 1,
 	     'zz:superbill_lines.place_of_service', 'zz:superbill_lines.diagnosis_code', 100, 'zz:superbill_lines.staff_name',
 	     'zz:superbill_lines.staff_npi', 'zz:superbill_lines.staff_certification')`,
+	`INSERT INTO superbill_payments (practice_id, superbill_id, position, payment_id, kind, paid_on, method, amount_cents)
+	 VALUES ({practice}, {id14}, 1, {id6}, 'payment', '2026-01-02', 'check', 100)`,
 	`INSERT INTO superbill_notice_outbox (practice_id, superbill_id, kind, next_attempt_at, created_at, last_error, sent_to_address)
 	 VALUES ({practice}, {id14}, 'issued', {time}, {time}, 'zz:superbill_notice_outbox.last_error', 'zz:superbill_notice_outbox.sent_to_address')`,
 	`INSERT INTO visit_billing_claims (practice_id, visit_id, kind, record_id, line_id) VALUES ({practice}, {id12}, 'claim', {id15}, {id17})`,

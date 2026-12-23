@@ -79,7 +79,7 @@ const refundWebhookFile = "payments/refund_webhook.go"
 var readers = []string{
 	"payments/invoice.go", "payments/client.go", "payments/practice_invoices.go",
 	"payments/payment_acts.go",
-	"feepayment/feepayment.go", "offer/list.go",
+	"feepayment/feepayment.go", "offer/list.go", "superbill/payments.go",
 }
 
 // writers names, for each table, the files that may insert into it: the

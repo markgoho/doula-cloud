@@ -11,6 +11,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/stripe/stripe-go/v86"
 
@@ -365,6 +366,36 @@ func beginPaymentIntentEvent(w http.ResponseWriter, r *http.Request, db *sql.DB,
 	return beginInvoiceEvent(w, r, db, event, func(o paymentIntentEventObject) string { return o.ID })
 }
 
+// stripeMethodTimeout bounds how long the method lookup may hold up
+// recording the money.
+const stripeMethodTimeout = 10 * time.Second
+
+// stripeMethodUsed is the type of payment method a PaymentIntent was paid
+// with, "card" or "us_bank_account" (ADR-0076), for a Superbill to print
+// (#3980). The event cannot say: its payment_method is only an id, and its
+// payment_method_types is what was offered. A lookup that fails, or names
+// neither type, answers nil: the money is recorded all the same, and nothing
+// is guessed.
+func stripeMethodUsed(ctx context.Context, client Client, event WebhookEvent) *string {
+	var pi paymentIntentEventObject
+	if err := json.Unmarshal(event.Data, &pi); err != nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, stripeMethodTimeout)
+	defer cancel()
+	intent, err := client.RetrievePaymentIntent(ctx, event.Account, pi.ID)
+	if err != nil {
+		log.Printf("payments: connect webhook: %s %s: payment method not read, recording the payment without it: %v", event.Type, pi.ID, err)
+		return nil
+	}
+	switch intent.PaymentMethodType {
+	case string(stripe.PaymentMethodTypeCard), string(stripe.PaymentMethodTypeUSBankAccount):
+		return &intent.PaymentMethodType
+	}
+	log.Printf("payments: connect webhook: %s %s: payment method type %q is not one the pay page offers, recording the payment without it", event.Type, pi.ID, intent.PaymentMethodType)
+	return nil
+}
+
 // handlePaymentIntentSucceeded records a card Payment (#3424): exactly one
 // payments row naming the PaymentIntent as its reference, the amount Stripe
 // received, and the instant it was recorded, and an open Invoice moves to
@@ -377,7 +408,8 @@ func beginPaymentIntentEvent(w http.ResponseWriter, r *http.Request, db *sql.DB,
 // another already stands on the Invoice (00175 allows one), the Invoice's
 // status is left as it is, and the Activity entry carries refundDue so a
 // Staff member sees there is money to return.
-func handlePaymentIntentSucceeded(w http.ResponseWriter, r *http.Request, db *sql.DB, _ Client, event WebhookEvent, enq tasknudge.Enqueuer) {
+func handlePaymentIntentSucceeded(w http.ResponseWriter, r *http.Request, db *sql.DB, client Client, event WebhookEvent, enq tasknudge.Enqueuer) {
+	method := stripeMethodUsed(r.Context(), client, event)
 	pi, ev, ok := beginPaymentIntentEvent(w, r, db, event)
 	if !ok {
 		return
@@ -415,8 +447,8 @@ func handlePaymentIntentSucceeded(w http.ResponseWriter, r *http.Request, db *sq
 	var paymentID string
 	if open || !otherStands {
 		if err := tx.QueryRowContext(r.Context(),
-			`INSERT INTO payments (invoice_id, stripe_payment_reference, amount_cents, paid_at, kind) VALUES ($1, $2, $3, $4, 'stripe') RETURNING id`,
-			invoiceID, pi.ID, pi.AmountReceived, paidAt,
+			`INSERT INTO payments (invoice_id, stripe_payment_reference, amount_cents, paid_at, kind, stripe_method) VALUES ($1, $2, $3, $4, 'stripe', $5::stripe_payment_method) RETURNING id`,
+			invoiceID, pi.ID, pi.AmountReceived, paidAt, method,
 		).Scan(&paymentID); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
