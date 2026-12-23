@@ -3,9 +3,11 @@ package contracts_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -74,9 +76,26 @@ func fetchSignedRow(t *testing.T, db *testdb.DB, engagementID string) signedRow 
 	return row
 }
 
-// signing is the body of a Sign request.
-func signing(fullLegalName string, attestation bool) reqtest.Option {
-	return reqtest.JSON(contracts.SignContractRequest{FullLegalName: fullLegalName, Attestation: attestation})
+const signerName = "Jordan Client"
+
+// seedAndSign seeds a Sent Contract and signs it as the Client.
+func (e *env) seedAndSign() contracts.ContractResponse {
+	e.T.Helper()
+	e.seedContract(statusSent)
+	return reqtest.Expect[contracts.ContractResponse](e.T, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient, e.signing(signerName, true))
+}
+
+// signing is the body of a Sign request by a Client whose page shows the
+// Engagement's Contract as it is now.
+func (e *env) signing(fullLegalName string, attestation bool) reqtest.Option {
+	e.T.Helper()
+	req := contracts.SignContractRequest{FullLegalName: fullLegalName, Attestation: attestation, ContractID: "none", Version: 1}
+	if err := e.DB.Admin.QueryRowContext(e.T.Context(),
+		`SELECT id, version FROM contracts WHERE engagement_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`, e.Engagement.ID,
+	).Scan(&req.ContractID, &req.Version); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		e.T.Fatalf("read the Contract to sign: %v", err)
+	}
+	return reqtest.JSON(req)
 }
 
 // signRow reads back what Sign persisted on the Engagement's Contract.
@@ -91,10 +110,9 @@ func (e *env) signRow() signedRow {
 // keeping the Contract's prose/mergeFields/values intact.
 func TestClientPostSignContractHandler_Success(t *testing.T) {
 	e := newEnv(t, withPortalLogin())
-	e.seedContract(statusSent)
 
 	before := time.Now().Add(-time.Minute)
-	out := reqtest.Expect[contracts.ContractResponse](t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient, signing("Jordan Client", true))
+	out := e.seedAndSign()
 
 	if out.Status != statusSigned {
 		t.Fatalf("status = %q, want signed", out.Status)
@@ -107,8 +125,8 @@ func TestClientPostSignContractHandler_Success(t *testing.T) {
 	if row.status != statusSigned {
 		t.Fatalf("persisted status = %q, want signed", row.status)
 	}
-	if !row.signerFullName.Valid || row.signerFullName.String != "Jordan Client" {
-		t.Fatalf("persisted signer_full_name = %+v, want %q", row.signerFullName, "Jordan Client")
+	if !row.signerFullName.Valid || row.signerFullName.String != signerName {
+		t.Fatalf("persisted signer_full_name = %+v, want %q", row.signerFullName, signerName)
 	}
 	if !row.signerAttestation {
 		t.Fatalf("persisted signer_attestation = false, want true")
@@ -132,7 +150,7 @@ func TestClientPostSignContractHandler_ClientSuppliedSignedAtAndIPIgnored(t *tes
 	e := newEnv(t, withPortalLogin())
 	e.seedContract(statusSent)
 
-	spoofed := `{"fullLegalName":"Jordan Client","attestation":true,"signedAt":"1999-01-01T00:00:00Z","signerIp":"10.0.0.1","ip":"10.0.0.1"}`
+	spoofed := `{"fullLegalName":"Jordan Client","attestation":true,"contractId":"` + e.signRow().id + `","version":1,"signedAt":"1999-01-01T00:00:00Z","signerIp":"10.0.0.1","ip":"10.0.0.1"}`
 	before := time.Now().Add(-time.Minute)
 	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient,
 		reqtest.RawJSON([]byte(spoofed)), reqtest.Header("X-Forwarded-For", "10.0.0.2, 203.0.113.7, 74.125.210.71"))
@@ -152,9 +170,7 @@ func TestClientPostSignContractHandler_ClientSuppliedSignedAtAndIPIgnored(t *tes
 // the process.
 func TestClientPostSignContractHandler_NoXFFFallsBackToRemoteAddr(t *testing.T) {
 	e := newEnv(t, withPortalLogin())
-	e.seedContract(statusSent)
-
-	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient, signing("Jordan Client", true))
+	e.seedAndSign()
 
 	row := e.signRow()
 	if !row.signerIP.Valid || row.signerIP.String != "127.0.0.1" {
@@ -171,7 +187,7 @@ func TestClientPostSignContractHandler_OtherClientsEngagementRejected(t *testing
 	other := e.AnotherEngagement()
 	seedContract(t, e.DB, other.ID, statusSent, mergeFieldProse)
 
-	reqtest.ExpectStatus(t, http.MethodPost, e.portalURLOf(other.ID, "/sign"), http.StatusForbidden, e.AsClient, signing("Jordan Client", true))
+	reqtest.ExpectStatus(t, http.MethodPost, e.portalURLOf(other.ID, "/sign"), http.StatusForbidden, e.AsClient, e.signing(signerName, true))
 
 	if row := fetchSignedRow(t, e.DB, other.ID); row.status != statusSent {
 		t.Fatalf("other client's contract status = %q, want unchanged sent", row.status)
@@ -195,7 +211,7 @@ func TestClientPostSignContractHandler_NonSentRejected(t *testing.T) {
 			e := newEnv(t, withPortalLogin())
 			e.seedContract(testCase.status)
 
-			reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), testCase.want, e.AsClient, signing("Jordan Client", true))
+			reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), testCase.want, e.AsClient, e.signing(signerName, true))
 		})
 	}
 }
@@ -205,29 +221,36 @@ func TestClientPostSignContractHandler_NonSentRejected(t *testing.T) {
 func TestClientPostSignContractHandler_NoContractYet404(t *testing.T) {
 	e := newEnv(t, withPortalLogin())
 
-	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusNotFound, e.AsClient, signing("Jordan Client", true))
+	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusNotFound, e.AsClient, e.signing(signerName, true))
 }
 
 // TestClientPostSignContractHandler_RefusesAnUnsignableRequest proves what
 // a Sign request is refused for with 400, none of which leaves the
 // Contract transitioned: a body that is not JSON, a blank or
-// whitespace-only typed name, and an unchecked attestation.
+// whitespace-only typed name, an unchecked attestation, and a request that
+// does not say which Contract, or which version of it, was on the screen.
 func TestClientPostSignContractHandler_RefusesAnUnsignableRequest(t *testing.T) {
 	cases := []struct {
 		name string
-		body reqtest.Option
+		body func(e *env) reqtest.Option
 	}{
-		{"malformed JSON", reqtest.RawJSON([]byte("not json"))},
-		{"blank name", signing("", true)},
-		{"whitespace-only name", signing("   ", true)},
-		{"unchecked attestation", signing("Jordan Client", false)},
+		{"malformed JSON", func(*env) reqtest.Option { return reqtest.RawJSON([]byte("not json")) }},
+		{"blank name", func(e *env) reqtest.Option { return e.signing("", true) }},
+		{"whitespace-only name", func(e *env) reqtest.Option { return e.signing("   ", true) }},
+		{"unchecked attestation", func(e *env) reqtest.Option { return e.signing(signerName, false) }},
+		{"no version", func(e *env) reqtest.Option {
+			return reqtest.JSON(contracts.SignContractRequest{FullLegalName: signerName, Attestation: true, ContractID: e.signRow().id})
+		}},
+		{"no Contract", func(*env) reqtest.Option {
+			return reqtest.JSON(contracts.SignContractRequest{FullLegalName: signerName, Attestation: true, Version: 1})
+		}},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			e := newEnv(t, withPortalLogin())
 			e.seedContract(statusSent)
 
-			reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusBadRequest, e.AsClient, testCase.body)
+			reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusBadRequest, e.AsClient, testCase.body(e))
 
 			if row := e.signRow(); row.status != statusSent {
 				t.Fatalf("contract status = %q, want unchanged sent", row.status)
@@ -238,26 +261,23 @@ func TestClientPostSignContractHandler_RefusesAnUnsignableRequest(t *testing.T) 
 
 // TestClientPostSignContractHandler_RendersAndStoresSignedPDF proves the
 // sent -> signed transition renders a PDF-shaped payload and stores it in
-// the injected ObjectStore under the Contract's own
-// SignedPDFObjectPath key (#299: Engagement id plus Contract id), and
-// persists that same key on the contracts row -- the #71 AC, checked by
-// content-shape (the "%PDF" magic bytes) rather than byte-for-byte
-// content.
+// the injected ObjectStore under the Contract's own prefix (#299:
+// Engagement id plus Contract id), at the key the contracts row names --
+// the #71 AC, checked by content-shape (the "%PDF" magic bytes) rather than
+// byte-for-byte content.
 func TestClientPostSignContractHandler_RendersAndStoresSignedPDF(t *testing.T) {
 	e := newEnv(t, withPortalLogin())
-	e.seedContract(statusSent)
-
-	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient, signing("Jordan Client", true))
+	e.seedAndSign()
 
 	row := e.signRow()
-	wantKey := contracts.SignedPDFObjectPath(e.Engagement.ID, row.id)
-	if !row.signedPDFObjectPath.Valid || row.signedPDFObjectPath.String != wantKey {
-		t.Fatalf("persisted signed_pdf_object_path = %+v, want %q", row.signedPDFObjectPath, wantKey)
+	key := row.signedPDFObjectPath.String
+	if want := "contracts/" + e.Engagement.ID + "/" + row.id + "/"; !strings.HasPrefix(key, want) {
+		t.Fatalf("persisted signed_pdf_object_path = %q, want it under %q", key, want)
 	}
 
-	obj, err := e.store.Get(t.Context(), wantKey)
+	obj, err := e.store.Get(t.Context(), key)
 	if err != nil {
-		t.Fatalf("get stored pdf at %q: %v", wantKey, err)
+		t.Fatalf("get stored pdf at %q: %v", key, err)
 	}
 	defer func() { _ = obj.Close() }()
 	pdfBytes, err := io.ReadAll(obj)
@@ -278,7 +298,7 @@ func TestClientPostSignContractHandler_PDFStoreFailureRejected(t *testing.T) {
 	e := newEnv(t, withPortalLogin(), withStore(failingStore{}))
 	e.seedContract(statusSent)
 
-	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusInternalServerError, e.AsClient, signing("Jordan Client", true))
+	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusInternalServerError, e.AsClient, e.signing(signerName, true))
 
 	if row := e.signRow(); row.status != statusSent {
 		t.Fatalf("contract status = %q, want unchanged sent after a store failure", row.status)

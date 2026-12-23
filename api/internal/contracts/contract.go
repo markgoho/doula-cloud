@@ -98,11 +98,13 @@ type ContractResponse struct {
 	// RemindWithheld says why Remind is not offered (#2981), one of the
 	// withheld reasons, when a Sent Contract cannot be reminded.
 	RemindWithheld RemindWithheld `json:"remindWithheld,omitempty"`
-	// ID and Earlier are a Staff read's: the current Contract's id, which
-	// the Contracts list's row anchors to, and the voided Contracts it
+	// ID is the current Contract's id, which the Contracts list's row
+	// anchors to. Earlier is a Staff read's: the voided Contracts it
 	// replaced (#2958), newest first.
 	ID      string            `json:"id,omitempty"`
 	Earlier []EarlierContract `json:"earlier,omitempty"`
+	// Version is a Client read's: with ID, what a signature must name (#4240).
+	Version int64 `json:"version,omitzero"`
 }
 
 // PutContractRequest is the body of a PUT Contract request: a full
@@ -519,26 +521,33 @@ func fetchContract(ctx context.Context, tx *sql.Tx, engagementID string) (contra
 }
 
 const (
-	contractByIDQuery    = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at FROM contracts WHERE id = $1`
-	currentContractQuery = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at FROM contracts
+	contractByIDQuery    = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at, version FROM contracts WHERE id = $1`
+	currentContractQuery = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at, version FROM contracts
 		 WHERE engagement_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`
 
-	// Lock order: the Practice, the Client, then the Contract, as Erasure
-	// takes them. A Staff act's Activity entry share-locks the Practice after
-	// the Contract, which only a Practice's final deletion could cross.
+	// Lock order: the Practice, the Client, then the Contract, as Erasure and
+	// a Practice's final deletion take them. An Activity entry share-locks the
+	// Practice, so an act that locks a Contract takes that lock first: a Staff
+	// act in lockContract, a Client's in holdOwnRecord (#4240).
 	// NO KEY, because an Invoice, a notice or a void request being written
 	// holds a foreign-key share lock on the Contract (#4229).
 	lockContractRow = ` FOR NO KEY UPDATE`
 )
 
 func lockContract(ctx context.Context, tx *sql.Tx, engagementID string) (contractRow, error) {
+	if _, err := tx.ExecContext(ctx,
+		`SELECT 1 FROM practices WHERE id = (SELECT practice_id FROM engagements WHERE id = $1) FOR KEY SHARE`, engagementID,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return contractRow{}, fmt.Errorf("contracts: hold practice: %w", err)
+	}
 	return scanContract(tx.QueryRowContext(ctx, currentContractQuery+lockContractRow, engagementID))
 }
 
 func scanContract(row *sql.Row) (contractRow, error) {
 	var ct contractRow
 	var rawValues []byte
-	err := row.Scan(&ct.ID, &ct.Prose, &ct.Status, &rawValues, &ct.AmountCents, &ct.AmountChangedAt)
+	err := row.Scan(&ct.ID, &ct.Prose, &ct.Status, &rawValues, &ct.AmountCents, &ct.AmountChangedAt, &ct.Version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return contractRow{}, fmt.Errorf("contracts: fetch contract: %w", err)
 	}
@@ -610,6 +619,7 @@ type contractRow struct {
 	Values          MergeFieldValues
 	AmountCents     int64
 	AmountChangedAt *time.Time
+	Version         int64
 }
 
 // clientNameMergeKey and PracticeNameMergeKey are the merge fields this

@@ -4,9 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import SignContract from './SignContract.svelte';
 import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 
-async function setup() {
-	const onSign = vi.fn().mockResolvedValue(undefined);
-	await render(SignContract, { onSign });
+async function setup(onSign = vi.fn().mockResolvedValue(undefined)) {
+	await render(SignContract, { version: '1', onSign });
 	return { onSign };
 }
 
@@ -104,23 +103,25 @@ describe('SignContract.svelte', () => {
 		expect(onSign).toHaveBeenCalledWith('Jamie Doe', true);
 	});
 
-	it('shows the error message when onSign rejects', async () => {
-		const onSign = vi.fn().mockRejectedValue(new Error('contract is not awaiting signature'));
-		await render(SignContract, { onSign });
+	it('refuses a name with the consent taken back', async () => {
+		const { onSign } = await setup();
 		await affirmDisclosure();
+		const consent = page.getByRole('checkbox');
 
 		await page.getByLabelText('Full legal name').fill('Jamie Doe');
-		await page
-			.getByLabelText('I have read this contract and I am signing it electronically')
-			.click();
+		await consent.click();
+		await consent.click();
 		await page.getByRole('button', { name: 'Sign' }).click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('contract is not awaiting signature');
+		await expect.element(consent).not.toBeChecked();
+		expect(onSign).not.toHaveBeenCalled();
 	});
 
-	it('falls back to the service problem message when onSign rejects with a non-Error value', async () => {
-		const onSign = vi.fn().mockRejectedValue('boom');
-		await render(SignContract, { onSign });
+	it.each([
+		['its own message', new Error('contract is not awaiting signature'), 'contract is not awaiting signature'],
+		['the service problem message for a non-Error value', 'boom', SERVICE_PROBLEM]
+	])('shows %s when onSign rejects', async (_name, rejection, message) => {
+		await setup(vi.fn().mockRejectedValue(rejection));
 		await affirmDisclosure();
 
 		await page.getByLabelText('Full legal name').fill('Jamie Doe');
@@ -129,7 +130,7 @@ describe('SignContract.svelte', () => {
 			.click();
 		await page.getByRole('button', { name: 'Sign' }).click();
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);
+		await expect.element(page.getByRole('alert')).toHaveTextContent(message);
 	});
 
 	/*

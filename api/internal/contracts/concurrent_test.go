@@ -3,6 +3,7 @@ package contracts_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"fmt"
 	"io"
 	"net/http"
@@ -57,6 +58,16 @@ func (e *env) act(method, url string, opts ...reqtest.Option) act {
 // the order they came, so the first act is the one that wins.
 func (e *env) race(hold string, acts ...act) []raceAnswer {
 	e.T.Helper()
+	return e.raceBehind(func(held *sql.Tx) error {
+		_, err := held.ExecContext(e.T.Context(), hold, e.Engagement.ID)
+		return err //nolint:wrapcheck // raceBehind says what failed
+	}, acts...)
+}
+
+// raceBehind is race behind whatever hold does, which is committed when the
+// acts are let go.
+func (e *env) raceBehind(hold func(*sql.Tx) error, acts ...act) []raceAnswer {
+	e.T.Helper()
 	e.DB.OptOutOfOneConnectionPool("the acts overlap on purpose, each on its own connection")
 	// jscpd:ignore-start -- the holding transaction each concurrency test opens over the row its own acts meet on
 	held, err := e.DB.Admin.BeginTx(e.T.Context(), nil)
@@ -64,7 +75,7 @@ func (e *env) race(hold string, acts ...act) []raceAnswer {
 		e.T.Fatalf("begin the holding transaction: %v", err)
 	}
 	defer func() { _ = held.Rollback() }()
-	if _, err := held.ExecContext(e.T.Context(), hold, e.Engagement.ID); err != nil {
+	if err := hold(held); err != nil {
 		e.T.Fatalf("hold the row: %v", err)
 	}
 	answers := make([]chan raceAnswer, len(acts))
@@ -76,7 +87,7 @@ func (e *env) race(hold string, acts ...act) []raceAnswer {
 		}()
 		e.awaitLockWaiters(i + 1)
 	}
-	if err := held.Rollback(); err != nil {
+	if err := held.Commit(); err != nil {
 		e.T.Fatalf("let the row go: %v", err)
 	}
 	got := make([]raceAnswer, len(acts))
@@ -144,7 +155,7 @@ func newRaceEnv(t *testing.T) *raceEnv {
 }
 
 func (e *raceEnv) signs(name, ip string) act {
-	return e.act(http.MethodPost, e.portalURL("/sign"), e.AsClient, signing(name, true),
+	return e.act(http.MethodPost, e.portalURL("/sign"), e.AsClient, e.signing(name, true),
 		reqtest.Header("Idempotency-Key", "key of "+name), reqtest.Header("X-Forwarded-For", ip+", 74.125.210.71"))
 }
 
@@ -333,39 +344,39 @@ func TestOpen_AgainstAnErasure(t *testing.T) {
 }
 
 func TestSign_AgainstARateChange(t *testing.T) {
-	for _, tc := range []struct {
-		name      string
-		rateFirst bool
-		wantCents int64
-		wantPrice string
-	}{
-		{"signed first", false, 15000, "$150"},
-		{"rate changed first", true, changedPriceCents, changedPrice},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			e := newRaceEnv(t)
-			testdb.SeedPracticeRate(t, e.DB, e.Practice.ID, "birth", 15000)
-			e.seedContract(statusSent)
-			acts := []act{e.firstSigns(), e.changesTheRate()}
-			if tc.rateFirst {
-				slices.Reverse(acts)
-			}
-
-			for _, got := range e.race(holdContract, acts...) {
-				if got.status != http.StatusOK {
-					t.Errorf("answer = %s, want 200", got)
-				}
-			}
-
-			e.requireOnlyFirstSignature()
-			if cents := testdb.Scalar[int64](t, e.DB.Admin, `SELECT amount_cents FROM contracts WHERE engagement_id = $1`, e.Engagement.ID); cents != tc.wantCents {
-				t.Errorf("amount_cents = %d, want %d", cents, tc.wantCents)
-			}
-			if text := pdftext.Text(e.docs.puts[0]); !strings.Contains(text, tc.wantPrice) {
-				t.Errorf("Signed PDF = %q, want the price %s", text, tc.wantPrice)
-			}
-		})
+	pricedAtFirst := func(t *testing.T) *raceEnv {
+		t.Helper()
+		e := newRaceEnv(t)
+		testdb.SeedPracticeRate(t, e.DB, e.Practice.ID, "birth", 15000)
+		e.seedContract(statusSent)
+		return e
 	}
+	t.Run("signed first", func(t *testing.T) {
+		e := pricedAtFirst(t)
+
+		for _, got := range e.race(holdContract, e.firstSigns(), e.changesTheRate()) {
+			if got.status != http.StatusOK {
+				t.Errorf("answer = %s, want 200", got)
+			}
+		}
+
+		e.requireOnlyFirstSignature()
+		if cents := testdb.Scalar[int64](t, e.DB.Admin, `SELECT amount_cents FROM contracts WHERE engagement_id = $1`, e.Engagement.ID); cents != 15000 {
+			t.Errorf("amount_cents = %d, want the 15000 signed", cents)
+		}
+		if text := pdftext.Text(e.docs.puts[0]); !strings.Contains(text, "$150") {
+			t.Errorf("Signed PDF = %q, want the price $150", text)
+		}
+	})
+	t.Run("rate changed first", func(t *testing.T) {
+		e := pricedAtFirst(t)
+
+		got := e.race(holdContract, e.changesTheRate(), e.firstSigns())
+
+		requireWon(t, got[0], http.StatusOK)
+		e.requireChanged(got[1], 2)
+		e.requireNothingSigned()
+	})
 }
 
 func TestAmount_AgainstARateChange(t *testing.T) {

@@ -12,6 +12,8 @@ import (
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/staffauth"
+
+	"github.com/google/uuid"
 )
 
 // MsgNoSignedContract is the 404 body both Signed-PDF routes answer with
@@ -22,20 +24,14 @@ import (
 // right now.
 const MsgNoSignedContract = "no contract on this work has ever been signed"
 
-// SignedPDFObjectPath is the deterministic object-store key for one
-// Contract's Signed PDF. It is keyed on the Contract id, not on the
-// Engagement id alone: #72's partial unique index
-// (contracts_engagement_id_active_key, 00020_contracts_recreate_after_void.sql)
-// lets an Engagement accumulate any number of voided Contracts beside
-// its one live row, so an Engagement can hold more than one Contract
-// that has been signed. Under the old Engagement-only key, the second
-// signing overwrote the first Contract's PDF -- the evidence Void exists
-// to preserve. The Engagement id stays in the key as the scoping prefix,
-// mirroring message's "messages/<engagementId>/<messageId>" shape.
-// Exported so tests can compute the key Sign wrote to without
-// duplicating the format string.
-func SignedPDFObjectPath(engagementID, contractID string) string {
-	return fmt.Sprintf("contracts/%s/%s/signed.pdf", engagementID, contractID)
+// newSignedPDFObjectPath is a new object-store key for one attempt to sign
+// a Contract. No two attempts share one, so an upload that lands late, or
+// twice, never replaces another attempt's document (#4240); the row's
+// signed_pdf_object_path names the one that was signed. A precondition on a
+// fixed key would not do: an attempt that stored its document and then lost
+// its transaction would leave the key taken, and nobody could sign.
+func newSignedPDFObjectPath(engagementID, contractID string) string {
+	return fmt.Sprintf("contracts/%s/%s/%s.pdf", engagementID, contractID, uuid.NewString())
 }
 
 // GetSignedContractPDFHandler streams the Signed PDF for :engagementId's

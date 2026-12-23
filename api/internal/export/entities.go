@@ -21,6 +21,7 @@ const actionPracticeDataExported = string(activity.ActionPracticeDataExported)
 // two entities share a meaning beyond the name.
 const (
 	colCreatedAt          = "created_at"
+	colVersion            = "version"
 	colBody               = "body"
 	colProcedureCode      = "procedure_code"
 	colPayerID            = "payer_id"
@@ -406,11 +407,11 @@ func entities() []entity {
 			// and is deliberately not selected.
 			file:        "contract.csv",
 			description: "Each piece of work's own Contract, its merge fields, and how and when she signed it.",
-			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, "amount_cents", "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", "opened_at"},
+			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, "amount_cents", "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", "opened_at", colVersion},
 			query: `SELECT c.id::text, c.engagement_id::text, c.status::text, c.prose, c.merge_field_values::text,
 			               c.signer_full_name, c.signer_attestation::text, c.signer_ip, c.signed_at::text, c.created_at::text,
 			               c.amount_cents::text, c.amount_overridden::text, c.amount_changed_at::text, c.sent_at::text, c.sent_by::text,
-			               c.voided_at::text, c.voided_by::text, c.voided_by_erasure::text, c.created_by::text, c.opened_at::text
+			               c.voided_at::text, c.voided_by::text, c.voided_by_erasure::text, c.created_by::text, c.opened_at::text, c.version::text
 			          FROM contracts c
 			          JOIN engagements e ON e.id = c.engagement_id
 			         WHERE e.practice_id = $1
@@ -543,7 +544,7 @@ func entities() []entity {
 		{
 			file:        "claim_version.csv",
 			description: "Every version of every Claim: the original, a correction (frequency code 7) or a withdrawal (8), its patient control number, who froze it for sending and when, and the recommendation it relied on.",
-			header:      []string{"id", colClaimID, "version", "frequency_code", colStatus, "patient_control_number", "corrects_version_id", colPayerClaimNumber, "recommendation_basis", "recommendation_source", colCreatedAt, colCreatedByStaff, "frozen_at", "frozen_by_staff_id"},
+			header:      []string{"id", colClaimID, colVersion, "frequency_code", colStatus, "patient_control_number", "corrects_version_id", colPayerClaimNumber, "recommendation_basis", "recommendation_source", colCreatedAt, colCreatedByStaff, "frozen_at", "frozen_by_staff_id"},
 			query: `SELECT id::text, claim_id::text, version::text, frequency_code, status, patient_control_number, corrects_version_id::text,
 			               payer_claim_number, recommendation_basis, recommendation_source, created_at::text, created_by::text, frozen_at::text,
 			               frozen_by::text
@@ -553,7 +554,7 @@ func entities() []entity {
 		{
 			file:        "claim_line.csv",
 			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged. The Payer period, rendering Doula, minutes, region, rate and amounts are empty until the version is sent.",
-			header:      []string{"id", colVersionID, colClaimID, "version", colPosition, colVisitID, "service_date", colPayerID, "program_id", colPayerPeriodID, "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at", "in_person_exception", "exception_stated_by", "exception_stated_at"},
+			header:      []string{"id", colVersionID, colClaimID, colVersion, colPosition, colVisitID, "service_date", colPayerID, "program_id", colPayerPeriodID, "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at", "in_person_exception", "exception_stated_by", "exception_stated_at"},
 			query: `SELECT l.id::text, l.version_id::text, v.claim_id::text, v.version::text, l.position::text, l.visit_id::text, l.service_date::text,
 			               l.payer_id, l.program_id, sent.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
 			               l.place_of_service, l.diagnosis_code, sent.rendering_staff_id::text, sent.rendering_name, sent.rendering_npi, sent.minutes::text, sent.region, sent.region_place,

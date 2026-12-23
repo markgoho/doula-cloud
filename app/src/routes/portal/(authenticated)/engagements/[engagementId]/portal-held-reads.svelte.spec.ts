@@ -82,6 +82,18 @@ describe('a portal page already visited', () => {
 		expect(answers).toHaveLength(1);
 	});
 
+	it('says so when the refresh brings a changed contract, without taking focus (#4240)', async () => {
+		await visitAndLeave();
+		const second = await visit();
+		await expect.element(page.getByText(SENT_LABEL)).toBeVisible();
+
+		defined(second.answers[0]).resolve(jsonResponse({ ...sent, version: 2 }, 200));
+
+		const notice = page.getByText('This contract changed since you opened it. Read it again before you sign.');
+		await expect.element(notice).toBeVisible();
+		await expect.element(notice).not.toHaveFocus();
+	});
+
 	it('draws the new answer when the refresh lands, and the next return draws that', async () => {
 		await visitAndLeave();
 		const second = await visit();

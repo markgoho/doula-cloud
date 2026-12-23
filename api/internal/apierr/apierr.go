@@ -207,6 +207,12 @@ const (
 	// that is still running. It carries Retry-After, and the caller sends
 	// the same key again.
 	CodeIdempotencyKeyInFlight Code = "IDEMPOTENCY_KEY_IN_FLIGHT"
+	// CodeContractChanged is #4240's 409 on a Client's signature that names
+	// another version of the Contract than the current one. Nothing is stored,
+	// and the body's conflict is the Contract to read again. Its own code,
+	// because the same route's other 409 is a Contract no longer waiting for a
+	// signature.
+	CodeContractChanged Code = "CONTRACT_CHANGED"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry

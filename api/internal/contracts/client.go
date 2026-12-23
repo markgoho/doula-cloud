@@ -95,18 +95,22 @@ func clientContractHandler[T any](handle func(w apierr.Reply[T], r *http.Request
 // mounted behind clientauth.Middleware.
 func ClientGetContractHandler() apierr.Endpoint[ContractResponse] {
 	return clientContractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c clientauth.Call, ct contractRow) {
-		mergeFields := extractMergeFields(ct.Prose)
-
-		out := ContractResponse{
-			EngagementID:    c.EngagementID,
-			Status:          ct.Status,
-			Prose:           ct.Prose,
-			MergeFields:     mergeFields,
-			Values:          withResolvedPrice(mergeFields, ct.Values.nonEmpty(), ct.AmountCents),
-			AmountChangedAt: ct.AmountChangedAt,
-		}
-		writeClientContract(w, r, c.Tx, http.StatusOK, out)
+		writeClientContract(w, r, c.Tx, http.StatusOK, shownToClient(c.EngagementID, ct))
 	})
+}
+
+func shownToClient(engagementID string, ct contractRow) ContractResponse {
+	mergeFields := extractMergeFields(ct.Prose)
+	return ContractResponse{
+		ID:              ct.ID,
+		Version:         ct.Version,
+		EngagementID:    engagementID,
+		Status:          ct.Status,
+		Prose:           ct.Prose,
+		MergeFields:     mergeFields,
+		Values:          withResolvedPrice(mergeFields, ct.Values.nonEmpty(), ct.AmountCents),
+		AmountChangedAt: ct.AmountChangedAt,
+	}
 }
 
 // ClientPostOpenContractHandler records that the Client has her Sent

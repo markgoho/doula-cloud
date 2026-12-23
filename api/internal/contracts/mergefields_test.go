@@ -97,7 +97,7 @@ func TestContractResponses_NoMergeFieldsMarshalAsEmptyList(t *testing.T) {
 		{
 			name: "client sign", opts: []envOption{withPortalLogin()}, seed: noFields(statusSent),
 			method: http.MethodPost, url: portalURL("/sign"), want: http.StatusOK,
-			request: func(*env) []reqtest.Option { return []reqtest.Option{signing("Jordan Client", true)} },
+			request: func(e *env) []reqtest.Option { return []reqtest.Option{e.signing(signerName, true)} },
 		},
 	}
 	for _, c := range cases {

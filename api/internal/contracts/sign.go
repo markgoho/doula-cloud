@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 	"time"
 
@@ -19,15 +20,32 @@ import (
 	"doula-cloud/api/internal/objectstore"
 )
 
-// SignContractRequest is the body of the Client-portal Sign request: only
-// what the Client themselves supplies -- the typed full legal name and
-// the attestation checkbox state. signed_at and the signer's IP are never
-// accepted from the request body; ClientPostSignContractHandler derives
-// both from the request itself.
+// SignContractRequest is the body of the Client-portal Sign request: what
+// the Client supplies -- the typed full legal name and the attestation
+// checkbox state -- and which Contract, at which version, the page showed
+// (#4240). signed_at and the signer's IP are never accepted from the request
+// body; ClientPostSignContractHandler derives both from the request itself.
 type SignContractRequest struct {
 	FullLegalName string `json:"fullLegalName"`
 	Attestation   bool   `json:"attestation"`
+	ContractID    string `json:"contractId"`
+	Version       int64  `json:"version"`
 }
+
+// ContractChangedResponse is the 409 for a signature that names another
+// Contract, or another version of it, than the one there is now. Nothing is
+// stored. Conflict is the Contract to read again.
+type ContractChangedResponse struct {
+	Code     apierr.Code      `json:"code"`
+	Message  string           `json:"message"`
+	Conflict ContractResponse `json:"conflict"`
+}
+
+// The refusals a Client meets for what the signature names.
+const (
+	MsgContractChanged   = "This contract changed since you opened it. Read it again before you sign."
+	msgNoContractVersion = "Open this contract again before you sign it."
+)
 
 // ClientPostSignContractHandler transitions the Contract for the
 // Client-portal caller's Engagement from 'sent' to 'signed' -- the only
@@ -59,6 +77,11 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 			return
 		}
 
+		if req.ContractID == "" || req.Version == 0 {
+			apierr.WriteError(w, msgNoContractVersion, http.StatusBadRequest)
+			return
+		}
+
 		ct, ok := requireContract(w, r, c.Tx, c.EngagementID)
 		if !ok {
 			return
@@ -73,7 +96,13 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 			apierr.WriteError(w, refusal, http.StatusConflict)
 			return
 		}
-		values := withResolvedPrice(extractMergeFields(ct.Prose), ct.Values, ct.AmountCents)
+		out := shownToClient(c.EngagementID, ct)
+		if req.ContractID != ct.ID || req.Version != ct.Version {
+			apierr.WriteJSON(w, http.StatusConflict, ContractChangedResponse{
+				Code: apierr.CodeContractChanged, Message: MsgContractChanged, Conflict: out,
+			})
+			return
+		}
 
 		signer, err := loadSigningEngagement(r.Context(), c.Tx, c.EngagementID)
 		if err != nil {
@@ -87,7 +116,8 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 		// before either use.
 		signedAt := clock.Now(r.Context()).Truncate(time.Microsecond)
 
-		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, values), signature{
+		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, out.Values), signature{
+			version:       ct.Version,
 			fullLegalName: req.FullLegalName,
 			signedAt:      signedAt.In(signer.zone), //nolint:forbidigo // the signed PDF prints the clock time
 		})
@@ -96,7 +126,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		objectPath := SignedPDFObjectPath(c.EngagementID, ct.ID)
+		objectPath := newSignedPDFObjectPath(c.EngagementID, ct.ID)
 		if err := store.Put(r.Context(), objectPath, contentTypePDF, bytes.NewReader(pdfBytes)); err != nil {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -113,22 +143,20 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		if err := recordContractSigned(r.Context(), c.Tx, c.EngagementID, ct.ID, signer); err != nil {
+		if err := recordContractSigned(r.Context(), c.Tx, c.EngagementID, ct, signer); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
-		out := ContractResponse{
-			EngagementID:    c.EngagementID,
-			Status:          StatusSigned,
-			Prose:           ct.Prose,
-			MergeFields:     extractMergeFields(ct.Prose),
-			Values:          values.nonEmpty(),
-			AmountChangedAt: ct.AmountChangedAt,
-		}
+		out.Status = StatusSigned
 		writeClientContract(w, r, c.Tx, http.StatusOK, out)
-	})
+	}).Also(reflect.TypeFor[ContractChangedResponse]())
+}
+
+// signedVersion is contract_signed's diff.
+type signedVersion struct {
+	Version int64 `json:"version"`
 }
 
 // Row security lets a Client lock a Sent Contract only
@@ -162,8 +190,8 @@ func holdOwnRecord(ctx context.Context, tx *sql.Tx) error {
 // only app.current_client_id, never app.current_practice_id -- activity's
 // RLS policy needs the latter, so activity.ScopedTo widens it as part of
 // the one Record call below.
-func recordContractSigned(ctx context.Context, tx *sql.Tx, engagementID, contractID string, signer signingEngagement) error {
-	if err := activity.RecordOnEngagement(ctx, tx, signer.practiceID, engagementID, activity.ClientActor(signer.clientID), activity.ActionContractSigned, nil, activity.ScopedTo(signer.practiceID), activity.About(activity.DiffKeyContractID, contractID)); err != nil {
+func recordContractSigned(ctx context.Context, tx *sql.Tx, engagementID string, ct contractRow, signer signingEngagement) error {
+	if err := activity.RecordOnEngagement(ctx, tx, signer.practiceID, engagementID, activity.ClientActor(signer.clientID), activity.ActionContractSigned, signedVersion{Version: ct.Version}, activity.ScopedTo(signer.practiceID), activity.About(activity.DiffKeyContractID, ct.ID)); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("contracts: record contract signed: %w", err)
 	}

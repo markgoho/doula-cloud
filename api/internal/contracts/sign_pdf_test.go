@@ -30,7 +30,7 @@ func TestClientPostSignContractHandler_SignedPDFCarriesTheSignature(t *testing.T
 	testdb.SetPracticeTimezone(t, e.DB, e.Practice.ID, "America/Los_Angeles")
 	seedContract(t, e.DB, e.Engagement.ID, statusSent, "By signing below, both parties agree to the terms described above.")
 
-	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient, signing("  "+typedName+"  ", true))
+	reqtest.ExpectStatus(t, http.MethodPost, e.portalURL("/sign"), http.StatusOK, e.AsClient, e.signing("  "+typedName+"  ", true))
 
 	row := e.signRow()
 	if row.signedAt == nil || !row.signedAt.Equal(signedAt) {
@@ -46,6 +46,7 @@ func TestClientPostSignContractHandler_SignedPDFCarriesTheSignature(t *testing.T
 	got := strings.Split(pdftext.Text(portalPDF), "\n")
 	want := []string{
 		"By signing below, both parties agree to the terms described above.",
+		"Contract version: 1",
 		"Signed electronically by: Nadia Haddad",
 		"Signed on: Oct 27, 2026, 11:05am PDT",
 		"Confirmed: I have read this contract and I am signing it electronically",

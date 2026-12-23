@@ -100,6 +100,11 @@ export function contractOpenedNotice(practiceName: string): string {
 	return `${practiceName} can see that you have opened this contract.`;
 }
 
+/** The Contract on the page is no longer the one it opened with (#4240).
+ * The BFF refuses a signature on the old one in the same words
+ * (`MsgContractChanged` in `api/internal/contracts/sign.go`). */
+export const CONTRACT_CHANGED_NOTICE = 'This contract changed since you opened it. Read it again before you sign.';
+
 export function contractSignedNotice(practiceName: string): string {
 	return `You signed this contract. ${practiceName} can see it is signed, and your copy is ready to download.`;
 }

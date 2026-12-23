@@ -12,14 +12,19 @@
 	import { SIGN_CONSENT_LABEL } from '#lib/clientRegister.js';
 
 	let {
+		version,
 		onSign
 	}: {
+		/** Which version of the contract is on the page. The consent is for
+		 * that one: a new version clears the checkbox and keeps the name. */
+		version: string;
 		onSign: (fullLegalName: string, isAttestation: boolean) => Promise<void>;
 	} = $props();
 
 	let isDisclosureAffirmed = $state(false);
 	let fullLegalName = $state('');
-	let isAttestation = $state(false);
+	let attestedVersion = $state<string>();
+	const isAttestation = $derived(attestedVersion === version);
 
 	// #1228: both controls carried `required`, the only refusal this form
 	// had -- StackedForm's `novalidate` (ADR-0021) takes that away, so the
@@ -98,7 +103,7 @@
 			error={signSubmission.errorFor(attestationFieldId)}
 		>
 			{#snippet children(control)}
-				<Checkbox checked={isAttestation} onChange={(checked) => (isAttestation = checked)} required {...control} />
+				<Checkbox checked={isAttestation} onChange={(checked) => (attestedVersion = checked ? version : undefined)} required {...control} />
 			{/snippet}
 		</LabeledField>
 		<Button label="Sign" type="submit" loading={signSubmission.isSubmitting} />

@@ -30,13 +30,14 @@ func TestRenderContractPDF_PrintsEveryScriptAsTyped(t *testing.T) {
 	signedAt := time.Date(2026, time.October, 27, 14, 5, 0, 0, time.UTC)
 	for _, tc := range cases {
 		t.Run(tc.script, func(t *testing.T) {
-			out, err := renderContractPDF(tc.prose, signature{fullLegalName: tc.name, signedAt: signedAt})
+			out, err := renderContractPDF(tc.prose, signature{version: 1, fullLegalName: tc.name, signedAt: signedAt})
 			if err != nil {
 				t.Fatalf("renderContractPDF: %v", err)
 			}
 			got := strings.Split(pdftext.Text(out), "\n")
 			want := []string{
 				tc.prose,
+				"Contract version: 1",
 				"Signed electronically by: " + tc.name,
 				"Signed on: Oct 27, 2026, 2:05pm UTC",
 				"Confirmed: " + signConsentLine,

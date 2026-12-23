@@ -16,8 +16,9 @@ import { setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { SentDays } from './sentPeriod.js';
-import { readRoute, routePath, routeRequest } from './bffRoute.js';
+import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type {
+	ApierrCode,
 	ContractListItem as BffContractListItem,
 	ContractReminder as BffContractReminder,
 	ContractResponse as BffContractResponse,
@@ -302,27 +303,50 @@ export const REMIND_WITHHELD_WORDS: Record<Exclude<RemindWithheld, keyof typeof 
 	merged: { label: 'Joined', sentence: 'This Client record was joined with another, so there is nobody to remind here.' }
 };
 
+/** A signature either went through, or was refused because the Contract is
+ * not the one that was on the screen (#4240); `contract` is then the one to
+ * read again. */
+export interface SignResult {
+	hasChanged: boolean;
+	contract: Contract;
+}
+
 /** Signs the sent Contract for engagementId -- transitions it to signed,
  * one-way, and only while it's still sent (a non-sent Contract 409s).
- * fullLegalName and isAttestation are the only fields the caller supplies;
- * the BFF derives signed_at and the signer's IP itself. Throws with the
- * response body text on a non-2xx response. */
+ * `shown` is the Contract on the screen, which the signature names; the BFF
+ * derives signed_at and the signer's IP itself. Throws with the response
+ * body text on any other non-2xx response. */
 export async function signContract(
 	fetcher: Fetcher,
 	engagementId: string,
+	shown: Pick<Contract, 'id' | 'version'>,
 	fullLegalName: string,
 	isAttestation: boolean
-): Promise<Contract> {
+): Promise<SignResult> {
 	const response = await fetcher(
 		...routeRequest(CLIENT_SIGN, { engagementId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ fullLegalName, attestation: isAttestation })
+			body: JSON.stringify({
+				fullLegalName,
+				attestation: isAttestation,
+				contractId: shown.id,
+				version: shown.version
+			})
 		})
 	);
 	if (!response.ok) {
-		throw await refusalError(response);
+		const refusal = await refusalError(response.clone());
+		if (refusal.code !== CONTRACT_CHANGED) throw refusal;
+		const { conflict } = await readRouteAlso(CLIENT_SIGN, response);
+		return { hasChanged: true, contract: conflict };
 	}
-	return readRoute(CLIENT_SIGN, response);
+	return { hasChanged: false, contract: await readRoute(CLIENT_SIGN, response) };
+}
+
+const CONTRACT_CHANGED: ApierrCode = 'CONTRACT_CHANGED';
+
+export function contractVersionKey(contract: Pick<Contract, 'id' | 'version'>): string {
+	return `${contract.id}:${contract.version}`;
 }
 
 /** Transitions the Contract for engagementId from Signed to Voided --

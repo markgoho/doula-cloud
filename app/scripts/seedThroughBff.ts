@@ -255,7 +255,11 @@ export async function contractFor(
 	if (options.send === false) return;
 	await send(request, 'POST', `${contractPath}/send`, options.sender ?? practice.owner);
 	if (portal === undefined) return;
-	await send(request, 'POST', `/api/portal/engagements/${engagement.engagementId}/contract/sign`, portal, {
+	const portalPath = `/api/portal/engagements/${engagement.engagementId}/contract`;
+	const shown = await send<{ id: string; version: number }>(request, 'GET', portalPath, portal);
+	await send(request, 'POST', `${portalPath}/sign`, portal, {
+		contractId: shown.id,
+		version: shown.version,
 		fullLegalName: `${engagement.client.givenName} ${engagement.client.familyName}`,
 		attestation: true
 	});

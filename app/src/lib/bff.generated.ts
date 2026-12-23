@@ -83,7 +83,7 @@ export interface ActivitypageStamp {
 	by: string;
 }
 
-export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING' | 'VISIT_OVERLAP' | 'ALREADY_IN_A_PRACTICE' | 'CURSOR_IN_URL' | 'IDEMPOTENCY_KEY_REUSED' | 'IDEMPOTENCY_KEY_IN_FLIGHT';
+export type ApierrCode = 'INVALID_ARGUMENT' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'CONFLICT' | 'FAILED_PRECONDITION' | 'RATE_LIMITED' | 'INTERNAL_ERROR' | 'PAYLOAD_TOO_LARGE' | 'PAYMENT_REQUIRED' | 'SESSION_EVICTION_UNCONFIRMED' | 'MFA_REQUIRED' | 'SECOND_FACTOR_REQUIRED' | 'PRACTICE_PENDING_DELETION' | 'BIRTH_OUTCOME_FROZEN' | 'BIRTH_OUTCOME_REQUIRED' | 'OFFER_CODE_EXHAUSTED' | 'SIGNUP_NOT_OPEN' | 'TERMS_AGREEMENT_REQUIRED' | 'CARD_PAYMENTS_NOT_SET_UP' | 'ATTACHMENT_ENDED' | 'PORTAL_ACCESS_ALREADY_HERE' | 'LINK_UNUSABLE' | 'CLAIMS_AGREEMENT_REQUIRED' | 'MEDICAID_INVOICE_REFUSED' | 'VISIT_REQUEST_NOT_WAITING' | 'VISIT_OVERLAP' | 'ALREADY_IN_A_PRACTICE' | 'CURSOR_IN_URL' | 'IDEMPOTENCY_KEY_REUSED' | 'IDEMPOTENCY_KEY_IN_FLIGHT' | 'CONTRACT_CHANGED';
 
 export interface ApihelloResponse {
 	message: string;
@@ -1197,6 +1197,12 @@ export interface ContractAmountResponse {
 	amountCents: number;
 }
 
+export interface ContractChangedResponse {
+	code: ApierrCode;
+	message: string;
+	conflict: ContractResponse;
+}
+
 export interface ContractListItem {
 	contractId: string;
 	engagementId: string;
@@ -1251,6 +1257,7 @@ export interface ContractResponse {
 	remindWithheld?: ContractsRemindWithheld;
 	id?: string;
 	earlier?: ContractsEarlierContract[];
+	version?: number;
 }
 
 export interface ContractsClientGlance {
@@ -3115,6 +3122,7 @@ export interface BffAlsoBodies {
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': PlansAnswerConflictResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}': VisitOverlapResponse;
 	'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule': VisitOverlapResponse;
+	'POST /api/portal/engagements/{engagementId}/contract/sign': ContractChangedResponse;
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitOverlapResponse;
