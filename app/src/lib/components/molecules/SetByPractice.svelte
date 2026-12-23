@@ -19,8 +19,9 @@
 		}
 
 		div {
-			display: flex;
-			align-items: flex-start;
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: start;
 			gap: var(--space-2);
 			min-inline-size: 0;
 			padding-block-end: var(--space-2);
