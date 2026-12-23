@@ -10,11 +10,13 @@ package contracts
 import (
 	"context"
 	"database/sql"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
 	"strings"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -57,11 +59,7 @@ func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 			return
 		}
 
-		if _, err := c.Tx.ExecContext(r.Context(),
-			`INSERT INTO contract_templates (practice_id, prose) VALUES ($1, $2)
-			 ON CONFLICT (practice_id) DO UPDATE SET prose = EXCLUDED.prose`,
-			c.PracticeID, req.Prose,
-		); err != nil {
+		if err := saveTemplateProse(r.Context(), c.Tx, c.PracticeID, c.StaffID, req.Prose); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -69,6 +67,46 @@ func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 
 		w.JSON(http.StatusOK, TemplateResponse{Prose: req.Prose})
 	})
+}
+
+// saveTemplateProse upserts the Practice's terms and, when they differ
+// from what was stored, records who changed them.
+func saveTemplateProse(ctx context.Context, tx *sql.Tx, practiceID, staffID, prose string) error {
+	previous, found, err := fetchProse(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	if found && previous == prose {
+		return nil
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO contract_templates (practice_id, prose) VALUES ($1, $2)
+		 ON CONFLICT (practice_id) DO UPDATE SET prose = EXCLUDED.prose`,
+		practiceID, prose,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("contracts: save prose: %w", err)
+	}
+
+	diff, err := json.Marshal(map[string]string{"before": previous, "after": prose})
+	if err != nil {
+		// coverage:ignore reason: two strings always marshal cleanly, not exercised by unit tests
+		return fmt.Errorf("contracts: marshal terms diff: %w", err)
+	}
+	if err := activity.Record(ctx, tx, activity.Entry{
+		PracticeID:  practiceID,
+		SubjectKind: activity.SubjectPractice,
+		SubjectID:   practiceID,
+		Action:      string(activity.ActionPracticeContractTermsChanged),
+		Diff:        diff,
+		Actor:       activity.StaffActor(staffID),
+	}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("contracts: record terms change: %w", err)
+	}
+	return nil
 }
 
 // requireTemplateProse reads the Practice's Contract Template prose,

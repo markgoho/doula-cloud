@@ -50,6 +50,7 @@ func testFS() fstest.MapFS {
 		"_app/version.json":                       {Data: []byte(`{"version":"1"}`)},
 		"manifest.webmanifest":                    {Data: []byte(`{"name":"DoulaCloud"}`)},
 		"robots.txt":                              {Data: []byte("User-agent: *")},
+		"service-worker.js":                       {Data: []byte("self")},
 		"_app/immutable/font.woff2":               {Data: []byte("font")},
 		"no-extension":                            {Data: []byte("plain")},
 		"_app/immutable/unknown":                  {Data: []byte("unknown")},
@@ -78,6 +79,7 @@ func TestHandler_ServesFilesWithCacheRules(t *testing.T) {
 	}{
 		{"immutable js is cached for a year", "/_app/immutable/app.js", "console.log('app')", "text/javascript; charset=utf-8", immutableYear, http.StatusOK},
 		{"version json is revalidated", "/_app/version.json", `{"version":"1"}`, "application/json", noCache, http.StatusOK},
+		{"the service worker is revalidated, so a deploy can always replace it", "/service-worker.js", "self", "text/javascript; charset=utf-8", noCache, http.StatusOK},
 		{"manifest type", "/manifest.webmanifest", `{"name":"DoulaCloud"}`, "application/manifest+json", noCache, http.StatusOK},
 		{"text file", "/robots.txt", "User-agent: *", "text/plain; charset=utf-8", noCache, http.StatusOK},
 		{"woff2 type", "/_app/immutable/font.woff2", "font", "font/woff2", immutableYear, http.StatusOK},

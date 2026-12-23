@@ -272,6 +272,7 @@ const (
 	SectionDeletion       = "delete"
 	SectionMFA            = "mfa"
 	SectionAgreement      = "agreement"
+	SectionContractTerms  = "contract-template"
 )
 
 const (
@@ -402,6 +403,14 @@ var catalog = map[string]Kind{
 	string(ActionOfferDeclined):                doulas(staffOnly, TargetOffers).with(DetailDecline),
 	string(ActionOfferSuperseded):              doulas(staffOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
 	string(ActionOfferWithdrawn):               doulas(staffOnly, TargetOffers).with(DetailReason, "reason"),
+	string(ActionOfferAvailable):               doulas(staffOnly, TargetOffers),
+	string(ActionOfferNoLongerAvailable):       doulas(staffOnly, TargetOffers).with(DetailDecline),
+	string(ActionOfferBooked):                  doulas(staffOnly, TargetOffers).with(DetailChange, "familyPick").naming(DiffKeyAttachedStaffID),
+	string(ActionOfferShownToFamily):           doulas(insideOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionOfferHiddenFromFamily):        doulas(insideOnly, TargetOffers).naming(DiffKeyAttachedStaffID),
+	string(ActionFamilyMetDoula):               doulas(insideOnly, TargetOffers).with(DetailChange, "familyMetOnBefore", "familyMetOnAfter").naming(DiffKeyAttachedStaffID),
+	string(ActionFamilyPickNewDay):             doulas(insideOnly, TargetOffers).with(DetailChange, "familyDecidesByBefore", "familyDecidesByAfter"),
+	string(ActionDoulaPicked):                  doulas(noContractor, TargetOffers).naming(DiffKeyAttachedStaffID),
 	string(ActionContractorFeePaid):            doulas(insideOnly, TargetDoulaFees).naming(DiffKeyAttachedStaffID),
 	string(ActionContractorFeePaymentReversed): doulas(insideOnly, TargetDoulaFees).naming(DiffKeyAttachedStaffID),
 
@@ -451,6 +460,7 @@ var catalog = map[string]Kind{
 	string(ActionPracticeUrgentCallsChanged):          practice(SectionUrgentCalls).with(DetailChange, "phoneBefore", "phoneAfter", "lineBefore", "lineAfter"),
 	string(ActionPracticeBillingDetailsChanged):       practice(SectionBillingDetails),
 	string(ActionPracticeClaimChargesChanged):         practice(SectionClaimCharges),
+	string(ActionPracticeContractTermsChanged):        practice(SectionContractTerms),
 	string(ActionPracticeDataExported):                practice(""),
 	string(ActionInvoicesExported):                    practice("").with(DetailExport),
 	string(ActionClientsExported):                     practice("").with(DetailExport),

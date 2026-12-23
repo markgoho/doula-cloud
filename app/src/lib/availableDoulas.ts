@@ -190,7 +190,7 @@ export async function sendOffer(
 ): Promise<void> {
 	const facts = offerFacts(target, details);
 	if (!facts) throw new Error('This birth has no due date, so an Offer cannot be made for it.');
-	await createOffer(fetcher, target.practiceId, target.engagementId, { ...to, ...facts });
+	await createOffer(fetcher, target.practiceId, target.engagementId, { ...to, ...facts, getsWork: 'first_yes' });
 }
 
 /**

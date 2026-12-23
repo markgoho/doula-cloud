@@ -47,6 +47,29 @@ func queue(ctx context.Context, tx *sql.Tx, offerID, token, code string) error {
 	return nil
 }
 
+// closedSubject and closedText are the mail to an address that was offered
+// work and never joined the Practice, when another Doula is booked (#4289).
+// It names nobody, and has no link: the Offer has nothing left to open.
+const closedSubject = "The work you were offered on DoulaCloud has gone to someone else"
+
+const closedText = "Hello,\n\n" +
+	"The work you were offered at a practice on DoulaCloud has gone to someone else.\n\n" +
+	"If you weren't expecting this, you can safely ignore this email.\n"
+
+// queueClosed queues that mail. An Offer whose own mail is still waiting to
+// go writes nothing: that mail is skipped as the Offer is no longer open, and
+// nobody is told of the end of something they never heard of.
+func queueClosed(ctx context.Context, tx *sql.Tx, offerID string) error {
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO engagement_offer_outbox (offer_id, is_closed_notice) VALUES ($1, true)
+		 ON CONFLICT (offer_id) WHERE status = 'pending' DO NOTHING`, offerID,
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("offer: queue closed notice: %w", err)
+	}
+	return nil
+}
+
 // Worker sends due engagement_offer_outbox rows -- the
 // Cloud-Scheduler-driven half of ADR-0010's outbox (outbox.Worker.HandlePending
 // owns the claim/retry/dead-letter machinery every mail kind shares).
@@ -80,10 +103,11 @@ type pendingRow struct {
 	address      string
 	state        State
 	expiresAt    time.Time
+	isClosed     bool
 }
 
 const claimQuery = `SELECT o.id, o.offer_id, o.attempt_count, o.invite_token, o.access_code,
-	        pi.address, eo.state::text, eo.expires_at
+	        pi.address, eo.state::text, eo.expires_at, o.is_closed_notice
 	   FROM engagement_offer_outbox o
 	   JOIN engagement_offers eo ON eo.id = o.offer_id
 	   JOIN practice_invitations pi ON pi.id = eo.invitation_id
@@ -95,7 +119,7 @@ const claimQuery = `SELECT o.id, o.offer_id, o.attempt_count, o.invite_token, o.
 func scanRow(rows *sql.Rows) (pendingRow, error) {
 	var p pendingRow
 	err := rows.Scan(&p.id, &p.offerID, &p.attemptCount, &p.inviteToken, &p.accessCode,
-		&p.address, &p.state, &p.expiresAt)
+		&p.address, &p.state, &p.expiresAt, &p.isClosed)
 	return p, wrapOutboxErr(err)
 }
 
@@ -123,6 +147,11 @@ func (w Worker) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 // send resolves one pending row: skipped if the Offer is no longer open,
 // mailed otherwise, and marked either way.
 func (w Worker) send(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p pendingRow, now time.Time) error {
+	if p.isClosed {
+		return wrapOutboxErr(inner.SendOne(ctx, tx, outbox.RowMeta{ID: p.id, AttemptCount: p.attemptCount}, now, mail.Message{
+			To: p.address, From: w.From, ReplyTo: w.ReplyTo, Subject: closedSubject, Text: closedText,
+		}, func() error { return nil }))
+	}
 	// Not (still) open, or past its own expires_at -- decided, withdrawn,
 	// or run out, whether or not something has gotten around to flipping
 	// the state column yet -- either way, nothing to deliver.

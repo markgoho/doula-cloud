@@ -62,6 +62,22 @@ func TestDeleteLogin_WithdrawsTheOpenOffers(t *testing.T) {
 	f.requireAgreement(t)
 }
 
+// TestDeleteLogin_WithdrawsAYesNobodyHasBooked: a Doula who said they are
+// available for work the family picks for is not there to be booked.
+func TestDeleteLogin_WithdrawsAYesNobodyHasBooked(t *testing.T) {
+	f := newRosterFixture(t)
+	offerID := f.makeOffer(t, pickBody(f.doulaID, dayFromNow(4)))
+	f.act(t, f.doulaSession, offerID, stateAvailable, http.StatusOK)
+
+	expectStatus(t, f.deletingLogin(t, f.doulaSession)(), http.StatusNoContent)
+
+	f.requireState(t, offerID, stateWithdrawn)
+	if got := withdrawals(t, f, offerID); len(got) != 1 || got[0] != f.doulaID+" login_deleted" {
+		t.Fatalf("withdrawals recorded = %v, want one by the person who left, with the reason", got)
+	}
+	f.act(t, f.ownerSession, offerID, "book", http.StatusConflict)
+}
+
 // TestDeleteLogin_LeavesTheOfferOnAnInvitation: an Offer riding a pending
 // Invitation is to an email address. The person who holds the address has
 // deleted a login at another Practice, and can still join and answer.
@@ -105,5 +121,28 @@ func TestDeleteLogin_OverlapsAnOffer(t *testing.T) {
 		requireStatuses(t, f.inTurn(t, hold, f.doulaID, f.accepting(t, offerID), f.deletingLogin(t, f.doulaSession)),
 			http.StatusOK, http.StatusNoContent)
 		f.requireState(t, offerID, string(offer.StateAccepted))
+	})
+	booking := func(t *testing.T, f fixture) (string, func() response) {
+		offerID := f.makeOffer(t, pickBody(f.doulaID, dayFromNow(4)))
+		f.act(t, f.doulaSession, offerID, stateAvailable, http.StatusOK)
+		return offerID, func() response { return do(t, http.MethodPost, f.offerURL(offerID, "book"), f.ownerSession, nil) }
+	}
+	t.Run("booked first", func(t *testing.T) {
+		f := newRosterFixture(t)
+		offerID, book := booking(t, f)
+		requireStatuses(t, f.inTurn(t, hold, f.doulaID, book, f.deletingLogin(t, f.doulaSession)), http.StatusOK, http.StatusNoContent)
+		f.requireState(t, offerID, stateAccepted)
+		if n := f.attachments(t); n != 0 {
+			t.Fatalf("open Attachments = %d after the login went, want 0", n)
+		}
+	})
+	t.Run("booked second", func(t *testing.T) {
+		f := newRosterFixture(t)
+		offerID, book := booking(t, f)
+		requireStatuses(t, f.inTurn(t, hold, f.doulaID, f.deletingLogin(t, f.doulaSession), book), http.StatusNoContent, http.StatusConflict)
+		f.requireState(t, offerID, stateWithdrawn)
+		if n := f.attachments(t); n != 0 {
+			t.Fatalf("open Attachments = %d, want 0", n)
+		}
 	})
 }

@@ -17,22 +17,11 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { Offer } from '#lib/offer.js';
 import { practiceSession, type RouteFixture } from '../../../routeFixture.js';
+import { offers as openOffers } from './openOffer.fixture.js';
 import Page from './+page.svelte';
 
 const offers: Offer[] = [
-	{
-		offerId: 'offer-1',
-		state: 'offered',
-		clientFirstInitial: 'P',
-		clientArea: 'Rochester, NY',
-		dueDate: '2027-03-01',
-		amountCents: 450_000,
-		terms: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
-		employmentType: 'contractor',
-		offeredAt: '2026-08-01T00:00:00Z',
-		expiresAt: '2026-08-08T00:00:00Z',
-		targetName: 'Anne-Marie Ochieng-Whitfield'
-	},
+	...openOffers,
 	{
 		offerId: 'offer-2',
 		state: 'superseded',
@@ -42,6 +31,9 @@ const offers: Offer[] = [
 		employmentType: 'contractor',
 		offeredAt: '2026-07-01T00:00:00Z',
 		expiresAt: '2026-07-08T00:00:00Z',
+		getsWork: 'first_yes',
+		isFamilyPick: false,
+		isShown: false,
 		decidedAt: '2026-07-05T00:00:00Z',
 		targetName: 'Persephone Ochieng-Whitfield'
 	},
@@ -59,6 +51,9 @@ const offers: Offer[] = [
 		employmentType: 'contractor',
 		offeredAt: '2026-06-01T00:00:00Z',
 		expiresAt: '2026-06-08T00:00:00Z',
+		getsWork: 'first_yes',
+		isFamilyPick: false,
+		isShown: false,
 		decidedAt: '2026-06-02T00:00:00Z',
 		acceptedOn: '2026-06-02',
 		feePaid: { amountCents: 450_000, method: 'bank_transfer', paidOn: '2026-09-30' },
@@ -77,6 +72,9 @@ const offers: Offer[] = [
 		employmentType: 'contractor',
 		offeredAt: '2026-04-01T00:00:00Z',
 		expiresAt: '2026-04-08T00:00:00Z',
+		getsWork: 'first_yes',
+		isFamilyPick: false,
+		isShown: false,
 		decidedAt: '2026-04-02T00:00:00Z',
 		acceptedOn: '2026-04-02',
 		engagementId: 'engagement-5'
@@ -93,7 +91,10 @@ const offers: Offer[] = [
 		amountCents: 450_000,
 		employmentType: 'contractor',
 		offeredAt: '2026-05-01T00:00:00Z',
-		expiresAt: '2026-05-08T00:00:00Z'
+		expiresAt: '2026-05-08T00:00:00Z',
+		getsWork: 'first_yes',
+		isFamilyPick: false,
+		isShown: false
 	}
 ];
 

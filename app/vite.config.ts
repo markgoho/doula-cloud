@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { shellLeftOut } from './shellLeftOut.ts';
 import { VERSION_POLL_MS } from './src/lib/versionSkew.ts';
 import { E2E_API_HOST, E2E_API_PORT, DEV_SERVER_PORT, PREVIEW_SERVER_PORT } from './e2e/ports.ts';
 
@@ -39,6 +40,7 @@ export default defineConfig({
 	build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'] },
 	plugins: [
 		{ name: 'referrer-policy', configureServer: sendNoReferrer, configurePreviewServer: sendNoReferrer },
+		shellLeftOut(),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
@@ -51,6 +53,11 @@ export default defineConfig({
 			// own guidance, since it's the name Firebase Hosting's
 			// SPA-rewrite convention expects for a catch-all fallback.
 			adapter: adapter({ fallback: '200.html' }),
+			// One shell answers every address (#1929), so `vite preview`'s must name
+			// its files from the root, as the fallback page already does.
+			paths: { relative: false },
+			// The root layout registers it: `#lib/startServiceWorker.ts` says why.
+			serviceWorker: { register: false },
 			version: { pollInterval: VERSION_POLL_MS }
 		})
 	],

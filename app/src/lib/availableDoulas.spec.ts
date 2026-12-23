@@ -198,7 +198,7 @@ describe('the reads and writes', () => {
 		await sendOffer(fetcher, target, { staffId: 'lena' }, { feeCents: 5000, words: coverWords('Dec 24') });
 		await sendOffer(fetcher, target, { email: 'a@b.co' }, { feeCents: 5000 });
 		expect(fetcher.mock.calls.map(([path]) => path)).toEqual(['/api/practices/p/engagements/casey/offers', '/api/practices/p/engagements/casey/offers']);
-		expect(JSON.parse(defined(fetcher.mock.calls[0]?.[1]).body as string)).toMatchObject({ staffId: 'lena', terms: 'Cover Dec 24' });
+		expect(JSON.parse(defined(fetcher.mock.calls[0]?.[1]).body as string)).toMatchObject({ staffId: 'lena', terms: 'Cover Dec 24', getsWork: 'first_yes' });
 		expect(JSON.parse(defined(fetcher.mock.calls[1]?.[1]).body as string)).toMatchObject({ email: 'a@b.co' });
 	});
 

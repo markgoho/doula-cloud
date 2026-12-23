@@ -36,8 +36,8 @@ func (c clientsContract) asClient(t *testing.T) *sql.Tx {
 	return c.db.BeginAs(t, testdb.Client(c.clientID))
 }
 
-// These tests exercise the contract_templates_practice_visibility RLS
-// policy from 00014_contract_templates.sql directly via db.App and
+// These tests exercise the contract_templates_select and
+// contract_templates_update RLS policies directly via db.App and
 // set_config, bypassing the Go handlers -- the same shape as plans'
 // rls_test.go.
 

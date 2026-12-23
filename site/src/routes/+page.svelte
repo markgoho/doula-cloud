@@ -31,7 +31,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		['Visits', 'You schedule each visit and keep notes on it.'],
 		['On call', "For each birth, you see who's on call and which days nobody is."],
 		['Messages', 'You and your client write to each other in one thread.'],
-		['Invoices', 'Your client pays your invoice by card, and the money goes to your Stripe account.'],
+		['Invoices', 'Your client pays your invoice by card or from a bank account, and the money goes to your Stripe account.'],
 		[
 			"Your client's side",
 			'Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.'

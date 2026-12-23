@@ -2,21 +2,28 @@
 #
 # Once a week, builds one Claim of each kind with the real builder (a group, a
 # Doula alone, a video and a phone Visit, a delay reason, a correction, a void)
-# and files it through the real adapter. Stedi runs its edits on a test claim
-# and sends it to no payer. Every person and number on it is synthetic.
+# and files it through the real adapter: to Stedi's own test payer, then to New
+# York Medicaid, then to each plan with a clearinghouse id in rates.json
+# (#4192). Stedi runs its edits on a test claim, the payer's own included, and
+# sends it to no payer: "You can submit test claims to any payer", "without
+# sending any data to the payer"
+# (https://www.stedi.com/docs/healthcare/test-claims-workflow). Every person
+# and number on it is synthetic.
 #
 # The key is version 1 of `doula-cloud-stedi-api-key`, the test key. `latest`
 # is the production key: never read it here. Three things hold that: this
 # workflow's grant in terraform/secrets.tf reaches version 1 and no other, the
 # version is pinned below, and testClaimsOnly in api/internal/claim sends the
 # late claim first, marked `usageIndicator` T, and lets no other claim out until
-# Stedi took it. Stedi documents a 403 for that mark under a production key. The
-# first refusal of any claim ends the run.
+# Stedi took it. Stedi documents a 403 for that mark under a production key:
+# "Production API keys can only submit production claims"
+# (https://www.stedi.com/docs/healthcare/api-reference). The first refusal of
+# any claim ends the run.
 #
-# What remains: the other six claims are tests by the key alone, because Stedi's
-# current endpoint has no field for a mark. If version 1 were a production key
-# and Stedi took the marked claim all the same, they would go out as real
-# claims, for a made-up person, to Stedi's own test payer.
+# What remains: the claims with no delay reason are tests by the key alone,
+# because Stedi's current endpoint has no field for a mark. If version 1 were a
+# production key and Stedi took the marked claim all the same, they would go out
+# as real claims, for a made-up person, to the payers they name.
 #
 # A failure opens a trunk-red issue: trunk-red.yml watches this workflow by its
 # `name:`. Two weeks with no run at all fails the `scheduled-alive` job in the

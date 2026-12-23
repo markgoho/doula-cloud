@@ -37,7 +37,7 @@ describe('/contractor-doulas (#3090)', () => {
 			await expect.element(testPage.getByRole('heading', { level: 2, name })).toBeVisible();
 		}
 		await expect.element(testPage.getByText('The contractor has seven days to accept or decline.')).toBeVisible();
-		await expect.element(testPage.getByText("A contractor can't see what you charge the client either.", { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText("A contractor can't see the price on the client's contract either.", { exact: false })).toBeVisible();
 	});
 
 	it('says plainly that DoulaCloud does not pay a doula, in the description and the body', async () => {

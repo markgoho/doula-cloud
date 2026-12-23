@@ -4,6 +4,9 @@ import {
 	clientFactRows,
 	createOffer,
 	decideDescription,
+	answerBy,
+	askedLabel,
+	bookOffer,
 	decideOffer,
 	decisionOutcome,
 	DECLINE_REASON_MAX,
@@ -11,7 +14,13 @@ import {
 	declineReasonError,
 	engagementLinkLabel,
 	formatFee,
+	getsWorkRows,
 	heldOffer,
+	inboxBadge,
+	isLive,
+	recordFamilyMet,
+	setNewFamilyDay,
+	showOffer,
 	isOpen,
 	loadEngagementOffers,
 	loadInbox,
@@ -33,7 +42,10 @@ const offer: Offer = {
 	terms: 'Two prenatal visits.',
 	employmentType: 'contractor',
 	offeredAt: '2026-08-01T00:00:00Z',
-	expiresAt: '2026-08-08T00:00:00Z'
+	expiresAt: '2026-08-08T00:00:00Z',
+	getsWork: 'first_yes',
+	isFamilyPick: false,
+	isShown: false
 };
 
 describe('loadEngagementOffers', () => {
@@ -43,7 +55,7 @@ describe('loadEngagementOffers', () => {
 		const result = await loadEngagementOffers(fetcher, 'practice-1', 'eng-1');
 
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/engagements/eng-1/offers');
-		expect(result).toEqual([offer]);
+		expect(result.items).toEqual([offer]);
 	});
 
 	it('throws with the response body text when the caller may not read who was asked', async () => {
@@ -298,7 +310,7 @@ describe('isOpen', () => {
 });
 
 describe('offerStateLabels', () => {
-	const states = ['offered', 'accepted', 'declined', 'withdrawn', 'superseded', 'expired'];
+	const states = ['offered', 'available', 'accepted', 'declined', 'withdrawn', 'superseded', 'expired'];
 
 	it('names every state the BFF can return', () => {
 		expect(Object.keys(offerStateLabels)).toEqual(states);
@@ -348,5 +360,70 @@ describe('engagementLinkLabel', () => {
 
 	it('says this work when the month was erased', () => {
 		expect(engagementLinkLabel({})).toBe('Open this work');
+	});
+});
+
+describe('work the family picks a Doula for (#4289)', () => {
+	const asked = { ...offer, getsWork: 'family_pick' as const, familyDecidesBy: '2026-08-05' };
+	const yes = { ...asked, state: 'available' as const, availableOn: '2026-08-02' };
+
+	it.each([
+		[yes, 'Available', 'Available, not booked'],
+		[{ ...yes, state: 'accepted' as const }, 'Booked', 'Booked'],
+		[{ ...yes, state: 'superseded' as const }, 'Not chosen', 'Another Doula booked'],
+		[{ ...asked, state: 'superseded' as const }, 'Another Doula booked', 'Another Doula booked'],
+		[{ ...yes, state: 'declined' as const }, 'No longer available', 'No longer available'],
+		[{ ...asked, state: 'declined' as const }, 'Declined', 'Declined'],
+		[asked, 'Awaiting a decision', 'Awaiting a decision'],
+		[{ ...offer, state: 'superseded' as const }, 'Taken by someone else', 'Taken by someone else']
+	])('words an Offer for Staff and for the Doula', (each, forStaff, forDoula) => {
+		expect(askedLabel(each)).toBe(forStaff);
+		expect(inboxBadge(each).label).toBe(forDoula);
+	});
+
+	it('is live while it is to be answered or answered with a yes', () => {
+		expect([asked, yes, { ...yes, state: 'accepted' as const }].map((each) => isLive(each))).toEqual([true, true, false]);
+	});
+
+	it("is answered by the family's day where that comes first", () => {
+		expect(answerBy(asked, 'America/New_York')).toBe('2026-08-05');
+		expect(answerBy({ ...asked, familyDecidesBy: '2026-08-20' }, 'America/New_York')).toBe('2026-08-07');
+		expect(answerBy(offer, 'America/New_York')).toBe('2026-08-07');
+	});
+
+	it('says who gets the work, and the day only where there is one', () => {
+		expect(getsWorkRows(asked)).toEqual([
+			{ label: 'Who gets this work', value: 'The Doula the family picks' },
+			{ label: 'Family decides by', value: 'Aug 5, 2026' }
+		]);
+		expect(getsWorkRows(offer)).toEqual([{ label: 'Who gets this work', value: 'First Doula to say yes' }]);
+	});
+
+	it('says a yes and a yes taken back as what they are', () => {
+		expect(decisionOutcome({ offerId: 'offer-1', state: 'available' }, 'Rooted', href)).toEqual({ message: 'Available, visible to Rooted' });
+		expect(decisionOutcome({ offerId: 'offer-1', state: 'declined' }, 'Rooted', href, true)).toEqual({ message: 'No longer available, visible to Rooted' });
+	});
+
+	it('sends each act to its own route', async () => {
+		const fetcher = vi.fn(async (_path: string, _init?: RequestInit) => jsonResponse({ offerId: 'offer-1', state: 'accepted' }));
+		await decideOffer(fetcher, 'practice-1', 'offer-1', 'available');
+		await bookOffer(fetcher, 'practice-1', 'offer-1');
+		await showOffer(fetcher, 'practice-1', 'offer-1', true);
+		await recordFamilyMet(fetcher, 'practice-1', 'offer-1', '2026-08-04');
+		await setNewFamilyDay(fetcher, 'practice-1', 'eng-1', '2026-08-20');
+
+		const sent = fetcher.mock.calls.map(([path, init]) => [init?.method, path, init?.body]);
+		expect(sent).toEqual([
+			['POST', '/api/practices/practice-1/offers/offer-1/available', undefined],
+			['POST', '/api/practices/practice-1/offers/offer-1/book', undefined],
+			['PUT', '/api/practices/practice-1/offers/offer-1/shown', JSON.stringify({ shown: true })],
+			['PUT', '/api/practices/practice-1/offers/offer-1/family-met', JSON.stringify({ familyMetOn: '2026-08-04' })],
+			['POST', '/api/practices/practice-1/engagements/eng-1/family-pick/new-day', JSON.stringify({ familyDecidesBy: '2026-08-20' })]
+		]);
+	});
+
+	it('throws the refusal of an act', async () => {
+		const fetcher = vi.fn(async () => jsonResponse({ message: 'This Doula is not available.', code: 'CONFLICT' }, 409));
+		await expect(showOffer(fetcher, 'practice-1', 'offer-1', true)).rejects.toThrow('This Doula is not available.');
 	});
 });

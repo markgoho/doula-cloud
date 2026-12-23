@@ -8,7 +8,7 @@
 		isHomeScreenRequiredForPush,
 		registerPushSubscription
 	} from '#lib/pushRegistration.js';
-	import { decideOffer, decisionOutcome, isOpen, type DecisionOutcome, type OfferDecision } from '#lib/offer.js';
+	import { decideOffer, decisionOutcome, isOpen, type DecisionOutcome, type OfferAnswer, type OfferDecision } from '#lib/offer.js';
 	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
 	import {
 		closeSecondFactorRecommendation,
@@ -246,7 +246,7 @@
 		void goto(itemHref(need), { reset: false });
 	}
 
-	async function answerOffer(offerId: string, action: 'accept' | 'decline', reason?: string): Promise<OfferDecision> {
+	async function answerOffer(offerId: string, action: OfferAnswer, reason?: string): Promise<OfferDecision> {
 		resolvedNote = '';
 		offerOutcome = undefined;
 		const decision = await decideOffer(apiFetchWithSession, practiceId, offerId, action, reason);

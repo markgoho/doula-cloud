@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import OfferInbox from './OfferInbox.svelte';
 import { formatInstantWithClock } from '#lib/dates.js';
-import type { Offer, OfferDecision } from '#lib/offer.js';
+import type { Offer, OfferAnswer, OfferDecision } from '#lib/offer.js';
 
 const openOffer: Offer = {
 	offerId: 'offer-1',
@@ -15,17 +15,20 @@ const openOffer: Offer = {
 	terms: 'Two prenatal visits, on call from 38 weeks.',
 	employmentType: 'contractor',
 	offeredAt: '2026-08-01T00:00:00Z',
-	expiresAt: '2026-08-08T00:00:00Z'
+	expiresAt: '2026-08-08T00:00:00Z',
+	getsWork: 'first_yes',
+	isFamilyPick: false,
+	isShown: false
 };
 const sent = formatInstantWithClock(openOffer.offeredAt, 'America/New_York');
 
 async function setup(
 	offers: Offer[] = [],
-	onDecide: (offerId: string, action: 'accept' | 'decline') => Promise<OfferDecision> = vi
+	onDecide: (offerId: string, action: OfferAnswer) => Promise<OfferDecision> = vi
 		.fn()
-		.mockImplementation(async (offerId: string, action: 'accept' | 'decline') => ({
+		.mockImplementation(async (offerId: string, action: OfferAnswer) => ({
 			offerId,
-			state: action === 'accept' ? 'accepted' : 'declined'
+			state: ({ accept: 'accepted', available: 'available', decline: 'declined' } as const)[action]
 		}))
 ) {
 	const { container } = await render(OfferInbox, {
@@ -315,5 +318,52 @@ describe('OfferInbox.svelte', () => {
 		await page.getByRole('button', { name: 'Accept' }).click();
 
 		await expect.element(page.getByText('Failed to answer this offer')).toBeVisible();
+	});
+});
+
+describe('work the family picks a Doula for (#4289)', () => {
+	const asked: Offer = { ...openOffer, getsWork: 'family_pick', familyDecidesBy: '2026-08-05' };
+	const yes: Offer = { ...asked, state: 'available', availableOn: '2026-08-02' };
+
+	it('says who gets the work and both days, and takes a yes', async () => {
+		const { container, onDecide } = await setup([asked]);
+		expect(container.textContent).toMatch(/Who gets it\s*The Doula the family picks/);
+		expect(container.textContent).toMatch(/Answer by\s*Aug 5, 2026/);
+		expect(container.textContent).toMatch(/Family decides by\s*Aug 5, 2026/);
+		expect(page.getByRole('button', { name: 'Accept' }).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: "I'm available" }).click();
+		expect(onDecide).toHaveBeenCalledWith('offer-1', 'available', undefined);
+		await expect.element(page.getByText('Available, visible to Rooted Birth Collective')).toBeVisible();
+	});
+
+	it('takes a yes back with a title and two buttons, and asks for no reason', async () => {
+		const { container, onDecide } = await setup([yes]);
+		await expect.element(page.getByText('Available, not booked')).toBeVisible();
+		expect(container.textContent).toMatch(/You said yes\s*Aug 2, 2026/);
+
+		await page.getByRole('button', { name: 'No longer available' }).click();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(page.getByRole('button', { name: 'No longer available' })).toHaveFocus();
+		expect(onDecide).not.toHaveBeenCalled();
+
+		await page.getByRole('button', { name: 'No longer available' }).click();
+		expect(page.getByRole('textbox').elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'No longer available' }).click();
+		expect(onDecide).toHaveBeenCalledWith('offer-1', 'decline', undefined);
+		await expect.element(page.getByText('No longer available, visible to Rooted Birth Collective')).toBeVisible();
+	});
+
+	it('names nobody when another Doula is booked', async () => {
+		const { container } = await setup([
+			{ ...yes, state: 'superseded', decidedAt: '2026-08-04T15:00:00Z', clientFirstInitial: '', clientArea: '', dueDate: '' }
+		]);
+		await expect.element(page.getByText('Another Doula booked')).toBeVisible();
+		expect(container.textContent).toMatch(/Booked\s*Aug 4, 2026/);
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('says the day the Doula was booked', async () => {
+		const { container } = await setup([{ ...yes, state: 'accepted', acceptedOn: '2026-08-04' }]);
+		expect(container.textContent).toMatch(/Booked on\s*Aug 4, 2026/);
 	});
 });

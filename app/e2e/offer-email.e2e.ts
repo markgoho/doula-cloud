@@ -35,7 +35,7 @@ async function openEmailedOffer(page: Page, context: BrowserContext, request: AP
 		bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/offers', { practiceId, engagementId }),
 		{
 			headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
-			data: { email: address, amountCents: 45_000, clientFirstInitial: 'R', clientArea: 'North side', dueDate: '2027-01-04' }
+			data: { email: address, amountCents: 45_000, clientFirstInitial: 'R', clientArea: 'North side', dueDate: '2027-01-04', getsWork: 'first_yes' }
 		}
 	);
 	expect(sent.ok(), `send Offer failed: ${sent.status()} ${await sent.text()}`).toBe(true);

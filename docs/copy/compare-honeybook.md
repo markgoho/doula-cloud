@@ -36,7 +36,7 @@ Every fact is from HoneyBook's own public page, read on 2026-12-11. No review of
 | Contract written once, signed online; birth plan as a PDF; visits with notes; on-call view; messages thread; invoices paid by card to the practice's own Stripe account; client signs in from an emailed link; ask another doula; a link for your website to take a client | [`home-page.md`](home-page.md), "What DoulaCloud does" |
 | A client can't book a visit or fill in an intake form, and there's no app in an app store | `home-page.md`, "What DoulaCloud doesn't have" |
 | No monthly fee, same price for every practice, every feature included, three free Credits, sales tax where it applies | [`pricing-page.md`](pricing-page.md) |
-| Signs no BAA, no HIPAA claim | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
+| Signs a BAA with a practice covered by HIPAA, from the Terms of 2027-01-01. Until December 31, 2026 the line is: "DoulaCloud doesn't sign a business associate agreement (BAA) and makes no HIPAA claim." It changes with the Terms in force at the build ([#3484](https://github.com/markgoho/doula-cloud/issues/3484)). | [`terms-of-service-page.md`](terms-of-service-page.md), "HIPAA and insurance billing" |
 
 ---
 
@@ -68,14 +68,15 @@ I'm Mark, and I built DoulaCloud. Facts rechecked each quarter, next by March 11
 - You write your contract once. Each client signs it online.
 - You write the birth plan. Your client downloads it as a PDF.
 - You schedule each visit and keep notes on it.
+- A client can ask for a visit, and you add it to the schedule.
 - For each birth, you see who's on call and which days nobody is.
 - You and your client write to each other in one thread.
-- Your client pays your invoice by card. The money goes to your own Stripe account. Stripe charges you its fee on each payment.
+- Your client pays your invoice by card or from a bank account. The money goes to your own Stripe account. Stripe charges you its fee on each payment.
 - Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
 - You can ask another doula in your practice to take a client. That doula accepts or declines.
-- You get a link to put on your website. A family uses it to send you a name, an email address and a message.
+- You get a link to put on your website. A family uses it to send you a name and an email address, and can add a phone number and a message.
 - A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
-- DoulaCloud doesn't sign a business associate agreement (BAA) and makes no HIPAA claim.
+- If HIPAA covers your practice, the Terms of Service include a business associate agreement (BAA).
 
 ## Where HoneyBook is the better pick
 
@@ -106,7 +107,7 @@ Here is more of what DoulaCloud does.
 - **Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
 - **On call.** For each birth, you see who's on call and which days nobody is. [How on-call works](/doula-on-call-schedule).
 - **Working with other doulas.** You can ask another doula in your practice to take a client. That doula accepts or declines.
-- **Contractors.** A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. What you charge the client stays hidden. [More on working with contractor doulas](/contractor-doulas).
+- **Contractors.** A contractor sees only the births you offered and that contractor accepted, plus the agreed fee. A contractor can't see the price on the client's contract or invoices. [More on working with contractor doulas](/contractor-doulas).
 - **Paying a contractor.** You can record what you paid a contractor, by what method and on what day. DoulaCloud sends no money to a doula.
 
 Put your name down and I'll write to you when DoulaCloud opens.

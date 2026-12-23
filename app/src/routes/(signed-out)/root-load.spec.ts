@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { jsonResponse, urlText } from '#lib/testResponse.js';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import { load } from './+page.js';
 
 const goto = vi.hoisted(() => vi.fn());
@@ -150,14 +151,21 @@ describe('/+page.ts load', () => {
 		await expect(load({} as Parameters<typeof load>[0])).resolves.toEqual({ type: 'signed-out' });
 	});
 
-	it('fails toward the signed-out landing when a probe throws, rather than a broken page', async () => {
+	it('says it could not reach the service, and offers no sign-in, when the read never arrives (#1929)', async () => {
 		const fetchMock = vi.fn(async () => {
 			throw new TypeError('Failed to fetch');
 		});
 		vi.stubGlobal('fetch', fetchMock);
 
-		const result = await load({} as Parameters<typeof load>[0]);
+		await expect(load({} as Parameters<typeof load>[0])).rejects.toThrow(CONNECTION_PROBLEM);
+	});
 
-		expect(result).toEqual({ type: 'signed-out' });
+	it.each([
+		['a failure', () => new Response('', { status: 500 })],
+		['no JSON', () => new Response('<!doctype html>')]
+	])('lands on the signed-out page when the answer is %s', async (_, answer) => {
+		vi.stubGlobal('fetch', vi.fn(async () => answer()));
+
+		await expect(load({} as Parameters<typeof load>[0])).resolves.toEqual({ type: 'signed-out' });
 	});
 });

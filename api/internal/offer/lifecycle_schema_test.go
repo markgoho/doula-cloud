@@ -16,17 +16,18 @@ func TestOfferStateAt_AgreesWithStateAt(t *testing.T) {
 	f := newFixture(t)
 	expiresAt := time.Date(2027, 1, 8, 12, 0, 0, 0, time.UTC)
 	states := []offer.State{
-		offer.StateOffered, offer.StateAccepted, offer.StateDeclined,
+		offer.StateOffered, offer.StateAvailable, offer.StateAccepted, offer.StateDeclined,
 		offer.StateWithdrawn, offer.StateSuperseded, offer.StateExpired,
 	}
 	for _, stored := range states {
 		for _, at := range []time.Time{expiresAt.Add(-time.Microsecond), expiresAt, expiresAt.Add(time.Microsecond)} {
 			var got offer.State
-			var open bool
+			var open, live bool
 			if err := f.db.Admin.QueryRowContext(t.Context(),
-				`SELECT offer_state_at($1::offer_state, $2, $3)::text, offer_open_at($1::offer_state, $2, $3)`,
+				`SELECT offer_state_at($1::offer_state, $2, $3)::text, offer_open_at($1::offer_state, $2, $3),
+				        offer_live_at($1::offer_state, $2, $3)`,
 				string(stored), expiresAt, at,
-			).Scan(&got, &open); err != nil {
+			).Scan(&got, &open, &live); err != nil {
 				t.Fatalf("offer_state_at: %v", err)
 			}
 			if want := offer.StateAt(stored, expiresAt, at); got != want {
@@ -34,6 +35,9 @@ func TestOfferStateAt_AgreesWithStateAt(t *testing.T) {
 			}
 			if want := offer.OpenAt(stored, expiresAt, at); open != want {
 				t.Errorf("offer_open_at(%q, %v, %v) = %v, OpenAt says %v", stored, expiresAt, at, open, want)
+			}
+			if want := offer.LiveAt(stored, expiresAt, at); live != want {
+				t.Errorf("offer_live_at(%q, %v, %v) = %v, LiveAt says %v", stored, expiresAt, at, live, want)
 			}
 		}
 	}
@@ -67,7 +71,10 @@ func TestSchema_RefusesTheIllegalCombinations(t *testing.T) {
 		    SET state = 'expired', decided_at = expires_at, decided_by = staff_id, decided_by_kind = 'staff' WHERE id = $1`,
 		"a withdrawal called a lapse": `UPDATE engagement_offers
 		    SET state = 'withdrawn', decided_at = offered_at, decided_by_kind = 'lapse' WHERE id = $1`,
-		"an open Offer with a decider":  `UPDATE engagement_offers SET decided_by_kind = 'staff', decided_by = staff_id WHERE id = $1`,
+		"an open Offer with a decider":       `UPDATE engagement_offers SET decided_by_kind = 'staff', decided_by = staff_id WHERE id = $1`,
+		"a yes on an Offer to the first yes": `UPDATE engagement_offers SET state = 'available', available_at = offered_at WHERE id = $1`,
+		"showing the family an Offer to the first yes": `UPDATE engagement_offers
+		    SET shown_at = offered_at, shown_by = staff_id WHERE id = $1`,
 		"an open Offer with an instant": `UPDATE engagement_offers SET decided_at = offered_at WHERE id = $1`,
 	}
 	for name, query := range refused {

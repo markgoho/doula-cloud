@@ -6,7 +6,7 @@
 	import { resolve } from '$app/paths';
 	import type { PracticeSession } from '../+layout.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
-	import { decideOffer, loadInbox, type DecisionOutcome, type Offer } from '#lib/offer.js';
+	import { decideOffer, loadInbox, type DecisionOutcome, type Offer, type OfferAnswer } from '#lib/offer.js';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { hasOtherStaff } from '#lib/roles.js';
@@ -27,7 +27,7 @@
 	// The list is reloaded rather than patched in place: accepting one
 	// Offer supersedes every other open Offer on the same Engagement, and
 	// those are rows this list may well be showing.
-	async function handleDecide(offerId: string, action: 'accept' | 'decline', reason?: string) {
+	async function handleDecide(offerId: string, action: OfferAnswer, reason?: string) {
 		const decision = await decideOffer(apiFetchWithSession, page.params.practiceId!, offerId, action, reason);
 		// In place: the decision went through, so the inbox stays drawn and
 		// a failed re-read is said above it.

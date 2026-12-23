@@ -78,6 +78,23 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 		"state-guarded UPDATE ... WHERE state = 'offered'; a retry after the first commit affects zero rows and 409s instead of withdrawing twice",
 		false, staffauth.OwnerAndAdmin, WithdrawHandler())
 
+	// The Doula the family picks (#4289).
+	ir.Exempt("POST /api/practices/{practiceId}/offers/{offerId}/available",
+		"saying yes again to an Offer already answered with a yes succeeds and writes nothing",
+		false, AvailableHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/offers/{offerId}/book",
+		"state-guarded under the Engagement's lock; a retry after the first commit 409s instead of granting the attachment twice",
+		false, staffauth.OwnerAndAdmin, BookHandler(nudge))
+	ir.ExemptGated("PUT /api/practices/{practiceId}/offers/{offerId}/shown",
+		"sets one value; a repeat finds it already set and writes nothing",
+		false, staffauth.OwnerAndAdmin, ShownHandler())
+	ir.ExemptGated("PUT /api/practices/{practiceId}/offers/{offerId}/family-met",
+		"sets one value; a repeat finds it already set and writes nothing",
+		false, staffauth.OwnerAndAdmin, FamilyMetHandler())
+	ir.ExemptGated("POST /api/practices/{practiceId}/engagements/{engagementId}/family-pick/new-day",
+		"refused under the Engagement's lock unless the last day has passed with no Offer live; a retry after the first commit 409s instead of asking each Doula twice",
+		false, staffauth.OwnerAndAdmin, NewDayHandler(nudge))
+
 	g.Write("POST /api/offers/{offerId}/lookup",
 		ReadHandler(db).Through(ratelimit.Wrap(db, "offer_read", offerRules)))
 	g.Write("POST /api/offers/{offerId}/decline",

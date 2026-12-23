@@ -117,6 +117,8 @@ var (
 	// initial, area and due date to a contractor (ADR-0027's 2026-10-31
 	// amendment).
 	ActOfferWork = Act{Does: "offer this work to a Doula"}
+	// ActPickDoula is doulapick.PickHandler (#4289), a Client's own act.
+	ActPickDoula = Act{Does: "pick your doula"}
 	// ActCreateInvoice is payments.PostInvoiceHandler: an Invoice allocates
 	// a Stripe Customer, which erasure deleted (ADR-0027).
 	ActCreateInvoice = Act{Does: "create an Invoice"}
@@ -167,7 +169,7 @@ var Acts = []Act{
 	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordTelehealthConsent, ActRecordRecommendation, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,
 	ActAddToVisitList, ActChangeVisitList,
-	ActDraftClaim, ActCheckEligibility, ActShareCare,
+	ActDraftClaim, ActCheckEligibility, ActShareCare, ActPickDoula,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

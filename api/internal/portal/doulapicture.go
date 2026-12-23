@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientauth"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/doulapick"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/portalpicture"
 	"doula-cloud/api/internal/staffauth"
@@ -23,6 +24,9 @@ func DoulaPictureHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.B
 	return clientauth.SharedHandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
 		version := c.ID("version")
 		staffID, err := readablePictureHolder(r.Context(), c.Tx, c.EngagementID, version)
+		if errors.Is(err, sql.ErrNoRows) && c.Support == nil {
+			staffID, err = pickPictureHolder(r.Context(), c.Tx, c.EngagementID, version)
+		}
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, "Picture not found", http.StatusNotFound)
 			return
@@ -45,6 +49,20 @@ func visitPictureHolder(ctx context.Context, tx *sql.Tx, engagementID, version s
 		version, engagementID, clock.Now(ctx),
 	).Scan(&staffID); err != nil {
 		return "", fmt.Errorf("portal: read picture holder: %w", err)
+	}
+	return staffID, nil
+}
+
+// pickPictureHolder is the Doula with version among those the Client is asked
+// to pick from (#4289), who are not on the care yet.
+func pickPictureHolder(ctx context.Context, tx *sql.Tx, engagementID, version string) (staffID string, err error) {
+	pick, err := doulapick.ForClient(ctx, tx, engagementID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", fmt.Errorf("portal: read pick picture: %w", err)
+	}
+	if staffID = pick.PictureHolder(version); staffID == "" {
+		return "", sql.ErrNoRows
 	}
 	return staffID, nil
 }

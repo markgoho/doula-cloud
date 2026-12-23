@@ -36,6 +36,7 @@ describe('the home page structured data (#3066)', () => {
 			email: 'hello@doula.cloud',
 			contactPoint: { '@type': 'ContactPoint', email: 'hello@doula.cloud' },
 			sameAs: [
+				'https://www.facebook.com/profile.php?id=61597576575595',
 				'https://www.instagram.com/doulacloud/',
 				'https://www.youtube.com/@doulacloud',
 				'https://www.tiktok.com/@doulacloud'

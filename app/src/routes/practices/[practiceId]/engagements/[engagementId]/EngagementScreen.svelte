@@ -109,7 +109,18 @@
 	import OfferSection from '#lib/components/organisms/OfferSection.svelte';
 	import DoulaFeeSection from '#lib/components/organisms/DoulaFeeSection.svelte';
 	import { doulasWithoutFee as doulasWithoutFeeOf, loadDoulaFees, recordDoulaFeePaid, removeDoulaFeePaid, type DoulaFee } from '#lib/doulaFee.js';
-	import { createOffer, isOpen as isOfferOpen, loadEngagementOffers, withdrawOffer, type NewOffer, type Offer } from '#lib/offer.js';
+	import {
+		bookOffer,
+		createOffer,
+		isOpen as isOfferOpen,
+		loadEngagementOffers,
+		recordFamilyMet,
+		setNewFamilyDay,
+		showOffer,
+		withdrawOffer,
+		type EngagementOffers,
+		type NewOffer
+	} from '#lib/offer.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -627,8 +638,8 @@
 	// rather than a throw, so offersState.error is never rendered here on
 	// purpose -- the section's rule is silence, not a Notice. Named
 	// offersState because `offers` is already the list read off it.
-	const offersState = new SectionState<unknown[] | undefined>(undefined);
-	const offers = $derived((offersState.value as Offer[] | undefined) ?? []);
+	const offersState = new SectionState<EngagementOffers | undefined>(undefined);
+	const offers = $derived(offersState.value?.items ?? []);
 
 	// #2271: each contractor's fee and whether it was paid. Owner and Admin
 	// only: loadDoulaFees answers undefined for anyone the BFF refuses, and
@@ -1032,6 +1043,8 @@
 	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
 		const openOffers = offers.filter((offer) => isOfferOpen(offer));
 		const latestOffer = openOffers.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
+		const booked = offers.find((offer) => offer.state === 'accepted' && offer.getsWork === 'family_pick');
+		const familyPick = offersState.value?.familyPick;
 		const fees = doulaFeesState.value ?? [];
 		const newestActivity = activity.items[0];
 		return {
@@ -1068,7 +1081,11 @@
 			Offers: offersLine({
 				read: offersState.hasSettled ? (offersState.value === undefined ? 'failed' : 'ready') : 'loading',
 				openCount: openOffers.length,
-				latestSent: latestOffer ? formatInstantDay(latestOffer) : undefined
+				latestSent: latestOffer ? formatInstantDay(latestOffer) : undefined,
+				availableCount: offers.filter((offer) => offer.state === 'available').length,
+				familyDecidesBy: familyPick && formatDay(familyPick.familyDecidesBy),
+				hasFamilyDayPassed: familyPick?.dayPassed,
+				bookedOn: booked?.decidedAt && formatInstantDay(booked.decidedAt)
 			}),
 			'Doula fees': doulaFeesLine({
 				read: readOf(isDoulaFeesUnread ? 'unread' : '', doulaFeesState.hasSettled),
@@ -1213,15 +1230,33 @@
 		);
 	}
 
-	async function handleCreateOffer(offer: NewOffer) {
-		await createOffer(apiFetchWithSession, page.params.practiceId!, page.params.engagementId!, offer);
-		await facts.changed('offerChanged');
+	/*
+	 * A refusal means the Offers moved while this screen was open (#4289): a
+	 * Doula answered, or somebody else booked one. They are read again before
+	 * the refusal is said, so what is said is beside what is true.
+	 */
+	async function actOnOffers(act: (practiceId: string) => Promise<unknown>, change: 'offerChanged' | 'offerBooked' = 'offerChanged') {
+		try {
+			await act(page.params.practiceId!);
+		} catch (error) {
+			await refreshOffers();
+			throw error;
+		}
+		await facts.changed(change);
 	}
 
-	async function handleWithdrawOffer(offerId: string) {
-		await withdrawOffer(apiFetchWithSession, page.params.practiceId!, offerId);
-		await facts.changed('offerChanged');
-	}
+	const offerActs = {
+		onCreate: (offer: NewOffer) =>
+			actOnOffers((practiceId) => createOffer(apiFetchWithSession, practiceId, page.params.engagementId!, offer)),
+		onWithdraw: (offerId: string) => actOnOffers((practiceId) => withdrawOffer(apiFetchWithSession, practiceId, offerId)),
+		onBook: (offerId: string) => actOnOffers((practiceId) => bookOffer(apiFetchWithSession, practiceId, offerId), 'offerBooked'),
+		onShow: (offerId: string, isShown: boolean) =>
+			actOnOffers((practiceId) => showOffer(apiFetchWithSession, practiceId, offerId, isShown)),
+		onFamilyMet: (offerId: string, day: string) =>
+			actOnOffers((practiceId) => recordFamilyMet(apiFetchWithSession, practiceId, offerId, day)),
+		onNewDay: (day: string) =>
+			actOnOffers((practiceId) => setNewFamilyDay(apiFetchWithSession, practiceId, page.params.engagementId!, day))
+	};
 
 	let isOffersOutOfDate = $state(false);
 
@@ -1819,11 +1854,12 @@
 	<OfferSection
 		{timeZone}
 		{offers}
+		getsWork={offersState.value.getsWork}
+		familyPick={offersState.value.familyPick}
 		doulas={offerDoulas}
 		clientName={detail!.clientName}
 		dueDate={displayDueDate ?? ''}
-		onCreate={handleCreateOffer}
-		onWithdraw={handleWithdrawOffer}
+		{...offerActs}
 		createRefusal={erasedBecause('this work cannot be offered') ??
 			(displayStatus === 'completed' ? 'Care is complete, so this work cannot be offered.' : undefined)}
 	/>

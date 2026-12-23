@@ -23,6 +23,11 @@ type Kind string
 // Its subject is the engagement_offers row.
 const KindOfferReceived Kind = "offer_received"
 
+// KindOfferClosed is another Doula being booked for work this person was
+// offered or had said they were available for (#4289). Its subject is the
+// engagement_offers row.
+const KindOfferClosed Kind = "offer_closed"
+
 // KindPutOnEngagement is someone else putting her on an Engagement
 // (#2403). Its subject is the engagements row.
 const KindPutOnEngagement Kind = "put_on_engagement"
@@ -184,6 +189,8 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 				return "", "", "", err
 			}
 			subject, text = offerReceivedSubject, offerReceivedText(link, expires)
+		case KindOfferClosed:
+			subject, text = offerClosedSubject, offerClosedText(mailer.AppBaseURL+"/practices/"+p.practiceID+"/offers")
 		case KindPutOnEngagement:
 			on, err := stillOn(ctx, tx, p.subjectID, p.recipientID)
 			if err != nil {

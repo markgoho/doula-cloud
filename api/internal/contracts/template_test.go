@@ -227,3 +227,23 @@ func TestPutTemplateHandler_ReplacesExistingRow(t *testing.T) {
 		t.Fatalf("prose = %q, want only the replacement prose", out.Prose)
 	}
 }
+
+// TestPutTemplateHandler_RecordsOneEntryPerRealChange proves a change to
+// the terms records who made it and both sides, and that saving the same
+// terms records nothing.
+func TestPutTemplateHandler_RecordsOneEntryPerRealChange(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	e.seedTemplate("Old prose")
+
+	e.putTemplate("  Old prose ", http.StatusOK)
+	for range 2 {
+		e.putTemplate("New prose", http.StatusOK)
+	}
+
+	entries := testdb.Column[string](t, e.DB.Admin,
+		`SELECT actor_staff_id || ' ' || (diff->>'before') || ' -> ' || (diff->>'after') FROM activity
+		 WHERE practice_id = $1 AND subject_kind = 'practice' AND action = 'practice_contract_terms_changed'`, e.Practice.ID)
+	if want := e.Staff.ID + " Old prose -> New prose"; len(entries) != 1 || entries[0] != want {
+		t.Fatalf("activity = %v, want only %q", entries, want)
+	}
+}

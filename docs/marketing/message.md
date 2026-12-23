@@ -119,13 +119,13 @@ The brand sheet's rule is "Say what is not ready". The category brings these thr
 | A Client record | Yes | It |
 | A Client portal | Yes: the Client signs in by a link sent to her email, and sees her visits, birth plan, contract, invoices and messages | It |
 | Messaging | Yes: one thread for each Engagement, between Staff and the Client | It |
-| Invoicing by card | Yes: the Client pays in the portal | It |
+| Invoicing by card | Yes: the Client pays in the portal, by card or from a bank account | It |
 | Document templates | One contract template for each Practice, signed by the Client in the portal, and birth plan templates. No general document library | "Contracts" and "birth plans". Never "documents" or "templates" as a feature |
 | Scheduling with a booking page | Staff schedule Visits. No page where a Client books a time | Visits. The gap is said, above |
 | Intake forms | Staff fill in intake, and the Client fills in nothing ([ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md)). A Practice's Owner can turn on a request link: a family sends a name, an email address, an optional phone number and an optional message, and Owners and Admins read it under Consultation requests. It creates no Client, answers none of the Practice's Client Fields, and books no time ([ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). Never called an intake form, a booking page or a way to book a time | The gap is said, above. The request link is one feature line on the home page |
 | A mobile app | No native app. The web app installs to a home screen and sends push notifications | The gap is said, above |
 
-**Working with no signal is not on trunk.** [ADR-0059](../adr/0059-going-offline-is-adopted-for-its-principles-and-the-app-is-offline-maybe-by-launch.md) commits to it by launch. On 2026-12-06 the service worker handles push only. No surface mentions it until it is built.
+**Working with no signal is not on trunk.** [ADR-0059](../adr/0059-going-offline-is-adopted-for-its-principles-and-the-app-is-offline-maybe-by-launch.md) commits to it by launch. Since [#1929](https://github.com/markgoho/doula-cloud/issues/1929) the app opens with no signal, but it shows no Client and takes no note until one comes back. No surface mentions it until it is built.
 
 **Decided and not built:** three more free Credits for each further Doula (ADR-0067). No surface mentions it until it is built.
 
@@ -134,7 +134,7 @@ The brand sheet's rule is "Say what is not ready". The category brings these thr
 - **No adjective about the product.** "Easy", "simple", "secure" and "the best" appear nowhere outside a quoted doula's words (ADR-0047).
 - **No "the only", "the first", "unlike", "all in one" or "one place"** (ADR-0048).
 - **Nothing shaped like a deadline or a limit** (ADR-0047).
-- **No HIPAA claim.** ADR-0047 lists "held under a HIPAA business associate agreement" among what the site states. The Terms of Service say DoulaCloud signs none ([`terms-of-service-page.md`](../copy/terms-of-service-page.md), "HIPAA and insurance billing"). The Terms are the fact.
+- **No HIPAA claim.** ADR-0047 lists "held under a HIPAA business associate agreement" among what the site states. Until December 31, 2026 the Terms of Service say DoulaCloud signs none. The Terms of 2027-01-01 carry one for a practice covered by HIPAA, and from that day a page may say so, in those words. No page says "HIPAA compliant": nobody certifies it, and it depends on what the practice does ([`terms-of-service-page.md`](../copy/terms-of-service-page.md), "HIPAA and insurance billing"). The Terms are the fact.
 - **No testimonial, no count, no trusted-by row** (ADR-0044).
 - **No pronoun for a doula or a Client.** "You" for the reader (`brand.md`).
 

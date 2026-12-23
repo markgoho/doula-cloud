@@ -109,13 +109,13 @@ Sales tax is added where it applies.
 
 **Messages.** You and your client write to each other in one thread.
 
-**Invoices.** Your client pays your invoice by card. The money goes to your Stripe account.
+**Invoices.** Your client pays your invoice by card or from a bank account. The money goes to your Stripe account.
 
 **Your client's side.** Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
 
 **Working with other doulas.** You can ask another doula in your practice to take a client. That doula accepts or declines.
 
-**Your website.** You get a link to put on your website. A family uses it to send you a name, an email address and a message.
+**Your website.** You get a link to put on your website. A family uses it to send you a name and an email address, and can add a phone number and a message.
 
 ## What DoulaCloud costs
 
@@ -193,7 +193,7 @@ Or write to me at hello@doula.cloud.
 
 - **No stakes section** and nothing about how the work feels. No doula has been heard ([ADR-0047](../adr/0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md)).
 - **No testimonial, no count, no logos** (ADR-0044).
-- **No HIPAA claim.** DoulaCloud signs no business associate agreement today (the Terms; ADR-0047's note of 2026-12-06).
+- **No HIPAA claim.** The home page says nothing about HIPAA. From the Terms of 2027-01-01 DoulaCloud signs a business associate agreement with a practice covered by HIPAA, and the comparison pages say so from that day ([#3484](https://github.com/markgoho/doula-cloud/issues/3484)).
 - **Nothing about working with no signal,** and nothing about free Credits for each further doula. Neither is built (`message.md`).
 - **The picture of a client's record** sits under the receipt: the product on trunk with made-up names, one doula's Practice, retaken in the chosen look (#3515). Its one line of copy is the alt text: "A client's record in DoulaCloud: Millie Boyd, 37 weeks, due Jan 4, with the phone number, next visit, invoice, contract and birth plan together." It carries no caption.
 - **The Practice Page** (`/p/<slug>/`) and the Care Plan are built and are left off. The list is the work every Practice does with every Client.

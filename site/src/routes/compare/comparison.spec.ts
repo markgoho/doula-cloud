@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
-import { CHECKED, cheaperClients, dollars, sourcesOf, usd, type Comparison } from './comparison.js';
+import { CHECKED, baaLine, cheaperClients, dollars, sourcesOf, usd, type Comparison } from './comparison.js';
+import { insuranceLine } from './doulado/comparison.js';
 
 describe('the arithmetic on the comparison pages (#3085)', () => {
 	it('reads dollars out of the price as the copy writes it', () => {
@@ -23,6 +24,21 @@ describe('the arithmetic on the comparison pages (#3085)', () => {
 	it('writes a whole-dollar amount with a thousands separator', () => {
 		expect(usd(1200)).toBe('$1,200');
 		expect(usd(348)).toBe('$348');
+	});
+});
+
+describe('the business associate agreement (#3484)', () => {
+	const before = versionInForce(TERMS, new Date('2026-12-31T12:00:00Z'));
+	const after = versionInForce(TERMS, new Date('2027-01-01T12:00:00Z'));
+
+	it('is not offered on the last day of the Terms that carry none', () => {
+		expect(baaLine(before)).toContain("doesn't sign a business associate agreement");
+		expect(insuranceLine(before)).toContain("DoulaCloud doesn't sign a BAA or submit claims.");
+	});
+
+	it('is stated from the first day of the Terms that carry one', () => {
+		expect(baaLine(after)).toContain('the Terms of Service include a business associate agreement (BAA).');
+		expect(insuranceLine(after)).toContain("DoulaCloud's Terms of Service include a BAA too.");
 	});
 });
 

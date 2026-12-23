@@ -1,11 +1,11 @@
 <script lang="ts">
 	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
-	import { openOffer } from '../offerDemo.js';
-	import type { Offer, OfferDecision } from '#lib/offer.js';
+	import { familyOffers, openOffer } from '../offerDemo.js';
+	import type { Offer, OfferAnswer, OfferDecision } from '#lib/offer.js';
 
-	const decide = async (offerId: string, action: 'accept' | 'decline'): Promise<OfferDecision> => ({
+	const decide = async (offerId: string, action: OfferAnswer): Promise<OfferDecision> => ({
 		offerId,
-		state: action === 'accept' ? 'accepted' : 'declined'
+		state: ({ accept: 'accepted', available: 'available', decline: 'declined' } as const)[action]
 	});
 
 	/*
@@ -24,6 +24,9 @@
 			employmentType: 'contractor',
 			offeredAt: '2026-06-01T00:00:00Z',
 			expiresAt: '2026-06-08T00:00:00Z',
+			getsWork: 'first_yes',
+			isFamilyPick: false,
+			isShown: false,
 			decidedAt: '2026-06-02T00:00:00Z',
 			acceptedOn: '2026-06-02'
 		},
@@ -38,6 +41,9 @@
 			employmentType: 'contractor',
 			offeredAt: '2026-04-01T00:00:00Z',
 			expiresAt: '2026-04-08T00:00:00Z',
+			getsWork: 'first_yes',
+			isFamilyPick: false,
+			isShown: false,
 			decidedAt: '2026-04-02T00:00:00Z',
 			acceptedOn: '2026-04-02',
 			feePaid: { amountCents: 425_000, method: 'bank_transfer', paidOn: '2026-09-30' },
@@ -54,10 +60,19 @@
 			employmentType: 'contractor',
 			offeredAt: '2026-05-01T00:00:00Z',
 			expiresAt: '2026-05-08T00:00:00Z',
+			getsWork: 'first_yes',
+			isFamilyPick: false,
+			isShown: false,
 			decidedAt: '2026-05-02T00:00:00Z',
 			acceptedOn: '2026-05-02',
 			engagementId: 'eng_4'
 		}
+	];
+
+	const familyInbox: Offer[] = [
+		{ ...openOffer, offerId: 'of_5', getsWork: 'family_pick', familyDecidesBy: '2026-08-06' },
+		{ ...familyOffers[0], offerId: 'of_6' },
+		{ ...familyOffers[0], offerId: 'of_7', state: 'superseded', decidedAt: '2026-08-05T15:00:00Z', clientFirstInitial: '', clientArea: '', dueDate: '' }
 	];
 </script>
 
@@ -67,6 +82,11 @@
 	<section>
 		<h2>One still open, one already decided</h2>
 		<OfferInbox timeZone="America/New_York" {offers} onDecide={decide} practiceName="Rooted Birth Collective" engagementHref={() => '#'} />
+	</section>
+
+	<section>
+		<h2>The family picks: asked, available, and another Doula booked</h2>
+		<OfferInbox timeZone="America/New_York" offers={familyInbox} onDecide={decide} practiceName="Rooted Birth Collective" engagementHref={() => '#'} />
 	</section>
 
 	<section>

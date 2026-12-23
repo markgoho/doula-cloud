@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/consultationrequest"
 	"doula-cloud/api/internal/contractnotice"
 	"doula-cloud/api/internal/csrf"
+	"doula-cloud/api/internal/doulapick"
 	"doula-cloud/api/internal/engagementrequest"
 	"doula-cloud/api/internal/feedback"
 	"doula-cloud/api/internal/httpcompress"
@@ -137,6 +138,7 @@ type Deps struct {
 	SuperbillNoticeWorker     superbillnotice.Worker
 	InvoiceNoticeWorker       invoicenotice.Worker
 	VisitRequestNoticeWorker  visitrequest.Worker
+	DoulaPickNoticeWorker     doulapick.Worker
 	ConsultationRequestWorker consultationrequest.NotifyWorker
 	EngagementRequestWorker   engagementrequest.Worker
 	SiteBuildWorker           sitebuild.Worker
