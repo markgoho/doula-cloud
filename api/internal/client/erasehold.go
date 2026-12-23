@@ -20,16 +20,16 @@ import (
 )
 
 // The wording the Client is told where fields are held, fixed by ADR-0031's
-// amendment (#1094). The second form is the same sentence for a Claim not yet
-// paid, when the day it ends is not known.
+// amendments (#1094, #4006). The day can move later, so the first form gives
+// it as the earliest. The second is for a hold whose end is not known yet.
 const (
-	heldNoticeDated = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until %s. After that date, your doula can finish deleting them too."
-	heldNoticeOpen  = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until the period the law sets ends, which counts from the day the claim is paid. After that date, your doula can finish deleting them too."
+	heldNoticeDated = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file until at least %s. That date gets later if a claim is sent again or paid after today. Once it has passed, your doula can finish deleting them too."
+	heldNoticeOpen  = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file for a period set by law. It counts from the last visit on a claim, the last day the claim was sent, or the day it was paid, whichever is latest. Once it has passed, your doula can finish deleting them too."
 
 	msgNoHold         = "No records are held for this Client"
 	msgHoldFinished   = "These held records were already deleted"
 	msgHoldNotOverFmt = "These records must be kept until %s"
-	msgHoldUnpaid     = "These records must be kept until the claim is paid and the period the law sets ends"
+	msgHoldUnpaid     = "These records must be kept until the payer has finished with the claim and the period the law sets ends"
 )
 
 // submittedClaimLines picks the lines of every frozen Claim version the

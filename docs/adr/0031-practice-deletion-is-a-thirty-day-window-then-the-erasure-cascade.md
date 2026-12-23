@@ -95,9 +95,15 @@ The retention clock starts on the date of payment — the latest of the three st
 
 Where a field is held, this is the fixed wording Erasure's confirmation and record both carry, in full:
 
-> Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until {date}. After that date, your doula can finish deleting them too.
+> Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file until at least {date}. That date gets later if a claim is sent again or paid after today. Once it has passed, your doula can finish deleting them too.
+
+Where the end is not known yet, because the payer has not finished with a claim:
+
+> Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file for a period set by law. It counts from the last visit on a claim, the last day the claim was sent, or the day it was paid, whichever is latest. Once it has passed, your doula can finish deleting them too.
 
 Where nothing is held, today's copy is unchanged. `{date}` resolves from the retention period on the payer relationship the claim was billed against.
+
+**Reworded 2026-12-23 on [#4006](https://github.com/markgoho/doula-cloud/issues/4006).** The first wording said "until {date}", and the open form said the period "counts from the day the claim is paid". Since [#3919](https://github.com/markgoho/doula-cloud/issues/3919) the period counts from the latest of the last date of service, the last day the claim was sent, and the date of payment, so a claim sent again or paid after the Erasure moves the end later. The day is now given as the earliest it can be, with what moves it. The list of what is kept now includes the claim records, which the first wording left out. No second message is sent when the day moves: the Client asked to be erased.
 
 ### The interaction with #830: unchanged, because nothing about the login moves
 

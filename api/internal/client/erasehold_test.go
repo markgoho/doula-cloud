@@ -345,7 +345,7 @@ func TestErase_HoldsTheFieldsASubmittedClaimCarried(t *testing.T) {
 	if got.Held == nil || got.Held.Until == nil || *got.Held.Until != "2032-12-10" {
 		t.Fatalf("Held = %+v, want it to end on 2032-12-10, six years from the payment", got.Held)
 	}
-	const wantNotice = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, and address on file until December 10, 2032. After that date, your doula can finish deleting them too."
+	const wantNotice = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file until at least December 10, 2032. That date gets later if a claim is sent again or paid after today. Once it has passed, your doula can finish deleting them too."
 	if got.Held.Notice != wantNotice {
 		t.Errorf("notice = %q, want the fixed wording", got.Held.Notice)
 	}
@@ -401,15 +401,16 @@ func TestErase_AnUnpaidClaimHoldsOpenEnded(t *testing.T) {
 	if got.Held == nil || got.Held.Until != nil || !got.Held.AwaitingPayment {
 		t.Fatalf("Held = %+v, want open-ended until the Claim is paid", got.Held)
 	}
-	if !strings.Contains(got.Held.Notice, "counts from the day the claim is paid") {
-		t.Errorf("notice = %q", got.Held.Notice)
+	const wantNotice = "Most of your information has been deleted today. Because your care was billed to Medicaid, the law requires us to keep your name, date of birth, address, and Medicaid claim records on file for a period set by law. It counts from the last visit on a claim, the last day the claim was sent, or the day it was paid, whichever is latest. Once it has passed, your doula can finish deleting them too."
+	if got.Held.Notice != wantNotice {
+		t.Errorf("notice = %q, want no day and every day the period counts from", got.Held.Notice)
 	}
 	hold := reqtest.Expect[client.Hold](t, http.MethodGet, e.holdURL(), http.StatusOK, e.SignedIn)
 	if hold.CanFinish || !hold.AwaitingPayment {
 		t.Errorf("hold = %+v, want no finish while unpaid, however late the date", hold)
 	}
 	refused := reqtest.Expect[apierr.APIError](t, http.MethodPost, e.holdURL()+"/finish", http.StatusConflict, e.SignedIn)
-	if !strings.Contains(refused.Message, "claim is paid") {
+	if !strings.Contains(refused.Message, "until the payer has finished with the claim") {
 		t.Errorf("refusal = %q", refused.Message)
 	}
 }
