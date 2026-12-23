@@ -135,6 +135,83 @@ const openDetails = async (label = 'Edit Persephone\'s details') => {
 	return testPage.getByRole('dialog', { name: 'Details' });
 };
 
+const neverInvited: Partial<ClientDetail> = {
+	portalInviteStatus: undefined,
+	portalInviteDelivery: undefined,
+	portalInvite: undefined,
+	emailSuppressed: false
+};
+const inviteDates = { sentAt: '2026-10-01T15:00:00Z', acceptedAt: '2026-10-03T15:00:00Z', expiresAt: '2026-10-08T15:00:00Z' };
+const bouncedWords = 'Not delivered The email to this address bounced. Check the address, then send again.';
+
+const signInStates: { name: string; overrides: Partial<ClientDetail>; reads: RegExp; does?: string[] }[] = [
+	{ name: 'never invited', overrides: {}, reads: /^Not invited Send an invite$/, does: ['Send an invite'] },
+	{ name: 'never invited, with no care', overrides: { engagements: [] }, reads: /^Not invited\. An invite is sent once work starts\.$/ },
+	{ name: 'with no email address', overrides: { email: '' }, reads: /^Not invited\. Add an email address first\.$/ },
+	{
+		name: 'whose email address was removed after an invite',
+		overrides: { email: '', portalInviteStatus: 'expired', portalInvite: inviteDates },
+		reads: /^Invite expired Oct 8$/
+	},
+	{
+		name: 'whose invite can still be accepted',
+		overrides: { portalInviteStatus: 'invited', portalInviteDelivery: 'sent', portalInvite: inviteDates },
+		reads: /^Invited Oct 1, not accepted yet Send again$/,
+		does: ['Send again']
+	},
+	{
+		name: 'whose invite bounced',
+		overrides: { portalInviteStatus: 'invited', portalInviteDelivery: 'bounced' },
+		reads: new RegExp(`^${bouncedWords} Change the email address Send again$`),
+		does: ['Change the email address', 'Send again']
+	},
+	{
+		name: 'whose invite was never sent',
+		overrides: { portalInviteStatus: 'invited', portalInviteDelivery: 'dead_lettered' },
+		reads: new RegExp(`^${bouncedWords} Change the email address Send again$`),
+		does: ['Change the email address', 'Send again']
+	},
+	{
+		name: 'whose invite expired',
+		overrides: { portalInviteStatus: 'expired', portalInvite: inviteDates },
+		reads: /^Invite expired Oct 8 Send again$/,
+		does: ['Send again']
+	},
+	{ name: 'whose invite was withdrawn', overrides: { portalInviteStatus: 'revoked' }, reads: /^Invite withdrawn Send again$/, does: ['Send again'] },
+	{
+		name: 'who signs in through another record',
+		overrides: { portalInviteStatus: 'refused' },
+		reads: /^Invite refused: signs in through another record$/
+	},
+	{
+		name: 'who signs in already',
+		overrides: { portalInviteStatus: 'accepted', portalInvite: inviteDates },
+		reads: /^Signed in to the portal Oct 3$/
+	},
+	{
+		name: 'who signs in already at an address blocked since',
+		overrides: { portalInviteStatus: 'accepted', portalInvite: inviteDates, emailSuppressed: true },
+		reads: /^Signed in to the portal Oct 3$/
+	},
+	{
+		name: 'erased before an invite was accepted',
+		overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z', email: '', portalInviteStatus: 'revoked' },
+		reads: /^Erased$/
+	},
+	{
+		name: 'erased after signing in',
+		overrides: { standing: 'erased', erasedAt: '2026-12-02T15:00:00Z', email: '', portalInviteStatus: 'unlinked' },
+		reads: /^Erased$/
+	}
+];
+
+const signInRow = () => {
+	const row = testPage.getByText('Client sign-in', { exact: true }).element().closest('.row')!;
+	return testPage.elementLocator(row).getByRole('definition');
+};
+const signInActs = () =>
+	[...signInRow().getByRole('link').elements(), ...signInRow().getByRole('button').elements()].map((act) => act.textContent.trim());
+
 describe('the record header', () => {
 	it('names her by her preferred name in the heading and the sections alike, for a contractor too', async () => {
 		await setup({ overrides: { preferredName: 'Mo' }, isContractor: true });
@@ -543,6 +620,25 @@ describe('Details', () => {
 			.element(testPage.getByRole('link', { name: /Blocked email addresses/ }))
 			.toHaveAttribute('href', `/practices/${practiceId}/settings/blocked-addresses`);
 		await expect.element(testPage.getByRole('button', { name: 'Send again' })).not.toBeInTheDocument();
+	});
+
+	it.each(signInStates)('reads the Client sign-in row of a Client $name, with what can be done', async ({ overrides, reads, does = [] }) => {
+		atSection('details');
+		await setup({ roles: ['owner'], isOwner: true, overrides: { ...neverInvited, ...overrides } });
+
+		await expect.element(testPage.getByText('Client sign-in', { exact: true })).toBeVisible();
+		await expect.element(signInRow()).toHaveTextContent(reads);
+		expect(signInActs()).toEqual(does);
+	});
+
+	it.each(signInStates)('offers a reader who cannot change a Client $name nothing to do about sign-in', async ({ overrides }) => {
+		atSection('details');
+		await setup({
+			overrides: { ...neverInvited, ...overrides, can: { changeDetails: false, startWork: false, join: false } }
+		});
+
+		await expect.element(testPage.getByText('Client sign-in', { exact: true })).toBeVisible();
+		expect(signInActs()).toEqual([]);
 	});
 
 	it.each([
