@@ -166,6 +166,14 @@ func (d inFlightDoor) requireReplay(t *testing.T, key string, want answer) {
 	}
 }
 
+// atEachDoor runs one subtest for each door, under a key of its own.
+func (e *inFlightEnv) atEachDoor(t *testing.T, run func(t *testing.T, door inFlightDoor, key string)) {
+	t.Helper()
+	for _, door := range e.doors {
+		t.Run(door.name, func(t *testing.T) { run(t, door, door.name) })
+	}
+}
+
 // awaitWaiter returns once one request is waiting for a key's claim.
 func (e *inFlightEnv) awaitWaiter(t *testing.T) {
 	t.Helper()
@@ -205,28 +213,26 @@ func requireRan(t *testing.T, got answer) {
 // happens once. Meanwhile the claim locks nothing but the key.
 func TestKeyInFlight_DuplicateWaitsAndReplays(t *testing.T) {
 	e := newInFlightEnv(t, longWait)
-	for _, door := range e.doors {
-		t.Run(door.name, func(t *testing.T) {
-			key := door.name
-			first, h := e.hold(t.Context(), door, key, holdThenAct)
-			duplicate := door.send(t.Context(), key, inFlightBody, "")
-			e.awaitWaiter(t)
+	e.atEachDoor(t, func(t *testing.T, door inFlightDoor, key string) {
+		t.Helper()
+		first, h := e.hold(t.Context(), door, key, holdThenAct)
+		duplicate := door.send(t.Context(), key, inFlightBody, "")
+		e.awaitWaiter(t)
 
-			if _, err := e.db.Admin.ExecContext(t.Context(), `SELECT 1 FROM practices WHERE id = $1 FOR UPDATE NOWAIT`, e.practiceID); err != nil {
-				t.Errorf("the claim holds the Practice against an act that locks it: %v", err)
-			}
-			requireRan(t, <-door.send(t.Context(), key+"-other", inFlightBody, ""))
+		if _, err := e.db.Admin.ExecContext(t.Context(), `SELECT 1 FROM practices WHERE id = $1 FOR UPDATE NOWAIT`, e.practiceID); err != nil {
+			t.Errorf("the claim holds the Practice against an act that locks it: %v", err)
+		}
+		requireRan(t, <-door.send(t.Context(), key+"-other", inFlightBody, ""))
 
-			close(h.release)
-			want := <-first
-			requireRan(t, want)
-			if got := <-duplicate; got != want {
-				t.Fatalf("duplicate = %+v, want the first answer %+v", got, want)
-			}
-			door.requireReplay(t, key, want)
-			e.requireOneAct(t, key)
-		})
-	}
+		close(h.release)
+		want := <-first
+		requireRan(t, want)
+		if got := <-duplicate; got != want {
+			t.Fatalf("duplicate = %+v, want the first answer %+v", got, want)
+		}
+		door.requireReplay(t, key, want)
+		e.requireOneAct(t, key)
+	})
 }
 
 // TestKeyInFlight_AnotherRequestUnderTheKeyIsRefused proves a different
@@ -292,24 +298,22 @@ func TestKeyInFlight_FirstRequestFails(t *testing.T) {
 // Retry-After, after which the same key replays.
 func TestKeyInFlight_StopsWaiting(t *testing.T) {
 	e := newInFlightEnv(t, 50*time.Millisecond)
-	for _, door := range e.doors {
-		t.Run(door.name, func(t *testing.T) {
-			key := door.name
-			first, h := e.hold(t.Context(), door, key, holdThenAct)
+	e.atEachDoor(t, func(t *testing.T, door inFlightDoor, key string) {
+		t.Helper()
+		first, h := e.hold(t.Context(), door, key, holdThenAct)
 
-			resp := reqtest.Do(t, http.MethodPost, door.url, reqtest.Session(door.session),
-				reqtest.Body(jsonType, []byte(inFlightBody)), reqtest.Header("Idempotency-Key", key))
-			defer func() { _ = resp.Body.Close() }()
-			refusal := reqtest.DecodeStatus[apierr.APIError](t, resp, http.StatusConflict)
-			if refusal.Code != "IDEMPOTENCY_KEY_IN_FLIGHT" || refusal.Message == "" || resp.Header.Get("Retry-After") != "2" {
-				t.Fatalf("refusal = %+v, Retry-After %q, want IDEMPOTENCY_KEY_IN_FLIGHT and 2", refusal, resp.Header.Get("Retry-After"))
-			}
+		resp := reqtest.Do(t, http.MethodPost, door.url, reqtest.Session(door.session),
+			reqtest.Body(jsonType, []byte(inFlightBody)), reqtest.Header("Idempotency-Key", key))
+		defer func() { _ = resp.Body.Close() }()
+		refusal := reqtest.DecodeStatus[apierr.APIError](t, resp, http.StatusConflict)
+		if refusal.Code != "IDEMPOTENCY_KEY_IN_FLIGHT" || refusal.Message == "" || resp.Header.Get("Retry-After") != "2" {
+			t.Fatalf("refusal = %+v, Retry-After %q, want IDEMPOTENCY_KEY_IN_FLIGHT and 2", refusal, resp.Header.Get("Retry-After"))
+		}
 
-			close(h.release)
-			want := <-first
-			requireRan(t, want)
-			door.requireReplay(t, key, want)
-			e.requireOneAct(t, key)
-		})
-	}
+		close(h.release)
+		want := <-first
+		requireRan(t, want)
+		door.requireReplay(t, key, want)
+		e.requireOneAct(t, key)
+	})
 }
