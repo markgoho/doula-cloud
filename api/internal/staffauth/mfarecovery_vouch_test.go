@@ -2,9 +2,11 @@ package staffauth_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
@@ -39,7 +41,9 @@ func (e *env) vouch(staffID, bearer string, confirm bool, want int) {
 // Bearer token, one that does not verify, one whose sign-in is stale, one
 // that verifies but names a different identity (stolen or misdirected,
 // either way not this Owner's own fresh sign-in), no confirmation, a
-// non-Owner, a staff id that is not a uuid, and a Membership nobody holds.
+// non-Owner, a staff id that is not a uuid, a Membership nobody holds, and
+// a Staff member of another Practice. None of them issues a code or writes
+// to the Practice's activity.
 func TestVouchHandler_Refuses(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -62,6 +66,10 @@ func TestVouchHandler_Refuses(t *testing.T) {
 			target: func(*env, fixture.StaffRecord) string { return notAUUID }},
 		{name: "a Membership nobody holds", verifier: freshOwner(), bearer: freshToken, confirm: true, want: http.StatusNotFound,
 			target: func(*env, fixture.StaffRecord) string { return emptyUUID }},
+		{name: "a Staff member of another Practice", verifier: freshOwner(), bearer: freshToken, confirm: true, want: http.StatusNotFound,
+			target: func(e *env, _ fixture.StaffRecord) string {
+				return fixture.Staff(e.T, e.DB, fixture.Practice(e.T, e.DB)).ID
+			}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -77,6 +85,44 @@ func TestVouchHandler_Refuses(t *testing.T) {
 			}
 
 			e.vouch(staffID, tc.bearer, tc.confirm, tc.want)
+			e.requireNothingIssued()
+		})
+	}
+}
+
+// requireNothingIssued fails unless a refused vouch left no code, no record
+// of a vouch, no mail and no activity row.
+func (e *env) requireNothingIssued() {
+	e.T.Helper()
+	for _, table := range []string{"auth_tokens", "staff_mfa_recovery_vouches", "staff_mfa_recovery_outbox", "activity"} {
+		if n := testdb.Scalar[int](e.T, e.DB.Admin, `SELECT count(*) FROM `+table); n != 0 {
+			e.T.Errorf("%s holds %d rows after a refused vouch, want 0", table, n)
+		}
+	}
+}
+
+// TestVouchHandler_RefusesTheOwnersOwnAccount is #4168: an Owner cannot
+// vouch for herself, however the path spells her id, and a retry under the
+// same Idempotency-Key is refused again.
+func TestVouchHandler_RefusesTheOwnersOwnAccount(t *testing.T) {
+	for name, spell := range map[string]func(string) string{
+		"as the session spells it": func(id string) string { return id },
+		"in upper case":            strings.ToUpper,
+		"without hyphens":          func(id string) string { return strings.ReplaceAll(id, "-", "") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newVouchEnv(t, []fixture.StaffOption{fixture.Owner()}, freshOwner())
+			e.Colleague(fixture.Owner())
+			url := e.PracticeURL("/staff/" + spell(e.Staff.ID) + "/mfa-recovery/vouch")
+
+			for range 2 {
+				got := reqtest.Expect[apierr.APIError](t, http.MethodPost, url, http.StatusBadRequest, e.SignedIn, confirmed,
+					reqtest.Header("Authorization", "Bearer "+freshToken), reqtest.Header("Idempotency-Key", "vouch-for-self"))
+				if got.Code != apierr.CodeInvalidArgument || !strings.Contains(got.Message, "your own account") {
+					t.Fatalf("refusal = %+v, want INVALID_ARGUMENT about the Owner's own account", got)
+				}
+			}
+			e.requireNothingIssued()
 		})
 	}
 }

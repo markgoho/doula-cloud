@@ -11,10 +11,15 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/mfarecoverymail"
 	"doula-cloud/api/internal/tasknudge"
+
+	"github.com/google/uuid"
 )
 
-// VouchHandler lets a Practice Owner vouch for any Staff member holding
-// a Membership at her Practice (#605 §4.2.1.3, #615's AC): a single-use,
+const msgVouchForSelf = "You cannot send a recovery code for your own account. Ask another Owner, or use your saved recovery codes if you are the only Owner."
+
+// VouchHandler lets a Practice Owner vouch for any other Staff member
+// holding a Membership at her Practice (#605 §4.2.1.3, #615's AC, and
+// #4168 for why never herself): a single-use,
 // 24-hour recovery code is minted for the target and delivered to the
 // *Owner's own* address, never the target's -- she is a recovery
 // contact, not someone clearing the factor herself. Owner-only (not
@@ -41,6 +46,11 @@ func VouchHandler(verifier authn.Verifier, enq tasknudge.Enqueuer) apierr.Endpoi
 		}
 
 		targetStaffID := c.ID("staffId")
+		// Parsed, because the path may spell her own id in upper case.
+		if uuid.MustParse(targetStaffID) == uuid.MustParse(ownerStaffID) {
+			apierr.WriteError(w, msgVouchForSelf, http.StatusBadRequest)
+			return
+		}
 
 		var targetIdentityUID string
 		err := tx.QueryRowContext(r.Context(),
