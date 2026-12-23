@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/lifecycletest"
 	"doula-cloud/api/internal/reqtest"
@@ -42,9 +43,12 @@ func TestCreditGate_OnlyApprovalCreatesAnEngagement(t *testing.T) {
 // belongs to one is refused.
 func TestCreditGate_NoCreditsMeansNoCare(t *testing.T) {
 	db := testdb.New(t)
-	mux := routedServer(t, db)
+	accounts := authntest.NewFakeAccountManager()
+	mux := routedServer(t, db, func(d *Deps) { d.AccountManager = accounts })
 	practice := fixture.Practice(t, db)
-	as := reqtest.Session(fixture.Session(t, db, fixture.Staff(t, db, practice, fixture.Founder())))
+	owner := fixture.Staff(t, db, practice, fixture.Founder())
+	accounts.Seed(testdb.Scalar[string](t, db.Admin, `SELECT identity_uid FROM staff WHERE id = $1`, owner.ID), "owner@example.com", true)
+	as := reqtest.Session(fixture.Session(t, db, owner))
 	base := mux.URL + "/api/practices/" + practice.ID
 	send := func(method, url, body string, want func(int) bool) {
 		t.Helper()
