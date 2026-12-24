@@ -259,10 +259,12 @@ jobs:
       # resolve the release asset, which intermittently 429s shared
       # runner IPs (see the Playwright install step below for the same
       # pattern against a different flaky download).
+      # A download that fails leaves bash an empty script, which exits 0, so
+      # the binary itself is what says the install worked.
       - name: Install actionlint
         run: |
           for attempt in 1 2 3; do
-            if bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12; then
+            if bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12 && [ -x ./actionlint ]; then
               exit 0
             fi
             echo "actionlint install attempt ${attempt} failed; retrying in 10s..."
