@@ -46,8 +46,8 @@ func TestWorker_MailsHerTheEngagementSomeoneTookHerOff(t *testing.T) {
 	if !strings.Contains(msg.Text, "that haven't happened yet stay yours until your practice moves them to someone else.") {
 		t.Fatalf("text = %q, want the line on her visits that have not happened", msg.Text)
 	}
-	if strings.Contains(msg.Text, "Your offers") {
-		t.Fatalf("an employee's mail speaks of Your offers: %q", msg.Text)
+	if strings.Contains(msg.Text, "Offers") {
+		t.Fatalf("an employee's mail speaks of the Offers page: %q", msg.Text)
 	}
 	for _, named := range []string{adaezeFirstName, adaezeFamilyName, practiceNamed, ownerNamed} {
 		if strings.Contains(msg.Subject+msg.Text, named) {
@@ -68,7 +68,7 @@ func TestWorker_AContractorTakenOffIsToldWhereHerFeeIs(t *testing.T) {
 	sent := requireMails(t, f.run(t, putOnNow), 1)
 	text := sent[0].Text
 	if !strings.Contains(text, "This link shows the day your work ended:") ||
-		!strings.Contains(text, "Your fee, the terms and what you were paid stay on Your offers.") ||
+		!strings.Contains(text, "Your fee, the terms and what you were paid stay on your Offers page.") ||
 		!strings.Contains(text, "that haven't happened yet stay yours until your practice moves them to someone else.") ||
 		strings.Contains(text, "client's page") {
 		t.Fatalf("text = %q, want the contractor's wording", text)

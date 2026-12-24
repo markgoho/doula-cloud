@@ -25,10 +25,10 @@
 | A contractor never reads the Credit balance | ADR-0008, the read table |
 | A contractor reads only the agreed fee, never what the Practice charges the Client. On the birth, each Invoice shows its dates and status and no amount | ADR-0008, "Money" and the #2094 amendment; `GLOSSARY.md`, **Offer** ("She reads her own fee and never what the Practice charges the Client") |
 | The contractor's fee and terms show on the birth as "Your fee" and "Your terms" | `app/src/lib/engagementDetail.ts`, `yourFeeRows` |
-| When the work ends, the birth says "Your work has ended", and the fee, the terms and what was paid stay on Your offers | `WorkEnded.svelte`; `OfferInbox.svelte` |
+| When the work ends, the birth says "Your work has ended", and the fee, the terms and what was paid stay on your Offers page | `WorkEnded.svelte`; `OfferInbox.svelte` |
 | DoulaCloud pays no doula. There is no payout, transfer or pay run to one | `GLOSSARY.md`, **Fee Payment** ("no money moves through the product ... DoulaCloud moves no money to a Doula"); `app/src/lib/doulaFee.ts` header ("A record only: nothing here moves money") |
 | An Owner or Admin can record that the Practice paid the fee, with how (check, bank transfer, cash or another way), the day and a note. It is the whole fee. A mistake is undone by a removal that keeps a reason | `doulaFee.ts`, `PaymentMethod`, `recordDoulaFeePaid`, `removeDoulaFeePaid`; `DoulaFeeSection.svelte` ("Mark fee paid to ...", "Remove this fee payment"); `GLOSSARY.md`, **Fee Payment** |
-| The contractor reads the recorded payment as "Paid" on Your offers, and "Not recorded yet" until then | `OfferInbox.svelte`, `offerFacts` |
+| The contractor reads the recorded payment as "Paid" on the Offers page, and "Not recorded yet" until then | `OfferInbox.svelte`, `offerFacts` |
 | DoulaCloud does not file or issue any tax form | A search of `app/`, `api/` and `GLOSSARY.md` for 1099 and W-9 finds none. The page says so as a limit, without naming a form it might later build |
 | DoulaCloud opens in January 2027 | `CLAUDE.md`; the home page |
 

@@ -91,7 +91,7 @@ func takenOffEngagementText(link string, isContractor bool) string {
 			"You've been removed from a client at your practice on DoulaCloud. This link shows the day your work ended:\n\n" +
 			link + "\n\n" +
 			openVisitsStayLine + "\n\n" +
-			"Your fee, the terms and what you were paid stay on Your offers.\n\n" +
+			"Your fee, the terms and what you were paid stay on your Offers page.\n\n" +
 			"If you have questions, reply to this email.\n"
 	}
 	return "Hello,\n\n" +
@@ -228,7 +228,7 @@ func visitReassignedFromText(link string, isEndedContractor bool) string {
 		return "Hello,\n\n" +
 			"You've been removed from a visit at your practice on DoulaCloud. Someone else has it now. This link shows the day your work ended:\n\n" +
 			link + "\n\n" +
-			"Your fee, the terms and what you were paid stay on Your offers.\n\n" +
+			"Your fee, the terms and what you were paid stay on your Offers page.\n\n" +
 			"If you have questions, reply to this email.\n"
 	}
 	return "Hello,\n\n" +

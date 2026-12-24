@@ -150,7 +150,8 @@
 			<li>
 				<div class="head">
 					<span class="fee">{formatFee(offer.amountCents)}</span>
-					<Badge {...badge} />
+					<!-- Under "To answer", that an Offer awaits a decision is the heading again. -->
+					{#if !(groupHeading && isOpen(offer))}<Badge {...badge} />{/if}
 				</div>
 				<SummaryList rows={offerFacts(offer)} isCompact />
 				{#if isOpen(offer)}

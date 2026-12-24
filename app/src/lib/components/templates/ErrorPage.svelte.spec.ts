@@ -94,12 +94,12 @@ describe('ErrorPage.svelte', () => {
 			title: 'Your work has ended',
 			body: createRawSnippet(() => ({ render: () => '<p>Your Attachment ended on Mar 1, 2027.</p>' })),
 			wayOutHref: '/practices/practice-1/offers',
-			wayOutLabel: 'Your offers'
+			wayOutLabel: 'Offers'
 		});
 
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Your work has ended' })).toBeVisible();
 		await expect.element(page.getByText('Your Attachment ended on Mar 1, 2027.')).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Your offers' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Offers' })).toBeVisible();
 	});
 
 	it('renders the given way-out link', async () => {

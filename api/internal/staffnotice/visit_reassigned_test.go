@@ -170,8 +170,8 @@ func TestWorker_AVisitMovedOffAContractorSaysWhereTheLinkGoes(t *testing.T) {
 			if !strings.Contains(text, tc.want) || strings.Contains(text, tc.notWant) {
 				t.Fatalf("text = %q, want %q and not %q", text, tc.want, tc.notWant)
 			}
-			if hasOffersLine := strings.Contains(text, "stay on Your offers."); hasOffersLine == tc.attached {
-				t.Fatalf("text = %q, Your offers line present = %v", text, hasOffersLine)
+			if hasOffersLine := strings.Contains(text, "stay on your Offers page."); hasOffersLine == tc.attached {
+				t.Fatalf("text = %q, Offers page line present = %v", text, hasOffersLine)
 			}
 		})
 	}

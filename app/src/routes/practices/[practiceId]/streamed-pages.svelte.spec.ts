@@ -191,7 +191,7 @@ it('says the work ended where the Engagement was', async () => {
 	await expect.element(testPage.getByRole('heading', { name: 'Your work has ended' })).toBeVisible();
 	await expect.element(testPage.getByText('Your work on the birth due Feb 2027 ended on Oct 31, 2026.')).toBeVisible();
 	await expect
-		.element(testPage.getByRole('link', { name: 'Your offers' }))
+		.element(testPage.getByRole('link', { name: 'Offers' }))
 		.toHaveAttribute('href', '/practices/practice-1/offers');
 	await expect.element(testPage.getByText('Page not found')).not.toBeInTheDocument();
 });

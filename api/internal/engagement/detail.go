@@ -329,7 +329,7 @@ func readOwnFee(ctx context.Context, tx *sql.Tx, engagementID, staffID string) (
 
 // The sentences a contractor reads where her Engagement was (#2270),
 // with the Practice's day her Attachment ended. A birth is named by its
-// due month, the one fact her Your offers keeps for it (#2383), read off
+// due month, the one fact her Offers page keeps for it (#2383), read off
 // her accepted Offer so an Erasure takes it exactly when it takes that.
 const (
 	msgBirthAttachmentEnded      = "Your work on the birth due %s ended on %s."

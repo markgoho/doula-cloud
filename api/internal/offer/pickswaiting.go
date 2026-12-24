@@ -24,15 +24,9 @@ type FamilyPicksWaitingResponse struct {
 // (#4367). The mount holds it to an Owner or an Admin.
 func FamilyPicksWaitingHandler() apierr.Endpoint[FamilyPicksWaitingResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[FamilyPicksWaitingResponse], r *http.Request, c staffauth.Call) {
-		var afterAt *time.Time
-		var afterID *string
-		if raw := r.URL.Query().Get("cursor"); raw != "" {
-			after, err := pagecursor.Decode(raw)
-			if err != nil {
-				apierr.WriteError(w, "That page of picks cannot be found. Load the list again.", http.StatusBadRequest)
-				return
-			}
-			afterAt, afterID = &after.At, &after.ID
+		afterAt, afterID, ok := timeCursor(w, r, "That page of picks cannot be found. Load the list again.")
+		if !ok {
+			return
 		}
 		items, err := familypick.List(r.Context(), c.Tx, c.PracticeID, afterAt, afterID, picksWaitingPageSize+1)
 		if err != nil {
@@ -45,4 +39,19 @@ func FamilyPicksWaitingHandler() apierr.Endpoint[FamilyPicksWaitingResponse] {
 		})
 		w.JSON(http.StatusOK, FamilyPicksWaitingResponse{Items: items, HasMore: hasMore, NextCursor: next})
 	})
+}
+
+// timeCursor reads the optional ?cursor= of a list keyed on an instant and an
+// id, writing refusal as a 400 on a malformed one.
+func timeCursor(w http.ResponseWriter, r *http.Request, refusal string) (at *time.Time, id *string, ok bool) {
+	raw := r.URL.Query().Get("cursor")
+	if raw == "" {
+		return nil, nil, true
+	}
+	after, err := pagecursor.Decode(raw)
+	if err != nil {
+		apierr.WriteError(w, refusal, http.StatusBadRequest)
+		return nil, nil, false
+	}
+	return &after.At, &after.ID, true
 }

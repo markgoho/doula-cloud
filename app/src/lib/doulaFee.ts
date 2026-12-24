@@ -103,7 +103,7 @@ const paidHow: Readonly<Record<PaymentMethod, string>> = {
 };
 
 /** "$450.00 on Mar 3, 2027, by bank transfer", under a Paid label: read by the
- * Owner on the Engagement and by the Doula on Your offers. */
+ * Owner on the Engagement and by the Doula on the Offers page. */
 export function feePaidLine(paid: { amountCents: number; method: PaymentMethod; paidOn: string }): string {
 	return `${formatAmount(paid.amountCents)} on ${formatCalendarDay(paid.paidOn)}, ${paidHow[paid.method]}`;
 }

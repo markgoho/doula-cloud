@@ -297,6 +297,18 @@ describe('as one group of a page (#4359)', () => {
 		await expect.element(page.getByText(formatInstantWithClock(openOffer.expiresAt, 'America/New_York'))).toBeVisible();
 	});
 
+	it('leaves off the badge that would repeat the heading (#4360)', async () => {
+		await setupGroup([openOffer]);
+
+		await expect.element(page.getByText('Awaiting a decision')).not.toBeInTheDocument();
+	});
+
+	it('keeps the badge on a yes not yet booked, which the heading does not say', async () => {
+		await setupGroup([{ ...openOffer, state: 'available', getsWork: 'family_pick' }]);
+
+		await expect.element(page.getByText('Available, not booked')).toBeVisible();
+	});
+
 	it('draws nothing with no Offer', async () => {
 		await setupGroup([]);
 

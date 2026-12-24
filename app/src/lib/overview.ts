@@ -140,7 +140,7 @@ export function dueLine(dueDate: string | undefined, timeZone: string, now: Date
 /**
 What left the care with no Doula, as its row says it after "No Doula".
 */
-const NO_DOULA_REASONS: Record<NoDoulaItem['reason'], string> = {
+export const NO_DOULA_REASONS: Record<NoDoulaItem['reason'], string> = {
 	not_offered: 'not offered',
 	declined: 'Offer declined',
 	offer_expired: 'Offer expired',

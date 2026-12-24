@@ -820,7 +820,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/offers',
 		archetype: 'C',
 		url: (s) => `/practices/${s.practiceId}/offers`,
-		h1: 'Your offers'
+		h1: 'Offers'
 	},
 	{
 		key: 'practices/[practiceId]/engagement-requests',
