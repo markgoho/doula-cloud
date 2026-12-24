@@ -25,8 +25,8 @@ func (e *env) anHourPasses() {
 func (e *env) clearinghouseAnswers(pcn string, status clearinghouse.StatusMessage) {
 	e.T.Helper()
 	id := fmt.Sprintf("277-%d", deliveries.Add(1))
-	clearinghouse.Script(e.fake, clearinghouse.MethodRetrieveClaimAcknowledgment, clearinghouse.ClaimAcknowledgment{
-		PatientControlNumber: pcn, FromClearinghouse: true, Statuses: []clearinghouse.StatusMessage{status}}, nil)
+	clearinghouse.Script(e.fake, clearinghouse.MethodRetrieveClaimAcknowledgment, []clearinghouse.ClaimAcknowledgment{{
+		PatientControlNumber: pcn, FromClearinghouse: true, Statuses: []clearinghouse.StatusMessage{status}}}, nil)
 	if code := e.deliver(id, "transaction.x12.277", id); code != http.StatusOK {
 		e.T.Fatalf("acknowledgment delivery = %d", code)
 	}

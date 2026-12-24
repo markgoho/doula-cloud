@@ -770,10 +770,10 @@ func TestStedi_ReadsAnAcknowledgmentAndARemittanceIntoDoulaCloudTypes(t *testing
 			  "claimAdjustments":[{"claimAdjustmentGroupCode":"CO","adjustmentReasonCode1":"45","adjustmentAmount1":"18.75"}],
 			  "serviceLines":[{"lineItemControlNumber":"L1","servicePaymentInformation":{"lineItemProviderPaymentAmount":"75.00"},"serviceSupplementalAmounts":{"allowedActual":"93.75"},"serviceAdjustments":[{"claimAdjustmentGroupCode":"CO","adjustmentReasonCode1":"45","adjustmentAmount1":18.75,"adjustmentReasonCode2":"119","adjustmentAmount2":"6.25"}],"healthCareCheckRemarkCodes":[{"remarkCode":"N20"}]}]}]}]}]}`},
 	})
-	ack, err := s.RetrieveClaimAcknowledgment(context.Background(), "t-1")
-	if err != nil || ack.PatientControlNumber != pcn1 || ack.PayerClaimNumber != icn9 ||
-		len(ack.Statuses) != 1 || ack.Statuses[0] != (clearinghouse.StatusMessage{CategoryCode: "A2", StatusCode: "20", Message: "Accepted for processing"}) {
-		t.Errorf("ack = %+v, %v", ack, err)
+	acks, err := s.RetrieveClaimAcknowledgment(context.Background(), "t-1")
+	if err != nil || len(acks) != 1 || acks[0].PatientControlNumber != pcn1 || acks[0].PayerClaimNumber != icn9 || len(acks[0].Raw) == 0 ||
+		!slices.Equal(acks[0].Statuses, []clearinghouse.StatusMessage{{CategoryCode: "A2", StatusCode: "20", Message: "Accepted for processing"}}) {
+		t.Errorf("acks = %+v, %v", acks, err)
 	}
 	rem, err := s.RetrieveRemittance(context.Background(), "t-2")
 	if err != nil || rem.TraceNumber != "TRN-1" || rem.PayerName != "MEDICAID NY" || rem.PaidOn != "2027-02-20" || len(rem.Claims) != 1 {
@@ -791,10 +791,56 @@ func TestStedi_ReadsWhoSentAnAcknowledgment(t *testing.T) {
 	for sender, fromClearinghouse := range map[string]bool{`"entityIdentifierCode":"AY",`: true, `"entityIdentifierCode":"PR",`: false, "": false} {
 		s, _ := stediServer(t, map[string]reply{ackRoute: {200, `{"transactions":[{"payers":[{` + sender + `"claimStatusTransactions":[{"claimStatusDetails":[
 			{"patientClaimStatusDetails":[{"claims":[{"claimStatus":{"patientAccountNumber":"PCN1"}}]}]}]}]}]}]}`}})
-		ack, err := s.RetrieveClaimAcknowledgment(context.Background(), "t-1")
-		if err != nil || ack.PatientControlNumber != pcn1 || ack.FromClearinghouse != fromClearinghouse {
-			t.Errorf("%s: ack = %+v, %v", sender, ack, err)
+		acks, err := s.RetrieveClaimAcknowledgment(context.Background(), "t-1")
+		if err != nil || len(acks) != 1 || acks[0].PatientControlNumber != pcn1 || acks[0].FromClearinghouse != fromClearinghouse {
+			t.Errorf("%s: acks = %+v, %v", sender, acks, err)
 		}
+	}
+}
+
+// receivedClaim is a claim whose own status only says it was received.
+func receivedClaim(pcn, serviceLines string) string {
+	return `{"claimStatus":{"patientAccountNumber":"` + pcn + `","informationClaimStatuses":[{"informationStatuses":[{"healthCareClaimStatusCategoryCode":"A1","statusCode":"20"}]}]},"serviceLines":[` + serviceLines + `]}`
+}
+
+func acknowledgmentReport(submission, provider string, claims ...string) reply {
+	return reply{200, `{"transactions":[{"payers":[{"claimStatusTransactions":[{"providerClaimStatuses":[` + submission + `],"claimStatusDetails":[
+		{"serviceProviderClaimStatuses":[` + provider + `],"patientClaimStatusDetails":[{"claims":[` + strings.Join(claims, ",") + `]}]}]}]}]}]}`}
+}
+
+func TestStedi_ARefusalAtAnyLevelOfAnAcknowledgmentRefusesTheClaim(t *testing.T) {
+	const invalidNPI = `[{"healthCareClaimStatusCategoryCode":"A7","statusCode":"562","statusCodeValue":"Entity's NPI.","entityIdentifierCodeValue":"Billing Provider"}]`
+	cases := map[string]struct {
+		report reply
+		want   clearinghouse.StatusMessage
+	}{
+		"the submission": {acknowledgmentReport(`{"providerStatuses":[{"healthCareClaimStatusCategoryCode":"A8","statusCode":"24","statusCodeValue":"Entity not approved."}]}`, "", receivedClaim("PCN1", "")),
+			clearinghouse.StatusMessage{CategoryCode: "A8", StatusCode: "24", Message: "Entity not approved."}},
+		"the billing provider": {acknowledgmentReport("", `{"serviceProviderStatuses":`+invalidNPI+`}`, receivedClaim("PCN1", "")),
+			clearinghouse.StatusMessage{CategoryCode: "A7", StatusCode: "562", Message: "Billing Provider: Entity's NPI."}},
+		"a service line": {acknowledgmentReport("", "", receivedClaim("PCN1", `{"serviceClaimStatuses":[{"statusMessage":"Procedure code is invalid","serviceStatuses":[{"healthCareClaimStatusCategoryCode":"A7","statusCode":"454"}]}]}`)),
+			clearinghouse.StatusMessage{CategoryCode: "A7", StatusCode: "454", Message: "Procedure code is invalid"}},
+	}
+	for level, tc := range cases {
+		t.Run(level, func(t *testing.T) {
+			s, _ := stediServer(t, map[string]reply{ackRoute: tc.report})
+			acks, err := s.RetrieveClaimAcknowledgment(context.Background(), "t-1")
+			if err != nil || len(acks) != 1 || !acks[0].Rejected() || !slices.Contains(acks[0].Statuses, tc.want) {
+				t.Errorf("acks = %+v, %v", acks, err)
+			}
+		})
+	}
+}
+
+func TestStedi_AnAcknowledgmentOfSeveralClaimsAnswersEachOnItsOwn(t *testing.T) {
+	refusedLine := `{"serviceClaimStatuses":[{"serviceStatuses":[{"healthCareClaimStatusCategoryCode":"A7","statusCode":"454"}]}]}`
+	s, _ := stediServer(t, map[string]reply{ackRoute: acknowledgmentReport("", "", receivedClaim("PCN1", refusedLine), receivedClaim("PCN2", ""), receivedClaim("PCN2", ""))})
+	acks, err := s.RetrieveClaimAcknowledgment(context.Background(), "t-1")
+	if err != nil || len(acks) != 2 || !acks[0].Rejected() || acks[1].Rejected() || len(acks[1].Statuses) != 2 {
+		t.Fatalf("acks = %+v, %v", acks, err)
+	}
+	if acks[0].Raw != nil || acks[1].Raw != nil {
+		t.Error("a report about several claims was kept whole with one of them")
 	}
 }
 

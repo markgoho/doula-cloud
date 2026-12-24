@@ -67,7 +67,7 @@ func (e *env) acknowledge(pcn string, statuses ...clearinghouse.StatusMessage) {
 	e.T.Helper()
 	id := fmt.Sprintf("277-%d", deliveries.Add(1))
 	clearinghouse.Script(e.fake, clearinghouse.MethodRetrieveClaimAcknowledgment,
-		clearinghouse.ClaimAcknowledgment{PatientControlNumber: pcn, PayerClaimNumber: "ICN-1", Statuses: statuses, Raw: []byte(`{"ack":true}`)}, nil)
+		[]clearinghouse.ClaimAcknowledgment{{PatientControlNumber: pcn, PayerClaimNumber: "ICN-1", Statuses: statuses, Raw: []byte(`{"ack":true}`)}}, nil)
 	if code := e.deliver(id, "transaction.x12.277", id); code != http.StatusOK {
 		e.T.Fatalf("acknowledgment delivery = %d", code)
 	}
@@ -166,7 +166,7 @@ func TestStatus_ARedeliveredAnswerChangesNothing(t *testing.T) {
 	v := e.sent()
 	for range 3 {
 		clearinghouse.Script(e.fake, clearinghouse.MethodRetrieveClaimAcknowledgment,
-			clearinghouse.ClaimAcknowledgment{PatientControlNumber: v.PatientControlNumber, Statuses: []clearinghouse.StatusMessage{accepted()}}, nil)
+			[]clearinghouse.ClaimAcknowledgment{{PatientControlNumber: v.PatientControlNumber, Statuses: []clearinghouse.StatusMessage{accepted()}}}, nil)
 	}
 	e.deliver("evt-a", "transaction.x12.277", "txn-1")
 	e.deliver("evt-a", "transaction.x12.277", "txn-1")
@@ -174,6 +174,26 @@ func TestStatus_ARedeliveredAnswerChangesNothing(t *testing.T) {
 
 	if e.count("claim_acknowledgments") != 1 || e.count("claim_files") != 1 || e.activityCount("claim_file_received") != 1 {
 		t.Fatal("a redelivery was applied twice")
+	}
+}
+
+func TestStatus_OneReportAnswersSeveralClaimsEachWithItsOwnFile(t *testing.T) {
+	e := newEnv(t)
+	v := e.sent()
+	id := fmt.Sprintf("277-%d", deliveries.Add(1))
+	answer := []clearinghouse.ClaimAcknowledgment{
+		{PatientControlNumber: "NOSUCHCLAIM00001", Statuses: []clearinghouse.StatusMessage{accepted()}},
+		{PatientControlNumber: v.PatientControlNumber, Statuses: []clearinghouse.StatusMessage{accepted(), rejected("Procedure code is invalid")}},
+	}
+	clearinghouse.Script(e.fake, clearinghouse.MethodRetrieveClaimAcknowledgment, answer, nil)
+	if code := e.deliver(id, "transaction.x12.277", id); code != http.StatusOK {
+		t.Fatalf("delivery = %d", code)
+	}
+	if got := e.read(v.ClaimID); got.ClaimStatus.State != claim.StateNotAccepted || got.ClaimStatus.Reason != "Procedure code is invalid" {
+		t.Fatalf("standing = %+v, want the refusal's words alone", got.ClaimStatus)
+	}
+	if kept := testdb.Scalar[string](t, e.DB.Admin, `SELECT transaction_id FROM claim_files`); kept != id+"/"+v.PatientControlNumber {
+		t.Fatalf("kept as %q", kept)
 	}
 }
 

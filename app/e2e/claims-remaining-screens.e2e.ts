@@ -642,7 +642,7 @@ async function payerAnswers(
 	{ filed }: Filed,
 	answer: 'accepted' | 'rejected'
 ) {
-	await scriptClearinghouse(request, 'RetrieveClaimAcknowledgment', {
+	await scriptClearinghouse(request, 'RetrieveClaimAcknowledgment', [{
 		PatientControlNumber: filed.PatientControlNumber,
 		PayerClaimNumber: `ICN-E2E-${filed.PatientControlNumber}`,
 		Statuses:
@@ -661,7 +661,7 @@ async function payerAnswers(
 							Message: 'Subscriber ID is not on file',
 						},
 					],
-	});
+	}]);
 	await deliverClearinghouseEvent(
 		request,
 		transactionEvent(`277-e2e-r${randomUUID()}`, 'transaction.x12.277')

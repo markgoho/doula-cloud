@@ -47,6 +47,7 @@ const (
 	reasonMismatch            = "mismatch"
 	reasonTimeout             = "timeout"
 	reasonUnavailable         = "unavailable"
+	reasonNotAnswering        = "not_answering"
 	reasonPayerRefused        = "payer_refused"
 	reasonDateRefused         = "date_refused"
 	reasonLaterMonth          = "later_month"
@@ -357,6 +358,10 @@ const minPlanNameMatch = 8
 // Not Within Allowable Inquiry Period" and "Date of Service in Future".
 var dateCodes = []string{"57", "62", "63"}
 
+// noRetryFollowups are the follow-up actions C, N and S. Beside a 42, Stedi says
+// they mean the same question gets the same error until its support looks.
+var noRetryFollowups = []string{"Please Correct and Resubmit", "Resubmission Not Allowed", "Do Not Resubmit; Inquiry Initiated to a Third Party"}
+
 var mismatchCodes = []string{"58", "64", "65", "66", "67", "68", "71", "72", "73", "74", "75"}
 
 // interpret reads a payer's answer. plan is the rates-file payer id the
@@ -415,8 +420,16 @@ func rejectionReason(rejections []clearinghouse.Rejection) string {
 		}
 	}
 	for _, r := range rejections {
-		if r.Code == "42" || r.Code == "79" || r.Code == "80" {
+		if r.Code == "42" || r.Code == "80" {
+			if slices.Contains(noRetryFollowups, r.Followup) {
+				return reasonNotAnswering
+			}
 			return reasonUnavailable
+		}
+	}
+	for _, r := range rejections {
+		if r.Code == "79" {
+			return reasonNotAnswering
 		}
 	}
 	return reasonPayerRefused
@@ -598,6 +611,8 @@ func eligibilityMessage(o EligibilityOutcome, label, payerWords string) string {
 		return "Eligibility checks are not set up on this server. Confirm coverage another way."
 	case reasonDateRefused:
 		return "The payer does not answer about " + payerDay(o.DateOfService) + ". That date is outside the dates it accepts. Confirm coverage another way."
+	case reasonNotAnswering:
+		return "The payer does not answer checks from DoulaCloud right now, and checking again will not help. Confirm coverage another way."
 	case reasonPayerRefused:
 		if payerWords != "" {
 			return "The payer answered: " + payerWords + ". Check the details and try again."

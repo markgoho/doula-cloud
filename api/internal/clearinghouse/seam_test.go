@@ -31,7 +31,7 @@ func TestSeam_ScriptsEveryMethodAndReadsTheCallLog(t *testing.T) {
 		clearinghouse.MethodDownloadEnrollmentDocument:  `"JVBERg=="`,
 		clearinghouse.MethodSubmitClaim:                 `{"Accepted":true}`,
 		clearinghouse.MethodCheckClaimStatus:            `{}`,
-		clearinghouse.MethodRetrieveClaimAcknowledgment: `{"PatientControlNumber":"p"}`,
+		clearinghouse.MethodRetrieveClaimAcknowledgment: `[{"PatientControlNumber":"p"}]`,
 		clearinghouse.MethodRetrieveRemittance:          `{"TraceNumber":"t"}`,
 	} {
 		rec := seamDo(t, h, http.MethodPost, clearinghouse.SeamPrefix+"script", `{"Method":"`+method+`","Value":`+value+`}`)

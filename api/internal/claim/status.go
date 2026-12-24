@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 )
@@ -318,9 +319,18 @@ func reasonFor(file payerrates.File, r returned) string {
 	return reason
 }
 
+// payerWords is what the payer wrote. Of an answer that refuses the Claim, it is
+// only the refusal: the same answer can say elsewhere that the Claim arrived.
 func payerWords(messages []acknowledgmentMessage) string {
+	refused := func(m acknowledgmentMessage) bool {
+		return clearinghouse.StatusMessage{CategoryCode: m.CategoryCode}.Refused()
+	}
+	onlyRefusals := slices.ContainsFunc(messages, refused)
 	var words []string
 	for _, m := range messages {
+		if onlyRefusals && !refused(m) {
+			continue
+		}
 		if m.Message != "" && !slices.Contains(words, m.Message) {
 			words = append(words, m.Message)
 		}

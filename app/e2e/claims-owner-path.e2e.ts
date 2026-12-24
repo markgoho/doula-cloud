@@ -175,11 +175,11 @@ test('an Owner is paid by New York Medicaid, from the agreement to the 835', asy
 	await expect(page.getByText('Sent.')).toBeVisible();
 
 	// The payer accepts it (277CA), then pays it (835).
-	await scriptClearinghouse(request, 'RetrieveClaimAcknowledgment', {
+	await scriptClearinghouse(request, 'RetrieveClaimAcknowledgment', [{
 		PatientControlNumber: filed.PatientControlNumber,
 		PayerClaimNumber: 'ICN-E2E-1',
 		Statuses: [{ CategoryCode: 'A2', StatusCode: '20', Message: 'Accepted for processing' }]
-	});
+	}]);
 	await deliverClearinghouseEvent(request, transactionEvent('277-e2e-1', 'transaction.x12.277'));
 	await scriptClearinghouse(request, 'RetrieveRemittance', {
 		TraceNumber: 'TRN-E2E-1',
