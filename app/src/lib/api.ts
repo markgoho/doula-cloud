@@ -2,12 +2,15 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { signOut } from 'firebase/auth';
 import { getFirebaseAuth } from './firebase.js';
-import { forgetHeldReads, noteWrite } from './heldReads.svelte.js';
+import { followWrite, forgetWaiting, keptRead } from './deviceReads.js';
+import { deviceSecret } from './deviceStore.js';
+import { isChangingNoRead, forgetHeldReads, noteWrite } from './heldReads.svelte.js';
 import type { BffRoutes } from './bff.generated.js';
 import { answerWithin } from './answerWithin.js';
 import { readRoute, routePath } from './bffRoute.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keyRequest } from './idempotencyKey.js';
+import { forgetSignal, noteNoSignal } from './signalState.svelte.js';
 import { noteSessionHeld, portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.js';
 
 /**
@@ -174,6 +177,9 @@ after a dropped connection or a 5xx, a new one once a submit has settled.
 A `fetch` that throws leaves its submit unsettled, which is the case the
 key exists for.
 
+A read the device keeps goes through `#lib/deviceReads.js` (#1931), which answers
+it from the device when the service cannot be reached.
+
 A route's `load` passes its own `fetch` as `fetcher`: SvelteKit warns
 (`window_fetch_in_load`) about the window's.
 */
@@ -186,14 +192,19 @@ export async function apiFetch(
 	const isWrite = !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase());
 	const send = (signal = init.signal) =>
 		(fetcher ?? fetch)(apiBaseURL() + path, { ...keyed.init, credentials: 'include', signal });
+	const sendWithin = (limit: AbortSignal) => send(init.signal ? AbortSignal.any([init.signal, limit]) : limit);
+	const kept = isWrite ? undefined : keptRead(path);
 	let response: Response;
 	try {
-		response = await (isWrite
-			? send()
-			: answerWithin(READ_LIMIT_MS, new TypeError(CONNECTION_PROBLEM), (limit) =>
-					send(init.signal ? AbortSignal.any([init.signal, limit]) : limit)
-				));
+		if (kept) {
+			const answer = await kept.ask(sendWithin, READ_LIMIT_MS);
+			if (answer.isFromDevice) return answer.response;
+			response = answer.response;
+		} else {
+			response = await (isWrite ? send() : answerWithin(READ_LIMIT_MS, new TypeError(CONNECTION_PROBLEM), sendWithin));
+		}
 	} catch (error) {
+		if (!isWrite && error instanceof TypeError && deviceSecret() !== undefined) noteNoSignal();
 		if (error instanceof TypeError) throw new TypeError(CONNECTION_PROBLEM, { cause: error });
 		throw error;
 	}
@@ -201,12 +212,17 @@ export async function apiFetch(
 	// This read answers 200 for nobody too, so `probeSession` reads its body.
 	const isWhoIsSignedIn = !isWrite && path === routePath('GET /api/session', {});
 	if (!isWhoIsSignedIn && response.ok) noteSessionHeld();
-	if (isWrite && response.ok) noteWrite(path);
+	if (isWrite && response.ok) {
+		noteWrite(path);
+		if (!isChangingNoRead(path)) followWrite(path, (changed) => apiFetch(changed));
+	}
 	return response;
 }
 
 async function handleExpiredSession(): Promise<void> {
 	forgetHeldReads();
+	forgetWaiting();
+	forgetSignal();
 	await signOut(getFirebaseAuth());
 	// Which population's login screen, decided here; what the address says
 	// about the session that ended, decided by `#lib/sessionEnded.js`

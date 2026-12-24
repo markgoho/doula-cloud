@@ -155,6 +155,17 @@ export function formatActivityDay(value: string, timeZone: string, now: Date = n
 }
 
 /**
+ * When something was saved, as people say it: "2:14pm" today, "yesterday,
+ * 2:14pm" and "Jul 31, 2:14pm" before that.
+ */
+export function formatSavedAt(at: number, timeZone: string, now: Date = new Date()): string {
+	const instant = new Date(at).toISOString();
+	const day = formatActivityDay(instant, timeZone, now);
+	const clock = formatActivityClock(instant, timeZone);
+	return day === 'today' ? clock : `${day}, ${clock}`;
+}
+
+/**
  * An instant's clock time alone in `timeZone`: "9:31am".
  */
 export function formatActivityClock(value: string, timeZone: string): string {

@@ -1,8 +1,45 @@
 import { apiFetch } from './api.js';
 import { readRoute, routeRequest } from './bffRoute.js';
-import { deviceSecret, forgetCopy, forgetEndedCopy, forgetPractice, practicesKept, replaceCopy } from './deviceStore.js';
+import { keepAnswers, keepWaiting } from './deviceReads.js';
+import {
+	PRACTICE_ROWS,
+	deviceSecret,
+	forgetCopy,
+	forgetEndedCopy,
+	forgetPractice,
+	keepRows,
+	practicesKept,
+	readKept,
+	replaceCopy
+} from './deviceStore.js';
+import { noteSignal } from './signalState.svelte.js';
 
 const DEVICE_COPY = 'GET /api/practices/{practiceId}/device-copy' as const;
+const RECORDS = 'GET /api/practices/{practiceId}/device-copy/records' as const;
+
+/**
+How long what was read ahead stands before it is read again.
+*/
+export const AHEAD_MS = 15 * 60 * 1000;
+
+const AHEAD = 'ahead';
+
+/*
+ * The records of every Engagement this person is on, read in one request, so one
+ * nobody has opened today opens with no signal too (#1931). Not again within
+ * `AHEAD_MS`, in any tab, unless the Engagements are others now.
+ */
+async function readAhead(practiceId: string, secret: string, engagementIds: string): Promise<void> {
+	const before = await readKept<string>(practiceId, PRACTICE_ROWS, AHEAD);
+	if (before?.value === engagementIds && Date.now() - before.at < AHEAD_MS) return;
+	const asked = { at: Date.now(), secret };
+	const response = await apiFetch(...routeRequest(RECORDS, { practiceId }));
+	if (!response.ok) return;
+	const { answers } = await readRoute(RECORDS, response);
+	await keepAnswers(answers, asked);
+	await keepWaiting();
+	await keepRows(practiceId, [{ engagementId: PRACTICE_ROWS, name: AHEAD, value: engagementIds }], asked);
+}
 
 /*
  * Whether the next Practice is worth asking: not once the session has ended.
@@ -11,12 +48,20 @@ async function didSyncPractice(practiceId: string): Promise<boolean> {
 	const secret = deviceSecret();
 	if (secret === undefined) return false;
 	const response = await apiFetch(...routeRequest(DEVICE_COPY, { practiceId }));
+	noteSignal();
 	if (response.status === 401) {
 		await forgetCopy();
 		return false;
 	}
 	if (response.status === 403 || response.status === 404) await forgetPractice(practiceId);
-	else if (response.ok) await replaceCopy(practiceId, secret, await readRoute(DEVICE_COPY, response));
+	else if (response.ok) {
+		const allowed = await readRoute(DEVICE_COPY, response);
+		await replaceCopy(practiceId, secret, allowed);
+		await keepWaiting();
+		if (allowed.engagements.length > 0) {
+			await readAhead(practiceId, secret, allowed.engagements.map(({ engagementId }) => engagementId).join(' '));
+		}
+	}
 	return true;
 }
 
@@ -60,5 +105,33 @@ export function keepDeviceCopyCurrent(practiceId: string): () => void {
 	return () => {
 		removeEventListener('online', syncIfSeen);
 		document.removeEventListener('visibilitychange', syncIfSeen);
+	};
+}
+
+const RETRY_MS = { first: 15_000, longest: 60_000 };
+const watch = { wait: RETRY_MS.first, returnedAt: 0 };
+
+/**
+While the signal is lost: asks for it, less and less often, for a phone that shows
+bars and reaches nothing says no `online` when it can again. Returns what stops it.
+*/
+export function watchForSignal(practiceId: string): () => void {
+	// A loss right after a return is one read that keeps failing, not a signal gone.
+	watch.wait = Date.now() - watch.returnedAt < RETRY_MS.longest ? Math.min(watch.wait * 2, RETRY_MS.longest) : RETRY_MS.first;
+	let timer: ReturnType<typeof setTimeout>;
+	let isStopped = false;
+	const ask = async () => {
+		if (document.visibilityState === 'visible') await syncDeviceCopy(practiceId);
+		watch.wait = Math.min(watch.wait * 2, RETRY_MS.longest);
+		if (!isStopped) askLater();
+	};
+	const askLater = () => {
+		timer = setTimeout(() => void ask(), watch.wait);
+	};
+	askLater();
+	return () => {
+		isStopped = true;
+		watch.returnedAt = Date.now();
+		clearTimeout(timer);
 	};
 }

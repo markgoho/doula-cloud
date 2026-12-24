@@ -36,6 +36,7 @@ import {
 	whenAtRest,
 	writesSoFar
 } from './heldReads.svelte.js';
+import { readAgainWithSignal } from './signalState.svelte.js';
 
 /**
  * What a `load` draws before it reads, and what it does with each answer
@@ -114,18 +115,18 @@ export class SectionState<T> {
 	}
 
 	/*
-	 * The section is drawn from what was held, `load` resolves at once, and
-	 * the read runs behind it, so a caller's next step never waits on it. An
-	 * answer is dropped when a save or another load has started since, and
-	 * waits while a person is part way through a field.
+	 * The read runs behind the drawn section, so a caller's next step never waits
+	 * on it. An answer is dropped when a save or another load has started since,
+	 * and waits while a person is part way through a field. `again` is the same
+	 * read made once more, for when this one is what finds the signal gone.
 	 */
 	async #refreshBehind(
-		held: unknown,
 		read: () => Promise<unknown>,
-		key: string,
+		key: string | undefined,
 		failureMessage: string,
 		draw: (value: unknown) => Promise<void>,
-		canRedraw: () => boolean
+		canRedraw: () => boolean,
+		again: () => void
 	): Promise<boolean> {
 		this.#generation += 1;
 		const generation = this.#generation;
@@ -133,7 +134,6 @@ export class SectionState<T> {
 		const isStale = () => generation !== this.#generation || writes !== writesSoFar();
 		this.error = '';
 		this.hasSettled = true;
-		void draw(held).catch(() => {});
 		try {
 			const value = await read();
 			if (isStale()) return false;
@@ -146,12 +146,66 @@ export class SectionState<T> {
 				beginRefresh()('failed');
 				return false;
 			}
-			dropHeld(key);
+			if (key !== undefined) dropHeld(key);
 			if (generation === this.#generation) {
 				this.error = error_ instanceof Error && error_.message ? error_.message : failureMessage;
 			}
 			return false;
+		} finally {
+			if (generation === this.#generation) readAgainWithSignal(this, again);
 		}
+	}
+
+	/*
+	 * With the signal back: a section that is drawn stays drawn, and what was
+	 * read since is put in once the person is at rest, unless they have paged on.
+	 */
+	#loadAgain(function_: () => Promise<unknown>, failureMessage: string, options: SectionHold<unknown, T>): void {
+		if (!this.#hasRead) {
+			void this.load(function_, failureMessage, options);
+			return;
+		}
+		const { hold: name, search = [], canRedraw = () => true } = options;
+		const key = name === undefined ? undefined : holdKey(name, search);
+		void this.#refreshBehind(function_, key, failureMessage, (value) => this.#draw(value, options), canRedraw, () =>
+			this.#loadAgain(function_, failureMessage, options)
+		);
+	}
+
+	async #draw(read: unknown, { select, apply }: SectionHold<unknown, T>): Promise<void> {
+		this.value = select ? select(read) : (read as T);
+		this.#drew();
+		await apply?.(read);
+	}
+
+	async #load(
+		function_: () => Promise<unknown>,
+		failureMessage: string,
+		options: SectionHold<unknown, T>
+	): Promise<boolean> {
+		const { hold: name, search = [], apply, canRedraw = () => true } = options;
+		if (name === undefined && apply === undefined && options.select === undefined) {
+			return this.#run(function_ as () => Promise<T>, failureMessage);
+		}
+		const select = options.select ?? ((read: unknown) => read as T);
+		const read = async () => {
+			const value = await (name === undefined ? function_() : sharedRead(holdKey(name, search), function_));
+			return value;
+		};
+		const settle = async () => {
+			const value = await read();
+			await apply?.(value);
+			return select(value);
+		};
+		if (name === undefined) return this.#run(settle, failureMessage);
+		const key = holdKey(name, search);
+		const held = key === this.#drawnKey ? undefined : heldRead<unknown>(key);
+		this.#drawnKey = key;
+		if (held === undefined) return this.#run(settle, failureMessage);
+		const draw = (value: unknown) => this.#draw(value, options);
+		void draw(held.value).catch(() => {});
+		void this.#refreshBehind(read, key, failureMessage, draw, canRedraw, () => this.#loadAgain(function_, failureMessage, options));
+		return true;
 	}
 
 	/**
@@ -174,38 +228,13 @@ export class SectionState<T> {
 		failureMessage: string,
 		options: SectionHold<unknown, T> = {}
 	): Promise<boolean> {
-		const { hold: name, search = [], apply, canRedraw = () => true } = options;
-		if (name === undefined && apply === undefined && options.select === undefined) {
-			return this.#run(function_ as () => Promise<T>, failureMessage);
+		const loading = this.#load(function_, failureMessage, options);
+		const generation = this.#generation;
+		try {
+			return await loading;
+		} finally {
+			if (generation === this.#generation) readAgainWithSignal(this, () => this.#loadAgain(function_, failureMessage, options));
 		}
-		const select = options.select ?? ((read: unknown) => read as T);
-		const read = async () => {
-			const value = await (name === undefined ? function_() : sharedRead(holdKey(name, search), function_));
-			return value;
-		};
-		const settle = async () => {
-			const value = await read();
-			await apply?.(value);
-			return select(value);
-		};
-		if (name === undefined) return this.#run(settle, failureMessage);
-		const key = holdKey(name, search);
-		const held = key === this.#drawnKey ? undefined : heldRead<unknown>(key);
-		this.#drawnKey = key;
-		if (held === undefined) return this.#run(settle, failureMessage);
-		void this.#refreshBehind(
-			held.value,
-			read,
-			key,
-			failureMessage,
-			async (value) => {
-				this.value = select(value);
-				this.#drew();
-				await apply?.(value);
-			},
-			canRedraw
-		);
-		return true;
 	}
 
 	/**

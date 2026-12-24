@@ -10,6 +10,7 @@ import {
 	writesSoFar,
 	type HoldOptions
 } from './heldReads.svelte.js';
+import { readAgainWithSignal } from './signalState.svelte.js';
 
 /**
  * A whole page's own read, as one value: still loading, loaded with what
@@ -179,7 +180,15 @@ export class PageRead<Value = void> {
 				this.state = { status: 'failed', message };
 			}
 			return false;
+		} finally {
+			if (generation === this.#generation) readAgainWithSignal(this, () => this.#readAgain(read, failureMessage));
 		}
+	}
+
+	#readAgain(read: () => Promise<Value>, failureMessage: ReadFailure): void {
+		const mode = this.isLoaded ? 'behind' : 'load';
+		if (mode === 'load') this.state = LOADING;
+		void this.#settle(read, failureMessage, mode);
 	}
 
 	/**

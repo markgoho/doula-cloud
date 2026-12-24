@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { jsonResponse, urlText } from '#lib/testResponse.js';
 import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
+import { forgetSignal, noteNoSignal } from '#lib/signalState.svelte.js';
 import { load } from './+page.js';
 
 const goto = vi.hoisted(() => vi.fn());
@@ -37,6 +38,20 @@ describe('/+page.ts load', () => {
 			status: 303,
 			location: '/practices/practice-1'
 		});
+	});
+
+	it('opens on the Clients when the device answered with no signal', async () => {
+		setup({
+			'/api/session': {
+				status: 200,
+				body: { signedInAs: 'staff', staff: { memberships: [{ practiceId: 'practice-1', practiceName: 'Riverside Doulas', roles: ['doula'] }] } }
+			}
+		});
+		noteNoSignal();
+
+		await expect(load({} as Parameters<typeof load>[0])).rejects.toMatchObject({ location: '/practices/practice-1/clients' });
+
+		forgetSignal();
 	});
 
 	it('hands back a Practice picker for a Staff visitor with several memberships and no last-used one', async () => {

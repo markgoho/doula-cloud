@@ -310,7 +310,13 @@
 
 		main:has(> :global([data-two-layer])) {
 			display: grid;
+			grid-template-rows: auto 1fr;
 			background-color: transparent;
+		}
+
+		/* What is said above the page keeps its own height; the page takes the rest. */
+		main > :global([data-two-layer]) {
+			grid-row: 2;
 		}
 
 		main:focus-visible {

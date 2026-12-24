@@ -156,10 +156,17 @@ export function sharedRead<Value>(key: string, read: () => Promise<Value>): Prom
 }
 
 /**
+ * Whether a request sent as a write changes nothing another page draws.
+ */
+export function isChangingNoRead(path: string): boolean {
+	return WRITES_THAT_CHANGE_NO_READ.some((pattern) => pattern.test(path.split('?', 1).join('')));
+}
+
+/**
  * A write that succeeded: everything held may now be out of date.
  */
 export function noteWrite(path: string): void {
-	if (WRITES_THAT_CHANGE_NO_READ.some((pattern) => pattern.test(path.split('?', 1).join('')))) return;
+	if (isChangingNoRead(path)) return;
 	store.writes += 1;
 	heldReadState.writes += 1;
 	store.entries.clear();

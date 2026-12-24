@@ -12,6 +12,7 @@
 		type HandoffNote
 	} from '#lib/handoffNotes.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
+	import { readAgainWithSignal } from '#lib/signalState.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -46,12 +47,14 @@
 	let read = $state<'loading' | 'loaded' | 'failed'>('loading');
 
 	async function load() {
-		read = 'loading';
+		if (read !== 'loaded') read = 'loading';
 		try {
 			notes.reset(await loadHandoffNotes(apiFetchWithSession, reference));
 			read = 'loaded';
 		} catch {
 			read = 'failed';
+		} finally {
+			readAgainWithSignal(notes, () => void load());
 		}
 	}
 

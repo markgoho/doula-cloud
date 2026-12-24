@@ -33,10 +33,11 @@ type Engagement struct {
 	ClientName   string `json:"clientName"`
 }
 
-// Mount registers the read. Every Staff member may ask; the answer is by
+// Mount registers both reads. Every Staff member may ask; the answer is by
 // Attachment and never by role.
 func Mount(g *staffauth.GatedRouter) {
-	g.Get("/api/practices/{practiceId}/device-copy", staffauth.AnyStaff, Handler())
+	g.Get(practiceRoute+"/device-copy", staffauth.AnyStaff, Handler())
+	g.Get(practiceRoute+"/device-copy/records", staffauth.AnyStaff, RecordsHandler())
 }
 
 // Handler answers the Engagements the caller holds a granted Attachment to now,

@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
-import { noteWrite } from '#lib/heldReads.svelte.js';
+import { forgetHeldReads, noteWrite } from '#lib/heldReads.svelte.js';
+import { forgetSignal, noteNoSignal, noteSignal } from '#lib/signalState.svelte.js';
+import { jsonResponse } from '#lib/testResponse.js';
 import { toApiResponder, toPageState } from '../../../../routeFixture.js';
 import { detail, fixture, session } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
@@ -79,5 +81,43 @@ describe('the Engagement record on a return visit (#3611)', () => {
 		await visit();
 
 		expect(skeletons().length).toBeGreaterThan(0);
+	});
+});
+
+const isBilling = (path: string) => /contract|invoice|payer|superbill|claim|billing/.test(path);
+const billing = () => testPage.getByRole('group').filter({ has: testPage.getByRole('heading', { name: 'Billing' }) });
+
+async function setupBillingUnread() {
+	forgetHeldReads();
+	await testPage.viewport(1280, 900);
+	apiFetchWithSession.mockImplementation((path: string) =>
+		isBilling(path) ? Promise.reject(new TypeError('Failed to fetch')) : respond(path)
+	);
+}
+
+describe('the Billing panel (#1931)', () => {
+	it('says No signal on every row of a record drawn from the device, and what is there once the signal is back', async () => {
+		await setupBillingUnread();
+		noteNoSignal(Date.now());
+		await visit();
+
+		await expect.element(billing().getByText('No signal').nth(5)).toBeInTheDocument();
+		await expect.element(billing().getByText('Could not be read')).not.toBeInTheDocument();
+
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.endsWith('/payer-periods') ? Promise.resolve(jsonResponse({ items: [] })) : respond(path)
+		);
+		noteSignal();
+		await expect.element(billing().getByText('Private pay')).toBeVisible();
+		await expect.element(billing().getByText('No signal')).not.toBeInTheDocument();
+		forgetSignal();
+	});
+
+	it('says a read that failed with the signal there could not be read', async () => {
+		await setupBillingUnread();
+		await visit();
+
+		await expect.element(billing().getByText('Could not be read').last()).toBeVisible();
+		await expect.element(billing().getByText('No signal')).not.toBeInTheDocument();
 	});
 });

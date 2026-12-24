@@ -26,6 +26,7 @@
  * first change deleted thirteen of.
  */
 
+import { isFromDevice } from './signalState.svelte.js';
 import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, Message, MessageListResponse } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
@@ -404,6 +405,11 @@ export async function loadVisitsPage(
 }
 
 /**
+`isFromDevice` where the service gave no answer and the device's copy is this page.
+*/
+export type MessagesPage = MessageListResponse & { isFromDevice?: boolean };
+
+/**
  * One page of Messages, reversed.
  *
  * The BFF answers newest-first, like every other cursor list, but a
@@ -416,12 +422,12 @@ export async function loadMessagesPage(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	cursor: string
-): Promise<MessageListResponse> {
+): Promise<MessagesPage> {
 	const query = cursor ? new URLSearchParams({ cursor }) : undefined;
 	const response = await fetcher(routePath(LIST_MESSAGES, reference, query));
 	if (!response.ok) throw await refusalError(response);
 	const page = await readRoute(LIST_MESSAGES, response);
-	return { ...page, items: page.items.toReversed() };
+	return { ...page, items: page.items.toReversed(), ...(isFromDevice(response) && { isFromDevice: true }) };
 }
 
 /**

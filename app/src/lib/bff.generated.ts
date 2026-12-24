@@ -1891,6 +1891,16 @@ export interface DevicecopyEngagement {
 	clientName: string;
 }
 
+export interface DevicecopyRecordedAnswer {
+	path: string;
+	status: number;
+	body?: unknown;
+}
+
+export interface DevicecopyRecordsResponse {
+	answers: DevicecopyRecordedAnswer[];
+}
+
 export interface DevicecopyResponse {
 	staffId: string;
 	unsentKey: string;
@@ -4099,6 +4109,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/coverage-gaps/preview': OncallGapPreview;
 	'GET /api/practices/{practiceId}/deletion': PracticedeletionStatusResponse;
 	'GET /api/practices/{practiceId}/device-copy': DevicecopyResponse;
+	'GET /api/practices/{practiceId}/device-copy/records': DevicecopyRecordsResponse;
 	'GET /api/practices/{practiceId}/email-suppressions': MailsuppressListResponse;
 	'GET /api/practices/{practiceId}/engagement-request-doulas': EngagementrequestDoulasResponse;
 	'GET /api/practices/{practiceId}/engagement-requests': EngagementrequestListResponse;

@@ -5,9 +5,12 @@ import {
 	forgetCopy,
 	forgetEndedCopy,
 	forgetPractice,
-	didKeep,
 	didKeepUnsent,
+	forgetRows,
+	keepRows,
+	PRACTICE_ROWS,
 	readKept,
+	readRows,
 	practicesKept,
 	replaceCopy,
 	readUnsent
@@ -19,6 +22,7 @@ import {
 	PRACTICE,
 	SECRET,
 	allowed,
+	didKeep,
 	emptyDevice,
 	engagementsKept,
 	everythingOnDisk,
@@ -58,9 +62,9 @@ describe('what is on the disk', () => {
 		expect(disk).not.toContain('nine');
 		expect(disk).not.toContain(SECRET);
 		expect(disk).not.toContain(allowed('staff-1').unsentKey);
-		expect(await base('e-1')).toEqual({ value: { engagementId: 'e-1', clientId: 'client-1', clientName: CLIENT_NAME } });
-		expect(await readKept(PRACTICE, 'e-1', 'note')).toEqual({ value: { text: NOTE } });
-		expect(await readUnsent('draft-1')).toEqual({ value: { text: NOTE } });
+		expect(await base('e-1')).toMatchObject({ value: { engagementId: 'e-1', clientId: 'client-1', clientName: CLIENT_NAME } });
+		expect(await readKept(PRACTICE, 'e-1', 'note')).toMatchObject({ value: { text: NOTE } });
+		expect(await readUnsent('draft-1')).toMatchObject({ value: { text: NOTE } });
 	});
 
 	it('keeps no key: every row is a name, an iv and sealed bytes', async () => {
@@ -159,7 +163,7 @@ describe('the session ends by itself', () => {
 		expect(await readUnsent('draft-1')).toBeUndefined();
 
 		await signedInWith(allowed('staff-1'), { secret: 'C'.repeat(43) });
-		expect(await readUnsent('draft-1')).toEqual({ value: NOTE });
+		expect(await readUnsent('draft-1')).toMatchObject({ value: NOTE });
 	});
 });
 
@@ -256,7 +260,7 @@ describe('what the BFF allows', () => {
 
 		await replaceCopy(PRACTICE, SECRET, allowed('staff-1', 'e-1'));
 
-		expect(await readKept(PRACTICE, 'e-1', 'note')).toEqual({ value: NOTE });
+		expect(await readKept(PRACTICE, 'e-1', 'note')).toMatchObject({ value: NOTE });
 	});
 
 	it('keeps nothing for a person on no Engagement, and refuses to be given any', async () => {
@@ -298,6 +302,91 @@ describe('what the BFF allows', () => {
 	});
 });
 
+const practiceRow = () => readKept(PRACTICE, PRACTICE_ROWS, 'session');
+
+describe('rows about the Practice and the person', () => {
+	it('are kept beside an Engagement and refused without one', async () => {
+		await signedInWith(allowed('staff-1'));
+		expect(await didKeep(PRACTICE, PRACTICE_ROWS, 'session', NOTE)).toBe(false);
+
+		await replaceCopy(PRACTICE, SECRET, allowed('staff-1', 'e-1'));
+		expect(await didKeep(PRACTICE, PRACTICE_ROWS, 'session', NOTE)).toBe(true);
+		expect(await practiceRow()).toMatchObject({ value: NOTE });
+	});
+
+	it('outlive one Engagement and go with the last', async () => {
+		await signedInWith(allowed('staff-1', 'e-1', 'e-2'));
+		await didKeep(PRACTICE, PRACTICE_ROWS, 'session', NOTE);
+
+		await replaceCopy(PRACTICE, SECRET, allowed('staff-1', 'e-2'));
+		expect(await practiceRow()).toBeDefined();
+
+		await replaceCopy(PRACTICE, SECRET, allowed('staff-1'));
+		expect(await rawRows('kept')).toEqual([]);
+	});
+
+	it('go with the Practice, and with the session', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		await didKeep(PRACTICE, PRACTICE_ROWS, 'session', NOTE);
+		await forgetPractice(PRACTICE);
+		expect(await rawRows('kept')).toEqual([]);
+
+		await signedInWith(allowed('staff-1', 'e-1'));
+		await didKeep(PRACTICE, PRACTICE_ROWS, 'session', NOTE);
+		await forgetCopy();
+		expect(await rawRows('kept')).toEqual([]);
+	});
+});
+
+describe('one row at a time', () => {
+	it('keeps the newer of two answers, whichever lands last', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		await didKeep(PRACTICE, 'e-1', 'note', 'asked second', 2000);
+
+		await didKeep(PRACTICE, 'e-1', 'note', 'asked first', 1000);
+
+		expect(await readKept(PRACTICE, 'e-1', 'note')).toEqual({ value: 'asked second', at: 2000 });
+	});
+
+	it('keeps nothing for a session that has been replaced since it asked', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+
+		const refused = await keepRows(PRACTICE, [{ engagementId: 'e-1', name: 'note', value: NOTE }], { at: 1, secret: LATER_SECRET });
+
+		expect(refused).toHaveLength(1);
+		expect(await readKept(PRACTICE, 'e-1', 'note')).toBeUndefined();
+	});
+
+	it('keeps nothing when the session ends while the row is on its way', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		vi.spyOn(IDBKeyRange, 'bound').mockImplementationOnce(() => {
+			expireSecret();
+			return IDBKeyRange.lowerBound(['']);
+		});
+
+		expect(await didKeep(PRACTICE, 'e-1', 'note', NOTE)).toBe(false);
+	});
+
+	it('reads every row of a name, and forgets one row or a whole Engagement', async () => {
+		await signedInWith(allowed('staff-1', 'e-1', 'e-2'));
+		await didKeep(PRACTICE, 'e-1', 'note', 'first');
+		await didKeep(PRACTICE, 'e-2', 'note', 'second');
+		const notes = async () => {
+			const rows = await readRows(PRACTICE, 'note');
+			return rows.map(({ engagementId, value }) => [engagementId, value]);
+		};
+		expect(await notes()).toEqual([['e-1', 'first'], ['e-2', 'second']]);
+
+		await forgetRows(PRACTICE, 'e-1', 'note');
+		expect(await notes()).toEqual([['e-2', 'second']]);
+		expect(await engagementsKept()).toEqual(['e-1', 'e-2']);
+
+		await forgetRows(PRACTICE, 'e-2');
+		expect(await notes()).toEqual([]);
+		expect(await engagementsKept()).toEqual(['e-1']);
+	});
+});
+
 describe('where nothing is kept', () => {
 	it('is the Client portal, whatever is asked', async () => {
 		giveSecret(SECRET);
@@ -333,6 +422,7 @@ describe('where nothing is kept', () => {
 		expect(await didKeep(PRACTICE, 'e-1', 'note', NOTE)).toBe(false);
 		expect(await didKeepUnsent('draft-1', NOTE)).toBe(false);
 		expect(await practicesKept()).toEqual([]);
+		expect(await readRows(PRACTICE, 'note')).toEqual([]);
 		await forgetEndedCopy();
 		await forgetPractice(PRACTICE);
 		await forgetAtSignOut(SECRET);

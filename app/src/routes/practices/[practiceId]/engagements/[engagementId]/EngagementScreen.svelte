@@ -84,7 +84,8 @@
 	import InvoicesPane from './InvoicesPane.svelte';
 	import { InvoicesSection } from './invoicesSection.svelte.js';
 	import { OnCallSection } from './onCallSection.svelte.js';
-	import { gistOf, rowWords, sharedCareRow } from './panelRows.js';
+	import { BILLING_HEADINGS, gistOf, lineWithNoSignal, rowWords, sharedCareRow } from './panelRows.js';
+	import { signalState } from '#lib/signalState.svelte.js';
 	import type { Panel, PanelRow } from '#lib/components/molecules/RecordPanels.svelte';
 	import VisitsPane from './VisitsPane.svelte';
 	import { VisitsSection } from './visitsSection.svelte.js';
@@ -1046,7 +1047,7 @@
 
 	const payerInForce = $derived(payerRead.value?.find((item) => isInForce(item, todayInZone)));
 
-	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
+	const readStates = $derived.by((): Record<SectionHeading, LineState> => {
 		const openOffers = offers.filter((offer) => isOfferOpen(offer));
 		const latestOffer = openOffers.map((offer) => offer.offeredAt).toSorted((a, b) => b.localeCompare(a))[0];
 		const booked = offers.find((offer) => offer.state === 'accepted' && offer.getsWork === 'family_pick');
@@ -1107,6 +1108,14 @@
 		};
 	});
 
+	const lineStates = $derived.by((): Record<SectionHeading, LineState> => {
+		if (signalState.savedAt === undefined) return readStates;
+		const lines = Object.entries(readStates) as [SectionHeading, LineState][];
+		return Object.fromEntries(
+			lines.map(([heading, state]) => [heading, lineWithNoSignal(heading, state, detail.hasInvoices)])
+		) as Record<SectionHeading, LineState>;
+	});
+
 	const ENTRY_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Visits', 'Hours', 'Care Plan', 'Activity']);
 	const CARD_SECTIONS: ReadonlySet<SectionHeading> = new Set(['Offers', 'Doula fees']);
 	const isMultiDoula = $derived(hasDoulaChoice(data.session));
@@ -1155,7 +1164,6 @@
 	 * flight and nothing moves when it lands.
 	 */
 	const CARE_HEADINGS: readonly SectionHeading[] = ['Visits', 'Hours', 'On call', 'Birth Plan', 'Care Plan', 'Birth outcome', 'Kind of care'];
-	const BILLING_HEADINGS: readonly SectionHeading[] = ['Contract', 'Invoices', 'Payer', 'Superbills', 'Claims'];
 	const DOULA_HEADINGS: readonly SectionHeading[] = ['Offers', 'Doula fees'];
 
 	function panelRow(heading: SectionHeading): PanelRow[] {

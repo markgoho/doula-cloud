@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatActivityClock, formatClockRange, formatActivityDay, formatActivityTimestamp, formatNextVisit, formatCalendarDay, formatCalendarDayThisYear, formatCalendarDayNear, formatInstantThisYear, formatCalendarMonth, formatClientSince, formatCalendarWeekdayDay, formatInstant, formatInstantWithClock, formatPostpartum, formatPortalVisit, formatScheduledVisit, formatMessageDay, scheduledVisitParts, hasClockTime, toDatetimeLocalValue, weeksAlong, formatPlannedVisit, formatVisitClock } from './dates.js';
+import { formatActivityClock, formatClockRange, formatActivityDay, formatActivityTimestamp, formatSavedAt, formatNextVisit, formatCalendarDay, formatCalendarDayThisYear, formatCalendarDayNear, formatInstantThisYear, formatCalendarMonth, formatClientSince, formatCalendarWeekdayDay, formatInstant, formatInstantWithClock, formatPostpartum, formatPortalVisit, formatScheduledVisit, formatMessageDay, scheduledVisitParts, hasClockTime, toDatetimeLocalValue, weeksAlong, formatPlannedVisit, formatVisitClock } from './dates.js';
 import { instantFromWall } from './zonedTime.js';
 
 const EASTERN = 'America/New_York';
@@ -88,6 +88,16 @@ describe('formatActivityDay', () => {
 		['another year adds the year', local(2025, 12, 30, 20, 0), 'Dec 30, 2025']
 	])('%s', (_name, iso, want) => {
 		expect(formatActivityDay(iso, 'America/New_York', now)).toBe(want);
+	});
+});
+
+describe('formatSavedAt', () => {
+	it.each([
+		['2026-08-13T18:14:00Z', '2:14pm'],
+		['2026-08-12T18:14:00Z', 'yesterday, 2:14pm'],
+		['2026-07-31T18:14:00Z', 'Jul 31, 2:14pm']
+	])('says %s as %s', (saved, words) => {
+		expect(formatSavedAt(Date.parse(saved), 'America/New_York', new Date('2026-08-13T20:00:00Z'))).toBe(words);
 	});
 });
 

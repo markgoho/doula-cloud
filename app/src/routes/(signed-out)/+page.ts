@@ -4,6 +4,7 @@ import { readSession } from '#lib/api.js';
 import { lostConnection } from '#lib/errorPage.js';
 import { decideLanding, type Membership } from '#lib/landing.js';
 import { decidePortalLanding, type Engagement } from '#lib/portalLanding.js';
+import { signalState } from '#lib/signalState.svelte.js';
 import type { PageLoad } from './$types';
 
 interface Person {
@@ -34,7 +35,9 @@ export const load: PageLoad = async ({ fetch }): Promise<RootLanding> => {
 		const session = current.staff;
 		const landing = decideLanding(session);
 		if (landing.type === 'redirect') {
-			redirect(303, resolve('/practices/[practiceId]', { practiceId: landing.practiceId }));
+			// With no signal the device holds Clients and nothing of the Overview (#1931).
+			const route = signalState.isLost ? '/practices/[practiceId]/clients' : '/practices/[practiceId]';
+			redirect(303, resolve(route, { practiceId: landing.practiceId }));
 		}
 		// No Membership at all is a state, not a picker with nothing in it:
 		// she was removed from her last Practice. Same screen, same words.

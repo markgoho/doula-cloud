@@ -1,10 +1,11 @@
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { chromium, expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { chromium, expect, test, type APIRequestContext } from '@playwright/test';
 import { signIn } from './auth';
 import { bffPath, bffUrl } from './bffUrl';
-import { API_URL, PREVIEW_SERVER_ORIGIN } from './ports';
+import { engagementsOnDevice, readDevice, rowsOnDevice, signInThroughTheForm } from './device';
+import { API_URL } from './ports';
 import { seedClient, seedPortalClient, signInPortalClient } from './portalClient';
 import { eraseClientRecord, seedEngagement } from './stack';
 import { seedFoundingOwner } from './staffSignup';
@@ -32,45 +33,6 @@ async function seedDoulaWithTwoClients(request: APIRequestContext) {
 	}
 	return { ...owner, headers, engagements };
 }
-
-async function signInThroughTheForm(page: Page, { email, password, practiceId }: { email: string; password: string; practiceId: string }) {
-	await page.goto(`${PREVIEW_SERVER_ORIGIN}/login`);
-	await page.getByLabel('Email address').fill(email);
-	await page.getByLabel('Password').fill(password);
-	await page.getByRole('button', { name: 'Sign in' }).click();
-	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
-}
-
-/**
-The Engagement of every row on the device, and every row's bytes as text, read
-without the app. Undefined where there is no database.
-*/
-async function readDevice(page: Page): Promise<{ engagementIds: string[]; text: string } | undefined> {
-	return page.evaluate(async () => {
-		const databases = await indexedDB.databases();
-		if (databases.every(({ name }) => name !== 'doulacloud-device')) return;
-		const kept = await new Promise<{ engagementId: string; data: ArrayBuffer }[]>((resolve, reject) => {
-			const opening = indexedDB.open('doulacloud-device');
-			opening.addEventListener('error', () => reject(new Error('IndexedDB refused')));
-			opening.addEventListener('success', () => {
-				const reading = opening.result.transaction('kept').objectStore('kept').getAll();
-				reading.addEventListener('success', () => {
-					opening.result.close();
-					resolve(reading.result as { engagementId: string; data: ArrayBuffer }[]);
-				});
-			});
-		});
-		return {
-			engagementIds: kept.map(({ engagementId }) => engagementId),
-			text: kept.map((row) => `${JSON.stringify(row)}${new TextDecoder('latin1').decode(row.data)}`).join('\n')
-		};
-	});
-}
-
-const engagementsOnDevice = async (page: Page) => {
-	const device = await readDevice(page);
-	return device?.engagementIds.toSorted((a, b) => a.localeCompare(b));
-};
 
 function filesHolding(directory: string, text: string): string[] {
 	return readdirSync(directory, { recursive: true, withFileTypes: true })
@@ -118,8 +80,8 @@ test('a Doula’s Clients are on the device with no name to read, follow the BFF
 	await page.getByRole('button', { name: 'Sign out' }).first().click();
 	await expect(page).toHaveURL(/\/login$/);
 
-	expect(await engagementsOnDevice(page)).toEqual([]);
-	expect(await engagementsOnDevice(otherTab)).toEqual([]);
+	expect(await rowsOnDevice(page)).toEqual([]);
+	expect(await rowsOnDevice(otherTab)).toEqual([]);
 	const secret = await otherTab.evaluate(() => document.cookie);
 	expect(secret).not.toContain('__Host-device');
 });
@@ -143,11 +105,13 @@ test('an erased Client leaves the device at the next sync, and an ended session 
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await synced;
 	await expect.poll(() => engagementsOnDevice(page)).toEqual([second!.engagementId]);
+	const afterErasure = await readDevice(page);
+	expect(afterErasure!.text).not.toContain(first!.engagementId);
 
 	await context.setOffline(true);
 	await context.clearCookies({ name: '__Host-device' });
 	await page.reload();
-	await expect.poll(() => engagementsOnDevice(page)).toEqual([]);
+	await expect.poll(() => rowsOnDevice(page)).toEqual([]);
 });
 
 test('the browser’s own files hold no Client name from the device’s copy (#1930)', async ({ request }) => {

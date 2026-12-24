@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { afterNavigate, goto, invalidate } from '$app/navigation';
+	import { afterNavigate, goto, invalidate, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -9,7 +9,9 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
-	import { keepDeviceCopyCurrent } from '#lib/deviceCopy.js';
+	import { keepDeviceCopyCurrent, watchForSignal } from '#lib/deviceCopy.js';
+	import { formatSavedAt } from '#lib/dates.js';
+	import { signalState } from '#lib/signalState.svelte.js';
 	import { heldReadState } from '#lib/heldReads.svelte.js';
 	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -64,20 +66,44 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	const copiedPracticeId = $derived(practiceSession?.practiceId);
 	$effect(() => (copiedPracticeId === undefined ? undefined : keepDeviceCopyCurrent(copiedPracticeId)));
 
+	// With no signal (#1931) the reads the app makes go on being answered from the
+	// device; once it is back, the ones a route's `load` makes are made again here.
+	$effect(() => (copiedPracticeId !== undefined && signalState.isLost ? watchForSignal(copiedPracticeId) : undefined));
+	let returnsSeen = untrack(() => signalState.returns);
+	$effect(() => {
+		if (signalState.returns === returnsSeen) return;
+		returnsSeen = signalState.returns;
+		void untrack(() => invalidateAll());
+		if (untrack(() => session) === undefined) void readWhoIAm();
+	});
+	const isFromDevice = $derived(signalState.savedAt !== undefined);
+	const savedAt = $derived(
+		practiceSession === undefined || signalState.savedAt === undefined
+			? ''
+			: `Saved ${formatSavedAt(signalState.savedAt, practiceSession.timezone)}`
+	);
+
 	afterNavigate(() => {
 		heldReadState.isOutOfDate = false;
 	});
 
-	onMount(async () => {
+	onMount(() => void readWhoIAm());
+
+	async function readWhoIAm() {
 		// Who am I: the name and email the avatar menu shows, and the
 		// Memberships the Practice switcher is built from. Free -- this is
 		// the same endpoint login already calls to decide where to land.
-		const sessionResponse = await apiFetchWithSession(...routeRequest('GET /api/staff/session', {}));
+		let sessionResponse: Response;
+		try {
+			sessionResponse = await apiFetchWithSession(...routeRequest('GET /api/staff/session', {}));
+		} catch {
+			return;
+		}
 		if (sessionResponse.ok) {
 			session = await readRoute('GET /api/staff/session', sessionResponse);
 			if (session) rememberOwnPicture(session.staffId, session.pictureVersion);
 		}
-	});
+	}
 
 	/*
 	 * The drawing (#431) shows an Owner's bar, with all its sections --
@@ -226,19 +252,25 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		kept the first Practice's Clients and activity under the second's
 		name. A new Practice is a new page, mounted from nothing.
 	-->
-	{#if heldReadState.isOutOfDate}
-		<div class="out-of-date">
-			<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
+	<div>
+		<div class="saved" class:is-shown={isFromDevice}>
+			<span class="lost" aria-live="polite">{isFromDevice && signalState.isLost ? 'No signal' : ''}</span>
+			{#if savedAt}<span>{savedAt}</span>{/if}
 		</div>
-	{/if}
-	{#if isSessionRefused}
-		<stack-l class="session-refused" space="var(--space-related)">
-			<Notice variant="error" message="We could not load this Practice's details." />
-			<div>
-				<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
+		{#if heldReadState.isOutOfDate && !isFromDevice}
+			<div class="out-of-date">
+				<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
 			</div>
-		</stack-l>
-	{/if}
+		{/if}
+		{#if isSessionRefused}
+			<stack-l class="session-refused" space="var(--space-related)">
+				<Notice variant="error" message="We could not load this Practice's details." />
+				<div>
+					<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
+				</div>
+			</stack-l>
+		{/if}
+	</div>
 	{#key practiceId}
 		{@render children()}
 	{/key}
@@ -263,6 +295,22 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 
 <style>
 	@layer components {
+		.saved.is-shown {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-1) var(--space-3);
+			padding-block-start: var(--space-4);
+			padding-inline: var(--page-gutter);
+			color: var(--color-on-surface-muted);
+			font-size: var(--text-body-sm-size);
+			line-height: var(--text-body-sm-leading);
+		}
+
+		.lost {
+			color: var(--color-on-surface);
+			font-weight: var(--font-weight-semibold);
+		}
+
 		.session-refused,
 		.out-of-date {
 			padding-block-start: var(--space-section);

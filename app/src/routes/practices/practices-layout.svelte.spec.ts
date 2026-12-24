@@ -1,10 +1,11 @@
 import { createRawSnippet } from 'svelte';
 import { page } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
+import { forgetSignal, noteNoSignal, noteSignal } from '#lib/signalState.svelte.js';
 import Layout from './+layout.svelte';
 import '#lib/styles/app.css';
 import { defined } from '#testing/defined.js';
@@ -28,12 +29,14 @@ vi.mock('$app/state', () => ({ page: pageState }));
 
 const goto = vi.hoisted(() => vi.fn());
 const invalidate = vi.hoisted(() => vi.fn());
+const invalidateAll = vi.hoisted(() => vi.fn());
 // #2755: the layout forgets a record's origin list after a navigation away
 // from a record; the mock keeps the callback for a test to call.
 const afterNavigateCallbacks = vi.hoisted(() => [] as ((navigation: { to: { url: URL } }) => void)[]);
 vi.mock('$app/navigation', () => ({
 	goto,
 	invalidate,
+	invalidateAll,
 	afterNavigate: (callback: (navigation: { to: { url: URL } }) => void) => {
 		afterNavigateCallbacks.push(callback);
 	}
@@ -62,10 +65,13 @@ interface SetupOptions {
 	hasOtherDoulas?: boolean;
 	hasOtherStaff?: boolean;
 	staffSessionRefuses?: boolean;
+	isStaffSessionLost?: boolean;
 	isSessionRefused?: boolean;
 	pendingDeletion?: boolean;
 	memberships?: { practiceId: string; practiceName: string; roles: string[]; employmentType?: string }[];
 }
+
+const noSignal = () => page.getByText('No signal');
 
 async function setup({
 	outcome = { ok: true },
@@ -78,6 +84,7 @@ async function setup({
 	hasOtherDoulas,
 	hasOtherStaff,
 	staffSessionRefuses = false,
+	isStaffSessionLost = false,
 	isSessionRefused = false,
 	pendingDeletion,
 	memberships = ONE_MEMBERSHIP
@@ -95,6 +102,7 @@ async function setup({
 					practiceName: 'Riverside Doula Collective',
 					roles,
 					isContractor,
+					timezone: 'America/New_York',
 					...(hasClients !== undefined && { hasClients }),
 					...(hasOtherDoulas !== undefined && { hasOtherDoulas }),
 					...(hasOtherStaff !== undefined && { hasOtherStaff }),
@@ -110,6 +118,7 @@ async function setup({
 	apiFetchWithSession.mockResolvedValue(
 		jsonResponse({ name: 'Mark Goho', firstName: 'Mark', lastName: 'Goho', email: 'mark@example.test', memberships }, staffSessionRefuses ? 403 : 200)
 	);
+	if (isStaffSessionLost) apiFetchWithSession.mockRejectedValue(new TypeError('lost'));
 	await render(Layout, {
 		children: createRawSnippet(() => ({ render: () => '<p>staff child content</p>' }))
 	});
@@ -143,6 +152,44 @@ describe('Staff authenticated layout', () => {
 			await setup();
 
 			await expect.element(page.getByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+		});
+	});
+
+	describe('with no signal', () => {
+		const SAVED_AT = Date.UTC(2026, 11, 23, 19, 14);
+
+		afterEach(() => forgetSignal());
+
+		it('says so once, and when what is shown was saved', async () => {
+			await setup();
+			await expect.element(noSignal()).not.toBeInTheDocument();
+
+			noteNoSignal(SAVED_AT);
+			noteNoSignal(SAVED_AT + 1000);
+
+			await expect.element(noSignal()).toBeVisible();
+			await expect.element(page.getByText(/^Saved .*2:14pm$/)).toBeVisible();
+		});
+
+		it('says nothing over a screen the device answered nothing of', async () => {
+			await setup();
+
+			noteNoSignal();
+
+			await expect.element(noSignal()).not.toBeInTheDocument();
+		});
+
+		it('reads the page again once the signal is back, and who is signed in where that was never answered', async () => {
+			await setup({ isStaffSessionLost: true });
+			noteNoSignal(SAVED_AT);
+			await expect.element(noSignal()).toBeVisible();
+			const asked = apiFetchWithSession.mock.calls.length;
+
+			noteSignal();
+
+			await expect.element(noSignal()).not.toBeInTheDocument();
+			expect(invalidateAll).toHaveBeenCalledOnce();
+			expect(apiFetchWithSession).toHaveBeenCalledTimes(asked + 1);
 		});
 	});
 
