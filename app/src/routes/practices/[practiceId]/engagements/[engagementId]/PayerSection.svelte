@@ -154,10 +154,10 @@
 				effectiveFrom: from.value
 			});
 			heard[period.id] = period;
-			payerActed.say(`${payerLabel(period)} recorded from ${formatCalendarDay(period.effectiveFrom)}.`);
 			mode = 'idle';
 			offer = undefined;
 			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+			payerActed.say(`${payerLabel(period)} recorded from ${formatCalendarDay(period.effectiveFrom)}.`);
 			await onChanged?.();
 		}, mapRefusal);
 	}
@@ -169,9 +169,9 @@
 			if (!to.ok) return [dateRefusalError(TO_NAME, to)];
 			if (to.value === '') return [{ message: 'Enter the last day this Payer covers', targetId: ids.effectiveTo }];
 			const period = await endPayer(apiFetchWithSession, practiceId, engagementId, endingId, to.value);
-			payerActed.say(`${payerLabel(period)} ends on ${formatCalendarDay(to.value)}.`);
 			mode = 'idle';
 			await read.refresh(() => loadPayerPeriods(apiFetchWithSession, practiceId, engagementId), failureMessage);
+			payerActed.say(`${payerLabel(period)} ends on ${formatCalendarDay(to.value)}.`);
 			await onChanged?.();
 		}, mapRefusal);
 	}

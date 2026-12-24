@@ -89,6 +89,7 @@ const FORMS: RecordForm[] = [
 	{ name: 'Claims', section: 'Claims', opener: /^Start a Claim$/, respond: (path) => (path.endsWith('/claims/visits') ? jsonResponse(claimVisits) : answering('/claims', { items: [] })(path)) },
 	{ name: 'Void a Superbill', section: 'Superbills', opener: /^Void SB-9999$/, respond: withAnOutOfDateSuperbill.respond },
 	{ name: 'Invoice Change', section: 'Invoices', opener: /^Change when this Invoice is due/ },
+	{ name: 'Create an Invoice', section: 'Invoices', opener: /^Create Invoice$/, respond: answering('/payments/billing-mode', {}) },
 	{ name: 'Record payment', section: 'Invoices', opener: /^Record payment/, respond: answering('/contract/invoices', { items: [openInvoice] }) },
 	{ name: 'Reverse payment', section: 'Invoices', opener: /^More acts/, item: /^Reverse payment$/, respond: answering('/contract/invoices', { items: [paidInvoice] }) },
 	{ name: 'Offer this work', section: 'Offers', opener: /^Offer this work$/ },
