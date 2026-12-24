@@ -33,17 +33,10 @@ func TestByKey_FindsARegisteredFlagAndNoOther(t *testing.T) {
 	}
 }
 
-func exec(t *testing.T, db *testdb.DB, query string, args ...any) {
-	t.Helper()
-	if _, err := db.Admin.ExecContext(t.Context(), query, args...); err != nil {
-		t.Fatalf("%s: %v", query, err)
-	}
-}
-
 func listInSegment(t *testing.T, db *testdb.DB, practiceID string) string {
 	t.Helper()
 	id := testdb.Scalar[string](t, db.Admin, `INSERT INTO segments (name) VALUES ('Founding') RETURNING id`)
-	exec(t, db, `INSERT INTO segment_practices (segment_id, practice_id) VALUES ($1, $2)`, id, practiceID)
+	testdb.Exec(t, db, `INSERT INTO segment_practices (segment_id, practice_id) VALUES ($1, $2)`, id, practiceID)
 	return id
 }
 
@@ -67,8 +60,8 @@ func TestEnabled(t *testing.T) {
 		{name: "in a Segment another Flag lists", setUp: `INSERT INTO flag_segments VALUES ('another', $1)`, args: []any{segment}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			exec(t, db, `TRUNCATE flags, flag_practices, flag_segments`)
-			exec(t, db, tc.setUp, tc.args...)
+			testdb.Exec(t, db, `TRUNCATE flags, flag_practices, flag_segments`)
+			testdb.Exec(t, db, tc.setUp, tc.args...)
 
 			if got := Enabled(t.Context(), db.App, Example, practice); got != tc.practice {
 				t.Errorf("Enabled = %v, want %v", got, tc.practice)
@@ -82,7 +75,7 @@ func TestEnabled(t *testing.T) {
 
 func TestEnabled_IsFalseWithNoPracticeEvenWhenOnForEveryone(t *testing.T) {
 	db := testdb.New(t)
-	exec(t, db, `INSERT INTO flags VALUES ($1, true)`, Example.Key())
+	testdb.Exec(t, db, `INSERT INTO flags VALUES ($1, true)`, Example.Key())
 
 	if Enabled(t.Context(), db.App, Example, "") {
 		t.Error("Enabled = true with no Practice, want false")
@@ -92,8 +85,8 @@ func TestEnabled_IsFalseWithNoPracticeEvenWhenOnForEveryone(t *testing.T) {
 func TestEnabled_IsFalseWhenTheDatabaseCannotAnswer(t *testing.T) {
 	db := testdb.New(t)
 	practice := testdb.SeedPractice(t, db, "Rooted")
-	exec(t, db, `INSERT INTO flags VALUES ($1, true)`, Example.Key())
-	exec(t, db, `REVOKE EXECUTE ON FUNCTION flags_on_for_practice(uuid) FROM app_runtime`)
+	testdb.Exec(t, db, `INSERT INTO flags VALUES ($1, true)`, Example.Key())
+	testdb.Exec(t, db, `REVOKE EXECUTE ON FUNCTION flags_on_for_practice(uuid) FROM app_runtime`)
 
 	if Enabled(t.Context(), db.App, Example, practice) {
 		t.Error("Enabled = true on a database error, want false")
@@ -103,7 +96,7 @@ func TestEnabled_IsFalseWhenTheDatabaseCannotAnswer(t *testing.T) {
 func TestOnFor_LeavesOutAKeyNothingRegisters(t *testing.T) {
 	db := testdb.New(t)
 	practice := testdb.SeedPractice(t, db, "Rooted")
-	exec(t, db, `INSERT INTO flags VALUES ('removed-last-year', true), ($1, true)`, Example.Key())
+	testdb.Exec(t, db, `INSERT INTO flags VALUES ('removed-last-year', true), ($1, true)`, Example.Key())
 
 	on, err := OnFor(t.Context(), db.App, practice)
 

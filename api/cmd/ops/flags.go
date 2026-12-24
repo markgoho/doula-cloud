@@ -369,14 +369,21 @@ func (req segmentNameRequest) nameOf() (string, error) {
 	return name, nil
 }
 
-func segmentCreateAct(db *sql.DB) apierr.Endpoint[opsapi.SegmentView] {
+// segmentNameAct takes the change named makes of the name in the request.
+func segmentNameAct(db *sql.DB, named func(r *http.Request, requestKey string, req segmentNameRequest) change[opsapi.SegmentView]) apierr.Endpoint[opsapi.SegmentView] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.SegmentView], r *http.Request) {
 		var req segmentNameRequest
 		requestKey, ok := changeRequest(w, r, map[string]bool{fieldName: true}, &req)
 		if !ok {
 			return
 		}
-		takeChange(w, r, db, change[opsapi.SegmentView]{
+		takeChange(w, r, db, named(r, requestKey, req))
+	})
+}
+
+func segmentCreateAct(db *sql.DB) apierr.Endpoint[opsapi.SegmentView] {
+	return segmentNameAct(db, func(_ *http.Request, requestKey string, req segmentNameRequest) change[opsapi.SegmentView] {
+		return change[opsapi.SegmentView]{
 			action: opsapi.ActSegmentCreated, requestKey: requestKey,
 			same: map[string]any{fieldName: strings.TrimSpace(req.Name)},
 			make: func(ctx context.Context, tx *sql.Tx) (*actSubject, opsapi.ActDetails, error) {
@@ -397,26 +404,17 @@ func segmentCreateAct(db *sql.DB) apierr.Endpoint[opsapi.SegmentView] {
 			view: func(ctx context.Context, tx *sql.Tx, details opsapi.ActDetails) (opsapi.SegmentView, error) {
 				return readSegmentView(ctx, tx, details.(opsapi.SegmentCreatedDetails).SegmentID) //nolint:forcetypeassert // the action's own details type
 			},
-		})
+		}
 	})
 }
 
 func segmentRenameAct(db *sql.DB) apierr.Endpoint[opsapi.SegmentView] {
-	return apierr.Respond(func(w apierr.Reply[opsapi.SegmentView], r *http.Request) {
-		var req segmentNameRequest
-		requestKey, ok := changeRequest(w, r, map[string]bool{fieldName: true}, &req)
-		if !ok {
-			return
-		}
+	return segmentNameAct(db, func(r *http.Request, requestKey string, req segmentNameRequest) change[opsapi.SegmentView] {
 		id := r.PathValue(fieldSegmentID)
-		takeChange(w, r, db, change[opsapi.SegmentView]{
+		return change[opsapi.SegmentView]{
 			action: opsapi.ActSegmentRenamed, requestKey: requestKey,
 			same: map[string]any{fieldName: strings.TrimSpace(req.Name), fieldSegmentID: id},
-			make: func(ctx context.Context, tx *sql.Tx) (*actSubject, opsapi.ActDetails, error) {
-				segment, err := readSegmentView(ctx, tx, id)
-				if err != nil {
-					return nil, nil, err
-				}
+			make: onSegment(id, func(ctx context.Context, tx *sql.Tx, segment opsapi.SegmentView) (*actSubject, opsapi.ActDetails, error) {
 				name, err := req.nameOf()
 				if err != nil {
 					return nil, nil, err
@@ -433,9 +431,9 @@ func segmentRenameAct(db *sql.DB) apierr.Endpoint[opsapi.SegmentView] {
 					return nil, nil, refuseField(fieldName, msgSegmentNameTaken)
 				}
 				return nil, opsapi.SegmentRenamedDetails{RequestKey: requestKey, SegmentID: id, Before: segment.Name, Name: name}, nil
-			},
+			}),
 			view: segmentViewOf(id),
-		})
+		}
 	})
 }
 
@@ -445,6 +443,17 @@ func joinKeys(keys []flag.Key) string {
 		words[i] = string(key)
 	}
 	return strings.Join(words, ", ")
+}
+
+// onSegment reads the Segment a change is about, then makes the change.
+func onSegment(id string, makeOn func(context.Context, *sql.Tx, opsapi.SegmentView) (*actSubject, opsapi.ActDetails, error)) func(context.Context, *sql.Tx) (*actSubject, opsapi.ActDetails, error) {
+	return func(ctx context.Context, tx *sql.Tx) (*actSubject, opsapi.ActDetails, error) {
+		segment, err := readSegmentView(ctx, tx, id)
+		if err != nil {
+			return nil, nil, err
+		}
+		return makeOn(ctx, tx, segment)
+	}
 }
 
 type segmentPracticeRequest struct {
@@ -464,11 +473,7 @@ func segmentPracticeAct(db *sql.DB) apierr.Endpoint[opsapi.SegmentView] {
 		takeChange(w, r, db, change[opsapi.SegmentView]{
 			action: opsapi.ActSegmentPracticeChanged, requestKey: requestKey,
 			same: map[string]any{fieldSegmentID: segmentID, fieldIn: req.In, fieldPracticeID: id},
-			make: func(ctx context.Context, tx *sql.Tx) (*actSubject, opsapi.ActDetails, error) {
-				segment, err := readSegmentView(ctx, tx, segmentID)
-				if err != nil {
-					return nil, nil, err
-				}
+			make: onSegment(segmentID, func(ctx context.Context, tx *sql.Tx, segment opsapi.SegmentView) (*actSubject, opsapi.ActDetails, error) {
 				name, err := practiceName(ctx, tx, id, req.In)
 				if err != nil {
 					return nil, nil, err
@@ -477,7 +482,7 @@ func segmentPracticeAct(db *sql.DB) apierr.Endpoint[opsapi.SegmentView] {
 				return practiceSubject(id), opsapi.SegmentPracticeChangedDetails{
 					RequestKey: requestKey, SegmentID: segmentID, SegmentName: segment.Name, In: req.In,
 				}, err
-			},
+			}),
 			view: segmentViewOf(segmentID),
 		})
 	})
@@ -493,18 +498,14 @@ func segmentDeleteAct(db *sql.DB) apierr.Endpoint[opsapi.SegmentDeleted] {
 		takeChange(w, r, db, change[opsapi.SegmentDeleted]{
 			action: opsapi.ActSegmentDeleted, requestKey: requestKey,
 			same: map[string]any{fieldSegmentID: id},
-			make: func(ctx context.Context, tx *sql.Tx) (*actSubject, opsapi.ActDetails, error) {
-				segment, err := readSegmentView(ctx, tx, id)
-				if err != nil {
-					return nil, nil, err
-				}
+			make: onSegment(id, func(ctx context.Context, tx *sql.Tx, segment opsapi.SegmentView) (*actSubject, opsapi.ActDetails, error) {
 				practiceIDs := []string{}
 				for _, p := range segment.Practices {
 					practiceIDs = append(practiceIDs, p.ID)
 				}
-				err = applyChange(ctx, tx, fmt.Sprintf(msgSegmentStillListed, joinKeys(segment.Flags)), `SELECT ops_delete_segment($1, $2)`, id, flag.Keys())
+				err := applyChange(ctx, tx, fmt.Sprintf(msgSegmentStillListed, joinKeys(segment.Flags)), `SELECT ops_delete_segment($1, $2)`, id, flag.Keys())
 				return nil, opsapi.SegmentDeletedDetails{RequestKey: requestKey, SegmentID: id, Name: segment.Name, PracticeIDs: practiceIDs}, err
-			},
+			}),
 			view: func(_ context.Context, _ *sql.Tx, details opsapi.ActDetails) (opsapi.SegmentDeleted, error) {
 				return opsapi.SegmentDeleted{Name: details.(opsapi.SegmentDeletedDetails).Name}, nil //nolint:forcetypeassert // the action's own details type
 			},
