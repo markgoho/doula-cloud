@@ -21,7 +21,7 @@ A Client persona signs in to the portal by magic link, so her brief gives `/port
 bun run --cwd app seed:scenario <name> [flags]
 ```
 
-It builds the state through the BFF and the Auth emulator, so the audit rows are the product's own, in about a second. It prints the sign-in URL, the URL the walk starts on, and the path of a file under `.seed-scenario/` at the worktree root that holds every account's email and password and the Owner's session. Read the walker's email and password from that file; nothing secret is printed. With no name, or one it does not know, it lists the scenarios and exits nonzero. A scenario on Rooted Birth Collective changes the seeded Practice, so run it once per `dev:full` start; one on Maya's solo Practice signs up a new Practice each time and can run again.
+It builds the state through the BFF and the Auth emulator, so the audit rows are the product's own, in about a second. It prints the sign-in URL, the URL the walk starts on, and the path of a file under `.seed-scenario/` at the worktree root that holds every account's email and password and the Owner's session. Read the walker's email and password from that file; nothing secret is printed. With no name, or one it does not know, it lists the scenarios and exits nonzero. A scenario on Rooted Birth Collective changes the seeded Practice, so run it once per `dev:full` start; different ones can follow each other on one start, in any order; one on Maya's solo Practice signs up a new Practice each time and can run again.
 
 | Scenario | What it builds | Walks it starts |
 | --- | --- | --- |
@@ -33,6 +33,8 @@ It builds the state through the BFF and the Auth emulator, so the audit rows are
 | `admin-invited` | Rooted with a pending Invitation for a new employed Admin who is not a Doula, to accept from the mailbox | non-doula-admin stage 1 |
 | `contractor-second-practice` | Rooted, plus Ridgeline Doulas inviting Lena Vasquez as a contractor; at Rooted, Adaeze Nwosu's birth with no Doula and three Birth Plan answers, ready for an Offer, and Lena's seeded fee recorded as paid | contractor-doula |
 | `returning-postpartum-client` | Rooted, with Camille Boyd's birth care complete and started months ago, and a second Camille Boyd at the same address with postpartum work, a started Birth Plan, a Draft Contract and a portal invitation | returning-postpartum-client |
+
+The list the command prints also holds the scenarios that build one screen's state rather than a persona's start: `visit-requests-one-doula`, `visit-requests-many-doulas`, `unseen-screens`, `on-call-busy`, `on-call-one-doula` and `on-call-quiet`. `bun run --cwd app seed:check` runs every one of them on a stack of its own, and CI's `seed` job runs that. It stops the stack at this worktree's port offset first, so do not run it beside a `dev:full` you want to keep.
 
 practice-owner walks the seeded Rooted Birth Collective as it is, so `seed:demo` (run by `dev:full`) is its starting state.
 

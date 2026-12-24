@@ -36,7 +36,7 @@ type Answers map[string]Answer
 // whatever has been filled in so far.
 type InstanceResponse struct {
 	EngagementID string  `json:"engagementId"`
-	PlanType     string  `json:"planType"`
+	PlanType     Type    `json:"planType"`
 	Fields       []Field `json:"fields"`
 	Answers      Answers `json:"answers"`
 
@@ -91,12 +91,12 @@ func withTrail(r *http.Request, tx *sql.Tx, practiceID string, out *InstanceResp
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	started, err := planStamp(r, tx, practiceID, out.EngagementID, startedAction(out.PlanType))
+	started, err := planStamp(r, tx, practiceID, out.EngagementID, startedAction(string(out.PlanType)))
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
 		return err
 	}
-	edited, err := planStamp(r, tx, practiceID, out.EngagementID, editedAction(out.PlanType))
+	edited, err := planStamp(r, tx, practiceID, out.EngagementID, editedAction(string(out.PlanType)))
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
 		return err
@@ -207,7 +207,7 @@ func PostInstanceHandler() apierr.Endpoint[InstanceResponse] {
 		}
 		// jscpd:ignore-end
 
-		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: Answers{}}
+		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: Type(planType), Fields: fields, Answers: Answers{}}
 		writeInstance(w, r, c, http.StatusCreated, out)
 	}, false)
 }
@@ -250,7 +250,7 @@ func GetInstanceHandler() apierr.Endpoint[InstanceResponse] {
 			return
 		}
 
-		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: answers, ClientAcknowledgedAt: clientAcknowledgedAt}
+		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: Type(planType), Fields: fields, Answers: answers, ClientAcknowledgedAt: clientAcknowledgedAt}
 		writeInstance(w, r, c, http.StatusOK, out)
 	}, true)
 }
@@ -355,7 +355,7 @@ func PatchInstanceHandler() apierr.Endpoint[InstanceResponse] {
 			}
 		}
 
-		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: planType, Fields: fields, Answers: answers, ClientAcknowledgedAt: clientAcknowledgedAt}
+		out := InstanceResponse{EngagementID: c.EngagementID, PlanType: Type(planType), Fields: fields, Answers: answers, ClientAcknowledgedAt: clientAcknowledgedAt}
 		writeInstance(w, r, c, http.StatusOK, out)
 	}, false)
 }

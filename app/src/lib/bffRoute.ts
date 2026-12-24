@@ -1,8 +1,15 @@
-import type { BffAlsoBodies, BffRoutes } from './bff.generated.js';
+import type { BffAlsoBodies, BffRoutes, PlansType } from './bff.generated.js';
 import { readJson } from './readJson.js';
 
+/**
+The wildcards that take a closed set of values, each with the BFF's own type; every other is a `string`.
+*/
+interface ClosedParameters {
+	planType: PlansType;
+}
+
 type PathParameters<Path extends string> = Path extends `${string}{${infer Name}}${infer Rest}`
-	? { [K in Name]: string } & PathParameters<Rest>
+	? { [K in Name]: K extends keyof ClosedParameters ? ClosedParameters[K] : string } & PathParameters<Rest>
 	: unknown;
 
 /**

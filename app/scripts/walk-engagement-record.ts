@@ -2,7 +2,7 @@ import { defined } from '../src/testing/defined';
 // `bun run walk:engagement <base URL> <output directory>` -- one scripted walk
 // of the Engagement record (#3100) against the demo Practice `bun run dev:full`
 // seeds. For each reader (Owner, employee Doula, contractor) and each seeded
-// state it opens the header with the section list, then every pane, at 320,
+// state it opens the record's own page, then every section, at 320,
 // 375, 768 and 1280, and records whether the page overflows sideways. It saves
 // an image only for the states and widths a grader reads (IMAGE_STATES,
 // IMAGE_WIDTHS), in both themes. Loading and a refused read are shot once per
@@ -12,6 +12,8 @@ import { defined } from '../src/testing/defined';
 import { chromium, request, type Browser, type Page, type Route } from '@playwright/test';
 import { signIn } from '../e2e/auth';
 import { API_URL } from '../e2e/ports';
+import { CAMILLE_LISTED_NAME } from './demo-practice';
+import { clientIdsByName, installRecordReaders, openSection, sectionIds, waitForPanels } from './recordScreen';
 import { send, signInWithPassword } from './seedThroughBff';
 
 const [baseUrl, outputDirectory, only] = process.argv.slice(2);
@@ -47,7 +49,7 @@ type Reader = (typeof READERS)[number];
 
 // Each seeded state, on the demo Engagement that holds it (demo-practice.ts).
 const STATES: readonly { state: string; client: string }[] = [
-	{ state: 'full-record', client: 'Millie Boyd' },
+	{ state: 'full-record', client: CAMILLE_LISTED_NAME },
 	{ state: 'intake-contract-sent', client: 'Grace Whitfield' },
 	{ state: 'completed', client: 'Jamie Bishop' },
 	{ state: 'loss', client: 'Mira Castellanos' },
@@ -65,7 +67,8 @@ const STATES: readonly { state: string; client: string }[] = [
 	{ state: 'empty', client: 'Ingrid Larsen' }
 ];
 
-// The request behind each pane, for the loading and refused shots.
+// The request behind each pane, for the loading and refused shots. `record` and
+// `details` (the Client's own read) are shot on the record's own page.
 const PANE_READS: readonly { pane: string; pattern: RegExp }[] = [
 	{ pane: 'record', pattern: /\/engagements\/[^/?]+$/ },
 	{ pane: 'on-call', pattern: /\/engagements\/[^/]+\/on-call$/ },
@@ -78,6 +81,9 @@ const PANE_READS: readonly { pane: string; pattern: RegExp }[] = [
 	{ pane: 'birth-plan', pattern: /\/engagements\/[^/]+\/plans\/birth_plan$/ },
 	{ pane: 'care-plan', pattern: /\/engagements\/[^/]+\/plans\/care_plan$/ },
 	{ pane: 'activity', pattern: /\/practices\/[^/]+\/activity$/ },
+	{ pane: 'payer', pattern: /\/engagements\/[^/]+\/payer-periods$/ },
+	{ pane: 'superbills', pattern: /\/engagements\/[^/]+\/superbills$/ },
+	{ pane: 'claims', pattern: /\/engagements\/[^/]+\/claims$/ },
 	{ pane: 'details', pattern: /\/clients\/[^/?]+$/ }
 ];
 
@@ -114,19 +120,7 @@ async function reachOf(reader: Reader): Promise<Reach> {
 		const headers = await signIn(context, API_URL, idToken);
 		const { memberships } = await send(context, 'GET /api/staff/session', {}, headers);
 		const practiceId = memberships.find((membership) => membership.practiceName.startsWith('Rooted'))!.practiceId;
-		const clients = new Map<string, string>();
-		let cursor = '';
-		do {
-			const page = await send(
-				context,
-				'POST /api/practices/{practiceId}/clients/list',
-				{ practiceId },
-				headers,
-				{ cursor }
-			);
-			for (const item of page.items) clients.set(item.name, item.clientId);
-			cursor = page.nextCursor ?? '';
-		} while (cursor);
+		const clients = await clientIdsByName(context, practiceId, headers);
 		const engagements = new Map<string, string>();
 		for (const { client } of STATES) {
 			const clientId = clients.get(client);
@@ -191,19 +185,18 @@ async function shoot(page: Page, where: Where) {
 
 async function openRecord(page: Page, reach: Reach, engagementId: string) {
 	await page.goto(`${baseUrl}/practices/${reach.practiceId}/engagements/${engagementId}`);
-	await page.waitForSelector('nav a.line', { timeout: 20_000 });
+	await waitForPanels(page);
 	await settle(page);
 }
 
-async function walkPane(page: Page, reach: Reach, engagementId: string, where: Where, href: string) {
-	const pane = href.slice(1);
+async function walkPane(page: Page, reach: Reach, engagementId: string, where: Where, pane: string) {
 	for (const attempt of [1, 2]) {
 		try {
-			await page.locator(`nav a.line[href="${href}"]`).click({ timeout: 10_000 });
+			await openSection(page, pane, 10_000);
 			await settle(page);
 			await shoot(page, { ...where, pane });
-			await page.goBack();
-			await page.waitForSelector('nav a.line');
+			if (new URL(page.url()).hash !== '') await page.goBack();
+			await waitForPanels(page);
 			await page.waitForTimeout(100);
 			return;
 		} catch (error) {
@@ -227,12 +220,13 @@ async function walkState(page: Page, reach: Reach, where: Where, client: string)
 		return;
 	}
 	await shoot(page, { ...where, pane: 'list' });
-	const hrefs = await page.locator('nav a.line').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-	for (const href of hrefs) await walkPane(page, reach, engagementId, where, href);
+	const panes = await sectionIds(page);
+	for (const pane of panes) await walkPane(page, reach, engagementId, where, pane);
 }
 
 async function walkReader(browser: Browser, reader: Reader, reach: Reach, theme: (typeof THEMES)[number], width: number) {
 	const context = await browser.newContext({ viewport: { width, height: HEIGHT }, colorScheme: theme });
+	await installRecordReaders(context);
 	await context.addCookies([{ name: '__session', value: reach.cookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
 	const page = await context.newPage();
 	for (const { state, client } of STATES) {
@@ -256,11 +250,11 @@ async function walkUnreadPane(browser: Browser, reach: Reach, mode: 'loading' | 
 		return route.continue();
 	};
 	await page.route((url) => url.pathname.startsWith('/api/') && pattern.test(url.pathname), handler);
-	const engagementId = reach.engagements.get(pane === 'doula-fees' ? 'Morgan Grier' : 'Millie Boyd')!;
-	const hash = pane === 'record' ? '' : `#${pane}`;
+	const engagementId = reach.engagements.get(pane === 'doula-fees' ? 'Morgan Grier' : CAMILLE_LISTED_NAME)!;
+	const hash = pane === 'record' || pane === 'details' ? '' : `#${pane}`;
 	try {
 		await page.goto(`${baseUrl}/practices/${reach.practiceId}/engagements/${engagementId}${hash}`);
-		await page.waitForSelector(pane === 'record' ? 'header' : 'h1', { timeout: 20_000 });
+		await page.getByRole('main').waitFor({ state: 'visible', timeout: 20_000 });
 		await page.waitForTimeout(mode === 'loading' ? 1500 : 2500);
 		await didFinish(page.waitForLoadState('networkidle', { timeout: 1500 }));
 		await shoot(page, { reader: 'owner', state: mode, pane, theme: 'dark', width: 375 });

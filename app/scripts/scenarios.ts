@@ -21,9 +21,10 @@ import {
 	seedPurchasedCredits,
 	simulatedPracticeDateAfter
 } from '../e2e/stack';
-import { DEMO_ACCOUNTS, seedDemoPractice } from './demo-practice';
+import { CAMILLE, CAMILLE_LISTED_NAME, DEMO_ACCOUNTS, seedDemoPractice } from './demo-practice';
 import {
 	addClient,
+	ClientAlreadyHeld,
 	contractFor,
 	dayAfter,
 	DEMO_PASSWORD,
@@ -35,7 +36,9 @@ import {
 	signInWithPassword,
 	signUpPractice,
 	startAndSavePlan,
+	startWork,
 	type FoundedPractice,
+	type NamedClient,
 	type NamedEngagement,
 	type PracticeSession,
 	type Session
@@ -399,6 +402,7 @@ async function contractorSecondPractice(request: APIRequestContext): Promise<Sce
 		employmentType: 'contractor'
 	});
 
+	seedPurchasedCredits(renata.practiceId, 1);
 	const adaeze = await addClient(request, renata, today, { givenName: 'Adaeze', familyName: 'Nwosu', kind: 'birth', dueInDays: 99 });
 	await startAndSavePlan(request, renata, adaeze, 'birth_plan', renata.owner, THREE_BIRTH_PLAN_ANSWERS);
 
@@ -446,8 +450,8 @@ async function returningPostpartumClient(request: APIRequestContext): Promise<Sc
 	if (priyaStaffId === undefined) throw new Error('seed: Rooted has no Priya Raman');
 
 	const clients = await listClients(request, renata);
-	const first = clients.find((client) => client.name === 'Camille Boyd')?.openEngagements?.[0];
-	if (!first) throw new Error('seed: Rooted has no Camille Boyd with open work');
+	const first = clients.find((client) => client.name === CAMILLE_LISTED_NAME)?.openEngagements?.[0];
+	if (!first) throw new Error(`seed: Rooted has no ${CAMILLE_LISTED_NAME} with open work`);
 	await recordOutcome(request, renata.practiceId, first.engagementId, priya, 'live_birth', dayAfter(today, -8));
 	await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status', { practiceId: renata.practiceId, engagementId: first.engagementId }, priya, {
 		status: 'completed',
@@ -455,11 +459,12 @@ async function returningPostpartumClient(request: APIRequestContext): Promise<Sc
 	});
 	backdateEngagementStart(first.engagementId, 250);
 
+	seedPurchasedCredits(renata.practiceId, 1);
 	const second = await addClient(
 		request,
 		renata,
 		today,
-		{ givenName: 'Camille', familyName: 'Boyd', kind: 'birth', dueInDays: 74 },
+		{ givenName: CAMILLE.givenName, familyName: CAMILLE.familyName, kind: 'birth', dueInDays: 74 },
 		{ doulaStaffId: priyaStaffId, override: true }
 	);
 	await startAndSavePlan(request, renata, second, 'birth_plan', renata.owner, { 'Planned birth location': 'Home' });
@@ -492,6 +497,25 @@ const BUSY_FAMILY = [
 	'Vanterpool', 'Whitcombe', 'Zabrowski'
 ];
 
+// The Engagement of a Client an earlier run that stopped part way may have
+// left, with or without work, or of a new one.
+async function addOrResumeClient(
+	request: APIRequestContext,
+	practice: PracticeSession,
+	today: string,
+	client: NamedClient,
+	doulaStaffId: string | undefined
+): Promise<string> {
+	try {
+		const added = await addClient(request, practice, today, client, { doulaStaffId });
+		return added.engagementId;
+	} catch (error) {
+		if (!(error instanceof ClientAlreadyHeld)) throw error;
+		const match = defined(error.matches[0]);
+		return match.engagements[0]?.engagementId ?? (await startWork(request, practice, today, match.id, client, doulaStaffId));
+	}
+}
+
 async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
 	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
@@ -503,6 +527,7 @@ async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
 		renata.owner
 	);
 	const doulas = members.filter((member) => member.roles.includes('doula') && member.employmentType === 'employee');
+	const engagementIds: string[] = [];
 	for (const [index, given] of BUSY_GIVEN.entries()) {
 		const isUnstaffed = index === 5 || index === 17;
 		const client = {
@@ -511,31 +536,11 @@ async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
 			kind: 'birth' as const,
 			dueInDays: -12 + Math.round(index * 2.4)
 		};
-		const options = isUnstaffed ? {} : { doulaStaffId: defined(doulas[index % doulas.length]).staffId };
-		try {
-			await addClient(request, renata, today, client, options);
-		} catch (error) {
-			const text = String((error as Error).message);
-			const resumed = /answered 409: (\{.*\})/s.exec(text);
-			if (!resumed) throw error;
-			const match = defined((JSON.parse(defined(resumed[1])) as { matches: { id: string; engagements: unknown[] }[] }).matches[0]);
-			if (match.engagements.length > 0) continue;
-			await send(request, 'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests', { practiceId: renata.practiceId, clientId: match.id }, renata.owner, {
-				kind: 'birth',
-				dueDate: dayAfter(today, client.dueInDays),
-				...options
-			});
-		}
+		engagementIds.push(await addOrResumeClient(request, renata, today, client, isUnstaffed ? undefined : defined(doulas[index % doulas.length]).staffId));
 	}
-	const clients = await listClients(request, renata);
-	const engagementOf = (given: string) => {
-		const found = clients.find((client) => client.name.startsWith(`${given} `))?.openEngagements?.[0];
-		if (!found) throw new Error(`seed: no open work for ${given}`);
-		return found.engagementId;
-	};
 	const away = async (index: number, fromDay: number, toDay: number, covering?: number) => {
 		const doula = defined(doulas[index % doulas.length]);
-		const engagement = { practiceId: renata.practiceId, engagementId: engagementOf(defined(BUSY_GIVEN[index])) };
+		const engagement = { practiceId: renata.practiceId, engagementId: defined(engagementIds[index]) };
 		if (covering !== undefined) {
 			await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}', { ...engagement, staffId: defined(doulas[covering % doulas.length]).staffId }, renata.owner);
 		}
@@ -719,7 +724,7 @@ const REQUESTS_ASKED: RequestAsked[] = [
 	{ given: 'Ruth', family: 'Ng', dueInDays: 20, dayOffsets: [2], timesOfDay: [], note: '' },
 	{ given: 'Marisol', family: 'Quintanilla', dueInDays: 41, dayOffsets: [2, 3, 5], timesOfDay: ['afternoon'], note: 'Could we go over the birth plan again?' },
 	{ given: 'Brigid', family: 'Haverford', dueInDays: 12, dayOffsets: [8, 9, 10, 11, 13], timesOfDay: ['morning', 'afternoon', 'evening'], note: 'After work only.' },
-	{ given: 'Tamar', family: 'Oyelaran', dueInDays: 55, dayOffsets: [0, 1], timesOfDay: ['evening'], note: 'x'.repeat(200) }
+	{ given: 'Tamar', family: 'Adebayo-Lindgren', dueInDays: 55, dayOffsets: [0, 1], timesOfDay: ['evening'], note: 'x'.repeat(200) }
 ];
 
 async function askForVisits(
