@@ -1,5 +1,5 @@
 import { defined } from '#testing/defined.js';
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { workStateReportedOn } from '#lib/workStates.js';
@@ -16,6 +16,7 @@ import { fixture, session, soleOwnerSession } from './page.fixture.js';
 import { goto, pageState } from '#testing/routePage.js';
 import { signInWithEmailAndPassword, signOut, getMultiFactorResolver, assertionForSignIn } from '#testing/firebaseMock.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import { installPushDevice, removePushDevice } from '#testing/pushDevice.js';
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 Object.assign(pageState, toPageState(fixture));
@@ -88,6 +89,112 @@ async function setup(options: MockOptions = {}) {
 	mockApi(options);
 	await render(Page, {});
 }
+
+const turnOn = () => testPage.getByRole('button', { name: 'Turn on' });
+const turnOff = () => testPage.getByRole('button', { name: 'Turn off' });
+const paths = () => apiFetchWithSession.mock.calls.map(([path]) => path);
+
+describe('notifications on this device', () => {
+	afterEach(removePushDevice);
+
+	it('asks the browser on the press and not before', async () => {
+		const notification = installPushDevice({ permission: 'default' });
+		await setup();
+
+		await expect.element(testPage.getByText('Your browser asks you to allow them.')).toBeVisible();
+		expect(notification.requestPermission).not.toHaveBeenCalled();
+
+		await turnOn().click();
+
+		await expect.element(testPage.getByText('Notifications turned on')).toBeVisible();
+		await expect.element(turnOff()).toHaveFocus();
+		expect(notification.requestPermission).toHaveBeenCalledOnce();
+		expect(paths()).toContain('/api/practices/practice-1/push-subscriptions');
+	});
+
+	it('turns off and on again from the keyboard', async () => {
+		installPushDevice();
+		await setup();
+
+		await expect.element(turnOff()).toBeVisible();
+		(turnOff().element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(testPage.getByText('Notifications turned off')).toBeVisible();
+		expect(paths()).toContain('/api/practices/practice-1/push-subscriptions/unregister');
+		await expect.element(turnOn()).toHaveFocus();
+
+		await userEvent.keyboard('{Enter}');
+		await expect.element(testPage.getByText('Notifications turned on')).toBeVisible();
+	});
+
+	it('says how to allow them where the browser has blocked them, with no control', async () => {
+		installPushDevice({ permission: 'denied' });
+		await setup();
+
+		await expect.element(testPage.getByText('Blocked by your browser')).toBeVisible();
+		await expect.element(testPage.getByText("Allow notifications for this site in your browser's settings, then reload.")).toBeVisible();
+		await expect.element(turnOn()).not.toBeInTheDocument();
+	});
+
+	it('moves to what happened where the press is answered with a block', async () => {
+		installPushDevice({ permission: 'default', answer: 'denied' });
+		await setup();
+
+		await turnOn().click();
+
+		await expect.element(testPage.getByRole('status').filter({ hasText: 'Your browser blocked notifications' })).toHaveFocus();
+	});
+
+	it('leaves the question open where the prompt is dismissed', async () => {
+		installPushDevice({ permission: 'default', answer: 'default' });
+		await setup();
+
+		await turnOn().click();
+
+		await expect.element(testPage.getByText('Your browser asks you to allow them.')).toBeVisible();
+		await expect.element(turnOn()).toBeVisible();
+	});
+
+	it.each([
+		['on', 'did not turn off', turnOff],
+		['off', 'did not turn on', turnOn]
+	])('says so where a device that is %s %s', async (state, words, control) => {
+		installPushDevice();
+		mockApi();
+		const answered = apiFetchWithSession.getMockImplementation()!;
+		apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
+			path.includes('push-subscriptions') && (state === 'off' || path.endsWith('/unregister'))
+				? Promise.resolve(refusal(500, 'no'))
+				: answered(path, init)
+		);
+		await render(Page, {});
+
+		await control().click();
+
+		await expect.element(testPage.getByText(`Notifications ${words}. Try again.`)).toBeVisible();
+		await expect.element(control()).toBeVisible();
+	});
+
+	it('draws no row for a person who works at no Practice', async () => {
+		installPushDevice();
+		await setup({ sessionResponse: jsonResponse({ ...session, memberships: [] }) });
+
+		await expect.element(testPage.getByText('New York')).toBeVisible();
+		await expect.element(testPage.getByText('Notifications on this device')).not.toBeInTheDocument();
+	});
+
+	it('registers through the Practice she was last at', async () => {
+		installPushDevice();
+		const [first] = session.memberships;
+		await setup({
+			sessionResponse: jsonResponse({ ...session, memberships: [first, { ...first, practiceId: 'practice-2' }], lastPracticeId: 'practice-2' })
+		});
+
+		await expect.element(turnOff()).toBeVisible();
+		expect(paths()).toContain('/api/practices/practice-2/push-subscriptions');
+	});
+});
 
 /*
  * #2044: the page is the facts about her, and each row says how it

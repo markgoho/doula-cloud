@@ -5,9 +5,9 @@
 	import { resolve } from '$app/paths';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
 	import {
-		isHomeScreenRequiredForPush,
-		registerPushSubscription
+		isHomeScreenRequiredForPush
 	} from '#lib/pushRegistration.js';
+	import { registerStaffDevice } from '#lib/staffPush.js';
 	import { decideOffer, decisionOutcome, isOpen, type DecisionOutcome, type OfferAnswer, type OfferDecision } from '#lib/offer.js';
 	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
 	import {
@@ -143,7 +143,7 @@
 	onMount(async () => {
 		isHomeScreenRequired = isHomeScreenRequiredForPush();
 		await overviewRead.load(readOverview, 'Failed to load your Practice');
-		void registerPushSubscription({ practiceId: page.params.practiceId! }, apiFetch);
+		void registerStaffDevice({ staffId: session.staffId, practiceId: page.params.practiceId! }, apiFetch);
 	});
 
 	async function closeRecommendation() {

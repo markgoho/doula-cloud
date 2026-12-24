@@ -191,7 +191,8 @@ export async function registerPushSubscriptionIfEnabled(
  * endpoint, so the next person to sign in on this device takes the same
  * endpoint over. Best-effort and never fatal, the same as its register
  * sibling -- a device that cannot be unregistered must not keep someone
- * signed in.
+ * signed in. Resolves false when the BFF may still hold this device, for the
+ * caller that turns notifications off and has to say so (#4347).
  */
 /* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, which headless Vitest/Chromium does not give a subscription to drive */
 function unsubscribeRequest(owner: PushOwner, endpoint: string): [path: string, init?: RequestInit] {
@@ -201,12 +202,13 @@ function unsubscribeRequest(owner: PushOwner, endpoint: string): [path: string, 
 	});
 }
 
+// eslint-disable-next-line unicorn-js/consistent-boolean-name -- an action verb, as registerPushSubscription above
 export async function unregisterPushSubscription(
 	owner: PushOwner,
 	fetcher: Fetcher
-): Promise<void> {
+): Promise<boolean> {
 	try {
-		if (!('serviceWorker' in navigator) || !('PushManager' in globalThis)) return;
+		if (!('serviceWorker' in navigator) || !('PushManager' in globalThis)) return true;
 
 		// getRegistration(), not the `ready` its register sibling awaits:
 		// `ready` never settles when no worker ever activates -- it does not
@@ -215,11 +217,13 @@ export async function unregisterPushSubscription(
 		// on a live session with a spinning button and no message.
 		const registration = await navigator.serviceWorker.getRegistration();
 		const subscription = await registration?.pushManager.getSubscription();
-		if (!subscription) return;
+		if (!subscription) return true;
 
-		await fetcher(...unsubscribeRequest(owner, subscription.endpoint));
+		const response = await fetcher(...unsubscribeRequest(owner, subscription.endpoint));
+		return response.ok;
 	} catch {
 		// Best-effort unregistration -- see the doc comment above.
+		return false;
 	}
 }
 /* istanbul ignore stop */

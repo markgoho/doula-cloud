@@ -65,6 +65,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import { DELETE_LOGIN } from '#lib/loginDeletion.js';
 	import { signOutTo } from '#lib/signOutTo.js';
+	import { registerStaffDevice, turnOffStaffDevice, turnOnStaffDevice, type DeviceNotifications } from '#lib/staffPush.js';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import { rememberOwnPicture, rememberPictureAddress } from '#lib/personPictures.svelte.js';
@@ -144,6 +145,53 @@ import { routeRequest } from '#lib/bffRoute.js';
 	// unconditionally rather than only when unverified -- harmless either
 	// way, since the outbox worker skips mailing an already-verified
 	// account.
+	const NOTIFICATION_WORDS: Record<DeviceNotifications, { value: string; hint?: string }> = {
+		on: { value: 'On' },
+		off: { value: 'Off' },
+		unasked: { value: 'Off', hint: 'Your browser asks you to allow them.' },
+		blocked: { value: 'Blocked by your browser', hint: "Allow notifications for this site in your browser's settings, then reload." },
+		unsupported: { value: 'Not supported by this browser', hint: 'Use a current version of Chrome, Edge, Firefox, or Safari.' },
+		'home-screen': { value: 'Not on your Home Screen', hint: 'Tap Share, then Add to Home Screen, and open DoulaCloud from there.' }
+	};
+
+	const CHANGE_NOTICES: Partial<Record<DeviceNotifications, string>> = {
+		on: 'Notifications turned on',
+		off: 'Notifications turned off',
+		blocked: 'Your browser blocked notifications'
+	};
+
+	let deviceNotifications = $state<DeviceNotifications>();
+	let isChangingNotifications = $state(false);
+	let notificationsNotice = $state('');
+	let notificationsError = $state('');
+
+	// The registration is the Staff member's, not one Practice's: any of her Practices' routes makes it.
+	const notificationsDevice = $derived.by(() => {
+		const membership = memberships.find(({ practiceId }) => practiceId === lastPracticeId) ?? memberships[0];
+		return membership ? { staffId, practiceId: membership.practiceId } : undefined;
+	});
+
+	async function readDeviceNotifications() {
+		if (notificationsDevice) deviceNotifications = await registerStaffDevice(notificationsDevice, apiFetchWithSession);
+	}
+
+	async function toggleNotifications() {
+		const device = notificationsDevice!;
+		const isTurningOff = deviceNotifications === 'on';
+		notificationsNotice = '';
+		notificationsError = '';
+		isChangingNotifications = true;
+		const change = isTurningOff ? turnOffStaffDevice : turnOnStaffDevice;
+		const changed = await change(device, apiFetchWithSession);
+		deviceNotifications = changed;
+		if (changed === (isTurningOff ? 'on' : 'off')) {
+			notificationsError = `Notifications did not turn ${isTurningOff ? 'off' : 'on'}. Try again.`;
+		} else {
+			notificationsNotice = CHANGE_NOTICES[changed] ?? '';
+		}
+		isChangingNotifications = false;
+	}
+
 	let isResendingVerification = $state(false);
 	let resendNotice = $state('');
 	let resendError = $state('');
@@ -177,6 +225,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		lastPracticeId = result.session.lastPracticeId;
 		hasSecondFactor = result.session.secondFactor;
 		isSoleOwner = result.session.soleOwner;
+		void readDeviceNotifications();
 	}
 
 	// A refusal says what the server said; a read that never answered is
@@ -454,7 +503,18 @@ import { routeRequest } from '#lib/bffRoute.js';
 				value: hasSecondFactor ? 'On' : 'Off',
 				changes: 'two-factor authentication',
 				isDetailShown: isRemovingSecondFactor || mfaServiceError !== undefined
-			}
+			},
+			...(notificationsDevice
+				? [
+						{
+							key: 'notifications',
+							label: 'Notifications on this device',
+							value: deviceNotifications ? NOTIFICATION_WORDS[deviceNotifications].value : 'Checking',
+							changes: 'notifications',
+							isDetailShown: Boolean(notificationsNotice || notificationsError)
+						}
+					]
+				: [])
 		]}
 	>
 		{#snippet value(row)}
@@ -471,6 +531,9 @@ import { routeRequest } from '#lib/bffRoute.js';
 					step="meta"
 					tone="muted"
 				/>
+			{/if}
+			{#if row.key === 'notifications' && deviceNotifications && NOTIFICATION_WORDS[deviceNotifications].hint}
+				<Text text={NOTIFICATION_WORDS[deviceNotifications].hint!} step="meta" tone="muted" />
 			{/if}
 		{/snippet}
 
@@ -495,6 +558,17 @@ import { routeRequest } from '#lib/bffRoute.js';
 					{describedBy}
 					onClick={handleResendVerification}
 				/>
+			{:else if row.key === 'notifications'}
+				{#if deviceNotifications === 'on' || deviceNotifications === 'off' || deviceNotifications === 'unasked'}
+					<Button
+						type="button"
+						variant="link"
+						label={deviceNotifications === 'on' ? 'Turn off' : 'Turn on'}
+						loading={isChangingNotifications}
+						{describedBy}
+						onClick={toggleNotifications}
+					/>
+				{/if}
 			{:else if hasSecondFactor}
 				<!--
 					#606: `hasSecondFactor` is the session-carried fact (see
@@ -526,7 +600,13 @@ import { routeRequest } from '#lib/bffRoute.js';
 		{/snippet}
 
 		{#snippet detail(row)}
-			{#if row.key === 'email'}
+			{#if row.key === 'notifications'}
+				{#if notificationsError}
+					<Notice variant="error" message={notificationsError} />
+				{:else}
+					<Notice variant="status" message={notificationsNotice} isFocusedOnAppear={deviceNotifications === 'blocked'} />
+				{/if}
+			{:else if row.key === 'email'}
 				{#if resendNotice}
 					<Notice variant="status" message={resendNotice} />
 				{:else}
@@ -720,7 +800,8 @@ import { routeRequest } from '#lib/bffRoute.js';
 		{ label: 'NPI', value: '1234567893', action: 'Change' },
 		{ label: 'Certification', value: 'CD(DONA), DONA International', action: 'Change' },
 		{ label: 'Email address', value: 'given.family@example.com', action: 'Send a new verification link' },
-		{ label: 'Two-factor authentication', value: 'Off', action: 'Set up' }
+		{ label: 'Two-factor authentication', value: 'Off', action: 'Set up' },
+		{ label: 'Notifications on this device', value: 'Off', action: 'Turn on' }
 	]}
 	sections={[
 		...(doulaPractices.length > 0 ? [{ heading: 'Program enrollments', content: programEnrollmentsSection }] : []),
