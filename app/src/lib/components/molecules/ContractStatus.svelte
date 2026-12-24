@@ -265,6 +265,7 @@
 
 	function takeFocus(element: HTMLElement) {
 		element.focus();
+		justAnswered = undefined;
 	}
 
 	async function handleVoid() {
@@ -541,7 +542,6 @@
 	@layer components {
 		.pane {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr);
 			gap: var(--space-4);
 			justify-items: start;
 		}
@@ -560,7 +560,6 @@
 
 		.decision {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr);
 			gap: var(--space-2);
 			justify-items: start;
 			inline-size: 100%;

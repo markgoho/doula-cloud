@@ -155,7 +155,6 @@
 		);
 	}
 
-	// Named, so a new onCancel from the caller does not attach again and forget what was typed.
 	function cancel() {
 		onCancel();
 	}

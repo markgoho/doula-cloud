@@ -21,6 +21,16 @@ const NOT_A_FORM = new Map<string, string>([
 	[RECORD, 'End care with no birth outcome yet asks nothing: a link to the outcome, and Cancel, in a Drawer that closes itself']
 ]);
 
+/*
+ * A file whose attachment sits on what holds its forms, with why. A form added
+ * to one of these is inside that element or needs its own.
+ */
+const HELD_ROUND_THE_FORM = new Map<string, string>([
+	['lib/components/organisms/RecordPaymentForm.svelte', 'one section round the questions and the check step'],
+	['lib/components/organisms/RefundPaymentForm.svelte', 'one section round the questions and the check step'],
+	['lib/components/organisms/ReversePaymentForm.svelte', 'one section round the questions and the check step']
+]);
+
 const SCRIPT_STYLE_OR_COMMENT = /<(script|style)\b[\S\s]*?<\/\1>|<!--[\S\s]*?-->/g;
 const FORM = /<(StackedForm|form)\b((?:=>|[^>])*)>([\S\s]*?)<\/\1>/g;
 const A_CANCEL = /label="Cancel"|\bonCancel=|\{onCancel\}/;
@@ -50,13 +60,10 @@ function filesOfTheRecord(): string[] {
 }
 
 /*
- * The forms with a Cancel that do not take the rule. A file that puts
- * `cancelOnEscape` on what holds its forms, as the payment forms do round
- * their two steps, covers the forms in it.
+ * The forms with a Cancel that do not take the rule.
  */
 function formsWithoutTheRule(source: string): string[] {
 	const markup = markupOf(source);
-	if (/<(section|div|stack-l)\b(?:=>|[^>])*cancelOnEscape\(/.test(markup)) return [];
 	return markup
 		.matchAll(FORM)
 		.filter((match) => A_CANCEL.test(defined(match[3])) && !TAKES_THE_RULE.test(defined(match[2])))
@@ -84,7 +91,8 @@ describe('Escape in the forms of the Engagement record', () => {
 	});
 
 	it.each(withCancel)('%s gives onCancel to its form, or puts cancelOnEscape on what holds it', (file) => {
-		expect(formsWithoutTheRule(read(file))).toEqual([]);
+		const isHeldRound = HELD_ROUND_THE_FORM.has(file) && /<section\b[^>]*cancelOnEscape\(/.test(read(file));
+		expect(isHeldRound ? [] : formsWithoutTheRule(read(file))).toEqual([]);
 		expect(hasLooseCancel(read(file))).toBe(NOT_A_FORM.has(file));
 	});
 });
