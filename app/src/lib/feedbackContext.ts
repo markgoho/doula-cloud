@@ -13,6 +13,6 @@ export function provideFeedback(open: () => void): void {
 /**
 The function that opens the Feedback drawer; nothing outside the Staff shell.
 */
-export function feedbackOpener(): () => void {
-	return getContext<(() => void) | undefined>(FEEDBACK) ?? (() => {});
+export function feedbackOpener(): (() => void) | undefined {
+	return getContext<(() => void) | undefined>(FEEDBACK);
 }
