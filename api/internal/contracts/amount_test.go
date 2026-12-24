@@ -17,7 +17,7 @@ import (
 
 // noBirthRate is the refusal for a Contract of a kind whose rate is not
 // set (#1885): the full sentence, so a reword is a deliberate test change.
-const noBirthRate = "Your Practice has no birth rate yet. Set one on the Rates page in Settings before you create a Contract."
+const noBirthRate = "Your Practice has no birth rate yet. Set one on the Rates page in Settings before you make a Contract."
 
 // amounting is the body of a PUT that overrides a Contract's amount.
 func amounting(amountCents int64) reqtest.Option {

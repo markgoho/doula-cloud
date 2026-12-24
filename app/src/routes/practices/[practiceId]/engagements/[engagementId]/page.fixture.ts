@@ -287,7 +287,7 @@ export const detail: EngagementDetail = {
 /*
  * The Contract this Engagement carries (#885). Until this existed the
  * route's `respond` answered `/contract` with a 404, so the Contract
- * section rendered nothing but its "Create Draft Contract" button and
+ * section rendered nothing but its "Make a Contract" button and
  * the sweep never saw the section's own controls at any width -- not
  * #302's signed-PDF download, and not the Void button that predates it.
  *
@@ -702,7 +702,7 @@ export const asContractor: RouteVariant<RouteParameters> = {
 
 /*
  * #1885: the Contract section's other tree -- no Contract yet, and no rate
- * for this Engagement's kind, so "Create Draft Contract" is withheld with
+ * for this Engagement's kind, so "Make a Contract" is withheld with
  * the reason and, for the base's Owner, the link to the Rates page. Its
  * own `respond`, because the branch is two answers the base gives
  * differently: `/contract` is a 404 and `/rates` holds no amount. Every
@@ -1209,7 +1209,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 		if (path.endsWith('/contract')) return jsonResponse(contract);
 		// #1885: read only while there is no Contract, so this base never
 		// asks; answered for the specs whose `/contract` is a 404, with both
-		// kinds set, the state that leaves "Create Draft Contract" live.
+		// kinds set, the state that leaves "Make a Contract" live.
 		if (path.endsWith('/rates')) {
 			return jsonResponse({
 				rates: [

@@ -24,9 +24,10 @@
 		name: string;
 		isOwnRecord: boolean;
 		isAddOpen: boolean;
+		canAdd: boolean;
 	}
 
-	let { clients, practiceId, staffId, name, isOwnRecord, isAddOpen = $bindable() }: Properties = $props();
+	let { clients, practiceId, staffId, name, isOwnRecord, isAddOpen = $bindable(), canAdd }: Properties = $props();
 
 	const care = $derived(clients.list);
 
@@ -54,7 +55,7 @@
 {/if}
 {#if care.entries}
 	{#if care.entries.length === 0}
-		<EmptyState message="No Clients in care" />
+		<EmptyState message="No Clients in care" action={canAdd ? { label: 'Add to a Client', onClick: () => (isAddOpen = true) } : undefined} />
 	{:else}
 		<ul class="clients">
 			{#each care.entries as piece (piece.engagementId)}

@@ -585,6 +585,19 @@ describe('adding a Doula to a Client from the page', () => {
 		await expect.element(testPage.getByText('You are on this work.')).toBeVisible();
 	});
 
+	it('offers one Add to a Client, in the empty list itself', async () => {
+		const self = { ...owner, roles: ['owner', 'doula'] };
+		await setup({
+			answer: (path, init) => (isRosterRead(path) ? jsonResponse({ ...roster, members: [self] }) : picking(freeClient)(path, init))
+		});
+
+		await expect.element(testPage.getByText('No Clients in care')).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Add to a Client' }).elements()).toHaveLength(1);
+		await testPage.getByRole('button', { name: 'Add to a Client' }).click();
+
+		await expect.element(testPage.getByRole('dialog', { name: 'Add to a Client' })).toBeVisible();
+	});
+
 	it("lists a contractor's Clients and offers no way to add one", async () => {
 		await setup({ variant: asContractorDoula });
 

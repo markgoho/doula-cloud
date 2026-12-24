@@ -9,6 +9,9 @@
 	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
 	import { NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
+	import { contractRowLine, type ContractListItem } from '#lib/contract.js';
+	import { formatCalendarDayNear } from '#lib/dates.js';
+	import { loadSignedContracts, type Offers } from '#lib/emptyOffers.js';
 	import { downloadedWords as downloadedWordsOf, requestInvoicesExport } from '#lib/invoiceExport.js';
 	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
@@ -41,6 +44,7 @@
 	import DownloadCsvButton from '#lib/components/molecules/DownloadCsvButton.svelte';
 	import DownloadCsvNotices from '#lib/components/molecules/DownloadCsvNotices.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
+	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
@@ -103,6 +107,15 @@
 	);
 	const hasMore = $derived(INVOICE_GROUPS.some((group) => book.lists[group].hasMore));
 	const isBookEmpty = $derived(book.firstPages !== undefined && book.shownSearch === '' && !isNarrowed && entries.length === 0);
+	let offers = $state.raw<Offers<ContractListItem>>();
+	async function readOffers(practiceId: string) {
+		offers = await loadSignedContracts(apiFetchWithSession, practiceId);
+	}
+	$effect(() => {
+		offers = undefined;
+		if (!isBookEmpty) return;
+		void readOffers(page.params.practiceId!);
+	});
 	const searchResult = $derived(
 		book.firstPages && !book.isBusy && !book.readFailure
 			? searchResultWords({ count: entries.length, one: 'Invoice', many: 'Invoices', none: 'No Invoices match', hasMore })
@@ -232,7 +245,30 @@
 		{#if book.readFailure}
 			<ReadFailure message={book.readFailure} onRetry={book.tryAgain} />
 		{:else if isBookEmpty}
-			<EmptyState message="No Invoices yet. They’ll appear here as soon as a Contract is billed." />
+			<EmptyState
+				message="No Invoices yet."
+				action={offers?.rows.length === 0 ? { label: 'Contracts', href: resolve('/practices/[practiceId]/contracts', { practiceId: page.params.practiceId! }) } : undefined}
+			/>
+			{#if offers && offers.rows.length > 0}
+				<ul>
+					{#each offers.rows as contract (contract.contractId)}
+						<li>
+							<ListRow
+								href="{resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId: page.params.practiceId!, engagementId: contract.engagementId })}#invoices"
+								name={contract.clientName}
+								status={contractRowLine(contract, (day) => formatCalendarDayNear(day, timeZone))}
+							>
+								{#snippet lead()}
+									<Avatar size="md" personId={isAvatarNeutral ? undefined : contract.engagementId} />
+								{/snippet}
+							</ListRow>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if offers?.hasMore}
+				<div><Link href={resolve('/practices/[practiceId]/clients', { practiceId: page.params.practiceId! })} label="All Clients" /></div>
+			{/if}
 		{:else if book.firstPages && entries.length === 0 && !book.isBusy}
 			<EmptyState
 				message="No Invoices match."

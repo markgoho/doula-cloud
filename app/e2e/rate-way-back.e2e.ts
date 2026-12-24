@@ -28,6 +28,6 @@ test('An Owner sets the missing rate from a Contract and goes back to it (#3768)
 	await wayBack.click();
 
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/engagements/${engagementId}#contract$`));
-	await expect(page.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 	await expect(page.getByText(/no birth rate yet/)).toBeHidden();
 });

@@ -1847,7 +1847,7 @@ describe('a status goes when the person leaves its tab, or at the next act (#375
 });
 
 // #1885: no Contract yet, and the rates the page reads to decide whether
-// "Create Draft Contract" is live. `rates` is the `/rates` answer, or a
+// "Make a Contract" is live. `rates` is the `/rates` answer, or a
 // Response for a refusal; every other path is the fixture's.
 function mockNoContract(rates: Rate[] | Response) {
 	respondFromFixture((path) => {
@@ -1863,7 +1863,7 @@ const birthRateOnly: Rate[] = [
 	{ kind: 'postpartum' }
 ];
 
-describe('Create Draft Contract with no rate for the Engagement kind (#1885)', () => {
+describe('Make a Contract with no rate for the Engagement kind (#1885)', () => {
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
 	});
@@ -1883,19 +1883,19 @@ describe('Create Draft Contract with no rate for the Engagement kind (#1885)', (
 			ownerSession
 		);
 		await openSection('Contract');
-		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 
 		await openSection('Kind of care');
 		await testPage.getByRole('group', { name: 'Kind of care' }).getByRole('radio', { name: 'Postpartum' }).click();
 
 		await openSection('Contract');
 		await expect
-			.element(testPage.getByText('Your Practice has no postpartum rate yet, so you cannot create a Contract.'))
+			.element(testPage.getByText('Your Practice has no postpartum rate yet, so you cannot make a Contract.'))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Set the postpartum rate' }))
 			.toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
-		expect(testPage.getByRole('button', { name: 'Create a Draft Contract' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Make a Contract' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -1934,7 +1934,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 			.element(contractRegion().getByText(/^No Contract yet\. .+ has no sign-in yet\.$/))
 			.toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
-		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 	});
 
 	it('says an erased Client was erased in the empty Contract section, once (#2994)', async () => {
@@ -1967,7 +1967,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 			)
 			.toBeVisible();
 		expect(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
-		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 	});
 
 	it('names the acceptance signing waits on once an invite is out', async () => {
@@ -1996,7 +1996,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		);
 		await openSection('Contract');
 
-		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 		expect(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
 		expect(contractRegion().getByText(/portal/).elements()).toHaveLength(0);
 	});
@@ -2136,7 +2136,7 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
  * #2260: once a Contract was voided, nothing on the page started the next
  * one, although the Invoices section said to and the API allows one
  * non-voided Contract beside voided ones (#72). The voided Contract's
- * section now offers Create a Draft Contract under the gates the first
+ * section now offers Make a Contract under the gates the first
  * one meets: a rate for the Engagement's kind.
  */
 const voidedSigned: Contract = { ...fixtureContract, status: 'voided', hasSignedPdf: true };
@@ -2165,12 +2165,12 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	it('offers an employee Doula Create a Draft Contract beside the voided one', async () => {
+	it('offers an employee Doula Make a Contract beside the voided one', async () => {
 		await setupWithContract(() => mockVoidedThenNext(birthRateOnly), fixtureDetail, sessionFor(['doula']));
 		await openSection('Contract');
 
 		await expect.element(testPage.getByText('No longer active')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 	});
 
 	it('voids a signed Contract, starts the next Draft, and names the signed PDF as the earlier one', async () => {
@@ -2190,7 +2190,7 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		await testPage.getByRole('button', { name: 'Void this Contract' }).click();
 		await expect.element(contractRegion().getByText('No longer active')).toBeVisible();
 
-		await testPage.getByRole('button', { name: 'Create a Draft Contract' }).click();
+		await testPage.getByRole('button', { name: 'Make a Contract' }).click();
 		// A new Draft opens at its merge fields, as the first one does.
 		await expect.element(testPage.getByRole('heading', { level: 3, name: 'Change the Draft Contract' })).toHaveFocus();
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
@@ -5040,7 +5040,7 @@ describe('what can be done about a Client\'s sign-in, in each section (#4117)', 
 
 		await expectBlocked(contractRegion());
 		await expect.element(blockedLink(contractRegion())).toHaveAttribute('href', '/practices/practice-1/settings/blocked-addresses');
-		await expect.element(contractRegion().getByRole('button', { name: 'Create a Draft Contract' })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 	});
 
 	it.each(blockedInvites)('says a blocked address is blocked in Messages, for a Client $name', async ({ detail }) => {

@@ -23,6 +23,8 @@
 	import { contractsDownloadedWords, requestContractsExport } from '#lib/contractExport.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
+	import type { CareChoice } from '#lib/careChoice.js';
+	import { loadCareForContract, type CareReader, type Offers } from '#lib/emptyOffers.js';
 	import { doulaNarrowingOf, EVERY_DOULA, isDoulaNamed, isNarrowed, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
 	import { formatAmount } from '#lib/invoice.js';
 	import { dayIn } from '#lib/zonedTime.js';
@@ -36,6 +38,7 @@
 	import AskedBy from '#lib/components/molecules/AskedBy.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import SearchField from '#lib/components/molecules/SearchField.svelte';
 	import DoulaFilter from '#lib/components/molecules/DoulaFilter.svelte';
@@ -46,6 +49,7 @@
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
+	import { startHref } from '../clients/new/intake.js';
 	import ContractPanel from './ContractPanel.svelte';
 
 	let {
@@ -152,6 +156,23 @@
 	const isBookEmpty = $derived(
 		book.firstPages !== undefined && book.shownSearch === '' && !isNarrowed(narrowing) && entries.length === 0
 	);
+	let offers = $state.raw<Offers<CareChoice>>();
+	async function readOffers(reader: CareReader) {
+		offers = await loadCareForContract(reader);
+	}
+	$effect(() => {
+		offers = undefined;
+		if (!isBookEmpty) return;
+		const reader = {
+			fetcher: apiFetchWithSession,
+			practiceId: page.params.practiceId!,
+			timeZone,
+			now: new Date(),
+			contractorId: isContractor ? session.staffId : undefined
+		};
+		void readOffers(reader);
+	});
+	const isClientNeeded = $derived(!isContractor && offers !== undefined && offers.rows.length === 0 && !offers.hasMore);
 	const searchResult = $derived(
 		book.firstPages && !book.isBusy && !book.readFailure
 			? [
@@ -347,7 +368,34 @@
 		{#if book.readFailure}
 			<ReadFailure message={book.readFailure} onRetry={book.tryAgain} />
 		{:else if isBookEmpty}
-			<EmptyState message={isContractor ? 'No Contract on your Engagements yet.' : 'No Contracts yet. They’ll appear here once you make one for a Client.'} />
+			<EmptyState
+				message={isContractor ? 'No Contract on your Engagements yet.' : 'No Contracts yet.'}
+				action={isClientNeeded ? { label: 'Add a Client', href: startHref(page.params.practiceId!, 'clients') } : undefined}
+			/>
+			{#if offers && offers.rows.length > 0}
+				<ul>
+					{#each offers.rows as care (care.engagementId)}
+						<li class="row">
+							<Avatar size="md" personId={avatarId(care.engagementId)} />
+							<span class="text">
+								<span class="who">
+									<span class="name">{care.clientName}</span>
+									<span class="line">{care.line}</span>
+								</span>
+								<Link
+									href="{resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId: page.params.practiceId!, engagementId: care.engagementId })}#contract"
+									label="Make a Contract"
+									ariaLabel="Make a Contract for {care.clientName}, {care.line}"
+									variant="outline"
+								/>
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if offers?.hasMore}
+				<div><Link href={resolve('/practices/[practiceId]/clients', { practiceId: page.params.practiceId! })} label="All Clients" /></div>
+			{/if}
 		{:else if book.firstPages && entries.length === 0 && !book.isBusy}
 			<EmptyState
 				message="No Contracts match."

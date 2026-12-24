@@ -129,6 +129,7 @@
 	}
 	let isOnlyOwner = $state(false);
 	let isAddOpen = $state(false);
+	const isAddOffered = $derived(member !== undefined && canBeAdded(member));
 
 	// #4180: the link is offered only where a code has something to clear.
 	// A read that failed offers it too, because the vouch asks again.
@@ -320,7 +321,7 @@
 {/snippet}
 
 {#snippet clientsSection()}
-	<MemberClients {clients} practiceId={route.practiceId} staffId={route.staffId} {name} isOwnRecord={route.isOwnRecord} bind:isAddOpen />
+	<MemberClients {clients} practiceId={route.practiceId} staffId={route.staffId} {name} isOwnRecord={route.isOwnRecord} bind:isAddOpen canAdd={isAddOffered} />
 {/snippet}
 
 {#snippet activitySection()}
@@ -409,7 +410,7 @@
 	]}
 	actions={isRecoveryOffered ? actions : undefined}
 	sections={[
-		{ heading: 'Clients', content: clientsSection, aside: member && canBeAdded(member) ? addToClient : undefined },
+		{ heading: 'Clients', content: clientsSection, aside: isAddOffered && clients.list.entries?.length !== 0 ? addToClient : undefined },
 		{ heading: 'Activity', content: activitySection },
 		...(canChange ? [{ heading: 'Access', content: accessSection }] : [])
 	]}

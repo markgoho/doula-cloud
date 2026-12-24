@@ -40,8 +40,8 @@
 	// The settings hub lists Rates only for an Owner or Admin, so only they get the link; anyone else is told who can set the rate.
 	const noRateMessage = $derived(
 		section.canDecide
-			? `Your Practice has no ${section.kind} rate yet, so you cannot create a Contract.`
-			: `Your Practice has no ${section.kind} rate yet, so you cannot create a Contract. Ask an owner or admin to set one.`
+			? `Your Practice has no ${section.kind} rate yet, so you cannot make a Contract.`
+			: `Your Practice has no ${section.kind} rate yet, so you cannot make a Contract. Ask an owner or admin to set one.`
 	);
 </script>
 
@@ -81,7 +81,7 @@
 	{:else if section.isFormOpen}
 		<!-- #2004: a Draft's merge fields, only when asked. -->
 		<StackedForm onSubmit={section.save}>
-			<Heading level={3} text={section.isStarting ? 'Create a Draft Contract' : 'Change the Draft Contract'} focusOnAppearing />
+			<Heading level={3} text={section.isStarting ? 'Make a Contract' : 'Change the Draft Contract'} focusOnAppearing />
 			{#if section.formErrors.length > 0}
 				<ErrorSummary errors={section.formErrors} />
 			{:else if section.error}
@@ -104,7 +104,7 @@
 				/>
 			{/if}
 			<cluster-l space="var(--space-3)">
-				<Button label={section.isStarting ? 'Create a Draft Contract' : 'Save Contract'} type="submit" loading={section.isBusy} />
+				<Button label={section.isStarting ? 'Make a Contract' : 'Save Contract'} type="submit" loading={section.isBusy} />
 				<Button label="Cancel" variant="secondary" onClick={section.cancelForm} />
 			</cluster-l>
 		</StackedForm>
@@ -223,7 +223,7 @@
 			{@render contractRateBlock()}
 			{#if section.canCreate}
 				<cluster-l space="var(--space-3)">
-					<Button label="Create a Draft Contract" variant="secondary" onClick={section.create} focusOnAppearing={section.isOpenerRefocused} />
+					<Button label="Make a Contract" variant="secondary" onClick={section.create} focusOnAppearing={section.isOpenerRefocused} />
 				</cluster-l>
 			{/if}
 		{/if}
@@ -263,14 +263,14 @@
 						{@render inviteControl()}
 					{/if}
 					{#if section.canCreate}
-						<Button label="Create a Draft Contract" variant="secondary" onClick={section.create} focusOnAppearing={section.isOpenerRefocused} />
+						<Button label="Make a Contract" variant="secondary" onClick={section.create} focusOnAppearing={section.isOpenerRefocused} />
 					{/if}
 				</cluster-l>
 			{/if}
 		{:else}
 			<EmptyState
 				message="No Contract yet."
-				action={section.canCreate ? { label: 'Create a Draft Contract', onClick: section.create, focusOnAppearing: section.isOpenerRefocused } : undefined}
+				action={section.canCreate ? { label: 'Make a Contract', onClick: section.create, focusOnAppearing: section.isOpenerRefocused } : undefined}
 			/>
 		{/if}
 	{/if}
