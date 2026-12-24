@@ -210,25 +210,6 @@ const CRITERIA: Readonly<Record<string, Criterion>> = {
 			'above it does.'
 	},
 	/*
-	 * A presentation swap, not a DOM-tree swap or a width: the bar's controls
-	 * show in full in a wide column, and collapse behind one "Filters"
-	 * summary in a narrow one (GOV.UK/MOJ's filter pattern on a phone). The
-	 * floor is where the busiest bar's field row (Name, Doula, Apply and
-	 * "Clear filters", about 680px measured, so 43rem) shares one line. Its switches wrap
-	 * onto a second line by design, so they do not set it. Below it the
-	 * fields would stack into the first screen of a list.
-	 */
-	'molecules/FilterBar.svelte#1': {
-		kind: 'single-row',
-		selector: '.fields',
-		justification:
-			'Showing the controls or folding them behind a disclosure is a different presentation of the ' +
-			'same markup, and what picks it is whether the field row fits on one line. Nothing intrinsic ' +
-			'makes that choice: wrapping (Cluster) reflows the controls but never hides them, and a ' +
-			"closed <details>' content needs a condition to be shown. The room it reads is the bar's own " +
-			'container, never the window (ADR-0024).'
-	},
-	/*
 	 * FilterRow's narrowing (#3613): the switches and selects sit in the
 	 * row from 43rem of the row's own width and fold behind one "Filters"
 	 * summary below it. What picks 43rem is whether the switches share one line
@@ -303,7 +284,7 @@ const UNDERIVABLE: Readonly<Record<string, string>> = {
 	'molecules/RecordPanels.svelte#1': (
 		'36rem is a decided floor (ADR-0077, #3665), two panels side by side: each an icon, a name and a value of a few ' +
 		'words, with the gap between. Below it each panel is one line that opens, a native <details> whose closed content is ' +
-		"shown by undoing the user agent's own content-visibility on ::details-content, as FilterBar does. Showing the " +
+		"shown by undoing the user agent's own content-visibility on ::details-content. Showing the " +
 		'rows or folding them behind a summary is a different presentation of the same markup, which no intrinsic ' +
 		'mechanism does: wrapping reflows the panels but never folds them. The rows wrap their words, so nothing ' +
 		'overflows or loses a cap just under it, and no criterion kind has a failure to find there. Permanent.'

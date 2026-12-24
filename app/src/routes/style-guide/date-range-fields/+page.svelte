@@ -12,7 +12,7 @@
 
 <script lang="ts">
 	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
-	import FilterBar from '#lib/components/molecules/FilterBar.svelte';
+	import FilterRow from '#lib/components/molecules/FilterRow.svelte';
 
 	let { hasProblem = false }: Properties = $props();
 
@@ -29,22 +29,19 @@
 
 	<p>
 		The From and To dates a list narrows by, as two labeled date boxes. They are drawn as siblings
-		so a filter bar lays them out in its own row. A screen that refuses a range gives them
+		so a filter row lays them out in its own row. A screen that refuses a range gives them
 		<code>toError</code> (and <code>fromError</code>), and one that says whether the last day is part
 		of the range gives them <code>hint</code>, drawn once above both boxes.
 	</p>
 
-	<FilterBar
-		action="/style-guide/date-range-fields"
-		onSubmit={stay}
-		legend="Choose the days"
-		status="Showing the days you chose."
-	>
-		<DateRangeFields
-			bind:from
-			bind:to
-			hint={hasProblem ? 'Both days are included.' : undefined}
-			toError={hasProblem ? 'Choose a To day that is the same as the From day or later.' : undefined}
-		/>
-	</FilterBar>
+	<FilterRow action="/style-guide/date-range-fields" onSubmit={stay} label="Which days">
+		{#snippet typed()}
+			<DateRangeFields
+				bind:from
+				bind:to
+				hint={hasProblem ? 'Both days are included.' : undefined}
+				toError={hasProblem ? 'Choose a To day that is the same as the From day or later.' : undefined}
+			/>
+		{/snippet}
+	</FilterRow>
 </stack-l>
