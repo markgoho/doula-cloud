@@ -195,7 +195,7 @@ async function walkPane(page: Page, reach: Reach, engagementId: string, where: W
 			await openSection(page, pane, 10_000);
 			await settle(page);
 			await shoot(page, { ...where, pane });
-			await page.goBack();
+			if (new URL(page.url()).hash !== '') await page.goBack();
 			await waitForPanels(page);
 			await page.waitForTimeout(100);
 			return;
@@ -254,7 +254,7 @@ async function walkUnreadPane(browser: Browser, reach: Reach, mode: 'loading' | 
 	const hash = pane === 'record' || pane === 'details' ? '' : `#${pane}`;
 	try {
 		await page.goto(`${baseUrl}/practices/${reach.practiceId}/engagements/${engagementId}${hash}`);
-		await page.waitForSelector(pane === 'record' ? 'header' : 'h1', { timeout: 20_000 });
+		await page.getByRole('main').waitFor({ state: 'visible', timeout: 20_000 });
 		await page.waitForTimeout(mode === 'loading' ? 1500 : 2500);
 		await didFinish(page.waitForLoadState('networkidle', { timeout: 1500 }));
 		await shoot(page, { reader: 'owner', state: mode, pane, theme: 'dark', width: 375 });

@@ -108,7 +108,7 @@ export async function lineIds(page: Page): Promise<string[]> {
 The ids of every section of the record: the panels' own, then the ones on the record's page that no row links to.
 */
 export async function sectionIds(page: Page): Promise<string[]> {
-	const drawn = await main(page).locator('section[id]').evaluateAll((sections) => sections.map((section) => section.id));
+	const drawn = await main(page).locator('section[id]').filter({ visible: true }).evaluateAll((sections) => sections.map((section) => section.id));
 	return [...new Set([...(await lineIds(page)), ...drawn])];
 }
 
@@ -134,7 +134,8 @@ async function linkTo(page: Page, id: string): Promise<{ link: Locator; panel?: 
 /**
 Opens a section the way a person does and returns how many presses it took: back to the panels when another section is
 open over them, the panel when it is folded, then the row. A section no link on the page leads to is on the record's own
-page, so its address is followed and nothing is pressed.
+page, so its address is followed and nothing is pressed. Visit requests has no address (`#visit-requests` opens Visits),
+so it is scrolled to.
 */
 export async function openSection(page: Page, id: string, timeout = 8000): Promise<number> {
 	const isSectionOpen = await page.evaluate(() => globalThis.recordOnScreen.panels().every((panel) => panel.tagName !== 'DETAILS'));
@@ -154,12 +155,14 @@ export async function openSection(page: Page, id: string, timeout = 8000): Promi
 		}
 		await found.link.click({ timeout });
 		presses++;
-	} else {
+	} else if (id !== 'visit-requests') {
 		await page.evaluate((hash) => {
 			location.hash = hash;
 		}, id);
 	}
-	await main(page).locator(`section#${id}`).waitFor({ state: 'visible', timeout });
+	const section = main(page).locator(`section#${id}`);
+	await section.waitFor({ state: 'visible', timeout });
+	if (id === 'visit-requests') await section.scrollIntoViewIfNeeded({ timeout });
 	return presses;
 }
 
