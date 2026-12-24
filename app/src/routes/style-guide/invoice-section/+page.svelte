@@ -81,6 +81,8 @@
 			activePaymentNote:
 				"Zelle from the Client's partner, confirmation 8F2K9QXW7LMN3P, seen on the statement Dec 28 after two reminders.",
 			refundedCents: 387_550,
+			paymentRecorded: { at: '2027-09-29T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield' },
+			refunds: [{ at: '2027-10-04T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield' }],
 			refundableCents: 37_450
 		},
 		{ ...defined(invoices[0]), id: 'in_4', activePaymentId: 'pay_4', activePaymentKind: 'stripe', refundableCents: 425_000 },
@@ -91,6 +93,14 @@
 			reference: 'INV-0009',
 			daysOverdue: 0,
 			voided: { at: '2027-12-02T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield' }
+		},
+		{
+			...defined(invoices[1]),
+			id: 'in_10',
+			status: 'uncollectible',
+			reference: 'INV-0010',
+			daysOverdue: 0,
+			writtenOff: { at: '2027-12-02T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield' }
 		}
 	];
 

@@ -77,6 +77,10 @@ export const paid: PracticeInvoice = {
 	paymentProcessing: false,
 	activePaymentKind: 'stripe',
 	refundedCents: 125_050,
+	refunds: [
+		{ at: '2026-07-09T15:00:00Z', by: 'Persephone Featherstonehaugh-Montgomery' },
+		{ at: '2026-07-11T15:00:00Z', by: '' }
+	],
 	doulaNames: ['Persephone Featherstonehaugh-Montgomery'],
 	doulaIds: ['staff-2']
 };
@@ -100,6 +104,34 @@ export const closed: PracticeInvoice = {
 	paymentProcessing: false,
 	refundedCents: 0,
 	voided: { at: '2026-06-03T02:00:00Z', by: 'Persephone Featherstonehaugh-Montgomery' }
+};
+
+export const writtenOff: PracticeInvoice = {
+	...closed,
+	id: 'inv-5',
+	status: 'uncollectible',
+	reference: 'INV-0032',
+	voided: undefined,
+	writtenOff: { at: '2026-06-05T02:00:00Z', by: 'Persephone Featherstonehaugh-Montgomery' }
+};
+
+export const paidByHand: PracticeInvoice = {
+	...paid,
+	id: 'inv-6',
+	reference: 'INV-0033',
+	billingMode: 'by_hand',
+	activePaymentKind: 'manual',
+	activePaymentMethod: 'check',
+	refundedCents: 0,
+	refunds: undefined,
+	paymentRecorded: { at: '2026-07-06T15:00:00Z', by: 'Persephone Featherstonehaugh-Montgomery' }
+};
+
+export const reopened: PracticeInvoice = {
+	...late,
+	id: 'inv-7',
+	reference: 'INV-0034',
+	paymentReversed: { at: '2026-08-20T15:00:00Z', by: 'Persephone Featherstonehaugh-Montgomery' }
 };
 
 export function pageOf(items: PracticeInvoice[], hasMore = false): PracticeInvoicePage {

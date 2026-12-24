@@ -2168,6 +2168,29 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 		expect(page.getByRole('term').filter({ hasText: 'Voided' }).elements()).toHaveLength(1);
 	});
 
+	it('says who wrote off, recorded, reversed and refunded, and the day, on each Invoice it happened to (#4515)', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-02-01T15:00:00Z'));
+		const stamp = { at: '2026-01-10T02:00:00Z', by: 'Dee Whitlock' };
+		await setup({
+			...closed,
+			practiceTimezone: 'America/New_York',
+			invoices: [
+				{ ...invoiceOpen, id: 'inv-9', status: 'uncollectible', writtenOff: stamp },
+				{ ...invoiceOpen, id: 'inv-10', paymentReversed: stamp },
+				{ ...invoicePaidByHand, refundedCents: 5000, paymentRecorded: stamp, refunds: [stamp, { ...stamp, by: '' }] },
+				{ ...invoicePaidByHand, id: 'inv-11', refundedCents: 7500, refunds: [stamp] }
+			]
+		});
+
+		for (const said of ['Written off', 'Payment reversed', 'Payment recorded', 'Refunded']) {
+			await expect.element(page.getByText(`${said} Jan 9 by Dee Whitlock`, { exact: true })).toBeVisible();
+		}
+		await expect.element(page.getByText('Refunded Jan 9', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('$50.00 refunded', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('$75.00 refunded Jan 9 by Dee Whitlock', { exact: true })).toBeVisible();
+	});
+
 	it('reads the refunded sum and the Payment’s note on the card', async () => {
 		await setup({
 			...closed,

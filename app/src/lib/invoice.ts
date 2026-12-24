@@ -737,13 +737,37 @@ export function invoiceRefundedLine(invoice: InvoiceStanding & { refundedCents?:
 	return `${formatAmount(refunded)} refunded`;
 }
 
+type Stamp = NonNullable<Invoice['voided']>;
+
+function stampFact(label: string, icon: IconName, { at, by }: Stamp, timeZone: string, said = label): RecordFact {
+	const day = formatCalendarDayNear(dayIn(new Date(at), timeZone), timeZone);
+	return { label, icon, value: `${said} ${day}${by ? ` by ${by}` : ''}`, datetime: at };
+}
+
 /**
-Who voided an Invoice and when (#4462), as the fact its card and its panel both show; none on an Invoice that is not void.
+Who put an Invoice in the state it stands in by hand and when (#4462, #4515), as the facts its card and its panel both show.
 */
-export function invoiceVoidedFacts({ voided }: Pick<Invoice, 'voided'>, timeZone: string): RecordFact[] {
-	if (!voided) return [];
-	const day = formatCalendarDayNear(dayIn(new Date(voided.at), timeZone), timeZone);
-	return [{ label: 'Voided', icon: 'minus-circle', value: `Voided ${day} by ${voided.by}`, datetime: voided.at }];
+export function invoiceStampFacts(
+	{ voided, writtenOff, paymentRecorded, paymentReversed }: Pick<Invoice, 'voided' | 'writtenOff' | 'paymentRecorded' | 'paymentReversed'>,
+	timeZone: string
+): RecordFact[] {
+	return [
+		...(paymentRecorded ? [stampFact('Payment recorded', 'check-circle', paymentRecorded, timeZone)] : []),
+		...(paymentReversed ? [stampFact('Payment reversed', 'minus-circle', paymentReversed, timeZone)] : []),
+		...(voided ? [stampFact('Voided', 'minus-circle', voided, timeZone)] : []),
+		...(writtenOff ? [stampFact('Written off', 'minus-circle', writtenOff, timeZone)] : [])
+	];
+}
+
+/**
+Each Refund of an Invoice, oldest first: the day, and who made it unless it came from the Practice's Stripe Dashboard. `sum` is what went back in all, where the screen does not say it elsewhere.
+*/
+export function invoiceRefundFacts({ refunds = [] }: Pick<Invoice, 'refunds'>, timeZone: string, sum?: string): RecordFact[] {
+	const isOneLine = sum !== undefined && refunds.length === 1;
+	return [
+		...(sum && !isOneLine ? [{ label: 'Refunded', icon: 'hand-coins' as const, value: sum }] : []),
+		...refunds.map((refund) => stampFact('Refunded', 'hand-coins', refund, timeZone, isOneLine ? sum : undefined))
+	];
 }
 
 /** Which Badge variant each status wears (#2059), kept beside the labels

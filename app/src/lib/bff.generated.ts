@@ -3011,6 +3011,10 @@ export interface PaymentsInvoiceView {
 	hoursCents?: number;
 	visits?: PaymentsInvoiceVisit[];
 	voided?: ActivitypageStamp;
+	writtenOff?: ActivitypageStamp;
+	paymentRecorded?: ActivitypageStamp;
+	paymentReversed?: ActivitypageStamp;
+	refunds?: ActivitypageStamp[];
 }
 
 export interface PaymentsInvoiceVisit {
@@ -3071,6 +3075,10 @@ export interface PaymentsPracticeInvoiceView {
 	doulaNames?: string[];
 	doulaIds?: string[];
 	voided?: ActivitypageStamp;
+	writtenOff?: ActivitypageStamp;
+	paymentRecorded?: ActivitypageStamp;
+	paymentReversed?: ActivitypageStamp;
+	refunds?: ActivitypageStamp[];
 }
 
 export interface PaymentsPracticeInvoicesResponse {

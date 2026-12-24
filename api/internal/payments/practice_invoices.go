@@ -10,7 +10,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/cardpayments"
 	"doula-cloud/api/internal/clock"
@@ -95,8 +94,7 @@ type PracticeInvoiceView struct {
 	// then. Both are absent when it has none.
 	DoulaNames []string `json:"doulaNames,omitempty"`
 	DoulaIDs   []string `json:"doulaIds,omitempty"`
-	// Voided is InvoiceView's own (#4462).
-	Voided *activitypage.Stamp `json:"voided,omitempty"`
+	InvoiceStamps
 	// dueAt is the stored instant DueOn is read from, kept for the cursor
 	// of a list ordered by payment due (#2746).
 	dueAt time.Time
@@ -427,7 +425,7 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 // or Stripe's instant (#1965, invoicePaidOn).
 const practiceInvoiceColumns = `SELECT i.id, e.id, cl.id, i.contract_id, cl.given_name, cl.preferred_name, cl.family_name, e.kind,
 		CASE WHEN e.kind = 'birth' AND e.pregnancy_ended_on IS NULL THEN to_char(e.due_date, 'YYYY-MM-DD') END,
-		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ap.method, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + practiceInvoiceFrom + `
+		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ap.method, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `, ` + reopenedColumn + practiceInvoiceFrom + `
 	` + activePaymentJoin + `
 	WHERE i.practice_id = $1`
 
@@ -650,11 +648,12 @@ func listPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, nil, err
 	}
-	page := make([]voidedRow, len(items))
+	page := make([]stampedRow, len(items))
 	for i := range items {
-		page[i] = voidedRow{items[i].EngagementID, items[i].ID, items[i].Status, &items[i].Voided}
+		it := &items[i]
+		page[i] = it.row(it.EngagementID, it.ID, it.Status, it.ActivePaymentKind, it.RefundedCents)
 	}
-	if err := setVoidedStamps(ctx, tx, practiceID, page); err != nil {
+	if err := setInvoiceStamps(ctx, tx, practiceID, page); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, nil, err
 	}
@@ -681,7 +680,7 @@ func readPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 		var dueAt time.Time
 		var activePaymentKind, activePaymentMethod, dueDate sql.NullString
 		if err := rows.Scan(&it.ID, &it.EngagementID, &it.ClientID, &it.ContractID, &givenName, &preferredName, &familyName, &it.EngagementKind, &dueDate,
-			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentKind, &activePaymentMethod, &it.RefundedCents, &it.PaymentProcessing); err != nil {
+			&it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentKind, &activePaymentMethod, &it.RefundedCents, &it.PaymentProcessing, &it.reopened); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("payments: scan practice invoice row: %w", err)
 		}

@@ -57,7 +57,8 @@
 		type ContractBilling,
 		paymentRecordedMessage,
 		invoiceRefundedLine,
-		invoiceVoidedFacts,
+		invoiceRefundFacts,
+		invoiceStampFacts,
 		invoiceRowStatusLabel,
 		invoiceRowStatusIcon,
 		invoiceRowStatusVariant,
@@ -649,13 +650,11 @@
 						}
 					]
 				: []),
-			...invoiceVoidedFacts(invoice, practiceTimezone),
+			...invoiceStampFacts(invoice, practiceTimezone),
 			...(invoice.hoursCents !== undefined && invoice.hoursCents !== invoice.amountCents
 				? [{ label: 'Hours worked', icon: 'clock' as const, value: `Hours came to ${formatAmount(invoice.hoursCents)}` }]
 				: []),
-			...(invoiceRefundedLine(invoice)
-				? [{ label: 'Refunded', icon: 'hand-coins' as const, value: invoiceRefundedLine(invoice)! }]
-				: []),
+			...invoiceRefundFacts(invoice, practiceTimezone, invoiceRefundedLine(invoice)),
 			...(invoice.activePaymentNote ? [{ label: 'Note', icon: 'notebook' as const, value: invoice.activePaymentNote }] : [])
 		];
 	}

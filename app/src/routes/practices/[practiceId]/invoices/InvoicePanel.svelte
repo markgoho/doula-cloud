@@ -7,7 +7,8 @@
 	import {
 		formatAmount,
 		invoiceRefundedLine,
-		invoiceVoidedFacts,
+		invoiceRefundFacts,
+		invoiceStampFacts,
 		invoiceRowStatusLabel,
 		invoiceStatusLabel,
 		overdueWords,
@@ -86,32 +87,28 @@
 			icon: invoice.billingMode === 'by_hand' ? 'hand-coins' : 'credit-card',
 			value: invoice.billingMode === 'by_hand' ? 'By hand' : 'Stripe'
 		};
-		if (invoice.paidOn) {
-			return [
-				sent,
-				{
-					label: 'Paid',
-					icon: 'check-circle',
-					value: `Paid ${formatCalendarDayNear(invoice.paidOn, timeZone)}${paidWith ? `, ${paidWith}` : ''}`,
-					datetime: invoice.paidOn
-				},
-				rail
-			];
-		}
-		if (isOpen) {
-			return [
-				sent,
-				{
-					label: 'Payment due',
-					icon: 'calendar-blank',
-					value: `Due ${formatCalendarDayNear(invoice.dueOn, timeZone)}`,
-					datetime: invoice.dueOn,
-					tone: group === 'overdue' ? 'overdue' : undefined
-				},
-				rail
-			];
-		}
-		return [sent, ...invoiceVoidedFacts(invoice, timeZone), rail];
+		const paid: RecordFact[] = invoice.paidOn
+			? [
+					{
+						label: 'Paid',
+						icon: 'check-circle',
+						value: `Paid ${formatCalendarDayNear(invoice.paidOn, timeZone)}${paidWith ? `, ${paidWith}` : ''}`,
+						datetime: invoice.paidOn
+					}
+				]
+			: [];
+		const due: RecordFact[] = isOpen
+			? [
+					{
+						label: 'Payment due',
+						icon: 'calendar-blank',
+						value: `Due ${formatCalendarDayNear(invoice.dueOn, timeZone)}`,
+						datetime: invoice.dueOn,
+						tone: group === 'overdue' ? 'overdue' : undefined
+					}
+				]
+			: [];
+		return [sent, ...paid, ...due, ...invoiceStampFacts(invoice, timeZone), ...invoiceRefundFacts(invoice, timeZone), rail];
 	});
 
 	const recordHref = $derived(

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/activity"
-	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/carehours"
 	"doula-cloud/api/internal/clientstanding"
@@ -139,9 +138,7 @@ type InvoiceView struct {
 	// changed by hand. Staff only: ClientInvoiceView has neither.
 	HoursCents *int64         `json:"hoursCents,omitempty"`
 	Visits     []InvoiceVisit `json:"visits,omitempty"`
-	// Voided (#4462) is when a void Invoice was voided and by whom. Never on a
-	// contractor's row, whose Activity leaves the void out, nor the Client's.
-	Voided *activitypage.Stamp `json:"voided,omitempty"`
+	InvoiceStamps
 }
 
 // ContractorInvoiceView is one Invoice as a contractor Doula reads it on an
@@ -670,11 +667,12 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 			})
 			return
 		}
-		page := make([]voidedRow, len(items))
+		page := make([]stampedRow, len(items))
 		for i := range items {
-			page[i] = voidedRow{c.EngagementID, items[i].ID, items[i].Status, &items[i].Voided}
+			it := &items[i]
+			page[i] = it.row(c.EngagementID, it.ID, it.Status, it.ActivePaymentKind, it.RefundedCents)
 		}
-		if err := setVoidedStamps(r.Context(), c.Tx, c.PracticeID, page); err != nil {
+		if err := setInvoiceStamps(r.Context(), c.Tx, c.PracticeID, page); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -759,14 +757,14 @@ const paymentProcessingExpr = invoicestatus.PaymentOnItsWayExpr + ` AS payment_p
 // direct contract_id = $1 filter) so an Invoice created against a
 // since-voided Contract still lists under the Engagement that Contract
 // belonged to.
-const listInvoicesQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `, i.hours_cents
+const listInvoicesQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `, i.hours_cents, ` + reopenedColumn + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
 	WHERE c.engagement_id = $1
 	ORDER BY i.created_at DESC, i.id DESC LIMIT $2`
 
-const listInvoicesAfterQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `, i.hours_cents
+const listInvoicesAfterQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `, i.hours_cents, ` + reopenedColumn + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
@@ -798,7 +796,7 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 		var dueAt time.Time
 		var activePaymentID, activePaymentKind, activePaymentMethod, activePaymentNote, activePaymentStanding sql.NullString
 		var activePaymentAmount sql.NullInt64
-		if err := rows.Scan(&it.ID, &it.ContractID, &it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentID, &activePaymentKind, &activePaymentMethod, &activePaymentNote, &it.RefundedCents, &activePaymentAmount, &activePaymentStanding, &it.PaymentProcessing, &it.HoursCents); err != nil {
+		if err := rows.Scan(&it.ID, &it.ContractID, &it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentID, &activePaymentKind, &activePaymentMethod, &activePaymentNote, &it.RefundedCents, &activePaymentAmount, &activePaymentStanding, &it.PaymentProcessing, &it.HoursCents, &it.reopened); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, nil, fmt.Errorf("payments: scan invoice row: %w", err)
 		}

@@ -11,7 +11,7 @@ import Page from './InvoicesScreen.svelte';
 import { toPageState } from '../../../routeFixture.js';
 import { practiceSession } from '../../../routeFixture.js';
 import { goto } from '$app/navigation';
-import { closed, data, doulas, fixture, groupsOf, late, owed, pageOf, paid } from './page.fixture.js';
+import { closed, data, doulas, fixture, groupsOf, late, owed, pageOf, paid, paidByHand, reopened, writtenOff } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -196,6 +196,17 @@ describe('the chosen Invoice', () => {
 
 		await expect.element(testPage.getByRole('article', { name: 'Invoice INV-0031' })).toHaveTextContent('Void');
 		await expect.element(testPage.getByText(/^Voided Jun 2(, 2026)? by Persephone Featherstonehaugh-Montgomery$/)).toBeVisible();
+	});
+
+	it.each([
+		{ why: 'written off', invoice: writtenOff, group: 'closed', said: [/^Written off Jun 4(, 2026)? by Persephone/] },
+		{ why: 'paid by hand', invoice: paidByHand, group: 'paid', said: [/^Paid Jul 4(, 2026)?, check$/, /^Payment recorded Jul 6(, 2026)? by Persephone/] },
+		{ why: 'open again after a payment was reversed', invoice: reopened, group: 'overdue', said: [/^Due Aug 31/, /^Payment reversed Aug 20(, 2026)? by Persephone/] },
+		{ why: 'refunded here and from Stripe', invoice: paid, group: 'paid', said: [/^Refunded Jul 9(, 2026)? by Persephone/, /^Refunded Jul 11(, 2026)?$/] }
+	])('says who and the day on an Invoice $why (#4515)', async ({ invoice, group, said }) => {
+		await setup(groupsOf({ [group]: [invoice] }));
+
+		for (const line of said) await expect.element(testPage.getByText(line)).toBeVisible();
 	});
 });
 
