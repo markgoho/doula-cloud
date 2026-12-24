@@ -2,6 +2,7 @@
 	import { tick, type Snippet } from 'svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
+	import { didHoldPanel } from '#lib/components/cancelOnEscape.js';
 	import { didFocusFirstField, syncDialogOpen } from '#lib/components/nativeDialog.js';
 
 	/*
@@ -160,6 +161,7 @@
 	// uncovered screen interactive, so focus can be out there when Escape
 	// is pressed, and a keydown there never bubbles through the dialog.
 	function handleKeydown(event: KeyboardEvent) {
+		if (didHoldPanel(event, dialog)) return;
 		// A modal opened from inside the drawer (a confirmation) takes its own
 		// Escape; the drawer stays.
 		if (event.key !== 'Escape' || document.querySelector('dialog:modal') !== null) return;

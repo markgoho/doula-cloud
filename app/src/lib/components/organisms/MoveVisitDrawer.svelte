@@ -98,13 +98,17 @@
 		event.preventDefault();
 		return write(false);
 	}
+
+	function cancel() {
+		open = false;
+	}
 </script>
 
 <Drawer bind:open heading={verb} {description} initialFocus="first-field">
 	{#if open && visit}
 		<stack-l space="var(--space-5)">
 			<ErrorSummary errors={submission.errors} />
-			<StackedForm onSubmit={save}>
+			<StackedForm onSubmit={save} onCancel={cancel}>
 				<VisitWhenFields
 					dayId={ids.day}
 					timeId={ids.time}
@@ -124,7 +128,7 @@
 					{forbidden}
 					{overlapWarning}
 					isSaving={submission.isSubmitting}
-					onCancel={() => (open = false)}
+					onCancel={cancel}
 				>
 					{#if canClear && isScheduled}
 						<Button label="Clear the day" variant="link" onClick={() => write(true)} />

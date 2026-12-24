@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	/**
 	 * Undoing a payment recorded by mistake (#945): a reason, then a check
 	 * step, then an additive reversal the BFF writes beside the original,
@@ -9,6 +10,7 @@
 	import { formatAmount } from '#lib/invoice.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { refusedBackToForm } from '#lib/refusalView.js';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -83,13 +85,24 @@
 		step = 'review';
 	}
 
+	// The review step's Change replaces what was under the keyboard, so focus goes back to the first question.
+	async function changeAnswers() {
+		step = 'form';
+		await tick();
+		document.querySelector<HTMLElement>(`#${reasonFieldId}`)?.focus();
+	}
+
 	async function confirm() {
 		forbidden = '';
 		await submission.run(() => onConfirm(reason.trim()), refuse);
 	}
+
+	function cancel() {
+		onCancel();
+	}
 </script>
 
-<section aria-label={label}>
+<section aria-label={label} {@attach cancelOnEscape(cancel)}>
 	{#if heading}<Heading level={3} text={heading} />{/if}
 	{#if hint}
 		<Text text={hint} tone="variant" />
@@ -110,11 +123,12 @@
 			{/if}
 			<FormActions>
 				<Button label="Continue" type="submit" />
-				<Button label="Cancel" variant="secondary" onClick={onCancel} />
+				<Button label="Cancel" variant="secondary" onClick={cancel} />
 			</FormActions>
 			<!-- jscpd:ignore-end -->
 		</StackedForm>
 	{:else}
+		<Heading level={heading ? 4 : 3} text="Check the payment" focusOnAppearing />
 		<SummaryList
 			rows={[
 				{ label: 'Amount', value: formatAmount(amountCents) },
@@ -123,7 +137,7 @@
 		/>
 		<FormActions>
 			<Button label={confirmLabel} onClick={confirm} loading={submission.isSubmitting} />
-			<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
+			<Button label="Change" variant="secondary" onClick={changeAnswers} />
 		</FormActions>
 	{/if}
 </section>

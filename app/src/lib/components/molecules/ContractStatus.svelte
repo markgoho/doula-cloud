@@ -8,10 +8,12 @@
 <script lang="ts">
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import type { Snippet } from 'svelte';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import Notice from '#lib/components/atoms/Notice.svelte';
 	import AskedBy from '#lib/components/molecules/AskedBy.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
@@ -215,6 +217,7 @@
 		isDeclining = true;
 		try {
 			await onDeclineVoidRequest!(requestId, declineReason);
+			justAnswered = 'declined';
 			isDeclineFormShown = false;
 			declineReason = '';
 		} catch (error_) {
@@ -256,10 +259,20 @@
 		voidError = '';
 	}
 
+	// What an act leaves takes focus, since the form that held it has gone.
+	const contractVoided = actStatus();
+	let justAnswered = $state<'asked' | 'declined'>();
+
+	function takeFocus(element: HTMLElement) {
+		element.focus();
+		justAnswered = undefined;
+	}
+
 	async function handleVoid() {
 		voidError = '';
 		try {
 			await onVoid!();
+			contractVoided.say('Contract voided');
 		} catch (error_) {
 			voidError = error_ instanceof Error ? error_.message : 'We could not void the Contract.';
 		}
@@ -277,6 +290,7 @@
 		}
 		try {
 			await onRequestVoid!(reason);
+			justAnswered = 'asked';
 			isVoidingShown = false;
 		} catch (error_) {
 			voidError = error_ instanceof Error ? error_.message : 'We could not send the void request.';
@@ -293,6 +307,9 @@
 </script>
 
 <div class="pane">
+	{#if contractVoided.message}
+		<Notice variant="status" message={contractVoided.message} isFocusedOnAppear />
+	{/if}
 	{#if openRequest && status === 'signed'}
 		{#if onDeclineVoidRequest}
 			<section class="decision">
@@ -321,32 +338,32 @@
 					/>
 				{:else if isDeclineFormShown}
 					<p class="measure">{voidHref ? VOID_CONSEQUENCE_WITH_INVOICES : VOID_CONSEQUENCE}</p>
-					<div {@attach takeFocusInField}>
-					<LabeledField label="Reason for declining">
-						{#snippet children({ id, describedBy, invalid })}
-							<Textarea
-								{id}
-								{describedBy}
-								{invalid}
-								value={declineReason}
-								maxLength={VOID_REQUEST_REASON_LIMIT}
-								onInput={(value) => (declineReason = value)}
+					<div class="decline" {@attach takeFocusInField} {@attach cancelOnEscape(cancelDeclineForm)}>
+						<LabeledField label="Reason for declining">
+							{#snippet children({ id, describedBy, invalid })}
+								<Textarea
+									{id}
+									{describedBy}
+									{invalid}
+									value={declineReason}
+									maxLength={VOID_REQUEST_REASON_LIMIT}
+									onInput={(value) => (declineReason = value)}
+								/>
+							{/snippet}
+						</LabeledField>
+						{#if declineError}
+							<p role="alert">{declineError}</p>
+						{/if}
+						<cluster-l>
+							<Button
+								label="Decline"
+								describedBy="void-request-{openRequest.id}-heading"
+								onClick={() => handleDeclineVoidRequest(openRequest.id)}
+								loading={isDeclining}
 							/>
-						{/snippet}
-					</LabeledField>
+							<Button label="Cancel" variant="secondary" onClick={cancelDeclineForm} />
+						</cluster-l>
 					</div>
-					{#if declineError}
-						<p role="alert">{declineError}</p>
-					{/if}
-					<cluster-l>
-						<Button
-							label="Decline"
-							describedBy="void-request-{openRequest.id}-heading"
-							onClick={() => handleDeclineVoidRequest(openRequest.id)}
-							loading={isDeclining}
-						/>
-						<Button label="Cancel" variant="secondary" onClick={cancelDeclineForm} />
-					</cluster-l>
 				{:else}
 					<p class="measure">{voidHref ? VOID_CONSEQUENCE_WITH_INVOICES : VOID_CONSEQUENCE}</p>
 					<cluster-l>
@@ -371,7 +388,7 @@
 				{/if}
 			</section>
 		{:else}
-			<div role="status">
+			<div role="status" tabindex="-1" {@attach justAnswered === 'asked' && takeFocus}>
 				<p>Void requested. An Owner or an Admin will decide.</p>
 				<AskedBy staffId={openRequest.requestedBy} name={openRequest.requestedBy === viewerId ? 'You' : openRequest.requestedByName}>
 					{#snippet when()}<time datetime={openRequest.createdAt}>{formatInstantThisYear(openRequest.createdAt, timeZone)}</time>{/snippet}
@@ -381,8 +398,12 @@
 	{/if}
 
 	{#if status === 'signed'}
-		{#each declinedVoidRequests as request (request.id)}
-			<p role="status">Void request declined: {request.declineReason}</p>
+		{#each declinedVoidRequests as request, index (request.id)}
+			<p
+				role="status"
+				tabindex="-1"
+				{@attach justAnswered === 'declined' && index === declinedVoidRequests.length - 1 && takeFocus}
+			>Void request declined: {request.declineReason}</p>
 		{/each}
 	{/if}
 
@@ -545,6 +566,14 @@
 			padding: var(--space-4);
 			border-radius: var(--radius-card);
 			background-color: var(--color-surface-container);
+		}
+
+		/* A long unbroken word in the reason must not widen the block. */
+		.decline {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--space-2);
+			inline-size: 100%;
 		}
 
 		.decision p {

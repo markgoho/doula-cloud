@@ -7,6 +7,7 @@
 	 * save, so its error and its busy state arrive as props.
 	 */
 	import { actStatus } from '#lib/actStatus.svelte.js';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -142,10 +143,6 @@
 	function focusFirstControl(form: HTMLFormElement) {
 		form.querySelector<HTMLElement>('input, textarea, select')?.focus();
 	}
-
-	function cancelOnEscape(event: KeyboardEvent, field: Field) {
-		if (event.key === 'Escape') cancel(field);
-	}
 </script>
 
 {#snippet savedNow({ id }: { id: string })}
@@ -202,12 +199,11 @@
 						{/snippet}
 						{#snippet form()}
 							<!-- stacked-form:ignore: #3032 -- one question's own control in a SwapEntry row, which sets its own gap -->
-							<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 							<form
 								class="change"
 								onsubmit={(event) => save(event, field)}
-								onkeydown={(event) => cancelOnEscape(event, field)}
 								{@attach focusFirstControl}
+								{@attach cancelOnEscape(() => cancel(field))}
 							>
 								{#if refused.errors.length > 0}
 									<ErrorSummary errors={refused.errors} />

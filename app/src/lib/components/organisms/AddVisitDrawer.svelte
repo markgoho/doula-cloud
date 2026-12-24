@@ -320,6 +320,10 @@
 			refusedAs(assignee.isAsked ? { staffId: ids.staff, scheduledAt: ids.day, scheduledEndAt: ids.end } : { scheduledAt: ids.day, scheduledEndAt: ids.end }, (message) => (forbidden = message))
 		);
 	}
+
+	function cancel() {
+		open = false;
+	}
 </script>
 
 {#snippet careLead(choice: CareChoice)}
@@ -392,7 +396,7 @@
 						<p class="note">{request.note}</p>
 					{/if}
 					<ErrorSummary errors={submission.errors} />
-					<StackedForm onSubmit={save}>
+					<StackedForm onSubmit={save} onCancel={cancel}>
 						<VisitWhenFields
 							dayId={ids.day}
 							timeId={ids.time}
@@ -442,7 +446,7 @@
 							{forbidden}
 							{overlapWarning}
 							isSaving={submission.isSubmitting || isWhoLoading}
-							onCancel={() => (open = false)}
+							onCancel={cancel}
 						/>
 					</StackedForm>
 				</stack-l>

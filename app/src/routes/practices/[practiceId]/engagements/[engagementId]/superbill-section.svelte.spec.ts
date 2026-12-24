@@ -130,6 +130,7 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 		await expect.element(page.getByText('Voided: Wrong dates')).toBeVisible();
 		expect(bodies).toEqual(['{"reason":"Wrong dates"}']);
 		await expect.element(page.getByRole('status')).toHaveTextContent('SB-0001 is voided');
+		await expect.element(page.getByRole('status')).toHaveFocus();
 	});
 
 	it('asks for a reason before sending and can be canceled', async () => {
@@ -140,7 +141,7 @@ describe('The Superbills section of an Engagement (#3392)', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Say why this Superbill is being voided');
 
 		await page.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(page.getByRole('button', { name: 'Void SB-0001' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Void SB-0001' })).toHaveFocus();
 	});
 
 	it('says why a void was refused', async () => {

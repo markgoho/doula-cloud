@@ -150,7 +150,7 @@
 </script>
 
 {#snippet itemForm(label: string, action: string, hint?: string)}
-	<StackedForm onSubmit={save}>
+	<StackedForm onSubmit={save} onCancel={close}>
 		<div {@attach takeFocus}>
 			<LabeledField id={fieldId} {label} {hint} error={submission.errorFor(fieldId)}>
 				{#snippet children({ id, describedBy, invalid })}

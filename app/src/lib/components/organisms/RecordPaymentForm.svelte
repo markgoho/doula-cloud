@@ -24,6 +24,7 @@
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { refusedBackToForm } from '#lib/refusalView.js';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -153,9 +154,13 @@
 			refuse
 		);
 	}
+
+	function cancel() {
+		onCancel();
+	}
 </script>
 
-<section aria-label={label}>
+<section aria-label={label} {@attach cancelOnEscape(cancel)}>
 	{#if heading}<Heading level={3} text={heading} focusOnAppearing />{/if}
 	<!-- Above the step switch: an untargeted refusal leaves the review step
 	     up, and this is still where it shows (#1228). -->
@@ -196,7 +201,7 @@
 			{/if}
 			<FormActions>
 				<Button label="Continue" type="submit" />
-				<Button label="Cancel" variant="secondary" onClick={onCancel} />
+				<Button label="Cancel" variant="secondary" onClick={cancel} />
 			</FormActions>
 		</StackedForm>
 	{:else}
@@ -215,7 +220,7 @@
 			<Button label="Confirm and record" onClick={confirm} loading={submission.isSubmitting} />
 			<Button label="Change" variant="secondary" onClick={changeAnswers} />
 			<!-- Nothing is recorded until Confirm; Cancel leaves as the form's does, focus back on the row's opener (3b, T9). -->
-			<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			<Button label="Cancel" variant="secondary" onClick={cancel} />
 		</FormActions>
 	{/if}
 </section>

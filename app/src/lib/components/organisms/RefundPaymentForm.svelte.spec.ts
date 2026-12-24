@@ -250,14 +250,25 @@ describe('RefundPaymentForm', () => {
 		});
 	});
 
+	it('puts the check step under its own heading when it has one', async () => {
+		await render(RefundPaymentForm, { invoice: byHand, heading: 'Refund payment', onConfirm: vi.fn(), onCancel: vi.fn() });
+
+		await amountField().fill('10');
+		await checkOption().click();
+		await continueButton().click();
+
+		await expect.element(page.getByRole('heading', { level: 4, name: 'Check the payment' })).toBeVisible();
+	});
+
 	it('goes back to the form on Change, and hands Cancel to its caller', async () => {
 		const { onCancel } = await setup(byHand);
 
 		await amountField().fill('10');
 		await checkOption().click();
 		await continueButton().click();
+		await expect.element(page.getByRole('heading', { name: 'Check the payment' })).toHaveFocus();
 		await page.getByRole('button', { name: 'Change' }).click();
-		await expect.element(continueButton()).toBeVisible();
+		await expect.element(amountField()).toHaveFocus();
 
 		await page.getByRole('button', { name: 'Cancel' }).click();
 		expect(onCancel).toHaveBeenCalledOnce();

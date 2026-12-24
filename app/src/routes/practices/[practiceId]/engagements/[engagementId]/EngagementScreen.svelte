@@ -1476,7 +1476,7 @@
 					held now. A refused date is a refused form, so the summary
 					lists it and the box it is about is marked.
 				-->
-				<StackedForm onSubmit={handleDueSubmit}>
+				<StackedForm onSubmit={handleDueSubmit} onCancel={() => cancelChange('due')}>
 					{#if dueSubmission.errors.length > 0}
 						<ErrorSummary errors={dueSubmission.errors} />
 					{/if}
@@ -1530,7 +1530,7 @@
 						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('carePhase')} />
 					</cluster-l>
 				{:else}
-					<StackedForm onSubmit={handleCompleteSubmit}>
+					<StackedForm onSubmit={handleCompleteSubmit} onCancel={() => cancelChange('carePhase')}>
 						{#if completeSubmission.errors.length > 0}
 							<ErrorSummary errors={completeSubmission.errors} />
 						{/if}
@@ -1598,7 +1598,7 @@
 					<!--
 						#2230: which Doula, and the save.
 					-->
-					<StackedForm onSubmit={handleAttachSubmit}>
+					<StackedForm onSubmit={handleAttachSubmit} onCancel={() => cancelChange('doula')}>
 						{#if attachedDoulas.length > 0}
 							<Heading level={3} text="Add a Doula" />
 						{/if}

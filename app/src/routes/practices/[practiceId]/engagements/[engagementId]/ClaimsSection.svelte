@@ -5,6 +5,7 @@
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -134,7 +135,7 @@
 			<Notice variant="error" message={error} />
 		{/if}
 		{#if isPicking}
-			<stack-l space="var(--space-3)">
+			<stack-l space="var(--space-3)" {@attach cancelOnEscape(cancel)}>
 				<Heading level={3} text="Start a Claim" focusOnAppearing />
 				{#if offered.length === 0}
 					<Text text="No Visit can go on a Claim yet." />

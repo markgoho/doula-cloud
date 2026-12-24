@@ -2,6 +2,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 
 	/*
@@ -54,18 +55,9 @@
 	function bringIntoView(element: Element) {
 		element.scrollIntoView({ block: 'nearest' });
 	}
-
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape') return;
-		event.preventDefault();
-		event.stopPropagation();
-		onCancel();
-	}
 </script>
 
-<!-- Escape is a shortcut for Cancel, which is the keyboard-reachable control. -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="confirm" {@attach bringIntoView} onkeydown={handleKeydown}>
+<div class="confirm" {@attach bringIntoView} {@attach cancelOnEscape(() => onCancel(), { isStep: true })}>
 	<Heading level={headingLevel} text={heading} focusOnAppearing />
 	{#if consequence}
 		<p class="consequence">{consequence}</p>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { didHoldPanel } from '#lib/components/cancelOnEscape.js';
 	import { didFocusFirstField, syncDialogOpen } from '#lib/components/nativeDialog.js';
 
 	/*
@@ -59,6 +60,8 @@
 		open = false;
 	}
 </script>
+
+<svelte:window onkeydown={(event) => didHoldPanel(event, dialog)} />
 
 <dialog bind:this={dialog} aria-label={label} onclose={handleClose}>
 	{@render children()}
