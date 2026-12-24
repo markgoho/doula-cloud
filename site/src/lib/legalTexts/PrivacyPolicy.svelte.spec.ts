@@ -24,6 +24,7 @@ describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
 		'We send Stripe the amount, and never your name or what the invoice is for.',
 		'is the clearinghouse that carries coverage checks and claims between a practice and a payer',
 		'receives an NPI and nothing else',
+		'What Claude looks up never holds the name, contact details or words of a person who works at a practice or of a client',
 		"At the end of a practice's 30-day deletion window"
 	];
 
