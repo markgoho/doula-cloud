@@ -98,7 +98,7 @@ var (
 	// ActSendMessage is message's postMessage, for Staff and Client alike.
 	ActSendMessage = Act{Does: "send a Message"}
 	// ActCreateContract is contracts.PostContractHandler.
-	ActCreateContract = Act{Does: "create a Contract"}
+	ActCreateContract = Act{Does: "make a Contract"}
 	// ActSendContract is contracts.PostSendContractHandler.
 	ActSendContract = Act{Does: "send the Contract"}
 	// ActRemindContract is contracts.PostRemindContractHandler, through

@@ -125,7 +125,7 @@ export class ContractSection {
 		const { practiceId, engagementId } = this.#screen.reference();
 		const isCreated = await this.#contract.mutate(
 			() => this.#refusable(() => createContract(apiFetchWithSession, practiceId, engagementId, terms)),
-			'We could not create the Contract.'
+			'We could not make the Contract.'
 		);
 		if (!isCreated) return;
 		if (this.#editableFields.length > 0) this.openForm();

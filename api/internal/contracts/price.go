@@ -115,8 +115,8 @@ func shapeForReader(reader staffauth.Reader, out ContractResponse) ContractRespo
 // rate set for the Engagement's kind (#967's AC). #1885: it is a sentence
 // a person reads, in the words the Rates settings page uses ("Birth
 // rate", "Postpartum rate", a page titled "Rates"). The Engagement page
-// withholds "Create Draft Contract" before the click in this state, so
+// withholds "Make a Contract" before the click in this state, so
 // this text shows only when that check and the server disagree.
 func noRateSetMsg(kind string) string {
-	return fmt.Sprintf("Your Practice has no %s rate yet. Set one on the Rates page in Settings before you create a Contract.", kind)
+	return fmt.Sprintf("Your Practice has no %s rate yet. Set one on the Rates page in Settings before you make a Contract.", kind)
 }

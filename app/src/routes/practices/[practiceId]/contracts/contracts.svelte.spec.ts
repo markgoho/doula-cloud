@@ -155,6 +155,13 @@ describe('an empty list', () => {
 		expect(testPage.getByRole('link').elements()).toHaveLength(0);
 	});
 
+	it('reads nothing while a Doula filter is what empties the list', async () => {
+		await setup({ props: { ...emptyBook, data: { ...groupsOf({}), doula: 'staff-9' } } });
+
+		await expect.element(testPage.getByText('No Contracts match.')).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
 	it('reads nothing while the list holds a Contract', async () => {
 		await setup({ props: { ...emptyBook, data } });
 

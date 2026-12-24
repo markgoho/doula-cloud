@@ -115,6 +115,13 @@ describe('an empty list', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
 	});
 
+	it('reads nothing while a Doula filter is what empties the list', async () => {
+		await setup({ ...groupsOf({}), doula: 'staff-9' });
+
+		await expect.element(testPage.getByText('No Invoices match.')).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+
 	it('says the plain sentence alone when the read fails', async () => {
 		apiFetchWithSession.mockRejectedValue(new TypeError('offline'));
 		await setup(groupsOf({}));
