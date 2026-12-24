@@ -48,7 +48,7 @@ const submittedClaimLines = `
 	JOIN engagements e ON e.id = c.engagement_id
 	CROSS JOIN LATERAL (SELECT COALESCE((
 	     SELECT p.id FROM payer_periods p
-	      WHERE v.status = 'draft' AND v.frequency_code <> '8' AND p.engagement_id = c.engagement_id
+	      WHERE v.status = 'draft' AND p.engagement_id = c.engagement_id
 	        AND p.effective_from <= l.service_date AND (p.effective_to IS NULL OR p.effective_to >= l.service_date)), l.payer_period_id) AS id) carried
 	WHERE e.client_id = $1
 	  AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = v.id)`
