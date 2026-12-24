@@ -1,13 +1,13 @@
 ---
 name: ask-persona
-description: Ask a DoulaCloud persona (hannah, renata, maya, any of the nine, by name or slug) a question. Answers in her voice from what the repo records about her, citing the source of each claim; walks the running app as her when the records are silent and the screen could answer. Args: name, then the question.
+description: Ask a DoulaCloud persona (hannah, renata, maya, any of the ten, by name or slug) a question. Answers in her voice from what the repo records about her, citing the source of each claim; walks the running app as her when the records are silent and the screen could answer. Args: name, then the question.
 ---
 
 Put one question to one persona. There are two branches: a **consult**, which is fast, reads the records and is always run first, and a **walk**, which is slow, uses the screen and runs only when the consult sends you there.
 
 ## Consult
 
-1. Spawn her named agent (`hannah`, `camille`, `nadia`, `maya`, `renata`, `priya`, `lena`, `dee`, `tasha`) with `model: "opus"`, in the foreground, or `persona-consult` with the name when it is none of those. Pass the question, and the screen, wording or PR it is about, when the asker named one.
+1. Spawn her named agent (`hannah`, `camille`, `nadia`, `maya`, `gwen`, `renata`, `priya`, `lena`, `dee`, `tasha`) with `model: "opus"`, in the foreground, or `persona-consult` with the name when it is none of those. Pass the question, and the screen, wording or PR it is about, when the asker named one.
 2. Relay its reply to the asker whole: her answer, its Sources, and its Nothing on record list. Keep the agent's id: a follow-up goes to the same agent by `SendMessage`, so she answers it with the conversation so far.
 
 Stop here unless an item in Nothing on record says `walk it` and the asker wants it settled.

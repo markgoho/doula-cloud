@@ -75,9 +75,9 @@ A gap gets its ID on the map that **owns** it — normally the first map where i
 
 These are drafts against **proto-personas** — assumptions grounded in the schema and handlers, not in research.
 
-**All nine have now been walked** ([#209](https://github.com/markgoho/doula-cloud/issues/209)), so the gaps below are no longer hypotheses read out of the code: each one was attempted against the running product. The walks minted eleven new gap IDs, narrowed three, and falsified one map's reasoning outright (Dee's stage 5).
+**The first nine have now been walked**, and Gwen Abara's, added on 2026-12-24, has not ([#4628](https://github.com/markgoho/doula-cloud/issues/4628)) ([#209](https://github.com/markgoho/doula-cloud/issues/209)), so the gaps below are no longer hypotheses read out of the code: each one was attempted against the running product. The walks minted eleven new gap IDs, narrowed three, and falsified one map's reasoning outright (Dee's stage 5).
 
-**All nine have been walked a second time** ([#329](https://github.com/markgoho/doula-cloud/issues/329), walk tickets [#2170](https://github.com/markgoho/doula-cloud/issues/2170)–[#2178](https://github.com/markgoho/doula-cloud/issues/2178), 2026-10-27 and 28). Seven journeys are completable end to end. Tasha's is completable from `/signup` but not from where it starts, because the marketing site is exempt from the run ([#284](https://github.com/markgoho/doula-cloud/issues/284)). Lena's stops at 7.1, because nothing records what she was paid (LV-G3, [#2271](https://github.com/markgoho/doula-cloud/issues/2271)). The walks minted **44 gap IDs**, almost all of them failed budget steps:
+**The same nine have been walked a second time** ([#329](https://github.com/markgoho/doula-cloud/issues/329), walk tickets [#2170](https://github.com/markgoho/doula-cloud/issues/2170)–[#2178](https://github.com/markgoho/doula-cloud/issues/2178), 2026-10-27 and 28). Seven journeys are completable end to end. Tasha's is completable from `/signup` but not from where it starts, because the marketing site is exempt from the run ([#284](https://github.com/markgoho/doula-cloud/issues/284)). Lena's stops at 7.1, because nothing records what she was paid (LV-G3, [#2271](https://github.com/markgoho/doula-cloud/issues/2271)). The walks minted **44 gap IDs**, almost all of them failed budget steps:
 
 | Map | New gap IDs | Count |
 | --- | --- | --- |
@@ -101,6 +101,7 @@ Every gap now carries an **Issue** column in its map's `## Gaps found` table, po
 | --- | --- | --- |
 | [evaluator-doula.md](evaluator-doula.md) | Tasha Bell | The first screen after she creates a Practice |
 | [solo-birth-doula.md](solo-birth-doula.md) | Maya Okonkwo | The Contract comes back signed without leaving the app |
+| [postpartum-doula.md](postpartum-doula.md) | Gwen Abara | Six in the morning: closing the night in two minutes |
 | [practice-owner.md](practice-owner.md) | Renata Alvarez | Two Clients in labor the same night — who is free? |
 | [non-doula-admin.md](non-doula-admin.md) | Dee Whitlock | Finishing the paperwork without the doula |
 | [employed-doula.md](employed-doula.md) | Priya Raman | The Birth Plan, on a phone, in a hospital corridor |

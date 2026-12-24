@@ -58,7 +58,7 @@ A book is evidence, and only the founder's recorded decision turns it into a rul
 
 ### Personas as agents
 
-Asking a persona: `/ask-persona <name> "<question>"`, or one of her named agents (`@agent-hannah`, `@agent-renata`, any of the nine first names), answers in her voice from the records and cites each claim. Walking the app as a persona: `persona-walker`, which is blind, walks the screen, and `walk-evaluator`, which can see the repo, writes the friction log. See `docs/agents/persona-walk.md` for the brief that keeps the walker blind, the conditions profile, and the order.
+Asking a persona: `/ask-persona <name> "<question>"`, or one of her named agents (`@agent-hannah`, `@agent-renata`, any of the ten first names), answers in her voice from the records and cites each claim. Walking the app as a persona: `persona-walker`, which is blind, walks the screen, and `walk-evaluator`, which can see the repo, writes the friction log. See `docs/agents/persona-walk.md` for the brief that keeps the walker blind, the conditions profile, and the order.
 
 ### Prototypes
 

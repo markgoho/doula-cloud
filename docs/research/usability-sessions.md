@@ -4,7 +4,7 @@ The protocol for the five sessions [#1685](https://github.com/markgoho/doula-clo
 
 ## Why this exists
 
-The Aesthetic-Usability row of [The Laws of UX](../design/brief.md#the-laws-of-ux) says a considered interface masks usability problems, so a screen looking good is never evidence that it works, and that evidence comes from watching somebody use it. Nobody has been watched. The nine personas are proto-personas, built from the founder's knowledge and the schema ([`docs/personas/README.md`](../personas/README.md)). The journey walks and the simulation ([#759](https://github.com/markgoho/doula-cloud/issues/759)) put an agent at the keyboard. All three are hypotheses. These five sessions are the first thing that can falsify them against a person.
+The Aesthetic-Usability row of [The Laws of UX](../design/brief.md#the-laws-of-ux) says a considered interface masks usability problems, so a screen looking good is never evidence that it works, and that evidence comes from watching somebody use it. Nobody has been watched. The ten personas are proto-personas, nine built from the founder's knowledge and the schema and one written by Claude ([`docs/personas/README.md`](../personas/README.md)). The journey walks and the simulation ([#759](https://github.com/markgoho/doula-cloud/issues/759)) put an agent at the keyboard. All three are hypotheses. These five sessions are the first thing that can falsify them against a person.
 
 The sessions run before the second walk ([#329](https://github.com/markgoho/doula-cloud/issues/329)) starts and before 2026-12-01, so a finding has a build window before the January 2027 launch.
 

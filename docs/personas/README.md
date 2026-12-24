@@ -1,12 +1,14 @@
 # Personas
 
-Nine people the journey maps (`docs/journeys/`) and test plans (`docs/test-plans/`) refer to by name. Each file names one archetype. Rename the person freely; keep the file slug, because journey and test-plan files correspond to it one-to-one.
+Ten people the journey maps (`docs/journeys/`) and test plans (`docs/test-plans/`) refer to by name. Each file names one archetype. Rename the person freely; keep the file slug, because journey and test-plan files correspond to it one-to-one.
 
-**The nine are fixed.** A simulation needs more people than this — a fourteen-doula agency is eleven colleagues Priya works beside — and those are **Extras**, not a tenth persona: a name, a Practice, a role and a reason to open the app, with no journey map, no test plan, and no friction log in their voice. See `GLOSSARY.md` and [the World](../simulation/worlds/rooted-birth-collective.md).
+**The ten are fixed, and only the founder adds one.** The list was nine until 2026-12-24, when the founder added Gwen Abara, the postpartum doula ([#4624](https://github.com/markgoho/doula-cloud/issues/4624)): nobody on it stood for a doula whose whole practice is postpartum work. That is the bar for the next one. It has to be a way of working, or of arriving at DoulaCloud, that none of the ten stands for, and never a second person of a kind already here. A new persona arrives whole, with a journey map, a test plan and a named agent.
+
+A simulation needs more people than this — a fourteen-doula agency is eleven colleagues Priya works beside — and those are **Extras**, not another persona: a name, a Practice, a role and a reason to open the app, with no journey map, no test plan, and no friction log in their voice. See `GLOSSARY.md` and [the World](../simulation/worlds/rooted-birth-collective.md).
 
 ## These are proto-personas
 
-They are built from the founder's own knowledge of the work, which is not research, and from what the schema and handlers actually do — **not** from interviews, surveys, or analytics. That is a legitimate and named practice, but it carries an obligation: treat every one of them as a hypothesis to be falsified, never as evidence of what users do. Do not cite them as user research.
+Nine of them are built from the founder's own knowledge of the work, which is not research, and from what the schema and handlers actually do. The tenth, [Gwen Abara](postpartum-doula.md), was written by Claude from general knowledge and a few published pages, and her file says which facts have a source. None of them comes from interviews, surveys, or analytics. That is a legitimate and named practice, but it carries an obligation: treat every one of them as a hypothesis to be falsified, never as evidence of what users do. Do not cite them as user research.
 
 Two consequences:
 
@@ -33,6 +35,7 @@ Every claim about what the code does belongs in `Watch for`, with a `file:line` 
 | File | Archetype | Person |
 | --- | --- | --- |
 | [solo-birth-doula.md](solo-birth-doula.md) | Owner + Admin + Doula in one person | Maya Okonkwo |
+| [postpartum-doula.md](postpartum-doula.md) | Postpartum-only doula, sells care by the hour | Gwen Abara |
 | [practice-owner.md](practice-owner.md) | Multi-doula practice owner | Renata Alvarez |
 | [employed-doula.md](employed-doula.md) | Employed doula, no admin rights | Priya Raman |
 | [contractor-doula.md](contractor-doula.md) | Contracted doula, outside the business | Lena Vasquez |

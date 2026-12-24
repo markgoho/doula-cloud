@@ -22,7 +22,7 @@ import { globFiles } from './globFiles';
  * judgment; this only checks that the numbers agree with each other.
  *
  * A "plan" is any file under docs/test-plans/ that carries a `## Marks`
- * heading. The nine persona plans do; `connect-onboarding.md` (a walk
+ * heading. The ten persona plans do; `connect-onboarding.md` (a walk
  * recipe referenced from README's prose) and `README.md` itself do not,
  * and README is read separately below.
  */
@@ -765,7 +765,7 @@ describe('runStatusTable, isTotalRow, runStatusOffenses and totalRowOffenses', (
 });
 
 describe('docs/test-plans/ arithmetic, read off the real tree (#1233)', () => {
-	it('finds all nine persona plans, so an empty sweep cannot pass silently', () => {
+	it('finds all ten persona plans, so an empty sweep cannot pass silently', () => {
 		expect(plans.map((plan) => plan.file)).toEqual([
 			'contractor-doula.md',
 			'employed-doula.md',
@@ -773,6 +773,7 @@ describe('docs/test-plans/ arithmetic, read off the real tree (#1233)', () => {
 			'first-time-client.md',
 			'loss-client.md',
 			'non-doula-admin.md',
+			'postpartum-doula.md',
 			'practice-owner.md',
 			'returning-postpartum-client.md',
 			'solo-birth-doula.md'

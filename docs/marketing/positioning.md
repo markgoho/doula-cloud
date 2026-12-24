@@ -13,7 +13,7 @@ So every line below is one of two kinds, and each is marked.
 - **Fact.** What the product does, what it costs, or what a record on trunk says. The founder's knowledge of how the work is done counts here (ADR-0045).
 - **Unheard.** A claim about the market: what a doula uses today, what she values, which segment buys, what words she uses. No doula has said it and no Practice has acted on it. Each one carries the signal that would show it wrong.
 
-The nine personas are hypotheses and are never cited as research ([`docs/personas/README.md`](../personas/README.md)). Where a persona is named below, the claim is unheard.
+The ten personas are hypotheses and are never cited as research ([`docs/personas/README.md`](../personas/README.md)). Where a persona is named below, the claim is unheard.
 
 The five parts are the ones #999 asks for, from April Dunford's *Obviously Awesome*. The read-back at [`docs/research/books/obviously-awesome.md`](../research/books/obviously-awesome.md) is the evidence for what each part means. The book is the reason for nothing here ([ADR-0041](../adr/0041-a-book-enters-the-repo-as-evidence-and-becomes-a-rule-only-through-a-decision.md)). The read-back records the book's own limit: its process assumes customers who already love the product, and without them the positioning is kept loose (Step 1, pp. 61–62). This file is loose for that reason.
 

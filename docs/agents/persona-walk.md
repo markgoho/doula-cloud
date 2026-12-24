@@ -11,7 +11,7 @@ A persona's skill and patience live in what her brief says she does, never in a 
 
 ## 1. Start the stack
 
-Start `dev:full` from the worktree as [`docs/testing/walk-a-screen-locally.md`](../testing/walk-a-screen-locally.md) says, in the background. Note the dev origin and the sandbox mailbox URL it prints. Put `SEED_DEMO=0` in front for a persona whose journey starts from an empty product (Maya Okonkwo and Tasha Bell sign up cold); leave the seed on for anyone who works inside Rooted Birth Collective, and take her account from that doc's table.
+Start `dev:full` from the worktree as [`docs/testing/walk-a-screen-locally.md`](../testing/walk-a-screen-locally.md) says, in the background. Note the dev origin and the sandbox mailbox URL it prints. Put `SEED_DEMO=0` in front for a persona whose journey starts from an empty product (Maya Okonkwo, Gwen Abara and Tasha Bell sign up cold); leave the seed on for anyone who works inside Rooted Birth Collective, and take her account from that doc's table.
 
 A Client persona signs in to the portal by magic link, so her brief gives `/portal/login` as the start URL and the mailbox URL, and she asks for the link and follows it herself. Of the three, only Camille Boyd has a seeded account. Hannah Sorensen and Nadia Haddad each need a Practice that has added her as a Client first. Make that with a scenario below, and give her only her email, never a link lifted from the seed's output.
 

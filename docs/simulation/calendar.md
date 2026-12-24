@@ -8,7 +8,7 @@ Four files describe a run. [README.md](README.md) is the **instrument** — what
 
 No real agency's book has ever been read. Every count below was reasoned from the World's fourteen-doula shape, from what `GLOSSARY.md` says a Credit does, and from what the nine journey maps need in order to be walkable — not from an agency's records. Confirmed at the user's direction on 2026-09-05: the estimates stand, and they are corrected against reality once a real Practice is on the product, not before.
 
-That is not a hedge, it is a constraint on how these numbers may be cited. A run's findings are about **what the product did when it held this much work**. They are never about how much work a doula agency has. `docs/personas/README.md` forbids citing the nine proto-personas as user research; the same line holds here, one level down.
+That is not a hedge, it is a constraint on how these numbers may be cited. A run's findings are about **what the product did when it held this much work**. They are never about how much work a doula agency has. `docs/personas/README.md` forbids citing the proto-personas as user research; the same line holds here, one level down.
 
 ## The parameters of a run
 
