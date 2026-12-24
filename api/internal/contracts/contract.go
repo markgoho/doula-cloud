@@ -117,6 +117,9 @@ type ContractResponse struct {
 	// first. AmountCents counts the agreed ones; PostpartumHours and Terms
 	// stay what was signed.
 	AddedHours []AddedHours `json:"addedHours,omitempty"`
+	// OpenInvoices is an Owner's and an Admin's, on a Signed Contract: what
+	// voiding it asks about (#4433), the soonest due first.
+	OpenInvoices []ContractInvoice `json:"openInvoices,omitempty"`
 }
 
 // contractBody is the part of a Contract response its row answers.
@@ -219,6 +222,16 @@ func writeContractFor(w apierr.Reply[ContractResponse], r *http.Request, tx *sql
 		if err != nil {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
+		}
+		if out.Status == StatusSigned && staff.Reader.IsOwnerOrAdmin() {
+			var invoices []ContractInvoice
+			invoices, err = contractInvoices(r.Context(), tx, staff.PracticeID, out.ID)
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			if err != nil {
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			out.OpenInvoices = openInvoices(invoices)
 		}
 		out = shapeForReader(staff.Reader, out)
 	}

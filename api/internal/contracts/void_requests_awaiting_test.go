@@ -80,7 +80,15 @@ func TestVoidRequestsAwaitingHandler_NamesTheContractAndCountsTheDays(t *testing
 	requestID := seedVoidRequest(t, e.DB, e.Engagement.ID, asker.ID, "wrong Client")
 	e.Exec(`UPDATE contract_void_requests SET created_at = $2 WHERE id = $1`, requestID, asked)
 
+	if e.voidRequestsAwaiting("").Items[0].HasOpenInvoices {
+		t.Error("hasOpenInvoices = true before an Invoice was raised")
+	}
+	e.seedInvoice(contractID, "INV-0001", 0)
+
 	today := e.voidRequestsAwaiting("")
+	if !today.Items[0].HasOpenInvoices {
+		t.Error("hasOpenInvoices = false beside an open Invoice")
+	}
 	if len(today.Items) != 1 || today.Items[0].ContractID != contractID || today.Items[0].DaysAgo != 0 || today.Total != 1 {
 		t.Fatalf("response = %+v, want the Contract named, 0 days ago and a total of 1", today)
 	}

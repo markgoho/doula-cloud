@@ -80,6 +80,8 @@ const MsgPaymentNotReversible = "This Payment cannot be reversed."
 // a reversal row already targets it.
 const MsgPaymentAlreadyReversed = "This Payment has already been reversed."
 
+const msgInvoiceNotFound = "invoice not found"
+
 // RecordPaymentRequest is the body of a POST to PostManualPaymentHandler.
 // The amount is never supplied -- it is always the Invoice's own
 // amount_cents (#271: partial payments stay out of the model).
@@ -151,7 +153,7 @@ func resolveInvoiceForPractice(ctx context.Context, tx *sql.Tx, practiceID, invo
 func requireInvoiceAtPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, practiceID, invoiceID string) (status invoicestatus.Status, amountCents int64, billingMode BillingMode, engagementID string, ok bool) {
 	status, amountCents, billingMode, engagementID, err := resolveInvoiceForPractice(r.Context(), tx, practiceID, invoiceID)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "invoice not found", http.StatusNotFound)
+		apierr.WriteError(w, msgInvoiceNotFound, http.StatusNotFound)
 		return "", 0, "", "", false
 	}
 	if err != nil {
@@ -287,7 +289,14 @@ func PostManualPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
 			return
 		}
-		if !settleWithoutCard(w, r, tx, client, invoiceID, MsgPaymentOnItsWay) {
+		refused, err := settleWithoutCard(r.Context(), tx, client, invoiceID, MsgPaymentOnItsWay)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if refused != nil {
+			refused.write(w)
 			return
 		}
 
@@ -378,33 +387,47 @@ type InvoiceTransitionView struct {
 // route means editing its own ir.ExemptGated role list in mount.go.
 func transitionByHandInvoice(client Client, t InvoiceTransition, action activity.EngagementAction) apierr.Endpoint[InvoiceTransitionView] {
 	return staffauth.HandlerOf(func(w apierr.Reply[InvoiceTransitionView], r *http.Request, c staffauth.Call) {
-		tx, practiceID, invoiceID := c.Tx, c.PracticeID, c.ID("invoiceId")
-
-		status, _, billingMode, engagementID, ok := requireInvoiceAtPractice(w, r, tx, practiceID, invoiceID)
-		if !ok {
-			return
-		}
-		if ok, refusal := t.Check(status, billingMode); !ok {
-			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition, refusal, nil)
-			return
-		}
-		if !settleWithoutCard(w, r, tx, client, invoiceID, MsgPaymentOnItsWayCannotEnd) {
-			return
-		}
-
-		if err := moveInvoice(r.Context(), tx, invoiceID, t, ``); err != nil {
+		refused, err := endInvoice(r.Context(), client, c, c.ID("invoiceId"), t, action)
+		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-
-		if !recordEngagementActivity(w, r, c, engagementID, invoiceID, action, nil) {
-			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
+		if refused != nil {
+			refused.write(w)
 			return
 		}
-
 		w.JSON(http.StatusOK, InvoiceTransitionView{Status: string(t.To)})
 	}, staffauth.PathID("invoice", "invoiceId"))
+}
+
+// endInvoice is the one way an Invoice is voided or written off: its own
+// routes and a Contract's void (VoidWithContract, #4433) both make the move
+// here. A refusal has written nothing to the Invoice.
+func endInvoice(ctx context.Context, client Client, c staffauth.Call, invoiceID string, t InvoiceTransition, action activity.EngagementAction) (*invoiceRefusal, error) {
+	status, _, billingMode, engagementID, err := resolveInvoiceForPractice(ctx, c.Tx, c.PracticeID, invoiceID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return &invoiceRefusal{status: http.StatusNotFound, code: apierr.CodeNotFound, message: msgInvoiceNotFound}, nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	if ok, refusal := t.Check(status, billingMode); !ok {
+		return &invoiceRefusal{status: http.StatusConflict, code: apierr.CodeFailedPrecondition, message: refusal}, nil
+	}
+	if refused, err := settleWithoutCard(ctx, c.Tx, client, invoiceID, MsgPaymentOnItsWayCannotEnd); refused != nil || err != nil {
+		return refused, err
+	}
+	if err := moveInvoice(ctx, c.Tx, invoiceID, t, ``); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, err
+	}
+	if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, engagementID, activity.StaffActor(c.StaffID), action, nil, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, fmt.Errorf("payments: record %s: %w", t.Name, err)
+	}
+	return nil, nil //nolint:nilnil // no refusal and no failure is the move having been made
 }
 
 // PostVoidInvoiceHandler moves a still-open Invoice to 'void' (#271) -- for

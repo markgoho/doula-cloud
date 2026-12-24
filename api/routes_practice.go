@@ -88,7 +88,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	visitlist.Mount(g, ir, d.DB)
 	plans.Mount(g, ir, d.DB)
 	clientfieldtemplate.Mount(g, ir)
-	contracts.Mount(g, ir, d.DB, d.Store, d.Pusher)
+	contracts.Mount(g, ir, d.DB, d.Store, d.Pusher, payments.VoidWithContract(d.PaymentsClient))
 	practicerate.Mount(g, ir)
 	practicetimezone.Mount(g, ir)
 	practicename.Mount(ir)

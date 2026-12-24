@@ -143,20 +143,23 @@ type raceEnv struct {
 	stripe *payments.FakeClient
 	admin  fixture.StaffRecord
 	as     reqtest.Option
+
+	stripeLoss *stripeLoss
 }
 
 func newRaceEnv(t *testing.T, opts ...envOption) *raceEnv {
 	t.Helper()
 	docs := &putRecorder{ObjectStore: objectstore.NewMemoryStore()}
 	stripe := payments.NewFakeClient()
-	e := newEnv(t, append(opts, signedInAs(fixture.Owner()), withPortalLogin(), withStore(docs),
+	loss := &stripeLoss{FakeClient: stripe}
+	e := newEnv(t, append(opts, signedInAs(fixture.Owner()), withPortalLogin(), withStore(docs), withStripe(loss),
 		viaScene(fixture.AlsoMounting(func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 			client.Mount(g, ir)
 			practicerate.Mount(g, ir)
 			payments.Mount(g, ir, stripe, tasknudge.NoOpEnqueuer{}, app, "pk_test_race")
 		})))...)
 	admin := e.Colleague(fixture.Admin())
-	return &raceEnv{env: e, docs: docs, stripe: stripe, admin: admin, as: e.As(admin)}
+	return &raceEnv{env: e, docs: docs, stripe: stripe, admin: admin, as: e.As(admin), stripeLoss: loss}
 }
 
 func (e *raceEnv) signs(name, ip string) act {

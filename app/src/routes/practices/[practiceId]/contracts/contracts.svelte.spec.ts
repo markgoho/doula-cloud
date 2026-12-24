@@ -397,6 +397,14 @@ describe('the void request queue', () => {
 		await expect.element(testPage.getByText(/’s Contract is void\./)).toBeVisible();
 	});
 
+	it('leads the void to its own page where the Contract has an open Invoice (#4433)', async () => {
+		await setup({ query: '?request=request-2' });
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Void this Contract' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/eng-2/void-contract');
+	});
+
 	it('says when a void is refused, and leaves the request', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse('Not allowed', 403));
 		await setup();

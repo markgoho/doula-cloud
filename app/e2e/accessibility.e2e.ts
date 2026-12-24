@@ -892,6 +892,13 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		}
 	},
 	{
+		key: 'practices/[practiceId]/engagements/[engagementId]/void-contract',
+		archetype: 'E',
+		url: (s) => `/practices/${s.practiceId}/engagements/${s.billableEngagementId}/void-contract`,
+		h1: 'Void this Contract',
+		reach: (page) => expect(page.getByRole('button', { name: 'Void this Contract' })).toBeVisible()
+	},
+	{
 		key: 'practices/[practiceId]/engagements/[engagementId]/add-visits',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/engagements/${s.engagementId}/add-visits`,

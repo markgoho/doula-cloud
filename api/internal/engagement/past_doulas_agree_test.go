@@ -29,7 +29,7 @@ func TestPastDoulas_EveryScreenNamesTheSameOnes(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()), withEngagement(fixture.Status(fixture.StatusCompleted)),
 		fixture.AlsoMounting(func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 			client.Mount(g, ir)
-			contracts.Mount(g, ir, app, objectstore.NewMemoryStore(), push.NewFakePusher())
+			contracts.Mount(g, ir, app, objectstore.NewMemoryStore(), push.NewFakePusher(), payments.VoidWithContract(payments.NewFakeClient()))
 			payments.Mount(g, ir, payments.NewFakeClient(), tasknudge.NoOpEnqueuer{}, app, "pk_test")
 		}))
 	testdb.NameClient(t, e.DB, e.Engagement.Client.ID, "Quinn", "Bishop")

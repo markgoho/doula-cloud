@@ -216,6 +216,23 @@ describe('voidContract', () => {
 
 		await expect(voidContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow('contract is not signed');
 	});
+
+	it('names the Invoices to void with it, and throws the ones that changed', async () => {
+		const conflict = { changed: [{ id: 'invoice-1' }], openInvoices: [] };
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ code: 'INVOICES_CHANGED', message: 'changed', conflict }, 409));
+
+		await expect(voidContract(fetcher, 'practice-1', 'eng-1', ['invoice-1'])).rejects.toMatchObject({
+			message: 'changed',
+			code: 'INVOICES_CHANGED',
+			status: 409,
+			conflict
+		});
+		expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/contract/void'), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ invoiceIds: ['invoice-1'] })
+		});
+	});
 });
 
 describe('requestContractVoid', () => {

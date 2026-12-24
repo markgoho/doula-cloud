@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { agreedHours } from '#lib/addedHours.js';
 	import { mergeFieldLabel } from '#lib/contract.js';
+	import { resolve } from '$app/paths';
 	import { yourFeeRows, YOUR_FEE_LINE } from '#lib/engagementDetail.js';
 	import { ratesHrefFrom } from '#lib/ratesAddress.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -133,6 +134,9 @@
 			price={section.price}
 			rows={contract.terms}
 			onVoid={section.canDecide ? section.voidContract : undefined}
+			voidHref={contract.openInvoices?.length
+				? resolve('/practices/[practiceId]/engagements/[engagementId]/void-contract', reference)
+				: undefined}
 			onDownloadPdf={section.canReadMoney ? section.downloadSignedPdf : undefined}
 			onRequestVoid={section.canDecide ? undefined : section.requestVoid}
 			onDeclineVoidRequest={section.canDecide ? section.declineVoidRequest : undefined}

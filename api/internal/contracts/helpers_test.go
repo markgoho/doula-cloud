@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/objectstore"
+	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/push"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -66,8 +67,9 @@ type env struct {
 }
 
 type envSpec struct {
-	store objectstore.ObjectStore
-	scene []fixture.SceneOption
+	store  objectstore.ObjectStore
+	stripe payments.Client
+	scene  []fixture.SceneOption
 }
 
 type envOption func(*envSpec)
@@ -106,17 +108,22 @@ func withStore(store objectstore.ObjectStore) envOption {
 	return func(s *envSpec) { s.store = store }
 }
 
+// withStripe swaps what an Invoice voided with its Contract asks of Stripe.
+func withStripe(client payments.Client) envOption {
+	return func(s *envSpec) { s.stripe = client }
+}
+
 // newEnv mounts this package's whole surface through contracts.Mount, the
 // same call main.go makes on the real GatedRouter and idempotency.Router.
 func newEnv(t *testing.T, opts ...envOption) *env {
 	t.Helper()
-	spec := envSpec{store: objectstore.NewMemoryStore(), scene: []fixture.SceneOption{fixture.WithEngagement()}}
+	spec := envSpec{store: objectstore.NewMemoryStore(), stripe: payments.NewFakeClient(), scene: []fixture.SceneOption{fixture.WithEngagement()}}
 	for _, opt := range opts {
 		opt(&spec)
 	}
 	e := &env{store: spec.store, pusher: push.NewFakePusher()}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		contracts.Mount(g, ir, app, e.store, e.pusher)
+		contracts.Mount(g, ir, app, e.store, e.pusher, payments.VoidWithContract(spec.stripe))
 	}
 	e.Scene = fixture.NewScene(t, mount, spec.scene...)
 	return e

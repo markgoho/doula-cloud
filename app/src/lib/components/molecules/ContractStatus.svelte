@@ -1,6 +1,6 @@
 <script module lang="ts">
-	export { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE } from './ContractStatus.types.js';
-	import { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE } from './ContractStatus.types.js';
+	export { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE, VOID_CONSEQUENCE_WITH_INVOICES } from './ContractStatus.types.js';
+	import { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE, VOID_CONSEQUENCE_WITH_INVOICES } from './ContractStatus.types.js';
 
 	const ASK_TO_VOID_LINE = 'Tell an Owner or Admin why this Contract should end. Only they can void it.';
 </script>
@@ -11,6 +11,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import AskedBy from '#lib/components/molecules/AskedBy.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
@@ -56,6 +57,7 @@
 		voidRequests = [],
 		viewerId = '',
 		onVoid,
+		voidHref,
 		onDownloadPdf,
 		onRequestVoid,
 		onDeclineVoidRequest,
@@ -313,7 +315,7 @@
 						error={voidError}
 					/>
 				{:else if isDeclineFormShown}
-					<p class="measure">{VOID_CONSEQUENCE}</p>
+					<p class="measure">{voidHref ? VOID_CONSEQUENCE_WITH_INVOICES : VOID_CONSEQUENCE}</p>
 					<div {@attach takeFocusInField}>
 					<LabeledField label="Reason for declining">
 						{#snippet children({ id, describedBy, invalid })}
@@ -341,9 +343,11 @@
 						<Button label="Cancel" variant="secondary" onClick={cancelDeclineForm} />
 					</cluster-l>
 				{:else}
-					<p class="measure">{VOID_CONSEQUENCE}</p>
+					<p class="measure">{voidHref ? VOID_CONSEQUENCE_WITH_INVOICES : VOID_CONSEQUENCE}</p>
 					<cluster-l>
-						{#if onVoid}
+						{#if voidHref}
+							<Link href={voidHref} label="Void this Contract" variant="outline" />
+						{:else if onVoid}
 							<Button
 								label="Void this Contract"
 								variant="destructive"
@@ -472,7 +476,9 @@
 
 	{#if isVoidOffered}
 		<div class="last">
-			{#if isVoidingShown}
+			{#if voidHref}
+				<Link href={voidHref} label="Void this Contract" />
+			{:else if isVoidingShown}
 				{#if onVoid}
 					<InPlaceConfirm
 						heading="Void this Contract?"

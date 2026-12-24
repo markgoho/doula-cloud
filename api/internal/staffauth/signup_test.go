@@ -611,7 +611,7 @@ func TestSignupHandler_SeedsDefaultContractTemplate(t *testing.T) {
 // goes red instead of shipping a seeded template the API would reject.
 func TestSignupHandler_SeededContractTemplateRoundTripsThroughContractsAPI(t *testing.T) {
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		contracts.Mount(g, ir, app, objectstore.NewMemoryStore(), push.NewFakePusher())
+		contracts.Mount(g, ir, app, objectstore.NewMemoryStore(), push.NewFakePusher(), nil)
 	}
 	srv, practiceID, session := signupThenReadBack(t, "roundtrip-contract-owner", "Roundtrip Contract Practice", mount)
 

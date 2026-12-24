@@ -118,7 +118,8 @@ export const voidRequests: AwaitingVoidRequest[] = [
 		requestedByRoles: ['doula'],
 		reason: 'https://portal.highland-midwifery-group.example.org/notes/2027/reschedule?source=client-call',
 		daysAgo: 11,
-		createdAt: '2026-11-03T15:00:00Z'
+		createdAt: '2026-11-03T15:00:00Z',
+		hasOpenInvoices: false
 	},
 	{
 		requestId: 'request-2',
@@ -131,7 +132,8 @@ export const voidRequests: AwaitingVoidRequest[] = [
 		requestedByRoles: [],
 		reason: 'Jamie changed from birth to postpartum-only care.',
 		daysAgo: 0,
-		createdAt: '2026-11-14T10:00:00Z'
+		createdAt: '2026-11-14T10:00:00Z',
+		hasOpenInvoices: true
 	}
 ];
 
@@ -250,7 +252,8 @@ export const typical: RouteVariant<RouteParameters> = {
 					requestedByName: nth(TYPICAL_DOULAS, 2).name,
 					reason: 'Her due date moved, so the fee changed',
 					daysAgo: 4,
-					createdAt: '2026-10-08T15:00:00Z'
+					createdAt: '2026-10-08T15:00:00Z',
+					hasOpenInvoices: false
 				}
 			],
 			hasMore: false,

@@ -106,6 +106,10 @@
 		})}#${request ? `void-request-${request.requestId}` : `contract-${contract?.contractId}`}`
 	);
 
+	const voidHref = $derived(
+		resolve('/practices/[practiceId]/engagements/[engagementId]/void-contract', { practiceId: page.params.practiceId!, engagementId })
+	);
+
 	const canDownload = $derived(contract?.status === 'signed' && contract.hasSignedPdf);
 
 	const facts = $derived.by((): RecordFact[] => {
@@ -292,7 +296,11 @@
 				/>
 			{:else}
 				<cluster-l space="var(--space-related)">
-					<Button label="Void this Contract" variant="destructive" onClick={() => startAnswering('void')} focusOnAppearing={isOpenerRefocused} />
+					{#if request.hasOpenInvoices}
+						<Link href={voidHref} label="Void this Contract" variant="outline" />
+					{:else}
+						<Button label="Void this Contract" variant="destructive" onClick={() => startAnswering('void')} focusOnAppearing={isOpenerRefocused} />
+					{/if}
 					<Button label="Decline" variant="secondary" onClick={() => startAnswering('decline')} />
 				</cluster-l>
 			{/if}

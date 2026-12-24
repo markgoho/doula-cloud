@@ -7,6 +7,7 @@ import ContractStatus from './ContractStatus.svelte';
 import {
 	PREVIOUS_CONTRACT_PDF_NOTICE,
 	VOID_CONSEQUENCE,
+	VOID_CONSEQUENCE_WITH_INVOICES,
 	type Properties as ContractStatusProperties
 } from './ContractStatus.types.js';
 import type { VoidRequestSummary } from '#lib/contract.js';
@@ -530,6 +531,20 @@ describe('ContractStatus.svelte', () => {
 			expect(onVoid).toHaveBeenCalledOnce();
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent('Cannot void now.');
+		});
+
+		it('links to the page that lists the open Invoices, from the request and from the last act', async () => {
+			const shown = { status: 'signed', signed: SIGNED, onVoid: vi.fn(), voidHref: '/void-contract', onDeclineVoidRequest: vi.fn() };
+			const link = page.getByRole('link', { name: 'Void this Contract' });
+			const { rerender } = await setup({ ...shown, voidRequests: [openVoidRequest()] });
+			await expect.element(link).toHaveAttribute('href', '/void-contract');
+			await expect.element(page.getByText(VOID_CONSEQUENCE_WITH_INVOICES)).toBeVisible();
+			await page.getByRole('button', { name: 'Decline' }).click();
+			await expect.element(page.getByText(VOID_CONSEQUENCE_WITH_INVOICES)).toBeVisible();
+
+			await rerender({ voidRequests: [] });
+			await expect.element(link).toHaveAttribute('href', '/void-contract');
+			await expect.element(page.getByRole('button', { name: 'Void this Contract' })).not.toBeInTheDocument();
 		});
 
 		it('Cancel on that confirm sends nothing and hands focus back to Void', async () => {

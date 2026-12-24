@@ -36,6 +36,8 @@ type VoidRequestAwaitingItem struct {
 	// DaysAgo is the whole Practice days from the request to now: 0 for today.
 	DaysAgo   int       `json:"daysAgo"`
 	CreatedAt time.Time `json:"createdAt"`
+	// HasOpenInvoices says voiding this Contract asks about its Invoices too (#4433).
+	HasOpenInvoices bool `json:"hasOpenInvoices"`
 }
 
 // VoidRequestsAwaitingResponse is the standard cursor-pagination envelope
@@ -168,7 +170,8 @@ func (q voidRequestQuery) countQuery() (string, []any) {
 func (q voidRequestQuery) pageQuery(after *pagecursor.Cursor) (string, []any) {
 	args := []any{activity.DepartedStaffName}
 	query := `SELECT cvr.id, cvr.contract_id, cvr.engagement_id, cl.id, cl.given_name, cl.preferred_name, cl.family_name,
-	                 cvr.requested_by, COALESCE(s.name, $1), COALESCE(array_to_string(pm.roles, ','), ''), cvr.reason, cvr.created_at
+	                 cvr.requested_by, COALESCE(s.name, $1), COALESCE(array_to_string(pm.roles, ','), ''), cvr.reason, cvr.created_at,
+	                 EXISTS (SELECT 1 FROM invoices i WHERE i.contract_id = cvr.contract_id AND i.status = 'open')
 	            FROM contract_void_requests cvr
 	            JOIN engagements e ON e.id = cvr.engagement_id
 	            JOIN clients cl ON cl.id = e.client_id
@@ -199,7 +202,7 @@ func (q voidRequestQuery) read(ctx context.Context, tx *sql.Tx, after *pagecurso
 		var roles string
 		if err := rows.Scan(&item.RequestID, &item.ContractID, &item.EngagementID, &item.ClientID,
 			&givenName, &preferredName, &familyName,
-			&item.RequestedByID, &item.RequestedByName, &roles, &item.Reason, &item.CreatedAt); err != nil {
+			&item.RequestedByID, &item.RequestedByName, &roles, &item.Reason, &item.CreatedAt, &item.HasOpenInvoices); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("contracts: scan void request awaiting: %w", err)
 		}

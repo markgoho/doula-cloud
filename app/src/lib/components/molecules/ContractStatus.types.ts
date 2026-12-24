@@ -11,6 +11,12 @@ export const PREVIOUS_CONTRACT_PDF_NOTICE =
 export const VOID_CONSEQUENCE =
 	'Voiding ends this Contract for good. Nothing more can be invoiced under it. An Invoice already sent stays owed until it is paid, or until an Owner or Admin writes it off. A new Contract starts again from a Draft.';
 
+/**
+What a void costs where the Contract has open Invoices, which are listed with it (#4433).
+*/
+export const VOID_CONSEQUENCE_WITH_INVOICES =
+	'This ends the Contract for good. Nothing more can be invoiced under it.';
+
 export interface Properties {
 	/**
 	Why a reminder is not offered, said in words in its place (#2981). "emailed_today" and "reminded_today" are said with canRemindOn's day.
@@ -79,6 +85,10 @@ export interface Properties {
 	*/
 	viewerId?: string;
 	onVoid?: () => Promise<void>;
+	/**
+	The page that voids it with its open Invoices, in place of the confirm here (#4433); absent where none is open.
+	*/
+	voidHref?: string;
 	onDownloadPdf?: () => Promise<void>;
 	onRequestVoid?: (reason: string) => Promise<void>;
 	onDeclineVoidRequest?: (requestId: string, reason: string) => Promise<void>;

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"reflect"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -78,12 +79,20 @@ func markOpenRequestsVoided(ctx context.Context, c staffauth.Call, contractID st
 // Admin only, declared at the mount (contracts.Mount,
 // staffauth.OwnerAndAdmin) rather than checked here -- #282, #970: every
 // Doula, employee or contractor, is refused regardless of what she is
-// attached to. Must be mounted through
-// idempotency.Router.ExemptGated.
-func PostVoidContractHandler() apierr.Endpoint[ContractResponse] {
+// attached to. The Invoices the request names are voided with it, or
+// nothing is (#4433). Must be mounted through
+// idempotency.Router.ReplayableGated.
+func PostVoidContractHandler(voidInvoices InvoiceVoider) apierr.Endpoint[ContractResponse] {
 	return lockedContractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ok, refusal := TransitionVoid.Check(ct.Status); !ok {
 			apierr.WriteError(w, refusal, http.StatusConflict)
+			return
+		}
+		var req VoidContractRequest
+		if !apierr.DecodeJSONOptional(w, r, &req) {
+			return
+		}
+		if !voidChosenInvoices(w, r, c, ct.ID, req.InvoiceIDs, voidInvoices) {
 			return
 		}
 
@@ -122,5 +131,5 @@ func PostVoidContractHandler() apierr.Endpoint[ContractResponse] {
 		out := contractBody(c.EngagementID, ct)
 		out.VoidRequests = voidRequests
 		writeContract(w, r, c, http.StatusOK, out)
-	}, staffauth.Engagement())
+	}, staffauth.Engagement()).Also(reflect.TypeFor[InvoicesChangedResponse]())
 }
