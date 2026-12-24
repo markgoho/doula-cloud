@@ -145,7 +145,7 @@ test('Back to a Practice with no signal does not bring back a session that ended
 	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 
 	const seen = await watchFor(page, [NAME, PRACTICE]);
-	await page.route('**/api/**', (route) => route.abort('internetdisconnected'));
+	await page.route((url) => url.pathname.startsWith('/api/'), (route) => route.abort('internetdisconnected'));
 	await page.goBack();
 	await expect(page.getByRole('heading', { name: 'Sign in' })).toHaveCount(0);
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
