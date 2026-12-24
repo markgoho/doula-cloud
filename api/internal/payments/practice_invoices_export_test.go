@@ -216,10 +216,10 @@ func TestExportPracticeInvoices_RecordsWhoWhenWhatAndNeverTheSearch(t *testing.T
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-Quinn1", invoiceStatusOpen, 100, time.Date(2026, 10, 25, 16, 0, 0, 0, time.UTC))
 	seedInvoice(t, e.DB, e.Practice.ID, contractID, "INV-Quinn2", invoiceStatusOpen, 100, time.Date(2026, 10, 25, 17, 0, 0, 0, time.UTC))
 
-	e.exportRows(payments.PracticeInvoicesExportRequest{View: unpaidView, Search: "quinn", SentFrom: dayOct25, SentTo: dayOct25, Order: orderLarge})
+	e.exportRows(payments.PracticeInvoicesExportRequest{View: unpaidView, Search: quinn, SentFrom: dayOct25, SentTo: dayOct25, Order: orderLarge})
 
 	want := map[string]any{"view": unpaidView, "sentFrom": dayOct25, "sentTo": dayOct25, "order": orderLarge, "rows": 2.0, "searched": true}
-	exporttest.RequireRecorded(t, e.DB, e.Practice.ID, e.Staff.ID, "invoices_exported", now, want, "quinn")
+	exporttest.RequireRecorded(t, e.DB, e.Practice.ID, e.Staff.ID, "invoices_exported", now, want, quinn)
 }
 
 // TestExportPracticeInvoices_NoSearchNoPeriodRecordsTheBareView proves a

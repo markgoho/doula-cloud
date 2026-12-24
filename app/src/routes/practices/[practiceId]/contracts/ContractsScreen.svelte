@@ -173,14 +173,12 @@
 		void readOffers(reader);
 	});
 	const isClientNeeded = $derived(!isContractor && offers !== undefined && offers.rows.length === 0 && !offers.hasMore);
-	const searchResult = $derived(
-		book.firstPages && !book.isBusy && !book.readFailure
-			? [
-					searchResultWords({ count: entries.length, one: 'Contract', many: 'Contracts', none: 'No Contracts match', hasMore }),
-					...(searchedQueue?.total ? [`${searchedQueue.total} to decide`] : [])
-				].join(', ')
-			: ''
-	);
+	const countWords = $derived.by(() => {
+		const pages = book.firstPages;
+		if (!pages || book.readFailure) return '';
+		const count = CONTRACT_GROUPS.reduce((sum, group) => sum + pages[group].total, 0);
+		return searchResultWords({ count, one: 'Contract', many: 'Contracts', none: 'No Contracts match' });
+	});
 	const chosenId = $derived(page.url.searchParams.get('contract') ?? undefined);
 	const chosen = $derived(entries.find((entry) => entry.contract.contractId === chosenId));
 	const chosenRequestId = $derived(page.url.searchParams.get('request') ?? undefined);
@@ -326,7 +324,7 @@
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={csvWords} />
 
 		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: book.shownSearch !== '' || book.typed !== '' })}
-			<SearchField label="Find a Contract by Client" value={book.typed} onInput={(value) => (book.typed = value)} result={searchResult} />
+			<SearchField label="Find a Contract by Client" value={book.typed} onInput={(value) => (book.typed = value)} />
 		{/if}
 
 		{#if !isBookEmpty}
@@ -338,6 +336,9 @@
 				label="Which Contracts"
 				onChoose={(chosenDoula) => void goto(narrowedAddress(basePath, chosenDoula))}
 			/>
+			<p role="status" class="count" class:visually-hidden={entries.length === 0}>
+				{countWords}{#if countWords && searchedQueue?.total}<span class="visually-hidden">, {searchedQueue.total} to decide</span>{/if}
+			</p>
 		{/if}
 
 		{#if isQueueExpected && !isQueueSettled}
@@ -346,7 +347,7 @@
 			<ReadFailure message={QUEUE_FAILED} onRetry={retryQueue} />
 		{:else if queueTotal > 0}
 			<section aria-labelledby="void-requests-heading"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
-				<Heading level={2} variant="section" id="void-requests-heading" text="To decide" />
+				<Heading level={2} variant="section" id="void-requests-heading" text="{queueTotal} to decide" />
 				<ul>
 					{#each queueList.items as request (request.requestId)}
 						{@render requestRow(request)}
@@ -377,7 +378,7 @@
 			{#if offers && offers.rows.length > 0}
 				<ul>
 					{#each offers.rows as care (care.engagementId)}
-						<li class="row">
+						<li class="row offer">
 							<Avatar size="md" personId={avatarId(care.engagementId)} />
 							<span class="text">
 								<span class="who">
@@ -482,6 +483,11 @@
 			gap: var(--space-related);
 		}
 
+		.count {
+			margin: 0;
+			color: var(--color-on-surface-variant);
+		}
+
 		/* jscpd:ignore-start -- the row, group and search styles the Invoices screen draws too: the same list beside a panel in two places */
 		.row {
 			display: grid;
@@ -503,6 +509,16 @@
 			flex-wrap: wrap;
 			align-items: center;
 			column-gap: var(--space-3);
+		}
+
+		.offer {
+			align-items: start;
+		}
+
+		.offer .text {
+			display: grid;
+			justify-items: start;
+			gap: var(--space-2);
 		}
 
 		.who {
