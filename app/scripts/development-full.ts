@@ -85,9 +85,10 @@ const timers: ReturnType<typeof setInterval>[] = [];
 const shutdown = new AbortController();
 
 // The one way out from here on: whatever ends dev:full, the dev servers and
-// then the stack go down before it exits.
-async function shutDown(exitCode: number) {
-	if (shutdown.signal.aborted) return;
+// then the stack go down before it exits. It never returns, so nothing that
+// awaits it goes on to start more.
+async function shutDown(exitCode: number): Promise<never> {
+	if (shutdown.signal.aborted) return new Promise<never>(() => {});
 	shutdown.abort();
 	for (const timer of timers) clearInterval(timer);
 	for (const server of servers) server.kill();
@@ -126,12 +127,16 @@ if (process.env.SEED_DEMO !== '0') {
 			{ stallMs: Infinity, slowAfterMs: 60_000 }
 		);
 	} catch (error) {
+		// Ctrl-C stops a database statement before this process can act on the
+		// signal, so give the handler its turn before calling that a failure.
+		await Bun.sleep(50);
 		if (!shutdown.signal.aborted) report(error);
 		await shutDown(1);
 	} finally {
 		await context.dispose();
 	}
 }
+if (shutdown.signal.aborted) await shutDown(1);
 
 // One drain at a time: a tick that comes while the last drain still runs
 // is skipped, not stacked behind it. A failed drain is logged with the
@@ -196,8 +201,6 @@ const vite = Bun.spawn([process.execPath, '--bun', './node_modules/.bin/vite', '
 });
 servers.push(vite);
 
-await Bun.write(DEV_SERVER_PIDFILE, String(vite.pid));
-
 // ops/'s dev server (ADR-0062), against doula-ops and the operator tenant
 // the stack seeded. The emulator has no TOTP, so the seeded operator carries
 // its phone factor and the sign-in page asks for the code the emulator
@@ -212,6 +215,7 @@ const opsVite = Bun.spawn([process.execPath, '--bun', './node_modules/.bin/vite'
 	}
 });
 servers.push(opsVite);
+await Bun.write(DEV_SERVER_PIDFILE, String(vite.pid));
 await Bun.write(OPS_DEV_SERVER_PIDFILE, String(opsVite.pid));
 console.log(`ops: ${OPS_DEV_SERVER_ORIGIN}/sign-in as ${SEEDED_OPERATOR.email} / ${SEEDED_OPERATOR.password}
 ops code step: the Auth emulator texts nothing. After the password step, open

@@ -520,11 +520,7 @@ function psqlSync(arguments_: readonly string[], stdio: 'inherit' | 'pipe'): str
 		}) as string | null;
 		return output ?? '';
 	} catch (error) {
-		if (!(error instanceof Error)) throw error;
-		const { code, signal } = error as NodeJS.ErrnoException & { signal?: NodeJS.Signals | null };
-		// A terminal's Ctrl-C reaches the statement before this process can act on it.
-		if (code !== 'ETIMEDOUT' && signal) throw new StackStepError(`stack: ${signal} stopped a database statement.`);
-		if (code !== 'ETIMEDOUT') throw error;
+		if (!(error instanceof Error && 'code' in error && error.code === 'ETIMEDOUT')) throw error;
 		throw new StackStepError(
 			`stack: gave up on a database statement after ${seconds(LIMITS.callMs)}, which is the limit.\n${startHelp()}`
 		);
