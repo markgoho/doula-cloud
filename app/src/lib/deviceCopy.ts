@@ -11,7 +11,7 @@ import {
 	readKept,
 	replaceCopy
 } from './deviceStore.js';
-import { forgetEndedSession } from './sessionEnded.js';
+import { leaveEndedSession } from './sessionTabs.js';
 import { noteSignal } from './signalState.svelte.js';
 
 const DEVICE_COPY = 'GET /api/practices/{practiceId}/device-copy' as const;
@@ -48,11 +48,11 @@ async function didSyncPractice(practiceId: string): Promise<boolean> {
 	const secret = deviceSecret();
 	if (secret === undefined) return false;
 	const response = await apiFetch(...routeRequest(DEVICE_COPY, { practiceId }));
-	noteSignal();
 	if (response.status === 401) {
-		await forgetEndedSession();
+		await leaveEndedSession(globalThis);
 		return false;
 	}
+	noteSignal();
 	if (response.status === 403 || response.status === 404) await forgetPractice(practiceId);
 	else if (response.ok) {
 		const allowed = await readRoute(DEVICE_COPY, response);

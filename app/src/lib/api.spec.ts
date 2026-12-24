@@ -19,6 +19,9 @@ describe('apiBaseURL', () => {
 	});
 });
 
+const refuse = (path: string) => apiFetchWithSession(`/api/practices/prac-1/${path}`);
+const signInFrom = (from: string) => `/login?returnTo=${encodeURIComponent(`/practices/prac-1/${from}`)}`;
+
 describe('apiFetchWithSession', () => {
 	interface SetupOptions {
 		status?: number;
@@ -284,6 +287,157 @@ describe('apiFetchWithSession', () => {
 		expect(goto).toHaveBeenCalledTimes(1);
 		resolveGoto.resolve();
 		await first;
+	});
+
+	/**
+	Has `goto` answer as SvelteKit does: it lands unless another navigation came after it, and settles either
+	way. `press` is Back or Forward; `follow` is a link, which leaves the address alone until it lands.
+	*/
+	function setupBrowser(pathname: string) {
+		const { location } = setup({ status: 401, pathname });
+		const windowListeners: Record<string, () => void> = {};
+		vi.stubGlobal('addEventListener', (type: string, listener: () => void) => (windowListeners[type] = listener));
+		vi.stubGlobal('removeEventListener', (type: string) => delete windowListeners[type]);
+		const waiting: { href: string; isLast: boolean; settle: () => void }[] = [];
+		const supersede = () => {
+			for (const each of waiting) each.isLast = false;
+		};
+		const moveTo = (href: string) => {
+			const { pathname: to, search } = new URL(href, 'https://example.test');
+			Object.assign(location, { pathname: to, search });
+		};
+		goto.mockImplementation((href: string) => {
+			supersede();
+			const { promise, resolve } = Promise.withResolvers<void>();
+			waiting.push({ href, isLast: true, settle: resolve });
+			return promise;
+		});
+		return {
+			location,
+			hasLeftFor: (times: number) => vi.waitFor(() => expect(goto).toHaveBeenCalledTimes(times)),
+			press(href: string) {
+				supersede();
+				moveTo(href);
+				windowListeners.popstate!();
+			},
+			follow(href: string) {
+				supersede();
+				moveTo(href);
+			},
+			settle() {
+				for (const { href, isLast, settle } of waiting) {
+					if (isLast) moveTo(href);
+					settle();
+				}
+				waiting.length = 0;
+			}
+		};
+	}
+
+	describe('a refusal while the way to sign-in is loading (#4520)', () => {
+		it('goes again when Back was pressed, and draws the next refusal nowhere until it lands', async () => {
+			const browser = setupBrowser('/practices/prac-1/staff');
+			const first = refuse('staff');
+			await browser.hasLeftFor(1);
+
+			browser.press('/practices/prac-1/clients');
+			const drawn = vi.fn();
+			const readAndDraw = async () => {
+				await refuse('clients');
+				drawn();
+			};
+			const second = readAndDraw();
+			browser.settle();
+			await browser.hasLeftFor(2);
+			expect(drawn).not.toHaveBeenCalled();
+			browser.settle();
+			await Promise.all([first, second]);
+
+			expect(goto).toHaveBeenLastCalledWith(signInFrom('clients'));
+			expect(goto).toHaveBeenCalledTimes(2);
+			expect(browser.location.pathname).toBe('/login');
+		});
+
+		it('goes again when Back then Forward led to the same screen, which asks for nothing', async () => {
+			const browser = setupBrowser('/practices/prac-1/staff');
+			const first = refuse('staff');
+			await browser.hasLeftFor(1);
+
+			browser.press('/practices/prac-1/clients');
+			browser.press('/practices/prac-1/staff');
+			browser.settle();
+			await browser.hasLeftFor(2);
+			browser.settle();
+			await first;
+
+			expect(goto).toHaveBeenLastCalledWith(signInFrom('staff'));
+			expect(browser.location.pathname).toBe('/login');
+		});
+
+		it('keeps what the sign-in page says when Back led to an earlier visit to it', async () => {
+			const browser = setupBrowser('/portal/engagements/eng-1');
+			const first = apiFetchWithSession('/api/portal/engagements/eng-1/visits');
+			await browser.hasLeftFor(1);
+
+			browser.press('/portal/login');
+			browser.settle();
+			await browser.hasLeftFor(2);
+			browser.settle();
+			await first;
+
+			expect(goto.mock.calls[1]).toEqual(goto.mock.calls[0]);
+			expect(goto).toHaveBeenLastCalledWith('/portal/login?returnTo=%2Fportal%2Fengagements%2Feng-1');
+		});
+
+		it('goes again for the screen a link opened meanwhile', async () => {
+			const browser = setupBrowser('/practices/prac-1/staff');
+			const first = refuse('staff');
+			await browser.hasLeftFor(1);
+
+			browser.follow('/practices/prac-1/clients');
+			const second = refuse('clients');
+			browser.settle();
+			await browser.hasLeftFor(2);
+			browser.settle();
+			await Promise.all([first, second]);
+
+			expect(goto).toHaveBeenLastCalledWith(signInFrom('clients'));
+			expect(browser.location.pathname).toBe('/login');
+		});
+
+		it('goes once for two refusals of one screen, and nowhere for one that comes after it landed', async () => {
+			const browser = setupBrowser('/practices/prac-1/staff');
+			const both = [refuse('staff'), refuse('clients')];
+			await browser.hasLeftFor(1);
+			browser.settle();
+			await Promise.all(both);
+			await refuse('late');
+
+			expect(goto).toHaveBeenCalledOnce();
+			expect(browser.location.search).toBe('?returnTo=%2Fpractices%2Fprac-1%2Fstaff');
+		});
+
+		it('goes for a session that ended while the way to enrollment was loading', async () => {
+			const browser = setupBrowser('/practices/prac-1/staff');
+			const barred = didFollowSessionRefusal(Response.json({ code: 'MFA_REQUIRED' }, { status: 403 }));
+			await browser.hasLeftFor(1);
+			const ended = refuse('staff');
+			await browser.hasLeftFor(2);
+			browser.settle();
+			await Promise.all([barred, ended]);
+
+			expect(goto).toHaveBeenLastCalledWith(signInFrom('staff'));
+		});
+
+		it('goes for the next refusal after a way there that failed', async () => {
+			setup({ status: 401, pathname: '/practices/prac-1/staff' });
+			signOut.mockRejectedValueOnce(new Error('no Firebase'));
+			await expect(refuse('staff')).rejects.toThrow('no Firebase');
+
+			await refuse('staff');
+
+			expect(goto).toHaveBeenCalledExactlyOnceWith(signInFrom('staff'));
+		});
 	});
 
 	// #2249: a screen whose `load` read through plain `apiFetch` follows the

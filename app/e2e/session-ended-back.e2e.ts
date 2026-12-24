@@ -176,6 +176,55 @@ test("Back and Forward to a Client's portal draw nothing of it once the session 
 	expect(await seen()).toEqual([]);
 });
 
+/**
+Holds whatever the sign-in page has still to load, so a redirect to it stays under way until `release`.
+*/
+async function holdSignIn(page: Page) {
+	const asked = Promise.withResolvers<void>();
+	const released = Promise.withResolvers<void>();
+	await page.route('**/_app/immutable/**', async (route) => {
+		asked.resolve();
+		await released.promise;
+		await route.continue();
+	});
+	return { isUnderWay: asked.promise, release: () => released.resolve() };
+}
+
+test.describe('while the way to the sign-in page is still loading (#4520)', () => {
+	test.use({ serviceWorkers: 'block' });
+
+	for (const presses of [['Back'], ['Back', 'Forward']]) {
+		test(`${presses.join(' then ')} still ends at the sign-in page, on no error`, async ({ page, request }) => {
+			const { headers, goTo } = await setupStaff(page, request);
+			await goTo('Staff');
+			await expect(page.getByRole('heading', { level: 1, name: 'Staff' })).toBeVisible();
+			const answered = (route: string, status: number) =>
+				page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(route) && response.status() === status);
+			await goTo('Settings');
+			await page.getByRole('main').getByRole('link', { name: /^Request link/ }).first().click();
+			await expect(page).toHaveURL(/\/settings\/request-link$/);
+			await page.waitForLoadState('networkidle');
+			await endSession(request, headers);
+			const seen = await watchFor(page, ['invalid session', 'Failed to load']);
+			const wayToSignIn = await holdSignIn(page);
+
+			await goTo('Staff');
+			await wayToSignIn.isUnderWay;
+			for (const press of presses) {
+				const read = answered(press === 'Back' ? '/request-link' : '/staff', 401);
+				await (press === 'Back' ? page.goBack() : page.goForward());
+				await read;
+			}
+			wayToSignIn.release();
+
+			await expect(page).toHaveURL(SESSION_ENDED);
+			await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+			await expect(page.getByText('For your security, we signed you out.')).toBeVisible();
+			expect(await seen()).toEqual([]);
+		});
+	}
+});
+
 // The headless shell has no back/forward cache, so the browser's own event is sent instead.
 for (const screen of ['/account', '/practices', '/portal']) {
 	test(`${screen} restored from the back/forward cache is hidden and asks the service again`, async ({ page, request }) => {
