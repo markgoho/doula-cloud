@@ -1914,7 +1914,7 @@ function contractRegion() {
 }
 
 function inviteButton() {
-	return contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ });
+	return contractRegion().getByRole('button', { name: /^Invite to sign in$/ });
 }
 
 function invited() {
@@ -1943,7 +1943,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await expect
 			.element(contractRegion().getByText(/^No Contract yet\. .+ has no sign-in yet\.$/))
 			.toBeVisible();
-		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: /^Invite to sign in$/ })).toBeVisible();
 		await expect.element(contractRegion().getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 	});
 
@@ -1976,7 +1976,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 				contractRegion().getByText('This Client has no email address on file. Add one before inviting this Client to sign in.')
 			)
 			.toBeVisible();
-		expect(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
+		expect(contractRegion().getByRole('button', { name: /^Invite to sign in$/ }).elements()).toHaveLength(0);
 		await expect.element(contractRegion().getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 	});
 
@@ -1995,7 +1995,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 				)
 			)
 			.toBeVisible();
-		await expect.element(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: /^Invite to sign in$/ })).toBeVisible();
 	});
 
 	it('offers neither line nor invite to a Client who has a portal account', async () => {
@@ -2007,7 +2007,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 		await openSection('Contract');
 
 		await expect.element(contractRegion().getByRole('button', { name: 'Make a Contract' })).toBeVisible();
-		expect(contractRegion().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
+		expect(contractRegion().getByRole('button', { name: /^Invite to sign in$/ }).elements()).toHaveLength(0);
 		expect(contractRegion().getByText(/portal/).elements()).toHaveLength(0);
 	});
 });
@@ -2084,7 +2084,7 @@ describe("the fixture's own Contract section, as the sweep mounts it (#885)", ()
 		await openSection('Contract');
 
 		await expect
-			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
+			.element(testPage.getByRole('button', { name: 'Download signed PDF' }))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Void this Contract' })).toBeVisible();
 	});
@@ -2120,7 +2120,7 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
 		await openSection('Contract');
 
 		await expect
-			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
+			.element(testPage.getByRole('button', { name: 'Download signed PDF' }))
 			.toBeVisible();
 	});
 
@@ -2129,7 +2129,7 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
 		await openSection('Contract');
 
 		await expect
-			.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }))
+			.element(testPage.getByRole('button', { name: 'Download signed PDF' }))
 			.toBeVisible();
 	});
 
@@ -2138,7 +2138,7 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
 		await openSection('Contract');
 
 		await expect.element(testPage.getByText(/^Aug 14(, 2026)? as Anne-Marie Ochieng-Whitfield$/)).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('button', { name: 'Download signed PDF' }).elements()).toHaveLength(0);
 	});
 });
 
@@ -2212,7 +2212,7 @@ describe('a voided Contract offers the next one (#2260)', () => {
 
 		await expect.element(contractRegion().getByText('Not sent yet')).toBeVisible();
 		await expect.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE)).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Download signed PDF' })).toBeVisible();
 		expect(testPage.getByText('Aug 25, 2025 by Dee Whitlock').elements()).toHaveLength(0);
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
 			`/api/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}/contract`,
@@ -4040,13 +4040,13 @@ describe('the Messages section (#2004)', () => {
 		);
 		await openSection('Messages');
 
-		await messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).click();
+		await messagesSection().getByRole('button', { name: /^Invite to sign in$/ }).click();
 
 		await expect
 			.element(messagesSection().getByRole('status').filter({ hasText: /is invited to sign in\./ }))
 			.toHaveFocus();
 		await expect.element(messagesSection().getByText(/accept-invite#token=token-1/)).toBeVisible();
-		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
+		expect(messagesSection().getByRole('button', { name: /^Invite to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	it('says the thread opens once a pending invite is accepted', async () => {
@@ -4058,7 +4058,7 @@ describe('the Messages section (#2004)', () => {
 				messagesSection().getByText(`The thread opens once ${fixtureDetail.clientName} has set up Client sign-in.`)
 			)
 			.toBeVisible();
-		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
+		expect(messagesSection().getByRole('button', { name: /^Invite to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	it('says an erased Client was erased in the Messages section, asking for no email address (#2994)', async () => {
@@ -4067,7 +4067,7 @@ describe('the Messages section (#2004)', () => {
 
 		await expect.element(messagesSection().getByText('This Client was erased, so no message can be sent.')).toBeVisible();
 		expect(messagesSection().getByText(/email address/).elements()).toHaveLength(0);
-		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
+		expect(messagesSection().getByRole('button', { name: /^Invite to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	it('says an email address comes first when the Client has none', async () => {
@@ -4075,7 +4075,7 @@ describe('the Messages section (#2004)', () => {
 		await openSection('Messages');
 
 		await expect.element(messagesSection().getByText(/has no email address on file/)).toBeVisible();
-		expect(messagesSection().getByRole('button', { name: /^Invite .+ to sign in$/ }).elements()).toHaveLength(0);
+		expect(messagesSection().getByRole('button', { name: /^Invite to sign in$/ }).elements()).toHaveLength(0);
 	});
 
 	it('has the reply row open for a Client with a portal account, and sends', async () => {
@@ -4969,7 +4969,7 @@ async function expectBlocked(section: ReturnType<typeof contractRegion>) {
 const blockedLink = (section: ReturnType<typeof contractRegion>) => section.getByRole('link', { name: 'Blocked email addresses' });
 
 const inviteIn = (section: ReturnType<typeof contractRegion>) =>
-	section.getByRole('button', { name: `Invite ${firstName} to sign in` });
+	section.getByRole('button', { name: 'Invite to sign in' });
 
 describe('what can be done about a Client\'s sign-in, in each section (#4117)', () => {
 	beforeEach(() => {

@@ -155,14 +155,10 @@
 	);
 	// AC1's two button labels: an Owner or Admin reads as the purchase she
 	// is making (ADR-0017's solo-Practice collapse), a Doula reads as the
-	// ask she is sending. The heading says the same words with her full
-	// name; the button, like every line under the heading, says her first
-	// name (the brief's Voice rule 2, #2115).
-	function submitLabelFor(name: string): string {
-		return isApprover ? `Start new work with ${name}` : `Ask to start new work with ${name}`;
-	}
-	const title = $derived(detail ? submitLabelFor(fullName(detail)) : 'Start new work');
-	const submitLabel = $derived(detail ? submitLabelFor(firstName(detail)) : '');
+	// ask she is sending. The heading says the same words with the Client's
+	// full name; the button leaves the name off so it holds one line.
+	const submitLabel = $derived(isApprover ? 'Start new work' : 'Ask to start new work');
+	const title = $derived(detail ? `${submitLabel} with ${fullName(detail)}` : 'Start new work');
 	// #2186: a press the balance refuses is an entry in the error summary,
 	// which takes focus and announces it, and the entry links to the
 	// Credits screen, where the fix is (ErrorSummary's `href`, #2049).
@@ -405,8 +401,11 @@
 		{/if}
 
 		{#if isBalanceNoticeShown}
-			<Notice variant="error" message="There are no Credits left on this Practice's balance." />
-			<Link href={billingHref()} label="Buy credits" />
+			<Notice
+				variant="error"
+				message="There are no Credits left on this Practice's balance."
+				link={{ href: billingHref(), label: 'Buy credits' }}
+			/>
 		{:else if isApprover && balance !== undefined && !isBalanceEmpty}
 			<!--
 				#1612: one sentence, where a list of "Credit cost" and "Balance
@@ -496,16 +495,15 @@
 {/snippet}
 
 {#snippet formActions()}
-	<Button type="submit" label={submitLabel || 'Continue'} loading={submission.isSubmitting} />
+	<Button type="submit" label={detail ? submitLabel : 'Continue'} loading={submission.isSubmitting} />
 	<!--
 		#1611: leaving the form leaves the Client saved and nothing
 		started, so nothing is canceled. A link says where it goes
-		(ADR-0021). Before her record loads the name is not known, and the
-		words say "the Client".
+		(ADR-0021).
 	-->
 	<Link
 		href="{detailHref()}#care"
-		label="Go to {detail ? `${firstName(detail)}'s` : "the Client's"} record without starting work"
+		label="Back to the record"
 		variant="secondary"
 	/>
 {/snippet}

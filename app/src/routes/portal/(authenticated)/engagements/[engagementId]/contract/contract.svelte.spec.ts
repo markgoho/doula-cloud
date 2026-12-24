@@ -136,7 +136,7 @@ describe('Client-portal Contract signing ends in a Notice (#2037)', () => {
 		await expect.element(notice).toHaveFocus();
 		await expect.element(page.getByText('Signed', { exact: true })).toBeVisible();
 		expect(page.getByRole('button', { name: 'Sign', exact: true }).elements()).toHaveLength(0);
-		await expect.element(page.getByRole('button', { name: 'Download signed contract (PDF)' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Download signed PDF' })).toBeVisible();
 	});
 
 	it('shows the changed contract to read again, and signs only that one (#4240)', async () => {
@@ -194,7 +194,7 @@ describe('Client-portal signed Contract download (#302)', () => {
 		await setup();
 
 		await expect.element(page.getByText('Ready for your signature')).toBeVisible();
-		expect(page.getByRole('button', { name: 'Download signed contract (PDF)' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Download signed PDF' }).elements()).toHaveLength(0);
 	});
 
 	it('offers a download of the signed Contract once signed, reachable by keyboard and naming the PDF', async () => {
@@ -203,7 +203,7 @@ describe('Client-portal signed Contract download (#302)', () => {
 				? new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { status: 200 })
 				: jsonResponse({ ...contract, status: 'signed', hasSignedPdf: true })
 		);
-		const download = page.getByRole('button', { name: 'Download signed contract (PDF)' });
+		const download = page.getByRole('button', { name: 'Download signed PDF' });
 		await expect.element(download).toBeVisible();
 
 		await download.click();
@@ -221,7 +221,7 @@ describe('Client-portal signed Contract download (#302)', () => {
 
 		await expect.element(page.getByText('No longer active')).toBeVisible();
 		await expect
-			.element(page.getByRole('button', { name: 'Download signed contract (PDF)' }))
+			.element(page.getByRole('button', { name: 'Download signed PDF' }))
 			.toBeVisible();
 	});
 
@@ -229,7 +229,7 @@ describe('Client-portal signed Contract download (#302)', () => {
 		await setup(() => jsonResponse({ ...contract, status: 'voided', hasSignedPdf: false }));
 
 		await expect.element(page.getByText('No longer active')).toBeVisible();
-		expect(page.getByRole('button', { name: 'Download signed contract (PDF)' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Download signed PDF' }).elements()).toHaveLength(0);
 	});
 
 	it('reports a failed PDF fetch in words rather than swallowing it (#305 is what fails this locally/in CI)', async () => {
@@ -238,7 +238,7 @@ describe('Client-portal signed Contract download (#302)', () => {
 				? new Response('signed PDF not found', { status: 500 })
 				: jsonResponse({ ...contract, status: 'signed', hasSignedPdf: true })
 		);
-		await page.getByRole('button', { name: 'Download signed contract (PDF)' }).click();
+		await page.getByRole('button', { name: 'Download signed PDF' }).click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('signed PDF not found');
 	});

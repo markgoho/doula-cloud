@@ -151,7 +151,7 @@ describe('an answer that came on paper (#4234)', () => {
 		await expect.element(page.getByRole('heading', { name: 'Paid in part ($50.00 of $84.37)' })).toBeVisible();
 		await expect.element(page.getByText('$50.00 paid', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('2717500012345670')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct and send again' })).toBeVisible();
 		await expect.element(page.getByText('Edit 00131, provider not approved for service')).toBeVisible();
 		await expect.element(page.getByText('A later entry')).toBeVisible();
 		await expect.element(page.getByText('Record the paper answer again')).toBeVisible();

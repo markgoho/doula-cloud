@@ -3,7 +3,7 @@
  *
  * `title` starts as the static "Start new work" and becomes the
  * button's words with her full name (`Ask to start new work with ${fullName}`
- * for a Doula; the button itself says her first name, #2115) once the
+ * for a Doula; the button itself leaves the name off, #4362) once the
  * Client loads -- the two strings differ, so `readyText`
  * genuinely gates on the fetch. A Doula role keeps the Owner/Admin-only
  * balance preview out of the mount cascade entirely.

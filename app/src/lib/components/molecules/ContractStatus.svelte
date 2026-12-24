@@ -439,7 +439,7 @@
 			{/if}
 			{#if hasSignedPdf && onDownloadPdf}
 				<Button
-					label="Download signed Contract (PDF)"
+					label="Download signed PDF"
 					icon="file-text"
 					variant="secondary"
 					onClick={handleDownloadPdf}

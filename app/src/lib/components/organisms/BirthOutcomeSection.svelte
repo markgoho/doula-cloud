@@ -404,7 +404,7 @@
 	bind:open={isFrozenDialogShown}
 	title="This work already has a recorded outcome"
 	consequence={frozenMessage}
-	confirmLabel="Overwrite it with what I entered"
+	confirmLabel="Overwrite the outcome"
 	onConfirm={handleFrozenConfirm}
 />
 

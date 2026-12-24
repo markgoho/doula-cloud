@@ -630,8 +630,8 @@
 		<Notice
 			variant="info"
 			message="Stripe will not process Client payments until it can see this Practice online. The website question needs an answer before Stripe can be connected."
+			link={{ href: websiteHref, label: 'Answer the website question' }}
 		/>
-		<Link href={websiteHref} label="Answer the website question" variant="start" />
 	{:else}
 		<!--
 			Block again, and name it as our problem: the Practice
@@ -642,8 +642,8 @@
 		<Notice
 			variant="error"
 			message="The page published for this Practice is not loading, so Stripe would find nothing at its web address. Publish the website again."
+			link={{ href: websiteHref, label: 'Go to website settings' }}
 		/>
-		<Link href={websiteHref} label="Go to website settings" />
 	{/if}
 {/snippet}
 

@@ -118,6 +118,7 @@ import {
 	isCanonicalEnvironment,
 	mountInFrame,
 	overflowReport,
+	findWrappedButtons,
 	quiescence,
 	RESOLUTION,
 	revealDisclosures,
@@ -442,6 +443,7 @@ describe('the continuum check, over routes', () => {
 			try {
 				const found = sweep(frame, run.clientWidth);
 				expect(found && overflowReport(fixture.name, found)).toBeUndefined();
+				expect(findWrappedButtons(frame)).toEqual([]);
 			} finally {
 				remove();
 			}

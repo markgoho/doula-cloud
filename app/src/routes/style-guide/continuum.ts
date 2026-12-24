@@ -721,6 +721,29 @@ export async function mountInFrame<Properties extends object>(
 	return { run, frame, remove: () => run.remove() };
 }
 
+const BOXED_BUTTONS = [
+	...['primary', 'secondary', 'text', 'destructive', 'quiet-destructive'].map((variant) => `button.${variant}`),
+	...['secondary', 'outline', 'pill', 'start'].map((variant) => `a.${variant}`)
+].join(',');
+
+/*
+ * The buttons whose words take a second line at the conformance width (#4362,
+ * DESIGN.md's Buttons). Only those drawn as a box: a `link`, a `menu` row and
+ * the `bare` chrome controls read as text and may wrap.
+ */
+export function findWrappedButtons(frame: HTMLElement): string[] {
+	frame.style.inlineSize = `${CONFORMANCE_COMMITMENT}px`;
+	return [...frame.querySelectorAll<HTMLElement>(BOXED_BUTTONS)].flatMap((button) => {
+		const label = button.querySelector<HTMLElement>('.label:not(.visually-hidden)');
+		if (label === null || label.getClientRects().length === 0) return [];
+		const range = document.createRange();
+		range.selectNodeContents(label);
+		const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+		const isWrapped = rects.some((rect) => rect.top >= rects[0]!.bottom - 1);
+		return isWrapped ? [label.textContent.trim()] : [];
+	});
+}
+
 export function overflowReport(name: string, found: Break): string {
 	if (found.axis === 'inline-box') {
 		return [

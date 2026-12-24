@@ -25,7 +25,6 @@
 	 * It renders no error summary and does not mark the title as an error
 	 * (#1576): a link that cannot be used is not a refused form.
 	 */
-	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 
@@ -48,10 +47,8 @@
 	rather than as two of the page's groups.
 -->
 <stack-l space="var(--space-related)">
-	<Notice variant="error" {message} {isFocusedOnAppear} />
-	{#if 'href' in next}
-		<Link href={next.href} label={next.label} />
-	{:else}
+	<Notice variant="error" {message} {isFocusedOnAppear} link={'href' in next ? next : undefined} />
+	{#if 'text' in next}
 		<Text text={next.text} />
 	{/if}
 </stack-l>

@@ -180,7 +180,7 @@ describe('Client portal Engagement hub', () => {
 		await setupHub({ record: { ...detail, contract: { status: 'sent' } } });
 
 		await expect
-			.element(page.getByRole('link', { name: 'Read and sign your contract' }))
+			.element(page.getByRole('link', { name: 'Sign your contract' }))
 			.toHaveAttribute('href', '/portal/engagements/engagement-1/contract');
 	});
 

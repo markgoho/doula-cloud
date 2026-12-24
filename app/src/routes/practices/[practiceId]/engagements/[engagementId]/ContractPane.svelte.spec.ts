@@ -21,7 +21,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 const ContractPane = componentOf<Properties>(ContractPaneComponent);
 
-const inviteControl = createRawSnippet(() => ({ render: () => '<button type="button">Invite Anne-Marie to sign in</button>' }));
+const inviteControl = createRawSnippet(() => ({ render: () => '<button type="button">Invite to sign in</button>' }));
 const inviteRefusal = createRawSnippet(() => ({ render: () => '<span></span>' }));
 const blockedAddress = createRawSnippet(() => ({ render: () => '<p>Email address blocked</p>' }));
 const inviteResult = createRawSnippet(() => ({ render: () => '<span></span>' }));
@@ -52,7 +52,7 @@ async function setup({ section, properties }: PaneSetup<Properties> = {}) {
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 const create = () => button('Make a Contract');
 const send = () => button('Send Contract');
-const download = () => button('Download signed Contract (PDF)');
+const download = () => button('Download signed PDF');
 const rateLink = () => page.getByRole('link', { name: 'Set the birth rate' });
 
 describe('the Contract pane before there is a Contract', () => {
@@ -188,7 +188,7 @@ describe('the Contract pane on a Draft', () => {
 		await setup({ properties: { invite: { ...reachable, signIn: { state: 'lapsed', offer: 'new' }, canReach: false, draftBlock: 'Invite this Client first.' } } });
 
 		await expect.element(page.getByText('Invite this Client first.')).toBeVisible();
-		await expect.element(button('Invite Anne-Marie to sign in')).toBeVisible();
+		await expect.element(button('Invite to sign in')).toBeVisible();
 		expect(send().elements()).toHaveLength(0);
 	});
 
@@ -200,7 +200,7 @@ describe('the Contract pane on a Draft', () => {
 		await setup({ properties: { invite } });
 
 		await expect.element(page.getByText('It cannot be sent.')).toBeVisible();
-		expect(button('Invite Anne-Marie to sign in').elements()).toHaveLength(0);
+		expect(button('Invite to sign in').elements()).toHaveLength(0);
 	});
 
 	it.each([
@@ -210,7 +210,7 @@ describe('the Contract pane on a Draft', () => {
 		await setup({ properties: { invite: { ...reachable, signIn: { state: 'blocked', offer: 'none' }, canReach } } });
 
 		await expect.element(page.getByText('Email address blocked')).toBeVisible();
-		expect(button('Invite Anne-Marie to sign in').elements()).toHaveLength(0);
+		expect(button('Invite to sign in').elements()).toHaveLength(0);
 		expect(send().elements()).toHaveLength(count);
 	});
 
@@ -467,7 +467,7 @@ describe('the Contract pane with no Contract and a Client who cannot sign yet (#
 		await setup({ section: { contract: undefined }, properties: { invite: { ...invite, signIn: { state: 'neverInvited', offer: 'new' } } } });
 
 		await expect.element(page.getByText('No Contract yet. Anne-Marie has no sign-in yet.')).toBeVisible();
-		await expect.element(button('Invite Anne-Marie to sign in')).toBeVisible();
+		await expect.element(button('Invite to sign in')).toBeVisible();
 		await expect.element(create()).toBeVisible();
 	});
 
@@ -479,7 +479,7 @@ describe('the Contract pane with no Contract and a Client who cannot sign yet (#
 
 		await expect.element(page.getByText('Invite this Client first.')).toBeVisible();
 		expect(create().elements()).toHaveLength(0);
-		expect(button('Invite Anne-Marie to sign in').elements()).toHaveLength(0);
+		expect(button('Invite to sign in').elements()).toHaveLength(0);
 	});
 
 	it('says a blocked address is blocked, with Create and no invite (#4117)', async () => {
@@ -490,6 +490,6 @@ describe('the Contract pane with no Contract and a Client who cannot sign yet (#
 
 		await expect.element(page.getByText('Email address blocked')).toBeVisible();
 		await expect.element(create()).toBeVisible();
-		expect(button('Invite Anne-Marie to sign in').elements()).toHaveLength(0);
+		expect(button('Invite to sign in').elements()).toHaveLength(0);
 	});
 });

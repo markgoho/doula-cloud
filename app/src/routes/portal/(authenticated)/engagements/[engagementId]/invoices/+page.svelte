@@ -249,10 +249,11 @@
 					<ul class="receipts">
 						{#each receipts as receipt (receipt.superbillId)}
 							<li>
-								<span>{formatMoney(receipt.totalCents, 'usd')} of care</span>
+								<span>{formatMoney(receipt.totalCents, 'usd')} of care, {receipt.reference}</span>
 								<div>
 									<Button
-										label={`Download receipt ${receipt.reference} (PDF)`}
+										label="Download receipt"
+										ariaLabel={`Download receipt ${receipt.reference} (PDF)`}
 										icon="file-text"
 										variant="secondary"
 										onClick={() => downloadReceipt(receipt)}

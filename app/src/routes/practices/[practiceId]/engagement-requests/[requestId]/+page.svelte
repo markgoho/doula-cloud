@@ -238,8 +238,11 @@
 				/>
 			{/if}
 			{#if isBalanceNoticeShown}
-				<Notice variant="error" message="There are no Credits left on this Practice's balance." />
-				<Link href={billingHref()} label="Buy credits" />
+				<Notice
+				variant="error"
+				message="There are no Credits left on this Practice's balance."
+				link={{ href: billingHref(), label: 'Buy credits' }}
+			/>
 			{/if}
 			{#if submission.errors.length > 0}
 				<ErrorSummary errors={submission.errors} />

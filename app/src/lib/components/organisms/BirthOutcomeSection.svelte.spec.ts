@@ -304,7 +304,7 @@ describe('BirthOutcomeSection', () => {
 			.toBeVisible();
 		await expect.element(page.getByText(frozen.message)).toBeVisible();
 
-		await page.getByRole('button', { name: 'Overwrite it with what I entered' }).click();
+		await page.getByRole('button', { name: 'Overwrite the outcome' }).click();
 
 		expect(onRecord).toHaveBeenLastCalledWith(
 			{ birthOutcome: 'live_birth', pregnancyEndedOn: '2026-08-14', correction: true },
@@ -322,7 +322,7 @@ describe('BirthOutcomeSection', () => {
 		});
 		await chooseAndDate('The baby was born alive', '8', '14', '2026');
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
-		await page.getByRole('button', { name: 'Overwrite it with what I entered' }).click();
+		await page.getByRole('button', { name: 'Overwrite the outcome' }).click();
 
 		await expect
 			.element(page.getByText('only a Practice Owner can correct a recorded birth outcome').first())

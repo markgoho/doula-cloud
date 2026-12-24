@@ -66,7 +66,7 @@
 		<p role="status">{PREVIOUS_CONTRACT_PDF_NOTICE}</p>
 		<div>
 			<Button
-				label="Download signed Contract (PDF)"
+				label="Download signed PDF"
 				icon="file-text"
 				variant="secondary"
 				onClick={handleDownloadPdf}

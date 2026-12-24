@@ -207,13 +207,13 @@
 	{#if isOwner && !impact!.billing}
 		{#if impact!.required}
 			<Button
-				label="Stop requiring two-factor authentication"
+				label="Stop requiring it"
 				variant="secondary"
 				loading={isSubmitting}
 				onClick={handleStopRequiring}
 			/>
 		{:else if hasSecondFactor}
-			<Button label="Require two-factor authentication" loading={isSubmitting} onClick={handleRequireAll} />
+			<Button label="Require it for all Staff" loading={isSubmitting} onClick={handleRequireAll} />
 		{/if}
 	{/if}
 {/snippet}
@@ -233,7 +233,7 @@
 	bind:open={isConfirmOpen}
 	title="Require two-factor authentication for every Staff member"
 	consequence={confirmConsequence}
-	confirmLabel="Require two-factor authentication"
+	confirmLabel="Require it for all Staff"
 	error={toggleError}
 	onConfirm={handleConfirmRequireAll}
 />

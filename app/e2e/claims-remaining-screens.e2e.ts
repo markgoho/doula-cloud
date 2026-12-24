@@ -735,7 +735,7 @@ test('a payer turns a Claim down, pays another in part, and the Owner corrects o
 	).toBeVisible();
 	await press(
 		page,
-		page.getByRole('button', { name: 'Correct the Claim and send it again' }),
+		page.getByRole('button', { name: 'Correct and send again' }),
 		'Correct the Claim'
 	);
 	await expect(
@@ -770,7 +770,7 @@ test('a payer turns a Claim down, pays another in part, and the Owner corrects o
 	await page.goto(claimUrl(dropped));
 	await press(
 		page,
-		page.getByRole('button', { name: 'Correct the Claim and send it again' }),
+		page.getByRole('button', { name: 'Correct and send again' }),
 		'Correct the Claim'
 	);
 	await expect(
@@ -782,7 +782,7 @@ test('a payer turns a Claim down, pays another in part, and the Owner corrects o
 		'Drop this correction'
 	);
 	await expect(
-		page.getByRole('button', { name: 'Correct the Claim and send it again' })
+		page.getByRole('button', { name: 'Correct and send again' })
 	).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: 'Drop this correction' })

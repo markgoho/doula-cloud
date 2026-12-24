@@ -543,7 +543,7 @@
 	const portalInviteError = $derived(portalInvite.error);
 	const isSendingPortalInvite = $derived(portalInvite.isBusy);
 	const clientFirstName = $derived(detail.clientName.split(' ', 1)[0]);
-	const inviteToSignInLabel = $derived(`Invite ${clientFirstName} to sign in`);
+	const inviteToSignInLabel = 'Invite to sign in';
 
 	const isClientErased = $derived(isErased(detail?.clientStanding ? { standing: detail.clientStanding } : undefined));
 	const clientPortalState = $derived<SignInSubject>({
@@ -1521,9 +1521,12 @@
 						on this page, the overlaid `birthOutcome` brings the
 						question in without a reload.
 					-->
-					<Notice variant="info" message={OUTCOME_BEFORE_COMPLETION} />
+					<Notice
+						variant="info"
+						message={OUTCOME_BEFORE_COMPLETION}
+						link={{ href: '#birth-outcome', label: 'Record what happened', onClick: () => cancelChange('carePhase') }}
+					/>
 					<cluster-l space="var(--space-4)" align="center">
-						<Link href="#birth-outcome" label="Record what happened" onClick={() => cancelChange('carePhase')} />
 						<Button label="Cancel" type="button" size="sm" variant="secondary" onClick={() => cancelChange('carePhase')} />
 					</cluster-l>
 				{:else}

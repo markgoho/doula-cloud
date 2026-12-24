@@ -68,7 +68,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 
 	// The hub's Contract card (#2007), which asks her to sign one that
 	// waits on her. Scoped to #main beside the shell's own nav.
-	await clientPage.locator('#main').getByRole('link', { name: 'Read and sign your contract' }).click();
+	await clientPage.locator('#main').getByRole('link', { name: 'Sign your contract' }).click();
 	// #212: the Client register's own label, not the Staff ContractStatus
 	// component's raw "Status: sent".
 	await expect(clientPage.getByText('Ready for your signature')).toBeVisible();

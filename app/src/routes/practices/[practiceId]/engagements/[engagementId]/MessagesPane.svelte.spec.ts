@@ -32,7 +32,7 @@ const blockedAddress = createRawSnippet(() => ({ render: () => '<p>Email address
 
 const reachable: Properties['invite'] = {
 	signIn: { state: 'signedIn', offer: 'none' },
-	label: 'Invite Camille to sign in',
+	label: 'Invite to sign in',
 	send: () => {}
 };
 const never: Properties['invite'] = {
@@ -157,7 +157,7 @@ describe('the Messages pane', () => {
 		await expect
 			.element(page.getByText('No Messages yet. Camille Boyd has not set up Client sign-in yet.'))
 			.toBeVisible();
-		await page.getByRole('button', { name: 'Invite Camille to sign in' }).click();
+		await page.getByRole('button', { name: 'Invite to sign in' }).click();
 		expect(send).toHaveBeenCalledOnce();
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 	});
