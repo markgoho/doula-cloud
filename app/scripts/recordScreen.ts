@@ -104,12 +104,19 @@ export async function lineIds(page: Page): Promise<string[]> {
 	return page.evaluate(() => [...new Set(globalThis.recordOnScreen.lines().map((link) => link.hash.slice(1)))]);
 }
 
+async function isSectionOpen(page: Page): Promise<boolean> {
+	return page.evaluate(() => globalThis.recordOnScreen.panels().every((panel) => panel.tagName !== 'DETAILS'));
+}
+
 /**
-The ids of every section of the record: the panels' own, then the ones on the record's page that no row links to.
+The ids of every section of the record: the panels' own, then the ones on the record's page that no row links to. While
+a section is open the rest are hidden, so all of them count, the ones this record leaves out included.
 */
 export async function sectionIds(page: Page): Promise<string[]> {
-	const drawn = await main(page).locator('section[id]').filter({ visible: true }).evaluateAll((sections) => sections.map((section) => section.id));
-	return [...new Set([...(await lineIds(page)), ...drawn])];
+	const all = main(page).locator('section[id]');
+	const drawn = (await isSectionOpen(page)) ? all : all.filter({ visible: true });
+	const drawnIds = await drawn.evaluateAll((sections) => sections.map((section) => section.id));
+	return [...new Set([...(await lineIds(page)), ...drawnIds])];
 }
 
 /**
@@ -138,10 +145,10 @@ page, so its address is followed and nothing is pressed. Visit requests has no a
 so it is scrolled to.
 */
 export async function openSection(page: Page, id: string, timeout = 8000): Promise<number> {
-	const isSectionOpen = await page.evaluate(() => globalThis.recordOnScreen.panels().every((panel) => panel.tagName !== 'DETAILS'));
+	const wasSectionOpen = await isSectionOpen(page);
 	let presses = 0;
 	let found = await linkTo(page, id);
-	if (isSectionOpen && !found) {
+	if (wasSectionOpen && !found) {
 		const name = await main(page).getByRole('heading', { level: 1 }).textContent();
 		await main(page).getByRole('link', { name: (name ?? '').trim(), exact: true }).click({ timeout });
 		await waitForPanels(page, timeout);
