@@ -3196,13 +3196,14 @@
       "rule": "18 units before and 18 after",
       "facts": [
         "medicaid-de.services.*.limits",
-        "medicaid-de.pools"
+        "medicaid-de.pools",
+        "medicaid-de.unmodeled"
       ],
-      "pin": "61d3e64b0b36",
+      "pin": "a57122ef1afe",
       "quote": "\"Max of three (3) prenatal visits up to 90 minutes\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "3 visits of 6 units. The 5 more after a recommendation are left out"
+      "note": "3 visits of 6 units. The 5 more after a recommendation, and one plan's 2 more before the birth, are recorded as `unmodeled`"
     },
     {
       "id": "DE3",
@@ -3213,9 +3214,10 @@
         "medicaid-de.services.postpartum.modifiers"
       ],
       "pin": "a2705ca72728",
-      "tag": "inferred",
+      "quote": "\"T1032 Per Visit of Postpartum (15min/unit) HD\"; \"T5999 Incentive Payment* HD\"; \"T1032 Per Visit of Prenatal (15min/unit) No Modifier\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "Neither is in the text read from the five sources the row cites. An earlier pass read them in a browser and may have seen more. Q-STATE, [#3873](https://github.com/markgoho/doula-cloud/issues/3873)"
+      "note": "Delaware First Health's Doula Quick Reference Guide, updated October 2025. It is one plan's. AmeriHealth Caritas Delaware's table prints no code for the incentive and no modifier, and none was found from the state. Q-STATE"
     },
     {
       "id": "DC1",

@@ -51,11 +51,11 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
-| States with a rate | 62 | 49 | 0 | 7 | 6 | 0 |
+| States with a rate | 62 | 50 | 0 | 6 | 6 | 0 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **249** | **177** | **1** | **62** | **9** | **0** |
+| **All** | **249** | **178** | **1** | **61** | **9** | **0** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 140 of 212.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 141 of 212.
 
 <!-- end -->
 
@@ -394,8 +394,8 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | CT1 | T1033 $100 a visit, T1033 HD $800 for the birth, from 2025-01-01 | rates.json | "T1033 Services performed $100.00"; "T1033-HD* Services $800.00" | quoted |  |
 | CT2 | 4 visits and 1 birth | rates.json | "four (4) total antepartum or postpartum visits" | quoted |  |
 | DE1 | T1032 $15.83, T1033 $477, $100 incentive, as two plans pay it | rates.json | "Attendance at delivery T1033 $477 1 $477 (Flat Fee)"; "T1032 $15.83 6 $95"; "Incentive Payment $100 1 $100" | quoted | The state posts no rate |
-| DE2 | 18 units before and 18 after | rates.json | "Max of three (3) prenatal visits up to 90 minutes" | quoted | 3 visits of 6 units. The 5 more after a recommendation are left out |
-| DE3 | The incentive is T5999 HD, and a visit after the birth carries HD | rates.json | none | inferred | Neither is in the text read from the five sources the row cites. An earlier pass read them in a browser and may have seen more. Q-STATE, [#3873](https://github.com/markgoho/doula-cloud/issues/3873) |
+| DE2 | 18 units before and 18 after | rates.json | "Max of three (3) prenatal visits up to 90 minutes" | quoted | 3 visits of 6 units. The 5 more after a recommendation, and one plan's 2 more before the birth, are recorded as `unmodeled` |
+| DE3 | The incentive is T5999 HD, and a visit after the birth carries HD | rates.json | "T1032 Per Visit of Postpartum (15min/unit) HD"; "T5999 Incentive Payment* HD"; "T1032 Per Visit of Prenatal (15min/unit) No Modifier" | quoted | Delaware First Health's Doula Quick Reference Guide, updated October 2025. It is one plan's. AmeriHealth Caritas Delaware's table prints no code for the incentive and no modifier, and none was found from the state. Q-STATE |
 | DC1 | 99600 HD $107.89; 59400, 59514, 59612 HD $762.98; 99199 HD $13.48; 99199 HD U8 $100, for 2026 | rates.json | "99600 – HD Perinatal Doula Support Visit $105.05 $107.89" | quoted | The rates end 2026-12-31 |
 | DC2 | 12 visits in all, 24 units a visit after the birth, when the incentive is paid | rates.json | "The District will pay for up to 12 total visits"; "One postpartum visit cannot be longer than 24 units, which equals 6 hours." | quoted | Recorded as unmodeled, so it only warns |
 | IL1 | S9445 and S9444 $15, HQ $5, 594xx and 596xx $720, 59430 and 99381 $50, T1032 $15 | rates.json | "S9445** 02/01/24 15.00 8 120.00" | quoted |  |
@@ -574,7 +574,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [A birth that crosses midnight is billed as the birth (#3870)](https://github.com/markgoho/doula-cloud/issues/3870) | N27, N28 |
 | [A limit can be once in 9 or 10 months, 280 days or 12 months from the first claim (#3871)](https://github.com/markgoho/doula-cloud/issues/3871) | AZ2, CO2, KS1, MT2, OH3 |
 | [State limits the rates file leaves out are in it, or recorded as unmodeled (#3872)](https://github.com/markgoho/doula-cloud/issues/3872) | N18, AZ2, MA2, MO2, NM2, OK2, OR2, PA2, RI3, SD2, WA2 |
-| [Delaware: the incentive code and the postpartum modifier have a source, or are taken out (#3873)](https://github.com/markgoho/doula-cloud/issues/3873) | DE3 |
+| [Delaware: the incentive code and the postpartum modifier have a source, or are taken out (#3873)](https://github.com/markgoho/doula-cloud/issues/3873) | DE3, built 2026-12-23 |
 | [Illinois: the rates start when the fee schedule says, and the daily limits are in the file (#3874)](https://github.com/markgoho/doula-cloud/issues/3874) | IL2, IL3, built 2026-12-23 |
 | [New Jersey: the doula codes are in the file (#3875)](https://github.com/markgoho/doula-cloud/issues/3875) | NJ2, built 2026-12-23 |
 | [Nevada: the doula codes carry U1, and two of the six visits are conditional (#3876)](https://github.com/markgoho/doula-cloud/issues/3876) | NV2, NV3, built 2026-12-23 |
@@ -653,7 +653,7 @@ Support, from the Practice-facing Stedi account.
 | California | CA1 | Department of Health Care Services, the doula benefit's contact on the chart's page |
 | Georgia, Iowa, Kentucky, North Carolina, North Dakota, Tennessee, Texas, West Virginia | X4, X6, X7, X11, X12, X13, X14, X16 | Each state's Medicaid provider services: "Does Medicaid pay a doula today?" |
 | Alabama, Mississippi, Wyoming | X1, X9, X18 | The same question |
-| Delaware | DE3 | Division of Medicaid and Medical Assistance: which code is the incentive, and does a visit after the birth carry HD? |
+| Delaware | DE3 | Division of Medicaid and Medical Assistance: Delaware First Health prints T5999 HD for the incentive and HD on a visit after the birth. Does every plan, and the state, take the same? |
 | Illinois | IL3 | Department of Healthcare and Family Services, 877-782-5565: are the birth and the first newborn visit each paid once in a pregnancy? |
 | Louisiana | LA1 | Louisiana Medicaid provider relations: from what date are the S9445 and 99199 fees? |
 | Massachusetts | MA1, MA2 | MassHealth provider services: are the rates in 101 CMR 319.03 current? |

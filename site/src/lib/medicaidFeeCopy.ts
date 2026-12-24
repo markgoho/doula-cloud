@@ -212,7 +212,7 @@ export const STATE_COPY: StateCopy[] = [
 		code: 'DE',
 		intro: [
 			'Delaware Medicaid has paid for doula care since January 1, 2024: up to 3 visits before the birth, the birth, and up to 3 visits after, with more after the birth when a clinician recommends them. Visits are paid in 15-minute units, up to 6 units a visit, and the birth is a flat rate. You get an extra payment for doing all 3 visits before, the birth, and all 3 after for the same client.',
-			"None of the fee schedules Delaware posts lists a doula rate. These are the rates two of the state's Medicaid plans, AmeriHealth Caritas Delaware and Delaware First Health, say they pay. Both print the same amounts. Ask the client's plan before you count on them."
+			"None of the fee schedules Delaware posts lists a doula rate. These are the rates two of the state's Medicaid plans, AmeriHealth Caritas Delaware and Delaware First Health, say they pay. Both print the same amounts. Ask the client's plan before you count on them. The codes here are Delaware First Health's, and the other plan's may differ."
 		],
 		regions: ONE_REGION,
 		services: {

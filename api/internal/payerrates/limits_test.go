@@ -134,6 +134,8 @@ func TestAStatesLimitIsOverThePeriodItsSourceStates(t *testing.T) {
 
 func TestAStatesServiceCarriesTheCodesItsSourcePrints(t *testing.T) {
 	for _, c := range []struct{ state, service, want string }{
+		{"DE", postpartum, "T1032 HD"},
+		{"DE", "incentive", "T5999 HD"},
 		{"NJ", "first-prenatal", "99600 HD U7"},
 		{"NJ", prenatal, "99600 HD"},
 		{"NJ", postpartum, "99199 HD"},
@@ -207,7 +209,7 @@ func TestAStatesDollarCapIsAPool(t *testing.T) {
 }
 
 func TestALimitTheFileCannotCountIsSaid(t *testing.T) {
-	for state, words := range map[string]string{"AZ": "up to 2 hours", "IL": "began on May 1, 2026", "NJ": "or 12 visits and the birth", "NV": "one more after a dental service", "OR": "2 before the birth and 2 after", "PA": "2 in 365 days", "WA": "6 of the 80 units"} {
+	for state, words := range map[string]string{"AZ": "up to 2 hours", "DE": "5 more visits after the birth", "IL": "began on May 1, 2026", "NJ": "or 12 visits and the birth", "NV": "one more after a dental service", "OR": "2 before the birth and 2 after", "PA": "2 in 365 days", "WA": "6 of the 80 units"} {
 		payer, _ := payerrates.Must().Medicaid(state)
 		if !slices.ContainsFunc(payer.Unmodeled, func(u payerrates.Unmodeled) bool { return strings.Contains(u.Text, words) }) {
 			t.Errorf("%s's unmodeled limits = %+v, want one that says %q", state, payer.Unmodeled, words)

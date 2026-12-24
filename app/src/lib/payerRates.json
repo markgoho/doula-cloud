@@ -249,11 +249,17 @@
           ]}
       ],
       "pools": [],
+      "unmodeled": [
+        {"text": "Up to 5 more visits after the birth are paid with a provider's written recommendation.", "source": "https://www.delawarefirsthealth.com/providers/resources/doula-services.html"},
+        {"text": "From 2025-07-01 Delaware First Health pays for 2 more visits before the birth, billed as T1032 U1.", "source": "https://www.delawarefirsthealth.com/content/dam/centene/delaware/provider-resource-guides/Updated%20Doula%20Quick%20Reference%20Guide_082725_R.pdf"}
+      ],
+      "notes": ["T5999 HD and T1032 HD are Delaware First Health's codes. AmeriHealth Caritas Delaware's table prints no code for the incentive and no modifier, and none was found from the state."],
       "sources": [
-        {"url": "https://www.delawarefirsthealth.com/providers/resources/doula-services.html", "title": "Delaware First Health, Doula Services", "checked": "2026-12-13"},
-        {"url": "https://www.amerihealthcaritasde.com/content/dam/amerihealth-caritas/acde/pdf/provider/updates/2024/connections-newsletter-summer-2024.pdf.coredownload.inline.pdf", "title": "AmeriHealth Caritas Delaware, Connections provider newsletter, Summer 2024", "checked": "2026-12-13"},
-        {"url": "https://archive.regulations.delaware.gov/register/december2023/final/27%20DE%20Reg%20428%2012-01-23.htm", "title": "27 DE Reg. 428, State Plan Amendment adding doula services", "checked": "2026-12-12"},
-        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/DE-25-0002.pdf", "title": "Delaware State Plan Amendment 25-0002, Doula Services", "checked": "2026-12-12"},
+        {"url": "https://www.delawarefirsthealth.com/providers/resources/doula-services.html", "title": "Delaware First Health, Doula Services", "checked": "2026-12-23"},
+        {"url": "https://www.delawarefirsthealth.com/content/dam/centene/delaware/provider-resource-guides/Updated%20Doula%20Quick%20Reference%20Guide_082725_R.pdf", "title": "Delaware First Health, Doula Quick Reference Guide, October 2025", "checked": "2026-12-23"},
+        {"url": "https://www.amerihealthcaritasde.com/content/dam/amerihealth-caritas/acde/pdf/provider/updates/2024/connections-newsletter-summer-2024.pdf.coredownload.inline.pdf", "title": "AmeriHealth Caritas Delaware, Connections provider newsletter, Summer 2024", "checked": "2026-12-23"},
+        {"url": "https://archive.regulations.delaware.gov/register/december2023/final/27%20DE%20Reg%20428%2012-01-23.htm", "title": "27 DE Reg. 428, State Plan Amendment adding doula services", "checked": "2026-12-23"},
+        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/DE-25-0002.pdf", "title": "Delaware State Plan Amendment 25-0002, Doula Services", "checked": "2026-12-23"},
         {"url": "https://medicaidpublications.dhss.delaware.gov/docs/search/EntryId/17", "title": "DMAP Fee Schedules", "checked": "2026-12-12"}
       ],
       "checkedOn": "2026-12-12",
