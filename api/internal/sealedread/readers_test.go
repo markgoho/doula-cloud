@@ -33,6 +33,7 @@ const (
 // and what keeps the record of reads whole there. A new one fails the test
 // below until it is listed: record the read, or say why there is none.
 var readers = map[string]string{
+	"claim.failedSendArrived":          noValue,
 	"claim.loadWaiting":                "applied to its own Claim as on arrival, and no reader is given it",
 	"claim.markWaiting":                noValue,
 	"claim.storeFile":                  written,

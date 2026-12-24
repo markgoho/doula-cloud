@@ -31,6 +31,7 @@ export type ActivityAction =
 	| 'claim_refiled'
 	| 'claim_review_answered'
 	| 'claim_review_asked'
+	| 'claim_send_arrived'
 	| 'claim_send_failed'
 	| 'claim_status_checked'
 	| 'claim_submitted'

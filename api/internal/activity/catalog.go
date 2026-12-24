@@ -379,6 +379,7 @@ var catalog = map[string]Kind{
 	string(ActionClaimExceptionStated):     money(staffOnly, TargetClaim),
 	string(ActionClaimNotSent):             money(staffOnly, TargetClaim),
 	string(ActionClaimSendFailed):          money(staffOnly, TargetClaim),
+	string(ActionClaimSendArrived):         money(staffOnly, TargetClaim),
 	string(ActionClaimFileReceived):        money(staffOnly, TargetClaim).small(),
 	string(ActionClaimStatusChecked):       money(staffOnly, TargetClaim).small(),
 	string(ActionClaimRefiled):             money(staffOnly, TargetClaim),

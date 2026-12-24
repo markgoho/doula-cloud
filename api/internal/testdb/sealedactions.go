@@ -6,7 +6,7 @@ import "doula-cloud/api/internal/activity"
 var SealedClaimActions = []activity.EngagementAction{
 	activity.ActionClaimSubmitted, activity.ActionClaimCorrected, activity.ActionClaimVoided, activity.ActionClaimRefiled,
 	activity.ActionClaimStatusChecked, activity.ActionClaimLineChanged, activity.ActionClaimCorrectionDiscarded,
-	activity.ActionClaimNotSent, activity.ActionClaimSendFailed, activity.ActionClaimFileReceived,
+	activity.ActionClaimNotSent, activity.ActionClaimSendFailed, activity.ActionClaimSendArrived, activity.ActionClaimFileReceived,
 	activity.ActionRemittanceOverride, activity.ActionDelayReasonGiven, activity.ActionClaimPayerChanged,
 	activity.ActionClaimPayerAnswerRecorded, activity.ActionClaimMailed, activity.ActionReviewCauseStated, activity.ActionClaimPaperAnswerRecorded, activity.ActionClaimReviewAsked, activity.ActionClaimReviewAnswered,
 	activity.ActionClaimExceptionStated, activity.ActionClaimMailingCorrected,

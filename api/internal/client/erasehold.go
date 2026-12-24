@@ -56,7 +56,7 @@ const submittedClaimLines = `
 // claimSends is every send of a Claim version that reached its payer or still
 // can, and every one shown only by the payer's answer (#4381). at is empty while
 // one is queued.
-const claimSends = `(SELECT s.claim_id, s.version_id, s.sent_at AS at, s.created_at FROM claim_submissions s WHERE ` + submitted + `
+const claimSends = `(SELECT s.claim_id, s.version_id, COALESCE(s.sent_at, s.dead_lettered_at) AS at, s.created_at FROM claim_submissions s WHERE ` + submitted + `
 	UNION ALL SELECT f.claim_id, f.version_id, f.recorded_at, f.recorded_at FROM claim_paper_filings f WHERE f.corrects_id IS NULL
 	UNION ALL ` + waiting + `)`
 
@@ -80,13 +80,13 @@ const filedSpellings = `
 	                 WHERE k.payer_period_id = sent.payer_period_id AND k.reported_last_name IS NOT NULL AND k.checked_at <= COALESCE(sent.at, 'infinity')
 	                 ORDER BY k.checked_at DESC LIMIT 1) filed ON true`
 
-const submitted = `s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FROM 'not_sent'`
+const submitted = `(s.outcome = 'accepted' OR s.status IN ('pending', 'sent') AND s.outcome IS NULL)`
 
 // billedDay is the last day the Claim was sent, in the Practice's zone ($2). A
 // Claim mailed on paper was sent on the day it was mailed, whenever that was
 // recorded, and a mailing corrected since says nothing (#4232). It is empty where
 // only the payer's answer shows the Claim went.
-const billedDay = `COALESCE(GREATEST((SELECT max((COALESCE(s.sent_at, s.created_at) AT TIME ZONE $2)::date) FROM claim_submissions s WHERE s.claim_id = c.id AND ` + submitted + `),
+const billedDay = `COALESCE(GREATEST((SELECT max((COALESCE(s.sent_at, s.dead_lettered_at, s.created_at) AT TIME ZONE $2)::date) FROM claim_submissions s WHERE s.claim_id = c.id AND ` + submitted + `),
 	(SELECT max(f.mailed_on) FROM claim_paper_filings f
 	  WHERE f.claim_id = c.id AND NOT EXISTS (SELECT 1 FROM claim_paper_filings n WHERE n.corrects_id = f.id)))::text, '')`
 
