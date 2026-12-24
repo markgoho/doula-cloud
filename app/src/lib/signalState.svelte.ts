@@ -30,6 +30,19 @@ export function noteNoSignal(savedAt?: number): void {
 	if (savedAt !== undefined) signalState.savedAt = Math.min(savedAt, signalState.savedAt ?? savedAt);
 }
 
+const deviceAnswers = new WeakSet<Response>();
+
+/**
+Marks an answer as the device's own copy, for a screen that asks more of the
+service because of it.
+*/
+export function fromDevice(response: Response): Response {
+	deviceAnswers.add(response);
+	return response;
+}
+
+export const isFromDevice = (response: Response): boolean => deviceAnswers.has(response);
+
 /**
 Whether a read failed so lately that the next need not wait as long.
 */

@@ -26,6 +26,7 @@
  * first change deleted thirteen of.
  */
 
+import { isFromDevice } from './signalState.svelte.js';
 import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, Message, MessageListResponse } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
@@ -401,6 +402,11 @@ export async function loadVisitsPage(
 }
 
 /**
+`isFromDevice` where the service gave no answer and the device's copy is this page.
+*/
+export type MessagesPage = MessageListResponse & { isFromDevice?: boolean };
+
+/**
  * One page of Messages, reversed.
  *
  * The BFF answers newest-first, like every other cursor list, but a
@@ -413,12 +419,12 @@ export async function loadMessagesPage(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	cursor: string
-): Promise<MessageListResponse> {
+): Promise<MessagesPage> {
 	const query = cursor ? new URLSearchParams({ cursor }) : undefined;
 	const response = await fetcher(routePath(LIST_MESSAGES, reference, query));
 	if (!response.ok) throw await refusalError(response);
 	const page = await readRoute(LIST_MESSAGES, response);
-	return { ...page, items: page.items.toReversed() };
+	return { ...page, items: page.items.toReversed(), ...(isFromDevice(response) && { isFromDevice: true }) };
 }
 
 /**
@@ -862,18 +868,6 @@ export async function downloadAttachment(
 	return response.blob();
 }
 
-/*
- * A picture that cannot be fetched, as with no signal (#1931), leaves its Message
- * its file name and does not take the thread with it.
- */
-async function previewOrNothing(read: () => Promise<Response>): Promise<Response | undefined> {
-	try {
-		return await read();
-	} catch {
-		return undefined;
-	}
-}
-
 /**
  * Object URLs for the image attachments in `items` that do not already
  * have one, keyed by message id.
@@ -901,10 +895,8 @@ export async function loadAttachmentPreviews(
 	const loaded: Record<string, string> = {};
 	await Promise.all(
 		wanted.map(async (message) => {
-			const response = await previewOrNothing(() =>
-				fetcher(routePath(MESSAGE_ATTACHMENT, { ...reference, messageId: message.messageId }))
-			);
-			if (!response?.ok) return;
+			const response = await fetcher(routePath(MESSAGE_ATTACHMENT, { ...reference, messageId: message.messageId }));
+			if (!response.ok) return;
 			loaded[message.messageId] = URL.createObjectURL(await response.blob());
 		})
 	);

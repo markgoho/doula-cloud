@@ -17,7 +17,7 @@ import {
 } from './deviceStore.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keptPlace, placeChangedBy, withoutMoney, type KeptPlace } from './keptRoutes.js';
-import { isSignalJustLost, noteNoSignal } from './signalState.svelte.js';
+import { fromDevice, isSignalJustLost, noteNoSignal } from './signalState.svelte.js';
 
 /*
  * The one place that keeps an answer on the device and answers from it when the
@@ -319,7 +319,7 @@ export function keptRead(path: string): KeptRead | undefined {
 				const copy = await onDevice(place);
 				if (copy === undefined) throw error;
 				noteNoSignal(place.for === 'person' || place.for === 'practice' ? undefined : copy.at);
-				return { response: Response.json(copy.body, { status: copy.status }), isFromDevice: true };
+				return { response: fromDevice(Response.json(copy.body, { status: copy.status })), isFromDevice: true };
 			}
 		}
 	};

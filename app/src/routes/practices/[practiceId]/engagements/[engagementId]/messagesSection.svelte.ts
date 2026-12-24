@@ -2,7 +2,7 @@ import { apiFetchWithSession } from '#lib/api.js';
 import { triggerBlobDownload } from '#lib/blobDownload.js';
 import type { Message } from '#lib/components/organisms/MessageThread.types.js';
 import { formatActivityDay } from '#lib/dates.js';
-import { downloadAttachment, loadAttachmentPreviews, loadMessagesPage, sendMessage } from '#lib/engagementDetail.js';
+import { downloadAttachment, loadAttachmentPreviews, loadMessagesPage, sendMessage, type MessagesPage } from '#lib/engagementDetail.js';
 import type { CursorPage } from '#lib/paginatedList.svelte.js';
 import { subscribeToThreadPushMessages } from '#lib/pushRefresh.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
@@ -25,7 +25,7 @@ const SHOWN_MESSAGES = 1;
 
 export class MessagesSection {
 	readonly #screen: MessagesScreen;
-	readonly #read = new SectionState<CursorPage<Message> | undefined>(undefined);
+	readonly #read = new SectionState<(CursorPage<Message> & Pick<MessagesPage, 'isFromDevice'>) | undefined>(undefined);
 	readonly #download = new SectionState<void>(undefined);
 	readonly #olderPreviews = new SectionState<void>(undefined);
 	#page = $state.raw<CursorPage<Message>>();
@@ -38,6 +38,7 @@ export class MessagesSection {
 		failureMessage: OLDER_FAILURE
 	});
 	#isEarlierShown = $state(false);
+	#isFromDevice = false;
 	// Read when the thread loads, so a send adds to the bottom and takes nothing from the top.
 	#firstShownId = $state<string>();
 	#composeRequest = $state(0);
@@ -97,13 +98,18 @@ export class MessagesSection {
 
 	// Object URLs, because the attachment endpoint needs the session cookie, which a plain <img src> cannot send.
 	async #loadPreviews(): Promise<void> {
-		const loaded = await loadAttachmentPreviews(
-			apiFetchWithSession,
-			this.#screen.reference(),
-			this.#pages.items,
-			this.#previewURLs
-		);
-		Object.assign(this.#previewURLs, loaded);
+		try {
+			const loaded = await loadAttachmentPreviews(
+				apiFetchWithSession,
+				this.#screen.reference(),
+				this.#pages.items,
+				this.#previewURLs
+			);
+			Object.assign(this.#previewURLs, loaded);
+		} catch (error) {
+			// A thread from the device has no pictures (#1931), and "No signal" says why.
+			if (!this.#isFromDevice) throw error;
+		}
 	}
 
 	load(): Promise<void> {
@@ -115,6 +121,7 @@ export class MessagesSection {
 					hold: 'messages',
 					apply: async (page) => {
 						this.#page = page;
+						this.#isFromDevice = page.isFromDevice ?? false;
 						this.#firstShownId = firstShownMessage(page.items, SHOWN_MESSAGES)?.messageId;
 						await this.#loadPreviews();
 					},

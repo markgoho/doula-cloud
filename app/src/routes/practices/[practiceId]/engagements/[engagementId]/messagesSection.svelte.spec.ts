@@ -3,6 +3,7 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
 import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { noteWrite } from '#lib/heldReads.svelte.js';
+import { fromDevice } from '#lib/signalState.svelte.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import {
 	fromStaff,
@@ -190,6 +191,40 @@ describe('MessagesSection shows earlier Messages', () => {
 
 		expect(section.threadError).toBe(CONNECTION_PROBLEM);
 		expect(section.messages).toHaveLength(3);
+	});
+
+	it('opens a thread the device answered with no picture and no failure of its own (#1931)', async () => {
+		const { section } = setup({
+			answer: (path) =>
+				path.endsWith('/attachment')
+					? Promise.reject(new TypeError('Failed to fetch'))
+					: fromDevice(threadResponse([scan, threadMessage(4)]))
+		});
+		await section.load();
+
+		expect(section.messages).toHaveLength(2);
+		expect(section.error).toBe('');
+		expect(section.threadError).toBe('');
+		expect(section.attachmentPreviewURLs).toEqual({});
+	});
+
+	it('says a picture could not be fetched once the service answers the thread again (#1931)', async () => {
+		const from = { device: true };
+		const { section } = setup({
+			answer: (path) => {
+				if (path.endsWith('/attachment')) return Promise.reject(new TypeError('Failed to fetch'));
+				const thread = threadResponse([scan, threadMessage(4)], 'before-3');
+				return from.device ? fromDevice(thread) : thread;
+			}
+		});
+		await section.load();
+		from.device = false;
+		noteWrite(`${messagesPath}/sent`);
+		await section.load();
+		await settle();
+
+		await section.showEarlier();
+		expect(section.threadError).toBe(CONNECTION_PROBLEM);
 	});
 
 	it('drops an older page a push made stale, showing no Message twice', async () => {
