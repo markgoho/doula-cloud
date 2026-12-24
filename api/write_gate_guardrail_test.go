@@ -34,6 +34,7 @@ var exemptEngagementWriteRoutes = map[string]string{
 	"PUT /api/portal/engagements/{engagementId}/doula-pick":                                                  reasonPortalWrite,
 	"POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite":                              "portalinvite.InviteHandler invites the Client to the portal; it is not one of #350's four named write surfaces",
 	"POST /api/portal/engagements/{engagementId}/birth-plan/acknowledge":                                     reasonPortalWrite,
+	"POST /api/portal/engagements/{engagementId}/contract/added-hours/sign":                                  reasonPortalWrite,
 	"POST /api/portal/engagements/{engagementId}/contract/open":                                              reasonPortalWrite,
 	"POST /api/portal/engagements/{engagementId}/contract/sign":                                              reasonPortalWrite,
 	"POST /api/portal/engagements/{engagementId}/messages":                                                   reasonPortalWrite,

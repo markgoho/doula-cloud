@@ -58,6 +58,10 @@ const (
 	colRecordedAt         = "recorded_at"
 	colRecordedByStaff    = "recorded_by_staff_id"
 	colFileID             = "file_id"
+	colContractID         = "contract_id"
+	colHourlyCents        = "hourly_cents"
+	colNightHourlyCents   = "overnight_hourly_cents"
+	colMinutes            = "minutes"
 	colPayerClaimNumber   = "payer_claim_number"
 	colPaidCents          = "paid_cents"
 	colAuthorStaffID      = "author_staff_id"
@@ -142,7 +146,7 @@ func entities() []entity {
 		{
 			file:        "practice_postpartum_hours.csv",
 			description: "The postpartum hours this Practice includes with a birth, and its hourly rates.",
-			header:      []string{colPracticeID, "included_minutes", "hourly_cents", "overnight_hourly_cents"},
+			header:      []string{colPracticeID, "included_minutes", colHourlyCents, colNightHourlyCents},
 			query: `SELECT practice_id::text, included_minutes::text, hourly_cents::text, overnight_hourly_cents::text
 			          FROM practice_postpartum_hours WHERE practice_id = $1`,
 		},
@@ -456,21 +460,36 @@ func entities() []entity {
 			// and is deliberately not selected.
 			file:        "contract.csv",
 			description: "Each piece of work's own Contract, its merge fields, and how and when she signed it.",
-			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, colAmountCents, "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", colOpenedAt, colVersion, "postpartum_minutes", "overnight_minutes", "hourly_cents", "overnight_hourly_cents"},
+			header:      []string{"id", colEngagementID, colStatus, "prose", "merge_field_values", "signer_full_name", "signer_attestation", "signer_ip", "signed_at", colCreatedAt, colAmountCents, "amount_overridden", "amount_changed_at", "sent_at", "sent_by_staff_id", "voided_at", "voided_by_staff_id", "voided_by_erasure", "created_by_staff_id", colOpenedAt, colVersion, "postpartum_minutes", "overnight_minutes", colHourlyCents, colNightHourlyCents, "added_cents", "included_minutes_overridden"},
 			query: `SELECT c.id::text, c.engagement_id::text, c.status::text, c.prose, c.merge_field_values::text,
 			               c.signer_full_name, c.signer_attestation::text, c.signer_ip, c.signed_at::text, c.created_at::text,
 			               c.amount_cents::text, c.amount_overridden::text, c.amount_changed_at::text, c.sent_at::text, c.sent_by::text,
 			               c.voided_at::text, c.voided_by::text, c.voided_by_erasure::text, c.created_by::text, c.opened_at::text, c.version::text,
-			               c.postpartum_minutes::text, c.overnight_minutes::text, c.hourly_cents::text, c.overnight_hourly_cents::text
+			               c.postpartum_minutes::text, c.overnight_minutes::text, c.hourly_cents::text, c.overnight_hourly_cents::text,
+			               c.added_cents::text, c.included_minutes_overridden::text
 			          FROM contracts c
 			          JOIN engagements e ON e.id = c.engagement_id
 			         WHERE e.practice_id = $1
 			         ORDER BY c.created_at`,
 		},
 		{
+			file:        "contract_added_hours.csv",
+			description: "Every set of hours added to a signed Contract, their price, and how and when the Client agreed to them.",
+			header: []string{"id", colContractID, colEngagementID, colState, colMinutes, "overnight_minutes", colHourlyCents, colNightHourlyCents,
+				colAmountCents, "contract_amount_before_cents", "contract_amount_after_cents", "added_by_staff_id", "added_at",
+				"withdrawn_by_staff_id", "withdrawn_at", "withdrawn_by_erasure", "signer_full_name", "signer_attestation", "signed_at", "signer_ip"},
+			query: `SELECT id::text, contract_id::text, engagement_id::text, state::text, minutes::text, overnight_minutes::text,
+			               hourly_cents::text, overnight_hourly_cents::text, amount_cents::text,
+			               contract_amount_before_cents::text, contract_amount_after_cents::text, added_by::text, added_at::text,
+			               withdrawn_by::text, withdrawn_at::text, withdrawn_by_erasure::text,
+			               signer_full_name, signer_attestation::text, signed_at::text, signer_ip
+			          FROM contract_added_hours WHERE practice_id = $1
+			         ORDER BY added_at, id`,
+		},
+		{
 			file:        "contract_void_request.csv",
 			description: "Every time a Staff member asked for a Contract to be voided, why, and the answer.",
-			header: []string{"id", "contract_id", colEngagementID, colRequestedByStaffID, colReason, colStatus,
+			header: []string{"id", colContractID, colEngagementID, colRequestedByStaffID, colReason, colStatus,
 				colDecidedBy, colDecidedAt, "decline_reason", colCreatedAt},
 			query: `SELECT id::text, contract_id::text, engagement_id::text, requested_by::text, reason, status::text,
 			               decided_by::text, decided_at::text, decline_reason, created_at::text
@@ -480,7 +499,7 @@ func entities() []entity {
 		{
 			file:        "invoice.csv",
 			description: "Every Invoice this Practice has raised against a Contract.",
-			header:      []string{"id", "contract_id", "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at", "due_at", colPaymentIntentID, "payment_processing_since", "payment_failed_at", "medicaid_override_activity_id"},
+			header:      []string{"id", colContractID, "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at", "due_at", colPaymentIntentID, "payment_processing_since", "payment_failed_at", "medicaid_override_activity_id"},
 			query: `SELECT id::text, contract_id::text, billing_mode::text, reference, status::text,
 			               amount_cents::text, currency, created_at::text, paid_at::text, due_at::text, stripe_payment_intent_id,
 			               payment_processing_since::text, payment_failed_at::text, medicaid_override_activity_id::text
@@ -535,7 +554,7 @@ func entities() []entity {
 			file:        "superbill_line.csv",
 			description: "Every line of every Superbill, with the doula's name, NPI and certification as they were when it was issued.",
 			header: []string{
-				"id", "superbill_id", colPosition, colVisitID, "live", "service_date", "service_type", colProcedureCode, "modifier", "minutes", "units",
+				"id", "superbill_id", colPosition, colVisitID, "live", "service_date", "service_type", colProcedureCode, "modifier", colMinutes, "units",
 				"place_of_service", "diagnosis_code", "charge_cents", colStaffID, "staff_name", "staff_npi", "staff_certification",
 			},
 			query: `SELECT id::text, superbill_id::text, position::text, visit_id::text, live::text, service_date::text, service_type::text,
@@ -605,7 +624,7 @@ func entities() []entity {
 		{
 			file:        "claim_line.csv",
 			description: "Each line of each Claim version: the Visit, date of service, code, units, rendering Doula with the name and NPI the Claim was sent with, what it was checked against, the rate it was priced from, the amount expected and the amount charged. The Payer period, rendering Doula, minutes, region, rate and amounts are empty until the version is sent.",
-			header:      []string{"id", colVersionID, colClaimID, colVersion, colPosition, colVisitID, "service_date", colPayerID, "program_id", colPayerPeriodID, "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", "minutes", "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at", "in_person_exception", "exception_stated_by", "exception_stated_at"},
+			header:      []string{"id", colVersionID, colClaimID, colVersion, colPosition, colVisitID, "service_date", colPayerID, "program_id", colPayerPeriodID, "service_id", colProcedureCode, "modifiers", "units", "place_of_service", "diagnosis_code", "rendering_staff_id", "rendering_name", "rendering_npi", colMinutes, "region", "region_place", "rate_cents", "rate_effective_from", "expected_cents", "charge_cents", "limits", "practitioner_attested_by", "practitioner_attested_at", "in_person_exception", "exception_stated_by", "exception_stated_at"},
 			query: `SELECT l.id::text, l.version_id::text, v.claim_id::text, v.version::text, l.position::text, l.visit_id::text, l.service_date::text,
 			               l.payer_id, l.program_id, sent.payer_period_id::text, l.service_id, l.procedure_code, l.modifiers::text, l.units::text,
 			               l.place_of_service, l.diagnosis_code, sent.rendering_staff_id::text, sent.rendering_name, sent.rendering_npi, sent.minutes::text, sent.region, sent.region_place,
@@ -693,7 +712,7 @@ func entities() []entity {
 		{
 			file:        "claim_charge.csv",
 			description: "This Practice's own charge for each service it bills on a Claim, for one unit of the service, by code, modifiers and unit.",
-			header:      []string{colProcedureCode, "modifiers", "unit", "amount_cents"},
+			header:      []string{colProcedureCode, "modifiers", "unit", colAmountCents},
 			query: `SELECT procedure_code, modifiers, unit, amount_cents::text
 			          FROM practice_claim_charges WHERE practice_id = $1
 			         ORDER BY procedure_code, modifiers, unit`,

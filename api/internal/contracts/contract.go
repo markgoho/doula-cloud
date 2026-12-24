@@ -113,6 +113,10 @@ type ContractResponse struct {
 	PostpartumHours *PostpartumHours `json:"postpartumHours,omitempty"`
 	Terms           []carehours.Term `json:"terms,omitempty"`
 	Revision        string           `json:"revision,omitempty"`
+	// AddedHours are the hours added since it was signed (#4284), oldest
+	// first. AmountCents counts the agreed ones; PostpartumHours and Terms
+	// stay what was signed.
+	AddedHours []AddedHours `json:"addedHours,omitempty"`
 }
 
 // contractBody is the part of a Contract response its row answers.
@@ -123,7 +127,7 @@ func contractBody(engagementID string, ct contractRow) ContractResponse {
 		Status:          ct.Status,
 		Prose:           ct.Prose,
 		MergeFields:     mergeFields,
-		Values:          withResolvedPrice(mergeFields, ct.Values.nonEmpty(), ct.AmountCents),
+		Values:          withResolvedPrice(mergeFields, ct.Values.nonEmpty(), ct.AmountCents-ct.AddedCents),
 		AmountChangedAt: ct.AmountChangedAt,
 		AmountCents:     &ct.AmountCents,
 		PostpartumHours: postpartumHoursOf(ct.Hours),
@@ -187,6 +191,12 @@ func writeContractFor(w apierr.Reply[ContractResponse], r *http.Request, tx *sql
 		return
 	}
 	out.HasSignedPDF = hasSignedPDF
+	out.AddedHours, err = listAddedHours(r.Context(), tx, out.EngagementID, staff == nil)
+	// coverage:ignore reason: DB query failure, not exercised by unit tests
+	if err != nil {
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
 	if staff != nil {
 		out.Drafted, out.Sent, out.Signed, out.OpenedAt, out.Reminded, err = contractTrail(r.Context(), tx, staff.PracticeID, out.EngagementID)
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -378,10 +388,10 @@ func PostContractHandler() apierr.Endpoint[ContractResponse] {
 		var contractID string
 		if err := c.Tx.QueryRowContext(r.Context(),
 			`INSERT INTO contracts (engagement_id, prose, merge_field_values, amount_cents, created_by,
-			     amount_overridden, postpartum_minutes, overnight_minutes, hourly_cents, overnight_hourly_cents)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+			     amount_overridden, postpartum_minutes, overnight_minutes, hourly_cents, overnight_hourly_cents, included_minutes_overridden)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
 			c.EngagementID, prose, valuesJSON, agreed.amountCents, c.StaffID,
-			agreed.overridden, agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents,
+			agreed.overridden, agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents, agreed.includedOverridden,
 		).Scan(&contractID); err != nil {
 			if pgerr.IsUniqueViolation(err) {
 				apierr.WriteError(w, "a contract already exists for this work", http.StatusConflict)
@@ -515,10 +525,10 @@ func PutContractHandler() apierr.Endpoint[ContractResponse] {
 		if _, err := c.Tx.ExecContext(r.Context(),
 			`UPDATE contracts SET merge_field_values = $1, amount_cents = $2, amount_overridden = $3,
 			     postpartum_minutes = $4, overnight_minutes = $5, hourly_cents = $6, overnight_hourly_cents = $7,
-			     amount_changed_at = CASE WHEN amount_cents = $2 THEN amount_changed_at ELSE now() END
+			     amount_changed_at = CASE WHEN amount_cents = $2 THEN amount_changed_at ELSE now() END, included_minutes_overridden = $9
 			 WHERE id = $8`,
 			valuesJSON, agreed.amountCents, agreed.overridden,
-			agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents, ct.ID,
+			agreed.hours.Minutes, agreed.hours.OvernightMinutes, agreed.hours.HourlyCents, agreed.hours.OvernightHourlyCents, ct.ID, agreed.includedOverridden,
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -606,7 +616,7 @@ func fetchContract(ctx context.Context, tx *sql.Tx, engagementID string) (contra
 // has to do: tell a save that the Draft it was made from is not the one there.
 const (
 	contractColumns = `SELECT id, prose, status, merge_field_values, amount_cents, amount_changed_at, version,
-		 amount_overridden, postpartum_minutes, overnight_minutes, hourly_cents, overnight_hourly_cents, xmin::text FROM contracts`
+		 amount_overridden, postpartum_minutes, overnight_minutes, hourly_cents, overnight_hourly_cents, xmin::text, added_cents, included_minutes_overridden FROM contracts`
 	contractByIDQuery    = contractColumns + ` WHERE id = $1`
 	currentContractQuery = contractColumns + `
 		 WHERE engagement_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`
@@ -658,7 +668,7 @@ func scanContract(row *sql.Row) (contractRow, error) {
 	var ct contractRow
 	var rawValues []byte
 	err := row.Scan(&ct.ID, &ct.Prose, &ct.Status, &rawValues, &ct.AmountCents, &ct.AmountChangedAt, &ct.Version,
-		&ct.AmountOverridden, &ct.Hours.Minutes, &ct.Hours.OvernightMinutes, &ct.Hours.HourlyCents, &ct.Hours.OvernightHourlyCents, &ct.Revision)
+		&ct.AmountOverridden, &ct.Hours.Minutes, &ct.Hours.OvernightMinutes, &ct.Hours.HourlyCents, &ct.Hours.OvernightHourlyCents, &ct.Revision, &ct.AddedCents, &ct.IncludedOverridden)
 	if errors.Is(err, sql.ErrNoRows) {
 		return contractRow{}, fmt.Errorf("contracts: fetch contract: %w", err)
 	}
@@ -729,11 +739,14 @@ type contractRow struct {
 	Status           Status
 	Values           MergeFieldValues
 	AmountCents      int64
+	AddedCents       int64
 	AmountChangedAt  *time.Time
 	Version          int64
 	AmountOverridden bool
-	Hours            carehours.Hours
-	Revision         string
+	// IncludedOverridden is priced.includedOverridden.
+	IncludedOverridden bool
+	Hours              carehours.Hours
+	Revision           string
 }
 
 // clientNameMergeKey and PracticeNameMergeKey are the merge fields this

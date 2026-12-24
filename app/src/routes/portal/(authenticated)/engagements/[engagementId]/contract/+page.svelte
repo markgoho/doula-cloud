@@ -21,10 +21,13 @@
 		contractVoidedNotice
 	} from '#lib/clientRegister.js';
 	import { formatAmount } from '#lib/invoice.js';
+	import { agreedHours, downloadClientAddedHoursPdf } from '#lib/addedHours.js';
+	import AgreedHours from '#lib/components/molecules/AgreedHours.svelte';
 	import ContractView from '#lib/components/molecules/ContractView.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import SignContract from '#lib/components/organisms/SignContract.svelte';
 	import Badge from '#lib/components/atoms/Badge.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
@@ -47,7 +50,12 @@
 	const termRows = $derived.by(() => {
 		const { terms = [], postpartumHours, amountCents, mergeFields = [] } = contract ?? {};
 		const isPriced = postpartumHours?.included === false && amountCents !== undefined && !mergeFields.includes('price');
-		return isPriced ? [...terms, { label: 'Price', value: formatAmount(amountCents) }] : terms;
+		const agreed = agreedHours(contract);
+		return [
+			...terms,
+			...(isPriced ? [{ label: 'Price', value: formatAmount(agreed[0]?.contractAmountBeforeCents ?? amountCents) }] : []),
+			...(amountCents !== undefined && agreed.length > 0 ? [{ label: 'Price with added hours', value: formatAmount(amountCents) }] : [])
+		];
 	});
 	// Set only by a signature made on this visit, so the Notice is news
 	// and takes focus; a signed Contract loaded fresh announces nothing.
@@ -165,6 +173,14 @@
 				{#if pdf.error}
 					<Notice variant="error" message={pdf.error} />
 				{/if}
+			{/if}
+			{#if agreedHours(contract).length > 0}
+				<Heading level={2} text="Added hours" />
+				<AgreedHours
+					hours={agreedHours(contract)}
+					timeZone={page.data.practiceTimezone}
+					fetchPdf={(id) => downloadClientAddedHoursPdf(apiFetchWithSession, page.params.engagementId!, id)}
+				/>
 			{/if}
 		{/if}
 	{/snippet}

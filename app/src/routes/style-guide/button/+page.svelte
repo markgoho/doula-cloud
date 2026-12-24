@@ -29,7 +29,7 @@
 	<section>
 		<h2>Variants</h2>
 		<cluster-l space="var(--space-4)">
-			<Button label="I agree to sign electronically, continue" variant="primary" onClick={noop} />
+			<Button label="I agree to sign electronically" variant="primary" onClick={noop} />
 			<Button label="Back to the request you were deciding" variant="secondary" onClick={noop} />
 			<Button label="Cancel" variant="text" onClick={noop} />
 			<Button label="Remove this Doula from the Practice" variant="destructive" onClick={noop} />

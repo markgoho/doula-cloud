@@ -7,7 +7,10 @@ import (
 	"doula-cloud/api/internal/carehours"
 )
 
-const overnightLabel = "Postpartum hours, overnight"
+const (
+	overnightLabel = "Postpartum hours, overnight"
+	overnightHours = "8 hours"
+)
 
 func TestPrice_RoundsToTheNearestCentHalfUp(t *testing.T) {
 	for _, tc := range []struct {
@@ -69,13 +72,13 @@ func TestHours_Terms(t *testing.T) {
 			"two rates",
 			carehours.Hours{Minutes: new(int64(1440)), HourlyCents: new(int64(4500)), OvernightMinutes: new(int64(480)), OvernightHourlyCents: new(int64(5500))},
 			[]carehours.Term{{Label: "Postpartum hours, daytime", Value: "24 hours at $45.00 an hour"}, {Label: overnightLabel, Value: "8 hours at $55.00 an hour"}},
-			[]carehours.Term{{Label: "Postpartum hours, daytime", Value: "24 hours"}, {Label: overnightLabel, Value: "8 hours"}},
+			[]carehours.Term{{Label: "Postpartum hours, daytime", Value: "24 hours"}, {Label: overnightLabel, Value: overnightHours}},
 		},
 		{
 			"overnight hours only",
 			carehours.Hours{Minutes: new(int64(0)), HourlyCents: new(int64(4500)), OvernightMinutes: new(int64(480)), OvernightHourlyCents: new(int64(5500))},
 			[]carehours.Term{{Label: overnightLabel, Value: "8 hours at $55.00 an hour"}},
-			[]carehours.Term{{Label: overnightLabel, Value: "8 hours"}},
+			[]carehours.Term{{Label: overnightLabel, Value: overnightHours}},
 		},
 	} {
 		if got := tc.hours.Terms(true); !slices.Equal(got, tc.with) {
@@ -84,6 +87,18 @@ func TestHours_Terms(t *testing.T) {
 		if got := tc.hours.Terms(false); !slices.Equal(got, tc.bare) {
 			t.Errorf("%s: Terms(false) = %v, want %v", tc.name, got, tc.bare)
 		}
+	}
+}
+
+func TestHours_AddedTermsDoNotNameTheCare(t *testing.T) {
+	one := carehours.Hours{Minutes: new(int64(600)), HourlyCents: new(int64(4500))}
+	if got, want := one.AddedTerms(true), []carehours.Term{{Label: "Hours", Value: "10 hours at $45.00 an hour"}}; !slices.Equal(got, want) {
+		t.Errorf("one rate = %v, want %v", got, want)
+	}
+	two := one
+	two.OvernightMinutes, two.OvernightHourlyCents = new(int64(480)), new(int64(5500))
+	if got, want := two.AddedTerms(false), []carehours.Term{{Label: "Hours, daytime", Value: "10 hours"}, {Label: "Hours, overnight", Value: overnightHours}}; !slices.Equal(got, want) {
+		t.Errorf("two rates = %v, want %v", got, want)
 	}
 }
 

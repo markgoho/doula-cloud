@@ -63,7 +63,7 @@ func TestListContracts_AnErasedClientsContractIsVoidedByErasure(t *testing.T) {
 	if len(got) != 1 || !got[0].VoidedByErasure || got[0].VoidedByName != "" {
 		t.Fatalf("voided view = %+v, want one Contract voided by erasure", got)
 	}
-	if page := e.contract(); page.Status != "voided" {
+	if page := e.contract(); page.Status != statusVoided {
 		t.Errorf("Engagement Contract status = %q, want voided", page.Status)
 	}
 }

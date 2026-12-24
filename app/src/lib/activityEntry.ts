@@ -6,6 +6,7 @@
  * no entry leads to a refusal.
  */
 
+import { moreHoursWords } from './addedHours.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { Fetcher } from './fetcher.js';
 import type { CursorPage } from './paginatedList.svelte.js';
@@ -63,6 +64,9 @@ const TITLES = {
 	contract_voided_by_erasure: 'Contract voided on erasure',
 	contract_edited: 'Contract changed',
 	contract_hours_changed: 'Contract hours changed',
+	contract_hours_added: 'Hours sent to agree to',
+	contract_hours_withdrawn: 'Added hours withdrawn',
+	contract_hours_agreed: 'Added hours agreed',
 	contract_priced: 'Contract price set',
 	contract_amount_overridden: 'Contract price changed',
 	contract_amount_repriced: 'Contract price matched to rates',
@@ -520,11 +524,18 @@ function contractHours(values: Record<string, unknown>): ActivityValue {
 	return was ? { was, now } : { fact: now };
 }
 
+const ADDED_HOURS_ACTIONS: ReadonlySet<string> = new Set(['contract_hours_added', 'contract_hours_withdrawn', 'contract_hours_agreed']);
+
+const addedHours = ({ minutes, overnightMinutes }: Record<string, unknown>): ActivityValue => ({
+	fact: moreHoursWords({ minutes: Number(minutes), overnightMinutes: typeof overnightMinutes === 'number' ? overnightMinutes : undefined })
+});
+
 function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
 	const fact = careCause(action, values, zone) ?? namedFact(action, values, zone);
 	if (fact) return { fact };
 	if (action === 'practice_rate_changed') return rateChange(values);
 	if (action === 'contract_hours_changed') return contractHours(values);
+	if (ADDED_HOURS_ACTIONS.has(action)) return addedHours(values);
 	if (action === 'family_pick_new_day') {
 		const was = text(values.familyDecidesByBefore);
 		const now = text(values.familyDecidesByAfter);

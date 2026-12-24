@@ -47,7 +47,16 @@ describe('termsOffer', () => {
 		['a Draft by the hour with the rates not read', 'postpartum', twoRates, undefined, ['hour'], true],
 		['a Draft by the hour whose care became a birth', 'birth', hourly, card(), ['price', 'hour'], false]
 	] as const)('%s', (_name, kind, held, rates, soldBy, hasOvernight) => {
-		expect(termsOffer(kind, held, rates)).toEqual({ soldBy, hasOvernight });
+		expect(termsOffer(kind, held, rates)).toMatchObject({ soldBy, hasOvernight });
+	});
+
+	it.each([
+		['a birth with a Draft', 'birth', included, { hasIncluded: true, canAddOvernight: false }],
+		['a birth with none', 'birth', undefined, { hasIncluded: false, canAddOvernight: false }],
+		['a Draft at one hourly rate', 'postpartum', hourly, { hasIncluded: false, canAddOvernight: true }],
+		['a Draft at two', 'postpartum', twoRates, { hasIncluded: false, canAddOvernight: false }]
+	] as const)('%s', (_name, kind, held, offered) => {
+		expect(termsOffer(kind, held, card())).toMatchObject(offered);
 	});
 });
 
@@ -60,7 +69,8 @@ describe('startingTerms', () => {
 			soldBy: undefined,
 			price: '1800.00',
 			hourlyRate: '40.00',
-			overnightRate: '50.00'
+			overnightRate: '50.00',
+			includedHours: ''
 		});
 		expect(startingTerms({ soldBy: ['hour'], hasOvernight: false }, 'postpartum', undefined, undefined).soldBy).toBe('hour');
 	});
@@ -74,8 +84,11 @@ describe('startingTerms', () => {
 			hours: '24',
 			overnightHours: '8',
 			hourlyRate: '45.00',
-			overnightRate: '55.00'
+			overnightRate: '55.00',
+			includedHours: ''
 		});
+		expect(startingTerms(offer, 'postpartum', hourly, both).overnightRate).toBe('50.00');
+		expect(startingTerms({ ...offer, soldBy: [] }, 'birth', included, both).includedHours).toBe('12');
 		expect(startingTerms(offer, 'postpartum', flat, both)).toMatchObject({ soldBy: 'price', price: '1200.00', hourlyRate: '40.00' });
 	});
 });
@@ -130,6 +143,16 @@ describe('askedTerms', () => {
 			minutes: 1440,
 			overnightMinutes: 495
 		});
+	});
+
+	it.each([
+		['12.5', { soldBy: 'price', minutes: 750 }],
+		['', { soldBy: 'price', minutes: 0 }],
+		[undefined, { soldBy: 'price', minutes: 0 }],
+		['0', { soldBy: 'price', minutes: 0 }],
+		['1.1', [{ message: 'Enter the hours, to the nearest quarter of an hour', targetId: TERMS_FIELD_IDS.includedHours }]]
+	])('sends %j hours included with one birth', (includedHours, sent) => {
+		expect(askedTerms({ ...blank, includedHours }, { soldBy: [], hasOvernight: false, hasIncluded: true }, true)).toEqual(sent);
 	});
 
 	it.each([

@@ -68,9 +68,13 @@ var seedStatements = []string{
 	`INSERT INTO portal_invite_outbox (client_portal_user_id, status, sent_at, last_error)
 	 VALUES ({id1}, 'sent', {time}, 'zz:portal_invite_outbox.last_error')`,
 
-	`INSERT INTO contracts (id, engagement_id, prose, amount_cents, status, sent_at, signed_at, merge_field_values, signed_pdf_object_path, signer_full_name, signer_ip)
-	 VALUES ({id4}, {engagement}, 'zz:contracts.prose', 100, 'signed', {time}, {time}, '{"m":"zz:contracts.merge_field_values"}',
+	`INSERT INTO contracts (id, engagement_id, prose, amount_cents, postpartum_minutes, hourly_cents, status, sent_at, signed_at, merge_field_values, signed_pdf_object_path, signer_full_name, signer_ip)
+	 VALUES ({id4}, {engagement}, 'zz:contracts.prose', 100, 60, 100, 'signed', {time}, {time}, '{"m":"zz:contracts.merge_field_values"}',
 	     'zz:contracts.signed_pdf_object_path', 'zz:contracts.signer_full_name', 'zz:contracts.signer_ip')`,
+	`INSERT INTO contract_added_hours (practice_id, engagement_id, contract_id, state, minutes, hourly_cents, amount_cents, contract_amount_before_cents,
+	     contract_amount_after_cents, added_by, added_at, signer_full_name, signer_attestation, signed_at, signer_ip, signed_pdf_object_path)
+	 VALUES ({practice}, {engagement}, {id4}, 'agreed', 60, 100, 100, 100, 200, {staff}, {time}, 'zz:contract_added_hours.signer_full_name', true, {time},
+	     'zz:contract_added_hours.signer_ip', 'zz:contract_added_hours.signed_pdf_object_path')`,
 	`INSERT INTO contract_void_requests (contract_id, engagement_id, practice_id, requested_by, reason, status, decided_by, decided_at, decline_reason)
 	 VALUES ({id4}, {engagement}, {practice}, {staff}, 'zz:contract_void_requests.reason', 'declined', {staff}, {time}, 'zz:contract_void_requests.decline_reason')`,
 	`INSERT INTO contract_notice_outbox (practice_id, contract_id, kind, next_attempt_at, created_at, last_error, sent_to_address)

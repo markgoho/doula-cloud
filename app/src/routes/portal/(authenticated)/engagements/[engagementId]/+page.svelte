@@ -355,6 +355,7 @@
 		return {
 			birthPlan: resolve('/portal/(authenticated)/engagements/[engagementId]/birth-plan', { engagementId }),
 			contract: resolve('/portal/(authenticated)/engagements/[engagementId]/contract', { engagementId }),
+			moreHours: resolve('/portal/(authenticated)/engagements/[engagementId]/more-hours', { engagementId }),
 			messages: resolve('/portal/(authenticated)/engagements/[engagementId]/messages', { engagementId }),
 			invoices: resolve('/portal/(authenticated)/engagements/[engagementId]/invoices', { engagementId }),
 			onlyInvoice: detail?.onlyOpenInvoiceId
@@ -381,8 +382,9 @@
 			: []
 	);
 
-	function needHref(kind: 'contract' | 'invoice'): string {
+	function needHref(kind: 'contract' | 'hours' | 'invoice'): string {
 		if (kind === 'contract') return routes.contract;
+		if (kind === 'hours') return routes.moreHours;
 		return routes.onlyInvoice ?? routes.invoices;
 	}
 </script>

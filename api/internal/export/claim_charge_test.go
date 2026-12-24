@@ -12,7 +12,7 @@ func TestHandler_ExportCarriesClaimChargesAndNamesThemInTheReadme(t *testing.T) 
 
 	row := onlyRow(t, file, e.csvFile(file))
 
-	for column, want := range map[string]string{"procedure_code": "T1032", "modifiers": "U7", "unit": "visit", "amount_cents": "12000"} {
+	for column, want := range map[string]string{"procedure_code": "T1032", "modifiers": "U7", "unit": "visit", amountCentsColumn: "12000"} {
 		if got := row.get(column); got != want {
 			t.Errorf("claim charge %s = %q, want %q", column, got, want)
 		}

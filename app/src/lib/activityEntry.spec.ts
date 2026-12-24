@@ -153,6 +153,13 @@ describe('postpartum hours and rates (#4282)', () => {
 	});
 });
 
+describe('hours added to a signed Contract (#4284)', () => {
+	it.each(['contract_hours_added', 'contract_hours_withdrawn', 'contract_hours_agreed'])('%s says which hours', (action) => {
+		expect(named(action, { minutes: 600 })).toEqual({ fact: '10 more hours' });
+		expect(named(action, { minutes: 600, overnightMinutes: 480 })).toEqual({ fact: '10 more hours, daytime, and 8 hours overnight' });
+	});
+});
+
 describe('a corrected mailing (#4232)', () => {
 	it('gives what it said before and what it says now', () => {
 		expect(mailing({ mailedOnBefore: '2026-12-09', mailedOnAfter: '2026-12-08' })).toEqual({ was: 'mailed Dec 9', now: 'mailed Dec 8' });

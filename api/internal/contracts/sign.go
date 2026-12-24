@@ -72,9 +72,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		req.FullLegalName = strings.TrimSpace(req.FullLegalName)
-		if req.FullLegalName == "" || !req.Attestation {
-			apierr.WriteError(w, "full legal name and attestation are both required to sign", http.StatusBadRequest)
+		if !requireSigner(w, &req.FullLegalName, req.Attestation) {
 			return
 		}
 
@@ -111,24 +109,16 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		// One instant, read once: the same value is printed on the PDF and
-		// stored as signed_at, so the paper and the record cannot disagree
-		// (#2214). Postgres keeps microseconds, so the value is cut to them
-		// before either use.
-		signedAt := clock.Now(r.Context()).Truncate(time.Microsecond)
+		signedAt := signingInstant(r.Context())
 
-		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, out.Values), termLines(ct), signature{
-			version:       ct.Version,
-			fullLegalName: req.FullLegalName,
-			signedAt:      signedAt.In(signer.zone), //nolint:forbidigo // the signed PDF prints the clock time
-		})
+		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, out.Values), termLines(ct), signer.signature(ct.Version, req.FullLegalName, signedAt, signConsentLine))
 		if err != nil {
 			// coverage:ignore reason: renderContractPDF only fails on an internal fpdf encoding error, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
-		objectPath := newSignedPDFObjectPath(c.EngagementID, ct.ID)
-		if err := storedobject.Put(r.Context(), c.Tx, store, objectPath, contentTypePDF, bytes.NewReader(pdfBytes)); err != nil {
+		objectPath, err := putSignedPDF(r.Context(), c, store, ct.ID, pdfBytes)
+		if err != nil {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
@@ -153,6 +143,34 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 		out.Status = StatusSigned
 		writeClientContract(w, r, c.Tx, http.StatusOK, out)
 	}).Also(reflect.TypeFor[ContractChangedResponse]())
+}
+
+// requireSigner refuses a signature with no name or no consent. It trims the
+// name it is given.
+func requireSigner(w http.ResponseWriter, fullLegalName *string, attestation bool) bool {
+	*fullLegalName = strings.TrimSpace(*fullLegalName)
+	if *fullLegalName == "" || !attestation {
+		apierr.WriteError(w, "full legal name and attestation are both required to sign", http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
+// signingInstant is one instant, read once: the same value is printed on the
+// PDF and stored as signed_at, so the paper and the record cannot disagree
+// (#2214). Postgres keeps microseconds, so the value is cut to them.
+func signingInstant(ctx context.Context) time.Time {
+	return clock.Now(ctx).Truncate(time.Microsecond)
+}
+
+// putSignedPDF stores one signed document of contractID and returns its path.
+// The caller saves the row that names it, or calls storedobject.Discard.
+func putSignedPDF(ctx context.Context, c clientauth.Call, store objectstore.ObjectStore, contractID string, pdf []byte) (string, error) {
+	objectPath := newSignedPDFObjectPath(c.EngagementID, contractID)
+	if err := storedobject.Put(ctx, c.Tx, store, objectPath, contentTypePDF, bytes.NewReader(pdf)); err != nil {
+		return "", fmt.Errorf("contracts: store signed pdf: %w", err)
+	}
+	return objectPath, nil
 }
 
 // signedVersion is contract_signed's diff.
@@ -203,9 +221,19 @@ func recordContractSigned(ctx context.Context, tx *sql.Tx, engagementID string, 
 // the activity row, and the Practice's own zone, the one the signed PDF
 // prints the signing time in (ADR-0036).
 type signingEngagement struct {
-	practiceID string
-	clientID   string
-	zone       *time.Location
+	practiceID   string
+	practiceName string
+	clientID     string
+	zone         *time.Location
+}
+
+func (e signingEngagement) signature(version int64, fullLegalName string, signedAt time.Time, consent string) signature {
+	return signature{
+		version:       version,
+		fullLegalName: fullLegalName,
+		signedAt:      signedAt.In(e.zone), //nolint:forbidigo // the signed PDF prints the clock time
+		consent:       consent,
+	}
 }
 
 // loadSigningEngagement reads signingEngagement on the Client-portal tx.
@@ -218,10 +246,10 @@ func loadSigningEngagement(ctx context.Context, tx *sql.Tx, engagementID string)
 		zoneName string
 	)
 	if err := tx.QueryRowContext(ctx,
-		`SELECT e.practice_id, e.client_id, p.timezone
+		`SELECT e.practice_id, p.name, e.client_id, p.timezone
 		 FROM engagements e JOIN practices p ON p.id = e.practice_id
 		 WHERE e.id = $1`, engagementID,
-	).Scan(&out.practiceID, &out.clientID, &zoneName); err != nil {
+	).Scan(&out.practiceID, &out.practiceName, &out.clientID, &zoneName); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return signingEngagement{}, fmt.Errorf("contracts: resolve engagement for signing: %w", err)
 	}

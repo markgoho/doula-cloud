@@ -48,6 +48,7 @@ const STALE = {
 	portalInviteSent: ['activity'],
 	planChanged: ['activity'],
 	contractChanged: ['activity'],
+	contractHoursMoved: ['hours', 'invoices', 'activity'],
 	contractVoided: ['rates', 'invoices', 'hours', 'activity'],
 	invoiceRaised: ['owed', 'activity'],
 	paymentChanged: ['invoices', 'hours', 'superbills', 'activity'],

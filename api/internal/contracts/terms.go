@@ -24,7 +24,8 @@ const (
 
 // ContractTerms is how the care on a Draft is sold (#4282). The BFF works
 // the price of hours out. A rate or an amount left out is the one the Draft
-// holds already, or the rate card's; only an Owner or an Admin sends one.
+// holds already, or the rate card's; only an Owner or an Admin sends one, or
+// the Minutes included with a birth.
 type ContractTerms struct {
 	SoldBy               SoldBy `json:"soldBy"`
 	AmountCents          *int64 `json:"amountCents,omitzero"`
@@ -32,6 +33,12 @@ type ContractTerms struct {
 	OvernightMinutes     *int64 `json:"overnightMinutes,omitzero"`
 	HourlyCents          *int64 `json:"hourlyCents,omitzero"`
 	OvernightHourlyCents *int64 `json:"overnightHourlyCents,omitzero"`
+}
+
+// setsIncluded reports whether the terms change the hours included with a
+// birth (#4284): Minutes with one price, and none for zero.
+func (t ContractTerms) setsIncluded(kind engagementkind.Kind) bool {
+	return kind == engagementkind.Birth && t.SoldBy == SoldByPrice && t.Minutes != nil
 }
 
 // PostContractRequest is the optional body of a POST Contract. Terms is
@@ -72,6 +79,7 @@ const (
 	msgNoHourlyRate       = "Your Practice has no hourly rate yet. Set one on the Rates page in Settings first."
 	msgNoOvernightRate    = "Enter an overnight rate too"
 	msgPriceIsNotYours    = "Only an Owner or an Admin can change the rate or the price of a Contract."
+	msgIncludedIsNotYours = "Only an Owner or an Admin can change the hours included with a birth."
 	msgPriceAmount        = "Enter a price in dollars and cents, such as 1200.00"
 	msgHourlyHasNoAmount  = "This Contract is sold by the hour. Change its hours or its rate instead."
 	msgDraftChanged       = "This Contract changed while you had it open. Check it and save again."
@@ -144,14 +152,18 @@ type priced struct {
 	hours       carehours.Hours
 	amountCents int64
 	overridden  bool
+	// includedOverridden is that the hours included with a birth were set for
+	// this Client, so a change to the rate card leaves them.
+	includedOverridden bool
 }
 
 func (ct contractRow) priced() priced {
-	return priced{hours: ct.Hours, amountCents: ct.AmountCents, overridden: ct.AmountOverridden}
+	return priced{hours: ct.Hours, amountCents: ct.AmountCents, overridden: ct.AmountOverridden, includedOverridden: ct.IncludedOverridden}
 }
 
 func (p priced) equal(other priced) bool {
-	return p.hours.Equal(other.hours) && p.amountCents == other.amountCents && p.overridden == other.overridden
+	return p.hours.Equal(other.hours) && p.amountCents == other.amountCents && p.overridden == other.overridden &&
+		p.includedOverridden == other.includedOverridden
 }
 
 // termsRefusal is why the terms asked for cannot be held.
@@ -194,6 +206,9 @@ func (card rateCard) price(asked *ContractTerms, now *priced, mayPrice bool) (pr
 	if !mayPrice && (setsPrice || dropsPrice) {
 		return priced{}, &termsRefusal{http.StatusForbidden, apierr.CodeForbidden, "", msgPriceIsNotYours}
 	}
+	if !mayPrice && asked.setsIncluded(card.kind) {
+		return priced{}, &termsRefusal{http.StatusForbidden, apierr.CodeForbidden, "", msgIncludedIsNotYours}
+	}
 	switch asked.SoldBy {
 	case SoldByPrice:
 		return card.atOnePrice(asked, now)
@@ -217,6 +232,16 @@ func (card rateCard) atOnePrice(asked *ContractTerms, now *priced) (priced, *ter
 		if card.amountCents != nil {
 			out.amountCents = *card.amountCents
 		}
+	}
+	if asked.setsIncluded(card.kind) && !carehours.Same(asked.Minutes, out.hours.Minutes) {
+		if *asked.Minutes != 0 && !carehours.ValidMinutes(*asked.Minutes) {
+			return priced{}, badTerm(fieldMinutes, carehours.MsgHours)
+		}
+		out.hours.Minutes = asked.Minutes
+		if *asked.Minutes == 0 {
+			out.hours.Minutes = nil
+		}
+		out.includedOverridden = !carehours.Same(out.hours.Minutes, card.hours.IncludedMinutes)
 	}
 	if asked.AmountCents == nil || *asked.AmountCents == out.amountCents {
 		return out, nil

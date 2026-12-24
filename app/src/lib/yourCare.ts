@@ -16,6 +16,7 @@
  */
 
 import { contractStatusLabel, engagementStatusLabel } from './clientRegister.js';
+import { moreHoursWords } from './addedHours.js';
 import { usedWords, type PortalHours } from './hours.js';
 import { formatVisitClock, type PlannedVisit, formatInstantThisYear, formatPortalVisit } from './dates.js';
 import { addDays } from './dayRange.js';
@@ -146,7 +147,7 @@ One thing that is waiting on her: the card's icon, the status it reads
 under, what it is, and the move that settles it.
 */
 export interface Need {
-	kind: 'contract' | 'invoice';
+	kind: 'contract' | 'hours' | 'invoice';
 	icon: IconName;
 	status: string;
 	title?: string;
@@ -157,7 +158,7 @@ export interface Need {
 
 /**
 What waits on her, in the order she would settle it: a Contract to sign,
-then money to pay. Nothing at all when nothing does, so a Client who owes
+hours to agree to, then money to pay. Nothing at all when nothing does, so a Client who owes
 and has to sign nothing meets no card.
 */
 export function whatNeedsYou(
@@ -175,6 +176,17 @@ export function whatNeedsYou(
 			status: contractStatusLabel(contract.status),
 			title: 'Contract',
 			actionLabel: 'Read and sign your contract'
+		});
+	}
+	const waiting = contract?.waitingHours;
+	if (waiting) {
+		needs.push({
+			kind: 'hours',
+			icon: 'clock',
+			status: 'To agree to',
+			title: moreHoursWords(waiting),
+			figure: waiting.amountCents === undefined ? undefined : formatMoney(waiting.amountCents, currency),
+			actionLabel: 'Read and agree'
 		});
 	}
 	if (openInvoiceCount > 0) {

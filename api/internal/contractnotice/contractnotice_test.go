@@ -201,12 +201,76 @@ func TestWorker_SkipsAContractThatIsNoLongerSent(t *testing.T) {
 				t.Fatalf("move contract: %v", err)
 			}
 
-			if sent := f.mails(t); len(sent) != 0 {
-				t.Fatalf("sent %d messages, want 0", len(sent))
+			f.requireAlreadyResolved(t)
+		})
+	}
+}
+
+func (f fixture) requireAlreadyResolved(t *testing.T) {
+	t.Helper()
+	if sent := f.mails(t); len(sent) != 0 {
+		t.Fatalf("sent %d messages, want 0", len(sent))
+	}
+	if got := f.read(t); got.status != "skipped" || got.skip == nil || *got.skip != "already_resolved" {
+		t.Fatalf("row = %+v, want skipped as already_resolved", got)
+	}
+}
+
+func (f fixture) addHours(t *testing.T) {
+	t.Helper()
+	if _, err := f.db.Admin.ExecContext(t.Context(),
+		`UPDATE contracts SET status = 'signed', signed_at = now(), postpartum_minutes = 600, hourly_cents = 4500, amount_cents = 45000 WHERE id = $1`, f.contractID,
+	); err != nil {
+		t.Fatalf("sign contract: %v", err)
+	}
+	if _, err := f.db.Admin.ExecContext(t.Context(),
+		`INSERT INTO contract_added_hours (practice_id, engagement_id, contract_id, minutes, hourly_cents, amount_cents,
+		     contract_amount_before_cents, contract_amount_after_cents, added_by, added_at)
+		 VALUES ($1, $2, $3, 600, 4500, 45000, 45000, 90000, $4, now())`,
+		f.practiceID, f.engagementID, f.contractID, f.staffID,
+	); err != nil {
+		t.Fatalf("add hours: %v", err)
+	}
+}
+
+func TestWorker_TellsTheClientThereIsSomethingToAgreeTo(t *testing.T) {
+	f := newFixture(t, clientAddress)
+	f.acceptedClient(t)
+	f.addHours(t)
+	f.queue(t, contractnotice.KindHoursAdded)
+
+	sent := f.mails(t)
+	if len(sent) != 1 || sent[0].Subject != "You have something to read and agree to" {
+		t.Fatalf("sent = %+v, want one", sent)
+	}
+	if link := appBaseURL + "/portal/engagements/" + f.engagementID + "/more-hours"; !strings.Contains(sent[0].Text, "\n"+link+"\n") {
+		t.Fatalf("text = %q, want the link %q on its own line", sent[0].Text, link)
+	}
+	requireContentFree(t, sent[0])
+	for _, word := range []string{"hour", "postpartum", "$", "care"} {
+		if strings.Contains(strings.ToLower(strings.ReplaceAll(sent[0].Text, "more-hours", "")), word) {
+			t.Errorf("mail says %q: %q", word, sent[0].Text)
+		}
+	}
+}
+
+func TestWorker_SaysNothingOfHoursNoLongerWaiting(t *testing.T) {
+	for name, move := range map[string]string{
+		"withdrawn": `UPDATE contract_added_hours SET state = 'withdrawn', withdrawn_at = now(), withdrawn_by = added_by`,
+		"agreed": `UPDATE contract_added_hours SET state = 'agreed', signed_at = now(), signer_full_name = 'Amara', signer_attestation = true,
+		             signer_ip = '', signed_pdf_object_path = 'contracts/x'`,
+		"the Contract is voided": `UPDATE contracts SET status = 'voided', voided_at = now()`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, clientAddress)
+			f.acceptedClient(t)
+			f.addHours(t)
+			f.queue(t, contractnotice.KindHoursAdded)
+			if _, err := f.db.Admin.ExecContext(t.Context(), move); err != nil {
+				t.Fatalf("move: %v", err)
 			}
-			if got := f.read(t); got.status != "skipped" || got.skip == nil || *got.skip != "already_resolved" {
-				t.Fatalf("row = %+v, want skipped as already_resolved", got)
-			}
+
+			f.requireAlreadyResolved(t)
 		})
 	}
 }

@@ -100,6 +100,7 @@ func shapeForReader(reader staffauth.Reader, out ContractResponse) ContractRespo
 	}
 	out.AmountChangedAt = nil
 	out.AmountCents = nil
+	out.AddedHours = withoutMoney(out.AddedHours)
 	if out.PostpartumHours != nil {
 		hours := *out.PostpartumHours
 		held := carehours.Hours{Minutes: &hours.Minutes, OvernightMinutes: hours.OvernightMinutes, HourlyCents: hours.HourlyCents, OvernightHourlyCents: hours.OvernightHourlyCents}

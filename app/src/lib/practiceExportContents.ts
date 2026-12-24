@@ -51,6 +51,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		label: 'Getting paid',
 		kinds: [
 			{ name: 'Contracts', files: ['contract.csv', 'contract_template.csv'] },
+			{ name: 'Hours added to Contracts', files: ['contract_added_hours.csv'] },
 			{ name: 'Void requests', files: ['contract_void_request.csv'] },
 			{ name: 'Invoices', files: ['invoice.csv'] },
 			{ name: 'Payments', files: ['payment.csv'] }

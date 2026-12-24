@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.types.js';
-import { REMIND_WITHHELD_WORDS, type RemindWithheld } from '#lib/contract.js';
+import { REMIND_WITHHELD_WORDS, type Contract, type RemindWithheld } from '#lib/contract.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { componentOf } from '#testing/componentOf.js';
@@ -390,6 +390,31 @@ describe('the Contract pane once signed, by role', () => {
 		const [replaced] = defined(signed.earlier);
 		const voidedBy = defined(replaced).voidedBy;
 		await expect.element(page.getByText(`Jul 2, 2026 by ${voidedBy}`)).toBeVisible();
+	});
+});
+
+describe('the Contract pane with added hours (#4284)', () => {
+	const addedHours = [
+		{ id: 'added-1', state: 'agreed', minutes: 600, amountCents: 45_000, added: { at: '2026-12-20T15:00:00Z', by: 'Dee Whitlock' }, agreed: { at: '2026-12-22T15:00:00Z', by: 'Camille Boyd' }, terms: [] },
+		{ id: 'added-2', state: 'withdrawn', minutes: 300, added: { at: '2026-12-21T15:00:00Z', by: 'Dee Whitlock' }, terms: [] }
+	] satisfies Contract['addedHours'];
+
+	it('lists what was agreed, with its signed PDF', async () => {
+		const fetchAddedHoursPdf = vi.fn().mockResolvedValue(new Blob(['PDF']));
+		await setup({ section: { price: '$1,530.00', contract: { ...signed, addedHours }, fetchAddedHoursPdf } });
+
+		await expect.element(page.getByRole('heading', { name: 'Added hours' })).toBeVisible();
+		await expect.element(page.getByText('Price with added hours')).toBeVisible();
+		expect(page.getByText('5 more hours').elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Download (PDF), 10 more hours' }).click();
+		expect(fetchAddedHoursPdf).toHaveBeenCalledWith('added-1');
+	});
+
+	it('gives a contractor no PDF', async () => {
+		await setup({ section: { contract: { ...signed, addedHours }, canReadMoney: false } });
+
+		await expect.element(page.getByText('10 more hours')).toBeVisible();
+		expect(page.getByRole('button', { name: /^Download \(PDF\)/ }).elements()).toHaveLength(0);
 	});
 });
 
