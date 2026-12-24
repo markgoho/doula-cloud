@@ -94,16 +94,20 @@ func TestInboxHandler_EveryStateIsInOneGroupInItsOwnOrder(t *testing.T) {
 
 func TestInboxHandler_AnExpiryMovesAnOfferToClosed(t *testing.T) {
 	f := newFixture(t)
-	f.seedOffer(t, offer.StateOffered, 500*time.Millisecond, 0)
-	if n := len(f.group(t, "to-answer", "").Items); n != 1 {
+	offerID := f.seedOffer(t, offer.StateOffered, time.Hour, 0)
+	expiresAt := time.Now().Add(time.Hour).Truncate(time.Microsecond).UTC()
+	setExpiresAt(t, f.db, offerID, expiresAt)
+
+	before := atClock(t, f, expiresAt.Add(-expiryEdge))
+	if n := len(before.group(t, "to-answer", "").Items); n != 1 {
 		t.Fatalf("to answer before the expiry = %d, want 1", n)
 	}
-	time.Sleep(600 * time.Millisecond)
-	if n := len(f.group(t, "to-answer", "").Items); n != 0 {
-		t.Fatalf("to answer after the expiry = %d, want none", n)
+	after := atClock(t, f, expiresAt)
+	if n := len(after.group(t, "to-answer", "").Items); n != 0 {
+		t.Fatalf("to answer at the expiry = %d, want none", n)
 	}
-	if n := len(f.group(t, "closed", "").Items); n != 1 {
-		t.Fatalf("closed after the expiry = %d, want 1", n)
+	if n := len(after.group(t, "closed", "").Items); n != 1 {
+		t.Fatalf("closed at the expiry = %d, want 1", n)
 	}
 }
 

@@ -213,6 +213,13 @@ describe('OfferInbox.svelte', () => {
 		expect(describedByText(container, page.getByRole('button', { name: 'Accept' }))).toBe(`Sent ${sent}`);
 	});
 
+	it('offers no decision on an Offer that is already closed', async () => {
+		await setup([{ ...openOffer, state: 'superseded', decidedAt: '2026-08-02T00:00:00Z' }]);
+
+		await expect.element(page.getByText('Taken by someone else')).toBeVisible();
+		expect(page.getByRole('button').elements()).toHaveLength(0);
+	});
+
 	it('shows the error when onDecide throws', async () => {
 		const onDecide = vi.fn().mockRejectedValue(new Error('that offer is no longer open'));
 		await setup([openOffer], onDecide);

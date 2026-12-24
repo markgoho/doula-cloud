@@ -184,7 +184,7 @@
 							droppingOutId = '';
 						}}
 					/>
-				{:else}
+				{:else if offer.state === 'available'}
 					<Button
 						label="No longer available"
 						variant="secondary"
