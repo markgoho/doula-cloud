@@ -22,6 +22,7 @@ export interface StaffDevice {
 export const REGISTER_WITHIN_MS = 10_000;
 
 const offKey = (staffId: string) => `doulacloud.notificationsOff.${staffId}`;
+const offerClosedKey = (staffId: string) => `doulacloud.notificationsOfferClosed.${staffId}`;
 
 function isTurnedOff(staffId: string): boolean {
 	try {
@@ -37,6 +38,26 @@ function rememberTurnedOff(staffId: string, isOff: boolean): void {
 		else localStorage.removeItem(offKey(staffId));
 	} catch {
 		// A device that cannot store registers again on the next Overview.
+	}
+}
+
+/**
+ * Whether this device still offers this person notifications: not after the
+ * offer was closed here, or after they turned notifications off here.
+ */
+export function isNotificationsOfferOpen(staffId: string): boolean {
+	try {
+		return !isTurnedOff(staffId) && localStorage.getItem(offerClosedKey(staffId)) === null;
+	} catch {
+		return false;
+	}
+}
+
+export function closeNotificationsOffer(staffId: string): void {
+	try {
+		localStorage.setItem(offerClosedKey(staffId), '1');
+	} catch {
+		// A device that cannot store offers again on the next visit.
 	}
 }
 

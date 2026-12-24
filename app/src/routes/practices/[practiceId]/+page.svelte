@@ -4,14 +4,9 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { resolve } from '$app/paths';
 	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
-	import {
-		isHomeScreenRequiredForPush
-	} from '#lib/pushRegistration.js';
-	import { registerStaffDevice } from '#lib/staffPush.js';
 	import { decideOffer, decisionOutcome, isOpen, type DecisionOutcome, type OfferAnswer, type OfferDecision } from '#lib/offer.js';
 	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
 	import {
-		closeSecondFactorRecommendation,
 		isConnectCardShown,
 		loadPracticeLanding,
 		loadWaitingOnReplyPage,
@@ -19,7 +14,6 @@
 		type WaitingOnReply
 	} from '#lib/practiceLanding.js';
 	import {
-		EVERY_ROLE_SENTENCE,
 		hasDoulaChoice,
 		hasEveryRole,
 		isAmbientContractor,
@@ -36,6 +30,7 @@
 	import { startHref } from './clients/new/intake.js';
 	import { datedWaitingHref, datedWaitingLabel } from '#lib/waitingVisits.js';
 	import { formatCalendarDayThisYear, hasClockTime } from '#lib/dates.js';
+	import { dayIn } from '#lib/zonedTime.js';
 	import { needsFrom, visitRows, NEEDS_SHOWN, type Need } from '#lib/overview.js';
 	import { onCallClockOf } from '#lib/onCallClock.js';
 	import { practiceZoneNote } from '#lib/practiceZone.js';
@@ -45,7 +40,8 @@
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { CoveredFold } from '#lib/coveredFold.svelte.js';
-	import SecondFactorRecommendation from '#lib/components/molecules/SecondFactorRecommendation.svelte';
+	import NotificationsOffer from '#lib/components/organisms/NotificationsOffer.svelte';
+	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import OnCallDoulas from '#lib/components/molecules/OnCallDoulas.svelte';
@@ -138,19 +134,7 @@
 		return read;
 	}
 
-	let isHomeScreenRequired = $state(false);
-
-	onMount(async () => {
-		isHomeScreenRequired = isHomeScreenRequiredForPush();
-		await overviewRead.load(readOverview, 'Failed to load your Practice');
-		void registerStaffDevice({ staffId: session.staffId, practiceId: page.params.practiceId! }, apiFetch);
-	});
-
-	async function closeRecommendation() {
-		await closeSecondFactorRecommendation(apiFetchWithSession, page.params.practiceId!);
-		landing!.secondFactorRecommended = false;
-		document.querySelector<HTMLElement>('#main')?.focus();
-	}
+	onMount(() => overviewRead.load(readOverview, 'Failed to load your Practice'));
 
 	async function refreshLanding() {
 		const held = $state.snapshot(overviewRead.value);
@@ -294,14 +278,23 @@
 		void contractId;
 	}
 
-	function requestState(state: string): string {
+	function requestState({ state, decidedAt }: MyRequest): string {
 		if (state === 'pending') return 'Waiting';
-		return state === 'approved' ? 'Approved' : 'Refused';
+		const day = formatCalendarDayThisYear(dayIn(new Date(decidedAt!), timeZone), timeZone, now);
+		return `${state === 'approved' ? 'Approved' : 'Refused'} ${day}`;
 	}
 
 	const NOBODY_ON_CALL = 'Nobody on call';
 	const isEmpty = $derived(landing ? !landing.hasClients : false);
 	const isFirstRun = $derived(isEmpty && needs.every((need) => need.kind !== 'consultation'));
+
+	// A Credit covers one birth, or postpartum care on its own (#4022).
+	const newPracticeFacts = $derived<SummaryListRow[]>([
+		...(hasEveryRole(session) ? [{ label: 'Your roles', value: 'Owner, Admin, Doula' }] : []),
+		{ label: 'Adding a Client', value: 'Free' },
+		{ label: '1 Credit', value: '1 birth, or postpartum care on its own' },
+		...(landing?.credit && landing.credit !== 'unavailable' ? [{ label: 'You have', value: landing.credit.count }] : [])
+	]);
 
 	const zoneNote = $derived(
 		practiceZoneNote(
@@ -314,11 +307,14 @@
 		new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone }).format(now)
 	);
 
+	// Only an Owner or Admin reads births other Doulas hold (#4503).
+	const isShownHolder = (holder: { staffId: string }) => isOwnerOrAdmin(session) || holder.staffId === session.staffId;
+
 	const onCallNow = $derived.by(() => {
 		const roster = landing?.onCallRoster;
 		if (!roster || roster === 'unavailable') return [];
 		return roster.windows.filter(
-			(window) => (window.tonight?.holders.length ?? 0) > 0 && !coveringNeedOf(window.engagementId)
+			(window) => window.tonight?.holders.some((holder) => isShownHolder(holder)) && !coveringNeedOf(window.engagementId)
 		);
 	});
 
@@ -449,12 +445,7 @@
 	<stack-l space="var(--space-3)">
 		<Text text={dateLine} tone="muted" />
 		{#if outcome}<Notice variant="status" message={outcome} isFocusedOnAppear />{/if}
-		{#if isHomeScreenRequired}
-			<Notice
-				variant="info"
-				message="To get notifications on this device, add DoulaCloud to your Home Screen: tap Share, then Add to Home Screen. Safari only sends notifications to apps on your Home Screen."
-			/>
-		{/if}
+		<NotificationsOffer staffId={session.staffId} {practiceId} />
 		{#if resolvedNote}<Notice variant="status" message={resolvedNote} />{/if}
 		{#if offerOutcome}
 			<stack-l space="var(--space-2)">
@@ -653,7 +644,7 @@
 									<ListRow
 										href={resolve('/practices/[practiceId]/clients/[clientId]', { practiceId, clientId: item.clientId })}
 										name={item.clientName}
-										status={requestState(item.state)}
+										status={requestState(item)}
 									>
 										{#snippet lead()}{@render avatarOf(item.clientId)}{/snippet}
 									</ListRow>
@@ -670,12 +661,6 @@
 		{/if}
 
 		{#if zoneNote}<Text text={zoneNote} tone="muted" />{/if}
-		{#if landing?.secondFactorRecommended}
-			<SecondFactorRecommendation
-				returnTo={resolve('/practices/[practiceId]', { practiceId })}
-				onClose={closeRecommendation}
-			/>
-		{/if}
 	</stack-l>
 {/snippet}
 
@@ -693,36 +678,21 @@
 
 {#snippet firstRun()}
 	<stack-l space="var(--space-4)">
-		{#if landing?.secondFactorRecommended}
-			<SecondFactorRecommendation
-				returnTo={resolve('/practices/[practiceId]', { practiceId })}
-				onClose={closeRecommendation}
+		<NotificationsOffer staffId={session.staffId} {practiceId} />
+		{#if !isAmbientContractor(session)}
+			<SummaryList rows={newPracticeFacts} />
+		{:else if openOffers.length > 0 || offerOutcome}
+			<OfferInbox
+				offers={openOffers}
+				onDecide={answerOffer}
+				practiceName={session.practiceName}
+				timeZone={session.timezone}
+				engagementHref={offerEngagementHref}
+				bind:outcome={offerOutcome}
 			/>
-		{/if}
-		{#if isAmbientContractor(session)}
-			<Text text="Work at this Practice reaches you as an Offer. Once you accept one, your work with the Client is here." />
-			{#if openOffers.length > 0 || offerOutcome}
-				<OfferInbox
-					offers={openOffers}
-					onDecide={answerOffer}
-					practiceName={session.practiceName}
-					timeZone={session.timezone}
-					engagementHref={offerEngagementHref}
-					bind:outcome={offerOutcome}
-				/>
-			{/if}
 		{:else}
-			{#if hasEveryRole(session)}
-				<Text text={EVERY_ROLE_SENTENCE} />
-			{/if}
-			<Text
-				text="Nothing is here yet, because no Client is. Add one and this becomes the Client's Birth Plan, the Visits with the Client, and the Contract and Invoices between the Client and your Practice."
-			/>
-			<Text
-				text={landing?.credit && landing.credit !== 'unavailable'
-					? `Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own. This Practice has ${landing.credit.count}.`
-					: 'Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own.'}
-			/>
+			<SummaryList rows={[{ label: 'New work', value: 'Comes to you as an Offer' }, { label: 'Offers to answer', value: 'None' }]} />
+			<Link href={resolve('/practices/[practiceId]/offers', { practiceId })} label="Open Offers" />
 		{/if}
 	</stack-l>
 {/snippet}

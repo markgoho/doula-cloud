@@ -94,8 +94,15 @@ describe('the groups of her Offers', () => {
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-5');
 	});
 
+	it('names the Client where the BFF does, and says a closed Offer’s terms (#4503)', async () => {
+		await setup({ closed: { items: [{ ...closed[0]!, terms: 'Backup for the birth' }] } });
+
+		await expect.element(region('Your work').getByText(work[0]!.clientName!)).toBeVisible();
+		await expect.element(region('Closed').getByText('Backup for the birth')).toBeVisible();
+	});
+
 	it('names a job with no due month by the day it was accepted, with no payment where there is no fee', async () => {
-		const erased = { ...work[0]!, dueMonth: undefined, amountCents: undefined };
+		const erased = { ...work[0]!, clientName: undefined, dueMonth: undefined, amountCents: undefined };
 		await setup({
 			work: {
 				items: [

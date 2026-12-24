@@ -723,9 +723,8 @@ async function seedStaffSide(request: APIRequestContext): Promise<StaffSeed> {
 		// `settings/delete` (the delete form), `staff/[staffId]/mfa-recovery`
 		// (the vouch form), `settings` and `agreement` (the export action),
 		// and `clients/[clientId]` (erasure). For an Owner with no second
-		// factor each draws SecondFactorNeeded instead, and the landing page
-		// adds a recommendation; the NO_SECOND_FACTOR_ROUTES rows scan those
-		// branches (#1857), under seedPortalClient's own session, from before
+		// factor each draws SecondFactorNeeded instead; the
+		// NO_SECOND_FACTOR_ROUTES rows scan those branches (#1857), under seedPortalClient's own session, from before
 		// she enrolled. The setup calls above need no second factor, so they
 		// use that session too. Every other test in this file that calls
 		// seedPortalClient runs under it, with no second factor.
@@ -1332,30 +1331,18 @@ const awaitSecondFactorNeeded = (page: Page) =>
  * The screens an Owner with no second factor meets (#1857), scanned under
  * `noSecondFactorToken`. Since #1531 a new Owner enters her Practice with
  * none, so these are the branches she meets first: SecondFactorNeeded in
- * place of each act that needs one, and the recommendation on the landing
- * page.
+ * place of each act that needs one.
  *
  * Every row has a `reach`, because each branch has the same `<h1>` as the
- * one STAFF_ROUTES scans, and on the landing page, `settings/mfa` and
- * `clients/[clientId]` the branch is drawn from a read that lands after
- * it. Without the wait, axe could read the screen before the branch is on
- * it. Each screen but the landing page has one "Set up two-factor
+ * one STAFF_ROUTES scans, and on `settings/mfa` and `clients/[clientId]`
+ * the branch is drawn from a read that lands after it. Without the wait, axe could read the screen before the branch is on
+ * it. Each screen has one "Set up two-factor
  * authentication" link, the one SecondFactorNeeded draws, so the link is
  * the wait (`awaitSecondFactorNeeded`, above). The agreement row is a
  * test of its own below, because its stand-in has to be in place before
  * `goto`.
  */
 const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
-	{
-		// #1533: seedPortalClient's Engagement is First Value, so the
-		// recommendation shows, and nothing in this file closes it.
-		key: 'practices/[practiceId] (no second factor)',
-		archetype: 'B',
-		url: (s) => `/practices/${s.practiceId}`,
-		h1: 'Overview',
-		reach: (page) =>
-			expect(page.getByRole('heading', { level: 2, name: 'Two-factor authentication' })).toBeVisible()
-	},
 	{
 		key: 'practices/[practiceId]/staff/[staffId]/mfa-recovery (no second factor)',
 		archetype: 'C',

@@ -47,6 +47,7 @@ export const work: Offer[] = [
 		offerId: 'offer-5',
 		state: 'accepted',
 		dueMonth: '2027-12',
+		clientName: 'Persephone Vanterpool-Oyelaran',
 		amountCents: 450_000,
 		offeredAt: '2026-07-01T00:00:00Z',
 		expiresAt: '2026-07-08T00:00:00Z',

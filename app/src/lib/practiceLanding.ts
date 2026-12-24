@@ -24,7 +24,7 @@ import { creditCount, loadBalance } from './billing.js';
 import { loadConnectStatus, type ConnectStatus } from './payments.js';
 import { loadBillingMode, type BillingMode } from './invoice.js';
 import type { Fetcher } from './fetcher.js';
-import { hasSecondFactor, isDoula, isOwner } from './roles.js';
+import { isDoula } from './roles.js';
 import type { Roster } from './onCall.js';
 import { tonightOf, type TonightRead } from './onCallTimeline.js';
 import type { PracticeInvoice } from './invoice.js';
@@ -39,8 +39,6 @@ import { readRoute, routePath, routeRequest } from './bffRoute.js';
 const NO_DOULA = 'GET /api/practices/{practiceId}/no-doula-yet' as const;
 const FAMILY_PICKS = 'GET /api/practices/{practiceId}/family-picks-waiting' as const;
 const AWAITING_REPLY = 'GET /api/practices/{practiceId}/messages/awaiting-reply' as const;
-const SECOND_FACTOR = 'GET /api/practices/{practiceId}/second-factor-recommendation' as const;
-const CLOSE_SECOND_FACTOR = 'POST /api/practices/{practiceId}/second-factor-recommendation/close' as const;
 const STAFF = 'GET /api/practices/{practiceId}/staff' as const;
 const ON_CALL = 'GET /api/practices/{practiceId}/on-call' as const;
 
@@ -245,41 +243,6 @@ export interface PracticeLanding {
 	unsignedContracts: Block<ContractListItem[]>;
 	nextVisits: Block<ScheduledVisit[]>;
 	waiting: Block<WaitingVisits>;
-	/** Whether the hub shows the notice that recommends a second factor
-	 * (#1533). The BFF decides it; see `isSecondFactorRecommended`. */
-	secondFactorRecommended: boolean;
-}
-
-/** Who is asked about the second-factor notice (#1533): an Owner whose
- * session has no second factor. `GET .../second-factor-recommendation`
- * is Owner-only, and it never recommends to a session that has one, so
- * nobody else is asked. */
-export function canBeRecommendedASecondFactor(session: { roles: string[]; secondFactor?: boolean }): boolean {
-	return isOwner(session) && !hasSecondFactor(session);
-}
-
-/** Whether the notice shows. A failed read shows nothing: the notice is a
- * recommendation, and the five acts that need a second factor say so on
- * their own screens whatever this answers. */
-async function isSecondFactorRecommended(fetcher: Fetcher, practiceId: string): Promise<boolean> {
-	try {
-		const response = await fetcher(...routeRequest(SECOND_FACTOR, { practiceId }));
-		if (!response.ok) return false;
-		const body = await readRoute(SECOND_FACTOR, response);
-		return body.recommended;
-	} catch {
-		return false;
-	}
-}
-
-/** Closes the notice for every act on the list she has reached now
- * (#1533). The BFF keeps the close, so it holds on every device and
- * after sign-out, and the notice comes back once at each new act. */
-export async function closeSecondFactorRecommendation(fetcher: Fetcher, practiceId: string): Promise<void> {
-	const response = await fetcher(...routeRequest(CLOSE_SECOND_FACTOR, { practiceId }));
-	if (!response.ok) {
-		throw new Error(await apiErrorMessage(response));
-	}
 }
 
 /*
@@ -370,7 +333,6 @@ export async function loadPracticeLanding(
 	session: {
 		practiceName: string;
 		roles: string[];
-		secondFactor?: boolean;
 		staffId?: string;
 		timezone?: string;
 		isContractor?: boolean;
@@ -382,7 +344,7 @@ export async function loadPracticeLanding(
 	const roster = block(() => loadTonightRoster(fetcher, practiceId));
 	const now = new Date();
 
-	const [offers, clientCount, staff, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, familyPicks, cantDo, secondFactorRecommended, onCallRoster, overdueInvoices, unsignedContracts, nextVisits] = await Promise.all([
+	const [offers, clientCount, staff, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, familyPicks, cantDo, onCallRoster, overdueInvoices, unsignedContracts, nextVisits] = await Promise.all([
 		// An Offer goes to a Doula (#2141), so a caller without the role has
 		// none to answer and the hub draws no inbox for her: nothing to read.
 		isDoula(session) ? readOffers(fetcher, practiceId) : { open: [], any: false },
@@ -427,9 +389,6 @@ export async function loadPracticeLanding(
 		canReadRoster(roles) ? block(() => loadBillingNeeds(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadFamilyPicks(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadCantDoRequests(fetcher, practiceId)) : undefined,
-		canBeRecommendedASecondFactor(session)
-			? isSecondFactorRecommended(fetcher, practiceId)
-			: false,
 		roster,
 		// A member who is only a Doula (#3761) opens on her own work: no Practice
 		// money, and only her Clients' unsigned Contracts (the list's own
@@ -463,8 +422,7 @@ export async function loadPracticeLanding(
 		unsignedContracts,
 		nextVisits,
 		waiting,
-		billingNeeds,
-		secondFactorRecommended
+		billingNeeds
 	};
 }
 

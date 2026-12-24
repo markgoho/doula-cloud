@@ -252,7 +252,7 @@ function respondForPopulatedPractice(path: string): Response {
 					requestedAt: '2026-12-01T15:00:00Z',
 					decidedAt: '2026-12-02T15:00:00Z',
 					decidedByName: 'Charlene Boateng-Okonkwo',
-					isNew: false
+					isNew: true
 				}
 			],
 			hasMore: false
@@ -361,12 +361,6 @@ function respondForPopulatedPractice(path: string): Response {
 	}
 	if (path.includes('/push-subscriptions')) {
 		return jsonResponse({});
-	}
-	// #1533: answered here, not by the variant that asks, because a read
-	// that fails draws no notice and the sweep would stay green about it.
-	// Only `asOwnerWithNoSecondFactor` asks.
-	if (path.includes('/second-factor-recommendation')) {
-		return jsonResponse({ recommended: true });
 	}
 	/*
 	 * The four blocks only an Owner or Admin reaches (#928). They are
@@ -581,17 +575,6 @@ export const asOwnerNotConnected: RouteVariant = {
 	}
 };
 
-/*
- * The notice that recommends a second factor (#1533): an Owner whose
- * session has none, at a Practice past First Value. It is the first thing
- * in the primary column, so the sweep measures its heading, its list of
- * five acts and its two controls at 320px.
- */
-export const asOwnerWithNoSecondFactor: RouteVariant = {
-	name: 'The Practice landing hub, as an Owner with no second factor',
-	pageData: practiceSession(['owner'], { practiceName, secondFactor: false })
-};
-
 export const fixture: RouteFixture = {
 	name: 'The Practice landing hub, as a Doula',
 	component: Page,
@@ -600,5 +583,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['doula'], { practiceName }),
 	respond: respondForPopulatedPractice,
 	readyText: 'Overview',
-	variants: [asOwner, asOwnerWithNoClient, asContractorWithNoClient, asOwnerNotConnected, asOwnerWithNoSecondFactor]
+	variants: [asOwner, asOwnerWithNoClient, asContractorWithNoClient, asOwnerNotConnected]
 };
