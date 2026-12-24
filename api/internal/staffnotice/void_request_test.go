@@ -73,7 +73,7 @@ func TestWorker_MailsEachOwnerWhenADoulaAsksForAVoid(t *testing.T) {
 	f.queue(t, f.notice(f.ownerID, staffnotice.KindVoidRequested))
 
 	msg := requireMails(t, f.run(t, putOnNow), 1)[0]
-	if msg.To != "uid-owner@example.com" || msg.Subject != "A void request is waiting on DoulaCloud" {
+	if msg.To != ownerAddress || msg.Subject != "A void request is waiting on DoulaCloud" {
 		t.Fatalf("to = %q subject = %q", msg.To, msg.Subject)
 	}
 	link := appBaseURL + "/practices/" + f.practiceID + "/engagements/" + f.engagementID + "#void-request-" + f.requestID

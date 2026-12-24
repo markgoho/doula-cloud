@@ -487,6 +487,15 @@ func entities() []entity {
 			         ORDER BY added_at, id`,
 		},
 		{
+			file:        "cant_do_request.csv",
+			description: "Every time a Doula said they can't do a piece of work, why, and the answer.",
+			header:      []string{"id", colEngagementID, colStaffID, colReason, colStatus, colCreatedAt, colDecidedBy, colDecidedAt},
+			query: `SELECT id::text, engagement_id::text, staff_id::text, reason, status::text,
+			               created_at::text, decided_by::text, decided_at::text
+			          FROM cant_do_requests WHERE practice_id = $1
+			         ORDER BY created_at, id`,
+		},
+		{
 			file:        "contract_void_request.csv",
 			description: "Every time a Staff member asked for a Contract to be voided, why, and the answer.",
 			header: []string{"id", colContractID, colEngagementID, colRequestedByStaffID, colReason, colStatus,

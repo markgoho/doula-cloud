@@ -77,6 +77,8 @@ var seedStatements = []string{
 	     'zz:contract_added_hours.signer_ip', 'zz:contract_added_hours.signed_pdf_object_path')`,
 	`INSERT INTO contract_void_requests (contract_id, engagement_id, practice_id, requested_by, reason, status, decided_by, decided_at, decline_reason)
 	 VALUES ({id4}, {engagement}, {practice}, {staff}, 'zz:contract_void_requests.reason', 'declined', {staff}, {time}, 'zz:contract_void_requests.decline_reason')`,
+	`INSERT INTO cant_do_requests (practice_id, engagement_id, staff_id, reason, created_at)
+	 VALUES ({practice}, {engagement}, {staff}, 'zz:cant_do_requests.reason', {time})`,
 	`INSERT INTO contract_notice_outbox (practice_id, contract_id, kind, next_attempt_at, created_at, last_error, sent_to_address)
 	 VALUES ({practice}, {id4}, 'sent', {time}, {time}, 'zz:contract_notice_outbox.last_error', 'zz:contract_notice_outbox.sent_to_address')`,
 	`INSERT INTO invoices (id, practice_id, contract_id, amount_cents, hours_cents, currency, reference, due_at, billing_mode, status, paid_at, stripe_payment_intent_id)

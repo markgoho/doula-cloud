@@ -92,7 +92,7 @@ func TestWorker_TellsOfAFamilysPickAndNamesNoOne(t *testing.T) {
 			sent := requireMails(t, f.run(t, time.Now()), 1)
 
 			link := appBaseURL + "/practices/" + f.practiceID + "/engagements/" + f.engagementID + "#offers"
-			if sent[0].To != "uid-owner@example.com" || sent[0].Subject != tc.subject || !strings.Contains(sent[0].Text, "\n"+link+"\n") {
+			if sent[0].To != ownerAddress || sent[0].Subject != tc.subject || !strings.Contains(sent[0].Text, "\n"+link+"\n") {
 				t.Fatalf("mail = %+v, want the Owner, %q and the link %q", sent[0], tc.subject, link)
 			}
 			requireContentFree(t, sent[0].Subject+sent[0].Text)
