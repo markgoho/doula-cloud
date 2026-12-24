@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/carehours"
 	"doula-cloud/api/internal/clientstanding"
@@ -138,6 +139,9 @@ type InvoiceView struct {
 	// changed by hand. Staff only: ClientInvoiceView has neither.
 	HoursCents *int64         `json:"hoursCents,omitempty"`
 	Visits     []InvoiceVisit `json:"visits,omitempty"`
+	// Voided (#4462) is when a void Invoice was voided and by whom. Never on a
+	// contractor's row, whose Activity leaves the void out, nor the Client's.
+	Voided *activitypage.Stamp `json:"voided,omitempty"`
 }
 
 // ContractorInvoiceView is one Invoice as a contractor Doula reads it on an
@@ -664,6 +668,15 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 				OverdueCount:  owed.OverdueCount,
 				NextDueOn:     owed.NextDueOn,
 			})
+			return
+		}
+		page := make([]voidedRow, len(items))
+		for i := range items {
+			page[i] = voidedRow{c.EngagementID, items[i].ID, items[i].Status, &items[i].Voided}
+		}
+		if err := setVoidedStamps(r.Context(), c.Tx, c.PracticeID, page); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 		w.JSON(http.StatusOK, ListInvoicesResponse{Items: items, NextCursor: next, HasMore: hasMore, ContractBilling: billing, Owed: owed, SoldByTheHour: rates != nil})

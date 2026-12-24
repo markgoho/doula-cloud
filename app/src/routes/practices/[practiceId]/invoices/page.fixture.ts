@@ -98,7 +98,8 @@ export const closed: PracticeInvoice = {
 	dueOn: '2026-06-30',
 	daysOverdue: 0,
 	paymentProcessing: false,
-	refundedCents: 0
+	refundedCents: 0,
+	voided: { at: '2026-06-03T02:00:00Z', by: 'Persephone Featherstonehaugh-Montgomery' }
 };
 
 export function pageOf(items: PracticeInvoice[], hasMore = false): PracticeInvoicePage {

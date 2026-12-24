@@ -51,6 +51,14 @@ export interface Properties {
 	*/
 	signed?: Stamp;
 	/**
+	When it was voided and by whom, the person left out where nobody is on record (#4462).
+	*/
+	voided?: Pick<Stamp, 'at'> & Partial<Pick<Stamp, 'by'>>;
+	/**
+	Whether the Client's erasure voided it, which no Staff member did.
+	*/
+	isVoidedByErasure?: boolean;
+	/**
 	The Client, whose signature the Sent Contract waits on.
 	*/
 	clientName: string;

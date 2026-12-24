@@ -83,7 +83,15 @@
 			refundedCents: 387_550,
 			refundableCents: 37_450
 		},
-		{ ...defined(invoices[0]), id: 'in_4', activePaymentId: 'pay_4', activePaymentKind: 'stripe', refundableCents: 425_000 }
+		{ ...defined(invoices[0]), id: 'in_4', activePaymentId: 'pay_4', activePaymentKind: 'stripe', refundableCents: 425_000 },
+		{
+			...defined(invoices[1]),
+			id: 'in_9',
+			status: 'void',
+			reference: 'INV-0009',
+			daysOverdue: 0,
+			voided: { at: '2027-12-02T15:00:00Z', by: 'Anne-Marie Ochieng-Whitfield' }
+		}
 	];
 
 	/*

@@ -190,11 +190,12 @@ describe('the chosen Invoice', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Record payment' })).not.toBeInTheDocument();
 	});
 
-	it('says a closed Invoice with its state', async () => {
+	it('says a voided Invoice with its state, who voided it and the day (#4462)', async () => {
 		at('?invoice=inv-4');
 		await setup();
 
 		await expect.element(testPage.getByRole('article', { name: 'Invoice INV-0031' })).toHaveTextContent('Void');
+		await expect.element(testPage.getByText(/^Voided Jun 2(, 2026)? by Persephone Featherstonehaugh-Montgomery$/)).toBeVisible();
 	});
 });
 

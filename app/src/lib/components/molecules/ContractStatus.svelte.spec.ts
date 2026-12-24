@@ -153,10 +153,18 @@ describe('ContractStatus.svelte', () => {
 			await expect.element(page.getByText('First sent')).not.toBeInTheDocument();
 		});
 
-		it('says a voided Contract is no longer active, with its signature kept', async () => {
-			await setup({ status: 'voided', sent: SENT, signed: SIGNED });
-			await expect.element(page.getByText('No longer active')).toBeVisible();
+		it('says the day a Contract was voided and who voided it, with its signature kept (#4462)', async () => {
+			await setup({ status: 'voided', sent: SENT, signed: SIGNED, voided: { at: `${YEAR}-08-26T02:00:00Z`, by: 'Dee Whitlock' } });
+			await expect.element(page.getByRole('listitem').nth(3)).toHaveTextContent(/^Voided, done\s*Aug 25 by Dee Whitlock$/);
 			await expect.element(page.getByText('Aug 24 as Camille Boyd')).toBeVisible();
+		});
+
+		it.each([
+			{ why: 'nobody is on record', isVoidedByErasure: false, said: 'Aug 25' },
+			{ why: 'an erasure voided it', isVoidedByErasure: true, said: 'Aug 25 because the Client was erased' }
+		])('names nobody where $why', async ({ isVoidedByErasure, said }) => {
+			await setup({ status: 'voided', voided: { at: `${YEAR}-08-25T15:00:00Z`, by: '' }, isVoidedByErasure });
+			await expect.element(page.getByText(said, { exact: true })).toBeVisible();
 		});
 	});
 

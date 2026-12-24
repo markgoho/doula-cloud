@@ -2149,7 +2149,12 @@ describe('the Contract PDF download is gated on the page (#302, amended by #969)
  * section now offers Make a Contract under the gates the first
  * one meets: a rate for the Engagement's kind.
  */
-const voidedSigned: Contract = { ...fixtureContract, status: 'voided', hasSignedPdf: true };
+const voidedSigned: Contract = {
+	...fixtureContract,
+	status: 'voided',
+	hasSignedPdf: true,
+	voided: { at: '2025-08-25T15:00:00Z', by: 'Dee Whitlock' }
+};
 
 // The voided Contract on the first read, `rates` on /rates, and a new
 // Draft beside it on Create. The page reads the void's own answer, then
@@ -2179,7 +2184,7 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		await setupWithContract(() => mockVoidedThenNext(birthRateOnly), fixtureDetail, sessionFor(['doula']));
 		await openSection('Contract');
 
-		await expect.element(testPage.getByText('No longer active')).toBeVisible();
+		await expect.element(testPage.getByText('Aug 25, 2025 by Dee Whitlock')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Make a Contract' })).toBeVisible();
 	});
 
@@ -2198,7 +2203,7 @@ describe('a voided Contract offers the next one (#2260)', () => {
 
 		await testPage.getByRole('button', { name: 'Void this Contract' }).click();
 		await testPage.getByRole('button', { name: 'Void this Contract' }).click();
-		await expect.element(contractRegion().getByText('No longer active')).toBeVisible();
+		await expect.element(contractRegion().getByText('Aug 25, 2025 by Dee Whitlock')).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Make a Contract' }).click();
 		// A new Draft opens at its merge fields, as the first one does.
@@ -2208,7 +2213,7 @@ describe('a voided Contract offers the next one (#2260)', () => {
 		await expect.element(contractRegion().getByText('Not sent yet')).toBeVisible();
 		await expect.element(testPage.getByText(PREVIOUS_CONTRACT_PDF_NOTICE)).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Download signed Contract (PDF)' })).toBeVisible();
-		expect(testPage.getByText('No longer active').elements()).toHaveLength(0);
+		expect(testPage.getByText('Aug 25, 2025 by Dee Whitlock').elements()).toHaveLength(0);
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
 			`/api/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}/contract`,
 			expect.objectContaining({ method: 'POST' })

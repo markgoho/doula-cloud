@@ -57,6 +57,7 @@
 		type ContractBilling,
 		paymentRecordedMessage,
 		invoiceRefundedLine,
+		invoiceVoidedFacts,
 		invoiceRowStatusLabel,
 		invoiceRowStatusIcon,
 		invoiceRowStatusVariant,
@@ -648,6 +649,7 @@
 						}
 					]
 				: []),
+			...invoiceVoidedFacts(invoice, practiceTimezone),
 			...(invoice.hoursCents !== undefined && invoice.hoursCents !== invoice.amountCents
 				? [{ label: 'Hours worked', icon: 'clock' as const, value: `Hours came to ${formatAmount(invoice.hoursCents)}` }]
 				: []),

@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"doula-cloud/api/internal/activitypage"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/cardpayments"
 	"doula-cloud/api/internal/clock"
@@ -94,6 +95,8 @@ type PracticeInvoiceView struct {
 	// then. Both are absent when it has none.
 	DoulaNames []string `json:"doulaNames,omitempty"`
 	DoulaIDs   []string `json:"doulaIds,omitempty"`
+	// Voided is InvoiceView's own (#4462).
+	Voided *activitypage.Stamp `json:"voided,omitempty"`
 	// dueAt is the stored instant DueOn is read from, kept for the cursor
 	// of a list ordered by payment due (#2746).
 	dueAt time.Time
@@ -644,6 +647,14 @@ func listPracticeInvoices(ctx context.Context, tx *sql.Tx, practiceID string, q 
 	}
 	items, next := q.sort.cut(items, invoicePageSize, q.cursorName)
 	if err := setInvoiceDoulas(ctx, tx, practiceID, items); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, nil, err
+	}
+	page := make([]voidedRow, len(items))
+	for i := range items {
+		page[i] = voidedRow{items[i].EngagementID, items[i].ID, items[i].Status, &items[i].Voided}
+	}
+	if err := setVoidedStamps(ctx, tx, practiceID, page); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, nil, err
 	}
