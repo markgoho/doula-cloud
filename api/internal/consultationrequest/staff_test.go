@@ -303,7 +303,10 @@ func TestDismiss_DeletesEveryDetailAtOnceKeepsTheRowAndRecordsWhoAndWhen(t *test
 	if action != "consultation_request_dismissed" || actorStaff != e.Staff.ID || !at.Equal(opened) {
 		t.Fatalf("activity = %s by %s at %v, want the Owner's dismissal at %v", action, actorStaff, at, opened)
 	}
-	for _, leaked := range []string{danaGiven, "example.com", "585", "March"} {
+	if found := reqtest.NumbersIn(diff, "585"); len(found) > 0 {
+		t.Fatalf("activity diff %s holds %q, a detail the dismissal deleted", diff, found)
+	}
+	for _, leaked := range []string{danaGiven, "example.com", "March"} {
 		if strings.Contains(diff, leaked) {
 			t.Fatalf("activity diff %s holds %q, a detail the dismissal deleted", diff, leaked)
 		}

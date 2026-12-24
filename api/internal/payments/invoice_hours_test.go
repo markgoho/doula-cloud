@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -566,30 +565,8 @@ func TestNoClientAtStripe_AnInvoiceFilledInFromHours(t *testing.T) {
 			t.Errorf("the Client's Invoice holds %q: %s", secret, seen)
 		}
 	}
-	for _, number := range numbers {
-		if strings.Contains(idsAndTimes.ReplaceAllString(seen, ""), number) {
-			t.Errorf("the Client's Invoice holds %q: %s", number, seen)
-		}
-	}
-}
-
-var idsAndTimes = regexp.MustCompile(`(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})`)
-
-// TestIDsAndTimes_LeavesALeakedNumber proves the numbers are still found in
-// what an Invoice or a Stripe argument could say, and only there.
-func TestIDsAndTimes_LeavesALeakedNumber(t *testing.T) {
-	for text, leaks := range map[string]bool{
-		`{"minutes":437}`:                      true,
-		"437 minutes":                          true,
-		`{"hours":7.28}`:                       true,
-		"98ab2437-d376-42b0-9a55-674ed89b68a1": false,
-		"2026-12-22T10:17:07.437281Z":          false,
-		"2026-12-22T10:17:07.28-05:00":         false,
-	} {
-		rest := idsAndTimes.ReplaceAllString(text, "")
-		if got := strings.Contains(rest, "437") || strings.Contains(rest, "7.28"); got != leaks {
-			t.Errorf("%q: found = %v, want %v", text, got, leaks)
-		}
+	if found := reqtest.NumbersIn(seen, numbers...); len(found) > 0 {
+		t.Errorf("the Client's Invoice holds %q: %s", found, seen)
 	}
 }
 
@@ -599,7 +576,7 @@ func withoutIDsOrTimes(calls []payments.FakeCall) []payments.FakeCall {
 	for i, call := range calls {
 		scrubbed[i] = payments.FakeCall{Method: call.Method}
 		for _, arg := range call.Args {
-			scrubbed[i].Args = append(scrubbed[i].Args, idsAndTimes.ReplaceAllString(fmt.Sprintf("%+v", arg), ""))
+			scrubbed[i].Args = append(scrubbed[i].Args, reqtest.WithoutIDsAndTimes(fmt.Sprintf("%+v", arg)))
 		}
 	}
 	return scrubbed

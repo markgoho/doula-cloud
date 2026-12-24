@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/internalauth"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffnotice"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/visitrequest"
@@ -50,10 +51,13 @@ func (e *env) drain(worker outbox.Processor) {
 func requireContentFree(t *testing.T, msg mail.Message) {
 	t.Helper()
 	text := strings.ToLower(msg.Subject + strings.ReplaceAll(msg.Text, appBaseURL, ""))
-	for _, named := range []string{"jordan", string(morning), string(evening), "birth", "baby", "2026", "december", "mornings"} {
+	for _, named := range []string{"jordan", string(morning), string(evening), "birth", "baby", "december", "mornings"} {
 		if strings.Contains(text, named) {
 			t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
 		}
+	}
+	if found := reqtest.NumbersIn(text, "2026"); len(found) > 0 {
+		t.Fatalf("mail names %q: %q / %q", found, msg.Subject, msg.Text)
 	}
 	if links := strings.Count(msg.Text, appBaseURL); links != 1 {
 		t.Fatalf("mail carries %d links, want 1: %q", links, msg.Text)

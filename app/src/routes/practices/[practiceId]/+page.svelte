@@ -445,7 +445,6 @@
 	<stack-l space="var(--space-3)">
 		<Text text={dateLine} tone="muted" />
 		{#if outcome}<Notice variant="status" message={outcome} isFocusedOnAppear />{/if}
-		<NotificationsOffer staffId={session.staffId} {practiceId} />
 		{#if resolvedNote}<Notice variant="status" message={resolvedNote} />{/if}
 		{#if offerOutcome}
 			<stack-l space="var(--space-2)">
@@ -565,6 +564,12 @@
 		{@render needsBlock()}
 		{#if !isTonightFirst}{@render tonightBlock()}{/if}
 
+		<NotificationsOffer
+			staffId={session.staffId}
+			{practiceId}
+			isOffered={!isEmpty && (needs.length > 0 || hasSection)}
+		/>
+
 		{#if waiting && hasWaiting}
 			<section aria-label="Needs a Doula">
 				<stack-l space="var(--space-1)">
@@ -678,7 +683,7 @@
 
 {#snippet firstRun()}
 	<stack-l space="var(--space-4)">
-		<NotificationsOffer staffId={session.staffId} {practiceId} />
+		<NotificationsOffer staffId={session.staffId} {practiceId} isOffered={false} />
 		{#if !isAmbientContractor(session)}
 			<SummaryList rows={newPracticeFacts} />
 		{:else if openOffers.length > 0 || offerOutcome}
