@@ -143,7 +143,7 @@
 	const staffBlock = $derived(newVisitRefusal(assignees, staffId, hasAttempted));
 	const staffError = $derived(staffBlock || submission.errorFor(ids.staff));
 	const staffErrorId = `${ids.staff}-error`;
-	const doulas = $derived(doulaOptions(assignees ?? [], { callerStaffId }));
+	const doulas = $derived(doulaOptions(assignees!, { callerStaffId }));
 	const chosenDoula = $derived(assignees?.find((each) => each.staffId === staffId));
 	const doulasFound = $derived(
 		drawerRows(doulas.filter((doula) => doula.label.toLowerCase().includes(doulaNeedle.trim().toLowerCase())))
