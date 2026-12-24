@@ -112,15 +112,15 @@ async function reachOf(reader: Reader): Promise<Reach> {
 		const idToken = await signInWithPassword(context, reader.email);
 		if (idToken === undefined) throw new Error(`walk: ${reader.email} has no account; is the demo seed up?`);
 		const headers = await signIn(context, API_URL, idToken);
-		const { memberships } = await send<{ memberships: { practiceId: string; practiceName: string }[] }>(context, 'GET', '/api/staff/session', headers);
+		const { memberships } = await send(context, 'GET /api/staff/session', {}, headers);
 		const practiceId = memberships.find((membership) => membership.practiceName.startsWith('Rooted'))!.practiceId;
 		const clients = new Map<string, string>();
 		let cursor = '';
 		do {
-			const page = await send<{ items: { clientId: string; name: string }[]; nextCursor?: string }>(
+			const page = await send(
 				context,
-				'POST',
-				`/api/practices/${practiceId}/clients/list`,
+				'POST /api/practices/{practiceId}/clients/list',
+				{ practiceId },
 				headers,
 				{ cursor }
 			);
@@ -131,8 +131,8 @@ async function reachOf(reader: Reader): Promise<Reach> {
 		for (const { client } of STATES) {
 			const clientId = clients.get(client);
 			if (clientId === undefined) continue;
-			const detail = await send<{ engagements: { engagementId: string }[] }>(context, 'GET', `/api/practices/${practiceId}/clients/${clientId}`, headers);
-			if (detail.engagements[0]) engagements.set(client, detail.engagements[0].engagementId);
+			const detail = await send(context, 'GET /api/practices/{practiceId}/clients/{clientId}', { practiceId, clientId }, headers);
+			if ('engagements' in detail && detail.engagements[0]) engagements.set(client, detail.engagements[0].engagementId);
 		}
 		return { practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1).join(''), engagements };
 	} finally {

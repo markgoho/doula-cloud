@@ -1,3 +1,5 @@
+import type { BffRoutes } from '../src/lib/bff.generated';
+import type { RouteParameters } from '../src/lib/bffRoute';
 import { parseJson, readJson } from '../src/lib/readJson';
 import { defined } from '../src/testing/defined';
 // The writes both local seeds make: seed:demo (demo-practice.ts) and
@@ -6,6 +8,7 @@ import { defined } from '../src/testing/defined';
 // trail are the ones the product itself makes.
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { sessionCookieFrom, signIn } from '../e2e/auth';
+import { bffPath, bffUrl } from '../e2e/bffUrl';
 import { verifyEmail } from '../e2e/mfa';
 import { API_URL, E2E_EMULATOR_HOST, E2E_EMULATOR_PORT } from '../e2e/ports';
 import { retryPastRateLimit } from '../e2e/rateLimit';
@@ -50,16 +53,17 @@ export async function readOk(response: APIResponse, what: string): Promise<strin
 // One BFF call: through retryPastRateLimit, because a seed makes a few
 // hundred writes from one address in a minute, and a refusal it causes
 // itself is not a reason to stop.
-export async function send<T>(
+export async function send<R extends keyof BffRoutes>(
 	request: APIRequestContext,
-	method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-	path: string,
+	route: R,
+	parameters: RouteParameters<R>,
 	headers: Record<string, string>,
 	data?: unknown
-): Promise<T> {
-	const response = await retryPastRateLimit(() => request.fetch(`${API_URL}${path}`, { method, headers, data }));
-	const body = await readOk(response, `${method} ${path}`);
-	return (body === '' ? {} : parseJson<T>(body)) as T;
+): Promise<BffRoutes[R]> {
+	const [method] = route.split(' ', 1);
+	const response = await retryPastRateLimit(() => request.fetch(bffUrl(route, parameters), { method, headers, data }));
+	const body = await readOk(response, `${method} ${bffPath(route, parameters)}`);
+	return (body === '' ? {} : parseJson<BffRoutes[R]>(body)) as BffRoutes[R];
 }
 
 export async function createIdentity(request: APIRequestContext, email: string): Promise<string> {
@@ -113,10 +117,10 @@ export function localIdOf(idToken: string): string {
 // POST /api/staff/signup, which grants the Owner all three roles.
 export async function signUpPractice(request: APIRequestContext, founder: Founder): Promise<FoundedPractice> {
 	const idToken = await createIdentity(request, founder.email);
-	const { practiceId, staffId } = await send<{ practiceId: string; staffId: string }>(
+	const { practiceId, staffId } = await send(
 		request,
-		'POST',
-		'/api/staff/signup',
+		'POST /api/staff/signup',
+		{},
 		{ Authorization: `Bearer ${idToken}` },
 		{
 			practiceName: founder.practiceName,
@@ -181,17 +185,17 @@ export async function addClient(
 	options: { email?: string; doulaStaffId?: string; override?: boolean } = {}
 ): Promise<NamedEngagement> {
 	const email = options.email ?? demoAddress(client.givenName, client.familyName);
-	const { id: clientId } = await send<{ id: string }>(request, 'POST', `/api/practices/${practice.practiceId}/clients`, practice.owner, {
+	const { id: clientId } = await send(request, 'POST /api/practices/{practiceId}/clients', { practiceId: practice.practiceId }, practice.owner, {
 		givenName: client.givenName,
 		familyName: client.familyName,
 		email,
 		...(client.phone !== undefined && { phone: client.phone }),
 		override: options.override ?? false
 	});
-	const { engagementId } = await send<{ engagementId: string }>(
+	const { engagementId } = await send(
 		request,
-		'POST',
-		`/api/practices/${practice.practiceId}/clients/${clientId}/engagement-requests`,
+		'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests',
+		{ practiceId: practice.practiceId, clientId },
 		practice.owner,
 		{
 			kind: client.kind,
@@ -199,17 +203,17 @@ export async function addClient(
 			...(options.doulaStaffId !== undefined && { doulaStaffId: options.doulaStaffId })
 		}
 	);
-	return { client, clientId, engagementId, email };
+	return { client, clientId, engagementId: defined(engagementId, `the Engagement of ${email}`), email };
 }
 
 // The Client's own portal session, through the Practice's invitation and
 // her acceptance of it -- the first sign-in a real Client has (#90, #617).
 // A Contract cannot be sent to a Client the portal has not invited.
 export async function invitePortal(request: APIRequestContext, practice: PracticeSession, engagement: NamedEngagement): Promise<string> {
-	const { inviteToken } = await send<{ inviteToken: string }>(
+	const { inviteToken } = await send(
 		request,
-		'POST',
-		`/api/practices/${practice.practiceId}/engagements/${engagement.engagementId}/portal-invite`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/portal-invite',
+		{ practiceId: practice.practiceId, engagementId: engagement.engagementId },
 		practice.owner
 	);
 	return inviteToken;
@@ -222,7 +226,7 @@ export async function portalSessionFor(
 ): Promise<Session> {
 	const inviteToken = await invitePortal(request, practice, engagement);
 	const accepted = await retryPastRateLimit(() =>
-		request.post(`${API_URL}/api/portal/accept-invite`, { data: { inviteToken } })
+		request.post(bffUrl('POST /api/portal/accept-invite', {}), { data: { inviteToken } })
 	);
 	await readOk(accepted, `${engagement.client.givenName} accepting her portal invitation`);
 	return sessionCookieFrom(accepted, 'portal accept-invite');
@@ -241,10 +245,10 @@ export async function contractFor(
 	portal: Session | undefined,
 	options: { send?: boolean; sender?: Record<string, string>; startsOn?: string; endsOn?: string } = {}
 ): Promise<void> {
-	const contractPath = `/api/practices/${practice.practiceId}/engagements/${engagement.engagementId}/contract`;
-	const { values } = await send<{ values: Record<string, string> }>(request, 'POST', contractPath, practice.owner);
+	const contract = { practiceId: practice.practiceId, engagementId: engagement.engagementId };
+	const { values } = await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract', contract, practice.owner);
 	const editable = Object.fromEntries(Object.entries(values).filter(([key]) => key !== 'price'));
-	await send(request, 'PUT', contractPath, practice.owner, {
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract', contract, practice.owner, {
 		values: {
 			...editable,
 			scope_of_service:
@@ -256,11 +260,10 @@ export async function contractFor(
 		}
 	});
 	if (options.send === false) return;
-	await send(request, 'POST', `${contractPath}/send`, options.sender ?? practice.owner);
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send', contract, options.sender ?? practice.owner);
 	if (portal === undefined) return;
-	const portalPath = `/api/portal/engagements/${engagement.engagementId}/contract`;
-	const shown = await send<{ id: string; version: number }>(request, 'GET', portalPath, portal);
-	await send(request, 'POST', `${portalPath}/sign`, portal, {
+	const shown = await send(request, 'GET /api/portal/engagements/{engagementId}/contract', { engagementId: engagement.engagementId }, portal);
+	await send(request, 'POST /api/portal/engagements/{engagementId}/contract/sign', { engagementId: engagement.engagementId }, portal, {
 		contractId: shown.id,
 		version: shown.version,
 		fullLegalName: `${engagement.client.givenName} ${engagement.client.familyName}`,
@@ -291,8 +294,8 @@ export async function startAndSavePlan(
 	answers: PlanAnswers,
 	saves: readonly PlanAnswers[] = []
 ): Promise<void> {
-	const planPath = `/api/practices/${practice.practiceId}/engagements/${engagement.engagementId}/plans/${planType}`;
-	const { fields } = await send<{ fields: { id: string; label: string }[] }>(request, 'POST', planPath, headers);
+	const plan = { practiceId: practice.practiceId, engagementId: engagement.engagementId, planType };
+	const { fields } = await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', plan, headers);
 	const byId: PlanAnswers = {};
 	let held: PlanAnswers = {};
 	const everySave = [answers, ...saves];
@@ -306,7 +309,7 @@ export async function startAndSavePlan(
 			byId[field.id] = answer;
 		}
 		const changes = planChanges(held, byId);
-		await send(request, 'PATCH', planPath, headers, { changes });
+		await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', plan, headers, { changes });
 		held = { ...byId };
 	}
 }

@@ -104,7 +104,7 @@ async function signUpMaya(request: APIRequestContext): Promise<FoundedPractice &
 }
 
 async function setBirthRate(request: APIRequestContext, practice: PracticeSession): Promise<void> {
-	await send(request, 'PUT', `/api/practices/${practice.practiceId}/rates/birth`, practice.owner, { amountCents: BIRTH_RATE_CENTS });
+	await send(request, 'PUT /api/practices/{practiceId}/rates/{kind}', { practiceId: practice.practiceId, kind: 'birth' }, practice.owner, { amountCents: BIRTH_RATE_CENTS });
 }
 
 async function scheduleVisit(
@@ -114,14 +114,14 @@ async function scheduleVisit(
 	staffId: string,
 	scheduledAt: string
 ): Promise<void> {
-	await send(request, 'POST', `/api/practices/${practice.practiceId}/engagements/${engagement.engagementId}/visits`, practice.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits', { practiceId: practice.practiceId, engagementId: engagement.engagementId }, practice.owner, {
 		staffId,
 		scheduledAt
 	});
 }
 
 async function message(request: APIRequestContext, practice: PracticeSession, engagement: NamedEngagement, body: string): Promise<void> {
-	await send(request, 'POST', `/api/practices/${practice.practiceId}/engagements/${engagement.engagementId}/messages`, practice.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/messages', { practiceId: practice.practiceId, engagementId: engagement.engagementId }, practice.owner, {
 		body
 	});
 }
@@ -134,7 +134,7 @@ async function recordOutcome(
 	birthOutcome: 'live_birth' | 'loss',
 	pregnancyEndedOn: string
 ): Promise<void> {
-	await send(request, 'PUT', `/api/practices/${practiceId}/engagements/${engagementId}/birth-outcome`, headers, {
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome', { practiceId, engagementId }, headers, {
 		birthOutcome,
 		pregnancyEndedOn
 	});
@@ -166,7 +166,7 @@ async function connectReady(request: APIRequestContext, flags: ReadonlySet<strin
 	await setBirthRate(request, maya);
 	// Stripe refuses a website on example.com as "Not a valid URL", so the
 	// address is a plausible one (connect-onboarding.md).
-	await send(request, 'PUT', `/api/practices/${maya.practiceId}/website`, maya.owner, {
+	await send(request, 'PUT /api/practices/{practiceId}/website', { practiceId: maya.practiceId }, maya.owner, {
 		mode: 'own',
 		ownUrl: 'https://okonkwobirthsupport.com',
 		serviceDescription: '',
@@ -279,7 +279,7 @@ async function lossClient(request: APIRequestContext, flags: ReadonlySet<string>
 	if (flags.has('--after-loss')) {
 		await recordOutcome(request, maya.practiceId, nadia.engagementId, maya.owner, 'loss', dayAfter(today, -7));
 		await message(request, maya, nadia, 'Nadia, I am so sorry. I am here whenever you want to talk.');
-		await send(request, 'POST', `/api/practices/${maya.practiceId}/engagements/${nadia.engagementId}/contract/void`, maya.owner);
+		await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void', { practiceId: maya.practiceId, engagementId: nadia.engagementId }, maya.owner);
 	}
 	return {
 		signInUrl: PORTAL_SIGN_IN,
@@ -324,10 +324,10 @@ async function listClients(request: APIRequestContext, practice: PracticeSession
 	const clients: ClientListItem[] = [];
 	let cursor = '';
 	for (;;) {
-		const page = await send<{ items: ClientListItem[]; nextCursor?: string; hasMore: boolean }>(
+		const page = await send(
 			request,
-			'POST',
-			`/api/practices/${practice.practiceId}/clients/list`,
+			'POST /api/practices/{practiceId}/clients/list',
+			{ practiceId: practice.practiceId },
 			practice.owner,
 			{ cursor }
 		);
@@ -343,7 +343,7 @@ function invitedStaff(slug: string, name: string, roles: string[]): Scenario['ru
 	return async (request) => {
 		const renata = await rooted(request);
 		const email = `${slug}.${suffix()}@sim.doula.cloud`;
-		await send(request, 'POST', `/api/practices/${renata.practiceId}/staff/invitations`, renata.owner, {
+		await send(request, 'POST /api/practices/{practiceId}/staff/invitations', { practiceId: renata.practiceId }, renata.owner, {
 			email,
 			roles,
 			employmentType: 'employee'
@@ -364,10 +364,10 @@ async function lenasFee(request: APIRequestContext, renata: PracticeSession): Pr
 	const clients = await listClients(request, renata);
 	const engagementIds = clients.flatMap((client) => client.openEngagements ?? []).map(({ engagementId }) => engagementId);
 	for (const engagementId of engagementIds) {
-		const { items } = await send<{ items: { attachmentId: string; doulaName: string; paid?: unknown }[] }>(
+		const { items } = await send(
 			request,
-			'GET',
-			`/api/practices/${renata.practiceId}/engagements/${engagementId}/doula-fees`,
+			'GET /api/practices/{practiceId}/engagements/{engagementId}/doula-fees',
+			{ practiceId: renata.practiceId, engagementId },
 			renata.owner
 		);
 		const fee = items.find((item) => item.doulaName === 'Lena Vasquez' && item.paid === undefined);
@@ -393,7 +393,7 @@ async function contractorSecondPractice(request: APIRequestContext): Promise<Sce
 		familyName: 'Alvarado',
 		workState: 'NY'
 	});
-	await send(request, 'POST', `/api/practices/${ridgeline.practiceId}/staff/invitations`, ridgeline.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/staff/invitations', { practiceId: ridgeline.practiceId }, ridgeline.owner, {
 		email: LENA,
 		roles: ['doula'],
 		employmentType: 'contractor'
@@ -405,8 +405,8 @@ async function contractorSecondPractice(request: APIRequestContext): Promise<Sce
 	const fee = await lenasFee(request, renata);
 	await send(
 		request,
-		'POST',
-		`/api/practices/${renata.practiceId}/engagements/${fee.engagementId}/doula-fees/${fee.attachmentId}/payments`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/doula-fees/{attachmentId}/payments',
+		{ practiceId: renata.practiceId, engagementId: fee.engagementId, attachmentId: fee.attachmentId },
 		renata.owner,
 		{ method: 'bank_transfer', paidOn: today }
 	);
@@ -436,10 +436,10 @@ async function returningPostpartumClient(request: APIRequestContext): Promise<Sc
 	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
 	const priya = await sessionFor(request, PRIYA);
-	const { members } = await send<{ members: { staffId: string; email: string }[] }>(
+	const { members } = await send(
 		request,
-		'GET',
-		`/api/practices/${renata.practiceId}/staff`,
+		'GET /api/practices/{practiceId}/staff',
+		{ practiceId: renata.practiceId },
 		renata.owner
 	);
 	const priyaStaffId = members.find((member) => member.email === PRIYA)?.staffId;
@@ -449,7 +449,7 @@ async function returningPostpartumClient(request: APIRequestContext): Promise<Sc
 	const first = clients.find((client) => client.name === 'Camille Boyd')?.openEngagements?.[0];
 	if (!first) throw new Error('seed: Rooted has no Camille Boyd with open work');
 	await recordOutcome(request, renata.practiceId, first.engagementId, priya, 'live_birth', dayAfter(today, -8));
-	await send(request, 'PATCH', `/api/practices/${renata.practiceId}/engagements/${first.engagementId}/status`, priya, {
+	await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status', { practiceId: renata.practiceId, engagementId: first.engagementId }, priya, {
 		status: 'completed',
 		endingReason: 'care_complete'
 	});
@@ -463,7 +463,7 @@ async function returningPostpartumClient(request: APIRequestContext): Promise<Sc
 		{ doulaStaffId: priyaStaffId, override: true }
 	);
 	await startAndSavePlan(request, renata, second, 'birth_plan', renata.owner, { 'Planned birth location': 'Home' });
-	await send(request, 'PUT', `/api/practices/${renata.practiceId}/engagements/${second.engagementId}/kind`, renata.owner, {
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/kind', { practiceId: renata.practiceId, engagementId: second.engagementId }, renata.owner, {
 		kind: 'postpartum'
 	});
 	const postpartum = { ...second, client: { ...second.client, kind: 'postpartum' as const } };
@@ -496,10 +496,10 @@ async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
 	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
 	seedPurchasedCredits(renata.practiceId, BUSY_GIVEN.length);
-	const { members } = await send<{ members: { staffId: string; name: string; roles: string[]; employmentType: string }[] }>(
+	const { members } = await send(
 		request,
-		'GET',
-		`/api/practices/${renata.practiceId}/staff`,
+		'GET /api/practices/{practiceId}/staff',
+		{ practiceId: renata.practiceId },
 		renata.owner
 	);
 	const doulas = members.filter((member) => member.roles.includes('doula') && member.employmentType === 'employee');
@@ -520,7 +520,7 @@ async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
 			if (!resumed) throw error;
 			const match = defined((JSON.parse(defined(resumed[1])) as { matches: { id: string; engagements: unknown[] }[] }).matches[0]);
 			if (match.engagements.length > 0) continue;
-			await send(request, 'POST', `/api/practices/${renata.practiceId}/clients/${match.id}/engagement-requests`, renata.owner, {
+			await send(request, 'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests', { practiceId: renata.practiceId, clientId: match.id }, renata.owner, {
 				kind: 'birth',
 				dueDate: dayAfter(today, client.dueInDays),
 				...options
@@ -535,11 +535,11 @@ async function onCallBusy(request: APIRequestContext): Promise<ScenarioResult> {
 	};
 	const away = async (index: number, fromDay: number, toDay: number, covering?: number) => {
 		const doula = defined(doulas[index % doulas.length]);
-		const engagementPath = `/api/practices/${renata.practiceId}/engagements/${engagementOf(defined(BUSY_GIVEN[index]))}`;
+		const engagement = { practiceId: renata.practiceId, engagementId: engagementOf(defined(BUSY_GIVEN[index])) };
 		if (covering !== undefined) {
-			await send(request, 'PUT', `${engagementPath}/attachments/${defined(doulas[covering % doulas.length]).staffId}`, renata.owner);
+			await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}', { ...engagement, staffId: defined(doulas[covering % doulas.length]).staffId }, renata.owner);
 		}
-		await send(request, 'POST', `${engagementPath}/coverage-gaps`, renata.owner, {
+		await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps', engagement, renata.owner, {
 			staffId: doula.staffId,
 			startsAt: instantAfter(today, fromDay, 14),
 			endsAt: instantAfter(today, toDay, 14),
@@ -586,7 +586,7 @@ async function onCallOneDoula(request: APIRequestContext): Promise<ScenarioResul
 			)
 		);
 	}
-	await send(request, 'POST', `/api/practices/${maya.practiceId}/engagements/${defined(engagements[1]).engagementId}/coverage-gaps`, maya.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps', { practiceId: maya.practiceId, engagementId: defined(engagements[1]).engagementId }, maya.owner, {
 		staffId: maya.staffId,
 		startsAt: instantAfter(today, 9, 14),
 		endsAt: instantAfter(today, 11, 14),
@@ -634,10 +634,10 @@ async function unseenScreens(request: APIRequestContext): Promise<ScenarioResult
 	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
 	seedPurchasedCredits(renata.practiceId, 4);
-	const { members } = await send<{ members: { staffId: string; email: string }[] }>(
+	const { members } = await send(
 		request,
-		'GET',
-		`/api/practices/${renata.practiceId}/staff`,
+		'GET /api/practices/{practiceId}/staff',
+		{ practiceId: renata.practiceId },
 		renata.owner
 	);
 	const renataStaffId = members.find((member) => member.email === RENATA)?.staffId;
@@ -651,7 +651,7 @@ async function unseenScreens(request: APIRequestContext): Promise<ScenarioResult
 		{ doulaStaffId: renataStaffId }
 	);
 	seedClaimsBillingFacts(renata.practiceId, renataStaffId, zainab.clientId);
-	await send(request, 'POST', `/api/practices/${renata.practiceId}/engagements/${zainab.engagementId}/payer-periods`, renata.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods', { practiceId: renata.practiceId, engagementId: zainab.engagementId }, renata.owner, {
 		kind: 'medicaid_ffs',
 		jurisdiction: 'NY',
 		plan: '',
@@ -669,7 +669,7 @@ async function unseenScreens(request: APIRequestContext): Promise<ScenarioResult
 	}
 	await scheduleVisit(request, renata, zainab, renataStaffId, instantAfter(today, 6, 15));
 	const kept = keptVisitIdsOf(zainab.engagementId);
-	await send(request, 'POST', `/api/practices/${renata.practiceId}/engagements/${zainab.engagementId}/claims`, renata.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/claims', { practiceId: renata.practiceId, engagementId: zainab.engagementId }, renata.owner, {
 		visitIds: kept.slice(-2)
 	});
 
@@ -740,10 +740,9 @@ async function askForVisits(
 		);
 		engagements.push(engagement);
 		const portal = await portalSessionFor(request, practice, engagement);
-		const path = `/api/portal/engagements/${engagement.engagementId}/visit-request`;
-		const { askableDays } = await send<{ askableDays: string[] }>(request, 'GET', path, portal);
+		const { askableDays } = await send(request, 'GET /api/portal/engagements/{engagementId}/visit-request', { engagementId: engagement.engagementId }, portal);
 		const offsets = ask.dayOffsets === 'all' ? RUN_OF_FOURTEEN : ask.dayOffsets;
-		await send(request, 'POST', path, portal, {
+		await send(request, 'POST /api/portal/engagements/{engagementId}/visit-request', { engagementId: engagement.engagementId }, portal, {
 			days: offsets.map((offset) => askableDays[offset]),
 			timesOfDay: ask.timesOfDay,
 			note: ask.note
@@ -779,10 +778,10 @@ async function visitRequestsManyDoulas(request: APIRequestContext): Promise<Scen
 	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
 	seedPurchasedCredits(renata.practiceId, REQUESTS_ASKED.length);
-	const { members } = await send<{ members: { staffId: string; roles: string[]; employmentType: string }[] }>(
+	const { members } = await send(
 		request,
-		'GET',
-		`/api/practices/${renata.practiceId}/staff`,
+		'GET /api/practices/{practiceId}/staff',
+		{ practiceId: renata.practiceId },
 		renata.owner
 	);
 	const doulas = members.filter((member) => member.roles.includes('doula') && member.employmentType === 'employee');
