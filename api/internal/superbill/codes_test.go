@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/superbill"
 	"doula-cloud/api/internal/visit"
 )
@@ -47,7 +48,7 @@ func TestDefaultServiceType(t *testing.T) {
 	}
 	tests := []struct {
 		name  string
-		kind  string
+		kind  engagementkind.Kind
 		day   string
 		ended *string
 		want  superbill.ServiceType

@@ -13,6 +13,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/authntest"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/visit"
@@ -764,7 +765,7 @@ func TestListHandler_ReturnsVisitType(t *testing.T) {
 		if v.Type != want {
 			t.Errorf("visit %s: type = %q, want %q", id, v.Type, want)
 		}
-		if agree := visit.DeriveType(visit.Moment{Start: *v.ScheduledAt}, &pregnancyEndedOn, practiceZone); v.Type != agree {
+		if agree := visit.DeriveType(visit.Moment{Start: *v.ScheduledAt}, engagementkind.Birth, &pregnancyEndedOn, practiceZone); v.Type != agree {
 			t.Errorf("visit %s: handler's type %q disagrees with DeriveType's own %q", id, v.Type, agree)
 		}
 	}

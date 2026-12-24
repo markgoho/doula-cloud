@@ -46,8 +46,6 @@ No postpartum doula has read her. The first one who does outranks this file.
 - **She is Maya's shape and not Maya's work.** Both are Owner, Admin and Doula alone in a Practice. Nothing about Gwen tests a role. What she tests is every place the product assumes a birth.
 - **The Contract sections offered first are a birth's.** `app/src/lib/contractTopics.ts` offers prenatal visits, support at the birth, weeks pregnant, and on call until the baby is born, and offers nothing about a shift (GA-G1 on [her journey map](../journeys/postpartum-doula.md)).
 - **A new Practice's Care Plan asks almost nothing about a night.** `defaultCarePlanFields` in `api/internal/staffauth/signup.go` has getting in, support people and special requests, and no feeding, sleep or siblings (GA-G2).
-- **A Visit's length is typed in minutes in one place and hours in another** (`VisitsPane.svelte`, `MissingLength.svelte`), and her pay hangs on it (GA-G3).
-- **Her nights read "Prenatal" until the day of the birth is recorded.** The type of a Visit never reads the kind of work (`DeriveType`, `api/internal/visit/type.go`; GA-G4).
 - **The hours left are counted from recorded lengths, never from the calendar** ([ADR-0084](../adr/0084-postpartum-care-is-sold-with-a-birth-at-one-price-or-by-the-hour.md)). A night she forgets to close is a night the family has not used.
 - **One Credit covers a postpartum Engagement**, however many weeks or hours it runs. The price is per birth, and postpartum care sold on its own is a Credit of its own.
 - **A Visit's notes are staff-only.** The family's own record of the night is a Message, or the notebook.

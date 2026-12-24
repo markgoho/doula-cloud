@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
@@ -66,7 +67,7 @@ type visitRow struct {
 }
 
 type engagementFacts struct {
-	kind    string
+	kind    engagementkind.Kind
 	endedOn *string
 	zone    *time.Location
 	zip     string

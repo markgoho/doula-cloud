@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { formatCalendarDay } from '#lib/dates.js';
+	import { lengthWords } from '#lib/hours.js';
 	import { formatMoney } from '#lib/money.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
@@ -53,8 +54,8 @@
 			? formatCalendarDay(item.firstServiceDate)
 			: `${formatCalendarDay(item.firstServiceDate)} to ${formatCalendarDay(item.lastServiceDate)}`;
 
-	const visitWords =(visit: ClaimVisitOption) =>
-		[formatCalendarDay(visit.serviceDate), visit.minutes ? `${visit.minutes} minutes` : 'no duration'].join(', ');
+	const visitWords = (visit: ClaimVisitOption) =>
+		[formatCalendarDay(visit.serviceDate), visit.minutes ? lengthWords(visit.minutes) : 'no duration'].join(', ');
 
 	async function open() {
 		if (isLoadingVisits) return;

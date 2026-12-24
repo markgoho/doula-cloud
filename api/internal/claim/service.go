@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visit"
@@ -28,10 +29,7 @@ type billed struct {
 }
 
 func typeOf(f engagementFacts, m visit.Moment) visit.Type {
-	if f.kind == "postpartum" && m.Recorded == nil {
-		return visit.TypePostpartum
-	}
-	return visit.DeriveType(m, f.endedOn, f.zone)
+	return visit.DeriveType(m, f.kind, f.endedOn, f.zone)
 }
 
 // settle never guesses: a Visit whose record does not say what it bills as
@@ -49,7 +47,7 @@ func settle(f engagementFacts, v visitRow) (billed, ReasonCode) {
 	if v.place != nil {
 		b.place = *v.place
 	}
-	couldBeBirth := t == visit.TypeBirth || m.Recorded == nil && f.kind != "postpartum"
+	couldBeBirth := t == visit.TypeBirth || m.Recorded == nil && f.kind != engagementkind.Postpartum
 	if couldBeBirth && m.Minutes == nil && couldReachBirth(f, m) {
 		return b, ReasonNoLength
 	}

@@ -41,7 +41,7 @@ async function setup({ stored = hours, hasHours = true, isClientErased = false, 
 }
 
 const button = (name: string | RegExp) => page.getByRole('button', { name });
-const field = () => page.getByLabelText('How long it lasted').first();
+const field = () => page.getByRole('group', { name: 'How long it lasted' }).first().getByLabelText('Hours');
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
@@ -54,7 +54,7 @@ describe('the Hours pane', () => {
 
 		await expect.element(page.getByText('9.5 hours left')).toBeVisible();
 		await expect.element(page.getByText('2 hours over')).toBeVisible();
-		await expect.element(page.getByText('35.83 hours')).toBeVisible();
+		await expect.element(page.getByText('35 hours 50 minutes')).toBeVisible();
 		await expect.element(page.getByText('26 hours overnight')).toBeVisible();
 		expect(section.line).toEqual({ words: '2 Visits with no length', tone: 'warning' });
 	});
@@ -72,13 +72,13 @@ describe('the Hours pane', () => {
 		expect(page.getByText('No length recorded').elements()).toHaveLength(1);
 	});
 
-	it('refuses hours that are not to the quarter, with focus on the field', async () => {
+	it('refuses a length that cannot be read, with focus on the field', async () => {
 		await setup();
 
 		await field().fill('2.1');
 		await button(/^Save the length/).first().click();
 
-		await expect.element(page.getByText('Enter the hours, to the nearest quarter of an hour, up to 72')).toBeVisible();
+		await expect.element(page.getByText('Enter how long it lasted in hours and minutes, up to 72 hours')).toBeVisible();
 		await expect.element(field()).toHaveFocus();
 		expect(sent().filter(([method]) => method === 'PATCH')).toHaveLength(0);
 	});

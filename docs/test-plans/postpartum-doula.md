@@ -56,7 +56,7 @@
 
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
-| 4.1 | Open **Birth outcome** and record the birth and its day | Recorded, with who and when in the Activity. Before it, a Visit added here reads "Prenatal" (GA-G4); after it, a night later than that day reads "Postpartum" | `manual` |
+| 4.1 | Open **Birth outcome** and record the birth and its day | Recorded, with who and when in the Activity. A Visit added here reads "Postpartum" before the day is recorded and after it | `manual` |
 | 4.2 | In Visits, open **Add several Visits**: Monday, Wednesday, Friday, 10:00 PM to 6:00 AM, a first and a last day two weeks apart | The end time says "The next day". No Doula is asked for, because there is only one | `manual` |
 | 4.3 | Press **Check the Visits**, remove one, and add the rest | The nights are listed by week. The page says what the Client gets. One save adds all of them, and the Client gets one email | `manual` |
 | 4.4 | Press **Move** on one night and give the next evening | The Visit reads its new day in its place, and its Activity names the change. The hours left do not move, because a planned night counts for nothing | `manual` |
@@ -81,8 +81,8 @@
 
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
-| 6.1 | Press **Change** on tonight's Visit, give the length and the notes, and save | "How long it lasted" takes minutes, so a ten-hour night is 600 (GA-G3). The Visit then shows its length and its notes | `manual` |
-| 6.1-a | On another night, leave the length out and open **Hours** | The night is listed as "No length recorded", and the same question is now in hours: 10 (GA-G3). "Length saved: 10 hours" | `manual` |
+| 6.1 | Press **Change** on tonight's Visit, give the length and the notes, and save | "How long it lasted" takes hours and minutes, so a ten-hour night is 10 hours. The Visit then shows "10 hours" and its notes | `manual` |
+| 6.1-a | On another night, leave the length out and open **Hours** | The night is listed as "No length recorded", and the same question is asked the same way, in hours and minutes. "Length saved: 10 hours" | `manual` |
 | 6.2 | Read the hours left | Down by the night, on the overnight side, since the Visit was still going on at 3:00 AM. The Visit is listed under "Visits that used hours" | `manual` |
 | 6.3 | Press **Write a message**, say how the night went, and send | The Message is in the thread, and in the portal. The Visit's notes are not in the portal anywhere | `manual` |
 | 6.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow) | `manual` |
@@ -126,7 +126,7 @@
 | `manual` | 54 (31 of them [budget steps](README.md#budget-steps)) |
 | `missing-feature` | 0 |
 
-GA-G1 to GA-G4 are met inside steps that can be performed (2.2, 4.1, 5.1, 6.1 and 6.1-a), so none of them takes a mark of its own.
+GA-G1 and GA-G2 are met inside steps that can be performed (2.2 and 5.1), so none of them takes a mark of its own.
 
 ## Run log
 

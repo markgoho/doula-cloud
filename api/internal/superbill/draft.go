@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visit"
@@ -335,7 +336,7 @@ func draftedLines(ctx context.Context, tx *sql.Tx, practiceID, engagementID, sup
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)
 	}
-	var kind string
+	var kind engagementkind.Kind
 	var endedOn *string
 	if err := tx.QueryRowContext(ctx,
 		`SELECT kind::text, pregnancy_ended_on::text FROM engagements WHERE id = $1`, engagementID,
@@ -369,7 +370,7 @@ func draftedLines(ctx context.Context, tx *sql.Tx, practiceID, engagementID, sup
 		st := DefaultServiceType(m, endedOn, zone, kind)
 		code := DefaultProcedureCode(st)
 		lines = append(lines, VisitLine{
-			VisitID: visitID, ServiceDate: m.ServiceDay(visit.DeriveType(m, endedOn, zone), endedOn, zone), ServiceType: st,
+			VisitID: visitID, ServiceDate: m.ServiceDay(visit.DeriveType(m, kind, endedOn, zone), endedOn, zone), ServiceType: st,
 			ProcedureCode: code, Units: UnitsFromMinutes(code, nil), PlaceOfService: DefaultPlaceOfService(st),
 			DiagnosisCode: DefaultDiagnosis(st), StaffID: staffID, StaffName: staffName,
 		})

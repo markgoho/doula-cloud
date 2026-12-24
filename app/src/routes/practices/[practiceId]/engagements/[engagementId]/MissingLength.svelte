@@ -1,11 +1,10 @@
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
-	import TextInput from '#lib/components/atoms/TextInput.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import LengthFields from '#lib/components/molecules/LengthFields.svelte';
 	import StatusCard from '#lib/components/molecules/StatusCard.svelte';
 	import { formatPlannedVisit } from '#lib/dates.js';
 	import { FormSubmission, orThrownMessage, type FormError } from '#lib/formSubmission.svelte.js';
-	import { VISIT_HOURS_ERROR, visitHoursToMinutes, type EngagementHours } from '#lib/hours.js';
+	import { joinLength, LENGTH_ERROR, lengthFieldId, NO_LENGTH, type EngagementHours } from '#lib/hours.js';
 
 	interface Properties {
 		visit: EngagementHours['missing'][number];
@@ -17,29 +16,26 @@
 	let { visit, timeZone, canRecord, onRecord }: Properties = $props();
 
 	const submission = new FormSubmission();
-	let typed = $state('');
+	let typed = $state(NO_LENGTH);
+	const name = $derived(`length-${visit.visitId}`);
 
 	const when = $derived(formatPlannedVisit({ scheduledAt: visit.at, scheduledEndAt: visit.plannedEnd }, timeZone));
 
 	async function record(event: SubmitEvent) {
 		event.preventDefault();
 		await submission.run(async (): Promise<FormError[] | void> => {
-			const minutes = visitHoursToMinutes(typed);
-			if (minutes === undefined) return [{ message: VISIT_HOURS_ERROR }];
+			const { minutes } = joinLength(typed);
+			if (minutes === undefined) return [{ message: LENGTH_ERROR }];
 			await onRecord(visit.visitId, minutes);
 		}, orThrownMessage);
-		if (submission.errors.length > 0) document.querySelector<HTMLElement>(`#${CSS.escape(`length-${visit.visitId}`)}`)?.focus();
+		if (submission.errors.length > 0) document.querySelector<HTMLElement>(`#${CSS.escape(lengthFieldId(name))}`)?.focus();
 	}
 </script>
 
 {#snippet length()}
-	<!-- stacked-form:ignore: one field and its Save on one line. -->
+	<!-- stacked-form:ignore: one length and its Save on one line. -->
 	<form onsubmit={record} novalidate>
-		<LabeledField id="length-{visit.visitId}" label="How long it lasted" error={submission.errors[0]?.message} width={4}>
-			{#snippet children({ id, describedBy, invalid, width })}
-				<TextInput {id} {describedBy} {invalid} {width} inputmode="decimal" suffix="hours" value={typed} onInput={(value) => (typed = value)} />
-			{/snippet}
-		</LabeledField>
+		<LengthFields {name} legend="How long it lasted" parts={typed} error={submission.errors[0]?.message} onChange={(parts) => (typed = parts)} />
 		<Button label="Save" ariaLabel="Save the length, {when}" type="submit" loading={submission.isSubmitting} />
 	</form>
 {/snippet}
