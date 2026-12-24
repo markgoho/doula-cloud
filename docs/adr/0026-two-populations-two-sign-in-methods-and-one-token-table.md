@@ -1,5 +1,7 @@
 # Two populations, two sign-in methods, and one token table
 
+> **Amended 2026-12-24 on [#4499](https://github.com/markgoho/doula-cloud/issues/4499): no pilot ran in 2026, and the Beta that starts in January 2027 takes its place ([ADR-0067](0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).** Whether an agency runs Google Workspace and expects Google sign-in, and what Bluetooth a birth center's laptop has, are asked of the Practices in Beta. No federation stays the rule until then.
+
 ## Current rule
 
 _A summary of the decision as amended, added on [#1680](https://github.com/markgoho/doula-cloud/issues/1680) for lookup. It decides nothing; where it and the text below differ, the text below governs._
