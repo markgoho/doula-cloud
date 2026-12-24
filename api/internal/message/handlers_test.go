@@ -74,7 +74,7 @@ func (failingStore) Delete(_ context.Context, _ string) error {
 	return errors.New("simulated store failure")
 }
 
-func (failingStore) List(_ context.Context, _ string) ([]string, error) {
+func (failingStore) List(_ context.Context, _, _ string, _ int) ([]string, error) {
 	return nil, errors.New("simulated store failure")
 }
 

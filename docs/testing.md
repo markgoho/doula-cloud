@@ -17,7 +17,7 @@ A new migration is `api/db/migrations/<version>_<name>.sql`, where `<version>` i
 date -u +%Y%m%d%H%M%S
 ```
 
-Never take the number after the highest one. The full rule, and what it gives up, is in [`testing/api.md`](testing/api.md), "Naming a migration".
+Never take the number after the highest one. A migration that drops or renames something waits until no running revision uses it: [`testing/api.md`](testing/api.md), "What the running revision still uses". The full naming rule, and what it gives up, is in [`testing/api.md`](testing/api.md), "Naming a migration".
 
 ## The test database lives in memory
 

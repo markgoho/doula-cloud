@@ -49,18 +49,18 @@ func (m *MemoryStore) Delete(_ context.Context, path string) error {
 	return nil
 }
 
-// List returns the sorted path of every object whose path starts with prefix.
-func (m *MemoryStore) List(_ context.Context, prefix string) ([]string, error) {
+// List returns the first limit paths under prefix, from from on.
+func (m *MemoryStore) List(_ context.Context, prefix, from string, limit int) ([]string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var paths []string
 	for path := range m.objects {
-		if strings.HasPrefix(path, prefix) {
+		if strings.HasPrefix(path, prefix) && path >= from {
 			paths = append(paths, path)
 		}
 	}
 	slices.Sort(paths)
-	return paths, nil
+	return paths[:min(limit, len(paths))], nil
 }
 
 // Has reports whether an object is stored at path, for a test.

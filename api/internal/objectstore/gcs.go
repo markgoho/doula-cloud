@@ -72,10 +72,11 @@ func (s *GCSStore) Delete(ctx context.Context, path string) error {
 	return wrapDeleteError(path, s.client.Bucket(s.bucket).Object(path).Delete(ctx))
 }
 
-// List returns the path of every object whose path starts with prefix.
-func (s *GCSStore) List(ctx context.Context, prefix string) ([]string, error) {
+// List returns the first limit paths under prefix, from from on. GCS lists in
+// the order of the paths' UTF-8 bytes.
+func (s *GCSStore) List(ctx context.Context, prefix, from string, limit int) ([]string, error) {
 	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
-	query := &storage.Query{Prefix: prefix}
+	query := &storage.Query{Prefix: prefix, StartOffset: from}
 	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
 	if err := query.SetAttrSelection([]string{"Name"}); err != nil {
 		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
@@ -86,7 +87,9 @@ func (s *GCSStore) List(ctx context.Context, prefix string) ([]string, error) {
 	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
 	objects := s.client.Bucket(s.bucket).Objects(ctx, query)
 	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
-	for {
+	objects.PageInfo().MaxSize = limit
+	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+	for len(paths) < limit {
 		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
 		attrs, err := objects.Next()
 		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
@@ -102,6 +105,8 @@ func (s *GCSStore) List(ctx context.Context, prefix string) ([]string, error) {
 		// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
 		paths = append(paths, attrs.Name)
 	}
+	// coverage:ignore reason: requires a real GCS bucket and network access, not exercised by unit tests
+	return paths, nil
 }
 
 // wrapDeleteError treats the GCS client's not-found sentinel as success and

@@ -124,6 +124,26 @@ Run the command; do not invent or round the time, because two rounded times can 
 
 **What this gives up.** A migration is no longer guaranteed to be tested on top of every migration applied before it. An empty database (every test, every e2e run) applies migrations in version order; `doula-cloud-pg` applies them in the order they reached trunk. Two checks remain after the merge: trunk's `api-test` job applies the full set from empty, and trunk's `migrate` job applies the new ones to the real database. A pair that cannot run in one of those orders fails there. Neither check compares the two results. If two pull requests each replace the same function and merge in the opposite order to their versions, both jobs pass, and the real database keeps a different definition from the one the tests use. The rename above avoids that when you see the other migration before you merge. Nothing checks it: if the other one lands after your last rebase, no job tells you.
 
+### What the running revision still uses
+
+`ci.yml` runs `migrate` before `deploy-api` and `deploy-ops`. For the minutes between them, the revision already running meets the new schema. On 2026-12-23 a migration dropped a function that the running revision's file sweep called, and one drain answered `500` ([#4396](https://github.com/markgoho/doula-cloud/issues/4396)).
+
+**A migration never takes away, renames or narrows something the running revision uses.** Do it in two pull requests:
+
+1. **Add, and move the code over.** The migration adds the new column, function or table beside the old one. The code stops using the old one.
+2. **Take the old one away.** When the first is merged and `deploy-api` and `deploy-ops` have run, a second migration drops it.
+
+`TestAMigrationSaysWhyTheRunningRevisionDoesNotUseWhatItRemoves` in `removal_test.go` checks the second step before the merge. It fails a migration whose Up section drops or renames a table, column, view, type or function, or revokes a grant from a runtime role, unless a line in that section names it and gives an issue or pull request number:
+
+```sql
+-- previous revision: visits.old_place unused since #1234
+ALTER TABLE visits DROP COLUMN old_place;
+```
+
+The number is the pull request that stopped the use, and it must be deployed before this one merges. The test cannot check that, or that the line is true. To give a function another result, make it under a new name, move the code over, then drop the old one: dropped and made again under the same name, it breaks the revision that reads the old result.
+
+The test does not see everything that can break the running revision. A new `NOT NULL` column that its `INSERT` leaves out, a tighter `CHECK`, a changed function body and a statement inside a `DO` block all pass it. The rule holds for them, and the review looks for them.
+
 ### The row-safety guardrail
 
 `migrate`, `deploy-api` and `deploy-ops` run only on a push to trunk, and every pull request builds an empty Postgres, so a statement that only *existing rows* can refuse is green on the PR and red on the first trunk push — with both deploys stuck behind it. That is [#1021](https://github.com/markgoho/doula-cloud/issues/1021). `api/db/migrations/rowsafety.go` classifies every statement in a migration's Up section against the family of shapes that can fail that way — `ADD COLUMN … NOT NULL` with no `DEFAULT`, `ADD COLUMN … DEFAULT` carrying an inline `REFERENCES`/`CHECK`/`UNIQUE`, `ALTER COLUMN … SET NOT NULL`, `ALTER COLUMN … TYPE`, `ADD CONSTRAINT … UNIQUE`/`PRIMARY KEY`/`EXCLUDE`, `ADD CONSTRAINT … CHECK`, `ADD CONSTRAINT … FOREIGN KEY`, `VALIDATE CONSTRAINT`, `CREATE UNIQUE INDEX`, a generated column, DML, and a `DO` block — and `guardrail_test.go`, a required PR check, fails any it finds. Each class is proved against a real populated Postgres in `rowsafety_pg_test.go`, not asserted from the documentation: the statement must succeed on an empty database and fail on one holding a row. A statement that is genuinely safe gets a note in `api/db/migrations/safety/` saying why, headed by the class it answers; `safety/README.md` describes the shape. Two things are never reported: a statement on a table the same migration creates, which has no rows yet, and an `ALTER TABLE` action carrying its own `DEFAULT` or `NOT VALID` — the classifier reads each action of a multi-action `ALTER TABLE` on its own, so one action's marker never covers the action beside it.

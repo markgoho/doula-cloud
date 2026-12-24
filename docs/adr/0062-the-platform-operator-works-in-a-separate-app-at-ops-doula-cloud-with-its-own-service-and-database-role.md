@@ -90,6 +90,7 @@ Every alert goes to the founder's phone and keeps the waking-hours window of [#1
 | An outbox row due and not claimed | due more than 30 minutes ago | the check |
 | An outbox row dead-lettered after its retries ran out | any new one | the check |
 | `doula-api` 5xx | 5 or more in 15 minutes | Cloud Monitoring |
+| The outbox drain not answering `200` (added 2026-12-23, [#4396](https://github.com/markgoho/doula-cloud/issues/4396)) | none for about 20 minutes, which is three runs | Cloud Monitoring |
 | The check's heartbeat missing | 1 hour | Cloud Monitoring |
 
 - **`doula-ops` gets its own Cloud Scheduler caller.** Every 15 minutes Scheduler calls a check on `doula-ops` with OIDC. The check reads the same `ops_runtime` functions as the System section, so the screen and the alert cannot disagree. It writes one structured log line per failing signal, and a Cloud Monitoring log alert on that line goes to the phone. Each run also writes a heartbeat line.

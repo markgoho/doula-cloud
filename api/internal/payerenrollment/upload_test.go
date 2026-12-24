@@ -10,7 +10,7 @@ import (
 
 func (e *env) storedTaskPDFs() []string {
 	e.T.Helper()
-	paths, err := e.store.List(e.T.Context(), "enrollment-tasks/")
+	paths, err := e.store.List(e.T.Context(), "enrollment-tasks/", "", 100)
 	if err != nil {
 		e.T.Fatalf("list the store: %v", err)
 	}
