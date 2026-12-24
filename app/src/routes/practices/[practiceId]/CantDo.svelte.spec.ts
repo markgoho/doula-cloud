@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { CantdoRequest, CantdoState } from '#lib/cantDo.js';
 import CantDo from './CantDo.svelte';
+import '#lib/styles/app.css';
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn<(path: string, init?: RequestInit) => Promise<Response>>());
 vi.mock('#lib/api.js', () => ({ apiFetchWithSession }));
@@ -46,10 +47,13 @@ beforeEach(() => {
 });
 
 describe('CantDo, for the Doula on the work', () => {
-	it('asks with the reason and then shows the request', async () => {
+	it('asks with the reason, shows the request, and can take it straight back', async () => {
 		await setup(
 			{ canAsk: true, requests: [] },
-			{ 'POST cant-do': () => jsonResponse({ canAsk: false, requests: [mine] }, 201) }
+			{
+				'POST cant-do': () => jsonResponse({ canAsk: false, requests: [mine] }, 201),
+				'DELETE cant-do': () => jsonResponse({ canAsk: true, requests: [] })
+			}
 		);
 
 		await click("I can't do this one");
@@ -60,6 +64,9 @@ describe('CantDo, for the Doula on the work', () => {
 		await expect.element(page.getByText('Asked Dec 23', { exact: false })).toBeVisible();
 		const [, init] = apiFetchWithSession.mock.calls.find((call) => call[1]?.method === 'POST')!;
 		expect(init!.body).toBe(JSON.stringify({ reason: 'My own surgery' }));
+		await expect.element(dialog()).not.toBeInTheDocument();
+		await click('Take back');
+		await expect.element(page.getByText('Taken back')).toBeVisible();
 	});
 
 	it('says why a reason is refused and keeps the form open', async () => {
@@ -174,5 +181,19 @@ describe('CantDo, refusals a form and a row make', () => {
 		await click('Keep on');
 
 		await expect.element(page.getByText('That was already answered or taken back.')).toBeVisible();
+	});
+});
+
+describe('CantDo, the form at 320px', () => {
+	it('sends a long reason with nowhere to break it', async () => {
+		await page.viewport(320, 640);
+		await setup({ canAsk: true, requests: [] }, { 'POST cant-do': () => jsonResponse({ canAsk: false, requests: [mine] }, 201) });
+
+		await click("I can't do this one");
+		await page.getByLabelText('Reason (optional)').fill('x'.repeat(500));
+		await dialog().getByRole('button', { name: "I can't do this one" }).click();
+
+		await expect.element(page.getByText("You can't do this one")).toBeVisible();
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 	});
 });

@@ -306,6 +306,7 @@
 			{timeZone}
 			add={addDoula}
 			onAnswered={(message) => onResolved(need.id, message)}
+			onTakenBack={() => onResolved(need.id, 'Taken back')}
 		/>
 	{:else if need.kind === 'away'}
 		<PanelHeader
