@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AHEAD_MS, keepDeviceCopyCurrent, syncDeviceCopy, watchForSignal } from './deviceCopy.js';
-import { deviceSecret, didKeepUnsent, practicesKept, readKept } from './deviceStore.js';
+import { PRACTICE_ROWS, deviceSecret, didKeepUnsent, practicesKept, readKept, readUnsent } from './deviceStore.js';
 import { forgetSignal, noteNoSignal, signalState } from './signalState.svelte.js';
 import {
 	LATER_SECRET,
 	PRACTICE,
 	SECRET,
 	allowed,
+	didKeep,
 	emptyDevice,
 	engagementsKept,
 	expireSecret,
@@ -20,6 +21,16 @@ import { portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.
 import { signOutOfSession } from './signOut.js';
 import { jsonResponse } from './testResponse.js';
 
+// The real tab would leave this spec's own page.
+const tab = vi.hoisted(() => ({
+	location: { pathname: '/practices/practice-1', search: '', hash: '', reload: () => {}, replace: vi.fn() },
+	document: { documentElement: { style: { visibility: '' } } }
+}));
+vi.mock('./sessionTabs.js', async (importOriginal) => {
+	const { leaveEndedSession } = await importOriginal<typeof import('./sessionTabs.js')>();
+	return { leaveEndedSession: () => leaveEndedSession(tab) };
+});
+
 const OTHER_PRACTICE = 'practice-2';
 
 /**
@@ -27,10 +38,15 @@ Answers each Practice's read as the BFF would, and says which were asked.
 */
 function bff(
 	answers: Record<string, () => Response | Promise<Response>>,
-	ahead: (practiceId: string) => Response = () => jsonResponse({ answers: [] })
+	ahead: (practiceId: string) => Response = () => jsonResponse({ answers: [] }),
+	whoIsSignedIn = () => Response.json({ signedInAs: 'nobody' })
 ) {
 	const asked: string[] = [];
 	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+		if (input === '/api/session') {
+			asked.push('who is signed in');
+			return whoIsSignedIn();
+		}
 		const [, practiceId = '', isAhead] = /practices\/([^/]+)\/device-copy(\/records)?$/.exec(input as string)!;
 		if (isAhead) return ahead(practiceId);
 		asked.push(practiceId);
@@ -77,7 +93,7 @@ describe('syncDeviceCopy', () => {
 		expect(await practicesKept()).toEqual([PRACTICE]);
 	});
 
-	it('deletes everything, and asks no more, once the BFF says the session is over', async () => {
+	it('deletes everything, asks no more and leaves, once the BFF says the session is over', async () => {
 		await signedInWith(allowed('staff-1', 'e-1'));
 		await signedInWith(allowed('staff-1', 'e-2'), { practiceId: OTHER_PRACTICE });
 		rememberRecordNames([{ engagementId: 'e-1', name: 'Millie Boyd' }]);
@@ -85,10 +101,60 @@ describe('syncDeviceCopy', () => {
 
 		await syncDeviceCopy(PRACTICE);
 
-		expect(asked).toEqual([PRACTICE]);
-		expect(await rawRows('kept')).toEqual([]);
+		expect(asked).toEqual([PRACTICE, 'who is signed in']);
+		await vi.waitFor(async () => expect(await rawRows('kept')).toEqual([]));
 		expect(deviceSecret()).toBeUndefined();
 		expect(knownName('e-1')).toBeUndefined();
+		expect(tab.location.replace).toHaveBeenCalledExactlyOnceWith(
+			'/login?sessionEnded=true&returnTo=%2Fpractices%2Fpractice-1'
+		);
+	});
+
+	it.each([
+		['the person is signed in after all', () => Response.json({ signedInAs: 'staff' })],
+		['the service fails to say who is signed in', refused(503)],
+		[
+			'the signal is gone before the service can say who is signed in',
+			() => {
+				throw new TypeError('Failed to fetch');
+			}
+		]
+	])('deletes nothing for a refusal when %s (#4520)', async (_, whoIsSignedIn) => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		await didKeep(PRACTICE, PRACTICE_ROWS, 'person', { staffId: 'staff-1', memberships: [] });
+		rememberRecordNames([{ engagementId: 'e-1', name: 'Millie Boyd' }]);
+		tab.location.replace.mockClear();
+		bff({ [PRACTICE]: refused(401) }, undefined, whoIsSignedIn);
+
+		await syncDeviceCopy(PRACTICE);
+
+		expect(await engagementsKept()).toEqual(['e-1']);
+		expect(deviceSecret()).toBe(SECRET);
+		expect(knownName('e-1')).toBe('Millie Boyd');
+		expect(tab.location.replace).not.toHaveBeenCalled();
+	});
+
+	it('has no read made again once the session has ended while the signal was lost (#4520)', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		noteNoSignal();
+		const { returns } = signalState;
+		bff({ [PRACTICE]: refused(401) });
+
+		await syncDeviceCopy(PRACTICE);
+
+		expect(signalState.returns).toBe(returns);
+	});
+
+	it('leaves what waits to be sent, which opens when the same person signs in again (#4520)', async () => {
+		await setupHeldCopy();
+		bff({ [PRACTICE]: refused(401) });
+
+		await syncDeviceCopy(PRACTICE);
+		await vi.waitFor(async () => expect(await rawRows('kept')).toEqual([]));
+
+		expect(await rawRows('unsent')).toHaveLength(1);
+		await signedInWith(allowed('staff-1', 'e-1'), { secret: LATER_SECRET });
+		expect(await readUnsent('draft-1')).toEqual({ value: 'Prefers calls after nine' });
 	});
 
 	it.each([
@@ -99,13 +165,16 @@ describe('syncDeviceCopy', () => {
 				throw new TypeError('Failed to fetch');
 			}
 		]
-	])('changes nothing when %s', async (_, answer) => {
+	])('changes nothing, and does not ask who is signed in, when %s', async (_, answer) => {
 		await signedInWith(allowed('staff-1', 'e-1'));
-		bff({ [PRACTICE]: answer });
+		rememberRecordNames([{ engagementId: 'e-1', name: 'Millie Boyd' }]);
+		const asked = bff({ [PRACTICE]: answer });
 
 		await syncDeviceCopy(PRACTICE);
 
+		expect(asked).toEqual([PRACTICE]);
 		expect(await engagementsKept()).toEqual(['e-1']);
+		expect(knownName('e-1')).toBe('Millie Boyd');
 	});
 
 	it('asks nothing without a session, and deletes what one left', async () => {

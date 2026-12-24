@@ -8,7 +8,7 @@ import {
 	staffLoginAfterRefusal
 } from './sessionEnded.js';
 import { hearOtherTabs, tellOtherTabs } from './sessionChannel.js';
-import { followOtherTabs } from './sessionTabs.js';
+import { followOtherTabs, leaveEndedSession } from './sessionTabs.js';
 
 const probeSession = vi.hoisted(() => vi.fn());
 vi.mock('./api.js', () => ({ probeSession }));
@@ -184,6 +184,58 @@ describe('followOtherTabs', () => {
 		const { expectUndisturbed } = setup('/account');
 		await say({ goTo: 'https://example.test' });
 		expectUndisturbed();
+	});
+});
+
+describe('leaveEndedSession (#4520)', () => {
+	it.each([
+		['nobody', { signedInAs: 'nobody' }],
+		['a Client', { signedInAs: 'client' }]
+	])('forgets, tells the other tabs and goes to sign-in where the service says %s is signed in', async (_who, current) => {
+		probeSession.mockResolvedValue(current);
+		const { tab, expectLeft } = setup('/practices/p-1/clients/c-1');
+
+		await leaveEndedSession(tab);
+
+		expect(tab.location.replace).toHaveBeenCalledExactlyOnceWith(
+			'/login?sessionEnded=true&returnTo=%2Fpractices%2Fp-1%2Fclients%2Fc-1'
+		);
+		expect(FakeChannel.open[0]!.posted).toEqual(['ended']);
+		expectLeft();
+	});
+
+	it.each([
+		['the person is signed in', { signedInAs: 'staff' }],
+		['the service does not say who is signed in', undefined]
+	])('stays, and tells nobody, while %s', async (_, current) => {
+		probeSession.mockResolvedValue(current);
+		const { tab, expectUndisturbed } = setup('/practices/p-1');
+
+		await leaveEndedSession(tab);
+
+		expect(FakeChannel.open[0]!.posted).toEqual([]);
+		expectUndisturbed();
+	});
+
+	it('leaves a person who is signing out here to that', async () => {
+		const { tab, expectUndisturbed } = setup('/practices/p-1');
+		await runSignOut(
+			() => Promise.resolve({ ok: true }),
+			() => leaveEndedSession(tab)
+		);
+		expect(FakeChannel.open[0]!.posted).toEqual([]);
+		expectUndisturbed();
+	});
+
+	it('goes once when another tab signed out while it was asking', async () => {
+		const { promise, resolve: answer } = Promise.withResolvers<{ signedInAs: string }>();
+		probeSession.mockReturnValue(promise);
+		const { tab } = setup('/practices/p-1');
+		const leaving = leaveEndedSession(tab);
+		await say('signedOut');
+		answer({ signedInAs: 'nobody' });
+		await leaving;
+		expect(tab.location.replace).toHaveBeenCalledExactlyOnceWith('/login');
 	});
 });
 

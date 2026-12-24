@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { enterPractice, signIn } from './auth';
-import { bffUrl } from './bffUrl';
+import { bffPath, bffUrl } from './bffUrl';
 import { signInThroughTheForm } from './device';
 import { portalEngagementSettled, staffLandingSettled } from './mountSettled';
 import { API_URL } from './ports';
@@ -59,7 +59,13 @@ async function watchEveryLoad(tab: Page, texts: string[]): Promise<() => Promise
 	return () => tab.evaluate(() => sessionStorage.getItem('drawn'));
 }
 
-const signInHeading = (tab: Page) => tab.getByRole('heading', { name: 'Sign in' });
+async function signInHere(tab: Page, { email, password }: { email: string; password: string }) {
+	await tab.getByLabel('Email address').fill(email);
+	await tab.getByLabel('Password').fill(password);
+	await tab.getByRole('button', { name: 'Sign in' }).click();
+}
+
+const signInHeading =(tab: Page) => tab.getByRole('heading', { name: 'Sign in' });
 
 test('Sign out in one Staff tab takes the other to sign-in, and Back there draws nobody', async ({ page, request }) => {
 	const { second } = await setupStaff(page, request);
@@ -126,14 +132,49 @@ test('A session one tab finds ended takes the other to sign-in, which says so', 
 	await expect(page).toHaveURL(/\/login\?sessionEnded=true/);
 });
 
+test('A tab whose own background sync finds the session ended goes to sign-in, and so does the other (#4520)', async ({
+	page,
+	request
+}) => {
+	const { second, owner } = await setupStaff(page, request);
+	const { practiceId } = owner;
+	const record = second.url();
+	await second.route(bffPath('GET /api/practices/{practiceId}/device-copy', { practiceId }), (route) => route.fulfill({ status: 503 }));
+	const sync = async (status: number) => {
+		const answered = second.waitForResponse(
+			(response) =>
+				new URL(response.url()).pathname === bffPath('GET /api/practices/{practiceId}/device-copy', { practiceId }) &&
+				response.status() === status
+		);
+		await second.evaluate(() => dispatchEvent(new Event('online')));
+		await answered;
+	};
+	await endSessionOf(page, request);
+
+	await sync(503);
+	await expect(second.getByRole('heading', { level: 1, name: CLIENT })).toBeVisible();
+	expect(second.url()).toBe(record);
+
+	await second.unrouteAll();
+	await sync(401);
+	await expect(second).toHaveURL(
+		new RegExp(String.raw`/login\?sessionEnded=true&returnTo=%2Fpractices%2F${practiceId}%2Fclients%2F`)
+	);
+	await expect(second.getByText(ENDED)).toBeVisible();
+	await expect(second.getByText(CLIENT)).toHaveCount(0);
+	await expect(page).toHaveURL(/\/login\?sessionEnded=true/);
+
+	await signInHere(second, owner);
+	await expect(second).toHaveURL(record);
+	await expect(second.getByRole('heading', { level: 1, name: CLIENT })).toBeVisible();
+});
+
 test('Signing in to a Practice in one tab leaves nothing of the Client in a portal tab', async ({ page, request }) => {
 	const { second, staffEmail, practiceId } = await setupPortal(page, request);
 	const seen = await watchEveryLoad(second, [PRACTICE]);
 
 	await page.goto('/login');
-	await page.getByLabel('Email address').fill(staffEmail);
-	await page.getByLabel('Password').fill('staff-password-123');
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await signInHere(page, { email: staffEmail, password: 'staff-password-123' });
 	await page.getByRole('button', { name: 'Continue and sign out' }).click();
 
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
@@ -150,9 +191,7 @@ test('A sign-in as another Staff member leaves nothing of the first in the secon
 	const { second } = await setupStaff(page, request);
 	const seen = await watchEveryLoad(second, [PRACTICE, CLIENT, 'Millie']);
 
-	await waiting.getByLabel('Email address').fill(next.email);
-	await waiting.getByLabel('Password').fill(next.password);
-	await waiting.getByRole('button', { name: 'Sign in' }).click();
+	await signInHere(waiting, next);
 
 	await expect(waiting).toHaveURL(new RegExp(`/practices/${next.practiceId}$`));
 	await expect(second.getByRole('heading', { level: 1 })).toBeVisible();
