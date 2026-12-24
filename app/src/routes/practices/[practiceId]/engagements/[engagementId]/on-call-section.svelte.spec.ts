@@ -112,7 +112,11 @@ const sentBody = (init: RequestInit | null | undefined) => JSON.parse(bodyText(i
 const asDoulaData = () => asDoula.props!.data as Data;
 
 const button = (name: string | RegExp) => testPage.getByRole('button', { name, exact: typeof name === 'string' });
-const visitPicker = () => testPage.getByRole('dialog', { name: 'Add a Visit' }).getByLabelText('Doula');
+async function chooseVisitDoula(name: string) {
+	const dialog = testPage.getByRole('dialog', { name: 'Add a Visit' });
+	await dialog.getByRole('button', { name: /^(Change|Choose a) Doula$/ }).click();
+	await dialog.getByRole('list', { name: 'Doulas' }).getByRole('button', { name: new RegExp(`^${name}`) }).click();
+}
 const awayOption = (name: string) => gapStaffField().getByRole('option', { name });
 const gapChange = () => button(/^Change when .+ cannot be reached, from /).first();
 const putOnCall = (name: string) => button(`Add, ${name}`);
@@ -199,8 +203,8 @@ describe('the on-call section after a Visit puts a Doula on the birth (#2568)', 
 
 		await openSection('Visits');
 		await testPage.getByRole('button', { name: 'Add a Visit' }).click();
-		await visitPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Add Visit' }).click();
+		await chooseVisitDoula('Jordan Reyes');
+		await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await expectAwayOffers('Bo Ng');
 	});

@@ -78,7 +78,7 @@ describe('AddVisitDrawer', () => {
 		await page.getByRole('button', { name: /Millie Boyd/ }).click();
 		await page.getByLabelText('Day', { exact: true }).fill('2026-12-20');
 		await page.getByLabelText('Time', { exact: true }).fill('10:00');
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() =>
 			expect(onAdded).toHaveBeenCalledWith({ scheduledAt: '2026-12-20T15:00:00.000Z', staffId: undefined, emailed: ['staff-9'] })
@@ -96,7 +96,7 @@ describe('AddVisitDrawer', () => {
 	it('adds a Visit with no day where one is optional', async () => {
 		const { onAdded } = await setup({ knownEngagementId: 'e1', isDayOptional: true });
 
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ scheduledAt: undefined, staffId: undefined, emailed: ['staff-9'] }));
 		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({});
@@ -109,7 +109,7 @@ describe('AddVisitDrawer', () => {
 		await setup({ knownEngagementId: 'e1', isDayOptional: true });
 
 		await page.getByLabelText(filled, { exact: true }).fill(value);
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await expect.element(page.getByRole('link', { name: refusal })).toBeVisible();
 		await expect.element(page.getByLabelText(missing, { exact: true })).toHaveAttribute('aria-invalid', 'true');
@@ -219,7 +219,7 @@ describe('AddVisitDrawer', () => {
 	it('asks for a day where one is required', async () => {
 		await setup({ knownEngagementId: 'e1' });
 
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await expect.element(page.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
 	});
@@ -229,7 +229,7 @@ describe('AddVisitDrawer', () => {
 
 		await fillNight();
 		await expect.element(page.getByText('Sunday, December 20 to Monday')).toBeVisible();
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
 		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({
@@ -242,7 +242,7 @@ describe('AddVisitDrawer', () => {
 		await setup({ knownEngagementId: 'e1', isDayOptional: true });
 
 		await page.getByLabelText('End time (optional)').fill('06:00');
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await expect.element(page.getByRole('link', { name: 'Enter the day of the Visit' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Enter the time of the Visit' })).toBeVisible();
@@ -254,7 +254,7 @@ describe('AddVisitDrawer', () => {
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(overlapping, 409));
 
 		await fillNight();
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await expect.element(page.getByText(OVERLAP)).toHaveFocus();
 		expect(onAdded).not.toHaveBeenCalled();
@@ -269,15 +269,112 @@ describe('AddVisitDrawer', () => {
 		await setup({ knownEngagementId: 'e1' });
 		apiFetchWithSession.mockResolvedValueOnce(jsonResponse(overlapping, 409));
 		await fillNight();
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 		await expect.element(page.getByRole('button', { name: 'Add anyway' })).toBeVisible();
 
 		await page.getByLabelText('Day', { exact: true }).fill('2026-12-21');
 
-		await expect.element(page.getByRole('button', { name: 'Add Visit' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
 		expect(page.getByText(OVERLAP).elements()).toHaveLength(0);
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(2));
 		expect(sentJson(apiFetchWithSession.mock.calls[1]?.[1])).not.toHaveProperty('allowOverlap');
+	});
+});
+
+const doula = (staffId: string, name: string, isNameable = true) => ({
+	staffId,
+	name,
+	employmentType: isNameable ? 'employee' : 'contractor',
+	nameable: isNameable,
+	reason: isNameable ? undefined : 'contractor_without_accepted_offer'
+});
+const fourteen = Array.from({ length: 14 }, (_, index) => doula(`staff-${index + 1}`, `Doula Number${index + 1}`, index !== 1));
+
+async function setupNaming({ items = fourteen, callerStaffId = 'staff-1' } = {}) {
+	apiFetchWithSession.mockImplementation((path: string) =>
+		Promise.resolve(jsonResponse(path.includes('/visit-assignees') ? { items } : { visitId: 'v', notifiedStaffIds: [] }))
+	);
+	const onAdded = vi.fn();
+	await render(AddVisitDrawer, {
+		open: true,
+		practiceId: 'p1',
+		callerStaffId,
+		canName: true,
+		timeZone: 'America/New_York',
+		now: new Date('2026-12-16T13:00:00Z'),
+		day: '',
+		knownEngagementId: 'e1',
+		onAdded
+	});
+	return { onAdded };
+}
+
+const rows = () => page.getByRole('list', { name: 'Doulas' }).getByRole('button');
+const change = () => page.getByRole('button', { name: 'Change Doula' });
+
+describe('AddVisitDrawer, with several Doulas', () => {
+	it('says the Doula as a fact, and lists five to pick from in place of the day and time', async () => {
+		await setupNaming();
+		await expect.element(page.getByText('Doula Number1')).toBeVisible();
+
+		await change().click();
+
+		await expect.element(page.getByRole('searchbox', { name: 'Find a Doula by name' })).toHaveFocus();
+		await expect.element(rows().first()).toBeVisible();
+		expect(rows().elements()).toHaveLength(5);
+		await expect.element(page.getByText('First 5 shown')).toBeVisible();
+		await expect.element(rows().nth(1)).toHaveTextContent('Cannot be named yet: no accepted Offer');
+		await expect.element(page.getByLabelText('Day', { exact: true })).not.toBeVisible();
+	});
+
+	it('keeps what was typed once a Doula is picked or the list is left, with focus on Change', async () => {
+		const { onAdded } = await setupNaming();
+		await fillNight();
+
+		await change().click();
+		await page.getByRole('searchbox', { name: 'Find a Doula by name' }).fill('number14');
+		await rows().click();
+
+		await expect.element(change()).toHaveFocus();
+		await expect.element(page.getByText('Doula Number14')).toBeVisible();
+		await change().click();
+		await page.getByRole('button', { name: 'Back' }).click();
+		await expect.element(change()).toHaveFocus();
+		await expect.element(page.getByLabelText('Time', { exact: true })).toHaveValue('22:00');
+		await page.getByRole('button', { name: 'Add a Visit' }).click();
+		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'staff-14' })));
+	});
+
+	it('says when no Doula matches the name typed', async () => {
+		await setupNaming();
+		await change().click();
+
+		await page.getByRole('searchbox', { name: 'Find a Doula by name' }).fill('zzz');
+
+		await expect.element(page.getByRole('paragraph').getByText('No Doulas match')).toBeVisible();
+	});
+
+	it('asks for a choice where none stands, and leads the error to it', async () => {
+		await setupNaming({ items: fourteen.slice(0, 3), callerStaffId: 'staff-99' });
+		await fillNight();
+
+		await page.getByRole('button', { name: 'Add a Visit' }).click();
+		await page.getByRole('link', { name: 'Select who this Visit is for' }).click();
+
+		const choose = page.getByRole('button', { name: 'Choose a Doula' });
+		await expect.element(choose).toHaveFocus();
+		await expect.element(choose).toHaveAccessibleDescription('Select who this Visit is for');
+		await choose.click();
+		await expect.element(rows().first()).toHaveFocus();
+		expect(page.getByRole('searchbox').elements()).toHaveLength(0);
+	});
+
+	it('says there are none on a Practice with no Doulas', async () => {
+		await setupNaming({ items: [] });
+
+		await page.getByRole('button', { name: 'Choose a Doula' }).click();
+
+		await expect.element(page.getByText('No Doulas')).toBeVisible();
 	});
 });

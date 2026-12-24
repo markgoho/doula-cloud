@@ -19,20 +19,19 @@
 	import { drawerRows, searchResultWords } from '#lib/listSearch.js';
 	import { refusedAs } from '#lib/refusalView.js';
 	import {
+		doulaOptions,
 		loadVisitAssigneesOrNone,
 		newVisitAssignee,
 		newVisitRefusal,
-		unnameableHint,
 		type VisitAssignee
 	} from '#lib/staff.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
-	import Select from '#lib/components/atoms/Select.svelte';
+	import Button from '#lib/components/atoms/Button.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import ChosenCare from '#lib/components/molecules/ChosenCare.svelte';
+	import ChosenPerson from '#lib/components/molecules/ChosenPerson.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
-	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import SearchField from '#lib/components/molecules/SearchField.svelte';
@@ -123,6 +122,8 @@
 	let endTime = $state('');
 	let staffChoice = $state<string>();
 	let assignees = $state<VisitAssignee[] | undefined>();
+	let isPickingDoula = $state(false);
+	let doulaNeedle = $state('');
 	let isAssigneesLoading = $state(false);
 	let hasAttempted = $state(false);
 	let forbidden = $state('');
@@ -140,6 +141,18 @@
 	const plan = $derived([chosenDay, time, endTime, staffId].join(' '));
 	const overlapWarning = $derived(overlap.warningFor(plan));
 	const staffBlock = $derived(newVisitRefusal(assignees, staffId, hasAttempted));
+	const staffError = $derived(staffBlock || submission.errorFor(ids.staff));
+	const staffErrorId = `${ids.staff}-error`;
+	const doulas = $derived(doulaOptions(assignees!, { callerStaffId }));
+	const chosenDoula = $derived(assignees?.find((each) => each.staffId === staffId));
+	const doulasFound = $derived(
+		drawerRows(doulas.filter((doula) => doula.label.toLowerCase().includes(doulaNeedle.trim().toLowerCase())))
+	);
+	const isDoulaSearchDrawn = $derived(drawerRows(doulas).hasMore);
+	const doulaSearchResult = $derived(
+		searchResultWords({ count: doulasFound.choices.length, one: 'result', many: 'results', none: 'No Doulas match', hasMore: doulasFound.hasMore })
+	);
+	const isNameable = (doula: string) => assignees!.find((each) => each.staffId === doula)!.nameable;
 
 	$effect(() => {
 		if (!open) return;
@@ -160,6 +173,7 @@
 		overlap.reset();
 		staffChoice = undefined;
 		assignees = undefined;
+		isPickingDoula = false;
 		hasAttempted = false;
 		forbidden = '';
 		isRequestMovedOn = false;
@@ -208,6 +222,19 @@
 		care = undefined;
 		await tick();
 		document.querySelector<HTMLElement>('#add-visit-care input, #add-visit-care button')?.focus();
+	}
+
+	async function pickDoula() {
+		doulaNeedle = '';
+		isPickingDoula = true;
+		await tick();
+		document.querySelector<HTMLElement>('#add-visit-doulas input, #add-visit-doulas button')?.focus();
+	}
+
+	function leaveDoulas(chosenStaffId?: string) {
+		if (chosenStaffId) staffChoice = chosenStaffId;
+		isPickingDoula = false;
+		void focusOn(ids.staff);
 	}
 
 	async function choose(choice: CareChoice) {
@@ -299,58 +326,91 @@
 				{/if}
 			</stack-l>
 		{:else}
-			<stack-l space="var(--space-5)">
-				{#if !fixedEngagementId || request}
-					<ChosenCare {care} onChange={fixedEngagementId ? undefined : change} />
-				{/if}
-				{#if request?.note}
-					<p class="note">{request.note}</p>
-				{/if}
-				<ErrorSummary errors={submission.errors} />
-				<StackedForm onSubmit={save}>
-					<VisitWhenFields
-						dayId={ids.day}
-						timeId={ids.time}
-						endId={ids.end}
-						bind:day={chosenDay}
-						bind:time
-						bind:endTime
-						dayError={submission.errorFor(ids.day)}
-						timeError={submission.errorFor(ids.time)}
-						endError={submission.errorFor(ids.end)}
-						{zoneHint}
-						isOptional={isDayOptional}
-						{askedDays}
-						{askedTime}
-						{dayInWords}
-					/>
-					{#if isAssigneesLoading}
-						<Skeleton variant="text" lines={1} label="Loading who can go" />
-					{:else if assignee.isAsked}
-						<LabeledField id={ids.staff} label="Doula" hint={unnameableHint(assignees!, assignee.options)} error={staffBlock || submission.errorFor(ids.staff)}>
-							{#snippet children({ id, describedBy, invalid })}
-								<Select
-									{id}
-									{describedBy}
-									{invalid}
-									options={assignee.options}
-									placeholder="Choose a Doula"
-									value={staffId}
-									onChange={(value) => (staffChoice = value)}
-								/>
-							{/snippet}
-						</LabeledField>
+			{#if isPickingDoula}
+				<stack-l id="add-visit-doulas" space="var(--space-3)">
+					{#if isDoulaSearchDrawn}
+						<SearchField label="Find a Doula by name" value={doulaNeedle} onInput={(value) => (doulaNeedle = value)} result={doulaSearchResult} />
 					{/if}
-					<VisitSaveActs
-						label="Add Visit"
-						anywayLabel="Add anyway"
-						{forbidden}
-						{overlapWarning}
-						isSaving={submission.isSubmitting}
-						onCancel={() => (open = false)}
-					/>
-				</StackedForm>
-			</stack-l>
+					{#if doulasFound.choices.length === 0}
+						<EmptyState message={doulaNeedle.trim() ? 'No Doulas match' : 'No Doulas'} />
+					{:else}
+						<ul class="choices" aria-label="Doulas">
+							{#each doulasFound.choices as doula (doula.value)}
+								<li>
+									<ListRow name={doula.label} status={isNameable(doula.value) ? undefined : 'Cannot be named yet: no accepted Offer'} onClick={() => leaveDoulas(doula.value)}>
+										{#snippet lead()}
+											<Avatar size="md" personId={doula.value} pictureOf={doula.value} />
+										{/snippet}
+									</ListRow>
+								</li>
+							{/each}
+						</ul>
+						{#if doulasFound.hasMore}
+							<Text text="First {doulasFound.choices.length} shown" tone="muted" />
+						{/if}
+					{/if}
+					<div><Button label="Back" variant="secondary" onClick={() => leaveDoulas()} /></div>
+				</stack-l>
+			{/if}
+			<div hidden={isPickingDoula}>
+				<stack-l space="var(--space-4)">
+					{#if !fixedEngagementId || request}
+						<ChosenPerson name={care.clientName} line={care.line} personId={care.engagementId} changeLabel="Change whose care" onChange={fixedEngagementId ? undefined : change} />
+					{/if}
+					{#if request?.note}
+						<p class="note">{request.note}</p>
+					{/if}
+					<ErrorSummary errors={submission.errors} />
+					<StackedForm onSubmit={save}>
+						<VisitWhenFields
+							dayId={ids.day}
+							timeId={ids.time}
+							endId={ids.end}
+							bind:day={chosenDay}
+							bind:time
+							bind:endTime
+							dayError={submission.errorFor(ids.day)}
+							timeError={submission.errorFor(ids.time)}
+							endError={submission.errorFor(ids.end)}
+							{zoneHint}
+							isOptional={isDayOptional}
+							{askedDays}
+							{askedTime}
+							{dayInWords}
+						/>
+						{#if isAssigneesLoading}
+							<Skeleton variant="text" lines={1} label="Loading who can go" />
+						{:else if assignee.isAsked}
+							<stack-l space="var(--space-label)">
+								{#if staffError}
+									<p id={staffErrorId} class="error" role="alert">{staffError}</p>
+								{/if}
+								{#if chosenDoula}
+									<ChosenPerson
+										name={chosenDoula.name}
+										personId={chosenDoula.staffId}
+										pictureOf={chosenDoula.staffId}
+										changeLabel="Change Doula"
+										changeId={ids.staff}
+										changeDescribedBy={staffError ? staffErrorId : undefined}
+										onChange={pickDoula}
+									/>
+								{:else}
+									<div><Button id={ids.staff} label="Choose a Doula" variant="secondary" describedBy={staffError ? staffErrorId : undefined} onClick={pickDoula} /></div>
+								{/if}
+							</stack-l>
+						{/if}
+						<VisitSaveActs
+							label="Add a Visit"
+							anywayLabel="Add anyway"
+							{forbidden}
+							{overlapWarning}
+							isSaving={submission.isSubmitting}
+							onCancel={() => (open = false)}
+						/>
+					</StackedForm>
+				</stack-l>
+			</div>
 		{/if}
 	{/if}
 </Drawer>
@@ -361,6 +421,12 @@
 			margin: 0;
 			padding: 0;
 			list-style: none;
+		}
+
+		.error {
+			margin: 0;
+			color: var(--color-error);
+			font-size: var(--text-body-sm-size);
 		}
 
 		.note {

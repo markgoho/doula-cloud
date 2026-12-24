@@ -381,3 +381,10 @@ Filed as [#4352](https://github.com/markgoho/doula-cloud/issues/4352): Tonight l
 - **`OnCallDoulas` (molecule) is "On call" and each Doula's `Avatar` before the Doula's name.** Its consumers are Tonight on the Overview and on On call, which should change together under the 2026-10-25 bar.
 - **`ListRow` gains `detail?`**, a snippet drawn in place of `status`, and **`isStatusAttention?`**, an orange status. One consumer, the Overview's Tonight, for the reason `ErrorPage`'s words entered on one: only the row can draw inside its own status line.
 
+## Amendment, 2026-12-23: `ChosenCare` is now `ChosenPerson`, and `Button` gains `id`
+
+Filed as [#4466](https://github.com/markgoho/doula-cloud/issues/4466): Add a Visit says the Doula as a fact with "Change", as it says the Client.
+
+- **`ChosenPerson` (molecule) replaces `ChosenCare`**: the circle, the name, one line, and "Change" where another can be picked. The Client's care and the Doula are one pattern that should change together under the 2026-10-25 bar, so the name is no longer the care's.
+- **`Button` (atom) gains `id?`**, so an error summary's link and a return of focus can reach "Change" and "Choose a Doula".
+

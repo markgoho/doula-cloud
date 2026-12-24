@@ -23,7 +23,7 @@ import { defined } from '#testing/defined.js';
  * - a payment is recorded with "Record payment", an Offer sent with "Send Offer";
  * - a Client with no birth plan reads "No birth plan yet" on every screen, and
  *   with nothing billed "No invoices yet" and "No payments yet" (#3695);
- * - "Add a Visit" opens a form whose button says "Add Visit", never "Save Visit" (#3707);
+ * - "Add a Visit" opens a form whose button says "Add a Visit" too, never "Add Visit" or "Save Visit" (#4466);
  * - the Client's invite is "Accept your invite", not a portal invite;
  * - a Doula is added to or removed from a Client or a Visit, never "put on" or
  *   "taken off", in a screen or a Staff email (the Go side holds the emails).
@@ -54,7 +54,7 @@ const REFUSED: readonly { pattern: RegExp; say: string }[] = [
 	{ pattern: /\bhas been created for (?:your care|this work)\b/, say: 'No birth plan yet' },
 	{ pattern: /\bThere are no (?:invoices|Payments) for this care\b/, say: 'No invoices yet, No payments yet' },
 	{ pattern: /\bAccept your portal invite\b/, say: 'Accept your invite' },
-	{ pattern: /\bSave Visit\b/, say: 'Add Visit, as "Add a Visit" opens' },
+	{ pattern: /\b(?:Save|Add) Visit\b/, say: 'Add a Visit, as the opener says' },
 	{ pattern: /\bYou.ve been (?:put on|taken off)\b/, say: "You've been added to, removed from" }
 ];
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;

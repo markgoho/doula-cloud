@@ -85,9 +85,9 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	await page.setViewportSize({ width: 3200, height: 900 });
 	await openSection(page, 'Visits');
 	await expect(page.getByText('No Visits yet.', { exact: true })).toBeVisible();
-	// #1999: "Add a Visit" opens the form; "Add Visit" sends it.
+	// #1999: "Add a Visit" opens the form, and the form's own "Add a Visit" sends it.
 	await page.getByRole('button', { name: 'Add a Visit' }).click();
-	await page.getByRole('button', { name: 'Add Visit' }).click();
+	await page.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 	await expect(page.getByText('Your Visit is added.')).toBeVisible();
 
 	// The Visit's entry says its type and its Doula, "Prenatal, Jamie Owner";

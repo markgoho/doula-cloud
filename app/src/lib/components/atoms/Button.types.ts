@@ -87,6 +87,10 @@ export interface Properties {
 	 */
 	ariaLabel?: string;
 	/*
+	 * For a caller that moves focus here, such as an error summary's link.
+	 */
+	id?: string;
+	/*
 	 * The opener of an in-place form takes focus back after Cancel
 	 * (#2103), the way `Heading`'s own `focusOnAppearing` takes it when a
 	 * form appears. Cancel removes the form, and the Cancel button with

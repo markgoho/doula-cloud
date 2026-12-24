@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import VisitSaveActs from './VisitSaveActs.svelte';
 
-const acts = { label: 'Add Visit', anywayLabel: 'Add anyway' };
+const acts = { label: 'Add a Visit', anywayLabel: 'Add anyway' };
 
 describe('VisitSaveActs', () => {
 	it('saves under its own name, and cancels', async () => {
 		const onCancel = vi.fn();
 		await render(VisitSaveActs, { ...acts, onCancel });
 
-		await expect.element(page.getByRole('button', { name: 'Add Visit' })).toHaveAttribute('type', 'submit');
+		await expect.element(page.getByRole('button', { name: 'Add a Visit' })).toHaveAttribute('type', 'submit');
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
 		expect(onCancel).toHaveBeenCalledOnce();
@@ -22,7 +22,7 @@ describe('VisitSaveActs', () => {
 
 		await expect.element(page.getByText('Overlaps another Visit: Bo Ng')).toHaveFocus();
 		await expect.element(page.getByRole('button', { name: 'Add anyway' })).toBeVisible();
-		expect(page.getByRole('button', { name: 'Add Visit' }).elements()).toHaveLength(0);
+		expect(page.getByRole('button', { name: 'Add a Visit' }).elements()).toHaveLength(0);
 	});
 
 	it('says what refused the save, and draws a further act', async () => {

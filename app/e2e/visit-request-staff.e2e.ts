@@ -33,7 +33,7 @@ test('A Doula answers a Visit request with a Visit, and another with a reply', a
 	await expect(adding.getByText('Could we go over the birth plan again?')).toBeVisible();
 	await expect(adding.getByRole('radio', { name: 'Another day' })).toBeVisible();
 	await adding.getByLabel('Time', { exact: true }).fill('10:00');
-	await adding.getByRole('button', { name: 'Add Visit' }).click();
+	await adding.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 	await expect(staffPage.getByRole('status').getByText('Visit added')).toBeVisible();
 	await expect(staffPage.getByRole('region', { name: 'Visit requests' })).toHaveCount(0);
 
@@ -90,7 +90,7 @@ test('With no signal the request cards stay readable and adding a Visit says it 
 
 	await context.setOffline(true);
 	try {
-		await adding.getByRole('button', { name: 'Add Visit' }).click();
+		await adding.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 		await expect(adding.getByRole('alert').getByText('We could not reach the service. Check your connection and try again.').first()).toBeVisible();
 		await expect(adding.getByLabel('Time', { exact: true })).toHaveValue('10:00');
 		await adding.getByRole('button', { name: 'Cancel' }).click();

@@ -123,12 +123,14 @@
 					<TextInput {id} describedBy={describedWithPair(describedBy)} {invalid} type="date" value={day} onInput={(value) => (day = value)} />
 				{/snippet}
 			</LabeledField>
-			<LabeledField id={timeId} label="Time" hint={zoneHint} error={timeError}>
-				{#snippet children({ id, describedBy, invalid })}
-					<TextInput {id} describedBy={describedWithPair(describedBy)} {invalid} type="time" value={time} onInput={setTime} />
-				{/snippet}
-			</LabeledField>
-			{@render end()}
+			<div class="times">
+				<LabeledField id={timeId} label="Time" hint={zoneHint} error={timeError}>
+					{#snippet children({ id, describedBy, invalid })}
+						<TextInput {id} describedBy={describedWithPair(describedBy)} {invalid} type="time" value={time} onInput={setTime} />
+					{/snippet}
+				</LabeledField>
+				{@render end()}
+			</div>
 		</FieldRow>
 		{#if dayInWords !== undefined}
 			<p class="day-in-words" role="status">{dayInWords}</p>
@@ -158,6 +160,18 @@
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-related);
+		}
+
+		.times {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-end;
+			gap: var(--space-field) var(--space-3);
+		}
+
+		.times > :global(*) {
+			flex: 1 1 0;
+			min-inline-size: 13ch;
 		}
 
 		.hint {

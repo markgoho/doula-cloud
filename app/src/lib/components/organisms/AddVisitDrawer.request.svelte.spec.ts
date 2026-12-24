@@ -66,7 +66,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		const { onAdded } = await setup();
 
 		await page.getByLabelText('Time', { exact: true }).fill('10:00');
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ scheduledAt: '2026-12-18T15:00:00.000Z', staffId: undefined, emailed: [] }));
 // jscpd:ignore-end
@@ -79,7 +79,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		await page.getByRole('radio', { name: 'Another day' }).click();
 		await page.getByLabelText('Day', { exact: true }).fill('2026-12-29');
 		await page.getByLabelText('Time', { exact: true }).fill('09:00');
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith(expect.objectContaining({ scheduledAt: '2026-12-29T14:00:00.000Z' })));
 	});
@@ -90,7 +90,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		await page.getByRole('radio', { name: 'Another day' }).click();
 		await page.getByRole('radio', { name: 'Mon Dec 21' }).click();
 		await page.getByLabelText('Time', { exact: true }).fill('09:00');
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith(expect.objectContaining({ scheduledAt: expect.stringContaining('2026-12-21') as string })));
 	});
@@ -110,14 +110,14 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		const { onAdded, onRequestMovedOn } = await setup();
 
 		await page.getByLabelText('Time', { exact: true }).fill('10:00');
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await expect.element(page.getByText('Someone already answered that request').first()).toBeVisible();
 		expect(onRequestMovedOn).toHaveBeenCalledOnce();
 		expect(onAdded).not.toHaveBeenCalled();
 		await expect.element(page.getByLabelText('Time', { exact: true })).toHaveValue('10:00');
 
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledOnce());
 		expect(sentJson(apiFetchWithSession.mock.calls[1]?.[1])).not.toHaveProperty('visitRequestId');
@@ -128,7 +128,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		const { onRequestMovedOn } = await setup();
 
 		await page.getByLabelText('Time', { exact: true }).fill('10:00');
-		await page.getByRole('button', { name: 'Add Visit' }).click();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await expect.element(page.getByRole('link', { name: 'That Visit cannot be added.' })).toBeVisible();
 // jscpd:ignore-end
