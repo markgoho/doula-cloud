@@ -55,8 +55,12 @@
 	const isEmpty = $derived(!outcome && [toAnswer, work, closed].every((list) => list.items.length === 0));
 	const closedRows = $derived(isAllClosedShown ? closed.items : closed.items.slice(0, CLOSED_SHOWN));
 
+	const dueWords = (offer: Offer) => (offer.dueMonth ? `Due ${formatCalendarMonth(offer.dueMonth)}` : '');
+
+	// The Client is named only while the work is the reader's; the BFF decides.
 	function workName(offer: Offer): string {
-		if (offer.dueMonth) return `Due ${formatCalendarMonth(offer.dueMonth)}`;
+		if (offer.clientName) return offer.clientName;
+		if (offer.dueMonth) return dueWords(offer);
 		return offer.acceptedOn ? `Accepted ${formatCalendarDay(offer.acceptedOn)}` : 'Accepted';
 	}
 
@@ -125,6 +129,7 @@
 											<span>{formatFee(offer.amountCents)}</span>
 										</span>
 										<span class="line muted">
+											{#if offer.clientName && offer.dueMonth}<span>{dueWords(offer)}</span>{/if}
 											{#if paidStatus(offer)}<span>{paidStatus(offer)}</span>{/if}
 											{#if offer.endedOn}<span>Ended {formatCalendarDay(offer.endedOn)}</span>{/if}
 										</span>
@@ -159,6 +164,7 @@
 									<span>Sent {formatInstant(offer.offeredAt, timeZone)}</span>
 									<span>Closed {closedOn(offer)}</span>
 								</span>
+								{#if offer.terms}<span class="line muted">{offer.terms}</span>{/if}
 							</li>
 						{/each}
 					</ul>

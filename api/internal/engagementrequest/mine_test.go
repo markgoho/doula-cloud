@@ -119,7 +119,7 @@ func TestMineHandler_CapsTheListAndSaysThereIsMore(t *testing.T) {
 }
 
 // TestSeenHandler_MarksDecisionsReadUntilTheNextOne proves a decision is
-// new until she has read the block, that the marker only moves forward and
+// listed until she has read the block and left out after (#4503), that the marker only moves forward and
 // never past now, and that setting it writes no Activity row.
 func TestSeenHandler_MarksDecisionsReadUntilTheNextOne(t *testing.T) {
 	e := newEnv(t)
@@ -133,8 +133,8 @@ func TestSeenHandler_MarksDecisionsReadUntilTheNextOne(t *testing.T) {
 		t.Fatalf("row = %+v, want a decision she has not read to be new", decided)
 	}
 	e.seen(*decided.DecidedAt)
-	if got := e.mine().Items[0]; got.IsNew {
-		t.Fatalf("row = %+v, want it read after the marker moved", got)
+	if got := e.mine().Items; len(got) != 0 {
+		t.Fatalf("items = %+v, want a decision she has read left out", got)
 	}
 
 	e.seen(decided.DecidedAt.Add(-time.Hour))
@@ -162,8 +162,8 @@ func TestSeenHandler_NewIsPerDoula(t *testing.T) {
 
 	e.seen(*e.mine().Items[0].DecidedAt)
 
-	if got := e.mine().Items[0]; got.IsNew {
-		t.Fatalf("row = %+v, want it read for her", got)
+	if got := e.mine().Items; len(got) != 0 {
+		t.Fatalf("items = %+v, want it read for her", got)
 	}
 	if got := e.seenThroughFor(admin); got != nil {
 		t.Fatalf("admin marker = %v, want her colleague's reading to leave it alone", got)

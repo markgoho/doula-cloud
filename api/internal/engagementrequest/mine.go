@@ -13,8 +13,8 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// decidedWindow is how long a decided Request stays on the asker's own
-// list (#3157).
+// decidedWindow is the longest an unread decision stays on the asker's own
+// list (#3157). One she has read is left out at once (#4503).
 const decidedWindow = 30 * 24 * time.Hour
 
 // mineLimit bounds the asker's own list. One pending Request per Client
@@ -22,7 +22,7 @@ const decidedWindow = 30 * 24 * time.Hour
 const mineLimit = 100
 
 // MineItem is one of the caller's own Requests: waiting, or approved or
-// refused in the last thirty days. The decision fields are absent while it
+// refused in the last thirty days and not yet read. The decision fields are absent while it
 // waits. Reason is present only on a refusal, and IsNew only on a decision
 // she has not read since it was made.
 type MineItem struct {
@@ -47,7 +47,7 @@ type MineResponse struct {
 
 // MineHandler serves the Overview's "Your requests" block (#3157): each
 // Request the caller made that is waiting, and each one decided in the last
-// thirty days, waiting first (the longest wait on top) and then the newest
+// thirty days that she has not read (#4503), waiting first (the longest wait on top) and then the newest
 // decision. It reads only rows she asked for -- requested_by is her own id
 // from the session, never a parameter, so another Doula's Requests have no
 // way to be asked for. Withdrawn Requests are left out: she made that
@@ -74,7 +74,8 @@ func MineHandler() apierr.Endpoint[MineResponse] {
 			   JOIN practice_memberships m ON m.practice_id = r.practice_id AND m.staff_id = r.requested_by
 			   LEFT JOIN staff ds ON ds.id = r.decided_by
 			  WHERE r.practice_id = $1 AND r.requested_by = $2 AND c.standing = 'live'
-			    AND (r.state = 'pending' OR (r.state IN ('approved', 'refused') AND r.decided_at >= $3))
+			    AND (r.state = 'pending' OR (r.state IN ('approved', 'refused') AND r.decided_at >= $3
+			         AND (m.requests_seen_through IS NULL OR r.decided_at > m.requests_seen_through)))
 			  ORDER BY (r.state = 'pending') DESC,
 			           CASE WHEN r.state = 'pending' THEN r.requested_at END ASC,
 			           r.decided_at DESC, r.id

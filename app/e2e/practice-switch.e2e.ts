@@ -66,6 +66,6 @@ test('switching Practice from the header draws the second Practice, with nothing
 
 	// She is a contractor there, so its empty Overview says how work
 	// reaches her (#2273).
-	await expect(page.getByText(/Work at this Practice reaches you as an Offer/)).toBeVisible();
+	await expect(page.getByText('Comes to you as an Offer')).toBeVisible();
 	await expect(page.getByText(/Dana Whitfield/)).toHaveCount(0);
 });
