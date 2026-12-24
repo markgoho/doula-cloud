@@ -314,7 +314,9 @@
 	const onCallNow = $derived.by(() => {
 		const roster = landing?.onCallRoster;
 		if (!roster || roster === 'unavailable') return [];
-		return roster.windows.filter((window) => (window.tonight?.holders.length ?? 0) > 0);
+		return roster.windows.filter(
+			(window) => (window.tonight?.holders.length ?? 0) > 0 && !coveringNeedOf(window.engagementId)
+		);
 	});
 
 	const visits = $derived.by(() => {
@@ -335,13 +337,27 @@
 	const awayNames = $derived(namesOf(tonight?.away ?? []));
 	const freeNames = $derived(namesOf(tonight?.free ?? []));
 	const hasBirthsTonight = $derived(tonight !== undefined && tonight.covered.length + tonight.nobody.length > 0);
-	const coveredFold = new CoveredFold(() => tonight?.covered ?? []);
 	const isTonightByBirth = $derived((tonight?.doulas ?? 0) > 1 && (hasBirthsTonight || awayNames !== ''));
 
 	const coverNeedOf = (engagementId: string) =>
 		needs.find((need) => need.kind === 'cover' && need.engagementId === engagementId);
+	const coveringNeedOf = (engagementId: string) =>
+		needs.find((need) => need.kind === 'covering' && need.engagementId === engagementId);
+	const coveringTonight = $derived(
+		(tonight?.covered ?? []).flatMap(({ row }) => coveringNeedOf(row.engagementId) ?? [])
+	);
+	const coveredFold = new CoveredFold(
+		() => tonight?.covered.filter(({ row }) => !coveringNeedOf(row.engagementId)) ?? []
+	);
 	const tonightNeedIds = $derived(
-		new Set(isTonightByBirth ? tonight!.nobody.map((row) => coverNeedOf(row.engagementId)?.id) : [])
+		new Set(
+			isTonightByBirth
+				? [
+						...tonight!.nobody.map((row) => coverNeedOf(row.engagementId)?.id),
+						...tonight!.covered.map(({ row }) => coveringNeedOf(row.engagementId)?.id)
+					]
+				: []
+		)
 	);
 	const listedNeeds = $derived(shownNeeds.filter((need) => !tonightNeedIds.has(need.id)));
 
@@ -489,6 +505,11 @@
 								{#snippet lead()}<IconCircle icon="phone-x" tone="attention" />{/snippet}
 							</ListRow>
 						{/if}
+					</li>
+				{/each}
+				{#each coveringTonight as need (need.id)}
+					<li>
+						{@render needRow(need)}
 					</li>
 				{/each}
 				{#each coveredFold.shown as { row, holders } (row.engagementId)}

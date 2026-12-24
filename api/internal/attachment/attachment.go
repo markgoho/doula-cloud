@@ -174,18 +174,9 @@ func ReadMembership(ctx context.Context, tx *sql.Tx, practiceID, staffID string)
 // The caller has already asked WhyNotAttachable. Grant does not ask
 // again, so that each caller refuses in its own words.
 func Grant(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaffID, attachedBy string) error {
-	if err := attachmentstate.Grant(ctx, tx, engagementID, doulaStaffID, attachedBy, nil, nil, clock.Now(ctx)); err != nil {
+	if err := grant(ctx, tx, practiceID, engagementID, doulaStaffID, attachedBy); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("attachment: grant: %w", err)
-	}
-	diff, err := json.Marshal(map[string]string{activity.DiffKeyAttachedStaffID: doulaStaffID})
-	if err != nil {
-		// coverage:ignore reason: a map of strings always marshals cleanly, not exercised by unit tests
-		return fmt.Errorf("attachment: marshal doula attached diff: %w", err)
-	}
-	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(attachedBy), activity.ActionDoulaAttached, diff); err != nil {
-		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("attachment: record doula attached: %w", err)
+		return err
 	}
 	if doulaStaffID == attachedBy {
 		return nil
@@ -199,6 +190,46 @@ func Grant(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaff
 	}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("attachment: queue put-on notice: %w", err)
+	}
+	return nil
+}
+
+// jscpd:ignore-start -- the two grants share a head and differ in the notice
+
+// GrantOnCall is Grant where the Doula is put on so as to be on call, so the
+// mail says that (#4357).
+func GrantOnCall(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaffID, attachedBy string) error {
+	if err := grant(ctx, tx, practiceID, engagementID, doulaStaffID, attachedBy); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	// jscpd:ignore-end
+	if err := staffnotice.QueueOnCall(ctx, tx, staffnotice.OnCall{
+		PracticeID:       practiceID,
+		RecipientStaffID: doulaStaffID,
+		EngagementID:     engagementID,
+		TriggeredBy:      attachedBy,
+		Added:            true,
+	}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("attachment: queue on-call notice: %w", err)
+	}
+	return nil
+}
+
+func grant(ctx context.Context, tx *sql.Tx, practiceID, engagementID, doulaStaffID, attachedBy string) error {
+	if err := attachmentstate.Grant(ctx, tx, engagementID, doulaStaffID, attachedBy, nil, nil, clock.Now(ctx)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("attachment: grant: %w", err)
+	}
+	diff, err := json.Marshal(map[string]string{activity.DiffKeyAttachedStaffID: doulaStaffID})
+	if err != nil {
+		// coverage:ignore reason: a map of strings always marshals cleanly, not exercised by unit tests
+		return fmt.Errorf("attachment: marshal doula attached diff: %w", err)
+	}
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.StaffActor(attachedBy), activity.ActionDoulaAttached, diff); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("attachment: record doula attached: %w", err)
 	}
 	return nil
 }

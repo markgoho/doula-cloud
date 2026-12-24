@@ -292,6 +292,7 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 
 		out := BulkGapResponse{Gaps: []Gap{}}
 		anyQueued := false
+		covers := map[string]*coverWrite{}
 		for i, h := range writes {
 			c := newGapWrite(call, settings, h.engagement)
 			gapID, err := c.insertGap(r.Context(), facts[i])
@@ -310,12 +311,30 @@ func RecordGapsHandler(enq tasknudge.Enqueuer) apierr.Endpoint[BulkGapResponse] 
 				return
 			}
 			out.Gaps = append(out.Gaps, g)
+			if by := facts[i].CoveringStaffID; by != nil {
+				if covers[*by] == nil {
+					covers[*by] = &coverWrite{write: c}
+				}
+				covers[*by].gapIDs = append(covers[*by].gapIDs, g.ID)
+			}
+		}
+		for staffID, cover := range covers {
+			if err := cover.write.tellCover(r.Context(), staffID, cover.gapIDs...); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 		if anyQueued {
 			tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.CoverageGap))
 		}
 		w.JSON(http.StatusCreated, out)
 	})
+}
+
+type coverWrite struct {
+	write  gapWrite
+	gapIDs []string
 }
 
 // gapWriteAt is a hit the act writes on, with the place of its birth in

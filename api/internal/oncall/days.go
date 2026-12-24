@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/staffnotice"
 )
 
 // The refusals the days write owns.
@@ -222,6 +223,16 @@ func replaceStretches(ctx context.Context, c staffauth.Call, attachmentID string
 	}
 	if slices.EqualFunc(before, d.Stretches, Stretch.same) {
 		return nil
+	}
+	if err := staffnotice.QueueOnCall(ctx, c.Tx, staffnotice.OnCall{
+		PracticeID:       c.PracticeID,
+		RecipientStaffID: d.StaffID,
+		EngagementID:     c.EngagementID,
+		TriggeredBy:      c.StaffID,
+		DaysChange:       true,
+	}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("oncall: queue on-call days notice: %w", err)
 	}
 	if _, err := c.Tx.ExecContext(ctx, `DELETE FROM on_call_stretches WHERE attachment_id = $1`, attachmentID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

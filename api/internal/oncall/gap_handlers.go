@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/staffnotice"
 	"doula-cloud/api/internal/tasknudge"
 )
 
@@ -42,6 +43,13 @@ func CreateGapHandler(enq tasknudge.Enqueuer) apierr.Endpoint[Gap] {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
+		if facts.CoveringStaffID != nil {
+			if err := c.tellCover(r.Context(), *facts.CoveringStaffID, gapID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+		}
 		if !c.finish(w, r, enq, gapID, activity.ActionCoverageGapCreated, gapDiff{GapID: gapID, After: &facts}, facts) {
 			// coverage:ignore reason: finish only reports false on a DB failure, not exercised by unit tests
 			return
@@ -50,9 +58,9 @@ func CreateGapHandler(enq tasknudge.Enqueuer) apierr.Endpoint[Gap] {
 	}, staffauth.EngagementID())
 }
 
-// UpdateGapHandler replaces a live gap's facts. Adding a covering Doula
-// queues nothing; a save that leaves the gap uncovered queues the
-// Notification again, because the hole it describes may have moved.
+// UpdateGapHandler replaces a live gap's facts. A covering Doula who is new,
+// or whose time moved, is told (#4357); a save that leaves the gap uncovered
+// queues the Notification again, because the hole it describes may have moved.
 //
 // Must be mounted behind staffauth.Middleware and AttachingWrite.
 func UpdateGapHandler(enq tasknudge.Enqueuer) apierr.Endpoint[Gap] {
@@ -82,6 +90,13 @@ func UpdateGapHandler(enq tasknudge.Enqueuer) apierr.Endpoint[Gap] {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
+		}
+		if after.CoveringStaffID != nil && !after.sameCover(before) {
+			if err := c.tellCover(r.Context(), *after.CoveringStaffID, gapID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
 		}
 		if !c.finish(w, r, enq, gapID, activity.ActionCoverageGapUpdated, gapDiff{GapID: gapID, Before: &before, After: &after}, after) {
 			// coverage:ignore reason: finish only reports false on a DB failure, not exercised by unit tests
@@ -207,6 +222,20 @@ func (c gapWrite) isHersToHold(g gapFacts) bool {
 	return slices.ContainsFunc(c.engagement.doulas, func(d attachedDoula) bool {
 		return d.staffID == g.StaffID && holds(c.engagement.window.Held(d.stretches), days)
 	})
+}
+
+func (c gapWrite) tellCover(ctx context.Context, coveringStaffID string, gapIDs ...string) error {
+	if err := staffnotice.QueueOnCall(ctx, c.tx, staffnotice.OnCall{
+		PracticeID:       c.practiceID,
+		RecipientStaffID: coveringStaffID,
+		EngagementID:     c.engagementID,
+		TriggeredBy:      c.actorID,
+		GapIDs:           gapIDs,
+	}); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("oncall: queue cover notice: %w", err)
+	}
+	return nil
 }
 
 // writeGap re-reads the saved gap and writes it as the response.

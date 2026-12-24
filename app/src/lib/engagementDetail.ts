@@ -143,9 +143,10 @@ export function attachDoulaWords(doulas: readonly AttachedDoula[]): { question: 
 async function changeWhoIsOn(
 	fetcher: Fetcher,
 	route: typeof ATTACH_SELF | typeof ATTACH_DOULA | typeof TAKE_OFF_DOULA,
-	parameters: RouteParameters<typeof ATTACH_SELF | typeof ATTACH_DOULA | typeof TAKE_OFF_DOULA>
+	parameters: RouteParameters<typeof ATTACH_SELF | typeof ATTACH_DOULA | typeof TAKE_OFF_DOULA>,
+	query?: URLSearchParams
 ): Promise<WhoIsOn> {
-	const response = await fetcher(...routeRequest(route, parameters));
+	const response = await fetcher(...routeRequest(route, parameters, undefined, query));
 	if (!response.ok) throw await refusalError(response);
 	const { doulas, canAttachSelf } = await readRoute(route, response);
 	return { doulas, canAttachSelf };
@@ -171,9 +172,11 @@ export async function attachSelf(fetcher: Fetcher, reference: EngagementReferenc
 export async function attachDoula(
 	fetcher: Fetcher,
 	reference: EngagementReference,
-	staffId: string
+	staffId: string,
+	{ isForOnCall = false } = {}
 ): Promise<WhoIsOn> {
-	return changeWhoIsOn(fetcher, ATTACH_DOULA, { ...reference, staffId });
+	const query = isForOnCall ? new URLSearchParams({ onCall: 'true' }) : undefined;
+	return changeWhoIsOn(fetcher, ATTACH_DOULA, { ...reference, staffId }, query);
 }
 
 /** Takes a Doula off an Engagement (#2596). An Owner or an Admin only; the

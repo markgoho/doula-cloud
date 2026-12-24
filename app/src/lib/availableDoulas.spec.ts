@@ -143,7 +143,7 @@ describe('the reads and writes', () => {
 		const fetcher = vi.fn<Fetcher>(async (path) => ok(path.endsWith('/on-call') ? { gaps: [], doulas: [{ staffId: 'bethany', stretches }] } : { doulas: [] }));
 		await putOnCall(fetcher, target, 'bethany');
 		expect(fetcher.mock.calls.map(([path, init]) => `${init?.method} ${path}`)).toEqual([
-			'PUT /api/practices/p/engagements/casey/attachments/bethany',
+			'PUT /api/practices/p/engagements/casey/attachments/bethany?onCall=true',
 			'undefined /api/practices/p/engagements/casey/on-call',
 			'PUT /api/practices/p/engagements/casey/on-call-days'
 		]);
@@ -176,7 +176,7 @@ describe('the reads and writes', () => {
 
 	it('says why a write was refused', async () => {
 		const fetcher = vi.fn<Fetcher>(async (path) =>
-			path.endsWith('/attachments/bethany') ? ok({}) : new Response('{"message":"Not attached"}', { status: 404 })
+			path.includes('/attachments/bethany') ? ok({}) : new Response('{"message":"Not attached"}', { status: 404 })
 		);
 		await expect(putOnCall(fetcher, target, 'bethany')).rejects.toThrow('Not attached');
 	});

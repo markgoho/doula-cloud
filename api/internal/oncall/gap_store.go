@@ -20,6 +20,11 @@ type gapFacts struct {
 	reason          *string
 }
 
+func (g gapFacts) sameCover(other gapFacts) bool {
+	return other.CoveringStaffID != nil && *g.CoveringStaffID == *other.CoveringStaffID &&
+		g.StartsAt.Equal(other.StartsAt) && g.EndsAt.Equal(other.EndsAt)
+}
+
 // diffBefore and diffAfter are the two keys every on-call diff in this
 // package is written under, so a ledger reader meets one convention.
 const (
