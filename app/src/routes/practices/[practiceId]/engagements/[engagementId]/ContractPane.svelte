@@ -194,7 +194,7 @@
 						tone="muted"
 					/>
 				{/if}
-				<ContractView prose={contract.prose} values={contract.values} />
+				<ContractView prose={contract.prose} values={contract.values} headingLevel={4} />
 			{/snippet}
 		</ContractStatus>
 		{#if agreedHours(contract).length > 0}

@@ -59,7 +59,8 @@ export const iconManifest = [
 	'user',
 	'paper-plane-tilt',
 	'phone',
-	'lock'
+	'lock',
+	'dots-six-vertical'
 ] as const;
 
 export type IconName = (typeof iconManifest)[number];

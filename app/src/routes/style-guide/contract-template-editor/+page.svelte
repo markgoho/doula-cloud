@@ -1,14 +1,15 @@
 <script lang="ts">
+	import { readTerms } from '#lib/contractProse.js';
 	import ContractTemplateEditor from '#lib/components/organisms/ContractTemplateEditor.svelte';
 
 	/*
-	 * The longest realistic value, not a representative one (ADR-0025): a
-	 * Contract template is a Practice's own prose, so it runs to
-	 * paragraphs, and a four-figure fee and a pasted link both land in it.
+	 * The longest realistic value, not a representative one (ADR-0025): the
+	 * terms are a Practice's own prose, so a long section name, a four-figure
+	 * fee and a pasted link all land in them.
 	 */
-	let prose = $state(
-		'This agreement is between {{practice_name}} and {{client_name}}.\n\nThe fee is {{price}}, payable before the estimated due date. The birth plan on file is at https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake.'
-	);
+	const prose =
+		'This agreement is between {{practice_name}} and {{client_name}}.\n\n## What a doula from our Practice does and does not do for you\n\n• Stays with you at home\n• Reads the birth plan at https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake\n\n## Paying\n\nThe price is {{price}}, due by [due weeks] weeks.';
+	let terms = $state(readTerms(prose));
 </script>
 
 <stack-l space="var(--space-6)">
@@ -16,13 +17,6 @@
 
 	<section>
 		<h2>Default</h2>
-		<ContractTemplateEditor {prose} onProseChange={(next) => (prose = next)} />
-	</section>
-
-	<!-- #2244: a reader who may not change the terms is handed no
-		onProseChange, and reads them as text. -->
-	<section>
-		<h2>To read</h2>
-		<ContractTemplateEditor {prose} />
+		<ContractTemplateEditor bind:terms />
 	</section>
 </stack-l>

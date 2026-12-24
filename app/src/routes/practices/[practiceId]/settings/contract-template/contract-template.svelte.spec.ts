@@ -1,9 +1,6 @@
 /*
- * #865: the Contract Template screen used to open on a bare prose editor,
- * naming neither what the terms are for nor the fact that makes editing
- * them safe. This is the screen's first spec, so it covers the intro the
- * ticket added and nothing else -- the Owner/non-Owner split (#970) is
- * already realized as a fixture variant and swept there.
+ * #865: the screen says what the terms are for and the fact that makes
+ * editing them safe.
  *
  * The first fact is asserted for both callers on purpose. A non-Owner
  * reads this screen and cannot save from it, but "editing here cannot
@@ -11,12 +8,13 @@
  * and a screen that explains itself only to the person who may change it
  * leaves everyone else guessing.
  */
-import { page as testPage } from 'vitest/browser';
+import { page as testPage, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { practiceSession, toApiResponder, toPageState, type RouteVariant } from '../../../../routeFixture.js';
-import { fixture, noClientYet, nonOwner } from './page.fixture.js';
+import { fixture, noClientYet, nonOwner, starting } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -41,7 +39,7 @@ interface SetupOptions {
 async function setup({ as }: SetupOptions = {}) {
 	Object.assign(pageState, toPageState(as ? { ...fixture, ...as } : fixture));
 	apiFetchWithSession.mockReset();
-	apiFetchWithSession.mockImplementation(toApiResponder(fixture));
+	apiFetchWithSession.mockImplementation(toApiResponder({ ...fixture, ...as }));
 	await render(Page, {});
 }
 
@@ -65,7 +63,7 @@ describe('contract-template settings screen: it introduces itself (#865)', () =>
 
 		await expect.element(intro(READER_PURPOSE)).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'About the Contract' })).toBeVisible();
-		expect(testPage.getByText('We wrote the first version', { exact: false }).query()).toBeNull();
+		expect(testPage.getByText('Add a section for anything else', { exact: false }).query()).toBeNull();
 	});
 });
 
@@ -131,20 +129,19 @@ describe('contract-template settings screen: what a save says (#2194)', () => {
 });
 
 /*
- * #2244: the PUT is OwnerOnly (#970), and a non-Owner used to get the
- * same editable field an Owner does, with no Save: whatever she typed was
- * thrown away when she left. She reads the terms now, as text, with the
- * merge fields still explained; an Owner's editor is unchanged.
+ * #2244, #4591: only an Owner may change the terms, and everyone else reads
+ * them as laid out, each detail by its name. No screen here shows a token.
  */
-const PROSE_START = 'This Contract is between {{practice_name}} and {{client_name}}';
+const noToken = () => expect(document.body.textContent).not.toContain('{{');
 
 describe('contract-template settings screen: who gets the editor (#2244)', () => {
-	it('gives an Owner the prose to change, and Save', async () => {
+	it('gives an Owner the sections to change, and Save', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('textbox', { name: 'Your terms' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Dates of care/ })).toBeVisible();
 		await expect.element(saveButton()).toBeVisible();
 		expect(testPage.getByText('Set by', { exact: false }).query()).toBeNull();
+		noToken();
 	});
 
 	it.each([
@@ -153,10 +150,93 @@ describe('contract-template settings screen: who gets the editor (#2244)', () =>
 	])('gives %s the terms to read, with no field and no Save', async (_who, as) => {
 		await setup({ as });
 
-		await expect.element(testPage.getByText(PROSE_START, { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Dates of care' })).toBeVisible();
+		await expect.element(testPage.getByText('Work start date through Work end date')).toBeVisible();
 		await expect.element(testPage.getByText('Set by Riverside Doula Collective')).toBeVisible();
-		await expect.element(testPage.getByText('Details we fill in for you')).toBeVisible();
-		expect(testPage.getByRole('textbox').query()).toBeNull();
+		expect(testPage.getByRole('button', { name: /^Dates of care/ }).query()).toBeNull();
+		expect(saveButton().query()).toBeNull();
+		noToken();
+	});
+
+	it('gives a reader the starting terms, and no question', async () => {
+		await setup({ as: { ...starting, ...nonOwner } });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Dates of care' })).toBeVisible();
+	});
+});
+
+const press = (name: string) => testPage.getByRole('button', { name }).click();
+const saved = () => {
+	const [, init] = apiFetchWithSession.mock.lastCall as [string, RequestInit];
+	return (JSON.parse(init.body as string) as { prose: string }).prose;
+};
+
+describe('contract-template settings screen: the terms as sections (#4591)', () => {
+	it('reads them as a Client would, with a sample Client', async () => {
+		await setup();
+		await testPage.getByRole('radio', { name: 'Read as a Client' }).click();
+
+		await expect.element(testPage.getByText('Mar 2, 2027 through Jun 14, 2027')).toBeVisible();
+		await expect.element(testPage.getByText('between Riverside Doula Collective and Sarah Lee', { exact: false })).toBeVisible();
+		noToken();
+	});
+
+	it('first asks an Owner with no terms of their own what the Contract covers', async () => {
+		await setup({ as: starting });
+		await expect.element(testPage.getByRole('group', { name: 'What should your Contract cover?' })).toBeVisible();
+		expect(saveButton().query()).toBeNull();
+
+		await press('Continue');
+		await testPage.getByLabelText('Days of notice to cancel').fill('14');
+		await press('Make my Contract');
+
+		await expect.element(testPage.getByRole('button', { name: /^Canceling .* at least 14 days ahead\.$/ })).toBeVisible();
+		await expect.element(saveButton()).toBeVisible();
+	});
+
+	it('keeps the starting terms where they are asked for', async () => {
+		await setup({ as: starting });
+		await press('Use the starting terms');
+
+		await expect.element(testPage.getByRole('button', { name: /^Dates of care/ })).toBeVisible();
+	});
+
+	it('refuses a blank, shows where it is from either view, and saves once it is filled', async () => {
+		await setup();
+		await press('Add a section');
+		await testPage.getByRole('button', { name: /^Canceling/ }).click();
+		await testPage.getByRole('radio', { name: 'Read as a Client' }).click();
+		apiFetchWithSession.mockClear();
+
+		await saveButton().click();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Fill in [days] under Canceling' }))
+			.toHaveAttribute('href', `#${testPage.getByRole('textbox', { name: 'Canceling terms' }).element().id}`);
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+
+		await testPage.getByRole('textbox', { name: 'Canceling terms' }).click();
+		await userEvent.keyboard('{Control>}a{/Control}Two weeks ahead.');
+		await saveButton().click();
+
+		await expect.element(testPage.getByRole('status')).toHaveTextContent(SAVED);
+		expect(saved()).toMatch(/## Canceling\n\nTwo weeks ahead\.$/);
+		expect(testPage.getByText('There is a problem').query()).toBeNull();
+	});
+
+	it('says why the service refused a save', async () => {
+		await setup();
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ code: 'INTERNAL', message: 'It broke' }, 500));
+
+		await saveButton().click();
+
+		await expect.element(testPage.getByText('It broke')).toBeVisible();
+		expect(testPage.getByText(SAVED).query()).toBeNull();
+	});
+
+	it('says why the terms could not be read, and offers none to save', async () => {
+		await setup({ as: { ...fixture, respond: () => jsonResponse({ code: 'NOT_FOUND', message: 'No terms yet' }, 404) } });
+
+		await expect.element(testPage.getByText('No terms yet')).toBeVisible();
 		expect(saveButton().query()).toBeNull();
 	});
 });

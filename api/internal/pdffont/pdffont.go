@@ -207,6 +207,46 @@ func (d *Doc) Paragraph(style Style, size, lineHeight float64, text string) {
 	}
 }
 
+// Bullet writes text as one bulleted item in the regular style: the bullet
+// at the margin the text reads from, and every line of the text indent
+// millimeters in from it.
+func (d *Doc) Bullet(size, lineHeight, indent float64, text string) {
+	left, _, right, _ := d.GetMargins()
+	_, base := bidiLevels(printable(text))
+	d.KeepTogether(lineHeight)
+	y := d.GetY()
+	d.use(0, Regular, size)
+	if base == 1 {
+		pageWidth, _ := d.GetPageSize()
+		width := d.GetStringWidth(bullet)
+		d.SetX(pageWidth - right - width)
+		d.cell(bullet, width, lineHeight)
+		d.SetXY(left, y)
+		d.SetRightMargin(right + indent)
+		defer d.SetRightMargin(right)
+	} else {
+		d.cell(bullet, indent, lineHeight)
+		d.SetLeftMargin(left + indent)
+		defer func() {
+			d.SetLeftMargin(left)
+			d.SetX(left)
+		}()
+	}
+	d.Paragraph(Regular, size, lineHeight, text)
+}
+
+const bullet = "•"
+
+// KeepTogether starts a new page where less than height millimeters are left
+// on this one.
+func (d *Doc) KeepTogether(height float64) {
+	_, pageHeight := d.GetPageSize()
+	_, _, _, bottom := d.GetMargins()
+	if d.GetY()+height > pageHeight-bottom {
+		d.AddPage()
+	}
+}
+
 // layout places words on lines, moving to a new line before a word that
 // would cross the right margin, so a line breaks only at a space and a
 // word set in two faces (a name, then its full stop) stays whole. A space

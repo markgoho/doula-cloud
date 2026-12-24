@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadContractTemplate, saveContractTemplate, validateProse } from './contractTemplate.js';
+import { loadContractTemplate, sampleValues, saveContractTemplate } from './contractTemplate.js';
 import { jsonResponse } from './testResponse.js';
 
 describe('loadContractTemplate', () => {
@@ -44,16 +44,15 @@ describe('saveContractTemplate', () => {
 	});
 });
 
-describe('validateProse', () => {
-	it('accepts non-blank prose', () => {
-		expect(validateProse('Some prose')).toBeUndefined();
-	});
-
-	it('rejects an empty string', () => {
-		expect(validateProse('')).toBe('prose is required');
-	});
-
-	it('rejects whitespace-only prose', () => {
-		expect(validateProse('   \n\t  ')).toBe('prose is required');
+describe('sampleValues', () => {
+	it('fills every detail, and the Practice with its own name', () => {
+		expect(sampleValues('Riverside Doulas')).toEqual({
+			practice_name: 'Riverside Doulas',
+			client_name: 'Sarah Lee',
+			price: '$2,400.00',
+			engagement_start_date: '2027-03-02',
+			engagement_end_date: '2027-06-14',
+			scope_of_service: 'Three prenatal visits, the birth, and two postpartum visits'
+		});
 	});
 });

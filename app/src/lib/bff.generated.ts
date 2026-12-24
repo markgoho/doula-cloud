@@ -1904,6 +1904,7 @@ export type ContractsStatus = 'draft' | 'sent' | 'signed' | 'voided';
 
 export interface ContractsTemplateResponse {
 	prose: string;
+	isStarting: boolean;
 }
 
 export interface ContractsVoidRequestAwaitingItem {

@@ -1053,6 +1053,18 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		url: (s) => `/practices/${s.practiceId}/settings/contract-template`,
 		h1: 'Settings'
 	},
+	// #4591: the same screen past its first question, with a section open.
+	{
+		key: 'practices/[practiceId]/settings/contract-template (sections)',
+		archetype: 'F',
+		url: (s) => `/practices/${s.practiceId}/settings/contract-template`,
+		h1: 'Settings',
+		reach: async (page) => {
+			await page.getByRole('button', { name: 'Use the starting terms' }).click();
+			await page.getByRole('button', { name: /^Price/ }).click();
+			await expect(page.getByRole('textbox', { name: 'Price terms' })).toBeVisible();
+		}
+	},
 	// #966: scanned with no rate set at all, the state every fresh
 	// Practice actually starts in and the one its own AC names as
 	// valid -- not seeded through the API first, unlike the birth plan

@@ -208,16 +208,17 @@ func TestTermLines(t *testing.T) {
 	}
 }
 
-// The digest is of the file this code wrote before #4282 for the same input, less
-// the instant fpdf stamps on every file.
+// The digest is of the file #4591 lays out for this input, less the instant
+// fpdf stamps on every file: a change to it changes how every new signed
+// Contract is printed.
 func TestRenderContractPDF_WithoutHoursIsTheSameFile(t *testing.T) {
-	pdf, err := renderContractPDF("Care for Jamie.\n\nPrice: $2,400.00", nil, signature{
+	pdf, err := renderContractPDF("Care for Jamie.\n\nPrice: $2,400.00", nil, nil, signature{
 		version: 1, fullLegalName: "Jamie Rivera", signedAt: time.Date(2026, time.October, 27, 18, 5, 0, 0, time.UTC), consent: signConsentLine,
 	})
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	const want = "aa8eaea5d30b9b105e451286d04ac8f33f953471b191e7bdf3422be8baf9200d"
+	const want = "9adf9364544e8b6f9d8218a8882e5db94dba4a70e9e79ba7bd9ecffb31f51b0f"
 	undated := regexp.MustCompile(`/(CreationDate|ModDate) \(D:\d+[^)]*\)`).ReplaceAll(pdf, nil)
 	if sum := sha256.Sum256(undated); hex.EncodeToString(sum[:]) != want {
 		t.Errorf("digest = %x, want %s", sum, want)

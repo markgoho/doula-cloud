@@ -13,19 +13,27 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import type { ContractsTemplateResponse } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
-/** The merge-field placeholders a Contract Template's prose may contain --
- * exported so the settings screen can show them as a reference for the
- * Practice Owner while editing. Values match the Go BFF's default seeded
- * template (api/internal/staffauth/signup.go) exactly; there is no
- * separate structured list on the server, only prose text. */
+/** The details a Contract fills in, each by the merge field that stands for
+ * it in the prose: its label, where its value comes from, a sample value to
+ * read the terms with, and the words that offer it while typing. */
 export const MERGE_FIELDS = [
-	{ token: '{{practice_name}}', label: 'Practice name' },
-	{ token: '{{client_name}}', label: 'Client name' },
-	{ token: '{{price}}', label: 'Price' },
-	{ token: '{{engagement_start_date}}', label: 'Work start date' },
-	{ token: '{{engagement_end_date}}', label: 'Work end date' },
-	{ token: '{{scope_of_service}}', label: 'Scope of service' }
+	{ token: '{{practice_name}}', label: 'Practice name', from: 'From your Settings', example: 'Your Practice', words: ['practice', 'business', 'company'] },
+	{ token: '{{client_name}}', label: 'Client name', from: 'From the Client’s record', example: 'Sarah Lee', words: ['client', 'name', 'family'] },
+	{ token: '{{price}}', label: 'Price', from: 'From your Rates', example: '$2,400.00', words: ['price', 'cost', 'total', 'amount'] },
+	{ token: '{{engagement_start_date}}', label: 'Work start date', from: 'Asked on each Contract', example: '2027-03-02', words: ['start', 'begin', 'date'] },
+	{ token: '{{engagement_end_date}}', label: 'Work end date', from: 'Asked on each Contract', example: '2027-06-14', words: ['until', 'through', 'date'] },
+	{ token: '{{scope_of_service}}', label: 'Scope of service', from: 'Asked on each Contract', example: 'Three prenatal visits, the birth, and two postpartum visits', words: ['services', 'scope', 'includes', 'included'] }
 ] as const;
+
+export type MergeField = (typeof MERGE_FIELDS)[number];
+
+/**
+Values for reading the terms as a Client would, with a sample Client.
+*/
+export function sampleValues(practiceName: string): Record<string, string> {
+	const values = Object.fromEntries(MERGE_FIELDS.map(({ token, example }) => [token.slice(2, -2), example as string]));
+	return { ...values, practice_name: practiceName };
+}
 
 /** The merge fields that hold a calendar day (#2222): the Staff form asks
  * for each with a date control, and `fillProse` prints a YYYY-MM-DD value
@@ -69,16 +77,4 @@ export async function saveContractTemplate(
 		throw new Error(await apiErrorMessage(response));
 	}
 	return readRoute(SAVE, response);
-}
-
-/** Validates prose against the same rule the Go BFF enforces server-side
- * (api/internal/contracts/template.go's PutTemplateHandler) -- mirrored
- * here purely for early UX feedback before a round trip; the server
- * remains the authority. Returns an error message, or undefined if prose
- * is valid. */
-export function validateProse(prose: string): string | undefined {
-	if (prose.trim() === '') {
-		return 'prose is required';
-	}
-	return undefined;
 }

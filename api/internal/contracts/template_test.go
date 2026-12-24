@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
+	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -137,7 +139,7 @@ func voidContractRow(t *testing.T, db *testdb.DB, contractID string) {
 func (e *env) putTemplate(prose string, want int) contracts.TemplateResponse {
 	e.T.Helper()
 	return reqtest.Expect[contracts.TemplateResponse](e.T, http.MethodPut, e.templateURL(), want, e.SignedIn,
-		reqtest.JSON(contracts.TemplateResponse{Prose: prose}))
+		reqtest.JSON(contracts.TemplateRequest{Prose: prose}))
 }
 
 // template reads the Practice's Contract Template.
@@ -183,20 +185,51 @@ func TestPutTemplateHandler_NonOwnerForbidden(t *testing.T) {
 // and an empty and a whitespace-only prose, the last two of which
 // normalize to "" after trimming.
 func TestPutTemplateHandler_Refusals(t *testing.T) {
-	cases := []struct {
-		name string
-		body reqtest.Option
-	}{
-		{caseBodyNotJSON, reqtest.RawJSON([]byte("not json"))},
-		{"empty", reqtest.JSON(contracts.TemplateResponse{Prose: ""})},
-		{"whitespace only", reqtest.JSON(contracts.TemplateResponse{Prose: "   \n\t  "})},
-	}
 	e := newEnv(t, signedInAs(fixture.Owner()))
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			reqtest.ExpectStatus(t, http.MethodPut, e.templateURL(), http.StatusBadRequest, e.SignedIn, tc.body)
+	for name, body := range map[string]reqtest.Option{
+		caseBodyNotJSON:   reqtest.RawJSON([]byte("not json")),
+		"empty":           reqtest.JSON(contracts.TemplateRequest{Prose: ""}),
+		"whitespace only": reqtest.JSON(contracts.TemplateRequest{Prose: "   \n\t  "}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			reqtest.ExpectStatus(t, http.MethodPut, e.templateURL(), http.StatusBadRequest, e.SignedIn, body)
 		})
+	}
+}
+
+// TestPutTemplateHandler_RefusesABlank proves terms with a place left to
+// fill in are not saved, and the refusal says where it is.
+func TestPutTemplateHandler_RefusesABlank(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	e.seedTemplate("Old prose")
+
+	for prose, want := range map[string]string{
+		"Between [your name] and {{client_name}}":   "Fill in [your name]",
+		"## Canceling\n\nTell us [days] days ahead": "Fill in [days] under Canceling",
+	} {
+		refusal := reqtest.Expect[apierr.APIError](t, http.MethodPut, e.templateURL(), http.StatusBadRequest, e.SignedIn,
+			reqtest.JSON(contracts.TemplateRequest{Prose: prose}))
+		if refusal.Message != want {
+			t.Errorf("message = %q, want %q", refusal.Message, want)
+		}
+	}
+	if out := e.template(); out.Prose != "Old prose" {
+		t.Fatalf("prose = %q, want what was there", out.Prose)
+	}
+}
+
+// TestTemplate_SaysWhetherItIsStillTheStartingTerms covers what the settings
+// screen opens on: the first question, or the Practice's own sections.
+func TestTemplate_SaysWhetherItIsStillTheStartingTerms(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	e.seedTemplate(staffauth.DefaultContractTemplateProse)
+
+	if out := e.template(); !out.IsStarting {
+		t.Fatal("isStarting = false for the seeded terms, want true")
+	}
+	if out := e.putTemplate("Our own terms", http.StatusOK); out.IsStarting {
+		t.Fatal("isStarting = true once the Practice has written its own, want false")
 	}
 }
 

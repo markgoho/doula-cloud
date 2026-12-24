@@ -423,7 +423,7 @@ func signup(r *http.Request, tx *sql.Tx, verified authn.VerifiedToken, req Signu
 
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO contract_templates (practice_id, prose) VALUES ($1, $2)`,
-		practiceID, defaultContractTemplateProse,
+		practiceID, DefaultContractTemplateProse,
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return SignupResponse{}, &sessionmint.Refusal{Status: http.StatusInternalServerError, Message: apierr.MsgInternalError}
@@ -498,21 +498,25 @@ const defaultBirthPlanFields = `[
 	{"id": "pain-relief-notes", "type": "long_text", "label": "Anything else about pain relief", "order": 9}
 ]`
 
-// defaultContractTemplateProse is the Contract Template prose a new
-// Practice starts with (seeding applies going forward only, no backfill
-// for practices created before this ticket). Its merge-field placeholders
-// match the tokens the contracts package/settings screen document as
-// available -- kept as a literal here, rather than importing the
-// contracts package, to avoid a staffauth<->contracts import cycle
-// (contracts imports staffauth for its own handlers). The Client signs it,
-// so its labels are her words: "Dates of care", never the team's
+// DefaultContractTemplateProse is the Contract Template prose a new
+// Practice starts with, in the layout contracts.termsBlocks reads. It sits
+// here because contracts imports staffauth. The Client signs it, so its
+// labels are the Client's words: "Dates of care", never the team's
 // "Engagement" (GLOSSARY.md, #2222).
-const defaultContractTemplateProse = `This agreement is between {{practice_name}} and {{client_name}} for doula services.
+const DefaultContractTemplateProse = `This agreement is between {{practice_name}} and {{client_name}} for doula services.
 
-Scope of service: {{scope_of_service}}
+## What’s included
 
-Dates of care: {{engagement_start_date}} through {{engagement_end_date}}
+{{scope_of_service}}
 
-Price: {{price}}
+## Dates of care
 
-By signing below, both parties agree to the terms described above.`
+{{engagement_start_date}} through {{engagement_end_date}}
+
+## Price
+
+{{price}}
+
+## Signing
+
+By signing below, we both agree to these terms.`

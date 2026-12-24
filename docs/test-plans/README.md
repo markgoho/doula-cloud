@@ -110,7 +110,7 @@ What the suite covers today, as the marks below were assigned from:
 | `sign-out.e2e.ts` | Sign out, and a stale second tab losing access |
 | `session-cookie.e2e.ts` | The `__session` cookie being set and cleared |
 | `plan-templates.e2e.ts` | Plan Templates screen: read seeded, add field, save, per-plan-type isolation |
-| `contract-template.e2e.ts` | Contract Template screen: read seeded, edit prose, save, reload |
+| `contract-template.e2e.ts` | Contract screen in Settings: first questions, drafted sections, edit, save, reload |
 | `billing.e2e.ts` | Billing screen: credit balance `3` and the `signup_bonus` ledger row |
 | `birth-plan.e2e.ts` | The Engagement page, opened by its URL rather than from the Clients list → create, fill and save a Birth Plan → the Client's read-only portal view, and her **I've read this** |
 | `portal-invite-accept.e2e.ts` | Client accepting a portal invite and landing on their Engagement |

@@ -4,8 +4,14 @@
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwner } from '#lib/roles.js';
+	import { readTerms, termsProblems, writeTerms, type Terms, type TermsProblem } from '#lib/contractProse.js';
+	import { loadContractTemplate, sampleValues, saveContractTemplate } from '#lib/contractTemplate.js';
+	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
 	import ContractTemplateEditor from '#lib/components/organisms/ContractTemplateEditor.svelte';
-	import { loadContractTemplate, saveContractTemplate, validateProse } from '#lib/contractTemplate.js';
+	import ContractTermsStart from '#lib/components/organisms/ContractTermsStart.svelte';
+	import ContractView from '#lib/components/molecules/ContractView.svelte';
+	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { startHref } from '../../clients/new/intake.js';
@@ -18,45 +24,54 @@
 
 	const onSaved = onSavedInPanel();
 
-	// #970: the mount now refuses this write to everyone but an Owner
-	// (staffauth.OwnerOnly). The read stays open to every Staff member, so
-	// this screen keeps showing the template to all of them -- a
-	// non-Owner reads it, with no field and no Save she could never
-	// complete (#2244), in addition to the API's own refusal, never
-	// instead of it.
+	// #970: only an Owner may write the terms (staffauth.OwnerOnly), so
+	// everyone else reads them, with no field and no Save (#2244).
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const isPracticeOwner = $derived(isOwner(session));
 
-	let prose = $state('');
-	let error = $state('');
+	const VIEWS = [
+		{ value: 'write', label: 'Write' },
+		{ value: 'read', label: 'Read as a Client' }
+	] as const;
+
+	let read = $state<PageReadState>({ status: 'loading', label: 'Loading the Contract' });
+	let terms = $state<Terms>({ opening: '', sections: [] });
+	let isStarting = $state(false);
+	let view = $state<(typeof VIEWS)[number]['value']>('write');
+	let problems = $state.raw<TermsProblem[]>([]);
 	let isSaved = $state(false);
 
+	const isWriting = $derived(isPracticeOwner && !isStarting);
+
 	async function load() {
-		error = '';
-		isSaved = false;
 		try {
 			const template = await loadContractTemplate(apiFetchWithSession, page.params.practiceId!);
-			prose = template.prose;
-		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : 'Failed to load contract template';
+			terms = readTerms(template.prose);
+			isStarting = isPracticeOwner && template.isStarting;
+			read = LOADED_PAGE;
+		} catch (error) {
+			read = { status: 'failed', message: (error as Error).message };
 		}
 	}
 
+	function start(prose?: string) {
+		if (prose !== undefined) terms = readTerms(prose);
+		isStarting = false;
+	}
+
 	async function save() {
-		error = '';
 		isSaved = false;
-		const validationError = validateProse(prose);
-		if (validationError) {
-			error = validationError;
+		problems = termsProblems(terms);
+		if (problems.length > 0) {
+			view = 'write';
 			return;
 		}
 		try {
-			const template = await saveContractTemplate(apiFetchWithSession, page.params.practiceId!, prose);
-			prose = template.prose;
+			await saveContractTemplate(apiFetchWithSession, page.params.practiceId!, writeTerms(terms));
 			isSaved = true;
 			onSaved();
-		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : 'Failed to save contract template';
+		} catch (error) {
+			problems = [{ message: (error as Error).message }];
 		}
 	}
 
@@ -71,9 +86,7 @@
 	this prose into the Contract row at **creation**, so the freeze happens
 	when a Contract is written, earlier than sending and earlier than
 	signing. The copy says "already written" for that reason -- "already
-	sent" would under-claim what is actually safe. The seeded prose is real
-	boilerplate (`staffauth/signup.go`), so "meant to be replaced" is true
-	rather than aspirational.
+	sent" would under-claim what is actually safe.
 -->
 {#snippet intro()}
 	{#if !isPracticeOwner}
@@ -85,23 +98,32 @@
 	/>
 {/snippet}
 
-{#snippet editor()}
-	{#if error}
-		<Notice variant="error" message={error} />
+{#snippet errorSummary()}
+	<ErrorSummary errors={problems} />
+{/snippet}
+
+{#snippet views()}
+	<RadioGroup legend="View" isLegendHidden name="contract-view" options={VIEWS} value={view} onChange={(next) => (view = next)} />
+{/snippet}
+
+{#snippet body()}
+	{#if isStarting}
+		<ContractTermsStart practiceName={session.practiceName} onDone={start} />
+	{:else if !isPracticeOwner}
+		<ContractView prose={writeTerms(terms)} />
+	{:else if view === 'read'}
+		<Text text="Sample Client: Sarah Lee" tone="muted" />
+		<ContractView prose={writeTerms(terms)} values={sampleValues(session.practiceName)} />
+	{:else}
+		<ContractTemplateEditor bind:terms {problems} />
 	{/if}
-	<!-- #2244: a non-Owner reads the terms; she is handed no field whose
-		typing nothing would save. -->
-	<ContractTemplateEditor
-		{prose}
-		onProseChange={isPracticeOwner ? (value: string) => (prose = value) : undefined}
-	/>
 {/snippet}
 
 {#snippet actions()}
 	<!--
 		#2194 (MO-G13): what was saved and what it reaches from here, in the
 		intro's own words, then what is next. The status sits under Save, not
-		at the top of the form, which the prose field puts a screen away at
+		at the top of the form, which the sections put a screen away at
 		320px: there, with Save scrolled into view, the status's first line
 		shows beside it without a scroll, and Save does not move from under
 		the pointer, as it would with the status above it. A polite
@@ -114,7 +136,7 @@
 		Practice holds no Client: from the first one on, the search is the
 		door to intake (ADR-0017's amendment for #1516).
 	-->
-	{#if isPracticeOwner}
+	{#if isWriting}
 		<stack-l space="var(--space-4)">
 			<Button label="Save" onClick={save} />
 			{#if isSaved}
@@ -131,9 +153,18 @@
 	<SettingHelp
 		name="the Contract"
 		text={isPracticeOwner
-			? "Every new Contract starts from these terms. We wrote the first version to get you started, so replace it with your own. The Client's name and the price are filled in for you."
+			? "Every new Contract starts from these terms. Add a section for anything else you want a Client to agree to. The Client's name and the price are filled in for you."
 			: "Every new Contract starts from these terms. The Client's name and the price are filled in for you."}
 	/>
 {/snippet}
 
-<FormPage {help} title="Contract" {intro} fieldsets={[{ content: editor }]} {actions} />
+<FormPage
+	{help}
+	title="Contract"
+	{intro}
+	{read}
+	errorSummary={problems.length > 0 ? errorSummary : undefined}
+	titleAction={isWriting ? views : undefined}
+	fieldsets={[{ content: body }]}
+	{actions}
+/>

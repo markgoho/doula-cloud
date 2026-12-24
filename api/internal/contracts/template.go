@@ -21,10 +21,20 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-// TemplateResponse is the body of both the GET response and the PUT
-// request/response: a Practice's Contract Template prose.
-type TemplateResponse struct {
+// TemplateRequest is a Practice's Contract Template prose, as the PUT takes it.
+type TemplateRequest struct {
 	Prose string `json:"prose"`
+}
+
+// TemplateResponse is the body of the GET and the PUT response. IsStarting
+// says the terms are still the ones every Practice is given at signup.
+type TemplateResponse struct {
+	Prose      string `json:"prose"`
+	IsStarting bool   `json:"isStarting"`
+}
+
+func templateResponse(prose string) TemplateResponse {
+	return TemplateResponse{Prose: prose, IsStarting: prose == staffauth.DefaultContractTemplateProse}
 }
 
 // GetTemplateHandler lets any Staff member at the current Practice read
@@ -36,7 +46,7 @@ func GetTemplateHandler() apierr.Endpoint[TemplateResponse] {
 			return
 		}
 
-		w.JSON(http.StatusOK, TemplateResponse{Prose: prose})
+		w.JSON(http.StatusOK, templateResponse(prose))
 	})
 }
 
@@ -49,13 +59,21 @@ func GetTemplateHandler() apierr.Endpoint[TemplateResponse] {
 // idempotency.Router.ExemptGated.
 func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[TemplateResponse], r *http.Request, c staffauth.Call) {
-		var req TemplateResponse
+		var req TemplateRequest
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
 		req.Prose = strings.TrimSpace(req.Prose)
 		if req.Prose == "" {
-			apierr.WriteError(w, "prose is required", http.StatusBadRequest)
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, proseField, "Write your terms")
+			return
+		}
+		if blank, section, found := firstBlank(req.Prose); found {
+			message := "Fill in " + blank
+			if section != "" {
+				message += " under " + section
+			}
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, proseField, message)
 			return
 		}
 
@@ -65,9 +83,12 @@ func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 			return
 		}
 
-		w.JSON(http.StatusOK, TemplateResponse{Prose: req.Prose})
+		w.JSON(http.StatusOK, templateResponse(req.Prose))
 	})
 }
+
+// proseField is the one field a refusal of the terms names.
+const proseField = "prose"
 
 // saveTemplateProse upserts the Practice's terms and, when they differ
 // from what was stored, records who changed them.

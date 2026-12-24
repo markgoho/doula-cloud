@@ -137,12 +137,12 @@ func signAddedHours(r *http.Request, c clientauth.Call, store objectstore.Object
 	}
 	signedAt := signingInstant(ctx)
 	pdf, err := renderSignedPDF(signer.signature(ct.Version, fullLegalName, signedAt, addedHoursConsentLine),
-		[]string{
+		printLines([]string{
 			"Hours added to a contract",
 			"Practice: " + signer.practiceName,
 			"Contract signed on: " + contractSignedAt.In(signer.zone).Format(signedOnLayout), //nolint:forbidigo // the signed PDF prints the clock time
-		},
-		addedHoursLines(asked))
+		}),
+		printLines(addedHoursLines(asked)))
 	if err != nil {
 		// coverage:ignore reason: renderSignedPDF only fails on an internal fpdf encoding error, not exercised by unit tests
 		return err
