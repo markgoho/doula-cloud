@@ -140,23 +140,25 @@ gcloud storage objects describe "gs://doula-cloud-attachments/<path>"
 ```
 
 - **A hold or retention:** the description shows `temporary_hold`, `event_based_hold` or `retention_expiration`. Nothing in DoulaCloud sets one, so a person did. When it ends, the next pass deletes the file.
-- **An access policy:** `doula-api-runtime@` has lost `roles/storage.objectUser` on the bucket. `terraform plan` shows it. Uploads fail too.
+- **An access policy:** the description shows nothing wrong. Access is granted on the whole bucket (`terraform/storage.tf`), so look there first: `gcloud storage buckets get-iam-policy gs://doula-cloud-attachments`. `doula-api-runtime@` should hold `roles/storage.objectUser`. Another role that can list but not delete refuses every file.
 
 **Some failures are not one file's, and still make the drain answer `500`.** The sweep of that kind then keeps its place, and the other sweeps and outboxes still run:
 
 - The bucket cannot be listed.
 - A delete fails for any reason but a refusal: a timeout, a `401`, a `429` or a `5xx`.
+- An access policy refuses several files in one run and none is deleted. That is the access to the bucket.
 - More than 20 files of one kind are refused. That is a fault in the bucket or in the access to it.
 
 ### The older path of a Signed PDF
 
 Until [#299](https://github.com/markgoho/doula-cloud/issues/299) (2026-09-07) a Signed PDF was stored at `contracts/<engagement>/signed.pdf`, with no Contract in the path. Production holds one, stored on 2026-08-25. No sweep deletes a file with this path, named or not, because the sweep finds a file's Contract by the id in its path.
 
-Whether a Contract names that file is not checked yet. This query only reads. A row means that the file is a Signed PDF to keep, and no row means that nothing names it:
+Whether a Contract names that file is not checked yet. This query only reads. A row whose `signed_pdf_object_path` is that path means that the file is a Signed PDF to keep. No such row means that nothing names it:
 
 ```sql
-SELECT id, status, signed_at FROM contracts
- WHERE signed_pdf_object_path = 'contracts/02bdcc58-ea14-460f-ab88-c440735b46f1/signed.pdf';
+SELECT id, status, signed_at, signed_pdf_object_path FROM contracts
+ WHERE engagement_id = '02bdcc58-ea14-460f-ab88-c440735b46f1'
+    OR signed_pdf_object_path = 'contracts/02bdcc58-ea14-460f-ab88-c440735b46f1/signed.pdf';
 ```
 
 ## The drain's alert ([#4396](https://github.com/markgoho/doula-cloud/issues/4396))

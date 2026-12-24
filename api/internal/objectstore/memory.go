@@ -19,6 +19,10 @@ var ErrNotFound = errors.New("objectstore: object not found")
 // may not be deleted.
 var ErrRefused = errors.New("objectstore: delete refused")
 
+// ErrDenied is an ErrRefused whose reason is the caller's access, which one
+// object can be denied and so can all of them.
+var ErrDenied = fmt.Errorf("%w: access denied", ErrRefused)
+
 // MemoryStore is an in-memory ObjectStore, injected into handler tests
 // instead of a real GCS bucket, per #56's testing decisions.
 type MemoryStore struct {

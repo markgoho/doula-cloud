@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/internalauth"
+	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/outbox"
 	"doula-cloud/api/internal/storedobject"
 	"doula-cloud/api/internal/testdb"
@@ -19,14 +20,15 @@ import (
 
 var began = time.Date(2027, 1, 4, 9, 0, 0, 0, time.UTC)
 
-// refuses stores a file the store will not delete and no Message names.
-func (e *env) refuses(name string) string {
+// refuses stores a file no Message names, whose delete the store answers with
+// why.
+func (e *env) refuses(name string, why error) string {
 	e.T.Helper()
 	path := e.keep("messages/" + e.Engagement.ID + "/" + name)
 	if e.store.refused == nil {
-		e.store.refused = map[string]bool{}
+		e.store.refused = map[string]error{}
 	}
-	e.store.refused[path] = true
+	e.store.refused[path] = why
 	return path
 }
 
@@ -61,24 +63,28 @@ func (e *env) recorded() []string {
 }
 
 func TestSweep_GoesOnPastAFileTheStoreRefusesToDelete(t *testing.T) {
-	e := newEnv(t)
-	held := e.refuses("a")
-	samePage, picture := e.keep(e.messageBeside()), e.keep("staff-pictures/"+e.Staff.ID+"/"+unnamedFile+".jpg")
+	for name, why := range map[string]error{"held": objectstore.ErrRefused, "access denied": objectstore.ErrDenied} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			kept := e.refuses("a", why)
+			samePage, picture := e.keep(e.messageBeside()), e.keep("staff-pictures/"+e.Staff.ID+"/"+unnamedFile+".jpg")
 
-	for run := range 2 {
-		if status, logged, reached := e.drains(began); status != http.StatusOK || !reached {
-			t.Fatalf("run %d: drain = %d, next outbox ran = %t, want 200 and true: %s", run, status, reached, logged)
-		}
-	}
+			for run := range 2 {
+				if status, logged, reached := e.drains(began); status != http.StatusOK || !reached {
+					t.Fatalf("run %d: drain = %d, next outbox ran = %t, want 200 and true: %s", run, status, reached, logged)
+				}
+			}
 
-	if e.has(held) != 1 || e.has(samePage, picture) != 0 {
-		t.Errorf("stored: held = %d, others = %d, want 1 and 0", e.has(held), e.has(samePage, picture))
+			if e.has(kept) != 1 || e.has(samePage, picture) != 0 {
+				t.Errorf("stored: refused = %d, others = %d, want 1 and 0", e.has(kept), e.has(samePage, picture))
+			}
+		})
 	}
 }
 
 func TestSweep_ReportsARefusedFileOnceADayUntilItIsGone(t *testing.T) {
 	e := newEnv(t)
-	held := e.refuses("a")
+	held := e.refuses("a", objectstore.ErrRefused)
 	const line = "the store refuses to delete "
 
 	for _, tc := range []struct {
@@ -112,7 +118,7 @@ func TestSweep_ReportsARefusedFileOnceADayUntilItIsGone(t *testing.T) {
 func TestSweep_KeepsARefusalOnAPageItIsNotOn(t *testing.T) {
 	e := newEnv(t)
 	first := e.unnamedAt('0')
-	e.store.refused = map[string]bool{first: true}
+	e.store.refused = map[string]error{first: objectstore.ErrRefused}
 	e.fills('1', storedobject.PageSize)
 	last := e.unnamedAt('f')
 
@@ -134,16 +140,22 @@ func TestSweep_AFailureOfTheStoreFailsTheDrainAndKeepsThePlace(t *testing.T) {
 		fails func(*env)
 	}{
 		{"it cannot list", func(e *env) { e.store.unlisted = true }},
-		{"it cannot delete", func(e *env) { e.store.stuck = true }},
+		{"it cannot delete", func(e *env) {
+			e.keep(e.messageBeside())
+			e.store.stuck = true
+		}},
+		{"it denies access to every file", func(e *env) {
+			e.refuses("a", objectstore.ErrDenied)
+			e.refuses("b", objectstore.ErrDenied)
+		}},
 		{"it refuses more files than are skipped", func(e *env) {
 			for i := range storedobject.MaxRefused + 1 {
-				e.refuses(fmt.Sprintf("%06d", i))
+				e.refuses(fmt.Sprintf("%06d", i), objectstore.ErrRefused)
 			}
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newEnv(t)
-			e.keep(e.messageBeside())
 			e.Exec(`INSERT INTO stored_object_sweeps (prefix, next_path) VALUES ($1, 'messages/')`, messages)
 			tc.fails(e)
 
@@ -165,7 +177,7 @@ func TestSweep_AFailureOfTheStoreFailsTheDrainAndKeepsThePlace(t *testing.T) {
 func TestSweep_SkipsAsManyFilesAsItMay(t *testing.T) {
 	e := newEnv(t)
 	for i := range storedobject.MaxRefused {
-		e.refuses(fmt.Sprintf("%06d", i))
+		e.refuses(fmt.Sprintf("%06d", i), objectstore.ErrRefused)
 	}
 
 	if status, logged, _ := e.drains(began); status != http.StatusOK {

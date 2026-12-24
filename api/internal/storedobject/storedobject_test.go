@@ -50,7 +50,7 @@ type store struct {
 
 	uploaded func()
 	stuck    bool
-	refused  map[string]bool
+	refused  map[string]error
 	unlisted bool
 	cutOff   bool
 	listed   int
@@ -71,8 +71,8 @@ func (s *store) Delete(ctx context.Context, path string) error {
 	if s.stuck {
 		return errors.New("the store cannot delete")
 	}
-	if s.refused[path] {
-		return fmt.Errorf("%w: %s: it is held", objectstore.ErrRefused, path)
+	if err := s.refused[path]; err != nil {
+		return fmt.Errorf("%w: %s", err, path)
 	}
 	return s.MemoryStore.Delete(ctx, path) //nolint:wrapcheck // a test double
 }

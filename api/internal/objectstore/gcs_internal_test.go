@@ -39,25 +39,25 @@ func TestWrapDeleteError_OtherErrorsPassThrough(t *testing.T) {
 
 func TestWrapDeleteError_OnlyARefusalOfTheObjectIsErrRefused(t *testing.T) {
 	for _, tc := range []struct {
-		code    int
-		reason  string
-		refused bool
+		code            int
+		reason          string
+		refused, denied bool
 	}{
-		{http.StatusForbidden, "objectUnderActiveHold", true},
-		{http.StatusForbidden, "retentionPolicyNotMet", true},
-		{http.StatusForbidden, "forbidden", true},
-		{http.StatusForbidden, "insufficientPermissions", true},
-		{http.StatusForbidden, "accountDisabled", false},
-		{http.StatusForbidden, "", false},
-		{http.StatusUnauthorized, "authError", false},
-		{http.StatusPreconditionFailed, "orgPolicyConstraintFailed", false},
-		{http.StatusTooManyRequests, "rateLimitExceeded", false},
-		{http.StatusServiceUnavailable, "backendError", false},
+		{http.StatusForbidden, "objectUnderActiveHold", true, false},
+		{http.StatusForbidden, "retentionPolicyNotMet", true, false},
+		{http.StatusForbidden, "forbidden", true, true},
+		{http.StatusForbidden, "insufficientPermissions", true, true},
+		{http.StatusForbidden, "accountDisabled", false, false},
+		{http.StatusForbidden, "", false, false},
+		{http.StatusUnauthorized, "authError", false, false},
+		{http.StatusPreconditionFailed, "orgPolicyConstraintFailed", false, false},
+		{http.StatusTooManyRequests, "rateLimitExceeded", false, false},
+		{http.StatusServiceUnavailable, "backendError", false, false},
 	} {
 		cause := &googleapi.Error{Code: tc.code, Errors: []googleapi.ErrorItem{{Reason: tc.reason}}}
 		err := wrapDeleteError("some/path", fmt.Errorf("storage: %w", cause))
-		if errors.Is(err, ErrRefused) != tc.refused || !errors.Is(err, cause) {
-			t.Errorf("%d %s: err = %v, want refused = %t", tc.code, tc.reason, err, tc.refused)
+		if errors.Is(err, ErrRefused) != tc.refused || errors.Is(err, ErrDenied) != tc.denied || !errors.Is(err, cause) {
+			t.Errorf("%d %s: err = %v, want refused = %t, denied = %t", tc.code, tc.reason, err, tc.refused, tc.denied)
 		}
 	}
 }

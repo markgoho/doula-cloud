@@ -74,8 +74,9 @@ type Sweeper struct {
 
 // ProcessPending deletes what it can. A file the store refuses to delete
 // (objectstore.ErrRefused) is skipped, and tried again on each pass. Any other
-// failure, and more than MaxRefused such files, is the store's and not a
-// file's: the run fails and keeps its place. It logs each path, so that a
+// failure is the store's and not a file's, and so are more than MaxRefused
+// such files, or access denied to several and none deleted: the run fails and
+// keeps its place. It logs each path, so that a
 // restore of the database can find the objects to restore with it
 // (docs/infrastructure.md, "Recovery point"). A path holds ids and no name.
 func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
@@ -108,7 +109,8 @@ func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err
 	}
-	now, deleted := clock.Now(ctx), 0
+	now, deleted, denied := clock.Now(ctx), 0, 0
+	var denial error
 	for _, path := range unnamed {
 		err := s.Store.Delete(ctx, path)
 		switch {
@@ -119,9 +121,15 @@ func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 			if refused.add(path, now, err); len(refused) > MaxRefused {
 				return fmt.Errorf("storedobject: the store refuses more than %d files under %s: %w", MaxRefused, s.Prefix, err)
 			}
+			if errors.Is(err, objectstore.ErrDenied) {
+				denied, denial = denied+1, err
+			}
 		default:
 			return fmt.Errorf("storedobject: delete unnamed: %w", err)
 		}
+	}
+	if denied > 1 && deleted == 0 {
+		return fmt.Errorf("storedobject: access denied to every file tried under %s, %d of them: %w", s.Prefix, denied, denial)
 	}
 	// unnamed_objects gives at most 200, so a page that a file was deleted
 	// from may hold more. The next run reads it again.
