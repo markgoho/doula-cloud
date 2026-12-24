@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installPushDevice, removePushDevice, DEVICE_ENDPOINT } from '#testing/pushDevice.js';
 import { sentJson } from '#testing/sentRequests.js';
-import { registerStaffDevice, turnOffStaffDevice, turnOnStaffDevice } from './staffPush.js';
+import { REGISTER_WITHIN_MS, registerStaffDevice, turnOffStaffDevice, turnOnStaffDevice } from './staffPush.js';
 
 const device = { staffId: 'staff-1', practiceId: 'practice-1' };
 const ok = () => vi.fn(async (_path: string, _init?: RequestInit) => new Response(undefined, { status: 204 }));
@@ -33,6 +33,20 @@ describe('registerStaffDevice', () => {
 		installPushDevice();
 
 		await expect(registerStaffDevice(device, vi.fn(async () => new Response(undefined, { status: 409 })))).resolves.toBe('off');
+	});
+
+	it('gives up where no worker ever takes over', async () => {
+		installPushDevice();
+		vi.spyOn(navigator.serviceWorker, 'ready', 'get').mockReturnValue(new Promise(() => {}));
+		vi.useFakeTimers();
+		try {
+			const state = registerStaffDevice(device, ok());
+			await vi.advanceTimersByTimeAsync(REGISTER_WITHIN_MS);
+
+			await expect(state).resolves.toBe('off');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('says unsupported where the browser has no notifications', async () => {

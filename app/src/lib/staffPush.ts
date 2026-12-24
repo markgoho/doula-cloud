@@ -18,6 +18,9 @@ export interface StaffDevice {
 	practiceId: string;
 }
 
+// `serviceWorker.ready`, which the registration awaits, never settles where no worker activates.
+export const REGISTER_WITHIN_MS = 10_000;
+
 const offKey = (staffId: string) => `doulacloud.notificationsOff.${staffId}`;
 
 function isTurnedOff(staffId: string): boolean {
@@ -50,7 +53,13 @@ export async function registerStaffDevice(
 	if (Notification.permission === 'denied') return 'blocked';
 	if (Notification.permission === 'default') return 'unasked';
 	if (isTurnedOff(staffId)) return 'off';
-	return (await registerPushSubscription({ practiceId }, fetcher)) ? 'on' : 'off';
+	const isRegistered = await Promise.race([
+		registerPushSubscription({ practiceId }, fetcher),
+		new Promise<boolean>((resolve) => {
+			setTimeout(() => resolve(false), REGISTER_WITHIN_MS);
+		})
+	]);
+	return isRegistered ? 'on' : 'off';
 }
 
 /**
