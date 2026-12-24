@@ -20,6 +20,7 @@ import {
 	EMPLOYMENT_TYPE_LABELS,
 	roleLabel,
 	rolesLabel,
+	membershipSummary,
 	rolesInWords,
 	membershipLabel,
 	employmentTypeLabel,
@@ -324,5 +325,18 @@ describe('isDoula', () => {
 	// Visits and has none of her own to log (#268).
 	it('is false for an Owner or Admin who does not hold it', () => {
 		expect(isDoula({ roles: ['owner', 'admin'] })).toBe(false);
+	});
+});
+
+describe('membershipSummary', () => {
+	it.each([
+		[['doula'], 'employee', 'Doula'],
+		[['doula'], 'contractor', 'Doula, contractor'],
+		[['owner', 'admin', 'doula'], 'employee', 'Owner, Admin and Doula'],
+		[['admin'], 'employee', 'Admin'],
+		[['owner', 'doula'], 'contractor', 'Owner and Doula, contractor'],
+		[[], 'employee', 'No roles yet']
+	])('reads %j as %s: %s', (roles, employmentType, expected) => {
+		expect(membershipSummary(roles, employmentType)).toBe(expected);
 	});
 });

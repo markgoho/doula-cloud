@@ -137,8 +137,8 @@ describe('staff screen', () => {
 		await setup();
 
 		await expect.element(testPage.getByRole('link', { name: ownerMember.name, exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Owner, Admin, Employee')).toBeVisible();
-		await expect.element(testPage.getByText('No roles yet, Contractor')).toBeVisible();
+		await expect.element(testPage.getByText('Owner and Admin', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('No roles yet, contractor')).toBeVisible();
 	});
 
 	it("links each member's name to that Staff member's page, and puts no control in a member row", async () => {
@@ -177,7 +177,7 @@ describe('staff screen', () => {
 		await setup();
 
 		await expect.element(testPage.getByText(liveInvitation.address, { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('Doula, Contractor')).toBeVisible();
+		await expect.element(testPage.getByText('Doula, contractor')).toBeVisible();
 		await expect.element(testPage.getByText('Invited', { exact: true })).toBeVisible();
 	});
 
@@ -313,7 +313,7 @@ describe('staff screen', () => {
 
 		await setup({ roles: ['admin'], roster: ownersRoster });
 		const card = testPage.getByRole('listitem').filter({ hasText: ownersInvitation.address });
-		await expect.element(card.getByText('Owner, Contractor')).toBeVisible();
+		await expect.element(card.getByText('Owner, contractor')).toBeVisible();
 		expect(card.getByRole('button').elements()).toHaveLength(0);
 		expect(card.getByRole('link').elements()).toHaveLength(0);
 		cleanup();
