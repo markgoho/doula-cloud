@@ -138,3 +138,23 @@ test('a Message that cannot be sent stays written, and the signal brings what is
 	await expect(reply).toHaveValue('On my way to you');
 	expect(Math.abs((await placeOnScreen()) - before)).toBeLessThan(2);
 });
+
+test('with no signal the Overview starts its heading where Clients does, on a phone (#1931)', async ({ page, request, context }) => {
+	const account = await setupPractice(request);
+	await signInOnce(page, account);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await context.setOffline(true);
+	await page.goto('/');
+	await expect(page.getByText('No signal', { exact: true })).toBeVisible();
+	const top = async (name: string) => {
+		const heading = page.getByRole('heading', { level: 1, name });
+		await expect(heading).toBeVisible();
+		const box = await heading.boundingBox();
+		return Math.round(box!.y);
+	};
+	const expected = await top('Clients');
+
+	await page.getByRole('link', { name: 'Overview' }).click();
+	await expect.poll(() => top('Overview')).toBe(expected);
+	await expect(page.getByText('No signal', { exact: true })).toBeVisible();
+});

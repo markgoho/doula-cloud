@@ -252,23 +252,25 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		kept the first Practice's Clients and activity under the second's
 		name. A new Practice is a new page, mounted from nothing.
 	-->
-	<div class="saved" class:is-shown={isFromDevice}>
-		<span class="lost" aria-live="polite">{isFromDevice && signalState.isLost ? 'No signal' : ''}</span>
-		{#if savedAt}<span>{savedAt}</span>{/if}
-	</div>
-	{#if heldReadState.isOutOfDate && !isFromDevice}
-		<div class="out-of-date">
-			<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
+	<div>
+		<div class="saved" class:is-shown={isFromDevice}>
+			<span class="lost" aria-live="polite">{isFromDevice && signalState.isLost ? 'No signal' : ''}</span>
+			{#if savedAt}<span>{savedAt}</span>{/if}
 		</div>
-	{/if}
-	{#if isSessionRefused}
-		<stack-l class="session-refused" space="var(--space-related)">
-			<Notice variant="error" message="We could not load this Practice's details." />
-			<div>
-				<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
+		{#if heldReadState.isOutOfDate && !isFromDevice}
+			<div class="out-of-date">
+				<Notice variant="status" message="This page may be out of date. It could not be refreshed." />
 			</div>
-		</stack-l>
-	{/if}
+		{/if}
+		{#if isSessionRefused}
+			<stack-l class="session-refused" space="var(--space-related)">
+				<Notice variant="error" message="We could not load this Practice's details." />
+				<div>
+					<Button label="Try again" variant="secondary" onClick={() => invalidate(PRACTICE_SESSION_DEPENDENCY)} />
+				</div>
+			</stack-l>
+		{/if}
+	</div>
 	{#key practiceId}
 		{@render children()}
 	{/key}

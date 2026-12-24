@@ -15,6 +15,7 @@ import {
 	readRows,
 	type NewRow
 } from './deviceStore.js';
+import { routePath } from './bffRoute.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keptPlace, placeChangedBy, withoutMoney, type KeptPlace } from './keptRoutes.js';
 import { fromDevice, isSignalJustLost, noteNoSignal } from './signalState.svelte.js';
@@ -96,7 +97,7 @@ async function personOnDevice(path: string): Promise<OnDevice | undefined> {
 	const latest = newest(found);
 	if (latest === undefined) return undefined;
 	const staff = { ...latest.value, memberships: found.flatMap((each) => each.value.memberships) };
-	const body = path === '/api/session' ? ({ signedInAs: 'staff', staff } satisfies SessionCurrentResponse) : staff;
+	const body = path === routePath('GET /api/session', {}) ? ({ signedInAs: 'staff', staff } satisfies SessionCurrentResponse) : staff;
 	return { status: 200, body, at: latest.at };
 }
 
