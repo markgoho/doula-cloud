@@ -839,11 +839,14 @@ describe('FilterBar that folds only its fields', () => {
 });
 
 const SETTLE = 250;
-const afterSettle = () => new Promise((resolve) => { setTimeout(resolve, SETTLE + 150); });
+const afterSettle = () => vi.advanceTimersByTimeAsync(SETTLE + 150);
+// The settle runs on a clock the test moves, so a slow press cannot outlast it (#4472).
+const holdSettle = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 async function setupChanging(onChangeApply = vi.fn<OnChangeApply>()) {
 	const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
 	await setup({ foldsFieldsOnly: true, withChangeControls: true, order: ORDER, onChangeApply, onSubmit });
+	holdSettle();
 	return { onChangeApply, onSubmit };
 }
 
@@ -884,6 +887,7 @@ describe('FilterBar applying when a control changes', () => {
 
 	it('does nothing when the route gives no onChangeApply', async () => {
 		await setup({ foldsFieldsOnly: true, withChangeControls: true, order: ORDER });
+		holdSettle();
 
 		await page.getByLabelText('Mine').click();
 		await page.getByLabelText('Doula').selectOptions('Ana');
@@ -898,12 +902,16 @@ describe('FilterBar applying when a control changes', () => {
 		await page.getByLabelText('All').click();
 		await afterSettle();
 		onChangeApply.mockClear();
-		await userEvent.keyboard('{ArrowRight}{ArrowRight}');
-		await afterSettle();
+		for (let press = 0; press < 3; press += 1) {
+			await userEvent.keyboard('{ArrowRight}');
+			await vi.advanceTimersByTimeAsync(SETTLE - 50);
+		}
+		expect(onChangeApply).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(50);
 
 		expect(onChangeApply).toHaveBeenCalledOnce();
 		expect(defined(onChangeApply.mock.calls[0])[0].changed).toEqual(['show']);
-		await expect.element(page.getByLabelText('Overdue')).toBeChecked();
+		await expect.element(page.getByLabelText('All')).toBeChecked();
 	});
 
 	it('sends a pointer pick of a select after the settle', async () => {
@@ -1017,7 +1025,6 @@ describe('FilterBar applying when a control changes', () => {
 	it('lets Apply stand in for a change that has not settled, so one read is sent', async () => {
 		const { onChangeApply, onSubmit } = await setupChanging();
 
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		await page.getByLabelText('Mine').click();
 		await page.getByRole('button', { name: 'Apply' }).click();
 		await vi.advanceTimersByTimeAsync(SETTLE * 2);

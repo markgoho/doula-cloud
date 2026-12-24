@@ -7,7 +7,7 @@
  */
 // jscpd:ignore-start -- the route-spec imports and mock preamble every settings screen's spec repeats
 import { page as testPage } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import { sentJson } from '#testing/sentRequests.js';
@@ -308,6 +308,10 @@ const effectPath = (startWeek: number, graceDays = 14) =>
 	`${settingsPath}/effect?startRule=gestational_week&startWeek=${startWeek}&graceDays=${graceDays}`;
 
 describe('the preview before saving', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	it('names the births a typed week would take off call today, and the one that keeps its own start', async () => {
 		await setup();
 		apiFetchWithSession.mockResolvedValueOnce(
@@ -398,10 +402,10 @@ describe('the preview before saving', () => {
 
 	it('asks nothing while the typed rule is the one the Practice holds', async () => {
 		await setup();
-
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		await week().fill('38');
 		await week().fill('37');
-		await new Promise((resolve) => { setTimeout(resolve, 500); });
+		await vi.advanceTimersByTimeAsync(500);
 
 		expect(pathsFetched().filter((path) => path.includes('/effect'))).toEqual([]);
 	});
