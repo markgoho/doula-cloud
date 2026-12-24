@@ -837,8 +837,8 @@
 				{#if !isOvertaken(invoice)}
 					<Badge label={invoiceRowStatusLabel(invoice)} variant={invoiceRowStatusVariant(invoice)} icon={invoiceRowStatusIcon(invoice)} />
 				{/if}
+				<span class="amount" aria-hidden="true">{formatAmount(invoice.amountCents)}</span>
 			</div>
-			<span class="amount" aria-hidden="true">{formatAmount(invoice.amountCents)}</span>
 			{#if hasMenu}
 				<MenuButton label="More acts, {invoice.reference}" {visual} iconOnly align="end" closesOnButtonPress>
 					{#if isSettleOffered}
@@ -1271,9 +1271,9 @@
 
 		.top {
 			display: grid;
-			grid-template-columns: minmax(0, max-content) auto minmax(var(--hit-target-min), 1fr);
+			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
-			column-gap: var(--space-3);
+			column-gap: var(--space-1);
 		}
 
 		.id {
@@ -1288,13 +1288,7 @@
 			font-weight: var(--font-weight-semibold);
 		}
 
-		.top :global(.menu) {
-			grid-column: 3;
-			justify-self: end;
-		}
-
 		.amount {
-			grid-column: 2;
 			font-variant-numeric: tabular-nums;
 			font-weight: var(--font-weight-semibold);
 			white-space: nowrap;

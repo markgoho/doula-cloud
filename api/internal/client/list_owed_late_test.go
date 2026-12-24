@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/client"
-	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -40,10 +39,7 @@ func TestLateMoneyIsLateOnEveryScreenWhateverComesFirst(t *testing.T) {
 	execAdmin(t, db, `UPDATE invoices SET payment_processing_since = now() WHERE id = $1`, onItsWay)
 	const lateCents, lateDays = 125000, 34
 
-	srv, session := fixture.ServeStaff(t, db, ownerUID, mountClientAndPayments)
-	defer srv.Close()
-	url := func(path string) string { return srv.URL + "/api/practices/" + practiceID + path }
-	as := reqtest.Session(session)
+	srv, session, url, as := serveOwed(t, db, ownerUID, practiceID)
 
 	check := func(wantCents int64, wantCount int) {
 		t.Helper()
