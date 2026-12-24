@@ -171,7 +171,7 @@
 
 		.times > :global(*) {
 			flex: 1 1 0;
-			min-inline-size: 8rem;
+			min-inline-size: 13ch;
 		}
 
 		.hint {
