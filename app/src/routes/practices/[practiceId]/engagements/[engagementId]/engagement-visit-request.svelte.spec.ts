@@ -73,6 +73,22 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 		expect(testPage.getByText('Could we go over the birth plan again?').elements()).toHaveLength(0);
 	});
 
+	it('has an address of its own, and takes focus there (#4547)', async () => {
+		pageState.url = new URL('#visit-requests', pageState.url);
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { name: 'Visit requests' })).toHaveFocus();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Messages' })).toBeVisible();
+	});
+
+	it('opens the record, not Visits, at that address when none waits', async () => {
+		pageState.url = new URL('#visit-requests', pageState.url);
+		await setup([]);
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Messages' })).toBeVisible();
+		await expect.element(testPage.getByRole('region', { name: 'Visits', exact: true })).not.toBeVisible();
+	});
+
 	it('is answered with a Visit from the same drawer', async () => {
 		await setup([request], (path, init) =>
 			path.endsWith('/visits') && init?.method === 'POST' ? Promise.resolve(jsonResponse({ visitId: 'v-new', notifiedStaffIds: [] }, 201)) : undefined

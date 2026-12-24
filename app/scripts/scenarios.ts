@@ -197,7 +197,7 @@ async function connectReady(request: APIRequestContext, flags: ReadonlySet<strin
 }
 
 // evaluator-doula.md's walk 2 and solo-birth-doula.md's Practice B: a
-// Practice a signup made minutes before, its email unverified, with
+// Practice a signup made minutes before, its email verified, with
 // nothing in it yet.
 async function freshPractice(request: APIRequestContext): Promise<ScenarioResult> {
 	const maya = await signUpMaya(request);
@@ -822,7 +822,7 @@ export const SCENARIOS: Record<string, Scenario> = {
 		run: connectReady
 	},
 	'fresh-practice': {
-		builds: 'A solo Practice a signup made just now, its email unverified, with nothing in it.',
+		builds: 'A solo Practice a signup made just now, its email verified, with nothing in it.',
 		run: freshPractice
 	},
 	'first-time-client': {

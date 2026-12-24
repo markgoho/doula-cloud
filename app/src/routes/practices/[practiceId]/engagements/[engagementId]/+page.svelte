@@ -7,7 +7,7 @@
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { hasDoulaChoice } from '#lib/roles.js';
 	import { knownName } from '#lib/recordNames.svelte.js';
-	import { sectionOfHash } from './sectionAddress.js';
+	import { PANE_IDS, sectionOfHash } from './sectionAddress.js';
 	import FailedRead from '../../FailedRead.svelte';
 	import EngagementScreen from './EngagementScreen.svelte';
 	import WorkEnded from './WorkEnded.svelte';
@@ -21,8 +21,7 @@
 	const outcome = takeOutcome(page.url);
 
 	// The page while the Engagement loads: its card holds nine bars, and its main column the headings every record has.
-	const sectionIds = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'invoices', 'offers', 'doula-fees', 'activity', 'kind-of-care'];
-	const picked = $derived(sectionOfHash(page.url.hash, sectionIds));
+	const picked = $derived(sectionOfHash(page.url.hash, PANE_IDS));
 </script>
 
 {#snippet message()}

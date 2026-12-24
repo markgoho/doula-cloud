@@ -6,23 +6,33 @@
  * a later read lands. Pure: the clock is passed in as today's calendar day.
  */
 
-export type SectionHeading =
-	| 'On call'
-	| 'Birth outcome'
-	| 'Contract'
-	| 'Payer'
-	| 'Visits'
-	| 'Hours'
-	| 'Care Plan'
-	| 'Birth Plan'
-	| 'Invoices'
-	| 'Superbills'
-	| 'Claims'
-	| 'Offers'
-	| 'Doula fees'
-	| 'Messages'
-	| 'Activity'
-	| 'Kind of care';
+export const SECTION_HEADINGS = [
+	'On call',
+	'Birth outcome',
+	'Contract',
+	'Payer',
+	'Visits',
+	'Hours',
+	'Care Plan',
+	'Birth Plan',
+	'Invoices',
+	'Superbills',
+	'Claims',
+	'Offers',
+	'Doula fees',
+	'Messages',
+	'Activity',
+	'Kind of care'
+] as const;
+
+export type SectionHeading = (typeof SECTION_HEADINGS)[number];
+
+/**
+The sections that lead the record's own page while something waits for an answer, and are not drawn otherwise.
+*/
+export const WAITING_HEADINGS = ['Visit requests', 'No Doula', 'Nobody on call'] as const;
+
+export type WaitingHeading = (typeof WAITING_HEADINGS)[number];
 
 export type CarePhase = 'intake' | 'before-on-call' | 'on-call' | 'postpartum' | 'completed' | 'loss';
 

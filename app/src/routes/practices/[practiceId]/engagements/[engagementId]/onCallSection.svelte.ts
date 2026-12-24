@@ -9,6 +9,7 @@ import type { PageData } from './$types';
 import type { EngagementFacts } from './engagementFacts.svelte.js';
 import { gapCover } from '#lib/onCallGap.js';
 import { onCallLine, type LineState } from './sectionLines.js';
+import type { WaitingHeading } from './sectionOrder.js';
 
 export interface OnCallScreen {
 	facts: Pick<EngagementFacts, 'current' | 'changed' | 'reads'>;
@@ -149,7 +150,7 @@ export class OnCallSection {
 		return isGap && !this.#isEnded && (this.panel === undefined || this.#cover !== undefined);
 	}
 
-	get gapHeading(): string {
+	get gapHeading(): WaitingHeading {
 		return this.#screen.facts.current.doulas.length === 0 ? 'No Doula' : 'Nobody on call';
 	}
 

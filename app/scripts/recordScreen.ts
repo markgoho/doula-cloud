@@ -141,8 +141,7 @@ async function linkTo(page: Page, id: string): Promise<{ link: Locator; panel?: 
 /**
 Opens a section the way a person does and returns how many presses it took: back to the panels when another section is
 open over them, the panel when it is folded, then the row. A section no link on the page leads to is on the record's own
-page, so its address is followed and nothing is pressed. Visit requests has no address (`#visit-requests` opens Visits),
-so it is scrolled to.
+page, so its address is followed and nothing is pressed.
 */
 export async function openSection(page: Page, id: string, timeout = 8000): Promise<number> {
 	const wasSectionOpen = await isSectionOpen(page);
@@ -162,14 +161,13 @@ export async function openSection(page: Page, id: string, timeout = 8000): Promi
 		}
 		await found.link.click({ timeout });
 		presses++;
-	} else if (id !== 'visit-requests') {
+	} else {
 		await page.evaluate((hash) => {
 			location.hash = hash;
 		}, id);
 	}
 	const section = main(page).locator(`section#${id}`);
 	await section.waitFor({ state: 'visible', timeout });
-	if (id === 'visit-requests') await section.scrollIntoViewIfNeeded({ timeout });
 	return presses;
 }
 

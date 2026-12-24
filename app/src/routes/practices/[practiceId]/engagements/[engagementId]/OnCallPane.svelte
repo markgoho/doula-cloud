@@ -91,8 +91,7 @@
 	let isStartOpen = $state(false);
 	let isAwayOpen = $state(false);
 	let isGapFormOpen = $state(false);
-	let refocusedGapId = $state<string | undefined>();
-	let refocusedClearId = $state<string | undefined>();
+	let refocused = $state('');
 
 	function openStart() {
 		onCallActed.clear();
@@ -116,8 +115,7 @@
 	}
 
 	function openAway() {
-		refocusedGapId = undefined;
-		refocusedClearId = undefined;
+		refocused = '';
 		onCallActed.clear();
 		confirmingClearId = undefined;
 		clearError = '';
@@ -153,7 +151,7 @@
 	}
 
 	function cancelGapForm() {
-		refocusedGapId = gapBeingChangedId;
+		refocused = gapBeingChangedId ? `change:${gapBeingChangedId}` : 'add';
 		if ((onCall?.gaps.length ?? 0) === 0) {
 			closeAway();
 			return;
@@ -435,7 +433,7 @@
 											error={clearError}
 											onConfirm={() => clearCoverageGap(gap)}
 											onCancel={() => {
-												refocusedClearId = gap.id;
+												refocused = `clear:${gap.id}`;
 												confirmingClearId = undefined;
 											}}
 										/>
@@ -460,7 +458,7 @@
 													ariaLabel="Change {gap.staffName}'s time away, from {formatScheduledVisit(gap.startsAt, timeZone, now)}"
 													variant="secondary"
 													size="sm"
-													focusOnAppearing={refocusedGapId === gap.id}
+													focusOnAppearing={refocused === `change:${gap.id}`}
 													onClick={() => changeGap(gap)}
 												/>
 												<Button
@@ -468,7 +466,7 @@
 													ariaLabel="Clear {gap.staffName}'s time away, from {formatScheduledVisit(gap.startsAt, timeZone, now)}"
 													variant="secondary"
 													size="sm"
-													focusOnAppearing={refocusedClearId === gap.id}
+													focusOnAppearing={refocused === `clear:${gap.id}`}
 													onClick={() => (confirmingClearId = gap.id)}
 												/>
 											</cluster-l>
@@ -479,7 +477,7 @@
 						</ul>
 					{/if}
 					{#if canRecordGap}
-						<div><Button label="Add time away" variant="secondary" onClick={openNewGap} /></div>
+						<div><Button label="Add time away" variant="secondary" focusOnAppearing={refocused === 'add'} onClick={openNewGap} /></div>
 					{/if}
 				</stack-l>
 			{/if}

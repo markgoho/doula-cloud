@@ -61,6 +61,7 @@
 		| { state: 'landed'; doulas: AvailableDoula[]; cover: GapCover; target: HoleTarget };
 	let reading = $state<Reading>({ state: 'reading' });
 	let offering = $state<AvailableDoula>();
+	let refocusedId = $state<string>();
 	let busyId = $state('');
 	let refusal = $state('');
 	let fee = $state('');
@@ -92,6 +93,7 @@
 		untrack(() => {
 			reading = { state: 'reading' };
 			offering = offerTo;
+			refocusedId = undefined;
 			refusal = '';
 			busyId = '';
 		});
@@ -123,6 +125,11 @@
 		areaError = '';
 		feeError = '';
 		refusal = '';
+	}
+
+	function cancelOffer() {
+		refocusedId = offering?.staffId;
+		offering = undefined;
 	}
 
 	async function submitOffer(event: SubmitEvent) {
@@ -186,7 +193,7 @@
 				{/if}
 				<div class="actions">
 					<Button label="Send Offer" type="submit" loading={busyId !== ''} />
-					<Button label="Cancel" variant="text" onClick={() => (offering = undefined)} />
+					<Button label="Cancel" variant="text" onClick={cancelOffer} />
 				</div>
 			</StackedForm>
 		{:else}
@@ -201,7 +208,7 @@
 			{:else if reading.doulas.length === 0}
 				<Text text="No Doula is available for these days." tone="muted" />
 			{:else}
-				<AvailableDoulaRows doulas={reading.doulas} {busyId} onPut={put} onOffer={startOffer} />
+				<AvailableDoulaRows doulas={reading.doulas} {busyId} {refocusedId} onPut={put} onOffer={startOffer} />
 				{#if refusal}
 					<Notice message={refusal} variant="error" />
 				{/if}
