@@ -10,7 +10,7 @@ On 2026-12-06, on the day [`message.md`](../marketing/message.md) landed, the fo
 
 ### Two passes, and a record on the pull request
 
-Every line a person reads under `site/src`, and the copy documents it is transcribed from, goes through two passes before it lands. The first is a fresh agent that is given the copy and [`docs/agents/copy-review.md`](../agents/copy-review.md) and nothing else, because a reviewer that knows why a line was written reads the reason into it. The second is the founder reading every line aloud, which is Voice rule 6 applied to the site. He may keep a line the first pass flagged and strike one it passed. The pull request that lands the copy carries a "Copy review" section with the findings and the date he read it. The text of the Terms of Service, the Privacy Policy and the support page's refund section is left out, because those sentences do legal work.
+Every line a person reads under `site/src`, and the copy documents it is transcribed from, goes through two passes, the first before it merges and the second after ([amended 2026-12-24](#amendment-2026-12-24-the-merge-does-not-wait-for-the-read-aloud)). The first is a fresh agent that is given the copy and [`docs/agents/copy-review.md`](../agents/copy-review.md) and nothing else, because a reviewer that knows why a line was written reads the reason into it. The second is the founder reading every line aloud, which is Voice rule 6 applied to the site. He may keep a line the first pass flagged and strike one it passed. The pull request that lands the copy carries a "Copy review" section with the findings and the date he read it. The text of the Terms of Service, the Privacy Policy and the support page's refund section is left out, because those sentences do legal work.
 
 ### The tells are flags, and the founder rules on each
 
@@ -55,3 +55,9 @@ Every result the books offer for these is the author's own practice, with no con
 ## Amendment, 2026-12-24: an answer the Q&A writes is not read aloud first
 
 Decided by the founder on [#4422](https://github.com/markgoho/doula-cloud/issues/4422) and recorded in [ADR-0085](0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md). An answer at `/ask` is written when a visitor asks, so neither pass can come before it. **The answers are exempt, for the Q&A only.** The facts file they draw on, `docs/copy/qa-facts.md`, goes through both passes, and so do the page's own words, the fixed lines and the questions to press. The founder reads the answers in ops after they are given.
+
+## Amendment, 2026-12-24: the merge does not wait for the read-aloud
+
+Decided by the founder on 2026-12-24. **Copy merges once pass one is done and the checks pass, and the founder reads it aloud afterward.** This replaces "before it lands" for the second pass, and the date of the read-aloud on the pull request that lands the copy: that pull request lists the lines he has not read yet instead. Pull requests with site copy had already been merging this way, and the rule as written told an agent to stop and ask him. Pass one still comes before the merge, his word on a line is still final, and what he strikes is changed in a new pull request.
+
+Turning on the Q&A at `/ask` is a separate step from a merge. The founder still reads its facts file and the page's own words before its Flag is turned on.

@@ -1,6 +1,6 @@
-# Copy review: every line on the site is checked twice before it lands
+# Copy review: every line on the site is checked by an agent before it merges, and read aloud after
 
-**Dated 2026-12-06. Decided by the founder the same day and recorded as [ADR-0068](../adr/0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md).**
+**Dated 2026-12-06. Decided by the founder the same day and recorded as [ADR-0068](../adr/0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md). Changed 2026-12-24: the merge does not wait for the founder's read-aloud.**
 
 The founder asked for this on 2026-12-06 ([#868](https://github.com/markgoho/doula-cloud/issues/868)): "I want us to leverage our library of written guidance about copywriting to ensure all copy we put on the site has gone through a review process to 'De-AI-ify' it."
 
@@ -23,11 +23,11 @@ A change to covered copy goes through both, in this order.
 
 **Pass one: a reviewer that did not write it.** Spawn a fresh agent. Give it the copy and this file, and nothing else: no ticket, no conversation, no reason for any line. A reviewer that knows why a line was written reads the reason into it. It reports each finding as the line, the check it fails (by its number below), and why. It may offer one plainer version of a line. It does not rewrite the page.
 
-**Pass two: the founder reads it aloud.** He reads every line as he would say it to a doula across a table, and strikes or rewords what he would not say. This is Voice rule 6 applied to the site. His word on a line is final, and it outranks pass one in both directions: he may keep a line pass one flagged, and strike one it passed.
+**Pass two: the founder reads it aloud, after the merge.** The pull request auto-merges when its checks pass, like any other. Do not hold it for this pass, and do not ask the founder to read the copy or approve the merge first. He reads every line as he would say it to a doula across a table, and strikes or rewords what he would not say. This is Voice rule 6 applied to the site. His word on a line is final, and it outranks pass one in both directions: he may keep a line pass one flagged, and strike one it passed. What he strikes or rewords is changed in a new pull request.
 
-**The record.** The pull request that lands the copy carries a section headed "Copy review" with pass one's findings and what was done about each, and the date the founder read it aloud. A pull request that changes covered copy and has no such section is not merged.
+**The record.** The pull request that lands the copy carries a section headed "Copy review" with pass one's findings and what was done about each, and lists the lines the founder has not read aloud yet. Write the section before you queue the merge.
 
-Pass one finds the patterns a list can name. It cannot tell whether a line sounds like the founder. Only pass two can, and that is why it is never skipped.
+Pass one finds the patterns a list can name. It cannot tell whether a line sounds like the founder. Only pass two can, and that is why it still happens.
 
 ## 2. What is already a rule
 
