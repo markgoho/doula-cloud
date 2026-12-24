@@ -24,6 +24,7 @@ import { inReaderZone } from '#lib/testZone.js';
 import { cantDoRequest, onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
+import { installPushDevice, removePushDevice } from '#testing/pushDevice.js';
 
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, which is the
 // only place that calls this in the real app -- without it every layout
@@ -64,6 +65,7 @@ const registerPushSubscription = vi.hoisted(() => vi.fn());
 const isHomeScreenRequiredForPush = vi.hoisted(() => vi.fn(() => false));
 vi.mock('#lib/pushRegistration.js', () => ({
 	registerPushSubscription,
+	unregisterPushSubscription: vi.fn(),
 	isHomeScreenRequiredForPush,
 	practicePushSubscriptionsPath: (practiceId: string) =>
 		`/api/practices/${practiceId}/push-subscriptions`
@@ -268,6 +270,27 @@ describe('the Practice landing page', () => {
 
 		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 		expect(document.title).toBe('Overview — DoulaCloud');
+	});
+
+	it('registers this device where the browser already allows it', async () => {
+		installPushDevice();
+		await setup();
+
+		await vi.waitFor(() => expect(registerPushSubscription).toHaveBeenCalledWith({ practiceId }, expect.any(Function)));
+		removePushDevice();
+	});
+
+	it('leaves the permission question to Your account', async () => {
+		const notification = installPushDevice({ permission: 'default' });
+		await setup();
+
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+		await new Promise<void>((done) => {
+			setTimeout(done, 100);
+		});
+		expect(registerPushSubscription).not.toHaveBeenCalled();
+		expect(notification.requestPermission).not.toHaveBeenCalled();
+		removePushDevice();
 	});
 
 	it('says how to add DoulaCloud to the Home Screen where an iPhone in Safari needs it', async () => {

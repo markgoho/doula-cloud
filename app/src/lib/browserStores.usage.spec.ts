@@ -21,6 +21,7 @@ const ALLOWED: Record<string, string> = {
 	'app/src/lib/deviceStore.ts: cookie': "reads and drops the device secret, the store's key",
 	'app/src/lib/lastDoor.ts: localStorage': 'which of the two sign-in doors was last used',
 	'app/src/lib/navFolded.ts: localStorage': 'whether the nav is folded',
+	'app/src/lib/staffPush.ts: localStorage': 'that a Staff member turned notifications off on this device',
 	'app/src/lib/appShell.ts: caches': "the app's own files, never an answer from the BFF",
 	'app/src/service-worker/index.ts: caches': "hands appShell.ts the worker's caches",
 	'app/src/lib/versionSkew.ts: sessionStorage': 'when the tab last reloaded for a new version',

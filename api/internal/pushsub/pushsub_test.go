@@ -147,6 +147,20 @@ func TestUnregister_RemovesTheDevice(t *testing.T) {
 	}
 }
 
+// TestUnregister_LeavesTheSamePersonsOtherDevice proves turning one device off
+// (#4347) leaves the person's others registered.
+func TestUnregister_LeavesTheSamePersonsOtherDevice(t *testing.T) {
+	e := newEnv(t)
+	s := e.staffSubscriptions()
+	const leaving, staying = "https://push.example.com/phone", "https://push.example.com/laptop"
+	s.register(t, leaving)
+	s.register(t, staying)
+	s.unregister(t, leaving, http.StatusNoContent)
+	if got := countSubscriptions(t, e.DB, staying); got != 1 {
+		t.Fatalf("push_subscriptions rows for the other device = %d, want 1", got)
+	}
+}
+
 func TestUnregister_MissingEndpointRejected(t *testing.T) {
 	e := newClientEnv(t)
 	for _, s := range e.bothSubscriptions() {

@@ -87,7 +87,7 @@ export interface SignOutRequest {
 	 * pushRegistration.ts's unregisterPushSubscription, injected so the
 	 * ordering below is provable without the Service Worker APIs.
 	 */
-	unregisterPush: (owner: PushOwner, fetcher: Fetcher) => Promise<void>;
+	unregisterPush: (owner: PushOwner, fetcher: Fetcher) => Promise<unknown>;
 	/**
 	 * Which act; an ordinary **Sign out** when omitted.
 	 */
@@ -128,7 +128,9 @@ export async function signOutOfSession({
 		// and this step runs before the end-session request. Left unbounded
 		// it would strand someone on a live session behind a disabled button
 		// with nothing to read.
-		await bestEffort(() => unregisterPush(pushOwner, fetcher), UNREGISTER_TIMEOUT_MS);
+		await bestEffort(async () => {
+			await unregisterPush(pushOwner, fetcher);
+		}, UNREGISTER_TIMEOUT_MS);
 	}
 
 	const secret = deviceSecret();
