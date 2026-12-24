@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { portalEngagementSettled } from './mountSettled';
 import { seedPortalClient, signInPortalClient } from './portalClient';
+import { openUntoldTab } from './untoldTab';
 
 test('a Client signs out and can no longer reach their Engagement', async ({ page, request }) => {
 	const practiceName = 'Meadowbrook Doulas';
@@ -104,7 +105,7 @@ test('a Client second tab signing out after the first shows no error', async ({ 
 
 	// A second tab on the same browser context, so it carries the same
 	// __session cookie -- and holds it after the first tab signs out.
-	const staleTab = await page.context().newPage();
+	const staleTab = await openUntoldTab(page.context());
 	// #854: the same wait the first tab gets -- this is the tab whose
 	// sign-out the test is about, so it is the one a late refusal would
 	// steer off the plain login screen it is heading for.

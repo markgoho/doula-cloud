@@ -6,6 +6,12 @@ description: >-
   node_modules are in place.
 # scripts/ci-affected.ts reads a path in this file as one every gated job
 # depends on, so name no directory outside a comment.
+inputs:
+  full-chromium:
+    description: >-
+      'true' installs full Chromium beside the headless shell. Only it has a
+      back/forward cache, which one e2e spec needs (#4498).
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -32,7 +38,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ~/.cache/ms-playwright
-        key: playwright-shell-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+        key: playwright-${{ inputs.full-chromium == 'true' && 'full' || 'shell' }}-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
     # The .deb files of Chromium's OS libraries, so that the step below
     # asks no Ubuntu mirror on a hit (#1667). Keyed on the runner image
@@ -88,8 +94,9 @@ runs:
     # --only-shell installs chromium-headless-shell instead of full
     # Chromium -- roughly half the download/cache size. Headless runs
     # (both Playwright e2e and the vitest browser tests, see
-    # vite.config.ts) use the headless shell by default and neither
-    # pins a `channel:`, so the full browser is never actually needed.
+    # vite.config.ts) use the headless shell by default. One e2e spec,
+    # restored-page.e2e.ts, pins full Chromium, so only the legs that can
+    # hold it ask for `full-chromium`.
     # Retried with a 30s gap: cdn.playwright.dev intermittently 403s
     # runner IPs with a geo-block ("not available in your location"),
     # and Playwright's own 3 retries fire within seconds of each other,
@@ -104,9 +111,11 @@ runs:
     - name: Install Playwright browsers
       shell: bash
       working-directory: app
+      env:
+        ONLY_SHELL: ${{ inputs.full-chromium != 'true' && '--only-shell' || '' }}
       run: |
         for attempt in 1 2 3; do
-          if timeout 120 bunx --bun playwright install --only-shell chromium; then
+          if timeout 120 bunx --bun playwright install ${ONLY_SHELL:+"$ONLY_SHELL"} chromium; then
             exit 0
           fi
           echo "Browser install attempt ${attempt} failed; retrying in 30s..."

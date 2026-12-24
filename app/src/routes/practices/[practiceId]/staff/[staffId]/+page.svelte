@@ -123,6 +123,11 @@
 	let removeError = $state('');
 	let removeErrorLinks = $state.raw<readonly ErrorLink[]>([]);
 
+	function openEndSessions() {
+		endSessionsError = '';
+		isEndSessionsOpen = true;
+	}
+
 	function openRemove() {
 		removeError = '';
 		isRemoveOpen = true;
@@ -357,7 +362,7 @@
 {#snippet accessSection()}
 	<stack-l space="var(--space-related)">
 		<div class="flush">
-			<Button label="End sessions everywhere" variant="text" onClick={() => (isEndSessionsOpen = true)} />
+			<Button label="End sessions everywhere" variant="text" onClick={openEndSessions} />
 		</div>
 		<div>
 			{#if route.isOwnRecord && isOnlyOwner}
@@ -381,7 +386,9 @@
 	<ConfirmDialog
 		bind:open={isEndSessionsOpen}
 		title="End sessions everywhere"
-		consequence={`${subject} ${route.isOwnRecord ? 'are' : 'is'} signed out on every device immediately.`}
+		consequence={endSessionsError
+			? undefined
+			: `${subject} ${route.isOwnRecord ? 'are' : 'is'} signed out on every device immediately.`}
 		confirmLabel="End sessions everywhere"
 		error={endSessionsError}
 		onConfirm={handleEndSessions}

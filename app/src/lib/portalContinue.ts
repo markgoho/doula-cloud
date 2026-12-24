@@ -11,6 +11,7 @@ import { readRoute, routeRequest } from './bffRoute.js';
 import { refusalErrors } from './formErrors.js';
 import type { FormError } from './formSubmission.svelte.js';
 import { decidePortalLanding } from './portalLanding.js';
+import { tellOtherTabs } from './sessionChannel.js';
 
 /**
  * The press that spends a token. `credentials: 'include'` because #610
@@ -20,7 +21,7 @@ import { decidePortalLanding } from './portalLanding.js';
  * same origin, which is what production serves. `isConfirmed` is the
  * second press, sent only once the BFF's warning has been read.
  */
-export function postContinue(
+export async function postContinue(
 	route: 'POST /api/portal/accept-invite' | 'POST /api/portal/support-person/accept' | 'POST /api/portal/magic-link',
 	body: object,
 	isConfirmed: boolean
@@ -37,7 +38,9 @@ export function postContinue(
 			body: JSON.stringify(body)
 		}
 	);
-	return fetch(`${apiBaseURL()}${path}`, init);
+	const response = await fetch(`${apiBaseURL()}${path}`, init);
+	if (response.ok) tellOtherTabs('started');
+	return response;
 }
 
 /**

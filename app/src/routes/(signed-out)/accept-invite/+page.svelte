@@ -25,6 +25,7 @@
 	import { resolve } from '$app/paths';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { apiBaseURL, apiFetch, apiFetchWithSession } from '#lib/api.js';
+	import { tellOtherTabs } from '#lib/sessionChannel.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import {
 		authRefusal,
@@ -193,6 +194,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 
 	async function land(response: Response): Promise<FormError[] | undefined> {
 		link.forget();
+		tellOtherTabs('started');
 		const accepted = (await response.json()) as Accepted;
 		// AcceptInviteHandler set the session cookie on its own response
 		// (#145): drop the SDK credential before reading the session.
