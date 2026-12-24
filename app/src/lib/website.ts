@@ -12,28 +12,10 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import type { WebsiteMode as BffWebsiteMode, WebsitePageState, WebsiteResponse } from './bff.generated.js';
+import type { WebsiteResponse } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
-/** `undeclared` is a Practice that has not answered yet. It is a shape
- * the API reports, never one the app sends. */
-export type WebsiteMode = BffWebsiteMode;
-
 export type PracticeWebsite = WebsiteResponse;
-
-/**
- * Whether her published page is actually there (#443).
- *
- * `pending` is the ordinary couple of minutes between publishing and the
- * deploy finishing, and it is also where a page stays when the build
- * failed and nothing ever reported back -- so it reads as "not confirmed
- * yet" rather than as a problem, and never as a success. Only a probe
- * that fetched the page says `live`.
- *
- * Empty string is a Practice on her own website: there is no page of
- * ours to be in any state at all.
- */
-export type PageState = WebsitePageState;
 
 /**
 What the app may send: the two real answers, never `undeclared`.

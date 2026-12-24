@@ -11,12 +11,7 @@ import { isRoleRefusal } from './errorPage.js';
 import { refusalError } from './formErrors.js';
 import { formatAmount, type PaymentMethod, type RecordPaymentInput } from './invoice.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
-import type { FeepaymentDoulaFee, FeepaymentPaid } from './bff.generated.js';
-
-/**
-The Fee Payment that stands on a fee: recorded and not reversed.
-*/
-export type DoulaFeePaid = FeepaymentPaid;
+import type { FeepaymentDoulaFee } from './bff.generated.js';
 
 /**
 One contractor's accepted fee on the Engagement, open or ended.

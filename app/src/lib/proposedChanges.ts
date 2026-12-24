@@ -14,7 +14,6 @@
  * named the way the reader was asked for it.
  */
 
-import type { ClientEditFields, CollisionMatch } from './client.js';
 import { NOT_ANSWERED } from './intakeAnswers.js';
 import { STRUCTURAL_QUESTIONS, type TextColumn } from './intakeJourney.js';
 
@@ -48,18 +47,4 @@ export function proposedChanges(survivor: Side, absorbed: Side): ProposedChange[
 		}
 	}
 	return rows;
-}
-
-/**
- * `proposedChanges` for the edit path, where the survivor can be either
- * side: an unattached record being edited can itself survive when the
- * match it collided with is older. `match.wouldSurvive` is decided
- * server-side; when it is false the match is absorbed into `fields`
- * (the freshly typed values, not yet saved) instead of the reverse.
- */
-export function proposedMergeChanges(
-	fields: ClientEditFields,
-	match: CollisionMatch
-): ProposedChange[] {
-	return match.wouldSurvive ? proposedChanges(match, fields) : proposedChanges(fields, match);
 }

@@ -4,71 +4,9 @@ import {
 	clientSignInText,
 	hasAcceptedPortalInvite,
 	hasFailedDelivery,
-	portalInviteStatusText,
 	signInInvite,
-	type PortalAccessState,
 	type PortalInviteSubject
 } from './portalInvite.js';
-
-describe('portalInviteStatusText', () => {
-	it('reads an absent status as "Never invited"', () => {
-		expect(portalInviteStatusText({})).toBe('Never invited');
-	});
-
-	it('reads a live invitation by its delivery', () => {
-		expect(portalInviteStatusText({ portalInviteStatus: 'invited', portalInviteDelivery: 'pending' })).toBe(
-			'Invite pending'
-		);
-		expect(portalInviteStatusText({ portalInviteStatus: 'invited', portalInviteDelivery: 'sent' })).toBe(
-			'Invite sent'
-		);
-		expect(portalInviteStatusText({ portalInviteStatus: 'invited', portalInviteDelivery: 'skipped' })).toBe(
-			'Not sent — already accepted'
-		);
-	});
-
-	it('reads a live invitation with nothing queued as sent', () => {
-		expect(portalInviteStatusText({ portalInviteStatus: 'invited' })).toBe('Invite sent');
-	});
-
-	it('reads every other state through the label map', () => {
-		expect(portalInviteStatusText({ portalInviteStatus: 'accepted' })).toBe('Accepted');
-		expect(portalInviteStatusText({ portalInviteStatus: 'expired' })).toBe('Invite expired — needs re-invite');
-		expect(portalInviteStatusText({ portalInviteStatus: 'revoked' })).toBe('Invite withdrawn — needs re-invite');
-		expect(portalInviteStatusText({ portalInviteStatus: 'unlinked' })).toBe('Portal access removed');
-	});
-
-	it('never reads the last delivery once the invitation is no longer live', () => {
-		// The bug 00168 closed: an expired or withdrawn invite fell through
-		// to the outbox's "sent".
-		expect(portalInviteStatusText({ portalInviteStatus: 'expired', portalInviteDelivery: 'sent' })).toBe(
-			'Invite expired — needs re-invite'
-		);
-	});
-
-	it('falls back to "Never invited" for an unrecognized status', () => {
-		expect(portalInviteStatusText({ portalInviteStatus: 'made-up' as PortalAccessState })).toBe('Never invited');
-	});
-
-	it('reads the blocked words once a bounced/dead-lettered delivery is suppressed', () => {
-		expect(
-			portalInviteStatusText({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced', emailSuppressed: true })
-		).toBe('Bounced — unblock the address to invite again');
-		expect(
-			portalInviteStatusText({
-				portalInviteStatus: 'invited',
-				portalInviteDelivery: 'dead_lettered',
-				emailSuppressed: true
-			})
-		).toBe('Not sent — unblock the address to invite again');
-	});
-
-	it('reads the ordinary words for bounced/dead-lettered while not suppressed', () => {
-		expect(
-			portalInviteStatusText({ portalInviteStatus: 'invited', portalInviteDelivery: 'bounced', emailSuppressed: false })
-		).toBe('Bounced — needs re-invite');
-	});
-});
 
 describe('hasFailedDelivery', () => {
 	it('is a live invite that bounced or was never sent', () => {
@@ -106,14 +44,6 @@ describe('canReachPortal', () => {
 		for (const state of ['refused', 'expired', 'revoked', 'unlinked'] as const) {
 			expect(canReachPortal({ portalInviteStatus: state })).toBe(false);
 		}
-	});
-});
-
-describe('a refused invite (#2522)', () => {
-	it('reads its own status, never "Invite pending"', () => {
-		expect(portalInviteStatusText({ portalInviteStatus: 'refused' })).toBe(
-			'Invite refused: signs in through another record'
-		);
 	});
 });
 

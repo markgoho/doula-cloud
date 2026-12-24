@@ -10,7 +10,6 @@ import type { Fetcher } from './fetcher.js';
 import type { ClientRecord } from './clientDetail.js';
 import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
-import { ANY_DUE, dueWhen, isDueApplied, type ClientsDue } from './clientsDue.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type { ClientAttention, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientDoulaCountsResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
 
@@ -25,7 +24,6 @@ const LIST_BY_BODY = 'POST /api/practices/{practiceId}/clients/list' as const;
 const COUNT = 'GET /api/practices/{practiceId}/clients/count' as const;
 const DOULA_COUNTS = 'GET /api/practices/{practiceId}/clients/doula-counts' as const;
 const CREATE = 'POST /api/practices/{practiceId}/clients' as const;
-const SEARCH = 'POST /api/practices/{practiceId}/clients/search' as const;
 const EDIT = 'PUT /api/practices/{practiceId}/clients/{clientId}' as const;
 const MERGE = 'POST /api/practices/{practiceId}/clients/{clientId}/merge' as const;
 
@@ -107,13 +105,6 @@ export const CLIENT_ORDER_OPTIONS: readonly { value: ClientOrder; label: string 
 	{ value: 'owed', label: 'Most owed first' },
 	{ value: 'overdue', label: 'Most overdue first' }
 ];
-
-/**
- * The order an address names: one the list offers, or the list's own.
- */
-export function clientOrderFrom(value: string | null): ClientOrder {
-	return CLIENT_ORDER_OPTIONS.find((option) => option.value === value)?.value ?? '';
-}
 
 function clientsQuery({ showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, order, needs, live, care }: LoadClientsOptions): URLSearchParams {
 	const parts = new URLSearchParams();
@@ -244,112 +235,17 @@ export function clientOrderPhrase(name: string): string | undefined {
 	const isOffered = name !== '' && CLIENT_ORDER_OPTIONS.some((option) => option.value === name);
 	return isOffered ? ORDER_WORDS[name as ClientOrder] : undefined;
 }
-const CLEAR_FILTERS = 'Clear the filters to widen the list.';
 /**
  * The default list holds a Client with any Engagement, in any status, so current
  * or past care, or a pending Request (ADR-0017); its count line does not name
  * that group. This is the switch's word for the rest: the Clients who match neither.
  */
 export const NO_CARE_YET = 'anyone not yet in care';
-const WIDEN_TO_NO_CARE = `Turn on "Also show ${NO_CARE_YET}" to look among them.`;
 /**
  * Stands where a Doula's name would, when the address names one the Practice
  * does not hold.
  */
 export const UNKNOWN_DOULA = 'That Doula is not in this Practice.';
-
-/**
- * The Clients list's result, as its filter bar's status line (#2068): read
- * out when "Also show Clients with no care or request yet" changes what the list holds. The same shape as
- * the Schedule's `scheduleResultSummary`. A list that holds Clients also says how it is ordered:
- * the BFF puts births not yet ended first, soonest due, then the most recent.
- */
-export function clientsResultSummary(
-	count: number,
-	hasMore: boolean,
-	isShowingEveryone: boolean,
-	isShowingMine = false,
-	isShowingOwing = false,
-	isShowingNoContract = false,
-	{ doulaName = '', name = '', order = '', due = ANY_DUE }: { doulaName?: string; name?: string; order?: ClientOrder; due?: ClientsDue } = {},
-	total?: number
-): string {
-	const narrowing = { isShowingEveryone, isShowingMine, isShowingOwing, isShowingNoContract, doulaName, name, due };
-	// Mine, owing, no Contract, a Doula and a due date each imply an Engagement, so the switch
-	// for the rest changes nothing beside them.
-	const isImplyingCare = isShowingMine || isShowingOwing || isShowingNoContract || doulaName !== '' || isDueApplied(due);
-	if (count === 0) {
-		if (isShowingMine || isShowingOwing || isShowingNoContract || doulaName || name || isDueApplied(due)) {
-			const isOnlyAmongCare = name !== '' && !isShowingEveryone && !isImplyingCare;
-			return `${noClientsMessage(narrowing)} ${isOnlyAmongCare ? WIDEN_TO_NO_CARE : CLEAR_FILTERS}`;
-		}
-		return isShowingEveryone ? 'No Clients.' : 'No Clients in care yet.';
-	}
-	// While more exist the line says how many there are in all (#2867); a page
-	// that carried no total says none.
-	const inAll = hasMore && total !== undefined ? Math.max(total, count) : undefined;
-	const isPlural = (inAll ?? count) !== 1;
-	const noun = `${isShowingNoContract ? 'active ' : ''}Client${isPlural ? 's' : ''}`;
-	const all = inAll === undefined ? '' : `${inAll} `;
-	let clients = all ? `${count} of ${all}${noun}` : `${count} ${noun}`;
-	if (doulaName) {
-		clients = hasMore ? `${count} of ${doulaName}'s ${all}${noun}` : `${doulaName}'s ${count} ${noun}`;
-	} else if (isShowingMine) clients = `${count} of your ${all}${noun}`;
-	const named = name ? ` named "${name}"` : '';
-	const dueWords = isDueApplied(due) ? ` due ${dueWhen(due)}` : '';
-	let traits = '';
-	if (isShowingOwing) {
-		traits = ` ${isPlural ? 'who owe' : 'who owes'} money${isShowingNoContract ? ` and ${isPlural ? 'have' : 'has'} no Contract` : ''}`;
-	} else if (isShowingNoContract) {
-		traits = ' with no Contract';
-	}
-	// Mine, owing, no Contract and a Doula each imply an Engagement, so the switch for the rest
-	// changes nothing beside them and the line has nothing to say about it. The default list
-	// does not name its group; the list with the switch on says what it adds.
-	const included = isShowingEveryone && !isImplyingCare ? `, including ${NO_CARE_YET}` : '';
-	return `${hasMore ? 'Showing the first' : 'Showing'} ${clients}${named}${dueWords}${traits}${included}, ${ORDER_WORDS[order]}.`;
-}
-
-/*
- * What a narrowed list that holds nobody was looking for, in the words the
- * count line uses for the same narrowing: "None of Priya Raman's Clients owe
- * money." The route's empty state reads the same sentence.
- */
-function noClientsMessage(narrowing: {
-	isShowingEveryone: boolean;
-	isShowingMine: boolean;
-	isShowingOwing: boolean;
-	isShowingNoContract: boolean;
-	doulaName: string;
-	name: string;
-	due: ClientsDue;
-}): string {
-	const { isShowingEveryone, isShowingMine, isShowingOwing, isShowingNoContract, doulaName, name, due } = narrowing;
-	const active = isShowingNoContract ? 'active ' : '';
-	const named = name ? ` named "${name}"` : '';
-	const hasTraits = isShowingOwing || isShowingNoContract || isDueApplied(due);
-	const traits = (isOne: boolean) =>
-		[
-			isShowingOwing && (isOne ? 'owes money' : 'owe money'),
-			isShowingNoContract && (isOne ? 'is missing a Contract' : 'are missing a Contract'),
-			isDueApplied(due) && `${isOne ? 'is' : 'are'} due ${dueWhen(due)}`
-		]
-			.filter(Boolean)
-			.join(' and ');
-	let whose = '';
-	if (doulaName && isShowingMine) whose = `your ${active}Clients with ${doulaName}`;
-	else if (doulaName) whose = `${doulaName}'s ${active}Clients`;
-	else if (isShowingMine) whose = `your ${active}Clients`;
-	if (!whose) {
-		if (hasTraits) return `No ${active}Client${named} ${traits(true)}.`;
-		return isShowingEveryone ? `No Client is named "${name}".` : `None of the Clients in care is named "${name}".`;
-	}
-	if (hasTraits) return `None of ${whose}${named} ${traits(false)}.`;
-	if (name) return `None of ${whose} is named "${name}".`;
-	if (doulaName && isShowingMine) return `You have no Clients with ${doulaName}.`;
-	if (doulaName) return `${doulaName} has no Clients.`;
-	return 'You are not the Doula for any Client yet.';
-}
 
 /** One Client ADR-0017's match query turned up against a create or an
  * edit's values -- her record, the instant it was added, and her
@@ -468,29 +364,6 @@ export type ClientSearchMatch = BffClientSearchMatch;
 /** The search's body -- mirrors client.SearchResponse: the best 20 and how
  * many more matched. */
 export type ClientSearchResult = ClientSearchResponse;
-
-/** Runs the search that fronts intake -- the only door to it (ADR-0017).
- * A POST with the fields in its body, though it writes nothing (#1829): a
- * query string is part of the URL, and every request log the call passes
- * through -- the Hosting rewrite, Cloud Run -- records the URL, so a
- * Client's name, date of birth, email and phone would be written there.
- * A blank field is sent blank; the server ignores it. Throws with the
- * response body text on a non-2xx response -- including a contractor
- * Doula's 403, which `SearchHandler` returns with a readable reason
- * rather than a bare status. */
-export async function searchClients(
-	fetcher: Fetcher,
-	practiceId: string,
-	fields: ClientSearchFields
-): Promise<ClientSearchResult> {
-	const response = await fetcher(
-		...routeRequest(SEARCH, { practiceId }, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) })
-	);
-	if (!response.ok) {
-		throw await refusalError(response);
-	}
-	return readRoute(SEARCH, response);
-}
 
 /** The full structural core an edit submits -- every column but `id`,
  * which the endpoint takes from the path rather than the body. Includes

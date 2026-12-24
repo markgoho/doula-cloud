@@ -14,8 +14,6 @@ import type {
 	ProgramenrollmentEnrollment,
 	ProgramenrollmentGrid,
 	ProgramenrollmentGridRow,
-	ProgramenrollmentProgram,
-	ProgramenrollmentReason,
 	ProgramenrollmentRecord,
 	ProgramenrollmentStatus
 } from './bff.generated.js';
@@ -29,7 +27,6 @@ export const STATUS_LABELS: Record<EnrollmentStatus, string> = {
 };
 
 export type Enrollment = ProgramenrollmentEnrollment;
-export type Program = ProgramenrollmentProgram;
 export type Certification = ProgramenrollmentCertification;
 export type EnrollmentRecord = ProgramenrollmentRecord;
 
@@ -41,7 +38,6 @@ export interface EnrollmentInput {
 	groupNpi: string;
 }
 
-export type Reason = ProgramenrollmentReason;
 export type GridCell = ProgramenrollmentCell;
 export type GridRow = ProgramenrollmentGridRow;
 export type Grid = ProgramenrollmentGrid;

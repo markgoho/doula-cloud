@@ -1,14 +1,8 @@
 import { formatCalendarDay } from './dates.js';
-import { isCalendarDay } from './dayRange.js';
-import { dayIn } from './zonedTime.js';
 
 export type SentPreset = 'this-month' | 'last-month' | 'this-year' | 'last-year';
 
-const PRESETS: readonly SentPreset[] = ['this-month', 'last-month', 'this-year', 'last-year'];
-
 export type SentDays = { from: string; to: string };
-
-export type SentPeriod = { preset: SentPreset } | { days: SentDays };
 
 export type SentPeriodChoice = '' | SentPreset | 'choose';
 
@@ -21,69 +15,10 @@ export const SENT_PERIOD_OPTIONS: readonly { value: SentPeriodChoice; label: str
 	{ value: 'choose', label: 'Choose days' }
 ];
 
-/**
- * The period an address names (#2871): `?sent=last-month`, or two days,
- * `?sentFrom=2026-10-03&sentTo=2026-10-17`. The no-script form posts its
- * Choose days pair as `sent=choose&from=&to=`. A name or a pair of days that
- * is not a period is no period, so an address never asks for what the
- * BFF would refuse.
- */
-export function sentPeriodOf(search: Pick<URLSearchParams, 'get'>): SentPeriod | undefined {
-	const sent = search.get('sent');
-	const preset = PRESETS.find((name) => name === sent);
-	if (preset) return { preset };
-	const from = search.get(sent === 'choose' ? 'from' : 'sentFrom') ?? '';
-	const to = search.get(sent === 'choose' ? 'to' : 'sentTo') ?? '';
-	return isCalendarDay(from) && isCalendarDay(to) && from <= to ? { days: { from, to } } : undefined;
-}
-
-/**
- * The period as the address says it: a preset's name, or the two days. Equal
- * for equal periods, and empty for none, so it keys a read.
- */
-export function sentPeriodKey(period: SentPeriod | undefined): string {
-	if (!period) return '';
-	return 'preset' in period ? period.preset : `${period.days.from}..${period.days.to}`;
-}
-
-export function sentPeriodQuery(period: SentPeriod | undefined): [string, string][] {
-	if (!period) return [];
-	if ('preset' in period) return [['sent', period.preset]];
-	return [
-		['sentFrom', period.days.from],
-		['sentTo', period.days.to]
-	];
-}
-
 const pad = (value: number) => String(value).padStart(2, '0');
 
 const lastDayOfMonth = (year: number, month: number) =>
 	`${year}-${pad(month)}-${pad(new Date(Date.UTC(year, month, 0)).getUTCDate())}`;
-
-/**
- * The two days a period covers in the Practice's zone: the BFF takes days,
- * never a name, and a preset is counted from today there.
- */
-export function sentPeriodDays(period: SentPeriod | undefined, timeZone: string, now: Date): SentDays | undefined {
-	if (!period) return undefined;
-	if ('days' in period) return period.days;
-	const [year, month] = dayIn(now, timeZone).split('-').map(Number) as [number, number];
-	switch (period.preset) {
-		case 'this-month': {
-			return { from: `${year}-${pad(month)}-01`, to: lastDayOfMonth(year, month) };
-		}
-		case 'last-month': {
-			const [priorYear, priorMonth] = month === 1 ? [year - 1, 12] : [year, month - 1];
-			return { from: `${priorYear}-${pad(priorMonth)}-01`, to: lastDayOfMonth(priorYear, priorMonth) };
-		}
-		case 'this-year': {
-			return { from: `${year}-01-01`, to: `${year}-12-31` };
-		}
-		case 'last-year': {
-			return { from: `${year - 1}-01-01`, to: `${year - 1}-12-31` };
-		}
-	}
-}
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -103,12 +38,4 @@ export function sentPeriodWords({ from, to }: SentDays): string {
 	if (from === to) return `on ${formatCalendarDay(from)}`;
 	const fromWords = fromYear === to.slice(0, 4) ? withoutYear(from) : formatCalendarDay(from);
 	return `${fromWords} to ${formatCalendarDay(to)}`;
-}
-
-/**
- * What the select shows for a period.
- */
-export function sentPeriodChoiceOf(period: SentPeriod | undefined): SentPeriodChoice {
-	if (!period) return '';
-	return 'preset' in period ? period.preset : 'choose';
 }

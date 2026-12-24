@@ -3,13 +3,11 @@ import {
 	addDays,
 	daysIn,
 	daysOf,
-	daysSpan,
 	daysWords,
 	ENTER_FROM_DAY,
 	ENTER_TO_DAY,
 	isCalendarDay,
 	rangeErrors,
-	rangeHold,
 	presetDays,
 	stepDays,
 	THIS_WEEK,
@@ -212,27 +210,6 @@ describe('stepping the days', () => {
 	});
 });
 
-describe('whether a change of control applies the bar', () => {
-	const refused = { from: ENTER_FROM_DAY };
-
-	it('lets a change apply when the days are not typed', () => {
-		expect(rangeHold(false, ['mine'], () => refused)).toBeUndefined();
-	});
-
-	it('holds on the fields alone when "Choose days" is all that changed', () => {
-		expect(rangeHold(true, ['days'], () => refused)).toEqual({});
-	});
-
-	it('holds with the errors when the typed days are no range', () => {
-		expect(rangeHold(true, ['days', 'mine'], () => refused)).toEqual({ errors: refused });
-		expect(rangeHold(true, ['mine'], () => ({ to: ENTER_TO_DAY }))).toEqual({ errors: { to: ENTER_TO_DAY } });
-	});
-
-	it('lets a change apply when the typed days are a range', () => {
-		expect(rangeHold(true, ['mine'], () => ({}))).toBeUndefined();
-	});
-});
-
 describe('the days in words', () => {
 	const days = { from: '2026-11-13', to: '2026-12-12' };
 
@@ -240,11 +217,6 @@ describe('the days in words', () => {
 		expect(daysWords(days, EASTERN, NOW)).toBe('Fri Nov 13 to Sat Dec 12');
 		expect(daysWords({ from: '2026-11-14', to: '2026-11-14' }, EASTERN, NOW)).toBe('Sat Nov 14');
 		expect(daysWords({ from: '2026-12-28', to: '2027-01-03' }, EASTERN, NOW)).toBe('Mon Dec 28 to Sun Jan 3, 2027');
-	});
-
-	it('says where a sentence puts the days, never breaking inside a day', () => {
-		expect(daysSpan(days, EASTERN, NOW)).toBe('from Fri\u{A0}Nov\u{A0}13 to Sat\u{A0}Dec\u{A0}12');
-		expect(daysSpan({ from: '2026-11-16', to: '2026-11-16' }, EASTERN, NOW)).toBe('on Mon\u{A0}Nov\u{A0}16');
 	});
 });
 
@@ -262,9 +234,5 @@ describe('the current instant is the default when no instant is passed', () => {
 
 	it('says days from now', () => {
 		expect(daysWords(days, EASTERN)).toBe(daysWords(days, EASTERN, NOW));
-	});
-
-	it('spans days from now', () => {
-		expect(daysSpan(days, EASTERN)).toBe(daysSpan(days, EASTERN, NOW));
 	});
 });

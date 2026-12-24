@@ -11,8 +11,7 @@ import type {
 	ConsultationrequestDetailResponse,
 	ConsultationrequestDismissalReason,
 	ConsultationrequestListItem,
-	ConsultationrequestListResponse,
-	ConsultationrequestState
+	ConsultationrequestListResponse
 } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type { BffRoutes } from './bff.generated.js';
@@ -24,8 +23,6 @@ import type { BffRoutes } from './bff.generated.js';
 export type ConsultationRequestItem = ConsultationrequestListItem;
 
 export type ConsultationRequestPage = ConsultationrequestListResponse;
-
-export type ConsultationRequestState = ConsultationrequestState;
 
 /** A request in any state. A detail the request no longer holds is absent:
  * an added request keeps the message and no more, and a dismissed or expired
@@ -137,14 +134,4 @@ export function linkConsultationRequest(
 	clientId: string
 ): Promise<void> {
 	return post(fetcher, 'POST /api/practices/{practiceId}/consultation-requests/{requestId}/link', practiceId, requestId, { clientId });
-}
-
-/** The count the Practice landing rolls up: the waiting requests, read as one
- * page, so a Practice with more than a page shows the page's size and "or more". */
-export async function countWaitingConsultationRequests(
-	fetcher: Fetcher,
-	practiceId: string
-): Promise<{ count: number; hasMore: boolean }> {
-	const page = await loadConsultationRequests(fetcher, practiceId);
-	return { count: page.items.length, hasMore: page.hasMore };
 }

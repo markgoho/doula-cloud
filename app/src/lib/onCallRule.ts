@@ -8,7 +8,7 @@
 import { formatActivityClock } from './dates.js';
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
-import type { OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallLastChanged, OncallRuleEffect } from './bff.generated.js';
+import type { OncallSettingsResponse, OncallEffect, OncallEffectBirth, OncallRuleEffect } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
 /**
@@ -20,11 +20,6 @@ export type OnCallRule = Pick<OncallSettingsResponse, 'startRule' | 'startWeek' 
  * The rule and the time of day on call changes over, `HH:MM`.
  */
 export type OnCallSettings = OnCallRule & Pick<OncallSettingsResponse, 'changesAt'>;
-
-/**
- * Who last changed the rule and when.
- */
-export type OnCallLastChanged = OncallLastChanged;
 
 /**
  * The rule as the settings read and save answer it: with who last changed

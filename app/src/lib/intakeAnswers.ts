@@ -22,15 +22,12 @@
  * out twice until a review of this ticket noticed.
  */
 
-import type { Answer, AnswerSection } from './components/templates/CheckAnswers.types.js';
+import type { Answer } from './components/templates/CheckAnswers.types.js';
 import type { Field } from './clientFieldTemplate.js';
 import { formatAddress, formatPhoneNumber } from './contactDetails.js';
 import { formatCalendarDay } from './dates.js';
 import {
 	CHANGE_QUERY,
-	sectionSlug,
-	STRUCTURAL_STEPS,
-	type IntakeSection,
 	type StructuralStep
 } from './intakeJourney.js';
 import type { FieldValue, IntakeAnswers } from './intakeDraft.svelte.js';
@@ -132,44 +129,4 @@ export function structuralAnswers(
 	structuralSteps: readonly StructuralStep[]
 ): Answer[] {
 	return structuralSteps.flatMap((step) => stepAnswers(answers, step, basePath));
-}
-
-/**
- * The whole summary.
- *
- * The built-in questions are one group with no heading of its own (#2033):
- * each is one row, so a heading over each repeated its only row's label.
- * A Practice's own sections each keep their heading, the rail's own step
- * label for that page, because those rows do form groups.
- */
-export function answerSections(
-	answers: IntakeAnswers,
-	sections: IntakeSection[],
-	basePath: string,
-	structuralSteps: readonly StructuralStep[] = STRUCTURAL_STEPS,
-	practiceName = ''
-): AnswerSection[] {
-	const rows = structuralAnswers(answers, basePath, structuralSteps);
-	if (sections.length === 0) return [{ answers: rows }];
-
-	/*
-	 * The Practice's own questions are one row however many it asks
-	 * (#2621): a row and a Change for each passed the page's seven
-	 * decisions at three questions. Every question is kept, grouped under
-	 * its own section heading, with one Change to the first of those
-	 * pages; the journey's step list reaches the rest.
-	 */
-	const label = `What else ${practiceName || 'this Practice'} asks`;
-	const groups = sections.map((section) => ({
-		heading: section.heading,
-		lines: section.fields.map((field) => `${field.label}: ${fieldValueText(field, answers.fieldValues[field.id])}`)
-	}));
-	const own: Answer = {
-		label,
-		value: groups.flatMap((group) => group.lines).join('. '),
-		groups,
-		changes: label,
-		changeHref: changeHref(basePath, sectionSlug(0))
-	};
-	return [{ answers: [...rows, own] }];
 }

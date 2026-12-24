@@ -29,7 +29,6 @@
 import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, Message, MessageListResponse } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
-import { NO_DOULA_YET_LABEL } from './engagementRequest.js';
 import { RefusalError, refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
 import { formatCalendarDay } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
@@ -122,31 +121,6 @@ export interface AttachedDoula {
 /** Who is on an Engagement, as both the Engagement read and the
  * self-attach write answer it. */
 export type WhoIsOn = Pick<EngagementSummary, 'doulas' | 'canAttachSelf'>;
-
-/**
- * The summary row that says who is on an Engagement, or `undefined`
- * where there is nothing true to say: a completed Engagement holds no
- * Attachment (completion ends each one), so it names the Doulas whose
- * Attachments ended with the work (#2755), and "No Doula" promises a
- * Doula that a completed Engagement will not get. The words are
- * engagementRequest.ts's own, so the Start work form (#1596), the Clients
- * list (#1597) and this row say one thing.
- */
-export function doulaSummaryItem(
-	doulas: AttachedDoula[],
-	status: string,
-	pastDoulas: readonly string[] = []
-): { label: string; names: string[] } | undefined {
-	if (doulas.length === 0) {
-		if (status !== 'completed') return { label: 'Doula', names: [NO_DOULA_YET_LABEL] };
-		if (pastDoulas.length === 0) return undefined;
-		return { label: pastDoulas.length === 1 ? 'Doula' : 'Doulas', names: [...pastDoulas] };
-	}
-	return {
-		label: doulas.length === 1 ? 'Doula' : 'Doulas',
-		names: doulas.map((doula) => doula.name)
-	};
-}
 
 const NAMED_BEFORE_OTHERS = 3;
 
@@ -269,12 +243,6 @@ export const NO_LONGER_ON_THIS_ENGAGEMENT = 'Removed';
 What the Schedule says of a booked Visit whose Doula was removed: the name its filter has.
 */
 export const NEEDS_A_DOULA = 'Needs a Doula';
-
-/** A Visit's Doula as a Staff list names her: her name, and the flag where
- * she is no longer on the Engagement. */
-export function visitDoulaText(name: string, isOffEngagement: boolean): string {
-	return isOffEngagement ? `${name} (${NO_LONGER_ON_THIS_ENGAGEMENT})` : name;
-}
 
 /** The word a Staff screen shows for an Engagement's status (#1512): one
  * table for the Clients list, the Client's page, the Engagement's page

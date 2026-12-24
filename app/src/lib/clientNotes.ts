@@ -16,16 +16,6 @@ The longest a note's body may be, in characters, after trimming.
 */
 export const NOTE_BODY_MAX_CHARS = 4000;
 
-/** The Activity events a note writes. Their entries say who and when and
- * never the note's words; the words they read as belong to the screen. */
-export const NOTE_ACTIVITY_EVENTS = ['note_added', 'note_changed', 'note_removed'] as const;
-
-export type NoteActivityEvent = (typeof NOTE_ACTIVITY_EVENTS)[number];
-
-export function isNoteActivityEvent(event: string): event is NoteActivityEvent {
-	return (NOTE_ACTIVITY_EVENTS as readonly string[]).includes(event);
-}
-
 export interface ClientNote {
 	id: string;
 	body: string;

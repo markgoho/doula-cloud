@@ -95,20 +95,6 @@ export function rangeErrors(from: string, to: string, limits: RangeLimits = {}):
 }
 
 /**
-Whether a change of control applies the bar as drawn. `undefined` lets it apply. Picking "Choose days" alone only opens its fields (an empty hold), and a range that is no range holds the bar with the errors to say beside the fields.
-*/
-export function rangeHold<E extends { from?: string; to?: string }>(
-	isChoosing: boolean,
-	changed: readonly string[],
-	problemsOf: () => E
-): { errors?: E } | undefined {
-	if (!isChoosing) return undefined;
-	if (changed.length === 1 && changed[0] === 'days') return {};
-	const problems = problemsOf();
-	return problems.from || problems.to ? { errors: problems } : undefined;
-}
-
-/**
 The days a preset reads on a given today: that day and the ones after it, or for `THIS_WEEK` the Monday through Sunday that holds it.
 */
 export function presetDays(preset: number, today: string): Days {
@@ -178,14 +164,4 @@ The days as a reader says them: "Fri Nov 6 to Thu Nov 12", or one day alone.
 export function daysWords(days: Days, timeZone: string, now: Date = new Date()): string {
 	const from = formatCalendarWeekdayDay(days.from, timeZone, now);
 	return days.from === days.to ? from : `${from} to ${formatCalendarWeekdayDay(days.to, timeZone, now)}`;
-}
-
-/**
- * Where a sentence says the days are: "from Fri Nov 13 to Sat Dec 12", or
- * "on Mon Nov 16" when the first day is the last. A day's spaces do not
- * break, so a line wraps between days and never inside one.
- */
-export function daysSpan(days: Days, timeZone: string, now: Date = new Date()): string {
-	const whole = (day: string) => formatCalendarWeekdayDay(day, timeZone, now).replaceAll(' ', '\u{A0}');
-	return days.from === days.to ? `on ${whole(days.from)}` : `from ${whole(days.from)} to ${whole(days.to)}`;
 }

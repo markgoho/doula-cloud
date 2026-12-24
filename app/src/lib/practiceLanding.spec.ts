@@ -5,14 +5,9 @@ import {
 	closeSecondFactorRecommendation,
 	canReadRoster,
 	isConnectCardShown,
-	isNoDoulaBlockShown,
-	isRequestBlockShown,
-	isRosterBlockShown,
-	isTonightBlockShown,
 	loadPracticeLanding,
 	loadWaitingOnReplyPage
 } from './practiceLanding.js';
-import { isBillingNeedsShown } from './billingNeeds.js';
 import { jsonResponse } from './testResponse.js';
 
 function refusal(body: string): Response {
@@ -167,57 +162,6 @@ describe('role gates', () => {
 	])('%s reads the roster: %s, Connect: %s', (roles, roster_, connect) => {
 		expect(canReadRoster(roles)).toBe(roster_);
 		expect(canReadConnect(roles)).toBe(connect);
-	});
-});
-
-// #2228: the Overview draws a block only where something needs her; a
-// block that would only repeat the top bar is left off.
-describe('isRosterBlockShown', () => {
-	const counts = { members: 4, pendingInvitations: 1 };
-
-	it('is drawn where an invitation has expired, the one thing it asks of her', () => {
-		expect(isRosterBlockShown({ ...counts, expiredInvitations: 1 })).toBe(true);
-	});
-
-	it('is not drawn where every invitation is still good', () => {
-		expect(isRosterBlockShown({ ...counts, expiredInvitations: 0 })).toBe(false);
-	});
-
-	it('is drawn when the roster read failed, and not for a caller who may not read it', () => {
-		expect(isRosterBlockShown('unavailable')).toBe(true);
-		expect(isRosterBlockShown(undefined)).toBe(false);
-	});
-});
-
-describe('isTonightBlockShown', () => {
-	const tonight = { covered: [], nobody: [], free: [{ staffId: 's1', name: 'Joss Adeyemi' }, { staffId: 's2', name: 'Rowan Petrosyan' }], away: [], doulas: 2 };
-
-	it('is drawn for a Practice with more than one Doula', () => {
-		expect(isTonightBlockShown(tonight)).toBe(true);
-	});
-
-	it('is not drawn for a Practice of one Doula, whose answer is always herself', () => {
-		expect(isTonightBlockShown({ ...tonight, free: [{ staffId: 's3', name: 'Maya Okonkwo' }], doulas: 1 })).toBe(false);
-	});
-
-	it('is drawn when the read failed, and not for a caller who may not read it', () => {
-		expect(isTonightBlockShown('unavailable')).toBe(true);
-		expect(isTonightBlockShown(undefined)).toBe(false);
-	});
-});
-
-describe('isRequestBlockShown', () => {
-	it('is drawn where a Request waits', () => {
-		expect(isRequestBlockShown({ count: 1, hasMore: false })).toBe(true);
-	});
-
-	it('is not drawn where nobody is waiting', () => {
-		expect(isRequestBlockShown({ count: 0, hasMore: false })).toBe(false);
-	});
-
-	it('is drawn when the read failed, and not for a caller who may not read it', () => {
-		expect(isRequestBlockShown('unavailable')).toBe(true);
-		expect(isRequestBlockShown(undefined)).toBe(false);
 	});
 });
 
@@ -475,7 +419,6 @@ describe('loadPracticeLanding', () => {
 	it('reads the declined Offers for an Owner or Admin, and marks a failed read unavailable', async () => {
 		const landing = await loadPracticeLanding(fetcherFor(), 'practice-1', session);
 		expect(landing.declined).toEqual({ items: [declinedOffer], hasMore: false });
-		expect(isNoDoulaBlockShown(landing.declined)).toBe(true);
 
 		const failed = await loadPracticeLanding(
 			fetcherFor({ 'no-doula-yet': refusal('nope') }),
@@ -483,20 +426,15 @@ describe('loadPracticeLanding', () => {
 			session
 		);
 		expect(failed.declined).toBe('unavailable');
-		expect(isNoDoulaBlockShown(failed.declined)).toBe(true);
 	});
 
 	// #3471
 	it('reads what billing needs for an Owner or Admin, and marks a failed read unavailable', async () => {
 		const landing = await loadPracticeLanding(fetcherFor(), 'practice-1', session);
 		expect(landing.billingNeeds).toEqual(someBillingNeeds);
-		expect(isBillingNeedsShown(landing.billingNeeds)).toBe(true);
 
 		const failed = await loadPracticeLanding(fetcherFor({ 'billing-needs-you': refusal('nope') }), 'practice-1', session);
 		expect(failed.billingNeeds).toBe('unavailable');
-		expect(isBillingNeedsShown(failed.billingNeeds)).toBe(true);
-		expect(isBillingNeedsShown({ tasks: [], rejections: [], dates: [], checks: [], charges: [] })).toBe(false);
-		expect(isBillingNeedsShown(undefined)).toBe(false);
 	});
 
 	it("reads the family's picks for an Owner or Admin alone, and marks a failed read unavailable", async () => {
@@ -510,11 +448,6 @@ describe('loadPracticeLanding', () => {
 		const asDoula = await loadPracticeLanding(fetcher, 'practice-1', { practiceName: 'P', roles: ['doula'] });
 		expect(asDoula.familyPicks).toBeUndefined();
 		expect(fetcher.mock.calls.some(([path]) => String(path).includes('family-picks-waiting'))).toBe(false);
-	});
-
-	it('draws no declined block for an empty list or a reader who may not ask', () => {
-		expect(isNoDoulaBlockShown({ items: [], hasMore: false })).toBe(false);
-		expect(isNoDoulaBlockShown(undefined)).toBe(false);
 	});
 
 	it.each([['offers'], ['clients']])('fails the whole page when %s refuses', async (endpoint) => {

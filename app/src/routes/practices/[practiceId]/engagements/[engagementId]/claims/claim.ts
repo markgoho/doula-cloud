@@ -18,7 +18,6 @@ import type {
 	ClaimNamedField,
 	ClaimPayerAnswer,
 	ClaimSpokenAnswer,
-	ClaimReasonCode,
 	ClaimReviewChannel,
 	ClaimReviewStep,
 	ClaimReviewStepKind,
@@ -31,7 +30,6 @@ import type {
 } from '#lib/bff.generated.js';
 
 export type {
-	ClaimCorrection,
 	ClaimLate,
 	ClaimLateForReview,
 	ClaimLateReason,
@@ -42,10 +40,7 @@ export type {
 	ClaimNextPayer,
 	ClaimPaperQuestion,
 	ClaimProblem,
-	ClaimRemovable,
-	ClaimStanding,
 	ClaimState,
-	ClaimSubmission,
 	ClaimSummary,
 	ClaimVisitOption
 } from '#lib/bff.generated.js';
@@ -53,7 +48,6 @@ export type {
 export type ClaimLimit = PayerratesLimit;
 export type NamedField = ClaimNamedField;
 export type ClaimDraft = ClaimView;
-export type VisitReasonCode = ClaimReasonCode;
 
 export function claimBadgeVariant(state: ClaimState): 'success' | 'warning' | 'error' | 'neutral' | 'accent' {
 	if (state === 'paid') return 'success';

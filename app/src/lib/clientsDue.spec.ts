@@ -7,7 +7,6 @@ import {
 	dueMonthDays,
 	dueMonthName,
 	dueMonthOptions,
-	dueTag,
 	dueWhen,
 	isDueApplied
 } from './clientsDue.js';
@@ -91,9 +90,8 @@ describe('the due address and words', () => {
 
 	it('says when in fixed words: a month, the days of one year, days across two, one day', () => {
 		expect(dueWhen({ month: '2027-03', from: '', to: '' })).toBe('in March 2027');
-		expect(dueTag({ month: '2027-03', from: '', to: '' })).toBe('Due in March 2027');
-		expect(dueTag({ month: '', from: '2027-03-01', to: '2027-03-15' })).toBe('Due Mar 1 to Mar 15, 2027');
-		expect(dueTag({ month: '', from: '2026-12-20', to: '2027-01-05' })).toBe('Due Dec 20, 2026 to Jan 5, 2027');
-		expect(dueTag({ month: '', from: '2027-03-01', to: '2027-03-01' })).toBe('Due Mar 1, 2027');
+		expect(dueWhen({ month: '', from: '2027-03-01', to: '2027-03-15' })).toBe('Mar 1 to Mar 15, 2027');
+		expect(dueWhen({ month: '', from: '2026-12-20', to: '2027-01-05' })).toBe('Dec 20, 2026 to Jan 5, 2027');
+		expect(dueWhen({ month: '', from: '2027-03-01', to: '2027-03-01' })).toBe('Mar 1, 2027');
 	});
 });

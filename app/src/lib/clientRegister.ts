@@ -349,7 +349,8 @@ export function clientActivityPhrase(action: string): string {
 
 /** The table's own keys, sorted, for the spec that checks their wording.
  * Exported for that spec alone -- no screen has a reason to enumerate the
- * actions, only to phrase the one row it holds. */
+ * actions, only to phrase the one row it holds.
+ * @knipignore the usage spec enumerates the table through it */
 export function clientActivityPhrasedActions(): string[] {
 	return Object.keys(CLIENT_ACTIVITY_PHRASES).toSorted((a, b) => a.localeCompare(b));
 }

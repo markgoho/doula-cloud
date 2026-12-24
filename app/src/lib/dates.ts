@@ -43,18 +43,6 @@ export function formatInstantWithClock(value: string, timeZone: string): string 
 }
 
 /**
- * An instant to the second, in the Practice's zone: "Oct 25, 2026,
- * 3:04:09pm". For the one place the minute is not enough to tell two
- * things apart: two Visits added in the same minute (#2666).
- */
-export function formatInstantWithSeconds(value: string, timeZone: string): string {
-	const date = new Date(value);
-	const clock = formatClock(date, timeZone);
-	const seconds = padTwoDigits(partsIn(date, timeZone).second);
-	return `${formatDay(date, timeZone)}, ${clock.slice(0, -2)}:${seconds}${clock.slice(-2)}`;
-}
-
-/**
  * A due date is a calendar day, not an instant: it must not shift by one
  * when the reader's zone is behind UTC, so the day is built from its own
  * parts rather than parsed as UTC midnight. `value` is the date-only

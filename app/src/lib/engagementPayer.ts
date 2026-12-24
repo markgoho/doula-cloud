@@ -8,8 +8,6 @@ import { refusalError } from './formErrors.js';
 import type { ReadonlyNonEmpty } from './nonEmpty.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 import type {
-	EngagementEligibilityOutcome,
-	EngagementEligibilityStatus,
 	EngagementPayerKind,
 	EngagementPayerOffer,
 	EngagementPayerPeriod,
@@ -18,13 +16,6 @@ import type {
 
 export type PayerKind = EngagementPayerKind;
 export type PayerSex = EngagementPayerSex;
-
-export type EligibilityOutcome = EngagementEligibilityStatus;
-
-/**
-What the last Eligibility check said, in the server's plain words, with the next step. The raw response is never sent.
-*/
-export type EligibilityResult = EngagementEligibilityOutcome;
 
 /**
 `confirmedAt` is when the check that confirmed it ran, RFC 3339; absent while it is not confirmed.

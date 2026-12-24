@@ -46,9 +46,8 @@ type masthead struct {
 	changedOn    time.Time
 }
 
-// doulaLine is the masthead's Doula row as the PDF prints it, labeled the
-// way the Engagement hub labels its own (engagementDetail.ts's
-// doulaSummaryItem), or "" while nobody is on the Engagement.
+// doulaLine is the masthead's Doula row as the PDF prints it, or "" while
+// nobody is on the Engagement.
 func (m masthead) doulaLine() string {
 	switch len(m.doulas) {
 	case 0:

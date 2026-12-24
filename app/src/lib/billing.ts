@@ -11,8 +11,6 @@ import { apiErrorMessage } from './apiErrorMessage.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 import type {
 	BillingBalanceResponse,
-	BillingComingCreditPrice,
-	BillingCreditPrice,
 	BillingDispute,
 	BillingLedgerEntry,
 	BillingLedgerPage,
@@ -22,8 +20,6 @@ import type {
 export type LedgerEntry = BillingLedgerEntry;
 export type Dispute = BillingDispute;
 export type LedgerPage = BillingLedgerPage;
-export type CreditPrice = BillingCreditPrice;
-export type ComingCreditPrice = BillingComingCreditPrice;
 export type Balance = BillingBalanceResponse;
 
 /** What each `credit_ledger` origin is called on the Billing screen.

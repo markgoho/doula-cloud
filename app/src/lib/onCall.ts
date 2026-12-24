@@ -29,19 +29,14 @@ import {
 import { parseRefusal, refusalError } from './formErrors.js';
 import { canNarrowToMine, hasDoulaChoice, isAmbientContractor, isOwnerOrAdmin, type RoleSession } from './roles.js';
 import type {
-	OncallAtOnceBirth,
-	OncallEngagementDoula,
 	OncallEngagementOnCall,
 	OncallGap,
 	OncallHolder,
 	OncallNextBirth,
 	OncallNoWindowReason,
-	OncallNoWindowRow,
 	OncallRosterDoula,
-	OncallRosterOnCall,
 	OncallRosterResponse,
 	OncallRosterWindow,
-	OncallTonight,
 	OncallUnreachable,
 	OncallWindow
 } from './bff.generated.js';
@@ -62,34 +57,16 @@ export type CoverageGap = OncallGap;
 export type DayRange = OncallWindow;
 
 /**
- * Another birth a Doula holds on the same days, and the days both are hers
- * in the range.
- */
-export type AtOnceBirth = OncallAtOnceBirth;
-
-/**
- * One Doula and each run of days she is on call for.
- */
-export type RosterOnCall = OncallRosterOnCall;
-
-/**
  * Who holds a birth tonight: the Doula whose days include today, or the one
  * covering her gap.
  */
 export type TonightHolder = OncallHolder;
-
-export type Tonight = OncallTonight;
 
 /**
  * One birth with on-call days in the range, or with none yet because no
  * Doula is on it.
  */
 export type RosterWindow = OncallRosterWindow;
-
-/**
- * A birth that would have a window but cannot say when it is.
- */
-export type NoWindowRow = OncallNoWindowRow;
 
 export type UnreachableGap = OncallUnreachable;
 
@@ -109,10 +86,6 @@ export type NextBirth = OncallNextBirth;
  * One Engagement's on-call panel.
  */
 export type EngagementOnCall = OncallEngagementOnCall;
-
-/** One Doula on a birth, with her stretches and the days they leave her
- * on call for. */
-export type EngagementDoula = OncallEngagementDoula;
 
 export const TONIGHT_DAYS = 1;
 export const SHORT_ON_CALL_DAYS = 7;

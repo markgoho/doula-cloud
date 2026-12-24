@@ -2,7 +2,7 @@
  * A Client record's standing, as the BFF names it (`clientstanding` in
  * `api/internal`, derived once by the `clients.standing` column, 00171).
  *
- * A screen asks one of the three questions below of the `standing` field
+ * A screen asks one of the two questions below of the `standing` field
  * the detail read carries, rather than testing `erasedAt` or
  * `mergedInto` itself, so two screens cannot answer "can this record
  * take a write?" two different ways. `erasedAt` and `mergedInto` stay on
@@ -29,10 +29,4 @@ export function isLive(record: HasStanding | undefined): boolean {
  * as the tombstone of one. */
 export function isErased(record: HasStanding | undefined): boolean {
 	return record?.standing === 'erased' || record?.standing === 'merged_then_erased';
-}
-
-/** Whether the record was merged into another, erased since or not. A
- * tombstone has no screen of its own: a reader goes to its survivor. */
-export function isTombstone(record: HasStanding | undefined): boolean {
-	return record?.standing === 'merged' || record?.standing === 'merged_then_erased';
 }

@@ -49,7 +49,7 @@ function cursorQuery(cursor: string): URLSearchParams | undefined {
  * `PaginatedList`'s own convention. Throws with the response body text on
  * a non-2xx response, as a `RefusalError` carrying the status and code so
  * a caller can tell a refusal apart from a failure -- see
- * `loadDoulasOrNone`. */
+ * `loadVisitAssigneesOrNone`. */
 export async function loadStaff(
 	fetcher: Fetcher,
 	practiceId: string,
@@ -279,71 +279,12 @@ export interface Doula {
 }
 
 /**
- * The Staff roster reduced to the people a Visit can be put on: the
- * holders of the Doula role.
- *
- * The filter is the roster's, not the caller's -- a Staff member without
- * the Doula role can never be named on a Visit (api/internal/visit's
- * `decideEligible` refuses her), so offering her in a picker
- * would be offering a choice the BFF will reject.
- *
- * Throws with the response body text on a non-2xx response, the same as
- * `loadStaff`, which it is one line on top of. `GET .../staff` is
- * Owner/Admin, so a plain Doula's call throws -- see `loadDoulasOrNone`
- * for the screens that read that as "not for you" rather than as a
- * failure.
- */
-export async function loadDoulas(fetcher: Fetcher, practiceId: string): Promise<Doula[]> {
-	return doulasOf(await loadStaff(fetcher, practiceId));
-}
-
-/**
 The roster's holders of the doula role, for a caller that read the roster itself.
 */
 export function doulasOf(roster: Roster): Doula[] {
 	return roster.members
 		.filter((member) => member.roles.includes('doula'))
 		.map(({ staffId, name, employmentType }) => ({ staffId, name, employmentType }));
-}
-
-/**
- * `loadDoulas`, with a *refusal* answered as an absence rather than a
- * throw -- and with every other failure still thrown.
- *
- * `undefined` means "this reader may not be offered a colleague to pick",
- * which is a different thing from `[]`, a Practice with no Doulas on its
- * roster yet. A screen renders the picker for the second and leaves it out
- * entirely for the first: showing a reader a control the BFF will refuse
- * is the defect [#274](https://github.com/markgoho/doula-cloud/issues/274)
- * recorded, and an error banner about a roster she was never entitled to
- * read would only be noise on her own screen.
- *
- * Returning `undefined` rather than throwing says "not for you" in the
- * type, which a bare `catch {}` at each call site could not.
- *
- * Only a 401 and a role's 403 are that absence. A locked Practice is a 403
- * too, and is thrown. A 500, a timeout, or a dropped
- * connection is an outage, and answering one with `undefined` would
- * render an outage as a permission boundary: an Owner would watch the
- * Add-a-Visit form, both Visit pickers and the Offers section disappear
- * with nothing on screen saying why, and reloading would be the only way
- * to find out it was never about her role. A screen reports a failure
- * rather than hiding itself (CLAUDE.md's Accessibility and Security
- * expectations; ADR-0021), so anything else is rethrown for the caller
- * to show.
- */
-export async function loadDoulasOrNone(
-	fetcher: Fetcher,
-	practiceId: string
-): Promise<Doula[] | undefined> {
-	try {
-		return await loadDoulas(fetcher, practiceId);
-	} catch (error) {
-		if (isRosterRefusal(error)) {
-			return undefined;
-		}
-		throw error;
-	}
 }
 
 /** Whether a thrown roster error is the BFF saying "not yours" rather than
@@ -600,9 +541,10 @@ export async function loadVisitAssignees(
 }
 
 /** `loadVisitAssignees`, with a refusal answered as an absence rather
- * than a throw -- `loadDoulasOrNone`'s contract exactly, for the same
- * reasons, over the endpoint that replaced the roster read on the
- * Engagement page. */
+ * than a throw: `undefined` is "this reader may not name a colleague"
+ * (#274), and `[]` is a Practice with no Doulas yet. Only a 401 and a
+ * role's 403 are that absence. A locked Practice's 403, a 500 or a dropped
+ * connection is thrown, or an outage would read as a lost permission. */
 export async function loadVisitAssigneesOrNone(
 	fetcher: Fetcher,
 	practiceId: string,

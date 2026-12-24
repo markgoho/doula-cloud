@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { saveFile } from './invoiceExport.js';
+import { saveFile } from './csvExport.js';
 
 it('clicks a download link for the file and cleans up', () => {
 	const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');

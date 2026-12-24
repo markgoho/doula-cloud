@@ -22,7 +22,6 @@ import type { NonEmpty } from './nonEmpty.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type {
 	PaymentMethod as BffPaymentMethod,
-	PaymentsActivePaymentKind,
 	BillingmodeBillingMode,
 	PaymentsBillingModeView,
 	PaymentsListInvoicesResponse,
@@ -44,7 +43,6 @@ export type Invoice = PaymentsInvoiceView;
 export type RaisedInvoice = PaymentsRaisedInvoice;
 export type InvoiceTransition = PaymentsInvoiceTransitionView;
 export type ContractorInvoice = PaymentsContractorInvoiceView;
-export type ActivePaymentKind = PaymentsActivePaymentKind;
 export type BillingMode = BillingmodeBillingMode;
 export type PracticeInvoice = PaymentsPracticeInvoiceView;
 export type PracticeInvoicePage = PaymentsPracticeInvoicesResponse;
@@ -858,7 +856,8 @@ export function invoiceStateWord(
  * list say one Invoice alike. A paid Invoice some of which went back says
  * it was paid and how much went back, "paid, $300.00 refunded", so the rows
  * that say refunded add up to "Of that, refunded"; `refund` is that second
- * fact alone, for a card whose date line already says "Paid". */
+ * fact alone, for a card whose date line already says "Paid".
+ * @knipignore DESIGN.md names it as the rule for money; no screen calls it yet */
 export function invoiceMoneyState(
 	invoice: InvoiceStanding & { refundedCents?: number }
 ): { word: string; variant?: 'error'; refund?: string } {

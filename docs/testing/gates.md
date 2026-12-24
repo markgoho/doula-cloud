@@ -59,6 +59,10 @@ Pass C reads every component, not only the changed ones, because a props type ca
 
 When the three passes replaced `eslint.config.js`, every finding it reported with inline config off, suppressed ones included, was compared by file, line and rule. Two differences remain, both Bun's: it lets a name that starts with `_` go unused, and it reports typescript-eslint's `no-unused-vars` under the core rule's name (a disable comment for either name still works).
 
+### Unused exports
+
+`bun run --cwd app lint:unused` runs knip (pinned in `app/package.json`) with `app/knip.jsonc` and fails on an export or an exported type in `app/src` that nothing but a spec uses ([#4107](https://github.com/markgoho/doula-cloud/issues/4107)). It is the last step of CI's `app-lint` job and takes about 10 seconds. Specs, fixtures, `src/testing/` and the three test-support files the config names are outside the project, so a use there does not count as a use. To fix a failure, delete the export and its spec cases, or drop the word `export`. An export that has to stay carries `@knipignore` and the reason in its JSDoc, and the step fails on that tag too once the app uses the export. It does not report a file nothing imports: knip cannot see `import.meta.glob`, so the generated icons and the test helpers would all be listed.
+
 ## Tooling lint
 
 `.claude/hooks/` and `scripts/` are linted by `bun lint` with `scripts/lint/oxlint.config.ts`, kept out of the repo root because `bun lint` finds a config by walking up from the directory it runs in and `site/` and `ops/` would pick it up, (#3736), the same rules as app's pass A. Both configs call `oxlintBase` in `scripts/lint/oxlint-base.ts`, which builds the rules from the presets and holds the `nativeUnicorn` list; each config passes in the presets from its own `node_modules`, so the root declares the same lint packages as `app/`. Quotes and indentation are `bun fmt`'s in these trees, so the config has no `@stylistic/quotes`; `node:` imports are `scripts/node-imports.test.ts`'s, because the `node-import:ignore` marker is something a lint rule cannot read.

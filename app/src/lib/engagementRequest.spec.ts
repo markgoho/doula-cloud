@@ -12,7 +12,6 @@ import {
 	loadPendingRequests,
 	loadRequestDoulas,
 	markMyRequestsSeen,
-	myRequestLine,
 	refuseRequest,
 	requestEngagement,
 	withdrawRequest,
@@ -381,32 +380,6 @@ describe('markMyRequestsSeen', () => {
 		await markMyRequestsSeen(fetcher, 'practice-1', [myRequest]);
 
 		expect(fetcher).not.toHaveBeenCalled();
-	});
-});
-
-describe('myRequestLine', () => {
-	it('says a waiting Request is unanswered', () => {
-		expect(myRequestLine(myRequest, 'America/New_York')).toBe(
-			'Birth work. You asked Dec 8, and nobody has answered yet.'
-		);
-	});
-
-	it('names who decided and when', () => {
-		const line = myRequestLine(
-			{ ...myRequest, kind: 'postpartum', state: 'approved', decidedAt: '2026-12-09T15:00:00Z', decidedByName: 'Dee Whitlock' },
-			'America/New_York'
-		);
-
-		expect(line).toBe('Postpartum work. Dee Whitlock approved it Dec 9.');
-	});
-
-	it('falls back to the seat when the decider is gone', () => {
-		const line = myRequestLine(
-			{ ...myRequest, state: 'refused', decidedAt: '2026-12-09T15:00:00Z', reason: 'Full' },
-			'America/New_York'
-		);
-
-		expect(line).toBe('Birth work. An Owner or an Admin refused it Dec 9.');
 	});
 });
 

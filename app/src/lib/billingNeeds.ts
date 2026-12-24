@@ -20,14 +20,6 @@ export async function loadBillingNeeds(fetcher: Fetcher, practiceId: string): Pr
 	return readRoute(READ, response);
 }
 
-/** Drawn only when something needs her; a failed read still draws, so the
- * failure is said rather than hidden. */
-export function isBillingNeedsShown(needs: BillingNeeds | 'unavailable' | undefined): needs is BillingNeeds | 'unavailable' {
-	if (needs === undefined) return false;
-	if (needs === 'unavailable') return true;
-	return needs.tasks.length + needs.rejections.length + needs.dates.length + needs.checks.length + needs.charges.length > 0;
-}
-
 const TRANSACTIONS: Record<string, string> = {
 	eligibility: 'eligibility checks',
 	claim_status: 'claim status',

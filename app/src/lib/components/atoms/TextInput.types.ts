@@ -10,7 +10,8 @@ import type { HTMLInputAttributes } from 'svelte/elements';
 export type InputWidth = 2 | 3 | 4 | 5 | 10 | 20 | 30;
 
 /** The scale in order, smallest first, for a caller that picks the
- * smallest step that holds a known length (#1999). */
+ * smallest step that holds a known length (#1999).
+ * @knipignore read through TextInput.svelte's re-export, which knip does not follow */
 export const INPUT_WIDTHS: readonly InputWidth[] = [2, 3, 4, 5, 10, 20, 30];
 
 export interface Properties {

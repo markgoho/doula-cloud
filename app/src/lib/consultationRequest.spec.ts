@@ -3,7 +3,6 @@ import { jsonResponse } from './testResponse.js';
 import { sentRequests } from '#testing/sentRequests.js';
 import {
 	DISMISSAL_REASONS,
-	countWaitingConsultationRequests,
 	dismissConsultationRequest,
 	dismissalReasonLabel,
 	linkConsultationRequest,
@@ -49,12 +48,6 @@ describe('reading Consultation Requests', () => {
 
 		expect(fetcher).toHaveBeenNthCalledWith(1, `${base}?unreplied=true`);
 		expect(fetcher).toHaveBeenNthCalledWith(2, `${base}?cursor=next&unreplied=true`);
-	});
-
-	it('counts the waiting page, and says when more lie past it', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ items: [{}, {}], hasMore: true }));
-
-		expect(await countWaitingConsultationRequests(fetcher, 'practice-1')).toEqual({ count: 2, hasMore: true });
 	});
 });
 

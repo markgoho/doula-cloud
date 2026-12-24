@@ -27,7 +27,6 @@
 	import { hasSecondFactor, isOwnerOrAdmin } from '#lib/roles.js';
 	import type { PracticeSession } from '../+layout.js';
 	import { RefusalError } from '#lib/formErrors.js';
-	import { holdClientsName } from '#lib/clientsReturn.js';
 	import { keepListReturn, pagesToRestore, putListBack, type ListReturn } from '#lib/listReturn.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
@@ -179,9 +178,6 @@
 	let appliedDue = $derived(isContractor ? ANY_DUE : clientsDueFrom(page.url.searchParams));
 	const refusedDays = $derived(dueErrors(appliedDue));
 	const isDueRefused = $derived(Boolean(refusedDays.from ?? refusedDays.to));
-	$effect(() => {
-		holdClientsName(appliedName);
-	});
 
 	// The narrowing filters that are on, which "Filters" says under 43rem.
 	const narrowApplied = $derived(
