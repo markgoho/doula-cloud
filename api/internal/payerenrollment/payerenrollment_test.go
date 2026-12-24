@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/npiregistry"
 	"doula-cloud/api/internal/objectstore"
@@ -285,7 +286,7 @@ func newEnvAsking(t *testing.T, fake *clearinghouse.Fake, registry func(*env) np
 		payerenrollment.Mount(g, ir, e.fake, registry(e), e.registry, e.store)
 		engagement.Mount(g, ir, engagement.WithEligibility(engagement.NewEligibility(e.fake, payerenrollment.Enrollment{})))
 	}
-	defaults := []fixture.SceneOption{fixture.At(now)}
+	defaults := []fixture.SceneOption{fixture.At(now), fixture.InPractice(fixture.FlagOn(flag.MedicaidBilling))}
 	if len(opts) == 0 {
 		defaults = append(defaults, fixture.SignedInAs(fixture.Owner(), fixture.StaffName("Maya Chen")))
 	}

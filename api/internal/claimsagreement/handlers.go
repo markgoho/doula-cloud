@@ -5,6 +5,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/medicaidbilling"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -86,7 +87,7 @@ func WithdrawHandler() apierr.Endpoint[Status] {
 // visible at the route table.
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 	g.Get("/api/practices/{practiceId}/billing-setup/agreement", staffauth.OwnerAndAdmin, GetHandler())
-	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/agreement",
+	medicaidbilling.Behind(ir).ExemptGated("POST /api/practices/{practiceId}/billing-setup/agreement",
 		"state-guarded: when the agreement stands and the consent is not withdrawn, the press records nothing and answers the same status",
 		false, staffauth.OwnerOnly, AcceptHandler())
 	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/signing-consent/withdraw",

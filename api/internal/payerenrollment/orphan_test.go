@@ -8,6 +8,7 @@ import (
 
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/payerenrollment"
 	"doula-cloud/api/internal/reqtest"
 )
@@ -227,7 +228,7 @@ func TestStart_AProviderThatCannotBeKeptFailsTheRequest(t *testing.T) {
 
 func (e *env) secondPractice() *env {
 	e.T.Helper()
-	practice := fixture.Practice(e.T, e.DB)
+	practice := fixture.Practice(e.T, e.DB, fixture.FlagOn(flag.MedicaidBilling))
 	owner := fixture.Staff(e.T, e.DB, practice, fixture.Owner())
 	other := &env{fake: e.fake, registry: e.registry, store: e.store, Scene: &fixture.Scene{
 		T: e.T, DB: e.DB, Srv: e.Srv, Practice: practice, Staff: owner, SignedIn: e.As(owner)}}

@@ -173,13 +173,24 @@ describe('loadSettingsSummary', () => {
 
 	it('shows the number for urgent calls as a person reads it (#3933)', async () => {
 		const set = vi.fn().mockResolvedValue(jsonResponse({ phone: '+15855550142', line: 'Labor' }));
-		expect(await loadSettingValue(set, 'practice-1', 'urgentCalls')).toEqual({ text: '(585) 555-0142' });
+		expect(await loadSettingValue(set, 'practice-1', { roles: ['admin'] }, 'urgentCalls')).toEqual({ text: '(585) 555-0142' });
 		expect(MAY_CHANGE.urgentCalls({ roles: ['admin'] })).toBe(true);
 		expect(MAY_CHANGE.urgentCalls({ roles: ['doula'] })).toBe(false);
 	});
 
 	it('reads one setting again, and nothing for one that has no read', async () => {
-		expect(await loadSettingValue(emptyTimezone, 'practice-1', 'timezone')).toEqual({ text: 'Not set' });
-		expect(await loadSettingValue(emptyTimezone, 'practice-1', 'name')).toBeUndefined();
+		expect(await loadSettingValue(emptyTimezone, 'practice-1', { roles: ['admin'] }, 'timezone')).toEqual({ text: 'Not set' });
+		expect(await loadSettingValue(emptyTimezone, 'practice-1', { roles: ['admin'] }, 'name')).toBeUndefined();
+	});
+
+	it('says Medicaid billing is off, reads nothing about Claims and shows no Claim charges (#4608)', async () => {
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse({ message: 'no' }, 500));
+
+		const summary = await loadSettingsSummary(fetcher, 'practice-1', { roles: ['owner'] });
+
+		expect(summary.billingSetup).toEqual({ text: 'Off' });
+		expect(summary.claimCharges).toBeUndefined();
+		const read = fetcher.mock.calls.map(([path]) => path as string);
+		expect(read.filter((path) => /claim-charges|billing-setup/.test(path))).toEqual([]);
 	});
 });

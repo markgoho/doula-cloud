@@ -15,8 +15,11 @@ import (
 // there does not compile either.
 type Key string
 
-// KeyExample is Example's.
-const KeyExample Key = "example"
+// The registered keys.
+const (
+	KeyExample         Key = "example"
+	KeyMedicaidBilling Key = "medicaid-billing"
+)
 
 // Flag is work that can be turned on or off without a deploy. Its fields are
 // unexported so that only this package declares one.
@@ -39,7 +42,12 @@ func (f Flag) Issue() int { return f.issue }
 // end, locally and in production, with no Practice noticing.
 var Example = Flag{key: KeyExample, description: "Turns nothing on. For checking that Flags work.", issue: 2732}
 
-var registered = []Flag{Example}
+// MedicaidBilling gates every write that reaches a payer or the clearinghouse
+// (#4608). #335 owns it so that no smaller issue's close removes it: the
+// founder decides when it goes (docs/flags.md).
+var MedicaidBilling = Flag{key: KeyMedicaidBilling, description: "Medicaid billing: the claims agreement, Payer enrollments, eligibility checks and Claims.", issue: 335}
+
+var registered = []Flag{Example, MedicaidBilling}
 
 // Registered is every Flag, in the order ops lists them.
 func Registered() []Flag { return slices.Clone(registered) }

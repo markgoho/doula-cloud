@@ -2058,6 +2058,17 @@ describe('the order of the sections (#2146)', () => {
 			'#doula-fees'
 		]);
 	});
+
+	it('draws no Claims section and links to none with Medicaid billing off (#4608)', async () => {
+		apiFetchWithSession.mockReset();
+		await setupWithContract(() => respondFromFixture(), fixtureDetail, { ...ownerSession, flags: undefined });
+		await openMore();
+		await expect.element(testPage.getByRole('link', { name: /^Doula fees/ })).toBeVisible();
+
+		expect(document.querySelectorAll('a[href="#superbills"]')).not.toHaveLength(0);
+		expect(document.querySelectorAll('a[href="#claims"]')).toHaveLength(0);
+		expect(apiFetchWithSession.mock.calls.filter(([path]) => path.endsWith('/claims'))).toEqual([]);
+	});
 });
 
 /*

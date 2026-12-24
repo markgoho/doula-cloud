@@ -33,7 +33,8 @@ import type { ScheduledVisit } from './visitSchedule.js';
 import { loadNextVisits, loadOverdueInvoices, loadUnsignedContracts } from './overview.js';
 import { opensOnMine } from './roles.js';
 import type { CursorPage } from './paginatedList.svelte.js';
-import type { FamilypickWaiting, MessageAwaitingReplyItem, OfferNoDoula } from './bff.generated.js';
+import { hasMedicaidBilling } from './medicaidBilling.js';
+import type { FamilypickWaiting, FlagKey, MessageAwaitingReplyItem, OfferNoDoula } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 const NO_DOULA = 'GET /api/practices/{practiceId}/no-doula-yet' as const;
@@ -225,7 +226,8 @@ export interface PracticeLanding {
 	familyPicks: Block<FamilyPickWaiting[]>;
 	cantDo: Block<CantdoRequest[]>;
 	/*
-	 * What claims billing asks of an Owner or Admin (#3471).
+	 * What claims billing asks of an Owner or Admin (#3471), with Medicaid
+	 * billing on (#4608).
 	 */
 	billingNeeds: Block<BillingNeeds>;
 	tonight: Block<TonightHealth>;
@@ -337,6 +339,7 @@ export async function loadPracticeLanding(
 		timezone?: string;
 		isContractor?: boolean;
 		hasOtherDoulas?: boolean;
+		flags?: FlagKey[];
 	}
 ): Promise<PracticeLanding> {
 	const { roles } = session;
@@ -386,7 +389,7 @@ export async function loadPracticeLanding(
 		canReadRoster(roles) ? block(() => loadNoDoula(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? tonightRead(roster, session.staffId) : undefined,
 		canReadRoster(roles) ? block(() => loadWaitingVisits(fetcher, practiceId)) : undefined,
-		canReadRoster(roles) ? block(() => loadBillingNeeds(fetcher, practiceId)) : undefined,
+		canReadRoster(roles) && hasMedicaidBilling(session) ? block(() => loadBillingNeeds(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadFamilyPicks(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadCantDoRequests(fetcher, practiceId)) : undefined,
 		roster,

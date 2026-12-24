@@ -8,6 +8,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clientauth"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -48,6 +49,9 @@ type Route struct {
 	// Responses are the bodies the handler declares it encodes
 	// (apierr.Endpoint), the first being the route's own.
 	Responses []reflect.Type
+	// Flag is the Flag the route is refused without, for one registered
+	// through Behind.
+	Flag flag.Key
 }
 
 // Router closes mutating-route registration until each route declares its
@@ -76,7 +80,9 @@ type Route struct {
 type Router struct {
 	mounter Mounter
 	db      *sql.DB
-	routes  []Route
+	routes  *[]Route
+	flag    flag.Key
+	refuse  func(http.Handler) http.Handler
 }
 
 // Mounter is the one method this package needs from whatever actually
@@ -100,7 +106,28 @@ type Mounter interface {
 // portal's writes declare their stance here too (#1924), through
 // PortalReplayable and PortalExempt.
 func NewRouter(mounter Mounter, db *sql.DB) *Router {
-	return &Router{mounter: mounter, db: db}
+	return &Router{mounter: mounter, db: db, routes: &[]Route{}}
+}
+
+// Behind is a Router over the same table whose Staff writes are refused by
+// refuse, for as long as f is off. refuse runs after Middleware and the role
+// check, and before AttachingWrite and Wrap: a refusal attaches nobody and is
+// never kept under an Idempotency-Key, so the same request goes through once
+// the Flag is on.
+func (rt *Router) Behind(f flag.Flag, refuse func(http.Handler) http.Handler) *Router {
+	return &Router{mounter: rt.mounter, db: rt.db, routes: rt.routes, flag: f.Key(), refuse: refuse}
+}
+
+// guarded is h behind AttachingWrite, when attaching, and the refusal Behind
+// was given, when there is one.
+func (rt *Router) guarded(h http.Handler, attaching bool) http.Handler {
+	if attaching {
+		h = staffauth.AttachingWrite(h)
+	}
+	if rt.refuse != nil {
+		h = rt.refuse(h)
+	}
+	return h
 }
 
 // Replayable declares pattern replayable and mounts h behind
@@ -109,12 +136,8 @@ func NewRouter(mounter Mounter, db *sql.DB) *Router {
 // staffauth.AttachingWrite first (ADR-0008's write-side seam), for a
 // mutating route under an Engagement.
 func (rt *Router) Replayable(pattern string, attaching bool, h http.Handler) {
-	wrapped := Wrap(h)
-	if attaching {
-		wrapped = staffauth.AttachingWrite(wrapped)
-	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Attaching: attaching, Responses: apierr.ResponsesOf(h)})
-	rt.mounter.Write(pattern, staffauth.Middleware(rt.db)(wrapped))
+	*rt.routes = append(*rt.routes, Route{Pattern: pattern, Replayable: true, Attaching: attaching, Responses: apierr.ResponsesOf(h), Flag: rt.flag})
+	rt.mounter.Write(pattern, staffauth.Middleware(rt.db)(rt.guarded(Wrap(h), attaching)))
 }
 
 // ReplayableGated is Replayable, plus a role declaration ADR-0008's write
@@ -125,19 +148,15 @@ func (rt *Router) Replayable(pattern string, attaching bool, h http.Handler) {
 // staffauth.GatedRouter itself, panicking on an empty list, the same
 // guarantee ExemptGated's role list already carries.
 //
-// wrapped is built Wrap-then-AttachingWrite, the same order Replayable
+// The handler is built Wrap-then-AttachingWrite, the same order Replayable
 // itself uses, so a route registered attaching=true here still checks
 // reach before replay -- but GatedWrite's own role check runs outside
 // both, the same "role first" order ExemptGated documents, since GatedWrite
 // applies staffauth.Middleware and requireAnyRole around whatever this
 // passes it.
 func (rt *Router) ReplayableGated(pattern string, attaching bool, roles []string, h http.Handler) {
-	wrapped := Wrap(h)
-	if attaching {
-		wrapped = staffauth.AttachingWrite(wrapped)
-	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Attaching: attaching, Roles: roles, Responses: apierr.ResponsesOf(h)})
-	rt.mounter.GatedWrite(pattern, roles, wrapped)
+	*rt.routes = append(*rt.routes, Route{Pattern: pattern, Replayable: true, Attaching: attaching, Roles: roles, Responses: apierr.ResponsesOf(h), Flag: rt.flag})
+	rt.mounter.GatedWrite(pattern, roles, rt.guarded(Wrap(h), attaching))
 }
 
 // Exempt declares pattern deliberately unwrapped, for reason, and mounts
@@ -152,12 +171,8 @@ func (rt *Router) Exempt(pattern, reason string, attaching bool, h http.Handler)
 	if reason == "" {
 		panic(fmt.Sprintf("idempotency: Router.Exempt(%q): no reason given -- a mutating route left unwrapped must say why", pattern))
 	}
-	wrapped := h
-	if attaching {
-		wrapped = staffauth.AttachingWrite(wrapped)
-	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Attaching: attaching, Responses: apierr.ResponsesOf(h)})
-	rt.mounter.Write(pattern, staffauth.Middleware(rt.db)(wrapped))
+	*rt.routes = append(*rt.routes, Route{Pattern: pattern, Reason: reason, Attaching: attaching, Responses: apierr.ResponsesOf(h), Flag: rt.flag})
+	rt.mounter.Write(pattern, staffauth.Middleware(rt.db)(rt.guarded(h, attaching)))
 }
 
 // ExemptGated is Exempt, plus a role declaration ADR-0008's write side
@@ -178,12 +193,8 @@ func (rt *Router) ExemptGated(pattern, reason string, attaching bool, roles []st
 	if reason == "" {
 		panic(fmt.Sprintf("idempotency: Router.ExemptGated(%q): no reason given -- a mutating route left unwrapped must say why", pattern))
 	}
-	wrapped := h
-	if attaching {
-		wrapped = staffauth.AttachingWrite(wrapped)
-	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Attaching: attaching, Roles: roles, Responses: apierr.ResponsesOf(h)})
-	rt.mounter.GatedWrite(pattern, roles, wrapped)
+	*rt.routes = append(*rt.routes, Route{Pattern: pattern, Reason: reason, Attaching: attaching, Roles: roles, Responses: apierr.ResponsesOf(h), Flag: rt.flag})
+	rt.mounter.GatedWrite(pattern, roles, rt.guarded(h, attaching))
 }
 
 // PortalReplayable declares a Client-portal pattern replayable (#1924)
@@ -192,14 +203,14 @@ func (rt *Router) ExemptGated(pattern, reason string, attaching bool, roles []st
 // Replayable. The key is scoped to the calling Client and her own
 // Practice, never a Staff member's.
 func (rt *Router) PortalReplayable(pattern string, h http.Handler) {
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Portal: true, Responses: apierr.ResponsesOf(h)})
+	*rt.routes = append(*rt.routes, Route{Pattern: pattern, Replayable: true, Portal: true, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, clientauth.Middleware(rt.db)(WrapClient(h)))
 }
 
 // PortalReplayableOpenTo is PortalReplayable for a write a Client's Support
 // Person may make too (ADR-0083), given the reach it asks of them.
 func (rt *Router) PortalReplayableOpenTo(reach clientauth.Reach, pattern string, h http.Handler) {
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Replayable: true, Portal: true, Responses: apierr.ResponsesOf(h)})
+	*rt.routes = append(*rt.routes, Route{Pattern: pattern, Replayable: true, Portal: true, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, clientauth.OpenToSupportPerson(rt.db, reach)(WrapClient(h)))
 }
 
@@ -215,7 +226,7 @@ func (rt *Router) PortalExempt(pattern, reason string, h http.Handler) {
 	if reason == "" {
 		panic(fmt.Sprintf("idempotency: Router.PortalExempt(%q): no reason given -- a mutating route left unwrapped must say why", pattern))
 	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Portal: true, Responses: apierr.ResponsesOf(h)})
+	*rt.routes = append(*rt.routes, Route{Pattern: pattern, Reason: reason, Portal: true, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, h)
 }
 
@@ -228,12 +239,12 @@ func (rt *Router) PublicExempt(pattern, reason string, h http.Handler) {
 	if reason == "" {
 		panic(fmt.Sprintf("idempotency: Router.PublicExempt(%q): no reason given -- a mutating route left unwrapped must say why", pattern))
 	}
-	rt.routes = append(rt.routes, Route{Pattern: pattern, Reason: reason, Public: true, Responses: apierr.ResponsesOf(h)})
+	*rt.routes = append(*rt.routes, Route{Pattern: pattern, Reason: reason, Public: true, Responses: apierr.ResponsesOf(h)})
 	rt.mounter.Write(pattern, h)
 }
 
 // Routes returns the registry of every mutating route this router knows
 // about -- the table a guardrail-shaped test walks.
 func (rt *Router) Routes() []Route {
-	return rt.routes
+	return *rt.routes
 }

@@ -24,7 +24,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { RequestLink } from '#lib/requestLink.js';
 import type { PracticeWebsite } from '#lib/website.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
+import { billsMedicaid, practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { billing as billingDetails } from './billing-details/page.fixture.js';
 import { charges as claimCharges } from './claim-charges/page.fixture.js';
 import { agreement as claimsAgreement } from './billing-setup/page.fixture.js';
@@ -111,12 +111,17 @@ export function respond(path: string): Response {
 
 export const asDoula: RouteVariant = {
 	name: 'The Settings list, as a Doula',
-	pageData: practiceSession(['doula'])
+	pageData: practiceSession(['doula'], billsMedicaid)
 };
 
 export const ownerWithoutSecondFactor: RouteVariant = {
 	name: 'The Settings list, as an Owner with no second factor',
-	pageData: practiceSession(['owner'], { secondFactor: false })
+	pageData: practiceSession(['owner'], { secondFactor: false, ...billsMedicaid })
+};
+
+export const asOwnerWithMedicaidBillingOff: RouteVariant = {
+	name: 'The Settings list, as an Owner with Medicaid billing off',
+	pageData: practiceSession(['owner'])
 };
 
 export const fixture: RouteFixture = {
@@ -124,8 +129,8 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings',
-	pageData: practiceSession(['owner']),
+	pageData: practiceSession(['owner'], billsMedicaid),
 	respond,
 	readyText: 'Settings',
-	variants: [asDoula, ownerWithoutSecondFactor]
+	variants: [asDoula, ownerWithoutSecondFactor, asOwnerWithMedicaidBillingOff]
 };

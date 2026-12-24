@@ -5,6 +5,7 @@
  * inverse, which setting an address is.
  */
 import { resolve } from '$app/paths';
+import { billingSetupName } from '#lib/medicaidBilling.js';
 import { shownSettings, type SettingKey } from '#lib/settingsSummary.js';
 import { planTypeFromQuery } from './plan-templates/planTemplatePages.js';
 
@@ -62,7 +63,7 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 			rows: [
 				{ key: 'billingDetails', label: 'Billing details', href: at('billing-details') },
 				{ key: 'claimCharges', label: 'Claim charges', href: at('claim-charges') },
-				{ key: 'billingSetup', label: 'Claims', href: at('billing-setup') }
+				{ key: 'billingSetup', label: billingSetupName(session), href: at('billing-setup') }
 			]
 		},
 		{

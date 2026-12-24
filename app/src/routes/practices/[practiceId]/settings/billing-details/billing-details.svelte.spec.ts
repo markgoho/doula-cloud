@@ -11,7 +11,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
-import { asDoula, billing, fixture } from './page.fixture.js';
+import { asDoula, asOwnerWithMedicaidBillingOff, billing, fixture } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -53,6 +53,15 @@ describe('the Billing details screen', () => {
 		await expect
 			.element(einField())
 			.toHaveAccessibleDescription(/Enter an EIN, never a Social Security number/);
+	});
+
+	it('says nothing of Medicaid or Claims with Medicaid billing off (#4608)', async () => {
+		Object.assign(pageState, toPageState({ ...fixture, ...asOwnerWithMedicaidBillingOff }));
+		await setup();
+
+		await expect.element(einField()).toBeVisible();
+		await expect.element(testPage.getByText(/Receipts and Superbills take your details from here/)).toBeVisible();
+		expect(testPage.getByText(/Medicaid|Claims/).elements()).toHaveLength(0);
 	});
 
 	it('sends every field and confirms the save', async () => {

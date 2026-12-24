@@ -270,7 +270,7 @@ export interface IssueStatus {
 	deadLetterReason?: DeadLetterReason;
 }
 
-export type Key = 'example';
+export type Key = 'example' | 'medicaid-billing';
 
 export type LegalDocumentKey = 'terms' | 'privacy';
 

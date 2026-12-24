@@ -13,6 +13,7 @@
  * refuses the write. A value is read only for a setting the caller is
  * shown, so nobody's index asks for a read the BFF would refuse.
  */
+import type { FlagKey } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 import { creditCount, loadBalance } from './billing.js';
 import { billingSetupValue, loadClaimsAgreement } from './billingSetup.js';
@@ -21,6 +22,7 @@ import { loadTemplate as loadClientFieldTemplate } from './clientFieldTemplate.j
 import { loadContractTemplate } from './contractTemplate.js';
 import { loadEmailSuppressions } from './emailSuppression.js';
 import { formatAmount } from './invoice.js';
+import { hasMedicaidBilling } from './medicaidBilling.js';
 import { loadMfaRequirementImpact } from './mfaRequirement.js';
 import { changeoverWords, loadOnCallSettings, type OnCallSettings } from './onCallRule.js';
 import { loadRequestLink, requestLinkValue } from './requestLink.js';
@@ -58,7 +60,7 @@ export type SettingKey =
 	| 'export'
 	| 'delete';
 
-type Session = Pick<RoleSession, 'roles'>;
+type Session = Pick<RoleSession, 'roles'> & { flags?: readonly FlagKey[] };
 
 /**
 Who may change each setting: the role list on its write's mount line.
@@ -112,10 +114,14 @@ const EVERY_STAFF_READS: ReadonlySet<SettingKey> = new Set(['carePlan', 'birthPl
 
 /**
 The settings a caller is shown: the ones she may change, and the templates.
+With Medicaid billing off (#4608) its one row says so.
 */
 export function shownSettings(session: Session): readonly SettingKey[] {
 	return (Object.keys(MAY_CHANGE) as SettingKey[]).filter(
-		(key) => key !== 'planTemplates' && (EVERY_STAFF_READS.has(key) || MAY_CHANGE[key](session))
+		(key) =>
+			key !== 'planTemplates' &&
+			(key !== 'claimCharges' || hasMedicaidBilling(session)) &&
+			(EVERY_STAFF_READS.has(key) || MAY_CHANGE[key](session))
 	);
 }
 
@@ -218,7 +224,8 @@ async function read(load: () => Promise<SettingValue | string>): Promise<Setting
  */
 function settingReads(
 	fetcher: Fetcher,
-	practiceId: string
+	practiceId: string,
+	session: Session
 ): Partial<Record<SettingKey, () => Promise<SettingValue | string>>> {
 	return {
 		website: async () => websiteValue(await loadWebsite(fetcher, practiceId)),
@@ -261,7 +268,8 @@ function settingReads(
 			const { charges } = await loadClaimCharges(fetcher, practiceId);
 			return claimChargesValue(charges);
 		},
-		billingSetup: async () => billingSetupValue(await loadClaimsAgreement(fetcher, practiceId)),
+		billingSetup: async () =>
+			hasMedicaidBilling(session) ? billingSetupValue(await loadClaimsAgreement(fetcher, practiceId)) : 'Off',
 		credits: async () => creditCount(await loadBalance(fetcher, practiceId)),
 		mfa: async () => {
 			const { required } = await loadMfaRequirementImpact(fetcher, practiceId);
@@ -281,9 +289,10 @@ panel beside it saved.
 export async function loadSettingValue(
 	fetcher: Fetcher,
 	practiceId: string,
+	session: Session,
 	key: SettingKey
 ): Promise<SettingValue | 'unavailable' | undefined> {
-	const load = settingReads(fetcher, practiceId)[key];
+	const load = settingReads(fetcher, practiceId, session)[key];
 	return load === undefined ? undefined : read(load);
 }
 
@@ -293,7 +302,7 @@ export async function loadSettingsSummary(
 	session: Session,
 	onValue?: (key: SettingKey, value: SettingValue | 'unavailable') => void
 ): Promise<SettingsSummary> {
-	const reads = settingReads(fetcher, practiceId);
+	const reads = settingReads(fetcher, practiceId, session);
 	const queue = shownSettings(session).flatMap((key) => {
 		const load = reads[key];
 		return load === undefined ? [] : [{ key, load }];

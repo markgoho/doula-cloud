@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/legal"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -24,6 +25,7 @@ type env struct {
 func newEnv(t *testing.T) *env {
 	t.Helper()
 	return &env{fixture.NewScene(t, fixture.Routes(claimsagreement.Mount),
+		fixture.InPractice(fixture.FlagOn(flag.MedicaidBilling)),
 		fixture.SignedInAs(fixture.Owner(), fixture.StaffName("Maya Chen")))}
 }
 

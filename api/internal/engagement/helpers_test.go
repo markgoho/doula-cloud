@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -74,7 +75,7 @@ var midJanuary = time.Date(2027, time.January, 15, 17, 0, 0, 0, time.UTC)
 
 func newPayerEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	t.Helper()
-	return newEnv(t, append([]fixture.SceneOption{fixture.At(midJanuary)}, opts...)...)
+	return newEnv(t, append([]fixture.SceneOption{fixture.At(midJanuary), fixture.InPractice(fixture.FlagOn(flag.MedicaidBilling))}, opts...)...)
 }
 
 // urlOf is the route of engagementID plus path.

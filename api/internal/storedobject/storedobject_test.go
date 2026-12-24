@@ -21,6 +21,7 @@ import (
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/message"
@@ -104,7 +105,7 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 	if len(opts) == 0 {
 		opts = []fixture.SceneOption{fixture.SignedInAs(fixture.Owner())}
 	}
-	e.Scene = fixture.NewScene(t, mount, append(opts, fixture.WithClient(fixture.WithPortalLogin()))...)
+	e.Scene = fixture.NewScene(t, mount, append(opts, fixture.InPractice(fixture.FlagOn(flag.MedicaidBilling)), fixture.WithClient(fixture.WithPortalLogin()))...)
 	return e
 }
 

@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authn"
+	"doula-cloud/api/internal/flag"
 )
 
 // Membership is one Practice a Staff member belongs to, the roles
@@ -25,6 +26,9 @@ type Membership struct {
 	Timezone string `json:"timezone"`
 	// The time on call changes over there, HH:MM (#4294), for the same reason.
 	OnCallChangesAt string `json:"onCallChangesAt"`
+	// The Flags on for the Practice (docs/flags.md), as the Practice's own
+	// session read carries them.
+	Flags []flag.Key `json:"flags,omitempty"`
 }
 
 // SessionResponse is what the frontend needs to decide where to land a
@@ -206,6 +210,12 @@ func listMemberships(ctx context.Context, tx *sql.Tx, staffID string) ([]Members
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
 		return nil, fmt.Errorf("staffauth: iterate membership rows: %w", err)
+	}
+	for i := range memberships {
+		if memberships[i].Flags, err = flag.OnFor(ctx, tx, memberships[i].PracticeID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return nil, fmt.Errorf("staffauth: read the Flags of a membership: %w", err)
+		}
 	}
 	return memberships, nil
 }

@@ -355,6 +355,7 @@ export type ApierrCode =
 	| 'LINK_UNUSABLE'
 	| 'CLAIMS_AGREEMENT_REQUIRED'
 	| 'MEDICAID_INVOICE_REFUSED'
+	| 'MEDICAID_BILLING_OFF'
 	| 'VISIT_REQUEST_NOT_WAITING'
 	| 'VISIT_OVERLAP'
 	| 'ALREADY_IN_A_PRACTICE'
@@ -2271,7 +2272,7 @@ export interface FeepaymentView {
 	recordedAt: string;
 }
 
-export type FlagKey = 'example';
+export type FlagKey = 'example' | 'medicaid-billing';
 
 export interface HandoffListResponse {
 	items: HandoffNote[];
@@ -3503,6 +3504,7 @@ export interface StaffauthMembership {
 	employmentType: StaffauthEmploymentType;
 	timezone: string;
 	onCallChangesAt: string;
+	flags?: FlagKey[];
 }
 
 export interface StaffauthMembershipChange {

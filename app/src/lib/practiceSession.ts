@@ -1,4 +1,6 @@
 import { resolve } from '$app/paths';
+import type { FlagKey } from './bff.generated.js';
+import { hasMedicaidBilling, isMedicaidBillingScreen } from './medicaidBilling.js';
 
 /**
  * The name `practices/[practiceId]/+layout.ts`'s `load` declares with
@@ -45,15 +47,22 @@ export function forgetSessionRead(): void {
  * #1549: an Owner whose Practice waits on her agreement sees the one screen
  * that asks, before anything else here. Deletion stays one press away from
  * it (ADR-0048), so its screen is let through too.
+ *
+ * #4608: with Medicaid billing off, a screen only it uses sends a person to
+ * the one page that says so.
  */
 export function practiceDetour(
 	practiceId: string,
 	pathname: string,
-	session: { pendingDeletion?: boolean; agreementDue?: readonly unknown[] }
+	session: { pendingDeletion?: boolean; agreementDue?: readonly unknown[]; flags?: readonly FlagKey[] }
 ): string | undefined {
 	const deletion = resolve('/practices/[practiceId]/settings/delete', { practiceId });
 	if (pathname !== deletion && session.pendingDeletion) return deletion;
 	const agreement = resolve('/practices/[practiceId]/agreement', { practiceId });
 	if (pathname !== agreement && pathname !== deletion && (session.agreementDue?.length ?? 0) > 0) return agreement;
+	const [, path = ''] = pathname.split(`${resolve('/practices/[practiceId]', { practiceId })}/`, 2);
+	if (!hasMedicaidBilling(session) && isMedicaidBillingScreen(path)) {
+		return resolve('/practices/[practiceId]/settings/billing-setup', { practiceId });
+	}
 	return undefined;
 }

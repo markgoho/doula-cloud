@@ -6,7 +6,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PracticeBilling } from '#lib/practiceBilling.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
+import { billsMedicaid, practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
 export const billing: PracticeBilling = {
@@ -23,7 +23,12 @@ export const billing: PracticeBilling = {
 
 export const asDoula: RouteVariant = {
 	name: 'Billing details, as a Doula',
-	pageData: practiceSession(['doula'])
+	pageData: practiceSession(['doula'], billsMedicaid)
+};
+
+export const asOwnerWithMedicaidBillingOff: RouteVariant = {
+	name: 'Billing details, as an Owner with Medicaid billing off',
+	pageData: practiceSession(['owner'])
 };
 
 export const fixture: RouteFixture = {
@@ -31,8 +36,8 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings/billing-details',
-	pageData: practiceSession(['owner']),
+	pageData: practiceSession(['owner'], billsMedicaid),
 	respond: () => jsonResponse(billing),
 	readyText: 'Billing details',
-	variants: [asDoula]
+	variants: [asDoula, asOwnerWithMedicaidBillingOff]
 };

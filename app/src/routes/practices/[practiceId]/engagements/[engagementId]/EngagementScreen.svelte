@@ -106,6 +106,7 @@
 	import PayerSection from './PayerSection.svelte';
 	import CantDo from '../../CantDo.svelte';
 	import type { CantdoState } from '#lib/cantDo.js';
+	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import { loadSuperbills, type SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -193,6 +194,7 @@
 
 	const isPracticeOwnerOrAdmin = $derived(isOwnerOrAdmin(data.session));
 	const superbillRead = new PageRead<SuperbillList>({ hold: 'superbills', holdSearch: [] });
+	const isBillingOn = $derived(hasMedicaidBilling(data.session));
 	const claimsRead = new PageRead<ClaimSummary[]>({ hold: 'claims', holdSearch: [] });
 	const payerRead = new PageRead<PayerPeriod[]>({ hold: 'payer', holdSearch: [] });
 	// A Visit's day and time are the Practice's own (ADR-0036), here as on the Schedule.
@@ -1019,7 +1021,7 @@
 			isOffersVisible,
 			isDoulaFeesVisible,
 			isSuperbillsVisible: isPracticeOwnerOrAdmin,
-			isClaimsVisible: isPracticeOwnerOrAdmin || isDoula(data.session)
+			isClaimsVisible: isBillingOn && (isPracticeOwnerOrAdmin || isDoula(data.session))
 		})
 	);
 	const sectionContent = {
@@ -1074,7 +1076,7 @@
 				read: payerRead.state.status === 'loaded' ? 'ready' : (payerRead.state.status === 'failed' ? 'failed' : 'loading'),
 				current: payerInForce && {
 					words: payerLabel(payerInForce),
-					isChecked: isCheckedKind(payerInForce.kind),
+					isChecked: isBillingOn && isCheckedKind(payerInForce.kind),
 					isConfirmed: payerInForce.confirmed
 				}
 			}),
@@ -1875,7 +1877,7 @@
 {/snippet}
 
 {#snippet payerSection()}
-	<PayerSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={payerRead} canWrite={canWriteFact} today={todayInZone} {timeZone} onChanged={() => facts.changed('payerChanged')} />
+	<PayerSection practiceId={page.params.practiceId!} engagementId={page.params.engagementId!} read={payerRead} canWrite={canWriteFact} {isBillingOn} today={todayInZone} {timeZone} onChanged={() => facts.changed('payerChanged')} />
 {/snippet}
 
 {#snippet superbillsSection()}

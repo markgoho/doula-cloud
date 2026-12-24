@@ -8,6 +8,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { signOutTo } from '#lib/signOutTo.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
+	import { provideFeedback } from '#lib/feedbackContext.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
 	import { keepDeviceCopyCurrent, watchForSignal } from '#lib/deviceCopy.js';
 	import { formatSavedAt } from '#lib/dates.js';
@@ -223,6 +224,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	);
 
 	let feedback = $state<StaffFeedback>();
+	const openFeedback = () => feedback?.open();
+	provideFeedback(openFeedback);
 </script>
 
 <Link href="#main" label="Skip to main content" variant="skip" />
@@ -242,7 +245,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	pictureOf={session?.staffId}
 	email={session?.email}
 	accountHref={resolve('/(person)/account')}
-	onOpenFeedback={() => feedback?.open()}
+	onOpenFeedback={openFeedback}
 	signOut={() => signOutTo('/(signed-out)/login', { pushOwner: practiceId === undefined ? undefined : { practiceId } })}
 >
 	<!--

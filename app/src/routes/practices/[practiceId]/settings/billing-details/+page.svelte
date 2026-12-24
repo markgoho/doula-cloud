@@ -16,6 +16,7 @@
 	} from '#lib/practiceBilling.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { errorsFromCause, SERVICE_PROBLEM } from '#lib/formErrors.js';
+	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import type { PracticeSession } from '../../+layout.js';
@@ -31,6 +32,7 @@
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	let canChange = $derived(isOwnerOrAdmin(session));
+	const isBillingOn = $derived(hasMedicaidBilling(session));
 
 	const ids = {
 		billingName: 'billing-name',
@@ -128,7 +130,7 @@
 			<TextInput {id} {describedBy} {invalid} value={billing.addressRegion} onInput={(v) => edit('addressRegion', v)} autocomplete="address-level1" width={10} /> <!-- contact:ignore -- an editable field, not a drawn address -->
 		{/snippet}
 	</LabeledField>
-	<LabeledField id={ids.addressPostalCode} label="ZIP code" hint="To bill Medicaid, enter all nine digits, like 14604-1234." error={submission.errorFor(ids.addressPostalCode)}> <!-- contact:ignore -- an editable field, not a drawn address -->
+	<LabeledField id={ids.addressPostalCode} label="ZIP code" hint={isBillingOn ? 'To bill Medicaid, enter all nine digits, like 14604-1234.' : undefined} error={submission.errorFor(ids.addressPostalCode)}> <!-- contact:ignore -- an editable field, not a drawn address -->
 		{#snippet children({ id, describedBy, invalid })}
 			<TextInput {id} {describedBy} {invalid} value={billing.addressPostalCode} onInput={(v) => edit('addressPostalCode', v)} autocomplete="postal-code" width={10} /> <!-- contact:ignore -- an editable field, not a drawn address -->
 		{/snippet}
@@ -175,7 +177,7 @@
 	{#if canChange}
 		<SettingHelp
 			name="billing details"
-			text="Receipts, Superbills and insurance Claims take your details from here. A Superbill is a receipt a Client sends an insurer to ask for money back. If you never deal with insurance, you can leave the NPI empty."
+			text="{isBillingOn ? 'Receipts, Superbills and insurance Claims' : 'Receipts and Superbills'} take your details from here. A Superbill is a receipt a Client sends an insurer to ask for money back. If you never deal with insurance, you can leave the NPI empty."
 		/>
 	{/if}
 {/snippet}

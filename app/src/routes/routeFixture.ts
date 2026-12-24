@@ -126,17 +126,23 @@ export function practiceSession(
 	{
 		practiceName = 'Riverside Doula Collective',
 		staffId = 'staff-1',
-		secondFactor
-	}: { practiceName?: string; staffId?: string; secondFactor?: boolean } = {}
+		secondFactor,
+		flags
+	}: { practiceName?: string; staffId?: string; secondFactor?: boolean; flags?: PracticeSession['flags'] } = {}
 ): { session: PracticeSession } {
 	// `secondFactor` only when asked for (#1532): the five screens whose
 	// act needs one draw a branch of their own for `false`, and every
 	// other fixture's session stays the shape it was.
 	const factor = secondFactor === undefined ? {} : { secondFactor };
 	return {
-		session: { practiceId: 'practice-1', staffId, practiceName, roles, isContractor: false, timezone: 'America/New_York', onCallChangesAt: '08:00', ...factor }
+		session: { practiceId: 'practice-1', staffId, practiceName, roles, isContractor: false, timezone: 'America/New_York', onCallChangesAt: '08:00', ...factor, ...(flags && { flags }) }
 	};
 }
+
+/**
+What `practiceSession` takes for a Practice Medicaid billing is on for (#4608).
+*/
+export const billsMedicaid: { flags: PracticeSession['flags'] } = { flags: ['medicaid-billing'] };
 
 /**
 The mock implementation installed on `apiFetchWithSession` / `apiFetch`

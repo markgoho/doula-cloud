@@ -187,6 +187,10 @@ const (
 	// (42 CFR 447.15). A 409, a state of the Engagement; an Owner can
 	// answer it by naming a service the program does not cover.
 	CodeMedicaidInvoiceRefused Code = "MEDICAID_INVOICE_REFUSED"
+	// CodeMedicaidBillingOff is #4608's 409 on every write that reaches a
+	// payer or the clearinghouse while the Practice's Medicaid billing Flag
+	// is off. Nothing is written.
+	CodeMedicaidBillingOff Code = "MEDICAID_BILLING_OFF"
 	// CodeVisitRequestNotWaiting is #3685's 409 on an act on a Visit
 	// Request that is no longer waiting: a Staff member answering or
 	// closing it after someone else did, or the Client changing or

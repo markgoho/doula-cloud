@@ -13,7 +13,7 @@ import type { ClaimsAgreement } from '#lib/billingSetup.js';
 import type { Grid } from '#lib/programEnrollment.js';
 import type { NpiCheck, PayerEnrollmentNeed, PayerEnrollments } from '#lib/payerEnrollments.js';
 import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
+import { billsMedicaid, practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { done, task } from '../../enrollment-tasks/[taskId]/page.fixture.js';
 import Page from './+page.svelte';
 
@@ -244,13 +244,19 @@ export const asOwnerWithNoListing: RouteVariant = {
 
 export const asAdmin: RouteVariant = {
 	name: 'Claims, as an Admin',
-	pageData: practiceSession(['admin']),
+	pageData: practiceSession(['admin'], billsMedicaid),
 	respond: answer(notAccepted)
 };
 
 export const asDoula: RouteVariant = {
 	name: 'Claims, as a Doula',
-	pageData: practiceSession(['doula'])
+	pageData: practiceSession(['doula'], billsMedicaid)
+};
+
+export const asOwnerWithMedicaidBillingOff: RouteVariant = {
+	name: 'Medicaid billing, as an Owner with it off',
+	pageData: practiceSession(['owner']),
+	readyText: 'Medicaid billing'
 };
 
 export const fixture: RouteFixture = {
@@ -258,8 +264,8 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/settings/billing-setup',
-	pageData: practiceSession(['owner']),
+	pageData: practiceSession(['owner'], billsMedicaid),
 	respond: answer(agreement),
 	readyText: 'Claims',
-	variants: [asOwnerWithNothingAccepted, asOwnerAfterWithdrawal, asIndividual, asOwnerWithAnotherName, asOwnerWithNoListing, asAdmin, asDoula]
+	variants: [asOwnerWithNothingAccepted, asOwnerAfterWithdrawal, asIndividual, asOwnerWithAnotherName, asOwnerWithNoListing, asAdmin, asDoula, asOwnerWithMedicaidBillingOff]
 };

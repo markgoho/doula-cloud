@@ -2,12 +2,14 @@ package payments_test
 
 import (
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -63,6 +65,17 @@ func TestPostInvoiceHandler_MedicaidPayerRefusesOnAnyDate(t *testing.T) {
 			}
 			e.requireNothingRaised()
 		})
+	}
+}
+
+func TestPostInvoiceHandler_TheMedicaidRefusalIsTheSameWithMedicaidBillingOnAndOff(t *testing.T) {
+	var refusals []apierr.APIError
+	for _, opts := range [][]fixture.PracticeOption{nil, {fixture.FlagOn(flag.MedicaidBilling)}} {
+		e := newEnv(t, viaScene(fixture.InPractice(opts...)))
+		refusals = append(refusals, e.refuseRaise(e.medicaidEngagement(kindFFS, inForceFrom, ""), http.StatusConflict))
+	}
+	if refusals[0].Code != apierr.CodeMedicaidInvoiceRefused || !reflect.DeepEqual(refusals[0], refusals[1]) {
+		t.Fatalf("off = %+v, on = %+v, want the one Medicaid refusal", refusals[0], refusals[1])
 	}
 }
 

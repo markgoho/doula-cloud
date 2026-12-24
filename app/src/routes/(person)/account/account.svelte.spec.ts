@@ -274,13 +274,22 @@ describe('the account summary', () => {
 		await setup({
 			sessionResponse: jsonResponse({
 				...session,
-				memberships: [{ ...session.memberships[0], roles: ['owner', 'doula'] }]
+				memberships: [{ ...session.memberships[0], roles: ['owner', 'doula'], flags: ['medicaid-billing'] }]
 			})
 		});
 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Program enrollments at Riverside Doula Collective' }))
 			.toHaveAttribute('href', '/practices/practice-1/staff/staff-1/program-enrollments');
+	});
+
+	it('offers a doula no Program enrollments at a Practice with Medicaid billing off (#4608)', async () => {
+		await setup({
+			sessionResponse: jsonResponse({ ...session, memberships: [{ ...session.memberships[0], roles: ['doula'] }] })
+		});
+
+		await expect.element(testPage.getByRole('heading', { name: 'Your account' }).first()).toBeVisible();
+		expect(testPage.getByText('Program enrollments').elements()).toHaveLength(0);
 	});
 
 	it('offers no Program enrollments to someone who is not a doula', async () => {

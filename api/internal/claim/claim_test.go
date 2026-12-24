@@ -18,6 +18,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -104,7 +105,7 @@ func serialEnvAs(t *testing.T, staff []fixture.StaffOption, opts ...fixture.Scen
 		claim.Mount(g, ir, claim.WithEligibility(engagement.NewEligibility(fake, liveEnrollment{off: off})), claim.WithClearinghouse(fake, registry))
 	})
 	all := append([]fixture.SceneOption{
-		fixture.SignedInAs(staff...),
+		fixture.InPractice(fixture.FlagOn(flag.MedicaidBilling)), fixture.SignedInAs(staff...),
 		fixture.WithEngagement(fixture.DueDate("2027-06-01")), fixture.At(today),
 		fixture.AlsoMounting(fixture.Routes(func(g *staffauth.GatedRouter, ir *idempotency.Router) {
 			claimsagreement.Mount(g, ir)

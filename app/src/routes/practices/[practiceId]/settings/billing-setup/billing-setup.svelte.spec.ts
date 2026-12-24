@@ -9,8 +9,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
-import { toPageState } from '../../../../routeFixture.js';
-import { agreement, asAdmin, asDoula, fixture, grid, gridPath, individualGrid, notAccepted, withdrawn } from './page.fixture.js';
+import BillingSetupInShell from './TestBillingSetup.svelte';
+import { practiceSession, toPageState } from '../../../../routeFixture.js';
+import { agreement, asAdmin, asDoula, asOwnerWithMedicaidBillingOff, fixture, grid, gridPath, individualGrid, notAccepted, withdrawn } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState} from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -200,5 +201,20 @@ describe('Claims', () => {
 		await setup(jsonResponse({ code: 'INTERNAL_ERROR', message: 'internal error' }, 500));
 
 		await expect.element(testPage.getByText('internal error')).toBeVisible();
+	});
+});
+
+describe('With Medicaid billing off (#4608)', () => {
+	it.each(['owner', 'admin', 'doula'])('gives a Practice %s one line and a way to ask, and reads nothing', async (role) => {
+		Object.assign(pageState, toPageState({ ...fixture, ...asOwnerWithMedicaidBillingOff, pageData: practiceSession([role]) }));
+		const openDrawer = vi.fn();
+		await render(BillingSetupInShell, { openDrawer });
+
+		await expect.element(testPage.getByRole('heading', { name: 'Medicaid billing', exact: true })).toBeVisible();
+		await expect.element(testPage.getByText("Medicaid billing isn't on for your Practice yet.")).toBeVisible();
+		await testPage.getByRole('button', { name: 'Send feedback to ask for it' }).click();
+
+		expect(openDrawer).toHaveBeenCalledOnce();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 });
