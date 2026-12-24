@@ -95,7 +95,7 @@
 						A publication cannot be undone.
 					{/if}
 				</p>
-				<StepUpFields {errors} bind:password={act.password} bind:code={act.code} />
+				<StepUpFields email={operator.email} {errors} bind:password={act.password} bind:code={act.code} />
 				<Button label="Publish" type="submit" loading={act.isSending} />
 			</stack-l>
 		</form>

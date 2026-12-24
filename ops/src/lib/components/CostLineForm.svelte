@@ -146,7 +146,7 @@
 					<Textarea {id} {describedBy} {invalid} value={note} onInput={(next) => (note = next)} />
 				{/snippet}
 			</LabeledField>
-			<StepUpFields errors={act.errors} bind:password={act.password} bind:code={act.code} />
+			<StepUpFields {email} errors={act.errors} bind:password={act.password} bind:code={act.code} />
 			<Button label="Enter the line" type="submit" loading={act.isSending} />
 		</stack-l>
 	</form>

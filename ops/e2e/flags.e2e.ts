@@ -40,7 +40,7 @@ for (const width of [320, 1280]) {
 
 		await openSection(page, 'Segments');
 		await page.getByRole('link', { name: 'Create a Segment' }).click();
-		await page.getByLabel('Name').fill(segment);
+		await page.getByLabel('Segment name').fill(segment);
 		await confirm(page, 'Create the Segment', `${segment} created`);
 		await page.getByRole('link', { name: `Go to ${segment}` }).click();
 
@@ -93,7 +93,7 @@ for (const width of [320, 1280]) {
 		await fits('Segments');
 		await page.getByRole('link', { name: segment, exact: true }).click();
 		await page.getByRole('link', { name: 'Rename' }).click();
-		await page.getByLabel('Name').fill(`Renamed ${mark}`);
+		await page.getByLabel('Segment name').fill(`Renamed ${mark}`);
 		await confirm(page, 'Rename the Segment', `${segment} is now Renamed ${mark}`);
 		await page.getByRole('link', { name: `Back to Renamed ${mark}` }).click();
 		await page.getByRole('link', { name: `Remove ${practice}` }).click();

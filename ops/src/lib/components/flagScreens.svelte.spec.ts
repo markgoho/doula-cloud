@@ -159,11 +159,11 @@ describe('the fields', () => {
 		await render(SegmentNameField, { value: 'Founding' });
 
 		await page.getByLabelText('Practice ID').fill('p-1');
-		await page.getByLabelText('Name').fill('First ten');
+		await page.getByLabelText('Segment name').fill('First ten');
 
 		await expect.element(page.getByLabelText('Practice ID')).toHaveValue('p-1');
 		await expect.element(page.getByText('Enter a Practice ID')).toBeVisible();
-		await expect.element(page.getByLabelText('Name')).toHaveValue('First ten');
+		await expect.element(page.getByLabelText('Segment name')).toHaveValue('First ten');
 	});
 
 	it('start empty', async () => {
@@ -171,6 +171,6 @@ describe('the fields', () => {
 		await render(SegmentNameField, {});
 
 		await expect.element(page.getByLabelText('Practice ID')).toHaveValue('');
-		await expect.element(page.getByLabelText('Name')).toHaveValue('');
+		await expect.element(page.getByLabelText('Segment name')).toHaveValue('');
 	});
 });
