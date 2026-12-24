@@ -1,7 +1,7 @@
 package staffnotice_test
 
 import (
-	"database/sql"
+	"errors"
 	"strings"
 	"testing"
 
@@ -30,17 +30,7 @@ func newCantDoFixture(t *testing.T) cantDoFixture {
 }
 
 func (f cantDoFixture) notice(recipient string, kind staffnotice.Kind) staffnotice.Notice {
-	return staffnotice.Notice{
-		PracticeID: f.practiceID, RecipientStaffID: recipient, Kind: kind,
-		SubjectID: f.requestID, TriggeredBy: f.ownerID,
-	}
-}
-
-func (f cantDoFixture) exec(t *testing.T, query string, args ...any) {
-	t.Helper()
-	if _, err := f.db.Admin.ExecContext(t.Context(), query, args...); err != nil {
-		t.Fatalf("%s: %v", query, err)
-	}
+	return voidFixture(f).notice(recipient, kind)
 }
 
 func (f cantDoFixture) decide(t *testing.T, status string) {
@@ -135,26 +125,16 @@ func TestWorker_MailsNothingOnceTheCantDoRequestHasMovedOn(t *testing.T) {
 
 func TestQueueCantDo_QueuesForEachOwnerAndAdminButTheAsker(t *testing.T) {
 	f := newCantDoFixture(t)
-	f.inTx(t, func(tx *sql.Tx) error {
-		return staffnotice.QueueCantDo(t.Context(), tx, f.practiceID, f.requestID, f.employeeID)
-	})
-
-	if msg := requireMails(t, f.run(t, putOnNow), 1)[0]; msg.To != ownerAddress {
-		t.Fatalf("to = %q", msg.To)
-	}
-}
-
-func (f cantDoFixture) inTx(t *testing.T, write func(*sql.Tx) error) {
-	t.Helper()
 	tx, err := f.db.Admin.BeginTx(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("begin: %v", err)
 	}
-	defer func() { _ = tx.Rollback() }()
-	if err := write(tx); err != nil {
-		t.Fatalf("write: %v", err)
+	err = staffnotice.QueueCantDo(t.Context(), tx, f.practiceID, f.requestID, f.employeeID)
+	if err = errors.Join(err, tx.Commit()); err != nil {
+		t.Fatalf("queue: %v", err)
 	}
-	if err := tx.Commit(); err != nil {
-		t.Fatalf("commit: %v", err)
+
+	if msg := requireMails(t, f.run(t, putOnNow), 1)[0]; msg.To != ownerAddress {
+		t.Fatalf("to = %q", msg.To)
 	}
 }
