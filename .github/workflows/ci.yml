@@ -801,8 +801,10 @@ jobs:
         include:
           - leg: parallel-1
             args: --project=parallel --shard=1/2
+            full-chromium: true
           - leg: parallel-2
             args: --project=parallel --shard=2/2
+            full-chromium: true
           - leg: clock
             args: --project=clock --no-deps
     # e2e/stack.ts's db-only compose stack: `docker compose` ships
@@ -839,6 +841,8 @@ jobs:
         run: bun install --frozen-lockfile
 
       - uses: ./.github/actions/setup-playwright
+        with:
+          full-chromium: ${{ matrix.full-chromium || false }}
 
       # compose.e2e.yaml's images come from the mirror, so a Docker Hub
       # outage cannot fail the stack's start (#3223).

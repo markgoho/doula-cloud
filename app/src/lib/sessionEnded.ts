@@ -2,6 +2,7 @@ import { resolve } from '$app/paths';
 import { forgetCopy } from './deviceStore.js';
 import { forgetPerson } from './forgetPerson.js';
 import { withReturnTo } from './returnTo.js';
+import { tellOtherTabs } from './sessionChannel.js';
 
 /**
 The one place the "your session ended under you" convention is spelled.
@@ -63,10 +64,12 @@ export function didSessionEnd(url: AddressQuery): boolean {
 
 /**
 What a Staff session that ended by itself leaves to forget: everything but what
-waits to be sent, which stays for the same person (ADR-0059).
+waits to be sent, which stays for the same person (ADR-0059). The other tabs
+are told (#4498).
 */
 export async function forgetEndedSession(): Promise<void> {
 	forgetPerson();
+	tellOtherTabs('ended');
 	await forgetCopy();
 }
 
@@ -79,6 +82,15 @@ export function staffLoginAfterSessionEnded(): string {
 }
 
 const endedStaffLogin = () => `${resolve('/(signed-out)/login')}?${PARAM}=${FLAG_VALUE}`;
+const endedPortalLogin = () => `${resolve('/portal/(signed-out)/login')}?${PARAM}=${FLAG_VALUE}`;
+
+/**
+The login address for a session another tab found ended (#4498): each
+population's own, and back to returnTo after sign-in.
+*/
+export function endedLogin(isPortal: boolean, returnTo: string): string {
+	return withReturnTo(isPortal ? endedPortalLogin() : endedStaffLogin(), returnTo);
+}
 
 /*
  * #2259: a refusal alone cannot say a session ended. A saved address
@@ -129,6 +141,15 @@ export async function isRefusedBySignOut(response: Response): Promise<boolean> {
 }
 
 /**
+Whether the person is signing out here, once the service has answered: that
+tab goes to its own sign-in page.
+*/
+export async function isSigningOut(): Promise<boolean> {
+	await signOuts.asking;
+	return signOuts.isLeaving;
+}
+
+/**
 Runs a sign-out: `end` asks for it, and `leave` goes to the sign-in page if
 it went through. `end` must not wait on a refusal, which waits on `end`.
 */
@@ -161,6 +182,13 @@ export function noteSessionHeld(): void {
 }
 
 /**
+Whether this document has held a session that nobody signed out of.
+*/
+export function didHoldSession(): boolean {
+	return held.inThisDocument;
+}
+
+/**
 Records that she signed out, so a refusal after it is not read as a
 session ending under her.
 */
@@ -187,6 +215,6 @@ ended only when this document held one.
 */
 export function portalLoginAfterRefusal(returnTo: string): string {
 	forgetPerson();
-	const login = resolve('/portal/(signed-out)/login');
-	return withReturnTo(held.inThisDocument ? `${login}?${PARAM}=${FLAG_VALUE}` : login, returnTo);
+	tellOtherTabs('ended');
+	return withReturnTo(held.inThisDocument ? endedPortalLogin() : resolve('/portal/(signed-out)/login'), returnTo);
 }

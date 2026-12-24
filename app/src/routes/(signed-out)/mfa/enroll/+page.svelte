@@ -43,6 +43,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
+	import { tellOtherTabs } from '#lib/sessionChannel.js';
 import { routeRequest } from '#lib/bffRoute.js';
 	import { readReturnTo } from '#lib/returnTo.js';
 	import {
@@ -284,6 +285,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		await submission.run(async () => {
 			const response = await postFinishEnrollment(pendingIdToken, true);
 			if (response.ok) {
+				tellOtherTabs('started');
 				await signOut(getFirebaseAuth());
 				await landAfterEnrollment();
 				return;

@@ -13,6 +13,7 @@
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { answerChallenge, challengeOf, type MfaChallenge } from '#lib/mfaChallenge.js';
 	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
+	import { tellOtherTabs } from '#lib/sessionChannel.js';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { decideLanding, type Membership, type SessionInfo } from '#lib/landing.js';
 	import { SignOutArrival } from '#lib/signOutArrival.svelte.js';
@@ -276,6 +277,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			await signOut(getFirebaseAuth());
 			return refusal.errors;
 		}
+		tellOtherTabs('started');
 		await signOut(getFirebaseAuth());
 
 		// #2434: the exchange answers with the Staff session, so she lands

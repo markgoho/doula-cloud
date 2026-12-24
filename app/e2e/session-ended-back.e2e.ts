@@ -5,6 +5,7 @@ import { portalEngagementSettled, staffLandingSettled } from './mountSettled';
 import { API_URL } from './ports';
 import { seedClient, seedPortalClient, signInPortalClient } from './portalClient';
 import { seedFoundingOwner } from './staffSignup';
+import { leaveUntold } from './untoldTab';
 
 const NAME = 'Rowan Ashdown';
 const PRACTICE = 'Lantern Hill Doulas';
@@ -95,6 +96,7 @@ test('Back to the account screen names nobody once a session ended by itself, an
 });
 
 test('Forward to the account screen asks the service first when another tab has signed out', async ({ page, request }) => {
+	await leaveUntold(page);
 	const { email, practiceId } = await setupStaff(page, request);
 	await openAccount(page, email);
 	await page.goBack();
@@ -174,7 +176,7 @@ test("Back and Forward to a Client's portal draw nothing of it once the session 
 	expect(await seen()).toEqual([]);
 });
 
-// CI's headless shell has no back/forward cache, so the browser's own event is sent instead.
+// The headless shell has no back/forward cache, so the browser's own event is sent instead.
 for (const screen of ['/account', '/practices', '/portal']) {
 	test(`${screen} restored from the back/forward cache is hidden and asks the service again`, async ({ page, request }) => {
 		if (screen === '/portal') {

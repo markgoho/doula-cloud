@@ -395,6 +395,11 @@ import { routeRequest } from '#lib/bffRoute.js';
 	let isDeletingLogin = $state(false);
 	let deleteLoginError = $state('');
 
+	function askToDeleteLogin() {
+		deleteLoginError = '';
+		isDeleteLoginDialogOpen = true;
+	}
+
 	async function handleDeleteLogin() {
 		deleteLoginError = '';
 		isDeletingLogin = true;
@@ -765,12 +770,14 @@ import { routeRequest } from '#lib/bffRoute.js';
 		variant="destructive"
 		label="Delete your login"
 		loading={isDeletingLogin}
-		onClick={() => (isDeleteLoginDialogOpen = true)}
+		onClick={askToDeleteLogin}
 	/>
 	<ConfirmDialog
 		bind:open={isDeleteLoginDialogOpen}
 		title="Delete your login"
-		consequence="Your login, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed."
+		consequence={deleteLoginError
+			? undefined
+			: 'Your login, and your membership of every Practice you work at, are deleted immediately. You cannot sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed.'}
 		confirmLabel="Delete your login"
 		error={deleteLoginError}
 		onConfirm={handleDeleteLogin}

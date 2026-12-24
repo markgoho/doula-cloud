@@ -638,7 +638,14 @@ describe('deleting your own login', () => {
 		const dialog = testPage.getByRole('dialog');
 		await expect.element(dialog).toBeVisible();
 		await expect.element(dialog.getByText(/only Owner of Riverside Doula Collective/)).toBeVisible();
+		await expect.element(dialog.getByText(/are deleted immediately/)).not.toBeInTheDocument();
 		expect(signOut).not.toHaveBeenCalled();
+
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await deleteButton().first().click();
+
+		await expect.element(dialog.getByText(/are deleted immediately/)).toBeVisible();
+		await expect.element(dialog.getByText(/only Owner of Riverside Doula Collective/)).not.toBeInTheDocument();
 	});
 });
 

@@ -4,6 +4,7 @@ import { enterPractice, signIn } from './auth';
 import { bffPath } from './bffUrl';
 import { staffLandingSettled } from './mountSettled';
 import { seedFoundingOwner } from './staffSignup';
+import { openUntoldTab } from './untoldTab';
 
 test('a Staff member signs out and can no longer reach an authenticated screen', async ({
 	page,
@@ -151,7 +152,7 @@ test('a second tab signing out after the first shows no error', async ({ page, r
 
 	// A second tab on the same browser context, so it carries the same
 	// __session cookie -- and holds it after the first tab signs out.
-	const staleTab = await page.context().newPage();
+	const staleTab = await openUntoldTab(context);
 	// #854: the same wait the first tab gets above -- this is the tab whose
 	// sign-out the test is about, so it is the one a late refusal would
 	// steer off the plain /login it is heading for.
@@ -196,7 +197,7 @@ test('a second tab loses access once the first tab signs out, without itself sig
 	]);
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}$`));
 
-	const secondTab = await page.context().newPage();
+	const secondTab = await openUntoldTab(context);
 	await secondTab.goto(`/practices/${practiceId}`);
 	await expect(secondTab.locator('h1')).toHaveText('Overview');
 

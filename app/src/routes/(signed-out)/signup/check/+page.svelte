@@ -22,6 +22,7 @@
 	import { resolve } from '$app/paths';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { apiBaseURL } from '#lib/api.js';
+	import { tellOtherTabs } from '#lib/sessionChannel.js';
 import { routeRequest } from '#lib/bffRoute.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	import { legalVersionUrl, privacyPolicyUrl, termsOfServiceUrl } from '#lib/legal.js';
@@ -206,6 +207,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	}
 
 	async function land(response: Response) {
+		if (!identity) tellOtherTabs('started');
 		const created: { practiceId: string } = await response.json();
 		// SignupHandler already set the session cookie on its own response
 		// (#145): drop the JS SDK credential (#149) and the draft.

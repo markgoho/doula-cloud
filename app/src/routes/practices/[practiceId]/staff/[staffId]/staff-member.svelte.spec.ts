@@ -361,6 +361,13 @@ describe("a Staff member's Access section", () => {
 		await dialog.getByRole('button', { name: 'End sessions everywhere' }).click();
 
 		await expect.element(dialog.getByText('only a Practice Owner can do that')).toBeVisible();
+		await expect.element(dialog.getByText(/signed out on every device immediately/)).not.toBeInTheDocument();
+
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await testPage.getByRole('button', { name: 'End sessions everywhere' }).click();
+
+		await expect.element(dialog.getByText(/signed out on every device immediately/)).toBeVisible();
+		await expect.element(dialog.getByText('only a Practice Owner can do that')).not.toBeInTheDocument();
 	});
 
 	it('removes the person and lands on the roster, which says so', async () => {

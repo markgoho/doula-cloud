@@ -11,6 +11,7 @@
 	import { skewReloadHref } from '#lib/versionSkew.js';
 	import { poppedRedirectHref } from '#lib/poppedRedirect.js';
 	import { reloadRestoredPage } from '#lib/restoredPage.js';
+	import { followOtherTabs } from '#lib/sessionTabs.js';
 	import { forgetEndedCopy } from '#lib/deviceStore.js';
 	import { startServiceWorker } from '#lib/startServiceWorker.js';
 
@@ -31,6 +32,7 @@
 		reloadRestoredPage(globalThis);
 		void forgetEndedCopy();
 		if (!dev) void startServiceWorker(navigator, () => void updated.check());
+		return followOtherTabs(globalThis);
 	});
 </script>
 

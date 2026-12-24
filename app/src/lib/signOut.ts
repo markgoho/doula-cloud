@@ -2,6 +2,7 @@ import type { Fetcher } from './fetcher.js';
 import { routeRequest } from './bffRoute.js';
 import { CONNECTION_PROBLEM, refusalMessage } from './formErrors.js';
 import type { PushOwner } from './pushRegistration.js';
+import { tellOtherTabs } from './sessionChannel.js';
 import { forgetSessionHeld } from './sessionEnded.js';
 import { forgetPerson } from './forgetPerson.js';
 import { deviceSecret, forgetAtSignOut } from './deviceStore.js';
@@ -146,6 +147,7 @@ export async function signOutOfSession({
 	}
 	forgetSessionHeld();
 	forgetPerson();
+	tellOtherTabs('signedOut');
 	await bestEffort(() => forgetAtSignOut(secret), DELETE_COPY_TIMEOUT_MS);
 	return { ok: true };
 }
