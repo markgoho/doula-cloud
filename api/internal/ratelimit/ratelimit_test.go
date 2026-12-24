@@ -9,6 +9,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/ratelimit"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -33,11 +34,7 @@ func get(t *testing.T, srv *httptest.Server) *http.Response {
 
 func getURL(t *testing.T, url string) *http.Response {
 	t.Helper()
-	resp, err := http.Get(url) //nolint:gosec,noctx // test-only fixed-format URL, not user input
-	if err != nil {
-		t.Fatalf("GET %s: %v", url, err)
-	}
-	return resp
+	return reqtest.Get(t, url)
 }
 
 // TestWrap_UnderLimitPasses proves every request up to and including Max

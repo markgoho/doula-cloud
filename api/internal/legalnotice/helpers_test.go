@@ -78,7 +78,7 @@ func runWorker(t *testing.T, db *testdb.DB, sender mail.Sender, docs []legal.Doc
 		t.Fatalf("build request: %v", err)
 	}
 	req.Header.Set("X-Internal-Secret", testSecret)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("process: %v", err)
 	}

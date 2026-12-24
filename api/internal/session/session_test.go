@@ -47,7 +47,7 @@ func postCreate(t *testing.T, srv *httptest.Server, token string) *http.Response
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -256,7 +256,7 @@ func deleteWithSession(t *testing.T, srv *httptest.Server, token string) *http.R
 		t.Fatalf("build request: %v", err)
 	}
 	authntest.AddSessionCookie(req, token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -274,7 +274,7 @@ func TestEndHandler_NoSessionStillSucceeds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}

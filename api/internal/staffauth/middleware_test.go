@@ -292,7 +292,7 @@ func TestMiddleware_ActivityStampDoesNotSerializeConcurrentRequests(t *testing.T
 		if slow {
 			req.Header.Set("X-Test-Slow", "1")
 		}
-		return http.DefaultClient.Do(req) //nolint:bodyclose // the body is closed by whichever select branch below receives this result
+		return srv.Client().Do(req) //nolint:bodyclose // the body is closed by whichever select branch below receives this result
 	}
 
 	firstDone := make(chan result, 1)

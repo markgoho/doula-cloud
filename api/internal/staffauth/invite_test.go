@@ -619,7 +619,7 @@ func TestAcceptInviteHandler_JoinsWithAChangeThatCommitsFirst(t *testing.T) {
 
 	status := make(chan int, 1)
 	go func() {
-		status <- postWithoutT(e.URL("/api/staff/accept-invite"), staffauth.AcceptInviteRequest{
+		status <- postWithoutT(e.Srv.Client(), e.URL("/api/staff/accept-invite"), staffauth.AcceptInviteRequest{
 			InviteToken: token, FirstName: "Nar", LastName: "Rowed", WorkState: "NY",
 		})
 	}()

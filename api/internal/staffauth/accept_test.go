@@ -322,7 +322,7 @@ func TestAcceptInviteHandler_LosesToAWithdrawalThatCommitsFirst(t *testing.T) {
 
 	status := make(chan int, 1)
 	go func() {
-		status <- postWithoutT(e.URL("/api/staff/accept-invite"), staffauth.AcceptInviteRequest{
+		status <- postWithoutT(e.Srv.Client(), e.URL("/api/staff/accept-invite"), staffauth.AcceptInviteRequest{
 			InviteToken: token, FirstName: "Rae", LastName: "Cer", WorkState: "NY",
 		})
 	}()
@@ -384,7 +384,7 @@ func TestAcceptInviteHandler_ALapsedLinkLeavesTheStaffScreenAsItWas(t *testing.T
 // postWithoutT posts body as an accept-invite request and returns the
 // status, or 0 if the request could not be made -- for a goroutine, where
 // t.Fatalf is not safe.
-func postWithoutT(url string, body staffauth.AcceptInviteRequest) int {
+func postWithoutT(client *http.Client, url string, body staffauth.AcceptInviteRequest) int {
 	payload, err := json.Marshal(body)
 	if err != nil {
 		return 0
@@ -395,7 +395,7 @@ func postWithoutT(url string, body staffauth.AcceptInviteRequest) int {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer any-token")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return 0
 	}

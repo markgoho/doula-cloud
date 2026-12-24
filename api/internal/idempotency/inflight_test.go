@@ -48,6 +48,7 @@ type answer struct {
 
 type inFlightDoor struct {
 	name, url, session string
+	client             *http.Client
 }
 
 // inFlightEnv mounts one act behind each door that applies Wrap or
@@ -82,9 +83,9 @@ func newInFlightEnv(t *testing.T, wait time.Duration) *inFlightEnv {
 
 	staff := authntest.SeedSession(t, db.App, "in-flight-owner")
 	e.doors = []inFlightDoor{
-		{"Replayable", srv.URL + "/practices/" + practiceID + "/widgets", staff},
-		{"ReplayableGated", srv.URL + "/gated/practices/" + practiceID + "/widgets", staff},
-		{"PortalReplayable", srv.URL + "/portal/engagements/" + client.engagementID + "/things", client.session},
+		{"Replayable", srv.URL + "/practices/" + practiceID + "/widgets", staff, srv.Client()},
+		{"ReplayableGated", srv.URL + "/gated/practices/" + practiceID + "/widgets", staff, srv.Client()},
+		{"PortalReplayable", srv.URL + "/portal/engagements/" + client.engagementID + "/things", client.session, srv.Client()},
 	}
 	return e
 }
@@ -140,7 +141,7 @@ func (d inFlightDoor) send(ctx context.Context, key, body, hold string) <-chan a
 		if hold != "" {
 			req.Header.Set(holdHeader, hold)
 		}
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := d.client.Do(req)
 		if err != nil {
 			answered <- answer{err: err}
 			return

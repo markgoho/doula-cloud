@@ -16,6 +16,26 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
+// pingOnOneConnection requires a 200 within 10 seconds and returns the
+// cookies it set.
+func pingOnOneConnection(t *testing.T, srv *httptest.Server, practiceID, session string) []*http.Cookie {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pingURL(srv, practiceID), nil)
+	if err != nil {
+		t.Fatalf("build request: %v", err)
+	}
+	authntest.AddSessionCookie(req, session)
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatalf("request did not complete on a one-connection pool: %v", err)
+	}
+	defer resp.Body.Close()
+	reqtest.RequireStatus(t, resp, http.StatusOK)
+	return resp.Cookies()
+}
+
 // TestMiddleware_CompletesOnAOneConnectionPool is #2432's guard: a Staff
 // request that renews its session and stamps activity never holds two
 // pool connections at once, so it finishes on a pool of one.
@@ -27,22 +47,10 @@ func TestMiddleware_CompletesOnAOneConnectionPool(t *testing.T) {
 	defer srv.Close()
 	session := authntest.SeedSessionAt(t, db.App, identityUID, time.Now().Add(-7*time.Hour))
 
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pingURL(srv, practiceID), nil)
-	if err != nil {
-		t.Fatalf("build request: %v", err)
-	}
-	authntest.AddSessionCookie(req, session)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatalf("request did not complete on a one-connection pool: %v", err)
-	}
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusOK)
+	cookies := pingOnOneConnection(t, srv, practiceID, session)
 
 	renewed := false
-	for _, c := range resp.Cookies() {
+	for _, c := range cookies {
 		if c.Name == authn.SessionCookieName {
 			renewed = true
 		}
@@ -98,17 +106,5 @@ func TestMiddleware_CompletesOnAOneConnectionPoolWithTheStackClock(t *testing.T)
 	defer srv.Close()
 	session := authntest.SeedSessionAt(t, db.App, identityUID, time.Now().Add(-7*time.Hour))
 
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pingURL(srv, practiceID), nil)
-	if err != nil {
-		t.Fatalf("build request: %v", err)
-	}
-	authntest.AddSessionCookie(req, session)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatalf("request did not complete on a one-connection pool with the stack clock: %v", err)
-	}
-	defer resp.Body.Close()
-	reqtest.RequireStatus(t, resp, http.StatusOK)
+	pingOnOneConnection(t, srv, practiceID, session)
 }

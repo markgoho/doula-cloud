@@ -90,7 +90,7 @@ func (f fixture) run(t *testing.T, now time.Time) *mail.FakeSender {
 		t.Fatalf("build request: %v", err)
 	}
 	req.Header.Set("X-Internal-Secret", workerSecret)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}

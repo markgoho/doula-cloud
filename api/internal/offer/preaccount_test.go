@@ -1,13 +1,12 @@
 package offer_test
 
 import (
-	"bytes"
-	"encoding/json/v2"
 	"net/http"
 	"testing"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/offer"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -200,24 +199,9 @@ func TestDeclineByTokenHandler_RequiresConfirmation(t *testing.T) {
 	f := newFixture(t)
 	offerID, token, code := seedEmailOffer(t, f)
 	declineURL := f.srv + "/api/offers/" + offerID + "/decline"
-	payload, err := json.Marshal(offer.DeclineByTokenRequest{Token: token, Code: code})
-	if err != nil {
-		t.Fatalf("marshal body: %v", err)
-	}
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, declineURL, bytes.NewReader(payload))
-	if err != nil {
-		t.Fatalf("build request: %v", err)
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatalf("request: %v", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusBadRequest {
-		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
-	}
+	reqtest.ExpectStatus(t, http.MethodPost, declineURL, http.StatusBadRequest,
+		reqtest.JSON(offer.DeclineByTokenRequest{Token: token, Code: code}))
 
 	state, _ := offerState(t, f.db, offerID)
 	if state != stateOffered {

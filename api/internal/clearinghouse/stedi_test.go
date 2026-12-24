@@ -154,13 +154,13 @@ func TestStedi_AnswersATransportFailureAsAnErrorSaysWhetherToRetryAndNeverQuotes
 func TestStedi_SaysTimeoutForNoAnswerAndUnavailableForNoConnection(t *testing.T) {
 	slow := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { time.Sleep(200 * time.Millisecond) }))
 	t.Cleanup(slow.Close)
-	s := clearinghouse.NewStedi("k", &http.Client{Timeout: 20 * time.Millisecond})
+	s := clearinghouse.NewStedi("k", &http.Client{Timeout: 20 * time.Millisecond, Transport: slow.Client().Transport})
 	s.Healthcare = slow.URL
 	if _, err := s.CheckEligibility(context.Background(), clearinghouse.EligibilityRequest{}); !clearinghouse.IsRetryable(err) || !strings.Contains(err.Error(), "timeout") {
 		t.Errorf("slow: err = %v, want a timeout", err)
 	}
 	s.Healthcare = "http://127.0.0.1:1"
-	s.HTTP = &http.Client{Timeout: time.Second}
+	s.HTTP = &http.Client{Timeout: time.Second, Transport: slow.Client().Transport}
 	if _, err := s.CheckEligibility(context.Background(), clearinghouse.EligibilityRequest{}); !strings.Contains(err.Error(), "unavailable") {
 		t.Errorf("refused: err = %v, want unavailable", err)
 	}

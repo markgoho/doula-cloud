@@ -25,7 +25,10 @@ const mockDOB = "2004-04-04"
 
 var mockMember = Person{FirstName: "Jane", LastName: "Doe"}
 
-type loggingTransport struct{ t *testing.T }
+type loggingTransport struct {
+	t    *testing.T
+	next http.RoundTripper
+}
 
 func (l loggingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.GetBody != nil {
@@ -36,7 +39,7 @@ func (l loggingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 		body, _ := io.ReadAll(sent)
 		l.t.Logf("SENT %s %s: %s", r.Method, r.URL.Path, body)
 	}
-	resp, err := http.DefaultTransport.RoundTrip(r)
+	resp, err := l.next.RoundTrip(r)
 	if err != nil {
 		return nil, fmt.Errorf("round trip: %w", err)
 	}
@@ -56,7 +59,7 @@ func smokeClient(t *testing.T) *Stedi {
 	if key == "" {
 		t.Skip("STEDI_API_KEY is not set")
 	}
-	return NewStedi(key, &http.Client{Timeout: stediTimeout, Transport: loggingTransport{t}})
+	return NewStedi(key, &http.Client{Timeout: stediTimeout, Transport: loggingTransport{t, &http.Transport{}}})
 }
 
 func smokeEligibility(t *testing.T, day Date) EligibilityResult {

@@ -18,7 +18,7 @@ func TestStediTakesTheClaimsTheCodeBuilds(t *testing.T) {
 	if os.Getenv("STEDI_ALL_PAYERS") == "true" {
 		filings = otherPayerFilings()
 	}
-	if !fileTestClaims(t, key, http.DefaultTransport, filings) {
+	if !fileTestClaims(t, key, &http.Transport{}, filings) {
 		t.Fatal("a claim was not taken, so nothing more is sent")
 	}
 }

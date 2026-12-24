@@ -64,7 +64,7 @@ func (in *intake) deliver(id, body string, sign func(http.Header)) int {
 		sign(header)
 	}
 	req.Header = header
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := in.srv.Client().Do(req)
 	if err != nil {
 		in.t.Fatalf("post: %v", err)
 	}

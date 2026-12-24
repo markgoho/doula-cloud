@@ -593,7 +593,7 @@ func TestScheduleHandler_ConcurrentReschedulesRecordTheTrueBefore(t *testing.T) 
 			results <- patchResult{err: marshalErr}
 			return
 		}
-		resp, reqErr := doAuthedPatch(session, srv.URL+"/api/practices/"+practiceID+"/engagements/"+engagementID+"/visits/"+visitID+"/schedule", body)
+		resp, reqErr := doAuthedPatch(srv.Client(), session, srv.URL+"/api/practices/"+practiceID+"/engagements/"+engagementID+"/visits/"+visitID+"/schedule", body)
 		if reqErr != nil {
 			results <- patchResult{err: reqErr}
 			return
@@ -655,14 +655,14 @@ type patchResult struct {
 // doAuthedPatch is authedPatch without a *testing.T, for a caller running
 // on a goroutine other than the test's own -- t.Fatalf is never safe
 // there, so failures come back as a plain error instead.
-func doAuthedPatch(session, url string, body []byte) (*http.Response, error) {
+func doAuthedPatch(client *http.Client, session, url string, body []byte) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodPatch, url, bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
 	}
 	authntest.AddSessionCookie(req, session)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("do request: %w", err)
 	}
@@ -1067,7 +1067,7 @@ func TestNotesHandler_ConcurrentEditsRecordTheTrueHadNotes(t *testing.T) {
 			results <- patchResult{err: marshalErr}
 			return
 		}
-		resp, reqErr := doAuthedPatch(session, srv.URL+"/api/practices/"+practiceID+"/engagements/"+engagementID+"/visits/"+visitID+"/notes", body)
+		resp, reqErr := doAuthedPatch(srv.Client(), session, srv.URL+"/api/practices/"+practiceID+"/engagements/"+engagementID+"/visits/"+visitID+"/notes", body)
 		if reqErr != nil {
 			results <- patchResult{err: reqErr}
 			return

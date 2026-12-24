@@ -129,6 +129,7 @@ func valid() url.Values {
 
 func (e *env) noRedirect() *http.Client {
 	return &http.Client{
+		Transport:     e.srv.Client().Transport,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 }

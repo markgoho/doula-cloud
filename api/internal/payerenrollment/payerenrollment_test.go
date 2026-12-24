@@ -345,7 +345,7 @@ func (e *env) webhookAt(now time.Time, eventID, name, enrollmentID string) int {
 		e.T.Fatal(err)
 	}
 	req.Header = header
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		e.T.Fatal(err)
 	}

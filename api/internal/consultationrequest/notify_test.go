@@ -47,7 +47,7 @@ func (e *env) drain(proc outbox.Processor) {
 		e.t.Fatalf("build request: %v", err)
 	}
 	req.Header.Set("X-Internal-Secret", drainSecret)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		e.t.Fatalf("drain: %v", err)
 	}

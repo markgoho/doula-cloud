@@ -36,7 +36,7 @@ func TestRouter_ReplayableAppliesMiddlewareAndWrapItself(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("unauthenticated request: %v", err)
 	}

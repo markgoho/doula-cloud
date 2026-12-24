@@ -71,7 +71,7 @@ func TestHandler_HandsOverWhatMiddlewareResolvedAndGatesTheDeclaredIDs(t *testin
 			t.Fatalf("build request: %v", err)
 		}
 		authntest.AddSessionCookie(req, authntest.SeedSession(t, db.App, uid))
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := srv.Client().Do(req)
 		if err != nil {
 			t.Fatalf("request: %v", err)
 		}
