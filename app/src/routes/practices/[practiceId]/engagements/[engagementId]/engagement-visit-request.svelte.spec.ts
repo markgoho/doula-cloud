@@ -36,11 +36,11 @@ const request = {
 };
 const elsewhere = { ...request, id: 'r2', engagementId: 'engagement-other', note: 'Not this care.' };
 
-async function setup(waiting: unknown[] = [request, elsewhere], answer?: (path: string, init?: RequestInit) => Promise<Response> | undefined) {
+async function setup(waiting: unknown[] | (() => unknown[]) = [request, elsewhere], answer?: (path: string, init?: RequestInit) => Promise<Response> | undefined) {
 	await testPage.viewport(1440, 900);
 	const respond = toApiResponder(fixture);
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-		if (path.includes('/visit-requests')) return Promise.resolve(jsonResponse({ items: waiting }));
+		if (path.includes('/visit-requests')) return Promise.resolve(jsonResponse({ items: typeof waiting === 'function' ? waiting() : waiting }));
 		return answer?.(path, init) ?? respond(path);
 	});
 	await render(Page, { data: { ...detail, session: { ...session, roles: ['owner', 'doula'], staffId: 'staff-1' } } });
@@ -90,9 +90,13 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 	});
 
 	it('is answered with a Visit from the same drawer', async () => {
-		await setup([request], (path, init) =>
-			path.endsWith('/visits') && init?.method === 'POST' ? Promise.resolve(jsonResponse({ visitId: 'v-new', notifiedStaffIds: [] }, 201)) : undefined
-		);
+		pageState.url = new URL('#visit-requests', pageState.url);
+		let isAnswered = false;
+		await setup(() => (isAnswered ? [] : [request]), (path, init) => {
+			if (!path.endsWith('/visits') || init?.method !== 'POST') return;
+			isAnswered = true;
+			return Promise.resolve(jsonResponse({ visitId: 'v-new', notifiedStaffIds: [] }, 201));
+		});
 
 		await testPage.getByRole('button', { name: `Add a Visit for ${detail.clientDisplayName}` }).click();
 		const drawer = testPage.getByRole('dialog', { name: 'Add a Visit' });
@@ -106,6 +110,8 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 			const call = apiFetchWithSession.mock.calls.find(([path, init]) => String(path).endsWith('/visits') && init?.method === 'POST');
 			expect(JSON.parse((call![1] as RequestInit).body as string)).toMatchObject({ visitRequestId: 'r1' });
 		});
+		await expect.element(testPage.getByRole('heading', { name: 'Visit requests' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('status').getByText('Visit added')).toHaveFocus();
 	});
 
 	it('is replied to, closing the request with the Message', async () => {
@@ -124,6 +130,20 @@ describe('a Visit request on the Client’s page (#3687)', () => {
 			const call = apiFetchWithSession.mock.calls.find(([path, init]) => String(path).endsWith('/messages') && init?.method === 'POST');
 			expect(JSON.parse((call![1] as RequestInit).body as string)).toEqual({ body: 'Friday works.', closesVisitRequestId: 'r1' });
 		});
+		await expect.element(testPage.getByText('Reply sent, request closed')).toHaveFocus();
+	});
+
+	it('is replied to and kept waiting', async () => {
+		await setup([request], (path, init) =>
+			path.endsWith('/messages') && init?.method === 'POST' ? Promise.resolve(jsonResponse({ messageId: 'm-new' }, 201)) : undefined
+		);
+
+		await testPage.getByRole('button', { name: `Reply to ${detail.clientDisplayName}` }).click();
+		const drawer = testPage.getByRole('dialog', { name: `Reply to ${detail.clientDisplayName}` });
+		await drawer.getByLabelText('Message').fill('Let me look.');
+		await drawer.getByRole('button', { name: 'Send the reply' }).click();
+
+		await expect.element(testPage.getByText('Reply sent', { exact: true })).toHaveFocus();
 	});
 
 	it('reads the list again, and keeps the reply, when someone answered first', async () => {

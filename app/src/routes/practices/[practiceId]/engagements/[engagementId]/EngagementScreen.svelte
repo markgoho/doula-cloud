@@ -2122,8 +2122,14 @@
 	bind:isAddOpen={isAnsweringOpen}
 	replying={replyingRequest}
 	bind:isReplyOpen={isReplyingOpen}
-	onAdded={() => facts.changed('visitRequestAnswered')}
-	onReplied={() => facts.changed('visitRequestReplied')}
+	onAdded={async () => {
+		await facts.changed('visitRequestAnswered');
+		recordActed.say('Visit added');
+	}}
+	onReplied={async ({ closed }) => {
+		await facts.changed('visitRequestReplied');
+		recordActed.say(closed ? 'Reply sent, request closed' : 'Reply sent');
+	}}
 	onMovedOn={() => facts.changed('visitRequestMovedOn')}
 />
 
