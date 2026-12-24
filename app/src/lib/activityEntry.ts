@@ -156,6 +156,7 @@ const TITLES = {
 	claim_exception_stated: 'Video or phone reason given',
 	claim_not_sent: 'Claim not sent',
 	claim_send_failed: 'Claim failed to send',
+	claim_send_arrived: 'Failed send had gone through',
 	claim_file_received: 'Payer answered',
 	claim_status_checked: 'Claim checked',
 	claim_payer_answer_recorded: 'Payer answered by phone',

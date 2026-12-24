@@ -9,7 +9,6 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/claim"
-	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -136,47 +135,5 @@ func TestWaiting_AnAnsweredClaimIsNotSentAgainOrDeleted(t *testing.T) {
 	}
 	if e.versions(v.ClaimID) != 1 || e.submissions("pending") != 0 {
 		t.Fatal("a refused act changed the Claim")
-	}
-}
-
-func TestWaiting_AnAnswerToASendThatGaveUpIsAppliedOnceItGoes(t *testing.T) {
-	e := newEnv(t)
-	v := e.readyDraft()
-	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 400, Message: msgDown})
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	e.drain()
-	e.remit("TRN-W6", paying(v.PatientControlNumber, 8437))
-	if st := e.read(v.ClaimID).ClaimStatus; st.PaidCents != nil || !st.AnswerWaits || !strings.HasPrefix(st.Reason, "There is no record of this Claim going to the payer. The Claim did not reach") {
-		t.Fatalf("status = %+v", st)
-	}
-
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	e.drain()
-
-	if st := e.read(v.ClaimID).ClaimStatus; st.State != claim.StatePaid {
-		t.Fatalf("status = %+v", st)
-	}
-	if entry := e.lastFileEntry(); e.activityCount("claim_file_received") != 2 || !strings.Contains(entry, `"answerFileIds":["`) {
-		t.Fatalf("last entry = %s, want the answer applied", entry)
-	}
-}
-
-func TestWaiting_AnAcceptedWithdrawalFreesTheVisitsOnceItsSendGoes(t *testing.T) {
-	e := newEnv(t)
-	v := e.partlyPaid()
-	e.fake.Fail(clearinghouse.MethodSubmitClaim, &clearinghouse.Error{Kind: clearinghouse.Refused, Status: 400, Message: msgDown})
-	e.void(v.ClaimID, http.StatusOK, reasonWithdraw)
-	e.drain()
-	w := e.read(v.ClaimID)
-	e.acknowledge(w.PatientControlNumber, accepted())
-	if held := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM claim_visits WHERE live`); held == 0 || !e.read(v.ClaimID).ClaimStatus.AnswerWaits {
-		t.Fatalf("%d Visits held, want them held until the withdrawal is known to have gone", held)
-	}
-
-	e.send(v.ClaimID, http.StatusOK, claim.SendRequest{})
-	e.drain()
-
-	if held := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM claim_visits WHERE live`); held != 0 {
-		t.Fatalf("%d Visits still held after the withdrawal", held)
 	}
 }

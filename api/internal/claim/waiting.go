@@ -4,13 +4,16 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json/v2"
+	"errors"
 	"slices"
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/claimwaiting"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/outbox"
 )
 
 // The refusals a Claim gives while its payer's answer waits for the record that
@@ -89,6 +92,55 @@ func applyWaiting(ctx context.Context, tx *sql.Tx, m match, pcn string) (map[str
 		return nil, err
 	}
 	return visits.into(map[string]any{diffAnswerFileIDs: applied}), nil
+}
+
+// failedSendArrived applies the answers kept for a version whose send DoulaCloud
+// gave up on, since the payer could only answer what reached it (#4439). It does
+// nothing for a send the clearinghouse was never asked to take, or while another
+// is going: that one applies them.
+func failedSendArrived(ctx context.Context, tx *sql.Tx, m match) error {
+	if err := lockClaimSend(ctx, tx, m.claimID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	var answered, queued bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1`+waitingFiles+`),
+		EXISTS (SELECT 1 FROM claim_submissions WHERE version_id = $1 AND status = 'pending')`, m.versionID).Scan(&answered, &queued); err != nil || !answered {
+		return wrap(err)
+	}
+	now := clock.Now(ctx)
+	worker := outbox.Worker{Table: TableSubmissions}
+	again, err := worker.LockPending(ctx, tx, `SELECT id FROM claim_submissions WHERE version_id = $1 AND status = 'pending' FOR UPDATE SKIP LOCKED`, m.versionID)
+	if err != nil || queued != (len(again) > 0) {
+		return wrap(err)
+	}
+	var pcn string
+	err = tx.QueryRowContext(ctx,
+		`UPDATE claim_submissions s SET outcome = $2, answered_at = $3 FROM claim_versions v
+		  WHERE v.id = s.version_id AND s.id = (
+		        SELECT id FROM claim_submissions WHERE version_id = $1 AND status = 'dead_lettered' AND attempt_count > 0
+		         ORDER BY created_at DESC, id DESC LIMIT 1)
+		RETURNING v.patient_control_number`, m.versionID, outcomeAccepted, now).Scan(&pcn)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return wrap(err)
+	}
+	for _, id := range again {
+		if err := worker.MarkSkipped(ctx, tx, id, outbox.SkipAlreadyResolved, now); err != nil {
+			// coverage:ignore reason: DB failure inside the outbox package
+			return wrap(err)
+		}
+	}
+	diff, err := applyWaiting(ctx, tx, m, pcn)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	diff[diffClaimID], diff[diffVersionID] = m.claimID, m.versionID
+	return recordFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimSendArrived, diff)
 }
 
 type keptFile struct {

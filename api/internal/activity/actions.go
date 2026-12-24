@@ -813,6 +813,9 @@ const (
 	ActionClaimExceptionStated EngagementAction = "claim_exception_stated"
 	ActionClaimNotSent         EngagementAction = "claim_not_sent"
 	ActionClaimSendFailed      EngagementAction = "claim_send_failed"
+	// ActionClaimSendArrived records that a send DoulaCloud gave up on had
+	// arrived (#4439), with the payer's files that showed it.
+	ActionClaimSendArrived EngagementAction = "claim_send_arrived"
 	// ActionClaimFileReceived records a file the payer returned for a Claim
 	// (#3475), matched by its patient control number: DoulaCloud is the actor.
 	// ActionClaimStatusChecked records a Staff member asking the payer where

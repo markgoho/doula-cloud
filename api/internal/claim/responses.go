@@ -102,6 +102,10 @@ func matchVersion(ctx context.Context, tx *sql.Tx, pcn string) (match, bool, err
 	}
 	query := `SELECT engagement_id FROM claims WHERE id = $1`
 	if m.waits {
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM claim_submissions WHERE claim_id = $1 AND status = 'dead_lettered' ORDER BY id FOR UPDATE`, m.claimID); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return m, false, wrap(err)
+		}
 		query += ` FOR SHARE`
 	}
 	if err := tx.QueryRowContext(ctx, query, m.claimID).Scan(&m.engagementID); err != nil {
@@ -163,7 +167,10 @@ func recordReceived(ctx context.Context, tx *sql.Tx, m match, fileID string, dif
 	if m.waits {
 		diff["waitsForMailing"] = true
 	}
-	return recordFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimFileReceived, diff)
+	if err := recordFact(ctx, tx, m.practiceID, m.engagementID, activity.SystemActor(), activity.ActionClaimFileReceived, diff); err != nil || !m.waits {
+		return err
+	}
+	return failedSendArrived(ctx, tx, m)
 }
 
 type acknowledgmentMessage struct {

@@ -103,7 +103,7 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 		   FROM claim_submissions o
 		   LEFT JOIN staff rs ON rs.id = o.requested_by AND rs.deleted_at IS NULL
 		   LEFT JOIN staff os ON os.id = o.override_by AND os.deleted_at IS NULL
-		  WHERE o.version_id = $1 ORDER BY o.created_at DESC, (o.status::text = 'dead_lettered'), o.id DESC LIMIT 1`, versionID, activity.DepartedStaffName,
+		  WHERE o.version_id = $1 ORDER BY (o.outcome IS NOT DISTINCT FROM 'accepted') DESC, o.created_at DESC, (o.status::text = 'dead_lettered'), o.id DESC LIMIT 1`, versionID, activity.DepartedStaffName,
 	).Scan(&status, &outcome, &s.RequestedAt, &s.AnsweredAt, &problems, &by, &overrideBy, &s.OverriddenAt, &late, &cause, &endedOn)
 	if errors.Is(err, sql.ErrNoRows) {
 		return s, false, nil
@@ -120,7 +120,7 @@ func loadSubmission(ctx context.Context, tx *sql.Tx, versionID string, lines []L
 		s.nameCause(payer, cause.String, endedOn.String)
 	}
 	switch {
-	case status == "dead_lettered":
+	case status == "dead_lettered" && !outcome.Valid:
 		s.Status, s.CanSendAgain = SubmissionFailed, true
 	case outcome.String == "not_sent":
 		s.Status = SubmissionNotSent
@@ -216,6 +216,10 @@ func (w Worker) perform(ctx context.Context, tx *sql.Tx, inner outbox.Worker, p 
 	receipt, err := w.Client.SubmitClaim(ctx, req)
 	if err != nil {
 		if !clearinghouse.IsRetryable(err) && !accountRefused(err) {
+			if _, countErr := tx.ExecContext(ctx, `UPDATE claim_submissions SET attempt_count = attempt_count + 1 WHERE id = $1`, p.id); countErr != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return wrap(countErr)
+			}
 			return wrap(inner.MarkDeadLetteredNow(ctx, tx, p.id, err.Error()))
 		}
 		return wrap(inner.MarkFailed(ctx, tx, p.id, p.attemptCount, err, now))
@@ -292,8 +296,11 @@ func recordFailed(ctx context.Context, tx *sql.Tx, id string) error {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return wrap(err)
 	}
-	return recordFact(ctx, tx, practiceID, engagementID, activity.SystemActor(), activity.ActionClaimSendFailed,
-		map[string]any{diffClaimID: claimID, diffVersionID: versionID})
+	if err := recordFact(ctx, tx, practiceID, engagementID, activity.SystemActor(), activity.ActionClaimSendFailed,
+		map[string]any{diffClaimID: claimID, diffVersionID: versionID}); err != nil {
+		return err
+	}
+	return failedSendArrived(ctx, tx, match{practiceID: practiceID, claimID: claimID, versionID: versionID, engagementID: engagementID})
 }
 
 var (
