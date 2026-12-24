@@ -95,7 +95,7 @@ const night = (day: string) => ({ from: day, to: day });
 
 describe('the values the retired detail sentence held (#3986)', () => {
 	it('gives the reason a Superbill was voided with, as a label and a value', () => {
-		expect(value({ kind: 'reason', values: { voidReason: 'Wrong dates' } }, 'superbill_voided')).toEqual({ fact: 'Reason: Wrong dates' });
+		expect(value({ kind: 'reason', values: { voidReason: 'Wrong dates' } }, 'superbill_voided')).toEqual({ typed: 'Reason: Wrong dates' });
 	});
 
 	it('names the Visits and hours an Invoice covers (#4285)', () => {
@@ -142,7 +142,8 @@ describe('the values the retired detail sentence held (#3986)', () => {
 	});
 
 	it('names the service stated as not covered', () => {
-		expect(named('invoice_medicaid_override', { service: 'Overnight care' })).toEqual({ fact: 'Not covered: Overnight care' });
+		expect(named('invoice_medicaid_override', { service: 'Overnight care' })).toEqual({ typed: 'Not covered: Overnight care' });
+		expect(named('invoice_medicaid_override', {})).toBeUndefined();
 		expect(named('invoice_medicaid_override', {})).toBeUndefined();
 	});
 });
@@ -343,7 +344,7 @@ describe('entryValue', () => {
 		expect(value({ kind: 'gap', values: { before: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-18T20:00:00Z' } } })).toEqual({
 			fact: 'Dec 16, 9:00am to Dec 18, 3:00pm'
 		});
-		expect(value({ kind: 'decline', values: { reason: 'I am away that week' } })).toEqual({ fact: 'I am away that week' });
+		expect(value({ kind: 'decline', values: { reason: 'I am away that week' } })).toEqual({ typed: 'I am away that week' });
 		expect(value({ kind: 'decline', values: {} })).toBeUndefined();
 		expect(value({ kind: 'support_person', values: { supportPersonName: 'Alex Rivera', seesMessages: true } })).toEqual({ fact: 'Alex Rivera, can see Messages' });
 		expect(value({ kind: 'support_person', values: { supportPersonName: 'Alex Rivera', seesMessages: false } })).toEqual({ fact: 'Alex Rivera' });

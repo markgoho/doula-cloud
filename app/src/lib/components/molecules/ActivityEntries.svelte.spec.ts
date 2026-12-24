@@ -34,12 +34,42 @@ describe('ActivityEntries.svelte', () => {
 		await expect.element(item.getByText('Priya Raman, 9:40am')).toHaveAttribute('datetime', '2026-12-16T14:40:00Z');
 	});
 
-	it('breaks an unbroken word in a value rather than widening past 320px', async () => {
+	it.each([
+		['a fact', { fact: 'x'.repeat(200) }],
+		['typed words', { typed: `Reason: ${'x'.repeat(490)}` }],
+		['a typed address', { typed: `https://example.org/${'calendar-and-backup/'.repeat(20)}` }]
+	])('breaks an unbroken word in %s rather than widening past 320px', async (_kind, value) => {
 		await page.viewport(320, 640);
-		await setup({ entries: [entry('long', { value: { fact: `Reason: ${'x'.repeat(200)}` } })], size: 'moments' });
+		await setup({ entries: [entry('long', { value })], size: 'moments' });
 
 		const list = page.getByRole('list').element();
 		expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+	});
+
+	it('draws typed words as body text and a fact larger, in the same moments list', async () => {
+		await setup({
+			size: 'moments',
+			entries: [entry('typed', { value: { typed: 'I am away that week' } }), entry('fact', { value: { fact: '$750.00' } })]
+		});
+
+		const drawn = (text: string) => getComputedStyle(page.getByText(text).element());
+		const body = getComputedStyle(page.getByText('Priya Raman, 9:40am').first().element());
+		expect(drawn('I am away that week').fontSize).toBe(body.fontSize);
+		expect(drawn('I am away that week').fontWeight).toBe(body.fontWeight);
+		expect(page.getByText('$750.00').element().clientHeight).toBeGreaterThan(page.getByText('I am away that week').element().clientHeight);
+	});
+
+	it('keeps the next entry near a 500-character reason at 320px, with the rest one press away', async () => {
+		await page.viewport(320, 640);
+		const reason = 'I am already on call for two births that month. '.repeat(11).slice(0, 500);
+		await setup({ size: 'moments', entries: [entry('reason', { value: { typed: reason } }), entry('next')] });
+
+		const next = page.getByText('Title next').element();
+		await expect.element(page.getByRole('button', { name: 'Read more' })).toBeVisible();
+		const closed = next.getBoundingClientRect().top;
+		expect(closed).toBeLessThan(320);
+		await page.getByRole('button', { name: 'Read more' }).click();
+		expect(next.getBoundingClientRect().top).toBeGreaterThan(closed);
 	});
 
 	it('leaves an entry that opens nothing plain, and draws a fact as it is', async () => {
