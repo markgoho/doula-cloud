@@ -463,7 +463,7 @@ export const STATE_COPY: StateCopy[] = [
 		services: {
 			visit: {
 				label: 'Prenatal or postpartum visit',
-				detail: 'Up to 12 in a pregnancy. Up to 6 more with approval.',
+				detail: 'At least 20 minutes, 1 a day. Up to 12 before and after the birth combined, and 6 more with approval.',
 				unit: 'visit',
 				units: 'visits',
 				countLabel: 'Visits',
