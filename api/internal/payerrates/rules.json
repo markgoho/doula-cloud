@@ -3552,27 +3552,41 @@
       "rule": "$16.62 for 15 minutes, $500 for the birth, $100 incentive, from 2022-07-01",
       "facts": [
         "medicaid-nj.status",
-        "medicaid-nj.services.*.codes|modifiers|unit|rates",
-        "medicaid-nj.services.*.limits",
-        "medicaid-nj.pools"
+        "medicaid-nj.services.*.unit|rates"
       ],
-      "pin": "ac2e11f1db80",
+      "pin": "75fadacb7793",
       "quote": "\"at $16.62 per unit rate\"; \"Reimbursement for attendance during delivery is set at a flat rate of $500.00\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "note": "The State Plan's figures, approved 2022-10-24 and from 2022-07-01. Newsletter 31-04, of February 2021, is older and prints $235 for the birth"
     },
     {
       "id": "NJ2",
       "group": "states-rate",
-      "rule": "The codes are not known",
+      "rule": "99600 HD before the birth and 99199 HD after it, U7 on the first visit and 22 on the 4 more of enhanced care; 59409 HD or 59514 HD for the birth; 99199 HD U8 for the incentive",
       "facts": [
-        "medicaid-nj.services.*.codes"
+        "medicaid-nj.services.*.codes|modifiers"
       ],
-      "pin": "9328e1f6c2fb",
-      "quote": "\"99600 HD U7 Initial prenatal service 6 units+ (90 minutes) $99.72\"",
+      "pin": "970b7b76e0f1",
+      "quote": "\"99600 HD U7 Initial prenatal service visit 6 units+ (90 minutes) $99.72\"; \"99600 HD Prenatal service visits 4 units+ (60 minutes) $66.48\"; \"59409 HD Attendance at delivery (vaginal)\"; \"59514 HD Attendance at delivery (cesarean)\"; \"99199 HD Postpartum service visit 4 units+ (60 minutes) $66.48\"; \"99199 HD U8 Incentive payment 1 unit (flat rate) $100\"; \"99600 HD 22 Prenatal service visits 4 units+ (60 minutes) $66.48\"; \"99199 HD 22 Postpartum service visit 4 units+ (60 minutes) $66.48\"",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "Newsletter 31-04. The State Plan prints no code"
+    },
+    {
+      "id": "NJ3",
+      "group": "states-rate",
+      "rule": "One birth and one incentive in a pregnancy. The units in a visit, the 8 or 12 visits and the one visit a day are recorded, not counted",
+      "facts": [
+        "medicaid-nj.services.*.limits",
+        "medicaid-nj.pools",
+        "medicaid-nj.unmodeled"
+      ],
+      "pin": "d8462164f62d",
+      "quote": "\"The 8-1 or 12-1 visit limits apply to each doula-member pair.\"; \"Multiple visits are not allowed in the same day except for the following instances\"; \"Incentive payment 1 unit (flat rate) $100\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "**Wrong**: the row's own second source lists every code. [#3875](https://github.com/markgoho/doula-cloud/issues/3875)"
+      "note": "The newsletter counts one birth for each doula and member, and we count it for a pregnancy. That the incentive is once in a pregnancy is our reading of \"1 unit\". The file cannot count a limit that depends on the member's age or on which doula it is, so the rest is `unmodeled`"
     },
     {
       "id": "NM1",

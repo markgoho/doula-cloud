@@ -631,13 +631,37 @@ export const STATE_COPY: StateCopy[] = [
 		],
 		regions: ONE_REGION,
 		services: {
-			support: {
-				label: 'Doula visit, per 15 minutes',
-				detail: 'Before or after the birth. Up to 6 units for the first visit before the birth, 4 for any other.',
+			'first-prenatal': {
+				label: 'First visit before the birth, per 15 minutes',
+				detail: 'Up to 6 units, 90 minutes.',
 				unit: '15-minute unit',
 				units: '15-minute units'
 			},
-			birth: { label: 'Birth', unit: 'birth', units: 'births' },
+			prenatal: {
+				label: 'Any other visit before the birth, per 15 minutes',
+				detail: 'Up to 4 units, an hour, a visit.',
+				unit: '15-minute unit',
+				units: '15-minute units'
+			},
+			postpartum: {
+				label: 'Visit after the birth, per 15 minutes',
+				detail: 'Up to 4 units, an hour, a visit.',
+				unit: '15-minute unit',
+				units: '15-minute units'
+			},
+			'enhanced-prenatal': {
+				label: 'Extra visit before the birth, per 15 minutes',
+				detail: 'The 9th to 12th visits in all, for a client 19 or younger. Up to 4 units, an hour, a visit.',
+				unit: '15-minute unit',
+				units: '15-minute units'
+			},
+			'enhanced-postpartum': {
+				label: 'Extra visit after the birth, per 15 minutes',
+				detail: 'The 9th to 12th visits in all, for a client 19 or younger. Up to 4 units, an hour, a visit.',
+				unit: '15-minute unit',
+				units: '15-minute units'
+			},
+			birth: { label: 'Birth', detail: 'The code depends on how the baby is born. The rate is the same.', unit: 'birth', units: 'births' },
 			incentive: {
 				label: 'Payment after the birth',
 				detail: 'When you do a visit after the birth and the client sees an obstetric clinician after it.',

@@ -51,11 +51,11 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
-| States with a rate | 61 | 42 | 0 | 13 | 6 | 8 |
+| States with a rate | 62 | 43 | 0 | 13 | 6 | 7 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **248** | **170** | **1** | **68** | **9** | **8** |
+| **All** | **249** | **171** | **1** | **68** | **9** | **7** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 133 of 211.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 134 of 212.
 
 <!-- end -->
 
@@ -420,8 +420,9 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | NV2 | No modifier | rates.json | "These codes should be billed with the U1 modifier." | inferred | **Wrong**. [#3876](https://github.com/markgoho/doula-cloud/issues/3876) |
 | NV3 | 6 visits in a pregnancy | rates.json | "Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum" | inferred | **Wrong**: 4, and 2 more on conditions. [#3876](https://github.com/markgoho/doula-cloud/issues/3876) |
 | NH1 | T1032 $12.50 and T1033 $500, 32 units and 1 birth, from 2025-10-01 | rates.json | none | inferred, not read | The rates sit in an interactive portal. The State Plan gives "up to 8 visits per pregnancy". Q-STATE |
-| NJ1 | $16.62 for 15 minutes, $500 for the birth, $100 incentive, from 2022-07-01 | rates.json | "at $16.62 per unit rate"; "Reimbursement for attendance during delivery is set at a flat rate of $500.00" | quoted |  |
-| NJ2 | The codes are not known | rates.json | "99600 HD U7 Initial prenatal service 6 units+ (90 minutes) $99.72" | inferred | **Wrong**: the row's own second source lists every code. [#3875](https://github.com/markgoho/doula-cloud/issues/3875) |
+| NJ1 | $16.62 for 15 minutes, $500 for the birth, $100 incentive, from 2022-07-01 | rates.json | "at $16.62 per unit rate"; "Reimbursement for attendance during delivery is set at a flat rate of $500.00" | quoted | The State Plan's figures, approved 2022-10-24 and from 2022-07-01. Newsletter 31-04, of February 2021, is older and prints $235 for the birth |
+| NJ2 | 99600 HD before the birth and 99199 HD after it, U7 on the first visit and 22 on the 4 more of enhanced care; 59409 HD or 59514 HD for the birth; 99199 HD U8 for the incentive | rates.json | "99600 HD U7 Initial prenatal service visit 6 units+ (90 minutes) $99.72"; "99600 HD Prenatal service visits 4 units+ (60 minutes) $66.48"; "59409 HD Attendance at delivery (vaginal)"; "59514 HD Attendance at delivery (cesarean)"; "99199 HD Postpartum service visit 4 units+ (60 minutes) $66.48"; "99199 HD U8 Incentive payment 1 unit (flat rate) $100"; "99600 HD 22 Prenatal service visits 4 units+ (60 minutes) $66.48"; "99199 HD 22 Postpartum service visit 4 units+ (60 minutes) $66.48" | quoted | Newsletter 31-04. The State Plan prints no code |
+| NJ3 | One birth and one incentive in a pregnancy. The units in a visit, the 8 or 12 visits and the one visit a day are recorded, not counted | rates.json | "The 8-1 or 12-1 visit limits apply to each doula-member pair."; "Multiple visits are not allowed in the same day except for the following instances"; "Incentive payment 1 unit (flat rate) $100" | inferred | The newsletter counts one birth for each doula and member, and we count it for a pregnancy. That the incentive is once in a pregnancy is our reading of "1 unit". The file cannot count a limit that depends on the member's age or on which doula it is, so the rest is `unmodeled` |
 | NM1 | T1032 U1 $25, T1033 U3 $1,500, T1032 U2 $25, from 2026-01-01 | rates.json | "T1032 Services performed by a Doula Birth U1 [...] 1 unit = 15 min $25.00" | quoted | The document's address says "Proposed" |
 | NM2 | 36 units a year and 8 a day, of U1 and of U2 apart, and one birth in a pregnancy | rates.json | "Max of 8 units per day"; "Max of 36 units per Calendar year", in the U1 row and the U2 row; "Max of 1 unit - billed after delivery" | inferred | The two limits on time are quoted. The birth's row gives no period, and neither does NM-24-0004, so a pregnancy is our reading. Q-STATE |
 | OH1 | T1032 $12.50 and T1033 $600, from 2026-01-01 | rates.json | "T1032 – Services provided by a doula birth worker, per 15 min unit: $12.50 per unit" | quoted | The date is the document's. The rule took effect 2024-10-03 |
@@ -534,9 +535,9 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 21 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
-| States with a rate | 0 | 61 | 0 |
+| States with a rate | 0 | 62 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **90** | **143** | **15** |
+| **All** | **90** | **144** | **15** |
 
 <!-- end -->
 
@@ -575,7 +576,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [State limits the rates file leaves out are in it, or recorded as unmodeled (#3872)](https://github.com/markgoho/doula-cloud/issues/3872) | N18, AZ2, MA2, MO2, NM2, OK2, OR2, PA2, RI3, SD2, WA2 |
 | [Delaware: the incentive code and the postpartum modifier have a source, or are taken out (#3873)](https://github.com/markgoho/doula-cloud/issues/3873) | DE3 |
 | [Illinois: the rates start when the fee schedule says, and the daily limits are in the file (#3874)](https://github.com/markgoho/doula-cloud/issues/3874) | IL2, IL3 |
-| [New Jersey: the doula codes are in the file (#3875)](https://github.com/markgoho/doula-cloud/issues/3875) | NJ2 |
+| [New Jersey: the doula codes are in the file (#3875)](https://github.com/markgoho/doula-cloud/issues/3875) | NJ2, built 2026-12-23 |
 | [Nevada: the doula codes carry U1, and two of the six visits are conditional (#3876)](https://github.com/markgoho/doula-cloud/issues/3876) | NV2, NV3 |
 | [Pennsylvania: the birth is once in a pregnancy, and other services are twice a year (#3877)](https://github.com/markgoho/doula-cloud/issues/3877) | PA2, PA3 |
 | [Rhode Island: a vaginal birth is 59400 (#3878)](https://github.com/markgoho/doula-cloud/issues/3878) | RI2 |
