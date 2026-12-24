@@ -29,7 +29,7 @@ import { billing as billingDetails } from './billing-details/page.fixture.js';
 import { charges as claimCharges } from './claim-charges/page.fixture.js';
 import { agreement as claimsAgreement } from './billing-setup/page.fixture.js';
 import { setting as urgentCalls } from './urgent-calls/page.fixture.js';
-import Page from './SettingsShell.svelte';
+import Page from './TestSettings.svelte';
 
 export const pageUrl =
 	'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake';

@@ -684,8 +684,9 @@ jobs:
         working-directory: app
         run: bun run lint:types
 
-      # An export in src/ that only its own spec uses (#4107): app/knip.jsonc.
-      - name: Check for unused exports
+      # An export in src/ that only its own spec uses (#4107), or a file
+      # nothing but a spec imports (#4463): app/knip.jsonc.
+      - name: Check for unused exports and files
         working-directory: app
         run: bun run lint:unused
 

@@ -11,25 +11,18 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
-	invoiceStateWord,
 	loadPaymentTerms,
 	loadPracticeInvoices,
+	overdueWords,
 	setPaymentTerms
 } from './invoice.js';
 
 import { jsonResponse } from './testResponse.js';
 
-describe('invoiceStateWord', () => {
+describe('overdueWords', () => {
 	it('says how late an unpaid invoice is, in the plural it earns', () => {
-		expect(invoiceStateWord({ status: 'open', daysOverdue: 1 })).toBe('1 day overdue');
-		expect(invoiceStateWord({ status: 'open', daysOverdue: 3 })).toBe('3 days overdue');
-	});
-
-	// The BFF sends 0 for an Invoice within its terms, on its own due day,
-	// and for every settled one, however long ago its day passed.
-	it('says the state in words when the BFF counted no lateness', () => {
-		expect(invoiceStateWord({ status: 'open', daysOverdue: 0 })).toBe('owed');
-		expect(invoiceStateWord({ status: 'paid', daysOverdue: 0 })).toBe('paid');
+		expect(overdueWords(1)).toBe('1 day overdue');
+		expect(overdueWords(3)).toBe('3 days overdue');
 	});
 });
 

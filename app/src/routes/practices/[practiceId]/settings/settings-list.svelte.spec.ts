@@ -6,7 +6,7 @@ import { zoneLabel } from '#lib/timezones.js';
 import { asDoula, fixture, ownerWithoutSecondFactor, pageUrl, respond } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { practiceSession, toApiResponder, toPageState } from '../../../routeFixture.js';
-import Page from './SettingsShell.svelte';
+import Page from './TestSettings.svelte';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 // jscpd:ignore-start -- the module mocks every route spec installs
 

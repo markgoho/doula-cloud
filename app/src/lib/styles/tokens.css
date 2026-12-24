@@ -344,15 +344,6 @@
 	   entry's left column, the gap, and the note at the reading measure. */
 	--entry-measure: calc(13rem + var(--space-8) + var(--measure));
 
-	/* A list's Money cell (`MoneyAmount`): the track its state takes after
-	   the amount, as wide as the longest state a list can say, a red "NNN
-	   days overdue" badge, so every amount in a column ends on one edge
-	   whatever its state says. The column's header ends where the amounts do
-	   by the same length. "paid, $N,NNN.NN refunded" runs up to 2px past it
-	   into its cell's inset (#2849): a wider track folds the Clients list's
-	   rows at a 1280px window. */
-	--money-state-track: calc(20 * var(--digit-width));
-
 	/* The page frame every Template owns (ADR-0018). The brief fixes the
 	   desktop gutter at 40px and leaves the width caps to the Template
 	   layer, so the numbers are chosen here and argued on #422: the gutter

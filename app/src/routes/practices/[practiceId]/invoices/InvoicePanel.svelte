@@ -10,6 +10,7 @@
 		invoiceVoidedFacts,
 		invoiceRowStatusLabel,
 		invoiceStatusLabel,
+		overdueWords,
 		paymentMethodLabels,
 		paymentRecordedMessage,
 		recordPayment,
@@ -63,10 +64,7 @@
 
 	const badge = $derived.by((): { label: string; variant: 'error' | 'accent' | 'neutral' } | undefined => {
 		if (invoice.paymentProcessing) return { label: invoiceRowStatusLabel(invoice), variant: 'accent' };
-		if (group === 'overdue') {
-			const days = invoice.daysOverdue;
-			return { label: `${days} ${days === 1 ? 'day' : 'days'} overdue`, variant: 'error' };
-		}
+		if (group === 'overdue') return { label: overdueWords(invoice.daysOverdue), variant: 'error' };
 		if (group === 'closed') return { label: invoiceStatusLabel(invoice.status), variant: 'neutral' };
 		return undefined;
 	});

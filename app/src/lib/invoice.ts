@@ -715,9 +715,8 @@ export const paymentOnItsWayLine = 'You can record a payment by hand if this ban
  * Overdue in place of Open once the BFF counts it late, because lateness
  * is the one status the stored value does not say. Every other status
  * reads through invoiceStatusLabel. The Engagement's Invoices section
- * reads it for every role; the Clients and Invoices lists say the same
- * state after an amount through invoiceStateWord (#2746), so one Invoice
- * cannot read late on one Staff screen and Open on the next.
+ * reads it for every role; where a screen says how late, it says so
+ * through overdueWords.
  * Never the Client portal's: ADR-0038 keeps Overdue off it, and she
  * reads "Not yet paid" (clientInvoiceStatusLabel).
  *
@@ -775,16 +774,6 @@ export function invoiceRowStatusVariant(invoice: InvoiceStanding): 'accent' | 'w
 export function invoiceRowStatusIcon(invoice: InvoiceStanding): IconName | undefined {
 	const isOwed = !invoice.paymentProcessing && invoice.daysOverdue <= 0 && invoice.status === 'open';
 	return isOwed ? 'receipt' : undefined;
-}
-
-/** Whether a Staff list says an Invoice's state after its amount as a badge,
- * and in which color (DESIGN.md, "Money is said once"): the Engagement's
- * own color, kept only where it asks something of the reader -- red overdue
- * or written off. Every other state, owed not yet due included (#2891), is a
- * plain word, so it has none. The Clients list and the Invoices list both
- * read it (#2746). */
-export function invoiceStateBadge(invoice: InvoiceStanding): 'error' | undefined {
-	return invoiceRowStatusVariant(invoice) === 'error' ? 'error' : undefined;
 }
 
 /**
@@ -849,37 +838,11 @@ export function cardPaymentsRefusal(reader: CardPaymentsReader): string {
 	return 'A Practice Owner has to connect Stripe before Clients can pay by card';
 }
 
-/** The state an Invoice's amount is said with, in the words every Staff
- * list puts after it (DESIGN.md, "Money is said once"): "owed", "paid",
- * "void", "written off", and "12 days overdue" once the BFF counts it late
- * (#1965), so the Clients list and the Invoices list say one Invoice's
- * lateness alike. A payment on its way comes first, in the Engagement's
- * Invoices section's words. */
-export function invoiceStateWord(
-	invoice: Pick<InvoiceStanding, 'status' | 'daysOverdue'> & { paymentProcessing?: boolean }
-): string {
-	if (invoice.paymentProcessing) return PAYMENT_ON_ITS_WAY_STATUS.toLowerCase();
-	const late = invoice.daysOverdue;
-	if (late > 0) return `${late} ${late === 1 ? 'day' : 'days'} overdue`;
-	return invoiceStatusLabel(invoice.status).toLowerCase();
-}
-
-/** What a Staff list's Money cell says after an Invoice's amount, and the
- * badge it takes, if any (`MoneyAmount`): the Clients list and the Invoices
- * list say one Invoice alike. A paid Invoice some of which went back says
- * it was paid and how much went back, "paid, $300.00 refunded", so the rows
- * that say refunded add up to "Of that, refunded"; `refund` is that second
- * fact alone, for a card whose date line already says "Paid".
- * @knipignore DESIGN.md names it as the rule for money; no screen calls it yet */
-export function invoiceMoneyState(
-	invoice: InvoiceStanding & { refundedCents?: number }
-): { word: string; variant?: 'error'; refund?: string } {
-	const refunded = invoice.refundedCents ?? 0;
-	if (invoice.status === 'paid' && !invoice.paymentProcessing && refunded > 0) {
-		const refund = `${formatAmount(refunded)} refunded`;
-		return { word: `paid, ${refund}`, refund };
-	}
-	return { word: invoiceStateWord(invoice), variant: invoiceStateBadge(invoice) };
+/**
+How late money is, in the words every Staff screen uses: "12 days overdue" (DESIGN.md, "Money is said once").
+*/
+export function overdueWords(days: number): string {
+	return `${days} ${days === 1 ? 'day' : 'days'} overdue`;
 }
 
 /**

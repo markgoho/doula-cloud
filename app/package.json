@@ -24,7 +24,7 @@
 		"lint": "bun lint --no-script --type-aware -c oxlint.config.ts . && bun lint --no-script -c eslint.config.js .",
 		"lint:staged": "bun lint --no-script --type-aware --staged -c oxlint.config.ts . && bun lint --no-script --staged -c eslint.config.js .",
 		"lint:types": "bun lint --no-script --quiet -c eslint.typed.config.js .",
-		"lint:unused": "knip --include exports,types --no-progress",
+		"lint:unused": "knip --include files,exports,types --no-progress",
 		"test:unit": "vitest",
 		"test:unit:coverage": "vitest --run --coverage",
 		"test": "bun run test:unit:coverage && bun run test:e2e",

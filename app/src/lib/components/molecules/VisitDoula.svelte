@@ -10,8 +10,7 @@
 	 * `isTracked` is the table's form, on one line: the badge's pill is
 	 * taller than a line of text by its own block padding, and a margin takes
 	 * that padding back, so a row with a badge is as tall as a row without
-	 * one (`MoneyAmount` does the same). A record card's form wraps, and its
-	 * box holds the pill.
+	 * one. A record card's form wraps, and its box holds the pill.
 	 */
 	import Badge from '#lib/components/atoms/Badge.svelte';
 	import { NO_LONGER_ON_THIS_ENGAGEMENT } from '#lib/engagementDetail.js';
