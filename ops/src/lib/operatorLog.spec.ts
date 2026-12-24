@@ -54,6 +54,11 @@ describe('logDetail', () => {
 		expect(said('no_authenticator_code')).toBe('The sign-in had no authenticator-app code');
 	});
 
+	it('says when a connector key stops working, and nothing more once it is off', () => {
+		expect(logDetail(row('connector_key_made', { requestKey: 'k', expiresAt: '2027-03-24T14:05:00Z' }))).toBe('Stops working on March 24, 2027');
+		expect(logDetail(row('connector_key_turned_off', { requestKey: 'k' }))).toBeUndefined();
+	});
+
 	it('names the Owner who asked for a refund and the day she asked', () => {
 		const refund = row('refund', {
 			requestKey: 'k',
