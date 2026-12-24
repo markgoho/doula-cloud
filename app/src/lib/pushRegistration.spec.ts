@@ -1,12 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	isHomeScreenRequiredForPush,
-	isPushPermissionGranted,
+	pushPermission,
 	requiresHomeScreenForPush,
 	registerPushSubscriptionIfEnabled,
 	urlBase64ToUint8Array,
 	vapidPublicKey
 } from './pushRegistration.js';
+
+function stubPush(permission: NotificationPermission) {
+	vi.stubGlobal('Notification', { permission });
+	vi.stubGlobal('navigator', { serviceWorker: {} });
+	vi.stubGlobal('PushManager', class {});
+}
 
 describe('vapidPublicKey', () => {
 	it('defaults to empty string when unset', () => {
@@ -31,7 +37,12 @@ describe('urlBase64ToUint8Array', () => {
 });
 
 describe('registerPushSubscriptionIfEnabled', () => {
-	it('falls back to the browser registration when none is passed, and never throws without a PushManager', async () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('falls back to the browser registration when none is passed, and never throws without a push key', async () => {
+		stubPush('granted');
 		const fetcher = vi.fn(async () => Response.json({ enabled: true }));
 
 		await expect(registerPushSubscriptionIfEnabled('engagement-1', fetcher)).resolves.toBeUndefined();
@@ -41,6 +52,7 @@ describe('registerPushSubscriptionIfEnabled', () => {
 	});
 
 	it('does not register when the stored preference is off', async () => {
+		stubPush('granted');
 		const register = vi.fn();
 		const fetcher = vi.fn(async () => Response.json({ enabled: false }));
 
@@ -49,7 +61,17 @@ describe('registerPushSubscriptionIfEnabled', () => {
 		expect(register).not.toHaveBeenCalled();
 	});
 
+	it.each(['default', 'denied'] as const)('never registers, so never asks, where permission is %s', async (permission) => {
+		stubPush(permission);
+		const register = vi.fn();
+
+		await registerPushSubscriptionIfEnabled('engagement-1', async () => Response.json({ enabled: true }), register);
+
+		expect(register).not.toHaveBeenCalled();
+	});
+
 	it('registers when the stored preference is on', async () => {
+		stubPush('granted');
 		const register = vi.fn();
 		const fetcher = vi.fn(async () => Response.json({ enabled: true }));
 
@@ -59,6 +81,7 @@ describe('registerPushSubscriptionIfEnabled', () => {
 	});
 
 	it('treats a failed preference read as off, never registering', async () => {
+		stubPush('granted');
 		const register = vi.fn();
 		const fetcher = vi.fn(async () => {
 			throw new Error('network down');
@@ -70,6 +93,7 @@ describe('registerPushSubscriptionIfEnabled', () => {
 	});
 
 	it('treats a non-OK response as off, never registering', async () => {
+		stubPush('granted');
 		const register = vi.fn();
 		const fetcher = vi.fn(async () => new Response('', { status: 401 }));
 
@@ -79,32 +103,19 @@ describe('registerPushSubscriptionIfEnabled', () => {
 	});
 });
 
-describe('isPushPermissionGranted', () => {
+describe('pushPermission', () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
 
-	it('is false when the Push/Notification APIs are unsupported', () => {
-		expect(isPushPermissionGranted()).toBe(false);
+	it('is denied where the browser has no push', () => {
+		expect(pushPermission()).toBe('denied');
 	});
 
-	it('is false when this device has never been asked or has denied permission', () => {
-		vi.stubGlobal('Notification', { permission: 'default' });
-		vi.stubGlobal('navigator', { serviceWorker: {} });
-		vi.stubGlobal('PushManager', class {});
+	it.each(['default', 'denied', 'granted'] as const)('is what the browser holds: %s', (permission) => {
+		stubPush(permission);
 
-		expect(isPushPermissionGranted()).toBe(false);
-
-		vi.stubGlobal('Notification', { permission: 'denied' });
-		expect(isPushPermissionGranted()).toBe(false);
-	});
-
-	it('is true only once permission is granted and Push is supported', () => {
-		vi.stubGlobal('Notification', { permission: 'granted' });
-		vi.stubGlobal('navigator', { serviceWorker: {} });
-		vi.stubGlobal('PushManager', class {});
-
-		expect(isPushPermissionGranted()).toBe(true);
+		expect(pushPermission()).toBe(permission);
 	});
 });
 

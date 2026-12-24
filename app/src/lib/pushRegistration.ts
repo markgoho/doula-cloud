@@ -7,6 +7,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { routeRequest } from './bffRoute.js';
+import { installWorker } from './startServiceWorker.js';
 
 export function urlBase64ToUint8Array(base64String: string): Uint8Array {
 	const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -69,45 +70,67 @@ const PORTAL_UNSUBSCRIBE = 'POST /api/portal/engagements/{engagementId}/push-sub
 const PORTAL_PREFERENCE = 'GET /api/portal/engagements/{engagementId}/notification-preference' as const;
 
 /**
- * Registers this device's push subscription for owner, via the
- * already-registered service worker's PushManager -- "once per device
- * after login" per #61's AC; safe to call on every landing-page mount
- * since the BFF's register endpoint upserts by endpoint. Best-effort and
- * non-blocking: PushManager.subscribe() commonly fails or is unsupported
- * (no permission granted, headless/incognito browsers, no VAPID key
- * configured), and push notifications are an enhancement, not a
- * precondition for using the app -- any failure here is swallowed, never
- * thrown to the caller. The boolean return reports the outcome (#715) for
- * a caller that needs to react to it -- the Notifications settings
- * screen, which must not claim success when this resolves false;
- * registerPushSubscriptionIfEnabled's own silent-by-design callers stay
- * silent by simply not looking at it.
+ * How long an attempt waits for the service worker's install, which took
+ * about 35 seconds on a slow connection (#1929), before it says it did not
+ * finish.
  */
-/* istanbul ignore start -- requires the Service Worker/PushManager browser APIs, exercised by Playwright e2e not Vitest */
+export const INSTALL_LIMIT_MS = 90_000;
+
+/**
+ * `not-installed`: the service worker did not install, so trying again can
+ * work. `refused`: this browser or the service would not take the device.
+ */
+export type PushOutcome = 'registered' | 'not-installed' | 'refused';
+
 function subscribeRequest(owner: PushOwner, init: RequestInit): [path: string, init?: RequestInit] {
 	return routeRequest('practiceId' in owner ? PRACTICE_SUBSCRIBE : PORTAL_SUBSCRIBE, owner, init);
 }
 
-// eslint-disable-next-line unicorn-js/consistent-boolean-name -- an action verb, not a predicate; renaming would break every established call site for a name no clearer than this one
-export async function registerPushSubscription(owner: PushOwner, fetcher: Fetcher): Promise<boolean> {
+async function within<T>(work: Promise<T>, limitMs: number): Promise<T | undefined> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const limit = new Promise<undefined>((resolve) => {
+		timer = setTimeout(() => resolve(undefined), limitMs);
+	});
 	try {
-		if (!('serviceWorker' in navigator) || !('PushManager' in globalThis)) return false;
-		const publicKey = vapidPublicKey();
-		if (!publicKey) return false;
+		return await Promise.race([work, limit]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
-		const registration = await navigator.serviceWorker.ready;
-		const subscription =
-			(await registration.pushManager.getSubscription()) ??
-			(await registration.pushManager.subscribe({
-				userVisibleOnly: true,
-				// TS's DOM lib types applicationServerKey as BufferSource, which
-				// (in this TS version) distinguishes ArrayBuffer- from
-				// SharedArrayBuffer-backed views more strictly than
-				// Uint8Array.from's inferred return type satisfies -- the
-				// runtime value is a plain ArrayBuffer-backed Uint8Array either
-				// way, so this cast is safe.
-				applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource
-			}));
+async function subscribeThrough(
+	findWorker: () => Promise<ServiceWorkerRegistration | undefined>
+): Promise<PushSubscription | undefined> {
+	const registration = await findWorker();
+	if (!registration) return undefined;
+	return (
+		(await registration.pushManager.getSubscription()) ??
+		(await registration.pushManager.subscribe({
+			userVisibleOnly: true,
+			// TS's DOM lib types applicationServerKey as BufferSource, which
+			// (in this TS version) distinguishes ArrayBuffer- from
+			// SharedArrayBuffer-backed views more strictly than
+			// Uint8Array.from's inferred return type satisfies -- the
+			// runtime value is a plain ArrayBuffer-backed Uint8Array either
+			// way, so this cast is safe.
+			applicationServerKey: urlBase64ToUint8Array(vapidPublicKey()) as BufferSource
+		}))
+	);
+}
+
+// The service hears of the device only after the wait, so an attempt that has
+// given up never registers it later.
+async function registerThrough(
+	findWorker: () => Promise<ServiceWorkerRegistration | undefined>,
+	owner: PushOwner,
+	fetcher: Fetcher,
+	limitMs: number
+): Promise<PushOutcome> {
+	try {
+		if (!('serviceWorker' in navigator) || !('PushManager' in globalThis) || !vapidPublicKey()) return 'refused';
+
+		const subscription = await within(subscribeThrough(findWorker), limitMs);
+		if (!subscription) return 'not-installed';
 
 		const json = subscription.toJSON();
 		const response = await fetcher(
@@ -116,13 +139,43 @@ export async function registerPushSubscription(owner: PushOwner, fetcher: Fetche
 				body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys })
 			})
 		);
-		return response.ok;
+		return response.ok ? 'registered' : 'refused';
 	} catch {
-		// Best-effort registration -- see the doc comment above.
-		return false;
+		return 'refused';
 	}
 }
-/* istanbul ignore stop */
+
+/**
+ * Registers this device's push subscription for owner on a page load, via the
+ * service worker the app itself starts -- "once per device after login" per
+ * #61's AC; safe to call on every mount since the BFF's register endpoint
+ * upserts by endpoint. Best-effort: push notifications are an enhancement, not
+ * a precondition for using the app, so a failure is an outcome and never
+ * thrown.
+ */
+export async function registerPushSubscription(
+	owner: PushOwner,
+	fetcher: Fetcher,
+	limitMs = INSTALL_LIMIT_MS
+): Promise<PushOutcome> {
+	return registerThrough(() => navigator.serviceWorker.ready, owner, fetcher, limitMs);
+}
+
+/**
+ * The same registration for a press, which also starts the service worker's
+ * install again where the last one failed. Call requestPushPermission first.
+ */
+export async function turnOnPushSubscription(owner: PushOwner, fetcher: Fetcher): Promise<PushOutcome> {
+	return registerThrough(() => installWorker(navigator.serviceWorker), owner, fetcher, INSTALL_LIMIT_MS);
+}
+
+/**
+ * Asks the browser's permission. Call it straight from the press, before any
+ * wait: a browser may refuse a question that comes long after one.
+ */
+export async function requestPushPermission(): Promise<NotificationPermission> {
+	return 'Notification' in globalThis ? Notification.requestPermission() : 'denied';
+}
 
 /**
  * Whether this device can receive a push right now, independently of the
@@ -131,15 +184,11 @@ export async function registerPushSubscription(owner: PushOwner, fetcher: Fetche
  * permission prompt, or revoked it since last granting it needs a
  * device-local answer instead. A mere read of `Notification.permission` --
  * never a subscribe attempt -- so calling this can never itself trigger
- * the browser's own permission prompt.
+ * the browser's own permission prompt. `denied` where the browser has no push.
  */
-export function isPushPermissionGranted(): boolean {
-	return (
-		'Notification' in globalThis &&
-		'serviceWorker' in navigator &&
-		'PushManager' in globalThis &&
-		Notification.permission === 'granted'
-	);
+export function pushPermission(): NotificationPermission {
+	const canPush = 'Notification' in globalThis && 'serviceWorker' in navigator && 'PushManager' in globalThis;
+	return canPush ? Notification.permission : 'denied';
 }
 
 /**
@@ -147,7 +196,7 @@ export function isPushPermissionGranted(): boolean {
  * a Client who has never turned notifications on, or who has turned them
  * off, must never see the browser's permission prompt fire on a mere page
  * load -- only the notification-settings screen's own explicit action does
- * that. `register` is registerPushSubscription by default, injected so
+ * that, so a device that has not been asked is left alone too. `register` is registerPushSubscription by default, injected so
  * this gate is provable without the Service Worker/PushManager browser
  * APIs that function itself needs (the same injection shape
  * signOutOfSession's `unregisterPush` parameter already uses).
@@ -160,8 +209,7 @@ export function isPushPermissionGranted(): boolean {
 export async function registerPushSubscriptionIfEnabled(
 	engagementId: string,
 	fetcher: Fetcher,
-	// eslint-disable-next-line unicorn-js/consistent-boolean-name -- mirrors registerPushSubscription's own name, its default value
-	register: (owner: PushOwner, fetcher: Fetcher) => Promise<boolean> = registerPushSubscription
+	register: (owner: PushOwner, fetcher: Fetcher) => Promise<PushOutcome> = registerPushSubscription
 ): Promise<void> {
 	let isEnabled = false;
 	try {
@@ -174,7 +222,7 @@ export async function registerPushSubscriptionIfEnabled(
 		// Treated as disabled -- see the doc comment above.
 	}
 
-	if (isEnabled) {
+	if (isEnabled && pushPermission() === 'granted') {
 		await register({ engagementId }, fetcher);
 	}
 }

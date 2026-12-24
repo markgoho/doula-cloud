@@ -8,7 +8,10 @@ import type { Fetcher } from './fetcher.js';
 import {
 	isHomeScreenRequiredForPush,
 	registerPushSubscription,
-	unregisterPushSubscription
+	requestPushPermission,
+	turnOnPushSubscription,
+	unregisterPushSubscription,
+	type PushOutcome
 } from './pushRegistration.js';
 
 export type DeviceNotifications = 'home-screen' | 'unsupported' | 'blocked' | 'unasked' | 'off' | 'on';
@@ -18,7 +21,7 @@ export interface StaffDevice {
 	practiceId: string;
 }
 
-// `serviceWorker.ready`, which the registration awaits, never settles where no worker activates.
+// The account page says "Checking" while the silent registration waits, so its limit is short.
 export const REGISTER_WITHIN_MS = 10_000;
 
 const offKey = (staffId: string) => `doulacloud.notificationsOff.${staffId}`;
@@ -45,30 +48,28 @@ function rememberTurnedOff(staffId: string, isOff: boolean): void {
  * has not turned it off here. Never asks the browser's permission.
  */
 export async function registerStaffDevice(
-	{ staffId, practiceId }: StaffDevice,
+	device: StaffDevice,
 	fetcher: Fetcher
 ): Promise<DeviceNotifications> {
+	return registerThrough(device, () => registerPushSubscription({ practiceId: device.practiceId }, fetcher, REGISTER_WITHIN_MS));
+}
+
+async function registerThrough({ staffId }: StaffDevice, register: () => Promise<PushOutcome>): Promise<DeviceNotifications> {
 	if (isHomeScreenRequiredForPush()) return 'home-screen';
 	if (!('Notification' in globalThis && 'serviceWorker' in navigator && 'PushManager' in globalThis)) return 'unsupported';
 	if (Notification.permission === 'denied') return 'blocked';
 	if (Notification.permission === 'default') return 'unasked';
 	if (isTurnedOff(staffId)) return 'off';
-	const isRegistered = await Promise.race([
-		registerPushSubscription({ practiceId }, fetcher),
-		new Promise<boolean>((resolve) => {
-			setTimeout(() => resolve(false), REGISTER_WITHIN_MS);
-		})
-	]);
-	return isRegistered ? 'on' : 'off';
+	return (await register()) === 'registered' ? 'on' : 'off';
 }
 
 /**
  * Call from a press: the browser asks its permission here and nowhere else.
  */
 export async function turnOnStaffDevice(device: StaffDevice, fetcher: Fetcher): Promise<DeviceNotifications> {
-	await Notification.requestPermission();
+	await requestPushPermission();
 	rememberTurnedOff(device.staffId, false);
-	return registerStaffDevice(device, fetcher);
+	return registerThrough(device, () => turnOnPushSubscription({ practiceId: device.practiceId }, fetcher));
 }
 
 /**
