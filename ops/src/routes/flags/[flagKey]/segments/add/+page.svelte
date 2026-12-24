@@ -24,6 +24,11 @@
 			done={() => ({ heading: `${flag.otherSegments.find((segment) => segment.id === segmentId)?.name ?? 'Segment'} added` })}
 		>
 			{#snippet children(errorFor)}
+				{#if flag.onForEveryone}
+					<p>This Flag is on for everyone, so nothing changes for the Segment now.</p>
+				{:else}
+					<p>{flagKey} will be on for every Practice in the Segment, including any added to it later.</p>
+				{/if}
 				<LabeledField id={SEGMENT_FIELD} label="Segment" error={errorFor(SEGMENT_FIELD)}>
 					{#snippet children({ id, describedBy, invalid })}
 						<Select

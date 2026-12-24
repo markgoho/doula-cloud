@@ -26,7 +26,7 @@
 			{#if !flag.onForEveryone}
 				<p>Every Practice gets this from its next request.</p>
 			{:else if listed}
-				<p>It stays on for the {listed} listed on this Flag. Remove those too to turn it off completely.</p>
+				<p>It still lists {listed}, and stays on for them. Remove those too to turn it off completely.</p>
 			{:else}
 				<p>Every Practice loses this from its next request.</p>
 			{/if}

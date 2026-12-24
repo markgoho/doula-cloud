@@ -30,7 +30,7 @@ export function listedOn(practiceCount: number, segmentCount: number): string | 
 export function flagState(flag: { onForEveryone: boolean; practiceCount: number; segmentCount: number }): string {
 	if (flag.onForEveryone) return 'On for everyone';
 	const listed = listedOn(flag.practiceCount, flag.segmentCount);
-	return listed ? `On for ${listed}` : 'Off';
+	return listed ? `Off, except for ${listed}` : 'Off';
 }
 
 export function issueLink(issue: number): { href: string; label: string } {

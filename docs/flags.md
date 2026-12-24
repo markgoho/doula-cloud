@@ -16,8 +16,8 @@ A change holds from the next request `doula-api` serves, because the answer is r
 
 1. In `api/internal/flag/flag.go`, add a `Key` constant, a `Flag` variable with a one-line description and the number of the issue that owns it, and list the variable in `registered`.
 2. Run `go test -run TestResponses_AreCurrent -update-bff-types .` in `api/`, and `go test -run TestResponses_AreCurrent -update-ops-types .` in `api/cmd/ops`, so both apps' types know the key.
-3. Refuse the new write in the BFF: `flag.Enabled(ctx, tx, flag.YourFlag, practiceID)`. This is the check that counts.
-4. Leave the way in out of the app: the Practice's session carries `flags`, the keys that are on. It is cached for offline use like the rest of that read, and it decides only what is drawn.
+3. Refuse the new write in the BFF: `flag.Enabled(ctx, tx, flag.YourFlag, practiceID)`. This is the check that counts. If the database fails inside a transaction, the answer is off and that transaction can do nothing more, so the write fails too.
+4. Leave the way in out of the app: `page.data.session.flags` holds the keys that are on for the Practice. It is kept when the connection drops, like the rest of the session, and it decides only what is drawn.
 5. On the owning issue, say what happens to the records made while the Flag was on, if it is turned off.
 
 A misspelled key does not compile, in Go or in TypeScript. A new Flag is off everywhere until it is turned on in ops, and the local stack has its own database, so what is on there says nothing about production.

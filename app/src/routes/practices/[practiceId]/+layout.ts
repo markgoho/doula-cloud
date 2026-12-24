@@ -11,7 +11,7 @@ import { rememberPracticePictures } from '#lib/personPictures.svelte.js';
 import type { BillingMode } from '#lib/invoice.js';
 import type { LayoutLoad } from './$types';
 import { readRoute, routeRequest } from '#lib/bffRoute.js';
-import type { StaffauthDueVersion } from '#lib/bff.generated.js';
+import type { FlagKey, StaffauthDueVersion } from '#lib/bff.generated.js';
 
 /**
  * What one Practice is to the signed-in Staff member: her roles and
@@ -82,6 +82,9 @@ export interface PracticeSession {
 	// #4294 (ADR-0036): practices.on_call_changes_at, the time of day on call
 	// passes to the next day's Doula. `onCallClockOf` reads it with `timezone`.
 	onCallChangesAt: string;
+	// #2732: the Flags that are on for this Practice, absent when none is. It
+	// decides what a screen draws; the BFF is what refuses (docs/flags.md).
+	flags?: FlagKey[];
 }
 
 /**
@@ -210,7 +213,8 @@ export const load: LayoutLoad = async ({
 		clientsCanPay: body.clientsCanPay,
 		billingMode: body.billingMode,
 		timezone: body.timezone,
-		onCallChangesAt: body.onCallChangesAt
+		onCallChangesAt: body.onCallChangesAt,
+		flags: body.flags
 	};
 	noteSessionRead(session);
 	rememberPracticePictures(params.practiceId, body.pictures);

@@ -20,7 +20,7 @@
 						<stack-l space="var(--space-2)">
 							<p class="name"><Link href={resolve('/segments/[segmentId]', { segmentId: segment.id })} label={segment.name} /></p>
 							<p>{countOf(segment.practiceCount, 'Practice')}</p>
-							{#if segment.flags.length > 0}<p>On {segment.flags.join(', ')}</p>{/if}
+							{#if segment.flags.length > 0}<p>Flags: {segment.flags.join(', ')}</p>{/if}
 						</stack-l>
 					</li>
 				{/each}

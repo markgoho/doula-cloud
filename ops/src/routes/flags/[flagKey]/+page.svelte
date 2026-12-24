@@ -25,7 +25,7 @@
 
 			<stack-l>
 				<Heading level={2} text="Everyone" />
-				<p>{flag.onForEveryone ? 'On for everyone' : 'Off for everyone'}</p>
+				<p>{flag.onForEveryone ? 'On' : 'Off'}</p>
 				<p>
 					<Link
 						href={resolve('/flags/[flagKey]/everyone', { flagKey })}
@@ -47,7 +47,7 @@
 					<ul class="rows" role="list">
 						{#each flag.segments as segment (segment.id)}
 							<li>
-								<cluster-l>
+								<cluster-l align="center">
 									<Link href={resolve('/segments/[segmentId]', { segmentId: segment.id })} label={segment.name} />
 									<span>{countOf(segment.practiceCount, 'Practice')}</span>
 									<Link

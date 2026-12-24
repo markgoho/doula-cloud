@@ -20,7 +20,7 @@
 			{#each practices as practice (practice.id)}
 				{@const name = listedPracticeLabel(practice)}
 				<li>
-					<cluster-l>
+					<cluster-l align="center">
 						{#if practice.deleted}
 							<span>{name}</span>
 						{:else}

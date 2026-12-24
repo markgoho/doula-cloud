@@ -26,7 +26,7 @@
 		>
 			{#snippet children(errorFor)}
 				{#if segment.flags.length > 0}
-					<p>This turns on {segment.flags.join(', ')} for the Practice.</p>
+					<p>{segment.flags.join(', ')} will be on for the Practice.</p>
 				{/if}
 				<PracticeIdField bind:value={practiceId} error={errorFor(PRACTICE_ID_FIELD)} />
 			{/snippet}

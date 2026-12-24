@@ -33,7 +33,7 @@ const (
 const (
 	msgFlagNotFound       = "There is no Flag at this address."
 	msgSegmentNotFound    = "There is no Segment at this address."
-	msgFlagPracticeID     = "Enter the ID of a Practice that has not been deleted"
+	msgFlagPracticeID     = "No Practice has this ID, or it has been deleted"
 	msgFlagSegmentID      = "Choose a Segment"
 	msgSegmentName        = "Enter a name for the Segment, up to 80 characters"
 	msgSegmentNameTaken   = "Another Segment has this name. Enter a different one"

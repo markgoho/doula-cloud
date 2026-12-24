@@ -27,9 +27,9 @@ describe('flagState', () => {
 	it('says who a Flag is on for', () => {
 		expect(flagState(flag)).toBe('Off');
 		expect(flagState({ ...flag, onForEveryone: true, practiceCount: 2 })).toBe('On for everyone');
-		expect(flagState({ ...flag, practiceCount: 1 })).toBe('On for 1 Practice');
-		expect(flagState({ ...flag, segmentCount: 2 })).toBe('On for 2 Segments');
-		expect(flagState({ ...flag, practiceCount: 2, segmentCount: 1 })).toBe('On for 2 Practices and 1 Segment');
+		expect(flagState({ ...flag, practiceCount: 1 })).toBe('Off, except for 1 Practice');
+		expect(flagState({ ...flag, segmentCount: 2 })).toBe('Off, except for 2 Segments');
+		expect(flagState({ ...flag, practiceCount: 2, segmentCount: 1 })).toBe('Off, except for 2 Practices and 1 Segment');
 	});
 });
 
