@@ -16,11 +16,11 @@ Practice-management software for doula practices, sized for a multi-doula agency
   - **Owner** — runs the Practice, reconciles invoices, approves work (Renata Alvarez, `docs/personas/practice-owner.md`).
   - **Admin** — office manager who never works a Visit (Dee Whitlock, `non-doula-admin.md`).
   - **Doula**, employed or contracted — reads her Clients, logs Visits, messages, covers on-call (Priya Raman, Lena Vasquez).
-  - **Solo doula** who is Owner, Admin and Doula at once (Maya Okonkwo).
+  - **Solo doula** who is Owner, Admin and Doula at once (Maya Okonkwo for births, Gwen Abara for postpartum care sold by the hour).
 - **Clients**, in the Client portal — sign a contract, keep a birth plan, pay invoices, message their doula (Hannah Sorensen first pregnancy, Camille Boyd postpartum only, Nadia Haddad pregnancy loss).
 - **Evaluators** — a doula deciding whether to sign up (Tasha Bell).
 
-The personas are proto-personas built from the founder's knowledge, not research; a finding from a Practice in Beta overrides them.
+The personas are proto-personas built from the founder's knowledge (Gwen Abara: written by Claude), not research; a finding from a Practice in Beta overrides them.
 
 ## Product Purpose
 

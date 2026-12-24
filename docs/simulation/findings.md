@@ -80,7 +80,7 @@ The log's own admissibility rules do most of this work before filing starts, and
 
 A **GOV.UK pattern departure** routes by [ADR-0021](../adr/0021-govuk-is-the-reference-for-service-patterns.md), which already decides this: *"a departure with no reason is the only kind of GOV.UK finding this project treats as a defect."* So an unrecorded departure is a `bug`; a recorded one is not a Finding at all; a screen answered from the ADR's source order is not a Finding either.
 
-Every Finding also carries **`journey:<persona>`** for each Persona who sighted it — the nine labels already exist and already mean "noticed via this person". A Finding sighted by an Extra carries no journey label, because no journey map owns her.
+Every Finding also carries **`journey:<persona>`** for each Persona who sighted it — the labels already exist and already mean "noticed via this person". A Finding sighted by an Extra carries no journey label, because no journey map owns her.
 
 **The body**, in this order:
 
