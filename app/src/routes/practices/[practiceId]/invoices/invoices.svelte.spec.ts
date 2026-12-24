@@ -224,12 +224,30 @@ describe('recording a payment', () => {
 	});
 });
 
-const longBook = (): PracticeInvoiceGroupsData => ({
-	...data,
-	groups: {
-		...groupsOf({}).groups,
-		owed: pageOf(Array.from({ length: 11 }, (_, index) => ({ ...owed, id: `inv-${index}`, paymentProcessing: false, clientName: `Client ${index + 1}` })))
-	}
+const longBook = (): PracticeInvoiceGroupsData =>
+	groupsOf({ owed: Array.from({ length: 11 }, (_, index) => ({ ...owed, id: `inv-${index}`, paymentProcessing: false, clientName: `Client ${index + 1}` })) });
+
+describe('the count', () => {
+	it.each([
+		[1, '1 Invoice'],
+		[30, '30 Invoices']
+	])('says the %i the read matched, not the rows drawn', async (matchCount, words) => {
+		const shown = groupsOf({ owed: [{ ...owed, paymentProcessing: false }] });
+		shown.groups.overdue = { ...shown.groups.overdue, matchCount };
+		await setup(shown);
+
+		await expect.element(testPage.getByRole('status').getByText(words, { exact: true })).toBeVisible();
+	});
+
+	it('says what a search matched in one status, and no other', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse({ ...pageOf([late]), matchCount: 3 }));
+		await setup(longBook());
+
+		await testPage.getByRole('searchbox').fill('anne');
+
+		await expect.element(testPage.getByRole('status').getByText('3 Invoices', { exact: true })).toBeVisible();
+		expect(testPage.getByRole('status').filter({ hasText: /\d Invoices?|Invoices match/ }).elements()).toHaveLength(1);
+	});
 });
 
 describe('the search', () => {

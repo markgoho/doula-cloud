@@ -131,6 +131,9 @@ type PracticeInvoicesResponse struct {
 	// status: the rows the whole-book list holds, so the screen can say
 	// how many of them it is showing.
 	InvoiceCount int `json:"invoiceCount"`
+	// MatchCount (#4483) is how many Invoices the search, the period and the
+	// Doula filter match, in every view: InvoiceCount with no search.
+	MatchCount int `json:"matchCount"`
 	// PaidCents is every 'paid' Invoice's full amount -- bills that were
 	// settled. A refunded Invoice stays 'paid' (00115), so it still counts
 	// here in full, and deliberately so: the bill was settled, and this
@@ -375,6 +378,16 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 		return
 	}
 
+	matchCount := totals.invoiceCount
+	if q.search != "" {
+		query, args := practiceInvoiceMatchCountQuery(practiceID, q, days)
+		if err := tx.QueryRowContext(r.Context(), query, args...).Scan(&matchCount); err != nil { //nolint:gosec // G701: the only text spliced in is fixed clauses; every value is bound
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+	}
+
 	resp := PracticeInvoicesResponse{
 		Items:            items,
 		HasMore:          next != nil,
@@ -384,6 +397,7 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 		BilledCents:      totals.billedCents,
 		BilledCount:      totals.billedCount,
 		InvoiceCount:     totals.invoiceCount,
+		MatchCount:       matchCount,
 		PaidCents:        totals.paidCents,
 		RefundedCents:    totals.refundedCents,
 		OverdueCents:     totals.overdueCents,
@@ -410,13 +424,15 @@ func servePracticeInvoices(w http.ResponseWriter, r *http.Request, c staffauth.C
 // or Stripe's instant (#1965, invoicePaidOn).
 const practiceInvoiceColumns = `SELECT i.id, e.id, cl.id, i.contract_id, cl.given_name, cl.preferred_name, cl.family_name, e.kind,
 		CASE WHEN e.kind = 'birth' AND e.pregnancy_ended_on IS NULL THEN to_char(e.due_date, 'YYYY-MM-DD') END,
-		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ap.method, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + `
+		i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.kind, ap.method, ` + refundedCentsColumn + `, ` + paymentProcessingExpr + practiceInvoiceFrom + `
+	` + activePaymentJoin + `
+	WHERE i.practice_id = $1`
+
+const practiceInvoiceFrom = `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	JOIN engagements e ON e.id = c.engagement_id
-	JOIN clients cl ON cl.id = e.client_id
-	` + activePaymentJoin + `
-	WHERE i.practice_id = $1`
+	JOIN clients cl ON cl.id = e.client_id`
 
 // invoiceNarrowing is which slice of the book a read asks for. The zero
 // value is the whole book, so a request that names no narrowing needs no
@@ -541,16 +557,7 @@ func listPracticeInvoicesQuery(practiceID string, q invoiceListQuery, days bookD
 	} else {
 		query += q.narrowing.clause("")
 	}
-	query += q.period.Clause("i.created_at", days.zone, func(v any) string { return fmt.Sprintf("$%d", bind(v)) })
-	query += q.doulas.clause("i", func(id string) int { return bind(id) })
-	if q.search != "" {
-		pattern := bind(textmatch.Contains(q.search))
-		amount := 0
-		if cents, ok := searchAmountCents(q.search); ok {
-			amount = bind(cents)
-		}
-		query += searchExpr(pattern, amount)
-	}
+	query += q.filterClause(days, bind)
 	if q.after != nil {
 		key, id := bind(q.after.key), bind(q.after.id)
 		query += ` AND ` + q.sort.after(key, id)
@@ -560,6 +567,31 @@ func listPracticeInvoicesQuery(practiceID string, q invoiceListQuery, days bookD
 		query += fmt.Sprintf(` LIMIT $%d`, bind(limit))
 	}
 	return query, args
+}
+
+// filterClause is the period, the Doula filter and the search, which a page
+// and the match count share.
+func (q invoiceListQuery) filterClause(days bookDays, bind func(v any) int) string {
+	clause := q.period.Clause("i.created_at", days.zone, func(v any) string { return fmt.Sprintf("$%d", bind(v)) })
+	clause += q.doulas.clause("i", func(id string) int { return bind(id) })
+	if q.search != "" {
+		pattern := bind(textmatch.Contains(q.search))
+		amount := 0
+		if cents, ok := searchAmountCents(q.search); ok {
+			amount = bind(cents)
+		}
+		clause += searchExpr(pattern, amount)
+	}
+	return clause
+}
+
+func practiceInvoiceMatchCountQuery(practiceID string, q invoiceListQuery, days bookDays) (string, []any) {
+	args := []any{practiceID}
+	bind := func(v any) int {
+		args = append(args, v)
+		return len(args)
+	}
+	return `SELECT count(*)` + practiceInvoiceFrom + "\n\tWHERE i.practice_id = $1" + q.filterClause(days, bind), args
 }
 
 // name is the narrowing as its cursor carries it.

@@ -32,6 +32,8 @@ func TestPracticeInvoiceReads_PlanStaysSmall(t *testing.T) {
 		}
 		query, args := practiceInvoiceTotalsQuery(practiceID, overdue.From(days.now, days.zone), sql.NullTime{}, sql.NullTime{}, doulas)
 		requireSmallPlan(t, tx, "the totals, "+name, query, args)
+		query, args = practiceInvoiceMatchCountQuery(practiceID, invoiceListQuery{search: "750", doulas: doulas}, days)
+		requireSmallPlan(t, tx, "the match count, "+name, query, args)
 	}
 }
 

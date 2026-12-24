@@ -116,9 +116,9 @@
 		if (!isBookEmpty) return;
 		void readOffers(page.params.practiceId!);
 	});
-	const searchResult = $derived(
-		book.firstPages && !book.isBusy && !book.readFailure
-			? searchResultWords({ count: entries.length, one: 'Invoice', many: 'Invoices', none: 'No Invoices match', hasMore })
+	const countWords = $derived(
+		book.firstPages && !book.readFailure
+			? searchResultWords({ count: book.firstPages.overdue.matchCount, one: 'Invoice', many: 'Invoices', none: 'No Invoices match' })
 			: ''
 	);
 	const chosenId = $derived(page.url.searchParams.get('invoice') ?? undefined);
@@ -228,7 +228,7 @@
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
 
 		{#if isSearchShown({ count: entries.length, hasNextPage: hasMore, isSearching: book.shownSearch !== '' || book.typed !== '' })}
-			<SearchField label="Find an Invoice by name, amount or number" value={book.typed} onInput={(value) => (book.typed = value)} result={searchResult} />
+			<SearchField label="Find an Invoice by name, amount or number" value={book.typed} onInput={(value) => (book.typed = value)} />
 		{/if}
 
 		{#if session && !isBookEmpty}
@@ -240,6 +240,10 @@
 				label="Which Invoices"
 				onChoose={(chosenDoula) => void goto(narrowedAddress(invoicesHref, chosenDoula))}
 			/>
+		{/if}
+
+		{#if !isBookEmpty}
+			<p role="status" class="count" class:visually-hidden={entries.length === 0}>{countWords}</p>
 		{/if}
 
 		{#if book.readFailure}
@@ -394,6 +398,11 @@
 		section {
 			display: grid;
 			gap: var(--space-related);
+		}
+
+		.count {
+			margin: 0;
+			color: var(--color-on-surface-variant);
 		}
 
 		.row {

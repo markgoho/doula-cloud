@@ -720,6 +720,14 @@ describe('a typed name', () => {
 		await expect.element(row(/Quinn Found/)).not.toBeInTheDocument();
 	});
 
+	it('says what a search matched in one status, and no other', async () => {
+		apiFetchWithSession.mockImplementation(listOrQueue([item(2)], noRequests));
+		await searchLongBookFor('quinn');
+
+		await expect.element(testPage.getByRole('status').getByText('3 Contracts', { exact: true })).toBeVisible();
+		expect(testPage.getByRole('status').filter({ hasText: /\d Contracts?|Contracts match/ }).elements()).toHaveLength(1);
+	});
+
 	it('says nothing matched and clears the search', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([])));
 		await searchLongBookFor('zzz');
@@ -728,6 +736,24 @@ describe('a typed name', () => {
 		await expect.element(testPage.getByRole('status').getByText('No Contracts match')).toBeInTheDocument();
 		await testPage.getByRole('button', { name: 'Clear search' }).last().click();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Signed', exact: true })).toBeVisible();
+	});
+});
+
+describe('the count', () => {
+	it('adds the totals of every group, past the rows drawn', async () => {
+		const shown = groupsOf({});
+		shown.groups.signed = { ...pageOf([item(2)]), total: 30 };
+		shown.groups.voided = { ...pageOf([]), total: 4 };
+		await setup({ props: { ...ownerProperties, data: shown } });
+
+		await expect.element(testPage.getByRole('status').getByText('34 Contracts', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 2, name: '2 to decide' })).toBeVisible();
+	});
+
+	it('says one Contract', async () => {
+		await setup({ props: { ...ownerProperties, data: groupsOf({ signed: [item(2)] }) } });
+
+		await expect.element(testPage.getByRole('status').getByText('1 Contract', { exact: true })).toBeVisible();
 	});
 });
 

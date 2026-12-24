@@ -3,7 +3,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { settledRead } from '#lib/testStreamedRead.js';
 import { load } from './+page.js';
 
-const emptyPage = { items: [], hasMore: false, invoiceCount: 0 };
+const emptyPage = { items: [], hasMore: false, invoiceCount: 0, matchCount: 0 };
 
 afterEach(() => {
 	vi.unstubAllGlobals();

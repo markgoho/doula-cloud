@@ -16,6 +16,7 @@ import (
 const (
 	harper     = "harper"
 	unpaidView = "unpaid"
+	quinn      = "quinn"
 )
 
 // searchInvoices reads one page of the Invoice book through the POST that
@@ -100,6 +101,9 @@ func TestListPracticeInvoicesHandler_SearchFindsAClient(t *testing.T) {
 			if got := rowIDs(out.Items); strings.Join(got, ",") != second+","+first {
 				t.Fatalf("search %q = %v, want [%s %s] (newest first)", search, got, second, first)
 			}
+			if out.MatchCount != 2 {
+				t.Fatalf("match count = %d, want 2", out.MatchCount)
+			}
 			if out.InvoiceCount != 3 || out.OutstandingCents != 5000 {
 				t.Fatalf("totals = (%d, %d), want the whole book's (3, 5000)", out.InvoiceCount, out.OutstandingCents)
 			}
@@ -132,6 +136,38 @@ func TestListPracticeInvoicesHandler_SearchNarrowsAView(t *testing.T) {
 	}
 }
 
+// TestListPracticeInvoicesHandler_CountsWhatMatches proves (#4483) the count
+// is of the search and the Doula filter together, the same in every view, and
+// of the whole book where neither is asked for.
+func TestListPracticeInvoicesHandler_CountsWhatMatches(t *testing.T) {
+	e := newEnv(t)
+	priya := e.Colleague(fixture.Doula(), fixture.StaffName(priyaName))
+	_, hers := e.contractWithStatus("draft", fixture.NewClient(fixture.ClientName("Quinn Harper")), fixture.WithDoula(priya))
+	_, others := e.contractWithStatus("draft", fixture.NewClient(fixture.ClientName("Ada Harper")))
+	base := time.Now().Add(-time.Hour)
+	seedInvoice(t, e.DB, e.Practice.ID, hers, "in_count_open", invoiceStatusOpen, 1000, base)
+	seedInvoice(t, e.DB, e.Practice.ID, hers, "in_count_paid", invoiceStatusPaid, 1000, base.Add(time.Second))
+	seedInvoice(t, e.DB, e.Practice.ID, others, "in_count_else", invoiceStatusOpen, 1000, base.Add(2*time.Second))
+
+	for name, c := range map[string]struct {
+		req  payments.PracticeInvoicesListRequest
+		want int
+	}{
+		"neither":                     {payments.PracticeInvoicesListRequest{}, 3},
+		"a search":                    {payments.PracticeInvoicesListRequest{Search: harper}, 3},
+		"a Doula":                     {payments.PracticeInvoicesListRequest{Doula: priya.ID}, 2},
+		"a search and a Doula":        {payments.PracticeInvoicesListRequest{Search: quinn, Doula: priya.ID}, 2},
+		"a search in one view":        {payments.PracticeInvoicesListRequest{View: unpaidView, Search: quinn}, 2},
+		"a search that finds nothing": {payments.PracticeInvoicesListRequest{Search: "moss"}, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := e.searchInvoices(c.req).MatchCount; got != c.want {
+				t.Fatalf("match count = %d, want %d", got, c.want)
+			}
+		})
+	}
+}
+
 // TestListPracticeInvoicesHandler_SearchPages proves the cursor keeps the
 // search under every view: a Client with more matching Invoices than a page
 // holds is read in full across the boundary, each once, and another
@@ -150,7 +186,7 @@ func TestListPracticeInvoicesHandler_SearchPages(t *testing.T) {
 
 	for _, view := range []string{"all", unpaidView, "overdue"} {
 		t.Run(view, func(t *testing.T) {
-			rows := e.walkSearch(payments.PracticeInvoicesListRequest{View: view, Search: "quinn"})
+			rows := e.walkSearch(payments.PracticeInvoicesListRequest{View: view, Search: quinn})
 			if len(rows) != theirs {
 				t.Fatalf("rows = %d, want %d", len(rows), theirs)
 			}
