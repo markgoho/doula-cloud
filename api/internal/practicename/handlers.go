@@ -1,5 +1,5 @@
 // Package practicename owns the one change a Practice's name can go
-// through after signup (#1540): an Owner states it again.
+// through after signup (#1540): an Owner or an Admin states it again.
 package practicename
 
 import (
@@ -48,7 +48,7 @@ type nameDiff struct {
 	NameAfter  string `json:"nameAfter"`
 }
 
-// PutHandler states a Practice's name. Owner only, declared at the mount.
+// PutHandler states a Practice's name. Owner or Admin, declared at the mount.
 //
 // What the new name reaches, and what it does not:
 //

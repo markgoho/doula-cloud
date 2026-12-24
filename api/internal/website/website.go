@@ -21,6 +21,7 @@
 package website
 
 import (
+	"cmp"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -152,6 +153,17 @@ type Validated struct {
 	OwnURL             string
 	ServiceDescription string
 	CancellationPolicy string
+}
+
+// over is what the row holds once v is written on top of previous: upsert
+// keeps an earlier fact that v leaves empty.
+func (v Validated) over(previous Validated) Validated {
+	return Validated{
+		Mode:               v.Mode,
+		OwnURL:             cmp.Or(v.OwnURL, previous.OwnURL),
+		ServiceDescription: cmp.Or(v.ServiceDescription, previous.ServiceDescription),
+		CancellationPolicy: cmp.Or(v.CancellationPolicy, previous.CancellationPolicy),
+	}
 }
 
 // Validate trims, normalizes and checks a declaration, returning the

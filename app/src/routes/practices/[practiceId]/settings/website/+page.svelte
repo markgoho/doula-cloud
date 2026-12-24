@@ -32,7 +32,7 @@
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatInstant } from '#lib/dates.js';
-	import { isOwner } from '#lib/roles.js';
+	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import {
 		loadWebsite,
 		saveWebsite,
@@ -74,11 +74,12 @@
 	// Both come off practices/[practiceId]/+layout.ts's already-resolved
 	// read (#835), not a fetch this page makes itself: the Practice's
 	// name -- which the hosted page shows as the business name -- and the
-	// caller's roles: only an Owner is offered the questions and their
+	// caller's roles: only an Owner or an Admin is offered the questions and their
 	// buttons, which are absent for anybody else, never disabled (#1968).
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	let practiceName = $derived(session.practiceName);
 	let isPracticeOwner = $derived(isOwner(session));
+	let canChangeWebsite = $derived(isOwnerOrAdmin(session));
 
 	/* MO-G15 (#2196): Getting paid sends her here before it offers Connect
 	   Stripe, and marks the link so. A save then takes her back there,
@@ -134,9 +135,9 @@
 		if (loaded.mode !== 'undeclared') {
 			choice = loaded.mode;
 			step = 'saved';
-		} else if (!isPracticeOwner) {
+		} else if (!canChangeWebsite) {
 			/* #1968 (ADR-0055: no disabled submit button). Only an Owner
-			   answers this, so anybody else is never handed the questions
+			   or an Admin answers this, so anybody else is never handed the questions
 			   and a Save or Publish page she cannot press: she reads that
 			   it is not answered yet, above the Notice saying whose it is.
 			   The BFF refuses her PUT whatever the screen draws. */
@@ -253,7 +254,7 @@
 			fieldErrors = {};
 			onSaved();
 			if (isFromGettingPaid) {
-				await gotoWithOutcome(gettingPaidHref, websiteSavedMessage(saved.mode));
+				await gotoWithOutcome(gettingPaidHref, websiteSavedMessage(saved.mode, isPracticeOwner));
 				return;
 			}
 			goTo('saved');
@@ -307,7 +308,7 @@
 	}
 
 	/* The saved answers, one row each, and a Change on each row an Owner
-	   may change (#2047). The page's own address has no Change: it is made
+	   or an Admin may change (#2047). The page's own address has no Change: it is made
 	   from the Practice name, and is not an answer. */
 	const answerRows = $derived.by((): AnswerRow[] => {
 		if (!current || current.mode === 'undeclared') return [];
@@ -329,7 +330,7 @@
 						{ label: 'Cancellation policy', value: current.cancellationPolicy, changes: 'the cancellation policy', change: 'cancellationPolicy' }
 					];
 		// Anybody else reads the same rows with no Change at all (#1968).
-		return isPracticeOwner ? rows : rows.map((row) => ({ ...row, changes: undefined }));
+		return canChangeWebsite ? rows : rows.map((row) => ({ ...row, changes: undefined }));
 	});
 
 	const singleQuestion = $derived(
@@ -476,8 +477,11 @@
 {/snippet}
 
 {#snippet reviewRest()}
+	<!-- The page's contact is always an Owner (scripts/sync-practice-pages.ts). -->
 	<Text
-		text="Your page will also show how to reach you and a privacy statement. Those come from what you have already told us, so there is nothing more to write."
+		text={isPracticeOwner
+			? 'Your page will also show how to reach you and a privacy statement. Those come from what you have already told us, so there is nothing more to write.'
+			: "Your page will also show a Practice Owner's name and email address, and a privacy statement. There is nothing more to write."}
 	/>
 {/snippet}
 
@@ -502,9 +506,9 @@
 
 {#snippet savedAnswers()}
 	{#if current?.mode === 'undeclared'}
-		<!-- Reached only by a non-Owner (onMount above): an Owner
-		     with no answer is on the questions instead. -->
-		<Text text="Not answered yet. A Practice Owner answers this before Stripe can be connected." />
+		<!-- Reached only by a Doula (onMount above): an Owner or an
+		     Admin with no answer is on the questions instead. -->
+		<Text text="Not answered yet. A Practice Owner or Admin answers this before Stripe can be connected." />
 	{:else}
 		<SummaryList rows={answerRows}>
 			{#snippet value(row)}
@@ -531,8 +535,8 @@
 {/snippet}
 
 <!-- How this came to say what it says: who last wrote it, and when. A
-     Practice with more than one Owner has more than one person who could
-     have. -->
+     Practice with more than one Owner or Admin has more than one person who
+     could have. -->
 {#snippet savedBy()}
 	{#if current?.updatedAt}
 		<Text
@@ -543,15 +547,15 @@
 	{/if}
 {/snippet}
 
-<!-- Under the answers an Owner has a Change on (#1971): the name and
-     timezone screens' shape for a fact she can read but not change. A
-     non-Owner only ever reaches the saved step (onMount above), so this is
+<!-- Under the answers an Owner or an Admin has a Change on (#1971): the
+     name and timezone screens' shape for a fact a reader cannot change. A
+     Doula only ever reaches the saved step (onMount above), so this is
      the one place it goes. -->
-{#snippet ownerOnly()}
-	{#if !isPracticeOwner}
+{#snippet ownerOrAdminOnly()}
+	{#if !canChangeWebsite}
 		<Notice
 			variant="status"
-			message="Only a Practice Owner can change this. Ask an Owner if it needs updating."
+			message="Only a Practice Owner or Admin can change this. Ask one of them if it needs updating."
 		/>
 	{/if}
 {/snippet}
@@ -604,7 +608,7 @@
 				{ content: savedFailure },
 				{ content: savedAnswers },
 				{ content: savedBy },
-				{ content: ownerOnly }
+				{ content: ownerOrAdminOnly }
 			]}
 		/>
 	{/if}

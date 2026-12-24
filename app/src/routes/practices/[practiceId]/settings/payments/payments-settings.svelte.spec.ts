@@ -309,12 +309,15 @@ describe('payments settings screen', () => {
 
 	// The blocked states used to show an Admin nothing at all: the sentence
 	// lived beside the button, under a condition that is false whenever the
-	// Owner still has the website question to answer.
-	it('tells an Admin who connects Stripe even while the website question blocks it', async () => {
+	// website question still has no answer.
+	it('gives an Admin the website question that blocks Stripe, and says who connects it (#4435)', async () => {
 		await setup({ status: 'not_connected', roles: ['admin'], websiteMode: 'undeclared' });
 
 		await expect.element(testPage.getByText('A Practice Owner has to connect Stripe.')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Answer the website question' })).not.toBeInTheDocument();
+		await expect
+			.element(testPage.getByRole('link', { name: 'Answer the website question' }))
+			.toHaveAttribute('href', '/practices/practice-1/settings/website?from=getting-paid');
+		await expect.element(testPage.getByRole('button', { name: 'Connect Stripe' })).not.toBeInTheDocument();
 	});
 
 	it('asks the BFF nothing for Connect status for a Doula, and never prints its refusal', async () => {

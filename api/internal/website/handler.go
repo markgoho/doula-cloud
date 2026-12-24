@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/sitebuild"
@@ -40,14 +41,8 @@ func GetHandler() apierr.Endpoint[Response] {
 // PutHandler writes a Practice's website declaration and appends the
 // audit row for it, in one transaction.
 //
-// Owner only. She is the person Stripe onboards, the person whose
-// statement descriptor the declared URL sets, and the person the
-// published page speaks for -- the same rule the payments screen already
-// applies to starting Connect onboarding. Enforced at the boundary
-// rather than by the screen hiding a button: declared at the mount
-// (#1016, following #970's and #990's own move), so the handler no
-// longer calls staffauth.RequireOwner itself, and widening or narrowing
-// the route means editing its role list in mount.go.
+// Owner or Admin (#4435, ADR-0006), declared at the mount and held again by
+// the row policies. Starting Connect onboarding stays an Owner's.
 //
 // PUT, not POST: one answer per Practice, replaced whole, so re-sending
 // the same body is safe and needs no Idempotency-Key.
@@ -142,7 +137,7 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string) (Response, error) 
 	)
 	// The join is to staff, whose practice-tier RLS policy admits a
 	// person holding a Membership here -- which the actor does, because
-	// only an Owner of this Practice could have written the row. A LEFT
+	// only an Owner or an Admin of this Practice could have written the row. A LEFT
 	// JOIN anyway, so a future actor who has since left the Practice
 	// leaves the name blank rather than losing the date with it.
 	err = tx.QueryRowContext(ctx,
@@ -183,10 +178,14 @@ func read(ctx context.Context, tx *sql.Tx, practiceID string) (Response, error) 
 // was. False only for a Practice moving between her own websites, who
 // has never had a page here to build.
 func write(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, v Validated) (Response, bool, error) {
-	var previousMode sql.NullString
+	var (
+		previousMode sql.NullString
+		previous     Validated
+	)
 	err := tx.QueryRowContext(ctx,
-		`SELECT mode FROM practice_websites WHERE practice_id = $1 FOR UPDATE`, practiceID,
-	).Scan(&previousMode)
+		`SELECT mode, COALESCE(own_url, ''), COALESCE(service_description, ''), COALESCE(cancellation_policy, '')
+		   FROM practice_websites WHERE practice_id = $1 FOR UPDATE`, practiceID,
+	).Scan(&previousMode, &previous.OwnURL, &previous.ServiceDescription, &previous.CancellationPolicy)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Response{}, false, fmt.Errorf("website: read previous mode: %w", err)
@@ -219,6 +218,16 @@ func write(ctx context.Context, tx *sql.Tx, practiceID, actorStaffID string, v V
 	).Scan(&createdAt); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return Response{}, false, fmt.Errorf("website: record event: %w", err)
+	}
+
+	// Activity says who changed the website; publishing the same words again
+	// changes nothing there and stays in practice_website_events alone.
+	previous.Mode = Mode(previousMode.String)
+	if v.over(previous) != previous {
+		if err := activity.RecordPracticeChange(ctx, tx, practiceID, actorStaffID, string(activity.ActionPracticeWebsiteChanged), struct{}{}); err != nil {
+			// coverage:ignore reason: DB write failure, not exercised by unit tests
+			return Response{}, false, fmt.Errorf("website: record change: %w", err)
+		}
 	}
 
 	// Read back rather than echo the request: the upsert carries the

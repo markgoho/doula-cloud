@@ -70,12 +70,10 @@ describe('the Settings index values', () => {
 		expect(blockedAddressesValue(1)).toBe('1 address');
 	});
 
-	// #3174: an Admin reads the request link's state and address; only an
-	// Owner has the switch, which the screen draws and the BFF refuses.
-	it('shows the request link to an Owner and an Admin and to no Doula', () => {
-		expect(MAY_CHANGE.requestLink({ roles: ['owner'] })).toBe(true);
-		expect(MAY_CHANGE.requestLink({ roles: ['admin'] })).toBe(true);
-		expect(MAY_CHANGE.requestLink({ roles: ['doula'] })).toBe(false);
+	it.each(['name', 'website', 'requestLink', 'planTemplates', 'carePlan', 'birthPlan'] as const)('gives %s to an Owner and an Admin and to no Doula', (key) => {
+		expect(MAY_CHANGE[key]({ roles: ['owner'] })).toBe(true);
+		expect(MAY_CHANGE[key]({ roles: ['admin'] })).toBe(true);
+		expect(MAY_CHANGE[key]({ roles: ['doula'] })).toBe(false);
 	});
 
 	it('says where the request link stands, and gives its address only once live', () => {
@@ -105,12 +103,7 @@ describe('the Settings index values', () => {
 		expect(MAY_CHANGE.delete({ roles: ['admin'] })).toBe(false);
 	});
 
-	it('gives the plans to an Owner and an Admin, and the Contract Template to an Owner alone', () => {
-		for (const key of ['planTemplates', 'carePlan', 'birthPlan'] as const) {
-			expect(MAY_CHANGE[key]({ roles: ['owner'] })).toBe(true);
-			expect(MAY_CHANGE[key]({ roles: ['admin'] })).toBe(true);
-			expect(MAY_CHANGE[key]({ roles: ['doula'] })).toBe(false);
-		}
+	it('gives the Contract Template to an Owner alone', () => {
 		expect(MAY_CHANGE.contractTemplate({ roles: ['owner'] })).toBe(true);
 		expect(MAY_CHANGE.contractTemplate({ roles: ['admin'] })).toBe(false);
 		expect(MAY_CHANGE.contractTemplate({ roles: ['doula'] })).toBe(false);

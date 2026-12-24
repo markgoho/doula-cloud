@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json/v2"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -160,24 +161,64 @@ func TestPutHandler_RepublishingTheSameWordsIsAnAct(t *testing.T) {
 	}
 }
 
-// TestPutHandler_RefusesANonOwner proves who may set this is enforced at
-// the boundary, not only in the screen. An Admin or a Doula who can read
-// the answer can neither declare her own site nor publish a page (#1968:
-// the Website screen no longer draws either button for her, so this is
-// the only thing that refuses).
-func TestPutHandler_RefusesANonOwner(t *testing.T) {
+// TestPutHandler_AnAdminChangesItUnderTheAdminsName: an Admin gives either
+// answer (#4435), and the screen, the event and Activity each name the Admin.
+// Publishing the same words again is an event and no second Activity entry.
+func TestPutHandler_AnAdminChangesItUnderTheAdminsName(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Admin(), fixture.StaffName("Ana Reyes")))
+	activityActors := func() []string {
+		return testdb.Column[string](t, e.DB.Admin,
+			`SELECT actor_staff_id::text FROM activity WHERE practice_id = $1 AND action = 'practice_website_changed'`, e.Practice.ID)
+	}
+
+	if got := e.put(ownBody); got.Mode != website.ModeOwn || got.UpdatedBy != "Ana Reyes" {
+		t.Fatalf("own = %+v, want it saved by the Admin", got)
+	}
+	if got := e.put(hostedBody); got.Mode != website.ModeHosted || got.UpdatedBy != "Ana Reyes" {
+		t.Fatalf("hosted = %+v, want it published by the Admin", got)
+	}
+	want := []string{e.Staff.ID, e.Staff.ID}
+	if got := activityActors(); !slices.Equal(got, want) {
+		t.Fatalf("Activity actors = %v, want %v", got, want)
+	}
+
+	e.put(hostedBody)
+	if got := activityActors(); !slices.Equal(got, want) {
+		t.Fatalf("Activity actors after the same words = %v, want no new entry", got)
+	}
+	e.put(`{"mode":"hosted","serviceDescription":"Birth support.","cancellationPolicy":"No refunds."}`)
+	if got := activityActors(); len(got) != 3 {
+		t.Fatalf("got %d Activity entries after a changed policy, want 3", len(got))
+	}
+}
+
+// TestPutHandler_RefusesAnotherPracticesAdmin: the role is held at one
+// Practice and reaches no other.
+func TestPutHandler_RefusesAnotherPracticesAdmin(t *testing.T) {
+	e := newEnv(t)
+	elsewhere := fixture.Staff(t, e.DB, fixture.Practice(t, e.DB), fixture.Admin())
+
+	reqtest.ExpectStatus(t, http.MethodPut, e.websiteURL(), http.StatusForbidden, e.As(elsewhere), rawBody(ownBody))
+
+	if got := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM practice_websites`); got != 0 {
+		t.Fatalf("got %d rows, want none", got)
+	}
+}
+
+// TestPutHandler_RefusesADoula proves who may set this is enforced at the
+// boundary, not only in the screen.
+func TestPutHandler_RefusesADoula(t *testing.T) {
 	bodies := map[string]string{"own": ownBody, "hosted": hostedBody}
-	roles := map[string]fixture.StaffOption{"admin": fixture.Admin(), "doula": fixture.Doula()}
-	for role, option := range roles {
+	for _, role := range []fixture.RoleCase{fixture.EmployeeDoulaCase, fixture.ContractorDoulaCase} {
 		for mode, body := range bodies {
-			t.Run(role+"/"+mode, func(t *testing.T) {
-				e := newEnv(t, signedInAs(option, fixture.StaffName("Ana Reyes")))
+			t.Run(role.Name+"/"+mode, func(t *testing.T) {
+				e := newEnv(t, signedInAs(role.Opts...))
 
 				reqtest.ExpectStatus(t, http.MethodPut, e.websiteURL(), http.StatusForbidden, e.SignedIn, rawBody(body))
 
 				count := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM practice_websites WHERE practice_id = $1`, e.Practice.ID)
 				if count != 0 {
-					t.Fatalf("got %d rows, want none written by a non-Owner", count)
+					t.Fatalf("got %d rows, want none written by a Doula", count)
 				}
 			})
 		}

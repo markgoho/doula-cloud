@@ -2,6 +2,8 @@
 
 > **Note, 2026-12-17.** The feature rule this ADR is an exception to is retired: see the amendment at the top of [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md). What is decided here about the feature itself stands. The sentences that test a later feature against the rule no longer apply.
 
+> **Amended 2026-12-23 on [#4435](https://github.com/markgoho/doula-cloud/issues/4435): an Admin turns the request link on and off too.** Where this ADR says an Owner turns it on, read an Owner or an Admin. [ADR-0006](0006-read-follows-the-role.md#amendment-2026-12-23--an-admin-changes-the-practices-website-request-link-and-name) has the rule.
+
 [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md)'s fourth position is the feature rule: "A feature ships when a Practice cannot run one Engagement from intake to care ended using only DoulaCloud without it", "never because a competitor has it". It is the second test of [Doula Cloud v1: which features are essential to ship (#172)](https://github.com/markgoho/doula-cloud/issues/172), kept as the standing rule after launch. Before launch the same map had already ruled on this feature: a "Client-filled intake form / marketing-site lead capture" was ruled out of v1 on [v1 features: getting started (#175)](https://github.com/markgoho/doula-cloud/issues/175), because Staff-entered intake alone is enough to run an Engagement. <!-- brand:ignore: the title of #172 as it was filed -->
 
 The founder's decision below names the feature rule and does not mention #175's ruling. Building the link before launch departs from that ruling too, for this one feature.
@@ -75,7 +77,7 @@ One page, four questions. The heading is "Request a consultation with {Practice 
 
 **Who sees it.** Owner and Admin only (`staffauth.OwnerAndAdmin`), for reads and for acts. They already start work directly and they receive the email, and a request is the contact detail of a person who is not a Client.
 
-**Screens.** A list and a detail page at `app/src/routes/practices/[practiceId]/consultation-requests/`; a roll-up "Consultation requests waiting" on the Practice landing page; and a "Request link" section in Settings with the switch (Owner only), the state, the link and the snippet. Amended 2026-12-16 on [#3604](https://github.com/markgoho/doula-cloud/issues/3604), the founder's call: a waiting request is dealt with in the Overview's panel too, whole, with both acts, so the list read carries the phone and the message as the detail read does, to the same Owners and Admins; the detail page stays for the notification email's link and for a decided request. Neither read is kept on the device.
+**Screens.** A list and a detail page at `app/src/routes/practices/[practiceId]/consultation-requests/`; a roll-up "Consultation requests waiting" on the Practice landing page; and a "Request link" section in Settings with the switch (Owner or Admin since 2026-12-23, [#4435](https://github.com/markgoho/doula-cloud/issues/4435)), the state, the link and the snippet. Amended 2026-12-16 on [#3604](https://github.com/markgoho/doula-cloud/issues/3604), the founder's call: a waiting request is dealt with in the Overview's panel too, whole, with both acts, so the list read carries the phone and the message as the detail read does, to the same Owners and Admins; the detail page stays for the notification email's link and for a decided request. Neither read is kept on the device.
 
 **Two acts.**
 

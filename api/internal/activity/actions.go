@@ -89,6 +89,7 @@ const (
 	ActionBillingModeChanged            PracticeAction = "billing_mode_changed"
 	ActionPracticeRateChanged           PracticeAction = "practice_rate_changed"
 	ActionPracticeNameChanged           PracticeAction = "practice_name_changed"
+	ActionPracticeWebsiteChanged        PracticeAction = "practice_website_changed"
 	ActionPracticeTimezoneChanged       PracticeAction = "practice_timezone_changed"
 	ActionPracticeOnCallChanged         PracticeAction = "practice_on_call_changed"
 	ActionPracticeBillingDetailsChanged PracticeAction = "practice_billing_details_changed"
@@ -132,7 +133,7 @@ const (
 	ActionStaffInvitationChanged PracticeAction = "staff_invitation_changed"
 	ActionStaffInvitationRevoked PracticeAction = "staff_invitation_revoked"
 	// ActionRequestLinkTurnedOn and ActionRequestLinkTurnedOff are an
-	// Owner's switch on the Practice's request link (#3174, ADR-0070):
+	// Owner's or an Admin's switch on the Practice's request link (#3174, ADR-0070):
 	// empty diff, the Staff actor and the instant are the record.
 	ActionRequestLinkTurnedOn  PracticeAction = "request_link_turned_on"
 	ActionRequestLinkTurnedOff PracticeAction = "request_link_turned_off"

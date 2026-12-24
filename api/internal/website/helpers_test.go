@@ -33,8 +33,8 @@ const (
 
 // env is what a test in this package starts from: a Practice named
 // Rochester Doulas with this package's whole surface mounted on a server,
-// and its Owner, Maya Chen, at the screen -- the only role that may write
-// a website declaration. A test says only what it changes, with
+// and its Owner, Maya Chen, at the screen -- one of the two roles that may
+// write a website declaration. A test says only what it changes, with
 // signedInAs.
 type env struct {
 	*fixture.Scene

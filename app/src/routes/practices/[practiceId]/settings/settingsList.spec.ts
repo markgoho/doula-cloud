@@ -30,7 +30,8 @@ describe('settingGroups', () => {
 		const names = labels(['admin']);
 
 		expect(names).toContain('Activity');
-		expect(names).not.toContain('Practice name');
+		expect(names).toEqual(expect.arrayContaining(['Practice name', 'Website', 'Request link']));
+		expect(names).not.toContain('Two-factor authentication');
 	});
 
 	it('gives a Doula the templates to read, Activity, and no group that would be empty', () => {

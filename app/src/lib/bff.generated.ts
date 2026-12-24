@@ -158,6 +158,7 @@ export type ActivityAction =
 	| 'practice_rate_changed'
 	| 'practice_timezone_changed'
 	| 'practice_urgent_calls_changed'
+	| 'practice_website_changed'
 	| 'program_enrollment_recorded'
 	| 'push_notifications_disabled'
 	| 'push_notifications_enabled'

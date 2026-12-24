@@ -261,6 +261,7 @@ func (k Kind) small() Kind {
 const (
 	SectionRates          = "rates"
 	SectionName           = "name"
+	SectionWebsite        = "website"
 	SectionTimezone       = "timezone"
 	SectionOnCall         = "on-call"
 	SectionUrgentCalls    = "urgent-calls"
@@ -460,6 +461,7 @@ var catalog = map[string]Kind{
 	string(ActionBillingModeChanged):                  practice(SectionPayments),
 	string(ActionPracticeRateChanged):                 practice(SectionRates).with(DetailChange, "kind", "amountCentsBefore", "amountCentsAfter", "minutesBefore", "minutesAfter"),
 	string(ActionPracticeNameChanged):                 practice(SectionName).with(DetailChange, "nameBefore", "nameAfter"),
+	string(ActionPracticeWebsiteChanged):              practice(SectionWebsite),
 	string(ActionPracticeTimezoneChanged):             practice(SectionTimezone).with(DetailChange, "timezoneBefore", "timezoneAfter"),
 	string(ActionPracticeOnCallChanged):               practice(SectionOnCall).with(DetailChange, keyBefore, keyAfter),
 	string(ActionPracticeUrgentCallsChanged):          practice(SectionUrgentCalls).with(DetailChange, "phoneBefore", "phoneAfter", "lineBefore", "lineAfter"),

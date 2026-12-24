@@ -6,6 +6,8 @@
 
 > **Amended 2026-12-23 on [#4388](https://github.com/markgoho/doula-cloud/issues/4388): an Admin changes the plan questions.** "Only the Owner may edit it", below, holds only for the Contract's terms. [The amendment](#amendment-2026-12-23--an-admin-changes-the-plan-questions) has the rule.
 
+> **Amended 2026-12-23 on [#4435](https://github.com/markgoho/doula-cloud/issues/4435): an Admin changes the Practice's website, request link and name.** [The amendment](#amendment-2026-12-23--an-admin-changes-the-practices-website-request-link-and-name) has the rule.
+
 DoulaCloud's permission model checks who you are when you try to **change** something and almost never when you try to **look** at something. `RequireOwner` (`api/internal/staffauth/roles.go:63`) is the only role gate in the codebase, and it sits on write handlers — invite, role assignment, session revocation, Stripe Connect. `staffauth.Middleware` confirms only that a membership exists; it never reads what roles that membership holds. Every `GET` behind it is therefore open to any Staff member of the Practice.
 
 Drafting the practice-side journey maps turned that up three times in one pass: an Admin reads every filled Care Plan (`plans/template.go`), a Doula reads any Engagement's Contract amount and Invoice history for Clients who are not hers, and any Staff member reads the Practice's credit balance and purchase ledger (`billing/balance.go:86`) while buying credits is gated to an Owner or an Admin (`billing/purchase.go:33`, corrected from Owner-only by [ADR-0017](0017-twelve-columns-a-practice-defined-layer-and-an-engagement-that-is-asked-for.md)). Those are not three defects. They are one unwritten rule, and this ADR writes it.
@@ -103,10 +105,20 @@ Two more rules follow from it:
 - **A recovery code stops working when the person it is for becomes an Owner.** Otherwise an Admin could ask for a code while the person was a Doula, and use it on an Owner.
 - **Changes to one Practice's Memberships happen one at a time.** Two Owners who each took the role off the other at the same moment could have left the Practice with no Owner.
 
-**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the claims agreement, saying that Medicaid does not cover an Invoice's service, and the Practice's name, website, request link and Contract template.
+**What this does not open.** Every other Owner-only route stays as it is, each on its own record: deleting the Practice, the archive, erasing a Client, the terms, requiring a second factor, connecting Stripe, the billing mode, the claims agreement, saying that Medicaid does not cover an Invoice's service, and the Contract template. The Practice's name, website and request link were on this list until [#4435](https://github.com/markgoho/doula-cloud/issues/4435) opened them to an Admin the same day.
 
 ## Amendment, 2026-12-23 — an Admin changes the plan questions
 
 Decided by the founder on 2026-12-23 and built on [#4388](https://github.com/markgoho/doula-cloud/issues/4388). An Owner or an Admin changes the Care Plan and Birth Plan questions. Only an Owner changes the Contract's terms. A Doula changes neither, and every Staff member still reads all three.
 
 The route and the `plan_templates` row policies both hold the plan rule. The `contract_templates` row policies stay Owner-only.
+
+## Amendment, 2026-12-23 — an Admin changes the Practice's website, request link and name
+
+Decided by the founder on 2026-12-23 and built on [#4435](https://github.com/markgoho/doula-cloud/issues/4435). An Owner or an Admin answers the website question, publishes and changes the Practice Page, turns the request link on and off, and changes the Practice's name. A Doula does none of these. Activity records each change under the name of the person who made it.
+
+The route holds the rule, and so does the database. The row policies on `practice_websites`, `practice_website_events` and `practice_request_links` take a write only from an Owner or an Admin of that Practice. `practices` has no row-level security, so a trigger refuses a change of its name from anyone else.
+
+**The Practice Page still names an Owner as the person to contact**, whoever published it. It names the Owner who last published the page, or the longest-standing Owner when no current Owner has published it.
+
+Only an Owner connects Stripe, although an Admin can now answer the website question that Stripe waits on.

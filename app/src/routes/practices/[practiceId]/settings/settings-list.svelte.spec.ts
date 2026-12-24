@@ -105,12 +105,15 @@ describe('the Settings list', () => {
 	it('gives an Admin the Owner-or-Admin settings and none of the Owner-only ones', async () => {
 		await setup({ pageData: practiceSession(['admin']) });
 
+		await expect.element(rowFor('Practice name')).toHaveAttribute('href', '/practices/practice-1/settings/name');
+		await expect.element(rowFor('Website')).toHaveAttribute('href', '/practices/practice-1/settings/website');
+		await expect.element(rowFor('Request link')).toHaveAttribute('href', '/practices/practice-1/settings/request-link');
 		await expect.element(rowFor('Timezone')).toHaveAttribute('href', '/practices/practice-1/settings/timezone');
 		await expect.element(rowFor('Rates')).toHaveAttribute('href', '/practices/practice-1/settings/rates');
 		await expect.element(rowFor('Activity')).toBeVisible();
 		await expect.element(rowFor('Care Plan')).toBeVisible();
 		await expect.element(rowFor('Contract')).toBeVisible();
-		for (const ownerOnly of ['Practice name', 'Website', 'Two-factor authentication', 'Delete this Practice']) {
+		for (const ownerOnly of ['Two-factor authentication', 'Download your data', 'Delete this Practice']) {
 			expect(rowFor(ownerOnly).query()).toBeNull();
 		}
 	});

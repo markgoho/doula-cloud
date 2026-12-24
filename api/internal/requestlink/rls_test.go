@@ -47,7 +47,7 @@ func TestRLS_RefusesAWriteForAnotherPractice(t *testing.T) {
 	practiceA := fixture.Practice(t, db)
 	practiceB := fixture.Practice(t, db)
 	seedLink(t, db, practiceB.ID)
-	tx := db.BeginAs(t, testdb.Practice(practiceA.ID))
+	tx := db.BeginAs(t, testdb.Practice(practiceA.ID), testdb.Staff(fixture.Staff(t, db, practiceA, fixture.Admin()).ID))
 
 	if got := testdb.RowsAffected(t, tx, `UPDATE practice_request_links SET page_state = 'live' WHERE practice_id = $1`, practiceB.ID); got != 0 {
 		t.Fatalf("update touched %d of another Practice's rows, want none", got)

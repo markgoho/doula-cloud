@@ -68,10 +68,10 @@ export function paymentTermsSavedMessage(terms: PaymentTerms): string {
 export const FROM_GETTING_PAID_QUERY = 'from=getting-paid';
 
 /**
-What a website save says on Getting paid, for the answer it saved.
+What a website save says on Getting paid, for the answer it saved. Only an
+Owner connects Stripe.
 */
-export function websiteSavedMessage(mode: PracticeWebsite['mode']): string {
-	return mode === 'hosted'
-		? 'Your page is published. You can connect Stripe now.'
-		: 'Your website is saved. You can connect Stripe now.';
+export function websiteSavedMessage(mode: PracticeWebsite['mode'], isOwner: boolean): string {
+	const saved = mode === 'hosted' ? 'Your page is published.' : 'Your website is saved.';
+	return `${saved} ${isOwner ? 'You' : 'A Practice Owner'} can connect Stripe now.`;
 }

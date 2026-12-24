@@ -115,13 +115,11 @@ describe('website settings screen, reached from Getting paid', () => {
 		const { puts } = await setup();
 		const landing = captureLanding(goto);
 
-		await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
-		await testPage.getByLabelText('The web address of your website or social profile').fill('instagram.com/okonkwobirth');
-		await testPage.getByRole('button', { name: 'Save' }).click();
+		await saveOwnSite();
 
 		await expect.poll(() => landing.href).toBe('/practices/practice-1/settings/payments');
 		expect(landing.message).toBe('Your website is saved. You can connect Stripe now.');
-		expect(puts.at(-1)).toMatchObject({ mode: 'own', ownUrl: 'instagram.com/okonkwobirth' });
+		expect(puts.at(-1)).toMatchObject({ mode: 'own', ownUrl: 'rochesterdoulas.com' });
 	});
 
 	it('returns her to Getting paid once her page is published', async () => {
@@ -139,12 +137,20 @@ describe('website settings screen, reached from Getting paid', () => {
 		expect(landing.message).toBe('Your page is published. You can connect Stripe now.');
 	});
 
+	it('tells an Admin the website is saved and an Owner connects Stripe (#4435)', async () => {
+		await setup({ roles: ['admin'] });
+		const landing = captureLanding(goto);
+
+		await saveOwnSite();
+
+		await expect.poll(() => landing.href).toBe('/practices/practice-1/settings/payments');
+		expect(landing.message).toBe('Your website is saved. A Practice Owner can connect Stripe now.');
+	});
+
 	it('stays on the questions when the save is refused', async () => {
 		await setup({ put: () => jsonResponse({ message: 'Something went wrong' }, 500) });
 
-		await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
-		await testPage.getByLabelText('The web address of your website or social profile').fill('instagram.com/okonkwobirth');
-		await testPage.getByRole('button', { name: 'Save' }).click();
+		await saveOwnSite();
 
 		await expect.element(testPage.getByText('Something went wrong').first()).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
@@ -155,9 +161,7 @@ describe('website settings screen, reached any other way', () => {
 	it('stays on the saved answers, with no navigation', async () => {
 		await setup();
 
-		await testPage.getByRole('radio', { name: 'I have my own website or social profile' }).click();
-		await testPage.getByLabelText('The web address of your website or social profile').fill('instagram.com/okonkwobirth');
-		await testPage.getByRole('button', { name: 'Save' }).click();
+		await saveOwnSite();
 
 		await expect.element(testPage.getByText('Last changed by Maya Chen on Aug 29, 2026')).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
@@ -535,17 +539,17 @@ describe('website settings screen', () => {
 			.toHaveValue('https://rochesterdoulas.com');
 	});
 
-	it('tells a non-Owner she cannot change it and offers her no button at all (#1968)', async () => {
-		await setup({ roles: ['admin'] });
+	it('tells a Doula who changes it and offers no button at all (#1968)', async () => {
+		await setup({ roles: ['doula'] });
 
 		await expect
 			.element(
-				testPage.getByText('Only a Practice Owner can change this. Ask an Owner if it needs updating.')
+				testPage.getByText('Only a Practice Owner or Admin can change this. Ask one of them if it needs updating.')
 			)
 			.toBeVisible();
 		await expect
 			.element(
-				testPage.getByText('Not answered yet. A Practice Owner answers this before Stripe can be connected.')
+				testPage.getByText('Not answered yet. A Practice Owner or Admin answers this before Stripe can be connected.')
 			)
 			.toBeVisible();
 		await expect
@@ -554,11 +558,11 @@ describe('website settings screen', () => {
 		await expect.element(testPage.getByRole('button')).not.toBeInTheDocument();
 	});
 
-	it('keeps the non-Owner Notice inside the page frame, with the heading (#1971)', async () => {
-		await setup({ roles: ['admin'] });
+	it('keeps that Notice inside the page frame, with the heading (#1971)', async () => {
+		await setup({ roles: ['doula'] });
 
 		await expectOneFramedHeading('Website');
-		const notice = testPage.getByText('Only a Practice Owner can change this. Ask an Owner if it needs updating.');
+		const notice = testPage.getByText('Only a Practice Owner or Admin can change this. Ask one of them if it needs updating.');
 		await expect.element(notice).toBeVisible();
 		// The frame is a layout primitive with no role, so `closest` is the
 		// only way to ask (svelte-tests.md's third exception, the reason
@@ -567,12 +571,35 @@ describe('website settings screen', () => {
 		expect(notice.element().closest('center-l')).not.toBeNull();
 	});
 
-	it('shows a non-Owner a published page with no Change or Publish page button (#1968)', async () => {
+	it('shows a Doula a published page with no Change or Publish page button (#1968)', async () => {
 		await setup({ roles: ['doula'], website: fixtureWebsite });
 
 		await expect.element(testPage.getByRole('link', { name: fixtureWebsite.pageUrl })).toBeVisible();
 		await expect.element(testPage.getByRole('button')).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: 'Change' })).not.toBeInTheDocument();
+	});
+
+	it('gives an Admin every Change an Owner has (#4435)', async () => {
+		const { puts } = await setup({ roles: ['admin'], website: fixtureWebsite });
+
+		await clickChange('the cancellation policy');
+		await testPage.getByLabelText('Your cancellation or refund policy').fill('Two weeks notice.');
+		await testPage.getByRole('button', { name: 'Continue' }).click();
+		await expect
+			.element(testPage.getByText("Your page will also show a Practice Owner's name and email address", { exact: false }))
+			.toBeVisible();
+		await testPage.getByRole('button', { name: 'Publish page' }).click();
+
+		expect(puts.at(-1)).toMatchObject({ mode: 'hosted', cancellationPolicy: 'Two weeks notice.' });
+		await expect.element(testPage.getByText('Only a Practice Owner', { exact: false })).not.toBeInTheDocument();
+	});
+
+	it('asks an Admin the question a Practice has not answered (#4435)', async () => {
+		const { puts } = await setup({ roles: ['admin'] });
+
+		await saveOwnSite();
+
+		expect(puts.at(-1)).toMatchObject({ mode: 'own', ownUrl: 'rochesterdoulas.com' });
 	});
 
 	it('says so when the answer cannot be loaded at all', async () => {

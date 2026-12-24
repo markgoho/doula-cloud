@@ -1,6 +1,6 @@
 <script lang="ts">
 	/*
-	 * Where an Owner states her Practice's name again (#1540). The name she
+	 * Where an Owner or an Admin states the Practice's name again (#1540). The name she
 	 * typed at signup is otherwise permanent: a misspelling stays, and a
 	 * doula who started under her own name cannot take a business name.
 	 *
@@ -9,8 +9,8 @@
 	 * (`invalidateAll`), which is what moves the name in the header and on
 	 * every other screen under this Practice.
 	 *
-	 * Owner only (the BFF is the authority). The hub shows the link to an
-	 * Owner alone, but a URL typed by anyone else lands on the name as a
+	 * Owner or Admin (the BFF is the authority). The hub shows the link to
+	 * them alone, but a URL typed by anyone else lands on the name as a
 	 * fact, not on a Save button that exists only to be refused.
 	 */
 	import { page } from '#lib/appState.svelte.js';
@@ -18,7 +18,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { invalidateAll } from '$app/navigation';
 	import { savePracticeName } from '#lib/practiceName.js';
-	import { isOwner } from '#lib/roles.js';
+	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { errorsFromCause } from '#lib/formErrors.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 	import type { PracticeSession } from '../../+layout.js';
@@ -37,7 +37,7 @@
 	const nameId = 'practice-name';
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
-	let canChangeName = $derived(isOwner(session));
+	let canChangeName = $derived(isOwnerOrAdmin(session));
 
 	// Local to the screen so typing does not touch the session until the
 	// BFF has accepted it. Seeded once from the session; a save replaces it
@@ -75,7 +75,7 @@
 
 {#snippet readOnlyFields()}
 	<SummaryList rows={[{ label: 'Practice name', value: session.practiceName }]} />
-	<Notice variant="status" message="Only a Practice Owner can change the Practice name." />
+	<Notice variant="status" message="Only a Practice Owner or Admin can change the Practice name." />
 {/snippet}
 
 {#snippet fields()}

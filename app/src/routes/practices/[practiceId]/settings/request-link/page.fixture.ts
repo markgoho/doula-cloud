@@ -5,8 +5,8 @@
  * the snippet are each one unbreakable string, which is what the screen
  * has to wrap at 320px.
  *
- * Three branches draw differently. An Admin has the state and the link and
- * no switch. A failed page adds a Notice and a Check again button, and a
+ * An Admin's tree is the Owner's and a Doula's read is refused, so no
+ * session is declared beside the Owner's. Two states draw differently. A failed page adds a Notice and a Check again button, and a
  * pending one adds a sentence and the same button; neither shows the link,
  * since the BFF sends none. Each variant carries its own `respond`, a
  * replacement and not a merge, because the extra answer is the branch's
@@ -66,11 +66,6 @@ export const off: RequestLink = {
 	snippet: ''
 };
 
-export const asAdmin: RouteVariant = {
-	name: 'The request link screen, as an Admin',
-	pageData: practiceSession(['admin'])
-};
-
 export const withFailedPage: RouteVariant = {
 	name: 'The request link screen, with a page that could not be loaded',
 	respond: () => jsonResponse(failed)
@@ -94,5 +89,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(live),
 	readyText: 'Request link',
-	variants: [asAdmin, withFailedPage, withPendingPage, withTestPractice]
+	variants: [withFailedPage, withPendingPage, withTestPractice]
 };

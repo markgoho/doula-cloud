@@ -1,5 +1,5 @@
 /*
- * #1540's setting: an Owner states her Practice's name again. The screen
+ * #1540's setting: an Owner or an Admin states the Practice's name again. The screen
  * opens on the name the session already holds, says where Clients see it
  * and what does not move before the press, and sends the new one.
  */
@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
-import { toPageState } from '../../../../routeFixture.js';
+import { practiceSession, toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture } from './page.fixture.js';
 import '#lib/styles/app.css';
 import { pageState } from '#testing/routePage.js';
@@ -106,12 +106,23 @@ describe('the Practice name screen', () => {
 		expect(invalidateAll).not.toHaveBeenCalled();
 	});
 
-	it('shows anyone but an Owner the name as a fact, with no Save button', async () => {
+	it('gives an Admin the field and the Save button (#4435)', async () => {
+		Object.assign(pageState, toPageState({ ...fixture, pageData: practiceSession(['admin'], { practiceName: 'Willow Birth' }) }));
+		await setup();
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ name: 'Willow Birth Services' }));
+
+		await control().fill('Willow Birth Services');
+		await save();
+
+		await expect.element(testPage.getByText(/Practice name changed to Willow Birth Services/)).toBeVisible();
+	});
+
+	it('shows a Doula the name as a fact, with no Save button', async () => {
 		Object.assign(pageState, toPageState({ ...fixture, ...asDoula }));
 		await setup();
 
 		await expect
-			.element(testPage.getByText('Only a Practice Owner can change the Practice name.'))
+			.element(testPage.getByText('Only a Practice Owner or Admin can change the Practice name.'))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).not.toBeInTheDocument();
 		await expect.element(control()).not.toBeInTheDocument();

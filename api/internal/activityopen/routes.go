@@ -38,6 +38,7 @@ var targetRoutes = map[activity.Target]Route{
 var sectionRoutes = map[string]Route{
 	activity.SectionRates:          {base + "/rates", staffauth.AnyStaff},
 	activity.SectionName:           {base + "/session", staffauth.AnyStaff},
+	activity.SectionWebsite:        {base + "/website", staffauth.AnyStaff},
 	activity.SectionTimezone:       {base + "/timezone", staffauth.AnyStaff},
 	activity.SectionOnCall:         {base + "/on-call-settings", staffauth.OwnerAndAdmin},
 	activity.SectionUrgentCalls:    {base + "/urgent-calls", staffauth.OwnerAndAdmin},
