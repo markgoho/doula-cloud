@@ -882,8 +882,9 @@ jobs:
           echo "app-lint: $LINT, app-unit: $UNIT, app-coverage: $COVERAGE, app-e2e: $E2E"
           [ "$LINT" = success ] && [ "$UNIT" = success ] && [ "$COVERAGE" = success ] && [ "$E2E" = success ]
 
-  # The demo seed (app/scripts/demo-practice.ts) run to the end against the
-  # BFF this checkout builds (#3265), on the stack app-e2e
+  # The demo seed (app/scripts/demo-practice.ts), then every scenario
+  # seed:scenario lists (app/scripts/scenarios.ts, #4487), run to the end
+  # against the BFF this checkout builds (#3265), on the stack app-e2e
   # starts, minus the browser. `bun run dev:full` runs the same seed, so a
   # change that removes something the seed reads fails here and not on the
   # next person's local stack. Its types come from the app's own, so app-lint's
@@ -929,7 +930,7 @@ jobs:
           mapfile -t images < <(grep -oP '^\s*image:\s*\K\S+' app/compose.e2e.yaml)
           bash scripts/pull-hub-images.sh "${images[@]}"
 
-      - name: Run the demo seed
+      - name: Run the demo seed and every scenario
         working-directory: app
         run: bun run seed:check
         timeout-minutes: 10

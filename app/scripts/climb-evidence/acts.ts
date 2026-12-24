@@ -10,6 +10,8 @@ import type { RouteParameters } from '../../src/lib/bffRoute';
 import { signIn } from '../../e2e/auth';
 import { bffPath } from '../../e2e/bffUrl';
 import { API_URL } from '../../e2e/ports';
+import { CAMILLE_LISTED_NAME } from '../demo-practice';
+import { clientIdsByName, installRecordReaders, lineIds, openSection, sectionIds, waitForPanels, waitForRecord } from '../recordScreen';
 import { send, signInWithPassword } from '../seedThroughBff';
 
 const [argumentBaseUrl, outputDirectory, only] = process.argv.slice(2);
@@ -54,7 +56,8 @@ const READERS = {
 	lena: 'lena.vasquez@sim.doula.cloud'
 } as const;
 type ReaderName = keyof typeof READERS;
-const CLIENTS = ['Millie Boyd', 'Odalys Reyes', 'Imani Brooks', 'Tamsin Reyes', 'Morgan Grier', 'Reese Bishop', 'Jamie Bishop', 'Morgan Calloway'];
+const camille = CAMILLE_LISTED_NAME;
+const CLIENTS = [camille, 'Odalys Reyes', 'Imani Brooks', 'Tamsin Reyes', 'Morgan Grier', 'Reese Bishop', 'Jamie Bishop', 'Morgan Calloway'];
 
 interface Reach {
 	practiceId: string;
@@ -79,19 +82,7 @@ async function reachOf(email: string): Promise<Reach> {
 		const headers = await signIn(context, API_URL, idToken);
 		const { memberships } = await send(context, 'GET /api/staff/session', {}, headers);
 		const practiceId = memberships.find((m) => m.practiceName.startsWith('Rooted'))!.practiceId;
-		const clientIds = new Map<string, string>();
-		let cursor = '';
-		do {
-			const page = await send(
-				context,
-				'POST /api/practices/{practiceId}/clients/list',
-				{ practiceId },
-				headers,
-				{ cursor }
-			);
-			for (const item of page.items) clientIds.set(item.name, item.clientId);
-			cursor = page.nextCursor ?? '';
-		} while (cursor);
+		const clientIds = await clientIdsByName(context, practiceId, headers);
 		const engagements = new Map<string, string>();
 		const readable = email.startsWith('lena') ? [...new Set(['Morgan Grier', ...clientIds.keys().take(20)])] : CLIENTS;
 			for (const client of readable) {
@@ -159,6 +150,7 @@ function refusalBody(status: number, postBody: string, marker: string, firstFiel
 
 async function open(browser: Browser, reach: Reach, reader: ReaderName, width: number, height: number): Promise<Session> {
 	const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+	await installRecordReaders(context);
 	await context.addCookies([{ name: '__session', value: reach.cookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
 	const page = await context.newPage();
 	const session: Session = { page, context, reach, reader, width, caught: [], queue: [], marker: '', gets: [] };
@@ -222,13 +214,15 @@ function recordUrl(s: Session, client: string) {
 
 async function arrive(s: Session, client: string) {
 	await s.page.goto(recordUrl(s, client));
-	await s.page.waitForSelector('.record-panels li.row a', { timeout: 20_000 });
+	await waitForPanels(s.page);
 	await settle(s.page, 500);
 }
 
-async function line(s: Session, hash: string) {
-	await s.page.locator(`.record-panels a[href="#${hash}"]`).click({ timeout: 8000 });
+// Opens a section and returns the presses it took.
+async function line(s: Session, id: string) {
+	const presses = await openSection(s.page, id);
 	await settle(s.page, 400);
+	return presses;
 }
 
 async function focused(page: Page) {
@@ -370,9 +364,9 @@ async function probeForm(s: Session, label: string, opener: () => Locator, press
 // ---- explore: dump the controls on each pane ----
 async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	for (const [reader, client, panes] of [
-		['renata', 'Millie Boyd', ''],
-		['priya', 'Millie Boyd', 'visits care-plan birth-plan messages birth-outcome'],
-		['dee', 'Millie Boyd', 'invoices'],
+		['renata', camille, ''],
+		['priya', camille, 'visits care-plan birth-plan messages birth-outcome'],
+		['dee', camille, 'invoices'],
 		['renata', 'Tamsin Reyes', 'offers'],
 		['renata', 'Morgan Grier', 'doula-fees'],
 		['renata', 'Reese Bishop', 'doula-fees'],
@@ -386,13 +380,14 @@ async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		try {
 			await arrive(s, client);
 			const header = await s.page.evaluate(() => {
-				const nav = document.querySelector('.record-panels');
+				const nav = globalThis.recordOnScreen.panels().at(0) ?? null;
 				const all = [...document.querySelectorAll('main button, main a[href]')];
 				const before = all.filter((b) => nav !== null && (b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
 				return before.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent).replaceAll(/\s+/g, ' ').trim().slice(0, 60)}`);
 			});
 			put('explore', `${reader} ${client} header`, header);
-			const all = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+			const drawnIds = await sectionIds(s.page);
+			const all = drawnIds.map((id) => `#${id}`);
 			put('explore', `${reader} ${client} lines`, all);
 			const hrefs = panes ? panes.split(' ').map((p) => `#${p}`) : all;
 			for (const href of hrefs) {
@@ -404,7 +399,7 @@ async function explore(browser: Browser, reaches: Map<ReaderName, Reach>) {
 						`headerTag=${bar ? bar.querySelectorAll('button, a[href]').length : 'none'}`,
 						`text=${(main as HTMLElement).innerText.replaceAll(/\s+/g, ' ').slice(0, 300)}`,
 						...[...main.querySelectorAll('button, a[href], summary, select')]
-							.filter((b) => !b.matches('.record-panels li.row a') && b.getBoundingClientRect().height > 0)
+							.filter((b) => b.getBoundingClientRect().height > 0)
 							.map((b) => `${b.tagName.toLowerCase()}:${(b.getAttribute('aria-label') ?? b.textContent).replaceAll(/\s+/g, ' ').trim().slice(0, 50)}`)
 					];
 				}, href.slice(1));
@@ -423,15 +418,36 @@ const section = (page: Page, id: string) => page.locator(`section#${id}`);
 const inSection = (page: Page, id: string, role: 'button' | 'link', name: string | RegExp, isExact = true) => () =>
 	section(page, id).getByRole(role, { name, exact: typeof name === 'string' ? isExact : undefined }).filter({ visible: true });
 
-// The header's controls are the ones drawn before the section list.
+// The header's controls are the ones drawn before the panels, and each panel's own act, which is in none of its rows.
 async function tagHeader(page: Page) {
 	await page.evaluate(() => {
-		const nav = document.querySelector('.record-panels');
-		const headerControls = [...document.querySelectorAll('main button, main a[href]')].filter((b) => nav !== null && ((b.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 || b.closest('.record-panels .head') !== null));
-		for (const [index, b] of headerControls.entries()) (b as HTMLElement).dataset.evH = `${index}:${b.textContent.replaceAll(/\s+/g, ' ').trim()}`;
+		const panels = globalThis.recordOnScreen.panels();
+		const first = panels.at(0);
+		const headerControls = [...document.querySelectorAll('main button, main a[href]')].filter(
+			(b) => first !== undefined && b.closest('dialog:not([open])') === null && ((b.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 || (panels.some((panel) => panel.contains(b)) && b.closest('li') === null))
+		);
+		for (const [index, b] of headerControls.entries()) (b as HTMLElement).dataset.evH = `${index}:${(b.getAttribute('aria-label') ?? b.textContent).replaceAll(/\s+/g, ' ').trim()}`;
 	});
 }
 const headerControl = (page: Page, text: string, nth = 0) => () => page.locator(`[data-ev-h$=":${text}"]`).nth(nth);
+
+// The Visits already kept, which the section lists after the ones coming up.
+const earlierVisits = (page: Page) => section(page, 'visits').getByRole('list').last();
+
+const moreActs = (index: number) => async (s: Session) => {
+	await section(s.page, 'invoices').getByRole('button', { name: /^More acts, / }).nth(index).click();
+	await s.page.waitForTimeout(400);
+	return 1;
+};
+
+// The times away already recorded, and the act that adds one, are in the drawer the section's own act opens.
+async function openTimeAway(s: Session) {
+	await section(s.page, 'on-call').getByRole('button', { name: 'Add time away' }).click();
+	await s.page.waitForTimeout(400);
+	return 1;
+}
+
+const inTimeAway = (page: Page, name: string | RegExp) => () => page.getByRole('dialog', { name: 'Time away' }).getByRole('button', { name });
 
 async function rectOf(locator: Locator) {
 	const box = await orElse(locator.first().boundingBox(), null);
@@ -454,11 +470,7 @@ async function runProbe(browser: Browser, reaches: Map<ReaderName, Reach>, secti
 		const value = await withSession(browser, reaches, p.reader, p.width ?? 1280, p.height ?? 800, async (s) => {
 			await arrive(s, p.client);
 			await tagHeader(s.page);
-			let presses = 0;
-			if (p.pane) {
-				await line(s, p.pane);
-				presses = 1;
-			}
+			let presses = p.pane ? await line(s, p.pane) : 0;
 			if (p.before) presses += await p.before(s);
 			return { client: p.client, pane: p.pane ?? 'header', ...(await probeForm(s, p.key, p.opener(s), presses, p.shot, p.cancelOf)) };
 		});
@@ -468,8 +480,6 @@ async function runProbe(browser: Browser, reaches: Map<ReaderName, Reach>, secti
 		notGathered.push(`${sectionName} ${p.key}: ${String(error).slice(0, 120)}`);
 	}
 }
-
-const camille = 'Millie Boyd';
 
 function probes3b(): Probe[] {
 	const b = (s: Session) => s.page;
@@ -488,22 +498,22 @@ function probes3b(): Probe[] {
 			},
 			opener: (s) => () => s.page.getByRole('button', { name: /^remove$/i }).filter({ visible: true }),
 			shot: '5a-take-off',
-			cancelOf: (page) => page.locator('.confirm').getByRole('button', { name: /^cancel$/i })
+			cancelOf: (page) => page.getByRole('dialog').getByRole('listitem').getByRole('button', { name: /^cancel$/i })
 		},
 		{ key: 'Add a Doula (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Add a Doula') },
-		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Put another Doula on this birth') },
-		{ key: 'Add time away', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Add time away') },
-		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Change when .* cannot be reached/) },
+		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Add a Doula') },
+		{ key: 'Add time away', reader: 'renata', client: camille, pane: 'on-call', before: openTimeAway, opener: (s) => inTimeAway(b(s), 'Add time away') },
+		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', before: openTimeAway, opener: (s) => inTimeAway(b(s), /^Change when .* cannot be reached/) },
 		{ key: 'Change days', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'link', /^Change days/) },
-		{ key: 'gap Clear', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', /^Clear /), shot: '5a-clear' },
+		{ key: 'gap Clear', reader: 'renata', client: camille, pane: 'on-call', before: openTimeAway, opener: (s) => inTimeAway(b(s), /^Clear /), shot: '5a-clear' },
 		{ key: 'Birth outcome correction (Jamie)', reader: 'renata', client: 'Jamie Bishop', pane: 'birth-outcome', opener: (s) => inSection(b(s), 'birth-outcome', 'button', 'Correct what was recorded') },
 		{ key: 'Change the Draft Contract (Odalys)', reader: 'renata', client: 'Odalys Reyes', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Change the Draft Contract') },
-		{ key: 'Void this Contract (Camille)', reader: 'renata', client: camille, pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Void this Contract'), shot: '8f-void-camille' },
+		{ key: 'Void this Contract (Camille)', reader: 'renata', client: camille, pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'link', 'Void this Contract'), shot: '8f-void-camille' },
 		{ key: 'Decline void request (Imani)', reader: 'renata', client: 'Imani Brooks', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Decline') },
-		{ key: 'Void this Contract (Imani, open request)', reader: 'renata', client: 'Imani Brooks', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'button', 'Void this Contract'), shot: '8f-void-imani' },
+		{ key: 'Void this Contract (Imani, open request)', reader: 'renata', client: 'Imani Brooks', pane: 'contract', opener: (s) => inSection(b(s), 'contract', 'link', 'Void this Contract'), shot: '8f-void-imani' },
 		{ key: 'Add a Visit', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', 'Add a Visit') },
-		{ key: 'Visit Change (most recent past)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Change the Visit/) },
-		{ key: 'Visit Write notes (upcoming)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Write notes/) },
+		{ key: 'Visit Change (most recent past)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => () => earlierVisits(b(s)).getByRole('button', { name: /^Change the Visit/ }) },
+		{ key: 'Visit Write notes (upcoming)', reader: 'priya', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Change the Visit/) },
 		{ key: 'Reassign (Renata; Priya has none)', reader: 'renata', client: camille, pane: 'visits', opener: (s) => inSection(b(s), 'visits', 'button', /^Reassign/) },
 		{ key: 'Care Plan pencil', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', /^Change:/) },
 		{ key: 'Care Plan Add', reader: 'priya', client: camille, pane: 'care-plan', opener: (s) => inSection(b(s), 'care-plan', 'button', /^Add/) },
@@ -516,11 +526,6 @@ function probes3b(): Probe[] {
 			reader: 'dee',
 			client: camille,
 			pane: 'invoices',
-			before: async (s) => {
-				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
-				await s.page.waitForTimeout(400);
-				return 1;
-			},
 			opener: (s) => inSection(b(s), 'invoices', 'button', 'Record payment'),
 			shot: '3b-record-payment'
 		},
@@ -530,11 +535,7 @@ function probes3b(): Probe[] {
 			reader: 'dee',
 			client: camille,
 			pane: 'invoices',
-			before: async (s) => {
-				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).nth(1).click();
-				await s.page.waitForTimeout(400);
-				return 1;
-			},
+			before: moreActs(1),
 			opener: (s) => inSection(b(s), 'invoices', 'button', /refund/i)
 		},
 		{
@@ -542,27 +543,19 @@ function probes3b(): Probe[] {
 			reader: 'dee',
 			client: camille,
 			pane: 'invoices',
-			before: async (s) => {
-				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).nth(1).click();
-				await s.page.waitForTimeout(400);
-				return 1;
-			},
+			before: moreActs(1),
 			opener: (s) => inSection(b(s), 'invoices', 'button', /reverse/i)
 		},
 		{ key: 'Billing question Change (Camille, Dee)', reader: 'dee', client: camille, pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /^Change when this Invoice is due/) },
 		{ key: 'Billing question Change (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', /^Change when this Invoice is due/) },
-		{ key: 'Invoice Void (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', 'Void'), shot: '5a-invoice-void-imani' },
-		{ key: 'Invoice Write off (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', opener: (s) => inSection(b(s), 'invoices', 'button', 'Write off'), shot: '5a-write-off-imani' },
+		{ key: 'Invoice Void (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', before: moreActs(0), opener: (s) => inSection(b(s), 'invoices', 'button', 'Void'), shot: '5a-invoice-void-imani' },
+		{ key: 'Invoice Write off (Imani, Dee)', reader: 'dee', client: 'Imani Brooks', pane: 'invoices', before: moreActs(0), opener: (s) => inSection(b(s), 'invoices', 'button', 'Write off'), shot: '5a-write-off-imani' },
 		{
 			key: 'Invoice Void (Camille INV-0036, Dee)',
 			reader: 'dee',
 			client: camille,
 			pane: 'invoices',
-			before: async (s) => {
-				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
-				await s.page.waitForTimeout(400);
-				return 1;
-			},
+			before: moreActs(0),
 			opener: (s) => inSection(b(s), 'invoices', 'button', 'Void')
 		},
 		{
@@ -570,11 +563,7 @@ function probes3b(): Probe[] {
 			reader: 'dee',
 			client: camille,
 			pane: 'invoices',
-			before: async (s) => {
-				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
-				await s.page.waitForTimeout(400);
-				return 1;
-			},
+			before: moreActs(0),
 			opener: (s) => inSection(b(s), 'invoices', 'button', 'Write off')
 		},
 		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Offer this work') },
@@ -604,12 +593,13 @@ async function s1(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		await withSession(browser, reaches, 'lena', 1280, 800, async (s) => {
 			try {
 				await arrive(s, client);
-				if (!(await s.page.locator('.record-panels a[href="#contract"]').count())) return;
-				await line(s, 'contract');
+				const drawnIds = await lineIds(s.page);
+				if (!drawnIds.includes('contract')) return;
+				const presses = await line(s, 'contract');
 				const button = section(s.page, 'contract').getByRole('button', { name: /request void|ask an owner or admin to void/i }).filter({ visible: true });
 				if (!(await button.count())) return;
 				found.isFound = true;
-				put('1-3b+5a+7f', `Ask an Owner or Admin to void this Contract (Lena on ${client})`, { client, ...(await probeForm(s, 'Request void', () => button, 1, 'lena-ask-to-void')) });
+				put('1-3b+5a+7f', `Ask an Owner or Admin to void this Contract (Lena on ${client})`, { client, ...(await probeForm(s, 'Request void', () => button, presses, 'lena-ask-to-void')) });
 			} catch {
 				/*
 				next
@@ -644,13 +634,13 @@ async function s3(browser: Browser, reaches: Map<ReaderName, Reach>) {
 async function s5(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	await withSession(browser, reaches, 'priya', 375, 740, async (s) => {
 		await arrive(s, camille);
-		await line(s, 'visits');
+		const toVisits = await line(s, 'visits');
 		const v = section(s.page, 'visits');
 		const earlier = v.getByText('Earlier', { exact: true }).first();
-		const firstChange = v.getByRole('button', { name: /^Change the Visit/ }).filter({ visible: true }).first();
+		const firstChange = earlierVisits(s.page).getByRole('button', { name: /^Change the Visit/ }).filter({ visible: true }).first();
 		const entry = firstChange.locator('xpath=ancestor::*[self::li or self::article][1]');
 		put('5-T3T4T5', 'T3 after Visits line (priya 375x740)', {
-			presses: 1,
+			presses: toVisits,
 			scrollY: await s.page.evaluate(() => scrollY),
 			earlierHeading: await rectOf(earlier),
 			mostRecentPastEntry: await rectOf(entry),
@@ -660,12 +650,12 @@ async function s5(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		});
 		await firstChange.click();
 		await s.page.waitForTimeout(400);
-		put('5-T3T4T5', 'T3 after the entry Change (press 2)', { presses: 2, focus: await focused(s.page) });
+		put('5-T3T4T5', 'T3 after the entry Change (press 2)', { presses: toVisits + 1, focus: await focused(s.page) });
 		await arrive(s, camille);
 		await line(s, 'visits');
 		await section(s.page, 'visits').getByRole('button', { name: 'Add a Visit' }).click();
 		await s.page.waitForTimeout(400);
-		put('5-T3T4T5', 'T3 Add a Visit (press 2)', { presses: 2, focus: await focused(s.page) });
+		put('5-T3T4T5', 'T3 Add a Visit (press 2)', { presses: toVisits + 1, focus: await focused(s.page) });
 		await arrive(s, camille);
 		await tagHeader(s.page);
 		await headerControl(s.page, 'Message the Client')().click();
@@ -691,20 +681,13 @@ async function s5(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	});
 	await withSession(browser, reaches, 'dee', 1280, 800, async (s) => {
 		await arrive(s, camille);
-		await line(s, 'invoices');
+		const toInvoices = await line(s, 'invoices');
 		const owed = section(s.page, 'invoices').getByText('Owed', { exact: true }).first();
-		put('5-T3T4T5', 'T5 Owed after Invoices line (dee 1280x800)', { presses: 1, owedLabel: await rectOf(owed), firstLines: await linesOf(section(s.page, 'invoices').innerText(), 8) });
+		put('5-T3T4T5', 'T5 Owed after Invoices line (dee 1280x800)', { presses: toInvoices, owedLabel: await rectOf(owed), firstLines: await linesOf(section(s.page, 'invoices').innerText(), 8) });
 		const rp = section(s.page, 'invoices').getByRole('button', { name: 'Record payment' }).filter({ visible: true });
-		let presses = 1;
-		if (!(await rp.count())) {
-			await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
-			await s.page.waitForTimeout(400);
-			presses++;
-		}
 		await rp.first().click();
 		await s.page.waitForTimeout(500);
-		presses++;
-		put('5-T3T4T5', 'T5 Record payment first field (dee 1280x800)', { presses, focus: await focused(s.page), form: await describeOpen(s.page) });
+		put('5-T3T4T5', 'T5 Record payment first field (dee 1280x800)', { presses: toInvoices + 1, focus: await focused(s.page), form: await describeOpen(s.page) });
 	});
 }
 
@@ -805,7 +788,7 @@ async function submit(s: Session) {
 	const names: string[] = [];
 	for (let index = 0; index < (await buttons.count()); index++) names.push(((await buttons.nth(index).textContent()) ?? '').trim());
 	const submitButton = scope.locator('button[type="submit"]:visible').first();
-	const target = (await submitButton.count()) ? submitButton : buttons.filter({ hasNotText: /cancel/i }).first();
+	const target = (await submitButton.count()) ? submitButton : buttons.filter({ hasNotText: /^\s*(close|cancel)\s*$/i }).first();
 	const name = ((await target.textContent()) ?? '').trim();
 	await target.click();
 	await s.page.waitForTimeout(700);
@@ -855,7 +838,7 @@ async function summaryNow(page: Page) {
 async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	const saves: { key: string; reader: ReaderName; client: string; pane?: string; firstKey?: string; open: (s: Session) => Promise<void> }[] = [
 		{ key: 'Add a Visit', reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: 'Add a Visit' }).click() },
-		{ key: "a Visit's notes (Change)", reader: 'priya', client: camille, pane: 'visits', open: async (s) => section(s.page, 'visits').getByRole('button', { name: /^Change the Visit/ }).first().click() },
+		{ key: "a Visit's notes (Change)", reader: 'priya', client: camille, pane: 'visits', open: async (s) => earlierVisits(s.page).getByRole('button', { name: /^Change the Visit/ }).first().click() },
 		{ key: 'the reply', reader: 'priya', client: camille, pane: 'messages', open: async (s) => section(s.page, 'messages').locator('textarea').click() },
 		{ key: 'a Care Plan answer (Add)', reader: 'priya', client: camille, pane: 'care-plan', open: async (s) => section(s.page, 'care-plan').getByRole('button', { name: /^Add/ }).first().click() },
 		{
@@ -863,14 +846,13 @@ async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			reader: 'dee',
 			client: camille,
 			pane: 'invoices',
-			open: async (s) => {
-				await section(s.page, 'invoices').getByRole('button', { name: 'Details' }).first().click();
-				await s.page.waitForTimeout(300);
-				await section(s.page, 'invoices').getByRole('button', { name: 'Record payment' }).click();
-			}
+			open: async (s) => section(s.page, 'invoices').getByRole('button', { name: 'Record payment' }).first().click()
 		},
 		{ key: 'the due date dialog', reader: 'renata', client: camille, open: async (s) => headerControl(s.page, 'Change due date')().click() },
-		{ key: 'the gap form (Add time away)', reader: 'renata', client: camille, pane: 'on-call', open: async (s) => section(s.page, 'on-call').getByRole('button', { name: 'Add time away' }).click() },
+		{ key: 'the gap form (Add time away)', reader: 'renata', client: camille, pane: 'on-call', open: async (s) => {
+			await openTimeAway(s);
+			await inTimeAway(s.page, 'Add time away')().click();
+		} },
 		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', firstKey: 'staffId', open: async (s) => section(s.page, 'offers').getByRole('button', { name: 'Offer this work' }).click() },
 		{ key: 'Record fee payment (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', open: async (s) => section(s.page, 'doula-fees').getByRole('button', { name: /^Record fee payment/ }).click() }
 	];
@@ -924,7 +906,7 @@ const NEXT_PAGE = /[?&]cursor=|\/visits\/list$/;
 async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	const lists = [
 		{ key: 'Show earlier Visits (Morgan Calloway)', client: 'Morgan Calloway', pane: 'visits', button: 'Show earlier Visits', count: 'button:has-text("Reassign"), button:has-text("Write notes")' },
-		{ key: 'Show earlier Messages (Camille)', client: camille, pane: 'messages', button: 'Show earlier Messages', count: 'li' },
+		{ key: 'Show earlier Messages (Camille)', client: camille, pane: 'messages', button: /^(All messages|Load older messages|Show earlier Messages)$/, count: 'li' },
 		{ key: "Activity's Load more (Camille)", client: camille, pane: 'activity', button: 'Load more', count: 'time' }
 	];
 	for (const list of lists) {
@@ -1008,18 +990,24 @@ async function s7(browser: Browser, reaches: Map<ReaderName, Reach>) {
 async function clientsListRun(s: Session) {
 	const log: Record<string, unknown> = { reader: 'renata', width: 1280, k: 3, backsPressed: 5 };
 	put('8-3a', 'Clients list: Boyd applied, then Millie Boyd, the Care card, 3 sections, 5 Backs (renata 1280)', log);
-	const nameField = s.page.getByRole('searchbox', { name: 'Name' });
-	const appliedTags = () => firstInnerLines(s.page.locator('ul[aria-label="Applied filters"]'), 8);
+	const nameField = s.page.getByRole('searchbox', { name: 'Find a Client by name' });
+	const switches = s.page.getByRole('main').getByRole('checkbox');
+	const appliedTags = async () => {
+		const names: string[] = [];
+		const drawn = await switches.all();
+		for (const control of drawn) if (await control.isChecked()) names.push(await nameOf(control));
+		return names;
+	};
 	await s.page.goto(`${baseUrl}/practices/${s.reach.practiceId}/clients`);
 	await settle(s.page, 800);
 	await s.page.waitForTimeout(2000);
-	await s.page.getByRole('checkbox', { name: 'Who owe money' }).check();
+	await s.page.getByRole('checkbox', { name: 'Owes money' }).click();
 	await settle(s.page, 1000);
 	log.urlAfterCheckbox = s.page.url();
-	log.addressFilter = { control: 'checkbox "Who owe money" (applies when changed)', urlAfter: s.page.url() };
+	log.addressFilter = { control: 'checkbox "Owes money" (applies when changed)', urlAfter: s.page.url() };
 	await nameField.fill('Boyd');
 	log.typed = { field: await nameField.inputValue(), urlBeforeApply: s.page.url() };
-	await s.page.getByRole('button', { name: 'Apply' }).click();
+	await s.page.getByRole('button', { name: 'Search', exact: true }).click();
 	await settle(s.page, 1200);
 	log.afterApply = { url: s.page.url(), appliedTags: await appliedTags(), rows: await s.page.locator('main a[href*="/clients/"]').evaluateAll((links) => links.map((link) => link.textContent.trim()).filter(Boolean).slice(0, 8)) };
 	const listUrl = s.page.url();
@@ -1027,21 +1015,21 @@ async function clientsListRun(s: Session) {
 	log.answeredByTheScript = s.caught;
 	log.listWordsAfterApply =await flatInnerText(s.page.locator('main'), 400);
 	await s.page.screenshot({ path: `${outputDirectory}/shots/3a-after-apply.png` });
-	await s.page.getByRole('link', { name: /Millie Boyd/ }).first().waitFor({ state: 'visible', timeout: 15_000 });
-	await s.page.getByRole('link', { name: /Millie Boyd/ }).first().click();
+	await s.page.getByRole('link', { name: camille }).first().waitFor({ state: 'visible', timeout: 15_000 });
+	await s.page.getByRole('link', { name: camille }).first().click();
 	await s.page.waitForURL(/\/clients\/[0-9a-f-]{36}$/, { timeout: 15_000 });
 	await settle(s.page, 800);
 	log.clientRecordUrl = s.page.url();
 	const carePicks = s.page.locator('main a[href*="/engagements/"]').filter({ hasText: /\S/ });
 	log.careCardLink = { name: await nameOf(carePicks.first()), href: await carePicks.first().getAttribute('href') };
 	await carePicks.first().click();
-	await s.page.waitForSelector('.record-panels li.row a', { timeout: 20_000 });
+	await waitForPanels(s.page);
 	await settle(s.page, 600);
 	log.engagementRecordUrl = s.page.url();
-	const allHrefs = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
+	const drawnIds = await lineIds(s.page);
 	const picked: string[] = [];
-	for (const href of allHrefs.slice(1, 4)) {
-		await line(s, href.slice(1));
+	for (const id of drawnIds.slice(1, 4)) {
+		await line(s, id);
 		picked.push(s.page.url());
 	}
 	log.sectionsPicked = picked;
@@ -1074,37 +1062,25 @@ async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			put('8-3a', 'Clients list run', { error: String(error).slice(0, 300) });
 			notGathered.push(`3a Clients list: ${String(error).slice(0, 200)}`);
 		}
-		const starts: { key: string; navName: string; url?: string }[] = [
-			{ key: 'On call', navName: 'On call' },
-			{ key: 'Contracts', navName: 'Contracts' }
+		const list = s.page.getByRole('main');
+		const starts: { key: string; filter: Locator; record: Locator }[] = [
+			{ key: 'On call', filter: list.getByRole('checkbox', { name: 'Needing cover' }), record: list.getByRole('list', { name: /^Births on call/ }).getByRole('link').first() },
+			{ key: 'Contracts', filter: list.getByRole('region', { name: 'Not signed' }).getByRole('link').first(), record: s.page.getByRole('link', { name: 'Open record' }).filter({ visible: true }).first() }
 		];
 		for (const start of starts) {
 			try {
 				const log: Record<string, unknown> = {};
-				if (start.url) await s.page.goto(start.url);
-				else {
-					await s.page.goto(`${baseUrl}/practices/${pid}/clients`);
-					await settle(s.page);
-					await s.page.getByRole('link', { name: start.navName, exact: true }).first().click();
-				}
+				await s.page.goto(`${baseUrl}/practices/${pid}/clients`);
+				await settle(s.page);
+				await s.page.getByRole('link', { name: start.key, exact: true }).first().click();
 				await settle(s.page, 800);
-				let filter = 'none';
 				const search = s.page.getByRole('searchbox').filter({ visible: true });
-				if (start.key === 'Clients list' && (await search.count())) {
-					await search.first().fill('Boyd');
-					await s.page.waitForTimeout(1200);
-					filter = 'searchbox "Boyd"';
-				} else {
-					const filterLink = s.page.locator('main a[href*="?"]').filter({ visible: true }).first();
-					if (await filterLink.count()) {
-						filter = `link "${((await filterLink.textContent()) ?? '').trim()}" ${await filterLink.getAttribute('href')}`;
-						await filterLink.click();
-						await settle(s.page, 800);
-					}
-				}
-				log.filter = filter;
+				await start.filter.waitFor({ state: 'visible', timeout: 10_000 });
+				log.filter = `link "${await nameOf(start.filter)}" ${await start.filter.getAttribute('href')}`;
+				await start.filter.click();
+				await settle(s.page, 800);
 				log.listUrl = s.page.url();
-				const record = start.key === 'Clients list' ? s.page.getByRole('link', { name: /Millie Boyd/ }).first() : s.page.locator('main a[href*="/engagements/"]').filter({ visible: true }).first();
+				const { record } = start;
 				if (!(await record.count())) {
 					log.error = 'no record link on the list';
 					put('8-3a', start.key, log);
@@ -1112,15 +1088,14 @@ async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 				}
 				log.recordLink = ((await record.textContent()) ?? '').trim().slice(0, 60);
 				await record.click();
-				await s.page.waitForSelector('.record-panels li.row a', { timeout: 20_000 });
+				await waitForRecord(s.page);
 				await settle(s.page, 500);
 				log.recordUrl = s.page.url();
 				log.ariaCurrentOnRecord = await s.page.evaluate(() => [...document.querySelectorAll('[aria-current]')].map((element) => `${element.textContent.trim().slice(0, 30)}=${element.getAttribute('aria-current')}`));
-				const allHrefs = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
-					const hrefs = allHrefs.slice(1, 4);
+				const drawnIds = await lineIds(s.page);
 				const picked: string[] = [];
-				for (const href of hrefs) {
-					await line(s, href.slice(1));
+				for (const id of drawnIds.slice(1, 4)) {
+					await line(s, id);
 					picked.push(s.page.url());
 				}
 				log.picked = picked;
@@ -1151,9 +1126,9 @@ async function s8(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			if (await back.count()) {
 				const name = ((await back.textContent()) ?? '').trim();
 				await back.click();
-				await orElse(s.page.waitForSelector('.record-panels li.row a', { timeout: 15_000 }), null);
+				await orElse(waitForRecord(s.page, 15_000), undefined);
 				await settle(s.page, 500);
-				landed = { pressed: name, url: s.page.url(), openSection: await s.page.evaluate(() => document.querySelector('section[data-open]')?.id ?? null) };
+				landed = { pressed: name, url: s.page.url(), openSection: await s.page.evaluate(() => globalThis.recordOnScreen.openSection()?.id ?? null) };
 			}
 			put('8-3a', '3c Birth Plan page (renata 1280)', { planUrl, links, landed });
 		} catch (error) {
@@ -1179,7 +1154,7 @@ async function s9(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			samples: [...root.querySelectorAll('time')].slice(0, 4).map((t) => `${t.textContent.trim()} [${t.getAttribute('datetime')}]`)
 		}));
 		put('9-T6', 'filter options and All (renata 1280, presses: line=1)', { options, first: await entries(), times });
-		for (const name of ['Contract and money', 'Doulas and on call']) {
+		for (const name of ['Money', 'Doulas']) {
 			const before = s.gets.length;
 			await sec.getByRole('link', { name, exact: true }).click();
 			await settle(s.page, 800);
@@ -1193,8 +1168,8 @@ async function s9(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		};
 		const hunts = new Map<string, unknown>();
 		for (const [filterName, patterns] of [
-			['Contract and money', [/sent/i]],
-			['Doulas and on call', [/Bethany/i, /Put on this work.*Bethany/i, /gap/i]],
+			['Money', [/sent/i]],
+			['Doulas', [/Bethany/i, /Put on this work.*Bethany/i, /gap/i]],
 			['All', [/Put on this work.*Bethany/i, /Contract sent/i, /gap/i]]
 		] as [string, RegExp[]][]) {
 			await sec.getByRole('link', { name: filterName, exact: true }).click();
@@ -1348,7 +1323,7 @@ async function s11(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		const stores = { before: await storesOnTheDevice(s.page) };
 		await line(s, 'visits');
 		const visits = section(s.page, 'visits');
-		const opener = visits.getByRole('button', { name: /^(Change the Visit|Write notes)/ }).filter({ visible: true }).first();
+		const opener = earlierVisits(s.page).getByRole('button', { name: /^Change the Visit/ }).filter({ visible: true }).first();
 		await opener.click();
 		await s.page.waitForTimeout(500);
 		const note = 'EVIDENCE offline Visit note';
@@ -1457,18 +1432,25 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		await tagHeader(s.page);
 		const tagged = await s.page.locator('[data-ev-h]').evaluateAll((controls) => controls.map((control) => (control as HTMLElement).dataset.evH ?? ''));
 		const found = tagged.map((entry) => `header: ${entry.replace(/^\d+:/, '')}`);
-		const hrefs = await s.page.locator('.record-panels li.row a').evaluateAll((ls) => ls.map((l) => l.getAttribute('href') ?? ''));
-		for (const href of hrefs) {
-			await line(s, href.slice(1));
-			const inPane = await section(s.page, href.slice(1)).evaluate((root) =>
-				[...root.querySelectorAll('button, a[href]')]
+		const controlsIn = async (root: Locator, where: string) => {
+			const drawn = await root.evaluate((element) =>
+				[...element.querySelectorAll('button, a[href]')]
 					.filter((control) => control.getBoundingClientRect().height > 0)
 					.map((control) => (control.getAttribute('aria-label') ?? control.textContent).replaceAll(/\s+/g, ' ').trim())
 			);
-			for (const name of inPane) found.push(`${href.slice(1)}: ${name}`);
+			for (const name of drawn) found.push(`${where}: ${name}`);
+		};
+		const ids = await sectionIds(s.page);
+		for (const id of ids) {
+			await line(s, id);
+			await controlsIn(section(s.page, id), id);
 			await s.page.goBack();
-			await s.page.waitForSelector('.record-panels li.row a', { timeout: 10_000 });
+			await waitForPanels(s.page, 10_000);
 		}
+		await s.page.getByRole('link', { name: 'Client record' }).click();
+		await s.page.waitForURL(/\/clients\/[0-9a-f-]{36}$/);
+		await settle(s.page, 800);
+		await controlsIn(s.page.getByRole('main'), 'client record');
 		return found;
 	});
 	put('12-T7', 'every Button and link drawn on Morgan Grier for Lena (375x740)', names);
@@ -1495,7 +1477,7 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		{ act: "Change or write notes on Marisol's Visit: the notes", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, ...routed('PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes', marisolsVisit), body: { notes: 5 } },
 		{ act: 'Add a Visit', drawnPattern: /^visits: Add a Visit/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/visits', engagement), body: { scheduledAt: 'not-a-date' } },
 		{ act: 'Add time away (for herself)', drawnPattern: /^on-call: Add time away/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps', engagement), body: { staffId: lenaId, ...badTimes } },
-		{ act: "Add Morgan's details", drawnPattern: /Add .*details/, isRefusedForLena: false, ...routed('PUT /api/practices/{practiceId}/clients/{clientId}', { practiceId: lena.practiceId, clientId }), body: { givenName: '' } },
+		{ act: "Add Morgan's details", drawnPattern: /^client record: (Add|Edit) .*details/, isRefusedForLena: false, ...routed('PUT /api/practices/{practiceId}/clients/{clientId}', { practiceId: lena.practiceId, clientId }), body: { givenName: '' } },
 		...startPlan,
 		{ act: 'Message the Client', drawnPattern: /^header: Message the Client|^messages: Send/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/messages', engagement), body: { body: '' } },
 		{ act: 'Ask an Owner or Admin to void this Contract', drawnPattern: /^contract: Ask an Owner or Admin to void/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request', engagement), body: { reason: 'x'.repeat(121) } },
@@ -1506,6 +1488,15 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		{ act: 'Void this Contract', drawnPattern: /^contract: Void this Contract/, isRefusedForLena: true, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void', engagement), body: {} },
 		{ act: 'Change the care phase', drawnPattern: /^header: End care/, isRefusedForLena: true, ...routed('PATCH /api/practices/{practiceId}/engagements/{engagementId}/status', engagement), body: { status: 'not-a-status' } }
 	];
+	if (carePlan.status !== 200) {
+		put('12-T7', 'Start the Care Plan', {
+			act: 'Start the Care Plan',
+			isDrawn: names.some((name) => name.startsWith('care-plan: Start the Care Plan')),
+			probe: 'not sent: there is no Care Plan here yet, so a start would write one; the reading is the BFF\'s answer to a GET of it',
+			status: carePlan.status,
+			message: carePlan.message
+		});
+	}
 	for (const act of acts) {
 		if (act.path.includes('undefined')) {
 			put('12-T7', act.act, { act: act.act, probe: 'not sent: an id it needs was not in the reads', method: act.method, path: act.path });
@@ -1591,9 +1582,9 @@ async function s14(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		s.isPassing = true;
 		await arrive(s, camille);
 		const readLine = () =>
-			s.page.locator('.record-panels a[href="#messages"]').evaluate((link) => ({
+			s.page.getByRole('main').getByRole('link', { name: 'Message the Client' }).evaluate((link) => ({
 				accessibleName: link.getAttribute('aria-label') ?? (link as HTMLElement).innerText.replaceAll(/\s+/g, ' ').trim(),
-				mark: (link.closest('li.row') as HTMLElement | null)?.dataset.tone ?? null
+				mark: link.closest('li')?.dataset.tone ?? null
 			}));
 		const readPane = () => linesOf(section(s.page, 'messages').innerText(), 5);
 		const before = await readLine();
@@ -1698,7 +1689,7 @@ function extrasFor(key: string, section_: Record<string, unknown>, sec1: Record<
 
 function renderMarkdown(head: string, seconds: number) {
 	const sec1 = (results['1-3b+5a+7f'] ?? {}) as Record<string, Record<string, unknown>>;
-	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's and section 12's dry probes, each with a body no field accepts (section 12 sends an Idempotency-Key on each). Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; picking a line is 1 even when that line was already open. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
+	let md = `# Acts evidence, Engagement record\n\nHEAD \`${head}\`. Script: \`app/scripts/climb-evidence/acts.ts\`, run against ${baseUrl} on ${new Date().toISOString()} in ${seconds}s. Every non-GET to /api/ was fulfilled or aborted by the script (default 403 \`{code: FORBIDDEN}\`); nothing saved reached the BFF (the one POST let through is the Clients list's own read, \`POST .../clients/list\`, which carries the typed name in its body and saves nothing). The only other requests the script itself sends to the BFF are section 10's and section 12's dry probes, each with a body no field accepts (section 12 sends an Idempotency-Key on each). Raw readings: \`acts${only ? `-${only.replaceAll(',', '-')}` : ''}.json\` beside this file. Shots: \`shots/\`.\n\nConventions: "presses" counts from arriving on the record; opening a folded panel is a press, and so is going back to the panels from another section. Focus is \`document.activeElement\` (tag and computed name). "pageUnchangedAfterCancel" compares \`main\`'s innerText before opening and after Cancel. Role and width are on every reading.\n\n`;
 	const fiveA = ['End care', 'Remove (inside the Doulas dialog)', 'Void this Contract (Camille)', 'Void this Contract (Imani, open request)', 'Offer Withdraw (Tamsin)', 'Remove payment (Morgan Grier)', 'gap Clear', 'Invoice Void (Imani, Dee)', 'Invoice Write off (Imani, Dee)', 'Invoice Void (Camille INV-0036, Dee)', 'Invoice Write off (Camille INV-0036, Dee)'];
 	const sevenF = ['Add time away', 'Birth outcome first answer (Priya, 7f)', 'Change the Draft Contract (Odalys)', 'Care Plan Add', 'Offer this work (Tamsin)', 'Record fee payment (Reese)', 'Billing question Change (Imani, Dee)', 'Billing question Change (Camille, Dee)'];
 	for (const [key, title] of Object.entries(SECTION_TITLES)) {
