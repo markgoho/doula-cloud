@@ -21,6 +21,7 @@
 		ariaControls,
 		describedBy,
 		ariaLabel,
+		id,
 		focusOnAppearing = false,
 		form,
 		onClick
@@ -66,6 +67,7 @@
 </script>
 
 <button
+	{id}
 	{type}
 	{form}
 	class={buttonClass}

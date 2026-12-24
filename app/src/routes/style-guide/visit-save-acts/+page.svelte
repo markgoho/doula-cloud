@@ -10,7 +10,7 @@
 		<h2>Save and Cancel</h2>
 		<p>How a form that gives a Doula a Visit ends.</p>
 		<StackedForm onSubmit={(event) => event.preventDefault()}>
-			<VisitSaveActs label="Add Visit" anywayLabel="Add anyway" onCancel={() => {}} />
+			<VisitSaveActs label="Add a Visit" anywayLabel="Add anyway" onCancel={() => {}} />
 		</StackedForm>
 	</section>
 
@@ -19,7 +19,7 @@
 		<p>Nothing is saved yet. The warning takes focus, and the save becomes the one that allows it.</p>
 		<StackedForm onSubmit={(event) => event.preventDefault()}>
 			<VisitSaveActs
-				label="Add Visit"
+				label="Add a Visit"
 				anywayLabel="Add anyway"
 				overlapWarning="Overlaps another Visit: Persephone Vandermeulen-Achterberg, Mon Dec 28, 10:00pm to Tue 6:00am"
 				onCancel={() => {}}

@@ -18,7 +18,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import ChosenCare from '#lib/components/molecules/ChosenCare.svelte';
+	import ChosenPerson from '#lib/components/molecules/ChosenPerson.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
@@ -118,7 +118,7 @@
 		{#if chosen}
 			<StackedForm onSubmit={save}>
 				<ErrorSummary errors={submission.errors} />
-				<ChosenCare care={chosen} onChange={change} />
+				<ChosenPerson name={chosen.clientName} line={chosen.line} personId={chosen.engagementId} changeLabel="Change whose care" onChange={change} />
 				<cluster-l space="var(--space-3)">
 					<Button type="submit" label="Add to this Client" focusOnAppearing loading={submission.isSubmitting} />
 					<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />

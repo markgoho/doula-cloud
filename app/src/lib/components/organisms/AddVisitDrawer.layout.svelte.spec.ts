@@ -44,7 +44,7 @@ async function setup({ width, isOnCare }: { width: number; isOnCare: boolean }) 
 }
 
 function places() {
-	const controls = [day(), page.getByLabelText('Time', { exact: true }), page.getByRole('button', { name: 'Add Visit' }), page.getByRole('button', { name: 'Cancel' })];
+	const controls = [day(), page.getByLabelText('Time', { exact: true }), page.getByRole('button', { name: 'Add a Visit', exact: true }), page.getByRole('button', { name: 'Cancel' })];
 	return controls.flatMap((control) => {
 		const { left, top, width, height } = control.element().getBoundingClientRect();
 		return [left, top, width, height];

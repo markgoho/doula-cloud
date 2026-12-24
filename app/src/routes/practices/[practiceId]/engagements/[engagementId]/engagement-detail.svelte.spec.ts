@@ -222,7 +222,16 @@ async function openAddVisit() {
 }
 
 // #3655: the add step is the Schedule's own drawer, with the care already known.
-const visitPicker = () => testPage.getByRole('dialog', { name: 'Add a Visit' }).getByLabelText('Doula');
+const addDialog = () => testPage.getByRole('dialog', { name: 'Add a Visit' });
+const visitPicker = () => addDialog().getByRole('button', { name: /^(Change|Choose a) Doula$/ });
+const doulaRow = (name: string) => addDialog().getByRole('list', { name: 'Doulas' }).getByRole('button', { name: new RegExp(`^${name}`) });
+
+async function chooseVisitDoula(name: string) {
+	await visitPicker().click();
+	const search = addDialog().getByRole('searchbox', { name: 'Find a Doula by name' });
+	if (search.elements().length > 0) await search.fill(name);
+	await doulaRow(name).click();
+}
 
 // #3655: Move, or Schedule for a Visit with no day, in the Schedule's own drawer.
 async function openMoveVisit(row: number) {
@@ -2386,17 +2395,10 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		const picker = visitPicker();
-		await expect.element(picker).toBeVisible();
-		// The option is asserted by its presence in the picker's own option
-		// list, not with `toBeVisible`: an <option> inside a closed <select>
-		// is not visible in the sense the matcher means, and this repo's
-		// `toBeVisible`-over-`toBeInTheDocument` rule is about a positive
-		// case that *can* be seen. What matters here is that her name is a
-		// choice the picker offers.
-		expect(
-			picker.getByRole('option', { name: 'Kanyakumari Balasubramanian' }).elements()
-		).toHaveLength(1);
+		await visitPicker().click();
+		await addDialog().getByRole('searchbox', { name: 'Find a Doula by name' }).fill('kanya');
+
+		await expect.element(doulaRow('Kanyakumari Balasubramanian')).toBeVisible();
 	});
 
 	// The bookkeeper holds the Admin role and no Doula role, so she can
@@ -2406,10 +2408,10 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		await expect.element(visitPicker()).toBeVisible();
-		expect(
-			testPage.getByRole('option', { name: 'Winifred Abernathy-Castellano' }).elements()
-		).toHaveLength(0);
+		await visitPicker().click();
+		await addDialog().getByRole('searchbox', { name: 'Find a Doula by name' }).fill('Winifred');
+
+		await expect.element(addDialog().getByRole('paragraph').getByText('No Doulas match')).toBeVisible();
 	});
 
 	it('offers a select, not a free-text staff id, for reassigning a Visit', async () => {
@@ -2481,7 +2483,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		await setupWithRoster(jsonResponse('not permitted to read this', 403), ['doula']);
 
 		await openAddVisit();
-		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
 		expect(visitPicker().elements()).toHaveLength(0);
 		await changeVisit(0);
 		await expect.element(testPage.getByLabelText('Notes', { exact: true })).toBeVisible();
@@ -2520,23 +2522,20 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 	 * so she is the Doula-Owner this ticket is about.
 	 */
 	describe('a Doula who owns her Practice, logging her own Visit (#909)', () => {
-		it('opens the picker on the caller, marked as the signed-in person and first in the list', async () => {
+		it('names the caller as the Doula, and lists the caller first, marked as the signed-in person', async () => {
 			await setupWithRoster();
 			await openAddVisit();
 
-			const picker = visitPicker();
-			await expect.element(picker).toHaveValue('staff-1');
-			// First non-placeholder option, so a standing answer is visible
-			// as an answer rather than as an arbitrary top of the list.
-			const options = [...picker.element().querySelectorAll('option')].map((o) => o.textContent);
-			expect(options[1]).toBe('Anne-Marie Ochieng-Whitfield (you)');
+			await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield (you)')).toBeVisible();
+			await visitPicker().click();
+			await expect.element(addDialog().getByRole('list', { name: 'Doulas' }).getByRole('button').first()).toHaveTextContent('Anne-Marie Ochieng-Whitfield (you)');
 		});
 
 		it('logs the Visit for the caller without her touching the picker', async () => {
 			await setupWithRoster();
 			await openAddVisit();
-			await expect.element(visitPicker()).toHaveValue('staff-1');
-			await testPage.getByRole('button', { name: 'Add Visit' }).click();
+			await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield (you)')).toBeVisible();
+			await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
 				'/api/practices/practice-1/engagements/engagement-1/visits',
@@ -2555,7 +2554,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await setupWithRoster(undefined, ['admin'], 'staff-bookkeeper');
 			await openAddVisit();
 
-			await expect.element(visitPicker()).toHaveValue('');
+			await expect.element(visitPicker()).toHaveTextContent('Choose a Doula');
 		});
 
 		// #1228: the placeholder above is empty, not pre-selected, so this
@@ -2565,10 +2564,10 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		it('refuses an Add a Visit submit left on the placeholder, without calling the API', async () => {
 			await setupWithRoster(undefined, ['admin'], 'staff-bookkeeper');
 			await openAddVisit();
-			await expect.element(visitPicker()).toHaveValue('');
+			await expect.element(visitPicker()).toHaveTextContent('Choose a Doula');
 			apiFetchWithSession.mockClear();
 
-			await testPage.getByRole('button', { name: 'Add Visit' }).click();
+			await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 			expect(apiFetchWithSession).not.toHaveBeenCalled();
 			await expect.element(testPage.getByText('Select who this Visit is for').first()).toBeVisible();
@@ -2579,7 +2578,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await setupWithRoster(aloneOnTheRoster());
 			await openAddVisit();
 			expect(visitPicker().elements()).toHaveLength(0);
-			await testPage.getByRole('button', { name: 'Add Visit' }).click();
+			await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
 				'/api/practices/practice-1/engagements/engagement-1/visits',
@@ -2598,7 +2597,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			);
 			await openAddVisit();
 			expect(visitPicker().elements()).toHaveLength(0);
-			await testPage.getByRole('button', { name: 'Add Visit' }).click();
+			await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
 				'/api/practices/practice-1/engagements/engagement-1/visits',
@@ -2633,7 +2632,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 			await setupWithRoster(jsonResponse('not permitted to read this', 403), ['doula'], 'staff-2');
 
 			await openAddVisit();
-			await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
+			await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
 			expect(visitPicker().elements()).toHaveLength(0);
 		});
 
@@ -2642,12 +2641,11 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		it('keeps the colleague she names, rather than reverting to her own name', async () => {
 			await setupWithRoster();
 			await openAddVisit();
-			const picker = visitPicker();
-			await expect.element(picker).toHaveValue('staff-1');
 
-			await picker.selectOptions('Jordan Reyes');
+			await chooseVisitDoula('Jordan Reyes');
 
-			await expect.element(picker).toHaveValue('staff-2');
+			await expect.element(addDialog().getByText('Jordan Reyes')).toBeVisible();
+			await expect.element(visitPicker()).toHaveFocus();
 		});
 
 		// visit-1 is assigned to staff-1, visit-2 to staff-2 -- offering
@@ -2717,8 +2715,8 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 	it('sends the chosen colleague on the create request', async () => {
 		await setupWithRoster();
 		await openAddVisit();
-		await visitPicker().selectOptions('Jordan Reyes');
-		await testPage.getByRole('button', { name: 'Add Visit' }).click();
+		await chooseVisitDoula('Jordan Reyes');
+		await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(
 			'/api/practices/practice-1/engagements/engagement-1/visits',
@@ -2832,8 +2830,7 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await openSection('Visits');
 		await openAddVisit();
-		const picker = visitPicker();
-		expect(picker.getByRole('option', { name: 'Anne-Marie Ochieng-Whitfield (you)' }).elements()).toHaveLength(1);
+		await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield (you)')).toBeVisible();
 	});
 
 	it('says there is no one to offer the work to when the reader is the only Doula at the Practice', async () => {
@@ -2853,7 +2850,7 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		await openSection('Visits');
 		await openAddVisit();
 		expect(visitPicker().elements()).toHaveLength(0);
-		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
 	});
 
 	it('still says the roster could not be read, and not that nobody is there, when the read fails', async () => {
@@ -3158,7 +3155,7 @@ describe('who is on the Engagement, and putting yourself on it (#1598)', () => {
 		await openAddVisit();
 		expect(visitPicker().elements()).toHaveLength(0);
 
-		await testPage.getByRole('button', { name: 'Add Visit' }).click();
+		await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await expect.element(putMeOnIt()).not.toBeInTheDocument();
 		expect(testPage.getByText('No Doula', { exact: true }).elements()).toHaveLength(0);
@@ -3390,20 +3387,16 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		apiFetchWithSession.mockReset();
 	});
 
-	// She is marked, not dropped: a contractor who has not accepted an
-	// Offer is precisely the person an Admin is trying to get onto the
-	// birth, and losing her name would read as "she is not on the roster".
-	// And she stays choosable -- a bare `disabled` option carries no
-	// reason, so choosing her is what produces one.
-	it('lists an unattached contractor by name, marked, and still choosable', async () => {
+	// Marked, not dropped: a contractor who has not accepted an Offer is
+	// precisely the person an Admin is trying to get onto the birth.
+	it('lists an unattached contractor by name, saying why, and still choosable', async () => {
 		await setupWithRoster();
 		await openAddVisit();
+		await visitPicker().click();
+		await addDialog().getByRole('searchbox', { name: 'Find a Doula by name' }).fill(unattached);
 
-		const picker = visitPicker();
-		await expect.element(picker).toBeVisible();
-		const option = picker.getByRole('option', { name: unattachedOption });
-		expect(option.elements()).toHaveLength(1);
-		expect(option.element().hasAttribute('disabled')).toBe(false);
+		await expect.element(doulaRow(unattached)).toHaveTextContent('Cannot be named yet: no accepted Offer');
+		await expect.element(doulaRow(unattached)).toBeEnabled();
 	});
 
 	// One derived list, both pickers -- two independently filtered lists on
@@ -3417,33 +3410,16 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		expect(picker.getByRole('option', { name: unattachedOption }).elements()).toHaveLength(1);
 	});
 
-	// What the marker means and what changes it, in text, before anybody
-	// has to choose a name to find out -- not conveyed by color and not by
-	// a bare `disabled` attribute.
-	it('says in text what the marker means', async () => {
+	// #1228: the summary waits for a submit, though the reason beside the
+	// Doula shows the moment the ineligible one is picked (#911).
+	it('says why beside an ineligible pick at once, without mounting the summary', async () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		await expect
-			.element(testPage.getByText('(cannot be named yet): no accepted Offer for this work').first())
-			.toBeVisible();
-	});
+		await chooseVisitDoula(unattached);
 
-	// #1228: ErrorSummary's own contract ("a clean form never reaches
-	// here... this cannot steal focus from someone who has not submitted")
-	// assumes its errors only ever arrive from a submit. #911's own live
-	// block does not -- it fires the instant an ineligible name is picked
-	// -- so the summary has to wait for an actual submit attempt even
-	// though the inline field error (unchanged since #911) shows at once.
-	it('marks an ineligible pick on the field at once, without mounting the summary or moving focus', async () => {
-		await setupWithRoster();
-		await openAddVisit();
-		const picker = visitPicker();
-		await expect.element(picker).toBeVisible();
-
-		await picker.selectOptions(unattachedOption);
-
-		await expect.element(picker).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(addDialog().getByRole('alert')).toHaveTextContent(`${unattached} is a contractor who has not accepted`);
+		await expect.element(visitPicker()).toHaveAccessibleDescription(new RegExp(`^${unattached} is a contractor`));
 		await expect.element(testPage.getByRole('heading', { name: 'There is a problem' })).not.toBeInTheDocument();
 	});
 
@@ -3452,9 +3428,9 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 	it('blocks the create submit rather than letting the BFF 400 be the first news', async () => {
 		await setupWithRoster();
 		await openAddVisit();
-		await visitPicker().selectOptions(unattachedOption);
+		await chooseVisitDoula(unattached);
 		apiFetchWithSession.mockClear();
-		await testPage.getByRole('button', { name: 'Add Visit' }).click();
+		await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 		// .first() -- #1228's ErrorSummary repeats the message as a link, so
@@ -3488,13 +3464,9 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		await setupWithRoster();
 		await openAddVisit();
 
-		const picker = visitPicker();
-		await expect.element(picker).toBeVisible();
-		// "(you)" is #909's own marking of her row; what matters here is
-		// that "(cannot be named yet)" is not on it.
-		expect(
-			picker.getByRole('option', { name: 'Anne-Marie Ochieng-Whitfield (you)' }).elements()
-		).toHaveLength(1);
+		await visitPicker().click();
+
+		await expect.element(doulaRow('Anne-Marie Ochieng-Whitfield')).not.toHaveTextContent('Cannot be named yet');
 	});
 });
 
@@ -4322,7 +4294,7 @@ describe('a Practice that fell to one Doula (#3148)', () => {
 		await openAddVisit();
 
 		expect(visitPicker().elements()).toHaveLength(0);
-		await expect.element(testPage.getByRole('button', { name: 'Add Visit' })).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true })).toBeVisible();
 		await expect.element(visitsLog().getByText('Lena Vasquez', { exact: true })).toBeVisible();
 	});
 
