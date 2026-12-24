@@ -31,6 +31,15 @@ func (e *eraseEnv) returned(transactionID string, pcns ...string) (fileID string
 		 VALUES ($1, 'remittance', $2, now(), $3::jsonb, '\x7b7d') RETURNING id`, e.Practice.ID, transactionID, string(encoded))
 }
 
+// refusedByClearinghouse keeps the clearinghouse's own refusal of the number, as
+// received.
+func (e *eraseEnv) refusedByClearinghouse(pcn string) (fileID string) {
+	e.T.Helper()
+	return testdb.Scalar[string](e.T, e.DB.Admin,
+		`INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents, raw)
+		 VALUES ($1, 'acknowledgment', '277-' || $2::text, now(), jsonb_build_object('patientControlNumber', $2::text, 'fromClearinghouse', true, 'rejected', true), '\x7b7d') RETURNING id`, e.Practice.ID, pcn)
+}
+
 func (e *eraseEnv) requireFile(fileID string, wantErasedAt *time.Time) {
 	e.T.Helper()
 	if got := testdb.Scalar[*time.Time](e.T, e.DB.Admin, `SELECT raw_erased_at FROM claim_files WHERE id = $1`, fileID); (got == nil) != (wantErasedAt == nil) ||
@@ -84,7 +93,7 @@ func TestErase_AReturnedFileNoHoldCoversIsErasedWithTheClient(t *testing.T) {
 	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
 	e := newEraseEnv(t, fixture.At(now))
 	e.submitClaim("", "not_sent")
-	unheld := e.returned("835-unheld", "PCN3479")
+	unheld := e.refusedByClearinghouse("PCN3479")
 
 	e.erase()
 
@@ -101,7 +110,7 @@ func TestErase_AnotherClaimOfTheClientsKeepsTheFileItSharesUnderItsHold(t *testi
 	mustExec(t, e.DB.Admin,
 		`WITH c AS (INSERT INTO claims (practice_id, engagement_id) SELECT practice_id, engagement_id FROM claims RETURNING id, practice_id)
 		 INSERT INTO claim_versions (practice_id, claim_id, version, frequency_code, patient_control_number) SELECT practice_id, id, 1, '1', 'UNHELD' FROM c`)
-	unheld := e.returned("835-unheld", "UNHELD")
+	unheld := e.refusedByClearinghouse("UNHELD")
 	shared := e.returned("835-both", "UNHELD", "PCN3479")
 
 	e.erase()
@@ -137,7 +146,7 @@ func TestEraseArrivedClaimFile_EmptiesOnlyAFileOfAnErasedClientWithNoOpenHold(t 
 		return erased
 	}
 
-	live := e.returned("835-live", "PCN3479")
+	live := e.refusedByClearinghouse("PCN3479")
 	if arrive(live) {
 		t.Error("a file of a Client who was not erased was emptied")
 	}
@@ -169,12 +178,13 @@ func TestEraseClaimFilesOfPractice_EmptiesEveryFileOfThatPracticeOnce(t *testing
 
 func TestErase_TheWordsAboutAnotherClientsClaimStayInARemittanceTheyShare(t *testing.T) {
 	e := newEraseEnv(t, fixture.At(time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)))
-	e.submitClaim("", "not_sent")
+	e.submitClaim("2026-12-10", "accepted")
 	mustExec(t, e.DB.Admin, `INSERT INTO claim_files (practice_id, kind, transaction_id, received_at, contents) VALUES ($1, 'remittance', '835-words', now(),
 	        '{"Claims": [{"PatientControlNumber": " pcn3479", "PaidCents": 5, "Adjustments": [{"ReasonCode": "45", "Description": "hers"}]},
 	                     {"PatientControlNumber": "SOMEONEELSE", "Adjustments": [{"ReasonCode": "45", "Description": "theirs"}]}]}')`, e.Practice.ID)
 
 	e.erase()
+	e.finish(time.Date(2033, 1, 2, 17, 0, 0, 0, time.UTC))
 
 	want := `{"Claims": [{"PaidCents": 5, "Adjustments": [{"ReasonCode": "45"}], "PatientControlNumber": " pcn3479"}, ` +
 		`{"Adjustments": [{"ReasonCode": "45", "Description": "theirs"}], "PatientControlNumber": "SOMEONEELSE"}]}`
