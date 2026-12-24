@@ -131,6 +131,16 @@ describe('needsFrom', () => {
 		]);
 	});
 
+	it("says who can't do which Client's work (#4358)", () => {
+		const request = { id: 'r1', engagementId: 'e1', clientName: 'Adaeze Nwosu', name: 'Priya Raman', isYours: false, dueDate: '2027-01-20' };
+
+		const needs = needsFrom(inputs({ cantDo: [request] as never }));
+
+		expect(needs).toMatchObject([
+			{ kind: 'cantDo', id: 'cantdo-r1', name: 'Adaeze Nwosu', status: "Priya Raman can't do this one", dueDate: '2027-01-20' }
+		]);
+	});
+
 	it('lists births nobody covers, tonight first, then the soonest gap', () => {
 		const open = { holders: [], isNobody: false };
 		const windows = [

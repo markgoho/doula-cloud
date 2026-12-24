@@ -11,6 +11,7 @@ import { gapDays, type OnCallClock } from './onCallClock.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { dayIn } from './zonedTime.js';
 import type { OncallWindow } from './bff.generated.js';
+import { cantDoTitle, type CantdoRequest } from './cantDo.js';
 import type { Offer } from './offer.js';
 import type { BackupBirth } from './findBackup.js';
 import type { BillingNeeds } from './billingNeeds.js';
@@ -39,6 +40,7 @@ interface NeedBase {
 export type Need = NeedBase &
 	(
 		| { kind: 'covering'; engagementId: string }
+		| { kind: 'cantDo'; request: CantdoRequest }
 		| {
 				kind: 'cover';
 				engagementId: string;
@@ -75,6 +77,7 @@ export interface NeedInputs {
 	roster?: Roster;
 	noDoula?: readonly NoDoulaItem[];
 	familyPicks?: readonly FamilyPickWaiting[];
+	cantDo?: readonly CantdoRequest[];
 	messages?: readonly WaitingMessage[];
 	invoices?: readonly PracticeInvoice[];
 	offers?: readonly Offer[];
@@ -222,6 +225,20 @@ export function needsFrom(input: NeedInputs): Need[] {
 			lead: { icon: 'phone-call' },
 			dueDate: window.dueDate,
 			engagementId: window.engagementId
+		});
+	}
+
+	const askedToStop = input.cantDo ?? [];
+	for (const request of askedToStop) {
+		needs.push({
+			kind: 'cantDo',
+			id: `cantdo-${request.id}`,
+			name: request.clientName,
+			status: cantDoTitle(request),
+			tone: 'attention',
+			lead: { icon: 'warning' },
+			dueDate: request.dueDate,
+			request
 		});
 	}
 
@@ -442,7 +459,7 @@ How many rows the list shows before "Show more".
 */
 export const NEEDS_SHOWN = 8;
 
-const GAP_KINDS = new Set<Need['kind']>(['away', 'cover', 'noDoula']);
+const GAP_KINDS = new Set<Need['kind']>(['cantDo', 'away', 'cover', 'noDoula']);
 const GAPS_LEADING = 3;
 
 const kindGroup = (need: Need): string => (GAP_KINDS.has(need.kind) ? 'gap' : need.kind);

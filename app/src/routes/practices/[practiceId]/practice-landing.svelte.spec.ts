@@ -21,7 +21,7 @@ import {
 import { offers } from './offers/openOffer.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { inReaderZone } from '#lib/testZone.js';
-import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';
+import { cantDoRequest, onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
 
@@ -111,6 +111,8 @@ async function setup({
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [], hasMore: false }),
 		'family-picks-waiting': jsonResponse({ items: [], hasMore: false }),
+		'cant-do-requests': jsonResponse({ items: [] }),
+		'cant-do': jsonResponse({ canAsk: false, requests: [] }),
 		waiting: jsonResponse(noneWaiting),
 		// The declined Offer has no counterpart in the fixture, which
 		// answers `/offers` with only the still-open one -- so it is
@@ -469,6 +471,29 @@ describe('the Practice landing page', () => {
 			await expect
 				.element(testPage.getByRole('link', { name: 'Open record' }))
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1#on-call`);
+		});
+
+		it("answers a Doula's “I can't do this one” from the row (#4358)", async () => {
+			const request = { ...cantDoRequest, createdAt: '2026-12-23T22:20:00Z' };
+			await choose('Anne-Marie Ochieng-Whitfield', `${request.name} can't do this one`, {
+				'cant-do-requests': jsonResponse({ items: [request] }),
+				'cant-do': jsonResponse({ canAsk: false, requests: [request] })
+			});
+
+			await expect
+				.element(testPage.getByRole('link', { name: 'Add a Doula' }))
+				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1#add-doula`);
+			await expect
+				.element(testPage.getByRole('link', { name: 'Open record' }))
+				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-1`);
+
+			const reads = apiFetchWithSession.getMockImplementation()!;
+			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
+				init?.method === 'POST' ? Promise.resolve(jsonResponse({ canAsk: false, requests: [] })) : reads(path, init)
+			);
+			await testPage.getByRole('button', { name: 'Keep on' }).click();
+
+			await expect.element(testPage.getByText(`${request.name} is kept on`)).toBeVisible();
 		});
 
 		it('links a gap that has no need of its own to the birth’s record', async () => {

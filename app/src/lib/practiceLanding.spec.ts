@@ -124,6 +124,7 @@ function fetcherFor(overrides: Record<string, Response> = {}) {
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [declinedOffer], hasMore: false }),
 		'family-picks-waiting': jsonResponse({ items: [familyPick], hasMore: false }),
+		'cant-do-requests': jsonResponse({ items: [] }),
 		offers: jsonResponse({ items: [openOffer, decidedOffer] }),
 		clients: jsonResponse({ records: 3 }),
 		staff: jsonResponse(roster),
@@ -435,6 +436,17 @@ describe('loadPracticeLanding', () => {
 
 		const failed = await loadPracticeLanding(fetcherFor({ 'billing-needs-you': refusal('nope') }), 'practice-1', session);
 		expect(failed.billingNeeds).toBe('unavailable');
+	});
+
+	it('reads who said they can’t do one for an Owner or Admin, and marks a failed read unavailable (#4358)', async () => {
+		const landing = await loadPracticeLanding(fetcherFor(), 'practice-1', session);
+		expect(landing.cantDo).toEqual([]);
+
+		const failed = await loadPracticeLanding(fetcherFor({ 'cant-do-requests': refusal('nope') }), 'practice-1', session);
+		expect(failed.cantDo).toBe('unavailable');
+
+		const asDoula = await loadPracticeLanding(fetcherFor(), 'practice-1', { practiceName: 'P', roles: ['doula'] });
+		expect(asDoula.cantDo).toBeUndefined();
 	});
 
 	it("reads the family's picks for an Owner or Admin alone, and marks a failed read unavailable", async () => {

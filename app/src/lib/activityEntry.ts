@@ -56,7 +56,7 @@ const TITLES = {
 	doula_attached: 'Doula added',
 	doula_taken_off: 'Doula removed',
 	doula_cant_do: "Can't do this one",
-	doula_cant_do_taken_back: "Can't do this one, taken back",
+	doula_cant_do_taken_back: "Can't do, taken back",
 	doula_kept_on: 'Doula kept on',
 
 	contract_created: 'Contract drafted',
