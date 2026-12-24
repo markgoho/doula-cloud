@@ -92,4 +92,5 @@ Every finding above is fixed, or accepted in writing by the founder on this page
 | R-2 | Fix: delete `doula-cloud.firebasestorage.app` after confirming it holds no objects; correct the research note. Done 2026-12-17 | 2026-12-17 | Nothing uses Firebase Storage and its rules deny all |
 | R-3 | Accept: keep the public IP with no authorized networks and client-certificate authentication | 2026-12-17 | No network is authorized; a connection needs a client certificate |
 | R-6 | Fix: server-enforced TOTP for every Staff member of a Practice that has sent an eligibility check or claim, no Owner override | 2026-12-17 | MFA on all access to ePHI; an Owner switch can be left off |
-| R-4, R-5, R-7 to R-18 | Open: each is fixed or accepted in writing here before the first covered Practice | | |
+| R-18 | Accept: keep the encrypted copy of a doula's Clients on the device | 2026-12-23 | The copy cannot be read once the 12-hour session ends, and is deleted at sign-out; what is left needs the device in hand, unlocked, during a live session |
+| R-4, R-5, R-7 to R-17 | Open: each is fixed or accepted in writing here before the first covered Practice | | |
