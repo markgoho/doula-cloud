@@ -1,5 +1,16 @@
 # Invoices list: what a 4 means
 
+**Some checks are not to be graded against (2026-12-24, [#4554](https://github.com/markgoho/doula-cloud/issues/4554)).** This rubric is for the Invoices list as it was before the visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499), [ADR-0077](../../docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)): a filter bar over a table. PR [#3551](https://github.com/markgoho/doula-cloud/pull/3551) replaced it with groups (Overdue, Owed, Paid, Closed) beside the chosen Invoice, and today's controls are a search, a Doula filter and Download CSV. These checks grade what is gone:
+
+- **T7:** "Skip to results", the filter bar and the three heading buttons.
+- **T9:** the `Sent` select, its tag, the From and To days with their Apply, and the four totals. Reading a period by the day paid is [#2895](https://github.com/markgoho/doula-cloud/issues/2895).
+- **T3:** the row's link into the Engagement. A row now opens the Invoice beside the list, and Record payment is there.
+- **T10:** the view, the order and the period the file follows. The button and the search stand.
+- **T6, H4 and H8:** the table, its header and its rows, the filter bar and the result line, which is now a plain count.
+- **H1 and H6:** the filter and the order in that line, and how each row says it is billed.
+
+This list comes from reading each check against today's controls, not from a graded round, so a check it does not name is not confirmed either. The text below is kept as the record of the rounds that used it; no check has been rewritten for today's screen.
+
 A heuristic scores 4 only when **every** check under it passes, each with evidence a grader can point to: a screenshot, a measured value, the accessible text, or a walk's act log. A check with no evidence fails. 3 = one check fails, 2 = two, 1 = three or more, 0 = the heuristic's core job is absent.
 
 Graders are three independent agents per round. None sees an earlier score, this branch's commits, or another grader's output. The score per heuristic is the median of the three.

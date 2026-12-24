@@ -1,5 +1,15 @@
 # Clients list: what a 4 means
 
+**Some checks are not to be graded against (2026-12-24, [#4554](https://github.com/markgoho/doula-cloud/issues/4554)).** This rubric is for the Clients list as it was before the visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499), [ADR-0077](../../docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)): a filter bar over a table. PR [#3550](https://github.com/markgoho/doula-cloud/pull/3550) replaced the table with cards in groups, and PRs [#3566](https://github.com/markgoho/doula-cloud/pull/3566) and [#3628](https://github.com/markgoho/doula-cloud/pull/3628) replaced the bar with one row: the four lists (Current, Needs you, No work yet, Past), then Owes money, No Contract, Doula and Due. A search and Download CSV stand beside it. These checks grade what is gone:
+
+- **T7:** "Skip to results", the filter bar and the three heading buttons.
+- **T9:** the tag, and the month in the result line, which is now a plain count. The Doula and Due selects stand.
+- **T10:** the order the file follows. The button stands.
+- **T6, H4 and H8:** the table, its rows and the filter bar.
+- **H1 and H6:** the filter and the order in the count line. There is no Order control.
+
+This list comes from reading each check against today's controls, not from a graded round, so a check it does not name is not confirmed either. The text below is kept as the record of the rounds that used it; no check has been rewritten for today's screen.
+
 A heuristic scores 4 only when **every** check under it passes, each with evidence a grader can point to: a screenshot, a measured value, the accessible text, or a persona walker's act log. A check with no evidence fails. 3 = one check fails, 2 = two, 1 = three or more, 0 = the heuristic's core job is absent.
 
 Graders are three independent agents per round. None sees an earlier score, this branch's commits, or another grader's output. The score per heuristic is the median of the three. A task check ("T…") is walked blind by `persona-walker` against the running stack, and the grader reads its act log.

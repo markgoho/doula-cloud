@@ -1,5 +1,17 @@
 # On call: what a 4 means
 
+**Some checks are not to be graded against (2026-12-24, [#4554](https://github.com/markgoho/doula-cloud/issues/4554)).** This rubric is for On call as it was before the visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499), [ADR-0077](../../docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)): a filter bar over a table of births and a table of Doulas. PRs [#3559](https://github.com/markgoho/doula-cloud/pull/3559) and [#3675](https://github.com/markgoho/doula-cloud/pull/3675) replaced it with Tonight, then one timeline read by Births or by Doulas. Today's controls are Earlier and Later, Days, Today, Doula and "Needing cover". The rule's Settings route is not covered by this note. These checks grade what is gone on the roster:
+
+- **T7:** "Skip to results", the filter bar, the radio group and the two heading buttons.
+- **T1, T2, T3, T10 and 1c:** the result line.
+- **T4 and 4b:** the tags. "Mine" is now "You" in the Doula filter.
+- **T9:** the rule in words on the roster. It is a link, "On-call rule", to its Settings page.
+- **T3, T6, 4a, 6c and 8b:** the two tables, their rows and the flag on a Doula's row, and the filter bar.
+- **6a:** the control that puts the births that need cover first. There is no Order control.
+- **Cross-cutting, the last line ([#2734](https://github.com/markgoho/doula-cloud/issues/2734)):** Apply and the tags' own row. Apply is drawn only under "Choose days".
+
+This list comes from reading each check against today's controls, not from a graded round, so a check it does not name is not confirmed either. The text below is kept as the record of the rounds that used it; no check has been rewritten for today's screen.
+
 Two routes, one rubric: the roster (`on-call/`) and the rule that makes it (`settings/on-call/`). They are one task for the person using them (#2748), so a heuristic's checks read both and a failure on either costs the point.
 
 Each heuristic's checks are lettered, one claim to a letter. A heuristic scores 4 only when **every** lettered check passes, each with evidence a grader can point to: a screenshot, a measured value, the accessible text, or a walk's act log. A check with no evidence fails. 3 = one lettered check fails, 2 = two, 1 = three or more, 0 = the heuristic's core job is absent. A job (T1–T10) costs its point under the heuristic that names it: T1–T4, T9 and T10 under 7, T5 under 5, T6 and T7 under 4, T8 under 9.

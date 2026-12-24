@@ -1,5 +1,13 @@
 # The Client record and Find a Client: what a 4 means
 
+**Some checks are not to be graded against (2026-12-24, [#4554](https://github.com/markgoho/doula-cloud/issues/4554)).** This rubric is for the Client record as it was before the visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499), [ADR-0077](../../docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)): a strip of header facts above a list of sections, with one open beside it. Today's record ([#3615](https://github.com/markgoho/doula-cloud/issues/3615)) is one open page (Care, About, Latest), with the details, the History and Erase data in a drawer that Edit opens. These checks grade what is gone:
+
+- **1c, and 1d's Care fact:** the header facts Care, Doula, Owed and Client since. The header now holds the phone, the email and the address, and still says when a record was erased.
+- **3d, 4b, 4c, 8a and the section names in 1a:** the list of sections' names and the open section beside it.
+- **4a:** `RecordFacts` as the strip for those header facts, and the ledger as a section of the page.
+
+This list comes from reading each check against today's controls, not from a graded round, so a check it does not name is not confirmed either. The text below is kept as the record of the rounds that used it; no check has been rewritten for today's screen.
+
 Eleven pages. The record, `clients/[clientId]/`, and its panes; the nine pages under it (`details/name`, `details/date-of-birth`, `details/email`, `details/phone`, `details/address`, `details/sections/[n]`, `details/check`, `details/duplicate`, `engagement-requests/new`); and `clients/search/`. A lettered check reads every page it names, and a failure on any one costs it.
 
 **Scoring.** Each heuristic's checks are lettered, one claim to a letter. A heuristic scores 4 only when every lettered check passes, each with evidence a grader can point to: a screenshot, a measured value, the accessible text, a network response, a walk's act log, or the round's evidence pack. 3 = one lettered check fails, 2 = two, 1 = three or more, 0 = the heuristic's core job is absent. A job (T1–T12) is one lettered check under the heuristic that names it. The sections "Each pane" and "Each page" add no checks and cost nothing of their own: they say where each lettered check is read, and a grader writes one line of findings for each pane and page. A defect found there is scored under the lettered check it breaks; one that breaks none is a note.

@@ -1,5 +1,18 @@
 # Contracts list: what a 4 means
 
+**Some checks are not to be graded against (2026-12-24, [#4554](https://github.com/markgoho/doula-cloud/issues/4554)).** This rubric is for the Contracts list as it was before the visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499), [ADR-0077](../../docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)): a filter bar over a table, with a view for each state. PR [#3563](https://github.com/markgoho/doula-cloud/pull/3563) replaced it with groups (the void requests to decide, Not signed, Signed, Voided) beside the chosen Contract, and today's controls are a search, a Doula filter and Download CSV. These checks grade what is gone:
+
+- **T9:** "Skip to results", the filter bar, the radio group and the two heading buttons.
+- **T11 and 7f:** the `Sent` select, its tag, and the From and To days with their Apply.
+- **T1, T2, T4, T13 and T14:** the views (not sent, Sent, All), and T4's Apply. Opened or not, the reminder and the Signed PDF are on the chosen Contract and not on its row.
+- **T2, T3 and T4:** the row's link into the Engagement. A row now opens the Contract beside the list, with Void, Decline and a link to the record.
+- **T5 and T6:** the tags. "Mine" is now "You" in the Doula filter.
+- **T12:** the view, the order and the period the file follows. The button stands.
+- **T8, 4a, 4c and 8c:** the table and its rows, the filter bar, Show, Order, the tags and "Clear filters".
+- **1d, 1e and 6a:** the view and the order in the result line, which is now a plain count, and the tags.
+
+This list comes from reading each check against today's controls, not from a graded round, so a check it does not name is not confirmed either. The text below is kept as the record of the rounds that used it; no check has been rewritten for today's screen.
+
 One route, `contracts/`, with two work lists on it: the Contracts, and the void requests nobody has decided. A heuristic's checks read both, and a failure on either costs the point.
 
 Each heuristic's checks are lettered, one claim to a letter. A heuristic scores 4 only when **every** lettered check passes, each with evidence a grader can point to: a screenshot, a measured value, the accessible text, or a walk's act log. A check with no evidence fails. 3 = one lettered check fails, 2 = two, 1 = three or more, 0 = the heuristic's core job is absent. A job (T1–T13) costs its point under the heuristic that names it: T1–T5, T11, T12 and T13 under 7, T6 and T7 under 5, T8 and T9 under 4, T10 under 9.
