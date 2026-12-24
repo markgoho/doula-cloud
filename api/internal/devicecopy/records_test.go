@@ -2,7 +2,7 @@ package devicecopy_test
 
 import (
 	"database/sql"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"reflect"

@@ -3,7 +3,7 @@ package devicecopy
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"net/http"
 	"strings"
@@ -30,9 +30,9 @@ type RecordsResponse struct {
 
 // RecordedAnswer is what a GET of Path answers the same caller.
 type RecordedAnswer struct {
-	Path   string          `json:"path"`
-	Status int             `json:"status"`
-	Body   json.RawMessage `json:"body,omitzero"`
+	Path   string         `json:"path"`
+	Status int            `json:"status"`
+	Body   jsontext.Value `json:"body,omitzero"`
 }
 
 // pathValues are the wildcards of one route, as the mux would have set them.
