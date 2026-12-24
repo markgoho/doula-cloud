@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/payments"
@@ -135,6 +136,7 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 	}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
 		payments.Mount(g, ir, spec.stripe, spec.enq, app, testPublishableKey)
+		contracts.Mount(g, ir, app, nil, nil, payments.VoidWithContract(spec.stripe))
 	}
 	sceneOpts := append([]fixture.SceneOption{fixture.SignedInAs(spec.staff...)}, spec.scene...)
 	e := &env{Scene: fixture.NewScene(t, mount, sceneOpts...), Stripe: spec.stripe}

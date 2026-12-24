@@ -14,7 +14,6 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
 vi.mock('$app/state', () => import('#testing/routePage.js'));
 vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
-// jscpd:ignore-end
 
 const CONTRACT = '/api/practices/practice-1/engagements/engagement-1/contract';
 
@@ -26,6 +25,7 @@ async function setup(variant: Partial<RouteVariant<RouteParameters>> = {}, voide
 	apiFetchWithSession.mockImplementation((path: string) =>
 		Promise.resolve(path === `${CONTRACT}/void` ? voided() : shown.respond!(path))
 	);
+	// jscpd:ignore-end
 	await render(Page, { data: shown.props?.data as PageProperties['data'], params: fixture.params });
 }
 
@@ -60,6 +60,7 @@ describe('The void Contract screen (#4433)', () => {
 		await setup();
 
 		await box(balance.reference).click();
+		await expect.element(page.getByText('1 Invoice, $500.00')).toBeVisible();
 		await expect.element(page.getByText('2 Invoices, $125,200.01')).toBeVisible();
 		await voidIt();
 
@@ -100,7 +101,7 @@ describe('The void Contract screen (#4433)', () => {
 
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await expect.element(page.getByText('An Invoice you chose changed.')).toBeVisible();
-		await expect.element(page.getByText('INV-0001: Paid')).toBeVisible();
+		await expect.element(page.getByText('INV-0001: Already paid')).toBeVisible();
 		await expect.element(page.getByText('INV-0003: Payment on its way')).toBeVisible();
 		await expect.element(box(retainer.reference)).not.toBeInTheDocument();
 		await expect.element(box(balance.reference)).toBeChecked();

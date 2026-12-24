@@ -28,11 +28,13 @@
 	const NAME = 'void-invoices';
 
 	const read = new PageRead<Contract | undefined>();
+	// jscpd:ignore-start -- each page names its own Engagement, reader and way back
 	const submission = new FormSubmission();
 
 	const practiceId = $derived(page.params.practiceId!);
 	const engagementId = $derived(page.params.engagementId!);
 	const session = $derived((page.data as { session: PracticeSession }).session);
+	// jscpd:ignore-end
 	const canVoid = $derived(isOwnerOrAdmin(session));
 	const contractHref = $derived(`${resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId })}#contract`);
 
@@ -41,17 +43,17 @@
 	const openInvoices = $derived(read.value?.openInvoices ?? []);
 	const voidable = $derived(openInvoices.filter((invoice) => !invoice.paymentProcessing));
 	const onTheirWay = $derived(openInvoices.filter((invoice) => invoice.paymentProcessing));
+	const toVoid = $derived(openInvoices.filter((invoice) => chosen.includes(invoice.id)));
 	const staysOwed = $derived(openInvoices.filter((invoice) => !chosen.includes(invoice.id)));
 
 	const amountAndDay = (invoice: ContractInvoice) =>
 		`${formatAmount(invoice.amountCents)}, due ${formatCalendarDayNear(invoice.dueOn, session.timezone)}`;
 	const countOf = (count: number) => `${count} ${count === 1 ? 'Invoice' : 'Invoices'}`;
 
-	const staysOwedText = $derived.by(() => {
-		if (staysOwed.length === 0) return 'Nothing';
-		const cents = staysOwed.reduce((sum, invoice) => sum + invoice.amountCents, 0);
-		return `${countOf(staysOwed.length)}, ${formatAmount(cents)}`;
-	});
+	const totalOf = (invoices: ContractInvoice[]) =>
+		invoices.length === 0
+			? 'Nothing'
+			: `${countOf(invoices.length)}, ${formatAmount(invoices.reduce((sum, invoice) => sum + invoice.amountCents, 0))}`;
 
 	onMount(() => {
 		if (!canVoid) return;
@@ -64,7 +66,7 @@
 		return [
 			{ message },
 			...conflict.changed.map((invoice) => ({
-				message: `${invoice.reference}: ${invoice.paymentProcessing ? PAYMENT_ON_ITS_WAY_STATUS : invoiceStatusLabel(invoice.status)}`
+				message: `${invoice.reference}: ${invoice.paymentProcessing ? PAYMENT_ON_ITS_WAY_STATUS : `Already ${invoiceStatusLabel(invoice.status).toLowerCase()}`}`
 			}))
 		];
 	}
@@ -109,7 +111,8 @@
 		<RecordFacts
 			facts={[
 				...onTheirWay.map((invoice) => ({ label: invoice.reference, value: amountAndDay(invoice), more: PAYMENT_ON_ITS_WAY_STATUS })),
-				{ label: 'Stays owed', value: staysOwedText }
+				...(toVoid.length > 0 ? [{ label: 'To void', value: totalOf(toVoid) }] : []),
+				{ label: 'Stays owed', value: totalOf(staysOwed) }
 			]}
 			isPacked
 		/>

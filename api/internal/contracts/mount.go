@@ -16,7 +16,7 @@ import (
 // contract read, sign, and PDF.
 //
 // Every Contract write below carries a role declaration at the mount
-// (#970), registered through ir.ExemptGated rather than the role-free
+// (#970), registered through ir.ExemptGated or ir.ReplayableGated rather than the role-free
 // ir.Exempt, which panics if the role list is ever left empty, the same
 // guarantee a GET's role list already carries. Create, set values, send
 // and #971's own void-request are staffauth.AnyStaff -- #282's write
