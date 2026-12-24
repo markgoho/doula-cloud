@@ -378,10 +378,9 @@ func TestNoTwoMigrationsShareAVersion(t *testing.T) {
 	}
 }
 
-// lastSequential is the highest five-digit version accepted. It is above
-// the highest one on trunk when #3946 landed so the pull requests then
-// open could keep theirs. It never goes up.
-const lastSequential = 299
+// lastSequential is the highest five-digit version accepted, and the
+// highest one on trunk. It never goes up.
+const lastSequential = 293
 
 const (
 	timestampVersion  = "20060102150405"
@@ -427,8 +426,8 @@ func TestVersionProblem(t *testing.T) {
 		refused bool
 	}{
 		{"00001_first.sql", false},
-		{"00299_last_sequential.sql", false},
-		{"00300_next_number.sql", true},
+		{"00293_last_sequential.sql", false},
+		{"00294_next_number.sql", true},
 		{"99999_next_number.sql", true},
 		{"00000_zero.sql", true},
 		{"0029a_not_a_number.sql", true},
@@ -456,6 +455,19 @@ func TestSafetyNoteTakesTheMigrationsWholeName(t *testing.T) {
 	const want = "safety/20261223040000_example.md"
 	if got := safetyNotePath("20261223040000_example.sql"); got != want {
 		t.Errorf("safetyNotePath = %q, want %q", got, want)
+	}
+}
+
+func TestLastSequentialIsTheHighestOneThereIs(t *testing.T) {
+	highest := 0
+	for _, name := range migrationFiles(t) {
+		version, _, _ := strings.Cut(name, "_")
+		if n, err := strconv.Atoi(version); err == nil && len(version) == len("00001") {
+			highest = max(highest, n)
+		}
+	}
+	if highest != lastSequential {
+		t.Errorf("lastSequential is %d and the highest five-digit migration is %05d", lastSequential, highest)
 	}
 }
 

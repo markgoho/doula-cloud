@@ -18,7 +18,7 @@ One worktree per unit of work, landed by a squash-merged PR, never a direct push
 
    `state` becomes `MERGED`. A PR does not need to be up to date with trunk to merge (since 2026-11-08; see the reference's "test and lint jobs" paragraph), so `BEHIND` alone does not hold it. A PR that conflicts with trunk does: run `gh pr update-branch <PR> --rebase` (never the default, which writes a merge commit), and auto-merge lands it once the required checks pass on the new head. If every required check has passed, `mergeStateStatus` is `CLEAN`, and the PR is still `OPEN` a few minutes later, auto-merge has stalled: land it with `gh pr merge <PR> --squash`.
 
-8. **Wait for the trunk run** when the change touches what only trunk runs (`migrate`, `deploy-api`, `deploy-ops`, the site deploy). Each command is its own tool call; read `conclusion`, never the exit status of `gh run watch`, which exits 0 on a canceled run:
+8. **Wait for the trunk run** when the change touches what only trunk runs (`migrate`, `schema-drift`, `deploy-api`, `deploy-ops`, the site deploy). Each command is its own tool call; read `conclusion`, never the exit status of `gh run watch`, which exits 0 on a canceled run:
 
    ```sh
    gh run list --branch trunk --limit 5 --json databaseId,conclusion,status,headSha

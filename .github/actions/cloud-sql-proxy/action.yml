@@ -1,0 +1,20 @@
+name: Install the Cloud SQL Auth Proxy (with retry)
+description: >-
+  Puts cloud-sql-proxy on PATH, from Google's documented storage bucket and
+  not a GitHub release asset. Three attempts with a 10s gap: a shared
+  runner's download can fail once for no reason of ours.
+runs:
+  using: composite
+  steps:
+    - name: Install cloud-sql-proxy
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          if curl -o /usr/local/bin/cloud-sql-proxy -fsSL https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.25.2/cloud-sql-proxy.linux.amd64; then
+            chmod +x /usr/local/bin/cloud-sql-proxy
+            exit 0
+          fi
+          echo "cloud-sql-proxy install attempt ${attempt} failed; retrying in 10s..."
+          sleep 10
+        done
+        exit 1

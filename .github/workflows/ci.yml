@@ -1198,23 +1198,11 @@ jobs:
         with:
           cache: e2e
 
-      # Downloaded from Google's documented storage bucket rather than a
-      # GitHub release asset -- retried with a 10s gap, matching the
-      # actionlint install step above, since both hit a flaky shared-runner
-      # download path.
       - name: Install cloud-sql-proxy
-        run: |
-          for attempt in 1 2 3; do
-            if curl -o /usr/local/bin/cloud-sql-proxy -fsSL https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.25.2/cloud-sql-proxy.linux.amd64; then
-              chmod +x /usr/local/bin/cloud-sql-proxy
-              exit 0
-            fi
-            echo "cloud-sql-proxy install attempt ${attempt} failed; retrying in 10s..."
-            sleep 10
-          done
-          exit 1
+        uses: ./.github/actions/cloud-sql-proxy
 
-      # The only secret payload this workflow reads. Since #1078,
+      # The only secret payload this workflow reads, here and in
+      # `schema-drift`. Since #1078,
       # github-action-733741680@ holds roles/secretmanager.secretAccessor
       # on this secret alone rather than on the whole project, as a
       # google_secret_manager_secret_iam_member in terraform/secrets.tf --
@@ -1243,6 +1231,65 @@ jobs:
           export DB_NAME="${db_name%%\?*}"
           export INSTANCE_CONNECTION_NAME=doula-cloud:us-central1:doula-cloud-pg
           ./scripts/migrate.sh
+
+  # Fails when the schema `migrate` left in doula-cloud-pg is not the one
+  # the migrations build from empty in version order, which is the one every
+  # test uses (#4105). Migrations reach doula-cloud-pg in the order they
+  # merge, so two that replace one function can leave the older definition
+  # there with every other job green. The failed run opens a trunk-red issue.
+  #
+  # No deploy needs this job. It has `migrate`'s own access and no other, and
+  # it only reads. It needs `migrate` alone: a skipped or failed `migrate`
+  # skips it. No later run can migrate in the middle, because the
+  # workflow's concurrency group runs one trunk push at a time.
+  schema-drift:
+    needs: migrate
+    if: ${{ !cancelled() && needs.migrate.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Authenticate to Google Cloud
+        uses: ./.github/actions/gcp-auth
+        with:
+          project_id: doula-cloud
+          workload_identity_provider: projects/850855848778/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
+
+      - uses: ./.github/actions/setup-go
+        with:
+          cache: e2e
+
+      - name: Install cloud-sql-proxy
+        uses: ./.github/actions/cloud-sql-proxy
+
+      - name: Pull the Postgres image from the Docker Hub mirror
+        id: postgres
+        run: |
+          image=$(grep -oP '"\Kdocker\.io/library/postgres:[^"]+' api/internal/testdb/setup.go)
+          bash scripts/pull-hub-images.sh "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch migration DSN
+        id: secrets
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          secrets: |-
+            dsn:doula-cloud/doula-cloud-pg-migrate-dsn
+
+      # Not named for a download: `scripts/ci-transient.ts` reads a step's
+      # name to decide whether a failure is worth a rerun, and a difference
+      # is not.
+      - name: Compare the deployed schema with the migrations
+        env:
+          MIGRATE_DSN: ${{ steps.secrets.outputs.dsn }}
+          INSTANCE_CONNECTION_NAME: doula-cloud:us-central1:doula-cloud-pg
+          POSTGRES_IMAGE: ${{ steps.postgres.outputs.image }}
+        run: ./scripts/schema-drift.sh
 
   # Builds app/ and api/Dockerfile (bundling app/build into /web, #3716),
   # pushes the image to the `api` Artifact Registry repo, and deploys it by

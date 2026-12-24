@@ -109,16 +109,7 @@ jobs:
           service_account: github-action-733741680@doula-cloud.iam.gserviceaccount.com
 
       - name: Install cloud-sql-proxy
-        run: |
-          for attempt in 1 2 3; do
-            if curl -o /usr/local/bin/cloud-sql-proxy -fsSL https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.25.2/cloud-sql-proxy.linux.amd64; then
-              chmod +x /usr/local/bin/cloud-sql-proxy
-              exit 0
-            fi
-            echo "cloud-sql-proxy install attempt ${attempt} failed; retrying in 10s..."
-            sleep 10
-          done
-          exit 1
+        uses: ./.github/actions/cloud-sql-proxy
 
       - name: Fetch the site builder DSN
         id: secrets
