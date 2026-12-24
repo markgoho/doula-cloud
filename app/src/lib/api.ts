@@ -11,7 +11,15 @@ import { readRoute, routePath } from './bffRoute.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keyRequest } from './idempotencyKey.js';
 import { forgetSignal, noteNoSignal } from './signalState.svelte.js';
-import { noteSessionHeld, portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.js';
+import {
+	isFromBeforeSignOut,
+	isRefusedBySignOut,
+	noteSentAfter,
+	noteSessionHeld,
+	portalLoginAfterRefusal,
+	signOutsSoFar,
+	staffLoginAfterRefusal
+} from './sessionEnded.js';
 
 /**
 The Go BFF's origin. Set by Playwright/dev; a real deploy serves both from the same origin.
@@ -68,9 +76,11 @@ response fetched without it: a route's `load` reads through plain
 `apiFetch`, because a `load` also runs on a hovered link (#2249), and the
 screen follows the refusal once it is showing. Reports whether the browser
 is being sent elsewhere, so the screen keeps its loading state instead of
-drawing the refusal for a frame.
+drawing the refusal for a frame. A refusal the person's own sign-out caused
+goes nowhere: the sign-out is already on its way to the sign-in page (#4416).
 */
 export async function didFollowSessionRefusal(response: Response): Promise<boolean> {
+	if ((response.status === 401 || response.status === 403) && (await isRefusedBySignOut(response))) return true;
 	if (redirectGuard.isRedirecting) return true;
 	if (response.status === 401) {
 		redirectGuard.isRedirecting = true;
@@ -188,6 +198,7 @@ export async function apiFetch(
 	init: RequestInit = {},
 	fetcher?: typeof globalThis.fetch
 ): Promise<Response> {
+	const signOutsBefore = signOutsSoFar();
 	const keyed = keyRequest(path, init);
 	const isWrite = !['GET', 'HEAD'].includes((init.method ?? 'GET').toUpperCase());
 	const send = (signal = init.signal) =>
@@ -209,9 +220,10 @@ export async function apiFetch(
 		throw error;
 	}
 	keyed.settle(response);
+	noteSentAfter(signOutsBefore, response);
 	// This read answers 200 for nobody too, so `probeSession` reads its body.
 	const isWhoIsSignedIn = !isWrite && path === routePath('GET /api/session', {});
-	if (!isWhoIsSignedIn && response.ok) noteSessionHeld();
+	if (!isWhoIsSignedIn && response.ok && !isFromBeforeSignOut(response)) noteSessionHeld();
 	if (isWrite && response.ok) {
 		noteWrite(path);
 		if (!isChangingNoRead(path)) followWrite(path, (changed) => apiFetch(changed));
@@ -269,6 +281,6 @@ export async function readSession<R extends SessionRoute>(
 	const response = await apiFetch(routePath<SessionRoute>(route, {}), {}, fetcher);
 	if (!response.ok) return undefined;
 	const body = await readRoute(route, response);
-	if ('signedInAs' in body && body.signedInAs !== 'nobody') noteSessionHeld();
+	if ('signedInAs' in body && body.signedInAs !== 'nobody' && !isFromBeforeSignOut(response)) noteSessionHeld();
 	return body;
 }

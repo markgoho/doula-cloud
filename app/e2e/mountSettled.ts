@@ -29,9 +29,10 @@ import type { Page, Response } from '@playwright/test';
 // starts through `apiFetchWithSession`: one name per chain that runs in
 // sequence, and one per branch that runs concurrently. That leans on the
 // order those chains are written in, so a call appended to one of them has
-// to be named here too. The deterministic reproduction recorded on #854 is
-// how that shows up: hold one of these responses past a sign-out and the
-// spec fails on `?sessionEnded=true`.
+// to be named here too. Since #4416 a tab ignores a refusal that its own
+// sign-out caused, so what is left to wait for is another tab ending the
+// session: hold one of these responses past that and the spec fails on
+// `?sessionEnded=true`.
 
 /**
  * Resolves once a tab has finished the Staff Practice landing screen's

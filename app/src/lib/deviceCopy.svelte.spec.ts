@@ -14,7 +14,7 @@ import {
 	rawRows,
 	signedInWith
 } from '#testing/deviceStore.js';
-import { deleteOwnLogin } from './loginDeletion.js';
+import { DELETE_LOGIN } from './loginDeletion.js';
 import { portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.js';
 import { signOutOfSession } from './signOut.js';
 import { jsonResponse } from './testResponse.js';
@@ -300,6 +300,9 @@ const endingSession = (status: number) =>
 		return status === 204 ? new Response(undefined, { status }) : jsonResponse({ error: 'refused' }, status);
 	});
 
+const deleteLogin = (status: number) =>
+	signOutOfSession({ pushOwner: undefined, unregisterPush: vi.fn(), fetcher: endingSession(status), act: DELETE_LOGIN });
+
 describe('every way a session ends', () => {
 	it('signing out deletes the copy and what was not sent', async () => {
 		await setupHeldCopy();
@@ -322,10 +325,10 @@ describe('every way a session ends', () => {
 	it('deleting the login deletes both, and a refusal deletes nothing', async () => {
 		await setupHeldCopy();
 
-		await expect(deleteOwnLogin(endingSession(409))).rejects.toThrow('refused');
+		await deleteLogin(409);
 		expect(await engagementsKept()).toEqual(['e-1']);
 
-		await deleteOwnLogin(endingSession(204));
+		await deleteLogin(204);
 		expect(await rawRows('kept')).toEqual([]);
 		expect(await rawRows('unsent')).toEqual([]);
 	});

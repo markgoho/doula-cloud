@@ -6,7 +6,9 @@ import { workStateReportedOn } from '#lib/workStates.js';
 import { inReaderZone } from '#lib/testZone.js';
 import { jsonResponse as buildResponse } from '#lib/testResponse.js';
 import { expectFieldError, fieldErrorOf } from '#lib/components/molecules/LabeledField.testing.js';
+import { DELETE_LOGIN } from '#lib/loginDeletion.js';
 import { gotoWithOutcome } from '#lib/outcome.js';
+import type { SignOutOutcome } from '#lib/signOut.js';
 import { toApiResponder, toPageState, toSweptFixtures } from '../../routeFixture.js';
 import Page from './+page.svelte';
 import { resetAccountSession } from '../session.svelte.js';
@@ -29,6 +31,9 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 vi.mock('firebase/auth', () => import('#testing/firebaseMock.js'));
 vi.mock('#lib/firebase.js', () => import('#testing/firebaseMock.js'));
+
+const signOutTo = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
+vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
 const globalFetch = vi.hoisted(() => vi.fn());
 
@@ -474,72 +479,48 @@ describe('removing a second factor (#606)', () => {
 	});
 });
 
-/*
- * #892: deleting her own login. Its own describe rather than an option on
- * mockApi -- every test here needs the DELETE routed on its own, and the
- * refusal case needs the session read to keep working while the delete
- * fails, which one shared `saveResponse` cannot express.
- */
-function mockDeleteLogin(deleteResponse: Response | Error) {
-	apiFetchWithSession.mockImplementation((path: string) => {
-		if (path === '/api/staff/session') return Promise.resolve(jsonResponse(session));
-		if (path === '/api/staff/account') {
-			return deleteResponse instanceof Error
-				? Promise.reject(deleteResponse)
-				: Promise.resolve(deleteResponse);
-		}
-		return Promise.resolve(jsonResponse({}));
-	});
-}
-
 // Both the section's own button and the ConfirmDialog's confirm button
 // carry this label on purpose -- ConfirmDialog names the act rather than
 // saying "OK" -- so `.first()` is the one that opens and `.last()` the
 // one that commits.
 const deleteButton = () => testPage.getByRole('button', { name: 'Delete your login' });
 
-async function setupDeleteLogin(deleteResponse: Response | Error) {
-	mockDeleteLogin(deleteResponse);
-	await render(Page, {});
+async function setupDeleteLogin(outcome: SignOutOutcome) {
+	signOutTo.mockReset();
+	signOutTo.mockResolvedValue(outcome);
+	await setup();
 }
 
 describe('deleting your own login', () => {
 	it('names what deletion destroys and what it keeps, before she presses anything', async () => {
-		await setupDeleteLogin(new Response(undefined, { status: 204 }));
+		await setupDeleteLogin({ ok: true });
 
 		await expect.element(testPage.getByText(/ends your access to DoulaCloud everywhere/)).toBeVisible();
 		await expect.element(testPage.getByText(/membership of every Practice you work at/).first()).toBeVisible();
 		await expect.element(testPage.getByText(/Everything you did stays with the Practices/).first()).toBeVisible();
 	});
 
-	it('sends the delete only after the confirmation, and lands her on the sign-in screen', async () => {
-		await setupDeleteLogin(new Response(undefined, { status: 204 }));
+	it('deletes only after the confirmation, through the one sign-out, to the sign-in screen', async () => {
+		await setupDeleteLogin({ ok: true });
 
 		await deleteButton().first().click();
 		// The dialog's own confirm button carries the same label, so the act
 		// is the second one -- pressing the first has sent nothing yet.
-		expect(apiFetchWithSession).not.toHaveBeenCalledWith('/api/staff/account', expect.anything());
+		expect(signOutTo).not.toHaveBeenCalled();
 
 		await deleteButton().last().click();
-		await vi.waitFor(() => {
-			expect(apiFetchWithSession).toHaveBeenCalledWith('/api/staff/account', {
-				method: 'DELETE',
-				headers: { 'X-Confirmed': 'true' }
-			});
-		});
-		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		expect(signOutTo).toHaveBeenCalledWith('/(signed-out)/login', { act: DELETE_LOGIN });
 		// #167's shared-device rule: no client-side Identity Platform session
 		// is left behind in this tab.
 		expect(signOut).toHaveBeenCalled();
 	});
 
 	it('shows the last-Owner refusal with the practices in the way named, and stays put', async () => {
-		await setupDeleteLogin(
-			refusal(
-				409,
+		await setupDeleteLogin({
+			ok: false,
+			message:
 				'cannot delete your login while you are the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the practice first'
-			)
-		);
+		});
 
 		await deleteButton().first().click();
 		await deleteButton().last().click();
@@ -550,19 +531,7 @@ describe('deleting your own login', () => {
 		const dialog = testPage.getByRole('dialog');
 		await expect.element(dialog).toBeVisible();
 		await expect.element(dialog.getByText(/only Owner of Riverside Doula Collective/)).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
-	});
-
-	it('shows a service problem when the request never lands', async () => {
-		await setupDeleteLogin(new Error('The network dropped'));
-
-		await deleteButton().first().click();
-		await deleteButton().last().click();
-
-		const dialog = testPage.getByRole('dialog');
-		await expect.element(dialog).toBeVisible();
-		await expect.element(dialog.getByText('The network dropped')).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
+		expect(signOut).not.toHaveBeenCalled();
 	});
 });
 

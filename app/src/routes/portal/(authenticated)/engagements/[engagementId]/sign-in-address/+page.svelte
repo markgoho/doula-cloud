@@ -12,16 +12,14 @@
 	 * so the "Send the link" button landed under the red one.
 	 */
 	import { onMount } from 'svelte';
-	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
-	import { apiFetch, apiFetchWithSession } from '#lib/api.js';
-	import { apiErrorMessage } from '#lib/apiErrorMessage.js';
-	import { readRoute, routePath, routeRequest } from '#lib/bffRoute.js';
+	import { apiFetchWithSession } from '#lib/api.js';
+	import { readRoute, routePath } from '#lib/bffRoute.js';
 	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { takeOutcome } from '#lib/outcome.js';
-	import { unregisterPushSubscription } from '#lib/pushRegistration.js';
-	import { bestEffort, UNREGISTER_TIMEOUT_MS } from '#lib/signOut.js';
+	import { SIGN_OUT_OF_EVERY_DEVICE } from '#lib/signOut.js';
+	import { signOutTo } from '#lib/signOutTo.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -30,7 +28,6 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
-	import { forgetHeldReads } from '#lib/heldReads.svelte.js';
 
 	// Read while the page renders, before `goto` settles (#1710): what the
 	// change question sent, said once.
@@ -57,47 +54,22 @@
 		}, () => SERVICE_PROBLEM)
 	);
 
-	// Ends every session on every device, this one included (#618) -- so
-	// a successful call lands her back on the login screen rather than
-	// leaving this page rendered behind a cookie that no longer verifies.
-	//
-	// Takes this device off push first, the same order and the same
-	// bounded best-effort signOut.ts's own signOutOfSession uses for
-	// ordinary sign-out, and for the same reason: the unregister endpoint
-	// authenticates by the session this call is about to end, so run
-	// second and it 401s, leaving whoever picks this device up later
-	// reading her pushes on the lock screen.
+	// Ends every session on every device, this one included (#618).
 	async function handleSignOutEverywhere() {
 		signOutEverywhereError = '';
 		isSigningOutEverywhere = true;
-		try {
-			if (!page.data.supportAccess) {
-				await bestEffort(
-					() => unregisterPushSubscription({ engagementId: page.params.engagementId! }, apiFetch),
-					UNREGISTER_TIMEOUT_MS
-				);
-			}
-			const response = await apiFetchWithSession(...routeRequest('DELETE /api/portal/sessions', {}));
-			if (!response.ok) {
-				throw new Error(await apiErrorMessage(response));
-			}
-			// engagements/[engagementId]/+layout.ts's load result is keyed
-			// on params alone, so a Back press to this exact URL would
-			// otherwise reuse the still-signed-in load instead of
-			// re-checking the session (#487) -- the same reason the portal
-			// layout's own sign-out invalidates before it navigates.
-			forgetHeldReads();
-			await refreshAll();
-			await goto(resolve('/portal/(signed-out)/login'));
-		} catch (error_) {
-			// Rethrown so ConfirmDialog stays open and renders this inside
+		const ended = await signOutTo('/portal/(signed-out)/login', {
+			pushOwner: page.data.supportAccess ? undefined : { engagementId: page.params.engagementId! },
+			isLoadStale: true,
+			act: SIGN_OUT_OF_EVERY_DEVICE
+		});
+		isSigningOutEverywhere = false;
+		if (!ended.ok) {
+			// Thrown so ConfirmDialog stays open and renders this inside
 			// itself (#804), rather than closing over a failure she has had
 			// no chance to read.
-			signOutEverywhereError =
-				error_ instanceof Error ? error_.message : 'Failed to sign out of every device';
-			throw error_;
-		} finally {
-			isSigningOutEverywhere = false;
+			signOutEverywhereError = ended.message;
+			throw new Error(ended.message);
 		}
 	}
 </script>

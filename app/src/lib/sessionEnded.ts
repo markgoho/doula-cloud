@@ -79,6 +79,70 @@ export function staffLoginAfterSessionEnded(): string {
  */
 const held = { inThisDocument: false };
 
+/*
+ * #4416: a sign-out the person pressed. A request sent before it can be
+ * refused after it, and that refusal is the sign-out's own doing, so it
+ * neither goes to a sign-in page nor says a session ended. `count` goes up
+ * when the session is over and again once the sign-in page is showing:
+ * between the two, the screen being left can still ask.
+ */
+const signOuts: { count: number; asking?: Promise<void>; isLeaving: boolean } = { count: 0, isLeaving: false };
+const sentAfter = new WeakMap<Response, number>();
+
+/**
+How many sign-outs came before a request; `noteSentAfter` takes it back with the answer.
+*/
+export function signOutsSoFar(): number {
+	return signOuts.count;
+}
+
+export function noteSentAfter(count: number, response: Response): void {
+	sentAfter.set(response, count);
+}
+
+/**
+Whether the person signed out after the request this answers was sent, for a
+response `noteSentAfter` has seen.
+*/
+export function isFromBeforeSignOut(response: Response): boolean {
+	return sentAfter.get(response) !== signOuts.count;
+}
+
+/**
+`isFromBeforeSignOut` for a refusal, which waits for a sign-out still being
+asked for: one that fails leaves the refusal to mean what it says.
+*/
+export async function isRefusedBySignOut(response: Response): Promise<boolean> {
+	noteSentAfter(sentAfter.get(response) ?? signOuts.count, response);
+	await signOuts.asking;
+	return signOuts.isLeaving || isFromBeforeSignOut(response);
+}
+
+/**
+Runs a sign-out: `end` asks for it, and `leave` goes to the sign-in page if
+it went through. `end` must not wait on a refusal, which waits on `end`.
+*/
+export async function runSignOut<Outcome extends { ok: boolean }>(
+	end: () => Promise<Outcome>,
+	leave: () => Promise<void>
+): Promise<Outcome> {
+	const { promise, resolve: settle } = Promise.withResolvers<void>();
+	signOuts.asking = promise;
+	try {
+		const outcome = await end();
+		signOuts.isLeaving = outcome.ok;
+		signOuts.asking = undefined;
+		settle();
+		if (outcome.ok) await leave();
+		return outcome;
+	} finally {
+		if (signOuts.isLeaving) signOuts.count += 1;
+		signOuts.isLeaving = false;
+		signOuts.asking = undefined;
+		settle();
+	}
+}
+
 /**
 Records that this document is talking to the BFF with a live session.
 */
@@ -91,6 +155,7 @@ Records that she signed out, so a refusal after it is not read as a
 session ending under her.
 */
 export function forgetSessionHeld(): void {
+	signOuts.count += 1;
 	held.inThisDocument = false;
 }
 

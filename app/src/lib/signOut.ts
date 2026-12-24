@@ -1,5 +1,6 @@
 import type { Fetcher } from './fetcher.js';
 import { routeRequest } from './bffRoute.js';
+import { CONNECTION_PROBLEM, refusalMessage } from './formErrors.js';
 import type { PushOwner } from './pushRegistration.js';
 import { forgetSessionHeld } from './sessionEnded.js';
 import { forgetSessionRead } from './practiceSession.js';
@@ -25,6 +26,40 @@ What a person reads once sign-out went through, on a screen that stays theirs (#
 export const SIGNED_OUT_MESSAGE = 'Signed out';
 
 export type { SignOutOutcome } from './signOutOutcome.js';
+
+/**
+ * An act that ends this browser's session (#4416): what it asks for, what the
+ * sign-in page says once it went through, and what a person reads when it did
+ * not. `response` is undefined when the service was never reached.
+ */
+export interface SignOutAct {
+	ask: (fetcher: Fetcher) => Promise<Response>;
+	said: string;
+	refusal: (response: Response | undefined) => string | Promise<string>;
+}
+
+export const SIGN_OUT: SignOutAct = {
+	ask: (fetcher) => fetcher(...routeRequest('DELETE /api/session', {})),
+	said: SIGNED_OUT_MESSAGE,
+	refusal: () => SIGN_OUT_FAILED_MESSAGE
+};
+
+/**
+ * The words of a refused act that also reaches past this browser: the
+ * service's own, or that the service had a problem or was not reached.
+ */
+export async function refusalOf(response: Response | undefined): Promise<string> {
+	return response ? refusalMessage(response) : CONNECTION_PROBLEM;
+}
+
+/**
+A Client's own sign-out of every device (#618, ADR-0026).
+*/
+export const SIGN_OUT_OF_EVERY_DEVICE: SignOutAct = {
+	ask: (fetcher) => fetcher(...routeRequest('DELETE /api/portal/sessions', {})),
+	said: 'Signed out of every device',
+	refusal: refusalOf
+};
 
 /**
  * How long the push unregister gets before sign-out goes ahead without
@@ -58,7 +93,17 @@ export interface SignOutRequest {
 	 * ordering below is provable without the Service Worker APIs.
 	 */
 	unregisterPush: (owner: PushOwner, fetcher: Fetcher) => Promise<void>;
+	/**
+	 * Which act; an ordinary **Sign out** when omitted.
+	 */
+	act?: SignOutAct | undefined;
 }
+
+/**
+ * `signedOutAlready` is the refusal of an act asked for with no session left:
+ * it ended some other way, which the caller has to say instead.
+ */
+type EndedOutcome = SignOutOutcome & { signedOutAlready?: Response };
 
 /**
  * Ends this browser's session, after taking this device off push.
@@ -71,17 +116,17 @@ export interface SignOutRequest {
  * The unregister is still best-effort: it must never keep someone signed
  * in.
  *
- * Only this browser's session ends. The same person's sessions on other
- * devices are separate rows and no refresh token is revoked, so their own
- * phone stays signed in; cutting every device off is a distinct action --
- * a Staff Owner's administrative revoke, or a Client's own
- * sign-out-everywhere (#618) -- built separately from this one.
+ * `SIGN_OUT` ends only this browser's session. The same person's sessions on
+ * other devices are separate rows and no refresh token is revoked, so their
+ * own phone stays signed in; `SIGN_OUT_OF_EVERY_DEVICE` and `DELETE_LOGIN`
+ * are the acts that end those too.
  */
 export async function signOutOfSession({
 	pushOwner,
 	fetcher,
-	unregisterPush
-}: SignOutRequest): Promise<SignOutOutcome> {
+	unregisterPush,
+	act = SIGN_OUT
+}: SignOutRequest): Promise<EndedOutcome> {
 	if (pushOwner !== undefined) {
 		// Bounded, not merely guarded: a request that hangs -- the "no
 		// network, BFF down" case -- never rejects, so no catch rescues it,
@@ -92,11 +137,15 @@ export async function signOutOfSession({
 	}
 
 	const secret = deviceSecret();
+	let response: Response;
 	try {
-		const response = await fetcher(...routeRequest('DELETE /api/session', {}));
-		if (!response.ok) return { ok: false, message: SIGN_OUT_FAILED_MESSAGE };
+		response = await act.ask(fetcher);
 	} catch {
-		return { ok: false, message: SIGN_OUT_FAILED_MESSAGE };
+		return { ok: false, message: await act.refusal(undefined) };
+	}
+	if (!response.ok) {
+		const refused = { ok: false, message: await act.refusal(response) } as const;
+		return response.status === 401 ? { ...refused, signedOutAlready: response } : refused;
 	}
 	forgetSessionHeld();
 	forgetSessionRead();
@@ -114,13 +163,8 @@ export async function signOutOfSession({
  * throws: the caller carries on either way. Work that outlives its
  * deadline is abandoned, not canceled -- there is nothing to cancel,
  * which is the point of it being best-effort.
- *
- * Exported so #618's sign-out-everywhere can bound its own push
- * unregister the same way this file's own signOutOfSession does --
- * ending every session on every device is still, from this browser's
- * side, this device going off push too.
  */
-export async function bestEffort(work: () => Promise<void>, milliseconds: number): Promise<void> {
+async function bestEffort(work: () => Promise<void>, milliseconds: number): Promise<void> {
 	const { promise: expired, resolve: expire } = Promise.withResolvers<void>();
 	const timer = setTimeout(expire, milliseconds);
 	try {
