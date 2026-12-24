@@ -21,14 +21,15 @@ import (
 )
 
 const (
-	fidelisName       = "Fidelis Care"
-	reportedLast      = "Okafor-Smith"
-	medicaidName      = "Medicaid"
-	reasonUnavailable = "unavailable"
-	nyFFSPayerID      = "MCDNY"
-	periodStart       = "2027-01-01"
-	claimsAlias       = "claims"
-	agreementRequired = "agreement_required"
+	fidelisName        = "Fidelis Care"
+	reportedLast       = "Okafor-Smith"
+	medicaidName       = "Medicaid"
+	reasonUnavailable  = "unavailable"
+	reasonNotAnswering = "not_answering"
+	nyFFSPayerID       = "MCDNY"
+	periodStart        = "2027-01-01"
+	claimsAlias        = "claims"
+	agreementRequired  = "agreement_required"
 )
 
 // ready accepts the agreement, gives the Practice an NPI and the Client the
@@ -152,6 +153,10 @@ func TestCheckPayer_NotCoveredOnTheDateUnconfirmsAndKeepsThePayer(t *testing.T) 
 	}
 }
 
+func refusedWith(rejections ...clearinghouse.Rejection) clearinghouse.EligibilityResult {
+	return clearinghouse.EligibilityResult{Rejections: rejections}
+}
+
 func TestCheckPayer_FailuresSayWhichAndLeaveTheConfirmationAlone(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -165,6 +170,9 @@ func TestCheckPayer_FailuresSayWhichAndLeaveTheConfirmationAlone(t *testing.T) {
 		{"not configured", clearinghouse.EligibilityResult{}, &clearinghouse.Error{Kind: clearinghouse.NotConfigured}, "not_configured"},
 		{"a name mismatch", clearinghouse.EligibilityResult{Rejections: []clearinghouse.Rejection{{Code: "71"}}}, nil, "mismatch"},
 		{"the payer cannot answer", clearinghouse.EligibilityResult{Rejections: []clearinghouse.Rejection{{Code: "42"}}}, nil, reasonUnavailable},
+		{"the payer is down and takes the same question again", refusedWith(clearinghouse.Rejection{Code: "79"}, clearinghouse.Rejection{Code: "42", Followup: "Resubmission Allowed"}), nil, reasonUnavailable},
+		{"the payer will not take the same question again", refusedWith(clearinghouse.Rejection{Code: "42", Followup: "Resubmission Not Allowed"}), nil, reasonNotAnswering},
+		{"the payer cannot be reached through the clearinghouse", refusedWith(clearinghouse.Rejection{Code: "79"}), nil, reasonNotAnswering},
 		{"another refusal", clearinghouse.EligibilityResult{Rejections: []clearinghouse.Rejection{{Code: "99", Description: "Plan sponsor refused"}}}, nil, "payer_refused"},
 	}
 	for _, tc := range cases {

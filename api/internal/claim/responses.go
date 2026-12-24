@@ -190,17 +190,26 @@ type keptAcknowledgment struct {
 
 func acknowledgmentHandler(client clearinghouse.Client) clearinghouse.Handler {
 	return func(ctx context.Context, ev clearinghouse.Event) (clearinghouse.Apply, error) {
-		ack, err := client.RetrieveClaimAcknowledgment(ctx, ev.TransactionID)
+		acks, err := client.RetrieveClaimAcknowledgment(ctx, ev.TransactionID)
 		if err != nil {
 			return nil, fmt.Errorf("claim: retrieve acknowledgment %s: %w", ev.TransactionID, err)
 		}
 		return func(ctx context.Context, tx *sql.Tx) error {
-			return applyAcknowledgment(ctx, tx, ev.TransactionID, ack)
+			for _, ack := range acks {
+				if err := applyAcknowledgment(ctx, tx, ev.TransactionID, ack, len(acks) > 1); err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					return err
+				}
+			}
+			return nil
 		}, nil
 	}
 }
 
-func applyAcknowledgment(ctx context.Context, tx *sql.Tx, transactionID string, ack clearinghouse.ClaimAcknowledgment) error {
+// applyAcknowledgment keeps and applies one claim's answer. A report that names
+// several claims is kept as a file for each, so one Client's erasure leaves the
+// others' answers.
+func applyAcknowledgment(ctx context.Context, tx *sql.Tx, transactionID string, ack clearinghouse.ClaimAcknowledgment, several bool) error {
 	m, found, err := matchVersion(ctx, tx, ack.PatientControlNumber)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -216,7 +225,11 @@ func applyAcknowledgment(ctx context.Context, tx *sql.Tx, transactionID string, 
 	}
 	kept := keptAcknowledgment{PatientControlNumber: ack.PatientControlNumber, PayerClaimNumber: ack.PayerClaimNumber,
 		FromClearinghouse: ack.FromClearinghouse, Rejected: ack.Rejected(), Messages: messages}
-	fileID, fresh, err := storeFile(ctx, tx, m.practiceID, fileAcknowledgment, transactionID, nil, kept, ack.Raw)
+	keptAs := transactionID
+	if several {
+		keptAs += "/" + ack.PatientControlNumber
+	}
+	fileID, fresh, err := storeFile(ctx, tx, m.practiceID, fileAcknowledgment, keptAs, nil, kept, ack.Raw)
 	if err != nil || !fresh {
 		return err
 	}

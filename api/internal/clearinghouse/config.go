@@ -143,8 +143,8 @@ func (Unconfigured) CheckClaimStatus(context.Context, ClaimStatusRequest) (Claim
 }
 
 // RetrieveClaimAcknowledgment fails as not configured.
-func (Unconfigured) RetrieveClaimAcknowledgment(context.Context, string) (ClaimAcknowledgment, error) {
-	return ClaimAcknowledgment{}, errNotConfigured
+func (Unconfigured) RetrieveClaimAcknowledgment(context.Context, string) ([]ClaimAcknowledgment, error) {
+	return nil, errNotConfigured
 }
 
 // RetrieveRemittance fails as not configured.

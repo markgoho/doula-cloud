@@ -1180,7 +1180,7 @@
       "quote": "\"Medicare Crossover claims and paper claims come to eMedNY without an ETIN for remit routing. In order to route the remits for these claims, providers must have a designated Default ETIN\"; \"You must select a default ETIN to identify where remittances for these types of claims are to be routed\"; \"You can only have ONE default ETIN per MMIS/NPI.\"; \"You must complete a certification statement for the ETIN entered\"; \"Have the ETIN entered on this form set up for PDF or Electronic Remittances.\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "That paper claims need a default ETIN, and the form that sets it, are quoted. That the enrollment does not set it is read from two documents that disagree: [TPG] speaks of a \"default ETIN option\" on the Electronic Remittance Request Form, and that form, EMEDNY-700201 of November 2023, has no such field. No eMedNY or Stedi page says what Stedi's enrollment selects. The ETIN to name is the one on the Certification Statement, since the form takes no other, and it has to be set up for remittances first. The form takes \"UP TO 14 BUSINESS DAYS\". Q-STEDI-3. Built by [#4234](https://github.com/markgoho/doula-cloud/issues/4234)",
+      "note": "That paper claims need a default ETIN, and the form that sets it, are quoted. That the enrollment does not set it is read from two documents that disagree: [TPG] speaks of a \"default ETIN option\" on the Electronic Remittance Request Form, and that form, EMEDNY-700201 of November 2023, has no such field. No eMedNY or Stedi page says what Stedi's enrollment selects. The ETIN to name is the one on the Certification Statement, since the form takes no other, and it has to be set up for remittances first. The form takes \"UP TO 14 BUSINESS DAYS\". Q-STEDI-3, which Stedi support was still checking on December 24, 2026. Built by [#4234](https://github.com/markgoho/doula-cloud/issues/4234)",
       "allowed": {
         "because": "Filing the form twice changes nothing, since a provider has one default ETIN. A Practice that does not file it gets the answer on paper and can enter it.",
         "until": "2027-03-31"
@@ -1926,7 +1926,7 @@
       "quote": "\"CDPHP\", \"Excellus BlueCross BlueShield\", \"Fidelis Care\", \"Healthfirst\" and so on",
       "tag": "inferred",
       "scope": "data",
-      "note": "The carrier is right. The list does not say the id takes its Medicaid members: 7 of the 9 list no program, and Excellus and UnitedHealthcare list only `COMMERCIAL`. Q-STEDI-1",
+      "note": "Stedi support said on December 24, 2026 that all nine ids look correct. Two points are still open with it: whether HIP's id covers its Medicaid Managed Care members, and whether UnitedHealthcare's remittances for the plan need their own enrollment under 04567. Q-STEDI-1",
       "allowed": {
         "because": "The carrier is right in each row, and an eligibility check for a real member answers under the same id before a Claim goes. Asked in Q-STEDI-1.",
         "until": "2027-03-31"
@@ -1978,7 +1978,7 @@
       "quote": "\"These STCs are supported by all payers and are a good fall back when a payer doesn't support a more specific STC.\"",
       "tag": "quoted",
       "scope": "generic",
-      "note": "An answer to 30 says the person is covered. It does not say doula care is. Stedi suggests BT, BU, BV and 1 for T1032 and T1033. Q-STEDI-2"
+      "note": "An answer to 30 says the person is covered. It does not say doula care is. Asked in Q-STEDI-2, Stedi support said on December 24, 2026 that no service type is specific to doula care, that New York Medicaid has not returned the maternity ones lately, and to use 30 for active coverage only"
     },
     {
       "id": "E4",
@@ -2026,56 +2026,83 @@
     {
       "id": "E7",
       "group": "eligibility",
-      "rule": "Reject codes 58, 64-68 and 71-75 mean the details do not match a member",
+      "rule": "Reject codes 64, 65, 67, 71 and 72 mean the details do not match a member",
       "where": [
         "engagement/eligibility.go"
       ],
       "code": [
         "engagement.reasonMismatch",
-        "engagement.mismatchCodes=58",
         "engagement.mismatchCodes=64",
         "engagement.mismatchCodes=65",
-        "engagement.mismatchCodes=66",
         "engagement.mismatchCodes=67",
-        "engagement.mismatchCodes=68",
         "engagement.mismatchCodes=71",
-        "engagement.mismatchCodes=72",
+        "engagement.mismatchCodes=72"
+      ],
+      "source": "[STEDI-2026-12-24-AAA]",
+      "quote": "\"AAA errors 64, 65, 67, 71, and 72 indicate that the payer can't find the member with the info you've submitted\"",
+      "tag": "answered",
+      "scope": "generic",
+      "note": "Q-STEDI-2"
+    },
+    {
+      "id": "E7a",
+      "group": "eligibility",
+      "rule": "Reject codes 58, 66, 68 and 73-75 mean the details do not match a member",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "code": [
+        "engagement.mismatchCodes=58",
+        "engagement.mismatchCodes=66",
+        "engagement.mismatchCodes=68",
         "engagement.mismatchCodes=73",
         "engagement.mismatchCodes=74",
         "engagement.mismatchCodes=75"
       ],
       "source": "[ST-TR]",
-      "quote": "\"Invalid/Missing Date-of-Birth\"; \"Patient Not Found\"; \"Invalid/Missing Subscriber/Insured ID\"; \"Subscriber/Insured Not Found\"",
+      "quote": "\"Invalid/Missing Date-of-Birth\"",
       "tag": "inferred",
       "scope": "generic",
-      "note": "Stedi lists each of the eleven with what to correct, and does not say which mean the member was not found; that reading is ours. Q-STEDI-2. Four are quoted, and 68 is \"Duplicate Patient ID Number\", another member with the same ID",
+      "note": "Stedi lists each of the six with what to correct. Its answer of December 24, 2026 named only the five of E7, so that these mean the same is our reading. 68 is \"Duplicate Patient ID Number\", another member with the same ID",
       "allowed": {
-        "because": "Each of the eleven is a detail that did not match or was missing, by Stedi's list. The Practice is told to compare the card with the Client, and no Claim is stopped for good. Asked in Q-STEDI-2.",
+        "because": "Each of the six is a detail that did not match or was missing, by Stedi's list. The Practice is told to compare the card with the Client, and no Claim is stopped for good.",
         "until": "2027-03-31"
       }
     },
     {
       "id": "E8",
       "group": "eligibility",
-      "rule": "Reject codes 42, 79 and 80 mean try again later",
+      "rule": "Reject codes 42 and 80 mean try again later",
       "where": [
         "engagement/eligibility.go"
       ],
       "code": [
         "engagement.rejectionReason=42",
-        "engagement.rejectionReason=79",
         "engagement.rejectionReason=80",
         "engagement.reasonUnavailable"
       ],
-      "source": "[ST-TR]",
-      "quote": "\"Unable to Respond at Current Time\"; \"There is a problem connecting with this payer.\"; \"This is typically a temporary issue with the payer's system\"",
-      "tag": "inferred",
+      "source": "[STEDI-2026-12-24-AAA]",
+      "quote": "\"AAA errors like 42 and 80 indicate an outage or timeout error on the payer's end, and should be retried after a few minutes.\"",
+      "tag": "answered",
       "scope": "generic",
-      "note": "The words are for 42, 79 and 80. For 79, and for 42 with some follow-up actions, Stedi also says to contact its support, so waiting is not always enough. Q-STEDI-2",
-      "allowed": {
-        "because": "The check is shown as not answered and can be run again. The worst case is a Practice that tries again when Stedi has to fix it. Asked in Q-STEDI-2.",
-        "until": "2027-03-31"
-      }
+      "note": "Q-STEDI-2. E8a holds the exception for 42"
+    },
+    {
+      "id": "E8a",
+      "group": "eligibility",
+      "rule": "Reject code 79, and code 42 when the payer says not to resubmit, mean that trying again does not help",
+      "where": [
+        "engagement/eligibility.go"
+      ],
+      "code": [
+        "engagement.rejectionReason=79",
+        "engagement.reasonNotAnswering"
+      ],
+      "source": "[ST-TR]",
+      "quote": "\"There is a problem connecting with this payer. Contact Stedi support.\"; \"Follow-up action `C`, `N`, or `S`: There is a problem with your request. Contact Stedi Support.\"",
+      "tag": "quoted",
+      "scope": "generic",
+      "note": "The three follow-up actions are read by the labels Stedi gives C, N and S. When 79 comes beside a 42, the 42 decides, as Stedi says"
     },
     {
       "id": "E9",
@@ -2086,7 +2113,7 @@
       ],
       "tag": "inferred",
       "scope": "generic",
-      "note": "Follows from how a payer matches a member. No source states it. Q-STEDI-2",
+      "note": "Follows from how a payer matches a member. No source states it. Not asked in Q-STEDI-2 as it was sent",
       "allowed": {
         "because": "The payer's own spelling is the one it matches on, and it came from the payer. Asked in Q-STEDI-2.",
         "until": "2027-03-31"
@@ -2308,13 +2335,11 @@
       "where": [
         "claimmoney/claimmoney.go"
       ],
-      "tag": "inferred",
+      "source": "[STEDI-2026-12-24-TRN]",
+      "quote": "\"Usually yes. The trace number in the 835 (TRN02, Check or EFT Trace Number) should match the trace number the payer sends with the deposit's record.\"",
+      "tag": "answered",
       "scope": "generic",
-      "note": "The CORE operating rules require it of a health plan. The rule text was not read. Q-STEDI-2",
-      "allowed": {
-        "because": "An unmatched deposit is shown as unmatched and no money is marked paid by it. Asked in Q-STEDI-2.",
-        "until": "2027-03-31"
-      }
+      "note": "\"Usually\", so a deposit that matches nothing is shown as unmatched. Q-STEDI-2"
     },
     {
       "id": "S8",
@@ -2345,7 +2370,7 @@
       "quote": "\"Pick the type that best matches the plan and payer.\"",
       "tag": "inferred",
       "scope": "generic",
-      "note": "`MEDICAID` is defined only as \"Medicaid\". That it is right for a plan run by a commercial carrier is our reading. Q-STEDI-2",
+      "note": "`MEDICAID` is defined only as \"Medicaid\". That it is right for a plan run by a commercial carrier is our reading. Q-STEDI-2. Stedi's answer of December 24, 2026 was about reading the type in an eligibility answer, not about what a Claim should carry, so this is still open",
       "allowed": {
         "because": "Stedi has six kinds and Medicaid is the only one that describes a Medicaid plan. Asked in Q-STEDI-2.",
         "until": "2027-03-31"
@@ -2386,25 +2411,41 @@
     {
       "id": "S11",
       "group": "sending",
-      "rule": "An acknowledgment in category A3, A4, A6, A7, A8 or E is a refusal, and anything else means the payer has the Claim",
+      "rule": "An acknowledgment in category A3, A6, A7 or A8, at any level of the report, is a refusal",
+      "where": [
+        "clearinghouse/clearinghouse.go",
+        "clearinghouse/stedi.go"
+      ],
+      "code": [
+        "clearinghouse.Refused=A3",
+        "clearinghouse.Refused=A6",
+        "clearinghouse.Refused=A7",
+        "clearinghouse.Refused=A8"
+      ],
+      "source": "[STEDI-2026-12-24-277]",
+      "quote": "\"A rejection at any level means the claim was rejected, even if the claim-level status shows A1 and 20.\"",
+      "tag": "answered",
+      "scope": "generic",
+      "note": "The same answer names the four categories. Q-STEDI-2"
+    },
+    {
+      "id": "S11a",
+      "group": "sending",
+      "rule": "An acknowledgment in category A4 or E is a refusal too, and anything else means the payer has the Claim",
       "where": [
         "clearinghouse/clearinghouse.go"
       ],
       "code": [
-        "clearinghouse.Rejected=A3",
-        "clearinghouse.Rejected=A4",
-        "clearinghouse.Rejected=A6",
-        "clearinghouse.Rejected=A7",
-        "clearinghouse.Rejected=A8",
-        "clearinghouse.Rejected=E"
+        "clearinghouse.Refused=A4",
+        "clearinghouse.Refused=E"
       ],
       "source": "[CSC], [ST-RS]",
-      "quote": "\"The claim/encounter has been rejected and has not been entered into the adjudication system.\"; \"The claim/encounter can not be found in the adjudication system.\"; \"Response not possible - error on submitted request data\"",
+      "quote": "\"The claim/encounter can not be found in the adjudication system.\"; \"Response not possible - error on submitted request data\"",
       "tag": "inferred",
       "scope": "generic",
-      "note": "The words are for A3, A4 and E0. A6, A7 and A8 are each \"Rejected for\" a reason. Every other E category is a request that got no answer about the claim, and that they are all a refusal is our reading. Q-STEDI-2",
+      "note": "The words are for A4 and E0. Stedi's answer of December 24, 2026 names neither group. That they are a refusal is our reading",
       "allowed": {
-        "because": "A3, A4, A6, A7 and A8 say in X12's words that the claim was not taken. The E group is about a request with no answer about a claim; reading it as refused shows the Claim for a person to look at. Asked in Q-STEDI-2.",
+        "because": "A4 says in X12's words that the claim was not taken. The E group is about a request with no answer about a claim; reading it as refused shows the Claim for a person to look at.",
         "until": "2027-03-31"
       }
     },
@@ -5073,6 +5114,36 @@
       "text": "The Medicaid Member's zip code determines the reimbursement rate for doula services claims.",
       "kept": "The sentence that decides the rule, as recorded when it arrived. The rest of the message is not in the repository.",
       "recordedIn": "https://github.com/markgoho/doula-cloud/issues/3702"
+    },
+    {
+      "key": "STEDI-2026-12-24-AAA",
+      "from": "Stedi support",
+      "by": "support channel",
+      "answered": "2026-12-24",
+      "question": "Which AAA reject reasons mean the member was not found, and which mean try again?",
+      "text": "AAA errors 64, 65, 67, 71, and 72 indicate that the payer can't find the member with the info you've submitted, but you can 'try again' with slightly different information. AAA errors like 42 and 80 indicate an outage or timeout error on the payer's end, and should be retried after a few minutes.",
+      "kept": "The part that answers this question, word for word. The rest of the message is in the support channel.",
+      "recordedIn": "https://github.com/markgoho/doula-cloud/issues/4086"
+    },
+    {
+      "key": "STEDI-2026-12-24-277",
+      "from": "Stedi support",
+      "by": "support channel",
+      "answered": "2026-12-24",
+      "question": "Which 277CA categories mean the claim was refused?",
+      "text": "A3, A6, A7, and A8 mean the claim was rejected and won't move forward. Check the statuses at every level of the 277CA. A rejection at any level means the claim was rejected, even if the claim-level status shows A1 and 20.",
+      "kept": "The part that answers this question, word for word. The rest of the message is in the support channel.",
+      "recordedIn": "https://github.com/markgoho/doula-cloud/issues/4086"
+    },
+    {
+      "key": "STEDI-2026-12-24-TRN",
+      "from": "Stedi support",
+      "by": "support channel",
+      "answered": "2026-12-24",
+      "question": "Is the trace number on the remittance always the one on the deposit?",
+      "text": "Usually yes. The trace number in the 835 (TRN02, Check or EFT Trace Number) should match the trace number the payer sends with the deposit's record.",
+      "kept": "The part that answers this question, word for word. The rest of the message is in the support channel.",
+      "recordedIn": "https://github.com/markgoho/doula-cloud/issues/4086"
     }
   ],
   "watch": [

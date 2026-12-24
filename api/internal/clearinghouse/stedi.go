@@ -1036,64 +1036,146 @@ func (s *Stedi) CheckClaimStatus(ctx context.Context, req ClaimStatusRequest) (C
 
 const entityClearinghouse = "AY"
 
-// RetrieveClaimAcknowledgment reads a payer's claim acknowledgment report.
-func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID string) (ClaimAcknowledgment, error) {
+// ackStatus is one status of a 277CA, the same shape at every level of it.
+type ackStatus struct {
+	Entity   string `json:"entityIdentifierCodeValue"`
+	Category string `json:"healthCareClaimStatusCategoryCode"`
+	Status   string `json:"statusCode"`
+	Words    string `json:"statusCodeValue"`
+}
+
+// message is a status with the sender's own words or, for a refusal sent
+// without any, what its code means.
+func (s ackStatus) message(words string) StatusMessage {
+	m := StatusMessage{CategoryCode: s.Category, StatusCode: s.Status, Message: words}
+	if words == "" && m.Refused() {
+		m.Message = s.Words
+		if s.Entity != "" {
+			m.Message = s.Entity + ": " + s.Words
+		}
+	}
+	return m
+}
+
+func messagesOf(statuses []ackStatus, words string) []StatusMessage {
+	out := make([]StatusMessage, 0, len(statuses))
+	for _, s := range statuses {
+		out = append(out, s.message(words))
+	}
+	return out
+}
+
+type ackTransaction struct {
+	Receiver []struct {
+		Statuses []ackStatus `json:"providerStatuses"`
+	} `json:"providerClaimStatuses"`
+	Details []struct {
+		Provider []struct {
+			Statuses []ackStatus `json:"serviceProviderStatuses"`
+		} `json:"serviceProviderClaimStatuses"`
+		Patients []struct {
+			Claims []ackClaim `json:"claims"`
+		} `json:"patientClaimStatusDetails"`
+	} `json:"claimStatusDetails"`
+}
+
+type ackClaim struct {
+	ClaimStatus struct {
+		PatientAccountNumber  string `json:"patientAccountNumber"`
+		TradingPartnerClaimNo string `json:"tradingPartnerClaimNumber"`
+		Information           []struct {
+			StatusMessage string      `json:"statusMessage"`
+			Statuses      []ackStatus `json:"informationStatuses"`
+		} `json:"informationClaimStatuses"`
+	} `json:"claimStatus"`
+	ServiceLines []struct {
+		Service []struct {
+			StatusMessage string      `json:"statusMessage"`
+			Statuses      []ackStatus `json:"serviceStatuses"`
+		} `json:"serviceClaimStatuses"`
+	} `json:"serviceLines"`
+}
+
+func (c ackClaim) statuses() []StatusMessage {
+	var out []StatusMessage
+	for _, i := range c.ClaimStatus.Information {
+		out = append(out, messagesOf(i.Statuses, i.StatusMessage)...)
+	}
+	for _, line := range c.ServiceLines {
+		for _, s := range line.Service {
+			out = append(out, messagesOf(s.Statuses, s.StatusMessage)...)
+		}
+	}
+	return out
+}
+
+// RetrieveClaimAcknowledgment reads a 277CA. A refusal can sit at any level
+// while the claim's own status says it was received, so each claim carries the
+// statuses of its lines, its provider and its submission too.
+func (s *Stedi) RetrieveClaimAcknowledgment(ctx context.Context, transactionID string) ([]ClaimAcknowledgment, error) {
 	var raw []byte
 	endpoint := s.Healthcare + "/2024-04-01/change/medicalnetwork/reports/v2/" + url.PathEscape(transactionID) + "/277"
 	if err := s.do(ctx, request{method: http.MethodGet, url: endpoint}, &raw); err != nil {
-		return ClaimAcknowledgment{}, err
+		return nil, err
 	}
 	var resp struct {
 		Transactions []struct {
 			Payers []struct {
-				EntityIdentifierCode    string `json:"entityIdentifierCode"`
-				ClaimStatusTransactions []struct {
-					ClaimStatusDetails []struct {
-						PatientClaimStatusDetails []struct {
-							Claims []struct {
-								ClaimStatus struct {
-									PatientAccountNumber     string `json:"patientAccountNumber"`
-									TradingPartnerClaimNo    string `json:"tradingPartnerClaimNumber"`
-									InformationClaimStatuses []struct {
-										StatusMessage       string `json:"statusMessage"`
-										InformationStatuses []struct {
-											Category string `json:"healthCareClaimStatusCategoryCode"`
-											Status   string `json:"statusCode"`
-										} `json:"informationStatuses"`
-									} `json:"informationClaimStatuses"`
-								} `json:"claimStatus"`
-							} `json:"claims"`
-						} `json:"patientClaimStatusDetails"`
-					} `json:"claimStatusDetails"`
-				} `json:"claimStatusTransactions"`
+				EntityIdentifierCode    string           `json:"entityIdentifierCode"`
+				ClaimStatusTransactions []ackTransaction `json:"claimStatusTransactions"`
 			} `json:"payers"`
 		} `json:"transactions"`
 	}
 	if err := json.Unmarshal(raw, &resp); err != nil {
-		return ClaimAcknowledgment{}, &Error{Kind: Unavailable, Message: msgNotJSON}
+		return nil, &Error{Kind: Unavailable, Message: msgNotJSON}
 	}
-	ack := ClaimAcknowledgment{Raw: raw}
+	var acks []ClaimAcknowledgment
 	for _, t := range resp.Transactions {
 		for _, p := range t.Payers {
 			for _, cst := range p.ClaimStatusTransactions {
-				for _, d := range cst.ClaimStatusDetails {
-					for _, pd := range d.PatientClaimStatusDetails {
-						for _, c := range pd.Claims {
-							ack.PatientControlNumber = c.ClaimStatus.PatientAccountNumber
-							ack.FromClearinghouse = p.EntityIdentifierCode == entityClearinghouse
-							ack.PayerClaimNumber = c.ClaimStatus.TradingPartnerClaimNo
-							for _, ics := range c.ClaimStatus.InformationClaimStatuses {
-								for _, is := range ics.InformationStatuses {
-									ack.Statuses = append(ack.Statuses, StatusMessage{CategoryCode: is.Category, StatusCode: is.Status, Message: ics.StatusMessage})
-								}
-							}
-						}
-					}
+				for _, ack := range cst.acknowledgments() {
+					ack.FromClearinghouse = p.EntityIdentifierCode == entityClearinghouse
+					acks = addAcknowledgment(acks, ack)
 				}
 			}
 		}
 	}
-	return ack, nil
+	if len(acks) == 1 {
+		acks[0].Raw = raw
+	}
+	return acks, nil
+}
+
+func (t ackTransaction) acknowledgments() []ClaimAcknowledgment {
+	var submission []StatusMessage
+	for _, r := range t.Receiver {
+		submission = append(submission, messagesOf(r.Statuses, "")...)
+	}
+	var out []ClaimAcknowledgment
+	for _, d := range t.Details {
+		shared := slices.Clone(submission)
+		for _, p := range d.Provider {
+			shared = append(shared, messagesOf(p.Statuses, "")...)
+		}
+		for _, patient := range d.Patients {
+			for _, c := range patient.Claims {
+				out = append(out, ClaimAcknowledgment{PatientControlNumber: c.ClaimStatus.PatientAccountNumber,
+					PayerClaimNumber: c.ClaimStatus.TradingPartnerClaimNo, Statuses: append(c.statuses(), shared...)})
+			}
+		}
+	}
+	return out
+}
+
+// addAcknowledgment joins what a report says of one claim in several places.
+func addAcknowledgment(acks []ClaimAcknowledgment, ack ClaimAcknowledgment) []ClaimAcknowledgment {
+	at := slices.IndexFunc(acks, func(a ClaimAcknowledgment) bool { return a.PatientControlNumber == ack.PatientControlNumber })
+	if at < 0 {
+		return append(acks, ack)
+	}
+	acks[at].Statuses = append(acks[at].Statuses, ack.Statuses...)
+	acks[at].PayerClaimNumber = cmp.Or(ack.PayerClaimNumber, acks[at].PayerClaimNumber)
+	return acks
 }
 
 type adjustmentJSON struct {

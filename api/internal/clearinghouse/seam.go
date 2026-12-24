@@ -84,7 +84,7 @@ func (s SeamScript) queue(f *Fake) error {
 	case MethodCheckClaimStatus:
 		return queueValue[ClaimStatusResult](f, s)
 	case MethodRetrieveClaimAcknowledgment:
-		return queueValue[ClaimAcknowledgment](f, s)
+		return queueValue[[]ClaimAcknowledgment](f, s)
 	case MethodRetrieveRemittance:
 		return queueValue[Remittance](f, s)
 	}

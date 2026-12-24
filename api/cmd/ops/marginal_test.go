@@ -72,6 +72,7 @@ func (s *costsStack) seedUsage(practiceID, testingID string) {
 	check(practiceID, "failed", "timeout", oct)
 	check(practiceID, "failed", "payer_refused", oct)
 	check(practiceID, "failed", "unavailable", oct)
+	check(practiceID, "failed", "not_answering", oct)
 	check(practiceID, "failed", "details_missing", oct)
 	check(practiceID, "failed", "not_configured", oct)
 	check(practiceID, "covered", "", nyTime(time.September, 30))

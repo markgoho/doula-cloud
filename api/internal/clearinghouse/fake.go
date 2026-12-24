@@ -240,10 +240,10 @@ func (f *Fake) CheckClaimStatus(_ context.Context, req ClaimStatusRequest) (Clai
 	return answer(f, MethodCheckClaimStatus, req, func() ClaimStatusResult { return ClaimStatusResult{} })
 }
 
-// RetrieveClaimAcknowledgment answers with an empty acknowledgment unless a
+// RetrieveClaimAcknowledgment answers with no acknowledgment unless a
 // test scripted otherwise.
-func (f *Fake) RetrieveClaimAcknowledgment(_ context.Context, transactionID string) (ClaimAcknowledgment, error) {
-	return answer(f, MethodRetrieveClaimAcknowledgment, transactionID, func() ClaimAcknowledgment { return ClaimAcknowledgment{} })
+func (f *Fake) RetrieveClaimAcknowledgment(_ context.Context, transactionID string) ([]ClaimAcknowledgment, error) {
+	return answer(f, MethodRetrieveClaimAcknowledgment, transactionID, func() []ClaimAcknowledgment { return nil })
 }
 
 // RetrieveRemittance answers with an empty remittance unless a test scripted

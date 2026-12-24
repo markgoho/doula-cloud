@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -66,8 +67,9 @@ type Client interface {
 	// CheckClaimStatus asks the payer where a filed claim stands.
 	CheckClaimStatus(ctx context.Context, req ClaimStatusRequest) (ClaimStatusResult, error)
 	// RetrieveClaimAcknowledgment reads the payer's acceptance or rejection
-	// of a filed claim, by the transaction id a webhook event carried.
-	RetrieveClaimAcknowledgment(ctx context.Context, transactionID string) (ClaimAcknowledgment, error)
+	// of each filed claim a report names, by the transaction id a webhook
+	// event carried. A payer can answer several claims in one report.
+	RetrieveClaimAcknowledgment(ctx context.Context, transactionID string) ([]ClaimAcknowledgment, error)
 	// RetrieveRemittance reads what the payer paid, by the transaction id a
 	// webhook event carried.
 	RetrieveRemittance(ctx context.Context, transactionID string) (Remittance, error)
@@ -484,7 +486,8 @@ type ClaimAcknowledgment struct {
 	// correct or void it.
 	PayerClaimNumber string
 	Statuses         []StatusMessage
-	Raw              []byte
+	// Raw is the report as received, and only when it names this claim alone.
+	Raw []byte
 }
 
 // Rejected reports whether the payer refused the claim before adjudicating
@@ -492,16 +495,16 @@ type ClaimAcknowledgment struct {
 // missing or invalid information, or for an error. Everything else
 // (received, accepted, finalized, pending) is the payer holding the claim.
 func (a ClaimAcknowledgment) Rejected() bool {
-	for _, s := range a.Statuses {
-		switch s.CategoryCode {
-		case "A3", "A4", "A6", "A7", "A8":
-			return true
-		}
-		if strings.HasPrefix(s.CategoryCode, "E") {
-			return true
-		}
+	return slices.ContainsFunc(a.Statuses, StatusMessage.Refused)
+}
+
+// Refused reports whether this one status turns the claim away.
+func (s StatusMessage) Refused() bool {
+	switch s.CategoryCode {
+	case "A3", "A4", "A6", "A7", "A8":
+		return true
 	}
-	return false
+	return strings.HasPrefix(s.CategoryCode, "E")
 }
 
 // Adjustment is one reduction the payer made, in the payer's codes.
