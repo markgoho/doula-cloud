@@ -30,6 +30,8 @@
 		{ label: 'Reset two-factor authentication', href: resolve('/staff'), icon: 'identification-card' },
 		{ label: 'Signup allowlist', href: resolve('/signup-allowlist'), icon: 'list-checks' },
 		{ label: 'Signup gate', href: resolve('/signup-gate'), icon: 'user-plus' },
+		{ label: 'Flags', href: resolve('/flags'), icon: 'bookmark-simple' },
+		{ label: 'Segments', href: resolve('/segments'), icon: 'tag' },
 		{ label: 'Legal versions', href: resolve('/legal-versions'), icon: 'file-text' },
 		{ label: 'Stedi notices', href: resolve('/stedi-notices'), icon: 'envelope-simple' },
 		{ label: 'System', href: resolve('/system'), icon: 'gear' },

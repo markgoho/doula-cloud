@@ -213,6 +213,15 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 			await expect(load(loadArguments)).resolves.toEqual(online);
 		});
 
+		it('keeps the Flags that were on for the Practice', async () => {
+			const body = { staffId: 'staff-9', practiceName: 'Riverside', roles: ['owner'], isContractor: false, flags: ['example'] };
+			setup({ '/api/practices/practice-1/session': { status: 200, body } });
+			await load(loadArguments);
+			unreachable();
+
+			await expect(load(loadArguments)).resolves.toMatchObject({ session: { flags: ['example'] } });
+		});
+
 		it('still throws when there is no session read for this Practice to keep', async () => {
 			unreachable();
 

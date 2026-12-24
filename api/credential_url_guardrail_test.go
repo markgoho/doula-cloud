@@ -33,6 +33,9 @@ var allowedInURLs = map[string][]string{
 	"internal/clearinghouse/stedi.go": {"pageToken"},
 	// A header.
 	"internal/clearinghouse/event.go": {"webhook-signature"},
+	// The name of a Flag, which its own ops page shows.
+	"cmd/ops/flags.go":  {"flagKey"},
+	"cmd/ops/routes.go": {"/{flagKey}"},
 }
 
 // TestNoCredentialIsInAURL reads every production Go file under api/,

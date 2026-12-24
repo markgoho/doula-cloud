@@ -6,6 +6,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/billingmode"
 	"doula-cloud/api/internal/cardpayments"
+	"doula-cloud/api/internal/flag"
 )
 
 // PracticeSessionResponse confirms to the frontend which Practice the
@@ -124,6 +125,10 @@ type PracticeSessionResponse struct {
 	// wherever its Avatar draws them, so it needs the versions once per
 	// Practice and not a read per row.
 	Pictures []PictureReference `json:"pictures,omitempty"`
+	// Flags is the key of each Flag that is on for this Practice (#2732),
+	// left out when none is. It decides what the app draws and never what
+	// is allowed: the BFF asks flag.Enabled itself.
+	Flags []flag.Key `json:"flags,omitempty"`
 }
 
 // hasClientsQuery names practice_id itself rather than leaving the
@@ -184,6 +189,13 @@ func PracticeSessionHandler() apierr.Endpoint[PracticeSessionResponse] {
 			return
 		}
 
+		flags, err := flag.OnFor(r.Context(), tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
 		resp := PracticeSessionResponse{
 			PracticeID:           practiceID,
 			StaffID:              staffID,
@@ -203,6 +215,7 @@ func PracticeSessionHandler() apierr.Endpoint[PracticeSessionResponse] {
 			Timezone:             timezone,
 			OnCallChangesAt:      onCallChangesAt,
 			Pictures:             pictures,
+			Flags:                flags,
 		}
 		w.JSON(http.StatusOK, resp)
 	})

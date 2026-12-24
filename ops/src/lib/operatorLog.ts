@@ -26,7 +26,14 @@ export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	practice_unmarked_for_testing: 'Unmarked a Practice for testing',
 	practice_deletion_requested: 'Started a Practice’s deletion',
 	cost_line_recorded: 'Entered a cost line',
-	clearinghouse_notice_sent: 'Sent a notice to Stedi'
+	clearinghouse_notice_sent: 'Sent a notice to Stedi',
+	flag_everyone_changed: 'Changed a Flag for everyone',
+	flag_practice_changed: 'Changed a Flag for a Practice',
+	flag_segment_changed: 'Changed a Flag for a Segment',
+	segment_created: 'Created a Segment',
+	segment_renamed: 'Renamed a Segment',
+	segment_practice_changed: 'Changed who is in a Segment',
+	segment_deleted: 'Deleted a Segment'
 };
 
 const LEGAL_DOCUMENTS: Record<LegalDocumentKey, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
@@ -90,6 +97,32 @@ export function logDetail(row: LogRow): string | undefined {
 		case 'staff_lookup': {
 			const d = row.details;
 			return `${d.email}, ${count(d.staffIds.length, 'Staff member', 'Staff members')}`;
+		}
+		case 'flag_everyone_changed': {
+			const d = row.details;
+			return `${d.flag}, ${d.on ? 'from off to on' : 'from on to off'} for everyone`;
+		}
+		case 'flag_practice_changed': {
+			const d = row.details;
+			return `${d.flag}, Practice ${d.on ? 'added' : 'removed'}`;
+		}
+		case 'flag_segment_changed': {
+			const d = row.details;
+			return `${d.flag}, ${d.segmentName} ${d.on ? 'added' : 'removed'}`;
+		}
+		case 'segment_created': {
+			return row.details.name;
+		}
+		case 'segment_renamed': {
+			return `From ${row.details.before} to ${row.details.name}`;
+		}
+		case 'segment_practice_changed': {
+			const d = row.details;
+			return `${d.segmentName}, Practice ${d.in ? 'added' : 'removed'}`;
+		}
+		case 'segment_deleted': {
+			const d = row.details;
+			return `${d.name}, ${count(d.practiceIds.length, 'Practice', 'Practices')} in it`;
 		}
 		case 'sign_in':
 		case 'sign_out':

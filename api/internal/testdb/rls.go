@@ -151,6 +151,15 @@ func (d *DB) ExecCorrectingOutcome(t *testing.T, query string, args ...any) {
 	}
 }
 
+// Exec runs query as the database's owner, or ends the test.
+func Exec(t *testing.T, db *DB, query string, args ...any) {
+	t.Helper()
+	if _, err := db.Admin.ExecContext(t.Context(), query, args...); err != nil {
+		// coverage:ignore reason: a test helper's own failure path, only reached when the fixture itself is broken
+		t.Fatalf("testdb: exec %q: %v", query, err)
+	}
+}
+
 // Scalar returns the one value query selects, for a count or a single
 // column.
 func Scalar[T any](t *testing.T, q Querier, query string, args ...any) T {

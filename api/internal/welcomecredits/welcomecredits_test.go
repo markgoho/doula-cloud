@@ -81,13 +81,6 @@ func activityCount(t *testing.T, db *testdb.DB, practiceID string) (count int, a
 	return count, actorKind
 }
 
-func exec(t *testing.T, db *testdb.DB, query string, args ...any) {
-	t.Helper()
-	if _, err := db.Admin.ExecContext(t.Context(), query, args...); err != nil {
-		t.Fatalf("exec %q: %v", query, err)
-	}
-}
-
 func TestWorker_MailsEveryCurrentOwnerAndRecordsTheSend(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, ownerID := testdb.SeedStaffAtNewPractice(t, db, "wc-owner", []string{ownerRole, doulaRole}, employee)
@@ -149,7 +142,7 @@ func TestWorker_MailsTheOwnerWhoseAddressIsNotSuppressed(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "wc-half-a", []string{ownerRole}, employee)
 	testdb.SeedStaffAtPractice(t, db, practiceID, "wc-half-b", []string{ownerRole}, employee)
-	exec(t, db, `INSERT INTO email_suppressions (address, cause) VALUES ('wc-half-a@example.com', 'complaint')`)
+	testdb.Exec(t, db, `INSERT INTO email_suppressions (address, cause) VALUES ('wc-half-a@example.com', 'complaint')`)
 	seedDueRow(t, db, practiceID)
 
 	sender := &mail.FakeSender{}
@@ -207,7 +200,7 @@ func TestWorker_SkipsWithNothingMailed(t *testing.T) {
 			reason: "owners_suppressed",
 			arrange: func(t *testing.T, db *testdb.DB, _ string) {
 				t.Helper()
-				exec(t, db, `INSERT INTO email_suppressions (address, cause) VALUES ('wc-skip-owner@example.com', 'bounce')`)
+				testdb.Exec(t, db, `INSERT INTO email_suppressions (address, cause) VALUES ('wc-skip-owner@example.com', 'bounce')`)
 			},
 		},
 		{
@@ -215,7 +208,7 @@ func TestWorker_SkipsWithNothingMailed(t *testing.T) {
 			reason: "no_recipients",
 			arrange: func(t *testing.T, db *testdb.DB, practiceID string) {
 				t.Helper()
-				exec(t, db, `UPDATE practice_memberships SET roles = '{doula}' WHERE practice_id = $1`, practiceID)
+				testdb.Exec(t, db, `UPDATE practice_memberships SET roles = '{doula}' WHERE practice_id = $1`, practiceID)
 			},
 		},
 	}
@@ -269,7 +262,7 @@ func TestWorker_AnActivityEntryThatCannotBeWrittenMailsNobodyTwice(t *testing.T)
 	practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, "wc-entry-a", []string{ownerRole}, employee)
 	testdb.SeedStaffAtPractice(t, db, practiceID, "wc-entry-b", []string{ownerRole}, employee)
 	id := seedDueRow(t, db, practiceID)
-	exec(t, db, `ALTER TABLE activity ADD CONSTRAINT refuse_welcome CHECK (action <> 'welcome_credits_email_sent')`)
+	testdb.Exec(t, db, `ALTER TABLE activity ADD CONSTRAINT refuse_welcome CHECK (action <> 'welcome_credits_email_sent')`)
 	sender := &mail.FakeSender{}
 
 	db.RunAsRosterWorker(t, newWorker(sender).ProcessPending)
@@ -278,8 +271,8 @@ func TestWorker_AnActivityEntryThatCannotBeWrittenMailsNobodyTwice(t *testing.T)
 		t.Fatalf("row = %+v with %d mails, want one counted attempt and no mail", row, len(sender.Sent()))
 	}
 
-	exec(t, db, `ALTER TABLE activity DROP CONSTRAINT refuse_welcome`)
-	exec(t, db, `UPDATE welcome_credits_outbox SET next_attempt_at = now()`)
+	testdb.Exec(t, db, `ALTER TABLE activity DROP CONSTRAINT refuse_welcome`)
+	testdb.Exec(t, db, `UPDATE welcome_credits_outbox SET next_attempt_at = now()`)
 	db.RunAsRosterWorker(t, newWorker(sender).ProcessPending)
 
 	if len(sender.Sent()) != 2 {

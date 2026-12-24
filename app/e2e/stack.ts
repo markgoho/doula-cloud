@@ -495,6 +495,10 @@ export function seedWebhookArrivals() {
 	);
 }
 
+export function resetFlags() {
+	execSQL('TRUNCATE flags, flag_practices, flag_segments');
+}
+
 export function closeSignupGate() {
 	execSQL('UPDATE signup_gate SET operator_act_id = NULL, opened_at = NULL');
 }

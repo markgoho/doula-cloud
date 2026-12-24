@@ -31,6 +31,13 @@ const (
 	ActDeletionRequested       LogAction = "practice_deletion_requested"
 	ActCostLineRecorded        LogAction = "cost_line_recorded"
 	ActClearinghouseNoticeSent LogAction = "clearinghouse_notice_sent"
+	ActFlagEveryoneChanged     LogAction = "flag_everyone_changed"
+	ActFlagPracticeChanged     LogAction = "flag_practice_changed"
+	ActFlagSegmentChanged      LogAction = "flag_segment_changed"
+	ActSegmentCreated          LogAction = "segment_created"
+	ActSegmentRenamed          LogAction = "segment_renamed"
+	ActSegmentPracticeChanged  LogAction = "segment_practice_changed"
+	ActSegmentDeleted          LogAction = "segment_deleted"
 )
 
 // SubjectKind is what an operator act's subject is.
@@ -180,7 +187,9 @@ func ActVariants() []ActDetails {
 		OwnerContactReadDetails{}, SignupAddressAddedDetails{}, SignupGateOpenedDetails{},
 		LegalVersionPublishedDetails{}, StaffLookupDetails{}, MarkedForTestingDetails{},
 		UnmarkedForTestingDetails{}, DeletionRequestedDetails{}, CostLineRecordedDetails{},
-		ClearinghouseNoticeSentDetails{},
+		ClearinghouseNoticeSentDetails{}, FlagEveryoneChangedDetails{}, FlagPracticeChangedDetails{},
+		FlagSegmentChangedDetails{}, SegmentCreatedDetails{}, SegmentRenamedDetails{},
+		SegmentPracticeChangedDetails{}, SegmentDeletedDetails{},
 	}
 }
 

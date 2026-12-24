@@ -885,9 +885,7 @@ func TestSeedClaim(t *testing.T) {
 func TestSignStatements(t *testing.T) {
 	db := testdb.New(t)
 	practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, "sign-statements", []string{doulaRole}, "employee")
-	if _, err := db.Admin.ExecContext(t.Context(), `UPDATE practices SET billing_npi = '1234567893' WHERE id = $1`, practiceID); err != nil {
-		t.Fatal(err)
-	}
+	testdb.Exec(t, db, `UPDATE practices SET billing_npi = '1234567893' WHERE id = $1`, practiceID)
 	testdb.SignStatements(t, db, practiceID, staffID, "2025-01-05")
 	testdb.SignStatements(t, db, practiceID, "", "2026-02-01")
 	testdb.SignStatements(t, db, practiceID, staffID, "2026-01-05", "2027-01-05")
