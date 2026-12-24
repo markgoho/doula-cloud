@@ -85,6 +85,10 @@ export const draft: SuperbillDraft = {
 	leftCents: -29_549_997,
 	includeContractPrice: false,
 	contractPrice: { priceCents: 999_999_900, notPaidCents: 999_549_900 },
+	includeHours: false,
+	hours: { terms: [], hasRate: true, gaps: [{ line: 2, detail: 'Not from a Visit, so no hours' }] },
+	includeBirthDate: false,
+	birthDate: '2027-03-03',
 	options
 };
 
@@ -100,6 +104,29 @@ export const emptyDraft: SuperbillDraft = {
 export const NO_CONTRACT_PRICE = 'There is no signed Contract, so its price cannot be included.';
 
 export const refusedPriceDraft: SuperbillDraft = { ...draft, includeContractPrice: true, contractPrice: undefined, contractPriceRefusal: NO_CONTRACT_PRICE };
+
+/**
+Every line postpartum from a Visit, on a Contract with an overnight rate, both choices made.
+*/
+export const hoursDraft: SuperbillDraft = {
+	...draft,
+	lines: [1, 2, 3].map((index) => line(index, { serviceType: 'postpartum', diagnosisCode: 'Z39.2' })),
+	includeHours: true,
+	hours: {
+		terms: [
+			{ label: 'Hours given', value: '120 hours 40 minutes, daytime; 88.25 hours overnight' },
+			{ label: 'Contract rate', value: '$1,045.00 an hour, daytime; $1,255.00 an hour overnight' }
+		],
+		hasRate: true,
+		gaps: []
+	},
+	includeBirthDate: true
+};
+
+export const noLengthDraft: SuperbillDraft = {
+	...hoursDraft,
+	hours: { terms: [], hasRate: true, gaps: [{ line: 1, visitId: 'visit-2', detail: 'No length recorded for this Visit' }, { line: 2, visitId: 'visit-3', detail: 'No length recorded for this Visit' }] }
+};
 
 export const oneVisitDraft: SuperbillDraft = {
 	...draft,
@@ -141,6 +168,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 			respond: respondWith(emptyDraft)
 		},
 		{ name: "The Superbill prepare screen, with a Contract's price that cannot be printed", respond: respondWith(refusedPriceDraft) },
+		{ name: 'The Superbill prepare screen, with hours chosen and two Visits with no length', respond: respondWith(noLengthDraft) },
 		{ name: 'The Superbill prepare screen, with one Visit not on a line', respond: respondWith(oneVisitDraft) },
 		{ name: 'The Superbill prepare screen, with several Visits and no lines', respond: respondWith(severalVisitsDraft) }
 	]

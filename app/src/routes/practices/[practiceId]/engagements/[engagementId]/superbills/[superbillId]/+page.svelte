@@ -50,6 +50,7 @@
 		charge: string;
 		staffId: string;
 		staffName?: string;
+		hoursGap?: string;
 	}
 
 	const FIELD_SUFFIXES = {
@@ -76,6 +77,10 @@
 	let contractPrice = $state.raw<SuperbillDraft['contractPrice']>();
 	let contractPriceRefusal = $state<string>();
 	let isContractPriceIncluded = $state(false);
+	let hasRate = $state(false);
+	let isHoursIncluded = $state(false);
+	let birthDate = $state<string>();
+	let isBirthDateIncluded = $state(false);
 	let deleteError = $state('');
 	let saved = $state('');
 	let isConfirmingDelete = $state(false);
@@ -84,7 +89,8 @@
 	const practiceId = $derived(page.params.practiceId!);
 	const engagementId = $derived(page.params.engagementId!);
 	const superbillId = $derived(page.params.superbillId!);
-	const engagementHref = $derived(`${resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId })}#superbills`);
+	const recordHref = $derived(resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId }));
+	const engagementHref = $derived(`${recordHref}#superbills`);
 	const checkHref = $derived(
 		resolve('/practices/[practiceId]/engagements/[engagementId]/superbills/[superbillId]/check', { practiceId, engagementId, superbillId })
 	);
@@ -92,6 +98,10 @@
 
 	const onLinesCents = $derived(lines.reduce((sum, line) => sum + (dollarsToCents(line.charge) ?? 0), 0));
 	const leftCents = $derived(amountPaidCents - onLinesCents - onOtherCents);
+	const hasPostpartumLine = $derived(lines.some((line) => line.serviceType === 'postpartum'));
+	const linesWithNoHours = $derived(
+		lines.flatMap((line, index) => (isHoursIncluded && line.serviceType === 'postpartum' && line.hoursGap ? [index + 1] : []))
+	);
 	const visitsToAdd = $derived(visitLines.filter((visit) => lines.every((line) => line.visitId !== visit.visitId)));
 	const fieldIds = $derived(
 		Object.fromEntries([
@@ -128,7 +138,12 @@
 		contractPrice = draft.contractPrice;
 		contractPriceRefusal = draft.contractPriceRefusal;
 		isContractPriceIncluded = draft.includeContractPrice;
-		lines = draft.lines.map((line) => toEditable(line));
+		hasRate = draft.hours.hasRate;
+		isHoursIncluded = draft.includeHours;
+		birthDate = draft.birthDate;
+		isBirthDateIncluded = draft.includeBirthDate;
+		const gaps = new Map(draft.hours.gaps.map((gap) => [gap.line, gap.detail]));
+		lines = draft.lines.map((line, index) => ({ ...toEditable(line), hoursGap: gaps.get(index) }));
 	}
 
 	onMount(() =>
@@ -192,7 +207,7 @@
 		document.querySelector<HTMLElement>(`#${next}`)?.focus();
 	}
 
-	function request(): FormError[] | { lines: object[]; includeContractPrice: boolean } {
+	function request(): FormError[] | { lines: object[]; includeContractPrice: boolean; includeHours: boolean; includeBirthDate: boolean } {
 		const errors: FormError[] = [];
 		const body = lines.map((line, index) => {
 			const date = joinCalendarDay(line.date, 'Date of service');
@@ -214,7 +229,14 @@
 				staffId: line.staffId === '' ? undefined : line.staffId
 			};
 		});
-		return errors.length > 0 ? errors : { lines: body, includeContractPrice: isContractPriceIncluded };
+		return errors.length > 0
+			? errors
+			: {
+					lines: body,
+					includeContractPrice: isContractPriceIncluded,
+					includeHours: isHoursIncluded && hasPostpartumLine,
+					includeBirthDate: isBirthDateIncluded && hasPostpartumLine
+				};
 	}
 
 	async function handleSubmit(event: SubmitEvent) {
@@ -282,6 +304,13 @@
 										{/if}
 										{#if visitError}
 											<Notice variant="error" message={visitError} />
+										{/if}
+										{#if linesWithNoHours.includes(index + 1)}
+											<Notice
+												variant="error"
+												message={line.hoursGap!}
+												link={line.visitId ? { href: `${recordHref}#visit-${line.visitId}`, label: 'Open the Visit' } : undefined}
+											/>
 										{/if}
 										<DateFields
 											legend="Date of service"
@@ -377,6 +406,26 @@
 									<Checkbox {...control} checked={isContractPriceIncluded} onChange={(checked) => (isContractPriceIncluded = checked)} />
 								{/snippet}
 							</LabeledField>
+						{/if}
+
+						{#if hasPostpartumLine}
+							<LabeledField
+								id="hours"
+								label={hasRate ? 'Include the hours and the Contract rate' : 'Include the hours'}
+								error={linesWithNoHours.length > 0 ? `No hours on ${linesWithNoHours.length === 1 ? 'line' : 'lines'} ${linesWithNoHours.join(', ')}` : undefined}
+								orientation="inline"
+							>
+								{#snippet children(control)}
+									<Checkbox {...control} checked={isHoursIncluded} onChange={(checked) => (isHoursIncluded = checked)} />
+								{/snippet}
+							</LabeledField>
+							{#if birthDate}
+								<LabeledField id="birth-date" label="Include the date of the birth, {formatCalendarDay(birthDate)}" orientation="inline">
+									{#snippet children(control)}
+										<Checkbox {...control} checked={isBirthDateIncluded} onChange={(checked) => (isBirthDateIncluded = checked)} />
+									{/snippet}
+								</LabeledField>
+							{/if}
 						{/if}
 
 						<cluster-l space="var(--space-3)">

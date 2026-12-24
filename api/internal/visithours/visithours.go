@@ -45,19 +45,31 @@ type Hours struct {
 // Read counts engagementID's hours, nil where no signed Contract holds any.
 // unnamed is what a Doula whose name cannot be read is called.
 func Read(ctx context.Context, tx *sql.Tx, engagementID, unnamed string) (*Hours, error) {
+	return read(ctx, tx, engagementID, unnamed, true)
+}
+
+// Worked is Read for an Engagement whatever its Contract holds: the Visits
+// that gave postpartum care, by the same count, with no Balances where no
+// signed Contract holds hours.
+func Worked(ctx context.Context, tx *sql.Tx, engagementID, unnamed string) (*Hours, error) {
+	return read(ctx, tx, engagementID, unnamed, false)
+}
+
+func read(ctx context.Context, tx *sql.Tx, engagementID, unnamed string, onlyIfBought bool) (*Hours, error) {
 	var hours Hours
 	var practiceID string
-	var postpartumOnly bool
+	var postpartumOnly, holdsHours bool
 	var endedOn *string
 	var bought, boughtOvernight int64
 	err := tx.QueryRowContext(ctx,
 		`SELECT e.practice_id, e.kind = 'birth', e.status = 'completed', e.pregnancy_ended_on::text,
-		        b.minutes, b.overnight_minutes, b.tells_overnight, b.included
+		        b.minutes IS NOT NULL, COALESCE(b.minutes, 0), COALESCE(b.overnight_minutes, 0),
+		        COALESCE(b.tells_overnight, false), COALESCE(b.included, false)
 		   FROM engagements e
-		  CROSS JOIN LATERAL engagement_hours_bought(e.id) b
+		   LEFT JOIN LATERAL engagement_hours_bought(e.id) b ON true
 		  WHERE e.id = $1`, engagementID,
-	).Scan(&practiceID, &postpartumOnly, &hours.Ended, &endedOn, &bought, &boughtOvernight, &hours.TellsOvernight, &hours.Included)
-	if errors.Is(err, sql.ErrNoRows) {
+	).Scan(&practiceID, &postpartumOnly, &hours.Ended, &endedOn, &holdsHours, &bought, &boughtOvernight, &hours.TellsOvernight, &hours.Included)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && onlyIfBought && !holdsHours) {
 		return nil, nil //nolint:nilnil // no hours is an answer, not a failure
 	}
 	if err != nil {
@@ -76,7 +88,9 @@ func Read(ctx context.Context, tx *sql.Tx, engagementID, unnamed string) (*Hours
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	hours.balance(bought, boughtOvernight)
+	if holdsHours {
+		hours.balance(bought, boughtOvernight)
+	}
 	return &hours, nil
 }
 

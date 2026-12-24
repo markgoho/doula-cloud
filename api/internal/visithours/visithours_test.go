@@ -160,6 +160,22 @@ func TestHandler_NoSignedHoursIsEmpty(t *testing.T) {
 	}
 }
 
+func TestWorked_ListsPostpartumVisitsWhereNoContractHoldsHours(t *testing.T) {
+	e := newEnv(t, fixture.KindPostpartum)
+	given := e.visited(e.Staff, "2026-12-10T15:00:00Z", "", 240)
+	missing := e.visited(e.Staff, "2026-12-18T15:00:00Z", "", 0)
+
+	got, err := visithours.Worked(t.Context(), e.DB.BeginAs(t, testdb.Practice(e.Practice.ID)), e.Engagement.ID, activity.DepartedStaffName)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Balances) != 0 || got.TellsOvernight || len(got.Used) != 1 || got.Used[0].ID != given || got.Used[0].Kind != carehours.AnyTime ||
+		len(got.Missing) != 1 || got.Missing[0].ID != missing {
+		t.Fatalf("worked = %+v, want one Visit with a length, one without, and no balance", got)
+	}
+}
+
 func TestHandler_ADoulaWhoLeftKeepsTheirHours(t *testing.T) {
 	e := newEnv(t, fixture.KindPostpartum, fixture.At(time.Time{}))
 	gone := e.Colleague(fixture.Doula())

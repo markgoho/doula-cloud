@@ -180,6 +180,7 @@ type Doc struct {
 // margin, so the runs of one line sit flush against each other.
 func New() *Doc {
 	d := &Doc{Fpdf: fpdf.New("P", "mm", "A4", ""), registered: map[string]bool{}, shapers: map[string]*shapingFace{}, astral: map[rune]rune{}}
+	d.SetCatalogSort(true)
 	d.SetCellMargin(0)
 	d.AddPage()
 	return d

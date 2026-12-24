@@ -19,8 +19,8 @@ func TestHandler_ExportCarriesSuperbillsWithTheirFrozenColumns(t *testing.T) {
 		t.Fatalf("seed superbill: %v", err)
 	}
 	e.Exec(`INSERT INTO superbill_lines (practice_id, superbill_id, position, service_date, service_type, procedure_code, units,
-	        place_of_service, diagnosis_code, charge_cents, staff_id, staff_name, staff_npi)
-	 VALUES ($1, $2, 0, '2027-03-01', 'prenatal', 'T1032', 4, '12', 'Z32.2', 5000, $3, 'Maya Okonkwo', '1234567893')`,
+	        place_of_service, diagnosis_code, charge_cents, staff_id, staff_name, staff_npi, visit_minutes, visit_overnight)
+	 VALUES ($1, $2, 0, '2027-03-01', 'postpartum', 'T1032', 4, '12', 'Z39.2', 5000, $3, 'Maya Okonkwo', '1234567893', 480, true)`,
 		e.Practice.ID, superbillID, e.Staff.ID)
 	paymentID := testdb.Scalar[string](t, e.DB.Admin,
 		`WITH c AS (INSERT INTO contracts (engagement_id, status, prose, amount_cents, sent_at, signed_at) VALUES ($2, 'signed', 'Prose', 10000, now(), now()) RETURNING id),
@@ -31,7 +31,8 @@ func TestHandler_ExportCarriesSuperbillsWithTheirFrozenColumns(t *testing.T) {
 	e.Exec(`INSERT INTO superbill_payments (practice_id, superbill_id, position, payment_id, kind, paid_on, method, amount_cents)
 	 VALUES ($1, $2, 0, $3, 'payment', '2027-03-02', 'card', 10000)`, e.Practice.ID, superbillID, paymentID)
 	e.Exec(`UPDATE superbills SET status = 'issued', reference = 'SB-0001', issued_at = now(), issued_on = '2027-03-20', issued_by = $2,
-	        amount_paid_cents = 10000, include_contract_price = true, contract_price_cents = 20000, client_given_name = 'Nadia', client_family_name = 'Haddad',
+	        amount_paid_cents = 10000, include_contract_price = true, contract_price_cents = 20000, include_hours = true, contract_hourly_cents = 4500,
+	        contract_overnight_hourly_cents = 5500, include_birth_date = true, birth_date = '2027-02-20', client_given_name = 'Nadia', client_family_name = 'Haddad',
 	        provider_billing_name = 'Okonkwo Birth Support LLC', provider_ein = '123456789' WHERE id = $1`, superbillID, e.Staff.ID)
 
 	superbill := onlyRow(t, "superbill.csv", e.csvFile("superbill.csv"))
@@ -39,7 +40,8 @@ func TestHandler_ExportCarriesSuperbillsWithTheirFrozenColumns(t *testing.T) {
 
 	for column, want := range map[string]string{
 		"reference": "SB-0001", statusColumn: "issued", "issued_on": "2027-03-20", "amount_paid_cents": "10000",
-		"include_contract_price": yes, "contract_price_cents": "20000",
+		"include_contract_price": yes, "contract_price_cents": "20000", "include_hours": yes, "contract_hourly_cents": "4500",
+		"contract_overnight_hourly_cents": "5500", "include_birth_date": yes, "birth_date": "2027-02-20",
 		"client_given_name": "Nadia", "provider_billing_name": "Okonkwo Birth Support LLC", "provider_ein": "123456789",
 	} {
 		if got := superbill.get(column); got != want {
@@ -48,6 +50,7 @@ func TestHandler_ExportCarriesSuperbillsWithTheirFrozenColumns(t *testing.T) {
 	}
 	for column, want := range map[string]string{
 		"superbill_id": superbillID, "procedure_code": "T1032", "charge_cents": "5000", "staff_name": "Maya Okonkwo", "staff_npi": "1234567893",
+		"visit_minutes": "480", "visit_overnight": yes,
 	} {
 		if got := line.get(column); got != want {
 			t.Errorf("superbill line %s = %q, want %q", column, got, want)

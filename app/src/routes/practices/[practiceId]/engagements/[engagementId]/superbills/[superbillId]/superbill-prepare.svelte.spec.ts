@@ -6,7 +6,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { toApiResponder, toPageState } from '../../../../../../routeFixture.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { NO_CONTRACT_PRICE, draft, emptyDraft, fixture, oneVisitDraft, refusedPriceDraft, severalVisitsDraft } from './page.fixture.js';
+import { NO_CONTRACT_PRICE, draft, emptyDraft, fixture, hoursDraft, noLengthDraft, oneVisitDraft, refusedPriceDraft, severalVisitsDraft } from './page.fixture.js';
 import type { SuperbillDraft } from '../superbill.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties } from './$types';
@@ -40,7 +40,7 @@ async function setup(respond: (path: string, init?: RequestInit) => Promise<Resp
 
 function savedBody<Line>() {
 	const put = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'PUT');
-	return sentJson(defined(put)[1]) as { lines: Line[]; includeContractPrice: boolean };
+	return sentJson(defined(put)[1]) as { lines: Line[]; includeContractPrice: boolean; includeHours: boolean; includeBirthDate: boolean };
 }
 
 describe('The Superbill prepare screen (#3392)', () => {
@@ -96,8 +96,69 @@ describe('The Superbill prepare screen (#3392)', () => {
 		await setup(answering({ ...draft, contractPrice: undefined, contractPriceRefusal: NO_CONTRACT_PRICE }));
 
 		await expect.element(page.getByRole('button', { name: 'Save lines' })).toBeVisible();
-		await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('checkbox', { name: 'Include the Contract price' })).not.toBeInTheDocument();
 		await expect.element(page.getByText(NO_CONTRACT_PRICE)).not.toBeInTheDocument();
+	});
+
+	it('leaves the hours and the date of the birth off until each is ticked by keyboard, and sends both', async () => {
+		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse(hoursDraft) : toApiResponder(fixture)(path)));
+
+		const hours = page.getByRole('checkbox', { name: 'Include the hours and the Contract rate' });
+		const birthDate = page.getByRole('checkbox', { name: 'Include the date of the birth, Mar 3, 2027' });
+		await expect.element(hours).not.toBeChecked();
+		await expect.element(birthDate).not.toBeChecked();
+		(hours.element() as HTMLElement).focus();
+		await userEvent.keyboard(' {Tab} ');
+		await page.getByRole('button', { name: 'Save lines' }).click();
+
+		await expect.element(page.getByText('Lines saved.')).toBeVisible();
+		expect(savedBody()).toMatchObject({ includeHours: true, includeBirthDate: true, includeContractPrice: false });
+		await expect.element(hours).toBeChecked();
+		await expect.element(birthDate).toBeChecked();
+	});
+
+	it('names no rate where the Contract has none, and no birth where none is recorded', async () => {
+		await setup(answering({ ...hoursDraft, birthDate: undefined, includeBirthDate: false, hours: { ...hoursDraft.hours, hasRate: false } }));
+
+		await expect.element(page.getByRole('checkbox', { name: 'Include the hours', exact: true })).toBeVisible();
+		await expect.element(page.getByText(/birth,/)).not.toBeInTheDocument();
+	});
+
+	it('offers neither once no line is postpartum care, and sends neither', async () => {
+		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse(draft) : toApiResponder({ ...fixture, respond: () => jsonResponse(hoursDraft) })(path)));
+
+		for (const index of [0, 1, 2]) await page.getByLabelText('Care given').nth(index).selectOptions('prenatal');
+
+		await expect.element(page.getByRole('checkbox', { name: /hours|birth/ })).not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Save lines' }).click();
+		await expect.element(page.getByText('Lines saved.')).toBeVisible();
+		expect(savedBody()).toMatchObject({ includeHours: false, includeBirthDate: false });
+	});
+
+	it('names each line with no hours, with the way to its Visit, within 320px', async () => {
+		await page.viewport(320, 800);
+		await setup(answering(noLengthDraft));
+
+		await expect.element(page.getByText('No hours on lines 2, 3')).toBeVisible();
+		const second = page.getByRole('region', { name: /^Line 2/ });
+		await expect.element(second.getByRole('alert')).toHaveTextContent('No length recorded for this Visit');
+		await expect
+			.element(second.getByRole('link', { name: 'Open the Visit' }))
+			.toHaveAttribute('href', `/practices/${fixture.params.practiceId}/engagements/${fixture.params.engagementId}#visit-visit-2`);
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+
+		await page.getByRole('checkbox', { name: 'Include the hours and the Contract rate' }).click();
+		expect(page.getByRole('alert').elements()).toHaveLength(0);
+	});
+
+	it('gives a line that is not from a Visit no Visit to open', async () => {
+		await setup();
+
+		await page.getByRole('checkbox', { name: 'Include the hours and the Contract rate' }).click();
+
+		await expect.element(page.getByText('No hours on line 3')).toBeVisible();
+		await expect.element(page.getByRole('region', { name: 'Line 3' }).getByRole('alert')).toHaveTextContent('Not from a Visit, so no hours');
+		await expect.element(page.getByRole('link', { name: 'Open the Visit' })).not.toBeInTheDocument();
 	});
 
 	it('says why a chosen price can no longer be printed, and lets it be taken off', async () => {
