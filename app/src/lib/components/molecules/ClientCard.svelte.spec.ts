@@ -61,9 +61,20 @@ describe('ClientCard', () => {
 	});
 
 	it('draws what is owed on a line of its own', async () => {
-		await render(ClientCard, { href: '/clients/7', name: 'Prince', owed: '$750 owed' });
+		await render(ClientCard, { href: '/clients/7', name: 'Prince', owed: { label: '$750 owed', isLate: false } });
 
 		await expect.element(page.getByText('$750 owed')).toBeVisible();
+	});
+
+	it('draws late money beside what comes first, in words the link is described by (#4523)', async () => {
+		await render(ClientCard, {
+			href: '/clients/7',
+			name: 'Prince',
+			owed: { label: '$1,250, 34 days overdue', isLate: true },
+			status: { label: 'Nobody on call', variant: 'warning', icon: 'phone-x' }
+		});
+
+		await expect.element(page.getByRole('link', { name: 'Prince' })).toHaveAccessibleDescription(/\$1,250, 34 days overdue.*Nobody on call/);
 	});
 
 	it('leads a fact with its icon where it has one (#3760)', async () => {

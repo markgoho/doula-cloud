@@ -101,7 +101,7 @@ describe('the Invoices pane', () => {
 
 		await expect.element(page.getByText('5 Invoices open, 2 overdue.')).toBeVisible();
 		await expect.element(page.getByText(/^Sent Aug 1(, 2026)?$/).last()).toBeVisible();
-		await expect.element(page.getByText('Overdue').last()).toBeVisible();
+		await expect.element(page.getByText('12 days overdue').last()).toBeVisible();
 		expect(page.getByText(/\$/).elements()).toHaveLength(0);
 	});
 

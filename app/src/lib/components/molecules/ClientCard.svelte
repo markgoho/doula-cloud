@@ -15,7 +15,7 @@
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import StaffName from '#lib/components/molecules/StaffName.svelte';
-	import type { CardDoula, Status } from '#lib/clientCard.js';
+	import type { CardDoula, Owed, Status } from '#lib/clientCard.js';
 	import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 
 	interface Properties {
@@ -23,7 +23,7 @@
 		name: string;
 		line?: string;
 		visit?: string;
-		owed?: string;
+		owed?: Owed;
 		/**
 		 * Labeled facts, one to a line, such as what a search matched on.
 		 */
@@ -59,7 +59,11 @@
 				</li>
 			{/each}
 			{#if visit}<li><Icon name="calendar-blank" size={20} /><span>{visit}</span></li>{/if}
-			{#if owed}<li><Icon name="coins" size={20} /><span>{owed}</span></li>{/if}
+			{#if owed}
+				<li class={owed.isLate ? 'status late' : undefined}>
+					<Icon name={owed.isLate ? 'receipt' : 'coins'} size={20} weight={owed.isLate ? 'fill' : 'regular'} /><span>{owed.label}</span>
+				</li>
+			{/if}
 			{#if status}
 				<li class="status {status.variant}"><Icon name={status.icon} size={20} weight="fill" /><span>{status.label}</span></li>
 			{/if}
@@ -163,7 +167,7 @@
 			color: var(--color-primary);
 		}
 
-		.status.error {
+		.status.late {
 			color: var(--color-error);
 		}
 	}

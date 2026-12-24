@@ -10,7 +10,7 @@
 <stack-l space="var(--space-6)">
 	<h1>Client card</h1>
 	<p>
-		One Client on the Clients page: one circle and the name, then a line for each fact, each led by an icon: where care stands, the next Visit, what is owed, what needs doing (orange, or red for late money), and each Doula's full name, after a heart in a hand in the Doula's hue, where the
+		One Client on the Clients page: one circle and the name, then a line for each fact, each led by an icon: where care stands, the next Visit, what is owed (red once some of it is late), what needs doing, and each Doula's full name, after a heart in a hand in the Doula's hue, where the
 		Practice has several. The name is the one link and covers the whole card, so the
 		card opens the record and nothing inside it is a second control.
 	</p>
@@ -44,7 +44,7 @@
 					line="12 days postpartum"
 					visit="Dec 22, 10:00am"
 					{doulas}
-					status={{ label: '$1,000, 62 days overdue', variant: 'error', icon: 'receipt' }}
+					owed={{ label: '$750 owed', isLate: false }}
 				/>
 			</li>
 			<li>
@@ -52,7 +52,7 @@
 					href="/style-guide/client-card"
 					name="Millie Boyd"
 					line="Birth and Postpartum request"
-					owed="$750 owed"
+					owed={{ label: '$1,250, 134 days overdue', isLate: true }}
 					{doulas}
 					status={{ label: 'Request waiting', variant: 'accent', icon: 'tray' }}
 				/>

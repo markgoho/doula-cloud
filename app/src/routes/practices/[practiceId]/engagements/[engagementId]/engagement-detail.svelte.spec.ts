@@ -3790,7 +3790,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 
 		const invoices = testPage.getByRole('region', { name: 'Invoices', exact: true });
 		await expect.element(invoices.getByText(/^Sent Aug 1(, 2026)?$/).last()).toBeVisible();
-		await expect.element(invoices.getByText('Overdue').last()).toBeVisible();
+		await expect.element(invoices.getByText('12 days overdue').last()).toBeVisible();
 		await expect
 			.element(testPage.getByText("These are the Client's bills from this Practice. You see when each is due and where it stands, not amounts."))
 			.toBeVisible();
