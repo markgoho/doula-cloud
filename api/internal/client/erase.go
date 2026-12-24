@@ -704,7 +704,9 @@ func redactOfferClientFields(ctx context.Context, tx *sql.Tx, clientID string) (
 		    SET client_first_initial = NULL, client_area = NULL, due_date = NULL, decline_reason = NULL
 		  WHERE engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)
 		    AND (client_first_initial IS NOT NULL OR client_area IS NOT NULL OR due_date IS NOT NULL
-		         OR decline_reason IS NOT NULL)`)
+		         OR decline_reason IS NOT NULL)`,
+		`UPDATE cant_do_requests SET reason = NULL
+		  WHERE reason IS NOT NULL AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`)
 }
 
 // redactPaymentNotes empties the free-text note on every payments row

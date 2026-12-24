@@ -1000,6 +1000,14 @@ const (
 	// reason.
 	ActionDoulaTakenOff EngagementAction = "doula_taken_off"
 
+	// ActionDoulaCantDo records a Doula saying "I can't do this one",
+	// ActionDoulaCantDoTakenBack the Doula taking it back, and
+	// ActionDoulaKeptOn an Owner or an Admin keeping the Doula on (#4358).
+	// Removing the Doula is ActionDoulaTakenOff. None carries the reason.
+	ActionDoulaCantDo          EngagementAction = "doula_cant_do"
+	ActionDoulaCantDoTakenBack EngagementAction = "doula_cant_do_taken_back"
+	ActionDoulaKeptOn          EngagementAction = "doula_kept_on"
+
 	// DiffKeyAttachedStaffID is the one key an ActionDoulaAttached diff
 	// carries: the id of the Staff member who was attached. An
 	// ActionContractorFeePaid or ActionContractorFeePaymentReversed diff

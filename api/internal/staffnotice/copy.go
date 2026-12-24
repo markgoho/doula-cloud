@@ -120,6 +120,29 @@ func visitReassignedToText(link string) string {
 		"If you have questions, reply to this email.\n"
 }
 
+// cantDoAskedSubject, cantDoKeptOnSubject and their texts are the mail to the
+// Owners and Admins when a Doula says "I can't do this one", and to the Doula
+// kept on (#4358). ADR-0009 as the others keep it: no Client, Doula, Practice
+// or reason.
+const (
+	cantDoAskedSubject  = "A doula can't do one of your clients on DoulaCloud"
+	cantDoKeptOnSubject = "You've been kept on a client on DoulaCloud"
+)
+
+func cantDoAskedText(link string) string {
+	return "Hello,\n\n" +
+		"A doula at your practice said \"I can't do this one\" about a client on DoulaCloud. The doula stays on until you answer. This link opens that client's page at your practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
+func cantDoKeptOnText(link string) string {
+	return "Hello,\n\n" +
+		"You said \"I can't do this one\" about a client at your practice on DoulaCloud, and you've been kept on. This link opens that client's page at your practice:\n\n" +
+		link + "\n\n" +
+		"If you have questions, reply to this email.\n"
+}
+
 // voidCopies is the mail about a Contract's void request (#2953), by kind,
 // with the status the request must still have for it to be true.
 // ADR-0009 and ADR-0028 as putOnEngagementText keeps them: no Client,

@@ -194,6 +194,14 @@ func TakeOff(ctx context.Context, tx *sql.Tx, engagementID, staffID, endedBy str
 		// coverage:ignore reason: the pgx driver always reports rows affected
 		return false, fmt.Errorf("attachmentstate: take off: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE cant_do_requests SET status = 'removed', decided_by = $3, decided_at = $4
+		  WHERE engagement_id = $1 AND staff_id = $2 AND status = 'open'`,
+		engagementID, staffID, endedBy, clock.Now(ctx),
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return false, fmt.Errorf("attachmentstate: answer can't-do request: %w", err)
+	}
 	return n > 0, nil
 }
 
@@ -209,6 +217,14 @@ func EndForCompletion(ctx context.Context, tx *sql.Tx, engagementID, endedBy str
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("attachmentstate: end for completion: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE cant_do_requests SET status = 'closed', decided_by = $2, decided_at = $3
+		  WHERE engagement_id = $1 AND status = 'open'`,
+		engagementID, endedBy, clock.Now(ctx),
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("attachmentstate: close can't-do requests for completion: %w", err)
 	}
 	return nil
 }
@@ -229,6 +245,14 @@ func EndForMembership(ctx context.Context, tx *sql.Tx, practiceID, staffID, ende
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("attachmentstate: end for membership: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE cant_do_requests SET status = 'closed', decided_by = $3, decided_at = $4
+		  WHERE practice_id = $1 AND staff_id = $2 AND status = 'open'`,
+		practiceID, staffID, endedBy, clock.Now(ctx),
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("attachmentstate: close can't-do requests for membership: %w", err)
 	}
 	return nil
 }

@@ -183,6 +183,12 @@ var dataTables = []DataTable{
 		Stays: followsRow, NotExported: notARecord,
 	},
 	{
+		Name:       "cant_do_requests",
+		Erased:     []string{"reason"},
+		Stays:      followsEngagement,
+		ExportFile: "cant_do_request.csv",
+	},
+	{
 		Name:       "contract_void_requests",
 		Kept:       map[string][]string{contractual: {"reason", "decline_reason"}},
 		Stays:      followsEngagement,
