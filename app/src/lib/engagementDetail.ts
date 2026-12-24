@@ -27,7 +27,7 @@
  */
 
 import { isFromDevice } from './signalState.svelte.js';
-import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, Message, MessageListResponse } from './bff.generated.js';
+import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, VisitCreateResponse, Message, MessageListResponse } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
 import { RefusalError, refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
@@ -653,7 +653,7 @@ export async function createVisit(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	visit: VisitPlan & { staffId?: string; visitRequestId?: string } = {}
-): Promise<string[]> {
+): Promise<VisitCreateResponse> {
 	const response = await fetcher(
 		...routeRequest(CREATE_VISIT, reference, {
 			headers: { 'Content-Type': 'application/json' },
@@ -661,9 +661,8 @@ export async function createVisit(
 		})
 	);
 	if (!response.ok) throw await visitWriteRefusal(CREATE_VISIT, response);
-	// #2540: the Staff members the BFF queued an email to about the Visit.
-	const created = await readRoute(CREATE_VISIT, response);
-	return created.notifiedStaffIds;
+	// #2540: `notifiedStaffIds` is who the BFF queued an email to about it.
+	return readRoute(CREATE_VISIT, response);
 }
 
 /**

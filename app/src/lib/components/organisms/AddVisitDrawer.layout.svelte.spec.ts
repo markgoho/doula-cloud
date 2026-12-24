@@ -28,6 +28,8 @@ async function setup({ width, isOnCare }: { width: number; isOnCare: boolean }) 
 		practiceId: 'p1',
 		callerStaffId: 'staff-1',
 		canName: false,
+		doesCallerJoin: false,
+		knownDoulaIds: [],
 		timeZone: 'America/New_York',
 		now: new Date('2026-12-16T13:00:00Z'),
 		zoneHint: 'Eastern Time',

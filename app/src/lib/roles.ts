@@ -159,6 +159,14 @@ export function hasSecondFactor(session: { secondFactor?: boolean }): boolean {
  * Visit of her own to log (#268). An Owner or Admin who does not hold it
  * schedules other people's Visits and has none of her own.
  */
+/**
+ * Whether a Visit of the reader's own puts the reader on the birth: a Doula,
+ * and no contractor unless also Owner or Admin (the BFF's attachment rule).
+ */
+export function isAttachedByOwnVisit(session: { roles: string[]; isContractor: boolean }): boolean {
+	return isDoula(session) && (!session.isContractor || isOwnerOrAdmin(session));
+}
+
 export function isDoula(session: Pick<RoleSession, 'roles'>): boolean {
 	return session.roles.includes('doula');
 }

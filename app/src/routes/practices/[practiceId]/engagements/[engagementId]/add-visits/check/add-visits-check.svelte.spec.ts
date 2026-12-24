@@ -52,6 +52,12 @@ describe('The several Visits check screen (#3936)', () => {
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 
+	it('says before adding them who the Visits put on the birth, each person once (#4502)', async () => {
+		await setup({ held: draft });
+
+		await expect.element(page.getByText(/to this birth/)).toHaveTextContent('Adds Anastasia-Konstantinovna Wojciechowska-Featherstonehaugh to this birth');
+	});
+
 	it('sends all of them in one request, then says so and who was emailed', async () => {
 		await setup({ respond: () => added([PRIYA]) });
 

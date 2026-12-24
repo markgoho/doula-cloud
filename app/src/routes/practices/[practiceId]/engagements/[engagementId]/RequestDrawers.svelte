@@ -14,6 +14,7 @@
 		practiceId: string;
 		callerStaffId: string;
 		canName: boolean;
+		doesCallerJoin: boolean;
 		canAdd: boolean;
 		timeZone: string;
 		answering: StaffVisitRequest | undefined;
@@ -29,6 +30,7 @@
 		practiceId,
 		callerStaffId,
 		canName,
+		doesCallerJoin,
 		canAdd,
 		timeZone,
 		answering,
@@ -53,6 +55,7 @@
 		{practiceId}
 		{callerStaffId}
 		{canName}
+		{doesCallerJoin}
 		{timeZone}
 		{now}
 		{zoneHint}

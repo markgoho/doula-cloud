@@ -572,10 +572,10 @@ describe('createVisit', () => {
 	// #2540: who the BFF emailed about the new Visit, or nobody.
 	it('hands back who was emailed', async () => {
 		const notified = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: ['staff-7'] }));
-		await expect(createVisit(notified, reference, { staffId: 'staff-7' })).resolves.toEqual(['staff-7']);
+		await expect(createVisit(notified, reference, { staffId: 'staff-7' })).resolves.toEqual({ notifiedStaffIds: ['staff-7'] });
 
 		const silent = vi.fn().mockResolvedValue(jsonResponse({ notifiedStaffIds: [] }));
-		await expect(createVisit(silent, reference)).resolves.toEqual([]);
+		await expect(createVisit(silent, reference)).resolves.toEqual({ notifiedStaffIds: [] });
 	});
 });
 

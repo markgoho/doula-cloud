@@ -31,6 +31,7 @@
 			practiceId="practice"
 			callerStaffId="staff"
 			canName={false}
+			doesCallerJoin={false}
 			timeZone="America/New_York"
 			now={new Date('2026-12-16T13:00:00Z')}
 			zoneHint="Eastern Time"

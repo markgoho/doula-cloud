@@ -621,7 +621,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await testPage.getByLabelText('Day', { exact: true }).fill('2027-01-12');
 		await testPage.getByLabelText('Time', { exact: true }).fill('14:30');
 		const dialog = testPage.getByRole('dialog', { name: 'Add a Visit' });
-		await dialog.getByRole('button', { name: 'Change Doula' }).click();
+		await dialog.getByRole('button', { name: 'Choose a Doula' }).click();
 		await dialog.getByRole('list', { name: 'Doulas' }).getByRole('button').nth(1).click();
 		await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
@@ -771,7 +771,7 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
 		expect(sent('PATCH')).toEqual({ url: `/api/practices/${practiceId}/engagements/eng-5/visits/visit-5/schedule`, body: { scheduledAt: '2026-12-18T21:15:00.000Z' } });
-		await expect.element(testPage.getByRole('button', { name: 'Add a Visit, Friday, December 18' })).toHaveFocus();
+		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ })).toHaveFocus();
 	});
 
 	it('returns to the Visit’s row when the move is called off', async () => {
@@ -1013,7 +1013,7 @@ describe('landing a Visit in the view it is in', () => {
 		await drawer.getByRole('button', { name: 'Move the Visit' }).click();
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
-		await expect.element(testPage.getByRole('heading', { name: 'Thursday, December 3' })).toHaveFocus();
+		await expect.element(testPage.getByRole('link', { name: /^Anne-Marie Ochieng-Whitfield/ }).first()).toHaveFocus();
 	});
 
 	it('moves a Visit in a week, to the week it is in', async () => {

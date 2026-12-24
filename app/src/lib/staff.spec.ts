@@ -7,6 +7,8 @@ import {
 	doulasOf,
 	loadVisitAssignees,
 	loadVisitAssigneesOrNone,
+	birthAdditionLine,
+	birthAdditionLines,
 	newVisitAssignee,
 	newVisitRefusal,
 	unnameableHint,
@@ -520,13 +522,17 @@ describe('visitAssigneeOptions', () => {
 	});
 });
 
+const secondEmployee: VisitAssignee = { staffId: 'staff-3', name: 'Cleo Ng', employmentType: 'employee', nameable: true };
+
 describe('newVisitAssignee', () => {
+	const several = [nameableEmployee, secondEmployee, unattachedContractor];
+
 	it('asks a plain Doula nothing and sends no one', () => {
-		expect(newVisitAssignee(undefined, 'staff-1')).toEqual({ options: [], isAsked: false, standing: '' });
+		expect(newVisitAssignee(undefined, 'staff-1', [])).toEqual({ options: [], isAsked: false, standing: '' });
 	});
 
 	it('answers with the one Doula a solo Practice has, without asking', () => {
-		expect(newVisitAssignee([nameableEmployee], 'staff-1')).toEqual({
+		expect(newVisitAssignee([nameableEmployee], 'staff-1', [])).toEqual({
 			options: [{ value: 'staff-1', label: 'Bess Nakamura-Oduya (you)' }],
 			isAsked: false,
 			standing: 'staff-1'
@@ -534,12 +540,39 @@ describe('newVisitAssignee', () => {
 	});
 
 	it('asks when the one Doula cannot be named, standing on nobody', () => {
-		expect(newVisitAssignee([unattachedContractor], 'staff-9')).toMatchObject({ isAsked: true, standing: '' });
+		expect(newVisitAssignee([unattachedContractor], 'staff-9', [])).toMatchObject({ isAsked: true, standing: '' });
 	});
 
-	it('asks among several, standing on the reader when she is one of them', () => {
-		expect(newVisitAssignee([nameableEmployee, unattachedContractor], 'staff-1')).toMatchObject({ isAsked: true, standing: 'staff-1' });
-		expect(newVisitAssignee([nameableEmployee, unattachedContractor], 'staff-9')).toMatchObject({ isAsked: true, standing: '' });
+	// #2420, #4502: the birth's own Doula, never merely the reader.
+	it.each([
+		{ given: 'nobody on the birth', onBirth: [], caller: 'staff-1', standing: '' },
+		{ given: 'one colleague on the birth', onBirth: ['staff-3'], caller: 'staff-1', standing: 'staff-3' },
+		{ given: 'one Doula on the birth and a reader who is no Doula', onBirth: ['staff-3'], caller: 'staff-9', standing: 'staff-3' },
+		{ given: 'the reader one of several', onBirth: ['staff-3', 'staff-1'], caller: 'staff-1', standing: 'staff-1' },
+		{ given: 'several without the reader', onBirth: ['staff-3', 'staff-1'], caller: 'staff-9', standing: '' },
+		{ given: 'a Doula on the birth who cannot be named', onBirth: [unattachedContractor.staffId], caller: 'staff-1', standing: '' }
+	])('stands on "$standing" with $given', ({ onBirth, caller, standing }) => {
+		expect(newVisitAssignee(several, caller, onBirth)).toMatchObject({ isAsked: true, standing });
+	});
+});
+
+describe('birthAdditionLine', () => {
+	const birth = { onBirth: ['staff-3'], assignees: [nameableEmployee, secondEmployee, unattachedContractor], callerStaffId: 'staff-9', doesCallerJoin: true };
+
+	it.each([
+		{ given: 'a Doula on the birth', staffId: 'staff-3', change: {}, line: '' },
+		{ given: 'a colleague who is not', staffId: 'staff-1', change: {}, line: 'Adds Bess Nakamura-Oduya to this birth' },
+		{ given: 'somebody who cannot be named', staffId: unattachedContractor.staffId, change: {}, line: '' },
+		{ given: 'somebody no list holds', staffId: 'staff-1', change: { assignees: undefined }, line: '' },
+		{ given: 'the reader by name', staffId: 'staff-9', change: {}, line: 'Adds you to this birth' },
+		{ given: 'the reader by saying nobody', staffId: '', change: {}, line: 'Adds you to this birth' },
+		{ given: 'a reader a Visit would not attach', staffId: '', change: { doesCallerJoin: false }, line: '' }
+	])('says "$line" for $given', ({ staffId, change, line }) => {
+		expect(birthAdditionLine(staffId, { ...birth, ...change })).toBe(line);
+	});
+
+	it('names each person once across several Visits', () => {
+		expect(birthAdditionLines(['staff-1', 'staff-3', 'staff-1'], birth)).toEqual(['Adds Bess Nakamura-Oduya to this birth']);
 	});
 });
 
