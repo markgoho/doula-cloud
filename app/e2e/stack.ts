@@ -46,6 +46,7 @@ import {
 	runCommand,
 	runStep,
 	seconds,
+	stackLimits,
 	StackStepError,
 	untilReady,
 	type StepLimits,
@@ -99,16 +100,8 @@ function emulatorConfigPath(): string | undefined {
 	writeFileSync(WORKTREE_FIREBASE_CONFIG_PATH, JSON.stringify(config, undefined, 2));
 	return WORKTREE_FIREBASE_CONFIG_PATH;
 }
-// How long the stack may take (#4126). `stallMs` is how long one step may go
-// with nothing new to show, and is what ends a stuck one; the rest are
-// ceilings over a whole start or stop, and `callMs` is for a single SQL
-// statement, which shows nothing while it runs. On a 16-CPU machine at a load
-// of 48, with the disk busy too, no step was silent for more than 40 seconds.
-// CI's runner holds one stack, and its e2e step ends at 10 minutes: a stack
-// that cannot start has to fail well inside that.
-const LIMITS = process.env.CI
-	? { stallMs: 60_000, startMs: 300_000, stopMs: 60_000, callMs: 30_000 }
-	: { stallMs: 120_000, startMs: 1_200_000, stopMs: 600_000, callMs: 120_000 };
+const LIMITS = stackLimits(process.env.CI !== undefined);
+// How long one request of a seed may take.
 export const REQUEST_LIMIT_MS = LIMITS.callMs;
 
 // `docker compose` and `podman compose` share the same v2 CLI syntax, so
