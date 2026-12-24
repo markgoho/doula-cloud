@@ -276,7 +276,8 @@
 				return;
 			}
 		} else {
-			if (id.startsWith('pick-')) await refreshLanding();
+			// Removing a Doula can leave the work with none, which is a row of its own.
+			if (id.startsWith('pick-') || id.startsWith('cantdo-')) await refreshLanding();
 			resolvedIds = [...resolvedIds, id];
 		}
 		const next = needs.filter((need) => need.id !== id)[at];

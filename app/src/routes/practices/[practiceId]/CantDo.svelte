@@ -39,12 +39,16 @@
 		*/
 		add?: Snippet;
 		/**
+		The asker took the request back. Left out, the block says so itself.
+		*/
+		onTakenBack?: () => void | Promise<void>;
+		/**
 		An Owner or an Admin answered, with the words that say how, and who is on the work where that changed.
 		*/
 		onAnswered?: (message: string, whoIsOn?: Partial<EngagementSummary>) => void | Promise<void>;
 	}
 
-	let { practiceId, engagementId, timeZone, add, onAnswered }: Properties = $props();
+	let { practiceId, engagementId, timeZone, add, onAnswered, onTakenBack }: Properties = $props();
 
 	const reference = $derived({ practiceId, engagementId });
 	const read = new PageRead<CantdoState>();
@@ -112,7 +116,10 @@
 	}
 
 	const takeBack = () =>
-		act('take-back', () => takeBackCantDo(apiFetchWithSession, reference), () => void (note = 'Taken back'));
+		act('take-back', () => takeBackCantDo(apiFetchWithSession, reference), () => {
+			if (onTakenBack) return onTakenBack();
+			note = 'Taken back';
+		});
 
 	const keep = (request: CantdoRequest) =>
 		act(request.id, () => keepOn(apiFetchWithSession, reference, request.id), () => onAnswered?.(`${request.name} is kept on`));

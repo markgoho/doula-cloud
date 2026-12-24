@@ -93,7 +93,12 @@ func TestAsk_RecordsTellsTheOwnerAndLeavesTheDoulaOn(t *testing.T) {
 		t.Fatalf("state before = %+v, want CanAsk and nothing open", state)
 	}
 
+	e.Exec(`INSERT INTO visits (engagement_id, staff_id) VALUES ($1, $2)`, e.Engagement.ID, e.Staff.ID)
+
 	state := e.ask(http.StatusCreated, e.SignedIn, "  "+reasonText+"  ")
+	if len(state.Requests) != 1 || state.Requests[0].OpenVisits != 1 {
+		t.Fatalf("requests = %+v, want the undated Visit counted as open", state.Requests)
+	}
 
 	if state.CanAsk || len(state.Requests) != 1 || !state.Requests[0].IsYours || state.Requests[0].Reason != reasonText ||
 		state.Requests[0].CanKeepOn {

@@ -496,6 +496,23 @@ describe('the Practice landing page', () => {
 			await expect.element(testPage.getByText(`${request.name} is kept on`)).toBeVisible();
 		});
 
+		it('drops the row once an Owner takes their own request back (#4358)', async () => {
+			const request = { ...cantDoRequest, isYours: true, canKeepOn: false };
+			await choose('Anne-Marie Ochieng-Whitfield', "You can't do this one", {
+				'cant-do-requests': jsonResponse({ items: [request] }),
+				'cant-do': jsonResponse({ canAsk: false, requests: [request] })
+			});
+			const reads = apiFetchWithSession.getMockImplementation()!;
+			apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) =>
+				init?.method === 'DELETE' ? Promise.resolve(jsonResponse({ canAsk: true, requests: [] })) : reads(path, init)
+			);
+
+			await testPage.getByRole('button', { name: 'Take back' }).click();
+
+			await expect.element(testPage.getByText('Taken back')).toBeVisible();
+			await expect.element(row('Anne-Marie Ochieng-Whitfield', "You can't do this one")).not.toBeInTheDocument();
+		});
+
 		it('links a gap that has no need of its own to the birth’s record', async () => {
 			const gap = tonightRoster.windows[2]!;
 			await setup({

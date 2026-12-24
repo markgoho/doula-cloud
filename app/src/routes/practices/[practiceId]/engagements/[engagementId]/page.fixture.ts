@@ -713,6 +713,8 @@ export const asContractor: RouteVariant<RouteParameters> = {
 	},
 	respond: (path) => {
 		if (path.endsWith('/contract/invoices')) return jsonResponse({ items: contractorInvoices, hasMore: false, hasUnbilled: true });
+		// #4358: on the work, so the act is offered.
+		if (path.endsWith('/cant-do')) return jsonResponse({ canAsk: true, requests: [] });
 		return fixture.respond!(path);
 	}
 };

@@ -39,7 +39,7 @@ const (
 	msgAlreadyAsked   = "You have already said you can't do this one."
 	msgNothingToTake  = "There is nothing to take back. It was already answered."
 	msgGone           = "That was already answered or taken back."
-	msgContractor     = "A contractor cannot be kept on. Remove them, or they can take it back."
+	msgContractor     = "A contractor cannot be kept on. Remove the Doula, or the Doula can take it back."
 	msgOwnRequest     = "You cannot keep yourself on. Take it back instead."
 )
 
