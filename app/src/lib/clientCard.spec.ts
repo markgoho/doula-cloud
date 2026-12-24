@@ -36,6 +36,7 @@ describe('owedLine', () => {
 
 	it('says what a Client owes, and nothing where nothing is owed or the reader is not told', () => {
 		expect(owedLine(client({ owedCents: 75_000, oldestOverdueDays: 0 }))).toEqual({ label: '$750 owed', isLate: false });
+		expect(owedLine(client({ owedCents: 75_000 }))).toEqual({ label: '$750 owed', isLate: false });
 		expect(owedLine(client({ owedCents: 0 }))).toBeUndefined();
 		expect(owedLine(client())).toBeUndefined();
 	});
