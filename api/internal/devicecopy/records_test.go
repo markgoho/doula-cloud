@@ -156,3 +156,14 @@ func TestRecordsHandler_AnswersNothingToSomebodyOnNothing(t *testing.T) {
 		t.Fatalf("answered %v, want an empty list", got)
 	}
 }
+
+func TestRecordsHandler_StopsALoop(t *testing.T) {
+	const perHour = 30
+	e := newRecordsEnv(t)
+	url, oneSession := e.PracticeURL("/device-copy/records"), e.As(e.Staff)
+	for range perHour {
+		reqtest.ExpectStatus(t, http.MethodGet, url, http.StatusOK, oneSession)
+	}
+
+	reqtest.ExpectStatus(t, http.MethodGet, url, http.StatusTooManyRequests, oneSession)
+}

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
@@ -16,6 +17,7 @@ import (
 	"doula-cloud/api/internal/message"
 	"doula-cloud/api/internal/oncall"
 	"doula-cloud/api/internal/plans"
+	"doula-cloud/api/internal/ratelimit"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/visit"
 )
@@ -63,6 +65,10 @@ func engagementReads() []readAhead {
 	}
 }
 
+// recordsRules is far above the app's own pace, one read of a Practice in
+// fifteen minutes, and stops a loop: this is the heaviest read a Doula makes.
+var recordsRules = []ratelimit.Rule{ratelimit.SessionCookieRule(30, time.Hour)}
+
 // RecordsHandler answers, in one request, the reads a doula's screens make of
 // the Engagements the caller is on whose care has not ended. Each answer comes
 // from the handler its own route is mounted with, so what a reader is not shown
@@ -75,6 +81,9 @@ func RecordsHandler() apierr.Endpoint[RecordsResponse] {
 	list := readAhead{route: practiceRoute + "/clients?mine=true", handler: client.ListHandler()}
 	plan := readAhead{route: planRoute, handler: plans.GetInstanceHandler(), none: http.StatusNotFound}
 	return staffauth.HandlerOf(func(w apierr.Reply[RecordsResponse], r *http.Request, c staffauth.Call) {
+		if !ratelimit.Enforce(w, r, c.Tx, "staff_device_records", recordsRules) {
+			return
+		}
 		attached, err := inCare(r.Context(), c)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
