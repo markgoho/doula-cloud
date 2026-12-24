@@ -166,8 +166,8 @@ func attentionFor(now, cutoff, staff int) attentionExprs {
 			  AND g.cleared_at IS NULL AND g.covering_staff_id IS NULL AND g.ends_at > $%d::timestamptz
 			  AND `+gapOnOwnDays+`) > 0`, now),
 		noDoula: `(SELECT count(*) FROM engagements ne2
-			WHERE ne2.client_id = c.id AND ne2.status <> 'completed' AND ` + scoped("ne2") + `
-			  AND (SELECT count(*) FROM engagement_attachments na WHERE na.engagement_id = ne2.id AND na.state = 'granted') = 0) > 0`,
+			WHERE ne2.client_id = c.id AND ` + scoped("ne2") + `
+			  AND ` + NoDoulaExpr("ne2", now) + `) > 0`,
 		overdue: fmt.Sprintf(`(SELECT count(*) `+owedInvoicesFrom+`
 			WHERE ge.client_id = c.id AND `+owedInvoicesWhere+` AND gi.due_at < $%d::timestamptz) > 0`, cutoff),
 		unsigned: `(SELECT count(*) FROM engagements ue

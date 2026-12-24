@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"io"
-	"slices"
 	"strings"
 	"testing"
 
@@ -67,18 +66,29 @@ func TestMemoryStore_DeleteRemovesTheObjectAndIgnoresAMissingOne(t *testing.T) {
 	}
 }
 
-func TestMemoryStore_ListNamesWhatStartsWithThePrefix(t *testing.T) {
+func TestMemoryStore_ListGivesOnePageUnderThePrefixInOrder(t *testing.T) {
 	store := objectstore.NewMemoryStore()
-	for _, path := range []string{"b/two", "a/one", "b/one"} {
+	for _, path := range []string{"b/3", "a/1", "b/1", "b/2", "c/1"} {
 		if err := store.Put(t.Context(), path, "image/png", strings.NewReader("bytes")); err != nil {
 			t.Fatalf("put %s: %v", path, err)
 		}
 	}
 
-	got, err := store.List(t.Context(), "b/")
-
-	if want := []string{"b/one", "b/two"}; err != nil || !slices.Equal(got, want) {
-		t.Fatalf("list = %q, %v, want %q", got, err, want)
+	for _, tc := range []struct {
+		from  string
+		limit int
+		want  string
+	}{
+		{"", 10, "b/1 b/2 b/3"},
+		{"", 2, "b/1 b/2"},
+		{"b/2", 10, "b/2 b/3"},
+		{"b/15", 10, "b/2 b/3"},
+		{"b/4", 10, ""},
+	} {
+		got, err := store.List(t.Context(), "b/", tc.from, tc.limit)
+		if err != nil || strings.Join(got, " ") != tc.want {
+			t.Errorf("list from %q, at most %d = %q, %v, want %q", tc.from, tc.limit, got, err, tc.want)
+		}
 	}
 }
 

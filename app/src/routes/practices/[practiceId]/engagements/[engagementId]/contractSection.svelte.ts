@@ -1,5 +1,6 @@
 import { SvelteDate } from 'svelte/reactivity';
 import type { ActStatus } from '#lib/actStatus.svelte.js';
+import { ContractMoved, addHours, downloadAddedHoursPdf, withdrawHours, type AskedHours } from '#lib/addedHours.js';
 import { apiFetchWithSession } from '#lib/api.js';
 import { triggerBlobDownload } from '#lib/blobDownload.js';
 import {
@@ -20,7 +21,7 @@ import {
 	type Contract
 } from '#lib/contract.js';
 import type { ContractSoldAs } from '#lib/bff.generated.js';
-import { askedTerms, soldOf, startingTerms, TERMS_FIELD_IDS, termsOffer, type ContractTerms, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
+import { askedTerms, hasTermsToAsk, soldOf, startingTerms, TERMS_FIELD_IDS, termsOffer, type ContractTerms, type TermsDraft, type TermsOffer } from '#lib/contractTerms.js';
 import { formatCalendarDayNear } from '#lib/dates.js';
 import { errorsFromCause, isFormErrors, RefusalError, type FormError } from '#lib/formErrors.js';
 import { formatAmount } from '#lib/invoice.js';
@@ -77,9 +78,15 @@ export class ContractSection {
 	readonly #standing = $derived(this.#contract.value?.status === 'voided' ? undefined : this.#contract.value);
 
 	readonly #offer = $derived.by((): TermsOffer => {
-		const { soldBy, hasOvernight } = termsOffer(this.#screen.facts.current.kind, this.#standing, this.#rates.value);
-		const isAsked = soldBy.includes('hour') || isOwnerOrAdmin(this.#screen.session());
-		return { soldBy: isAsked ? soldBy : [], hasOvernight };
+		const { soldBy, hasOvernight, canAddOvernight, hasIncluded } = termsOffer(this.#screen.facts.current.kind, this.#standing, this.#rates.value);
+		const isDecider = isOwnerOrAdmin(this.#screen.session());
+		const isAdded = canAddOvernight === true && this.#typedTerms.isOvernightAdded === true;
+		return {
+			soldBy: isDecider || soldBy.includes('hour') ? soldBy : [],
+			hasOvernight: hasOvernight || isAdded,
+			canAddOvernight: canAddOvernight === true && isDecider && !isAdded,
+			hasIncluded: hasIncluded === true && isDecider
+		};
 	});
 
 	readonly #card = $derived.by((): RatesResponse | undefined => {
@@ -158,7 +165,7 @@ export class ContractSection {
 		event.preventDefault();
 		this.#formErrors = [];
 		this.#contract.error = '';
-		const asked = this.#offer.soldBy.length > 0 ? askedTerms(this.#terms, this.#offer, this.canDecide) : undefined;
+		const asked = hasTermsToAsk(this.#offer) ? askedTerms(this.#terms, this.#offer, this.canDecide) : undefined;
 		if (isFormErrors(asked)) {
 			this.#formErrors = asked;
 			return;
@@ -224,6 +231,18 @@ export class ContractSection {
 		void this.#screen.facts.changed('contractChanged');
 	};
 
+	// The pane shows a refusal of these two beside its own controls, over the Contract as it is now.
+	addHours = async (asked: AskedHours): Promise<void> => {
+		const { amountCents = 0 } = this.#contract.value ?? {};
+		await this.#moveHours(() => addHours(apiFetchWithSession, this.#screen.reference(), asked, amountCents));
+	};
+
+	withdrawHours = async (id: string): Promise<void> => {
+		await this.#moveHours(() => withdrawHours(apiFetchWithSession, this.#screen.reference(), id));
+	};
+
+	fetchAddedHoursPdf = (id: string): Promise<Blob> => downloadAddedHoursPdf(apiFetchWithSession, this.#screen.reference(), id);
+
 	downloadSignedPdf = async (): Promise<void> => {
 		const { practiceId, engagementId } = this.#screen.reference();
 		const blob = await downloadSignedContractPdf(apiFetchWithSession, practiceId, engagementId);
@@ -245,6 +264,19 @@ export class ContractSection {
 	constructor(screen: ContractScreen) {
 		this.#screen = screen;
 		screen.facts.reads({ rates: () => this.#loadRatesWhenAsked() });
+	}
+
+	async #moveHours(write: () => Promise<Contract>): Promise<void> {
+		const { practiceId, engagementId } = this.#screen.reference();
+		try {
+			this.#contract.value = await write();
+		} catch (error_) {
+			if (error_ instanceof ContractMoved) this.#contract.value = error_.contract;
+			else if (error_ instanceof RefusalError) this.#contract.value = await loadContract(apiFetchWithSession, practiceId, engagementId);
+			if (error_ instanceof RefusalError) await this.#screen.facts.changed('contractHoursMoved');
+			throw error_;
+		}
+		await this.#screen.facts.changed('contractChanged');
 	}
 
 	#open(isStarting: boolean): void {
@@ -394,7 +426,7 @@ export class ContractSection {
 	}
 
 	get canChange(): boolean {
-		return this.#editableFields.length > 0 || this.#offer.soldBy.length > 0;
+		return this.#editableFields.length > 0 || hasTermsToAsk(this.#offer);
 	}
 
 	// A draft or a sent Contract has no PDF of its own, so a signed one here is an earlier Contract's (#1229).

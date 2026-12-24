@@ -91,15 +91,9 @@ export interface PracticeInvoiceGroupsData extends DoulaNarrowing {
 
 /**
  * The short line under a name in the list: how late, when payment is due,
- * or when it was paid. A closed Invoice says its state. `doulas` is who the
- * care is with, left out where the list does not name them.
+ * or when it was paid. A closed Invoice says its state.
  */
-export function invoiceRowLine(invoice: PracticeInvoice, group: InvoiceGroup, timeZone: string, doulas?: string): string {
-	const standing = invoiceStanding(invoice, group, timeZone);
-	return doulas ? `${standing} · ${doulas}` : standing;
-}
-
-function invoiceStanding(invoice: PracticeInvoice, group: InvoiceGroup, timeZone: string): string {
+export function invoiceRowLine(invoice: PracticeInvoice, group: InvoiceGroup, timeZone: string): string {
 	if (invoice.paymentProcessing) return PAYMENT_ON_ITS_WAY_STATUS;
 	if (group === 'overdue') return `${invoice.daysOverdue} ${invoice.daysOverdue === 1 ? 'day' : 'days'}`;
 	if (group === 'paid' && invoice.paidOn) return `Paid ${formatCalendarDayNear(invoice.paidOn, timeZone)}`;

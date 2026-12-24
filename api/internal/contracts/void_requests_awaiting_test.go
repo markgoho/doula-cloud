@@ -2,6 +2,7 @@ package contracts_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -73,12 +74,16 @@ func TestVoidRequestsAwaitingHandler_NamesTheContractAndCountsTheDays(t *testing
 	e := newEnv(t, signedInAs(fixture.Owner()), atInstant(asked.Add(10*time.Minute)))
 	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
 	contractID := seedListedContract(t, e.DB, e.Engagement.ID, statusSigned, asked)
-	requestID := seedVoidRequest(t, e.DB, e.Engagement.ID, e.Colleague(fixture.Doula()).ID, "wrong Client")
+	asker := e.Colleague(fixture.Doula())
+	requestID := seedVoidRequest(t, e.DB, e.Engagement.ID, asker.ID, "wrong Client")
 	e.Exec(`UPDATE contract_void_requests SET created_at = $2 WHERE id = $1`, requestID, asked)
 
 	today := e.voidRequestsAwaiting("")
 	if len(today.Items) != 1 || today.Items[0].ContractID != contractID || today.Items[0].DaysAgo != 0 || today.Total != 1 {
 		t.Fatalf("response = %+v, want the Contract named, 0 days ago and a total of 1", today)
+	}
+	if got := today.Items[0]; got.RequestedByID != asker.ID || !slices.Equal(got.RequestedByRoles, []string{"doula"}) {
+		t.Fatalf("asker = %s %v, want %s as a Doula", got.RequestedByID, got.RequestedByRoles, asker.ID)
 	}
 
 	e.MoveClockTo(asked.Add(30 * time.Minute))
@@ -137,5 +142,18 @@ func TestVoidRequestsAwaitingHandler_WalksTheCursor(t *testing.T) {
 	if len(secondPage.Items) != 1 || secondPage.HasMore || secondPage.NextCursor != nil {
 		t.Fatalf("second page = %d items, hasMore=%v, cursor=%v; want 1/false/nil",
 			len(secondPage.Items), secondPage.HasMore, secondPage.NextCursor)
+	}
+}
+
+func TestVoidRequestsAwaitingHandler_ListsARequestFromSomeoneWhoHasLeft(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	seedListedContract(t, e.DB, e.Engagement.ID, statusSigned, time.Now())
+	asker := e.Colleague(fixture.Doula())
+	seedVoidRequest(t, e.DB, e.Engagement.ID, asker.ID, "wrong Client")
+	testdb.EndMembership(t, e.DB, e.Practice.ID, asker.ID, e.Staff.ID)
+
+	out := e.voidRequestsAwaiting("")
+	if len(out.Items) != 1 || out.Total != 1 || out.Items[0].RequestedByID != asker.ID || len(out.Items[0].RequestedByRoles) != 0 {
+		t.Fatalf("response = %+v, want the request listed, with no roles", out)
 	}
 }

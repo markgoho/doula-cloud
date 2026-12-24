@@ -7,11 +7,16 @@ package contractnotice
 const (
 	sentSubject     = "You have a contract waiting for you"
 	reminderSubject = "A reminder: you have a contract waiting for you"
+	addedSubject    = "You have something to read and agree to"
 )
 
 func copyFor(kind Kind, link string) (subject, text string) {
-	if kind == KindReminder {
+	switch kind {
+	case KindReminder:
 		return reminderSubject, body("This is a reminder that you have a contract waiting for your signature.", link)
+	case KindHoursAdded:
+		return addedSubject, body("There is a change to your contract for you to read and agree to.", link)
+	case KindSent:
 	}
 	return sentSubject, body("You have a contract waiting for your signature.", link)
 }

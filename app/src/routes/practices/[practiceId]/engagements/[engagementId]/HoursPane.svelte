@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import type { ComponentProps, Snippet } from 'svelte';
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { formatScheduledVisit } from '#lib/dates.js';
 	import { SERVICE_PROBLEM } from '#lib/formErrors.js';
@@ -19,6 +19,7 @@
 	import StatusCardList from '#lib/components/molecules/StatusCardList.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import type { HoursSection } from './hoursSection.svelte.js';
+	import AddHours from './AddHours.svelte';
 	import MissingLength from './MissingLength.svelte';
 	import OutOfDateNotice from './OutOfDateNotice.svelte';
 
@@ -26,10 +27,14 @@
 		section: Pick<HoursSection, 'read' | 'load' | 'recordLength' | 'setKind'>;
 		timeZone: string;
 		isClientErased: boolean;
+		/**
+		What adds hours to a signed Contract sold by the hour (#4284).
+		*/
+		adding?: Pick<ComponentProps<typeof AddHours>, 'section' | 'clientName' | 'firstName'>;
 		loadFailure: Snippet<[string, () => void]>;
 	}
 
-	let { section, timeZone, isClientErased, loadFailure }: Properties = $props();
+	let { section, timeZone, isClientErased, adding, loadFailure }: Properties = $props();
 
 	const acted = actStatus();
 	let kindError = $state('');
@@ -88,6 +93,10 @@
 	}
 </script>
 
+{#snippet cards({ balances, included }: EngagementHours)}
+	<HourCards {balances} boughtWord={included ? 'included' : 'bought'} />
+{/snippet}
+
 {#snippet dots()}
 	<Icon name="dots-three" size={24} />
 {/snippet}
@@ -121,7 +130,20 @@
 		{#if hours.ended}
 			<RecordFacts arrangement="card" facts={endedFacts(hours)} />
 		{:else if hours.balances.length > 0}
-			<HourCards balances={hours.balances} boughtWord={hours.included ? 'included' : 'bought'} />
+			{#if adding && !hours.included}
+				<AddHours
+					section={adding.section}
+					balances={hours.balances}
+					clientName={adding.clientName}
+					firstName={adding.firstName}
+					{timeZone}
+					canAdd={!isClientErased && !section.read.isOutOfDate}
+				>
+					{@render cards(hours)}
+				</AddHours>
+			{:else}
+				{@render cards(hours)}
+			{/if}
 		{:else}
 			<EmptyState message="No hours yet." />
 		{/if}

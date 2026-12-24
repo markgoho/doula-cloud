@@ -94,7 +94,7 @@ describe('the roles question', () => {
 
 		await vi.waitFor(() => expect(landing.href).toBe(`/practices/practice-1/staff/${owner.staffId}`));
 		expect(savedMembership()).toEqual({ roles: ['owner', 'admin', 'doula'], employmentType: 'employee' });
-		expect(landing.message).toBe(`${owner.name}'s roles are now Owner, Admin, Doula.`);
+		expect(landing.message).toBe(`${owner.name}'s roles are now Owner, Admin and Doula.`);
 	});
 
 	it('refuses an empty set before it asks the server, and says so at the group', async () => {

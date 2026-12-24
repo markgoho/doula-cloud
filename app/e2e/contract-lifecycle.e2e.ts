@@ -70,7 +70,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	// #212: the Client register's own label, not the Staff ContractStatus
 	// component's raw "Status: sent".
 	await expect(clientPage.getByText('Ready for your signature')).toBeVisible();
-	await clientPage.getByRole('button', { name: 'I agree to sign electronically, continue' }).click();
+	await clientPage.getByRole('button', { name: 'I agree to sign electronically' }).click();
 	await clientPage.getByLabel('Full legal name').fill('Pat Client');
 	await clientPage
 		.getByLabel('I have read this contract and I am signing it electronically')

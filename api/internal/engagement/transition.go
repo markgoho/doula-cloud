@@ -6,6 +6,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachmentstate"
+	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/engagementstatus"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/staffauth"
@@ -348,6 +349,11 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 				return
 			}
 			if err := attachmentstate.EndForCompletion(r.Context(), c.Tx, c.EngagementID, c.StaffID); err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+				return
+			}
+			if err := contracts.WithdrawHoursOnCompletion(r.Context(), c.Tx, c.PracticeID, c.EngagementID, c.StaffID); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 				return

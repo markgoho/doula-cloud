@@ -343,10 +343,15 @@ test('An Owner decides a pending Engagement Request, with no pointer at any step
 
 	// Stage 2 -- the Overview hub's own "Review requests" link is the
 	// door onto the pending-Requests inbox.
-	await expect(page.getByRole('main').getByRole('link', { name: /Robin Waiting Request to/ })).toBeVisible();
+	// The seeded Client's care has no Doula, so it is the need chosen first.
+	await tabTo(
+		page,
+		page.getByRole('main').getByRole('link', { name: /Robin Waiting Request to/ }),
+		"the Request's row on the Overview"
+	);
+	await page.keyboard.press('Enter');
 
-	// Stage 3 -- the first need is already chosen; the panel's own link is
-	// the door onto the decision.
+	// Stage 3 -- the panel's own link is the door onto the decision.
 	await tabTo(
 		page,
 		page.getByRole('main').getByRole('link', { name: 'Review request' }),

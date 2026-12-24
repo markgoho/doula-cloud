@@ -77,6 +77,19 @@ func (s *refundStack) refund(cookie, key string, body any) *httptest.ResponseRec
 	return s.postKeyed("/api/practices/"+s.practiceID+"/refunds", cookie, key, body)
 }
 
+// requireNothingRefundable asks for one Credit back and wants it refused, with
+// no money moved.
+func (s *refundStack) requireNothingRefundable(cookie string) {
+	s.t.Helper()
+	w := s.refund(cookie, "refund-key", s.order(1))
+	if w.Code != http.StatusConflict || decodeError(s.t, w).Message != msgNothingRefundable {
+		s.t.Fatalf("status = %d, body %s, want 409 saying nothing is refundable", w.Code, w.Body)
+	}
+	if calls := s.stripe.RefundCalls(); len(calls) != 0 {
+		s.t.Errorf("stripe calls = %+v, want none", calls)
+	}
+}
+
 func (s *refundStack) order(credits int) refundRequest {
 	return refundRequest{Credits: credits, RequestedBy: s.ownerID, RequestedOn: refundRequestedOn}
 }
@@ -375,13 +388,19 @@ func TestRefund_SaysWhenNothingCanBeRefunded(t *testing.T) {
 		t.Fatalf("age the lot: %v", err)
 	}
 
-	w := s.refund(cookie, "refund-key", s.order(1))
+	s.requireNothingRefundable(cookie)
+}
 
-	if w.Code != http.StatusConflict {
-		t.Fatalf("status = %d, want 409; body %s", w.Code, w.Body)
-	}
-	if got := decodeError(t, w).Message; got != msgNothingRefundable {
-		t.Errorf("message = %q", got)
+// The lot keeps its Credits here, so the dispute alone is what refuses.
+func TestRefund_RefusesAPurchaseTheBankIsHoldingOrTookBack(t *testing.T) {
+	for _, state := range []string{"open", "lost"} {
+		t.Run(state, func(t *testing.T) {
+			s := newRefundStack(t)
+			cookie := s.steppedUpCookie()
+			s.dispute(s.practiceID, s.lotID, "lakeside", state, 10686, opsStart)
+
+			s.requireNothingRefundable(cookie)
+		})
 	}
 }
 
@@ -403,13 +422,9 @@ func TestRefund_RefusesAPracticeWhoseBalanceWasForfeited(t *testing.T) {
 		t.Fatalf("commit: %v", err)
 	}
 
-	w := s.refund(cookie, "refund-key", s.order(1))
-
-	if w.Code != http.StatusConflict || decodeError(t, w).Message != msgNothingRefundable {
-		t.Fatalf("status = %d, body %s, want 409 saying nothing is refundable", w.Code, w.Body)
-	}
-	if len(s.stripe.RefundCalls()) != 0 || s.count(`SELECT COALESCE(SUM(quantity), 0) FROM credit_ledger WHERE practice_id = $1`, s.practiceID) != 0 {
-		t.Error("a refund against a forfeited balance moved money or moved the balance off zero")
+	s.requireNothingRefundable(cookie)
+	if s.count(`SELECT COALESCE(SUM(quantity), 0) FROM credit_ledger WHERE practice_id = $1`, s.practiceID) != 0 {
+		t.Error("a refund against a forfeited balance moved the balance off zero")
 	}
 }
 

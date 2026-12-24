@@ -29,7 +29,7 @@ func TestHandler_ExportCarriesFeePayments(t *testing.T) {
 	if got := payment.get("attachment_id"); got != attachmentID {
 		t.Fatalf("attachment_id = %q, want %q", got, attachmentID)
 	}
-	if got := payment.get("amount_cents"); got != "45000" {
+	if got := payment.get(amountCentsColumn); got != "45000" {
 		t.Fatalf("amount_cents = %q, want 45000", got)
 	}
 }

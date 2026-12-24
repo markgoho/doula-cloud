@@ -12,7 +12,7 @@ import {
 	PORTAL_CLIENT_PASSWORD,
 	type SeededPortalClient
 } from './portalClient';
-import { seedConsultationRequest, seedEngagement, seedEngagementRequest, seedInvoice, seedSignedContract } from './stack';
+import { seedConsultationRequest, seedEngagement, seedEngagementRequest, seedInvoice, seedSignedContract, seedSignedHourlyContract } from './stack';
 import { signInEnrolled, verifyEmail } from './mfa';
 import { seedAccountWithNoPractice, seedFoundingOwner } from './staffSignup';
 import { enterPractice, signIn } from './auth';
@@ -1673,6 +1673,29 @@ test.describe('Archetypes D, G -- the Client portal', () => {
 				await scan(page, routeFor(row, seed));
 			});
 		}
+	});
+});
+
+test.describe('Archetype G -- hours waiting for the Client', () => {
+	test('portal/engagements/[engagementId]/more-hours', async ({ page, request }) => {
+		const { practiceId, engagementId, staffHeaders, clientEmail } = await seedPortalClient(request, 'Riverside Doulas');
+		seedSignedHourlyContract(engagementId);
+		const added = await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours', { practiceId, engagementId }), {
+			headers: { ...staffHeaders, 'Idempotency-Key': randomUUID() },
+			data: { minutes: 600, contractAmountCents: 108_000 }
+		});
+		expect(added.ok(), `add hours failed: ${added.status()} ${await added.text()}`).toBe(true);
+		await signInPortalClient(page, request, clientEmail);
+		await scan(page, {
+			key: 'portal/engagements/[engagementId]/more-hours',
+			archetype: 'G',
+			url: `/portal/engagements/${engagementId}/more-hours`,
+			h1: 'More hours',
+			reach: async (p) => {
+				await p.getByRole('button', { name: 'I agree to sign electronically' }).click();
+				await expect(p.getByRole('button', { name: 'Agree', exact: true })).toBeVisible();
+			}
+		});
 	});
 });
 

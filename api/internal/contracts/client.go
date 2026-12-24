@@ -21,6 +21,8 @@ import (
 type ClientGlance struct {
 	Status   string     `json:"status"`
 	SignedAt *time.Time `json:"signedAt,omitempty"`
+	// WaitingHours are hours added to it that the Client has still to agree to.
+	WaitingHours *AddedHours `json:"waitingHours,omitzero"`
 }
 
 // ClientContractGlance reads the same Contract ClientGetContractHandler
@@ -39,6 +41,10 @@ func ClientContractGlance(ctx context.Context, tx *sql.Tx, engagementID string) 
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ClientGlance{}, false, fmt.Errorf("contracts: client contract glance: %w", err)
+	}
+	if glance.WaitingHours, err = waitingHours(ctx, tx, engagementID, true); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return ClientGlance{}, false, err
 	}
 	return glance, true, nil
 }

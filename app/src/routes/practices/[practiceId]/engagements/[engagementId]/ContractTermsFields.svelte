@@ -3,6 +3,7 @@
 	import type { FormError } from '#lib/formErrors.js';
 	import { formatAmount } from '#lib/invoice.js';
 	import { dollarsToCents } from '#lib/rates.js';
+	import Button from '#lib/components/atoms/Button.svelte';
 	import AmountField from '#lib/components/molecules/AmountField.svelte';
 	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 
@@ -24,6 +25,7 @@
 	let { terms, offer, errors, canPrice, canReadMoney, onChange }: Properties = $props();
 
 	const errorFor = (id: string) => errors.find((error) => error.targetId === id)?.message;
+	const focusFirstField = (element: Element) => element.querySelector('input')?.focus();
 	const hoursPrice = $derived(termsPriceCents(terms, offer));
 	const flatPrice = $derived(dollarsToCents(terms.price));
 	const labels = $derived(
@@ -86,7 +88,7 @@
 			{/if}
 		</div>
 		{#if offer.hasOvernight}
-			<div class="pair">
+			<div class="pair" {@attach terms.isOvernightAdded && focusFirstField}>
 				<AmountField
 					id={TERMS_FIELD_IDS.overnightMinutes}
 					label="Hours, overnight"
@@ -107,11 +109,25 @@
 				{/if}
 			</div>
 		{/if}
+		{#if offer.canAddOvernight}
+			<cluster-l space="var(--space-3)">
+				<Button label="Add an overnight rate" icon="plus" variant="secondary" onClick={() => onChange({ isOvernightAdded: true })} />
+			</cluster-l>
+		{/if}
 		{@render priceShown(hoursPrice)}
 	</stack-l>
 {/snippet}
 
-{#if offer.soldBy.length > 1}
+{#if offer.hasIncluded}
+	<AmountField
+		id={TERMS_FIELD_IDS.includedHours}
+		label="Postpartum hours included"
+		unit="hours"
+		value={terms.includedHours ?? ''}
+		error={errorFor(TERMS_FIELD_IDS.includedHours)}
+		onInput={(includedHours) => onChange({ includedHours })}
+	/>
+{:else if offer.soldBy.length > 1}
 	<RadioGroup
 		legend="How is this care sold?"
 		name={SOLD_BY_NAME}

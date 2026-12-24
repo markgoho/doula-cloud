@@ -189,6 +189,13 @@ var dataTables = []DataTable{
 		ExportFile: "contract_void_request.csv",
 	},
 	{
+		Name:       "contract_added_hours",
+		Kept:       map[string][]string{contractual: {"signer_full_name", "signer_ip", "signed_pdf_object_path"}},
+		Stays:      followsEngagement,
+		ExportFile: "contract_added_hours.csv",
+		Omitted:    map[string][]string{objectContent: {"signed_pdf_object_path"}},
+	},
+	{
 		Name:       "contracts",
 		Erased:     []string{"merge_field_values"},
 		Kept:       map[string][]string{contractual: {"prose", "signed_pdf_object_path", "signer_full_name", "signer_ip"}},

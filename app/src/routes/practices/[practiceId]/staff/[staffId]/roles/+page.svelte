@@ -4,7 +4,7 @@
 	 * Roles row of the Staff member's page opens it.
 	 */
 	import CheckboxGroup, { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.svelte';
-	import { ROLE_DESCRIPTIONS, rolesLabel, rolesToGive, type EmploymentType } from '#lib/roles.js';
+	import { ROLE_DESCRIPTIONS, rolesInWords, rolesToGive, type EmploymentType } from '#lib/roles.js';
 	import type { FormError } from '#lib/formSubmission.svelte.js';
 	import MembershipQuestion from '../MembershipQuestion.svelte';
 	import { staffRoute } from '../staffRoute.svelte.js';
@@ -37,7 +37,7 @@
 	{validate}
 	fieldIds={{ roles: rolesFieldId }}
 	next={() => ({ roles, employmentType })}
-	outcome={(member, saved) => `${member.name}'s roles are now ${rolesLabel(saved.roles)}.`}
+	outcome={(member, saved) => `${member.name}'s roles are now ${rolesInWords(saved.roles)}.`}
 >
 	{#snippet controls(submission)}
 		<CheckboxGroup

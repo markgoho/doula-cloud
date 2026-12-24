@@ -79,6 +79,12 @@ func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 			return
 		}
 
+		if mayApproveDirectly(reader) {
+			if _, ok := staffauth.LockRoster(w, r, c); !ok {
+				return
+			}
+		}
+
 		var requestID string
 		if err := tx.QueryRowContext(r.Context(),
 			`INSERT INTO engagement_requests (practice_id, client_id, kind, due_date, note, requested_by, doula_staff_id)

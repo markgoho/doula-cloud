@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { agreedHours } from '#lib/addedHours.js';
 	import { mergeFieldLabel } from '#lib/contract.js';
 	import { yourFeeRows, YOUR_FEE_LINE } from '#lib/engagementDetail.js';
 	import { ratesHrefFrom } from '#lib/ratesAddress.js';
@@ -8,6 +9,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import AgreedHours from '#lib/components/molecules/AgreedHours.svelte';
 	import ContractForm from '#lib/components/molecules/ContractForm.svelte';
 	import ContractStatus from '#lib/components/molecules/ContractStatus.svelte';
 	import ContractView from '#lib/components/molecules/ContractView.svelte';
@@ -117,6 +119,7 @@
 			status={contract.status}
 			{clientName}
 			hasSignedPdf={contract.hasSignedPdf && !section.isEarlierPdf}
+			priceLabel={agreedHours(contract).length > 0 ? 'Price with added hours' : 'Price'}
 			amountChangedAt={contract.amountChangedAt}
 			voidRequests={contract.voidRequests}
 			viewerId={session.staffId}
@@ -189,6 +192,12 @@
 				<ContractView prose={contract.prose} values={contract.values} />
 			{/snippet}
 		</ContractStatus>
+		{#if agreedHours(contract).length > 0}
+			<stack-l space="var(--space-3)">
+				<Heading level={3} text="Added hours" />
+				<AgreedHours hours={agreedHours(contract)} timeZone={session.timezone} fetchPdf={section.canReadMoney ? section.fetchAddedHoursPdf : undefined} />
+			</stack-l>
+		{/if}
 		{#if contract.earlier}
 			<EarlierContracts
 				earlier={contract.earlier}

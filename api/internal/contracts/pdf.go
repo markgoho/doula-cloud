@@ -62,7 +62,7 @@ func fillValue(key, value string) string {
 
 // signConsentLine is the checkbox the Client checks on the signing form,
 // word for word: SIGN_CONSENT_LABEL in app/src/lib/clientRegister.ts,
-// which TestSignConsentLine_IsTheSigningFormsCheckbox holds this to. The
+// which TestConsentLines_AreTheFormsCheckboxes holds this to. The
 // one checkbox is both her attestation that she read the Contract and her
 // consent to sign it electronically, so the PDF quotes it once (#2214).
 const signConsentLine = "I have read this contract and I am signing it electronically"
@@ -83,6 +83,7 @@ type signature struct {
 	version       int64
 	fullLegalName string
 	signedAt      time.Time
+	consent       string
 }
 
 // lines are the signature block's printed lines, in order: which version
@@ -92,7 +93,7 @@ func (s signature) lines() []string {
 		fmt.Sprintf("Contract version: %d", s.version),
 		"Signed electronically by: " + s.fullLegalName,
 		"Signed on: " + s.signedAt.Format(signedOnLayout),
-		"Confirmed: " + signConsentLine,
+		"Confirmed: " + s.consent,
 	}
 }
 
@@ -121,15 +122,22 @@ func termLines(ct contractRow) []string {
 // through pdffont's embedded Unicode faces, so a name or prose in any
 // script prints as typed (#2359).
 func renderContractPDF(filledProse string, terms []string, sig signature) ([]byte, error) {
+	return renderSignedPDF(sig, terms, []string{filledProse})
+}
+
+// renderSignedPDF is what every document a Client signs looks like: blocks of
+// lines, then the signature block.
+func renderSignedPDF(sig signature, blocks ...[]string) ([]byte, error) {
 	pdf := pdffont.New()
-	if len(terms) > 0 {
-		for _, line := range terms {
+	for _, block := range blocks {
+		if len(block) == 0 {
+			continue
+		}
+		for _, line := range block {
 			pdf.Paragraph(pdffont.Regular, 12, 8, line)
 		}
 		pdf.Ln(8)
 	}
-	pdf.Paragraph(pdffont.Regular, 12, 8, filledProse)
-	pdf.Ln(8)
 	for _, line := range sig.lines() {
 		pdf.Paragraph(pdffont.Regular, 12, 8, line)
 	}

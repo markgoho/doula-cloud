@@ -18,7 +18,7 @@ import (
 
 func storedDocuments(t *testing.T, store objectstore.ObjectStore) []string {
 	t.Helper()
-	paths, err := store.List(t.Context(), "contracts/")
+	paths, err := store.List(t.Context(), "contracts/", "", 100)
 	if err != nil {
 		t.Fatalf("list the store: %v", err)
 	}
@@ -190,7 +190,7 @@ func TestSweep_RefusedOutsideTheWorkerDoor(t *testing.T) {
 
 	err := storedobject.Sweeper{Store: e.store, Prefix: storedobject.SignedPDFs}.ProcessPending(t.Context(), e.DB.BeginAs(t))
 
-	if err == nil || !strings.Contains(err.Error(), "only by the scheduled sweep") {
+	if err == nil || !strings.Contains(err.Error(), "row-level security") {
 		t.Errorf("sweep = %v, want it refused", err)
 	}
 	requireStored(t, e.store, signed, unnamed)

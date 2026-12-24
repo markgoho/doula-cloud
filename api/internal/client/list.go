@@ -653,7 +653,7 @@ func queryFlag(r *http.Request, name string) bool {
 // Doula -- filtered by practiceID explicitly, on top of the RLS scoping
 // staffauth.Middleware already set up on tx.
 func listClients(ctx context.Context, tx *sql.Tx, practiceID string, filters listFilters, order string, after *listAfter) ([]ListItem, error) {
-	if err := disableJIT(ctx, tx); err != nil {
+	if err := DisableJIT(ctx, tx); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return nil, err
 	}
@@ -667,14 +667,14 @@ func listClients(ctx context.Context, tx *sql.Tx, practiceID string, filters lis
 	return scanListItems(ctx, rows)
 }
 
-// disableJIT turns JIT compilation off for the rest of tx. The list sorts every
+// DisableJIT turns JIT compilation off for the rest of tx. The list sorts every
 // Client by a computed due date, so its plan's estimated cost passes
 // jit_above_cost (100,000) at about 1,200 Clients and jit_optimize_above_cost
 // (500,000) with the ?doula narrowing at 5,000: measured 2026-11-08
 // (TestListQueryPlanAtScale, list_perf_test.go), JIT then compiled 463
 // functions for 3.2 s of a query that runs in tens of ms without it. The cost
 // is inflated by the row-level security checks on every Client, not by the work.
-func disableJIT(ctx context.Context, tx *sql.Tx) error {
+func DisableJIT(ctx context.Context, tx *sql.Tx) error {
 	if _, err := tx.ExecContext(ctx, `SELECT set_config('jit', 'off', true)`); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return fmt.Errorf("client: disable jit: %w", err)
@@ -693,7 +693,7 @@ func disableJIT(ctx context.Context, tx *sql.Tx) error {
 // due-date lateral an Index Scan on engagements_client_idx once per Client
 // (5,000 loops), then a top-N Sort. Total cost 412,938 for the default view and
 // 579,743 with ?doula, both far over jit_above_cost, and the estimate is the
-// RLS check on every Client, not the work. With JIT on (before disableJIT) that
+// RLS check on every Client, not the work. With JIT on (before DisableJIT) that
 // cost 189.8 ms to run and 3,233 ms with ?doula (463 functions compiled). With
 // JIT off, execution and planning: default first page 43.4 ms and 10.8 ms;
 // a later page 32.2 ms and 2.3 ms; ?doula 16.8 ms and 11.2 ms; ?q 15.0 ms and
@@ -709,7 +709,7 @@ func disableJIT(ctx context.Context, tx *sql.Tx) error {
 // more Index Scans per Client (5,000 loops each, the Contract and the Invoice),
 // then the same Sort; 111.0 ms first page, 92.6 ms a later page, 16.9 ms with
 // ?doula (re-run 2026-11-13 in WSL, 5,000 Clients each with a signed Contract
-// and an open Invoice, disableJIT on), all under the 500 ms ceiling, so no
+// and an open Invoice, DisableJIT on), all under the 500 ms ceiling, so no
 // index and no migration.
 // #3509 made the care group the order's key (dueSortJoin's two extra CASE
 // arms and a COALESCE over two EXISTS) and added the scope, "Needs you" and
@@ -841,7 +841,7 @@ func listAttachedClients(ctx context.Context, tx *sql.Tx, practiceID, staffID st
 	// expressions to appear literally in the select list, and sorting by
 	// (sort_at, id) needs the outer query's own comparison, not the
 	// inner DISTINCT's column list.
-	if err := disableJIT(ctx, tx); err != nil {
+	if err := DisableJIT(ctx, tx); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return nil, err
 	}
@@ -956,6 +956,22 @@ const CareDoulaExpr = `CASE WHEN e.status = 'completed' THEN ` + CompletionEnded
 // CompletionEndedExpr is whether completing the Engagement is what ended the
 // attachment ea.
 const CompletionEndedExpr = `(ea.origin = 'granted' AND ea.state = 'ended' AND ea.ended_reason = 'engagement_completed')`
+
+// NoDoulaExpr is whether the Engagement at the alias engagement waits for a
+// Doula: its Client's record is live, the care is not completed, nobody holds a
+// granted Attachment, and no Offer still stands at the instant bound at the
+// placeholder now. A yes nobody has booked still stands. What left it so is not
+// asked. The Overview's list and the Clients list's flag both read this
+// (#4413). The states are named beside offer_live_at so the partial index on
+// open Offers can answer, and each test is a scalar subquery for
+// attentionExprs' reason.
+func NoDoulaExpr(engagement string, now int) string {
+	return fmt.Sprintf(`(%[1]s.status <> 'completed'
+			  AND (SELECT nc.standing FROM clients nc WHERE nc.id = %[1]s.client_id) = 'live'
+			  AND (SELECT count(*) FROM engagement_attachments na WHERE na.engagement_id = %[1]s.id AND na.state = 'granted') = 0
+			  AND (SELECT count(*) FROM engagement_offers eo WHERE eo.engagement_id = %[1]s.id
+			       AND eo.state IN ('offered', 'available') AND offer_live_at(eo.state, eo.expires_at, $%[2]d::timestamptz)) = 0)`, engagement, now)
+}
 
 // CareDoulasExpr is the DoulaAgg of the Engagement e: each of its Doulas once,
 // however many times it completed, and activity.DepartedStaffName for one

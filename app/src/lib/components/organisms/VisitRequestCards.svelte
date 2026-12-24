@@ -8,9 +8,9 @@
 	 * the server lets add one; "Reply" to every reader.
 	 */
 	import { askedWhen } from '#lib/visitRequest.js';
-	import { doulaNames, type StaffVisitRequest } from '#lib/staffVisitRequest.js';
-	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import { type StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 
 	interface Properties {
@@ -61,7 +61,11 @@
 					<p class="note">{request.note}</p>
 				{/if}
 				{#if hasManyDoulas && request.doulas[0]}
-					<span class="doulas"><Avatar size="xs" personId={request.doulas[0].staffId} />{doulaNames(request)}</span>
+					<span class="doulas">
+						{#each request.doulas as doula (doula.staffId)}
+							<StaffName staffId={doula.staffId} name={doula.name} />
+						{/each}
+					</span>
 				{/if}
 				<div class="actions">
 					{#if canAdd}
@@ -185,11 +189,10 @@
 		}
 
 		.doulas {
-			display: inline-flex;
-			align-items: center;
-			gap: var(--space-2);
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-1) var(--space-3);
 			min-inline-size: 0;
-			overflow-wrap: anywhere;
 		}
 
 		.actions {

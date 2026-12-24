@@ -78,9 +78,9 @@ The restore drill and the storage cost of the transaction logs are recorded on #
 
 ### Files after a database restore
 
-A restored database does not know the files stored after the restore point. Four sweeps run with the outbox drain, every five minutes, and delete each file that no row names: Signed PDFs (`contracts/`), Message attachments (`messages/`), enrollment task PDFs (`enrollment-tasks/`) and Staff pictures (`staff-pictures/`). So after a restore they delete every such file whose Contract, Engagement, task or Staff member is in the restored database, up to 200 of each kind a run. A file whose parent is not in it stays ([#4335](https://github.com/markgoho/doula-cloud/issues/4335)).
+A restored database does not know the files stored after the restore point. Four sweeps run with the outbox drain, every five minutes, and delete each file that no row names: Signed PDFs (`contracts/`), Message attachments (`messages/`), enrollment task PDFs (`enrollment-tasks/`) and Staff pictures (`staff-pictures/`). Each run reads one page of 1,000 files of each kind, and `stored_object_sweeps` holds where the next run starts, so a run's work does not grow with the bucket ([#4396](https://github.com/markgoho/doula-cloud/issues/4396)). So over one pass of the bucket after a restore they delete every such file whose Contract, Engagement, task or Staff member is in the restored database, up to 200 of each kind a run. A file whose parent is not in it stays ([#4335](https://github.com/markgoho/doula-cloud/issues/4335)). A pass of 10,000 files of one kind takes 55 minutes, and of 1,000,000 three and a half days. Each run that deletes something reads its page again, so it adds five minutes.
 
-**Pause the drain before `doula-api` uses the restored database.** This also stops the scheduled retry of queued mail until it is resumed. The daily `terraform plan` reports the pause as drift until then; do not apply over it.
+**Pause the drain before `doula-api` uses the restored database.** This also stops the scheduled retry of queued mail until it is resumed. The daily `terraform plan` reports the pause as drift until then; do not apply over it. After 20 minutes the founder's phone gets "The outbox drain is not succeeding", which is expected here ([The drain's alert](#the-drains-alert-4396)).
 
 1. Pause it:
 
@@ -120,6 +120,28 @@ gcloud storage restore "gs://doula-cloud-attachments/<path>"
 ```
 
 A row in the restored database can also name a file deleted since the restore point, such as a picture that was replaced. `gcloud storage restore` brings that file back the same way.
+
+## The drain's alert ([#4396](https://github.com/markgoho/doula-cloud/issues/4396))
+
+`google_monitoring_alert_policy.drain_not_succeeding` in `terraform/monitoring.tf` texts the founder's phone when no run of the outbox drain has answered `200` for about 20 minutes. The drain runs every five minutes, so that is three failed runs in a row, and one failure during a deploy does not fire it. It closes on its own a few minutes after the next run that succeeds. It is on the waking-hours window with the others: a drain that stops in the night is texted at 07:00.
+
+**It counts successes, not failures.** `google_logging_metric.outbox_drain_succeeded` counts the `200` lines for `/api/internal/outboxes/drain` in `doula-api`'s request log, and the policy fires when the count stays at zero. So one alert covers a drain that answers `5xx`, one that is refused, and a `process-outbox-drain` job that is paused or deleted, which writes no failure to count. "An outbox is not being drained" does not cover these: it needs a row that is due, and the file sweeps have none.
+
+**When it fires:**
+
+1. Read what the drain said. Each outbox or sweep that failed is one line that names it:
+
+   ```sh
+   gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="doula-api" AND textPayload:"outbox: drain"' --project=doula-cloud --freshness=1h --format="value(timestamp,textPayload)"
+   ```
+
+2. If there is no line, look at the job. `state` should be `ENABLED`:
+
+   ```sh
+   gcloud scheduler jobs describe process-outbox-drain --location=us-central1 --project=doula-cloud
+   ```
+
+**Cost.** Nothing today. From September 1, 2027 at the earliest, Google charges $0.35 a month for each metric an alert policy names, and $0.50 for each million points its query returns ([pricing](https://cloud.google.com/stackdriver/pricing), read 2026-12-23), so this one is about $0.35 a month. A log-based metric is charged by the bytes it stores, after the first 150 MiB a month, and this one stores a point every five minutes.
 
 ## Log settings ([#4013](https://github.com/markgoho/doula-cloud/issues/4013))
 

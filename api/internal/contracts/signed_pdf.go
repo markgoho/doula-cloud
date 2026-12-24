@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 
 	"doula-cloud/api/internal/apierr"
@@ -54,7 +53,7 @@ func newSignedPDFObjectPath(engagementID, contractID string) string {
 // mounted behind staffauth.Middleware.
 func GetSignedContractPDFHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 	return staffauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c staffauth.Call) {
-		serveSignedPDF(w, r, c.Tx, store, c.EngagementID, apierr.MsgInternalError)
+		serveSignedPDF(w, r, c.Tx, store, c.EngagementID)
 	}, staffauth.Engagement(), staffauth.NotAmbientContractor())
 }
 
@@ -68,7 +67,7 @@ func GetSignedContractPDFHandler(store objectstore.ObjectStore) apierr.Endpoint[
 // mounted behind clientauth.Middleware.
 func ClientGetSignedContractPDFHandler(store objectstore.ObjectStore) apierr.Endpoint[apierr.Blob] {
 	return clientauth.HandlerOf(func(w apierr.Reply[apierr.Blob], r *http.Request, c clientauth.Call) {
-		serveSignedPDF(w, r, c.Tx, store, c.EngagementID, apierr.MsgInternalError)
+		serveSignedPDF(w, r, c.Tx, store, c.EngagementID)
 	})
 }
 
@@ -133,11 +132,11 @@ func signedPDFObjectPath(ctx context.Context, tx *sql.Tx, engagementID string) (
 // signedPDFObjectPath decides which PDF, and whether there is one at
 // all; this function only turns "no" into the 404 and "yes" into a
 // stream.
-func serveSignedPDF(w http.ResponseWriter, r *http.Request, tx *sql.Tx, store objectstore.ObjectStore, engagementID, internalErrorMsg string) {
+func serveSignedPDF(w http.ResponseWriter, r *http.Request, tx *sql.Tx, store objectstore.ObjectStore, engagementID string) {
 	objectPath, found, err := signedPDFObjectPath(r.Context(), tx, engagementID)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
-		apierr.WriteError(w, internalErrorMsg, http.StatusInternalServerError)
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
 	if !found {
@@ -145,21 +144,5 @@ func serveSignedPDF(w http.ResponseWriter, r *http.Request, tx *sql.Tx, store ob
 		return
 	}
 
-	obj, err := store.Get(r.Context(), objectPath)
-	if errors.Is(err, objectstore.ErrNotFound) {
-		apierr.WriteError(w, "signed PDF not found", http.StatusNotFound)
-		return
-	}
-	if err != nil {
-		apierr.WriteError(w, internalErrorMsg, http.StatusInternalServerError)
-		return
-	}
-	defer func() { _ = obj.Close() }()
-
-	w.Header().Set("Content-Type", contentTypePDF)
-	w.Header().Set("Content-Disposition", "inline; filename=\"contract.pdf\"")
-	// coverage:ignore reason: response streaming failure, not exercised by unit tests
-	if _, err := io.Copy(w, obj); err != nil {
-		return
-	}
+	streamPDF(w, r, store, objectPath, "contract.pdf")
 }

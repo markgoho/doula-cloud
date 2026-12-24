@@ -1,6 +1,6 @@
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import { loadPracticeContracts, type ContractListItem } from './contract.js';
-import { formatCalendarDayNear, formatCalendarWeekdayDay, formatPlannedVisit, weeksAlong } from './dates.js';
+import { formatCalendarDayNear, formatCalendarWeekdayDay, formatInstant, formatPlannedVisit, weeksAlong } from './dates.js';
 import type { FamilyPickWaiting, NoDoulaItem } from './practiceLanding.js';
 import type { PendingRequestItem } from './engagementRequest.js';
 import type { ConsultationRequestItem } from './consultationRequest.js';
@@ -42,6 +42,7 @@ export type Need = NeedBase &
 				kind: 'cover';
 				engagementId: string;
 				window: RosterWindow;
+				noDoula?: NoDoulaItem;
 		  }
 		| { kind: 'away'; days: { from: string; to: string }; gaps: UnreachableGap[]; births: BackupBirth[] }
 		| { kind: 'noDoula'; item: NoDoulaItem }
@@ -135,7 +136,40 @@ export function dueLine(dueDate: string | undefined, timeZone: string, now: Date
 	return weeks === undefined || weeks > LAST_PREGNANCY_WEEK ? `Due ${due}` : `${plural(weeks, 'week', 'weeks')}, due ${due}`;
 }
 
-function coverStatus(window: RosterWindow, timeZone: string, now: Date): string {
+/**
+What left the care with no Doula, as its row says it after "No Doula".
+*/
+const NO_DOULA_REASONS: Record<NoDoulaItem['reason'], string> = {
+	not_offered: 'not offered',
+	declined: 'Offer declined',
+	offer_expired: 'Offer expired',
+	offer_withdrawn: 'Offer withdrawn',
+	taken_off: 'Doula removed',
+	staff_removed: 'Staff member removed',
+	login_deleted: 'login deleted',
+	care_reopened: 'care reopened'
+};
+
+/**
+The same reason with who and when, for the row's panel. Reopened care and care
+nobody was asked about say no time: the one the item carries is not theirs.
+*/
+export function noDoulaFact({ reason, name, at }: NoDoulaItem, timeZone: string): string {
+	const when = formatInstant(at, timeZone);
+	return {
+		not_offered: 'Not offered to a Doula',
+		declined: `${name} declined, ${when}`,
+		offer_expired: `Offer to ${name} expired, ${when}`,
+		offer_withdrawn: `Offer to ${name} withdrawn, ${when}`,
+		taken_off: `${name} was removed, ${when}`,
+		staff_removed: `${name} was removed from the Practice, ${when}`,
+		login_deleted: `Login deleted, ${when}`,
+		care_reopened: 'Care reopened'
+	}[reason];
+}
+
+function coverStatus(window: RosterWindow, noDoula: NoDoulaItem | undefined, timeZone: string, now: Date): string {
+	if (noDoula) return `No Doula, ${NO_DOULA_REASONS[noDoula.reason]}`;
 	if (window.noDoula) return 'No Doula';
 	if (window.tonight?.isNobody) return 'Nobody on call tonight';
 	const first = window.unstaffedDays.at(0);
@@ -170,8 +204,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 	const { timeZone } = clock;
 	const needs: Need[] = [];
 	const pickEngagements = new Set((input.familyPicks ?? []).map((pick) => pick.engagementId));
-	const noDoulaItems = (input.noDoula ?? []).filter((item) => !pickEngagements.has(item.engagementId));
-	const noDoulaEngagements = new Set(noDoulaItems.map((item) => item.engagementId));
+	const noDoula = new Map((input.noDoula ?? []).filter((item) => !pickEngagements.has(item.engagementId)).map((item) => [item.engagementId, item]));
 	const away = input.roster?.doulas.find((doula) => doula.staffId === input.staffId)?.unreachable.filter((gap) => !gap.isCovered) ?? [];
 	const awayEngagements = new Set(away.map((gap) => gap.engagementId));
 
@@ -209,28 +242,31 @@ export function needsFrom(input: NeedInputs): Need[] {
 	}
 
 	const windows = (input.roster?.windows ?? [])
-		.filter((window) => window.uncovered && !(window.noDoula && pickEngagements.has(window.engagementId)) && !noDoulaEngagements.has(window.engagementId) && !awayEngagements.has(window.engagementId))
+		.filter((window) => window.uncovered && !(window.noDoula && pickEngagements.has(window.engagementId)) && !awayEngagements.has(window.engagementId))
 		.toSorted((a, b) => coverUrgency(a) - coverUrgency(b));
 	for (const window of windows) {
+		const item = noDoula.get(window.engagementId);
+		noDoula.delete(window.engagementId);
 		needs.push({
 			kind: 'cover',
 			id: `cover-${window.engagementId}`,
 			name: window.clientName,
-			status: coverStatus(window, timeZone, now),
+			status: coverStatus(window, item, timeZone, now),
 			tone: 'attention',
 			lead: { icon: window.noDoula ? 'user-plus' : 'phone-x' },
 			dueDate: window.dueDate ?? undefined,
 			engagementId: window.engagementId,
-			window
+			window,
+			noDoula: item
 		});
 	}
 
-	for (const item of noDoulaItems) {
+	for (const item of noDoula.values()) {
 		needs.push({
 			kind: 'noDoula',
-			id: `nodoula-${item.id}`,
+			id: `nodoula-${item.engagementId}`,
 			name: item.clientName,
-			status: item.kind === 'postpartum' ? 'No Doula, postpartum' : 'No Doula, birth',
+			status: `No Doula, ${item.kind}, ${NO_DOULA_REASONS[item.reason]}`,
 			tone: 'attention',
 			lead: { icon: 'user-plus' },
 			item
@@ -416,6 +452,7 @@ export function leadWithEveryKind(needs: readonly Need[]): Need[] {
 export interface OverviewVisit {
 	visitId: string;
 	engagementId: string;
+	clientId: string;
 	clientName: string;
 	staffName: string;
 	when: string;
@@ -425,6 +462,7 @@ export function visitRows(visits: readonly ScheduledVisit[], timeZone: string, n
 	return visits.slice(0, limit).map((visit) => ({
 		visitId: visit.visitId,
 		engagementId: visit.engagementId,
+		clientId: visit.clientId,
 		clientName: visit.clientName,
 		staffName: visit.staffName,
 		when: formatPlannedVisit(visit, timeZone, now).replace(',', '')

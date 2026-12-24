@@ -13,11 +13,22 @@
 
 	let {
 		version,
+		thing = 'this contract',
+		consentLabel = SIGN_CONSENT_LABEL,
+		consentError = 'Confirm that you have read the contract and are signing it electronically',
+		signLabel = 'Sign',
 		onSign
 	}: {
 		/** Which version of the contract is on the page. The consent is for
 		 * that one: a new version clears the checkbox and keeps the name. */
 		version: string;
+		/**
+		What is signed, in the disclosure's sentences.
+		*/
+		thing?: string;
+		consentLabel?: string;
+		consentError?: string;
+		signLabel?: string;
 		onSign: (fullLegalName: string, isAttestation: boolean) => Promise<void>;
 	} = $props();
 
@@ -46,7 +57,7 @@
 			}
 			if (!isAttestation) {
 				errors.push({
-					message: 'Confirm that you have read the contract and are signing it electronically',
+					message: consentError,
 					targetId: attestationFieldId
 				});
 			}
@@ -68,12 +79,12 @@
 		<stack-l space="var(--space-field)">
 			<Heading level={2} id="esign-disclosure-heading" text="Electronic signature disclosure" />
 			<stack-l space="var(--space-related)">
-				<Text text="By choosing to sign electronically, you consent to sign this contract using an electronic signature." />
-				<Text text="You have the right to receive a paper copy of this contract instead. Contact your Practice if you'd like one." />
+				<Text text="By choosing to sign electronically, you consent to sign {thing} using an electronic signature." />
+				<Text text="You have the right to receive a paper copy of {thing} instead. Contact your Practice if you'd like one." />
 				<Text text="You may withdraw your consent to sign electronically at any time before you sign, with no penalty." />
 			</stack-l>
 			<cluster-l space="var(--space-3)">
-				<Button label="I agree to sign electronically, continue" onClick={() => (isDisclosureAffirmed = true)} />
+				<Button label="I agree to sign electronically" onClick={() => (isDisclosureAffirmed = true)} />
 			</cluster-l>
 		</stack-l>
 	</section>
@@ -98,7 +109,7 @@
 		</LabeledField>
 		<LabeledField
 			id={attestationFieldId}
-			label={SIGN_CONSENT_LABEL}
+			label={consentLabel}
 			orientation="inline"
 			error={signSubmission.errorFor(attestationFieldId)}
 		>
@@ -106,6 +117,6 @@
 				<Checkbox checked={isAttestation} onChange={(checked) => (attestedVersion = checked ? version : undefined)} required {...control} />
 			{/snippet}
 		</LabeledField>
-		<Button label="Sign" type="submit" loading={signSubmission.isSubmitting} />
+		<Button label={signLabel} type="submit" loading={signSubmission.isSubmitting} />
 	</StackedForm>
 {/if}

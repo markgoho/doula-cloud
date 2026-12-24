@@ -39,10 +39,3 @@ Whether a write was refused because someone else answered the request first.
 export function isAlreadyAnswered(cause: unknown): boolean {
 	return cause instanceof RefusalError && cause.code === REQUEST_NOT_WAITING;
 }
-
-/**
-The Doulas on a request, as one line of names.
-*/
-export function doulaNames(request: Pick<StaffVisitRequest, 'doulas'>): string {
-	return request.doulas.map((doula) => doula.name).join(', ');
-}

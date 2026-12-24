@@ -97,10 +97,12 @@ export function employmentTypeLabel(employmentType: string): string {
 
 /**
  * What a person is at a Practice, for the line under a name or an invited
- * address on the Staff roster: `Doula, Employee`.
+ * address on the Staff roster: the roles as a phrase, and `contractor` only
+ * where it is true.
  */
 export function membershipSummary(roles: readonly string[], employmentType: string): string {
-	return [rolesLabel(roles) || 'No roles yet', employmentTypeLabel(employmentType)].join(', ');
+	const what = rolesInWords(roles) || 'No roles yet';
+	return employmentType === 'contractor' ? `${what}, contractor` : what;
 }
 
 /**

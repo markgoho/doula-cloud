@@ -56,7 +56,7 @@ func TestHandler_ExportCarriesSuperbillsWithTheirFrozenColumns(t *testing.T) {
 
 	printed := onlyRow(t, "superbill_payment.csv", e.csvFile("superbill_payment.csv"))
 	for column, want := range map[string]string{
-		"superbill_id": superbillID, "payment_id": paymentID, "kind": "payment", "paid_on": "2027-03-02", "method": "card", "amount_cents": "10000",
+		"superbill_id": superbillID, "payment_id": paymentID, "kind": "payment", "paid_on": "2027-03-02", "method": "card", amountCentsColumn: "10000",
 	} {
 		if got := printed.get(column); got != want {
 			t.Errorf("superbill payment %s = %q, want %q", column, got, want)

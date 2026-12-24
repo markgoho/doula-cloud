@@ -44,6 +44,7 @@ export interface Properties {
 		| 'requestVoid'
 		| 'declineVoidRequest'
 		| 'downloadSignedPdf'
+		| 'fetchAddedHoursPdf'
 	>;
 	session: PageData['session'];
 	reference: { practiceId: string; engagementId: string };

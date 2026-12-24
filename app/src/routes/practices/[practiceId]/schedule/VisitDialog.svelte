@@ -28,7 +28,6 @@
 	let { open = $bindable(), visit, hasManyDoulas, timeZone, now, recordHref, onMove }: Properties = $props();
 
 	const clientName = $derived(visit?.clientName ?? '');
-	const holder = $derived(hasManyDoulas ? visit?.staffId : visit?.engagementId);
 	const facts = $derived.by((): RecordFact[] => {
 		if (!visit) return [];
 		const when: RecordFact = {
@@ -52,7 +51,7 @@
 
 <Dialog bind:open label={clientName} initialFocus="heading">
 	<div class="head">
-		<Avatar size="lg" personId={holder} pictureOf={hasManyDoulas ? holder : undefined} />
+		<Avatar size="lg" personId={hasManyDoulas ? undefined : visit?.engagementId} />
 		<div class="who">
 			<Heading level={2} variant="section" text={clientName} />
 			<p>{visit ? `${visitTypeLabel(visit.type)} visit` : ''}</p>

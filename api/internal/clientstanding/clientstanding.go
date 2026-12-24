@@ -104,6 +104,9 @@ var (
 	// ActRemindContract is contracts.PostRemindContractHandler, through
 	// remindRules, which the Contracts list and the Engagement read too.
 	ActRemindContract = Act{Does: "remind this Client about the Contract"}
+	// ActAddHours is contracts.PostAddedHoursHandler (#4284). Withdrawing
+	// hours is an ending and not an Act.
+	ActAddHours = Act{Does: "add hours to the Contract"}
 	// ActAddHandoffNote is handoff.CreateHandler.
 	ActAddHandoffNote = Act{Does: "add a handoff note"}
 	// ActStartPlan is plans.PostInstanceHandler.
@@ -169,7 +172,7 @@ var Acts = []Act{
 	ActAttachDoula, ActAddNote, ActChangeNote, ActRecordTelehealthConsent, ActRecordRecommendation, ActRecordPayer,
 	ActRequestVisit, ActChangeVisitRequest,
 	ActAddToVisitList, ActChangeVisitList,
-	ActDraftClaim, ActCheckEligibility, ActShareCare, ActPickDoula,
+	ActDraftClaim, ActCheckEligibility, ActShareCare, ActPickDoula, ActAddHours,
 }
 
 // Check reports whether a record in standing s may take a, or, if not,

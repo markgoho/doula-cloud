@@ -83,7 +83,7 @@ func TestSupportPerson_EveryPortalRouteRefusesUnlessOpened(t *testing.T) {
 
 	ask := func(method, pattern, engagementID, session string) int {
 		path := strings.NewReplacer("{engagementId}", engagementID,
-			"{itemId}", engagementID, "{messageId}", engagementID, "{invoiceId}", engagementID, "{superbillId}", engagementID, "{version}", engagementID).Replace(pattern)
+			"{itemId}", engagementID, "{messageId}", engagementID, "{invoiceId}", engagementID, "{superbillId}", engagementID, "{version}", engagementID, "{addedHoursId}", engagementID).Replace(pattern)
 		if strings.Contains(path, "{") {
 			t.Fatalf("%s has a path value this test does not fill", pattern)
 		}

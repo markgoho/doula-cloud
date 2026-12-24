@@ -47,7 +47,10 @@ func ConsumeCredit(ctx context.Context, tx *sql.Tx, practiceID, engagementID str
 	// check-then-act race. practices carries no RLS policy, so this
 	// lock is unaffected by app.current_practice_id.
 	//
-	// Lock order: the Request, the Practice, then the lot (00176's trigger).
+	// Lock order: a person's own staff row where the act takes it (deleting a
+	// login), the Practice, the Request, then the lot (00176's trigger). An
+	// approval already holds the Practice here (staffauth.LockRoster), taken
+	// before it wrote anything that points at a person (#4413).
 	// NO KEY, because the caller's Engagement already holds a foreign-key
 	// share lock on the Practice: under FOR UPDATE, two callers each wait on
 	// the other's and deadlock (#4216).

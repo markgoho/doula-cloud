@@ -265,7 +265,6 @@ function respondForPopulatedPractice(path: string): Response {
 		return jsonResponse({
 			items: [
 				{
-					id: 'offer-declined-1',
 					reason: 'declined',
 					engagementId: 'engagement-4',
 					clientName: 'Anne-Marie Ochieng-Whitfield',
@@ -274,8 +273,7 @@ function respondForPopulatedPractice(path: string): Response {
 					at: '2026-10-30T15:00:00Z'
 				},
 				{
-					id: 'offer-declined-2',
-					reason: 'declined',
+					reason: 'offer_withdrawn',
 					engagementId: 'engagement-5',
 					clientName: 'Pat Lee',
 					kind: 'postpartum',
@@ -349,6 +347,7 @@ function respondForPopulatedPractice(path: string): Response {
 				{
 					visitId: 'visit-1',
 					engagementId: 'engagement-1',
+					clientId: 'client-1',
 					clientName: 'Anne-Marie Ochieng-Whitfield',
 					staffName: 'Rowan Petrosyan-Abernathy',
 					scheduledAt: '2026-12-20T15:00:00Z'

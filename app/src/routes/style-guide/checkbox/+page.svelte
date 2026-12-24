@@ -27,7 +27,7 @@
 
 	<section>
 		<h2>Invalid</h2>
-		<LabeledField label="I agree to sign electronically, continue" orientation="inline">{#snippet children(control)}<Checkbox {...control} checked={false} onChange={noop} invalid />{/snippet}</LabeledField>
+		<LabeledField label="I agree to sign electronically" orientation="inline">{#snippet children(control)}<Checkbox {...control} checked={false} onChange={noop} invalid />{/snippet}</LabeledField>
 	</section>
 
 	<section>

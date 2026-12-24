@@ -60,9 +60,9 @@ resource "google_storage_bucket" "attachments" {
 # `roles/storage.objectUser`, on this bucket alone, rather than the narrower
 # `objectCreator` + `objectViewer` pair, because the BFF deletes. A replaced
 # or removed profile picture is deleted (`staffauth/picture.go` and
-# `staffauth/logindeletion.go`, ADR-0080), and so is the document of a
-# signature that failed (`contracts/sign.go` and the sweep in
-# `contracts/sweep.go`, #4292). The sweep also lists. No caller overwrites:
+# `staffauth/logindeletion.go`, ADR-0080), and so is the object of an
+# upload whose request failed (`storedobject/storedobject.go`: `Discard`, and
+# the `Sweeper` on the drain, #4335). The sweep also lists. No caller overwrites:
 # every key `objectstore.GCSStore.Put` is given is new. `objectUser` is the
 # narrowest predefined role that covers create, read, list and delete. It also
 # grants update, move and restore, which nothing here uses.

@@ -10,7 +10,7 @@ async function setup(onSign = vi.fn().mockResolvedValue(undefined)) {
 }
 
 async function affirmDisclosure() {
-	await page.getByRole('button', { name: 'I agree to sign electronically, continue' }).click();
+	await page.getByRole('button', { name: 'I agree to sign electronically' }).click();
 }
 
 describe('SignContract.svelte', () => {

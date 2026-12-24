@@ -20,6 +20,8 @@ export const CLIENT_READ: readonly string[] = [
 	'src/lib/components/organisms/VisitRequestDrawer.svelte',
 	// Rendered only by the portal's contract page.
 	'src/lib/components/organisms/SignContract.svelte',
+	// Read by the Client and by Staff.
+	'src/lib/components/molecules/AgreedHours.svelte',
 	// The Client register's modules. `yourCare.ts` is read only by the portal
 	// hub, and `portalDoor.ts` is the line under the portal's door on the
 	// signed-out landing.

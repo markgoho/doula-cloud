@@ -107,9 +107,8 @@ export function isConnectCardShown(connect: Block<ConnectHealth>): connect is Co
 	return connect.status !== 'active' || connect.requirementsDue.length > 0;
 }
 
-/** One line of work nobody has yet (#2508, #2596): a declined Offer, or the Doula
- * taken off it. No Doula on the
- * Engagement and no Offer open on it. */
+/** One Engagement with no Doula on it and no Offer open, and the last thing that
+ * left it so (#2508, #2596, #4413). */
 export type NoDoulaItem = OfferNoDoula;
 
 /**

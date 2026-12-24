@@ -22,6 +22,8 @@ locals {
 
     outbox-overdue           = google_monitoring_alert_policy.outbox_overdue.name
     outbox-retries-exhausted = google_monitoring_alert_policy.outbox_retries_exhausted.name
+
+    drain-not-succeeding = google_monitoring_alert_policy.drain_not_succeeding.name
   }
 
   uptime_check_regions = ["USA_IOWA", "USA_OREGON", "USA_VIRGINIA"]
@@ -235,6 +237,56 @@ resource "google_monitoring_alert_policy" "outbox_overdue" {
 
   documentation {
     content   = "A queued job has been due for more than 30 minutes and nothing has picked it up. Look at the process-outbox-drain Scheduler job and at doula-api's 'outbox: drain' log lines."
+    mime_type = "text/markdown"
+  }
+
+  lifecycle {
+    ignore_changes = [enabled]
+  }
+}
+
+# #4396: one point for each drain that answered 200, whoever called it.
+resource "google_logging_metric" "outbox_drain_succeeded" {
+  description = "#4396: a run of the outbox drain that answered 200"
+  filter      = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.doula_api.name}\" AND log_id(\"run.googleapis.com/requests\") AND httpRequest.requestUrl:\"/api/internal/outboxes/drain\" AND httpRequest.status=200"
+  name        = "outbox_drain_succeeded"
+  project     = "doula-cloud"
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+  }
+}
+
+# Fires when no drain has answered 200 for about 20 minutes, which is three
+# failed runs in a row, and closes on its own after the next one that does. It
+# watches for the success and not for the 5xx, so a paused, deleted or refused
+# Scheduler job fires it too. `or vector(0)` is what makes no data read as
+# none: without it the query returns nothing, and nothing never fires.
+#
+# The 20 minutes are a 10-minute window that must stay at zero for 10 more, so
+# a new policy, whose metric has no points yet, does not fire before the first
+# drain it sees. The metric's descriptor can arrive after the policy is made,
+# hence `disable_metric_validation`.
+resource "google_monitoring_alert_policy" "drain_not_succeeding" {
+  combiner              = "OR"
+  display_name          = "The outbox drain is not succeeding"
+  notification_channels = local.founder_phone_channels
+  project               = "doula-cloud"
+
+  conditions {
+    display_name = "No drain has answered 200 for 20 minutes"
+
+    condition_prometheus_query_language {
+      disable_metric_validation = true
+      duration                  = "600s"
+      evaluation_interval       = "60s"
+      query                     = "(sum(increase({\"logging.googleapis.com/user/${google_logging_metric.outbox_drain_succeeded.name}\", monitored_resource=\"cloud_run_revision\"}[10m])) or vector(0)) == 0"
+    }
+  }
+
+  documentation {
+    content   = "Queued email, Claims and the file sweeps run only from the drain, every five minutes, and none has succeeded for 20 minutes. Look at doula-api's 'outbox: drain' log lines, which name the outbox that failed, and at the process-outbox-drain Scheduler job, which may be paused. A pause for a database restore sets this off on purpose."
     mime_type = "text/markdown"
   }
 
