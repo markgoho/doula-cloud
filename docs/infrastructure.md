@@ -153,7 +153,7 @@ gcloud storage objects describe "gs://doula-cloud-attachments/<path>"
 
 Until [#299](https://github.com/markgoho/doula-cloud/issues/299) (2026-09-07) a Signed PDF was stored at `contracts/<engagement>/signed.pdf`, with no Contract in the path. Production holds one, stored on 2026-08-25. No sweep deletes a file with this path, named or not, because the sweep finds a file's Contract by the id in its path.
 
-Whether a Contract names that file is not checked yet. This query only reads. A row whose `signed_pdf_object_path` is that path means that the file is a Signed PDF to keep. No such row means that nothing names it:
+A Contract names that file, so it is kept on purpose. Checked on 2026-12-24 in Cloud SQL Studio as `postgres`: Contract `2869b239-8261-4c3a-a2a5-54aca33a85f0`, `signed` at 2026-08-25T14:10:15Z, holds that path in `signed_pdf_object_path`. This query only reads and is the check to run again before anyone deletes the file. A row whose `signed_pdf_object_path` is that path means that the file is a Signed PDF to keep. No such row means that nothing names it:
 
 ```sql
 SELECT id, status, signed_at, signed_pdf_object_path FROM contracts
