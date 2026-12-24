@@ -3,7 +3,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { formatInstant } from '#lib/dates.js';
-	import { errorsFromCause } from '#lib/formErrors.js';
+	import { CONNECTION_PROBLEM, errorsFromCause } from '#lib/formErrors.js';
 	import { takeOffDoula, takeOffWords, takenOffMessage, type EngagementSummary } from '#lib/engagementDetail.js';
 	import {
 		CANT_DO,
@@ -139,7 +139,7 @@
 	}
 </script>
 
-{#if read.state.status === 'failed'}
+{#if read.state.status === 'failed' && read.state.message !== CONNECTION_PROBLEM}
 	<Notice variant="error" message="We could not load this." />
 {:else if current && (current.canAsk || current.requests.length > 0 || note)}
 	<stack-l space="var(--space-3)">
