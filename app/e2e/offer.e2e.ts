@@ -84,7 +84,8 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	await expect(page.getByText('Rosa Martinez')).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Accept' }).click();
-	await expect(page.getByText('Accepted', { exact: true })).toBeVisible();
+	const yourWork = page.getByRole('region', { name: 'Your work', exact: true });
+	await expect(yourWork.getByText('Payment not recorded yet')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Accept' })).toHaveCount(0);
 	// #230's terminal rule, through the real stack: the Client's own
 	// fields stop being served the moment the Offer leaves 'offered', so

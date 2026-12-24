@@ -127,29 +127,29 @@ func clientFields(initial, area sql.NullString, dueDate sql.NullTime) (string, s
 // "fixed size is enough for paginated to be true" reasoning.
 const pageSize = 30
 
-// cursor is one list page's position: the Offer it left off at.
-// (offered_at, id) rather than offered_at alone, because two Offers of
-// one Engagement are sent in the same breath and share a timestamp.
+// cursor is one list page's position: the Offer it left off at. (at, id)
+// rather than at alone, because two Offers of one Engagement are sent in
+// the same breath and share a timestamp.
 type cursor struct {
-	offeredAt time.Time
-	offerID   string
+	at      time.Time
+	offerID string
 }
 
 // encodeCursor renders a cursor for the wire. The packing itself is
 // pagecursor's, shared with message and payments, which had written the
 // same thirty lines three times over.
-func encodeCursor(offeredAt time.Time, offerID string) string {
-	return pagecursor.Encode(offeredAt, offerID)
+func encodeCursor(at time.Time, offerID string) string {
+	return pagecursor.Encode(at, offerID)
 }
 
 // decodeCursor reverses encodeCursor, rejecting anything malformed
 // rather than letting a bad cursor silently return the wrong page. It
 // names this package's own two fields, which is all that is left here
-// once the packing moved: offered_at is what the Offer list sorts on.
+// once the packing moved.
 func decodeCursor(s string) (cursor, error) {
 	c, err := pagecursor.Decode(s)
 	if err != nil {
 		return cursor{}, fmt.Errorf("offer: decode cursor: %w", err)
 	}
-	return cursor{offeredAt: c.At, offerID: c.ID}, nil
+	return cursor{at: c.At, offerID: c.ID}, nil
 }

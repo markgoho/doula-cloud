@@ -2,11 +2,12 @@
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import OfferInbox from '#lib/components/organisms/OfferInbox.svelte';
+	import OfferGroups from './OfferGroups.svelte';
 	import { resolve } from '$app/paths';
 	import type { PracticeSession } from '../+layout.js';
 	import { practiceTimeZone } from '#lib/practiceZone.js';
-	import { decideOffer, loadInbox, type DecisionOutcome, type Offer, type OfferAnswer } from '#lib/offer.js';
+	import { decideOffer, loadInboxGroup, type DecisionOutcome, type Offer, type OfferAnswer, type OfferGroup } from '#lib/offer.js';
+	import { PaginatedList, type CursorPage } from '#lib/paginatedList.svelte.js';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import { hasOtherStaff } from '#lib/roles.js';
@@ -15,21 +16,41 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
-	// The inbox's read. A failed first read is said on its own, never over
-	// an empty inbox that would read as "nothing offered".
-	const inbox = new PageRead<Offer[]>();
+	// The page's read, one request for each group. A failed first read is said
+	// on its own, never over groups that would read as "nothing offered".
+	const inbox = new PageRead<CursorPage<Offer>[]>();
 	const LOAD_FAILURE = 'Failed to load your offers';
 
-	function readInbox(): Promise<Offer[]> {
-		return loadInbox(apiFetchWithSession, page.params.practiceId!);
+	function readPage(group: OfferGroup, cursor?: string) {
+		return loadInboxGroup(apiFetchWithSession, page.params.practiceId!, group, cursor);
 	}
 
-	// The list is reloaded rather than patched in place: accepting one
+	function groupList(group: OfferGroup) {
+		return new PaginatedList<Offer>({
+			first: { items: [], hasMore: false },
+			loadPage: (cursor) => readPage(group, cursor),
+			failureMessage: 'Failed to load more offers'
+		});
+	}
+
+	const toAnswer = groupList('to-answer');
+	const work = groupList('work');
+	const closed = groupList('closed');
+
+	async function readInbox(): Promise<CursorPage<Offer>[]> {
+		const [answering, working, shut] = await Promise.all([readPage('to-answer'), readPage('work'), readPage('closed')]);
+		toAnswer.reset(answering);
+		work.reset(working);
+		closed.reset(shut);
+		return [answering, working, shut];
+	}
+
+	// The groups are reloaded rather than patched in place: accepting one
 	// Offer supersedes every other open Offer on the same Engagement, and
-	// those are rows this list may well be showing.
+	// those are rows this page may well be showing.
 	async function handleDecide(offerId: string, action: OfferAnswer, reason?: string) {
 		const decision = await decideOffer(apiFetchWithSession, page.params.practiceId!, offerId, action, reason);
-		// In place: the decision went through, so the inbox stays drawn and
+		// In place: the decision went through, so the page stays drawn and
 		// a failed re-read is said above it.
 		await inbox.refresh(readInbox, LOAD_FAILURE);
 		return decision;
@@ -38,7 +59,9 @@
 	let outcome = $state<DecisionOutcome>();
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
-	const isAlone = $derived(inbox.state.status === 'loaded' && inbox.state.value.length === 0 && !hasOtherStaff(session));
+	const isAlone = $derived(
+		inbox.state.status === 'loaded' && [toAnswer, work, closed].every((list) => list.items.length === 0) && !hasOtherStaff(session)
+	);
 
 	const engagementHref = (engagementId: string) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]', {
@@ -60,8 +83,10 @@
 		{#if inbox.refreshError}
 			<Notice message={inbox.refreshError} variant="error" />
 		{/if}
-		<OfferInbox
-			offers={inbox.state.value}
+		<OfferGroups
+			{toAnswer}
+			{work}
+			{closed}
 			onDecide={handleDecide}
 			practiceName={session.practiceName}
 			timeZone={practiceTimeZone()}

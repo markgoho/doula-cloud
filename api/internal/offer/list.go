@@ -120,11 +120,11 @@ func InboxHandler() apierr.Endpoint[ListResponse] {
 			return
 		}
 
-		after, ok := parseCursor(w, r)
+		group, after, ok := parseInbox(w, r)
 		if !ok {
 			return
 		}
-		page, err := list(r.Context(), tx,
+		page, err := list(r.Context(), tx, group.encode,
 			`SELECT o.id, offer_state_at(o.state, o.expires_at, $6)::text, o.client_first_initial, o.client_area, o.due_date,
 			        o.amount_cents, o.terms, o.employment_type::text, o.offered_at, o.expires_at,
 			        COALESCE(o.decided_at, CASE WHEN NOT offer_live_at(o.state, o.expires_at, $6) THEN o.expires_at END), '', '', fp.amount_cents, fp.method, fp.paid_on::text,
@@ -140,7 +140,7 @@ func InboxHandler() apierr.Endpoint[ListResponse] {
 			             THEN to_char((o.decided_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD') END,
 			        NULL::text, NULL::text,
 			        fam.family_decides_by::text, to_char((o.available_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD'),
-			        false, false, NULL::text
+			        false, false, NULL::text, `+group.sortAt+`
 			   FROM engagement_offers o
 			   JOIN engagements e ON e.id = o.engagement_id
 			   JOIN practices p ON p.id = e.practice_id
@@ -165,10 +165,7 @@ func InboxHandler() apierr.Endpoint[ListResponse] {
 			         ORDER BY f.recorded_at DESC
 			         LIMIT 1
 			   ) fp ON true
-			  WHERE o.staff_id = $1
-			    AND ($2::timestamptz IS NULL OR (o.offered_at, o.id) < ($2::timestamptz, $3::uuid))
-			  ORDER BY o.offered_at DESC, o.id DESC
-			  LIMIT $4`,
+			  WHERE o.staff_id = $1`+group.filter(),
 			staffID, after, reader.IsAmbientContractor(), clock.Now(r.Context()))
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -195,18 +192,18 @@ func EngagementListHandler() apierr.Endpoint[EngagementOffersResponse] {
 		// The target's name comes from her staff row when she has one and
 		// from the Invitation's address when she does not -- an Offer to
 		// an email address names nobody until it is accepted.
-		after, ok := parseCursor(w, r)
+		after, ok := parseCursor(w, r, decodeCursor)
 		if !ok {
 			return
 		}
-		page, err := list(r.Context(), tx,
+		page, err := list(r.Context(), tx, encodeCursor,
 			`SELECT o.id, offer_state_at(o.state, o.expires_at, $5)::text, o.client_first_initial, o.client_area, o.due_date,
 			        o.amount_cents, o.terms, o.employment_type::text, o.offered_at, o.expires_at,
 			        COALESCE(o.decided_at, CASE WHEN NOT offer_live_at(o.state, o.expires_at, $5) THEN o.expires_at END), COALESCE(s.name, ''), COALESCE(s.email, pi.address, ''),
 			        NULL::bigint, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text,
 			        o.staff_id::text, o.decline_reason,
 			        fam.family_decides_by::text, to_char((o.available_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD'),
-			        COALESCE(fam.picked_offer_id = o.id, false), o.shown_at IS NOT NULL, o.family_met_on::text
+			        COALESCE(fam.picked_offer_id = o.id, false), o.shown_at IS NOT NULL, o.family_met_on::text, o.offered_at
 			   FROM engagement_offers o
 			   JOIN engagements e ON e.id = o.engagement_id
 			   JOIN practices p ON p.id = e.practice_id
@@ -245,12 +242,12 @@ func EngagementListHandler() apierr.Endpoint[EngagementOffersResponse] {
 
 // parseCursor reads the optional ?cursor= page position, writing its own
 // 400 on a malformed one rather than silently serving the first page.
-func parseCursor(w http.ResponseWriter, r *http.Request) (*cursor, bool) {
+func parseCursor(w http.ResponseWriter, r *http.Request, decode func(string) (cursor, error)) (*cursor, bool) {
 	raw := r.URL.Query().Get("cursor")
 	if raw == "" {
 		return nil, true
 	}
-	c, err := decodeCursor(raw)
+	c, err := decode(raw)
 	if err != nil {
 		apierr.WriteError(w, "invalid cursor", http.StatusBadRequest)
 		return nil, false
@@ -259,21 +256,21 @@ func parseCursor(w http.ResponseWriter, r *http.Request) (*cursor, bool) {
 }
 
 // list runs one of the two queries above and scans one page of Summary
-// rows out of it. Both select the same twenty-seven columns in the same order
+// rows out of it. Both select the same twenty-eight columns in the same order
 // and take the same first four parameters, which is what lets one scanner
 // serve both; extra is the rest, ending with the instant both read an
 // Offer's state at (offer_state_at), so a lapse shows as expired, dated
 // at its expires_at, whether or not recordLapses has written it down.
 // It asks for pageSize+1 rows and returns pageSize, so
 // "is there another page" is answered without a second count query.
-func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, extra ...any) (ListResponse, error) {
+func list(ctx context.Context, tx *sql.Tx, encode func(time.Time, string) string, query, arg string, after *cursor, extra ...any) (ListResponse, error) {
 	var afterTime *time.Time
 	var afterID *string
 	if after != nil {
-		afterTime = &after.offeredAt
+		afterTime = &after.at
 		afterID = &after.offerID
 	}
-	rows, err := tx.QueryContext(ctx, query, append([]any{arg, afterTime, afterID, pageSize + 1}, extra...)...)
+	rows, err := tx.QueryContext(ctx, query, append([]any{arg, afterTime, afterID, pageSize + 1}, extra...)...) //nolint:gosec // G701: the only text spliced in is inboxGroups' own literals; every value is bound
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return ListResponse{}, fmt.Errorf("offer: query offers: %w", err)
@@ -281,13 +278,12 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 	defer func() { _ = rows.Close() }()
 
 	items := []Summary{}
-	// The cursor is keyed on offered_at, which Summary carries only as a
-	// formatted string, so the raw timestamps ride alongside rather than
-	// being parsed back out of the response.
-	offeredAts := []time.Time{}
+	// The cursor's key is the last column, which Summary does not carry, so
+	// it rides alongside.
+	sortAts := []time.Time{}
 	for rows.Next() {
 		var s Summary
-		var offeredAt, expiresAt time.Time
+		var offeredAt, expiresAt, sortAt time.Time
 		var dueDate, decidedAt sql.NullTime
 		var amountCents sql.NullInt64
 		var initial, area, terms, paidMethod, paidOn, dueMonth, engagementID, endedOn, acceptedOn, targetStaffID, declineReason, decidesBy, availableOn, metOn sql.NullString
@@ -296,7 +292,7 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 			&amountCents, &terms, &s.EmploymentType, &offeredAt, &expiresAt, &decidedAt,
 			&s.TargetName, &s.TargetAddress, &paidCents, &paidMethod, &paidOn, &dueMonth,
 			&engagementID, &endedOn, &acceptedOn, &targetStaffID, &declineReason,
-			&decidesBy, &availableOn, &s.IsFamilyPick, &s.IsShown, &metOn); err != nil {
+			&decidesBy, &availableOn, &s.IsFamilyPick, &s.IsShown, &metOn, &sortAt); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return ListResponse{}, fmt.Errorf("offer: scan offer row: %w", err)
 		}
@@ -328,7 +324,7 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 		s.AvailableOn = availableOn.String
 		s.FamilyMetOn = metOn.String
 		items = append(items, s)
-		offeredAts = append(offeredAts, offeredAt)
+		sortAts = append(sortAts, sortAt)
 	}
 	// coverage:ignore reason: DB row iteration failure, not exercised by unit tests
 	if err := rows.Err(); err != nil {
@@ -338,7 +334,7 @@ func list(ctx context.Context, tx *sql.Tx, query, arg string, after *cursor, ext
 	page := ListResponse{Items: items, HasMore: len(items) > pageSize}
 	if page.HasMore {
 		page.Items = items[:pageSize]
-		next := encodeCursor(offeredAts[pageSize-1], page.Items[pageSize-1].OfferID)
+		next := encode(sortAts[pageSize-1], page.Items[pageSize-1].OfferID)
 		page.NextCursor = &next
 	}
 	return page, nil

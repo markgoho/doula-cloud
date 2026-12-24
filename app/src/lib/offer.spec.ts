@@ -23,7 +23,9 @@ import {
 	showOffer,
 	isOpen,
 	loadEngagementOffers,
+	answerByLine,
 	loadInbox,
+	loadInboxGroup,
 	loadPreAccountOffer,
 	offerStateLabels,
 	offerStateVariants,
@@ -73,6 +75,30 @@ describe('loadInbox', () => {
 
 		expect(fetcher).toHaveBeenCalledWith('/api/practices/practice-1/offers');
 		expect(result).toEqual([offer]);
+	});
+});
+
+describe('loadInboxGroup', () => {
+	it('reads one group, and the page after a cursor', async () => {
+		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [offer], hasMore: false }));
+
+		await expect(loadInboxGroup(fetcher, 'practice-1', 'work')).resolves.toEqual({ items: [offer], hasMore: false });
+		await loadInboxGroup(fetcher, 'practice-1', 'closed', 'abc');
+
+		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/offers?group=work');
+		expect(fetcher).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/offers?group=closed&cursor=abc');
+	});
+});
+
+describe('answerByLine', () => {
+	it('says the day and time an Offer runs out', () => {
+		expect(answerByLine({ expiresAt: '2026-08-08T19:00:00Z' }, 'America/New_York')).toBe('Aug 8, 2026, 3:00pm');
+	});
+
+	it("says the last minute of the family's day where that is what ends it", () => {
+		const atMidnight = { expiresAt: '2026-08-06T04:00:00Z', familyDecidesBy: '2026-08-05' };
+
+		expect(answerByLine(atMidnight, 'America/New_York')).toBe('Aug 5, 2026, 11:59pm');
 	});
 });
 
