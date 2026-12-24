@@ -26,30 +26,10 @@ PROXY_PORT="${PROXY_PORT:-5432}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 API_DIR="$SCRIPT_DIR/../api"
 
-if ! command -v cloud-sql-proxy >/dev/null 2>&1; then
-	echo "migrate.sh: cloud-sql-proxy not found on PATH" >&2
-	echo "migrate.sh: install it: https://cloud.google.com/sql/docs/postgres/sql-proxy#install" >&2
-	exit 1
-fi
-
-cloud-sql-proxy --port "$PROXY_PORT" "$INSTANCE_CONNECTION_NAME" &
-PROXY_PID=$!
-trap 'kill "$PROXY_PID" 2>/dev/null || true; wait "$PROXY_PID" 2>/dev/null || true' EXIT
-
-echo "migrate.sh: waiting for Cloud SQL Auth Proxy on 127.0.0.1:$PROXY_PORT ..."
-proxy_ready=false
-for _ in $(seq 1 30); do
-	if (exec 3<>"/dev/tcp/127.0.0.1/$PROXY_PORT") 2>/dev/null; then
-		exec 3>&-
-		proxy_ready=true
-		break
-	fi
-	sleep 1
-done
-if [ "$proxy_ready" != true ]; then
-	echo "migrate.sh: Cloud SQL Auth Proxy did not become ready within 30s" >&2
-	exit 1
-fi
+# shellcheck source=scripts/cloud-sql-proxy.sh
+source "$SCRIPT_DIR/cloud-sql-proxy.sh"
+trap stop_cloud_sql_proxy EXIT
+start_cloud_sql_proxy "$PROXY_PORT" "$INSTANCE_CONNECTION_NAME"
 
 DSN="postgres://${DB_USER}:${DB_PASS}@127.0.0.1:${PROXY_PORT}/${DB_NAME}?sslmode=disable"
 

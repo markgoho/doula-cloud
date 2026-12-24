@@ -1,0 +1,5 @@
+--schema-only
+--no-owner
+--schema=public
+--exclude-table=goose_db_version*
+--lock-wait-timeout=60s
