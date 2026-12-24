@@ -48,7 +48,7 @@ export const TERMS: LegalDocument = {
 			effective: '2027-01-01',
 			material: true,
 			change:
-				'Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients.',
+				'Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients. Says what happens to Credits when a purchase of them is disputed.',
 			creditPriceCents: 2000
 		}
 	]

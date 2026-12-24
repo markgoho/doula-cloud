@@ -57,6 +57,8 @@ Credits given free of charge are not refundable.
 
 Purchased Credits that have not been spent can be refunded within three years of the date they were bought, at the price paid for them and together with any sales tax charged on them, to the original payment method. A Credit already used to start an engagement has been spent, and is not refundable. To ask for a refund, email us. We do not need a reason.
 
+If you dispute a purchase of Credits with your bank or card company, we remove that purchase's unspent Credits, and you cannot start a new engagement until the dispute closes. Engagements you have already started carry on. If your money is returned to you, those Credits stay removed. If it is not, we put them back, at the same price and with the same refund date.
+
 ## Your practice is the merchant
 
 DoulaCloud is not a payment service. When your practice invoices a client, your practice is the merchant: it holds its own agreement with Stripe, the money is paid into its own account, and it is responsible for the care it provides and for what it charges. We never receive or hold your practice's money, and we take no part of any payment a client makes to you.
@@ -187,7 +189,7 @@ Email [hello@doula.cloud](mailto:hello@doula.cloud). That address reaches a pers
 
 ## Version history
 
-1. January 1, 2027. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients.
+1. January 1, 2027. A material change. Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients. Says what happens to Credits when a purchase of them is disputed.
 2. October 3, 2026. Not a material change. Writes the name of the product as one word, DoulaCloud.
 3. September 29, 2026. Not a material change. First version.
 
@@ -207,6 +209,7 @@ One row per section, in page order. "Checked" names the code a sentence was read
 | What a Credit costs | A rise is emailed 60 days ahead with its reason, never touches a bought Credit, and leaves the old price open until it starts. The 60 days are longer than the 30 days a material change gets, and the longer promise stands. | ADR-0042, "A price rise never touches a bought Credit" and its consequences. |
 | What a Credit costs | Stripe takes the payment for Credits, and no card number reaches DoulaCloud. | Checked: the Credit purchase is a Stripe Checkout Session (`api/internal/billing`), and `docs/environment.md` "No PHI reaches Stripe". |
 | Refunds | The refund rule, the same in substance as the `/support` copy, under a heading that names it. The Terms are its binding home. | ADR-0042 ("The refund of an unspent Credit is the only guarantee"); #390; ADR-0054. |
+| Refunds | A disputed purchase loses its unspent Credits and pauses new engagements until the dispute closes, so a person cannot take the money back and keep the Credits. Care already started is never interrupted. Added on 2026-12-23, before the version's date. | #4320, decided by the founder on 2026-12-23. Checked: `api/internal/billing/dispute.go`. |
 | Your practice is the merchant | The Practice is the merchant, and DoulaCloud holds no money. Written so as never to call DoulaCloud a payment facilitator, intermediary or aggregator. | Connect Terms §3.4(b), as `support-page.md` applies it. Checked: `docs/environment.md` "DoulaCloud takes no per-transaction cut: there is no `ApplicationFeeAmount` anywhere". |
 | Stripe | Names and links the Stripe Connected Account Agreement, says Stripe captures its acceptance, carries Stripe's model consent to share information, and links Stripe's Privacy Policy. | `signup-agreement-requirements.md` §1: Stripe's hosted onboarding captures the acceptance (verified in the Sandbox on #421), and "You must disclose that to your accounts by providing them with a link to that policy". ADR-0007 (hosted onboarding). |
 | Leaving | Export as one archive readable without DoulaCloud, taken before deletion because the export route is not one of the deletion window's exemptions. | ADR-0048 (a Practice can leave at any time with everything she put in, in a form she can read without DoulaCloud; the restore screen says the archive comes first). Checked: `api/internal/export` writes one archive with a README. |

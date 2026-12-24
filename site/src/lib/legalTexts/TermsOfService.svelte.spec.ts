@@ -37,6 +37,14 @@ describe('the Terms of 2027-01-01 (#3409)', () => {
 		expect(text).not.toContain('Tell us before');
 	});
 
+	it('say a disputed purchase loses its unspent Credits and pauses new engagements only (#4320)', async () => {
+		const { container } = await render(TermsOfService20270101, { effective: '2027-01-01' });
+		const text = normalized(container.textContent);
+		expect(text).toContain("we remove that purchase's unspent Credits, and you cannot start a new engagement until the dispute closes");
+		expect(text).toContain('Engagements you have already started carry on.');
+		expect(text).toContain('If it is not, we put them back, at the same price and with the same refund date.');
+	});
+
 	it('bar Stripe Invoicing, Billing and Tax, and a Dashboard invoice, for a covered practice', async () => {
 		await render(TermsOfService20270101, { effective: '2027-01-01' });
 		await expect

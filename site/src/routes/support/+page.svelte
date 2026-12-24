@@ -95,6 +95,12 @@ password, no cookie and no JavaScript.
 			Email us before disputing the charge with your bank. If we have charged you in error we will
 			refund it. We would rather fix it than argue about it.
 		</p>
+		<p>
+			If you dispute a purchase of Credits with your bank or card company, we remove that purchase's
+			unspent Credits, and you cannot start a new engagement until the dispute closes. Engagements you
+			have already started carry on. If your money is returned to you, those Credits stay removed. If it
+			is not, we put them back, at the same price and with the same refund date.
+		</p>
 	</PageSection>
 
 	<PageSection heading="Contact us">
