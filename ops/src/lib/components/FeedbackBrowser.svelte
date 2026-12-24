@@ -52,6 +52,8 @@
 		{ label: 'Not opened', kind: 'unopened', href: resolve('/feedback/unopened') }
 	] as const;
 
+	const isNoneSent = $derived(kind === 'all' && pieces.state.status === 'loaded' && items.length === 0);
+
 	const listHref = CHOICES.find((choice) => choice.kind === kind)!.href;
 	const listLabel = kind === 'all' ? 'All Feedback' : 'Not opened';
 
@@ -66,11 +68,13 @@
 
 {#snippet entries()}
 	<stack-l space="var(--space-group)">
-<JoinedChoices isRow label="Which Feedback">
-			{#each CHOICES as choice (choice.kind)}
-				<Link href={choice.href} label={choice.label} variant="part" current={choice.kind === kind ? 'true' : false} />
-			{/each}
-		</JoinedChoices>
+		{#if !isNoneSent}
+			<JoinedChoices isRow label="Which Feedback">
+				{#each CHOICES as choice (choice.kind)}
+					<Link href={choice.href} label={choice.label} variant="part" current={choice.kind === kind ? 'true' : false} />
+				{/each}
+			</JoinedChoices>
+		{/if}
 		<ErrorSummary errors={pieces.errors} />
 		{#if items.length === 0}
 			{#if pieces.state.status === 'loaded'}<EmptyState message={kind === 'unopened' ? 'Every issue has opened.' : 'No Feedback has been sent yet.'} />{/if}
@@ -120,6 +124,7 @@
 	{detail}
 	{nothingChosen}
 	hasSelection={selectedId !== undefined}
+	isEmpty={isNoneSent}
 	{listHref}
 	{listLabel}
 	read={pageRead}

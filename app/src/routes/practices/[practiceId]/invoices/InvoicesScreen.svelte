@@ -231,7 +231,7 @@
 			<SearchField label="Find an Invoice by name, amount or number" value={book.typed} onInput={(value) => (book.typed = value)} result={searchResult} />
 		{/if}
 
-		{#if session}
+		{#if session && !isBookEmpty}
 			<DoulaFilter
 				{session}
 				{doulas}
@@ -355,6 +355,7 @@
 	{detail}
 	nothingChosen={detail}
 	hasSelection={chosen !== undefined}
+	isEmpty={isBookEmpty}
 	listHref={narrowedAddress(invoicesHref, narrowing)}
 	listLabel={isNarrowed ? 'Invoices' : 'All Invoices'}
 	read={pageRead}

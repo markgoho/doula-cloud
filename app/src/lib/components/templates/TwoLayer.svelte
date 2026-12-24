@@ -62,6 +62,12 @@
 		*/
 		hasSelection: boolean;
 		/**
+		The list holds nothing, with no filter or search narrowing it. The
+		page is then one panel at every width: the head and `list`, at a
+		reading measure, and no panel beside them.
+		*/
+		isEmpty?: boolean;
+		/**
 		A narrow screen with an entry chosen draws the entry's own heading as
 		the page's, under the way back, and keeps the title for assistive
 		technology only: Settings, where each entry is a page of its own.
@@ -94,12 +100,15 @@
 		detail,
 		nothingChosen,
 		hasSelection,
+		isEmpty = false,
 		isTitleFoldedWhenChosen = false,
 		listHref,
 		listLabel,
 		read = LOADED_PAGE,
 		pendingIntro
 	}: Properties = $props();
+
+	const isOnePanel = $derived(isEmpty && read.status === 'loaded');
 </script>
 
 <PageTitle page={title} {serviceName} isPending={read.status === 'loading'} />
@@ -107,7 +116,8 @@
 <div class="two-layer" data-two-layer>
 	<div
 		class="layers"
-		class:has-selection={hasSelection}
+		class:is-empty={isOnePanel}
+		class:has-selection={hasSelection && !isOnePanel}
 		class:folds-title={isTitleFoldedWhenChosen}
 	>
 		<div class="head">
@@ -128,14 +138,16 @@
 
 		{#if read.status === 'loaded'}
 			<div class="list">{@render list()}</div>
-			<div class="panel">
-				<div class="back"><BackLink href={listHref} label={listLabel} /></div>
-				{#if hasSelection}
-					{@render detail()}
-				{:else if nothingChosen}
-					{@render nothingChosen()}
-				{/if}
-			</div>
+			{#if !isOnePanel}
+				<div class="panel">
+					<div class="back"><BackLink href={listHref} label={listLabel} /></div>
+					{#if hasSelection}
+						{@render detail()}
+					{:else if nothingChosen}
+						{@render nothingChosen()}
+					{/if}
+				</div>
+			{/if}
 		{:else if read.status === 'failed'}
 			<div class="list"><Notice variant="error" message={read.message} /></div>
 		{:else}
@@ -206,6 +218,10 @@
 			display: none;
 		}
 
+		.is-empty > * {
+			max-inline-size: var(--measure);
+		}
+
 		.has-selection .list {
 			display: none;
 		}
@@ -239,7 +255,11 @@
 		   a panel of 28rem, which holds a Visit or an Invoice's facts on one
 		   line. */
 		@container two-layer (min-width: 52rem) {
-			.two-layer .layers {
+			.two-layer .layers.is-empty {
+				min-block-size: var(--stage-block-size, 100dvh);
+			}
+
+			.two-layer .layers:not(.is-empty) {
 				grid-template-columns: minmax(var(--list-column-min), var(--list-column-max)) minmax(0, 1fr);
 				grid-template-rows: auto minmax(0, 1fr);
 				column-gap: 0;
@@ -248,7 +268,7 @@
 				background-color: transparent;
 			}
 
-			.two-layer .layers > .head {
+			.two-layer .layers:not(.is-empty) > .head {
 				position: static;
 				clip-path: none;
 				grid-column: 1;
@@ -257,7 +277,7 @@
 				padding-inline: var(--page-gutter);
 			}
 
-			.two-layer .layers > .list {
+			.two-layer .layers:not(.is-empty) > .list {
 				display: block;
 				grid-column: 1;
 				grid-row: 2;
@@ -267,7 +287,7 @@
 				scrollbar-width: thin;
 			}
 
-			.two-layer .layers > .panel {
+			.two-layer .layers:not(.is-empty) > .panel {
 				display: block;
 				grid-column: 2;
 				grid-row: 1 / span 2;

@@ -329,14 +329,16 @@
 			<SearchField label="Find a Contract by Client" value={book.typed} onInput={(value) => (book.typed = value)} result={searchResult} />
 		{/if}
 
-		<DoulaFilter
-			{session}
-			{doulas}
-			{isRosterLanded}
-			{narrowing}
-			label="Which Contracts"
-			onChoose={(chosenDoula) => void goto(narrowedAddress(basePath, chosenDoula))}
-		/>
+		{#if !isBookEmpty}
+			<DoulaFilter
+				{session}
+				{doulas}
+				{isRosterLanded}
+				{narrowing}
+				label="Which Contracts"
+				onChoose={(chosenDoula) => void goto(narrowedAddress(basePath, chosenDoula))}
+			/>
+		{/if}
 
 		{#if isQueueExpected && !isQueueSettled}
 			<p class="visually-hidden" role="status">Loading void requests</p>
@@ -461,6 +463,7 @@
 	{detail}
 	nothingChosen={detail}
 	hasSelection={chosen !== undefined || chosenRequest !== undefined}
+	isEmpty={isBookEmpty}
 	listHref={narrowedAddress(basePath, narrowing)}
 	listLabel={isNarrowed(narrowing) ? 'Contracts' : 'All Contracts'}
 	read={pageRead}

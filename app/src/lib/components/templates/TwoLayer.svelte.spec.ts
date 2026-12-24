@@ -20,6 +20,7 @@ const intro = createRawSnippet(() => ({ render: () => '<p>December 15 to January
 async function setup({
 	viewport = WIDE,
 	hasSelection = true,
+	isEmpty = false,
 	withNothingChosen = false,
 	isTitleFoldedWhenChosen = false,
 	read,
@@ -27,6 +28,7 @@ async function setup({
 }: {
 	viewport?: readonly [number, number];
 	hasSelection?: boolean;
+	isEmpty?: boolean;
 	withNothingChosen?: boolean;
 	isTitleFoldedWhenChosen?: boolean;
 	read?: { status: 'loading'; label: string } | { status: 'failed'; message: string };
@@ -41,6 +43,7 @@ async function setup({
 		detail,
 		nothingChosen: withNothingChosen ? nothingChosen : undefined,
 		hasSelection,
+		isEmpty,
 		isTitleFoldedWhenChosen,
 		listHref: '/invoices',
 		listLabel: 'All invoices',
@@ -151,6 +154,49 @@ describe('TwoLayer, narrow', () => {
 		await setup({ viewport: NARROW });
 
 		expect(page.getByRole('heading', { level: 1 }).element().getBoundingClientRect().left).toBeGreaterThan(0);
+	});
+});
+
+describe('TwoLayer, with an empty list', () => {
+	it.each([WIDE, NARROW])('is one panel at %s by %s', async (...viewport) => {
+		await setup({ viewport, isEmpty: true, withNothingChosen: true });
+
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Millie Boyd' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'All invoices' })).not.toBeInTheDocument();
+		await expect.element(page.getByText('Pick an Invoice.')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('heading', { level: 2 })).not.toBeInTheDocument();
+	});
+
+	it('holds what it says to a reading measure on a wide screen', async () => {
+		await setup({ isEmpty: true });
+
+		const box = page.getByRole('list').element().getBoundingClientRect();
+
+		expect(box.width).toBeGreaterThan(384);
+		expect(box.width).toBeLessThan(800);
+	});
+
+	it('keeps the list and its focus when the first item arrives, and when the last one goes', async () => {
+		const screen = await setup({ isEmpty: true });
+		const entry = page.getByRole('link', { name: 'Millie Boyd' });
+		entry.element().focus();
+
+		await screen.rerender({ isEmpty: false });
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1042' })).toBeVisible();
+		await expect.element(entry).toHaveFocus();
+
+		await screen.rerender({ isEmpty: true });
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1042' })).not.toBeInTheDocument();
+		await expect.element(entry).toHaveFocus();
+	});
+
+	it('keeps both placeholders while the read is not done', async () => {
+		await setup({ isEmpty: true, read: { status: 'loading', label: 'Loading invoices' } });
+
+		const placeholder = page.getByRole('status', { name: 'Loading invoices' }).element().getBoundingClientRect();
+		// The panel's placeholder has no role (case 2 of the query rule).
+		expect(document.querySelector('.panel')!.getBoundingClientRect().left).toBeGreaterThan(placeholder.right - 1);
 	});
 });
 

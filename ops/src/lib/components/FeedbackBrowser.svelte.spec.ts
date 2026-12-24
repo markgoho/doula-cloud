@@ -107,6 +107,7 @@ describe('FeedbackBrowser', () => {
 	it('says when none has been sent, or when every issue has opened', async () => {
 		await render(FeedbackBrowser, { list: 'all', fetcher: reading(() => ({ items: [], hasMore: false })), onsignedout: vi.fn() });
 		await expect.element(page.getByText('No Feedback has been sent yet.')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Not opened' })).not.toBeInTheDocument();
 		await render(FeedbackBrowser, { list: 'unopened', fetcher: reading(() => ({ items: [], hasMore: false })), onsignedout: vi.fn() });
 		await expect.element(page.getByText('Every issue has opened.')).toBeVisible();
 	});

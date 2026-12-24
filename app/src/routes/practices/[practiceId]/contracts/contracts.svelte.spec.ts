@@ -156,6 +156,14 @@ describe('an empty list', () => {
 		expect(testPage.getByRole('link').elements()).toHaveLength(0);
 	});
 
+	it('draws no Doula filter over a list that holds nothing', async () => {
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(inCare(1)));
+		await setup({ props: { ...emptyBook, doulas: [{ value: 'staff-9', label: 'Priya Raman' }] } });
+
+		await expect.element(testPage.getByText('No Contracts yet.')).toBeVisible();
+		await expect.element(testPage.getByRole('combobox', { name: 'Which Contracts' })).not.toBeInTheDocument();
+	});
+
 	it('reads nothing while a Doula filter is what empties the list', async () => {
 		await setup({ props: { ...emptyBook, data: { ...groupsOf({}), doula: 'staff-9' } } });
 
