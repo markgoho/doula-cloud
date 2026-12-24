@@ -322,6 +322,7 @@ func TestOpsRuntime_HoldsNoTableGrantButTheOperatorsOwnTables(t *testing.T) {
 		  ORDER BY 1`)
 	want := []string{
 		"operator_acts INSERT", "operator_acts SELECT",
+		"operator_connector_keys INSERT", "operator_connector_keys SELECT",
 		"operator_cost_lines INSERT", "operator_cost_lines SELECT",
 		"operator_sessions DELETE", "operator_sessions INSERT", "operator_sessions SELECT", "operator_sessions UPDATE",
 		"operators SELECT",

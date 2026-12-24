@@ -35,6 +35,7 @@
 		{ label: 'Legal versions', href: resolve('/legal-versions'), icon: 'file-text' },
 		{ label: 'Stedi notices', href: resolve('/stedi-notices'), icon: 'envelope-simple' },
 		{ label: 'System', href: resolve('/system'), icon: 'gear' },
+		{ label: 'Claude connector', href: resolve('/connector'), icon: 'lock' },
 		{ label: 'Operator log', href: resolve('/operator-log'), icon: 'clock-counter-clockwise' }
 	];
 

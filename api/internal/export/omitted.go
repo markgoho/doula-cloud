@@ -30,6 +30,7 @@ var notExported = map[string]string{
 	"low_credit_outbox":                 sendQueue,
 	"mailgun_webhook_events":            platformOwn,
 	"operator_acts":                     platformOwn,
+	"operator_connector_keys":           secret,
 	"operator_cost_lines":               platformOwn,
 	"operator_sessions":                 secret,
 	"operators":                         platformOwn,

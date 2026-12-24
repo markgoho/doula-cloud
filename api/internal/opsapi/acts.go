@@ -38,6 +38,8 @@ const (
 	ActSegmentRenamed          LogAction = "segment_renamed"
 	ActSegmentPracticeChanged  LogAction = "segment_practice_changed"
 	ActSegmentDeleted          LogAction = "segment_deleted"
+	ActConnectorKeyMade        LogAction = "connector_key_made"
+	ActConnectorKeyTurnedOff   LogAction = "connector_key_turned_off"
 )
 
 // SubjectKind is what an operator act's subject is.
@@ -190,6 +192,7 @@ func ActVariants() []ActDetails {
 		ClearinghouseNoticeSentDetails{}, FlagEveryoneChangedDetails{}, FlagPracticeChangedDetails{},
 		FlagSegmentChangedDetails{}, SegmentCreatedDetails{}, SegmentRenamedDetails{},
 		SegmentPracticeChangedDetails{}, SegmentDeletedDetails{},
+		ConnectorKeyMadeDetails{}, ConnectorKeyTurnedOffDetails{},
 	}
 }
 

@@ -132,6 +132,12 @@ func mount(d Deps) *router {
 	handle(r, http.MethodGet, "/api/staff", withSession(d.DB, staffLookup(d.DB)))
 	handle(r, http.MethodGet, "/api/staff/{staffId}/second-factor", withSession(d.DB, secondFactorCheckRead(d.DB)))
 	handle(r, http.MethodPost, "/api/staff/{staffId}/second-factor-clears", withStepUp(d.DB, opsapi.ActSecondFactorCleared, secondFactorClearAct(d)))
+	handle(r, http.MethodGet, "/api/connector-key", withSession(d.DB, connectorKeyRead(d)))
+	handle(r, http.MethodPost, "/api/connector-keys", withStepUp(d.DB, opsapi.ActConnectorKeyMade, connectorKeyMakeAct(d)))
+	handle(r, http.MethodPost, "/api/connector-key/turn-off", withSession(d.DB, connectorKeyTurnOffAct(d)))
+	// It answers in MCP's own shapes, so it declares no body for the ops app.
+	r.mux.Handle("POST "+connectorPath, requireConnectorKey(d.DB, connector(d)))
+	r.routes = append(r.routes, "POST "+connectorPath)
 	return r
 }
 

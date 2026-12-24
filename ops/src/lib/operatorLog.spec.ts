@@ -31,7 +31,7 @@ function checkedActions(): string[] {
 type Act<A extends LogRow['action']> = Extract<LogRow, { action: A }>;
 
 function row<A extends LogRow['action']>(action: A, details: Act<A>['details']): Act<A> {
-	return { id: 'a-1', at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', action, details } as Act<A>;
+	return { id: 'a-1', at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', throughConnector: false, action, details } as Act<A>;
 }
 
 describe('ACTION_LABELS', () => {
@@ -52,6 +52,11 @@ describe('logDetail', () => {
 		expect(said('not_verified')).toBe('The sign-in could not be verified');
 		expect(said('other_operator')).toBe("The sign-in was another operator's");
 		expect(said('no_authenticator_code')).toBe('The sign-in had no authenticator-app code');
+	});
+
+	it('says when a connector key stops working, and nothing more once it is off', () => {
+		expect(logDetail(row('connector_key_made', { requestKey: 'k', expiresAt: '2027-03-24T14:05:00Z' }))).toBe('Stops working on March 24, 2027');
+		expect(logDetail(row('connector_key_turned_off', { requestKey: 'k' }))).toBeUndefined();
 	});
 
 	it('names the Owner who asked for a refund and the day she asked', () => {

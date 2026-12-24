@@ -33,7 +33,9 @@ export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	segment_created: 'Created a Segment',
 	segment_renamed: 'Renamed a Segment',
 	segment_practice_changed: 'Changed who is in a Segment',
-	segment_deleted: 'Deleted a Segment'
+	segment_deleted: 'Deleted a Segment',
+	connector_key_made: 'Made a Claude connector key',
+	connector_key_turned_off: 'Turned off a Claude connector key'
 };
 
 const LEGAL_DOCUMENTS: Record<LegalDocumentKey, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
@@ -124,6 +126,10 @@ export function logDetail(row: LogRow): string | undefined {
 			const d = row.details;
 			return `${d.name}, ${count(d.practiceIds.length, 'Practice', 'Practices')} in it`;
 		}
+		case 'connector_key_made': {
+			return `Stops working on ${newYorkDay(row.details.expiresAt)}`;
+		}
+		case 'connector_key_turned_off':
 		case 'sign_in':
 		case 'sign_out':
 		case 'second_factor_cleared':

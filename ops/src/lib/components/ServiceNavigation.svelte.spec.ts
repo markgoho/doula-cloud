@@ -20,6 +20,7 @@ const SECTIONS = [
 	['Legal versions', '/legal-versions'],
 	['Stedi notices', '/stedi-notices'],
 	['System', '/system'],
+	['Claude connector', '/connector'],
 	['Operator log', '/operator-log']
 ] as const;
 

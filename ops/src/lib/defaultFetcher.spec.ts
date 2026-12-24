@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { postAct } from './act.ts';
 import { readNotices, recordNoticeSent } from './clearinghouseNotices.ts';
+import { readConnectorKey, sendConnectorKey, sendConnectorKeyOff } from './connector.ts';
 import { readDormantPractices } from './dormantPractices.ts';
 import { readFeedback, readFeedbackPiece } from './feedback.ts';
 import {
@@ -33,6 +34,9 @@ const calls: [string, () => Promise<unknown>][] = [
 	['postAct', () => postAct(['/api/acts', { method: 'POST', credentials: 'include' }], 'key')],
 	['readNotices', () => readNotices()],
 	['recordNoticeSent', () => recordNoticeSent({ id: 'n1', change: 'withdrawn' }, 'key')],
+	['readConnectorKey', () => readConnectorKey()],
+	['sendConnectorKey', () => sendConnectorKey('key')],
+	['sendConnectorKeyOff', () => sendConnectorKeyOff('key')],
 	['readDormantPractices', () => readDormantPractices(undefined)],
 	['readFeedback', () => readFeedback('all', undefined)],
 	['readFeedbackPiece', () => readFeedbackPiece('f1')],

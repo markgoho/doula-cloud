@@ -114,7 +114,7 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 	if port == "" {
 		port = "8080"
 	}
-	handler, _ := routes(Deps{
+	handler, _ := routes(Deps{ //nolint:contextcheck // the connector asks with its own request's context
 		DB:                   db,
 		Now:                  now,
 		Verifier:             verifier,

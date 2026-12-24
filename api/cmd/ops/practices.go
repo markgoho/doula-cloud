@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json/v2"
 	"fmt"
@@ -25,19 +26,26 @@ const standingActive = "active"
 const msgBadCursor = "This page of the list cannot be found. Start from the first page."
 
 func listCursor(w http.ResponseWriter, r *http.Request) (afterAt, afterID any, ok bool) {
-	raw := r.URL.Query().Get("cursor")
+	afterAt, afterID, err := cursorFrom(r.URL.Query().Get("cursor"))
+	if err != nil {
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgBadCursor, nil)
+		return nil, nil, false
+	}
+	return afterAt, afterID, true
+}
+
+func cursorFrom(raw string) (afterAt, afterID any, err error) {
 	if raw == "" {
-		return nil, nil, true
+		return nil, nil, nil
 	}
 	c, err := pagecursor.Decode(raw)
 	if err == nil {
 		_, err = uuid.Parse(c.ID)
 	}
 	if err != nil {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, msgBadCursor, nil)
-		return nil, nil, false
+		return nil, nil, fmt.Errorf("read cursor: %w", err)
 	}
-	return c.At, c.ID, true
+	return c.At, c.ID, nil
 }
 
 func scanPractice(rows *sql.Rows) (opsapi.PracticeRow, error) {
@@ -98,7 +106,7 @@ func practiceList(db *sql.DB, deleted bool) apierr.Endpoint[opsapi.PracticePage]
 		}
 		defer dbtx.Rollback(tx)
 
-		page, err := readPracticePage(r, tx, deleted, afterAt, afterID)
+		page, err := readPracticePage(r.Context(), tx, deleted, afterAt, afterID)
 		if err != nil {
 			// coverage:ignore reason: DB failure, not exercised by unit tests
 			writeInternal(w)
@@ -121,13 +129,13 @@ func practiceList(db *sql.DB, deleted bool) apierr.Endpoint[opsapi.PracticePage]
 	})
 }
 
-func readPracticePage(r *http.Request, tx *sql.Tx, deleted bool, afterAt, afterID any) (opsapi.PracticePage, error) {
-	rows, err := tx.QueryContext(r.Context(),
+func readPracticePage(ctx context.Context, tx *sql.Tx, deleted bool, afterAt, afterID any) (opsapi.PracticePage, error) {
+	rows, err := tx.QueryContext(ctx,
 		`SELECT id, name, signed_up_at, owners, staff_count, connected, card_payments_status, payouts_status,
 		        requirements_due, connect_updated_at, credits_held, engagements_started, grant_credits, grant_given_by,
 		        grant_given_at, standing, deletion_requested_at, deletion_finalize_at, deleted_at, open_feedback,
 		        for_testing
-		   FROM ops_practice_list($1, $2, $3, $4, $5)`, deleted, clock.Now(r.Context()), afterAt, afterID, practicePageSize+1)
+		   FROM ops_practice_list($1, $2, $3, $4, $5)`, deleted, clock.Now(ctx), afterAt, afterID, practicePageSize+1)
 	if err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return opsapi.PracticePage{}, fmt.Errorf("read practice list: %w", err)

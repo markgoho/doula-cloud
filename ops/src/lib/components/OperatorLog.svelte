@@ -16,7 +16,7 @@
 
 	function facts(row: LogRow): { label: string; value: string }[] {
 		const out = [
-			{ label: 'Operator', value: row.operator },
+			{ label: 'Operator', value: row.throughConnector ? `${row.operator}, through Claude` : row.operator },
 			{ label: 'Time', value: sentAt(row.at) }
 		];
 		if (row.subject && row.subject.kind !== 'feedback') out.push(subjectFact(row.subject));

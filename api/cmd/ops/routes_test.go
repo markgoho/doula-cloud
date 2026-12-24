@@ -67,6 +67,10 @@ var wantRoutes = []string{
 	"GET /api/staff",
 	"GET /api/staff/{staffId}/second-factor",
 	"POST /api/staff/{staffId}/second-factor-clears",
+	"GET /api/connector-key",
+	"POST /api/connector-keys",
+	"POST /api/connector-key/turn-off",
+	"POST /api/connector",
 }
 
 func TestRoutes_AreTheOnesOnTheRecord(t *testing.T) {

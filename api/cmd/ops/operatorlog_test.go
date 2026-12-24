@@ -39,9 +39,9 @@ func TestOperatorLog_ShowsEachRowNewestFirstWithItsOperatorAndTime(t *testing.T)
 
 	got, _ := json.Marshal(page.Items)
 	want := compactJSON(t, `[
-		{"id": `+string(page.Items[0]["id"])+`, "at": "2026-11-02T09:02:00Z", "operator": "Mark Goho", "action": "sign_out", "details": {}},
-		{"id": `+string(page.Items[1]["id"])+`, "at": "2026-11-02T09:01:00Z", "operator": "Mark Goho", "action": "step_up_refused", "details": {"reason": "stale_sign_in"}},
-		{"id": `+string(page.Items[2]["id"])+`, "at": "2026-11-02T09:00:00Z", "operator": "Mark Goho", "action": "sign_in", "details": {}}
+		{"id": `+string(page.Items[0]["id"])+`, "at": "2026-11-02T09:02:00Z", "operator": "Mark Goho", "throughConnector": false, "action": "sign_out", "details": {}},
+		{"id": `+string(page.Items[1]["id"])+`, "at": "2026-11-02T09:01:00Z", "operator": "Mark Goho", "throughConnector": false, "action": "step_up_refused", "details": {"reason": "stale_sign_in"}},
+		{"id": `+string(page.Items[2]["id"])+`, "at": "2026-11-02T09:00:00Z", "operator": "Mark Goho", "throughConnector": false, "action": "sign_in", "details": {}}
 	]`)
 	if compactJSON(t, string(got)) != want {
 		t.Errorf("items =\n%s\nwant\n%s", got, want)

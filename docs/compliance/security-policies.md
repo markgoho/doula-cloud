@@ -34,7 +34,7 @@ The workforce is one person. The sanction for a workforce member who breaks thes
 
 - **Least access, by role.** The API runs as `doula-api-runtime@`, the ops app as `doula-ops-runtime@`, deploys as `github-action-733741680@`, drift checks as `terraform-plan@`. Each holds only the grants in `terraform/`; a grant added by hand is a red `plan` (ADR-0034).
 - **Database roles.** `app_runtime_login`, `ops_runtime_login` and `site_builder_login` each belong to one role and never to `cloudsqlsuperuser`. The check in `docs/infrastructure.md`, "Verifying the logins", runs after any login change and before launch.
-- **Clearance and termination.** The founder holds the standing `roles/owner`. A person engaged for named work gets a time-boxed, narrowest-role grant and a dated line in the weekly review record (P4), and the grant is removed the day the work ends. An operator login is disabled in the operators tenant and its `operator_sessions` rows deleted when the person leaves.
+- **Clearance and termination.** The founder holds the standing `roles/owner`. A person engaged for named work gets a time-boxed, narrowest-role grant and a dated line in the weekly review record (P4), and the grant is removed the day the work ends. An operator login is disabled in the operators tenant its `operator_sessions` rows deleted and its connector key turned off when the person leaves.
 - **Agents.** An agent works through the founder's session or a service identity named above. No agent holds a production credential in a prompt, a file in the repo, or a scratch file. Production writes happen only by the paths ADR-0034 allows.
 
 ## P6. Access control for the application (164.312(a), (d))

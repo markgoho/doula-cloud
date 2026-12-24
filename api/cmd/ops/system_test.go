@@ -22,7 +22,7 @@ type systemStack struct {
 func newSystemStack(t *testing.T) *systemStack {
 	t.Helper()
 	stripe := billing.NewFakeStripeClient()
-	stripe.PlatformAccount = "acct_platform_1"
+	stripe.PlatformAccount = testPlatformAccount
 	return &systemStack{opsStack: stackWith(t, Deps{Stripe: stripe, StripeMode: stripemode.Test}), stripe: stripe}
 }
 

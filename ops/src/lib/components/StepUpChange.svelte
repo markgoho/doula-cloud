@@ -23,6 +23,7 @@
 		check = () => [],
 		send,
 		done,
+		result: shown,
 		children
 	}: {
 		heading: string;
@@ -34,6 +35,10 @@
 		check?: () => FormError[];
 		send: (key: string) => Promise<StepUpOutcome<T>>;
 		done: (value: T) => { heading: string; next?: { href: string; label: string } };
+		/**
+		What the change answered with, under its heading.
+		*/
+		result?: Snippet<[T]>;
 		children: Snippet<[(field: string) => string | undefined]>;
 	} = $props();
 
@@ -57,6 +62,7 @@
 	<div role="status">
 		<Heading level={1} text={result.heading} focusOnAppearing />
 	</div>
+	{@render shown?.(act.state.value)}
 	<p><Link href={next.href} label={next.label} /></p>
 {:else}
 	<BackLink href={back.href} label={back.label} />

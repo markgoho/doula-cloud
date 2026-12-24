@@ -53,6 +53,8 @@ type operator struct {
 	StepUpAt    *time.Time
 	identityUID string
 	token       string
+	// Set only for a request Claude made with the operator's connector key.
+	connectorKeyID *string
 }
 
 type operatorKey struct{}

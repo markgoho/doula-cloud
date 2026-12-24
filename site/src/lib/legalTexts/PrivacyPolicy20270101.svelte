@@ -382,6 +382,15 @@ site/src/lib/legalTexts.ts, all in one commit.
 			It never holds the words a person typed, a person's name, or a practice's name. The note names
 			nobody, so it stays after the Feedback is erased or deleted.
 		</li>
+		<li>
+			<strong>Anthropic</strong> makes Claude, which we use to look after DoulaCloud. When we use
+			Claude to look something up, Anthropic can receive a practice's name and facts about its
+			account, such as when it signed up, how many people work there, the Credits it holds and spent,
+			whether it can take payments, and what is turned on for it. For a piece of Feedback, it can
+			receive the kind, the kind of page it was sent from and the time. What Claude looks up never holds the name,
+			contact details or words of a person who works at a practice or of a client, unless a
+			practice's own name includes a person's name.
+		</li>
 	</ul>
 	<p>
 		A company is added to this list, in a new version of this policy, before it receives anyone's

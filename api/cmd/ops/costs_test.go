@@ -62,7 +62,7 @@ func newCostsStack(t *testing.T, spend *fakeSpend) *costsStack {
 func newCostsStackWith(t *testing.T, spend *fakeSpend, fees *fakeFees) *costsStack {
 	t.Helper()
 	s := &costsStack{spend: spend, fees: fees}
-	deps := Deps{FeedbackRepo: "acme/feedback"}
+	deps := Deps{FeedbackRepo: testFeedbackRepo}
 	if spend != nil {
 		deps.GCPSpend = spend
 	}
@@ -426,8 +426,8 @@ func TestCostLine_RefusesWhatItCannotRecordAndNamesTheField(t *testing.T) {
 		"a vendor too long":  {lineBody(october, long, "platform", 1), fieldVendor},
 		"GCP":                {lineBody(october, "gcp", "platform", 1), fieldVendor},
 		"Stripe":             {lineBody(october, "Stripe", "platform", 1), fieldVendor},
-		"the current month":  {lineBody("2026-11", exampleMail, "platform", 1), "month"},
-		"a malformed month":  {lineBody("Oct", exampleMail, "platform", 1), "month"},
+		"the current month":  {lineBody("2026-11", exampleMail, "platform", 1), fieldMonth},
+		"a malformed month":  {lineBody("Oct", exampleMail, "platform", 1), fieldMonth},
 		"another kind":       {lineBody(october, exampleMail, "marginal", 1), fieldKind},
 		"a negative amount":  {lineBody(october, exampleMail, "platform", -1), fieldAmount},
 		"an enormous amount": {lineBody(october, exampleMail, "platform", maxCostLineCents+1), fieldAmount},
