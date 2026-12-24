@@ -78,7 +78,7 @@ The Voice section of `docs/design/brief.md` is the rule for every line a person 
 
 ### Copy review
 
-Every line a person reads on the marketing site, and the copy documents it is transcribed from, goes through two passes before it lands: a reviewer agent that did not write it, then the founder reading it aloud. See `docs/agents/copy-review.md` for what is covered, the checks, the list of tells, and the record a pull request carries.
+Every line a person reads on the marketing site, and the copy documents it is transcribed from, goes through two passes: a reviewer agent that did not write it, before it merges, then the founder reading it aloud, after. The pull request auto-merges like any other and never waits for the read-aloud. See `docs/agents/copy-review.md` for what is covered, the checks, the list of tells, and the record a pull request carries.
 
 ### Testing
 
