@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/contracts"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/pagecursortest"
@@ -147,15 +148,32 @@ func TestVoidRequestsAwaitingHandler_WalksTheCursor(t *testing.T) {
 }
 
 func TestVoidRequestsAwaitingHandler_ListsARequestFromSomeoneWhoHasLeft(t *testing.T) {
-	e := newEnv(t, signedInAs(fixture.Owner()))
-	seedListedContract(t, e.DB, e.Engagement.ID, statusSigned, time.Now())
-	asker := e.Colleague(fixture.Doula())
-	seedVoidRequest(t, e.DB, e.Engagement.ID, asker.ID, "wrong Client")
-	testdb.EndMembership(t, e.DB, e.Practice.ID, asker.ID, e.Staff.ID)
+	removed := func(e *env, who fixture.StaffRecord) {
+		testdb.EndMembership(t, e.DB, e.Practice.ID, who.ID, e.Staff.ID)
+	}
+	deleted := func(e *env, who fixture.StaffRecord) { e.DeleteLogin(who) }
+	for name, tc := range map[string]struct {
+		leave    func(*env, fixture.StaffRecord)
+		wantName string
+	}{
+		"removed from the Practice": {removed, ""},
+		"the login was deleted":     {deleted, activity.DepartedStaffName},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t, signedInAs(fixture.Owner()))
+			seedListedContract(t, e.DB, e.Engagement.ID, statusSigned, time.Now())
+			asker := e.Colleague(fixture.Doula())
+			seedVoidRequest(t, e.DB, e.Engagement.ID, asker.ID, "wrong Client")
+			tc.leave(e, asker)
 
-	out := e.voidRequestsAwaiting("")
-	if len(out.Items) != 1 || out.Total != 1 || out.Items[0].RequestedByID != asker.ID || len(out.Items[0].RequestedByRoles) != 0 {
-		t.Fatalf("response = %+v, want the request listed, with no roles", out)
+			out := e.voidRequestsAwaiting("")
+			if len(out.Items) != 1 || out.Total != 1 || out.Items[0].RequestedByID != asker.ID || len(out.Items[0].RequestedByRoles) != 0 {
+				t.Fatalf("response = %+v, want the request listed, with no roles", out)
+			}
+			if tc.wantName != "" && out.Items[0].RequestedByName != tc.wantName {
+				t.Errorf("requestedByName = %q, want %q", out.Items[0].RequestedByName, tc.wantName)
+			}
+		})
 	}
 }
 
