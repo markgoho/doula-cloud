@@ -29,7 +29,7 @@
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import { soleOf } from '#lib/nonEmpty.js';
 	import { staffFirstName } from '#lib/personName.js';
-	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
+	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin, isAttachedByOwnVisit } from '#lib/roles.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { addMonths, dayHeading, dayWords, monthAt, monthOfDay, monthTitle, visitsByDay, weekDays, weekOf, whenWords } from '#lib/scheduleMonth.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
@@ -328,14 +328,22 @@
 	let pickedDay = $state<string>();
 	const shownPickedDay = $derived(pickedDay !== undefined && monthOfDay(pickedDay) === shownRange ? pickedDay : (isCurrentMonth ? today : undefined));
 
-	async function showDay(day: string) {
+	let viewElement = $state<HTMLElement>();
+	/*
+	 * Brings a day into view and focuses it; after a save, the saved Visit
+	 * itself, in the middle of the screen, clear of the phone's bar.
+	 */
+	async function showDay(day: string, visitId?: string) {
 		if (isCurrentMonth && day < today) isEarlierShown = true;
 		if (mode === 'month') pickedDay = day;
 		await tick();
-		const target = [...document.querySelectorAll<HTMLElement>(`[data-landing="${CSS.escape(day)}"], [id="day-${CSS.escape(day)}"]`)].find((each) => each.checkVisibility());
+		const visit = visitId
+			? [...viewElement!.querySelectorAll<HTMLElement>(`[data-visit="${CSS.escape(visitId)}"], a[href$="#visit-${CSS.escape(visitId)}"]`)].find((each) => each.checkVisibility())
+			: undefined;
+		const target = visit ?? [...document.querySelectorAll<HTMLElement>(`[data-landing="${CSS.escape(day)}"], [id="day-${CSS.escape(day)}"]`)].find((each) => each.checkVisibility());
 		if (!target) return;
-		if (!target.matches('button')) target.tabIndex = -1;
-		target.scrollIntoView({ block: 'nearest' });
+		if (!target.matches('button, a')) target.tabIndex = -1;
+		target.scrollIntoView({ block: visit ? 'center' : 'nearest' });
 		target.focus({ preventScroll: true });
 	}
 
@@ -403,7 +411,7 @@
 	});
 
 	let savedMessage = $state('');
-	let landingDay = $state<string>();
+	let landing = $state<{ day: string; visitId: string }>();
 
 	/*
 	 * After a Visit is added or moved, the dates it is in are drawn and read
@@ -411,7 +419,7 @@
 	 * let go, so it shows at once. The write itself dropped every held read
 	 * (ADR-0078), so this one read is the only one.
 	 */
-	async function land(scheduledAt: string, words: string, staffId?: string) {
+	async function land({ visitId, scheduledAt, staffId }: { visitId: string; scheduledAt: string; staffId?: string }, words: string) {
 		const day = dayIn(new Date(scheduledAt), timeZone);
 		const month = monthOfDay(day);
 		const week = weekOf(day);
@@ -429,16 +437,18 @@
 		isReloadForced = true;
 		search.typed = '';
 		savedMessage = words;
-		landingDay = day;
+		landing = { day, visitId };
 		await (scheduleHref(basePath, next) === scheduleHref(basePath, view) ? invalidate(SCHEDULE_READ) : go(next));
 	}
 
 	$effect(() => {
-		const day = landingDay;
-		if (day === undefined || !isFullyLoaded || !byDay.has(day)) return;
+		const wanted = landing;
+		if (wanted === undefined || !isFullyLoaded || !byDay.has(wanted.day)) return;
+		// The day may be drawn before the read holding the saved Visit lands: show the day, then the Visit.
+		const isRead = byDay.get(wanted.day)!.some((visit) => visit.visitId === wanted.visitId);
 		untrack(() => {
-			landingDay = undefined;
-			void showDay(day);
+			if (isRead) landing = undefined;
+			void showDay(wanted.day, isRead ? wanted.visitId : undefined);
 		});
 	});
 
@@ -682,9 +692,9 @@
 			<stack-l space="var(--space-section)">
 				{@render requestsSection()}
 				{#if mode !== 'list' && isRangeRead}{@render glanceSection()}{/if}
-				<div class="view">
+				<div class="view" bind:this={viewElement}>
 					{#if savedMessage}
-						<div><Notice variant="status" message={savedMessage} /></div>
+						<div class="landed-note"><Notice variant="status" message={savedMessage} /></div>
 					{/if}
 					<stack-l space="var(--space-related)">
 						{#if isSearchDrawn}
@@ -724,15 +734,16 @@
 		{practiceId}
 		callerStaffId={session.staffId}
 		canName={isDoulaPickerOffered}
+		doesCallerJoin={isAttachedByOwnVisit(session)}
 		{timeZone}
 		{now}
 		{zoneHint}
 		day={addDay}
 		request={answering}
 		onRequestMovedOn={movedOn}
-		onAdded={async ({ scheduledAt, staffId }) => {
+		onAdded={async ({ visitId, scheduledAt, staffId }) => {
 			void requests.read();
-			if (scheduledAt) await land(scheduledAt, 'Visit added', staffId);
+			if (scheduledAt) await land({ visitId, scheduledAt, staffId }, 'Visit added');
 		}}
 	/>
 {/if}
@@ -757,7 +768,7 @@
 	{zoneHint}
 	onMoved={({ scheduledAt }) => {
 		hasMoved = true;
-		return scheduledAt ? land(scheduledAt, 'Visit moved', movingVisit?.staffId) : undefined;
+		return scheduledAt ? land({ visitId: movingVisit!.visitId, scheduledAt, staffId: movingVisit!.staffId }, 'Visit moved') : undefined;
 	}}
 />
 
@@ -784,6 +795,13 @@
 			flex-direction: column;
 			gap: var(--space-group);
 			min-inline-size: 0;
+		}
+
+		/* Stays in view while the page is scrolled to the saved Visit. */
+		.landed-note {
+			position: sticky;
+			inset-block-start: var(--space-3);
+			z-index: 1;
 		}
 
 		.controls {

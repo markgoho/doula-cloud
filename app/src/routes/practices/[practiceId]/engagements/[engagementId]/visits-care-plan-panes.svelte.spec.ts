@@ -73,6 +73,7 @@ async function renderVisits(
 		session: { ...session, roles: ['owner', 'doula'], timezone: 'America/New_York', onCallChangesAt: '08:00' },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 		doulas: options.doulas,
+		onBirth: ['staff-1'],
 		rosterError: '',
 		isClientErased: false,
 		isCareEnded: options.isCareEnded ?? false,
@@ -484,7 +485,7 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		expect(lines).toEqual(['Select who this Visit is for', 'Enter a date that is not in the past']);
 		expect(testPage.getByText('Check what you entered.').elements()).toHaveLength(0);
 		await expect.element(testPage.getByLabelText('Day', { exact: true })).toHaveValue('2020-01-02');
-		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByText('Jordan Reyes')).toBeVisible();
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' }).getByText('Jordan Reyes', { exact: true })).toBeVisible();
 	});
 
 	it("puts the BFF's own message in the summary, linked to the first field, when it names none", async () => {
@@ -603,6 +604,15 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 			.element(testPage.getByRole('link', { name: 'Notes are too long' }))
 			.toHaveAttribute('href', `#change-visit-notes-coming`);
 		await expect.element(testPage.getByLabelText('Notes')).toHaveValue('A very long note');
+	});
+
+	it('says before a reassign that it adds the Doula to the birth (#4502)', async () => {
+		await renderVisits({ items: [earlier], doulas: twoDoulas });
+
+		await testPage.getByRole('button', { name: 'Reassign' }).click();
+		await testPage.getByLabelText('Who takes this Visit instead?').selectOptions('staff-2');
+
+		await expect.element(testPage.getByRole('status').getByText('Adds Jordan Reyes to this birth')).toBeVisible();
 	});
 
 	it('shows a 403 on a change and on a reassign as a focused Notice', async () => {

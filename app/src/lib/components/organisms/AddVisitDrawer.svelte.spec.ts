@@ -34,6 +34,8 @@ async function setup(options: { knownEngagementId?: string; isDayOptional?: bool
 		practiceId: 'p1',
 		callerStaffId: 'staff-1',
 		canName: false,
+		doesCallerJoin: true,
+		knownDoulaIds: options.knownEngagementId ? ['staff-1'] : undefined,
 		timeZone: 'America/New_York',
 		now: new Date('2026-12-16T13:00:00Z'),
 		day: options.day ?? '',
@@ -81,7 +83,7 @@ describe('AddVisitDrawer', () => {
 		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 		await vi.waitFor(() =>
-			expect(onAdded).toHaveBeenCalledWith({ scheduledAt: '2026-12-20T15:00:00.000Z', staffId: undefined, emailed: ['staff-9'] })
+			expect(onAdded).toHaveBeenCalledWith({ visitId: 'v', scheduledAt: '2026-12-20T15:00:00.000Z', staffId: undefined, emailed: ['staff-9'] })
 		);
 	});
 
@@ -98,7 +100,7 @@ describe('AddVisitDrawer', () => {
 
 		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
-		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ scheduledAt: undefined, staffId: undefined, emailed: ['staff-9'] }));
+		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ visitId: 'v', scheduledAt: undefined, staffId: undefined, emailed: ['staff-9'] }));
 		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({});
 	});
 
@@ -199,13 +201,15 @@ describe('AddVisitDrawer', () => {
 		await expect.element(page.getByText('No Clients in care')).toBeVisible();
 	});
 
-	it('still asks the day and time when who can be named could not be read', async () => {
-		apiFetchWithSession.mockResolvedValue(new Response('{}', { status: 500 }));
+	it('says who can go did not load, and adds nobody until it has (#4502)', async () => {
+		apiFetchWithSession.mockResolvedValueOnce(new Response('{}', { status: 500 }));
 		await render(AddVisitDrawer, {
 			open: true,
 			practiceId: 'p1',
 			callerStaffId: 'staff-1',
 			canName: true,
+			doesCallerJoin: true,
+			knownDoulaIds: [],
 			timeZone: 'America/New_York',
 			now: new Date('2026-12-16T13:00:00Z'),
 			day: '',
@@ -213,7 +217,14 @@ describe('AddVisitDrawer', () => {
 			onAdded: vi.fn()
 		});
 
-		await expect.element(page.getByLabelText('Day', { exact: true })).toBeVisible();
+		await fillNight();
+		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
+
+		await expect.element(page.getByRole('alert').getByText('Who can go did not load.').first()).toBeVisible();
+		expect(apiFetchWithSession).toHaveBeenCalledTimes(1);
+		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ items: [] }));
+		await page.getByRole('button', { name: 'Try again' }).click();
+		await expect.element(page.getByRole('button', { name: 'Choose a Doula' })).toBeVisible();
 	});
 
 	it('asks for a day where one is required', async () => {
@@ -291,7 +302,7 @@ const doula = (staffId: string, name: string, isNameable = true) => ({
 });
 const fourteen = Array.from({ length: 14 }, (_, index) => doula(`staff-${index + 1}`, `Doula Number${index + 1}`, index !== 1));
 
-async function setupNaming({ items = fourteen, callerStaffId = 'staff-1' } = {}) {
+async function setupNaming({ items = fourteen, callerStaffId = 'staff-1', knownDoulaIds = ['staff-1'] } = {}) {
 	apiFetchWithSession.mockImplementation((path: string) =>
 		Promise.resolve(jsonResponse(path.includes('/visit-assignees') ? { items } : { visitId: 'v', notifiedStaffIds: [] }))
 	);
@@ -301,6 +312,8 @@ async function setupNaming({ items = fourteen, callerStaffId = 'staff-1' } = {})
 		practiceId: 'p1',
 		callerStaffId,
 		canName: true,
+		doesCallerJoin: true,
+		knownDoulaIds,
 		timeZone: 'America/New_York',
 		now: new Date('2026-12-16T13:00:00Z'),
 		day: '',
@@ -337,7 +350,7 @@ describe('AddVisitDrawer, with several Doulas', () => {
 		await rows().click();
 
 		await expect.element(change()).toHaveFocus();
-		await expect.element(page.getByText('Doula Number14')).toBeVisible();
+		await expect.element(page.getByText('Doula Number14', { exact: true })).toBeVisible();
 		await change().click();
 		await page.getByRole('button', { name: 'Back' }).click();
 		await expect.element(change()).toHaveFocus();
@@ -356,7 +369,7 @@ describe('AddVisitDrawer, with several Doulas', () => {
 	});
 
 	it('asks for a choice where none stands, and leads the error to it', async () => {
-		await setupNaming({ items: fourteen.slice(0, 3), callerStaffId: 'staff-99' });
+		await setupNaming({ items: fourteen.slice(0, 3), callerStaffId: 'staff-99', knownDoulaIds: [] });
 		await fillNight();
 
 		await page.getByRole('button', { name: 'Add a Visit' }).click();
@@ -376,5 +389,147 @@ describe('AddVisitDrawer, with several Doulas', () => {
 		await page.getByRole('button', { name: 'Choose a Doula' }).click();
 
 		await expect.element(page.getByText('No Doulas')).toBeVisible();
+	});
+});
+
+const adds = (name: string) => page.getByRole('status').getByText(`Adds ${name} to this birth`);
+
+const onBirthClients = {
+	items: [
+		{ clientId: 'c1', name: 'Millie Boyd', openEngagements: [{ engagementId: 'e1', engagementStatus: 'active', kind: 'birth', doulaIds: ['staff-3'] }] },
+		{ clientId: 'c2', name: 'Grace Okoro', openEngagements: [{ engagementId: 'e2', engagementStatus: 'active', kind: 'birth' }] }
+	],
+	hasMore: false
+};
+
+/**
+ * Moves the form to the second birth, which nobody is on.
+ */
+async function changeCareToGrace() {
+	await page.getByRole('button', { name: 'Change whose care' }).click();
+	await page.getByRole('button', { name: /Grace Okoro/ }).click();
+	await expect.element(page.getByRole('button', { name: 'Choose a Doula' })).toBeVisible();
+}
+
+/**
+ * A caller on neither birth, past the list of whose care it is.
+ */
+async function setupChoosingCare() {
+	await render(AddVisitDrawer, {
+		open: true,
+		practiceId: 'p1',
+		callerStaffId: 'staff-99',
+		canName: true,
+		doesCallerJoin: false,
+		timeZone: 'America/New_York',
+		now: new Date('2026-12-16T13:00:00Z'),
+		day: '',
+		onAdded: vi.fn()
+	});
+	await page.getByRole('button', { name: /Millie Boyd/ }).click();
+}
+
+describe('AddVisitDrawer, naming who it adds to the birth (#4502)', () => {
+	it('opens on the birth\u{2019}s own Doula, and says nothing about them', async () => {
+		await setupNaming({ knownDoulaIds: ['staff-3'] });
+
+		await expect.element(page.getByText('Doula Number3', { exact: true })).toBeVisible();
+		expect(page.getByText(/to this birth/).elements()).toHaveLength(0);
+	});
+
+	// #2420: nobody on the birth, or several without the reader, is a question.
+	it.each([
+		{ given: 'nobody', knownDoulaIds: [] },
+		{ given: 'two without the reader', knownDoulaIds: ['staff-3', 'staff-4'] }
+	])('asks, choosing no one, with $given on the birth', async ({ knownDoulaIds }) => {
+		await setupNaming({ knownDoulaIds, callerStaffId: 'staff-99' });
+
+		await expect.element(page.getByRole('button', { name: 'Choose a Doula' })).toBeVisible();
+		expect(page.getByText(/to this birth/).elements()).toHaveLength(0);
+	});
+
+	it('says before saving that a Doula not on the birth is added', async () => {
+		await setupNaming({ knownDoulaIds: ['staff-3'] });
+
+		await change().click();
+		await rows().nth(3).click();
+
+		await expect.element(adds('Doula Number4')).toBeVisible();
+	});
+
+	it('keeps the person chosen when the birth changes, and follows the new one otherwise', async () => {
+		apiFetchWithSession.mockImplementation((path: string) =>
+			Promise.resolve(jsonResponse(path.includes('/visit-assignees') ? { items: fourteen.slice(0, 5) } : onBirthClients))
+		);
+		await setupChoosingCare();
+		await expect.element(page.getByText('Doula Number3', { exact: true })).toBeVisible();
+
+		await changeCareToGrace();
+		await page.getByRole('button', { name: 'Choose a Doula' }).click();
+		await rows().nth(3).click();
+		await expect.element(adds('Doula Number4')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Change whose care' }).click();
+		await page.getByRole('button', { name: /Millie Boyd/ }).click();
+
+		await expect.element(adds('Doula Number4')).toBeVisible();
+	});
+
+	it.each([
+		['lands', (late: PromiseWithResolvers<Response>) => late.resolve(jsonResponse({ items: [] }))],
+		['fails', (late: PromiseWithResolvers<Response>) => late.reject(new TypeError('late'))]
+	])('ignores who can go on the birth left behind, when that read %s late', async (_outcome, settle) => {
+		const late = Promise.withResolvers<Response>();
+		apiFetchWithSession.mockImplementation((path: string) => {
+			if (path.includes('/e1/visit-assignees')) return late.promise;
+			return Promise.resolve(jsonResponse(path.includes('/visit-assignees') ? { items: fourteen.slice(0, 5) } : onBirthClients));
+		});
+		await setupChoosingCare();
+		await changeCareToGrace();
+
+		settle(late);
+
+		await expect.element(page.getByRole('button', { name: 'Choose a Doula' })).toBeVisible();
+		expect(page.getByText('Who can go did not load.').elements()).toHaveLength(0);
+	});
+
+	it('takes nobody to be on a birth it was told nothing of', async () => {
+		await render(AddVisitDrawer, {
+			open: true,
+			practiceId: 'p1',
+			callerStaffId: 'staff-1',
+			canName: false,
+			doesCallerJoin: true,
+			timeZone: 'America/New_York',
+			now: new Date('2026-12-16T13:00:00Z'),
+			day: '',
+			knownEngagementId: 'e1',
+			onAdded: vi.fn()
+		});
+
+		await expect.element(adds('you')).toBeVisible();
+	});
+
+	it('tells a plain Doula that a Visit of their own adds them, and asks nothing', async () => {
+		await setup({ knownEngagementId: 'e2' });
+		await expect.element(page.getByLabelText('Day', { exact: true })).toBeVisible();
+		expect(page.getByText(/to this birth/).elements()).toHaveLength(0);
+		cleanup();
+
+		await render(AddVisitDrawer, {
+			open: true,
+			practiceId: 'p1',
+			callerStaffId: 'staff-1',
+			canName: false,
+			doesCallerJoin: true,
+			knownDoulaIds: [],
+			timeZone: 'America/New_York',
+			now: new Date('2026-12-16T13:00:00Z'),
+			day: '',
+			knownEngagementId: 'e2',
+			onAdded: vi.fn()
+		});
+
+		await expect.element(adds('you')).toBeVisible();
 	});
 });

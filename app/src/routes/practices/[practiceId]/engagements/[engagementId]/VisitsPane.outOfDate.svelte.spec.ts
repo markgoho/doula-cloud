@@ -39,6 +39,7 @@ async function setup(first = oneToCome, isDownAtFirst = false) {
 		session: { ...session, staffId: 'staff-1', roles: ['owner', 'doula'] },
 		reference: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 		doulas,
+		onBirth: [],
 		rosterError: '',
 		isClientErased: false,
 		isCareEnded: false,

@@ -493,24 +493,63 @@ export function assigneeBlock(assignees: readonly VisitAssignee[], staffId: stri
  * Engagement's Visits and on the Schedule. `assignees` is `undefined` for a
  * reader who may not name a colleague, a plain Doula, who is never asked
  * and sends no one: the BFF reads that as her own Visit. One nameable
- * Doula is the answer without a question. Otherwise the picker opens on
- * the reader herself when she is on the list.
+ * Doula in the Practice is the answer without a question. Otherwise the
+ * picker opens on the birth's own Doula (#2420, #4502): the only one on it,
+ * or the reader where the reader is one of several.
  */
 export interface NewVisitAssignee {
 	options: LabeledValue[];
 	isAsked: boolean;
 	/**
-	 * The answer standing before anyone chooses: the one Doula, or the reader, or `''`.
+	 * The answer standing before anyone chooses: a Doula's id, or `''`.
 	 */
 	standing: string;
 }
 
-export function newVisitAssignee(assignees: readonly VisitAssignee[] | undefined, callerStaffId: string): NewVisitAssignee {
+export function newVisitAssignee(
+	assignees: readonly VisitAssignee[] | undefined,
+	callerStaffId: string,
+	onBirth: readonly string[]
+): NewVisitAssignee {
 	if (assignees === undefined) return { options: [], isAsked: false, standing: '' };
 	const options = visitAssigneeOptions(assignees, { callerStaffId });
 	const only = soleOf(options);
 	if (only && !assigneeBlock(assignees, only.value)) return { options, isAsked: false, standing: only.value };
-	return { options, isAsked: true, standing: assignees.some((doula) => doula.staffId === callerStaffId) ? callerStaffId : '' };
+	const attached = assignees.filter((doula) => doula.nameable && onBirth.includes(doula.staffId)).map(({ staffId }) => staffId);
+	const own = attached.includes(callerStaffId) ? callerStaffId : '';
+	return { options, isAsked: true, standing: soleOf(attached) ?? own };
+}
+
+/**
+ * The line a form shows before a save that would put someone on the birth
+ * (#4502), or `''`: naming a Doula on a Visit attaches that Doula, the
+ * reader included. `staffId` of `''` is the reader's own Visit.
+ */
+export function birthAdditionLine(
+	staffId: string,
+	birth: {
+		onBirth: readonly string[];
+		assignees: readonly VisitAssignee[] | undefined;
+		callerStaffId: string;
+		/**
+		A Visit of the reader's own attaches the reader (`isAttachedByOwnVisit`).
+		*/
+		doesCallerJoin: boolean;
+	}
+): string {
+	const chosen = staffId || birth.callerStaffId;
+	if (birth.onBirth.includes(chosen)) return '';
+	if (chosen === birth.callerStaffId) return birth.doesCallerJoin ? 'Adds you to this birth' : '';
+	const named = birth.assignees?.find((doula) => doula.staffId === chosen);
+	return named?.nameable ? `Adds ${named.name} to this birth` : '';
+}
+
+/**
+ * `birthAdditionLine` for several Visits saved at once: each person once.
+ */
+export function birthAdditionLines(staffIds: readonly string[], birth: Parameters<typeof birthAdditionLine>[1]): string[] {
+	const lines = staffIds.map((staffId) => birthAdditionLine(staffId, birth)).filter(Boolean);
+	return [...new Set(lines)];
 }
 
 /**

@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { dropSeveralVisits, heldSeveralVisits, holdSeveralVisits } from '#lib/severalVisits.js';
 import { toPageState, type RouteVariant } from '../../../../../routeFixture.js';
-import { asDoula, draft, erased, fixture, LONG_NAME, PRIYA } from './page.fixture.js';
+import { asDoula, draft, engagement, erased, fixture, LONG_NAME, PRIYA } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties, RouteParams as RouteParameters } from './$types';
 import { goto, pageState } from '#testing/routePage.js';
@@ -63,8 +63,19 @@ describe('The several Visits screen (#3936)', () => {
 		]);
 	});
 
-	it('names each problem, and stays', async () => {
+	it('opens each day on the Doula of the birth, and says who else would be added (#4502)', async () => {
 		await setup();
+
+		await day('Monday').click();
+		await expect.element(doula('Monday')).toHaveValue(PRIYA);
+		await expect.element(page.getByText(/to this birth/)).not.toBeInTheDocument();
+		await doula('Monday').selectOptions(LONG_NAME);
+
+		await expect.element(page.getByText('Adds Anastasia-Konstantinovna Wojciechowska-Featherstonehaugh to this birth')).toBeVisible();
+	});
+
+	it('names each problem, and stays', async () => {
+		await setup({ props: { data: { ...engagement, doulas: [] } } });
 
 		await day('Monday').click();
 		await check();

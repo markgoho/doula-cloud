@@ -24,7 +24,8 @@
 		whatTheClientGets,
 		type ListedVisit
 	} from '#lib/severalVisits.js';
-	import { newVisitAssignee, newVisitRefusal, unnameableHint } from '#lib/staff.js';
+	import { isAttachedByOwnVisit } from '#lib/roles.js';
+	import { birthAdditionLines, newVisitAssignee, newVisitRefusal, unnameableHint } from '#lib/staff.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { whenErrors, whenInWords } from '#lib/visitWhen.js';
 	import { readerTimeZone, zoneNote } from '#lib/zonedTime.js';
@@ -70,7 +71,14 @@
 	let refocusedKey = $state<number>();
 	let removed = $state('');
 
-	const assignee = $derived(newVisitAssignee(assignees, session.staffId));
+	const onBirth = $derived(data.doulas.map((doula) => doula.staffId));
+	const assignee = $derived(newVisitAssignee(assignees, session.staffId, onBirth));
+	const additions = $derived(
+		birthAdditionLines(
+			visits.map((visit) => visit.staffId),
+			{ onBirth, assignees, callerStaffId: session.staffId, doesCallerJoin: isAttachedByOwnVisit(session) }
+		)
+	);
 	const weeks = $derived(byWeek(visits));
 	const overlap = new OverlapCheck(() => timeZone);
 	const plan = $derived(planOf(visits));
@@ -227,6 +235,9 @@
 	{#if visits.length > 0}
 		<Heading level={2} variant="section" text="What {data.clientName} gets" />
 		<SummaryList rows={whatTheClientGets(data, visits, timeZone, new Date())} />
+		{#each additions as addition (addition)}
+			<Text text={addition} />
+		{/each}
 		{#if isOverlapping}
 			<Notice variant="warning" message="{overlaps.size === 1 ? '1 Visit overlaps' : `${overlaps.size} Visits overlap`} another Visit" isFocusedOnAppear />
 		{/if}

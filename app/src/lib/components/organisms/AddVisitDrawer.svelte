@@ -19,6 +19,7 @@
 	import { drawerRows, searchResultWords } from '#lib/listSearch.js';
 	import { refusedAs } from '#lib/refusalView.js';
 	import {
+		birthAdditionLine,
 		doulaOptions,
 		loadVisitAssigneesOrNone,
 		newVisitAssignee,
@@ -52,6 +53,14 @@
 		*/
 		canName: boolean;
 		/**
+		A Visit of the reader's own would put the reader on the birth.
+		*/
+		doesCallerJoin: boolean;
+		/**
+		The Doulas on the birth, where the screen already is that birth. A Client chosen from the list, or a request, brings its own.
+		*/
+		knownDoulaIds?: readonly string[];
+		/**
 		With several Doulas the Doulas carry the hues, so a Client's circle is neutral.
 		*/
 		hasManyDoulas?: boolean;
@@ -81,7 +90,7 @@
 		/**
 		Runs once the Visit is saved and the step has closed; `emailed` names who was told.
 		*/
-		onAdded: (added: { scheduledAt: string | undefined; staffId: string | undefined; emailed: string[] }) => void | Promise<void>;
+		onAdded: (added: { visitId: string; scheduledAt: string | undefined; staffId: string | undefined; emailed: string[] }) => void | Promise<void>;
 	}
 
 	let {
@@ -89,6 +98,8 @@
 		practiceId,
 		callerStaffId,
 		canName,
+		doesCallerJoin,
+		knownDoulaIds,
 		hasManyDoulas = false,
 		timeZone,
 		now,
@@ -108,6 +119,7 @@
 	let isRequestMovedOn = $state(false);
 
 	const CARE_FAILED = 'Your Clients did not load.';
+	const WHO_FAILED = 'Who can go did not load.';
 	const SEARCH_SETTLE_MS = 250;
 	const ids = { day: 'add-visit-day', time: 'add-visit-time', end: 'add-visit-end', staff: 'add-visit-staff' };
 	const careKey = $derived(`schedule-care ${practiceId}`);
@@ -124,7 +136,8 @@
 	let assignees = $state<VisitAssignee[] | undefined>();
 	let isPickingDoula = $state(false);
 	let doulaNeedle = $state('');
-	let isAssigneesLoading = $state(false);
+	let isWhoLoading = $state(false);
+	let isWhoFailed = $state(false);
 	let hasAttempted = $state(false);
 	let forbidden = $state('');
 	const submission = new FormSubmission();
@@ -135,8 +148,13 @@
 	const searchResult = $derived(
 		page && !isCareFailed ? searchResultWords({ count: found.choices.length, one: 'result', many: 'results', none: 'No Clients in care match', hasMore: found.hasMore }) : ''
 	);
-	const assignee = $derived(newVisitAssignee(assignees, callerStaffId));
+	const onBirth = $derived(knownDoulaIds ?? care?.doulaIds ?? []);
+	const assignee = $derived(newVisitAssignee(assignees, callerStaffId, onBirth));
 	const staffId = $derived(staffChoice ?? assignee.standing);
+	const isUnchosen = $derived(assignee.isAsked && !staffId);
+	const addition = $derived(
+		isWhoLoading || isWhoFailed || isUnchosen ? '' : birthAdditionLine(staffId, { onBirth, assignees, callerStaffId, doesCallerJoin })
+	);
 	const overlap = new OverlapCheck(() => timeZone);
 	const plan = $derived([chosenDay, time, endTime, staffId].join(' '));
 	const overlapWarning = $derived(overlap.warningFor(plan));
@@ -159,7 +177,7 @@
 		untrack(() => {
 			reset();
 			chosenDay = askedDays ? (askedDays[0] ?? '') : day;
-			if (fixedEngagementId) void choose({ engagementId: fixedEngagementId, clientName: request?.clientName ?? '', line: '' });
+			if (fixedEngagementId) void choose({ engagementId: fixedEngagementId, clientName: request?.clientName ?? '', line: '', doulaIds: request?.doulas.map((doula) => doula.staffId) });
 			else void readCare('');
 		});
 	});
@@ -173,6 +191,8 @@
 		overlap.reset();
 		staffChoice = undefined;
 		assignees = undefined;
+		isWhoLoading = false;
+		isWhoFailed = false;
 		isPickingDoula = false;
 		hasAttempted = false;
 		forbidden = '';
@@ -239,18 +259,25 @@
 
 	async function choose(choice: CareChoice) {
 		care = choice;
-		staffChoice = undefined;
-		assignees = undefined;
 		void focusOn(chosenDay ? ids.time : ids.day);
+		await readWho(choice);
+	}
+
+	let whoCount = 0;
+	async function readWho({ engagementId }: CareChoice) {
+		const mine = ++whoCount;
+		assignees = undefined;
+		isWhoFailed = false;
+		isWhoLoading = canName;
 		if (!canName) return;
-		isAssigneesLoading = true;
 		try {
-			assignees = await loadVisitAssigneesOrNone(apiFetchWithSession, practiceId, choice.engagementId);
+			const roster = await loadVisitAssigneesOrNone(apiFetchWithSession, practiceId, engagementId);
+			if (mine !== whoCount) return;
+			assignees = roster;
 		} catch {
-			assignees = undefined;
-		} finally {
-			isAssigneesLoading = false;
+			if (mine === whoCount) isWhoFailed = true;
 		}
+		if (mine === whoCount) isWhoLoading = false;
 	}
 
 	async function save(event: SubmitEvent) {
@@ -263,18 +290,21 @@
 				const missing = (isDayOptional && !endTime ? optionalWhenErrors : whenErrors)(chosenDay, time, ids);
 				const block = newVisitRefusal(assignees, staffId, true);
 				const errors = block ? [...missing, { message: block, targetId: ids.staff }] : missing;
+				// Who can go is unread, so nobody is added unsaid.
+				if (isWhoFailed) errors.push({ message: WHO_FAILED });
 				if (errors.length > 0) return errors;
 				const scheduledAt = chosenDay ? instantOn(chosenDay, time, timeZone) : undefined;
 				const scheduledEndAt = endInstantOn(chosenDay, time, endTime, timeZone);
 				const sent = staffId || undefined;
 				let emailed: string[] = [];
+				let visitId = '';
 				try {
 					const isSaved = await overlap.save(plan, async (allowOverlap) => {
-						emailed = await createVisit(
+						({ visitId, notifiedStaffIds: emailed } = await createVisit(
 							apiFetchWithSession,
 							{ practiceId, engagementId: chosen.engagementId },
 							{ scheduledAt, scheduledEndAt, staffId: sent, visitRequestId: request && !isRequestMovedOn ? request.id : undefined, allowOverlap }
-						);
+						));
 					});
 					if (!isSaved) return;
 				} catch (error) {
@@ -284,7 +314,7 @@
 					return [{ message: ALREADY_ANSWERED }];
 				}
 				open = false;
-				await onAdded({ scheduledAt, staffId: sent, emailed });
+				await onAdded({ visitId, scheduledAt, staffId: sent, emailed });
 			},
 			refusedAs(assignee.isAsked ? { staffId: ids.staff, scheduledAt: ids.day, scheduledEndAt: ids.end } : { scheduledAt: ids.day, scheduledEndAt: ids.end }, (message) => (forbidden = message))
 		);
@@ -378,8 +408,10 @@
 							{askedTime}
 							{dayInWords}
 						/>
-						{#if isAssigneesLoading}
+						{#if isWhoLoading}
 							<Skeleton variant="text" lines={1} label="Loading who can go" />
+						{:else if isWhoFailed}
+							<ReadFailure message={WHO_FAILED} onRetry={() => readWho(care!)} />
 						{:else if assignee.isAsked}
 							<stack-l space="var(--space-label)">
 								{#if staffError}
@@ -400,12 +432,15 @@
 								{/if}
 							</stack-l>
 						{/if}
+						{#if addition}
+							<p class="addition" role="status">{addition}</p>
+						{/if}
 						<VisitSaveActs
 							label="Add a Visit"
 							anywayLabel="Add anyway"
 							{forbidden}
 							{overlapWarning}
-							isSaving={submission.isSubmitting}
+							isSaving={submission.isSubmitting || isWhoLoading}
 							onCancel={() => (open = false)}
 						/>
 					</StackedForm>
@@ -427,6 +462,13 @@
 			margin: 0;
 			color: var(--color-error);
 			font-size: var(--text-body-sm-size);
+		}
+
+		.addition {
+			margin: 0;
+			color: var(--color-on-surface-variant);
+			font-size: var(--text-body-sm-size);
+			overflow-wrap: anywhere;
 		}
 
 		.note {

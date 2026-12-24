@@ -25,6 +25,10 @@ export interface Properties {
 	Who may be named on a Visit here; none for a reader who may not name a colleague.
 	*/
 	doulas: VisitAssignee[] | undefined;
+	/**
+	The Staff ids of the Doulas on this birth.
+	*/
+	onBirth: readonly string[];
 	rosterError: string;
 	isClientErased: boolean;
 	isCareEnded: boolean;

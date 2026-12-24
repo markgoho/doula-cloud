@@ -13,6 +13,10 @@ export interface CareChoice {
 	 * one Client read apart.
 	 */
 	line: string;
+	/**
+	The Doulas on it, where the read this came from says.
+	*/
+	doulaIds?: string[];
 }
 
 const UNDER_WAY = new Set(['intake', 'active']);
@@ -25,7 +29,7 @@ export function careChoices(clients: readonly ClientListItem[], timeZone: string
 	return clients.flatMap((client) =>
 		(client.openEngagements ?? [])
 			.filter((care) => UNDER_WAY.has(care.engagementStatus))
-			.map((care) => ({ engagementId: care.engagementId, clientName: client.name, line: lineOf(care, timeZone, now) }))
+			.map((care) => ({ engagementId: care.engagementId, clientName: client.name, line: lineOf(care, timeZone, now), doulaIds: care.doulaIds ?? [] }))
 	);
 }
 

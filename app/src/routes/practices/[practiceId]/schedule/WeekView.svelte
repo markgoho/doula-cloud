@@ -164,9 +164,10 @@ import Heading from '#lib/components/atoms/Heading.svelte';
 
 		/* Unavoidable (ADR-0024): seven days side by side, or stacked, are the
 		   two arrangements of a week, and nothing intrinsic picks between them.
-		   62rem is a decided floor: seven columns of at least 8.5rem and their
+		   60rem is a decided floor, under the 61rem a 1280px window leaves beside the
+		   side menu (#4502): seven columns of at least 7.8rem and their
 		   gaps, each holding a whole name that wraps rather than being cut. */
-		@container week (min-width: 62rem) {
+		@container week (min-width: 60rem) {
 			ol {
 				display: grid;
 				grid-template-columns: repeat(7, minmax(0, 1fr));

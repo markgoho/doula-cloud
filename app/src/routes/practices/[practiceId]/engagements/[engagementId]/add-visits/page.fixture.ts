@@ -16,7 +16,8 @@ export const engagement = {
 	clientHasEmail: true,
 	clientEmailSuppressed: false,
 	clientPortalInviteStatus: 'accepted',
-	clientsCanPay: true
+	clientsCanPay: true,
+	doulas: [{ staffId: 'staff-priya', name: 'Priya Raman', openVisits: 0 }]
 } satisfies Partial<EngagementSummary>;
 
 export const PRIYA = 'staff-priya';

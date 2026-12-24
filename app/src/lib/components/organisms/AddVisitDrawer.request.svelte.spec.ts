@@ -31,6 +31,7 @@ async function setup(asked: StaffVisitRequest = request) {
 		practiceId: 'p1',
 		callerStaffId: 'staff-1',
 		canName: false,
+		doesCallerJoin: true,
 		timeZone: 'America/New_York',
 		now: new Date('2026-12-16T13:00:00Z'),
 		day: '',
@@ -68,7 +69,7 @@ describe('AddVisitDrawer answering a Visit request', () => {
 		await page.getByLabelText('Time', { exact: true }).fill('10:00');
 		await page.getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
-		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ scheduledAt: '2026-12-18T15:00:00.000Z', staffId: undefined, emailed: [] }));
+		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledWith({ visitId: 'v', scheduledAt: '2026-12-18T15:00:00.000Z', staffId: undefined, emailed: [] }));
 // jscpd:ignore-end
 		expect(bodyOfFirstCall()).toMatchObject({ visitRequestId: 'r1' });
 	});
@@ -121,6 +122,16 @@ describe('AddVisitDrawer answering a Visit request', () => {
 
 		await vi.waitFor(() => expect(onAdded).toHaveBeenCalledOnce());
 		expect(sentJson(apiFetchWithSession.mock.calls[1]?.[1])).not.toHaveProperty('visitRequestId');
+	});
+
+	it.each([
+		{ on: 'the birth already', doulas: [{ staffId: 'staff-1', name: 'Priya Raman' }], lines: 0 },
+		{ on: 'no Doula yet', doulas: [], lines: 1 }
+	])('reads who is on the birth off the request, with $on (#4502)', async ({ doulas, lines }) => {
+		await setup({ ...request, doulas });
+
+		await expect.element(page.getByLabelText('Time', { exact: true })).toBeVisible();
+		await vi.waitFor(() => expect(page.getByText('Adds you to this birth').elements()).toHaveLength(lines));
 	});
 
 	it('shows any other refusal as it is', async () => {

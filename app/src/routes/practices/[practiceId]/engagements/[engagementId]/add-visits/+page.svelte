@@ -17,7 +17,8 @@
 		openingAnswers,
 		type SeveralVisitsAnswers
 	} from '#lib/severalVisits.js';
-	import { loadVisitAssigneesOrNone, newVisitAssignee, unnameableHint, type VisitAssignee } from '#lib/staff.js';
+	import { isAttachedByOwnVisit } from '#lib/roles.js';
+	import { birthAdditionLines, loadVisitAssigneesOrNone, newVisitAssignee, unnameableHint, type VisitAssignee } from '#lib/staff.js';
 	import { isEndNextDay } from '#lib/visitWhen.js';
 	import { readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -54,7 +55,14 @@
 	let answers = $state<SeveralVisitsAnswers>(openingAnswers((page.data as { session: PracticeSession }).session.timezone, new Date()));
 
 	const assignees = $derived(read.value?.assignees);
-	const assignee = $derived(newVisitAssignee(assignees, session.staffId));
+	const onBirth = $derived(data.doulas.map((doula) => doula.staffId));
+	const assignee = $derived(newVisitAssignee(assignees, session.staffId, onBirth));
+	const additions = $derived(
+		birthAdditionLines(
+			answers.weekdays.map((weekday) => answers.doulas[weekday] ?? assignee.standing).filter(Boolean),
+			{ onBirth, assignees, callerStaffId: session.staffId, doesCallerJoin: isAttachedByOwnVisit(session) }
+		)
+	);
 	const unnameable = $derived(unnameableHint(assignees ?? [], assignee.options));
 
 	onMount(() => {
@@ -137,6 +145,9 @@
 				/>
 			{/snippet}
 		</LabeledField>
+	{/each}
+	{#each additions as addition (addition)}
+		<Text text={addition} tone="muted" />
 	{/each}
 {/snippet}
 

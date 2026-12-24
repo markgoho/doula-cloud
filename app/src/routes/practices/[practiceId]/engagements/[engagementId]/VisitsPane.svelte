@@ -13,13 +13,13 @@
 		visitTypeLabel,
 		type Visit
 	} from '#lib/engagementDetail.js';
-	import { assigneeBlock, unnameableHint, visitAssigneeOptions } from '#lib/staff.js';
+	import { assigneeBlock, birthAdditionLine, unnameableHint, visitAssigneeOptions } from '#lib/staff.js';
 	import { staffItems } from '#lib/visitList.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { dayIn, readerTimeZone, zoneNote } from '#lib/zonedTime.js';
-	import { isDoula } from '#lib/roles.js';
+	import { isDoula, isAttachedByOwnVisit } from '#lib/roles.js';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -49,6 +49,7 @@
 		session,
 		reference,
 		doulas,
+		onBirth,
 		rosterError,
 		isClientErased,
 		isCareEnded,
@@ -238,6 +239,12 @@
 		reassignStaffId
 			? assigneeBlock(doulas ?? [], reassignStaffId)
 			: (hasAttemptedReassign ? 'Select who takes this Visit instead' : '')
+	);
+
+	const reassignAddition = $derived(
+		reassignStaffId
+			? birthAdditionLine(reassignStaffId, { onBirth, assignees: doulas, callerStaffId, doesCallerJoin: isAttachedByOwnVisit(session) })
+			: ''
 	);
 
 	function reassignOptionsFor(visit: Visit) {
@@ -458,6 +465,9 @@
 				/>
 			{/snippet}
 		</LabeledField>
+		{#if reassignAddition}
+			<p class="addition" role="status">{reassignAddition}</p>
+		{/if}
 		{#if reassignForbidden}
 			<Notice variant="error" message={reassignForbidden} isFocusedOnAppear />
 		{/if}
@@ -751,6 +761,8 @@
 		practiceId={reference.practiceId}
 		callerStaffId={session.staffId}
 		canName={canAssignVisits}
+		doesCallerJoin={isAttachedByOwnVisit(session)}
+		knownDoulaIds={onBirth}
 		{timeZone}
 		now={new Date()}
 		{zoneHint}
@@ -768,6 +780,13 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	.addition {
+		margin: 0;
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-body-sm-size);
+		overflow-wrap: anywhere;
 	}
 
 	.visit-day {

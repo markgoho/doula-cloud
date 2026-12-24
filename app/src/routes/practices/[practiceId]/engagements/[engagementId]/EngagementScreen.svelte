@@ -97,7 +97,7 @@
 	import { VisitRequestList } from '#lib/visitRequestList.svelte.js';
 	import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
-	import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin } from '#lib/roles.js';
+	import { hasDoulaChoice, isAmbientContractor, isDoula, isOwner, isOwnerOrAdmin, isAttachedByOwnVisit } from '#lib/roles.js';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import BirthOutcomeSection from '#lib/components/organisms/BirthOutcomeSection.svelte';
 	import SuperbillSection from './SuperbillSection.svelte';
@@ -1748,6 +1748,7 @@
 		session={data.session}
 		{reference}
 		{doulas}
+		onBirth={attachedDoulas.map((doula) => doula.staffId)}
 		rosterError={rosterState.error}
 		{isClientErased}
 		isCareEnded={displayStatus === 'completed'}
@@ -2114,6 +2115,7 @@
 	practiceId={reference.practiceId}
 	callerStaffId={data.session.staffId}
 	canName={doulas !== undefined}
+	doesCallerJoin={isAttachedByOwnVisit(data.session)}
 	canAdd={canAnswerWithVisit}
 	timeZone={data.session.timezone}
 	answering={answeringRequest}
