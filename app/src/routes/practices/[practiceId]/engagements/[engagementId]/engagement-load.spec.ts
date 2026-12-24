@@ -3,8 +3,12 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { loadedValue, settledRead } from '#lib/testStreamedRead.js';
 import { load } from './+page.js';
 
-function setup(status: number, body: unknown) {
-	const fetchMock = vi.fn(async () => jsonResponse(body, status));
+const asked = { canAsk: true, requests: [] };
+
+function setup(status: number, body: unknown, askedStatus = status) {
+	const fetchMock = vi.fn(async (path: string) =>
+		path.endsWith('/cant-do') ? jsonResponse(asked, askedStatus) : jsonResponse(body, status)
+	);
 	vi.stubGlobal('fetch', fetchMock);
 	return { fetchMock };
 }
@@ -31,11 +35,18 @@ describe('engagements/[engagementId]/+page.ts load', () => {
 		};
 		const { fetchMock } = setup(200, detail);
 
-		await expect(loadedValue(await callLoad())).resolves.toEqual(detail);
+		await expect(loadedValue(await callLoad())).resolves.toEqual({ ...detail, cantDo: asked });
 		expect(fetchMock).toHaveBeenCalledWith(
 			'/api/practices/practice-1/engagements/engagement-1',
 			expect.objectContaining({ credentials: 'include' })
 		);
+	});
+
+	// #4484: the block above the sections reads for itself where this read failed.
+	it('hands over the Engagement where "I can\'t do this one" could not be read', async () => {
+		setup(200, { engagementId: 'engagement-1' }, 500);
+
+		await expect(loadedValue(await callLoad())).resolves.toEqual({ engagementId: 'engagement-1', cantDo: undefined });
 	});
 
 	// A Doula who is not attached to this Engagement gets a 403 (ADR-0008,

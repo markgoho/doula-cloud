@@ -297,7 +297,7 @@
 		{@const request = need.request}
 		{#snippet openWork()}{@render recordLink(engagementHref(request.engagementId), 'Open record')}{/snippet}
 		{#snippet addDoula()}
-			<Link href={`${engagementHref(request.engagementId)}#add-doula`} label="Add a Doula" variant="outline" />
+			<Link href={`${engagementHref(request.engagementId)}#add-doula`} label="Add a Doula" variant="pill" />
 		{/snippet}
 		<PanelHeader name={need.name} line={weeksLine} {lead} actions={openWork} {isFocusedOnAppear} />
 		<CantDo

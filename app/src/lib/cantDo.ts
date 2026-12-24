@@ -20,7 +20,7 @@ export function cantDoReasonError(reason: string): string {
 }
 
 export function cantDoTitle(request: CantdoRequest): string {
-	return request.isYours ? "You can't do this one" : `${request.name} can't do this one`;
+	return request.isYours ? "You said you can't do this one" : `${request.name} can't do this one`;
 }
 
 interface Reference {
