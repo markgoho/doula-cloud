@@ -548,7 +548,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 			{:else if row.key === 'work-state'}
 				<Link href={resolve('/(person)/account/work-state')} label="Change" {describedBy} />
 			{:else if row.key === 'npi' || row.key === 'certification'}
-				<Link href={resolve('/(person)/account/credentials')} label="Change" {describedBy} />
+				<Link href={resolve('/(person)/account/credentials')} label={(row.key === 'npi' ? npi : certification) ? 'Change' : 'Add'} {describedBy} />
 			{:else if row.key === 'email'}
 				<!--
 					#613: no verified-email flag is exposed, so this is offered

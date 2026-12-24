@@ -1,6 +1,7 @@
 package payments_test
 
 import (
+	"cmp"
 	"net/http"
 	"reflect"
 	"slices"
@@ -152,6 +153,47 @@ func TestGetPracticeInvoicesHandler_AnEmptyOrderIsTheViewsOwn(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestGetPracticeInvoicesHandler_PaidOpensByTheDayPaid proves Paid reads
+// newest day paid first, whatever day each Invoice was sent, across the page
+// boundary. A Payment recorded by hand holds its day as UTC midnight; a
+// Stripe one an instant, here early on the next day in UTC, which is still
+// the same day at the Practice.
+func TestGetPracticeInvoicesHandler_PaidOpensByTheDayPaid(t *testing.T) {
+	e := newEnv(t)
+	_, contractID := e.contractWithStatus("draft")
+	first := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	type paid struct {
+		id  string
+		day int
+	}
+	var rows []paid
+	for i := range 40 {
+		day := (i * 7) % 13
+		id := seedInvoice(t, e.DB, e.Practice.ID, contractID, "in_day_"+strconv.Itoa(i), invoiceStatusPaid, 1000, first.Add(time.Duration(i-100)*24*time.Hour))
+		paidAt := first.AddDate(0, 0, day)
+		if i%2 == 0 {
+			seedManualPayment(t, e.DB, id, methodCheck, "")
+		} else {
+			paidAt = paidAt.Add(26 * time.Hour)
+		}
+		e.Exec(`UPDATE invoices SET paid_at = $2 WHERE id = $1`, id, paidAt)
+		rows = append(rows, paid{id, day})
+	}
+	slices.SortFunc(rows, func(a, b paid) int { return cmp.Or(b.day-a.day, strings.Compare(b.id, a.id)) })
+	want := make([]string, len(rows))
+	for i, row := range rows {
+		want[i] = row.id
+	}
+
+	if got := rowIDs(e.walkPracticeInvoices("paid=true")); !slices.Equal(got, want) {
+		t.Fatalf("GET rows = %v, want %v", got, want)
+	}
+	if got := rowIDs(e.walkSearch(payments.PracticeInvoicesListRequest{View: viewPaid})); !slices.Equal(got, want) {
+		t.Fatalf("POST rows = %v, want %v", got, want)
+	}
+	e.refusesCursor(pagecursor.EncodeKeyed(viewPaid+":", []string{"yesterday"}, rows[0].id), "paid=true")
 }
 
 // TestGetPracticeInvoicesHandler_TotalsDoNotDependOnTheOrder proves the

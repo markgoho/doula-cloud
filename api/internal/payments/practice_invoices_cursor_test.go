@@ -65,10 +65,14 @@ func (e *env) listRequestAfter(cursor string, query ...string) payments.Practice
 // sortKeyOf is the one value an order may put in a cursor, read from the
 // Invoice's own row.
 func (e *env) sortKeyOf(view, order, invoiceID string) string {
+	if view == viewPaid && order == "" {
+		e.T.Helper()
+		return testdb.Scalar[string](e.T, e.DB.Admin, `SELECT to_char(paid_at AT TIME ZONE p.timezone, 'YYYY-MM-DD') FROM invoices i JOIN practices p ON p.id = i.practice_id WHERE i.id = $1`, invoiceID)
+	}
 	e.T.Helper()
 	if order == "" {
 		order = orderEarliest
-		if view == viewWhole || view == viewPaid || view == viewClosed {
+		if view == viewWhole || view == viewClosed {
 			order = orderNewest
 		}
 	}

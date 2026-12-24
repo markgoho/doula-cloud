@@ -561,11 +561,12 @@ func listPracticeInvoicesQuery(practiceID string, q invoiceListQuery, days bookD
 		query += q.narrowing.clause("")
 	}
 	query += q.filterClause(days, bind)
+	sort := q.sort.bindZone(days.zone.String(), bind)
 	if q.after != nil {
 		key, id := bind(q.after.key), bind(q.after.id)
-		query += ` AND ` + q.sort.after(key, id)
+		query += ` AND ` + sort.after(key, id)
 	}
-	query += ` ORDER BY ` + q.sort.orderBy()
+	query += ` ORDER BY ` + sort.orderBy()
 	if limit > 0 {
 		query += fmt.Sprintf(` LIMIT $%d`, bind(limit))
 	}
@@ -627,7 +628,9 @@ func (n invoiceNarrowing) name() string {
 // (00177). Sent oldest walks the first index backwards. The other orders
 // -- payment due over the whole book, and amount -- sort the Practice's
 // rows: no index backs them, and a 14-doula agency's book is thousands of
-// rows, which Postgres sorts in milliseconds.
+// rows, which Postgres sorts in milliseconds. The day paid is the same: it
+// is read through the standing Payment in the Practice's zone, so no index
+// can hold it.
 //
 // A search adds no index of its own. A pattern open at both ends cannot use
 // a b-tree, so the same index order is walked and each row is tested against
