@@ -1,7 +1,7 @@
-import type { FormError } from '$ui/molecules/ErrorSummary.types.js';
+import type { FormError } from '../../../app/src/lib/formErrors.ts';
 import { SERVICE_PROBLEM } from './session.ts';
 
-export type { FormError } from '$ui/molecules/ErrorSummary.types.js';
+export type { FormError } from '../../../app/src/lib/formErrors.ts';
 
 function codeOf(error: unknown): string | undefined {
 	if (typeof error !== 'object' || error === null || !('code' in error)) return undefined;

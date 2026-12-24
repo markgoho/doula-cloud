@@ -21,7 +21,7 @@ import {
 } from '#lib/dates.js';
 import { birthOutcomeLabel, engagementStatusText } from '#lib/engagementDetail.js';
 import { kindLabel } from '#lib/engagementRequest.js';
-import { formatAmount } from '#lib/invoice.js';
+import { formatAmount, overdueWords } from '#lib/invoice.js';
 import { personWords } from '#lib/onCall.js';
 import { firstName } from '#lib/personName.js';
 import { partsIn } from '#lib/zonedTime.js';
@@ -70,10 +70,6 @@ export function pastCare(engagements: readonly RecordEngagement[]): RecordEngage
 	return newestFirst(engagements).filter((piece) => !isUnderWay(piece));
 }
 
-function daysOverdue(days: number): string {
-	return `${days} ${days === 1 ? 'day' : 'days'} overdue`;
-}
-
 function careLine(piece: RecordEngagement, zone: string, now: Date): string {
 	if (piece.birthOutcome === 'live_birth' && piece.pregnancyEndedOn) {
 		return `Born ${formatCalendarDayThisYear(piece.pregnancyEndedOn, zone, now)}`;
@@ -114,7 +110,7 @@ export function owedWords(piece: RecordEngagement, zone: string): { value: strin
 	if (piece.owedCents === undefined) return undefined;
 	if (piece.owedCents === 0) return { value: 'Nothing owed' };
 	if ((piece.overdueCents ?? 0) > 0 && piece.oldestOverdueDays !== undefined && piece.oldestOverdueDays > 0) {
-		return { value: `${formatAmount(piece.owedCents)}, ${daysOverdue(piece.oldestOverdueDays)}`, tone: 'overdue' };
+		return { value: `${formatAmount(piece.owedCents)}, ${overdueWords(piece.oldestOverdueDays)}`, tone: 'overdue' };
 	}
 	const due = piece.owedDueAt ? `, due ${formatInstantThisYear(piece.owedDueAt, zone)}` : ' owed';
 	return { value: `${formatAmount(piece.owedCents)}${due}` };

@@ -10,8 +10,6 @@ import {
 	invoiceRowStatusLabel,
 	invoiceRowStatusVariant,
 	invoiceRowStatusIcon,
-	invoiceMoneyState,
-	invoiceStateBadge,
 	invoiceStatusLabel,
 	invoiceStatusVariant,
 	loadBillingMode,
@@ -137,40 +135,6 @@ describe('loadPracticeInvoices with a search (#2746, #1829)', () => {
 
 		const init = defined(sentRequests(fetcher)[0])[1] as RequestInit;
 		expect(JSON.parse(init.body as string)).toEqual({ view: 'all', search: '0012', cursor: '' });
-	});
-});
-
-describe('invoiceMoneyState (DESIGN.md, "Money is said once")', () => {
-	it('says one Invoice alike on both lists: its word, with the badge it takes', () => {
-		expect(invoiceMoneyState({ status: 'open', daysOverdue: 12 })).toEqual({ word: '12 days overdue', variant: 'error' });
-		expect(invoiceMoneyState({ status: 'paid', daysOverdue: 0 })).toEqual({ word: 'paid', variant: undefined });
-		expect(invoiceMoneyState({ status: 'paid', daysOverdue: 0, refundedCents: 0 })).toEqual({ word: 'paid', variant: undefined });
-	});
-
-	it('says a partly refunded Invoice was paid and how much went back, as plain words', () => {
-		expect(invoiceMoneyState({ status: 'paid', daysOverdue: 0, refundedCents: 30_000 })).toEqual({
-			word: 'paid, $300.00 refunded',
-			refund: '$300.00 refunded'
-		});
-	});
-
-	it('says a payment on its way before a refund', () => {
-		expect(invoiceMoneyState({ status: 'paid', daysOverdue: 0, paymentProcessing: true, refundedCents: 30_000 }).word).toBe('payment on its way');
-	});
-});
-
-describe('invoiceStateBadge (DESIGN.md, "Money is said once")', () => {
-	it('gives owed no badge, and overdue and written off the red one, as the Engagement does', () => {
-		expect(invoiceStateBadge({ status: 'open', daysOverdue: 0 })).toBeUndefined();
-		expect(invoiceStateBadge({ status: 'open', daysOverdue: 4 })).toBe('error');
-		expect(invoiceStateBadge({ status: 'uncollectible', daysOverdue: 0 })).toBe('error');
-	});
-
-	it('gives every other state a plain word, a payment on its way among them', () => {
-		for (const status of ['paid', 'void']) {
-			expect(invoiceStateBadge({ status, daysOverdue: 0 })).toBeUndefined();
-		}
-		expect(invoiceStateBadge({ status: 'open', daysOverdue: 4, paymentProcessing: true })).toBeUndefined();
 	});
 });
 

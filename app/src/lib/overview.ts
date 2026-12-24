@@ -5,7 +5,7 @@ import type { FamilyPickWaiting, NoDoulaItem } from './practiceLanding.js';
 import type { PendingRequestItem } from './engagementRequest.js';
 import type { ConsultationRequestItem } from './consultationRequest.js';
 import type { Fetcher } from './fetcher.js';
-import { formatAmount, loadPracticeInvoices, type PracticeInvoice } from './invoice.js';
+import { formatAmount, loadPracticeInvoices, overdueWords, type PracticeInvoice } from './invoice.js';
 import { type Roster, type RosterWindow, type UnreachableGap } from './onCall.js';
 import { gapDays, type OnCallClock } from './onCallClock.js';
 import type { NonEmpty } from './nonEmpty.js';
@@ -344,7 +344,7 @@ export function needsFrom(input: NeedInputs): Need[] {
 			kind: 'invoice',
 			id: `invoice-${invoice.id}`,
 			name: invoice.clientName,
-			status: `${plural(invoice.daysOverdue, 'day', 'days')} overdue`,
+			status: overdueWords(invoice.daysOverdue),
 			tone: 'overdue',
 			lead: { person: { name: invoice.clientName, id: invoice.clientId } },
 			amount: formatAmount(invoice.amountCents),

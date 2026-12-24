@@ -3,6 +3,8 @@
 	// (#4107). Specs and test support are left out of the project, so a use there
 	// does not count. An export that stays anyway carries `@knipignore` and the
 	// reason in its JSDoc, and the tag fails too once the app uses the export.
+	// Fails too on a file in src/ that nothing but a spec or a fixture imports
+	// (#4463). `ignoreFiles` lists the files that is right for.
 	"ignoreExportsUsedInFile": true,
 	"tags": ["-knipignore"],
 	"treatTagHintsAsErrors": true,
@@ -18,5 +20,26 @@
 		"!src/lib/testResponse.ts",
 		"!src/routes/routeFixture.ts",
 		"!src/routes/typicalAgency.ts"
+	],
+	"ignoreFiles": [
+		// Icon.svelte loads these through import.meta.glob, which knip cannot see.
+		"src/lib/components/atoms/Icon/generated/*.ts",
+		// vite.config.ts names it as the browser specs' setup file.
+		"src/vitest.browser.setup.ts",
+		// Test support, by the names scripts/dupes.ts knows it by.
+		"src/**/harness/**",
+		"src/**/*.testing.ts",
+		"src/**/*Fixture.ts",
+		"src/**/[Tt]est[A-Z]*.{ts,svelte}",
+		// Test support with a name of its own.
+		"src/lib/clientRead.ts",
+		"src/lib/duplicateIds.ts",
+		"src/lib/globFiles.ts",
+		"src/lib/prose.ts",
+		"src/lib/quotedCopy.ts",
+		"src/lib/readFailureSpec.ts",
+		"src/lib/styles/styleLines.ts",
+		"src/routes/practices/[[]practiceId[]]/doulaFilterReaders.ts",
+		"src/routes/style-guide/{continuum,demoStates,floor}.ts"
 	]
 }

@@ -34,7 +34,6 @@ const TEST_SEGMENTS = new Set([
   'testing',
   'fixtures',
   'harness',
-  'vitest-examples',
   'testdb',
   'authntest',
   'apierrtest',

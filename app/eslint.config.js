@@ -59,16 +59,14 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
  * the atom deliberately does not offer. The style guide's and the demo's
  * own page chrome (a page title and one heading per state) is not product
  * UI, and every one of its pages would otherwise have to wrap its own
- * outline in the thing it is documenting; the scaffolded Vitest example is
- * not product UI either.
+ * outline in the thing it is documenting.
  */
 const headingOwners = [
 	'src/lib/components/atoms/Heading.svelte',
 	'src/lib/components/templates/QuestionPage.svelte',
 	'src/lib/components/templates/OverviewHub.svelte',
 	'src/routes/style-guide/**',
-	'src/routes/demo/**',
-	'src/lib/vitest-examples/**'
+	'src/routes/demo/**'
 ];
 
 /*

@@ -1,19 +1,6 @@
 import { formatCalendarDay } from './dates.js';
 
-export type SentPreset = 'this-month' | 'last-month' | 'this-year' | 'last-year';
-
 export type SentDays = { from: string; to: string };
-
-export type SentPeriodChoice = '' | SentPreset | 'choose';
-
-export const SENT_PERIOD_OPTIONS: readonly { value: SentPeriodChoice; label: string }[] = [
-	{ value: '', label: 'Any time' },
-	{ value: 'this-month', label: 'This month' },
-	{ value: 'last-month', label: 'Last month' },
-	{ value: 'this-year', label: 'This year' },
-	{ value: 'last-year', label: 'Last year' },
-	{ value: 'choose', label: 'Choose days' }
-];
 
 const pad = (value: number) => String(value).padStart(2, '0');
 

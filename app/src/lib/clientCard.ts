@@ -2,6 +2,7 @@ import type { Attention, CareGroup, ClientListItem, OpenEngagement } from './cli
 import type { IconName } from './components/atoms/Icon/manifest.js';
 import { dueParts } from './client.js';
 import { formatCalendarDayNear, formatNextVisit, weeksAlong } from './dates.js';
+import { overdueWords } from './invoice.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { YOU } from './roles.js';
@@ -66,8 +67,7 @@ export function statusOf(attention: Attention | undefined, client?: ClientListIt
 	const late = (client?.openEngagements ?? []).filter((line) => (line.daysOverdue ?? 0) > 0 && line.invoiceAmountCents !== undefined);
 	const latest = late.toSorted((a, b) => b.daysOverdue! - a.daysOverdue!).at(0);
 	if (!latest) return status;
-	const days = latest.daysOverdue!;
-	return { ...status, label: `${dollars(latest.invoiceAmountCents!)}, ${days} ${days === 1 ? 'day' : 'days'} overdue` };
+	return { ...status, label: `${dollars(latest.invoiceAmountCents!)}, ${overdueWords(latest.daysOverdue!)}` };
 }
 
 /**
