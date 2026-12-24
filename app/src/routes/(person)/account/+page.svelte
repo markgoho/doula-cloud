@@ -762,7 +762,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		tone="variant"
 	/>
 	<Text
-		text="Everything you did stays with the Practices you did it for &mdash; the Messages you sent, the Contracts you are named on, the Visits you worked. DoulaCloud keeps its own record that this account existed and that you deleted it."
+		text="Everything you did stays with the Practices you did it for &mdash; the Messages you sent, the Contracts you are named on, the Visits you worked. Claims already sent to a payer and Superbills already issued keep your name. DoulaCloud keeps its own record that this account existed and that you deleted it."
 		tone="variant"
 	/>
 	<Button

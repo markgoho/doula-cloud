@@ -14,7 +14,17 @@ describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
 		'all we count is how many Credits each practice bought and spent, and where practices come from.',
 		"the practice's own name and details, with the label of the link it was started from",
 		'which opens the copy of their clients kept on their device, described below. Neither is used for anything else, and both end when you sign out or your session expires.',
-		'It holds only the clients that person is assigned to. The app cannot open the copy once they sign out or their session expires.'
+		'It holds only the clients that person is assigned to. The app cannot open the copy once they sign out or their session expires.',
+		'A claim already sent to a payer keeps your name and NPI',
+		'A superbill already issued keeps your name, NPI and certification',
+		'there is no end date until the payer has finished with the claim.',
+		'The 6 years start on the day of your last visit on the claim, the last day the claim was sent or the day it was paid, whichever is latest.',
+		'an Owner can delete it, and it stays until an Owner does that.',
+		'We keep each entry for 6 years, even if your record is erased or the practice is deleted, and then delete it.',
+		'We send Stripe the amount, and never your name or what the invoice is for.',
+		'is the clearinghouse that carries coverage checks and claims between a practice and a payer',
+		'receives an NPI and nothing else',
+		"At the end of a practice's 30-day deletion window"
 	];
 
 	it.each(sentences)('says: %s', async (sentence) => {

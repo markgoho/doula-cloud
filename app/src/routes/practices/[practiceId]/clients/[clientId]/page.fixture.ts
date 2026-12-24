@@ -52,7 +52,7 @@ export const sealedReadsPage: SealedReadsPage = {
 	]
 };
 
-const NOTHING_TO_SETTLE: EraseEligibility = { unsettledInvoices: [], holdsClaim: false };
+const NOTHING_TO_SETTLE: EraseEligibility = { unsettledInvoices: [], holdsClaim: true };
 
 function answer(path: string, record: ClientDetail, eligibility: EraseEligibility = NOTHING_TO_SETTLE) {
 	if (path.endsWith('/api/staff/session')) return jsonResponse({ staffId: 'staff-1' });

@@ -58,6 +58,9 @@
 	<SecondFactorNeeded message="You need two-factor authentication before you can erase {name}'s data." {returnTo} />
 {:else}
 	<Text text="Erasing removes {name}'s name, contact details, date of birth, answers to your Practice's questions and Client page notes. Visit and handoff notes stay. It cannot be undone." />
+	{#if eligibility.holdsClaim}
+		<Text text="Because a Medicaid claim was sent, its records are kept until the payer's retention period ends, with {name}'s name, date of birth, address and member ID. You can finish deleting them then." />
+	{/if}
 	<div><Button label="Erase {name}'s data" variant="secondary" onClick={() => (isConfirmOpen = true)} /></div>
 	<ConfirmDialog
 		bind:open={isConfirmOpen}

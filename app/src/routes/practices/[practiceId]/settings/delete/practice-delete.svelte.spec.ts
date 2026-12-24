@@ -74,7 +74,7 @@ describe('Delete-this-Practice settings screen', () => {
 		const button = testPage.getByRole('button', { name: 'Delete this Practice' });
 		await expect.element(button).toBeVisible();
 		const warning = testPage.getByText(
-			"Deleting starts a 30-day countdown. After it, every Client's records are erased and cannot be recovered."
+			"Deleting starts a 30-day countdown. After it, every Client's personal details are erased and cannot be recovered."
 		);
 		await expect.element(warning).toBeVisible();
 		const exportLink = testPage.getByRole('link', { name: "Download this Practice's data first" });

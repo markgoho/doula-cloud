@@ -614,6 +614,7 @@ describe('deleting your own login', () => {
 		await expect.element(testPage.getByText(/ends your access to DoulaCloud everywhere/)).toBeVisible();
 		await expect.element(testPage.getByText(/membership of every Practice you work at/).first()).toBeVisible();
 		await expect.element(testPage.getByText(/Everything you did stays with the Practices/).first()).toBeVisible();
+		await expect.element(testPage.getByText(/Claims already sent to a payer and Superbills already issued keep your name\./)).toBeVisible();
 	});
 
 	it('deletes only after the confirmation, through the one sign-out, to the sign-in screen', async () => {
