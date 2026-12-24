@@ -15,6 +15,10 @@ import (
 // Put to.
 var ErrNotFound = errors.New("objectstore: object not found")
 
+// ErrRefused is returned by Delete when the store answered that this object
+// may not be deleted.
+var ErrRefused = errors.New("objectstore: delete refused")
+
 // MemoryStore is an in-memory ObjectStore, injected into handler tests
 // instead of a real GCS bucket, per #56's testing decisions.
 type MemoryStore struct {

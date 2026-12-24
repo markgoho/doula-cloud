@@ -5,8 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"slices"
 
 	"cloud.google.com/go/storage"
+	"google.golang.org/api/googleapi"
 	"google.golang.org/api/iterator"
 )
 
@@ -109,12 +112,22 @@ func (s *GCSStore) List(ctx context.Context, prefix, from string, limit int) ([]
 	return paths, nil
 }
 
-// wrapDeleteError treats the GCS client's not-found sentinel as success and
-// wraps any other failure. Pulled out of Delete so it is testable without a
-// real GCS bucket.
+// refusals are the reasons of a 403 that can be about one object: a hold,
+// retention, and an access policy that denies it. The other reasons are about
+// the account or the request
+// (https://docs.cloud.google.com/storage/docs/json_api/v1/status-codes).
+var refusals = []string{"objectUnderActiveHold", "retentionPolicyNotMet", "forbidden", "insufficientPermissions"}
+
+// wrapDeleteError treats the GCS client's not-found sentinel as success, maps
+// a refusal onto ErrRefused and wraps any other failure. Pulled out of Delete
+// so it is testable without a real GCS bucket.
 func wrapDeleteError(path string, err error) error {
 	if err == nil || errors.Is(err, storage.ErrObjectNotExist) {
 		return nil
+	}
+	if answer, ok := errors.AsType[*googleapi.Error](err); ok && answer.Code == http.StatusForbidden &&
+		slices.ContainsFunc(answer.Errors, func(e googleapi.ErrorItem) bool { return slices.Contains(refusals, e.Reason) }) {
+		return fmt.Errorf("%w: %s: %w", ErrRefused, path, err)
 	}
 	return fmt.Errorf("objectstore: delete %s: %w", path, err)
 }

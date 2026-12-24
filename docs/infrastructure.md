@@ -121,6 +121,44 @@ gcloud storage restore "gs://doula-cloud-attachments/<path>"
 
 A row in the restored database can also name a file deleted since the restore point, such as a picture that was replaced. `gcloud storage restore` brings that file back the same way.
 
+### A file the store refuses to delete ([#4447](https://github.com/markgoho/doula-cloud/issues/4447))
+
+A sweep skips a file that no row names and that Cloud Storage refuses to delete, and goes on to the next one. It tries the file again on each pass. A refusal is a `403` whose reason is a hold (`objectUnderActiveHold`), retention (`retentionPolicyNotMet`) or an access policy (`forbidden`, `insufficientPermissions`).
+
+`refused_stored_objects` holds one row for each skipped file. The row goes when the file is deleted or a row names it.
+
+**The report is one log line a day for each file.** The first is written when the file is first refused. It does not text the founder's phone, so look for it:
+
+```sh
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="doula-api" AND textPayload:"the store refuses to delete"' --project=doula-cloud --freshness=2d --format="value(timestamp,textPayload)"
+```
+
+The line gives the file's path, the time it was first refused, how many files of that kind are refused, and Google's reason. To look at the file without changing it:
+
+```sh
+gcloud storage objects describe "gs://doula-cloud-attachments/<path>"
+```
+
+- **A hold or retention:** the description shows `temporary_hold`, `event_based_hold` or `retention_expiration`. Nothing in DoulaCloud sets one, so a person did. When it ends, the next pass deletes the file.
+- **An access policy:** `doula-api-runtime@` has lost `roles/storage.objectUser` on the bucket. `terraform plan` shows it. Uploads fail too.
+
+**Some failures are not one file's, and still make the drain answer `500`.** The sweep of that kind then keeps its place, and the other sweeps and outboxes still run:
+
+- The bucket cannot be listed.
+- A delete fails for any reason but a refusal: a timeout, a `401`, a `429` or a `5xx`.
+- More than 20 files of one kind are refused. That is a fault in the bucket or in the access to it.
+
+### The older path of a Signed PDF
+
+Until [#299](https://github.com/markgoho/doula-cloud/issues/299) (2026-09-07) a Signed PDF was stored at `contracts/<engagement>/signed.pdf`, with no Contract in the path. Production holds one, stored on 2026-08-25. No sweep deletes a file with this path, named or not, because the sweep finds a file's Contract by the id in its path.
+
+Whether a Contract names that file is not checked yet. This query only reads. A row means that the file is a Signed PDF to keep, and no row means that nothing names it:
+
+```sql
+SELECT id, status, signed_at FROM contracts
+ WHERE signed_pdf_object_path = 'contracts/02bdcc58-ea14-460f-ab88-c440735b46f1/signed.pdf';
+```
+
 ## The drain's alert ([#4396](https://github.com/markgoho/doula-cloud/issues/4396))
 
 `google_monitoring_alert_policy.drain_not_succeeding` in `terraform/monitoring.tf` texts the founder's phone when no run of the outbox drain has answered `200` for about 20 minutes. The drain runs every five minutes, so that is three failed runs in a row, and one failure during a deploy does not fire it. It closes on its own a few minutes after the next run that succeeds. It is on the waking-hours window with the others: a drain that stops in the night is texted at 07:00.
