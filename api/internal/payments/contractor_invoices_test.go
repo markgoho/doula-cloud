@@ -77,7 +77,7 @@ func TestGetInvoicesHandler_AContractorReadsDatesAndStatusNeverMoney(t *testing.
 	body := string(raw)
 
 	for _, figure := range []int{leakInvoiceCents, leakPaymentCents, leakRefundCents} {
-		if strings.Contains(body, strconv.Itoa(figure)) {
+		if strings.Contains(idsAndTimes.ReplaceAllString(body, ""), strconv.Itoa(figure)) {
 			t.Fatalf("a contractor's Invoice list carries the figure %d: %s", figure, body)
 		}
 	}

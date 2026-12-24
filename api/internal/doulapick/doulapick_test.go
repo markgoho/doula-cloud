@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -186,6 +187,9 @@ func TestPortal_ShowsOnlyTheDoulasStaffShow(t *testing.T) {
 	e.requireSeen("Imani Brooks")
 }
 
+// An id or a time can hold any digits, so the fee is looked for with those taken out.
+var idsAndTimes = regexp.MustCompile(`(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})`)
+
 func TestPortal_NeverCarriesTheFeeTheTermsOrWhoDidNotSayYes(t *testing.T) {
 	e := newEnv(t)
 	e.bothShown()
@@ -194,10 +198,13 @@ func TestPortal_NeverCarriesTheFeeTheTermsOrWhoDidNotSayYes(t *testing.T) {
 
 	body := string(reqtest.ExpectBody(t, http.MethodGet, e.portalURL(), http.StatusOK, e.AsClient))
 
-	for _, private := range []string{"48213", secretTerms, "A clash", "Noor", e.noorOffer, e.lena.ID, e.imani.ID, e.noor.ID, "declined", "offered", "amountCents", e.decidesBy.Format(time.DateOnly)} {
+	for _, private := range []string{secretTerms, "A clash", "Noor", e.noorOffer, e.lena.ID, e.imani.ID, e.noor.ID, "declined", "offered", "amountCents", e.decidesBy.Format(time.DateOnly)} {
 		if strings.Contains(body, private) {
 			t.Fatalf("the portal carries %q: %s", private, body)
 		}
+	}
+	if strings.Contains(idsAndTimes.ReplaceAllString(body, ""), "48213") {
+		t.Fatalf("the portal carries the fee: %s", body)
 	}
 }
 

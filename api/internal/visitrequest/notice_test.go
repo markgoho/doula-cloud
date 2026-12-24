@@ -3,6 +3,7 @@ package visitrequest_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -47,13 +48,19 @@ func (e *env) drain(worker outbox.Processor) {
 	}
 }
 
+var mailLink = regexp.MustCompile(regexp.QuoteMeta(appBaseURL) + `\S*`)
+
 func requireContentFree(t *testing.T, msg mail.Message) {
 	t.Helper()
 	text := strings.ToLower(msg.Subject + strings.ReplaceAll(msg.Text, appBaseURL, ""))
-	for _, named := range []string{"jordan", string(morning), string(evening), "birth", "baby", "2026", "december", "mornings"} {
+	for _, named := range []string{"jordan", string(morning), string(evening), "birth", "baby", "december", "mornings"} {
 		if strings.Contains(text, named) {
 			t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
 		}
+	}
+	// The link's id can hold any digits.
+	if said := msg.Subject + mailLink.ReplaceAllString(msg.Text, ""); strings.Contains(said, "2026") {
+		t.Fatalf("mail carries the day: %q / %q", msg.Subject, msg.Text)
 	}
 	if links := strings.Count(msg.Text, appBaseURL); links != 1 {
 		t.Fatalf("mail carries %d links, want 1: %q", links, msg.Text)

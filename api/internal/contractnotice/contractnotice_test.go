@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -133,12 +134,18 @@ func (f fixture) invitedClient(t *testing.T) (token string) {
 	return token
 }
 
+var mailLink = regexp.MustCompile(regexp.QuoteMeta(appBaseURL) + `\S*`)
+
 func requireContentFree(t *testing.T, msg mail.Message) {
 	t.Helper()
-	for _, named := range []string{clientName, practiceNamed, "Test Practice", "birth", "15000", "$150"} {
+	for _, named := range []string{clientName, practiceNamed, "Test Practice", "birth", "$150"} {
 		if strings.Contains(msg.Subject+msg.Text, named) {
 			t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
 		}
+	}
+	// The link's id or token can hold any digits.
+	if said := msg.Subject + mailLink.ReplaceAllString(msg.Text, ""); strings.Contains(said, "15000") {
+		t.Fatalf("mail carries the price: %q / %q", msg.Subject, msg.Text)
 	}
 }
 
