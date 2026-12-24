@@ -743,6 +743,7 @@
 		{detail}
 		{nothingChosen}
 		hasSelection={chosen !== undefined}
+		isEmpty={needs.length === 0 && !hasSection}
 		listHref={resolve('/practices/[practiceId]', { practiceId })}
 		listLabel="Needs you"
 		read={overviewRead.frame('Loading your Practice')}

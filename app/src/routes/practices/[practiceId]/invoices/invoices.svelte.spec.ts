@@ -115,6 +115,13 @@ describe('an empty list', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
 	});
 
+	it('draws no Doula filter over a list that holds nothing', async () => {
+		await setupEmpty(signed(1));
+
+		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
+		await expect.element(testPage.getByRole('combobox', { name: 'Which Invoices' })).not.toBeInTheDocument();
+	});
+
 	it('reads nothing while a Doula filter is what empties the list', async () => {
 		await setup({ ...groupsOf({}), doula: 'staff-9' });
 

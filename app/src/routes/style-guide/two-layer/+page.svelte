@@ -2,7 +2,7 @@
 	import type { DemoVariant } from '../drag-surface/dragSurface.js';
 
 	interface Properties {
-		shown?: 'chosen' | 'nothingChosen' | 'loading' | 'loadError' | 'titleFolded';
+		shown?: 'chosen' | 'nothingChosen' | 'loading' | 'loadError' | 'titleFolded' | 'empty';
 	}
 
 	/*
@@ -14,6 +14,7 @@
 		{ name: 'Two-layer page, nothing chosen', props: { shown: 'nothingChosen' } },
 		{ name: 'Two-layer page, loading', props: { shown: 'loading' } },
 		{ name: 'Two-layer page, with a load error', props: { shown: 'loadError' } },
+		{ name: 'Two-layer page, an empty list', props: { shown: 'empty' } },
 		{ name: 'Two-layer page, its title folded once an entry is chosen', props: { shown: 'titleFolded' } }
 	];
 </script>
@@ -21,6 +22,7 @@
 <script lang="ts">
 	import { defined } from '#testing/defined.js';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
+	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
@@ -132,6 +134,10 @@
 	</stack-l>
 {/snippet}
 
+{#snippet emptyList()}
+	<EmptyState message="No Invoices yet." action={{ label: 'Contracts', href: '#contracts' }} />
+{/snippet}
+
 {#snippet detail()}
 	{#if chosen}
 		<stack-l space="var(--space-group)">
@@ -178,6 +184,16 @@
 		listHref="#list"
 		listLabel="All invoices"
 		read={{ status: 'failed', message: 'Failed to load invoices' }}
+	/>
+{:else if shown === 'empty'}
+	<TwoLayer
+		title="Invoices"
+		list={emptyList}
+		{detail}
+		isEmpty
+		hasSelection={false}
+		listHref="#list"
+		listLabel="All invoices"
 	/>
 {:else if shown === 'titleFolded'}
 	<TwoLayer
