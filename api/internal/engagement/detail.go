@@ -23,7 +23,7 @@ import (
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/offer"
 	"doula-cloud/api/internal/oncall"
-	"doula-cloud/api/internal/payments"
+	"doula-cloud/api/internal/paymentmethod"
 	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/portalinvite"
@@ -322,7 +322,7 @@ func readOwnFee(ctx context.Context, tx *sql.Tx, engagementID, staffID string) (
 		return nil, fmt.Errorf("engagement: read own fee: %w", err)
 	}
 	if paidCents.Valid {
-		fee.Paid = &offer.FeePaid{AmountCents: paidCents.Int64, Method: payments.PaymentMethod(paidMethod.String), PaidOn: paidOn.String}
+		fee.Paid = &offer.FeePaid{AmountCents: paidCents.Int64, Method: paymentmethod.PaymentMethod(paidMethod.String), PaidOn: paidOn.String}
 	}
 	return &fee, nil
 }

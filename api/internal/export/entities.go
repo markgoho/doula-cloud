@@ -499,12 +499,20 @@ func entities() []entity {
 		{
 			file:        "invoice.csv",
 			description: "Every Invoice this Practice has raised against a Contract.",
-			header:      []string{"id", colContractID, "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at", "due_at", colPaymentIntentID, "payment_processing_since", "payment_failed_at", "medicaid_override_activity_id"},
+			header:      []string{"id", colContractID, "billing_mode", "reference", colStatus, colAmountCents, "currency", colCreatedAt, "paid_at", "due_at", colPaymentIntentID, "payment_processing_since", "payment_failed_at", "medicaid_override_activity_id", "hours_cents"},
 			query: `SELECT id::text, contract_id::text, billing_mode::text, reference, status::text,
 			               amount_cents::text, currency, created_at::text, paid_at::text, due_at::text, stripe_payment_intent_id,
-			               payment_processing_since::text, payment_failed_at::text, medicaid_override_activity_id::text
+			               payment_processing_since::text, payment_failed_at::text, medicaid_override_activity_id::text, hours_cents::text
 			          FROM invoices WHERE practice_id = $1
 			         ORDER BY created_at`,
+		},
+		{
+			file:        "invoice_visit_hours.csv",
+			description: "The Visits and minutes each Invoice filled in from hours worked covers. Minutes below zero take back minutes an earlier Invoice covered.",
+			header:      []string{"invoice_id", colVisitID, "kind", colMinutes},
+			query: `SELECT invoice_id::text, visit_id::text, kind::text, minutes::text
+			          FROM invoice_visit_hours WHERE practice_id = $1
+			         ORDER BY invoice_id, visit_id, kind`,
 		},
 		{
 			// note (#271) is a Staff-typed free-text field, only ever set

@@ -112,7 +112,7 @@ describe('the Invoices pane', () => {
 		await createButton().click();
 
 		await expect.element(page.getByText('Invoice created.')).toBeVisible();
-		expect(create).toHaveBeenCalledWith(undefined, undefined, undefined);
+		expect(create).toHaveBeenCalledWith(undefined, undefined, undefined, undefined, undefined);
 	});
 
 	it("keeps the form and says the refusal when the section's create is refused", async () => {

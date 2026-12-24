@@ -358,7 +358,8 @@ export type ApierrCode =
 	| 'OFFER_STILL_OPEN'
 	| 'DOULA_ROLE_REQUIRED'
 	| 'EMAIL_NOT_VERIFIED'
-	| 'CREDIT_DISPUTE_OPEN';
+	| 'CREDIT_DISPUTE_OPEN'
+	| 'HOURS_CHANGED';
 
 export interface ApihelloResponse {
 	message: string;
@@ -2216,7 +2217,7 @@ export interface FeepaymentListResponse {
 export interface FeepaymentPaid {
 	id: string;
 	amountCents: number;
-	method: PaymentMethod;
+	method: PaymentmethodPaymentMethod;
 	note?: string;
 	paidOn: string;
 	recordedBy: string;
@@ -2228,7 +2229,7 @@ export interface FeepaymentView {
 	attachmentId: string;
 	kind: string;
 	amountCents: number;
-	method?: PaymentMethod;
+	method?: PaymentmethodPaymentMethod;
 	note?: string;
 	paidOn?: string;
 	targetId?: string;
@@ -2346,7 +2347,7 @@ export interface OfferFamilyPicksWaitingResponse {
 
 export interface OfferFeePaid {
 	amountCents: number;
-	method: PaymentMethod;
+	method: PaymentmethodPaymentMethod;
 	paidOn: string;
 }
 
@@ -2804,8 +2805,6 @@ export type PayerratesSupport = 'SUPPORTED' | 'ENROLLMENT_REQUIRED' | 'NOT_SUPPO
 
 export type PaymentKind = 'manual' | 'reversal' | 'refund';
 
-export type PaymentMethod = 'check' | 'bank_transfer' | 'cash' | 'other';
-
 export interface PaymentScheduleResponse {
 	invoices: PaymentsInvoiceView[];
 }
@@ -2820,13 +2819,15 @@ export interface PaymentView {
 	invoiceId: string;
 	kind: PaymentKind;
 	amountCents: number;
-	method?: PaymentMethod;
+	method?: PaymentmethodPaymentMethod;
 	note?: string;
 	targetPaymentId?: string;
 	reason?: string;
 	paidAt: string;
 	createdAt: string;
 }
+
+export type PaymentmethodPaymentMethod = 'check' | 'bank_transfer' | 'cash' | 'other';
 
 export type PaymentsActivePaymentKind = 'stripe' | 'manual';
 
@@ -2892,6 +2893,7 @@ export interface PaymentsContractorInvoiceView {
 	paidOn?: string;
 	daysOverdue: number;
 	paymentProcessing: boolean;
+	visits?: PaymentsInvoiceVisit[];
 }
 
 export interface PaymentsContractorInvoicesResponse {
@@ -2899,9 +2901,26 @@ export interface PaymentsContractorInvoicesResponse {
 	nextCursor?: string;
 	hasMore: boolean;
 	hasUnbilled: boolean;
+	soldByTheHour: boolean;
 	openCount: number;
 	overdueCount: number;
 	nextDueOn?: string;
+}
+
+export interface PaymentsHoursTotal {
+	kind: CarehoursKind;
+	minutes: number;
+	overMinutes: number;
+	amountCents?: number;
+}
+
+export interface PaymentsInvoiceHoursResponse {
+	visits: PaymentsInvoiceVisit[];
+	missing: PaymentsUnmeasuredVisit[];
+	totals: PaymentsHoursTotal[];
+	hoursCents?: number;
+	amountCents?: number;
+	unbilledCents?: number;
 }
 
 export interface PaymentsInvoiceTransitionView {
@@ -2922,7 +2941,7 @@ export interface PaymentsInvoiceView {
 	billingMode: BillingmodeBillingMode;
 	activePaymentId?: string;
 	activePaymentKind?: PaymentsActivePaymentKind;
-	activePaymentMethod?: PaymentMethod;
+	activePaymentMethod?: PaymentmethodPaymentMethod;
 	activePaymentNote?: string;
 	refundedCents: number;
 	refundableCents: number;
@@ -2930,6 +2949,16 @@ export interface PaymentsInvoiceView {
 	daysOverdue: number;
 	paymentProcessing: boolean;
 	medicaidOverrideActivityId?: string;
+	hoursCents?: number;
+	visits?: PaymentsInvoiceVisit[];
+}
+
+export interface PaymentsInvoiceVisit {
+	visitId: string;
+	kind: CarehoursKind;
+	minutes: number;
+	day?: string;
+	doulaName: string;
 }
 
 export interface PaymentsListInvoicesResponse {
@@ -2938,6 +2967,7 @@ export interface PaymentsListInvoicesResponse {
 	hasMore: boolean;
 	contractBilling?: PaymentsContractBilling;
 	owed?: PaymentsOwedSummary;
+	soldByTheHour: boolean;
 }
 
 export interface PaymentsMedicaidBlock {
@@ -2975,7 +3005,7 @@ export interface PaymentsPracticeInvoiceView {
 	reference: string;
 	billingMode: BillingmodeBillingMode;
 	activePaymentKind?: PaymentsActivePaymentKind;
-	activePaymentMethod?: PaymentMethod;
+	activePaymentMethod?: PaymentmethodPaymentMethod;
 	paymentProcessing: boolean;
 	refundedCents: number;
 	doulaNames?: string[];
@@ -3006,6 +3036,12 @@ export interface PaymentsRaisedInvoice {
 
 export interface PaymentsSavedBillingMode {
 	billingMode: BillingmodeBillingMode;
+}
+
+export interface PaymentsUnmeasuredVisit {
+	visitId: string;
+	day: string;
+	doulaName: string;
 }
 
 export interface PlansAnswerConflictResponse {
@@ -4336,6 +4372,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours/{addedHoursId}/withdraw': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsInvoiceView;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/hours': PaymentsInvoiceHoursResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/payment-schedule': PaymentScheduleResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind': ContractResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send': ContractResponse;

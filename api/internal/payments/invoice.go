@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/carehours"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/contracts"
@@ -131,6 +132,12 @@ type InvoiceView struct {
 	// absent on every Invoice raised the ordinary way. Sent on the raising
 	// response.
 	MedicaidOverrideActivityID string `json:"medicaidOverrideActivityId,omitempty"`
+	// HoursCents and Visits (#4285) are on an Invoice filled in from hours
+	// worked: what the hours came to at the Contract's rates, and the Visits
+	// it covers. AmountCents can differ, held to what was left to bill or
+	// changed by hand. Staff only: ClientInvoiceView has neither.
+	HoursCents *int64         `json:"hoursCents,omitempty"`
+	Visits     []InvoiceVisit `json:"visits,omitempty"`
 }
 
 // ContractorInvoiceView is one Invoice as a contractor Doula reads it on an
@@ -156,6 +163,8 @@ type ContractorInvoiceView struct {
 	// PaymentProcessing is InvoiceView's own (#2225): a status, never an
 	// amount, so hers to read under ADR-0008's #2094 amendment.
 	PaymentProcessing bool `json:"paymentProcessing"`
+	// Visits is InvoiceView's own: hours and no money.
+	Visits []InvoiceVisit `json:"visits,omitempty"`
 }
 
 // ContractorInvoicesResponse is GetInvoicesHandler's 200 for a contractor
@@ -169,6 +178,8 @@ type ContractorInvoicesResponse struct {
 	// bill, never how much: she may raise an Invoice and may not read the
 	// price (ADR-0008).
 	HasUnbilled bool `json:"hasUnbilled"`
+	// SoldByTheHour is ListInvoicesResponse's own.
+	SoldByTheHour bool `json:"soldByTheHour"`
 	// OpenCount and OverdueCount (#2991) are how many of the Engagement's
 	// Invoices are open and how many of those are overdue, over all of them
 	// rather than this page, and NextDueOn is the earliest due day among the
@@ -192,6 +203,7 @@ func contractorInvoiceRows(items []InvoiceView) []ContractorInvoiceView {
 			PaidOn:            it.PaidOn,
 			DaysOverdue:       it.DaysOverdue,
 			PaymentProcessing: it.PaymentProcessing,
+			Visits:            it.Visits,
 		})
 	}
 	return rows
@@ -204,9 +216,7 @@ func contractorInvoiceRows(items []InvoiceView) []ContractorInvoiceView {
 // raised that way is the Contract's whole price (#947). The amount is
 // bounded by the Contract (contracts.amount_cents, #967), so no request
 // body -- an Owner's included -- can make Invoices that together disagree
-// with the signed Contract. There is no description/line-item field
-// either -- every Invoice's line item and statement descriptor is
-// InvoiceLineItemDescription, unconditionally.
+// with the signed Contract.
 //
 // BillingMode is read only the first time this Practice ever raises an
 // Invoice -- resolveBillingMode ignores it once a Practice's billing_mode
@@ -228,6 +238,11 @@ type CreateInvoiceRequest struct {
 	// Invoice onto an Engagement with a Medicaid Payer. Chosen from the
 	// program's list or written in; ignored where no Medicaid Payer is.
 	NotCoveredService *string `json:"notCoveredService,omitempty"`
+	// Hours fills the Invoice in from hours worked (#4285), on a Contract
+	// sold by the hour. With no AmountCents the amount is what they come to,
+	// held to what is left to bill. The hours count as billed whatever the
+	// amount.
+	Hours *InvoiceHoursRequest `json:"hours,omitempty"`
 }
 
 // railOf is the BillingMode an InvoiceTransition's Check asks for, read off
@@ -251,6 +266,9 @@ type ListInvoicesResponse struct {
 	// and what part of it is overdue. The contractor's response has none:
 	// she reads no money (ADR-0008).
 	Owed *OwedSummary `json:"owed,omitempty"`
+	// SoldByTheHour is whether the current Contract is signed and sold by the
+	// hour, so an Invoice can fill in from hours worked (#4285).
+	SoldByTheHour bool `json:"soldByTheHour"`
 }
 
 // PostInvoiceHandler creates an Invoice against :engagementId's current
@@ -292,6 +310,24 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 		if !ok {
 			return
 		}
+		var hours *hoursFill
+		var refusal *invoiceRefusal
+		var err error
+		if req.Hours != nil {
+			hours, refusal, err = hoursToBill(r.Context(), c, contractID, *req.Hours)
+		}
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if refusal != nil {
+			refusal.write(w)
+			return
+		}
+		if hours != nil && req.AmountCents == nil {
+			req.AmountCents = new(hours.heldTo(billing))
+		}
 		amountCents, refusal := invoiceAmount(req, billing)
 		if refusal != nil {
 			refusal.write(w)
@@ -322,7 +358,7 @@ func PostInvoiceHandler(enq tasknudge.Enqueuer) apierr.Endpoint[InvoiceView] {
 			}
 		}
 
-		view, ok := rs.raise(w, r, c, newInvoice{amountCents: amountCents, raisedAt: rs.raisedAt, dueAt: dueAt, overrideActivityID: overrideID})
+		view, ok := rs.raise(w, r, c, newInvoice{amountCents: amountCents, raisedAt: rs.raisedAt, dueAt: dueAt, overrideActivityID: overrideID, hours: hours})
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -416,6 +452,7 @@ type newInvoice struct {
 	dueAt              time.Time
 	overrideActivityID string
 	scheduled          map[string]any
+	hours              *hoursFill
 }
 
 // startRaising reads what the request's Invoices share, and refuses a
@@ -471,7 +508,10 @@ func (rs *invoiceRaising) dueAt(ctx context.Context, c staffauth.Call, req Creat
 // raise writes one Invoice and its Activity entry. The caller queues the
 // Client's Notification, one for the request.
 func (rs *invoiceRaising) raise(w http.ResponseWriter, r *http.Request, c staffauth.Call, inv newInvoice) (InvoiceView, bool) {
-	view, err := createInvoice(r.Context(), c.Tx, c.PracticeID, rs.contractID, rs.mode, inv.amountCents, inv.raisedAt, inv.dueAt, inv.overrideActivityID)
+	view, err := createInvoice(r.Context(), c.Tx, c.PracticeID, rs.contractID, rs.mode, inv)
+	if err == nil && inv.hours != nil {
+		err = writeHours(r.Context(), c.Tx, c.PracticeID, view.ID, inv.hours)
+	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -484,6 +524,9 @@ func (rs *invoiceRaising) raise(w http.ResponseWriter, r *http.Request, c staffa
 
 	fields := map[string]any{diffKeyAmountCents: inv.amountCents, diffKeyDueOn: view.DueOn}
 	maps.Copy(fields, inv.scheduled)
+	if inv.hours != nil {
+		maps.Copy(fields, inv.hours.activityFields())
+	}
 	if !recordEngagementActivity(w, r, c, c.EngagementID, view.ID, activity.ActionInvoiceRaised, fields) {
 		// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 		return InvoiceView{}, false
@@ -511,7 +554,12 @@ func (rs *invoiceRaising) finish(w http.ResponseWriter, r *http.Request, c staff
 // Its reference is claimed from the Practice's own per-Practice sequence,
 // atomically, so two concurrent Invoices can never collide. created_at is
 // raisedAt, the instant dueAt was counted from (#1992).
-func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID string, mode BillingMode, amountCents int64, raisedAt, dueAt time.Time, overrideActivityID string) (InvoiceView, error) {
+func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID string, mode BillingMode, inv newInvoice) (InvoiceView, error) {
+	var hoursCents *int64
+	var visits []InvoiceVisit
+	if inv.hours != nil {
+		hoursCents, visits = &inv.hours.cents, inv.hours.visits
+	}
 	var seq int
 	if err := tx.QueryRowContext(ctx,
 		`UPDATE practices SET next_invoice_sequence = next_invoice_sequence + 1 WHERE id = $1 RETURNING next_invoice_sequence - 1`,
@@ -525,9 +573,9 @@ func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID strin
 	var invoiceID string
 	var createdAt time.Time
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, created_at, billing_mode, medicaid_override_activity_id)
-		 VALUES ($1, $2, 'open', $3, 'usd', $4, $5, $6, $7, NULLIF($8, '')::uuid) RETURNING id, created_at`,
-		practiceID, contractID, amountCents, reference, dueAt, raisedAt, string(mode), overrideActivityID,
+		`INSERT INTO invoices (practice_id, contract_id, status, amount_cents, currency, reference, due_at, created_at, billing_mode, medicaid_override_activity_id, hours_cents)
+		 VALUES ($1, $2, 'open', $3, 'usd', $4, $5, $6, $7, NULLIF($8, '')::uuid, $9) RETURNING id, created_at`,
+		practiceID, contractID, inv.amountCents, reference, inv.dueAt, inv.raisedAt, string(mode), inv.overrideActivityID, hoursCents,
 	).Scan(&invoiceID, &createdAt); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return InvoiceView{}, fmt.Errorf("payments: create invoice: %w", err)
@@ -537,13 +585,15 @@ func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID strin
 		ID:          invoiceID,
 		ContractID:  contractID,
 		Status:      string(invoicestatus.Open),
-		AmountCents: amountCents,
+		AmountCents: inv.amountCents,
 		Currency:    "usd",
 		CreatedAt:   createdAt,
 		Reference:   reference,
 		BillingMode: mode,
 
-		MedicaidOverrideActivityID: overrideActivityID,
+		MedicaidOverrideActivityID: inv.overrideActivityID,
+		HoursCents:                 hoursCents,
+		Visits:                     visits,
 	}, nil
 }
 
@@ -582,11 +632,13 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 		}
 
 		var billing *ContractBilling
+		var rates map[carehours.Kind]int64
 		contractID, priceCents, err := fetchCurrentContract(r.Context(), c.Tx, c.EngagementID)
 		if err == nil {
 			read, readErr := contractBilling(r.Context(), c.Tx, contractID, priceCents)
-			err = readErr
 			billing = &read
+			rates, err = readHourlyRates(r.Context(), c.Tx, contractID)
+			err = errors.Join(readErr, err)
 		}
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -603,17 +655,18 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 		}
 		if c.Reader.IsAmbientContractor() {
 			apierr.WriteJSON(w, http.StatusOK, ContractorInvoicesResponse{
-				Items:        contractorInvoiceRows(items),
-				NextCursor:   next,
-				HasMore:      hasMore,
-				HasUnbilled:  billing != nil && billing.UnbilledCents > 0,
-				OpenCount:    owed.OpenCount,
-				OverdueCount: owed.OverdueCount,
-				NextDueOn:    owed.NextDueOn,
+				Items:         contractorInvoiceRows(items),
+				NextCursor:    next,
+				HasMore:       hasMore,
+				HasUnbilled:   billing != nil && billing.UnbilledCents > 0,
+				SoldByTheHour: rates != nil,
+				OpenCount:     owed.OpenCount,
+				OverdueCount:  owed.OverdueCount,
+				NextDueOn:     owed.NextDueOn,
 			})
 			return
 		}
-		w.JSON(http.StatusOK, ListInvoicesResponse{Items: items, NextCursor: next, HasMore: hasMore, ContractBilling: billing, Owed: owed})
+		w.JSON(http.StatusOK, ListInvoicesResponse{Items: items, NextCursor: next, HasMore: hasMore, ContractBilling: billing, Owed: owed, SoldByTheHour: rates != nil})
 	}, staffauth.EngagementReach("Engagement not found")).Also(reflect.TypeFor[ContractorInvoicesResponse]())
 }
 
@@ -693,14 +746,14 @@ const paymentProcessingExpr = invoicestatus.PaymentOnItsWayExpr + ` AS payment_p
 // direct contract_id = $1 filter) so an Invoice created against a
 // since-voided Contract still lists under the Engagement that Contract
 // belonged to.
-const listInvoicesQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
+const listInvoicesQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `, i.hours_cents
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
 	WHERE c.engagement_id = $1
 	ORDER BY i.created_at DESC, i.id DESC LIMIT $2`
 
-const listInvoicesAfterQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `
+const listInvoicesAfterQuery = `SELECT i.id, i.contract_id, i.status, i.amount_cents, i.currency, i.created_at, i.paid_at, i.due_at, i.reference, i.billing_mode, ap.id, ap.kind, ap.method, ap.note, ` + refundedCentsColumn + `, ` + standingPaymentColumns + `, ` + paymentProcessingExpr + `, i.hours_cents
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	` + activePaymentJoin + `
@@ -732,7 +785,7 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 		var dueAt time.Time
 		var activePaymentID, activePaymentKind, activePaymentMethod, activePaymentNote, activePaymentStanding sql.NullString
 		var activePaymentAmount sql.NullInt64
-		if err := rows.Scan(&it.ID, &it.ContractID, &it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentID, &activePaymentKind, &activePaymentMethod, &activePaymentNote, &it.RefundedCents, &activePaymentAmount, &activePaymentStanding, &it.PaymentProcessing); err != nil {
+		if err := rows.Scan(&it.ID, &it.ContractID, &it.Status, &it.AmountCents, &it.Currency, &it.CreatedAt, &paidAt, &dueAt, &it.Reference, &it.BillingMode, &activePaymentID, &activePaymentKind, &activePaymentMethod, &activePaymentNote, &it.RefundedCents, &activePaymentAmount, &activePaymentStanding, &it.PaymentProcessing, &it.HoursCents); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, nil, fmt.Errorf("payments: scan invoice row: %w", err)
 		}
@@ -760,6 +813,10 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 	items, next, _ := pagecursor.Cut(items, invoicePageSize, func(v InvoiceView) (time.Time, string) {
 		return v.CreatedAt, v.ID
 	})
+	if err := addHours(ctx, tx, items, days.zone); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, nil, err
+	}
 	return items, next, nil
 }
 

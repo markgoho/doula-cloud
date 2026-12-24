@@ -12,10 +12,11 @@
 	 */
 	interface Properties {
 		visits: readonly HourVisit[];
+		hasAvatars?: boolean;
 		act?: Snippet<[HourVisit]>;
 	}
 
-	let { visits, act }: Properties = $props();
+	let { visits, hasAvatars = true, act }: Properties = $props();
 
 	const FIRST = 12;
 	const instanceId = $props.id();
@@ -33,11 +34,11 @@
 
 <div class="block">
 	<ul bind:this={list}>
-		{#each shown as visit (visit.visitId)}
-			<li id="{instanceId}-{visit.visitId}" tabindex="-1">
-				<Avatar personId={visit.personId} pictureOf={visit.pictureOf} size="md" />
+		{#each shown as visit (`${visit.visitId}-${visit.kind}`)}
+			<li id="{instanceId}-{visit.visitId}-{visit.kind}" tabindex="-1">
+				{#if hasAvatars}<Avatar personId={visit.personId} pictureOf={visit.pictureOf} size="md" />{/if}
 				<span class="words">
-					<strong>{usedWords(visit.minutes, visit.kind)}</strong>
+					<strong>{visit.words ?? usedWords(visit.minutes, visit.kind)}</strong>
 					<span class="quiet">{#if visit.when}<time datetime={visit.at}>{visit.when}</time>{:else}No date{/if}</span>
 					<span class="quiet">{visit.name}</span>
 				</span>

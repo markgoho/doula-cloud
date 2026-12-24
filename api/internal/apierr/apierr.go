@@ -241,6 +241,10 @@ const (
 	// CodeCreditDisputeOpen is #4320's 409 on starting or approving an
 	// Engagement while a Credit purchase is in dispute. Nothing is written.
 	CodeCreditDisputeOpen Code = "CREDIT_DISPUTE_OPEN"
+	// CodeHoursChanged is #4285's 409 on an Invoice filled in from hours that
+	// are no longer the ones on the screen. Nothing is written, and the screen
+	// reads the hours again.
+	CodeHoursChanged Code = "HOURS_CHANGED"
 )
 
 // ForbiddenCodes is the recorded set of reason codes a 403 may carry
