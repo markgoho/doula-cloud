@@ -1,12 +1,16 @@
 /*
  * The interface answers the data (ADR-0077): a list gains a search box past
  * ten items, so a doula with three Invoices never sees one. One number for
- * every list, here, so a list does not pick its own. The one exception is Add
- * to a Client: a dialog never scrolls, so its Drawer draws five at most and
- * keeps a search from the sixth.
+ * every list, here, so a list does not pick its own. The one exception is a
+ * Client pick list in a Drawer (Add to a Client, Add a Visit): a dialog never
+ * scrolls, so it draws five at most and keeps a search from the sixth.
  */
 export const SEARCH_PAST_ITEMS = 10;
 export const DRAWER_ITEMS_SHOWN = 5;
+
+export function drawerRows<T>(found: readonly T[], hasNextPage = false): { choices: T[]; hasMore: boolean } {
+	return { choices: found.slice(0, DRAWER_ITEMS_SHOWN), hasMore: hasNextPage || found.length > DRAWER_ITEMS_SHOWN };
+}
 
 export interface SearchShownInput {
 	/**

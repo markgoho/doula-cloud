@@ -8,7 +8,7 @@
 import { careChoices, type CareChoice } from '#lib/careChoice.js';
 import { loadClients, type ClientListItem, type OpenEngagement } from '#lib/client.js';
 import type { Fetcher } from '#lib/fetcher.js';
-import { DRAWER_ITEMS_SHOWN } from '#lib/listSearch.js';
+import { DRAWER_ITEMS_SHOWN, drawerRows } from '#lib/listSearch.js';
 import { PaginatedList, type CursorPage, type DeferredPaginatedList } from '#lib/paginatedList.svelte.js';
 import { isAmbientContractor, isDoula } from '#lib/roles.js';
 import type { StaffSummary } from '#lib/staff.js';
@@ -92,5 +92,5 @@ export async function loadCareToAdd(reader: MemberCareReader, name: string): Pro
 		found.push(...careWhere(page.items, (care) => !isOn(care, reader.staffId), reader));
 		cursor = page.hasMore ? page.nextCursor : undefined;
 	} while (cursor && found.length <= DRAWER_ITEMS_SHOWN);
-	return { choices: found.slice(0, DRAWER_ITEMS_SHOWN), hasMore: found.length > DRAWER_ITEMS_SHOWN };
+	return drawerRows(found);
 }

@@ -16,7 +16,7 @@
 	import { dayIn } from '#lib/zonedTime.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { heldRead, sharedRead } from '#lib/heldReads.svelte.js';
-	import { isSearchShown, searchResultWords } from '#lib/listSearch.js';
+	import { drawerRows, searchResultWords } from '#lib/listSearch.js';
 	import { refusedAs } from '#lib/refusalView.js';
 	import {
 		loadVisitAssigneesOrNone,
@@ -129,10 +129,10 @@
 	const submission = new FormSubmission();
 
 	const dayInWords = $derived(whenInWords(chosenDay, time, endTime));
-	const choices = $derived(page ? careChoices(page.items, timeZone, now) : []);
-	const isSearchDrawn = $derived(isSearchShown({ count: choices.length, hasNextPage: page?.hasMore, isSearching: needle.trim() !== '' || pageName !== '' }));
+	const found = $derived(drawerRows(page ? careChoices(page.items, timeZone, now) : [], page?.hasMore));
+	const isSearchDrawn = $derived(found.hasMore || needle.trim() !== '' || pageName !== '');
 	const searchResult = $derived(
-		page && !isCareFailed ? searchResultWords({ count: choices.length, one: 'result', many: 'results', none: 'No Clients in care match', hasMore: page.hasMore }) : ''
+		page && !isCareFailed ? searchResultWords({ count: found.choices.length, one: 'result', many: 'results', none: 'No Clients in care match', hasMore: found.hasMore }) : ''
 	);
 	const assignee = $derived(newVisitAssignee(assignees, callerStaffId));
 	const staffId = $derived(staffChoice ?? assignee.standing);
@@ -279,11 +279,11 @@
 					<ReadFailure message={CARE_FAILED} onRetry={() => readCare(needle.trim())} />
 				{:else if !page}
 					<Skeleton variant="entry" lines={4} label="Loading your Clients" />
-				{:else if choices.length === 0}
+				{:else if found.choices.length === 0}
 					<EmptyState message={needle.trim() ? 'No Clients in care match' : 'No Clients in care'} />
 				{:else}
 					<ul class="choices">
-						{#each choices as choice (choice.engagementId)}
+						{#each found.choices as choice (choice.engagementId)}
 							<li>
 								<ListRow name={choice.clientName} status={choice.line} onClick={() => void choose(choice)}>
 									{#snippet lead()}
@@ -293,8 +293,8 @@
 							</li>
 						{/each}
 					</ul>
-					{#if page.hasMore}
-						<Text text="First {choices.length} shown" tone="muted" />
+					{#if found.hasMore}
+						<Text text="First {found.choices.length} shown" tone="muted" />
 					{/if}
 				{/if}
 			</stack-l>
