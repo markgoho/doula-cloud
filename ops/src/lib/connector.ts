@@ -6,13 +6,6 @@ import { sentAt } from './feedback.ts';
 
 export type { ConnectorKey, ConnectorKeyMade, ConnectorKeyView } from './bff.generated.ts';
 
-/**
-Where Claude reaches the connector: on ops itself, so it follows the environment.
-*/
-export function connectorAddress(origin: string): string {
-	return `${origin}/api/connector`;
-}
-
 export function keyFacts(key: ConnectorKey): { label: string; value: string }[] {
 	return [
 		{ label: 'Key', value: key.expired ? 'Expired' : 'On' },

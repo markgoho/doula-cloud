@@ -32,7 +32,8 @@ for (const width of [320, 1280]) {
 		const address = await page.getByRole('group', { name: 'Server address' }).locator('code').textContent();
 
 		const listTools = () =>
-			request.post(String(address), {
+			// The preview server answers for ops here, on another port than the one ops names itself by.
+			request.post(new URL(String(address)).pathname, {
 				headers: { Authorization: `Bearer ${token}`, Accept: 'application/json, text/event-stream' },
 				data: { jsonrpc: '2.0', id: 1, method: 'tools/list' }
 			});

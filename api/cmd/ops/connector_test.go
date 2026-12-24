@@ -121,6 +121,9 @@ func TestConnectorKey_IsMadeOnceWithAFreshCodeAndReplacesTheOneBefore(t *testing
 	if want := s.now.Add(connectorKeyLife); !first.ExpiresAt.Equal(want) {
 		t.Errorf("expires = %s, want %s", first.ExpiresAt, want)
 	}
+	if want := testOrigin + connectorPath; first.Address != want {
+		t.Errorf("address = %s, want %s", first.Address, want)
+	}
 	s.requireAct("connector_key_made", wantAct{steppedUp: s.now, at: s.now})
 	if n := s.count(`SELECT count(*) FROM operator_connector_keys k WHERE k::text LIKE '%' || $1 || '%'`, first.Token); n != 0 {
 		t.Error("the key itself is in the database")

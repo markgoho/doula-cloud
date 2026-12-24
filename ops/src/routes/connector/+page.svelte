@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import CopyValue from '#lib/components/CopyValue.svelte';
 	import ReadScreen from '#lib/components/ReadScreen.svelte';
-	import { connectorAddress, keyFacts, readConnectorKey, type ConnectorKeyView } from '#lib/connector.js';
+	import { keyFacts, readConnectorKey, type ConnectorKeyView } from '#lib/connector.js';
 	import Heading from '$ui/atoms/Heading.svelte';
 	import Link from '$ui/atoms/Link.svelte';
 	import SummaryList from '$ui/molecules/SummaryList.svelte';
@@ -12,7 +11,7 @@
 <svelte:head><title>Claude connector – DoulaCloud operations</title></svelte:head>
 
 <ReadScreen title="Claude connector" load={() => readConnectorKey()}>
-	{#snippet children({ key }: ConnectorKeyView)}
+	{#snippet children({ address, key }: ConnectorKeyView)}
 		<stack-l space="var(--space-8)">
 			<stack-l>
 				<Heading level={1} text="Claude connector" />
@@ -28,7 +27,7 @@
 				{/if}
 				<p><Link href={resolve('/connector/make')} label={key ? 'Make a new key' : 'Make a key'} icon="plus" /></p>
 			</stack-l>
-			<CopyValue label="Server address" value={connectorAddress(page.url.origin)} />
+			<CopyValue label="Server address" value={address} />
 		</stack-l>
 	{/snippet}
 </ReadScreen>

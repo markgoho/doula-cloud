@@ -12,11 +12,14 @@ type ConnectorKey struct {
 }
 
 // ConnectorKeyView's Key is null while the operator has none that is on.
+// Address is where Claude reaches the connector.
 type ConnectorKeyView struct {
-	Key *ConnectorKey `json:"key,omitzero"`
+	Address string        `json:"address"`
+	Key     *ConnectorKey `json:"key,omitzero"`
 }
 
 type ConnectorKeyMade struct {
+	Address   string    `json:"address"`
 	Token     string    `json:"token"`
 	ExpiresAt time.Time `json:"expiresAt"`
 }

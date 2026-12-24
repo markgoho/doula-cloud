@@ -29,22 +29,22 @@ const (
 	msgConnectorKeyRefused    = "This key is not on. Make a new one in ops, on the Claude connector page."
 )
 
-func connectorKeyRead(db *sql.DB) apierr.Endpoint[opsapi.ConnectorKeyView] {
+func connectorKeyRead(d Deps) apierr.Endpoint[opsapi.ConnectorKeyView] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.ConnectorKeyView], r *http.Request) {
-		answerRead(w, r, db, func(ctx context.Context, tx *sql.Tx) (opsapi.ConnectorKeyView, error) {
+		answerRead(w, r, d.DB, func(ctx context.Context, tx *sql.Tx) (opsapi.ConnectorKeyView, error) {
 			var key opsapi.ConnectorKey
 			err := tx.QueryRowContext(ctx,
 				`SELECT created_at, expires_at, expires_at <= $2, last_used_at
 				   FROM operator_connector_keys WHERE operator_id = $1 AND turned_off_at IS NULL`,
 				signedIn(r).ID, clock.Now(ctx)).Scan(&key.MadeAt, &key.ExpiresAt, &key.Expired, &key.LastUsedAt)
 			if errors.Is(err, sql.ErrNoRows) {
-				return opsapi.ConnectorKeyView{}, nil
+				return opsapi.ConnectorKeyView{Address: d.connectorAddress()}, nil
 			}
 			if err != nil {
 				// coverage:ignore reason: DB failure, not exercised by unit tests
 				return opsapi.ConnectorKeyView{}, fmt.Errorf("read connector key: %w", err)
 			}
-			return opsapi.ConnectorKeyView{Key: &key}, nil
+			return opsapi.ConnectorKeyView{Address: d.connectorAddress(), Key: &key}, nil
 		})
 	})
 }
@@ -61,14 +61,14 @@ func turnOffConnectorKey(ctx context.Context, tx *sql.Tx, op operator, now time.
 }
 
 // An operator has one key at a time: making one turns off the one before.
-func connectorKeyMakeAct(db *sql.DB) apierr.Endpoint[opsapi.ConnectorKeyMade] {
+func connectorKeyMakeAct(d Deps) apierr.Endpoint[opsapi.ConnectorKeyMade] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.ConnectorKeyMade], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "key")
 		if !ok || !decodeDeclared(w, r, nil, msgConnectorKeyOtherField, &struct{}{}) {
 			return
 		}
 		op := signedIn(r)
-		tx, ok := beginSpentAct(w, r, db, op, opsapi.ActConnectorKeyMade, requestKey)
+		tx, ok := beginSpentAct(w, r, d.DB, op, opsapi.ActConnectorKeyMade, requestKey)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -83,6 +83,7 @@ func connectorKeyMakeAct(db *sql.DB) apierr.Endpoint[opsapi.ConnectorKeyMade] {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
+		made.Address = d.connectorAddress()
 		w.JSON(http.StatusOK, made)
 	})
 }
@@ -113,13 +114,13 @@ func makeConnectorKey(ctx context.Context, tx *sql.Tx, op operator, requestKey s
 }
 
 // It asks for no fresh code: turning a key off only takes access away.
-func connectorKeyTurnOffAct(db *sql.DB) apierr.Endpoint[opsapi.ConnectorKeyView] {
+func connectorKeyTurnOffAct(d Deps) apierr.Endpoint[opsapi.ConnectorKeyView] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.ConnectorKeyView], r *http.Request) {
 		requestKey, ok := requestKeyOf(w, r, "change")
 		if !ok || !decodeDeclared(w, r, nil, msgConnectorKeyOtherField, &struct{}{}) {
 			return
 		}
-		tx, ok := dbtx.Begin(w, r, db)
+		tx, ok := dbtx.Begin(w, r, d.DB)
 		if !ok {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
@@ -133,7 +134,7 @@ func connectorKeyTurnOffAct(db *sql.DB) apierr.Endpoint[opsapi.ConnectorKeyView]
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests
 			return
 		}
-		w.JSON(http.StatusOK, opsapi.ConnectorKeyView{})
+		w.JSON(http.StatusOK, opsapi.ConnectorKeyView{Address: d.connectorAddress()})
 	})
 }
 

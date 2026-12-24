@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { connectorAddress, keyFacts, readConnectorKey, sendConnectorKey, sendConnectorKeyOff } from './connector.ts';
+import { keyFacts, readConnectorKey, sendConnectorKey, sendConnectorKeyOff } from './connector.ts';
 
 const key = { madeAt: '2026-11-02T14:05:00Z', expiresAt: '2027-01-31T14:05:00Z', expired: false };
 
@@ -23,21 +23,18 @@ describe('keyFacts', () => {
 });
 
 describe('the connector key', () => {
-	it('is reached on the address ops is open at', () => {
-		expect(connectorAddress('https://ops.doula.cloud')).toBe('https://ops.doula.cloud/api/connector');
-	});
-
 	it('is read, made and turned off', async () => {
-		const made = { token: 't', expiresAt: key.expiresAt };
+		const address = 'https://ops.doula.cloud/connect';
+		const made = { address, token: 't', expiresAt: key.expiresAt };
 		const fetcher = vi
 			.fn<typeof fetch>()
-			.mockResolvedValueOnce(Response.json({ key }))
+			.mockResolvedValueOnce(Response.json({ address, key }))
 			.mockResolvedValueOnce(Response.json(made))
-			.mockResolvedValueOnce(Response.json({}));
+			.mockResolvedValueOnce(Response.json({ address }));
 
-		expect(await readConnectorKey(fetcher)).toEqual({ kind: 'ok', value: { key } });
+		expect(await readConnectorKey(fetcher)).toEqual({ kind: 'ok', value: { address, key } });
 		expect(await sendConnectorKey('k-1', fetcher)).toEqual({ kind: 'ok', value: made });
-		expect(await sendConnectorKeyOff('k-2', fetcher)).toEqual({ kind: 'ok', value: {} });
+		expect(await sendConnectorKeyOff('k-2', fetcher)).toEqual({ kind: 'ok', value: { address } });
 
 		expect(fetcher.mock.calls.map(([path]) => path)).toEqual(['/api/connector-key', '/api/connector-keys', '/api/connector-key/turn-off']);
 	});

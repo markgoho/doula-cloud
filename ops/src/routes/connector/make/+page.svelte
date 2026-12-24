@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import CopyValue from '#lib/components/CopyValue.svelte';
 	import StepUpChange from '#lib/components/StepUpChange.svelte';
-	import { connectorAddress, sendConnectorKey, type ConnectorKeyMade } from '#lib/connector.js';
+	import { sendConnectorKey, type ConnectorKeyMade } from '#lib/connector.js';
 	import { newYorkDay } from '#lib/dates.js';
 </script>
 
@@ -19,7 +18,7 @@
 	{#snippet result(made: ConnectorKeyMade)}
 		<stack-l>
 			<p>Paste both into Claude’s connector settings. This page shows the key only once.</p>
-			<CopyValue label="Server address" value={connectorAddress(page.url.origin)} />
+			<CopyValue label="Server address" value={made.address} />
 			<CopyValue label="Key" value={made.token} />
 		</stack-l>
 	{/snippet}

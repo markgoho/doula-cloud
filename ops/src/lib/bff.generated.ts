@@ -53,6 +53,7 @@ export interface ConnectorKey {
 }
 
 export interface ConnectorKeyMade {
+	address: string;
 	token: string;
 	expiresAt: string;
 }
@@ -67,6 +68,7 @@ export interface ConnectorKeyTurnedOffDetails {
 }
 
 export interface ConnectorKeyView {
+	address: string;
 	key?: ConnectorKey;
 }
 

@@ -59,9 +59,16 @@ func (c call) link(in linkInput) (any, error) {
 		}
 		page = strings.ReplaceAll(page, part.hole, url.PathEscape(part.value))
 	}
-	origin := ""
-	if len(c.deps.Origins) > 0 {
-		origin = c.deps.Origins[0]
-	}
-	return opsLink{URL: origin + page}, nil
+	return opsLink{URL: c.deps.opsAddress(page)}, nil
 }
+
+// opsAddress is path on ops itself, whose first origin is its own.
+func (d Deps) opsAddress(path string) string {
+	if len(d.Origins) == 0 {
+		// coverage:ignore reason: only a misconfigured server has no origin, and it refuses every screen's write
+		return path
+	}
+	return d.Origins[0] + path
+}
+
+func (d Deps) connectorAddress() string { return d.opsAddress(connectorPath) }
