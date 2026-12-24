@@ -168,7 +168,7 @@ describe('adding hours to a signed Contract (#4284)', () => {
 		});
 		await add().click();
 
-		await expect.element(page.getByLabelText('Hours', { exact: true })).toHaveFocus();
+		await expect.element(page.getByRole('dialog', { name: 'Add hours' }).getByLabelText('Hours', { exact: true })).toHaveFocus();
 		await expect.element(page.getByText('Hourly rate')).toBeVisible();
 	});
 
