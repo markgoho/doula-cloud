@@ -67,6 +67,8 @@
 		drafted,
 		sent,
 		signed,
+		voided,
+		isVoidedByErasure = false,
 		openedAt,
 		reminded,
 		canRemindOn,
@@ -92,7 +94,8 @@
 
 	const isSignedBefore = $derived((status === 'signed' || status === 'voided') && signed !== undefined);
 
-	const stampThisYear = (stamp: Stamp) => `${formatInstantThisYear(stamp.at, timeZone)} by ${stamp.by}`;
+	const stampThisYear = ({ at, by }: Pick<Stamp, 'at'> & Partial<Pick<Stamp, 'by'>>) =>
+		`${formatInstantThisYear(at, timeZone)}${by ? ` by ${by}` : ''}`;
 	// The signature carries the name typed to sign (#2104): evidence, not the name the Practice uses.
 	const signedThisYear = (stamp: Stamp) => `${formatInstantThisYear(stamp.at, timeZone)} as ${stamp.by}`;
 
@@ -106,7 +109,7 @@
 		const lines = latest
 			? [
 					[
-						latest.by ? stampThisYear({ at: latest.at, by: latest.by }) : formatInstantThisYear(latest.at, timeZone),
+						stampThisYear(latest),
 						reminderDeliveryWords(latest.delivery)
 					]
 						.filter(Boolean)
@@ -118,11 +121,13 @@
 		return lines;
 	});
 
+	const voidedLines = $derived(voided ? [`${stampThisYear(voided)}${isVoidedByErasure ? ' because the Client was erased' : ''}`] : []);
+
 	const steps = $derived<Step[]>([
 		{
 			name: 'Draft',
 			isReached: true,
-			lines: drafted ? [drafted.by ? stampThisYear({ at: drafted.at, by: drafted.by }) : formatInstantThisYear(drafted.at, timeZone)] : []
+			lines: drafted ? [stampThisYear(drafted)] : []
 		},
 		{ name: 'Sent', isReached: status !== 'draft', lines: sentLines },
 		{
@@ -130,7 +135,7 @@
 			isReached: isSignedBefore,
 			lines: isSignedBefore ? [signedThisYear(signed!)] : (status === 'sent' ? [`Waiting for ${clientName}`] : [])
 		},
-		...(status === 'voided' ? [{ name: 'Voided', isReached: true, lines: ['No longer active'] }] : [])
+		...(status === 'voided' ? [{ name: 'Voided', isReached: true, lines: voidedLines }] : [])
 	]);
 
 	const nextSendWords = $derived.by(() => {

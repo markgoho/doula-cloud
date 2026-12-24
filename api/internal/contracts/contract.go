@@ -83,6 +83,11 @@ type ContractResponse struct {
 	Drafted *activitypage.Stamp `json:"drafted,omitempty"`
 	Sent    *activitypage.Stamp `json:"sent,omitempty"`
 	Signed  *activitypage.Stamp `json:"signed,omitempty"`
+	// Voided (#4462) is a Staff read's, on a voided Contract. By is empty
+	// where nobody is on record and where the Client's erasure voided it,
+	// which VoidedByErasure says.
+	Voided          *activitypage.Stamp `json:"voided,omitempty"`
+	VoidedByErasure bool                `json:"voidedByErasure,omitzero"`
 	// OpenedAt is when the Client first opened it, a Staff read's only.
 	OpenedAt *time.Time `json:"openedAt,omitempty"`
 	// Reminded is the latest reminder a Staff member asked for about this
@@ -201,7 +206,7 @@ func writeContractFor(w apierr.Reply[ContractResponse], r *http.Request, tx *sql
 		return
 	}
 	if staff != nil {
-		out.Drafted, out.Sent, out.Signed, out.OpenedAt, out.Reminded, err = contractTrail(r.Context(), tx, staff.PracticeID, out.EngagementID)
+		err = readContractTrail(r.Context(), tx, staff.PracticeID, &out)
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		if err != nil {
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -238,61 +243,53 @@ func writeContractFor(w apierr.Reply[ContractResponse], r *http.Request, tx *sql
 	w.JSON(status, out)
 }
 
-// contractTrail reads when engagementID's current Contract -- the newest,
-// the one fetchContract reads -- was sent and by whom, and when it was
-// signed and under what name. A send is recorded against the
+// readContractTrail fills in when out's Contract -- the Engagement's newest,
+// the one fetchContract reads -- was drafted, sent and voided and by whom,
+// and when it was signed and under what name. A send is recorded against the
 // Engagement, not the Contract, so the lookup starts at this Contract's
 // own created_at: a voided predecessor's send came before it.
-func contractTrail(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) (drafted, sent, signed *activitypage.Stamp, opened *time.Time, reminded *ContractReminder, err error) {
+func readContractTrail(ctx context.Context, tx *sql.Tx, practiceID string, out *ContractResponse) error {
 	var (
-		contractID    string
-		createdAt     time.Time
-		signedAt      sql.NullTime
-		openedAt      sql.NullTime
-		signerName    sql.NullString
-		createdBy     sql.NullString
-		createdByName sql.NullString
+		contractID string
+		createdAt  time.Time
+		signedAt   sql.NullTime
+		voidedAt   sql.NullTime
+		signerName sql.NullString
+		draftedBy  sql.NullString
+		voidedBy   sql.NullString
 	)
-	if err := tx.QueryRowContext(ctx,
-		`SELECT c.id, c.created_at, c.signed_at, c.signer_full_name, c.opened_at, c.created_by, s.name
-		 FROM contracts c LEFT JOIN staff s ON s.id = c.created_by
-		 WHERE c.engagement_id = $1 ORDER BY c.created_at DESC, c.id DESC LIMIT 1`,
-		engagementID,
-	).Scan(&contractID, &createdAt, &signedAt, &signerName, &openedAt, &createdBy, &createdByName); err != nil {
+	if err := tx.QueryRowContext(ctx, contractTrailQuery, out.EngagementID).
+		Scan(&contractID, &createdAt, &signedAt, &signerName, &out.OpenedAt, &draftedBy, &voidedAt, &voidedBy, &out.VoidedByErasure); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests -- every caller has just read or written this Contract
-		return nil, nil, nil, nil, nil, fmt.Errorf("contracts: read contract trail: %w", err)
+		return fmt.Errorf("contracts: read contract trail: %w", err)
 	}
-	drafted = &activitypage.Stamp{At: createdAt}
-	switch {
-	case createdByName.Valid:
-		drafted.By = createdByName.String
-	case createdBy.Valid:
-		drafted.By = activity.DepartedStaffName
+	out.Drafted = &activitypage.Stamp{At: createdAt, By: draftedBy.String}
+	if signedAt.Valid {
+		out.Signed = &activitypage.Stamp{At: signedAt.Time, By: signerName.String}
 	}
-	sent, err = activitypage.Latest(ctx, tx, activitypage.LatestQuery{
+	if voidedAt.Valid {
+		out.Voided = &activitypage.Stamp{At: voidedAt.Time, By: voidedBy.String}
+	}
+	var err error
+	out.Sent, err = activitypage.Latest(ctx, tx, activitypage.LatestQuery{
 		PracticeID:  practiceID,
 		SubjectKind: activity.SubjectEngagement,
-		SubjectID:   engagementID,
+		SubjectID:   out.EngagementID,
 		Action:      string(activity.ActionContractSent),
 		NotBefore:   &createdAt,
 	})
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
-		return nil, nil, nil, nil, nil, fmt.Errorf("contracts: read contract sent: %w", err)
+		return fmt.Errorf("contracts: read contract sent: %w", err)
 	}
-	reminded, err = latestReminder(ctx, tx, contractID)
-	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	if err != nil {
-		return nil, nil, nil, nil, nil, err
-	}
-	if signedAt.Valid {
-		signed = &activitypage.Stamp{At: signedAt.Time, By: signerName.String}
-	}
-	if openedAt.Valid {
-		opened = &openedAt.Time
-	}
-	return drafted, sent, signed, opened, reminded, nil
+	out.Reminded, err = latestReminder(ctx, tx, contractID)
+	return err
 }
+
+var contractTrailQuery = `SELECT c.id, c.created_at, c.signed_at, c.signer_full_name, c.opened_at, ` + staffNameSQL("c.created_by") + `,
+	       c.voided_at, ` + staffNameSQL("c.voided_by") + `, c.voided_by_erasure
+	  FROM contracts c
+	 WHERE c.engagement_id = $1 ORDER BY c.created_at DESC, c.id DESC LIMIT 1`
 
 // mergeFieldPattern matches a {{merge_field_key}} placeholder in Contract
 // Template prose.

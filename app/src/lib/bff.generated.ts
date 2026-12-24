@@ -1805,6 +1805,8 @@ export interface ContractResponse {
 	drafted?: ActivitypageStamp;
 	sent?: ActivitypageStamp;
 	signed?: ActivitypageStamp;
+	voided?: ActivitypageStamp;
+	voidedByErasure?: boolean;
 	openedAt?: string;
 	reminded?: ContractReminder;
 	canRemind: boolean;
@@ -3008,6 +3010,7 @@ export interface PaymentsInvoiceView {
 	medicaidOverrideActivityId?: string;
 	hoursCents?: number;
 	visits?: PaymentsInvoiceVisit[];
+	voided?: ActivitypageStamp;
 }
 
 export interface PaymentsInvoiceVisit {
@@ -3067,6 +3070,7 @@ export interface PaymentsPracticeInvoiceView {
 	refundedCents: number;
 	doulaNames?: string[];
 	doulaIds?: string[];
+	voided?: ActivitypageStamp;
 }
 
 export interface PaymentsPracticeInvoicesResponse {

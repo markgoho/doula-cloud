@@ -7,6 +7,7 @@
 	import {
 		formatAmount,
 		invoiceRefundedLine,
+		invoiceVoidedFacts,
 		invoiceRowStatusLabel,
 		invoiceStatusLabel,
 		paymentMethodLabels,
@@ -112,7 +113,7 @@
 				rail
 			];
 		}
-		return [sent, rail];
+		return [sent, ...invoiceVoidedFacts(invoice, timeZone), rail];
 	});
 
 	const recordHref = $derived(

@@ -2155,6 +2155,19 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 		await expect.element(page.getByText('Payment on its way.', { exact: true })).toBeVisible();
 	});
 
+	it('says who voided an Invoice and the day, in the Practice’s zone, and nothing of it on an open one (#4462)', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-02-01T15:00:00Z'));
+		await setup({
+			...closed,
+			practiceTimezone: 'America/New_York',
+			invoices: [{ ...invoiceOpen, id: 'inv-9', status: 'void', voided: { at: '2026-01-10T02:00:00Z', by: 'Dee Whitlock' } }, invoiceOpen]
+		});
+
+		await expect.element(page.getByText('Voided Jan 9 by Dee Whitlock')).toBeVisible();
+		expect(page.getByRole('term').filter({ hasText: 'Voided' }).elements()).toHaveLength(1);
+	});
+
 	it('reads the refunded sum and the Payment’s note on the card', async () => {
 		await setup({
 			...closed,

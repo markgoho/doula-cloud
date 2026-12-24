@@ -430,13 +430,13 @@ describe('the Contract pane with added hours (#4284)', () => {
 });
 
 describe('the Contract pane once voided', () => {
-	const voided = { ...signed, status: 'voided' as const };
+	const voided = { ...signed, status: 'voided' as const, voided: { at: '2025-08-25T15:00:00Z', by: 'Dee Whitlock' } };
 
 	it('offers the next Draft beside it (#2260)', async () => {
 		const make = vi.fn(async () => {});
 		await setup({ section: { contract: voided, create: make } });
 
-		await expect.element(page.getByText('No longer active')).toBeVisible();
+		await expect.element(page.getByText('Aug 25, 2025 by Dee Whitlock')).toBeVisible();
 		await create().click();
 
 		expect(make).toHaveBeenCalled();
@@ -455,7 +455,7 @@ describe('the Contract pane once voided', () => {
 	])('%s (#1119)', async (_name, hasSignedPdf, count) => {
 		await setup({ section: { contract: { ...voided, hasSignedPdf } } });
 
-		await expect.element(page.getByText('No longer active')).toBeVisible();
+		await expect.element(page.getByText('Aug 25, 2025 by Dee Whitlock')).toBeVisible();
 		expect(download().elements()).toHaveLength(count);
 	});
 });

@@ -12,6 +12,7 @@ import { dayIn } from './zonedTime.js';
 import type { ClaimPaymentsPage } from './claimPayments.js';
 import type { Fetcher } from './fetcher.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
+import type { RecordFact } from './components/molecules/RecordFacts.types.js';
 
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
@@ -735,6 +736,15 @@ export function invoiceRefundedLine(invoice: InvoiceStanding & { refundedCents?:
 	const refunded = invoice.refundedCents ?? 0;
 	if (invoice.status !== 'paid' || invoice.paymentProcessing || refunded <= 0) return undefined;
 	return `${formatAmount(refunded)} refunded`;
+}
+
+/**
+Who voided an Invoice and when (#4462), as the fact its card and its panel both show; none on an Invoice that is not void.
+*/
+export function invoiceVoidedFacts({ voided }: Pick<Invoice, 'voided'>, timeZone: string): RecordFact[] {
+	if (!voided) return [];
+	const day = formatCalendarDayNear(dayIn(new Date(voided.at), timeZone), timeZone);
+	return [{ label: 'Voided', icon: 'minus-circle', value: `Voided ${day} by ${voided.by}`, datetime: voided.at }];
 }
 
 /** Which Badge variant each status wears (#2059), kept beside the labels

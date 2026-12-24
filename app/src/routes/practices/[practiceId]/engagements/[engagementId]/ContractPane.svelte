@@ -126,6 +126,8 @@
 			viewerId={session.staffId}
 			sent={contract.sent}
 			signed={contract.signed}
+			voided={contract.voided}
+			isVoidedByErasure={contract.voidedByErasure}
 			openedAt={contract.openedAt}
 			reminded={contract.reminded}
 			canRemindOn={contract.canRemindOn}
