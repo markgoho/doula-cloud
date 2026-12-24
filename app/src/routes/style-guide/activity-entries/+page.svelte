@@ -33,6 +33,33 @@
 			isAlarm: true
 		},
 		{
+			id: 'declined',
+			at,
+			icon: 'handshake',
+			title: 'Offer declined',
+			href,
+			subject: 'Tamsin Reyes',
+			value: {
+				typed:
+					'I am already on call for two births that month, and the second is a planned home birth an hour south of the city. If either one runs long, Tamsin would be the one who goes without.\n\nMy backup is away until the ninth, and her backup is on the other birth, so nobody could take over from me in the night. The details are at https://example.org/calendars/november-2027/on-call-and-backup-arrangements-for-the-whole-team if you want to check them first. Ask me again for anything from mid-February on.'
+			},
+			meta: 'Fern Abernathy, 8:40am',
+			isSmall: false,
+			isAlarm: false
+		},
+		{
+			id: 'declined-short',
+			at,
+			icon: 'handshake',
+			title: 'Offer declined',
+			href,
+			subject: 'Tamsin Reyes',
+			value: { typed: 'I am away that week' },
+			meta: 'Yolanda Pruitt, 8:31am',
+			isSmall: false,
+			isAlarm: false
+		},
+		{
 			id: 'notes-1',
 			at,
 			icon: 'notebook',
@@ -68,7 +95,7 @@
 <stack-l space="var(--space-6)">
 	<Heading level={2} variant="section" text="Activity entries" />
 	<Text
-		text="What happened, whom it concerns, the value, then who and when, each under the one before. A title that opens something is underlined and its icon sits in a filled circle; one that only happened is plain, with a bare icon."
+		text="What happened, whom it concerns, the value, then who and when, each under the one before. A title that opens something is underlined and its icon sits in a filled circle; one that only happened is plain, with a bare icon. Words a person typed are body text at every size, four lines of them until opened."
 		tone="variant"
 	/>
 
@@ -84,6 +111,6 @@
 
 	<stack-l space="var(--space-4)">
 		<h2>Moments in a row, as a Client's latest three</h2>
-		<ActivityEntries entries={entries.filter((_, index) => [0, 1, 4].includes(index))} size="moments" arrangement="row" />
+		<ActivityEntries entries={entries.filter((_, index) => [0, 1, 2].includes(index))} size="moments" arrangement="row" />
 	</stack-l>
 </stack-l>

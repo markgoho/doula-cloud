@@ -10,12 +10,14 @@
 	 *
 	 * `moments`: what matters large, with its value at a heading's size; a
 	 * small edit small, and a run of small edits folded behind "n small
-	 * changes" when `folds`. `stacked`: every entry the same size.
+	 * changes" when `folds`. `stacked`: every entry the same size. Words a
+	 * person typed are body text in both, however much the entry matters.
 	 * `arrangement="row"` lays the entries side by side where there is room,
 	 * as the Client page's latest three.
 	 */
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import LongText from '#lib/components/atoms/LongText.svelte';
 	import type { ActivityEntryView } from '#lib/activityEntry.js';
 	import type { NonEmpty } from '#lib/nonEmpty.js';
 
@@ -58,7 +60,9 @@
 			<p class="title">
 				{#if entry.href}<Link href={entry.href} label={entry.title} />{:else}<span class="plain">{entry.title}</span>{/if}{#if entry.subject}<span>{` ${entry.subject}`}</span>{/if}
 			</p>
-			{#if entry.value}
+			{#if entry.value && 'typed' in entry.value}
+				<LongText text={entry.value.typed} />
+			{:else if entry.value}
 				<p class="value">
 					{#if 'fact' in entry.value}
 						{entry.value.fact}

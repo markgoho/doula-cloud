@@ -299,9 +299,11 @@ export function actionTitle(action: string): string {
 }
 
 /**
-A value an entry carries: a fact, or what changed from and to.
+A value an entry carries, by its kind, which decides how it is drawn: `fact` is a short fact (an amount, a
+day, a name, a choice from a list), `typed` is words a person typed, and `was` and `now` are a short fact
+that changed.
 */
-export type ActivityValue = { fact: string } | { was: string; now: string };
+export type ActivityValue = { fact: string } | { typed: string } | { was: string; now: string };
 
 /**
 One entry as a screen draws it.
@@ -512,10 +514,6 @@ function namedFact(action: string, values: Record<string, unknown>, zone: string
 		return [text(values.attachedStaffName), met].filter(Boolean).join(', ');
 	}
 	if (action === 'invoice_notice_sent') return NOTICES[text(values.notice) ?? ''];
-	if (action === 'invoice_medicaid_override') {
-		const service = text(values.service);
-		return service && `Not covered: ${service}`;
-	}
 	return undefined;
 }
 
@@ -557,6 +555,10 @@ const addedHours = ({ minutes, overnightMinutes }: Record<string, unknown>): Act
 function changeValue(action: string, values: Record<string, unknown>, zone: string): ActivityValue | undefined {
 	const fact = careCause(action, values, zone) ?? namedFact(action, values, zone);
 	if (fact) return { fact };
+	if (action === 'invoice_medicaid_override') {
+		const service = text(values.service);
+		return service ? { typed: `Not covered: ${service}` } : undefined;
+	}
 	if (action === 'practice_rate_changed') return rateChange(values);
 	if (action === 'contract_hours_changed') return contractHours(values);
 	if (ADDED_HOURS_ACTIONS.has(action)) return addedHours(values);
@@ -684,7 +686,7 @@ export function entryValue(entry: ActivityEntry, zone: string): ActivityValue | 
 		values?.overlapAllowed === true && OVERLAPPED,
 		values?.overridden === true && '8-week limit overridden'
 	].filter(Boolean);
-	if (!value || notes.length === 0) return value;
+	if (!value || 'typed' in value || notes.length === 0) return value;
 	const noted = (said: string) => [said, ...notes].join(', ');
 	return 'fact' in value ? { fact: noted(value.fact) } : { was: value.was, now: noted(value.now) };
 }
@@ -720,13 +722,13 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 		}
 		case 'reason': {
 			const voided = text(values.voidReason);
+			if (voided) return { typed: `Reason: ${voided}` };
 			const known = [...DISMISSAL_REASONS, ...OTHER_REASONS].find((one) => one.value === values.reason)?.label;
-			const reason = voided ? `Reason: ${voided}` : known;
-			return reason ? { fact: reason } : undefined;
+			return known ? { fact: known } : undefined;
 		}
 		case 'decline': {
 			const reason = text(values.reason);
-			return reason ? { fact: reason } : undefined;
+			return reason ? { typed: reason } : undefined;
 		}
 		case 'support_person': {
 			const fact = [text(values.supportPersonName), values.seesMessages === true && 'can see Messages'].filter(Boolean).join(', ');
