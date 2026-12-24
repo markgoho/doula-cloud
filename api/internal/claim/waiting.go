@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"doula-cloud/api/internal/claimwaiting"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/clock"
 )
@@ -23,18 +24,8 @@ const (
 	recordTheMailing = "Record the day you mailed this Claim to see the answer."
 )
 
-// wentOut is whether DoulaCloud has a record that version v went to its payer.
-const wentOut = `(v.status = 'frozen'
-	AND (EXISTS (SELECT 1 FROM claim_submissions s WHERE s.version_id = v.id AND s.status = 'sent' AND s.outcome IS DISTINCT FROM 'not_sent')
-	     OR EXISTS (SELECT 1 FROM claim_paper_filings f WHERE f.version_id = v.id)))`
-
-// waitingFiles is the payer's answers kept for the version $1 with the control
-// number $2, which came before a record that it went.
-const waitingFiles = ` FROM claim_files a JOIN claim_versions own ON own.id = $1 AND own.practice_id = a.practice_id
- WHERE claim_file_control_numbers(a.contents) && ARRAY[$2::text] AND a.kind <> '` + fileStatus + `'
-   AND NOT EXISTS (SELECT 1 FROM claim_acknowledgments k WHERE k.file_id = a.id AND k.claim_id = own.claim_id)
-   AND NOT EXISTS (SELECT 1 FROM claim_payments p WHERE p.file_id = a.id AND p.claim_id = own.claim_id)
-   AND NOT EXISTS (SELECT 1 FROM claim_versions v WHERE v.patient_control_number = $2 AND v.id <> own.id AND ` + wentOut + `)`
+// waitingFiles is the answers kept for the version $1.
+const waitingFiles = claimwaiting.KeptAnswers + ` AND own.id = $1`
 
 func lockClaimSend(ctx context.Context, tx *sql.Tx, claimID string) error {
 	_, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "claim-send:"+claimID)
@@ -46,7 +37,7 @@ func (v *View) markWaiting(ctx context.Context, tx *sql.Tx) error {
 		return nil
 	}
 	st := &v.ClaimStatus
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1`+waitingFiles+`)`, v.VersionID, v.PatientControlNumber).Scan(&st.AnswerWaits); err != nil || !st.AnswerWaits {
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1`+waitingFiles+`)`, v.VersionID).Scan(&st.AnswerWaits); err != nil || !st.AnswerWaits {
 		return wrap(err)
 	}
 	v.NextPayers, v.Removable = nil, nil
@@ -72,7 +63,7 @@ func applyWaiting(ctx context.Context, tx *sql.Tx, m match, pcn string) (map[str
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	files, err := loadWaiting(ctx, tx, m.versionID, pcn)
+	files, err := loadWaiting(ctx, tx, m.versionID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
@@ -97,7 +88,7 @@ func applyWaiting(ctx context.Context, tx *sql.Tx, m match, pcn string) (map[str
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
 	}
-	return visits.into(map[string]any{"answerFileIds": applied}), nil
+	return visits.into(map[string]any{diffAnswerFileIDs: applied}), nil
 }
 
 type keptFile struct {
@@ -106,8 +97,8 @@ type keptFile struct {
 	contents []byte
 }
 
-func loadWaiting(ctx context.Context, tx *sql.Tx, versionID, pcn string) ([]keptFile, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT a.id, a.kind, a.received_at, a.contents`+waitingFiles+` ORDER BY a.received_at, a.id`, versionID, pcn)
+func loadWaiting(ctx context.Context, tx *sql.Tx, versionID string) ([]keptFile, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT a.id, a.kind, a.received_at, a.contents`+waitingFiles+` ORDER BY a.received_at, a.id`, versionID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, wrap(err)

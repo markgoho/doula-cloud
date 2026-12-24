@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/activity"
+	"doula-cloud/api/internal/claimwaiting"
 	"doula-cloud/api/internal/clearinghouse"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
@@ -55,16 +56,17 @@ func withdrawnByReversal(ctx context.Context, tx *sql.Tx, claimID string) (bool,
 const reversalStatus = "22"
 
 const numbered = `
-SELECT v.practice_id, v.claim_id, v.id, NOT ` + wentOut + ` FROM claim_versions v
+SELECT v.practice_id, v.claim_id, v.id, NOT ` + claimwaiting.WentOut + ` FROM claim_versions v
  WHERE v.patient_control_number = $1
- ORDER BY ` + wentOut + ` DESC, v.version DESC LIMIT 1`
+ ORDER BY ` + claimwaiting.WentOut + ` DESC, v.version DESC LIMIT 1`
 
 // matchVersion finds the version a patient control number names: the newest
 // frozen version that was actually sent, never a draft made since, and where
 // none was, the one still to be recorded as sent. The webhook has no session,
 // so it opens the trusted door for that one read and scopes the transaction to
 // the Practice the version belongs to. It reads a version that waits again
-// under the Claim's lock, since its mailing may be recorded at that moment.
+// under the Claim's lock, since its mailing may be recorded at that moment, and
+// holds the Claim against an Erasure, which would otherwise not see the answer.
 func matchVersion(ctx context.Context, tx *sql.Tx, pcn string) (match, bool, error) {
 	var m match
 	pcn = strings.ToUpper(strings.TrimSpace(pcn))
@@ -98,7 +100,11 @@ func matchVersion(ctx context.Context, tx *sql.Tx, pcn string) (match, bool, err
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return m, false, err
 	}
-	if err := tx.QueryRowContext(ctx, `SELECT engagement_id FROM claims WHERE id = $1`, m.claimID).Scan(&m.engagementID); err != nil {
+	query := `SELECT engagement_id FROM claims WHERE id = $1`
+	if m.waits {
+		query += ` FOR SHARE`
+	}
+	if err := tx.QueryRowContext(ctx, query, m.claimID).Scan(&m.engagementID); err != nil {
 		// coverage:ignore reason: the version was just read, so its Claim is there
 		return m, false, wrap(err)
 	}

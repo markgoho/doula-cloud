@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/claimmoney"
+	"doula-cloud/api/internal/claimwaiting"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/practicetimezone"
@@ -34,23 +35,36 @@ const (
 	msgHoldUnpaid     = "These records must be kept until the payer has finished with the claim and the period the law sets ends"
 )
 
-// submittedClaimLines picks the lines of every frozen Claim version the
-// clearinghouse took (or still has queued), or the Practice mailed on paper, on
-// an Engagement of the Client in $1. A version the clearinghouse's own edits refused, or whose send gave up,
+// submittedClaimLines picks the lines of every Claim version the clearinghouse
+// took (or still has queued), the Practice mailed on paper, or a payer answered,
+// on an Engagement of the Client in $1. A version the clearinghouse's own edits refused, or whose send gave up,
 // was never submitted to a payer and holds nothing. A Claim withdrawn or
-// reversed since was submitted all the same, and holds (#3919).
+// reversed since was submitted all the same, and holds (#3919). carried is the
+// Payer period a line went with: a draft's is the one that covers its day now.
 const submittedClaimLines = `
 	FROM claim_lines l
-	JOIN claim_versions v ON v.id = l.version_id AND v.status = 'frozen'
+	JOIN claim_versions v ON v.id = l.version_id
 	JOIN claims c ON c.id = v.claim_id
 	JOIN engagements e ON e.id = c.engagement_id
+	CROSS JOIN LATERAL (SELECT COALESCE((
+	     SELECT p.id FROM payer_periods p
+	      WHERE v.status = 'draft' AND p.engagement_id = c.engagement_id
+	        AND p.effective_from <= l.service_date AND (p.effective_to IS NULL OR p.effective_to >= l.service_date)), l.payer_period_id) AS id) carried
 	WHERE e.client_id = $1
 	  AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = v.id)`
 
 // claimSends is every send of a Claim version that reached its payer or still
-// can: at is empty while one is queued.
+// can, and every one shown only by the payer's answer (#4381). at is empty while
+// one is queued.
 const claimSends = `(SELECT s.claim_id, s.version_id, s.sent_at AS at, s.created_at FROM claim_submissions s WHERE ` + submitted + `
-	UNION ALL SELECT f.claim_id, f.version_id, f.recorded_at, f.recorded_at FROM claim_paper_filings f WHERE f.corrects_id IS NULL)`
+	UNION ALL SELECT f.claim_id, f.version_id, f.recorded_at, f.recorded_at FROM claim_paper_filings f WHERE f.corrects_id IS NULL
+	UNION ALL ` + waiting + `)`
+
+// waiting is each version the payer answered before a record that it went. A
+// refusal by the clearinghouse is no payer's answer.
+const waiting = `SELECT own.claim_id, own.id AS version_id, a.received_at AS at, a.received_at AS created_at` + claimwaiting.KeptAnswers + `
+   AND NOT (a.kind = 'acknowledgment' AND a.contents @> '{"fromClearinghouse": true, "rejected": true}')
+   AND NOT EXISTS (SELECT 1 FROM claim_versions v WHERE v.id = own.id AND ` + claimwaiting.WentOut + `)`
 
 // filedSpellings picks, for each Claim of the Client in $1 a payer was sent,
 // the Eligibility check whose spelling of the name and date of birth the Claim
@@ -58,10 +72,10 @@ const claimSends = `(SELECT s.claim_id, s.version_id, s.sent_at AS at, s.created
 // time of that send. A Claim still queued goes with the newest of all (#4072).
 const filedSpellings = `
 	SELECT filed.id, sent.claim_id, sent.payer_period_id
-	  FROM (SELECT c.id AS claim_id, l.payer_period_id, (SELECT max(s.at) FROM ` + claimSends + ` s
+	  FROM (SELECT c.id AS claim_id, carried.id AS payer_period_id, (SELECT max(s.at) FROM ` + claimSends + ` s
 	                 WHERE s.claim_id = c.id
 	                   AND s.at <= COALESCE((SELECT h.held_at FROM client_erasure_holds h WHERE h.client_id = $1), 'infinity')) AS at` + submittedClaimLines + `
-	         GROUP BY c.id, l.payer_period_id) sent
+	         GROUP BY c.id, carried.id) sent
 	  JOIN LATERAL (SELECT k.id FROM eligibility_checks k
 	                 WHERE k.payer_period_id = sent.payer_period_id AND k.reported_last_name IS NOT NULL AND k.checked_at <= COALESCE(sent.at, 'infinity')
 	                 ORDER BY k.checked_at DESC LIMIT 1) filed ON true`
@@ -70,10 +84,11 @@ const submitted = `s.status IN ('pending', 'sent') AND s.outcome IS DISTINCT FRO
 
 // billedDay is the last day the Claim was sent, in the Practice's zone ($2). A
 // Claim mailed on paper was sent on the day it was mailed, whenever that was
-// recorded, and a mailing corrected since says nothing (#4232).
-const billedDay = `GREATEST((SELECT max((COALESCE(s.sent_at, s.created_at) AT TIME ZONE $2)::date) FROM claim_submissions s WHERE s.claim_id = c.id AND ` + submitted + `),
+// recorded, and a mailing corrected since says nothing (#4232). It is empty where
+// only the payer's answer shows the Claim went.
+const billedDay = `COALESCE(GREATEST((SELECT max((COALESCE(s.sent_at, s.created_at) AT TIME ZONE $2)::date) FROM claim_submissions s WHERE s.claim_id = c.id AND ` + submitted + `),
 	(SELECT max(f.mailed_on) FROM claim_paper_filings f
-	  WHERE f.claim_id = c.id AND NOT EXISTS (SELECT 1 FROM claim_paper_filings n WHERE n.corrects_id = f.id)))::text`
+	  WHERE f.claim_id = c.id AND NOT EXISTS (SELECT 1 FROM claim_paper_filings n WHERE n.corrects_id = f.id)))::text, '')`
 
 // paymentDay is the day of the Claim's last remittance, whatever it paid, one
 // on paper as a person typed it included while it still says what the payer did.
@@ -96,6 +111,10 @@ const decided = `(c.paid_on IS NOT NULL
 	                                       AND EXISTS (SELECT 1 FROM ` + claimSends + ` s WHERE s.version_id = n.id)
 	                                      ORDER BY n.version DESC LIMIT 1))))`
 
+// stillOpen is whether the hold cannot end yet: the payer has not finished with
+// the Claim, or answered it before a record of the day it went.
+const stillOpen = `(NOT ` + decided + ` OR EXISTS (SELECT 1 FROM (` + waiting + `) w WHERE w.claim_id = c.id))`
+
 type submittedClaim struct {
 	payerID string
 	days    payerrates.ClaimDays
@@ -108,7 +127,7 @@ func submittedClaims(ctx context.Context, tx *sql.Tx, practiceID, clientID strin
 		return nil, fmt.Errorf("client: read submitted claims: %w", err)
 	}
 	rows, err := tx.QueryContext(ctx,
-		`SELECT l.payer_id, max(l.service_date)::text, `+billedDay+`, `+paymentDay+`, NOT `+decided+submittedClaimLines+`
+		`SELECT l.payer_id, max(l.service_date)::text, `+billedDay+`, `+paymentDay+`, `+stillOpen+submittedClaimLines+`
 		 GROUP BY c.id, l.payer_id, c.paid_on ORDER BY c.id`, clientID, zone.String())
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -350,7 +369,7 @@ func heldMemberIDs(ctx context.Context, tx *sql.Tx, clientID string) ([]string, 
 	var joined string
 	if err := tx.QueryRowContext(ctx,
 		`SELECT COALESCE(string_agg(DISTINCT p.member_id, chr(31)), '') FROM payer_periods p
-		  WHERE p.member_id IS NOT NULL AND p.id IN (SELECT l.payer_period_id`+submittedClaimLines+`)`, clientID).Scan(&joined); err != nil {
+		  WHERE p.member_id IS NOT NULL AND p.id IN (SELECT carried.id`+submittedClaimLines+`)`, clientID).Scan(&joined); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("client: read held member IDs: %w", err)
 	}

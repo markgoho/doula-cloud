@@ -881,7 +881,7 @@ func redactPayerPeriods(ctx context.Context, tx *sql.Tx, clientID string, keepCl
 		 WHERE (member_id IS NOT NULL OR sex IS NOT NULL)
 		   AND engagement_id IN (SELECT id FROM engagements WHERE client_id = $1)`
 	if keepClaimed {
-		query += ` AND id NOT IN (SELECT l.payer_period_id` + submittedClaimLines + `)`
+		query += ` AND id NOT IN (SELECT carried.id` + submittedClaimLines + `)`
 	}
 	return redactAll(ctx, tx, "payer periods", clientID, query)
 }

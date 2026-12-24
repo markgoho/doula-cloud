@@ -27,12 +27,13 @@ const (
 	diffReasonNotKept = "reasonNotKept"
 	diffField         = "field"
 	diffFileErased    = "fileErased"
+	diffAnswerFileIDs = "answerFileIds"
 )
 
 // clearKeys are the only parts of an entry written in the clear. The rest can
 // name the Client: a reason someone typed, the clearinghouse's words.
 var clearKeys = []string{
-	diffClaimID, diffVersionID, diffLineID, diffFileID, diffFile, diffVersion, diffFrequency, diffLineCount, diffField, diffFileErased, diffHeldValues,
+	diffClaimID, diffVersionID, diffLineID, diffFileID, diffFile, diffVersion, diffFrequency, diffLineCount, diffField, diffFileErased, diffHeldValues, diffAnswerFileIDs,
 }
 
 func recordFact(ctx context.Context, tx *sql.Tx, practiceID, engagementID string, actor activity.Actor, action activity.EngagementAction, diff map[string]any) error {
