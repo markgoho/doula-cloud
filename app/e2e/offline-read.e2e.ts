@@ -5,8 +5,8 @@ import { engagementsOnDevice, signInThroughTheForm } from './device';
 import { API_URL } from './ports';
 import { seedClient } from './portalClient';
 import { openSection } from './recordSection';
-import { seedEngagement } from './stack';
-import { seedFoundingOwner } from './staffSignup';
+import { seedClientPortalUser, seedEngagement } from './stack';
+import { seedFoundingOwner, uniqueEmail } from './staffSignup';
 
 const HANDOFF_NOTE = 'Prefers the lights low';
 const MESSAGES = Array.from({ length: 24 }, (_, index) => `Message number ${index + 1}`);
@@ -24,6 +24,8 @@ async function setupPractice(request: APIRequestContext) {
 	};
 	const orla = await seed('Orla');
 	const wren = await seed('Wren');
+	// A thread takes a Message only once its Client can sign in.
+	seedClientPortalUser(uniqueEmail('client'), orla.clientId);
 	const reference = { practiceId, engagementId: orla.engagementId };
 	const scheduledAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
 	const written = [
@@ -127,7 +129,7 @@ test('a Message that cannot be sent stays written, and the signal brings what is
 	await page.goto(`/practices/${account.practiceId}/engagements/${account.orla.engagementId}`);
 	await expect(page.getByText(MESSAGES.at(-1)!, { exact: true })).toBeVisible();
 
-	const reply = page.getByRole('textbox', { name: /^(Reply|Message|Write)/ });
+	const reply = page.getByRole('textbox', { name: 'Message Orla' });
 	await reply.fill('On my way to you');
 	await page.getByRole('button', { name: 'Send', exact: true }).click();
 	await expect(connectionProblem(page)).toBeVisible();
@@ -135,15 +137,17 @@ test('a Message that cannot be sent stays written, and the signal brings what is
 
 	await account.send('Written while the signal was gone');
 	await reply.blur();
-	const scrolled = await page.evaluate(() => {
-		scrollTo(0, 120);
-		return scrollY;
-	});
+	await page.evaluate(() => scrollTo(0, 120));
+	const placeOnScreen = async () => {
+		const box = await page.getByRole('heading', { level: 2, name: 'Messages' }).boundingBox();
+		return box!.y;
+	};
+	const before = await placeOnScreen();
 	await context.setOffline(false);
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 
 	await expect(page.getByText('Written while the signal was gone')).toBeVisible();
 	await expect(page.getByText('No signal', { exact: true })).toHaveCount(0);
 	await expect(reply).toHaveValue('On my way to you');
-	expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+	expect(Math.abs((await placeOnScreen()) - before)).toBeLessThan(2);
 });

@@ -373,10 +373,12 @@ async function rowsOf(
 	practiceId: string,
 	isWanted: (row: KeptRow) => boolean = () => true
 ): Promise<(Kept<unknown> & NewRow)[]> {
-	const rows = await inOneTransaction({ isMade: false }, ({ kept }) =>
-		answerTo<KeptRow[]>(kept.getAll(startingWith(holder.staffId, practiceId)))
-	);
-	const opened = (rows ?? []).filter((row) => isWanted(row)).map(async (row) => {
+	const rows: KeptRow[] = [];
+	await inOneTransaction({ isMade: false }, async ({ kept }) => {
+		const reading = kept.getAll(startingWith(holder.staffId, practiceId));
+		rows.push(...(await answerTo<KeptRow[]>(reading)));
+	});
+	const opened = rows.filter((row) => isWanted(row)).map(async (row) => {
 		const { engagementId, name } = row;
 		return { engagementId, name, ...(await openRow<unknown>(key, row)) };
 	});

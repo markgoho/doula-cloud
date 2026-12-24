@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from './api.js';
-import { FOLLOW_MS, SILENCE_AFTER_LOSS_MS, SILENCE_MS, keepWaiting } from './deviceReads.js';
+import { FOLLOW_MS, SILENCE_AFTER_LOSS_MS, SILENCE_MS, keepAnswers, keepWaiting } from './deviceReads.js';
 import { PRACTICE_ROWS, readKept, replaceCopy } from './deviceStore.js';
-import { CONNECTION_PROBLEM } from './formErrors.js';
+import { CONNECTION_PROBLEM, RefusalError } from './formErrors.js';
+import { forgetHeldReads } from './heldReads.svelte.js';
 import { PageRead } from './pageRead.svelte.js';
 import { SectionState } from './sectionState.svelte.js';
 import { forgetSignal, noteNoSignal, noteSignal, readAgainWithSignal, signalState } from './signalState.svelte.js';
@@ -76,6 +77,7 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 	vi.useRealTimers();
 	forgetSignal();
+	forgetHeldReads();
 	history.replaceState(history.state, '', address);
 	await emptyDevice();
 });
@@ -119,6 +121,7 @@ describe('a read with no signal', () => {
 	it('is answered for a Client from any of their Engagements', async () => {
 		await setupRead({ [CLIENT]: { id: 'client-1', phone: '(585) 555-0142' } });
 
+		expect(await bodyOf(CLIENT)).toMatchObject({ id: 'client-1' });
 		await replaceCopy(PRACTICE, SECRET, allowed('staff-1', 'e-2'));
 
 		expect(await bodyOf(CLIENT)).toEqual({ id: 'client-1', phone: '(585) 555-0142' });
@@ -251,6 +254,19 @@ describe('an answer of the service', () => {
 		expect(await readKept(PRACTICE, 'e-1', 'record')).toBeUndefined();
 	});
 
+	it('is not kept for an Engagement that is not on the device, nor from a route that is not named', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		const answers = [RECORD, `${AT}/engagements/e-9`, `${RECORD}/invoices`].map((path) => ({ path, status: 200, body: { path } }));
+
+		await keepAnswers(answers, { at: Date.now(), secret: SECRET });
+		await keepWaiting();
+
+		expect(await readKept(PRACTICE, 'e-1', 'record')).toMatchObject({ value: { body: { path: RECORD } } });
+		const disk = await everythingOnDisk();
+		expect(disk).not.toContain('e-9');
+		expect(await rawRows('kept')).toHaveLength(2);
+	});
+
 	it('is kept once the BFF has named the Engagement, when it came first', async () => {
 		giveSecret(SECRET);
 		service((path) => jsonResponse(path === '/api/staff/session' ? { staffId: 'staff-1', memberships: [] } : { id: 'client-1', items: [] }));
@@ -358,6 +374,22 @@ describe('after a write', () => {
 		expect(asked).toHaveLength(3);
 	});
 
+	it('is read again for the device when the screen had asked before the write', async () => {
+		const { asked, write } = await setupWrite();
+		const { promise, resolve } = Promise.withResolvers<Response>();
+		vi.mocked(fetch).mockImplementationOnce(() => promise);
+
+		const screen = apiFetch(`${RECORD}/messages`);
+		await vi.advanceTimersByTimeAsync(5);
+		await write();
+		resolve(jsonResponse({ items: ['old'] }));
+		await screen;
+		await vi.advanceTimersByTimeAsync(FOLLOW_MS);
+		vi.useRealTimers();
+
+		await vi.waitFor(() => expect(asked).toHaveLength(2));
+	});
+
 	it('nothing is asked when the screen has read it again', async () => {
 		const { asked, write } = await setupWrite();
 
@@ -415,6 +447,63 @@ describe('when the signal returns', () => {
 
 		await vi.waitFor(() => expect([page.value, failed.value, section.value, missing.value]).toEqual(['fresh', 'fresh', ['fresh'], ['fresh']]));
 		expect(signalState).toMatchObject({ isLost: false, savedAt: undefined });
+	});
+
+	it('a section drawn from what was held is read again too, when that read is what found the signal gone', async () => {
+		const answer = { text: 'held' };
+		const read = async () => {
+			if (answer.text === 'held again') noteNoSignal(1000);
+			return [answer.text];
+		};
+		await new SectionState<string[]>([]).load(read, 'Failed', { hold: 'visits' });
+		answer.text = 'held again';
+		const section = new SectionState<string[]>([]);
+		await section.load(read, 'Failed', { hold: 'visits' });
+		await vi.waitFor(() => expect(section.value).toEqual(['held again']));
+
+		noteSignal();
+		await vi.waitFor(() => expect(signalState.isLost).toBe(true));
+		await settled();
+
+		answer.text = 'fresh';
+		noteSignal();
+
+		await vi.waitFor(() => expect(section.value).toEqual(['fresh']));
+	});
+
+	it('a section whose read is refused then says so', async () => {
+		const section = new SectionState<string[]>([]);
+		noteNoSignal(1000);
+		await section.load(
+			async () => {
+				if (!signalState.isLost) throw new RefusalError('Gone', undefined, 404);
+				return ['from the device'];
+			},
+			'Failed'
+		);
+
+		noteSignal();
+
+		await vi.waitFor(() => expect(section.error).toBe('Gone'));
+	});
+
+	it('only the last read of a screen is made again, though an earlier one ended after it', async () => {
+		noteNoSignal(1000);
+		const first = Promise.withResolvers<string>();
+		const page = new PageRead<string>();
+		const section = new SectionState<string>('');
+		const pageFirst = page.load(() => first.promise, 'Failed');
+		const sectionFirst = section.load(() => first.promise, 'Failed');
+		await page.load(async () => 'second', 'Failed');
+		await section.load(async () => 'second', 'Failed');
+		first.resolve('first');
+		await Promise.all([pageFirst, sectionFirst]);
+		await section.load(async () => 'second', 'Failed');
+
+		noteSignal();
+		await settled();
+
+		expect([page.value, section.value]).toEqual(['second', 'second']);
 	});
 
 	it('a read of a screen the person has left is not', async () => {

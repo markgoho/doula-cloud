@@ -117,11 +117,11 @@ later page and a filtered list are not: only the Clients list's own "Only my
 Clients" is, since every Client on the device is one of those.
 */
 export function keptPlace(path: string): KeptPlace | undefined {
-	const [address = '', query = ''] = path.split('?', 2);
+	const { pathname: address, search: query } = new URL(path, 'https://device.invalid');
 	for (const { kept, pattern } of matchers) {
 		const found = pattern.exec(address);
 		if (found === null) continue;
-		const canFilter = kept.for === 'clients' && query === 'mine=true';
+		const canFilter = kept.for === 'clients' && query === '?mine=true';
 		if (query !== '' && !canFilter) return undefined;
 		const { practiceId = '', engagementId = '', clientId = '', planType = '' } = found.groups ?? {};
 		const row = typeof kept.row === 'string' ? kept.row : kept.row[planType];

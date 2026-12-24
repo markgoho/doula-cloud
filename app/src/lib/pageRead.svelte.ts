@@ -181,7 +181,7 @@ export class PageRead<Value = void> {
 			}
 			return false;
 		} finally {
-			readAgainWithSignal(this, () => void this.#settle(read, failureMessage, this.isLoaded ? 'behind' : 'load'));
+			if (generation === this.#generation) readAgainWithSignal(this, () => void this.#settle(read, failureMessage, this.isLoaded ? 'behind' : 'load'));
 		}
 	}
 

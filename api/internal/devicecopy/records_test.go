@@ -66,7 +66,7 @@ func TestRecordsHandler_AnswersWhatEachRouteAnswersTheSameReader(t *testing.T) {
 	want := []string{
 		e.practicePath("/clients?mine=true"),
 		on, on + "/visits", on + "/messages", on + "/on-call", on + "/handoff-notes", on + "/plans/birth_plan", on + "/plans/care_plan",
-		of, of + "/notes",
+		of,
 	}
 	for _, who := range []fixture.StaffRecord{
 		e.Colleague(fixture.Owner(), fixture.Doula()),
@@ -89,6 +89,9 @@ func TestRecordsHandler_AnswersWhatEachRouteAnswersTheSameReader(t *testing.T) {
 				t.Errorf("%s answered %v, and its own route %v", each.Path, got, own)
 			}
 		}
+	}
+	if got := testdb.Scalar[int](t, e.DB.Admin, `SELECT count(*) FROM sealed_reads`); got != 0 {
+		t.Errorf("recorded %d readings of private details that nobody made", got)
 	}
 }
 

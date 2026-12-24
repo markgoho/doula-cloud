@@ -63,19 +63,15 @@ func engagementReads() []readAhead {
 	}
 }
 
-func clientReads() []readAhead {
-	return []readAhead{
-		{route: clientRoute, handler: client.DetailHandler()},
-		{route: clientRoute + "/notes", handler: client.NotesListHandler()},
-	}
-}
-
 // RecordsHandler answers, in one request, the reads a doula's screens make of
 // the Engagements the caller is on whose care has not ended. Each answer comes
 // from the handler its own route is mounted with, so what a reader is not shown
-// there is not here either. A read that is refused is left out.
+// there is not here either. A read that is refused is left out. A Client's notes
+// are not here: each reading of them is recorded for the Owner (#3995), and
+// nobody has read what a device fetched by itself.
 func RecordsHandler() apierr.Endpoint[RecordsResponse] {
-	ofEngagement, ofClient := engagementReads(), clientReads()
+	ofEngagement := engagementReads()
+	detail := readAhead{route: clientRoute, handler: client.DetailHandler()}
 	list := readAhead{route: practiceRoute + "/clients?mine=true", handler: client.ListHandler()}
 	plan := readAhead{route: planRoute, handler: plans.GetInstanceHandler(), none: http.StatusNotFound}
 	return staffauth.HandlerOf(func(w apierr.Reply[RecordsResponse], r *http.Request, c staffauth.Call) {
@@ -103,9 +99,7 @@ func RecordsHandler() apierr.Endpoint[RecordsResponse] {
 				continue
 			}
 			seen[e.ClientID] = true
-			for _, each := range ofClient {
-				run.read(each, values)
-			}
+			run.read(detail, values)
 		}
 		if run.failed {
 			// coverage:ignore reason: DB query failure inside a handler, not exercised by unit tests

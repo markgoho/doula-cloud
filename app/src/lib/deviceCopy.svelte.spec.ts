@@ -211,6 +211,23 @@ describe('watchForSignal', () => {
 		stop();
 	});
 
+	it('asks no more once it is stopped while it was asking', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		giveSecret(SECRET);
+		const { promise, resolve } = Promise.withResolvers<Response>();
+		const fetched = vi.spyOn(globalThis, 'fetch').mockReturnValue(promise);
+		const stop = watchForSignal(PRACTICE);
+		await vi.advanceTimersByTimeAsync(60_000);
+		vi.useRealTimers();
+		await vi.waitFor(() => expect(fetched).toHaveBeenCalledOnce());
+		const wait = vi.spyOn(globalThis, 'setTimeout');
+
+		stop();
+		resolve(jsonResponse({}, 503));
+		await promise;
+		await vi.waitFor(() => expect(wait).not.toHaveBeenCalledWith(expect.any(Function), 60_000));
+	});
+
 	it('waits longer for a loss that comes right after a return', async () => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		watchForSignal(PRACTICE)();

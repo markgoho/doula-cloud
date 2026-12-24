@@ -116,16 +116,17 @@ export class SectionState<T> {
 
 	/*
 	 * The read runs behind the drawn section, so a caller's next step never waits
-	 * on it. An
-	 * answer is dropped when a save or another load has started since, and
-	 * waits while a person is part way through a field.
+	 * on it. An answer is dropped when a save or another load has started since,
+	 * and waits while a person is part way through a field. `again` is the same
+	 * read made once more, for when this one is what finds the signal gone.
 	 */
 	async #refreshBehind(
 		read: () => Promise<unknown>,
 		key: string | undefined,
 		failureMessage: string,
 		draw: (value: unknown) => Promise<void>,
-		canRedraw: () => boolean
+		canRedraw: () => boolean,
+		again: () => void
 	): Promise<boolean> {
 		this.#generation += 1;
 		const generation = this.#generation;
@@ -150,6 +151,8 @@ export class SectionState<T> {
 				this.error = error_ instanceof Error && error_.message ? error_.message : failureMessage;
 			}
 			return false;
+		} finally {
+			if (generation === this.#generation) readAgainWithSignal(this, again);
 		}
 	}
 
@@ -164,7 +167,9 @@ export class SectionState<T> {
 		}
 		const { hold: name, search = [], canRedraw = () => true } = options;
 		const key = name === undefined ? undefined : holdKey(name, search);
-		void this.#refreshBehind(function_, key, failureMessage, (value) => this.#draw(value, options), canRedraw);
+		void this.#refreshBehind(function_, key, failureMessage, (value) => this.#draw(value, options), canRedraw, () =>
+			this.#loadAgain(function_, failureMessage, options)
+		);
 	}
 
 	async #draw(read: unknown, { select, apply }: SectionHold<unknown, T>): Promise<void> {
@@ -199,7 +204,7 @@ export class SectionState<T> {
 		if (held === undefined) return this.#run(settle, failureMessage);
 		const draw = (value: unknown) => this.#draw(value, options);
 		void draw(held.value).catch(() => {});
-		void this.#refreshBehind(read, key, failureMessage, draw, canRedraw);
+		void this.#refreshBehind(read, key, failureMessage, draw, canRedraw, () => this.#loadAgain(function_, failureMessage, options));
 		return true;
 	}
 
@@ -223,10 +228,12 @@ export class SectionState<T> {
 		failureMessage: string,
 		options: SectionHold<unknown, T> = {}
 	): Promise<boolean> {
+		const loading = this.#load(function_, failureMessage, options);
+		const generation = this.#generation;
 		try {
-			return await this.#load(function_, failureMessage, options);
+			return await loading;
 		} finally {
-			readAgainWithSignal(this, () => this.#loadAgain(function_, failureMessage, options));
+			if (generation === this.#generation) readAgainWithSignal(this, () => this.#loadAgain(function_, failureMessage, options));
 		}
 	}
 

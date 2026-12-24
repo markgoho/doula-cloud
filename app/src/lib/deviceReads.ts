@@ -89,12 +89,13 @@ async function listOnDevice(practiceId: string, row: string): Promise<OnDevice |
 
 async function personOnDevice(path: string): Promise<OnDevice | undefined> {
 	const practices = await practicesKept();
-	const found = await Promise.all(
+	const read = await Promise.all(
 		practices.map((practiceId) => readKept<StaffauthSessionResponse>(practiceId, PRACTICE_ROWS, 'person'))
 	);
+	const found = read.filter((each) => each !== undefined);
 	const latest = newest(found);
 	if (latest === undefined) return undefined;
-	const staff = { ...latest.value, memberships: found.flatMap((each) => each?.value.memberships ?? []) };
+	const staff = { ...latest.value, memberships: found.flatMap((each) => each.value.memberships) };
 	const body = path === '/api/session' ? ({ signedInAs: 'staff', staff } satisfies SessionCurrentResponse) : staff;
 	return { status: 200, body, at: latest.at };
 }
@@ -150,6 +151,11 @@ export interface Asked {
 }
 
 const isKeepable = (place: KeptPlace, status: number) => status === 200 || (status === 404 && place.hasNone);
+
+// The reads a write has changed, by when in the order of requests it was made.
+const changed = new Map<string, number>();
+const order = { last: 0 };
+const nextTurn = () => (order.last += 1);
 
 /*
  * Answers that came before the BFF said which Engagements the device may keep, as
@@ -297,13 +303,14 @@ export function keptRead(path: string): KeptRead | undefined {
 	return {
 		async ask(send, limitMs) {
 			const asked = { at: Date.now(), secret };
+			const turn = nextTurn();
 			try {
 				const { response, text } = await wholeAnswer(send, {
 					limitMs,
 					silenceMs: isSignalJustLost() ? SILENCE_AFTER_LOSS_MS : SILENCE_MS,
 					hasCopy: async () => (await onDevice(place)) !== undefined
 				});
-				if ((changed.get(path) ?? asked.at) <= asked.at) changed.delete(path);
+				if ((changed.get(path) ?? order.last) < turn) changed.delete(path);
 				if (isKeepable(place, response.status)) void keepText(path, response.status, text, asked);
 				else if (GONE.has(response.status)) void forgetRefused(place);
 				return { response, isFromDevice: false };
@@ -326,7 +333,6 @@ async function keepText(path: string, status: number, text: string, asked: Asked
 	}
 }
 
-const changed = new Map<string, number>();
 
 /**
 How long after a write its read is made again, for the device's copy. A screen that
@@ -342,7 +348,7 @@ hold.
 export function followWrite(path: string, read: (path: string) => Promise<unknown>): void {
 	const place = deviceSecret() === undefined ? undefined : placeChangedBy(path);
 	if (place === undefined || changed.has(place.path)) return;
-	changed.set(place.path, Date.now());
+	changed.set(place.path, nextTurn());
 	const readChanged = async () => {
 		if (!changed.delete(place.path)) return;
 		const copy = await onDevice(place);
