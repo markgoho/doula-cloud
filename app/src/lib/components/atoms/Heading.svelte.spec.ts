@@ -81,6 +81,29 @@ describe('Heading.svelte', () => {
 		vi.restoreAllMocks();
 	});
 
+	/*
+	 * #4566: a form taller than the window that already fills it has nothing
+	 * "nearest" to scroll to, so its heading stayed above the top edge.
+	 */
+	it('is in the window when the form it opens is taller than the window', async () => {
+		await page.viewport(320, 640);
+		const form = document.createElement('form');
+		form.style.marginBlock = '900px';
+		const fields = document.createElement('div');
+		fields.style.blockSize = '2000px';
+		const target = document.createElement('div');
+		form.append(target, fields);
+		document.body.append(form);
+		scrollTo(0, 1500);
+
+		await render(componentOf<Properties>(Heading), { level: 3, text: 'Change the Draft Contract', focusOnAppearing: true }, { baseElement: target });
+
+		const heading = page.getByRole('heading', { name: 'Change the Draft Contract' });
+		await expect.element(heading).toHaveFocus();
+		await expect.element(heading).toBeInViewport({ ratio: 0.99 });
+		form.remove();
+	});
+
 	it('neither takes focus nor a tabindex unless asked to', async () => {
 		await setup({ level: 2, text: 'Section' });
 

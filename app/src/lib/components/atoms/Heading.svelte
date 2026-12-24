@@ -20,12 +20,15 @@
 	 * was in view and the field under it was not. The form the heading
 	 * opens is scrolled into view by the least that shows all of it, so
 	 * what sits above it (a Client's last Message) stays on screen as far
-	 * as it fits. A heading with no form around it scrolls itself.
+	 * as it fits. A heading with no form around it scrolls itself, and so
+	 * does one whose form is taller than the window (#4566): "nearest" moves
+	 * nothing when the form already fills the window from edge to edge.
 	 */
 	function takeFocus(element: Element) {
 		const heading = element as HTMLElement;
 		heading.focus({ preventScroll: true });
-		(heading.closest('form') ?? heading).scrollIntoView({ block: 'nearest' });
+		heading.closest('form')?.scrollIntoView({ block: 'nearest' });
+		heading.scrollIntoView({ block: 'nearest' });
 	}
 
 	const fallbackByLevel = {
@@ -91,6 +94,7 @@
 		 */
 		.takes-focus {
 			inline-size: fit-content;
+			scroll-margin-block: var(--space-4);
 		}
 
 		.takes-focus:focus-visible {

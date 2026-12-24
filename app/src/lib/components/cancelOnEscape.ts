@@ -42,13 +42,24 @@ export function cancelOnEscape(onCancel: () => void, { isStep = false }: { isSte
 	};
 }
 
+const HOLDS_ANSWER = `[${ANSWERED}]`;
+
+/**
+ * For a panel's `oncancel`: the browser's close request, which Android's back
+ * gesture makes with no key press (#4566). The browser limits how often a page
+ * may refuse: a second request in a row closes the panel whatever this does.
+ */
+export function holdPanelOnCancel(event: Event & { currentTarget: HTMLDialogElement }) {
+	if (event.currentTarget.querySelector(HOLDS_ANSWER)) event.preventDefault();
+}
+
 /**
  * For a panel's own window listener: Escape pressed with focus outside the
  * form (the heading, the Close button) keeps a panel that holds an answer. A
  * modal opened over this one takes its own Escape.
  */
 export function didHoldPanel(event: KeyboardEvent, panel: HTMLDialogElement | undefined): boolean {
-	if (event.key !== 'Escape' || !panel?.open || !panel.querySelector('[data-answered]')) return false;
+	if (event.key !== 'Escape' || !panel?.open || !panel.querySelector(HOLDS_ANSWER)) return false;
 	if ([...document.querySelectorAll('dialog:modal')].some((dialog) => dialog !== panel)) return false;
 	event.preventDefault();
 	return true;

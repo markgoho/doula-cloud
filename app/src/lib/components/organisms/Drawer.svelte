@@ -2,7 +2,7 @@
 	import { tick, type Snippet } from 'svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import { didHoldPanel } from '#lib/components/cancelOnEscape.js';
+	import { didHoldPanel, holdPanelOnCancel } from '#lib/components/cancelOnEscape.js';
 	import { didFocusFirstField, syncDialogOpen } from '#lib/components/nativeDialog.js';
 
 	/*
@@ -174,7 +174,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="scope">
-	<dialog {id} bind:this={dialog} aria-label={heading} tabindex="-1" onclose={handleClose}>
+	<dialog {id} bind:this={dialog} aria-label={heading} tabindex="-1" oncancel={holdPanelOnCancel} onclose={handleClose}>
 		<div class="head">
 			<div class="title">
 				<Heading level={2} text={heading} />

@@ -294,12 +294,16 @@
 	let isCreating = $state(false);
 	let createError = $state<FormError | undefined>();
 	const invoicesActed = actStatus();
+	let isAskCanceled = $state(false);
+
 	function openBillingModeQuestion() {
 		invoicesActed.clear();
+		isAskCanceled = false;
 		isAskingBillingMode = true;
 	}
 
 	function closeBillingModeQuestion() {
+		isAskCanceled = true;
 		isAskingBillingMode = false;
 		chosenBillingMode = undefined;
 		billingModeError = '';
@@ -1102,7 +1106,7 @@
 	{#if createStanding === 'ask-button'}
 		<!-- #2106: the first raise is where the billing mode is asked (#271), so
 		     the question waits for this press rather than standing on the page. -->
-		<div><Button label="Create Invoice" variant={createVariant} onClick={openBillingModeQuestion} /></div>
+		<div><Button label="Create Invoice" variant={createVariant} focusOnAppearing={isAskCanceled} onClick={openBillingModeQuestion} /></div>
 	{:else if createStanding === 'form'}
 		<cluster-l space="var(--space-related)" align="center">
 			<Button label="Create Invoice" type="submit" form={createFormId} variant={createVariant} loading={isCreating} />
