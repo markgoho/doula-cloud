@@ -111,7 +111,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 		}
 		signedAt := signingInstant(r.Context())
 
-		pdfBytes, err := renderContractPDF(fillProse(ct.Prose, out.Values), termLines(ct), signer.signature(ct.Version, req.FullLegalName, signedAt, signConsentLine))
+		pdfBytes, err := renderContractPDF(ct.Prose, out.Values, termLines(ct), signer.signature(ct.Version, req.FullLegalName, signedAt, signConsentLine))
 		if err != nil {
 			// coverage:ignore reason: renderContractPDF only fails on an internal fpdf encoding error, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

@@ -399,3 +399,12 @@ Picked by the founder on 2026-12-24, from a prototype that switched six real scr
 - **The chosen part is a pill in the page's surface color with a 2px `--color-primary` ring.** The ring stays because the fill alone is 1.35:1 against the track in dark and 1.23:1 in light, under the 3:1 that WCAG 1.4.11 asks of a state.
 - **A divider separates the answers of a stack, and those of a row while nothing is chosen**, so a pick-one question is still told apart from a button and from a pick-any question before it is answered, which is what #3670 asks.
 - **Every part has its own radius**, so the component no longer measures which parts reach a corner of a row that wrapped.
+
+## Amendment, 2026-12-24: a Practice's Contract terms are sections
+
+Filed as [#4591](https://github.com/markgoho/doula-cloud/issues/4591): `{{practice_name}}` and the one text box it was typed in are gone from the screen.
+
+- **`ContractTermsField` (molecule) is a text box that draws a detail as a pill.** Practice name, Client's name, price, dates and what's included are pressed, dragged in, or picked from the list that opens as part of a name is typed. It is `contenteditable`, since a `Textarea` cannot draw anything inside its words. One consumer, for the reason `ErrorPage`'s words entered on one: only the field can draw inside its own text.
+- **`ContractDetails` (molecule) is the same pill in words that are only read.** Its consumers are the section list and `ContractView`, which should change together under the 2026-10-25 bar.
+- **`ContractTermsStart` (organism) is the two questions a new Practice answers** before there is anything to edit. It is an organism of its own because it is replaced by `ContractTemplateEditor` and never shown beside it.
+- **`ContractView` gains `values?` and `headingLevel?`.** It draws a section's title as a heading, and the level depends on the page it is on.

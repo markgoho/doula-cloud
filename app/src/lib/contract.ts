@@ -87,7 +87,7 @@ export function mergeFieldLabel(key: string): string {
 
 /** Matches a {{merge_field_key}} placeholder in Contract prose -- mirrors
  * the Go BFF's mergeFieldPattern (api/internal/contracts/contract.go). */
-const mergeFieldPattern = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
+export const mergeFieldPattern = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 
 /** Substitutes every {{merge_field_key}} placeholder in prose with its
  * filled value, leaving an unfilled placeholder blank -- the read-only

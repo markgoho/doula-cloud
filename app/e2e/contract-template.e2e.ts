@@ -6,8 +6,8 @@ import { seedFoundingOwner } from './staffSignup';
 // Exercises the settings screen from app/src/routes/practices/[practiceId]/settings/contract-template
 // end-to-end -- the pieces it's built from (contractTemplate.ts, ContractTemplateEditor.svelte) have
 // their own Vitest coverage, but this is the only test that renders the actual route and hits the real
-// API, proving signup's seeded default and edit/save work together.
-test('Practice Owner can view the seeded contract template and edit/save it', async ({
+// API, proving a new Practice's first questions, the draft and the save work together.
+test('a new Practice answers what its Contract covers, changes the draft and saves it', async ({
 	page,
 	request,
 	context
@@ -25,19 +25,30 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	await page.getByRole('main').getByRole('link', { name: /^Contract/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/contract-template$`));
 
-	// Seeded default prose renders.
-	await expect(page.getByLabel('Your terms')).not.toHaveValue('');
+	// Signup's own terms are still there, so the screen asks first.
+	await expect(page.getByRole('group', { name: 'What should your Contract cover?' })).toBeVisible();
+	await page.getByRole('checkbox', { name: 'Photos' }).check();
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.getByLabel('Prenatal visits').fill('4');
+	await page.getByLabel('Postpartum visits').fill('2');
+	await page.getByLabel('Due when the Client signs').fill('$400');
+	await page.getByLabel('Weeks pregnant when the rest is due').fill('36');
+	await page.getByLabel('Weeks pregnant when on call starts').fill('38');
+	await page.getByRole('button', { name: 'Make my Contract' }).click();
 
-	// Merge-field reference is behind its disclosure.
-	await page.getByText('Details we fill in for you').click();
-	await expect(page.getByText('{{client_name}}')).toBeVisible();
+	// The days of notice were left empty, so the draft has a blank and the
+	// save refuses it.
+	await page.getByRole('button', { name: 'Save' }).click();
+	await page.getByRole('link', { name: 'Fill in [days] under Canceling' }).click();
+	const canceling = page.getByRole('textbox', { name: 'Canceling terms' });
+	await expect(canceling).toBeFocused();
 
-	// Edit and save, then navigate away and back -- each visit re-fetches
+	// Then save, navigate away and back -- each visit re-fetches
 	// from the server (the route's onMount), proving the save round-tripped
 	// through the real API rather than only updating client-side state.
 	// A client-side nav, not a full page.reload(), matches how Firebase Auth
 	// state is exercised elsewhere in this suite (plan-templates.e2e.ts).
-	await page.getByLabel('Your terms').fill('Updated agreement with {{client_name}}');
+	await canceling.fill('Let us know two weeks ahead.');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Terms saved.' })).toBeVisible();
 	// #2194: a founding Owner holds no Client yet, so she is linked on to
@@ -48,7 +59,9 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	await page.getByRole('main').getByRole('link', { name: /^Timezone/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/timezone$`));
 	await page.getByRole('main').getByRole('link', { name: /^Contract/ }).click();
-	await expect(page.getByLabel('Your terms')).toHaveValue(
-		'Updated agreement with {{client_name}}'
-	);
+	const sections = page.getByRole('list', { name: 'Sections' });
+	await expect(sections.getByRole('button', { name: /^Canceling Let us know two weeks ahead\./ })).toBeVisible();
+	await expect(sections.getByText('4 prenatal visits')).toBeVisible();
+	await expect(sections.getByRole('button', { name: /^Photos/ })).toBeVisible();
+	await expect(page.getByText('{{')).toHaveCount(0);
 });

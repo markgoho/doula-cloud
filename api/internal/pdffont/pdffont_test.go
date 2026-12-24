@@ -153,6 +153,50 @@ func TestParagraph_WrapsBetweenWords(t *testing.T) {
 	}
 }
 
+// #4591: a bulleted item wraps level with its own first word, whichever way
+// it reads, and leaves the margins as it found them.
+func TestBullet_IndentsEveryLineOfTheItem(t *testing.T) {
+	for _, tc := range []struct{ name, item string }{
+		{"left to right", strings.TrimSpace(strings.Repeat("Continuous labor support at home. ", 6))},
+		{"right to left", strings.TrimSpace(strings.Repeat("هذه الاتفاقية بين دولا المدينة وسارة الحداد. ", 5))},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := render(t, func(d *pdffont.Doc) {
+				left, _, right, _ := d.GetMargins()
+				d.Bullet(12, 8, 6, tc.item)
+				if l, _, r, _ := d.GetMargins(); l != left || r != right {
+					t.Errorf("margins = %v, %v after the item, want %v, %v", l, r, left, right)
+				}
+				if x := d.GetX(); x != left {
+					t.Errorf("x = %v after the item, want the margin %v", x, left)
+				}
+			})
+			lines := strings.Split(pdftext.Text(out), "\n")
+			if len(lines) < 2 {
+				t.Fatalf("lines = %q, want the item wrapped", lines)
+			}
+			squeeze := func(s string) string { return strings.ReplaceAll(s, " ", "") }
+			if got := squeeze(strings.Join(lines, "")); got != squeeze("•"+tc.item) {
+				t.Fatalf("text = %q, want the bullet and then the item", got)
+			}
+		})
+	}
+}
+
+func TestKeepTogether_StartsAPageOnlyWhereThereIsNoRoom(t *testing.T) {
+	render(t, func(d *pdffont.Doc) {
+		d.KeepTogether(20)
+		if d.PageNo() != 1 {
+			t.Errorf("page = %d with room left, want 1", d.PageNo())
+		}
+		d.SetY(260)
+		d.KeepTogether(20)
+		if d.PageNo() != 2 {
+			t.Errorf("page = %d with no room left, want 2", d.PageNo())
+		}
+	})
+}
+
 // #2538: a right-to-left paragraph of several sentences, long enough to
 // wrap, a name between Latin words, a long Devanagari paragraph, and a
 // right-to-left word longer than a line, each read back as typed.

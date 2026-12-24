@@ -112,8 +112,8 @@ func termLines(ct contractRow) []string {
 	return lines
 }
 
-// renderContractPDF renders a Contract's filled prose/merge-field
-// snapshot (see fillProse), then its signature block, to PDF bytes -- the
+// renderContractPDF renders a Contract's prose, filled from its merge-field
+// snapshot (see printTerms), then its signature block, to PDF bytes -- the
 // permanent record stored alongside a Contract's sent -> signed
 // transition. It is rendered once, at signing, and never again: a PDF
 // stored before #2214 added the signature block keeps the prose it was
@@ -121,26 +121,18 @@ func termLines(ct contractRow) []string {
 // the record of what was produced at that moment (#71). Text goes
 // through pdffont's embedded Unicode faces, so a name or prose in any
 // script prints as typed (#2359).
-func renderContractPDF(filledProse string, terms []string, sig signature) ([]byte, error) {
-	return renderSignedPDF(sig, terms, []string{filledProse})
+func renderContractPDF(prose string, values MergeFieldValues, terms []string, sig signature) ([]byte, error) {
+	return renderSignedPDF(sig, printLines(terms), printTerms(prose, values))
 }
 
-// renderSignedPDF is what every document a Client signs looks like: blocks of
-// lines, then the signature block.
-func renderSignedPDF(sig signature, blocks ...[]string) ([]byte, error) {
+// renderSignedPDF is what every document a Client signs looks like: its own
+// parts, then the signature block.
+func renderSignedPDF(sig signature, parts ...func(*pdffont.Doc)) ([]byte, error) {
 	pdf := pdffont.New()
-	for _, block := range blocks {
-		if len(block) == 0 {
-			continue
-		}
-		for _, line := range block {
-			pdf.Paragraph(pdffont.Regular, 12, 8, line)
-		}
-		pdf.Ln(8)
+	for _, print := range parts {
+		print(pdf)
 	}
-	for _, line := range sig.lines() {
-		pdf.Paragraph(pdffont.Regular, 12, 8, line)
-	}
+	printLines(sig.lines())(pdf)
 
 	var buf bytes.Buffer
 	if err := pdf.Output(&buf); err != nil {
@@ -148,4 +140,62 @@ func renderSignedPDF(sig signature, blocks ...[]string) ([]byte, error) {
 		return nil, fmt.Errorf("contracts: render pdf: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+// The signed PDF's measures: points for type, millimeters for the rest.
+const (
+	pdfTextSize      = 11
+	pdfHeadingSize   = 13
+	pdfLineHeight    = 6
+	pdfHeadingHeight = 7
+	pdfGap           = 3
+	pdfBulletGap     = 1
+	pdfSectionGap    = 4
+	pdfBulletIndent  = 6
+)
+
+// printLines prints a block of lines, a gap after it, and nothing for none.
+func printLines(lines []string) func(*pdffont.Doc) {
+	return func(pdf *pdffont.Doc) {
+		if len(lines) == 0 {
+			return
+		}
+		for _, line := range lines {
+			pdf.Paragraph(pdffont.Regular, pdfTextSize, pdfLineHeight, line)
+		}
+		pdf.Ln(pdfSectionGap)
+	}
+}
+
+// printTerms prints a Contract's terms with their headings, paragraphs and
+// bullets. The layout is read before a value is filled in, so a value can
+// never start a section of its own.
+func printTerms(prose string, values MergeFieldValues) func(*pdffont.Doc) {
+	return func(pdf *pdffont.Doc) {
+		blocks := termsBlocks(prose)
+		for i, block := range blocks {
+			text := fillProse(block.text, values)
+			switch block.kind {
+			case termsHeading:
+				if i > 0 {
+					pdf.Ln(pdfSectionGap - pdfGap)
+				}
+				// A heading stays with the first lines under it.
+				pdf.KeepTogether(pdfHeadingHeight + pdfGap + 2*pdfLineHeight)
+				pdf.Paragraph(pdffont.Bold, pdfHeadingSize, pdfHeadingHeight, text)
+				pdf.Ln(pdfBulletGap)
+			case termsBullet:
+				pdf.Bullet(pdfTextSize, pdfLineHeight, pdfBulletIndent, text)
+				if i+1 < len(blocks) && blocks[i+1].kind == termsBullet {
+					pdf.Ln(pdfBulletGap)
+				} else {
+					pdf.Ln(pdfGap)
+				}
+			case termsParagraph:
+				pdf.Paragraph(pdffont.Regular, pdfTextSize, pdfLineHeight, text)
+				pdf.Ln(pdfGap)
+			}
+		}
+		pdf.Ln(pdfSectionGap)
+	}
 }

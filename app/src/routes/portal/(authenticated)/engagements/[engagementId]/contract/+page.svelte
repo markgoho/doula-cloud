@@ -147,7 +147,7 @@
 			{#if termRows.length > 0}
 				<SummaryList rows={termRows} />
 			{/if}
-			<ContractView prose={contract.prose} values={contract.values} />
+			<ContractView prose={contract.prose} values={contract.values} headingLevel={2} />
 			{#if contract.status === 'sent'}
 				<SignContract version={contractVersionKey(contract)} onSign={handleSign} />
 			{:else if isSignedHere}

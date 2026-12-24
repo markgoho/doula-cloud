@@ -199,6 +199,7 @@ export default defineConfig(
 			'src/lib/components/atoms/TextInput.svelte',
 			'src/lib/components/atoms/Textarea.svelte',
 			'src/lib/components/atoms/harness/**',
+			'src/lib/components/molecules/ContractTermsField.svelte',
 			'src/lib/components/molecules/HourCards.svelte',
 			'src/lib/components/molecules/MenuButton.svelte',
 			'src/lib/components/molecules/RecordFacts.svelte',

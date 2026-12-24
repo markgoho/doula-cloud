@@ -30,7 +30,7 @@ func TestRenderContractPDF_PrintsEveryScriptAsTyped(t *testing.T) {
 	signedAt := time.Date(2026, time.October, 27, 14, 5, 0, 0, time.UTC)
 	for _, tc := range cases {
 		t.Run(tc.script, func(t *testing.T) {
-			out, err := renderContractPDF(tc.prose, nil, signature{version: 1, fullLegalName: tc.name, signedAt: signedAt, consent: signConsentLine})
+			out, err := renderContractPDF(tc.prose, nil, nil, signature{version: 1, fullLegalName: tc.name, signedAt: signedAt, consent: signConsentLine})
 			if err != nil {
 				t.Fatalf("renderContractPDF: %v", err)
 			}

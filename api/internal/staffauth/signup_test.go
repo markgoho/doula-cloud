@@ -596,7 +596,7 @@ func TestSignupHandler_SeedsDefaultContractTemplate(t *testing.T) {
 	}
 	// #2222: the Client signs this, so its words are hers ("my care",
 	// GLOSSARY.md), never the team's "Engagement".
-	if want := "Dates of care: {{engagement_start_date}} through {{engagement_end_date}}"; !strings.Contains(prose, want) {
+	if want := "## Dates of care\n\n{{engagement_start_date}} through {{engagement_end_date}}"; !strings.Contains(prose, want) {
 		t.Errorf("seeded prose does not contain %q:\n%s", want, prose)
 	}
 	if strings.Contains(prose, "Engagement") {

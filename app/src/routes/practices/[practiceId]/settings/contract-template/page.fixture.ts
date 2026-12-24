@@ -20,10 +20,16 @@ import { practiceSession, type RouteFixture, type RouteVariant } from '../../../
 import Page from './+page.svelte';
 
 const template: ContractTemplate = {
-	prose:
-		'This Contract is between {{practice_name}} and {{client_name}} for {{scope_of_service}}, ' +
-		'beginning {{engagement_start_date}} and ending {{engagement_end_date}}. ' +
-		'See https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake for the full engagement letter.'
+	prose: [
+		'This Contract is between {{practice_name}} and {{client_name}} for {{scope_of_service}}.',
+		'## Dates of care',
+		'{{engagement_start_date}} through {{engagement_end_date}}',
+		'## What a doula from our Practice does and does not do for you during labor and afterward',
+		'Your doula stays with you:',
+		'• At home',
+		'• At https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake'
+	].join('\n\n'),
+	isStarting: false
 };
 
 export const nonOwner: RouteVariant = {
@@ -42,6 +48,15 @@ export const noClientYet: RouteVariant = {
 	pageData: { session: { ...practiceSession(['owner']).session, hasClients: false } }
 };
 
+/*
+ * #4591: an Owner who has not written terms yet is first asked what the
+ * Contract should cover.
+ */
+export const starting: RouteVariant = {
+	name: 'The Contract Template editor, before the Practice has its own terms',
+	respond: () => jsonResponse({ ...template, isStarting: true })
+};
+
 export const fixture: RouteFixture = {
 	name: 'The Contract Template editor',
 	component: Page,
@@ -50,5 +65,5 @@ export const fixture: RouteFixture = {
 	respond: () => jsonResponse(template),
 	pageData: practiceSession(['owner']),
 	readyText: 'Contract',
-	variants: [nonOwner, noClientYet]
+	variants: [nonOwner, noClientYet, starting]
 };
