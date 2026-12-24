@@ -47,11 +47,11 @@ func TestWorker_MailsTheCantDoRequestAndTheKeepOn(t *testing.T) {
 	}{
 		"asked, to the owner": {
 			staffnotice.KindCantDoAsked, "open", ownerAddress,
-			"A doula can't do one of your clients on DoulaCloud", "The doula stays on until you answer.",
+			"A doula can't stay with one of your clients on DoulaCloud", "The doula stays on until you answer.",
 		},
 		"kept on, to the doula": {
 			staffnotice.KindCantDoKeptOn, "kept_on", employeeUID + "@example.com",
-			"You've been kept on a client on DoulaCloud", "you've been kept on",
+			"You're staying with a client on DoulaCloud", "your practice has kept you on",
 		},
 	}
 	for name, tc := range cases {

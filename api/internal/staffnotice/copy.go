@@ -125,8 +125,8 @@ func visitReassignedToText(link string) string {
 // kept on (#4358). ADR-0009 as the others keep it: no Client, Doula, Practice
 // or reason.
 const (
-	cantDoAskedSubject  = "A doula can't do one of your clients on DoulaCloud"
-	cantDoKeptOnSubject = "You've been kept on a client on DoulaCloud"
+	cantDoAskedSubject  = "A doula can't stay with one of your clients on DoulaCloud"
+	cantDoKeptOnSubject = "You're staying with a client on DoulaCloud"
 )
 
 func cantDoAskedText(link string) string {
@@ -138,7 +138,7 @@ func cantDoAskedText(link string) string {
 
 func cantDoKeptOnText(link string) string {
 	return "Hello,\n\n" +
-		"You said \"I can't do this one\" about a client at your practice on DoulaCloud, and you've been kept on. This link opens that client's page at your practice:\n\n" +
+		"You said \"I can't do this one\" about a client at your practice on DoulaCloud, and your practice has kept you on. This link opens that client's page at your practice:\n\n" +
 		link + "\n\n" +
 		"If you have questions, reply to this email.\n"
 }

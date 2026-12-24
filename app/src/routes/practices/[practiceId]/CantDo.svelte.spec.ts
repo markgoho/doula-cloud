@@ -61,7 +61,7 @@ describe('CantDo, for the Doula on the work', () => {
 		await page.getByLabelText('Reason (optional)').fill('  My own surgery ');
 		await dialog().getByRole('button', { name: "I can't do this one" }).click();
 
-		await expect.element(page.getByText("You can't do this one")).toBeVisible();
+		await expect.element(page.getByText("You said you can't do this one")).toBeVisible();
 		await expect.element(page.getByText('Asked Dec 23', { exact: false })).toBeVisible();
 		const [, init] = apiFetchWithSession.mock.calls.find((call) => call[1]?.method === 'POST')!;
 		expect(init!.body).toBe(JSON.stringify({ reason: 'My own surgery' }));
@@ -153,6 +153,20 @@ describe('CantDo, for an Owner or an Admin', () => {
 	});
 });
 
+describe('CantDo, given the page\'s own read', () => {
+	it('draws it without a read of its own', async () => {
+		await render(CantDo, {
+			practiceId: 'p1',
+			engagementId: 'given',
+			timeZone: 'America/New_York',
+			first: () => ({ canAsk: true, requests: [] })
+		});
+
+		await expect.element(page.getByRole('button', { name: "I can't do this one" })).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+});
+
 describe('CantDo, when it cannot be read', () => {
 	it('says so', async () => {
 		await setup(nothing, { 'GET cant-do': refusal('') });
@@ -205,7 +219,7 @@ describe('CantDo, the form at 320px', () => {
 		await page.getByLabelText('Reason (optional)').fill('x'.repeat(500));
 		await dialog().getByRole('button', { name: "I can't do this one" }).click();
 
-		await expect.element(page.getByText("You can't do this one")).toBeVisible();
+		await expect.element(page.getByText("You said you can't do this one")).toBeVisible();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 	});
 });

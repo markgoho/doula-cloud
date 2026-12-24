@@ -5,6 +5,7 @@
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import Dialog from './Dialog.svelte';
 
@@ -39,6 +40,11 @@
 		title: string;
 		consequence: string;
 		confirmLabel: string;
+		/**
+		 * `false` for an act that destroys nothing and can be taken back
+		 * (#4484): the consequence is plain text and the button the usual one.
+		 */
+		isDestructive?: boolean;
 		cancelLabel?: string;
 		error?: string;
 		/**
@@ -62,6 +68,7 @@
 		title,
 		consequence,
 		confirmLabel,
+		isDestructive = true,
 		cancelLabel = 'Cancel',
 		error,
 		errorLinks = [],
@@ -98,8 +105,10 @@
 <Dialog bind:open label={title} initialFocus="heading">
 	<div class="content">
 		<Heading level={2} text={title} />
-		{#if !isHeld}
+		{#if !isHeld && isDestructive}
 			<WarningText message={consequence} />
+		{:else if !isHeld}
+			<Text text={consequence} />
 		{/if}
 		{@render children?.()}
 		{#if error && isHeld}
@@ -120,7 +129,7 @@
 			<Button label={cancelLabel} variant="secondary" onClick={handleCancel} />
 			<Button
 				label={confirmLabel}
-				variant="destructive"
+				variant={isDestructive ? 'destructive' : 'primary'}
 				loading={isConfirming}
 				onClick={handleConfirm}
 			/>

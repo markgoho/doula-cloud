@@ -105,6 +105,7 @@
 	import type { ClaimSummary } from './claims/claim.js';
 	import PayerSection from './PayerSection.svelte';
 	import CantDo from '../../CantDo.svelte';
+	import type { CantdoState } from '#lib/cantDo.js';
 	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import { loadSuperbills, type SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -172,7 +173,8 @@
 	let {
 		data,
 		outcome
-	}: { data: Omit<PageData, 'read'> & EngagementSummary; outcome?: string } = $props();
+	}: { data: Omit<PageData, 'read'> & EngagementSummary & { cantDo?: CantdoState }; outcome?: string } = $props();
+	let firstCantDo = untrack(() => data.cantDo);
 	const facts = new EngagementFacts(
 		() => data,
 		() => loadEngagement(apiFetchWithSession, reference)
@@ -1714,6 +1716,11 @@
 	{/if}
 	{#key attachedDoulas.map((doula) => doula.staffId).join()}
 		<CantDo
+			first={() => {
+				const held = firstCantDo;
+				firstCantDo = undefined;
+				return held;
+			}}
 			practiceId={reference.practiceId}
 			engagementId={reference.engagementId}
 			{timeZone}

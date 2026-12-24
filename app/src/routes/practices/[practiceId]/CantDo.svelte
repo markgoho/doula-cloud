@@ -39,6 +39,10 @@
 		*/
 		add?: Snippet;
 		/**
+		The state the page read itself with, handed over once, so the first draw does not move the page.
+		*/
+		first?: () => CantdoState | undefined;
+		/**
 		The asker took the request back. Left out, the block says so itself.
 		*/
 		onTakenBack?: () => void | Promise<void>;
@@ -48,14 +52,14 @@
 		onAnswered?: (message: string, whoIsOn?: Partial<EngagementSummary>) => void | Promise<void>;
 	}
 
-	let { practiceId, engagementId, timeZone, add, onAnswered, onTakenBack }: Properties = $props();
+	let { practiceId, engagementId, timeZone, add, first, onAnswered, onTakenBack }: Properties = $props();
 
 	const reference = $derived({ practiceId, engagementId });
 	const read = new PageRead<CantdoState>();
 
 	$effect(() => {
 		void read.load(
-			() => loadCantDo(apiFetchWithSession, { practiceId, engagementId }),
+			async () => first?.() ?? loadCantDo(apiFetchWithSession, { practiceId, engagementId }),
 			'We could not load this.',
 			`cant-do ${practiceId} ${engagementId}`
 		);
@@ -156,8 +160,9 @@
 					{#if request.isYours}
 						<Button label="Take back" variant="secondary" size="sm" loading={busy === 'take-back'} onClick={takeBack} />
 					{:else}
+						{@render add?.()}
 						{#if request.canKeepOn}
-							<Button label="Keep on" size="sm" loading={busy === request.id} onClick={() => keep(request)} />
+							<Button label="Keep on" variant="secondary" size="sm" loading={busy === request.id} onClick={() => keep(request)} />
 						{/if}
 						<Button
 							label="Remove"
@@ -169,7 +174,6 @@
 								removing = request;
 							}}
 						/>
-						{@render add?.()}
 					{/if}
 				</div>
 			</div>
@@ -188,6 +192,7 @@
 		title={CANT_DO}
 		consequence="You stay on this work until an Owner or Admin answers."
 		confirmLabel={CANT_DO}
+		isDestructive={false}
 		error={reasonError ? undefined : askError}
 		onConfirm={ask}
 	>

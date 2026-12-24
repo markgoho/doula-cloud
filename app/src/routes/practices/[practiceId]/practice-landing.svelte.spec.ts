@@ -498,7 +498,7 @@ describe('the Practice landing page', () => {
 
 		it('drops the row once an Owner takes their own request back (#4358)', async () => {
 			const request = { ...cantDoRequest, isYours: true, canKeepOn: false };
-			await choose('Anne-Marie Ochieng-Whitfield', "You can't do this one", {
+			await choose('Anne-Marie Ochieng-Whitfield', "You said you can't do this one", {
 				'cant-do-requests': jsonResponse({ items: [request] }),
 				'cant-do': jsonResponse({ canAsk: false, requests: [request] })
 			});
@@ -510,7 +510,7 @@ describe('the Practice landing page', () => {
 			await testPage.getByRole('button', { name: 'Take back' }).click();
 
 			await expect.element(testPage.getByText('Taken back')).toBeVisible();
-			await expect.element(row('Anne-Marie Ochieng-Whitfield', "You can't do this one")).not.toBeInTheDocument();
+			await expect.element(row('Anne-Marie Ochieng-Whitfield', "You said you can't do this one")).not.toBeInTheDocument();
 		});
 
 		it('links a gap that has no need of its own to the birth’s record', async () => {
