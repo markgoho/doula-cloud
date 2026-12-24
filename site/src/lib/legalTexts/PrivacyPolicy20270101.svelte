@@ -137,13 +137,13 @@ site/src/lib/legalTexts.ts, all in one commit.
 	</p>
 	<ul class="prose-list">
 		<li>
-			A claim already sent to a payer keeps your name and NPI, so that it can still be checked, corrected or withdrawn with the details the payer was given. The payer has your name, and so does Stedi, the company that carries claims to payers, unless the practice mailed the claim. On the claim, the practice sees “a former colleague” and your NPI. Your name is in the copy of the practice's records that an Owner can download.
+			A claim already sent to a payer keeps your name and NPI, so that it can still be checked, corrected or withdrawn with the details the payer was given. The payer has your name. So does Stedi, the company that carries claims to payers, unless the practice mailed the claim. On the claim, the practice sees “a former colleague” and your NPI. Your name is in the copy of the practice's records that an Owner can download.
 		</li>
 		<li>
 			A superbill already issued keeps your name, NPI and certification, because it is the client's receipt for your care. The practice's Owners and Admins can see it, and so can the client and anyone the client gives it to.
 		</li>
 		<li>
-			If a practice bills under your own name, that name and NPI stay in the practice's billing details and in the NPI registry's answer about them, because its claims and superbills carry them.
+			If a practice bills under your own name, that name and NPI stay in the practice's billing details and in the NPI registry's answer about that NPI, because its claims and superbills carry them.
 		</li>
 		<li>
 			Words that someone typed, such as a message or a contract that names you, stay as they were typed.
@@ -191,7 +191,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 		When your practice erases your record, we remove your name, contact details, address and date of birth. We also remove your answers to its questions and its notes on your client page. The history of changes to those details becomes unreadable.
 	</p>
 	<p>
-		Your practice's own records of the care it gave and what it charged stay: your visits and the notes about them, your plans, your messages and files, your invoices and payments, and the contracts you signed, with your signature. They stay as they were written, even where they name you. If your practice recorded that you agreed to telehealth, it keeps the day, how you agreed and who recorded it. If it recorded a written recommendation for doula care, it keeps who signed it, their license number and the day.
+		Your practice's own records of the care it gave and what it charged stay: your visits and the notes about them, your plans, your messages and files, your invoices and payments, and the contracts you signed, with your signature. They stay as they were written, even where they name you. If your practice recorded that you agreed to telehealth, it keeps the day, how you agreed and who recorded it. If it recorded a written recommendation for doula care, it keeps the name and license number of the person who signed it, and the day.
 	</p>
 	<p>
 		<strong>If a Medicaid claim was sent for your care, the law requires your practice to keep part of your record longer.</strong> Your name, date of birth, address, member ID and sex stay with the claim. So do the payer's spelling of your name and date of birth, the files and answers the payer sent back, and your practice's notes of who it spoke to at the payer and the call's reference number.
@@ -361,7 +361,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 			<strong>The payer</strong> receives the same details, from Stedi or in the mail from the practice.
 		</li>
 		<li>
-			<strong>The national NPI registry</strong>, which the federal government runs, receives an NPI and nothing else. We look up a person's NPI when that person saves it, and a practice's NPI before the practice enrolls with a payer. We keep the registry's answer. When a person's login is deleted, we take the NPI and the name off the answer about that person's own number.
+			<strong>The national NPI registry</strong>, which the federal government runs, receives an NPI and nothing else. We look up a person's NPI when that person saves it, and a practice's NPI before the practice enrolls with a payer. We keep the registry's answer. When a person's login is deleted, we take the NPI and the name off the answer we keep for that person. The answer we keep for a practice that bills under that name stays.
 		</li>
 		<li>
 			<strong>Your browser's push service</strong> — Google, Apple or Mozilla, depending on your
@@ -438,7 +438,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 			The rest of a deleted practice's records stay with us: its visits, plans, messages and files, contracts, invoices and payments. Nobody at the practice can open them.
 		</li>
 		<li>
-			A login is deleted at once when its owner deletes it. The section “If you work at a practice” says which records keep the person's name.
+			A login is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
 		</li>
 		<li>
 			A picture is deleted at once when you remove it or delete your login. The storage that holds it
