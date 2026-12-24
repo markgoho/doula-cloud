@@ -31,6 +31,16 @@ async function setup(onChangeApply?: OnChangeApply) {
 	return { onSubmit };
 }
 
+/**
+ * The keyboard on the Doula select, which nothing has stepped yet.
+ */
+async function setupOnDoula() {
+	const onChangeApply = vi.fn<OnChangeApply>();
+	await setup(onChangeApply);
+	(page.getByLabelText('Doula').element() as HTMLSelectElement).focus();
+	return onChangeApply;
+}
+
 describe('a row of filters that applies when a control changes', () => {
 	afterEach(() => {
 		vi.useRealTimers();
@@ -108,9 +118,7 @@ describe('a row of filters that applies when a control changes', () => {
 	});
 
 	it('holds a select the keyboard stepped until Enter, and sends once', async () => {
-		const onChangeApply = vi.fn<OnChangeApply>();
-		await setup(onChangeApply);
-		(page.getByLabelText('Doula').element() as HTMLSelectElement).focus();
+		const onChangeApply = await setupOnDoula();
 
 		await userEvent.keyboard('{ArrowDown}');
 		await userEvent.keyboard('{ArrowDown}');
@@ -124,9 +132,7 @@ describe('a row of filters that applies when a control changes', () => {
 	});
 
 	it('sends a stepped select once focus leaves it', async () => {
-		const onChangeApply = vi.fn<OnChangeApply>();
-		await setup(onChangeApply);
-		(page.getByLabelText('Doula').element() as HTMLSelectElement).focus();
+		const onChangeApply = await setupOnDoula();
 
 		await userEvent.keyboard('{ArrowDown}');
 		await afterSettle();
@@ -138,9 +144,7 @@ describe('a row of filters that applies when a control changes', () => {
 	});
 
 	it('does not treat Enter on a select nothing stepped as an apply, or a modified key as a step', async () => {
-		const onChangeApply = vi.fn<OnChangeApply>();
-		await setup(onChangeApply);
-		(page.getByLabelText('Doula').element() as HTMLSelectElement).focus();
+		const onChangeApply = await setupOnDoula();
 
 		await userEvent.keyboard('{Enter}');
 		await userEvent.keyboard('{Control>}a{/Control}');
