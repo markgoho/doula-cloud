@@ -22,6 +22,6 @@
 			<CopyValue label="Key" value={made.token} />
 		</stack-l>
 	{/snippet}
-	<p>Anyone with the key can look up Practices, and turn the example Flag on or off for one, under your name.</p>
+	<p>Anyone with the key can look up Practices, turn a Flag on or off for one, change a for-testing mark, and add a signup address, all under your name.</p>
 	<p>It works for 90 days. Making it turns off the key you have now.</p>
 </StepUpChange>

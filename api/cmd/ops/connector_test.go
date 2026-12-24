@@ -28,6 +28,8 @@ const (
 	connectorKeyOffPath  = "/api/connector-key/turn-off"
 	connectorPracticeOne = "Harbor Doulas"
 	setFlagTool          = "set_flag_for_practice"
+	forTestingTool       = "set_practice_for_testing"
+	addressTool          = "add_signup_address"
 	linkTool             = "link_to_ops_page"
 	argFlag              = "flag"
 	argPage              = "page"
@@ -235,12 +237,15 @@ func (s *opsStack) tools(token string) []listedTool {
 	}](s.t, s.rpc(token, "tools/list", nil)).Result.Tools
 }
 
+var changeTools = []string{setFlagTool, forTestingTool, addressTool}
+
 // Written by hand, as wantRoutes is: a tool is on this list before it exists.
-func TestConnector_OffersOnlyTheLookupsAndOneChangeThatAsksAPersonFirst(t *testing.T) {
+func TestConnector_OffersOnlyTheLookupsAndThreeChangesThatAskAPersonFirst(t *testing.T) {
 	s := newOpsStack(t, false)
-	lookups := []string{}
+	lookups, changes := []string{}, []string{}
 	for _, tool := range s.tools(s.madeKey()) {
-		if tool.Name == setFlagTool {
+		if slices.Contains(changeTools, tool.Name) {
+			changes = append(changes, tool.Name)
 			if tool.Annotations.ReadOnly || tool.Meta[needsAPerson] != true {
 				t.Errorf("%s = %+v, want a change marked to ask a person", tool.Name, tool)
 			}
@@ -259,9 +264,12 @@ func TestConnector_OffersOnlyTheLookupsAndOneChangeThatAsksAPersonFirst(t *testi
 	if !slices.Equal(lookups, want) {
 		t.Errorf("lookups = %v, want %v", lookups, want)
 	}
+	if len(changes) != len(changeTools) {
+		t.Errorf("changes = %v, want %v", changes, changeTools)
+	}
 }
 
-// The one act a key may take is a one-Practice Flag; the rest still ask for a
+// The one act behind a code that a key may take is a one-Practice Flag; the rest still ask for a
 // code it cannot give, even if a tool called them.
 func TestConnector_AKeyCannotTakeAnyOtherActBehindACode(t *testing.T) {
 	s := newOpsStack(t, false)
@@ -283,7 +291,7 @@ func TestConnector_AKeyCannotTakeAnyOtherActBehindACode(t *testing.T) {
 	}
 }
 
-func TestConnector_TurnsTheExampleFlagOnForOnePracticeAndTheLogSaysHow(t *testing.T) {
+func TestConnector_TurnsAFlagOnForOnePracticeAndTheLogSaysHow(t *testing.T) {
 	s := newFlagStack(t)
 	token := s.madeKey()
 	args := map[string]any{argFlag: exampleKey, fieldPracticeID: s.practiceID, argPracticeName: flagPracticeName, fieldOn: true}
@@ -314,11 +322,11 @@ func TestConnector_TurnsTheExampleFlagOnForOnePracticeAndTheLogSaysHow(t *testin
 	}
 }
 
-func TestConnector_ChangesNothingForAnotherFlagOrAMismatchedName(t *testing.T) {
+func TestConnector_ChangesNothingForAnUnknownFlagOrAMismatchedName(t *testing.T) {
 	s := newFlagStack(t)
 	token := s.madeKey()
 	for _, c := range []struct{ flag, practice, name, want string }{
-		{"medicaid-billing", s.practiceID, flagPracticeName, msgConnectorOnlyExample},
+		{nonsense, s.practiceID, flagPracticeName, msgFlagNotFound},
 		{exampleKey, s.practiceID, "Another Practice", msgConnectorOtherName},
 		{exampleKey, unknownSegmentID, flagPracticeName, msgConnectorOtherName},
 		{exampleKey, "not-an-id", flagPracticeName, msgConnectorOtherName},
@@ -330,6 +338,54 @@ func TestConnector_ChangesNothingForAnotherFlagOrAMismatchedName(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM operator_acts WHERE action = 'flag_practice_changed'`); n != 0 {
 		t.Errorf("acts = %d, want 0", n)
 	}
+}
+
+func TestConnector_MarksAPracticeForTestingAndTakesTheMarkOff(t *testing.T) {
+	s := newForTestingStack(t)
+	token := s.madeKey()
+	args := map[string]any{fieldPracticeID: s.practiceID, argPracticeName: forTestingPracticeName, fieldForTesting: true}
+
+	answered[opsapi.ForTestingView](s.opsStack, token, forTestingTool, args)
+
+	if !s.marked() {
+		t.Error("the Practice is not marked for testing")
+	}
+	s.requireAct("practice_marked_for_testing", wantAct{subjectKind: "practice", subjectID: s.practiceID, at: s.now})
+	s.requireToolRefusal(token, forTestingTool, args, msgAlreadyForTesting)
+	args[argPracticeName], args[fieldForTesting] = "Another Practice", false
+	s.requireToolRefusal(token, forTestingTool, args, msgConnectorOtherName)
+	if !s.marked() {
+		t.Error("a mismatched name took the mark off")
+	}
+	args[argPracticeName] = forTestingPracticeName
+	answered[opsapi.ForTestingView](s.opsStack, token, forTestingTool, args)
+	if s.marked() {
+		t.Error("the Practice is still marked for testing")
+	}
+	if n := s.count(`SELECT count(*) FROM operator_acts WHERE connector_key_id IS NOT NULL`); n != 2 {
+		t.Errorf("acts through the connector = %d, want 2", n)
+	}
+}
+
+func TestConnector_AddsASignupAddressAndTheLogKeepsItFromClaude(t *testing.T) {
+	s := newOpsStack(t, false)
+	token := s.madeKey()
+
+	added := answered[opsapi.SignupAddressResult](s, token, addressTool, map[string]any{fieldAddress: " Ana@Example.com ", fieldForTesting: true})
+
+	if added.Address != signupAddress || !added.ForTesting {
+		t.Errorf("added = %+v, want %s for testing", added, signupAddress)
+	}
+	if n := s.count(`SELECT count(*) FROM signup_allowlist WHERE address = $1 AND for_testing`, signupAddress); n != 1 {
+		t.Errorf("rows = %d, want 1", n)
+	}
+	if n := s.count(`SELECT count(*) FROM operator_acts WHERE action = 'signup_address_added' AND connector_key_id IS NOT NULL`); n != 1 {
+		t.Errorf("acts through the connector = %d, want 1", n)
+	}
+	if log := string(s.tool(token, logTool, nil).Data); strings.Contains(log, signupAddress) {
+		t.Errorf("the log gives the address: %s", log)
+	}
+	s.requireToolRefusal(token, addressTool, map[string]any{fieldAddress: nonsense, fieldForTesting: false}, msgCorrectAnswers+" "+msgSignupAddressFormat)
 }
 
 // Every name, address and word a person gave is seeded, every lookup is
@@ -384,7 +440,7 @@ func TestConnector_NoLookupAnswersWithAPersonsNameAddressOrWords(t *testing.T) {
 
 	answers := map[string]string{}
 	for _, tool := range s.tools(token) {
-		if tool.Name == setFlagTool {
+		if slices.Contains(changeTools, tool.Name) {
 			continue
 		}
 		a := s.tool(token, tool.Name, args[tool.Name])
