@@ -28,7 +28,7 @@
  * in place of them.
  */
 
-import { defined } from '../testing/defined.js';
+import { defined } from '#lib/defined.js';
 
 export const TYPICAL_PRACTICE_NAME = 'Rooted Birth Collective';
 

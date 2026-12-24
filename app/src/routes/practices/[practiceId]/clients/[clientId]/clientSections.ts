@@ -1,5 +1,5 @@
 import { dayParts } from '#lib/dayParts.js';
-import { defined } from '#testing/defined.js';
+import { defined } from '#lib/defined.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
 import type { ActivityLogList } from '#lib/components/molecules/ActivityLog.types.js';
 import type {

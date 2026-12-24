@@ -248,7 +248,7 @@
 	);
 
 	function reassignOptionsFor(visit: Visit) {
-		return visitAssigneeOptions(doulas ?? [], { callerStaffId, currentAssigneeStaffId: visit.staffId });
+		return visitAssigneeOptions(doulas ?? [], timeZone, { callerStaffId, currentAssigneeStaffId: visit.staffId });
 	}
 
 	function staffName(staffId: string): string {

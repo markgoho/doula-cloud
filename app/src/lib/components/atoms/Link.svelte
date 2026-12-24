@@ -666,8 +666,8 @@
 		}
 
 		/* Clipped to nothing at rest rather than moved off the top: a skip
-		   link inside a page (FilterBar's "Skip to results") has no top of
-		   the page to hide above, and a translate left it on screen. */
+		   link inside a page has no top of the page to hide above, and a
+		   translate left it on screen. */
 		a.skip:not(:focus) {
 			clip-path: inset(50%);
 			overflow: hidden;

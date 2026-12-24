@@ -150,7 +150,7 @@
 		page && !isCareFailed ? searchResultWords({ count: found.choices.length, one: 'result', many: 'results', none: 'No Clients in care match', hasMore: found.hasMore }) : ''
 	);
 	const onBirth = $derived(knownDoulaIds ?? care?.doulaIds ?? []);
-	const assignee = $derived(newVisitAssignee(assignees, callerStaffId, onBirth));
+	const assignee = $derived(newVisitAssignee(assignees, callerStaffId, onBirth, timeZone));
 	const staffId = $derived(staffChoice ?? assignee.standing);
 	const isUnchosen = $derived(assignee.isAsked && !staffId);
 	const addition = $derived(
@@ -171,7 +171,7 @@
 	const doulaSearchResult = $derived(
 		searchResultWords({ count: doulasFound.choices.length, one: 'result', many: 'results', none: 'No Doulas match', hasMore: doulasFound.hasMore })
 	);
-	const statusOf = (doula: string) => sentenceCase(assigneeStatus(assignees!.find((each) => each.staffId === doula)!));
+	const statusOf = (doula: string) => sentenceCase(assigneeStatus(assignees!.find((each) => each.staffId === doula)!, timeZone));
 
 	$effect(() => {
 		if (!open) return;

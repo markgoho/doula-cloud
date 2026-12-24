@@ -56,7 +56,7 @@
 
 	const assignees = $derived(read.value?.assignees);
 	const onBirth = $derived(data.doulas.map((doula) => doula.staffId));
-	const assignee = $derived(newVisitAssignee(assignees, session.staffId, onBirth));
+	const assignee = $derived(newVisitAssignee(assignees, session.staffId, onBirth, session.timezone));
 	const additions = $derived(
 		birthAdditionLines(
 			answers.weekdays.map((weekday) => answers.doulas[weekday] ?? assignee.standing).filter(Boolean),

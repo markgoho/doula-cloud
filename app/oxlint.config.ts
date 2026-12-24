@@ -53,6 +53,37 @@ export default {
 			rules: { [unicornName('filename-case')]: 'off' }
 		},
 		{
+			// Production code imports nothing from test support (#4524); the block after it lets test support import its own.
+			files: ['src/**'],
+			rules: {
+				'no-restricted-imports': [
+					'error',
+					{
+						patterns: [
+							{
+								regex: String.raw`^#testing/|/testing/|/harness/|/[Tt]est[A-Z][^/]*$|(\.(fixture|testing|spec)|Fixture)(\.js|\.ts)?$`,
+								message: 'This is test support, and this file ships. Move what both need into src/lib and import it from there.'
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			files: [
+				'src/testing/**',
+				'src/**/harness/**',
+				'src/**/*.spec.ts',
+				'src/**/*.fixture.ts',
+				'src/**/*.testing.ts',
+				'src/**/*Fixture.ts',
+				'src/routes/practices/[[]practiceId[]]/doulaFilterReaders.ts',
+				// The drag surface draws the route fixtures: that is its job.
+				'src/routes/style-guide/drag-surface/**'
+			],
+			rules: { 'no-restricted-imports': 'off' }
+		},
+		{
 			/*
 			 * scripts/ is the only source here that Bun runs, so the only source
 			 * that must use Bun's APIs over Node's. Vitest workers, Playwright and

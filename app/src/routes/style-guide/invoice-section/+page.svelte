@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-	import { defined } from '#testing/defined.js';
+	import { defined } from '#lib/defined.js';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import type { ContractorInvoice, Invoice } from '#lib/invoice.js';
 	import type { InvoiceHours } from '#lib/invoiceHours.js';

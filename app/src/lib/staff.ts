@@ -8,6 +8,7 @@
 
 import type { Fetcher } from './fetcher.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
+import { formatCalendarDayThisYear } from './dates.js';
 import { isRoleRefusal } from './errorPage.js';
 import { refusalError, RefusalError } from './formErrors.js';
 import type { LabeledValue } from './roles.js';
@@ -374,10 +375,12 @@ export function doulaOptions(
  */
 export type VisitAssignee = VisitAssigneeRow;
 
-/** The BFF's token for the one reason a Doula on the roster cannot be
- * named on this Engagement: she is a contractor and has not accepted an
- * Offer here. Named once, so no screen spells the token out. */
+/** The BFF's tokens for why a contractor on the roster cannot be named on
+ * this Engagement: no Offer accepted here, removed from the work, or on it
+ * until it ended another way (#4524). */
 export const CONTRACTOR_WITHOUT_ACCEPTED_OFFER = 'contractor_without_accepted_offer' satisfies VisitNameableReason;
+const CONTRACTOR_REMOVED = 'contractor_removed' satisfies VisitNameableReason;
+const CONTRACTOR_WORK_ENDED = 'contractor_work_ended' satisfies VisitNameableReason;
 
 /** What a Visit form says when the Doula chosen cannot be named: the marker's
  * own fact, then what to do next (GOV.UK's error-message rule). "Once an
@@ -390,6 +393,12 @@ export const CONTRACTOR_WITHOUT_ACCEPTED_OFFER = 'contractor_without_accepted_of
 function unnameableMessage(reason: string | undefined, name: string): string {
 	if (reason === CONTRACTOR_WITHOUT_ACCEPTED_OFFER) {
 		return `${name} has ${NO_ACCEPTED_OFFER} for this work. Select another Doula, or choose ${firstName(name)} once an Offer is accepted.`;
+	}
+	if (reason === CONTRACTOR_REMOVED) {
+		return `${name} was removed from this work. Select another Doula, or choose ${firstName(name)} once a new Offer is accepted.`;
+	}
+	if (reason === CONTRACTOR_WORK_ENDED) {
+		return `${name}'s work here has ended. Select another Doula, or choose ${firstName(name)} once a new Offer is accepted.`;
 	}
 	return `${name} can't go on a Visit for this work yet. Select another Doula.`;
 }
@@ -406,9 +415,12 @@ const NO_ACCEPTED_OFFER = 'no accepted Offer';
 
 /** The status of a Doula who cannot be named on a Visit here, or `''`: every
  * Visit form's words for it. In a picker it is part of the option's text,
- * not a color or a bare `disabled`, so a person listening hears it too. */
-export function assigneeStatus({ nameable }: VisitAssignee): string {
-	return nameable ? '' : NO_ACCEPTED_OFFER;
+ * not a color or a bare `disabled`, so a person listening hears it too.
+ * `timeZone` is the Practice's, which decides whether the day needs a year. */
+export function assigneeStatus({ nameable, reason, endedOn }: VisitAssignee, timeZone: string): string {
+	if (nameable) return '';
+	if (!endedOn) return NO_ACCEPTED_OFFER;
+	return `${reason === CONTRACTOR_REMOVED ? 'removed' : 'work ended'} ${formatCalendarDayThisYear(endedOn, timeZone)}`;
 }
 
 /**
@@ -422,15 +434,16 @@ export function assigneeStatus({ nameable }: VisitAssignee): string {
  * one marking rather than a second list-builder, so #909's per-caller and
  * per-Visit axes -- who is me, who already holds this Visit -- and this
  * ticket's per-Engagement one land on the same rows in the same order:
- * exclusion first, then "(you)", then "(no accepted Offer)". The
+ * exclusion first, then "(you)", then `assigneeStatus`. The
  * caller's own row is always nameable (she takes the self rule), so no
  * name ever carries both markers.
  */
 export function visitAssigneeOptions(
 	assignees: readonly VisitAssignee[],
+	timeZone: string,
 	context: DoulaPickerContext = {}
 ): LabeledValue[] {
-	const statusById = new Map(assignees.map((assignee) => [assignee.staffId, assigneeStatus(assignee)]));
+	const statusById = new Map(assignees.map((assignee) => [assignee.staffId, assigneeStatus(assignee, timeZone)]));
 	return doulaOptions(assignees, context).map((option) => {
 		const status = statusById.get(option.value);
 		return status ? { ...option, label: `${option.label} (${status})` } : option;
@@ -496,10 +509,11 @@ export interface NewVisitAssignee {
 export function newVisitAssignee(
 	assignees: readonly VisitAssignee[] | undefined,
 	callerStaffId: string,
-	onBirth: readonly string[]
+	onBirth: readonly string[],
+	timeZone: string
 ): NewVisitAssignee {
 	if (assignees === undefined) return { options: [], isAsked: false, standing: '' };
-	const options = visitAssigneeOptions(assignees, { callerStaffId });
+	const options = visitAssigneeOptions(assignees, timeZone, { callerStaffId });
 	const only = soleOf(options);
 	if (only && !assigneeBlock(assignees, only.value)) return { options, isAsked: false, standing: only.value };
 	const attached = assignees.filter((doula) => doula.nameable && onBirth.includes(doula.staffId)).map(({ staffId }) => staffId);

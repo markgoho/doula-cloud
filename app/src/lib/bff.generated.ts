@@ -3888,6 +3888,7 @@ export interface VisitAssignee {
 	employmentType: StaffauthEmploymentType;
 	nameable: boolean;
 	reason?: VisitNameableReason;
+	endedOn?: string;
 }
 
 export interface VisitAssigneesResponse {
@@ -3917,7 +3918,7 @@ export interface VisitListResponse {
 	waitingListItems?: VisitlistItem[];
 }
 
-export type VisitNameableReason = 'not_at_practice' | 'not_a_doula' | 'contractor_without_accepted_offer';
+export type VisitNameableReason = 'not_at_practice' | 'not_a_doula' | 'contractor_without_accepted_offer' | 'contractor_removed' | 'contractor_work_ended';
 
 export interface VisitNotesResponse {
 	visitId: string;

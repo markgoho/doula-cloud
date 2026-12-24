@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	assigneeBlock,
+	assigneeStatus,
 	attachableDoulaOptions,
 	CONTRACTOR_WITHOUT_ACCEPTED_OFFER,
 	doulaOptions,
@@ -493,11 +494,30 @@ describe('attachableDoulaOptions', () => {
 	});
 });
 
+const ZONE = 'America/New_York';
+
+describe('assigneeStatus', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it.each([
+		{ given: 'a Doula who can be named', change: { nameable: true, reason: undefined }, status: '' },
+		{ given: 'a contractor who was never on the work', change: {}, status: 'no accepted Offer' },
+		{ given: 'a contractor the Practice removed', change: { reason: 'contractor_removed', endedOn: '2026-12-22' }, status: 'removed Dec 22' },
+		{ given: 'a contractor removed last year', change: { reason: 'contractor_removed', endedOn: '2025-12-22' }, status: 'removed Dec 22, 2025' },
+		{ given: 'a contractor whose work ended another way', change: { reason: 'contractor_work_ended', endedOn: '2026-11-02' }, status: 'work ended Nov 2' }
+	] as const)('says "$status" of $given', ({ change, status }) => {
+		vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T15:00:00Z') });
+		expect(assigneeStatus({ ...unattachedContractor, ...change }, ZONE)).toBe(status);
+	});
+});
+
 describe('visitAssigneeOptions', () => {
 	// Nobody is dropped, and the one who cannot be named says so in her own
 	// label -- text, so a person listening to the picker is told too.
 	it('keeps everybody, marking the ones with no accepted Offer', () => {
-		expect(visitAssigneeOptions([nameableEmployee, unattachedContractor])).toEqual([
+		expect(visitAssigneeOptions([nameableEmployee, unattachedContractor], ZONE)).toEqual([
 			{ value: 'staff-1', label: 'Bess Nakamura-Oduya' },
 			{ value: 'staff-2', label: 'Maya Oyelaran-Fitzgerald (no accepted Offer)' }
 		]);
@@ -510,7 +530,7 @@ describe('visitAssigneeOptions', () => {
 	it("composes with #909's caller and current-assignee axes, in that order", () => {
 		const excluded = { ...nameableEmployee, staffId: 'staff-3', name: 'Ada Brennan' };
 		expect(
-			visitAssigneeOptions([excluded, unattachedContractor, nameableEmployee], {
+			visitAssigneeOptions([excluded, unattachedContractor, nameableEmployee], ZONE, {
 				callerStaffId: 'staff-1',
 				currentAssigneeStaffId: 'staff-3'
 			})
@@ -527,11 +547,11 @@ describe('newVisitAssignee', () => {
 	const several = [nameableEmployee, secondEmployee, unattachedContractor];
 
 	it('asks a plain Doula nothing and sends no one', () => {
-		expect(newVisitAssignee(undefined, 'staff-1', [])).toEqual({ options: [], isAsked: false, standing: '' });
+		expect(newVisitAssignee(undefined, 'staff-1', [], ZONE)).toEqual({ options: [], isAsked: false, standing: '' });
 	});
 
 	it('answers with the one Doula a solo Practice has, without asking', () => {
-		expect(newVisitAssignee([nameableEmployee], 'staff-1', [])).toEqual({
+		expect(newVisitAssignee([nameableEmployee], 'staff-1', [], ZONE)).toEqual({
 			options: [{ value: 'staff-1', label: 'Bess Nakamura-Oduya (you)' }],
 			isAsked: false,
 			standing: 'staff-1'
@@ -539,7 +559,7 @@ describe('newVisitAssignee', () => {
 	});
 
 	it('asks when the one Doula cannot be named, standing on nobody', () => {
-		expect(newVisitAssignee([unattachedContractor], 'staff-9', [])).toMatchObject({ isAsked: true, standing: '' });
+		expect(newVisitAssignee([unattachedContractor], 'staff-9', [], ZONE)).toMatchObject({ isAsked: true, standing: '' });
 	});
 
 	// #2420, #4502: the birth's own Doula, never merely the reader.
@@ -551,7 +571,7 @@ describe('newVisitAssignee', () => {
 		{ given: 'several without the reader', onBirth: ['staff-3', 'staff-1'], caller: 'staff-9', standing: '' },
 		{ given: 'a Doula on the birth who cannot be named', onBirth: [unattachedContractor.staffId], caller: 'staff-1', standing: '' }
 	])('stands on "$standing" with $given', ({ onBirth, caller, standing }) => {
-		expect(newVisitAssignee(several, caller, onBirth)).toMatchObject({ isAsked: true, standing });
+		expect(newVisitAssignee(several, caller, onBirth, ZONE)).toMatchObject({ isAsked: true, standing });
 	});
 });
 
@@ -602,6 +622,13 @@ describe('assigneeBlock', () => {
 		expect(assigneeBlock(assignees, 'staff-2')).toBe(
 			'Maya Oyelaran-Fitzgerald has no accepted Offer for this work. Select another Doula, or choose Maya once an Offer is accepted.'
 		);
+	});
+
+	it.each([
+		{ reason: 'contractor_removed', block: 'Maya Oyelaran-Fitzgerald was removed from this work. Select another Doula, or choose Maya once a new Offer is accepted.' },
+		{ reason: 'contractor_work_ended', block: "Maya Oyelaran-Fitzgerald's work here has ended. Select another Doula, or choose Maya once a new Offer is accepted." }
+	] as const)('says what is true of $reason', ({ reason, block }) => {
+		expect(assigneeBlock([{ ...unattachedContractor, reason, endedOn: '2026-12-22' }], 'staff-2')).toBe(block);
 	});
 
 	it('refuses nothing for a person who can be named, or for no choice at all', () => {

@@ -41,7 +41,6 @@ const fieldOwners = [
 	'src/lib/components/molecules/ChoiceGroup.svelte',
 	'src/lib/components/molecules/RadioGroup.svelte',
 	'src/lib/components/molecules/SearchField.svelte',
-	'src/lib/components/molecules/FilterBar.svelte',
 	'src/lib/components/templates/QuestionPage.svelte',
 	'src/lib/components/templates/FormPage.svelte'
 ];

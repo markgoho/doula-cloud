@@ -2,7 +2,6 @@ package visit
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"net/http"
 
@@ -128,38 +127,18 @@ func decideEligible(ctx context.Context, c staffauth.Call, engagementID, staffID
 	// already holds the attachment that says she agreed. Read only when
 	// that is the one thing in her way, so a Staff member who is not a
 	// Doula here still costs one query rather than two.
-	attached := false
+	var standings map[string]standing
 	if why == attachment.IsContractor {
-		attached, err = hasGrantedAttachment(ctx, c.Tx, engagementID, staffID)
+		standings, err = readStandings(ctx, c.Tx, engagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return assignee{}, nil, err
 		}
 	}
-	if reason := decideNameable(named, attached); reason != "" {
+	if reason := decideNameable(named, standings[staffID]); reason != "" {
 		return assignee{}, &refusal{status: http.StatusBadRequest, message: refusalMessage(reason)}, nil
 	}
 	return assignee{staffID: staffID, grants: why == attachment.Attachable}, nil, nil
-}
-
-// hasGrantedAttachment reports whether staffID holds an open, granted
-// attachment to engagementID -- the record that she agreed to be on this
-// birth, which is the only way a contractor who holds neither Owner nor
-// Admin gets onto one.
-func hasGrantedAttachment(ctx context.Context, tx *sql.Tx, engagementID, staffID string) (bool, error) {
-	var attached bool
-	err := tx.QueryRowContext(ctx,
-		`SELECT EXISTS(
-			SELECT 1 FROM engagement_attachments
-			WHERE engagement_id = $1 AND staff_id = $2 AND `+grantedAttachmentPredicate+`
-		)`,
-		engagementID, staffID,
-	).Scan(&attached)
-	// coverage:ignore reason: DB query failure, not exercised by unit tests
-	if err != nil {
-		return false, fmt.Errorf("visit: check granted attachment: %w", err)
-	}
-	return attached, nil
 }
 
 // grantAssignee writes the granted attachment the Visit's assignee gets,
@@ -198,13 +177,13 @@ func grantAssignee(w http.ResponseWriter, r *http.Request, c staffauth.Call, eng
 	if !grants {
 		return false, true
 	}
-	already, err := hasGrantedAttachment(r.Context(), c.Tx, engagementID, staffID)
+	standings, err := readStandings(r.Context(), c.Tx, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return false, false
 	}
-	if already {
+	if standings[staffID].attached {
 		return false, true
 	}
 	if err := attachment.Grant(r.Context(), c.Tx, c.PracticeID, engagementID, staffID, c.StaffID); err != nil {
