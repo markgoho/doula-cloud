@@ -61,7 +61,7 @@
 				{#if entry.href}<Link href={entry.href} label={entry.title} />{:else}<span class="plain">{entry.title}</span>{/if}{#if entry.subject}<span>{` ${entry.subject}`}</span>{/if}
 			</p>
 			{#if entry.value && 'typed' in entry.value}
-				<LongText text={entry.value.typed} />
+				<LongText text={entry.value.typed} about={[entry.title, entry.subject].filter(Boolean).join(' ')} />
 			{:else if entry.value}
 				<p class="value">
 					{#if 'fact' in entry.value}

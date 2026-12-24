@@ -10,6 +10,7 @@
 	import { askedWhen } from '#lib/visitRequest.js';
 	import { type StaffVisitRequest } from '#lib/staffVisitRequest.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import LongText from '#lib/components/atoms/LongText.svelte';
 	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 
@@ -29,12 +30,6 @@
 	}
 
 	let { requests, hasManyDoulas = false, canAdd, recordHref, onAdd, onReply }: Properties = $props();
-
-	const LONG_NOTE = 90;
-
-	function isLong(note: string): boolean {
-		return note.length > LONG_NOTE || note.split('\n').length > 2;
-	}
 </script>
 
 <ul class="cards">
@@ -49,16 +44,8 @@
 					{/if}
 					<span class="when" class:alone={!recordHref}>{askedWhen(request)}</span>
 				</div>
-				{#if isLong(request.note)}
-					<details class="note">
-						<summary>
-							<span class="preview">{request.note}</span>
-							<span class="more">Read more</span>
-							<span class="less">Show less</span>
-						</summary>
-					</details>
-				{:else if request.note}
-					<p class="note">{request.note}</p>
+				{#if request.note}
+					<LongText text={request.note} about={request.clientName} />
 				{/if}
 				{#if hasManyDoulas && request.doulas[0]}
 					<span class="doulas">
@@ -136,56 +123,8 @@
 			overflow-wrap: anywhere;
 		}
 
-		p.note {
-			margin: 0;
-			overflow-wrap: anywhere;
-			white-space: pre-wrap;
-		}
-
 		.when.alone {
 			font-weight: var(--font-weight-semibold);
-		}
-
-		details.note summary {
-			cursor: pointer;
-			list-style: none;
-		}
-
-		details.note summary::-webkit-details-marker {
-			display: none;
-		}
-
-		.preview {
-			display: -webkit-box;
-			-webkit-box-orient: vertical;
-			-webkit-line-clamp: 3;
-			line-clamp: 3;
-			overflow: hidden;
-			overflow-wrap: anywhere;
-			white-space: pre-wrap;
-		}
-
-		details.note[open] .preview {
-			display: block;
-			-webkit-line-clamp: none;
-			line-clamp: none;
-		}
-
-		.more,
-		.less {
-			display: block;
-			color: var(--color-warning);
-			font-weight: var(--font-weight-semibold);
-			text-decoration: underline;
-		}
-
-		.less,
-		details.note[open] .more {
-			display: none;
-		}
-
-		details.note[open] .less {
-			display: block;
 		}
 
 		.doulas {
