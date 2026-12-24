@@ -25,3 +25,7 @@ On 2026-12-12 the founder asked to think about the hierarchy of the site now tha
 ## Amendment, 2026-12-12
 
 The founder renamed the Bills section to **Legislation** and removed the home page line the same day ("maybe we should call that Legislation and remove the 'I also keep track' line it just feels out of place"). The footer's Legislation link is now the home page's only route to the bills. The hub's title still says "Bills about doulas", the word a doula searches for.
+
+## Amendment, 2026-12-24
+
+The Q&A at `/ask` ([ADR-0085](0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)) is in none of the four sections. Like `/pricing` and `/support`, it is not a search page: it has no `search.ts`, so `sectionOf` never reads its top-level address as a guide. The footer links to it as "Ask a question" in the second row, beside Pricing and Support. Home, pricing and each comparison page also lead to it, with three questions to press.

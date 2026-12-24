@@ -13,6 +13,8 @@ Most of the site's copy is drafted by an agent. Copy drafted by an agent has hab
 
 It does not cover the text of the Terms of Service, the Privacy Policy, or the refund section of the support page. Those sentences do legal work ([`support-page.md`](../copy/support-page.md)) and are changed only on their own tickets.
 
+It does not cover an answer the Q&A writes at `/ask`, which exists only once a visitor asks ([ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)). It does cover the facts file those answers draw on (`docs/copy/qa-facts.md`), the page's own words, the fixed lines and the questions to press.
+
 The app's copy has its own gates: the Voice section of [the design brief](../design/brief.md#voice), the `copy.*.usage.spec.ts` specs, and [the experience review](experience-review.md). This review adds nothing to them.
 
 ## 1. The two passes
