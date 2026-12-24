@@ -118,7 +118,7 @@ func TestEveryOfferReaderAsksTheOneDerivation(t *testing.T) {
 	judges := map[string]bool{
 		"create.go": false, "decide.go": false, "withdraw.go": false, "preaccount.go": false,
 		"familypick.go": false, "doulapick/doulapick.go": false, "list.go": false, "nodoula.go": false, "target.go": false, "outbox.go": false,
-		"staffnotice/staffnotice.go": false, "staffauth/openoffer.go": false,
+		"staffnotice/staffnotice.go": false, "staffauth/openoffer.go": false, "client/list.go": false,
 	}
 
 	scanned := 0

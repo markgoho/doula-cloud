@@ -5,7 +5,7 @@
 	import { remindContract } from '#lib/contract.js';
 	import { formatAmount, paymentRecordedMessage, recordPayment, type RecordPaymentInput } from '#lib/invoice.js';
 	import { kindLabel } from '#lib/engagementRequest.js';
-	import { dueLine, nameOnly, type Need } from '#lib/overview.js';
+	import { dueLine, nameOnly, noDoulaFact, type Need } from '#lib/overview.js';
 	import { CONNECT_STATUS_BADGES } from '#lib/payments.js';
 	import type { ConnectHealth } from '#lib/practiceLanding.js';
 	import { bookedMessage, bookOffer, type DecideOffer } from '#lib/offer.js';
@@ -274,6 +274,9 @@
 			actions={openBirth}
 			{isFocusedOnAppear}
 		/>
+		{#if need.noDoula}
+			{@render facts([{ label: 'Reason', icon: 'user-plus', value: noDoulaFact(need.noDoula, timeZone) }])}
+		{/if}
 		{#key window.gaps.map((gap) => `${gap.id}${gap.coveringStaffId ?? ''}`).join(',')}
 		<CoverGap
 			{session}
@@ -323,9 +326,9 @@
 		<PanelHeader name={need.name} line={kindLabel(item.kind)} badge={{ label: 'No Doula', variant: 'warning', icon: 'warning' }} {lead} {isFocusedOnAppear} />
 		{@render facts([
 			{
-				label: 'Offer',
+				label: 'Reason',
 				icon: 'user-plus',
-				value: `${item.name} ${item.reason === 'declined' ? 'declined' : 'was removed'}, ${formatInstant(item.at, timeZone)}`
+				value: noDoulaFact(item, timeZone)
 			}
 		])}
 		<div class="acts">{@render recordLink(`${engagementHref(item.engagementId)}#offers`, 'Offer to a Doula')}</div>

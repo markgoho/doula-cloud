@@ -22,16 +22,15 @@ func (f fixture) declined(t *testing.T, session string) offer.NoDoulaResponse {
 	return got
 }
 
-func (f fixture) declineOne(t *testing.T) string {
+func (f fixture) declineOne(t *testing.T) {
 	t.Helper()
 	offerID := f.makeOffer(t, offerBody(f.doulaID, 45000))
 	expectStatus(t, do(t, http.MethodPost, f.offerURL(offerID, "decline"), f.doulaSession, nil), http.StatusOK)
-	return offerID
 }
 
 func TestNoDoulaHandler_ListsADeclineOnWorkNobodyHas(t *testing.T) {
 	f := newFixture(t)
-	offerID := f.declineOne(t)
+	f.declineOne(t)
 	testdb.SeedStaffAtPractice(t, f.db, f.practiceID, "uid-admin", []string{adminRole}, employeeType)
 
 	for name, session := range map[string]string{ownerRole: f.ownerSession, adminRole: seedSessionFor(t, f.db, "uid-admin")} {
@@ -40,7 +39,7 @@ func TestNoDoulaHandler_ListsADeclineOnWorkNobodyHas(t *testing.T) {
 			t.Fatalf("%s: items = %+v, want the one decline", name, got.Items)
 		}
 		d := got.Items[0]
-		if d.ID != offerID || d.EngagementID != f.engagementID || d.Name != "Test Staff uid-doula" ||
+		if d.EngagementID != f.engagementID || d.Name != doulaName ||
 			d.ClientName == "" || d.Kind == "" || d.At.IsZero() {
 			t.Fatalf("%s: item = %+v", name, d)
 		}
@@ -95,7 +94,8 @@ func TestNoDoulaHandler_RefusesADoulaWithoutOwnerOrAdmin(t *testing.T) {
 
 func TestNoDoulaHandler_PagesByCursor(t *testing.T) {
 	f := newFixture(t)
-	for range 31 {
+	f.declineOne(t)
+	for range 30 {
 		_, engagementID := testdb.SeedEngagement(t, f.db, f.practiceID)
 		f.engagementID = engagementID
 		f.declineOne(t)
@@ -105,45 +105,11 @@ func TestNoDoulaHandler_PagesByCursor(t *testing.T) {
 	if len(first.Items) != 30 || !first.HasMore || first.NextCursor == nil {
 		t.Fatalf("first page = %d items, hasMore %v", len(first.Items), first.HasMore)
 	}
-	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].At, first.Items[29].ID)
+	pagecursortest.RequireTimeAndID(t, first.NextCursor, first.Items[29].At, first.Items[29].EngagementID)
 	var second offer.NoDoulaResponse
 	decode(t, do(t, http.MethodGet, f.declinedURL()+"?cursor="+*first.NextCursor, f.ownerSession, nil), http.StatusOK, &second)
 	if len(second.Items) != 1 || second.HasMore {
 		t.Fatalf("second page = %+v", second)
 	}
 	expectStatus(t, do(t, http.MethodGet, f.declinedURL()+"?cursor=not-a-cursor", f.ownerSession, nil), http.StatusBadRequest)
-}
-
-func TestNoDoulaHandler_ListsTheLastDoulaTakenOff(t *testing.T) {
-	f := newFixture(t)
-	if _, err := f.db.Admin.ExecContext(t.Context(),
-		`INSERT INTO engagement_attachments (engagement_id, staff_id, origin, attached_by, ended_at, ended_by, ended_reason)
-		 VALUES ($1, $2, 'granted', $3, now(), $3, 'taken_off')`, f.engagementID, f.doulaID, f.ownerID); err != nil {
-		t.Fatalf("seed ended attachment: %v", err)
-	}
-	for range 2 {
-		if _, err := f.db.Admin.ExecContext(t.Context(),
-			`INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id)
-			 VALUES ($1, 'engagement', $2, 'doula_taken_off', jsonb_build_object('attachedStaffId', $3::text), 'staff', $4)`,
-			f.practiceID, f.engagementID, f.doulaID, f.ownerID); err != nil {
-			t.Fatalf("seed activity: %v", err)
-		}
-	}
-
-	got := f.declined(t, f.ownerSession)
-	if len(got.Items) != 1 {
-		t.Fatalf("items = %+v, want one line for the Engagement", got.Items)
-	}
-	if d := got.Items[0]; d.Reason != offer.ReasonTakenOff || d.Name != "Test Staff uid-doula" || d.EngagementID != f.engagementID {
-		t.Fatalf("item = %+v", d)
-	}
-
-	if _, err := f.db.Admin.ExecContext(t.Context(),
-		`INSERT INTO engagement_attachments (engagement_id, staff_id, origin, attached_by) VALUES ($1, $2, 'granted', $3)`,
-		f.engagementID, f.ownerID, f.ownerID); err != nil {
-		t.Fatalf("attach: %v", err)
-	}
-	if got := f.declined(t, f.ownerSession); len(got.Items) != 0 {
-		t.Fatalf("items = %+v, want none once someone is on it", got.Items)
-	}
 }

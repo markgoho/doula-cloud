@@ -481,7 +481,7 @@
 					{@const need = coverNeedOf(row.engagementId)}
 					<li>
 						{#if need}
-							{@render needRow(need, NOBODY_ON_CALL, true)}
+							{@render needRow(need, need.kind === 'cover' && need.noDoula ? need.status : NOBODY_ON_CALL, true)}
 						{:else}
 							<ListRow href={`${offerEngagementHref(row.engagementId)}#on-call`} name={row.clientName} status={NOBODY_ON_CALL} isStatusAttention>
 								{#snippet lead()}<IconCircle icon="phone-x" tone="attention" />{/snippet}

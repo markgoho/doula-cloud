@@ -824,11 +824,10 @@ describe('the Practice landing page', () => {
 		});
 
 		it('names a birth with no Doula and links to its offers', async () => {
-			await choose('Anne-Marie Ochieng-Whitfield', 'No Doula, birth', {
+			await choose('Anne-Marie Ochieng-Whitfield', 'No Doula, birth, Offer declined', {
 				'no-doula-yet': jsonResponse({
 					items: [
 						{
-							id: 'offer-declined-1',
 							reason: 'declined',
 							engagementId: 'engagement-4',
 							clientName: 'Anne-Marie Ochieng-Whitfield',
@@ -844,6 +843,29 @@ describe('the Practice landing page', () => {
 			await expect
 				.element(testPage.getByRole('link', { name: 'Offer to a Doula' }))
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-4#offers`);
+			await expect.element(testPage.getByText(/^Charlene Boateng-Okonkwo declined, /)).toBeVisible();
+		});
+
+		it('says why a birth nobody covers has no Doula, on its one row', async () => {
+			const window = tonightRoster.windows.find(({ clientName }) => clientName === 'Morgan Grier')!;
+			await choose('Morgan Grier', 'No Doula, login deleted', {
+				'no-doula-yet': jsonResponse({
+					items: [
+						{
+							reason: 'login_deleted',
+							engagementId: window.engagementId,
+							clientName: window.clientName,
+							kind: 'birth',
+							name: '',
+							at: '2026-10-30T15:00:00Z'
+						}
+					],
+					hasMore: false
+				})
+			});
+
+			await expect.element(testPage.getByText(/^Login deleted, /)).toBeVisible();
+			expect(needsYou().getByRole('link', { name: /Morgan Grier/ }).elements()).toHaveLength(0);
 		});
 
 		it.each([
