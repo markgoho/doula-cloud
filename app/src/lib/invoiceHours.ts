@@ -1,4 +1,4 @@
-import type { PaymentsHoursTotal, PaymentsInvoiceHoursResponse, PaymentsInvoiceVisit, PaymentsUnmeasuredVisit } from './bff.generated.js';
+import type { PaymentsHoursTotal, PaymentsInvoiceHoursResponse, PaymentsInvoiceVisit } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 import type { EngagementReference } from './engagementDetail.js';
 import type { Fetcher } from './fetcher.js';
@@ -7,7 +7,6 @@ import { lengthWords, type HoursKind } from './hours.js';
 
 export type InvoiceHours = PaymentsInvoiceHoursResponse;
 export type HoursTotal = PaymentsHoursTotal;
-export type UnmeasuredVisit = PaymentsUnmeasuredVisit;
 export type CoveredVisit = Pick<PaymentsInvoiceVisit, 'visitId' | 'kind' | 'minutes'>;
 
 /**
