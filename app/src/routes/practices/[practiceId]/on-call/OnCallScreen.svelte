@@ -19,6 +19,7 @@
 	import { tick, untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { THIS_WEEK, addDays, isCalendarDay, rangeErrors as rangeErrorsOf, type RangeErrors } from '#lib/dayRange.js';
+	import { CoveredFold } from '#lib/coveredFold.svelte.js';
 	import { focusResultAfterChange } from '#lib/listFocus.svelte.js';
 	import { rowLinkLabeler } from '#lib/rowLinkLabel.js';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
@@ -449,18 +450,9 @@
 		})
 	);
 
-	const COVERED_SHOWN = 6;
 	const tonight = $derived(tonightOf(data?.tonight, session.staffId));
 	const hasTonight = $derived(tonight.covered.length > 0 || tonight.nobody.length > 0);
-	let isShowingAllCovered = $state(false);
-	let cardsElement = $state<HTMLElement>();
-	const shownCovered = $derived(isShowingAllCovered ? tonight.covered : tonight.covered.slice(0, COVERED_SHOWN));
-	const hiddenCovered = $derived(tonight.covered.length - shownCovered.length);
-	async function showAllCovered() {
-		isShowingAllCovered = true;
-		await tick();
-		cardsElement?.querySelectorAll<HTMLElement>('li[tabindex]')[COVERED_SHOWN]?.focus();
-	}
+	const coveredFold = new CoveredFold(() => tonight.covered);
 
 	let isHoleOpen = $state(false);
 	let hole = $state<HoleTarget>();
@@ -595,7 +587,7 @@
 {#snippet tonightSection()}
 	<section class="tonight">
 		<Heading level={2} text="Tonight" />
-		<ul class="cards" bind:this={cardsElement}>
+		<ul class="cards" bind:this={coveredFold.list}>
 			{#each tonight.nobody as row (row.engagementId)}
 				{@const kind = tonightGapKind(row)}
 				<li class="card gap">
@@ -611,8 +603,8 @@
 					{/if}
 				</li>
 			{/each}
-			{#each shownCovered as { row, holders } (row.engagementId)}
-				<li class="card" tabindex="-1">
+			{#each coveredFold.shown as { row, holders } (row.engagementId)}
+				<li class="card" tabindex="-1" data-covered>
 					<span class="name">{row.clientName}</span>
 					<span class="muted">
 						{#if isSolo}{describeBirth(row)}{:else}<OnCallDoulas doulas={holders} readerId={session.staffId} />{/if}
@@ -620,8 +612,8 @@
 				</li>
 			{/each}
 		</ul>
-		{#if hiddenCovered > 0}
-			<div><Button label={`Show ${hiddenCovered} more`} variant="text" onClick={showAllCovered} /></div>
+		{#if coveredFold.hidden > 0}
+			<div><Button label={coveredFold.label} variant="text" onClick={coveredFold.open} /></div>
 		{/if}
 	</section>
 {/snippet}

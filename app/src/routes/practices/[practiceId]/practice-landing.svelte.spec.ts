@@ -462,6 +462,30 @@ describe('the Practice landing page', () => {
 				.toHaveAttribute('href', `/practices/${practiceId}/engagements/engagement-3#on-call`);
 		});
 
+		it('folds the covered births after the sixth, never a gap, and focuses the first it adds (#4403)', async () => {
+			const birth = defined(tonightRoster.windows[0]);
+			const gap = defined(tonightRoster.windows[2]);
+			const rowsOf = (from: typeof birth, name: string, length: number, tonight: typeof birth.tonight) =>
+				Array.from({ length }, (_, index) => ({ ...from, engagementId: `${name}-${index}`, clientName: `${name} ${index}`, tonight }));
+			const windows = [
+				...rowsOf(birth, 'Client', 8, { holders: birth.tonight.holders, isNobody: false }),
+				...rowsOf(gap, 'Gap', 7, { holders: [], isNobody: true })
+			];
+			await setup({ overrides: { 'on-call': jsonResponse({ ...tonightRoster, windows }) } });
+			const tonight = testPage.getByRole('region', { name: 'Tonight' });
+
+			await expect.element(tonight.getByRole('link', { name: /^Client 5/ })).toBeVisible();
+			await expect.element(tonight.getByRole('link', { name: /^Gap 6/ })).toBeVisible();
+			expect(tonight.getByRole('link', { name: /^Client 6/ }).elements()).toHaveLength(0);
+			await expect.element(tonight.getByRole('listitem').first()).toHaveTextContent('Gap 0');
+
+			await tonight.getByRole('button', { name: 'Show 2 more' }).click();
+
+			await expect.element(tonight.getByRole('link', { name: /^Client 6/ })).toHaveFocus();
+			await expect.element(tonight.getByRole('link', { name: /^Client 7/ })).toBeVisible();
+			expect(tonight.getByRole('button', { name: /^Show \d+ more$/ }).elements()).toHaveLength(0);
+		});
+
 		it('names the birth nobody covers inside Tonight, first, and not in Needs you (#3765)', async () => {
 			await setup();
 
@@ -1286,3 +1310,4 @@ describe('Visit requests on the Overview (#3687)', () => {
 		expect(testPage.getByRole('region', { name: 'Visit requests' }).elements()).toHaveLength(0);
 	});
 });
+
