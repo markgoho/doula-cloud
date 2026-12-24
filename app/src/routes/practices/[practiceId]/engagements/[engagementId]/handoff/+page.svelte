@@ -48,7 +48,7 @@
 		onCallRead.load(() => loadEngagementOnCall(apiFetchWithSession, reference.practiceId, reference.engagementId), '');
 	const readVisits = () => visitsRead.load(() => loadVisitsPage(apiFetchWithSession, reference, ''), '');
 	const readMessages = () => messagesRead.load(() => loadMessagesPage(apiFetchWithSession, reference, ''), '');
-	const readPlan = (read: PageRead<Instance | undefined>, planType: string) =>
+	const readPlan = (read: PageRead<Instance | undefined>, planType: Instance['planType']) =>
 		read.load(() => loadInstance(apiFetchWithSession, reference.practiceId, reference.engagementId, planType), '');
 	const readBirthPlan = () => readPlan(birthPlanRead, 'birth_plan');
 	const readCarePlan = () => readPlan(carePlanRead, 'care_plan');

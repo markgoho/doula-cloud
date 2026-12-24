@@ -1483,12 +1483,12 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 	const gaps = (onCall.json.gaps as { id: string; staffId: string }[] | undefined) ?? [];
 	const marisolGap = gaps.find((gap) => gap.staffId !== lenaId);
 	const marisolId = marisolVisit?.staffId ?? marisolGap?.staffId ?? '';
-	const carePlan = await asReader(lena, routed('GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { ...engagement, planType: 'care-plan' }));
+	const carePlan = await asReader(lena, routed('GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { ...engagement, planType: 'care_plan' }));
 	const marisolsVisit = { ...engagement, visitId: String(marisolVisit?.visitId) };
 	const badTimes = { startsAt: '2030-01-02T10:00:00Z', endsAt: '2030-01-02T09:00:00Z' };
 	const startPlan: T7Act[] =
 		carePlan.status === 200
-			? [{ act: 'Start the Care Plan (it exists, so a repeat start is refused 409 after the gate and writes nothing)', drawnPattern: /Start the (Care|Birth) Plan/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { ...engagement, planType: 'care-plan' }) }]
+			? [{ act: 'Start the Care Plan (it exists, so a repeat start is refused 409 after the gate and writes nothing)', drawnPattern: /Start the (Care|Birth) Plan/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { ...engagement, planType: 'care_plan' }) }]
 			: [];
 	const acts: T7Act[] = [
 		{ act: "Change or write notes on Marisol's Visit: the date", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, ...routed('PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule', marisolsVisit), body: { scheduledAt: 'not-a-date' } },

@@ -10,7 +10,7 @@ import type { Fetcher } from './fetcher.js';
 import type { Field,  } from './planTemplate.js';
 import { refusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
-import type { PlansAnswerConflictResponse, PlansInstanceResponse, PlansMasthead } from './bff.generated.js';
+import type { PlansAnswerConflictResponse, PlansInstanceResponse, PlansMasthead, PlansType } from './bff.generated.js';
 import { readRoute, routePath, routeRequest } from './bffRoute.js';
 
 const INSTANCE = 'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}' as const;
@@ -71,7 +71,7 @@ export async function loadInstance(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string,
-	planType: string
+	planType: PlansType
 ): Promise<Instance | undefined> {
 	const response = await fetcher(...routeRequest(INSTANCE, { practiceId, engagementId, planType }));
 	if (response.status === 404) {
@@ -91,7 +91,7 @@ export async function createInstance(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string,
-	planType: string
+	planType: PlansType
 ): Promise<Instance> {
 	const response = await fetcher(...routeRequest(CREATE, { practiceId, engagementId, planType }));
 	if (!response.ok) {
@@ -137,7 +137,7 @@ export async function saveAnswers(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string,
-	planType: string,
+	planType: PlansType,
 	changes: AnswerChange[]
 ): Promise<Instance> {
 	const response = await fetcher(

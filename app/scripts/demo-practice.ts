@@ -90,7 +90,13 @@ const INVITED = TYPICAL_STAFF.slice(1);
 
 // Priya's book: the World gives her four Clients. Camille Boyd is Rooted's
 // Client Persona and the demo's portal account.
-const CAMILLE: NamedClient = { givenName: 'Camille', familyName: 'Boyd', kind: 'birth', dueInDays: 20, phone: '(585) 555-0142' };
+export const CAMILLE: NamedClient = { givenName: 'Camille', familyName: 'Boyd', kind: 'birth', dueInDays: 20, phone: '(585) 555-0142' };
+const CAMILLE_PREFERRED_NAME = 'Millie';
+
+/**
+Camille Boyd as every Staff screen and the Clients list name her: by the preferred name her record holds.
+*/
+export const CAMILLE_LISTED_NAME = `${CAMILLE_PREFERRED_NAME} ${CAMILLE.familyName}`;
 const PRIYA_CLIENTS: readonly NamedClient[] = [
 	CAMILLE,
 	{ givenName: 'Tessa', familyName: 'Moreau', kind: 'birth', dueInDays: 45 },
@@ -1548,7 +1554,7 @@ async function seedClientRecordStates(
 		addressPostalCode: '14607',
 		dateOfBirth: '1992-06-18'
 	});
-	await changeClient(request, roster, priya.headers, camilleId, { preferredName: 'Millie' });
+	await changeClient(request, roster, priya.headers, camilleId, { preferredName: CAMILLE_PREFERRED_NAME });
 	await changeClient(request, roster, priya.headers, camilleId, {
 		fieldValues: {
 			'planned-setting': 'Hospital',
