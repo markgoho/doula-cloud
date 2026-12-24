@@ -29,8 +29,7 @@ export class HoursFill {
 		this.fromError = details?.from ?? '';
 		this.toError = details?.to ?? '';
 		if (this.fromError || this.toError) return;
-		if (error instanceof TypeError) this.error = CONNECTION_PROBLEM;
-		else this.error = error instanceof Error ? error.message : 'We could not load the hours worked.';
+		this.error = error instanceof TypeError ? CONNECTION_PROBLEM : (error as Error).message;
 	}
 
 	/**
