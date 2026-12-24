@@ -289,10 +289,12 @@ export async function contractFor(
 	today: string,
 	engagement: NamedEngagement,
 	portal: Session | undefined,
-	options: { send?: boolean; sender?: Record<string, string>; startsOn?: string; endsOn?: string } = {}
+	options: { send?: boolean; sender?: Record<string, string>; startsOn?: string; endsOn?: string; includedMinutes?: number } = {}
 ): Promise<void> {
 	const contract = { practiceId: practice.practiceId, engagementId: engagement.engagementId };
-	const { values } = await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract', contract, practice.owner);
+	const { values } = await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract', contract, practice.owner, options.includedMinutes === undefined ? undefined : {
+		terms: { soldBy: 'price', minutes: options.includedMinutes }
+	});
 	const editable = Object.fromEntries(Object.entries(values).filter(([key]) => key !== 'price'));
 	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract', contract, practice.owner, {
 		values: {
