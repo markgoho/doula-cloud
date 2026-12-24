@@ -1,5 +1,7 @@
 # pen.dev is left, and a screen is designed on a prototype and the rendered page
 
+> **Amended 2026-12-24 on [#4499](https://github.com/markgoho/doula-cloud/issues/4499): no pilot ran in 2026, and the Beta that starts in January 2027 takes its place ([ADR-0067](0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).** The look was revisited in December 2026 without one ([ADR-0077](0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)). The decision to leave pen.dev stands.
+
 [ADR-0019](0019-pen-dev-is-the-working-surface-and-code-is-the-truth.md) made pen.dev the working surface and the code the truth, and named four triggers that would cause the choice to be reconsidered. On 2026-10-25 the founder decided to leave pen.dev and delete `docs/design/doula-cloud.pen`, its generated export and the script behind it ([#1993](https://github.com/markgoho/doula-cloud/issues/1993)). Nothing replaces the canvas. A screen is designed where it was already being designed: on a throwaway prototype published as an artifact when a visual decision has to be made, and on the rendered page for review. `app/src/lib/styles/tokens.css` and `app/src/lib/components/**` remain the only source.
 
 ## Why now

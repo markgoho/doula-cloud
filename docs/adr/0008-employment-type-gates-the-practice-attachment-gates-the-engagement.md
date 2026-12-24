@@ -2,6 +2,8 @@
 
 > **Amended by [ADR-0076](0076-doulacloud-holds-every-invoice-and-stripe-takes-only-the-card-payment.md) on 2026-12-13 ([#3422](https://github.com/markgoho/doula-cloud/issues/3422)).** The write-table row "Reverse a manually recorded Payment against a by-hand Invoice", and the sentence above it that the reversal "reaches a by-hand Invoice only", no longer hold: reversing a by-hand Payment reaches any Invoice, whichever way the Practice bills, at the same seat (Owner and Admin). A card Payment is never reversed, only refunded. The rest of this ADR stands.
 
+> **Amended 2026-12-24 on [#4499](https://github.com/markgoho/doula-cloud/issues/4499): no pilot ran in 2026, and the Beta that starts in January 2027 takes its place ([ADR-0067](0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).** What this ADR leaves until a pilot agency answers or the pilot shows it is read from the Practices in Beta. The defaults stay provisional until then.
+
 ## Current rule
 
 _A summary of the decision as amended, added on [#1680](https://github.com/markgoho/doula-cloud/issues/1680) for lookup. It decides nothing; where it and the text below differ, the text below governs._

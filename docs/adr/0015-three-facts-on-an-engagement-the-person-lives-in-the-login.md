@@ -1,5 +1,7 @@
 # Three facts on an Engagement; the person lives in the login
 
+> **Amended 2026-12-24 on [#4499](https://github.com/markgoho/doula-cloud/issues/4499): no pilot ran in 2026, and the Beta that starts in January 2027 takes its place ([ADR-0067](0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).** What this ADR leaves pending the pilot group, the ending-reason vocabulary and the shape of a postpartum Engagement among them, is read from the Practices in Beta.
+
 ## Current rule
 
 _A summary of the decision as amended, added on [#1680](https://github.com/markgoho/doula-cloud/issues/1680) for lookup. It decides nothing; where it and the text below differ, the text below governs._

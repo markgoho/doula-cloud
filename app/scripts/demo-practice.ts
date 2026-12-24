@@ -299,7 +299,7 @@ async function buildRoster(request: APIRequestContext): Promise<Roster> {
 	for (const member of INVITED) {
 		staff[slugOf(member)] = await joinStaff(request, practiceId, owner, member);
 	}
-	// The pilot's founding grant (#439), sized from the roster just built:
+	// The founding grant (#439), sized from the roster just built:
 	// three Credits a Staff member. ops gives it (#2482), so the seed
 	// writes the operator's act directly.
 	seedFoundingGrant(practiceId, 'Local demo seed');

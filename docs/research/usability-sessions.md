@@ -1,4 +1,4 @@
-# Usability sessions with the pilot agency: the protocol
+# Usability sessions with the Beta agency: the protocol
 
 The protocol for the five sessions [#1685](https://github.com/markgoho/doula-cloud/issues/1685) asks for, written before the first one. The founder runs the sessions. This file holds what the founder takes into each one: the recruiting note, the consent line, the seeded Practice, the five task cards, the observer sheet, and the debrief questions. It also says where each sheet is filed and how what the sessions find reaches the tracker.
 
@@ -10,13 +10,13 @@ The sessions run before the second walk ([#329](https://github.com/markgoho/doul
 
 ## The rules of a session
 
-- **Five sessions, five people, all from the pilot agency**: the owner, the non-doula admin, and three doulas, one of them a contractor. One person per session, never two at once.
+- **Five sessions, five people, all from the Beta agency**: the owner, the non-doula admin, and three doulas, one of them a contractor. One person per session, never two at once.
 - **The founder observes.** The founder does not help, does not explain, and does not defend the product. When the person asks a question or stops, the founder says one line, and only that line: "What would you try next?"
 - **Under an hour**, in this order: the consent line, the opening script, the invitation (about 10 minutes), the card (up to 25 minutes), the debrief (about 15 minutes). A card ends when the person reaches the goal, or says they would give up, or has made no progress for five minutes. A card that ends without the goal is recorded as not reached; it is never rescued.
 - **The person's own device**: the phone or computer they would use for this work, in the browser they already use, signed in as themselves.
-- **The deployed app**, at its real address, in a Practice seeded for the sessions ([The seeded Practice](#the-seeded-practice)). Never the local stack, and never the pilot agency's real data.
+- **The deployed app**, at its real address, in a Practice seeded for the sessions ([The seeded Practice](#the-seeded-practice)). Never the local stack, and never the Beta agency's real data.
 - **The person thinks aloud.** The opening script asks for it once. The founder does not prompt it again, except with the one line above.
-- **No name or identifying detail of a person enters the repo.** Not the person's name, not their email address, not the name of the pilot agency, and not a screenshot from outside the browser's page (a status bar, a notification, a home screen). The pilot agency is "the pilot agency" in every file. A sheet names the person by the card's role only.
+- **No name or identifying detail of a person enters the repo.** Not the person's name, not their email address, not the name of the Beta agency, and not a screenshot from outside the browser's page (a status bar, a notification, a home screen). The Beta agency is "the Beta agency" in every file. A sheet names the person by the card's role only.
 
 ### The opening script
 
@@ -42,9 +42,9 @@ The recording is the device's own screen recording with the microphone on. At th
 
 ## The seeded Practice
 
-One Practice on the deployed app, shaped like the pilot agency and holding no real person's data except the five participants' own accounts.
+One Practice on the deployed app, shaped like the Beta agency and holding no real person's data except the five participants' own accounts.
 
-**What makes it look like theirs.** The pilot is a 14-doula agency with an owner, a non-doula admin, and doulas, some of them contractors. The seeded Practice takes the World's Rooted Birth Collective as its shape, because that World was sized to this agency ([`docs/simulation/worlds/rooted-birth-collective.md`](../simulation/worlds/rooted-birth-collective.md)): 15 Staff, of whom 14 hold the Doula role and the Admin does not, and 4 of the 14 are contractors. The five participants take five of those seats in their own roles, so each one meets the Practice from where they sit in their own agency. The other ten Staff and every Client are fictional. The Practice may carry the pilot agency's own name and its own Birth Plan questions, if the owner shares the form the agency uses today, because both live only in the deployed database.
+**What makes it look like theirs.** The Beta agency has 14 doulas, with an owner, a non-doula admin, and doulas, some of them contractors. The seeded Practice takes the World's Rooted Birth Collective as its shape, because that World was sized to this agency ([`docs/simulation/worlds/rooted-birth-collective.md`](../simulation/worlds/rooted-birth-collective.md)): 15 Staff, of whom 14 hold the Doula role and the Admin does not, and 4 of the 14 are contractors. The five participants take five of those seats in their own roles, so each one meets the Practice from where they sit in their own agency. The other ten Staff and every Client are fictional. The Practice may carry the Beta agency's own name and its own Birth Plan questions, if the owner shares the form the agency uses today, because both live only in the deployed database.
 
 **What it holds.** A live book of birth and postpartum Engagements with Visits on real dates and an on-call roster, so a list is a real Practice's length and not a fixture's. On top of that, what each card needs to be walkable:
 
