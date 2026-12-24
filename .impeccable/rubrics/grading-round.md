@@ -1,5 +1,7 @@
 # A grading round
 
+**`FilterBar` is gone (2026-12-24, [#4554](https://github.com/markgoho/doula-cloud/issues/4554)).** The visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499), [ADR-0077](../../docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)) moved every screen off it and PR [#4550](https://github.com/markgoho/doula-cloud/pull/4550) deleted it, so where a step below names `FilterBar` as the shared piece to start from or to fix there is nothing to open. The lists the steps name as models no longer draw a `DataTable` either. The rubrics of the screens already climbed each say at their top which checks grade a control that is gone.
+
 One round scores one screen against its rubric (`clients-list.md` and `invoices-list.md` are the models). It is what turns "the critique says 34" into a number that means the jobs work.
 
 ## Before the baseline

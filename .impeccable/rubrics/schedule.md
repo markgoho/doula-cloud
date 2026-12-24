@@ -1,5 +1,16 @@
 # Schedule: what a 4 means
 
+**Some checks are not to be graded against (2026-12-24, [#4554](https://github.com/markgoho/doula-cloud/issues/4554)).** This rubric is for the Schedule as it was before the visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499), [ADR-0077](../../docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)): a filter bar over a table of Visits. PR [#3557](https://github.com/markgoho/doula-cloud/pull/3557) replaced it with a calendar. Today's controls are Earlier and Later, Today, a Month, Week or List switch, Doula, Type, "Needs a Doula" and a search. These checks grade what is gone:
+
+- **T7:** "Skip to results", the filter bar and the heading button.
+- **T9:** Apply after the Client's name. The search now narrows as it is typed.
+- **T1, T3, T10 and H1:** the drawn result line. A count is said to a screen reader after a search. T3 also names "Load more", which the Schedule no longer has.
+- **T6, H4 and H8:** the table, its columns and rows, the filter bar and the tags.
+- **H1, H3 and H6:** the order and its control, the fold and its summary, and the tags.
+- **H7:** "page one" and "Load more".
+
+This list comes from reading each check against today's controls, not from a graded round, so a check it does not name is not confirmed either. The text below is kept as the record of the rounds that used it; no check has been rewritten for today's screen.
+
 A heuristic scores 4 only when **every** check under it passes, each with evidence a grader can point to: a screenshot, a measured value, the accessible text, or a walk's act log. A check with no evidence fails. 3 = one check fails, 2 = two, 1 = three or more, 0 = the heuristic's core job is absent.
 
 Graders are three independent agents per round. None sees an earlier score, this branch's commits, or another grader's output. The score per heuristic is the median of the three.
