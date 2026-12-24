@@ -273,6 +273,20 @@ func (f File) ProgramOf(p Payer) Payer {
 	return p
 }
 
+// Billable is whether DoulaCloud can send the payer a Claim: the file names
+// its clearinghouse id, and the claim check counts every limit it has.
+func (f File) Billable(p Payer) bool {
+	return p.Clearinghouse != nil && len(p.Pools) == 0 && len(f.ProgramOf(p).Pools) == 0 && !slices.ContainsFunc(p.Services, uncounted)
+}
+
+// uncounted is whether a service has a limit claim.checkLimits does not
+// count. It counts Visits in a pregnancy, and a line is one Visit or birth.
+func uncounted(s Service) bool {
+	return slices.ContainsFunc(s.Limits, func(l Limit) bool {
+		return l.Kind == KindCount && (l.Per != PerPregnancy || (s.Unit != "visit" && s.Unit != "birth"))
+	})
+}
+
 // Adjustment finds a remittance code's plain words.
 func (f File) Adjustment(kind AdjustmentKind, code string) (Adjustment, bool) {
 	for _, adjustment := range f.Adjustments {
@@ -447,7 +461,7 @@ func shift(date string, years, days int) (string, bool) {
 
 func (s Span) valid() bool {
 	switch s.Per {
-	case PerPregnancy, PerYear:
+	case PerPregnancy, PerYear, PerDay:
 		return s.Length == 0 && s.StartsAt == ""
 	case PerDays, PerMonths:
 		return s.Length > 0 && (s.StartsAt == "" || s.StartsAt == FromFirstClaim)

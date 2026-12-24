@@ -49,6 +49,9 @@
           ]}
       ],
       "pools": [],
+      "unmodeled": [
+        {"text": "T1032 is billed for up to 2 hours, 8 units, and more with prior authorization. The source does not say whether that is a visit or a day.", "source": "https://azahcccs.gov/PlansProviders/Downloads/OtherProviderProgramsAndInitiatives/DoulaFAQs.pdf"}
+      ],
       "sources": [
         {"url": "https://azahcccs.gov/PlansProviders/Downloads/FFSrates/Doula/FY27_FinalDoulaRates.xlsx", "title": "Final Doula Fee Schedule, effective 10/1/2026", "checked": "2026-12-12"},
         {"url": "https://azahcccs.gov/PlansProviders/Downloads/OtherProviderProgramsAndInitiatives/DoulaFAQs.pdf", "title": "Doula FAQs", "checked": "2026-12-23"}
@@ -592,12 +595,12 @@
             {"region": "all", "cents": 90000, "effectiveFrom": "2023-12-08"}
           ]}
       ],
-      "pools": [],
+      "pools": [{"id": "dollar-cap", "serviceIds": ["visit", "long-visit"], "maxCents": 80000, "per": "pregnancy"}],
       "sources": [
-        {"url": "https://www.mass.gov/doc/rates-for-doula-services-effective-december-8-2023-0/download", "title": "101 CMR 319.00, Rates for Doula Services, effective December 8, 2023", "checked": "2026-12-12"}
+        {"url": "https://www.mass.gov/doc/rates-for-doula-services-effective-december-8-2023-0/download", "title": "101 CMR 319.00, Rates for Doula Services, effective December 8, 2023", "checked": "2026-12-23"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-mi",
@@ -677,22 +680,22 @@
       "regions": ["all"],
       "services": [
         {"id": "prenatal", "codes": ["S9445"], "modifiers": ["TH"], "unit": "session",
-          "limits": [{"kind": "count", "max": 6, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 6, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 60}],
           "rates": [
             {"region": "all", "cents": 7500, "effectiveFrom": "2024-10-01"}
           ]},
         {"id": "postpartum", "codes": ["S9445"], "modifiers": ["TS"], "unit": "session",
-          "limits": [{"kind": "count", "max": 6, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 6, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 60}],
           "rates": [
             {"region": "all", "cents": 7500, "effectiveFrom": "2024-10-01"}
           ]},
         {"id": "lactation", "codes": ["S9443"], "modifiers": [], "unit": "session",
-          "limits": [{"kind": "count", "max": 2, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 2, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": [
             {"region": "all", "cents": 5000, "effectiveFrom": "2024-10-01"}
           ]},
         {"id": "navigation", "codes": ["S9482"], "modifiers": [], "unit": "contact",
-          "limits": [{"kind": "count", "max": 10, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 10, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 15}],
           "rates": [
             {"region": "all", "cents": 2500, "effectiveFrom": "2024-10-01"}
           ]},
@@ -709,7 +712,7 @@
       ],
       "pools": [{"id": "shared-cap", "serviceIds": ["prenatal", "postpartum"], "max": 6, "per": "pregnancy"}],
       "sources": [
-        {"url": "https://mydss.mo.gov/sites/mydss/files/media/pdf/2025/01/Revised%20Doula%20Bulletin_0.pdf", "title": "MO HealthNet Doula Services bulletin, effective October 1, 2024", "checked": "2026-12-12"},
+        {"url": "https://mydss.mo.gov/sites/mydss/files/media/pdf/2025/01/Revised%20Doula%20Bulletin_0.pdf", "title": "MO HealthNet Doula Services bulletin, effective October 1, 2024", "checked": "2026-12-23"},
         {"url": "https://mydss.mo.gov/sites/mydss/files/media/file/2026/03/Doula%20Bulletin.docx", "title": "MO HealthNet Doula bulletin, effective December 15, 2025", "checked": "2026-12-12"}
       ],
       "checkedOn": "2026-12-12",
@@ -864,28 +867,28 @@
       "regions": ["all"],
       "services": [
         {"id": "support", "codes": ["T1032"], "modifiers": ["U1"], "unit": "15-minute",
-          "limits": [{"kind": "count", "max": 36, "per": "year"}],
+          "limits": [{"kind": "count", "max": 36, "per": "year"}, {"kind": "count", "max": 8, "per": "day"}],
           "rates": [
             {"region": "all", "cents": 2500, "effectiveFrom": "2026-01-01"}
           ]},
         {"id": "birth", "codes": ["T1033"], "modifiers": ["U3"], "unit": "birth",
-          "limits": [{"kind": "count", "max": 1, "per": "year"}],
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 150000, "effectiveFrom": "2026-01-01"}
           ]},
         {"id": "counseling", "codes": ["T1032"], "modifiers": ["U2"], "unit": "15-minute",
-          "limits": [],
+          "limits": [{"kind": "count", "max": 36, "per": "year"}, {"kind": "count", "max": 8, "per": "day"}],
           "rates": [
             {"region": "all", "cents": 2500, "effectiveFrom": "2026-01-01"}
           ]}
       ],
       "pools": [],
       "sources": [
-        {"url": "https://www.hca.nm.gov/sites/default/files/rf/Fee%20for%20Service/Proposed%20Fee%20Schedules%20or%20Rates/Proposed%20Reproductive%20Health%20Benefits%20Rates", "title": "Reproductive Health and Child Specific Benefits Rates, effective 1/1/2026", "checked": "2026-12-12"},
-        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NM-24-0004.pdf", "title": "New Mexico State Plan Amendment 24-0004, Doula and Lactation Provider Services", "checked": "2026-12-12"}
+        {"url": "https://www.hca.nm.gov/sites/default/files/rf/Fee%20for%20Service/Proposed%20Fee%20Schedules%20or%20Rates/Proposed%20Reproductive%20Health%20Benefits%20Rates", "title": "Reproductive Health and Child Specific Benefits Rates, effective 1/1/2026", "checked": "2026-12-23"},
+        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NM-24-0004.pdf", "title": "New Mexico State Plan Amendment 24-0004, Doula and Lactation Provider Services", "checked": "2026-12-23"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-ny",
@@ -1419,7 +1422,7 @@
       "regions": ["all"],
       "services": [
         {"id": "visit", "codes": ["59899"], "modifiers": ["HD"], "unit": "visit",
-          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 60}],
           "rates": [
             {"region": "all", "cents": 6445, "effectiveFrom": "2023-07-01"}
           ]},
@@ -1446,7 +1449,7 @@
       ],
       "pools": [],
       "sources": [
-        {"url": "https://oklahoma.gov/content/dam/ok/en/okhca/docs/about/boards-and-committees/sparc/2023/SPARC%20Agenda%20and%20Briefs%2006-21-2023.pdf", "title": "State Plan Amendment Rate Committee agenda and briefs, June 21, 2023", "checked": "2026-12-13"},
+        {"url": "https://oklahoma.gov/content/dam/ok/en/okhca/docs/about/boards-and-committees/sparc/2023/SPARC%20Agenda%20and%20Briefs%2006-21-2023.pdf", "title": "State Plan Amendment Rate Committee agenda and briefs, June 21, 2023", "checked": "2026-12-23"},
         {"url": "https://www.medicaid.gov/medicaid/spa/downloads/OK-23-0014.pdf", "title": "Oklahoma State Plan Amendment 23-0014", "checked": "2026-12-13"},
         {"url": "https://oklahoma.gov/ohca/providers/types/prenatal-and-perinatal-services/doula.html", "title": "Oklahoma Health Care Authority, Doula Services", "checked": "2026-12-13"}
       ],
@@ -1472,22 +1475,25 @@
             {"region": "all", "cents": 21500, "effectiveFrom": "2025-01-01"}
           ]},
         {"id": "birth-only", "codes": ["T1033"], "modifiers": ["22"], "unit": "birth",
-          "limits": [],
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 64500, "effectiveFrom": "2025-01-01"}
           ]},
         {"id": "visit-only", "codes": ["T1033"], "modifiers": [], "unit": "visit",
-          "limits": [],
+          "limits": [{"kind": "count", "max": 4, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 21500, "effectiveFrom": "2025-01-01"}
           ]}
       ],
       "pools": [],
-      "sources": [
-        {"url": "https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf", "title": "Birth Doula Fee-for-Service (Open Card) Billing Guide, January 2025", "checked": "2026-12-12"}
+      "unmodeled": [
+        {"text": "Of the visits billed one at a time, at most 2 before the birth and 2 after.", "source": "https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "sources": [
+        {"url": "https://www.oregon.gov/oha/HSD/OHP/Tools/Doula-Billing-Guide.pdf", "title": "Birth Doula Fee-for-Service (Open Card) Billing Guide, January 2025", "checked": "2026-12-23"}
+      ],
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-pa",
@@ -1498,12 +1504,12 @@
       "regions": ["all"],
       "services": [
         {"id": "prenatal", "codes": ["T1032"], "modifiers": ["U7"], "unit": "visit",
-          "limits": [{"kind": "count", "max": 12, "per": "year"}],
+          "limits": [{"kind": "count", "max": 12, "per": "year"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": [
             {"region": "all", "cents": 10000, "effectiveFrom": "2025-01-01"}
           ]},
         {"id": "postpartum", "codes": ["T1032"], "modifiers": ["U8"], "unit": "visit",
-          "limits": [{"kind": "count", "max": 12, "per": "year"}],
+          "limits": [{"kind": "count", "max": 12, "per": "year"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": [
             {"region": "all", "cents": 10000, "effectiveFrom": "2025-01-01"}
           ]},
@@ -1513,17 +1519,17 @@
             {"region": "all", "cents": 100000, "effectiveFrom": "2025-01-01"}
           ]},
         {"id": "other", "codes": ["T1032"], "modifiers": ["U9"], "unit": "visit",
-          "limits": [],
+          "limits": [{"kind": "minimum-minutes", "min": 30}],
           "rates": [
             {"region": "all", "cents": 17500, "effectiveFrom": "2025-01-01"}
           ]}
       ],
       "pools": [{"id": "shared-cap", "serviceIds": ["prenatal", "postpartum"], "max": 12, "per": "year"}],
       "sources": [
-        {"url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/publications/documents/forms-and-pubs-omap/mab2024122309.pdf", "title": "Medical Assistance Bulletin 13-25-01 and others, Coverage of and Payment for Doula Services", "checked": "2026-12-12"}
+        {"url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/publications/documents/forms-and-pubs-omap/mab2024122309.pdf", "title": "Medical Assistance Bulletin 13-25-01 and others, Coverage of and Payment for Doula Services", "checked": "2026-12-23"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-ri",
@@ -1534,7 +1540,7 @@
       "regions": ["all"],
       "services": [
         {"id": "prenatal", "codes": ["S9445"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 3, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 3, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 60}],
           "rates": [
             {"region": "all", "cents": 10000, "effectiveFrom": "2023-07-01"}
           ]},
@@ -1544,18 +1550,18 @@
             {"region": "all", "cents": 90000, "effectiveFrom": "2023-07-01"}
           ]},
         {"id": "postnatal", "codes": ["S9446"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 7, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 7, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 60}],
           "rates": [
             {"region": "all", "cents": 10000, "effectiveFrom": "2023-07-01"}
           ]}
       ],
-      "pools": [{"id": "shared-cap", "serviceIds": ["prenatal", "birth", "postnatal"], "max": 7, "per": "pregnancy"}],
+      "pools": [{"id": "shared-cap", "serviceIds": ["prenatal", "birth", "postnatal"], "max": 7, "per": "pregnancy"}, {"id": "dollar-cap", "serviceIds": ["prenatal", "birth", "postnatal"], "maxCents": 150000, "per": "pregnancy"}],
       "sources": [
-        {"url": "https://eohhs.ri.gov/sites/g/files/xkgbur226/files/2023-07/Doula%20Services%20Manual%20July%202023%20V1.2_0.pdf", "title": "Doula Services Manual, July 2023", "checked": "2026-12-12"},
-        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/RI-21-0013.pdf", "title": "Rhode Island State Plan Amendment 21-0013", "checked": "2026-12-12"}
+        {"url": "https://eohhs.ri.gov/sites/g/files/xkgbur226/files/2023-07/Doula%20Services%20Manual%20July%202023%20V1.2_0.pdf", "title": "Doula Services Manual, July 2023", "checked": "2026-12-23"},
+        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/RI-21-0013.pdf", "title": "Rhode Island State Plan Amendment 21-0013", "checked": "2026-12-23"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-sc",
@@ -1589,10 +1595,10 @@
             {"region": "all", "cents": 61601, "effectiveFrom": "2026-07-01"}
           ]}
       ],
-      "pools": [],
+      "pools": [{"id": "dollar-cap", "serviceIds": ["support", "birth"], "maxCents": 180000, "per": "pregnancy"}],
       "sources": [
         {"url": "https://dss.sd.gov/medicaid/providers/feeschedules/", "title": "South Dakota Medicaid fee schedules (Doula Services, in the interactive fee schedule view)", "checked": "2026-12-12"},
-        {"url": "https://dss.sd.gov/docs/medicaid/providers/billingmanuals/Professional/Doula_Services.pdf", "title": "Doula Services billing manual", "checked": "2026-12-12"},
+        {"url": "https://dss.sd.gov/docs/medicaid/providers/billingmanuals/Professional/Doula_Services.pdf", "title": "Doula Services billing manual", "checked": "2026-12-23"},
         {"url": "https://www.medicaid.gov/medicaid/spa/downloads/SD-24-0017.pdf", "title": "South Dakota State Plan Amendment 24-0017", "checked": "2026-12-12"}
       ],
       "checkedOn": "2026-12-12",
@@ -1724,7 +1730,7 @@
       "regions": ["all"],
       "services": [
         {"id": "intake", "codes": ["59899"], "modifiers": ["U1"], "unit": "visit",
-          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}, {"kind": "minimum-minutes", "min": 120}],
           "rates": [
             {"region": "all", "cents": 75000, "effectiveFrom": "2025-01-01"}
           ]},
@@ -1740,9 +1746,12 @@
           ]}
       ],
       "pools": [],
+      "unmodeled": [
+        {"text": "6 of the 80 units are kept for after the birth, so at most 74 are before it.", "source": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-bg-20260701.pdf"}
+      ],
       "sources": [
         {"url": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-20250101.xlsx", "title": "Birth doula services fee schedule, effective January 1, 2025", "checked": "2026-12-12"},
-        {"url": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-bg-20260701.pdf", "title": "Birth Doula Services Billing Guide, July 1, 2026", "checked": "2026-12-12"}
+        {"url": "https://www.hca.wa.gov/assets/billers-and-providers/birth-doula-services-bg-20260701.pdf", "title": "Birth Doula Services Billing Guide, July 1, 2026", "checked": "2026-12-23"}
       ],
       "checkedOn": "2026-12-12",
       "recheckBy": "2027-12-12"

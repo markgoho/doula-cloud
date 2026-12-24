@@ -25,7 +25,7 @@ func pool(limit string) string {
 
 func TestParse_TakesALimitOverDaysOrMonths(t *testing.T) {
 	for _, span := range []string{
-		`"per":"pregnancy"`, `"per":"year"`, `"per":"days","length":280`, `"per":"months","length":9`,
+		`"per":"pregnancy"`, `"per":"year"`, `"per":"day"`, `"per":"days","length":280`, `"per":"months","length":9`,
 		`"per":"months","length":12,"startsAt":"first-claim"`,
 	} {
 		if _, err := payerrates.Parse([]byte(limited(`{"kind":"count","max":1,`+span+`}`, ""))); err != nil {
@@ -49,8 +49,13 @@ func TestParse_RefusesASpanNobodyCanCount(t *testing.T) {
 			t.Errorf("Parse took a pool with %s", span)
 		}
 	}
-	if _, err := payerrates.Parse([]byte(limited("", pool(`"max":0,"per":"pregnancy"`)))); err == nil {
-		t.Error("Parse took a pool with no cap")
+	for _, limit := range []string{`"max":0`, `"maxCents":-1`, `"max":4,"maxCents":100`} {
+		if _, err := payerrates.Parse([]byte(limited("", pool(limit+`,"per":"pregnancy"`)))); err == nil {
+			t.Errorf("Parse took a pool with %s", limit)
+		}
+	}
+	if _, err := payerrates.Parse([]byte(limited("", pool(`"maxCents":80000,"per":"pregnancy"`)))); err != nil {
+		t.Errorf("a pool of dollars: %v", err)
 	}
 }
 
@@ -89,6 +94,22 @@ func TestAStatesLimitIsOverThePeriodItsSourceStates(t *testing.T) {
 		{"MT", prenatal, `[{"kind":"count","max":36,"per":"months","length":12}]`},
 		{"MT", postpartum, `[{"kind":"count","max":12,"per":"months","length":12}]`},
 		{"MT", births, `[{"kind":"count","max":1,"per":"months","length":12}]`},
+		{"MO", prenatal, `[{"kind":"count","max":6,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
+		{"MO", postpartum, `[{"kind":"count","max":6,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
+		{"MO", "lactation", `[{"kind":"count","max":2,"per":"pregnancy"},{"kind":"minimum-minutes","min":30}]`},
+		{"MO", "navigation", `[{"kind":"count","max":10,"per":"pregnancy"},{"kind":"minimum-minutes","min":15}]`},
+		{"NM", "support", `[{"kind":"count","max":36,"per":"year"},{"kind":"count","max":8,"per":"day"}]`},
+		{"NM", "counseling", `[{"kind":"count","max":36,"per":"year"},{"kind":"count","max":8,"per":"day"}]`},
+		{"NM", births, `[` + once + `]`},
+		{"OK", "visit", `[{"kind":"count","max":8,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
+		{"OR", "visit-only", `[{"kind":"count","max":4,"per":"pregnancy"}]`},
+		{"OR", "birth-only", `[` + once + `]`},
+		{"PA", prenatal, `[{"kind":"count","max":12,"per":"year"},{"kind":"minimum-minutes","min":30}]`},
+		{"PA", postpartum, `[{"kind":"count","max":12,"per":"year"},{"kind":"minimum-minutes","min":30}]`},
+		{"PA", "other", `[{"kind":"minimum-minutes","min":30}]`},
+		{"RI", prenatal, `[{"kind":"count","max":3,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
+		{"RI", "postnatal", `[{"kind":"count","max":7,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
+		{"WA", "intake", `[` + once + `,{"kind":"minimum-minutes","min":120}]`},
 		{"OH", births, `[` + once + `,{"kind":"count","max":1,"per":"months","length":10}]`},
 	} {
 		if got := limitsText(t, c.state, c.service); got != c.want {
@@ -120,5 +141,93 @@ func TestNewYorksLimitsAreWrittenOnALineAsTheyAlwaysWere(t *testing.T) {
 	}
 	if got := limitsText(t, "NY", births); got != `[{"kind":"count","max":1,"per":"pregnancy"}]` {
 		t.Errorf("birth limits = %s", got)
+	}
+}
+
+func TestAStatesDollarCapIsAPool(t *testing.T) {
+	for _, c := range []struct {
+		state    string
+		cents    int
+		services string
+	}{
+		{"MA", 80000, "visit long-visit"},
+		{"RI", 150000, "prenatal birth postnatal"},
+		{"SD", 180000, "support birth"},
+	} {
+		payer, _ := payerrates.Must().Medicaid(c.state)
+		if !slices.ContainsFunc(payer.Pools, func(p payerrates.Pool) bool {
+			return p.MaxCents == c.cents && p.Per == payerrates.PerPregnancy && strings.Join(p.ServiceIDs, " ") == c.services
+		}) {
+			t.Errorf("%s's pools = %+v, want %d cents over %s", c.state, payer.Pools, c.cents, c.services)
+		}
+	}
+}
+
+func TestALimitTheFileCannotCountIsSaid(t *testing.T) {
+	for state, words := range map[string]string{"AZ": "up to 2 hours", "OR": "2 before the birth and 2 after", "WA": "6 of the 80 units"} {
+		payer, _ := payerrates.Must().Medicaid(state)
+		if !slices.ContainsFunc(payer.Unmodeled, func(u payerrates.Unmodeled) bool { return strings.Contains(u.Text, words) }) {
+			t.Errorf("%s's unmodeled limits = %+v, want one that says %q", state, payer.Unmodeled, words)
+		}
+	}
+}
+
+func TestEveryPayerAClaimCanGoToHasOnlyLimitsTheCheckCounts(t *testing.T) {
+	file := payerrates.Must()
+	sendable := 0
+	for _, payer := range file.Payers {
+		if payer.Clearinghouse == nil {
+			if file.Billable(payer) {
+				t.Errorf("%s has no clearinghouse id and is billable", payer.ID)
+			}
+			continue
+		}
+		sendable++
+		if !file.Billable(payer) {
+			t.Errorf("%s has a clearinghouse id and a limit checkLimits does not count. Teach the check to count it, then Billable to allow it", payer.ID)
+		}
+	}
+	if newYork := 13; sendable < newYork {
+		t.Errorf("%d payers have a clearinghouse id, want New York's %d at least", sendable, newYork)
+	}
+}
+
+func TestAPayerWithALimitTheCheckDoesNotCountIsNotBillable(t *testing.T) {
+	for name, c := range map[string]struct {
+		limits, pools, unit string
+		want                bool
+	}{
+		"nothing capped":               {"", "", "", true},
+		"a pregnancy and minutes":      {`{"kind":"count","max":8,"per":"pregnancy"},{"kind":"minimum-minutes","min":30}`, "", "", true},
+		"a birth in a pregnancy":       {`{"kind":"count","max":1,"per":"pregnancy"}`, "", births, true},
+		"a year":                       {`{"kind":"count","max":8,"per":"year"}`, "", "", false},
+		"a day":                        {`{"kind":"count","max":8,"per":"day"}`, "", "", false},
+		"9 months":                     {`{"kind":"count","max":1,"per":"months","length":9}`, "", births, false},
+		"280 days":                     {`{"kind":"count","max":1,"per":"days","length":280}`, "", births, false},
+		"units of time in a pregnancy": {`{"kind":"count","max":48,"per":"pregnancy"}`, "", "15-minute", false},
+		"a pool":                       {"", pool(`"max":7,"per":"pregnancy"`), "", false},
+		"a pool of dollars":            {"", pool(`"maxCents":80000,"per":"pregnancy"`), "", false},
+	} {
+		data := limited(c.limits, c.pools)
+		if c.unit != "" {
+			data = strings.Replace(data, `"unit":"visit"`, `"unit":"`+c.unit+`"`, 1)
+		}
+		file, err := payerrates.Parse([]byte(data))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		payer := file.Payers[0]
+		payer.Clearinghouse = &payerrates.Clearinghouse{Claims: "x"}
+		if got := file.Billable(payer); got != c.want {
+			t.Errorf("%s: billable = %t, want %t", name, got, c.want)
+		}
+	}
+}
+
+func TestAPlanIsNotBillableWhereItsProgramHasAPool(t *testing.T) {
+	program := payerrates.Payer{ID: "program", Pools: []payerrates.Pool{{Max: 7}}}
+	plan := payerrates.Payer{ID: "plan", Program: "program", Clearinghouse: &payerrates.Clearinghouse{Claims: "x"}}
+	if (payerrates.File{Payers: []payerrates.Payer{program, plan}}).Billable(plan) {
+		t.Error("a plan whose program shares a cap is billable")
 	}
 }

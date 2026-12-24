@@ -47,7 +47,7 @@ export function joinFees(copy: StateCopy, payer: Payer | undefined, today: strin
 		return words === undefined ? [] : [{ shared, words }];
 	});
 	if (ids.join(',') !== named.join(',')) throw new Error(`Medicaid fees: ${copy.code} lists ${named.join(', ')} and the rates file ${ids.join(', ')}.`);
-	const pool = payer.pools.at(0);
+	const pool = payer.pools.find((shared) => 'max' in shared);
 	return {
 		code: copy.code,
 		status: payer.status as StateFees['status'],

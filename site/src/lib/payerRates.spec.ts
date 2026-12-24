@@ -67,6 +67,7 @@ describe('the payer rates file (ADR-0074, #3462)', () => {
 			})
 		).toBe(8);
 		expect(countLimit({ limits: [{ kind: 'count', max: 36, per: 'months', length: 12 }] })).toBe(36);
+		expect(countLimit({ limits: [{ kind: 'count', max: 8, per: 'day' }] })).toBeUndefined();
 	});
 
 	it('finds a Medicaid payer by jurisdiction', () => {
@@ -107,6 +108,12 @@ describe('a state page joined from the rates file and its own copy', () => {
 			{ url: 'https://example.gov/x?y=1&utm_source=doula.cloud&utm_medium=referral', title: 'Schedule', checked: '2026-12-12' }
 		]);
 		expect(fees.updated).toBe('2026-12-12');
+	});
+
+	it('leaves a cap in dollars out of the counts', () => {
+		const capped: Payer = { ...payer, pools: [{ id: 'dollar-cap', serviceIds: ['visit'], maxCents: 80_000, per: 'pregnancy' }] };
+
+		expect(joinFees(copy, capped, '2026-06-01').pools).toBeUndefined();
 	});
 
 	it('counts a shared cap in the words of its first service where the state has none of its own', () => {

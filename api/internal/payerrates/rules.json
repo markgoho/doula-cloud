@@ -427,9 +427,10 @@
     {
       "id": "N18",
       "group": "ny-limits",
-      "rule": "Only what is in `limits` is counted. A yearly limit, a shared pool and a dollar cap are never checked",
+      "rule": "No Claim is drafted for a payer with a limit the check does not count: one in a year, a day, or a run of days or months, one in units of time, a shared pool or a dollar cap",
       "where": [
-        "claim/check.go"
+        "claim/check.go",
+        "claim/draft.go"
       ],
       "facts": [
         "medicaid-ny.pools"
@@ -437,9 +438,9 @@
       "pin": "d8ff60b9c00e",
       "tag": "inferred",
       "scope": "hardcoded",
-      "note": "Harmless for New York, whose limits are all per pregnancy. Every state with a yearly or pooled limit needs it. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)",
+      "note": "The check counts Visits in a pregnancy and the least minutes of each. `Billable` in the rates package refuses the rest, and a test fails when a payer with a clearinghouse id has one. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)",
       "allowed": {
-        "because": "All of New York's limits are for a pregnancy and are counted, so nothing is left out for a payer a Claim goes to. The states that need the rest are #3872.",
+        "because": "All of New York's limits are for a pregnancy and are counted, so nothing is left out for a payer a Claim goes to. A payer with any other limit gets no Claim.",
         "until": "2027-03-31"
       }
     },
@@ -3068,16 +3069,17 @@
     {
       "id": "AZ2",
       "group": "states-rate",
-      "rule": "One birth in any 9 months, and no limit on T1032",
+      "rule": "One birth in any 9 months. T1032's 2 hours are recorded, not counted",
       "facts": [
         "medicaid-az.services.*.limits",
-        "medicaid-az.pools"
+        "medicaid-az.pools",
+        "medicaid-az.unmodeled"
       ],
-      "pin": "5817ec71a0d2",
+      "pin": "444c1eb668af",
       "quote": "\"per 15 minutes (up to 2 hours)\"; \"per diem (once per day, once every 9 months)\"",
-      "tag": "inferred",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong** for T1032, whose 2 hours are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "note": "The source does not say whether the 2 hours are a visit or a day, so the file says them as `unmodeled`. The day's limit on the birth is inside the 9 months"
     },
     {
       "id": "AR1",
@@ -3360,14 +3362,27 @@
       "rule": "99600 $100, 99600 TF $150, 99199 $900, from 2023-12-08",
       "facts": [
         "medicaid-ma.status",
-        "medicaid-ma.services.*.codes|modifiers|unit|rates",
+        "medicaid-ma.services.*.codes|modifiers|unit|rates"
+      ],
+      "pin": "6674b2a94573",
+      "tag": "quoted",
+      "scope": "data",
+      "note": "101 CMR 319.03, read in a browser on 2026-12-23. Q-STATE asks whether the rates are current",
+      "quote": "\"99600\", \"$100\", \"Perinatal visit up to 60 minutes.\"; \"99600 TF\", \"$150\", \"Perinatal visit from 61 minutes up to 90 minutes.\"; \"99199\", \"$900\", \"Labor and delivery support.\"; \"effective for dates of service provided on and after December 8, 2023\""
+    },
+    {
+      "id": "MA2",
+      "group": "states-rate",
+      "rule": "Visits are paid up to $800 in a pregnancy, and one birth",
+      "facts": [
         "medicaid-ma.services.*.limits",
         "medicaid-ma.pools"
       ],
-      "pin": "0df3d8b7ca8b",
-      "tag": "inferred, not read",
+      "pin": "0148eb31d5cb",
+      "quote": "\"For MassHealth providers of doula services, the payment for perinatal visits will not exceed $800 per perinatal period per member, with the exception of payment for additional perinatal visits for which a provider receives prior authorization\"",
+      "tag": "inferred",
       "scope": "data",
-      "note": "The site refused the reader. The $800 cap on visits is not in the file. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "note": "The cap is quoted. The perinatal period is \"pregnancy and labor and delivery, through 12 months following delivery\". That a pregnancy has one birth is not in the regulation. Q-STATE"
     },
     {
       "id": "MI1",
@@ -3438,16 +3453,15 @@
     {
       "id": "MO2",
       "group": "states-rate",
-      "rule": "6 sessions shared, 2, 10, 1, 95 units",
+      "rule": "6 sessions shared, 2, 10, 1, 95 units; at least 60, 30 and 15 minutes a session or contact",
       "facts": [
         "medicaid-mo.services.*.limits",
         "medicaid-mo.pools"
       ],
-      "pin": "4483e54071a5",
-      "quote": "\"Six combined\", in the S9445 TS row",
+      "pin": "34721e3306e4",
+      "quote": "\"Six combined\", in the S9445 TS row; \"The time requirement must be met for each service in order to bill.\"; \"60+ minutes\", \"30+ minutes\", \"15+ minutes\"",
       "tag": "quoted",
-      "scope": "data",
-      "note": "The least minutes for each are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "scope": "data"
     },
     {
       "id": "MT1",
@@ -3577,16 +3591,16 @@
     {
       "id": "NM2",
       "group": "states-rate",
-      "rule": "36 units a year of U1, and no limit on U2",
+      "rule": "36 units a year and 8 a day, of U1 and of U2 apart, and one birth in a pregnancy",
       "facts": [
         "medicaid-nm.services.*.limits",
         "medicaid-nm.pools"
       ],
-      "pin": "327a0aa42158",
-      "quote": "\"Max of 8 units per day\"; \"Max of 36 units per Calendar year\", in the U2 row too",
+      "pin": "154e24ed19cf",
+      "quote": "\"Max of 8 units per day\"; \"Max of 36 units per Calendar year\", in the U1 row and the U2 row; \"Max of 1 unit - billed after delivery\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "**Wrong** for U2 and for the day. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "note": "The two limits on time are quoted. The birth's row gives no period, and neither does NM-24-0004, so a pregnancy is our reading. Q-STATE"
     },
     {
       "id": "OH1",
@@ -3646,16 +3660,15 @@
     {
       "id": "OK2",
       "group": "states-rate",
-      "rule": "8 visits and 1 birth",
+      "rule": "8 visits of 60 minutes or more, and 1 birth",
       "facts": [
         "medicaid-ok.services.*.limits",
         "medicaid-ok.pools"
       ],
-      "pin": "6da8646dfa07",
-      "quote": "\"The limit of this code is 8 per member per pregnancy. All other codes are based off the same procedure code and are limited to one per member per delivery.\"",
+      "pin": "06ad85b94595",
+      "quote": "\"be payable for Doula Services that are 60+ minutes. The limit of this code is 8 per member per pregnancy. All other codes are based off the same procedure code and are limited to one per member per delivery.\"",
       "tag": "quoted",
-      "scope": "data",
-      "note": "The 60 minutes a visit needs are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "scope": "data"
     },
     {
       "id": "OR1",
@@ -3673,16 +3686,17 @@
     {
       "id": "OR2",
       "group": "states-rate",
-      "rule": "1 package and 4 more visits; no limit on single visits or on a birth alone",
+      "rule": "1 package and 4 more visits, or 4 single visits and one birth alone, in a pregnancy",
       "facts": [
         "medicaid-or.services.*.limits",
-        "medicaid-or.pools"
+        "medicaid-or.pools",
+        "medicaid-or.unmodeled"
       ],
-      "pin": "63a6e2f0e1fd",
-      "quote": "\"Bill once for each visit actually provided (up to two prenatal and two postpartum visits).\"",
+      "pin": "41ca0f7e12f1",
+      "quote": "\"Bill only once per pregnancy.\"; \"OHA will pay up to four additional support visits\"; \"Bill once for each visit actually provided (up to two prenatal and two postpartum visits).\"; \"For labor and delivery support, bill only one of the following delivery codes per patient.\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "**Wrong** for single visits. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "note": "\"Per patient\" is read as in a pregnancy, and so are the 4 single visits. The 2 before and 2 after are recorded as `unmodeled`"
     },
     {
       "id": "PA1",
@@ -3700,13 +3714,13 @@
     {
       "id": "PA2",
       "group": "states-rate",
-      "rule": "12 visits a year shared, and 1 birth a year",
+      "rule": "12 visits a year shared, 30 minutes or more each, U9 too, and 1 birth a year",
       "facts": [
         "medicaid-pa.services.*.limits",
         "medicaid-pa.pools"
       ],
-      "pin": "e91403efaa43",
-      "quote": "\"Limit one per [...] pregnancy\", in the T1033 row",
+      "pin": "50e8531356de",
+      "quote": "\"All visits using procedure code T1032 must be a minimum of 30 minutes.\"; \"Limit one per [...] pregnancy\", in the T1033 row",
       "tag": "inferred",
       "scope": "data",
       "note": "**Wrong** for the birth. [#3877](https://github.com/markgoho/doula-cloud/issues/3877)"
@@ -3714,12 +3728,12 @@
     {
       "id": "PA3",
       "group": "states-rate",
-      "rule": "No limit on U9",
+      "rule": "No count of U9",
       "facts": [
         "medicaid-pa.services.*.limits",
         "medicaid-pa.pools"
       ],
-      "pin": "e91403efaa43",
+      "pin": "50e8531356de",
       "quote": "\"2 total [...] other services [...] per calendar year\"",
       "tag": "inferred",
       "scope": "data",
@@ -3754,16 +3768,16 @@
     {
       "id": "RI3",
       "group": "states-rate",
-      "rule": "3 before, 1 birth, up to 7 after, 7 in all",
+      "rule": "3 before, 1 birth, up to 7 after, 7 in all; 60 minutes or more a visit; $1,500 in a pregnancy",
       "facts": [
         "medicaid-ri.services.*.limits",
         "medicaid-ri.pools"
       ],
-      "pin": "53ed390795bb",
-      "quote": "\"a Doula Provider may claim up to seven (7) post-natal visits\"",
+      "pin": "80039282615d",
+      "quote": "\"a Doula Provider may claim up to seven (7) post-natal visits\"; \"Pre-natal and post-natal visits must be at least sixty (60) minutes in duration to be billed.\"; \"A doula may not receive more than $1500.00 per pregnancy.\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "The 60 minutes a visit needs are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "note": "The cap is in RI-21-0013, and is what 6 visits and the birth come to"
     },
     {
       "id": "SD1",
@@ -3781,16 +3795,16 @@
     {
       "id": "SD2",
       "group": "states-rate",
-      "rule": "One birth, and no other limit",
+      "rule": "One birth, and $1,800 for the time and the birth, in a pregnancy",
       "facts": [
         "medicaid-sd.services.*.limits",
         "medicaid-sd.pools"
       ],
-      "pin": "a3f0292de15f",
-      "quote": "\"Medicaid covers a maximum of $1,800 of doula services per pregnancy.\"",
-      "tag": "inferred",
+      "pin": "324220ea254f",
+      "quote": "\"Medicaid covers a maximum of $1,800 of doula services per pregnancy.\"; \"One labor and delivery care visit is covered per recipient, per pregnancy.\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong**: the cap is not in the file, not even as unmodeled. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "note": "More than $1,800 needs prior authorization"
     },
     {
       "id": "UT1",
@@ -3863,16 +3877,17 @@
     {
       "id": "WA2",
       "group": "states-rate",
-      "rule": "80 units",
+      "rule": "80 units, 6 of them kept for after the birth; an intake of 2 hours or more",
       "facts": [
         "medicaid-wa.services.*.limits",
-        "medicaid-wa.pools"
+        "medicaid-wa.pools",
+        "medicaid-wa.unmodeled"
       ],
-      "pin": "0b3b4218b1de",
-      "quote": "\"A maximum of 20 hours (80 units) is available across the prenatal and postpartum periods.\"",
+      "pin": "a84e1bb8f304",
+      "quote": "\"A maximum of 20 hours (80 units) is available across the prenatal and postpartum periods.\"; \"1.5 hours (6 units) are designated\"; \"Limited to 18.5 hours (74 units)\"; \"a minimum of 2 hours\"",
       "tag": "quoted",
       "scope": "data",
-      "note": "6 of them are only for after the birth, and that is left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "note": "The 6 are recorded as `unmodeled`"
     },
     {
       "id": "X1",

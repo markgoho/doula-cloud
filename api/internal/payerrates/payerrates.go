@@ -57,6 +57,7 @@ type Period string
 const (
 	PerPregnancy Period = "pregnancy"
 	PerYear      Period = "year"
+	PerDay       Period = "day"
 	PerDays      Period = "days"
 	PerMonths    Period = "months"
 )
@@ -164,11 +165,13 @@ type Limit struct {
 	Min int `json:"min,omitzero"`
 }
 
-// Pool is a cap shared by several of a payer's services.
+// Pool is a cap shared by several of a payer's services: Max of them, or
+// MaxCents paid for them.
 type Pool struct {
 	ID         string   `json:"id"`
 	ServiceIDs []string `json:"serviceIds"`
-	Max        int      `json:"max"`
+	Max        int      `json:"max,omitzero"`
+	MaxCents   int      `json:"maxCents,omitzero"`
 	Span
 }
 
@@ -253,8 +256,8 @@ func (p Payer) validate() error {
 		}
 	}
 	for _, pool := range p.Pools {
-		if pool.Max <= 0 || !pool.valid() {
-			return fmt.Errorf("payer rates: %s has the pool %+v, which is not a max over a period", p.ID, pool)
+		if min(pool.Max, pool.MaxCents) != 0 || max(pool.Max, pool.MaxCents) == 0 || !pool.valid() {
+			return fmt.Errorf("payer rates: %s has the pool %+v, which is not one max over a period", p.ID, pool)
 		}
 		for _, id := range pool.ServiceIDs {
 			if !ids[id] {

@@ -45,7 +45,7 @@ func Offered(file payerrates.File) []Charge {
 	offered := []Charge{}
 	seen := map[key]bool{}
 	for _, payer := range file.Payers {
-		if payer.Clearinghouse == nil {
+		if !file.Billable(payer) {
 			continue
 		}
 		for _, service := range payer.Services {

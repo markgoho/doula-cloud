@@ -2781,7 +2781,7 @@ export interface PayerratesPaperRemittance {
 	source: string;
 }
 
-export type PayerratesPeriod = 'pregnancy' | 'year' | 'days' | 'months';
+export type PayerratesPeriod = 'pregnancy' | 'year' | 'day' | 'days' | 'months';
 
 export interface PayerratesRuleAnswer {
 	from: string;
