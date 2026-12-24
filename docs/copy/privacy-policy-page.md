@@ -305,3 +305,39 @@ One row per claim that names a company, a cookie, a store on the device, or how 
 | Where this policy applies | United States only, with no GDPR statement. | ADR-0027, ADR-0031 and ADR-0033 put every non-US jurisdiction out of scope. |
 | When this policy changes | 30 days' notice of a material change; a material change to data already held applies only after an Owner agrees. | ADR-0053; `changed-terms-notice-and-assent.md` §7 (FTC, _Gateway Learning_, and its 2024 restatement). |
 | Contact us | An address that reaches a person. | Spec #1556. |
+
+## Waiting for the Q&A
+
+**Not in the policy yet.** This is the text the policy gains when the Q&A opens at `/ask` ([ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md); decided on [#4428](https://github.com/markgoho/doula-cloud/issues/4428), [#4507](https://github.com/markgoho/doula-cloud/issues/4507) and [#4513](https://github.com/markgoho/doula-cloud/issues/4513)). It waits here because each sentence of the policy has to be true of the product as built. It goes above and into the page in the same commit as `/ask`, with its rows under [Where each claim was checked](#where-each-claim-was-checked), and this section is then deleted.
+
+**Which version.** If `/ask` is on `trunk` before January 1, 2027, the text joins the version of that date, and it is not a material change, on the ground the device copy was added on 2026-12-23. If it is later, it is a new version dated the day the page opens.
+
+**A new section after "If you visit this site": "If you ask a question on this site"**
+
+> The page at `/ask` answers questions about DoulaCloud. The answers are automated.
+>
+> We keep your question, the answer, the time, and which question you asked before it. We do not ask for your name or email address, and we do not keep your IP address with your question. We use your IP address only to limit how many questions one address can ask, and keep it for up to a day.
+>
+> We remove email addresses, phone numbers and long numbers from your question before it is sent or kept. We cannot find everything, so leave out names and health details.
+>
+> We read questions and answers to correct mistakes and to decide what to write about next. If we write about a question, we use our own words.
+>
+> We delete each question and its answer 24 months after you asked. To have one deleted sooner, email [hello@doula.cloud](mailto:hello@doula.cloud) with the words you typed.
+
+**"If you visit this site", before "No page runs any other script."**
+
+> The page at `/ask` also runs a script of ours, which sends your question when you ask it.
+
+**"Who else receives data", a new entry**
+
+> **OpenRouter** receives each question asked at `/ask`, with up to three you asked before it and their answers, and passes them to the companies that run the models: Google, Cloudflare and Fireworks. We send them only where the company's terms say they are not kept or used for training.
+
+**"How long we keep data", a new entry, and the IP address entry reworded**
+
+> A question asked at `/ask`, and its answer, are deleted 24 months after it was asked.
+
+> The IP address of a request, or of a question asked at `/ask`, is kept for up to a day, to limit how many one address can send.
+
+**"Version history", added to the entry for the version it lands in**
+
+> Says what happens to a question asked at `/ask`: what we keep, for how long, and which companies receive it.

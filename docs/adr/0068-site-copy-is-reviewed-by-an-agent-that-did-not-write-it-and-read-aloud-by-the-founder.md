@@ -51,3 +51,7 @@ Every result the books offer for these is the author's own practice, with no con
 - #868 writes the site's copy through both passes. The sentences fixed in `message.md` on 2026-12-06 go through them with the rest: three carry a tell, and the founder rules on each.
 - The app's copy is unchanged. Its gates are the Voice section, the copy specs and the experience review.
 - `GLOSSARY.md` and `docs/manifesto.md` are unchanged.
+
+## Amendment, 2026-12-24: an answer the Q&A writes is not read aloud first
+
+Decided by the founder on [#4422](https://github.com/markgoho/doula-cloud/issues/4422) and recorded in [ADR-0085](0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md). An answer at `/ask` is written when a visitor asks, so neither pass can come before it. **The answers are exempt, for the Q&A only.** The facts file they draw on, `docs/copy/qa-facts.md`, goes through both passes, and so do the page's own words, the fixed lines and the questions to press. The founder reads the answers in ops after they are given.

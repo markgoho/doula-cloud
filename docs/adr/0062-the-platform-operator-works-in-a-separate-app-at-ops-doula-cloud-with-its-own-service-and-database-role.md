@@ -165,3 +165,13 @@ Decided and built on [#2732](https://github.com/markgoho/doula-cloud/issues/2732
 - **None of them is in the Practice's own Activity.** A Flag decides what DoulaCloud offers, not anything the Practice holds, so this is an exception to the rule that an act on one Practice shows there.
 - **Neither service holds a grant on the five tables.** `doula-api` calls one `SECURITY DEFINER` function, `flags_on_for_practice`, which answers for one Practice, and ops calls its own functions. All are on the `pg_proc` allowlist.
 - **The Flags themselves are in code**, in `api/internal/flag`, which both binaries import. The tables hold only which are on, so a key with no Flag behind it does nothing.
+
+## Amendment, 2026-12-24: the Q&A's questions, and three acts
+
+Decided on [#4429](https://github.com/markgoho/doula-cloud/issues/4429) and recorded in [ADR-0085](0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md). Not built yet.
+
+- **Feedback is no longer the only exception.** *The Feedback exception* calls it the one `ops_runtime` function allowed to return a person's words. The Q&A's functions are the second: they return the questions visitors asked at `/ask` and the answers they were shown. Those are words a person sent to DoulaCloud, not a record a Practice holds. They may name a Client, because a visitor can type anything, though the page asks for no names.
+- **Reading a question records nothing.** A read is recorded when a page shows a person, and a question is kept with no name, contact or address.
+- **Three new acts, on a session with no fresh code:** marking a question ("Fix this" or "Write about this"), taking a mark off, and deleting a question. None moves money, changes anyone's sign-in, or acts on everyone. Each writes an `operator_acts` row with the question's id, and never its words or the note, because that table is kept forever.
+- **Deleting has a check page; marking does not.** This is an exception to *Every act is confirmed on a check-your-answers page*: a mark changes nothing a visitor sees, and it can be taken off.
+- **Opening the Q&A is not a new act.** It is a Flag, changed as every Flag is.
