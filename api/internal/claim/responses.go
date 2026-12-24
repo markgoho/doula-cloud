@@ -267,6 +267,7 @@ type remitted struct {
 	m         match
 	claim     clearinghouse.RemittedClaim
 	fileID    string
+	appliedAt *time.Time
 	duplicate bool
 }
 
@@ -390,12 +391,12 @@ func applyPayment(ctx context.Context, tx *sql.Tx, item *remitted, r clearinghou
 	var paymentID string
 	err = tx.QueryRowContext(ctx,
 		`INSERT INTO claim_payments (practice_id, claim_id, version_id, file_id, trace_number, payer_name, paid_on, payer_claim_number,
-		                             status_code, paid_cents, adjustments, remark_codes, received_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, ''), $9, $10, $11::jsonb, $12::jsonb, $13)
+		                             status_code, paid_cents, adjustments, remark_codes, received_at, applied_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, ''), $9, $10, $11::jsonb, $12::jsonb, $13, $14)
 		 ON CONFLICT (practice_id, trace_number, version_id, status_code) DO NOTHING
 		 RETURNING id`,
 		m.practiceID, m.claimID, m.versionID, item.fileID, r.TraceNumber, r.PayerName, string(r.PaidOn), c.PayerClaimNumber,
-		c.StatusCode, c.PaidCents, string(adjustments), string(remarks), at).Scan(&paymentID)
+		c.StatusCode, c.PaidCents, string(adjustments), string(remarks), at, item.appliedAt).Scan(&paymentID)
 	item.duplicate = errors.Is(err, sql.ErrNoRows)
 	if item.duplicate {
 		return nil

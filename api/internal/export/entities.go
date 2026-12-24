@@ -722,11 +722,11 @@ func entities() []entity {
 		},
 		{
 			file:        "claim_payment.csv",
-			description: "What a payer paid on each Claim version, one row per remittance and Claim: the trace number that groups a deposit, the payer's name, the day it paid, the amount, and the adjustment and remark codes as the payer sent them. A reversal is a negative amount.",
+			description: "What a payer paid on each Claim version, one row per remittance and Claim: the trace number that groups a deposit, the payer's name, the day it paid, the amount, and the adjustment and remark codes as the payer sent them. A reversal is a negative amount. applied_at is when a payment that came before its mailing was recorded was applied, and is empty for the rest.",
 			header: []string{"id", colClaimID, colVersionID, colFileID, "trace_number", "payer_name", colPaidOn, colPayerClaimNumber, "status_code", colPaidCents,
-				"adjustments", "remark_codes", colReceivedAt},
+				"adjustments", "remark_codes", colReceivedAt, "applied_at"},
 			query: `SELECT id::text, claim_id::text, version_id::text, file_id::text, trace_number, payer_name, paid_on::text, payer_claim_number, status_code,
-			               paid_cents::text, adjustments::text, remark_codes::text, received_at::text
+			               paid_cents::text, adjustments::text, remark_codes::text, received_at::text, applied_at::text
 			          FROM claim_payments WHERE practice_id = $1
 			         ORDER BY claim_id, received_at, id`,
 		},

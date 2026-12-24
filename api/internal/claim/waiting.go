@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/clearinghouse"
+	"doula-cloud/api/internal/clock"
 )
 
 // The refusals a Claim gives while its payer's answer waits for the record that
@@ -143,9 +144,9 @@ func applyKeptRemittance(ctx context.Context, tx *sql.Tx, m match, pcn string, f
 	own := slices.DeleteFunc(slices.Clone(r.Claims), func(c clearinghouse.RemittedClaim) bool {
 		return !strings.EqualFold(strings.TrimSpace(c.PatientControlNumber), pcn)
 	})
-	matched := make([]remitted, len(own))
+	matched, now := make([]remitted, len(own)), clock.Now(ctx)
 	for i, c := range own {
-		matched[i] = remitted{m: m, claim: c, fileID: f.id}
+		matched[i] = remitted{m: m, claim: c, fileID: f.id, appliedAt: &now}
 	}
 	for _, item := range reversalsFirst(matched) {
 		if err := applyPayment(ctx, tx, item, r, f.at); err != nil {
