@@ -53,7 +53,7 @@ describe('the Urgent calls screen', () => {
 		await expect.element(phoneField()).toHaveValue('');
 		await expect.element(phoneField()).toHaveAttribute('autocomplete', 'off');
 		await expect.element(phoneField()).not.toHaveAttribute('placeholder');
-		await expect.element(phoneField()).toHaveAccessibleDescription(/No Staff member's own number is filled in/);
+		await expect.element(phoneField()).toHaveAccessibleDescription(/Clients will see this number/);
 		expect(testPage.getByText(/Last changed/).elements()).toHaveLength(0);
 	});
 

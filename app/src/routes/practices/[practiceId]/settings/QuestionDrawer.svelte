@@ -17,6 +17,7 @@
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -32,9 +33,13 @@
 		the form.
 		*/
 		readOnly?: string;
+		/**
+		One line under Save.
+		*/
+		note?: string;
 	}
 
-	let { question, listHref, readOnly }: Properties = $props();
+	let { question, listHref, readOnly, note }: Properties = $props();
 
 	const isLeaveHeld = leaveHeldInPanel();
 	let isOpen = $state(true);
@@ -70,7 +75,7 @@
 
 <Drawer bind:open={() => isOpen, setOpen} heading={question.title} initialFocus="first-field">
 	{#if readOnly}
-		<Notice variant="status" message={readOnly} />
+		<Notice variant="info" message={readOnly} />
 	{:else if read.status === 'failed'}
 		<Notice variant="error" message={read.message} />
 	{:else if read.status === 'loading'}
@@ -82,6 +87,9 @@
 			<FormActions>
 				<QuestionActions {question} />
 			</FormActions>
+			{#if note}
+				<Text text={note} step="body-sm" tone="muted" />
+			{/if}
 		</StackedForm>
 	{/if}
 </Drawer>

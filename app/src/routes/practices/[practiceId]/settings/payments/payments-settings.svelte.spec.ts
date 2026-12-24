@@ -362,7 +362,7 @@ describe('payments settings screen', () => {
 	// #2200: a Practice that bills by hand is paid with no Stripe at all,
 	// so what waits on Stripe is card payment, never payment.
 	it.each([
-		['not_connected', 'Clients cannot pay by card yet.'],
+		['not_connected', "Clients can't pay by card yet."],
 		['onboarding_incomplete', 'Stripe still needs some details before Clients can pay by card.']
 	] as const)('says only card payment waits on Stripe while %s', async (status, words) => {
 		await setup({ status, roles: ['owner'] });
@@ -912,11 +912,11 @@ describe('payments settings screen: billing mode (#271, #2046)', () => {
 		await expect.element(testPage.getByRole('button', { name: 'Change', exact: true })).toHaveAttribute('aria-expanded', 'true');
 		await testPage.getByRole('radio', { name: /By hand/ }).click();
 		apiFetchWithSession.mockImplementationOnce(() => Promise.resolve(jsonResponse({ billingMode: 'by_hand' })));
-		await testPage.getByRole('button', { name: 'Save billing mode' }).click();
+		await testPage.getByRole('button', { name: 'Save how Clients pay' }).click();
 
 		// The control that saved is gone, so the message takes focus (#1598).
 		await expect
-			.element(testPage.getByRole('status').filter({ hasText: 'Billing mode saved. This Practice bills Clients by hand.' }))
+			.element(testPage.getByRole('status').filter({ hasText: 'Saved. This Practice bills Clients by hand.' }))
 			.toHaveFocus();
 		await expect.element(testPage.getByText('By hand', { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('radio', { name: /By hand/ })).not.toBeInTheDocument();
@@ -929,7 +929,7 @@ describe('payments settings screen: billing mode (#271, #2046)', () => {
 		apiFetchWithSession.mockImplementationOnce(() =>
 			Promise.resolve(new Response('could not save billing mode', { status: 500 }))
 		);
-		await testPage.getByRole('button', { name: 'Save billing mode' }).click();
+		await testPage.getByRole('button', { name: 'Save how Clients pay' }).click();
 
 		await expect.element(testPage.getByText('could not save billing mode')).toBeVisible();
 		await expect.element(testPage.getByRole('radio', { name: /Card or bank, through Stripe/ })).toBeVisible();

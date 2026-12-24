@@ -62,7 +62,7 @@ describe('the payment terms question (#2046)', () => {
 			.element(testPage.getByRole('heading', { level: 1, name: 'How many days does a Client have to pay an invoice?' }))
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText('How many days does a Client have to pay an invoice?')).toHaveValue(120);
-		await expect.element(testPage.getByText(/keeps the terms it was billed under/)).toBeVisible();
+		await expect.element(testPage.getByText(/Invoices you've already sent won't change/)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/practices/practice-1/settings/payments');
 	});
 

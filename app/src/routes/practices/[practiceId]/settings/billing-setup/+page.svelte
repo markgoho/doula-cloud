@@ -35,6 +35,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
 	import DoulasByPrograms from './DoulasByPrograms.svelte';
@@ -101,7 +102,7 @@
 {/snippet}
 
 {#snippet notAllowed()}
-	<Notice variant="status" message="Only a Practice Owner or Admin can see Claims." />
+	<Notice variant="info" message="Only a Practice Owner or Admin can see Claims." />
 {/snippet}
 
 {#snippet agreementSection()}
@@ -141,7 +142,7 @@
 				onClick={accept}
 			/>
 		{:else}
-			<Notice variant="status" message="Only a Practice Owner can accept the agreement and give this consent." />
+			<Notice variant="info" message="Only a Practice Owner can accept the agreement and give this consent." />
 		{/if}
 	</stack-l>
 {/snippet}
@@ -154,6 +155,19 @@
 	<DoulasByPrograms />
 {/snippet}
 
+{#snippet intro()}
+	<Text text="Only if you bill insurance or Medicaid." tone="muted" />
+{/snippet}
+
+{#snippet help()}
+	{#if canSee}
+		<SettingHelp
+			name="Claims"
+			text="A Claim asks an insurer or Medicaid to pay you for a Client's care. Before you can send one, an Owner accepts the agreement here, and you sign up with any payer that asks for it."
+		/>
+	{/if}
+{/snippet}
+
 <!--
 	Claims' later sections (Payer enrollments, #3469; the doulas-by-
 	programs grid, #3471) are further entries in this array, below the
@@ -161,6 +175,8 @@
 -->
 <FormPage
 	title="Claims"
+	intro={canSee ? intro : undefined}
+	{help}
 	fieldsets={canSee
 		? [{ content: notices }, { content: agreementSection }, { content: payerEnrollmentsSection }, { content: enrollmentTasks }, { content: doulasByPrograms }]
 		: [{ content: notAllowed }]}

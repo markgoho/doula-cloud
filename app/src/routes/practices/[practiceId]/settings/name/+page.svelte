@@ -75,7 +75,7 @@
 
 {#snippet readOnlyFields()}
 	<SummaryList rows={[{ label: 'Practice name', value: session.practiceName }]} />
-	<Notice variant="status" message="Only a Practice Owner or Admin can change the Practice name." />
+	<Notice variant="info" message="Only a Practice Owner or Admin can change the Practice name." />
 {/snippet}
 
 {#snippet fields()}
@@ -94,7 +94,7 @@
 	<LabeledField
 		id={nameId}
 		label="Practice name"
-		hint="On the portal, your page, emails and new Contracts"
+		hint="Clients see this on the portal, your page, emails and new Contracts"
 		isLabelHidden
 		error={submission.errorFor(nameId)}
 	>
@@ -117,7 +117,7 @@
 		<ul class="kept">
 			<li><Icon name="signature" size={20} />Contracts already sent or signed</li>
 			<li><Icon name="arrow-square-out" size={20} />Your page's web address</li>
-			<li><Icon name="credit-card" size={20} />Your Stripe statement, changed in Stripe</li>
+			<li><Icon name="credit-card" size={20} />Your name on card statements. You change that in Stripe</li>
 		</ul>
 	</stack-l>
 {/snippet}

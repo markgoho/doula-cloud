@@ -30,6 +30,7 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { Balance } from '#lib/billing.js';
 
@@ -141,7 +142,7 @@
 			variant="status"
 		/>
 	{:else if checkoutStatus === 'canceled'}
-		<Notice message="Credit purchase canceled." variant="status" />
+		<Notice message="Credit purchase canceled." variant="info" />
 	{/if}
 
 	{#if data.disputes.length > 0}
@@ -206,7 +207,7 @@
 	<stack-l space="var(--space-related)">
 		<Heading level={2} variant="card" text="History" />
 		{#if ledger.items.length === 0}
-			<Text text="No Credits used or bought yet" tone="muted" />
+			<Text text="You haven't used or bought any Credits yet" tone="muted" />
 		{:else}
 			<ul class="history">
 				{#each ledger.items as entry, index (index)}
@@ -239,7 +240,14 @@
 	</stack-l>
 {/snippet}
 
-<ListPage title="Credits" {intro} {content} />
+{#snippet help()}
+	<SettingHelp
+		name="Credits"
+		text="A Credit is used when the work starts in DoulaCloud. Credits don't expire."
+	/>
+{/snippet}
+
+<ListPage title="Credits" {intro} {content} {help} />
 
 <style>
 	@layer components {

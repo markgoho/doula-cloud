@@ -18,13 +18,13 @@ describe('ContractTemplateEditor.svelte', () => {
 	it('renders the prose in the textarea', async () => {
 		await setup({ prose: 'Some prose' });
 
-		await expect.element(page.getByLabelText('Contract template prose')).toHaveValue('Some prose');
+		await expect.element(page.getByLabelText('Your terms')).toHaveValue('Some prose');
 	});
 
 	it('calls onProseChange when the textarea changes', async () => {
 		const { onProseChange } = await setup({ prose: '' });
 
-		await page.getByLabelText('Contract template prose').fill('New prose');
+		await page.getByLabelText('Your terms').fill('New prose');
 
 		expect(onProseChange).toHaveBeenCalledWith('New prose');
 	});
@@ -32,7 +32,7 @@ describe('ContractTemplateEditor.svelte', () => {
 	it('renders every merge-field placeholder token', async () => {
 		await setup();
 
-		await page.getByText('Merge-field placeholders').click();
+		await page.getByText('Details we fill in for you').click();
 		for (const field of MERGE_FIELDS) {
 			await expect.element(page.getByText(field.token)).toBeVisible();
 		}
@@ -48,7 +48,7 @@ describe('ContractTemplateEditor.svelte', () => {
 
 		await expect.element(page.getByText('Agreement with {{client_name}}.', { exact: false })).toBeVisible();
 		expect(page.getByRole('textbox').query()).toBeNull();
-		await page.getByText('Merge-field placeholders').click();
+		await page.getByText('Details we fill in for you').click();
 		await expect.element(page.getByText('Each Contract fills these in for its Client.')).toBeVisible();
 		for (const field of MERGE_FIELDS) {
 			await expect.element(page.getByText(field.token, { exact: true })).toBeVisible();

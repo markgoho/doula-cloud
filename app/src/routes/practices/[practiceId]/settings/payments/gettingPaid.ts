@@ -39,8 +39,8 @@ What a billing mode save says.
 */
 export function billingModeSavedMessage(mode: BillingMode): string {
 	return mode === 'by_hand'
-		? 'Billing mode saved. This Practice bills Clients by hand.'
-		: 'Billing mode saved. This Practice bills Clients by card or bank, through Stripe.';
+		? 'Saved. This Practice bills Clients by hand.'
+		: 'Saved. This Practice bills Clients by card or bank, through Stripe.';
 }
 
 /**

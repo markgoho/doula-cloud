@@ -211,7 +211,7 @@ describe('Credits history', () => {
 	it('says there is no history yet', async () => {
 		await renderBilling({ ledger: { items: [], hasMore: false } });
 
-		await expect.element(testPage.getByText('No Credits used or bought yet')).toBeVisible();
+		await expect.element(testPage.getByText("You haven't used or bought any Credits yet")).toBeVisible();
 		expect(testPage.getByRole('list').elements()).toHaveLength(0);
 	});
 

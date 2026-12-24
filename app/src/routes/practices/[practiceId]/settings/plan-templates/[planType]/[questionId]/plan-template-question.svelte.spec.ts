@@ -209,7 +209,7 @@ describe('a Plan Template question that cannot be opened (#2193)', () => {
 	it('says so for a question the template no longer holds', async () => {
 		await setup({ ...fixture, params: { ...fixture.params, questionId: 'gone' } });
 
-		await expect.element(testPage.getByText('This question is not on the Care Plan any more.')).toBeVisible();
+		await expect.element(testPage.getByText("This question isn't on your Care Plan anymore.")).toBeVisible();
 	});
 
 	it('says so for a plan type there is not', async () => {

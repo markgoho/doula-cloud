@@ -71,7 +71,7 @@ describe('MFA settings screen', () => {
 	it("shows the switch's current state, the affected count, and a button to require it for an Owner", async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Optional for every Staff member')).toBeVisible();
+		await expect.element(testPage.getByText('Off', { exact: true })).toBeVisible();
 		// #2046: a status is a summary row, key then value, and the count
 		// is a row of its own.
 		await expect.element(testPage.getByRole('term').filter({ hasText: 'Status' }).first()).toBeVisible();
@@ -155,13 +155,13 @@ describe('MFA settings screen', () => {
 		// inside itself, so the dialog is where the error now lives.
 		await expect.element(dialog).toBeVisible();
 		await expect.element(dialog.getByText('this action requires confirmation')).toBeVisible();
-		await expect.element(testPage.getByText('Optional for every Staff member')).toBeVisible();
+		await expect.element(testPage.getByText('Off', { exact: true })).toBeVisible();
 	});
 
 	it('shows a Practice that has sent a transaction as mandatory automatically, with no switch to turn off', async () => {
 		await setup({ impact: { required: true, billing: true, withoutSecondFactor: 2 } });
 
-		await expect.element(testPage.getByText('Mandatory for every Staff member')).toBeVisible();
+		await expect.element(testPage.getByText('On for every Staff member', { exact: true })).toBeVisible();
 		await expect
 			.element(testPage.getByText('This Practice has sent an eligibility check or claim'))
 			.toBeVisible();
@@ -176,7 +176,7 @@ describe('MFA settings screen', () => {
 	it('stops requiring MFA for all Staff immediately, with no confirmation step', async () => {
 		const { puts } = await setup({ impact: { required: true, withoutSecondFactor: 2 } });
 
-		await expect.element(testPage.getByText('Mandatory for every Staff member')).toBeVisible();
+		await expect.element(testPage.getByText('On for every Staff member', { exact: true })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Stop requiring two-factor authentication' }).click();
 
 		expect(puts).toEqual([

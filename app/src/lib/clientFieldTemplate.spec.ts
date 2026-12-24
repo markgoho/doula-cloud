@@ -96,7 +96,7 @@ describe('fieldCountWarning', () => {
 	});
 
 	it('warns once past the threshold, naming the count', () => {
-		expect(fieldCountWarning(makeFields(21))).toContain('21 questions');
+		expect(fieldCountWarning(makeFields(21))).toContain('21 extra questions');
 	});
 
 	it('does not count archived fields toward the threshold', () => {

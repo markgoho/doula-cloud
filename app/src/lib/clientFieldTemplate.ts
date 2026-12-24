@@ -133,6 +133,6 @@ export function fieldCountWarning(fields: Field[]): string | undefined {
 	if (askedCount <= FIELD_COUNT_WARNING_THRESHOLD) {
 		return undefined;
 	}
-	return `This template asks a Client ${askedCount} questions beyond the standard ones. Each one makes intake longer, so archive any you no longer need before adding more.`;
+	return `You have ${askedCount} extra questions to fill in for each Client. Archive any you don't need.`;
 }
 

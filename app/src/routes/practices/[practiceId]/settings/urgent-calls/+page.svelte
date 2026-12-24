@@ -25,6 +25,7 @@
 	import LastChanged from '#lib/components/molecules/LastChanged.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 
 	const onSaved = onSavedInPanel();
@@ -78,14 +79,14 @@
 {/snippet}
 
 {#snippet readOnlyFields()}
-	<Notice variant="status" message="Only a Practice Owner or Admin can see or change the number for urgent calls." />
+	<Notice variant="info" message="Only a Practice Owner or Admin can see or change the number for urgent calls." />
 {/snippet}
 
 {#snippet fields()}
 	<LabeledField
 		id={phoneId}
 		label="Phone number for urgent calls"
-		hint="No Staff member's own number is filled in."
+		hint="Clients will see this number."
 		error={submission.errorFor(phoneId)}
 	>
 		{#snippet children({ id, describedBy, invalid })}
@@ -107,7 +108,7 @@
 	<LabeledField
 		id={lineId}
 		label="When to call it"
-		hint="Up to 80 characters. Not shown after a loss."
+		hint="Up to 80 characters. We hide this line after a loss."
 		error={submission.errorFor(lineId)}
 	>
 		{#snippet children({ id, describedBy, invalid })}
@@ -144,6 +145,15 @@
 	{/if}
 {/snippet}
 
+{#snippet help()}
+	{#if canChange}
+		<SettingHelp
+			name="urgent calls"
+			text="Clients see this number in their portal, on their home page and beside their Messages. It's the number to call when a message can't wait. Leave it empty and no number is shown."
+		/>
+	{/if}
+{/snippet}
+
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template, which stacks its own fieldsets. -->
 <form onsubmit={save} novalidate>
 	<FormPage
@@ -151,6 +161,7 @@
 		intro={settingRead.value?.lastChanged ? intro : undefined}
 		fieldsets={[{ content: canChange ? fields : readOnlyFields }]}
 		{actions}
+		{help}
 		read={canChange ? settingRead.frame('Loading the number for urgent calls') : undefined}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	/>

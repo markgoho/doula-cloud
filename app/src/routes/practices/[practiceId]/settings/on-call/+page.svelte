@@ -204,7 +204,7 @@
 {/snippet}
 
 {#snippet readerFields()}
-	<Notice variant="status" message="Only a Practice Owner or Admin can change the on-call rule." />
+	<Notice variant="info" message="Only a Practice Owner or Admin can change the on-call rule." />
 	<Link href={rosterPath} label="See who is on call" />
 {/snippet}
 
@@ -220,7 +220,7 @@
 	<LabeledField
 		id={graceDaysId}
 		label="Days on call after the due date"
-		hint="From 0 to 42"
+		hint="Pick 0 to 42 days"
 		error={submission.errorFor(graceDaysId)}
 		width={2}
 	>
@@ -260,7 +260,7 @@
 		{#if lastChanged}
 			<LastChanged by={lastChanged.staffName} at={lastChanged.at} timeZone={practiceTimeZone()} href={activityPath} />
 		{:else}
-			<Text text="Not changed since this Practice was set up." step="meta" tone="variant" />
+			<Text text="You haven't changed this yet." step="meta" tone="variant" />
 		{/if}
 	{/if}
 {/snippet}

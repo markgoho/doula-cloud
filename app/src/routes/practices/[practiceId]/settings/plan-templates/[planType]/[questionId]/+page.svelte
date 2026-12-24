@@ -60,14 +60,14 @@
 		load,
 		loadFailure: 'Failed to load plan template',
 		get notOnList() {
-			return `This question is not on the ${label} any more.`;
+			return `This question isn't on your ${label} anymore.`;
 		},
 		toField: (draft) => ({ ...draft, order: 0 }),
 		onSave: (fields) => send(fields, planTemplateSavedMessage(planType)),
 		retire: {
 			verb: 'Remove',
 			get consequence() {
-				return `Every ${label} filled in from now on will not ask it. A ${label} already filled in keeps it, with its answer.`;
+				return `New ${label}s won't ask this. ${label}s you've already filled in keep the question and the answer.`;
 			},
 			apply: removeField,
 			onDone: (fields, removed) => send(fields, planTemplateRemovedMessage(removed))
@@ -77,4 +77,4 @@
 	onMount(() => question.load());
 </script>
 
-<QuestionDrawer {question} {listHref} />
+<QuestionDrawer {question} {listHref} note="Plans you've already filled in won't change." />

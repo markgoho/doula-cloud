@@ -54,6 +54,11 @@
 		actions?: Snippet;
 		content: Snippet;
 		/**
+		 * A Settings panel's one help block (`SettingHelp`, #4345), last in the
+		 * page.
+		 */
+		help?: Snippet;
+		/**
 		 * What the act that led here did, such as "Pat Lee was removed from
 		 * this Practice." (#2041): `takeOutcome`'s message, drawn the way
 		 * `RecordDetail` draws its own -- a status `Notice` before the <h1>,
@@ -69,7 +74,7 @@
 		read?: PageReadState;
 	}
 
-	let { title, serviceName, errorSummary, intro, actions, content, outcome, read = LOADED_PAGE }: Properties = $props();
+	let { title, serviceName, errorSummary, intro, actions, content, help, outcome, read = LOADED_PAGE }: Properties = $props();
 
 	const isInsidePanel = isInPanel();
 </script>
@@ -111,6 +116,8 @@
 				</stack-l>
 
 				{@render content()}
+
+				{@render help?.()}
 			</stack-l>
 		{/if}
 	</center-l>

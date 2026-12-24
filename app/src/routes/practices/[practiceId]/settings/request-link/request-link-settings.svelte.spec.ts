@@ -58,7 +58,7 @@ describe('request link settings screen', () => {
 	it('says its page links to DoulaCloud', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Your request page ends with a link to DoulaCloud')).toBeVisible();
+		await expect.element(testPage.getByText('The page has a small link to DoulaCloud at the bottom.')).toBeVisible();
 	});
 
 	it('turns the link on, and says the page is not live yet', async () => {

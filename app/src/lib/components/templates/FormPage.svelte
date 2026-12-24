@@ -90,6 +90,11 @@
 		 */
 		titleAction?: Snippet;
 		/**
+		 * A Settings panel's one help block (`SettingHelp`, #4345), last in the
+		 * page.
+		 */
+		help?: Snippet;
+		/**
 		 * The page's own read (#480, `pageRead.svelte.ts`): loading, with
 		 * the Skeleton's accessible label; failed, with the Notice's
 		 * message; or loaded, which is also what leaving it out means. One
@@ -138,6 +143,7 @@
 		errorSummary,
 		actions,
 		titleAction,
+		help,
 		read = LOADED_PAGE,
 		isTitleFocused = false,
 		backHref,
@@ -222,6 +228,8 @@
 				{/each}
 
 				<cluster-l space="var(--space-3)" align="center">{@render actions?.()}</cluster-l>
+
+				{@render help?.()}
 			</stack-l>
 		{/if}
 	</center-l>

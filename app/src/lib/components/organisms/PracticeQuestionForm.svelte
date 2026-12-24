@@ -61,7 +61,7 @@
 		id={ids.type}
 		label="Kind of answer"
 		error={errorFor?.(ids.type)}
-		hint={isKindLocked ? 'You cannot change this once it is saved.' : undefined}
+		hint={isKindLocked ? "You can't change this after you save." : undefined}
 		width={20}
 	>
 		{#snippet children({ id, describedBy, invalid, width })}
@@ -82,7 +82,7 @@
 		<LabeledField
 			id={ids.options}
 			label="Answers to choose from"
-			hint="One answer on each line"
+			hint="Put each answer on its own line"
 			error={errorFor?.(ids.options)}
 		>
 			{#snippet children({ id, describedBy, invalid })}
@@ -91,7 +91,7 @@
 		</LabeledField>
 	{/if}
 	{#if position !== undefined && positionCount > 1}
-		<LabeledField id={ids.position} label="Place in the list" hint="1 comes first." width={10}>
+		<LabeledField id={ids.position} label="Place in the list" hint="Number 1 is at the top." width={10}>
 			{#snippet children({ id, describedBy, invalid, width })}
 				<Select
 					{id}

@@ -38,6 +38,7 @@
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import SecondFactorNeeded from '#lib/components/molecules/SecondFactorNeeded.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { LOADED_PAGE, PageRead } from '#lib/pageRead.svelte.js';
 	import type { PracticeSession } from '../../+layout.js';
@@ -138,13 +139,13 @@
 
 {#snippet intro()}
 	<Text
-		text="Turn this on to require two-factor authentication for every Staff member at this Practice, Owners included."
+		text="Every Staff member will need two-factor authentication to sign in, Owners too."
 	/>
 {/snippet}
 
 {#snippet body()}
 	{#if !isOwner}
-		<Notice variant="status" message="Only a Practice Owner can view or change this setting." />
+		<Notice variant="info" message="Only a Practice Owner can view or change this setting." />
 	{:else}
 		<!--
 			A non-null assertion, not another `{#if impact}`: `body` only
@@ -154,13 +155,6 @@
 			uses.
 		-->
 		<!--
-			"Mandatory", not "Required": formErrors.usage.spec.ts (#467)
-			greps every quoted string in a component for GOV.UK's banned
-			words, "required" among them, so this screen's own status word
-			deliberately picks a synonym rather than becoming an inline
-			exception to a rule the rest of the app holds absolutely.
-		-->
-		<!--
 			A status is a row (#2046): the key and its badge on one line of a
 			summary list, and the count a row of its own, where a label
 			sentence with a colon and a pill beside it dropped the pill
@@ -168,7 +162,7 @@
 		-->
 		<SummaryList
 			rows={[
-				{ label: 'Status', value: impact!.required ? 'Mandatory for every Staff member' : 'Optional for every Staff member' },
+				{ label: 'Status', value: impact!.required ? 'On for every Staff member' : 'Off' },
 				...(impact!.billing
 					? [
 							{
@@ -224,7 +218,16 @@
 	{/if}
 {/snippet}
 
-<FormPage isWide title="Two-factor authentication" {intro} fieldsets={[{ content: body }]} {actions} {read} />
+{#snippet help()}
+	{#if isOwner}
+		<SettingHelp
+			name="two-factor authentication"
+			text="Two-factor authentication means a password isn't enough to sign in: a code from a phone app is needed too. It protects your Clients' records if a password is stolen."
+		/>
+	{/if}
+{/snippet}
+
+<FormPage {help} isWide title="Two-factor authentication" {intro} fieldsets={[{ content: body }]} {actions} {read} />
 
 <ConfirmDialog
 	bind:open={isConfirmOpen}

@@ -91,7 +91,7 @@
 
 {#snippet readOnly()}
 	<SummaryList rows={[{ label: 'Payment terms', value: currentValue }]} />
-	<Notice variant="status" message="Only a Practice Owner or Admin can change the payment terms." />
+	<Notice variant="info" message="Only a Practice Owner or Admin can change the payment terms." />
 {/snippet}
 
 {#snippet noActions()}{/snippet}
@@ -112,7 +112,7 @@
 			backHref={gettingPaidHref}
 			caption="Getting paid"
 			question={{ as: 'label', text: QUESTION, for: NET_DAYS_ID }}
-			hint="Applies to the next Invoice raised. An Invoice already raised keeps the terms it was billed under."
+			hint="This starts with your next Invoice. Invoices you've already sent won't change."
 			errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 		>
 			{#snippet content({ describedBy })}
