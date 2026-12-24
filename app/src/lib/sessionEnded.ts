@@ -101,10 +101,11 @@ export function noteSentAfter(count: number, response: Response): void {
 }
 
 /**
-Whether the person signed out after the request this answers was sent.
+Whether the person signed out after the request this answers was sent, for a
+response `noteSentAfter` has seen.
 */
 export function isFromBeforeSignOut(response: Response): boolean {
-	return (sentAfter.get(response) ?? signOuts.count) !== signOuts.count;
+	return sentAfter.get(response) !== signOuts.count;
 }
 
 /**
