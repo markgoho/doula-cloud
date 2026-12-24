@@ -24,17 +24,17 @@
 // registered outbox. So mail a person causes in the browser -- a magic
 // link, an Invitation, a reset -- reaches the sandbox mailbox.
 import { request } from '@playwright/test';
+import { routeRequest as opsRouteRequest } from '../../ops/src/lib/bffRoute';
+import { bffUrl } from '../e2e/bffUrl';
 import { MAILBOX_URL, OPS_TENANT_ID, SEEDED_OPERATOR, startStack, stopStack, WORKER_SECRET } from '../e2e/stack';
 import {
-	API_URL,
 	E2E_EMULATOR_HOST,
 	E2E_EMULATOR_PORT,
-	E2E_OPS_HOST,
-	E2E_OPS_PORT,
 	DEV_SERVER_ORIGIN,
 	developmentServerPidfilePath,
 	OPS_DEV_SERVER_ORIGIN,
 	opsDevelopmentServerPidfilePath,
+	OPS_URL,
 	PORT_OFFSET
 } from '../e2e/ports';
 import { demoSummary, mintPortalLinks, seedDemoPractice } from './demo-practice';
@@ -91,7 +91,7 @@ async function drainOutboxes() {
 	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- the one-at-a-time guard every tick reads
 	isDraining = true;
 	try {
-		const response = await fetch(`${API_URL}/api/internal/outboxes/drain`, {
+		const response = await fetch(bffUrl('POST /api/internal/outboxes/drain', {}), {
 			method: 'POST',
 			headers: { 'X-Internal-Secret': WORKER_SECRET }
 		});
@@ -113,7 +113,8 @@ const drainTimer = setInterval(() => {
 const CHECK_INTERVAL_MS = 60_000;
 async function runOpsCheck() {
 	try {
-		const response = await fetch(`http://${E2E_OPS_HOST}:${E2E_OPS_PORT}/api/internal/check`, {
+		const [path] = opsRouteRequest('POST /api/internal/check');
+		const response = await fetch(`${OPS_URL}${path}`, {
 			method: 'POST',
 			headers: { 'X-Internal-Secret': WORKER_SECRET }
 		});

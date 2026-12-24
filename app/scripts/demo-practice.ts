@@ -37,8 +37,6 @@ import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backd
 import { signInEnrolled } from '../e2e/mfa';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import type { ClientDetail } from '../src/lib/clientDetail';
-import type { VoidRequestSummary } from '../src/lib/contract';
-import type { DoulaFee } from '../src/lib/doulaFee';
 import { defined } from '../src/testing/defined';
 import { nth, TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalAgency';
 import { seedStaffPictures } from './demoPictures';
@@ -271,10 +269,10 @@ async function joinStaff(
 	member: TypicalStaff
 ): Promise<DoulaSession> {
 	const email = addressOf(member);
-	const { invitationId } = await send<{ invitationId: string }>(
+	const { invitationId } = await send(
 		request,
-		'POST',
-		`/api/practices/${practiceId}/staff/invitations`,
+		'POST /api/practices/{practiceId}/staff/invitations',
+		{ practiceId },
 		owner,
 		{ email, roles: member.roles, employmentType: member.employmentType }
 	);
@@ -300,8 +298,8 @@ async function buildRoster(request: APIRequestContext): Promise<Roster> {
 	// writes the operator's act directly.
 	seedFoundingGrant(practiceId, 'Local demo seed');
 	// A Contract takes its price from the rate for its kind (#967).
-	await send(request, 'PUT', `/api/practices/${practiceId}/rates/birth`, owner, { amountCents: RATE_CENTS.birth });
-	await send(request, 'PUT', `/api/practices/${practiceId}/rates/postpartum`, owner, { amountCents: RATE_CENTS.postpartum });
+	await send(request, 'PUT /api/practices/{practiceId}/rates/{kind}', { practiceId, kind: 'birth' }, owner, { amountCents: RATE_CENTS.birth });
+	await send(request, 'PUT /api/practices/{practiceId}/rates/{kind}', { practiceId, kind: 'postpartum' }, owner, { amountCents: RATE_CENTS.postpartum });
 	return { practiceId, owner, ownerStaffId, staff };
 }
 
@@ -319,25 +317,24 @@ async function spreadTailAcrossPhases(
 	const { practiceId, owner, staff } = roster;
 	for (const [index, client] of tail.entries()) {
 		if (index % 4 === 0) continue;
-		const engagementPath = `/api/practices/${practiceId}/engagements/${client.engagementId}`;
 		const isFinished = isCareFinished(index, client);
-		await send(request, 'POST', `${engagementPath}/visits`, owner, {
+		await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits', { practiceId, engagementId: client.engagementId }, owner, {
 			staffId: staffNamed(staff, client.attachedDoulaSlug).staffId,
 			scheduledAt: isFinished ? instantAfter(today, -40, 15) : instantAfter(today, 1 + (index % 12), 14 + (index % 5))
 		});
 		if (isFinished) {
-			await send(request, 'PUT', `${engagementPath}/birth-outcome`, owner, {
+			await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome', { practiceId, engagementId: client.engagementId }, owner, {
 				birthOutcome: 'live_birth',
 				pregnancyEndedOn: dayAfter(today, -70)
 			});
-			await send(request, 'PATCH', `${engagementPath}/status`, owner, {
+			await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status', { practiceId, engagementId: client.engagementId }, owner, {
 				status: 'completed',
 				endingReason: 'care_complete'
 			});
 		} else if (client.kind === 'postpartum' && client.dueDate === '') {
 			// Postpartum care under way began at a birth, so the Clients list's Due
 			// column has a day to read ("Born ...") and not a dash.
-			await send(request, 'PUT', `${engagementPath}/birth-outcome`, owner, {
+			await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome', { practiceId, engagementId: client.engagementId }, owner, {
 				birthOutcome: 'live_birth',
 				pregnancyEndedOn: dayAfter(today, -(10 + (index % 30)))
 			});
@@ -356,8 +353,8 @@ async function addPriyaClient(
 	const engagement = await addClient(request, roster, today, client);
 	await send(
 		request,
-		'POST',
-		`/api/practices/${roster.practiceId}/engagements/${engagement.engagementId}/visits`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/visits',
+		{ practiceId: roster.practiceId, engagementId: engagement.engagementId },
 		doulaOf(roster, 'priya').headers,
 		{}
 	);
@@ -370,10 +367,10 @@ async function raiseInvoice(
 	engagement: NamedEngagement,
 	terms: { amountCents?: number; dueOn?: string } = {}
 ): Promise<string> {
-	const { id } = await send<{ id: string }>(
+	const { id } = await send(
 		request,
-		'POST',
-		`/api/practices/${roster.practiceId}/engagements/${engagement.engagementId}/contract/invoices`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices',
+		{ practiceId: roster.practiceId, engagementId: engagement.engagementId },
 		roster.owner,
 		{ billingMode: 'by_hand', ...terms }
 	);
@@ -387,10 +384,10 @@ async function scheduleVisit(
 	staffId: string,
 	scheduledAt: string
 ): Promise<string> {
-	const { visitId } = await send<{ visitId: string }>(
+	const { visitId } = await send(
 		request,
-		'POST',
-		`/api/practices/${roster.practiceId}/engagements/${engagement.engagementId}/visits`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/visits',
+		{ practiceId: roster.practiceId, engagementId: engagement.engagementId },
 		roster.owner,
 		{ staffId, scheduledAt }
 	);
@@ -417,12 +414,10 @@ async function seedPriyaBook(
 	const book: [NamedEngagement, NamedEngagement, NamedEngagement, NamedEngagement] = [camille, tessa, imani, grace];
 	const priya = doulaOf(roster, 'priya');
 	// Imani's baby came three weeks ago, which is why she is postpartum.
-	await send(request, 'PUT', `/api/practices/${roster.practiceId}/engagements/${imani.engagementId}/birth-outcome`, priya.headers, {
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome', { practiceId: roster.practiceId, engagementId: imani.engagementId }, priya.headers, {
 		birthOutcome: 'live_birth',
 		pregnancyEndedOn: dayAfter(today, -21)
 	});
-	const messagesPath = (engagement: NamedEngagement) =>
-		`/api/practices/${roster.practiceId}/engagements/${engagement.engagementId}/messages`;
 
 	const camillePortal = await portalSessionFor(request, roster, camille);
 	await contractFor(request, roster, today, camille, camillePortal);
@@ -430,7 +425,7 @@ async function seedPriyaBook(
 	// signed; seedCamilleHistory raises the balance last, so the Invoice
 	// numbers of the rest of the book stay as they are.
 	const deposit = await raiseInvoice(request, roster, camille, { amountCents: RATE_CENTS.birth / 2 });
-	await send(request, 'POST', `/api/practices/${roster.practiceId}/invoices/${deposit}/payments`, roster.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments', { practiceId: roster.practiceId, invoiceId: deposit }, roster.owner, {
 		method: 'bank_transfer',
 		note: 'Deposit, bank transfer',
 		paidOn: dayAfter(today, -CAMILLE_DEPOSIT_PAID_DAYS_AGO)
@@ -441,7 +436,7 @@ async function seedPriyaBook(
 	// have a save to name (#2104). Her Birth Plan is in her own words, as
 	// Priya took them down at the first visit; the Care Plan is the
 	// doulas' own notes (#2137).
-	await send(request, 'PUT', `/api/practices/${roster.practiceId}/plan-templates/birth_plan`, roster.owner, {
+	await send(request, 'PUT /api/practices/{practiceId}/plan-templates/{planType}', { practiceId: roster.practiceId, planType: 'birth_plan' }, roster.owner, {
 		planType: 'birth_plan',
 		fields: ROOTED_BIRTH_PLAN_FIELDS
 	});
@@ -467,7 +462,7 @@ async function seedPriyaBook(
 				'Lights down low, my own playlist on quietly, Marcus right beside me, and nobody talking to me during a contraction.'
 		}
 	]);
-	await send(request, 'PUT', `/api/practices/${roster.practiceId}/plan-templates/care_plan`, roster.owner, {
+	await send(request, 'PUT /api/practices/{practiceId}/plan-templates/{planType}', { practiceId: roster.practiceId, planType: 'care_plan' }, roster.owner, {
 		planType: 'care_plan',
 		fields: ROOTED_CARE_PLAN_FIELDS
 	});
@@ -490,17 +485,17 @@ async function seedPriyaBook(
 				'Breastfed for five months with a rough first three weeks; wants a lactation visit booked before discharge this time.'
 		}
 	]);
-	const { visitId } = await send<{ visitId: string }>(
+	const { visitId } = await send(
 		request,
-		'POST',
-		`/api/practices/${roster.practiceId}/engagements/${camille.engagementId}/visits`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/visits',
+		{ practiceId: roster.practiceId, engagementId: camille.engagementId },
 		priya.headers,
 		{}
 	);
 	await send(
 		request,
-		'PATCH',
-		`/api/practices/${roster.practiceId}/engagements/${camille.engagementId}/visits/${visitId}/notes`,
+		'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes',
+		{ practiceId: roster.practiceId, engagementId: camille.engagementId, visitId },
 		priya.headers,
 		{
 			notes: 'First prenatal visit at home. Went through her birth preferences and the hospital bag list. Camille wants to labor at home as long as she can and is hoping to avoid an epidural, but does not want to feel she has failed if she changes her mind. Marcus asked what he is supposed to do during contractions. We agreed to practice the hip squeeze next time.'
@@ -509,20 +504,19 @@ async function seedPriyaBook(
 	// Two more Visits that have happened, each booked a week ahead; the first
 	// moves her Engagement from intake to active (ADR-0015). seedCamilleHistory
 	// puts them, and everything above, in the weeks they belong to.
-	const visitPath = (id: string) => `/api/practices/${roster.practiceId}/engagements/${camille.engagementId}/visits/${id}/notes`;
 	const secondVisit = await scheduleVisit(request, roster, camille, priya.staffId, instantAfter(today, -28, 19));
-	await send(request, 'PATCH', visitPath(secondVisit), priya.headers, {
+	await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes', { practiceId: roster.practiceId, engagementId: camille.engagementId, visitId: secondVisit }, priya.headers, {
 		notes: 'Second prenatal visit. Talked through the signs of labor and when to call me, and her worry about a long first stage. Marcus practiced counter-pressure on her lower back and the hip squeeze, and got better at timing the breaths with her. She asked about the cord blood forms; I told her the hospital has them and to bring her insurance card. She is sleeping badly and is tired by midafternoon.'
 	});
 	const thirdVisit = await scheduleVisit(request, roster, camille, priya.staffId, instantAfter(today, -14, 20));
 	const thirdNotes = 'Third prenatal visit. Walked the way to the hospital entrance and went back over the Birth Plan, line by line. Her sister Dana joined for the last half hour and asked how she can help in the first week at home. We agreed Dana will do the meals and the laundry, and Marcus will keep the phone. Camille wants no visitors until the third day.';
-	await send(request, 'PATCH', visitPath(thirdVisit), priya.headers, { notes: thirdNotes });
-	await send(request, 'PATCH', visitPath(thirdVisit), priya.headers, {
+	await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes', { practiceId: roster.practiceId, engagementId: camille.engagementId, visitId: thirdVisit }, priya.headers, { notes: thirdNotes });
+	await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes', { practiceId: roster.practiceId, engagementId: camille.engagementId, visitId: thirdVisit }, priya.headers, {
 		notes: `${thirdNotes} Her iron is back in range.`
 	});
 	await scheduleVisit(request, roster, camille, priya.staffId, instantAfter(today, 3, 16));
-	const camilleSays = (body: string) => send(request, 'POST', `/api/portal/engagements/${camille.engagementId}/messages`, camillePortal, { body });
-	const priyaSays = (body: string) => send(request, 'POST', messagesPath(camille), priya.headers, { body });
+	const camilleSays = (body: string) => send(request, 'POST /api/portal/engagements/{engagementId}/messages', { engagementId: camille.engagementId }, camillePortal, { body });
+	const priyaSays = (body: string) => send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/messages', { practiceId: roster.practiceId, engagementId: camille.engagementId }, priya.headers, { body });
 	for (const { from, body } of CAMILLE_EARLIER_MESSAGES) await (from === 'priya' ? priyaSays(body) : camilleSays(body));
 	await priyaSays('Hi Camille, I am on call for you from 37 weeks, three weeks from now. Text or message me here any time.');
 	await camilleSays('Thank you! Is it normal to feel more tired again this week?');
@@ -532,7 +526,7 @@ async function seedPriyaBook(
 	await camilleSays('Done! My sister Dana wants to know if she should meet us at the hospital or at home when labor starts.');
 	await priyaSays('At home. I will come to you first, and we labor there as long as it feels safe. Dana can follow when we leave for the hospital.');
 	// A third voice on the Practice's side, so the thread shows a name per run (#3031).
-	await send(request, 'POST', messagesPath(camille), roster.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/messages', { practiceId: roster.practiceId, engagementId: camille.engagementId }, roster.owner, {
 		body: 'Renata here. I am Priya’s backup if she is with another family when you call, so you will hear a familiar voice either way.'
 	});
 	// Two from her with no reply yet, so the Messages section's
@@ -543,7 +537,7 @@ async function seedPriyaBook(
 	const tessaPortal = await portalSessionFor(request, roster, tessa);
 	await contractFor(request, roster, today, tessa, tessaPortal);
 	const paid = await raiseInvoice(request, roster, tessa);
-	await send(request, 'POST', `/api/practices/${roster.practiceId}/invoices/${paid}/payments`, roster.owner, {
+	await send(request, 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments', { practiceId: roster.practiceId, invoiceId: paid }, roster.owner, {
 		method: 'check',
 		note: 'Check 1042',
 		paidOn: dayAfter(today, -2)
@@ -552,13 +546,13 @@ async function seedPriyaBook(
 	// Signed the day before the Invoice was raised: an Invoice is never older than its Contract.
 	backdateContracts([{ engagementId: tessa.engagementId, days: 33, signedAfter: 1 }]);
 	await scheduleVisit(request, roster, tessa, priya.staffId, instantAfter(today, 7, 15));
-	await send(request, 'POST', messagesPath(tessa), priya.headers, {
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/messages', { practiceId: roster.practiceId, engagementId: tessa.engagementId }, priya.headers, {
 		body: 'Your check came in, thank you. See you next week.'
 	});
 	// One request waiting for Priya (#3685), asked from the portal as Tessa
 	// would: three days, two times of day and a note. Camille is left free to
 	// ask, so a walk of the Client screen can do both.
-	await send(request, 'POST', `/api/portal/engagements/${tessa.engagementId}/visit-request`, tessaPortal, {
+	await send(request, 'POST /api/portal/engagements/{engagementId}/visit-request', { engagementId: tessa.engagementId }, tessaPortal, {
 		days: [dayAfter(today, 2), dayAfter(today, 3), dayAfter(today, 5)],
 		timesOfDay: ['morning', 'evening'],
 		note: 'Any of these works. I have the car on Tuesday, so earlier in the day is easier.'
@@ -568,7 +562,7 @@ async function seedPriyaBook(
 	await contractFor(request, roster, today, imani, imaniPortal);
 	// A second request, with all 14 days and a long note, so the Schedule and
 	// the Overview draw more than one card and the most one can hold (#3687).
-	await send(request, 'POST', `/api/portal/engagements/${imani.engagementId}/visit-request`, imaniPortal, {
+	await send(request, 'POST /api/portal/engagements/{engagementId}/visit-request', { engagementId: imani.engagementId }, imaniPortal, {
 		days: Array.from({ length: 14 }, (_, index) => dayAfter(today, index)),
 		timesOfDay: ['morning', 'afternoon', 'evening'],
 		note: 'We would love a visit this week or next. '.repeat(11).trim()
@@ -594,8 +588,8 @@ async function seedAfterALoss(request: APIRequestContext, roster: Roster, today:
 	await scheduleVisit(request, roster, mira, doulaOf(roster, 'priya').staffId, instantAfter(today, -(PREGNANCY_ENDED_DAYS_AGO + 14), 15));
 	await send(
 		request,
-		'PUT',
-		`/api/practices/${roster.practiceId}/engagements/${mira.engagementId}/birth-outcome`,
+		'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome',
+		{ practiceId: roster.practiceId, engagementId: mira.engagementId },
 		doulaOf(roster, 'priya').headers,
 		{ birthOutcome: 'loss', pregnancyEndedOn: dayAfter(today, -PREGNANCY_ENDED_DAYS_AGO) }
 	);
@@ -609,10 +603,10 @@ function sendOffer(
 	amountCents: number,
 	terms = 'Backup for the birth, on call from 37 weeks, one prenatal visit.'
 ): Promise<{ offerId: string }> {
-	return send<{ offerId: string }>(
+	return send(
 		request,
-		'POST',
-		`/api/practices/${roster.practiceId}/engagements/${client.engagementId}/offers`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/offers',
+		{ practiceId: roster.practiceId, engagementId: client.engagementId },
 		roster.owner,
 		{
 			staffId,
@@ -639,8 +633,8 @@ async function seedOffers(
 		sendOffer(request, roster, client, staffId, amountCents);
 	const lena = doulaOf(roster, 'lena');
 	const { offerId } = await offer(defined(births[0]), lena.staffId, 45_000);
-	await send(request, 'POST', `/api/practices/${roster.practiceId}/offers/${offerId}/accept`, lena.headers);
-	await send(request, 'POST', `/api/practices/${roster.practiceId}/engagements/${defined(births[0]).engagementId}/visits`, lena.headers, {
+	await send(request, 'POST /api/practices/{practiceId}/offers/{offerId}/accept', { practiceId: roster.practiceId, offerId }, lena.headers);
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits', { practiceId: roster.practiceId, engagementId: defined(births[0]).engagementId }, lena.headers, {
 		scheduledAt: instantAfter(today, 5, 17)
 	});
 	await offer(defined(births[1]), doulaOf(roster, 'fern').staffId, 50_000);
@@ -736,7 +730,7 @@ async function seedInvoiceBook(
 		if (invoices === undefined) break;
 		const { givenName, familyName, kind } = client;
 		const email = demoAddress(givenName, familyName);
-		await send(request, 'PUT', `/api/practices/${practiceId}/clients/${client.clientId}`, owner, {
+		await send(request, 'PUT /api/practices/{practiceId}/clients/{clientId}', { practiceId, clientId: client.clientId }, owner, {
 			givenName,
 			familyName,
 			email,
@@ -755,10 +749,10 @@ async function seedInvoiceBook(
 		signed.push({ engagementId: client.engagementId, days: Math.max(oldestInvoice + 2, 3 + ((index * 11) % 68)), signedAfter: 1 });
 		for (const invoice of invoices) {
 			const raisedDaysAgo = invoice.raisedDaysAgo ?? 0;
-			const { id } = await send<{ id: string }>(
+			const { id } = await send(
 				request,
-				'POST',
-				`/api/practices/${practiceId}/engagements/${client.engagementId}/contract/invoices`,
+				'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices',
+				{ practiceId, engagementId: client.engagementId },
 				owner,
 				{
 					billingMode: 'by_hand',
@@ -768,9 +762,8 @@ async function seedInvoiceBook(
 			);
 			if (raisedDaysAgo > 0) moves.push({ invoiceId: id, days: raisedDaysAgo - 30 });
 			if (invoice.rail !== undefined) onStripe.push({ invoiceId: id, paymentOnItsWay: invoice.rail === 'on-its-way' });
-			const invoicePath = `/api/practices/${practiceId}/invoices/${id}`;
 			const payment = invoice.paid
-				? await send<{ id: string }>(request, 'POST', `${invoicePath}/payments`, owner, {
+				? await send(request, 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments', { practiceId, invoiceId: id }, owner, {
 						method: invoice.paid.method,
 						note: invoice.paid.note,
 						paidOn: dayAfter(today, -invoice.paid.daysAgo)
@@ -778,13 +771,17 @@ async function seedInvoiceBook(
 				: undefined;
 			const after = invoice.after;
 			if (after === 'write-off' || after === 'void') {
-				await send(request, 'POST', `${invoicePath}/${after}`, owner);
+				await send(
+					request,
+					after === 'void' ? 'POST /api/practices/{practiceId}/invoices/{invoiceId}/void' : 'POST /api/practices/{practiceId}/invoices/{invoiceId}/write-off',
+					{ practiceId, invoiceId: id },
+					owner
+				);
 			} else if (after !== undefined && payment !== undefined) {
-				const paymentPath = `${invoicePath}/payments/${payment.id}`;
 				if ('reverse' in after) {
-					await send(request, 'POST', `${paymentPath}/reverse`, owner, { reason: after.reverse });
+					await send(request, 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/reverse', { practiceId, invoiceId: id, paymentId: payment.id }, owner, { reason: after.reverse });
 				} else {
-					await send(request, 'POST', `${paymentPath}/refund`, owner, {
+					await send(request, 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments/{paymentId}/refund', { practiceId, invoiceId: id, paymentId: payment.id }, owner, {
 						amountCents: after.refundCents,
 						method: after.method,
 						note: after.note
@@ -867,13 +864,12 @@ async function seedScheduleBook(
 		turns.set(slug, turn + 1);
 		return defined(own[turn % own.length]);
 	};
-	const engagementPath = (engagementId: string) => `/api/practices/${roster.practiceId}/engagements/${engagementId}`;
 	const staffIds: Record<string, string> = {
 		renata: roster.ownerStaffId,
 		...Object.fromEntries(Object.entries(roster.staff).map(([slug, member]) => [slug, member.staffId]))
 	};
 	const visit = (client: ProvisionedClient, slug: string, scheduledAt: string) =>
-		send(request, 'POST', `${engagementPath(client.engagementId)}/visits`, roster.owner, {
+		send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits', { practiceId: roster.practiceId, engagementId: client.engagementId }, roster.owner, {
 			staffId: staffIds[slug],
 			scheduledAt
 		});
@@ -889,15 +885,15 @@ async function seedScheduleBook(
 	await visit(takenOff, 'renata', instantAt(today, 16, 19, 30));
 	await send(
 		request,
-		'DELETE',
-		`${engagementPath(takenOff.engagementId)}/attachments/${staffIds[takenOff.attachedDoulaSlug]}`,
+		'DELETE /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}',
+		{ practiceId: roster.practiceId, engagementId: takenOff.engagementId, staffId: defined(staffIds[takenOff.attachedDoulaSlug]) },
 		roster.owner
 	);
 	await visit(lateTakenOff, 'kimiko', instantAt(today, 20, 16, 0));
 	await send(
 		request,
-		'DELETE',
-		`${engagementPath(lateTakenOff.engagementId)}/attachments/${staffIds.kimiko}`,
+		'DELETE /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}',
+		{ practiceId: roster.practiceId, engagementId: lateTakenOff.engagementId, staffId: defined(staffIds.kimiko) },
 		roster.owner
 	);
 }
@@ -960,17 +956,16 @@ async function seedOnCall(
 	const { practiceId, owner, staff } = roster;
 	const birth = (givenName: string, familyName: string) =>
 		tail.find((client) => client.kind === 'birth' && client.givenName === givenName && client.familyName === familyName)!;
-	const engagementPath = (engagementId: string) => `/api/practices/${practiceId}/engagements/${engagementId}`;
 	const setDays = (engagementId: string, doulas: readonly { staffId: string; stretches: readonly { from?: string; to?: string }[] }[]) =>
-		send(request, 'PUT', `${engagementPath(engagementId)}/on-call-days`, owner, { doulas });
+		send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-days', { practiceId, engagementId }, owner, { doulas });
 	const narrow = (engagementId: string, staffId: string, from: string | undefined, to: string | undefined) =>
 		setDays(engagementId, [{ staffId, stretches: [{ from, to }] }]);
 	const gap = (engagementId: string, body: object) =>
-		send(request, 'POST', `${engagementPath(engagementId)}/coverage-gaps`, owner, body);
+		send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps', { practiceId, engagementId }, owner, body);
 
 	const practiceRule = { startRule: 'gestational_week', startWeek: 37, graceDays: 14, changesAt: '08:00' };
 	for (const startWeek of [38, 37]) {
-		await send(request, 'PUT', `/api/practices/${practiceId}/on-call-settings`, staffNamed(staff, 'dee').headers, {
+		await send(request, 'PUT /api/practices/{practiceId}/on-call-settings', { practiceId }, staffNamed(staff, 'dee').headers, {
 			...practiceRule,
 			startWeek
 		});
@@ -986,7 +981,7 @@ async function seedOnCall(
 		45_000,
 		"Backup for the birth, on call after Marisol's days, one prenatal Visit."
 	);
-	await send(request, 'POST', `/api/practices/${practiceId}/offers/${offerId}/accept`, lena.headers);
+	await send(request, 'POST /api/practices/{practiceId}/offers/{offerId}/accept', { practiceId, offerId }, lena.headers);
 	await narrow(morgan.engagementId, staffNamed(staff, 'marisol').staffId, undefined, dayAfter(today, 10));
 	await narrow(morgan.engagementId, lena.staffId, dayAfter(today, 11), undefined);
 	await gap(morgan.engagementId, {
@@ -999,13 +994,13 @@ async function seedOnCall(
 
 	await narrow(birth('Casey', 'Estrada').engagementId, staffNamed(staff, 'rowan').staffId, undefined, dayAfter(today, 8));
 
-	await send(request, 'PUT', `${engagementPath(birth('Quinn', 'Estrada').engagementId)}/on-call-rule`, owner, {
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-rule', { practiceId, engagementId: birth('Quinn', 'Estrada').engagementId }, owner, {
 		startRule: 'attachment_granted'
 	});
 
-	await send(request, 'PUT', `${engagementPath(camille.engagementId)}/attachments/${staffNamed(staff, 'bethany').staffId}`, owner);
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}', { practiceId, engagementId: camille.engagementId, staffId: staffNamed(staff, 'bethany').staffId }, owner);
 	const coveredVisit = await scheduleVisit(request, roster, camille, staffNamed(staff, 'bethany').staffId, instantAfter(today, -21, 18));
-	await send(request, 'PATCH', `${engagementPath(camille.engagementId)}/visits/${coveredVisit}/notes`, staffNamed(staff, 'bethany').headers, {
+	await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes', { practiceId, engagementId: camille.engagementId, visitId: coveredVisit }, staffNamed(staff, 'bethany').headers, {
 		notes: 'Covered for Priya, who was at a conference. Camille had a rough week: Braxton Hicks that kept her up two nights, and a call from her mother about coming to stay. We talked through which of the contractions are practice and which are not, and she wrote down the five-one-one rule on the fridge. She was calm and funny by the end. Priya has the notes.'
 	});
 	await narrow(camille.engagementId, staffNamed(staff, 'priya').staffId, undefined, dayAfter(today, 19));
@@ -1036,7 +1031,7 @@ async function seedOnCall(
 		{ givenName: 'Lucille', familyName: 'Hartwell', kind: 'birth', dueInDays: 16 },
 		{ doulaStaffId: marisol.staffId }
 	);
-	await send(request, 'PUT', `${engagementPath(lucille.engagementId)}/attachments/${joss.staffId}`, owner);
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}', { practiceId, engagementId: lucille.engagementId, staffId: joss.staffId }, owner);
 	const everyOtherDayFrom = (first: number) =>
 		Array.from({ length: Math.ceil((31 - first) / 2) }, (_, turn) => dayAfter(today, first + 2 * turn)).map((day) => ({ from: day, to: day }));
 	await setDays(lucille.engagementId, [
@@ -1049,7 +1044,7 @@ async function seedOnCall(
 async function addressFor(request: APIRequestContext, roster: Roster, client: ProvisionedClient): Promise<NamedEngagement> {
 	const { givenName, familyName, kind } = client;
 	const email = demoAddress(givenName, familyName);
-	await send(request, 'PUT', `/api/practices/${roster.practiceId}/clients/${client.clientId}`, roster.owner, {
+	await send(request, 'PUT /api/practices/{practiceId}/clients/{clientId}', { practiceId: roster.practiceId, clientId: client.clientId }, roster.owner, {
 		givenName,
 		familyName,
 		email,
@@ -1065,18 +1060,18 @@ async function askToVoid(
 	asker: DoulaSession,
 	reason: string
 ): Promise<string> {
-	const { voidRequests } = await send<{ voidRequests: Pick<VoidRequestSummary, 'id' | 'requestedBy'>[] }>(
+	const { voidRequests } = await send(
 		request,
-		'POST',
-		`/api/practices/${roster.practiceId}/engagements/${engagement.engagementId}/contract/void-request`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request',
+		{ practiceId: roster.practiceId, engagementId: engagement.engagementId },
 		asker.headers,
 		{ reason }
 	);
-	return voidRequests.find((each) => each.requestedBy === asker.staffId)!.id;
+	return defined(voidRequests).find((each) => each.requestedBy === asker.staffId)!.id;
 }
 
 function voidContract(request: APIRequestContext, roster: Roster, engagement: NamedEngagement): Promise<unknown> {
-	return send(request, 'POST', `/api/practices/${roster.practiceId}/engagements/${engagement.engagementId}/contract/void`, doulaOf(roster, 'dee').headers);
+	return send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void', { practiceId: roster.practiceId, engagementId: engagement.engagementId }, doulaOf(roster, 'dee').headers);
 }
 
 // A Contract book for an agency (#2749), beside Grace's Sent Contract from
@@ -1109,7 +1104,7 @@ async function seedContractBook(
 			sender: sentCount % 2 === 0 ? staffNamed(staff, 'dee').headers : undefined
 		});
 		if (portal !== undefined) {
-			await send(request, 'POST', `/api/portal/engagements/${engagement.engagementId}/contract/open`, portal);
+			await send(request, 'POST /api/portal/engagements/{engagementId}/contract/open', { engagementId: engagement.engagementId }, portal);
 		}
 	};
 	const waiting: { engagementId: string; days: number }[] = [];
@@ -1154,8 +1149,8 @@ async function seedContractBook(
 	const declinedId = await askToVoid(request, roster, priceDispute, staffNamed(staff, 'delia'), 'Harper asked for a lower price than the one on her Contract. Can we void it and start over?');
 	await send(
 		request,
-		'POST',
-		`/api/practices/${roster.practiceId}/engagements/${priceDispute.engagementId}/contract/void-request/${declinedId}/decline`,
+		'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request/{requestId}/decline',
+		{ practiceId: roster.practiceId, engagementId: priceDispute.engagementId, requestId: declinedId },
 		roster.owner,
 		{ reason: 'The price is the rate and she signed it. Offer her a payment plan on the Invoice instead.' }
 	);
@@ -1203,8 +1198,6 @@ async function seedWithheldReminders(request: APIRequestContext, roster: Roster,
 	const { staff } = roster;
 	const newClient = (givenName: string, familyName: string, doula: string) =>
 		addClient(request, roster, today, { givenName, familyName, kind: 'postpartum' }, { doulaStaffId: staffNamed(staff, doula).staffId });
-	const contractPath = (engagement: NamedEngagement) =>
-		`/api/practices/${roster.practiceId}/engagements/${engagement.engagementId}/contract`;
 	const sent = async (engagement: NamedEngagement) => {
 		await invitePortal(request, roster, engagement);
 		await contractFor(request, roster, today, engagement, undefined);
@@ -1221,7 +1214,7 @@ async function seedWithheldReminders(request: APIRequestContext, roster: Roster,
 
 	backdateContracts(book.map(({ engagementId }, index) => ({ engagementId, days: defined(days[index]) })));
 	backdateContractNotices(book.map(({ engagementId }, index) => ({ engagementId, days: defined(days[index]) })));
-	await send(request, 'POST', `${contractPath(ines)}/remind`, roster.owner);
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind', { practiceId: roster.practiceId, engagementId: ines.engagementId }, roster.owner);
 	backdateContractNotices([{ engagementId: ines.engagementId, days: 1 }]);
 	holdQueuedReminders([ines.engagementId]);
 	losePortalAccess([
@@ -1337,7 +1330,6 @@ async function seedWalkStates(
 	unsigned: { imogen: NamedEngagement; tamsin: NamedEngagement }
 ): Promise<void> {
 	const { practiceId, owner, staff } = roster;
-	const engagementPath = (engagementId: string) => `/api/practices/${practiceId}/engagements/${engagementId}`;
 	const named = (kind: ProvisionedClient['kind'], givenName: string, familyName: string) =>
 		tail.find((client) => client.kind === kind && client.givenName === givenName && client.familyName === familyName)!;
 
@@ -1346,13 +1338,13 @@ async function seedWalkStates(
 	const offer = (member: DoulaSession) => sendOffer(request, roster, tamsinWork, member.staffId, 45_000);
 	const declined = async (member: DoulaSession, reason?: string) => {
 		const { offerId } = await offer(member);
-		await send(request, 'POST', `/api/practices/${practiceId}/offers/${offerId}/decline`, member.headers, reason === undefined ? undefined : { reason });
+		await send(request, 'POST /api/practices/{practiceId}/offers/{offerId}/decline', { practiceId, offerId }, member.headers, reason === undefined ? undefined : { reason });
 	};
 	await declined(staffNamed(staff, 'fern'), DECLINE_REASON);
 	await declined(staffNamed(staff, 'yolanda'));
 	const { offerId: firstLapsed } = await offer(staffNamed(staff, 'trish'));
 	const { offerId: takenBack } = await offer(staffNamed(staff, 'lena'));
-	await send(request, 'POST', `/api/practices/${practiceId}/offers/${takenBack}/withdraw`, owner);
+	await send(request, 'POST /api/practices/{practiceId}/offers/{offerId}/withdraw', { practiceId, offerId: takenBack }, owner);
 	const { offerId: secondLapsed } = await offer(staffNamed(staff, 'fern'));
 	await offer(staffNamed(staff, 'yolanda'));
 	lapseOffers([firstLapsed, secondLapsed]);
@@ -1363,20 +1355,20 @@ async function seedWalkStates(
 	]);
 
 	const morgan = named('birth', 'Morgan', 'Grier');
-	const { items } = await send<{ items: Pick<DoulaFee, 'attachmentId'>[] }>(request, 'GET', `${engagementPath(morgan.engagementId)}/doula-fees`, owner);
-	await send(request, 'POST', `${engagementPath(morgan.engagementId)}/doula-fees/${defined(items[0]).attachmentId}/payments`, owner, {
+	const { items } = await send(request, 'GET /api/practices/{practiceId}/engagements/{engagementId}/doula-fees', { practiceId, engagementId: morgan.engagementId }, owner);
+	await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/doula-fees/{attachmentId}/payments', { practiceId, engagementId: morgan.engagementId, attachmentId: defined(items[0]).attachmentId }, owner, {
 		method: 'check',
 		note: 'Check 2041',
 		paidOn: today
 	});
 
-	await send(request, 'PUT', `${engagementPath(named('birth', 'Avery', 'Grier').engagementId)}/birth-outcome`, owner, {
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome', { practiceId, engagementId: named('birth', 'Avery', 'Grier').engagementId }, owner, {
 		birthOutcome: 'unknown'
 	});
 
 	const calloway = named('postpartum', 'Morgan', 'Calloway');
 	for (let night = 1; night <= 31; night++) {
-		await send(request, 'POST', `${engagementPath(calloway.engagementId)}/visits`, owner, {
+		await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/visits', { practiceId, engagementId: calloway.engagementId }, owner, {
 			staffId: staffNamed(staff, 'bethany').staffId,
 			scheduledAt: instantAfter(today, -night, 22)
 		});
@@ -1439,7 +1431,7 @@ async function createClient(
 	facts: Partial<ClientFacts> & Pick<ClientFacts, 'givenName' | 'familyName'>,
 	isOverride = false
 ): Promise<string> {
-	const { id } = await send<{ id: string }>(request, 'POST', `/api/practices/${roster.practiceId}/clients`, by, {
+	const { id } = await send(request, 'POST /api/practices/{practiceId}/clients', { practiceId: roster.practiceId }, by, {
 		...NO_FACTS,
 		...facts,
 		override: isOverride
@@ -1448,7 +1440,9 @@ async function createClient(
 }
 
 async function readClient(request: APIRequestContext, roster: Roster, clientId: string): Promise<ClientRead> {
-	return send<ClientRead>(request, 'GET', `/api/practices/${roster.practiceId}/clients/${clientId}`, roster.owner);
+	const read = await send(request, 'GET /api/practices/{practiceId}/clients/{clientId}', { practiceId: roster.practiceId, clientId }, roster.owner);
+	if (!('givenName' in read)) throw new Error(`demo seed: the Client ${clientId} was merged into ${read.mergedInto}`);
+	return read;
 }
 
 async function changeClient(
@@ -1461,7 +1455,7 @@ async function changeClient(
 	const read = await readClient(request, roster, clientId);
 	const held = Object.fromEntries(FACT_KEYS.map((key) => [key, read[key]]));
 	const fieldValues = Object.fromEntries(read.resolvedFields.filter((field) => field.value !== undefined).map((field) => [field.fieldId, field.value]));
-	await send(request, 'PUT', `/api/practices/${roster.practiceId}/clients/${clientId}`, by, {
+	await send(request, 'PUT /api/practices/{practiceId}/clients/{clientId}', { practiceId: roster.practiceId, clientId }, by, {
 		...NO_FACTS,
 		...held,
 		fieldValues,
@@ -1478,10 +1472,10 @@ async function askForWork(
 	kind: 'birth' | 'postpartum',
 	dueDate?: string
 ): Promise<string> {
-	const { requestId } = await send<{ requestId: string }>(
+	const { requestId } = await send(
 		request,
-		'POST',
-		`/api/practices/${roster.practiceId}/clients/${clientId}/engagement-requests`,
+		'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests',
+		{ practiceId: roster.practiceId, clientId },
 		by,
 		{ kind, ...(dueDate !== undefined && { dueDate }) }
 	);
@@ -1494,9 +1488,8 @@ async function completeWork(
 	engagementId: string,
 	pregnancyEndedOn: string
 ): Promise<void> {
-	const path = `/api/practices/${roster.practiceId}/engagements/${engagementId}`;
-	await send(request, 'PUT', `${path}/birth-outcome`, roster.owner, { birthOutcome: 'live_birth', pregnancyEndedOn });
-	await send(request, 'PATCH', `${path}/status`, roster.owner, { status: 'completed', endingReason: 'care_complete' });
+	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/birth-outcome', { practiceId: roster.practiceId, engagementId }, roster.owner, { birthOutcome: 'live_birth', pregnancyEndedOn });
+	await send(request, 'PATCH /api/practices/{practiceId}/engagements/{engagementId}/status', { practiceId: roster.practiceId, engagementId }, roster.owner, { status: 'completed', endingReason: 'care_complete' });
 }
 
 const ROSALIND_CHANGES = 36;
@@ -1531,9 +1524,8 @@ async function seedClientRecordStates(
 	const { practiceId, owner, ownerStaffId, staff } = roster;
 	const priya = doulaOf(roster, 'priya');
 	const dee = doulaOf(roster, 'dee');
-	const practicePath = `/api/practices/${practiceId}`;
 	const putQuestions = (fields: readonly object[]) =>
-		send(request, 'PUT', `${practicePath}/client-field-template`, owner, { fields });
+		send(request, 'PUT /api/practices/{practiceId}/client-field-template', { practiceId }, owner, { fields });
 	const startWork = (clientId: string, kind: 'birth' | 'postpartum', status: 'intake' | 'active', startedAt: ThenInPracticeZone, requestedBy = priya.staffId, decidedBy = ownerStaffId) =>
 		seedWorkStarted({ practiceId, clientId, kind, status, requestedBy, decidedBy, startedAt });
 
@@ -1541,10 +1533,10 @@ async function seedClientRecordStates(
 
 	// Camille Boyd: her person fields, changed by different Staff over ten weeks.
 	const camilleId = book.camille.clientId;
-	const camilleStart = await send<{ items: { request?: { requestId: string } }[] }>(
+	const camilleStart = await send(
 		request,
-		'GET',
-		`/api/practices/${roster.practiceId}/clients/${camilleId}/activity`,
+		'GET /api/practices/{practiceId}/clients/{clientId}/activity',
+		{ practiceId: roster.practiceId, clientId: camilleId },
 		roster.owner
 	);
 	const camilleRequestId = camilleStart.items.find((row) => row.request)!.request!.requestId;
@@ -1600,7 +1592,7 @@ async function seedClientRecordStates(
 	});
 
 	const putOn = (engagementId: string, doula: DoulaSession) =>
-		send(request, 'PUT', `${practicePath}/engagements/${engagementId}/attachments/${doula.staffId}`, owner);
+		send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}', { practiceId, engagementId, staffId: doula.staffId }, owner);
 
 	// A returning Client. Her birth care finished a year ago: Aditi was on it, the
 	// Contract is signed, the deposit paid and the balance, raised after the
@@ -1625,7 +1617,7 @@ async function seedClientRecordStates(
 		endsOn: dayAfter(today, -330)
 	});
 	const almaDeposit = await raiseInvoice(request, roster, almaBirth, { amountCents: 125_000 });
-	await send(request, 'POST', `${practicePath}/invoices/${almaDeposit}/payments`, owner, {
+	await send(request, 'POST /api/practices/{practiceId}/invoices/{invoiceId}/payments', { practiceId, invoiceId: almaDeposit }, owner, {
 		method: 'bank_transfer',
 		note: 'Deposit, bank transfer',
 		paidOn: dayAfter(today, -410)
@@ -1710,11 +1702,11 @@ async function seedClientRecordStates(
 		phone: '+15855550191'
 	});
 	const refused = await askForWork(request, roster, priya.headers, lucia, 'birth', dayAfter(today, 120));
-	await send(request, 'POST', `${practicePath}/engagement-requests/${refused}/refuse`, owner, {
+	await send(request, 'POST /api/practices/{practiceId}/engagement-requests/{requestId}/refuse', { practiceId, requestId: refused }, owner, {
 		reason: 'Her due date is past the four months we take bookings for. Ask again in the new year.'
 	});
 	const withdrawn = await askForWork(request, roster, priya.headers, lucia, 'postpartum');
-	await send(request, 'POST', `${practicePath}/engagement-requests/${withdrawn}/withdraw`, priya.headers);
+	await send(request, 'POST /api/practices/{practiceId}/engagement-requests/{requestId}/withdraw', { practiceId, requestId: withdrawn }, priya.headers);
 	startWork(lucia, 'postpartum', 'intake', at(11, '13:30'), priya.staffId, dee.staffId);
 	backdateEngagementRequests([
 		{ requestId: refused, requestedAt: at(20, '10:05'), decidedAt: at(19, '09:15') },
@@ -1745,10 +1737,10 @@ async function seedClientRecordStates(
 		true
 	);
 	const absorbedRecord = await readClient(request, roster, rosalindAgain);
-	const { id: survivor, mergedFrom } = await send<{ id: string; mergedFrom: string }>(
+	const { id: survivor, mergedFrom } = await send(
 		request,
-		'POST',
-		`${practicePath}/clients/${rosalindAgain}/merge`,
+		'POST /api/practices/{practiceId}/clients/{clientId}/merge',
+		{ practiceId, clientId: rosalindAgain },
 		owner,
 		{ ...NO_FACTS, ...absorbedRecord, fieldValues: {}, otherClientId: rosalind }
 	);
@@ -1810,7 +1802,7 @@ async function seedClientRecordStates(
 
 	// Staff-only Notes on the person: Alma's three, the last corrected after it was written, and Camille's one.
 	const addNote = (doula: Session, clientId: string, body: string) =>
-		send<{ id: string }>(request, 'POST', `${practicePath}/clients/${clientId}/notes`, doula, { body });
+		send(request, 'POST /api/practices/{practiceId}/clients/{clientId}/notes', { practiceId, clientId }, doula, { body });
 	await addNote(
 		staffNamed(staff, 'aditi').headers,
 		alma,
@@ -1826,7 +1818,7 @@ async function seedClientRecordStates(
 		alma,
 		'Postpartum care starts with Charlene. Alma wants a gentle start, no new routines the first week. She said she felt rushed at the hospital and wants this to feel different.'
 	);
-	await send(request, 'PATCH', `${practicePath}/clients/${alma}/notes/${almaStart.id}`, owner, {
+	await send(request, 'PATCH /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}', { practiceId, clientId: alma, noteId: almaStart.id }, owner, {
 		body: 'Postpartum care starts with Charlene. Alma wants a gentle start, no new routines the first week. She said she felt rushed at the hospital and wants this to feel different. Maribel is there the first two Tuesdays, so plan around her.'
 	});
 	backdateClientNotes(alma, [
@@ -1934,7 +1926,7 @@ async function seedEraseOwner(request: APIRequestContext): Promise<EraseOwner> {
 	const founded = await signUpPractice(request, { email, ...ERASE_OWNER, workState: 'NY' });
 	const [first] = await Promise.all(
 		ERASE_CLIENTS.map((client) =>
-			send<{ id: string }>(request, 'POST', `/api/practices/${founded.practiceId}/clients`, founded.owner, {
+			send(request, 'POST /api/practices/{practiceId}/clients', { practiceId: founded.practiceId }, founded.owner, {
 				...NO_FACTS,
 				...client,
 				email: demoAddress(client.givenName, client.familyName),
@@ -1986,15 +1978,15 @@ async function findDemoPractice(request: APIRequestContext): Promise<DemoPractic
 		return undefined;
 	}
 	const owner = await signIn(request, API_URL, idToken);
-	const { memberships } = await send<{ memberships: { practiceId: string; practiceName: string }[] }>(
+	const { memberships } = await send(
 		request,
-		'GET',
-		'/api/staff/session',
+		'GET /api/staff/session',
+		{},
 		owner
 	);
 	const practice = memberships.find((membership) => membership.practiceName === TYPICAL_PRACTICE_NAME);
 	const { members } = practice
-		? await send<{ members: unknown[] }>(request, 'GET', `/api/practices/${practice.practiceId}/staff`, owner)
+		? await send(request, 'GET /api/practices/{practiceId}/staff', { practiceId: practice.practiceId }, owner)
 		: { members: [] };
 	if (!practice || members.length !== TYPICAL_STAFF.length) {
 		throw new Error(
@@ -2083,7 +2075,7 @@ const MAIL_TIMEOUT_MS = 10_000;
 export async function mintPortalLink(request: APIRequestContext, email: string): Promise<string> {
 	const before = await readMailbox(request, email);
 	const newestBefore = Math.max(0, ...before.map((message) => message.seq));
-	await send(request, 'POST', '/api/portal/magic-link/request', {}, { email });
+	await send(request, 'POST /api/portal/magic-link/request', {}, {}, { email });
 	const deadline = Date.now() + MAIL_TIMEOUT_MS;
 	for (;;) {
 		await drainOutbox(request, 'process-portal-magic-link-outbox');

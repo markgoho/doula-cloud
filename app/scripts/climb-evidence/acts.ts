@@ -5,7 +5,10 @@
 /* eslint-disable unicorn/prefer-dom-node-text-content -- innerText reads what a person sees; textContent reads hidden text too */
 /* eslint-disable unicorn-js/consistent-function-scoping -- a helper used inside page.evaluate must stay inside its callback, which runs in the browser */
 import { chromium, request, type Browser, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
+import type { BffRoutes } from '../../src/lib/bff.generated';
+import type { RouteParameters } from '../../src/lib/bffRoute';
 import { signIn } from '../../e2e/auth';
+import { bffPath } from '../../e2e/bffUrl';
 import { API_URL } from '../../e2e/ports';
 import { send, signInWithPassword } from '../seedThroughBff';
 
@@ -74,15 +77,15 @@ async function reachOf(email: string): Promise<Reach> {
 		const idToken = await signInWithPassword(context, email);
 		if (idToken === undefined) throw new Error(`${email} has no account`);
 		const headers = await signIn(context, API_URL, idToken);
-		const { memberships } = await send<{ memberships: { practiceId: string; practiceName: string }[] }>(context, 'GET', '/api/staff/session', headers);
+		const { memberships } = await send(context, 'GET /api/staff/session', {}, headers);
 		const practiceId = memberships.find((m) => m.practiceName.startsWith('Rooted'))!.practiceId;
 		const clientIds = new Map<string, string>();
 		let cursor = '';
 		do {
-			const page = await send<{ items: { clientId: string; name: string }[]; nextCursor?: string }>(
+			const page = await send(
 				context,
-				'POST',
-				`/api/practices/${practiceId}/clients/list`,
+				'POST /api/practices/{practiceId}/clients/list',
+				{ practiceId },
 				headers,
 				{ cursor }
 			);
@@ -95,8 +98,8 @@ async function reachOf(email: string): Promise<Reach> {
 			const clientId = clientIds.get(client);
 			if (clientId === undefined) continue;
 			try {
-				const detail = await send<{ engagements: { engagementId: string }[] }>(context, 'GET', `/api/practices/${practiceId}/clients/${clientId}`, headers);
-				if (detail.engagements[0]) engagements.set(client, detail.engagements[0].engagementId);
+				const detail = await send(context, 'GET /api/practices/{practiceId}/clients/{clientId}', { practiceId, clientId }, headers);
+				if ('engagements' in detail && detail.engagements[0]) engagements.set(client, detail.engagements[0].engagementId);
 			} catch {
 				/*
 				not readable for this reader
@@ -1404,7 +1407,16 @@ async function s11(browser: Browser, reaches: Map<ReaderName, Reach>) {
 }
 
 // ---- T7: Lena's acts on Morgan Grier, each probed with a request that passes the gate and fails validation ----
-async function asReader(reach: Reach, method: string, path: string, data?: object) {
+interface Routed {
+	method: string;
+	path: string;
+}
+
+function routed<R extends keyof BffRoutes>(route: R, parameters: RouteParameters<R>): Routed {
+	return { method: route.split(' ', 1).join(''), path: bffPath(route, parameters) };
+}
+
+async function asReader(reach: Reach, { method, path }: Routed, data?: object) {
 	const context = await request.newContext();
 	try {
 		const response = await context.fetch(`${API_URL}${path}`, {
@@ -1425,12 +1437,10 @@ async function asReader(reach: Reach, method: string, path: string, data?: objec
 	}
 }
 
-interface T7Act {
+interface T7Act extends Routed {
 	act: string;
 	drawnPattern: RegExp;
 	isRefusedForLena: boolean;
-	method: string;
-	path: string;
 	body?: object;
 }
 
@@ -1462,39 +1472,39 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 		return found;
 	});
 	put('12-T7', 'every Button and link drawn on Morgan Grier for Lena (375x740)', names);
-	const base = `/api/practices/${lena.practiceId}`;
-	const engagementPath = `${base}/engagements/${engagementId}`;
-	const session = await asReader(lena, 'GET', '/api/staff/session');
+	const engagement = { practiceId: lena.practiceId, engagementId };
+	const session = await asReader(lena, routed('GET /api/staff/session', {}));
 	const lenaId = textOf(session.json.staffId);
 	type VisitRow = { visitId: string; staffId: string; staffName: string };
-	const visits = await asReader(lena, 'GET', `${engagementPath}/visits`);
+	const visits = await asReader(lena, routed('GET /api/practices/{practiceId}/engagements/{engagementId}/visits', engagement));
 	const allVisits = [...((visits.json.upcoming as VisitRow[] | undefined) ?? []), ...((visits.json.items as VisitRow[] | undefined) ?? [])];
 	const marisolVisit = allVisits.find((visit) => visit.staffName.startsWith('Marisol'));
-	const onCall = await asReader(lena, 'GET', `${engagementPath}/on-call`);
+	const onCall = await asReader(lena, routed('GET /api/practices/{practiceId}/engagements/{engagementId}/on-call', engagement));
 	const gaps = (onCall.json.gaps as { id: string; staffId: string }[] | undefined) ?? [];
 	const marisolGap = gaps.find((gap) => gap.staffId !== lenaId);
 	const marisolId = marisolVisit?.staffId ?? marisolGap?.staffId ?? '';
-	const carePlan = await asReader(lena, 'GET', `${engagementPath}/plans/care-plan`);
+	const carePlan = await asReader(lena, routed('GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { ...engagement, planType: 'care-plan' }));
+	const marisolsVisit = { ...engagement, visitId: String(marisolVisit?.visitId) };
 	const badTimes = { startsAt: '2030-01-02T10:00:00Z', endsAt: '2030-01-02T09:00:00Z' };
 	const startPlan: T7Act[] =
 		carePlan.status === 200
-			? [{ act: 'Start the Care Plan (it exists, so a repeat start is refused 409 after the gate and writes nothing)', drawnPattern: /Start the (Care|Birth) Plan/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/plans/care-plan` }]
+			? [{ act: 'Start the Care Plan (it exists, so a repeat start is refused 409 after the gate and writes nothing)', drawnPattern: /Start the (Care|Birth) Plan/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { ...engagement, planType: 'care-plan' }) }]
 			: [];
 	const acts: T7Act[] = [
-		{ act: "Change or write notes on Marisol's Visit: the date", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}/schedule`, body: { scheduledAt: 'not-a-date' } },
-		{ act: "Change or write notes on Marisol's Visit: the notes", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}/notes`, body: { notes: 5 } },
-		{ act: 'Add a Visit', drawnPattern: /^visits: Add a Visit/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/visits`, body: { scheduledAt: 'not-a-date' } },
-		{ act: 'Add time away (for herself)', drawnPattern: /^on-call: Add time away/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: lenaId, ...badTimes } },
-		{ act: "Add Morgan's details", drawnPattern: /Add .*details/, isRefusedForLena: false, method: 'PUT', path: `${base}/clients/${clientId}`, body: { givenName: '' } },
+		{ act: "Change or write notes on Marisol's Visit: the date", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, ...routed('PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/schedule', marisolsVisit), body: { scheduledAt: 'not-a-date' } },
+		{ act: "Change or write notes on Marisol's Visit: the notes", drawnPattern: /^visits: (Change|Write notes)/, isRefusedForLena: false, ...routed('PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}/notes', marisolsVisit), body: { notes: 5 } },
+		{ act: 'Add a Visit', drawnPattern: /^visits: Add a Visit/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/visits', engagement), body: { scheduledAt: 'not-a-date' } },
+		{ act: 'Add time away (for herself)', drawnPattern: /^on-call: Add time away/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps', engagement), body: { staffId: lenaId, ...badTimes } },
+		{ act: "Add Morgan's details", drawnPattern: /Add .*details/, isRefusedForLena: false, ...routed('PUT /api/practices/{practiceId}/clients/{clientId}', { practiceId: lena.practiceId, clientId }), body: { givenName: '' } },
 		...startPlan,
-		{ act: 'Message the Client', drawnPattern: /^header: Message the Client|^messages: Send/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/messages`, body: { body: '' } },
-		{ act: 'Ask an Owner or Admin to void this Contract', drawnPattern: /^contract: Ask an Owner or Admin to void/, isRefusedForLena: false, method: 'POST', path: `${engagementPath}/contract/void-request`, body: { reason: 'x'.repeat(121) } },
-		{ act: 'Add time away for Marisol', drawnPattern: /^on-call: Add time away for/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/coverage-gaps`, body: { staffId: marisolId, ...badTimes } },
-		{ act: "Change or Clear Marisol's time a Doula cannot be reached", drawnPattern: /^on-call: (Change|Clear) when .*cannot be reached/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/coverage-gaps/${marisolGap?.id}`, body: { staffId: marisolId, ...badTimes } },
-		{ act: 'Change days', drawnPattern: /^on-call: Change days/, isRefusedForLena: true, method: 'PUT', path: `${engagementPath}/on-call-days`, body: { doulas: [{ staffId: lenaId, stretches: [{ from: 'not-a-date' }] }] } },
-		{ act: 'Reassign a Visit to Marisol', drawnPattern: /^visits: Reassign/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/visits/${marisolVisit?.visitId}`, body: { staffId: marisolId } },
-		{ act: 'Void this Contract', drawnPattern: /^contract: Void this Contract/, isRefusedForLena: true, method: 'POST', path: `${engagementPath}/contract/void`, body: {} },
-		{ act: 'Change the care phase', drawnPattern: /^header: End care/, isRefusedForLena: true, method: 'PATCH', path: `${engagementPath}/status`, body: { status: 'not-a-status' } }
+		{ act: 'Message the Client', drawnPattern: /^header: Message the Client|^messages: Send/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/messages', engagement), body: { body: '' } },
+		{ act: 'Ask an Owner or Admin to void this Contract', drawnPattern: /^contract: Ask an Owner or Admin to void/, isRefusedForLena: false, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request', engagement), body: { reason: 'x'.repeat(121) } },
+		{ act: 'Add time away for Marisol', drawnPattern: /^on-call: Add time away for/, isRefusedForLena: true, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps', engagement), body: { staffId: marisolId, ...badTimes } },
+		{ act: "Change or Clear Marisol's time a Doula cannot be reached", drawnPattern: /^on-call: (Change|Clear) when .*cannot be reached/, isRefusedForLena: true, ...routed('PUT /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}', { ...engagement, gapId: String(marisolGap?.id) }), body: { staffId: marisolId, ...badTimes } },
+		{ act: 'Change days', drawnPattern: /^on-call: Change days/, isRefusedForLena: true, ...routed('PUT /api/practices/{practiceId}/engagements/{engagementId}/on-call-days', engagement), body: { doulas: [{ staffId: lenaId, stretches: [{ from: 'not-a-date' }] }] } },
+		{ act: 'Reassign a Visit to Marisol', drawnPattern: /^visits: Reassign/, isRefusedForLena: true, ...routed('PATCH /api/practices/{practiceId}/engagements/{engagementId}/visits/{visitId}', marisolsVisit), body: { staffId: marisolId } },
+		{ act: 'Void this Contract', drawnPattern: /^contract: Void this Contract/, isRefusedForLena: true, ...routed('POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void', engagement), body: {} },
+		{ act: 'Change the care phase', drawnPattern: /^header: End care/, isRefusedForLena: true, ...routed('PATCH /api/practices/{practiceId}/engagements/{engagementId}/status', engagement), body: { status: 'not-a-status' } }
 	];
 	for (const act of acts) {
 		if (act.path.includes('undefined')) {
@@ -1502,7 +1512,7 @@ async function s12(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			notGathered.push(`T7 ${act.act}: no id to probe with`);
 			continue;
 		}
-		const answer = await asReader(lena, act.method, act.path, act.body);
+		const answer = await asReader(lena, act, act.body);
 		const isDrawn = names.some((name) => act.drawnPattern.test(name));
 		const isPass = act.isRefusedForLena ? !isDrawn && [403, 404].includes(answer.status) : isDrawn && [400, 409, 422].includes(answer.status);
 		put('12-T7', act.act, {

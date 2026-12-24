@@ -7,7 +7,7 @@ import { defined } from '../src/testing/defined';
 // eslint-disable-next-line no-restricted-imports -- a PNG's pixel data is a zlib stream, and Bun's deflateSync writes raw deflate with no zlib header or checksum
 import { deflateSync } from 'node:zlib';
 import type { APIRequestContext } from '@playwright/test';
-import { API_URL } from '../e2e/ports';
+import { bffUrl } from '../e2e/bffUrl';
 import { retryPastRateLimit } from '../e2e/rateLimit';
 import { readOk } from './seedThroughBff';
 
@@ -91,7 +91,7 @@ type Headers = Record<string, string>;
 
 async function putPicture(request: APIRequestContext, who: string, headers: Headers, buffer: Buffer): Promise<void> {
 	const response = await retryPastRateLimit(() =>
-		request.fetch(`${API_URL}/api/staff/picture`, {
+		request.fetch(bffUrl('PUT /api/staff/picture', {}), {
 			method: 'PUT',
 			headers,
 			multipart: { picture: { name: `${who}.png`, mimeType: 'image/png', buffer } }

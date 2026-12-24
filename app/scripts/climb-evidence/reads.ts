@@ -7,6 +7,7 @@
 import { readJson } from '../../src/lib/readJson';
 import { chromium, request, type Browser, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { signIn } from '../../e2e/auth';
+import { bffPath, bffUrl } from '../../e2e/bffUrl';
 import { API_URL } from '../../e2e/ports';
 import { send, signInWithPassword } from '../seedThroughBff';
 
@@ -92,16 +93,6 @@ interface Reach {
 	clientIds: Map<string, string>;
 }
 
-interface SessionRead {
-	memberships: { practiceName: string; practiceId: string }[];
-}
-interface ClientsRead {
-	items: { name: string; clientId: string }[];
-	nextCursor?: string;
-}
-interface ClientRead {
-	engagements?: { engagementId: string }[];
-}
 interface Stop {
 	name: string;
 	outline?: string;
@@ -126,12 +117,12 @@ async function reachOf(who: Who): Promise<Reach> {
 		const idToken = await signInWithPassword(context, EMAIL[who]);
 		if (idToken === undefined) throw new Error(`${who}: no account`);
 		const headers = await signIn(context, API_URL, idToken);
-		const { memberships } = await send<SessionRead>(context, 'GET', '/api/staff/session', headers);
+		const { memberships } = await send(context, 'GET /api/staff/session', {}, headers);
 		const practiceId = memberships.find((m) => m.practiceName.startsWith('Rooted'))!.practiceId;
 		const clients = new Map<string, string>();
 		let cursor = '';
 		do {
-			const page = await send<ClientsRead>(context, 'POST', `/api/practices/${practiceId}/clients/list`, headers, { cursor });
+			const page = await send(context, 'POST /api/practices/{practiceId}/clients/list', { practiceId }, headers, { cursor });
 			for (const item of page.items) clients.set(item.name, item.clientId);
 			cursor = page.nextCursor ?? '';
 		} while (cursor);
@@ -140,8 +131,8 @@ async function reachOf(who: Who): Promise<Reach> {
 			const clientId = clients.get(name);
 			if (!clientId) continue;
 			try {
-				const detail = await send<ClientRead>(context, 'GET', `/api/practices/${practiceId}/clients/${clientId}`, headers);
-				if (detail.engagements?.[0]) engagements.set(name, detail.engagements[0].engagementId);
+				const detail = await send(context, 'GET /api/practices/{practiceId}/clients/{clientId}', { practiceId, clientId }, headers);
+				if ('engagements' in detail && detail.engagements[0]) engagements.set(name, detail.engagements[0].engagementId);
 			} catch {
 				/*
 				refused for this reader
@@ -900,10 +891,16 @@ await section(10, 'roles', async () => {
 		await settle(page);
 		const text = await page.evaluate(() => document.body.innerText.trim().replaceAll(/\n+/g, ' | '));
 		const direct: unknown[] = [];
-		const engBase = `/api/practices/${L.practiceId}/engagements`;
-		const targets = lenaMorgan
-			? [`${engBase}/${lenaMorgan}/doula-fees`, `${engBase}/${lenaMorgan}/invoices`, `${engBase}/${lenaMorgan}/offers`, `${engBase}/${lenaMorgan}/contract/invoices`, `${engBase}/${camilleId}`]
-			: [`${engBase}/${camilleId}`];
+		const camillePath = bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}', { practiceId: L.practiceId, engagementId: camilleId });
+		const morgan = lenaMorgan ? { practiceId: L.practiceId, engagementId: lenaMorgan } : undefined;
+		const targets = morgan
+			? [
+					bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/doula-fees', morgan),
+					bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/offers', morgan),
+					bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', morgan),
+					camillePath
+				]
+			: [camillePath];
 		for (const path of targets) {
 			const r = await context.request.get(`${baseUrl}${path}`);
 			const body = await r.text();
@@ -1331,9 +1328,9 @@ await section(16, 'portal check', async () => {
 			else if (typeof value === 'object' && value !== null) for (const item of Object.values(value)) collect(item, into);
 		};
 		const found = new Set<string>();
-		const care = await send<unknown>(apiContext, 'GET', `/api/practices/${R.practiceId}/engagements/${camilleId}/plans/care_plan`, staffHeaders);
+		const care = await send(apiContext, 'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { practiceId: R.practiceId, engagementId: camilleId, planType: 'care_plan' }, staffHeaders);
 		collect(care, found);
-		const notes = await send<unknown>(apiContext, 'GET', `/api/practices/${R.practiceId}/clients/${R.clientIds.get(CAMILLE)!}/notes`, staffHeaders);
+		const notes = await send(apiContext, 'GET /api/practices/{practiceId}/clients/{clientId}/notes', { practiceId: R.practiceId, clientId: R.clientIds.get(CAMILLE)! }, staffHeaders);
 		const noteTexts = new Set<string>();
 		collect(notes, noteTexts);
 		for (const text of noteTexts) found.add(text);
@@ -1344,7 +1341,7 @@ await section(16, 'portal check', async () => {
 		const link = await mintPortalLink(apiContext, DEMO_CLIENT_EMAIL);
 		const token = new URLSearchParams(new URL(link).hash.slice(1)).get('token')!;
 		const { sessionCookieFrom } = await import('../../e2e/auth');
-		const accepted = await apiContext.post(`${API_URL}/api/portal/magic-link`, { data: { token } });
+		const accepted = await apiContext.post(bffUrl('POST /api/portal/magic-link', {}), { data: { token } });
 		if (!accepted.ok()) throw new Error(`portal sign-in answered ${accepted.status()}`);
 		const clientCookie = sessionCookieFrom(accepted, 'portal magic-link').Cookie.replace(/^__session=/, '');
 		const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -1384,10 +1381,10 @@ await section(16, 'portal check', async () => {
 		const engagementPathId = base.split('/').pop()!;
 		const probes: Record<string, unknown> = {};
 		for (const path of [
-			`/api/practices/${R.practiceId}/engagements/${engagementPathId}/plans/care_plan`,
-			`/api/practices/${R.practiceId}/clients/${R.clientIds.get(CAMILLE)!}/notes`,
-			`/api/practices/${R.practiceId}/engagements/${engagementPathId}/visits`,
-			`/api/practices/${R.practiceId}/engagements/${engagementPathId}`
+			bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}', { practiceId: R.practiceId, engagementId: engagementPathId, planType: 'care_plan' }),
+			bffPath('GET /api/practices/{practiceId}/clients/{clientId}/notes', { practiceId: R.practiceId, clientId: R.clientIds.get(CAMILLE)! }),
+			bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/visits', { practiceId: R.practiceId, engagementId: engagementPathId }),
+			bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}', { practiceId: R.practiceId, engagementId: engagementPathId })
 		]) {
 			const response = await context.request.get(`${baseUrl}${path}`);
 			const text = await response.text();
