@@ -48,6 +48,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { RefusalError, refusalMessage, SERVICE_PROBLEM } from '#lib/formErrors.js';
 	import { requestVerificationLink } from '#lib/emailVerification.js';
+	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 	import { FormSubmission, orThrownMessage } from '#lib/formSubmission.svelte.js';
 	import type { Membership } from '#lib/landing.js';
 	import { rotateSavedCodes } from '#lib/mfaRecovery.js';
@@ -117,7 +118,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		return undefined;
 	});
 
-	const doulaPractices = $derived(memberships.filter((membership) => membership.roles.includes('doula')));
+	const doulaPractices = $derived(memberships.filter((membership) => membership.roles.includes('doula') && hasMedicaidBilling(membership)));
 
 	// #606: voluntary removal of a second factor. The step-up Identity
 	// Platform demands of an already-enrolled identity is `ReauthPrompt`'s
@@ -649,7 +650,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 {#snippet programEnrollmentsSection()}
 	<!--
 		Program enrollments belong to a Membership, so one per Practice she
-		works at as a doula (#3468). Each is a link to that Practice's page,
+		works at as a doula (#3468) that has Medicaid billing on (#4608). Each is a link to that Practice's page,
 		where she records hers.
 	-->
 	<Text text="Your enrollment with each program or plan, and the New York Certification Statement, are kept for each Practice you work at." />

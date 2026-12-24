@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/authntest"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/staffauth"
 	"doula-cloud/api/internal/testdb"
@@ -63,5 +64,45 @@ func TestRouter_ReplayableAppliesMiddlewareAndWrapItself(t *testing.T) {
 	}
 	if second.StatusCode != first.StatusCode {
 		t.Fatalf("replayed status = %d, want %d (the first response's own status)", second.StatusCode, first.StatusCode)
+	}
+}
+
+// TestRouter_BehindRefusesThenLetsTheSameKeyThrough proves a refusal is not
+// kept under the Idempotency-Key it was sent with, and that the route carries
+// its Flag in the one registry both routers write to.
+func TestRouter_BehindRefusesThenLetsTheSameKeyThrough(t *testing.T) {
+	db := testdb.New(t)
+	calls, isOn := 0, false
+	mux := http.NewServeMux()
+	rt := idempotency.NewRouter(staffauth.NewGatedRouter(mux, db.App), db.App)
+	rt.Behind(flag.Example, func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !isOn {
+				w.WriteHeader(http.StatusConflict)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}).Replayable("POST /practices/{practiceId}/widgets", false, countingHandler(&calls, http.StatusCreated))
+	if routes := rt.Routes(); len(routes) != 1 || routes[0].Flag != flag.KeyExample {
+		t.Fatalf("routes = %+v, want the one route with its Flag", routes)
+	}
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	uid := "router-behind-uid"
+	session := authntest.SeedSession(t, db.App, uid)
+	practiceID := testdb.SeedPractice(t, db, "Router Behind Practice")
+	testdb.SeedStaffAtPractice(t, db, practiceID, uid, []string{ownerRole}, "employee")
+
+	for _, want := range []int{http.StatusConflict, http.StatusCreated} {
+		resp := postWidget(t, srv, session, practiceID, "router-behind-key")
+		_ = resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Fatalf("status = %d, want %d", resp.StatusCode, want)
+		}
+		isOn = true
+	}
+	if calls != 1 {
+		t.Fatalf("handler ran %d times, want 1", calls)
 	}
 }

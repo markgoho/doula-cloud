@@ -19,6 +19,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/medicaidbilling"
 	"doula-cloud/api/internal/npiregistry"
 	"doula-cloud/api/internal/objectstore"
 	"doula-cloud/api/internal/payerrates"
@@ -572,15 +573,16 @@ func syncTasks(ctx context.Context, tx *sql.Tx, practiceID string, e clearinghou
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghouse.Client, registry npiregistry.Registry, events *clearinghouse.Registry, store objectstore.ObjectStore) {
 	events.Register(clearinghouse.KindEnrollmentChanged, SyncHandler(client))
 	events.Register(clearinghouse.KindEnrollmentTask, SyncHandler(client))
+	billing := medicaidbilling.Behind(ir)
 	asks := upstream{Client: client, registry: registry}
 	g.Get("/api/practices/{practiceId}/billing-setup/payer-enrollments", staffauth.OwnerAndAdmin, GetHandler())
-	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments",
+	billing.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments",
 		"state-guarded: a transaction type with an open enrollment is skipped, so a repeat asks the clearinghouse for nothing",
 		false, staffauth.OwnerAndAdmin, StartHandler(asks))
-	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/send",
+	billing.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/send",
 		"state-guarded: only a draft is sent, and the clearinghouse is asked first whether it still is one, so a repeat sends nothing",
 		false, staffauth.OwnerAndAdmin, SendHandler(asks))
-	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again",
+	billing.ExemptGated("POST /api/practices/{practiceId}/billing-setup/payer-enrollments/{enrollmentId}/send-again",
 		"state-guarded: only a rejected or canceled enrollment with no open request sends again, so a repeat asks for nothing",
 		false, staffauth.OwnerAndAdmin, SendAgainHandler(asks))
 	ir.ExemptGated("POST /api/practices/{practiceId}/billing-setup/npi-checks/{checkId}/acceptance",
@@ -590,7 +592,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client clearinghous
 	g.Get("/api/practices/{practiceId}/staff/{staffId}/enrollment-tasks", staffauth.AnyStaff, MyTasksHandler())
 	g.Get("/api/practices/{practiceId}/enrollment-tasks/{taskId}", staffauth.AnyStaff, TaskHandler())
 	g.Get("/api/practices/{practiceId}/enrollment-tasks/{taskId}/documents/{documentId}", staffauth.AnyStaff, DocumentHandler(client))
-	ir.ExemptGated("POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/completion",
+	billing.ExemptGated("POST /api/practices/{practiceId}/enrollment-tasks/{taskId}/completion",
 		"state-guarded: a task already done refuses a second answer, and a repeat before the first finished waits on the task row's lock",
 		false, staffauth.AnyStaff, CompleteHandler(client, store))
 	ir.ExemptGated("PUT /api/practices/{practiceId}/enrollment-tasks/{taskId}/assignee",

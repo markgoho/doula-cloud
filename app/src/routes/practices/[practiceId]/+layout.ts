@@ -244,7 +244,8 @@ async function sessionFromMembership(
 		isContractor: membership.employmentType === 'contractor',
 		secondFactor: staff.secondFactor,
 		timezone: membership.timezone,
-		onCallChangesAt: membership.onCallChangesAt
+		onCallChangesAt: membership.onCallChangesAt,
+		flags: membership.flags
 	};
 }
 

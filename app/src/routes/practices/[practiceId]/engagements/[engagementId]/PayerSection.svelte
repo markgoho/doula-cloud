@@ -4,7 +4,6 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatActivityDay, formatCalendarDay } from '#lib/dates.js';
 	import {
-		PAYER_KIND_OPTIONS,
 		PAYER_SEX_OPTIONS,
 		checkEligibility,
 		endPayer,
@@ -14,6 +13,7 @@
 		loadPayerPeriods,
 		requiresJurisdiction,
 		requiresMemberId,
+		payerKindOptions,
 		payerLabel,
 		recordPayer,
 		type PayerKind,
@@ -47,6 +47,10 @@
 		*/
 		canWrite: boolean;
 		/**
+		Whether Medicaid billing is on (#4608): without it no Payer is checked, so nothing here says one was not.
+		*/
+		isBillingOn: boolean;
+		/**
 		Today in the Practice's zone, `YYYY-MM-DD`.
 		*/
 		today: string;
@@ -57,14 +61,14 @@
 		onChanged?: () => void | Promise<void>;
 	}
 
-	let { practiceId, engagementId, read = new PageRead<PayerPeriod[]>(), canWrite, today, timeZone, onChanged }: Properties = $props();
+	let { practiceId, engagementId, read = new PageRead<PayerPeriod[]>(), canWrite, isBillingOn, today, timeZone, onChanged }: Properties = $props();
 
 	const KIND_NAME = 'payer-kind';
 	const SEX_NAME = 'payer-sex';
 	const FROM_NAME = 'payer-from';
 	const TO_NAME = 'payer-to';
 	const ids = {
-		kind: radioFieldId(KIND_NAME, PAYER_KIND_OPTIONS[0].value),
+		kind: radioFieldId(KIND_NAME, payerKindOptions(false)[0].value),
 		jurisdiction: 'payer-jurisdiction',
 		memberId: 'payer-member-id',
 		sex: radioFieldId(SEX_NAME, PAYER_SEX_OPTIONS[0].value),
@@ -227,10 +231,10 @@
 					<li>
 						<span class="what">{payerLabel(item)}</span>
 						<span>{datesOf(item)}</span>
-						{#if isCheckedKind(item.kind)}
+						{#if isBillingOn && isCheckedKind(item.kind)}
 							<span>{confirmedWords(item)}</span>
 						{/if}
-						{#if item.checkOpensOn}
+						{#if isBillingOn && item.checkOpensOn}
 							<span role="status">Eligibility check opens {formatCalendarDay(item.checkOpensOn)}</span>
 						{/if}
 						{#if item.lastCheck}
@@ -244,7 +248,7 @@
 								{/if}
 							</div>
 						{/if}
-						{#if canWrite && isCheckedKind(item.kind) && isCheckable(item, today)}
+						{#if canWrite && isBillingOn && isCheckedKind(item.kind) && isCheckable(item, today)}
 							<div>
 								<Button
 									label="Check eligibility"
@@ -293,7 +297,7 @@
 					<RadioGroup
 						legend="Who pays"
 						name={KIND_NAME}
-						options={PAYER_KIND_OPTIONS}
+						options={payerKindOptions(isBillingOn)}
 						value={kind}
 						onChange={(value) => (kind = value)}
 						error={submission.errorFor(ids.kind)}

@@ -33,9 +33,15 @@ export interface PayerRequest {
 
 export type PayerOffer = EngagementPayerOffer;
 
-export const PAYER_KIND_OPTIONS: ReadonlyNonEmpty<{ value: PayerKind; label: string; description?: string }> = [
+/**
+The kinds to choose from. An Eligibility check names a managed care plan, so
+the choice says it only where the check is made: with Medicaid billing on.
+*/
+export const payerKindOptions = (
+	isBillingOn: boolean
+): ReadonlyNonEmpty<{ value: PayerKind; label: string; description?: string }> => [
 	{ value: 'medicaid_ffs', label: 'Medicaid', description: 'The state pays directly, not through a plan.' },
-	{ value: 'medicaid_managed_care', label: 'Medicaid Managed Care', description: 'A plan runs the Client’s Medicaid. The check names the plan.' },
+	{ value: 'medicaid_managed_care', label: 'Medicaid Managed Care', description: `A plan runs the Client’s Medicaid.${isBillingOn ? ' The check names the plan.' : ''}` },
 	{ value: 'tricare', label: 'TRICARE' },
 	{ value: 'commercial', label: 'Commercial insurance' },
 	{ value: 'private_pay', label: 'Private pay', description: 'The Client pays, from this date.' }

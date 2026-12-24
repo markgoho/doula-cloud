@@ -74,7 +74,7 @@
 	let refreshTimers: ReturnType<typeof setTimeout>[] = [];
 	async function refresh(key: SettingKey | undefined) {
 		if (key === undefined) return;
-		const value = await loadSettingValue(apiFetchWithSession, practiceId, key);
+		const value = await loadSettingValue(apiFetchWithSession, practiceId, session, key);
 		if (value !== undefined) values[key] = value;
 	}
 	function refreshAfterSave() {

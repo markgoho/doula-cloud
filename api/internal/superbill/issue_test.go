@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/pdftext"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/superbill"
@@ -61,6 +62,17 @@ func (e *env) fillDetails() {
 		billing_phone = '585-555-0100', billing_ein = '123456789', billing_npi = '1111111112' WHERE id = $1`, e.Practice.ID)
 	e.Exec(`UPDATE clients SET date_of_birth = '1991-05-04', address_line1 = '9 Elm St', address_locality = 'Rochester',
 		address_region = 'NY', address_postal_code = '14607' WHERE id = $1`, e.Engagement.Client.ID)
+}
+
+func TestASuperbillIsMadeAndIssuedWithMedicaidBillingOff(t *testing.T) {
+	e := newEnv(t)
+	if flag.Enabled(t.Context(), e.DB.App, flag.MedicaidBilling, e.Practice.ID) {
+		t.Fatal("Medicaid billing is on for this Practice")
+	}
+	e.fillDetails()
+	if got := e.issue(e.paidDraft().SuperbillID); got.Reference == nil {
+		t.Fatalf("issued = %+v, want a reference", got)
+	}
 }
 
 func TestIssue_FreezesTheDocumentAndClaimsTheNextReference(t *testing.T) {

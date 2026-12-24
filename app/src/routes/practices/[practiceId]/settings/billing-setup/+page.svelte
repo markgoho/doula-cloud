@@ -15,6 +15,9 @@
 	 *
 	 * A cash-only Practice meets none of this outside this page: nothing else
 	 * in the app mentions it until an Owner comes here.
+	 *
+	 * With Medicaid billing off (#4608) this is the one page that says so, to
+	 * every role, and every screen only Claims uses sends a person here.
 	 */
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
@@ -25,8 +28,10 @@
 		withdrawSigningConsent,
 		type ClaimsAgreement
 	} from '#lib/billingSetup.js';
+	import { feedbackOpener } from '#lib/feedbackContext.js';
 	import { formatInstant } from '#lib/dates.js';
 	import { termsOfServiceUrl } from '#lib/legal.js';
+	import { billingSetupName, hasMedicaidBilling, MEDICAID_BILLING_OFF } from '#lib/medicaidBilling.js';
 	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -43,7 +48,9 @@
 	import EnrollmentTasks from '../../enrollment-tasks/EnrollmentTasks.svelte';
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
-	const canSee = $derived(isOwnerOrAdmin(session));
+	const isBillingOn = $derived(hasMedicaidBilling(session));
+	const canSee = $derived(isBillingOn && isOwnerOrAdmin(session));
+	const ask = feedbackOpener();
 	const isPracticeOwner = $derived(isOwner(session));
 
 	const agreementRead = new PageRead<ClaimsAgreement>();
@@ -103,6 +110,13 @@
 
 {#snippet notAllowed()}
 	<Notice variant="info" message="Only a Practice Owner or Admin can see Claims." />
+{/snippet}
+
+{#snippet notOnYet()}
+	<stack-l space="var(--space-related)">
+		<Text text={MEDICAID_BILLING_OFF} />
+		<div><Button label="Send feedback to ask for it" onClick={ask} /></div>
+	</stack-l>
 {/snippet}
 
 {#snippet agreementSection()}
@@ -174,11 +188,11 @@
 	agreement: each one a snippet that reads its own endpoint.
 -->
 <FormPage
-	title="Claims"
+	title={billingSetupName(session)}
 	intro={canSee ? intro : undefined}
 	{help}
 	fieldsets={canSee
 		? [{ content: notices }, { content: agreementSection }, { content: payerEnrollmentsSection }, { content: enrollmentTasks }, { content: doulasByPrograms }]
-		: [{ content: notAllowed }]}
+		: [{ content: isBillingOn ? notAllowed : notOnYet }]}
 	read={canSee ? agreementRead.frame('Loading Claims') : undefined}
 />

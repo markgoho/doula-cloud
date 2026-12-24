@@ -2,6 +2,7 @@ package engagement
 
 import (
 	"doula-cloud/api/internal/idempotency"
+	"doula-cloud/api/internal/medicaidbilling"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -46,7 +47,7 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, opts ...Option) {
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/payer-periods", staffauth.AnyStaff, ListPayerHandler())
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/payer-offer", staffauth.AnyStaff, PayerOfferHandler())
 	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods", false, RecordPayerHandler(o.eligibility))
-	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/eligibility-check", false, CheckPayerHandler(o.eligibility))
+	medicaidbilling.Behind(ir).Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/eligibility-check", false, CheckPayerHandler(o.eligibility))
 	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/payer-periods/{periodId}/end", false, EndPayerHandler())
 	// AttachSelfHandler (#1598) carries no staffauth.AttachingWrite: it
 	// mints a granted Attachment itself, which that seam must never do,

@@ -30,7 +30,7 @@
  * it draws her Offers in place of the Owner's words and link.
  */
 import { jsonResponse } from '#lib/testResponse.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../routeFixture.js';
+import { billsMedicaid, practiceSession, type RouteFixture, type RouteVariant } from '../../routeFixture.js';
 import { cantDoRequest, onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 import { offers } from './offers/openOffer.fixture.js';
 import Page from './+page.svelte';
@@ -61,7 +61,7 @@ export const asOwner: RouteVariant = {
 	// `isContractor` is not read here at all, so a contractor Doula and an
 	// employee Doula meet the same hub -- the shared helper's own default
 	// (`false`) is never overridden by either branch.
-	pageData: practiceSession(['owner'], { practiceName })
+	pageData: practiceSession(['owner'], { practiceName, ...billsMedicaid })
 };
 
 /*
@@ -507,7 +507,7 @@ function respondForPopulatedPractice(path: string): Response {
  */
 export const asOwnerWithNoClient: RouteVariant = {
 	name: 'The Practice landing hub, as an Owner with no Client yet',
-	pageData: practiceSession(['owner'], { practiceName }),
+	pageData: practiceSession(['owner'], { practiceName, ...billsMedicaid }),
 	respond: (path) => {
 		if (path.includes('/clients/count')) return jsonResponse({ records: 0 });
 		if (path.includes('/consultation-requests')) return jsonResponse({ items: [], hasMore: false });
@@ -542,7 +542,7 @@ export const asOwnerWithNoClient: RouteVariant = {
 export const asContractorWithNoClient: RouteVariant = {
 	name: 'The Practice landing hub, as a contractor Doula with no Client yet',
 	pageData: {
-		session: { ...practiceSession(['doula'], { practiceName }).session, isContractor: true }
+		session: { ...practiceSession(['doula'], { practiceName, ...billsMedicaid }).session, isContractor: true }
 	},
 	respond: (path) => {
 		if (path.includes('/clients/count')) return jsonResponse({ records: 0 });
@@ -561,7 +561,7 @@ export const asContractorWithNoClient: RouteVariant = {
  */
 export const asOwnerNotConnected: RouteVariant = {
 	name: 'The Practice landing hub, as an Owner whose Practice has no Stripe account',
-	pageData: practiceSession(['owner'], { practiceName }),
+	pageData: practiceSession(['owner'], { practiceName, ...billsMedicaid }),
 	respond: (path) => {
 		if (path.includes('/payments/connect')) {
 			return jsonResponse({
@@ -580,7 +580,7 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1',
-	pageData: practiceSession(['doula'], { practiceName }),
+	pageData: practiceSession(['doula'], { practiceName, ...billsMedicaid }),
 	respond: respondForPopulatedPractice,
 	readyText: 'Overview',
 	variants: [asOwner, asOwnerWithNoClient, asContractorWithNoClient, asOwnerNotConnected]

@@ -10,7 +10,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
+import { billsMedicaid, practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import Page from './+page.svelte';
 
 export const task: EnrollmentTask = {
@@ -109,7 +109,7 @@ const answer = (body: EnrollmentTask) => (path: string) => jsonResponse(path ===
 
 export const asAssignedDoula: RouteVariant = {
 	name: 'Enrollment task, as the doula it is assigned to',
-	pageData: practiceSession(['doula'], { staffId: 'staff-2' }),
+	pageData: practiceSession(['doula'], { staffId: 'staff-2', ...billsMedicaid }),
 	respond: answer(task)
 };
 
@@ -127,7 +127,7 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { practiceId: 'practice-1', taskId: 'task-1' },
 	url: 'https://example.test/practices/practice-1/enrollment-tasks/task-1',
-	pageData: practiceSession(['owner']),
+	pageData: practiceSession(['owner'], billsMedicaid),
 	respond: answer(task),
 	readyText: 'Highmark Blue Cross Blue Shield of Western New York: Payments (remittance)',
 	variants: [asAssignedDoula, asDone, asMixed, asInstructionsOnly, asBlocked]

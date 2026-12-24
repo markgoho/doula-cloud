@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -95,7 +96,12 @@ describe('ContractTemplateEditor: moving', () => {
 	it('follows the pointer that holds it, past the middle of a row, until it is let go', async () => {
 		const { titles } = await setup();
 		const grip = handle('Paying').element();
-		const row = (title: string) => handle(title).element().closest('li')!.getBoundingClientRect();
+		// Where a row ends up, as the editor measures it, not where its slide has it.
+		const row = (title: string) => {
+			const item = handle(title).element().closest('li')!;
+			const top = item.parentElement!.getBoundingClientRect().top + item.offsetTop;
+			return { top, bottom: top + item.offsetHeight };
+		};
 		const to = (y: number) => dispatchEvent(new PointerEvent('pointermove', { clientY: y }));
 
 		grip.dispatchEvent(new PointerEvent('pointerdown', { button: 2, bubbles: true }));
@@ -107,9 +113,11 @@ describe('ContractTemplateEditor: moving', () => {
 		to(row('Canceling').top + 2);
 		expect(titles()).toEqual(['Paying', 'Canceling', 'Photos']);
 		to(row('Canceling').bottom - 2);
-		await expect.poll(titles).toEqual(['Canceling', 'Paying', 'Photos']);
+		expect(titles()).toEqual(['Canceling', 'Paying', 'Photos']);
+		await tick();
 		to(row('Canceling').top + 2);
-		await expect.poll(titles).toEqual(['Paying', 'Canceling', 'Photos']);
+		expect(titles()).toEqual(['Paying', 'Canceling', 'Photos']);
+		await tick();
 		dispatchEvent(new PointerEvent('pointerup'));
 		to(row('Photos').bottom - 2);
 

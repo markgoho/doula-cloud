@@ -4,15 +4,17 @@ import (
 	"context"
 	"time"
 
+	"doula-cloud/api/internal/medicaidbilling"
 	"doula-cloud/api/internal/staffauth"
 )
 
 // afterPayerWrite is called inside the Payer write's transaction once a
 // period is recorded or changed. A Medicaid, Managed Care or TRICARE Payer
 // asks for an Eligibility check, whose outcome rides on the returned period;
-// any other kind asks for nothing (#3467).
+// any other kind asks for nothing (#3467), and no kind does for a Practice
+// Medicaid billing is not on for (#4608).
 func afterPayerWrite(ctx context.Context, e *Eligibility, c staffauth.Call, clientID string, period PayerPeriod) (PayerPeriod, error) {
-	if !isChecked(period.Kind) {
+	if !isChecked(period.Kind) || !medicaidbilling.On(ctx, c.Tx, c.PracticeID) {
 		return period, nil
 	}
 	return e.requestEligibilityCheck(ctx, c, clientID, period)

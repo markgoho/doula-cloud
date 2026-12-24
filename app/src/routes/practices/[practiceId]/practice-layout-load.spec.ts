@@ -45,6 +45,8 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+const argumentsAt = (path: string) => ({ ...loadArguments, url: new URL(`https://example.test/practices/practice-1/${path}`) });
+
 // #835: this `load` runs one practice_memberships-backed query per
 // navigation and hands the result down as `page.data.session` -- every
 // descendant route reads that instead of fetching this endpoint itself.
@@ -435,6 +437,39 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 
 			await expect(load(loadArguments)).rejects.toMatchObject({ status: 303, location: '/practices/practice-1/agreement' });
 		});
+	});
+
+	// #4608: a screen only Medicaid billing uses is not opened by its address.
+	describe('a Medicaid billing screen', () => {
+		const body = { staffId: 'staff-9', practiceName: 'Riverside Doula Collective', roles: ['owner'], isContractor: false };
+		const screens = [
+			'claim-payments',
+			'enrollment-tasks/task-1',
+			'engagements/engagement-1/claims/claim-1',
+			'staff/staff-9/program-enrollments',
+			'settings/claim-charges'
+		];
+
+		it.each(screens)('sends %s to the page that says it is off', async (path) => {
+			setup({ '/api/practices/practice-1/session': { status: 200, body } });
+
+			await expect(load(argumentsAt(path))).rejects.toMatchObject({ status: 303, location: '/practices/practice-1/settings/billing-setup' });
+		});
+
+		it.each(screens)('opens %s with Medicaid billing on', async (path) => {
+			setup({ '/api/practices/practice-1/session': { status: 200, body: { ...body, flags: ['medicaid-billing'] } } });
+
+			await expect(load(argumentsAt(path))).resolves.toMatchObject({ session: { flags: ['medicaid-billing'] } });
+		});
+
+		it.each(['engagements/engagement-1/superbills/superbill-1', 'settings/billing-details', 'settings/billing-setup'])(
+			'opens %s with it off',
+			async (path) => {
+				setup({ '/api/practices/practice-1/session': { status: 200, body } });
+
+				await expect(load(argumentsAt(path))).resolves.toMatchObject({ session: { practiceId: 'practice-1' } });
+			}
+		);
 	});
 
 	// #3226: a refused read leaves the page drawn, as no connection does.

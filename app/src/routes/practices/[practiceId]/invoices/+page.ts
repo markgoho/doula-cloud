@@ -9,6 +9,7 @@ import {
 	type PracticeInvoiceGroupsData
 } from '#lib/invoice.js';
 import type { ClaimPaymentsPage } from '#lib/claimPayments.js';
+import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 import { isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 import { loadDoulaRoster } from '#lib/staff.js';
 import type { PageLoad } from './$types';
@@ -52,7 +53,7 @@ export const load: PageLoad = async ({
 	const { session } = await parent();
 	const narrowing = doulaNarrowingOf(url.searchParams, session);
 	const isAdmin = isOwnerOrAdmin(session);
-	const payerPayments = isAdmin && !isNarrowed(narrowing)
+	const payerPayments = isAdmin && hasMedicaidBilling(session) && !isNarrowed(narrowing)
 		? readPayerPayments(params.practiceId, fetch)
 		: undefined;
 	const reads = INVOICE_GROUPS.map((group) =>

@@ -70,7 +70,8 @@ export const fixture: RouteFixture<RouteParameters> = {
 			practiceId: 'practice-1',
 			practiceName: 'Riverside Doula Collective',
 			roles: ['owner'],
-			isContractor: false
+			isContractor: false,
+			flags: ['medicaid-billing']
 		}
 	},
 	readyText: 'Payer payments',

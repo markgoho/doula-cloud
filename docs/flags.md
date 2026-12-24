@@ -38,4 +38,24 @@ A rename or a drop takes three steps, each deployed before the next:
 
 Removing the Flag is part of finishing the feature. The pull request that closes the owning issue deletes the constant, the variable, its entry in `registered` and every check, and regenerates the types. Then nothing asks for the key, and a row left in the database does nothing.
 
-`example` is the one Flag that stays. It gates nothing, so a change in ops can be checked from end to end without a Practice noticing.
+`example` stays. It gates nothing, so a change in ops can be checked from end to end without a Practice noticing.
+
+`medicaid-billing` stays until the founder decides to remove it. That is a decision, not a cleanup: no other issue's close takes it out, and it is owned by [#335](https://github.com/markgoho/doula-cloud/issues/335).
+
+## Medicaid billing
+
+`medicaid-billing` ([#4608](https://github.com/markgoho/doula-cloud/issues/4608)) is off in production for every Practice until the founder turns it on, one Practice at a time and later for everyone. While it is off:
+
+- Each write that reaches a payer or the clearinghouse, or is a step only toward one, is refused with `409 MEDICAID_BILLING_OFF`. `medicaidbilling.Behind` wraps them where they are mounted, and `api/medicaid_billing_flag_test.go` lists each one, and each Claims write left open with the reason. A new Claims write fails that test until it is in one list.
+- Recording a Medicaid, Medicaid Managed Care or TRICARE Payer saves it and asks for no eligibility check.
+- Settings has one row, Medicaid billing, whose page says it is not on yet and opens the Feedback drawer. The app draws no other Claims screen, and the address of one goes to that page. That is stricter than "never reads" above, because the founder only ever turns this Flag on: a Practice with it off has no Claim to open. The BFF still answers every read, so the export and the Erasure of a Claim's records do not depend on the Flag.
+- Superbills, and the refusal to raise an Invoice for a Client Medicaid pays for, are the same as with it on.
+
+The local and e2e stacks turn it on for every Practice (`app/e2e/stack.ts`).
+
+**To turn it on for the first Practice:**
+
+1. Agree with its Owner that it will bill Medicaid through DoulaCloud. The first one is the Practice of [the first real Claim (#4533)](https://github.com/markgoho/doula-cloud/issues/4533).
+2. At [ops.doula.cloud/flags](https://ops.doula.cloud/flags), open `medicaid-billing`, add that Practice by name and confirm with a fresh authenticator code. The Operator log keeps who did it and when.
+3. Ask the Owner to open Settings, Claims. It appears the next time the app reads the Practice's session. The Owner accepts the business associate agreement there, and no check, enrollment or Claim is sent before that.
+4. For a Medicaid Payer recorded while the Flag was off, press **Check eligibility** on the Engagement: turning the Flag on asks for no check by itself.

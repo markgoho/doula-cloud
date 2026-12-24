@@ -110,7 +110,7 @@ async function setup({
 }: SetupOptions = {}) {
 	// The Membership (roles, practiceName) comes off page.data.session
 	// (#835), not a fetch this mock has to answer.
-	pageState.data = { session: { practiceId, practiceName, roles, isContractor, hasMultipleDoulas, secondFactor, timezone, hasOtherStaff, staffId } };
+	pageState.data = { session: { practiceId, practiceName, roles, isContractor, hasMultipleDoulas, secondFactor, timezone, hasOtherStaff, staffId, flags: ['medicaid-billing'] } };
 	const answers: Record<string, Response | Promise<Response>> = {
 		// Before `offers`: its path holds `/offers` (#2508).
 		'no-doula-yet': jsonResponse({ items: [], hasMore: false }),

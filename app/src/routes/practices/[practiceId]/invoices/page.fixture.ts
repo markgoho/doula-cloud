@@ -8,7 +8,7 @@
  */
 import { EVERY_DOULA } from '#lib/doulaNarrowing.js';
 import type { InvoiceGroupPages, PracticeInvoice, PracticeInvoiceGroupsData, PracticeInvoicePage } from '#lib/invoice.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
+import { billsMedicaid, practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './InvoicesScreen.svelte';
@@ -259,7 +259,7 @@ export const longBook: RouteVariant<RouteParameters> = {
  * #2200, #2293: a Practice Clients cannot pay draws the Notice above the
  * book, from the session, while the read runs and once it lands.
  */
-const owner = practiceSession(['owner']).session;
+const owner = practiceSession(['owner'], billsMedicaid).session;
 
 export const clientsCannotPay: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, at a Practice Clients cannot pay',
@@ -284,7 +284,7 @@ export const narrowedToNothing: RouteVariant<RouteParameters> = {
 export const asDoula: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide invoice list, as an employed Doula on their own',
 	props: { data: { ...groupsOf({ owed: [owed] }), isMine: true } },
-	pageData: { session: { ...practiceSession(['doula']).session, clientsCanPay: true } }
+	pageData: { session: { ...practiceSession(['doula'], billsMedicaid).session, clientsCanPay: true } }
 };
 
 export const loading: RouteVariant<RouteParameters> = {

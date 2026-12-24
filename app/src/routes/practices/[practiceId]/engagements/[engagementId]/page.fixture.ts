@@ -42,7 +42,7 @@ import type { ContractorInvoice, Invoice } from '#lib/invoice.js';
 import type { EngagementHours } from '#lib/hours.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EngagementOnCall } from '#lib/onCall.js';
-import type { RouteFixture, RouteVariant } from '../../../../routeFixture.js';
+import { billsMedicaid, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
 import { detail as clientDetail } from '../../clients/[clientId]/clientRecord.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
@@ -569,7 +569,8 @@ export const session = {
 	// other (#1625), so this reader may put herself on an Engagement.
 	isContractor: true,
 	timezone: 'America/New_York',
-	onCallChangesAt: '08:00'
+	onCallChangesAt: '08:00',
+	flags: billsMedicaid.flags
 };
 
 /*

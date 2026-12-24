@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/claimcharge"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/programenrollment"
 	"doula-cloud/api/internal/reqtest"
@@ -47,7 +48,7 @@ func newEnv(t *testing.T) *env {
 		billingneeds.Mount(g)
 		claim.Mount(g, ir)
 		claimcharge.Mount(g, ir)
-	}), fixture.At(now),
+	}), fixture.At(now), fixture.InPractice(fixture.FlagOn(flag.MedicaidBilling)),
 		fixture.SignedInAs(fixture.Owner(), fixture.StaffName("Maya Chen")))
 	return &env{
 		Scene: s, at: now,

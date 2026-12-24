@@ -19,11 +19,12 @@ interface Setup {
 	items?: PayerPeriod[];
 	offer?: PayerOffer;
 	canWrite?: boolean;
+	isBillingOn?: boolean;
 	respond?: (path: string, init?: RequestInit) => Response | undefined;
 	onChanged?: () => void;
 }
 
-async function setup({ items = [], offer: offered, canWrite = true, respond, onChanged }: Setup = {}) {
+async function setup({ items = [], offer: offered, canWrite = true, isBillingOn = true, respond, onChanged }: Setup = {}) {
 	apiFetchWithSession.mockReset();
 	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
 		const custom = respond?.(path, init);
@@ -31,7 +32,7 @@ async function setup({ items = [], offer: offered, canWrite = true, respond, onC
 		if (path.endsWith('/payer-offer')) return jsonResponse(offered ? { offer: offered } : {});
 		return jsonResponse({ items });
 	});
-	await render(PayerSection, { practiceId: 'practice-1', engagementId: 'engagement-1', canWrite, today: '2027-04-01', timeZone: 'America/New_York', onChanged });
+	await render(PayerSection, { practiceId: 'practice-1', engagementId: 'engagement-1', canWrite, isBillingOn, today: '2027-04-01', timeZone: 'America/New_York', onChanged });
 }
 
 const writes = () => apiFetchWithSession.mock.calls.filter(([, init]) => init?.method === 'POST');
@@ -342,5 +343,19 @@ describe('The Payer section of an Engagement (#3466)', () => {
 
 			await expect.element(page.getByText('The payer did not answer in time. Check again in a few minutes.')).toBeVisible();
 		});
+	});
+
+	it('says nothing of a check with Medicaid billing off, before or after a Medicaid Payer is recorded (#4608)', async () => {
+		await setup({
+			items: [{ ...open, checkOpensOn: '2027-04-01' }],
+			isBillingOn: false
+		});
+
+		await expect.element(page.getByText('From Mar 1, 2027')).toBeVisible();
+		await page.getByRole('button', { name: 'Change who pays' }).click();
+		await expect.element(page.getByLabelText('Medicaid Managed Care')).toBeVisible();
+		for (const words of [/Not confirmed/, /Eligibility/, /eligibility/, /The check names the plan/]) {
+			expect(page.getByText(words).elements()).toHaveLength(0);
+		}
 	});
 });

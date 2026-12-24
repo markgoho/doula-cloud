@@ -9,6 +9,7 @@ import (
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -17,7 +18,7 @@ func TestPractice_DefaultsAndOptions(t *testing.T) {
 	db := testdb.New(t)
 
 	plain := fixture.Practice(t, db)
-	named := fixture.Practice(t, db, fixture.PracticeName("Birth Right"), fixture.Credits(3))
+	named := fixture.Practice(t, db, fixture.PracticeName("Birth Right"), fixture.Credits(3), fixture.FlagOn(flag.Example))
 
 	if plain.Name != "Test Practice" || plain.ID == named.ID {
 		t.Fatalf("plain = %+v, named = %+v, want distinct Practices, the first named by default", plain, named)
@@ -28,6 +29,9 @@ func TestPractice_DefaultsAndOptions(t *testing.T) {
 	balance := `SELECT coalesce(sum(quantity), 0) FROM credit_ledger WHERE practice_id = $1`
 	if got := testdb.Scalar[int](t, db.Admin, balance, named.ID); got != 3 {
 		t.Fatalf("credits = %d, want 3", got)
+	}
+	if !flag.Enabled(t.Context(), db.App, flag.Example, named.ID) || flag.Enabled(t.Context(), db.App, flag.Example, plain.ID) {
+		t.Fatal("want the Flag on for the Practice that asked and off for the other")
 	}
 	if got := testdb.Scalar[int](t, db.Admin, balance, plain.ID); got != 0 {
 		t.Fatalf("default credits = %d, want 0", got)

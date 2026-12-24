@@ -47,6 +47,18 @@ describe('settingGroups', () => {
 	});
 });
 
+const insurance = (flags?: ['medicaid-billing']) =>
+	settingGroups('p', practiceSession(['owner'], { flags }).session)
+		.find((group) => group.heading === 'Insurance')
+		?.rows.map((row) => row.label);
+
+describe('settingGroups, by whether Medicaid billing is on (#4608)', () => {
+	it('names Claims and its charges with it on, and only Medicaid billing with it off', () => {
+		expect(insurance(['medicaid-billing'])).toEqual(['Billing details', 'Claim charges', 'Claims']);
+		expect(insurance()).toEqual(['Billing details', 'Medicaid billing']);
+	});
+});
+
 describe('deleteRow', () => {
 	it('is the delete setting’s own address', () => {
 		expect(deleteRow('p')).toEqual({ key: 'delete', label: 'Delete this Practice', href: '/practices/p/settings/delete' });

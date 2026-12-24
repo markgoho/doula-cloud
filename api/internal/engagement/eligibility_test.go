@@ -15,6 +15,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
@@ -288,7 +289,7 @@ func TestCheckPayer_RolesMayCheck(t *testing.T) {
 		e.script(activePlan(medicaidName), nil)
 		reqtest.ExpectStatus(t, http.MethodPost, e.engagementURL("/payer-periods/"+id+"/eligibility-check"), okOrForbidden(wantOK), e.SignedIn,
 			reqtest.Header("Idempotency-Key", nextPayerKey()))
-	}, fixture.At(midJanuary))
+	}, fixture.At(midJanuary), fixture.InPractice(fixture.FlagOn(flag.MedicaidBilling)))
 }
 
 func TestCheckOnDate_ChecksThePayerInForceOnTheDay(t *testing.T) {
@@ -418,5 +419,29 @@ func TestCheckPayer_APlansCheckDoesNotAskForTheStatement(t *testing.T) {
 
 	if got := e.recordPayer(req, http.StatusCreated); !got.Confirmed {
 		t.Fatalf("period = %+v, want the plan's check made with no statement on file", got)
+	}
+}
+
+func TestRecordPayer_WithMedicaidBillingOffSavesThePayerAndAsksNobody(t *testing.T) {
+	for _, kind := range []engagement.PayerKind{engagement.PayerMedicaidFFS, engagement.PayerMedicaidManaged, engagement.PayerTricare} {
+		t.Run(string(kind), func(t *testing.T) {
+			e := newEnv(t, fixture.At(midJanuary))
+			e.ready()
+			req := medicaid(periodStart)
+			req.Kind = kind
+			if kind == engagement.PayerTricare {
+				req.Jurisdiction = ""
+			}
+			got := e.recordPayer(req, http.StatusCreated)
+			if got.Kind != kind || got.Confirmed || got.LastCheck != nil {
+				t.Fatalf("period = %+v, want it saved with no check to show", got)
+			}
+			if listed := e.payers(); len(listed) != 1 || listed[0].LastCheck != nil {
+				t.Fatalf("listed = %+v", listed)
+			}
+			if len(e.asked()) != 0 || e.storedChecks() != 0 || e.countActivity("eligibility_checked") != 0 {
+				t.Fatal("want no call to the clearinghouse and no check on record")
+			}
+		})
 	}
 }

@@ -99,11 +99,17 @@ func TestPracticeSessionHandler_Flags(t *testing.T) {
 	if got := e.practiceSession().Flags; len(got) != 0 {
 		t.Fatalf("flags = %v, want none", got)
 	}
+	if got := e.sessionAs(e.SignedIn).Memberships[0].Flags; len(got) != 0 {
+		t.Fatalf("membership flags = %v, want none", got)
+	}
 
 	list(e.Practice.ID)
 
 	if got := e.practiceSession().Flags; !slices.Equal(got, []flag.Key{flag.Example.Key()}) {
 		t.Fatalf("flags = %v, want %q", got, flag.Example.Key())
+	}
+	if got := e.sessionAs(e.SignedIn).Memberships[0].Flags; !slices.Equal(got, []flag.Key{flag.Example.Key()}) {
+		t.Fatalf("membership flags = %v, want %q", got, flag.Example.Key())
 	}
 }
 

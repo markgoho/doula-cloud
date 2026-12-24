@@ -12,7 +12,11 @@ function refusal(body: string): Response {
 	return jsonResponse(body, 403);
 }
 
-const session = { practiceName: 'Riverside Doula Collective', roles: ['owner', 'doula'] };
+const session: Parameters<typeof loadPracticeLanding>[2] = {
+	practiceName: 'Riverside Doula Collective',
+	roles: ['owner', 'doula'],
+	flags: ['medicaid-billing']
+};
 
 const openOffer = { offerId: 'offer-1', state: 'offered' };
 const decidedOffer = { offerId: 'offer-2', state: 'accepted' };
@@ -434,6 +438,15 @@ describe('loadPracticeLanding', () => {
 
 		const failed = await loadPracticeLanding(fetcherFor({ 'billing-needs-you': refusal('nope') }), 'practice-1', session);
 		expect(failed.billingNeeds).toBe('unavailable');
+	});
+
+	it('asks nothing about billing with Medicaid billing off (#4608)', async () => {
+		const fetcher = vi.fn(fetcherFor());
+
+		const landing = await loadPracticeLanding(fetcher, 'practice-1', { ...session, flags: [] });
+
+		expect(landing.billingNeeds).toBeUndefined();
+		expect(fetcher.mock.calls.some(([path]) => path.includes('billing-needs-you'))).toBe(false);
 	});
 
 	it('reads who said they can’t do one for an Owner or Admin, and marks a failed read unavailable (#4358)', async () => {

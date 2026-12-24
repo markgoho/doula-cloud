@@ -9,8 +9,9 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const owner = { session: { roles: ['owner'], isContractor: false } };
-const doula = { session: { roles: ['doula'], isContractor: false } };
+const owner = { session: { roles: ['owner'], isContractor: false, flags: ['medicaid-billing'] } };
+const doula: typeof owner = { session: { roles: ['doula'], isContractor: false, flags: ['medicaid-billing'] } };
+const withBillingOff: typeof owner = { session: { ...owner.session, flags: [] } };
 const run = (parent = owner, query = '') =>
 	load({
 		url: new URL(`https://example.test/practices/practice-1/invoices${query}`),
@@ -59,6 +60,17 @@ describe('invoices/+page.ts payer payments (#3477)', () => {
 		const doulaRun = await run(doula);
 		const asDoula = (await doulaRun.read) as { value: { payerPayments?: Promise<unknown> } };
 		expect(asDoula.value.payerPayments).toBeUndefined();
+	});
+
+	it('reads no payer payments with Medicaid billing off (#4608)', async () => {
+		const fetchMock = vi.fn(answer);
+		vi.stubGlobal('fetch', fetchMock);
+
+		const settled = await run(withBillingOff);
+		const read = (await settled.read) as { value: { payerPayments?: Promise<unknown> } };
+
+		expect(read.value.payerPayments).toBeUndefined();
+		expect(fetchMock.mock.calls.some(([path]) => path.includes('claim-payments'))).toBe(false);
 	});
 
 	it('resolves to nothing when that read fails, so the groups never fail with it', async () => {

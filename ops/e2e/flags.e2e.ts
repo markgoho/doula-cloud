@@ -59,6 +59,7 @@ for (const width of [320, 1280]) {
 		await openSection(page, 'Flags');
 		await fits('Flags');
 		await page.getByRole('link', { name: 'example', exact: true }).click();
+		await fits('example');
 		await expect(page.getByText('Off', { exact: true })).toBeVisible();
 		await page.getByRole('link', { name: 'Add a Segment' }).click();
 		await page.getByLabel('Segment').selectOption({ label: `${segment}, 1 Practice` });

@@ -25,6 +25,7 @@ import (
 
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -69,6 +70,7 @@ type PracticeRecord struct {
 type practiceSpec struct {
 	name    string
 	credits int
+	flags   []flag.Flag
 }
 
 // PracticeOption shapes the Practice a builder seeds.
@@ -84,6 +86,11 @@ func Credits(n int) PracticeOption {
 	return func(s *practiceSpec) { s.credits = n }
 }
 
+// FlagOn turns f on for the Practice.
+func FlagOn(f flag.Flag) PracticeOption {
+	return func(s *practiceSpec) { s.flags = append(s.flags, f) }
+}
+
 // Practice seeds a Practice in the fixture zone (testdb.SeededPracticeZoneName).
 func Practice(t *testing.T, db *testdb.DB, opts ...PracticeOption) PracticeRecord {
 	t.Helper()
@@ -97,6 +104,10 @@ func Practice(t *testing.T, db *testdb.DB, opts ...PracticeOption) PracticeRecor
 			`INSERT INTO credit_ledger (practice_id, origin, quantity) VALUES ($1, 'signup_bonus', $2)`,
 			p.ID, spec.credits)
 		must(t, "seed credits", err)
+	}
+	for _, f := range spec.flags {
+		_, err := db.Admin.ExecContext(t.Context(), `INSERT INTO flag_practices (flag_key, practice_id) VALUES ($1, $2)`, f.Key(), p.ID)
+		must(t, "turn a Flag on", err)
 	}
 	return p
 }

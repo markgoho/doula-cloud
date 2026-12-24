@@ -54,7 +54,7 @@ func TestRecordPayer_APayerFromALaterMonthIsRecordedAndNotAskedAbout(t *testing.
 }
 
 func TestCheckPayer_TheMonthTurnsAtMidnightInThePracticesZone(t *testing.T) {
-	e := newEnv(t, fixture.At(time.Date(2027, time.February, 1, 4, 59, 0, 0, time.UTC)))
+	e := newPayerEnv(t, fixture.At(time.Date(2027, time.February, 1, 4, 59, 0, 0, time.UTC)))
 	e.ready()
 	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
 	period := e.recordPayer(medicaid(midFebruary), http.StatusCreated)

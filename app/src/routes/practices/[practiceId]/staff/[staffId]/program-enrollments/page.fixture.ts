@@ -10,7 +10,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { EnrollmentRecord } from '#lib/programEnrollment.js';
 import type { EnrollmentTask } from '#lib/enrollmentTasks.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { billsMedicaid, practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
 import { task } from '../../../enrollment-tasks/[taskId]/page.fixture.js';
 import Page from './+page.svelte';
 
@@ -71,7 +71,7 @@ export const asIndividual: RouteVariant = {
 
 export const asOwnerWithNothingRecorded: RouteVariant = {
 	name: 'Program enrollments, as an Owner with nothing recorded',
-	pageData: practiceSession(['owner'], { staffId: 'owner-1' }),
+	pageData: practiceSession(['owner'], { staffId: 'owner-1', ...billsMedicaid }),
 	respond: (path: string) => jsonResponse(path.endsWith('/enrollment-tasks') ? [] : empty)
 };
 
@@ -80,7 +80,7 @@ export const fixture: RouteFixture = {
 	component: Page,
 	params: { practiceId: 'practice-1', staffId: 'staff-1' },
 	url: 'https://example.test/practices/practice-1/staff/staff-1/program-enrollments',
-	pageData: practiceSession(['doula'], { staffId: 'staff-1' }),
+	pageData: practiceSession(['doula'], { staffId: 'staff-1', ...billsMedicaid }),
 	respond: (path: string) => jsonResponse(path.endsWith('/enrollment-tasks') ? tasks : record),
 	readyText: 'Program enrollments',
 	variants: [asIndividual, asOwnerWithNothingRecorded]
