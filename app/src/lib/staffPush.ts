@@ -5,6 +5,7 @@
  * Overview does not turn it back on.
  */
 import type { Fetcher } from './fetcher.js';
+import { hasOtherStaff, isDoula, isOwnerOrAdmin } from './roles.js';
 import {
 	isHomeScreenRequiredForPush,
 	registerPushSubscription,
@@ -100,4 +101,15 @@ export async function turnOffStaffDevice({ staffId, practiceId }: StaffDevice, f
 	if (!(await unregisterPushSubscription({ practiceId }, fetcher))) return 'on';
 	rememberTurnedOff(staffId, true);
 	return 'off';
+}
+
+/**
+ * Whose Messages this person is notified of: the Clients whose work they are
+ * on, and for an Owner or an Admin the Clients with no Doula (GLOSSARY.md,
+ * Notification).
+ */
+export function notifiedOf(session: { roles: string[]; hasOtherStaff?: boolean }): string {
+	if (!isOwnerOrAdmin(session)) return 'New messages from your Clients';
+	if (!hasOtherStaff(session)) return 'New messages from Clients';
+	return isDoula(session) ? 'New messages from your Clients and Clients with no Doula' : 'New messages from Clients with no Doula';
 }

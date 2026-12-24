@@ -25,7 +25,6 @@
 	import { hasOtherStaff, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
-	import NotificationsOffer from '#lib/components/organisms/NotificationsOffer.svelte';
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -117,9 +116,6 @@
 			<Notice message={inbox.refreshError} variant="error" />
 		{/if}
 		<stack-l space="var(--space-section)">
-			{#if !isPractice && isEmpty && !outcome}
-				<NotificationsOffer staffId={session.staffId} practiceId={page.params.practiceId!} />
-			{/if}
 			{#if !isPractice || hasOwn}
 				<OfferGroups
 					{toAnswer}

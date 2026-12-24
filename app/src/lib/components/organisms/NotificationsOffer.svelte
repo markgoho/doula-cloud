@@ -19,7 +19,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 
-	let { staffId, practiceId, isOffered = true }: StaffDevice & { isOffered?: boolean } = $props();
+	let { staffId, practiceId, about, isOffered = true }: StaffDevice & { about: string; isOffered?: boolean } = $props();
 
 	const headingId = $props.id();
 
@@ -57,7 +57,7 @@
 	<section aria-labelledby={headingId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 		<stack-l space="var(--space-2)">
 			<Heading level={2} variant="card" id={headingId} text="Notifications" />
-			<Text text="New messages from Clients" step="meta" tone="muted" />
+			<Text text={about} step="meta" tone="muted" />
 			{#if error}
 				<Notice variant="error" message={error} />
 			{/if}

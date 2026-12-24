@@ -300,6 +300,7 @@ describe('the Practice landing page', () => {
 
 		const offer = testPage.getByRole('region', { name: 'Notifications' });
 		await expect.element(offer).toBeVisible();
+		await expect.element(offer.getByText('New messages from your Clients and Clients with no Doula')).toBeVisible();
 		const follows = needsYou().element().compareDocumentPosition(offer.element()) & Node.DOCUMENT_POSITION_FOLLOWING;
 		expect(follows).toBeTruthy();
 		removePushDevice();

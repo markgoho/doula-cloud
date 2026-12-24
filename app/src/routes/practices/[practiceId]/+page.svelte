@@ -41,6 +41,7 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { CoveredFold } from '#lib/coveredFold.svelte.js';
 	import NotificationsOffer from '#lib/components/organisms/NotificationsOffer.svelte';
+	import { notifiedOf } from '#lib/staffPush.js';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
@@ -567,6 +568,7 @@
 		<NotificationsOffer
 			staffId={session.staffId}
 			{practiceId}
+			about={notifiedOf(session)}
 			isOffered={!isEmpty && (needs.length > 0 || hasSection)}
 		/>
 
@@ -683,7 +685,7 @@
 
 {#snippet firstRun()}
 	<stack-l space="var(--space-4)">
-		<NotificationsOffer staffId={session.staffId} {practiceId} isOffered={false} />
+		<NotificationsOffer staffId={session.staffId} {practiceId} about={notifiedOf(session)} isOffered={false} />
 		{#if !isAmbientContractor(session)}
 			<SummaryList rows={newPracticeFacts} />
 		{:else if openOffers.length > 0 || offerOutcome}
