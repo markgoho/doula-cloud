@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFirstVisit, installPushDevice, removePushDevice, DEVICE_ENDPOINT } from '#testing/pushDevice.js';
 import { sentJson } from '#testing/sentRequests.js';
-import { REGISTER_WITHIN_MS, registerStaffDevice, turnOffStaffDevice, turnOnStaffDevice } from './staffPush.js';
+import { REGISTER_WITHIN_MS, closeNotificationsOffer, isNotificationsOfferOpen, registerStaffDevice, turnOffStaffDevice, turnOnStaffDevice } from './staffPush.js';
 
 const device = { staffId: 'staff-1', practiceId: 'practice-1' };
 const ok = () => vi.fn(async (_path: string, _init?: RequestInit) => new Response(undefined, { status: 204 }));
@@ -139,5 +139,23 @@ describe('turning notifications off and on', () => {
 
 		await expect(turnOffStaffDevice(device, ok())).resolves.toBe('off');
 		await expect(turnOnStaffDevice(device, ok())).resolves.toBe('on');
+	});
+
+	it('keeps the offer closed, and shuts it where the device cannot read', () => {
+		localStorage.clear();
+		expect(isNotificationsOfferOpen('staff-9')).toBe(true);
+		closeNotificationsOffer('staff-9');
+		expect(isNotificationsOfferOpen('staff-9')).toBe(false);
+
+		for (const act of ['getItem', 'setItem'] as const) {
+			vi.spyOn(Storage.prototype, act).mockImplementation(() => {
+				throw new Error('blocked');
+			});
+		}
+		expect(() => closeNotificationsOffer('staff-9')).not.toThrow();
+		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+			throw new Error('blocked');
+		});
+		expect(isNotificationsOfferOpen('staff-8')).toBe(false);
 	});
 });

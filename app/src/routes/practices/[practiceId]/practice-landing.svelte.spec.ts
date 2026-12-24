@@ -4,7 +4,6 @@ import { cleanup, render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { heldReadState } from '#lib/heldReads.svelte.js';
-import { EVERY_ROLE_SENTENCE } from '#lib/roles.js';
 import Page from './+page.svelte';
 // The Skeleton reserves a line of body copy with `var(--text-body-size)`,
 // so without the tokens it draws at zero height and reserves nothing --
@@ -154,7 +153,6 @@ async function setup({
 		visits: fixture.respond!('/api/practices/practice-1/visits?from=x'),
 		'my-engagement-requests': jsonResponse({ items: [], hasMore: false }),
 		'on-call': jsonResponse(tonightRoster),
-		'second-factor-recommendation': jsonResponse({ recommended: true }),
 		...overrides
 	};
 
@@ -294,20 +292,6 @@ describe('the Practice landing page', () => {
 		expect(registerPushSubscription).not.toHaveBeenCalled();
 		expect(notification.requestPermission).not.toHaveBeenCalled();
 		removePushDevice();
-	});
-
-	it('says how to add DoulaCloud to the Home Screen where an iPhone in Safari needs it', async () => {
-		isHomeScreenRequiredForPush.mockReturnValue(true);
-		await setup();
-
-		await expect.element(testPage.getByText('add DoulaCloud to your Home Screen', { exact: false })).toBeVisible();
-	});
-
-	it('says nothing about the Home Screen where push already works', async () => {
-		await setup();
-
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
-		expect(testPage.getByText('Home Screen', { exact: false }).elements()).toHaveLength(0);
 	});
 
 	it('lists each thing that needs her as its own row, most pressing first', async () => {
@@ -629,6 +613,30 @@ describe('the Practice landing page', () => {
 			await expect.element(testPage.getByRole('link', { name: /Quinn Estrada/ }).first()).toBeVisible();
 		});
 
+		it('lists only the births a Doula is on call for under On call now (#4503)', async () => {
+			const [first] = tonightRoster.windows;
+			const windowFor = (engagementId: string, clientName: string, staffId: string) => ({
+				...first,
+				engagementId,
+				clientName,
+				uncovered: false,
+				tonight: { holders: [{ staffId, name: 'A Doula' }], isNobody: false }
+			});
+			await setup({
+				roles: ['doula'],
+				overrides: {
+					'on-call': jsonResponse({
+						...tonightRoster,
+						windows: [windowFor('engagement-7', 'Held By Me', 'staff-1'), windowFor('engagement-8', 'Held By Another', 'staff-2')]
+					})
+				}
+			});
+
+			const onCall = testPage.getByRole('region', { name: 'On call now' });
+			await expect.element(onCall.getByRole('link', { name: /Held By Me/ })).toBeVisible();
+			expect(onCall.getByRole('link', { name: /Held By Another/ }).elements()).toHaveLength(0);
+		});
+
 		it('lists the Visits that still need a Doula', async () => {
 			await setup({
 				overrides: {
@@ -662,8 +670,8 @@ describe('the Practice landing page', () => {
 					'my-engagement-requests': jsonResponse({
 						items: [
 							{ requestId: 'r1', clientId: 'c1', clientName: 'Pending Client', kind: 'birth', state: 'pending', requestedAt: hoursAgo(5), isNew: false },
-							{ requestId: 'r2', clientId: 'c2', clientName: 'Approved Client', kind: 'birth', state: 'approved', requestedAt: hoursAgo(5), isNew: false },
-							{ requestId: 'r3', clientId: 'c3', clientName: 'Refused Client', kind: 'birth', state: 'refused', requestedAt: hoursAgo(5), isNew: true }
+							{ requestId: 'r2', clientId: 'c2', clientName: 'Approved Client', kind: 'birth', state: 'approved', requestedAt: hoursAgo(5), decidedAt: '2026-12-02T15:00:00Z', isNew: true },
+							{ requestId: 'r3', clientId: 'c3', clientName: 'Refused Client', kind: 'birth', state: 'refused', requestedAt: hoursAgo(5), decidedAt: '2026-12-09T15:00:00Z', isNew: true }
 						],
 						hasMore: false
 					})
@@ -672,8 +680,8 @@ describe('the Practice landing page', () => {
 
 			await expect.element(testPage.getByRole('heading', { name: 'Your requests' })).toBeVisible();
 			await expect.element(testPage.getByRole('link', { name: 'Pending Client Waiting' })).toBeVisible();
-			await expect.element(testPage.getByRole('link', { name: 'Approved Client Approved' })).toBeVisible();
-			await expect.element(testPage.getByRole('link', { name: 'Refused Client Refused' })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: /^Approved Client Approved Dec 2/ })).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: /^Refused Client Refused Dec 9/ })).toBeVisible();
 		});
 
 		it('says her Requests could not be read', async () => {
@@ -1235,32 +1243,42 @@ describe('the Practice landing page', () => {
 	});
 
 	describe('for an Owner with no Client yet', () => {
-		it('leads with the first act and the setup steps', async () => {
+		it('leads with the first act and facts, not paragraphs', async () => {
 			await setup({ clients: [], overrides: { ...firstRun, billing: jsonResponse({ balance: 3, ledger: { items: [], hasMore: false } }) } });
 
 			await expect
 				.element(testPage.getByRole('link', { name: 'Add your first Client' }))
 				.toBeVisible();
-			await expect.element(testPage.getByText('uses 1 Credit', { exact: false })).toBeVisible();
+			await expect.element(testPage.getByText('1 birth, or postpartum care on its own')).toBeVisible();
+			await expect.element(testPage.getByText('You have')).toBeVisible();
 		});
 
-		it('draws the Credit sentence without a number when the balance cannot be read', async () => {
+		it('leaves the balance out when it cannot be read', async () => {
 			await setup({ clients: [], overrides: { ...firstRun, billing: refusal('No balance.') } });
 
-			await expect.element(testPage.getByText(/for postpartum care on its own\.$/)).toBeVisible();
+			await expect.element(testPage.getByText('1 birth, or postpartum care on its own')).toBeVisible();
+			expect(testPage.getByText('You have').elements()).toHaveLength(0);
 		});
 
 		it('says every role she holds when she holds all of them', async () => {
 			await setup({ roles: ['owner', 'admin', 'doula'], clients: [], overrides: { ...firstRun } });
 
-			await expect.element(testPage.getByText(EVERY_ROLE_SENTENCE)).toBeVisible();
+			await expect.element(testPage.getByText('Owner, Admin, Doula')).toBeVisible();
 		});
 
 		it('draws the Offers that wait on a contractor who has no Client of her own', async () => {
 			await setup({ roles: ['doula'], isContractor: true, clients: [], overrides: { ...firstRun } });
 
-			await expect.element(testPage.getByText('Work at this Practice reaches you as an Offer', { exact: false })).toBeVisible();
+			await expect.element(testPage.getByRole('button', { name: 'Accept' })).toBeVisible();
+			expect(testPage.getByText('Offers to answer').elements()).toHaveLength(0);
 			expect(testPage.getByRole('link', { name: 'Add your first Client' }).elements()).toHaveLength(0);
+		});
+
+		it('gives a contractor with no work two facts and one next act', async () => {
+			await setup({ roles: ['doula'], isContractor: true, clients: [], overrides: { ...firstRun, offers: jsonResponse({ items: [], hasMore: false }) } });
+
+			await expect.element(testPage.getByText('Comes to you as an Offer')).toBeVisible();
+			await expect.element(testPage.getByRole('link', { name: 'Open Offers' })).toHaveAttribute('href', `/practices/${practiceId}/offers`);
 		});
 
 		it('lists a consultation request instead of the first-run steps', async () => {
@@ -1280,26 +1298,6 @@ describe('the Practice landing page', () => {
 			});
 
 			await expect.element(testPage.getByRole('link', { name: 'Add your first Client' })).toBeVisible();
-		});
-	});
-
-	describe('the second-factor recommendation', () => {
-		it('is a quiet card below the list, and closes', async () => {
-			await setup({ secondFactor: false });
-			const card = testPage.getByRole('region', { name: 'Two-factor authentication' });
-			await expect.element(card).toBeVisible();
-			apiFetchWithSession.mockResolvedValueOnce(jsonResponse({}));
-
-			await card.getByRole('button', { name: 'Close' }).click();
-
-			expect(testPage.getByRole('region', { name: 'Two-factor authentication' }).elements()).toHaveLength(0);
-		});
-
-		it('is not shown to a Doula, who is never asked', async () => {
-			await setup({ roles: ['doula'] });
-
-			await expect.element(testPage.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
-			expect(testPage.getByRole('region', { name: 'Two-factor authentication' }).elements()).toHaveLength(0);
 		});
 	});
 

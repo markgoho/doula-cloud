@@ -11,16 +11,17 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/paymentmethod"
 	"doula-cloud/api/internal/paymentstanding"
+	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/staffauth"
 )
 
 // Summary is one Offer as either side reads it. The four decidable facts
 // and the terms are the whole of what an offered-not-accepted Doula may
 // read about the work (ADR-0008's fifth read column) -- there is
-// deliberately no Client name and no Contract figure here, and an
-// Engagement id only on an accepted Offer she still reaches (#2269), so
-// this one DTO is safe to serve to her and informative enough for the
-// Owner who sent it.
+// deliberately no Contract figure here, a Client name only on an accepted
+// Offer whose Attachment is still granted (#4503), and an Engagement id
+// only on an accepted Offer she still reaches (#2269), so this one DTO is
+// safe to serve to her and informative enough for the Owner who sent it.
 type Summary struct {
 	OfferID            string `json:"offerId"`
 	State              State  `json:"state"`
@@ -31,7 +32,10 @@ type Summary struct {
 	// accepted Offer read from her own inbox only: the least identifying
 	// fact that tells one birth she worked from another after #230 has
 	// lapsed the rest. The Practice-side read never carries it.
-	DueMonth       string  `json:"dueMonth,omitempty"`
+	DueMonth string `json:"dueMonth,omitempty"`
+	// ClientName (#4503) is on her own inbox only, and only on an accepted
+	// Offer while she holds a granted Attachment on the Engagement.
+	ClientName     string  `json:"clientName,omitempty"`
 	AmountCents    *int64  `json:"amountCents,omitempty"`
 	Terms          *string `json:"terms,omitempty"`
 	EmploymentType string  `json:"employmentType"`
@@ -140,10 +144,18 @@ func InboxHandler() apierr.Endpoint[ListResponse] {
 			             THEN to_char((o.decided_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD') END,
 			        NULL::text, NULL::text,
 			        fam.family_decides_by::text, to_char((o.available_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD'),
-			        false, false, NULL::text, `+group.sortAt+`
+			        false, false, NULL::text, named.given_name, named.preferred_name, named.family_name, `+group.sortAt+`
 			   FROM engagement_offers o
 			   JOIN engagements e ON e.id = o.engagement_id
 			   JOIN practices p ON p.id = e.practice_id
+			   -- #4503, an access rule: the name is read only for an accepted
+			   -- Offer of hers (o.staff_id = $1 below) with an Attachment still
+			   -- granted to her. Every other row joins nothing.
+			   LEFT JOIN clients named ON named.id = e.client_id
+			    AND named.standing = 'live' AND o.state = 'accepted'
+			    AND EXISTS (SELECT 1 FROM engagement_attachments held
+			                 WHERE held.engagement_id = o.engagement_id AND held.staff_id = o.staff_id
+			                   AND held.state = 'granted')
 			   LEFT JOIN family_picks fam ON fam.id = o.family_pick_id
 			   -- The Attachment in force when this Offer was accepted: the
 			   -- latest granted one on the pair, opened no later than the
@@ -203,7 +215,8 @@ func EngagementListHandler() apierr.Endpoint[EngagementOffersResponse] {
 			        NULL::bigint, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text, NULL::text,
 			        o.staff_id::text, o.decline_reason,
 			        fam.family_decides_by::text, to_char((o.available_at AT TIME ZONE p.timezone)::date, 'YYYY-MM-DD'),
-			        COALESCE(fam.picked_offer_id = o.id, false), o.shown_at IS NOT NULL, o.family_met_on::text, o.offered_at
+			        COALESCE(fam.picked_offer_id = o.id, false), o.shown_at IS NOT NULL, o.family_met_on::text,
+			        NULL::text, NULL::text, NULL::text, o.offered_at
 			   FROM engagement_offers o
 			   JOIN engagements e ON e.id = o.engagement_id
 			   JOIN practices p ON p.id = e.practice_id
@@ -256,7 +269,7 @@ func parseCursor(w http.ResponseWriter, r *http.Request, decode func(string) (cu
 }
 
 // list runs one of the two queries above and scans one page of Summary
-// rows out of it. Both select the same twenty-eight columns in the same order
+// rows out of it. Both select the same thirty-one columns in the same order
 // and take the same first four parameters, which is what lets one scanner
 // serve both; extra is the rest, ending with the instant both read an
 // Offer's state at (offer_state_at), so a lapse shows as expired, dated
@@ -286,13 +299,13 @@ func list(ctx context.Context, tx *sql.Tx, encode func(time.Time, string) string
 		var offeredAt, expiresAt, sortAt time.Time
 		var dueDate, decidedAt sql.NullTime
 		var amountCents sql.NullInt64
-		var initial, area, terms, paidMethod, paidOn, dueMonth, engagementID, endedOn, acceptedOn, targetStaffID, declineReason, decidesBy, availableOn, metOn sql.NullString
+		var initial, area, terms, paidMethod, paidOn, dueMonth, engagementID, endedOn, acceptedOn, targetStaffID, declineReason, decidesBy, availableOn, metOn, givenName, preferredName, familyName sql.NullString
 		var paidCents sql.NullInt64
 		if err := rows.Scan(&s.OfferID, &s.State, &initial, &area, &dueDate,
 			&amountCents, &terms, &s.EmploymentType, &offeredAt, &expiresAt, &decidedAt,
 			&s.TargetName, &s.TargetAddress, &paidCents, &paidMethod, &paidOn, &dueMonth,
 			&engagementID, &endedOn, &acceptedOn, &targetStaffID, &declineReason,
-			&decidesBy, &availableOn, &s.IsFamilyPick, &s.IsShown, &metOn, &sortAt); err != nil {
+			&decidesBy, &availableOn, &s.IsFamilyPick, &s.IsShown, &metOn, &givenName, &preferredName, &familyName, &sortAt); err != nil {
 			// coverage:ignore reason: DB scan failure, not exercised by unit tests
 			return ListResponse{}, fmt.Errorf("offer: scan offer row: %w", err)
 		}
@@ -314,6 +327,9 @@ func list(ctx context.Context, tx *sql.Tx, encode func(time.Time, string) string
 		// accepted Offer on her inbox keeps DueMonth.
 		lapseClientFields(s.State, &s.ClientFirstInitial, &s.ClientArea, &s.DueDate)
 		s.DueMonth = dueMonth.String
+		if givenName.Valid {
+			s.ClientName = personname.Full(givenName.String, preferredName.String, familyName.String)
+		}
 		s.EngagementID = engagementID.String
 		s.EndedOn = endedOn.String
 		s.AcceptedOn = acceptedOn.String

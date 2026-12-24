@@ -25,12 +25,8 @@ test('The first Client in three presses, then the Visits section', async ({ page
 	// #1612: before she starts, the empty Practice says what uses a Credit
 	// and how many the Practice has. Signup wrote the signup bonus and
 	// nothing else, so the real ledger reads as Welcome credits.
-	await expect(
-		page.getByText(
-			'Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own. This Practice has 3 Welcome credits.',
-			{ exact: true }
-		)
-	).toBeVisible();
+	await expect(page.getByText('1 birth, or postpartum care on its own', { exact: true })).toBeVisible();
+	await expect(page.getByText('3 Welcome credits', { exact: true })).toBeVisible();
 
 	// Press 1, on the empty Practice: it opens the name question, with no
 	// search in front of it (#1609).

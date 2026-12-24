@@ -319,12 +319,3 @@ export function listEntryHref(
 export function hasEveryRole(session: Pick<RoleSession, 'roles'>): boolean {
 	return ROLE_LABELS.every((role) => session.roles.includes(role.value));
 }
-
-/*
- * #290, moved by #2049: what holding every role means, said on the
- * Practice's first screen rather than on the signup journey. Read off
- * ROLE_LABELS -- the source MembershipFields draws its checkboxes from --
- * rather than spelling the three words out a second time.
- */
-const roleNames = ROLE_LABELS.map((role) => role.label);
-export const EVERY_ROLE_SENTENCE = `You hold every role — ${roleNames.slice(0, -1).join(', ')} and ${roleNames.at(-1)}. Anyone you invite holds only the roles you choose.`;

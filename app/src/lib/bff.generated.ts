@@ -2447,6 +2447,7 @@ export interface OfferSummary {
 	clientArea: string;
 	dueDate: string;
 	dueMonth?: string;
+	clientName?: string;
 	amountCents?: number;
 	terms?: string;
 	employmentType: string;
@@ -3592,10 +3593,6 @@ export interface StaffauthRotateSavedCodesResponse {
 	codes: string[];
 }
 
-export interface StaffauthSecondFactorRecommendationResponse {
-	recommended: boolean;
-}
-
 export interface StaffauthSessionResponse {
 	staffId: string;
 	name: string;
@@ -4300,7 +4297,6 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/plan-templates/{planType}': PlansTemplateResponse;
 	'GET /api/practices/{practiceId}/rates': PracticerateRatesResponse;
 	'GET /api/practices/{practiceId}/request-link': RequestlinkResponse;
-	'GET /api/practices/{practiceId}/second-factor-recommendation': StaffauthSecondFactorRecommendationResponse;
 	'GET /api/practices/{practiceId}/session': StaffauthPracticeSessionResponse;
 	'GET /api/practices/{practiceId}/staff': StaffauthRoster;
 	'GET /api/practices/{practiceId}/staff/{staffId}/enrollment-tasks': PayerenrollmentTask[];
@@ -4492,7 +4488,6 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/payments/connect/return': void;
 	'POST /api/practices/{practiceId}/push-subscriptions': void;
 	'POST /api/practices/{practiceId}/push-subscriptions/unregister': void;
-	'POST /api/practices/{practiceId}/second-factor-recommendation/close': void;
 	'POST /api/practices/{practiceId}/staff/invitations': StaffauthInviteResponse;
 	'POST /api/practices/{practiceId}/staff/invitations/{invitationId}/revoke': void;
 	'POST /api/practices/{practiceId}/staff/{staffId}/mfa-recovery/vouch': void;

@@ -73,7 +73,7 @@ Not on the route. She is in her empty Practice immediately after **Create Practi
 
 - **Being an Owner does not close the door of a Practice.** The Practice boundary refuses a person with no second factor for one reason only: the Practice has "require MFA for all staff" on.
 - **A second factor is required for six acts**, and the BFF refuses each one without it: download the Practice archive, download the Clients list as a CSV (#3771), start Practice deletion, erase a Client, vouch for a Staff member who lost her second factor, and turn on "require MFA for all staff". None is on the route.
-- **A second factor is recommended after three acts of hers**: First Value, her first Staff Invitation sent, and Stripe connected. The recommendation is one notice in the app and no email. It does not show on the empty Practice. She can close it, and it shows again one time at each new act on the list. It is the first thing in the Practice overview's main column, and the BFF keeps her close, one row per act ([#1533](https://github.com/markgoho/doula-cloud/issues/1533)).
+- **A second factor is not recommended** ([#4503](https://github.com/markgoho/doula-cloud/issues/4503)): it is asked for only at the act that needs it.
 - **When she enrolls, the order is verify, then enroll.** Identity Platform refuses enrollment for an unverified email ([What Identity Platform requires of an account before it can enroll a second factor (#1489)](https://github.com/markgoho/doula-cloud/issues/1489)). She leaves the app two times, for her mailbox and for her authenticator app, and the two exits are off the route.
 - **A sole Owner's recovery codes are made when she enrolls**, not at signup.
 
@@ -134,12 +134,11 @@ The Practice overview, while the Practice holds no Client record. The heading is
 
 | Part | Words | Decided by |
 | --- | --- | --- |
-| The words | "Nothing is here yet, because no Client is. Add one and this becomes the Client's birth plan, the visits with the Client, and the contract and invoices between the Client and your Practice." | #1515 (Mark, Q4); built by #1599 |
-| The Credits sentence, as its own paragraph before the link | "Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own. This Practice has 3 Welcome credits." | #1516 under delegation; place confirmed on #1496 ("A: own paragraph before the link"); build #1612 |
+| The facts, each a label and a value | "Your roles": "Owner, Admin, Doula". "Adding a Client": "Free". "1 Credit": "1 birth, or postpartum care on its own". "You have": "3 Welcome credits" | #1516, #1612; no paragraph since [#4503](https://github.com/markgoho/doula-cloud/issues/4503) |
 | The one link | **Add your first Client**. It opens the name question, not the search | #1516, ADR-0017 amended; build #1609 |
 
 - **The words are one set**, true for a solo Owner and for an agency Owner, because nothing asks her which she is before this screen.
-- **The number is the balance at that moment.** "Welcome credits" is used only where the balance is the signup bonus and nothing else. In each other case the words are "N Credits". A person who cannot read the balance sees "Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own."
+- **The number is the balance at that moment.** "Welcome credits" is used only where the balance is the signup bonus and nothing else. In each other case the words are "N Credits". A person who cannot read the balance sees no "You have" row.
 - **The screen has one action.** No Getting paid card, no Credits card, no second-factor notice, no link to the Invitation form (ADR-0048).
 - **The test for "empty" is the count of Client records**, with the Clients that have no work and the erased Clients included. From the first Client on, the search is the only door to intake again.
 
