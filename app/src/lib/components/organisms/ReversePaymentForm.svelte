@@ -96,9 +96,14 @@
 		forbidden = '';
 		await submission.run(() => onConfirm(reason.trim()), refuse);
 	}
+
+	// Named, so a new onCancel from the caller does not attach again and forget what was typed.
+	function cancel() {
+		onCancel();
+	}
 </script>
 
-<section aria-label={label} {@attach cancelOnEscape(() => onCancel())}>
+<section aria-label={label} {@attach cancelOnEscape(cancel)}>
 	{#if heading}<Heading level={3} text={heading} />{/if}
 	{#if hint}
 		<Text text={hint} tone="variant" />
@@ -119,7 +124,7 @@
 			{/if}
 			<FormActions>
 				<Button label="Continue" type="submit" />
-				<Button label="Cancel" variant="secondary" onClick={onCancel} />
+				<Button label="Cancel" variant="secondary" onClick={cancel} />
 			</FormActions>
 			<!-- jscpd:ignore-end -->
 		</StackedForm>

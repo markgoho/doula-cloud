@@ -12,6 +12,7 @@ import { goto } from '$app/navigation';
 import { toPageState } from '../../../../routeFixture.js';
 import Page from './EngagementScreen.svelte';
 import { beforeTheBirth, contract, detail, fixture, onCallPanel, session, typical, withAnOutOfDateSuperbill } from './page.fixture.js';
+// jscpd:ignore-start -- vi.mock is hoisted per file, so each spec of the record declares its own
 if (!customElements.get('center-l')) registerLayoutPrimitives();
 
 vi.mock('$app/state', () => import('#testing/routePage.js'));
@@ -20,6 +21,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 followTheRecordAddress(goto);
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 vi.mock('#lib/pushRefresh.js', () => ({ subscribeToThreadPushMessages: vi.fn(() => vi.fn()) }));
+// jscpd:ignore-end
 
 type Respond = (path: string) => Response;
 

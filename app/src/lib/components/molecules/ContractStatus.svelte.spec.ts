@@ -53,6 +53,12 @@ async function setupSignedWithOpenRequest(onVoid: () => Promise<void>) {
 	});
 }
 
+async function declineTheRequest() {
+	await page.getByRole('button', { name: 'Decline' }).click();
+	await page.getByLabelText('Reason for declining').fill('We keep it for now.');
+	await page.getByRole('button', { name: 'Decline' }).click();
+}
+
 describe('ContractStatus.svelte', () => {
 	describe('the block', () => {
 		it('opens on Draft and puts the price in its own row after Signed, with the day the price changed in it', async () => {
@@ -513,9 +519,7 @@ describe('ContractStatus.svelte', () => {
 		it('declines with the request id and the typed reason', async () => {
 			const onDeclineVoidRequest = vi.fn().mockResolvedValue(undefined);
 			await setup({ status: 'signed', signed: SIGNED, onDeclineVoidRequest, voidRequests: [openVoidRequest()] });
-			await page.getByRole('button', { name: 'Decline' }).click();
-			await page.getByLabelText('Reason for declining').fill('We keep it for now.');
-			await page.getByRole('button', { name: 'Decline' }).click();
+			await declineTheRequest();
 			expect(onDeclineVoidRequest).toHaveBeenCalledWith('request-1', 'We keep it for now.');
 		});
 
@@ -526,9 +530,7 @@ describe('ContractStatus.svelte', () => {
 				onDeclineVoidRequest: vi.fn().mockResolvedValue(undefined),
 				voidRequests: [openVoidRequest()]
 			});
-			await page.getByRole('button', { name: 'Decline' }).click();
-			await page.getByLabelText('Reason for declining').fill('We keep it for now.');
-			await page.getByRole('button', { name: 'Decline' }).click();
+			await declineTheRequest();
 			await expect.element(page.getByLabelText('Reason for declining')).not.toBeInTheDocument();
 			await rerender({ voidRequests: [openVoidRequest({ status: 'declined', declineReason: 'We keep it for now.' })] });
 

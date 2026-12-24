@@ -154,9 +154,14 @@
 			refuse
 		);
 	}
+
+	// Named, so a new onCancel from the caller does not attach again and forget what was typed.
+	function cancel() {
+		onCancel();
+	}
 </script>
 
-<section aria-label={label} {@attach cancelOnEscape(() => onCancel())}>
+<section aria-label={label} {@attach cancelOnEscape(cancel)}>
 	{#if heading}<Heading level={3} text={heading} focusOnAppearing />{/if}
 	<!-- Above the step switch: an untargeted refusal leaves the review step
 	     up, and this is still where it shows (#1228). -->
@@ -197,7 +202,7 @@
 			{/if}
 			<FormActions>
 				<Button label="Continue" type="submit" />
-				<Button label="Cancel" variant="secondary" onClick={onCancel} />
+				<Button label="Cancel" variant="secondary" onClick={cancel} />
 			</FormActions>
 		</StackedForm>
 	{:else}
@@ -216,7 +221,7 @@
 			<Button label="Confirm and record" onClick={confirm} loading={submission.isSubmitting} />
 			<Button label="Change" variant="secondary" onClick={changeAnswers} />
 			<!-- Nothing is recorded until Confirm; Cancel leaves as the form's does, focus back on the row's opener (3b, T9). -->
-			<Button label="Cancel" variant="secondary" onClick={onCancel} />
+			<Button label="Cancel" variant="secondary" onClick={cancel} />
 		</FormActions>
 	{/if}
 </section>

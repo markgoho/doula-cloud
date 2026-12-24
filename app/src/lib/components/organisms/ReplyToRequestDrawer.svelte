@@ -78,11 +78,15 @@
 			await onSent({ message, closed: isClosingRequest });
 		}, orThrownErrors({ body: bodyId }));
 	}
+
+	function cancel() {
+		open = false;
+	}
 </script>
 
 <Drawer bind:open heading={request ? `Reply to ${request.clientName}` : 'Reply'} initialFocus="first-field">
 	{#if open && request}
-		<StackedForm onSubmit={send} onCancel={() => (open = false)}>
+		<StackedForm onSubmit={send} onCancel={cancel}>
 			<LabeledField id={bodyId} label="Message" error={submission.errorFor(bodyId)}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Textarea {id} {describedBy} {invalid} value={body} onInput={(value) => (body = value)} rows={4} />
@@ -100,7 +104,7 @@
 			{/if}
 			<FormActions>
 				<Button type="submit" label={isMovedOn ? 'Send as a Message' : 'Send the reply'} loading={submission.isSubmitting} />
-				<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
+				<Button label="Cancel" variant="secondary" onClick={cancel} />
 			</FormActions>
 		</StackedForm>
 	{/if}
