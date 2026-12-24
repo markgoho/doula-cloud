@@ -388,3 +388,4 @@ Filed as [#4466](https://github.com/markgoho/doula-cloud/issues/4466): Add a Vis
 - **`ChosenPerson` (molecule) replaces `ChosenCare`**: the circle, the name, one line, and "Change" where another can be picked. The Client's care and the Doula are one pattern that should change together under the 2026-10-25 bar, so the name is no longer the care's.
 - **`Button` (atom) gains `id?`**, so an error summary's link and a return of focus can reach "Change" and "Choose a Doula".
 
+**Amended, 2026-12-23 ([#4484](https://github.com/markgoho/doula-cloud/issues/4484)):** `molecules/ConfirmDialog` gains `isDestructive`. `false` draws the consequence as plain text and the confirm button as the primary one, for an act that destroys nothing and can be taken back. It enters on its first consumer, a Doula's "I can't do this one", under the 2026-10-25 bar: only the molecule holds the warning mark and the red button.
