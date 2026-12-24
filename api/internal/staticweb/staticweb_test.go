@@ -112,6 +112,7 @@ func TestHandler_SPAFallbackAndRefusals(t *testing.T) {
 		{"a client route gets the shell", http.MethodGet, "/practices/123", http.StatusOK, shell},
 		{"a missing immutable chunk is a 404, not the shell", http.MethodGet, "/_app/immutable/missing.js", http.StatusNotFound, notFound},
 		{"a missing version file is a 404", http.MethodGet, "/_app/nope.json", http.StatusNotFound, notFound},
+		{"a well-known file that is not there is a 404", http.MethodGet, "/.well-known/oauth-protected-resource", http.StatusNotFound, notFound},
 		{"an /api path is not served by the static server", http.MethodGet, helloPath, http.StatusNotFound, notFound},
 		{"the /api prefix itself is not served", http.MethodGet, "/api", http.StatusNotFound, notFound},
 		{"a non-GET method is refused", http.MethodPost, "/", http.StatusMethodNotAllowed, "method not allowed\n"},

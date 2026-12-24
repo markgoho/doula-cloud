@@ -44,7 +44,8 @@ func operatorLog(db *sql.DB) apierr.Endpoint[opsapi.LogPage] {
 
 func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (opsapi.LogPage, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT a.id, a.created_at, o.name, a.action, a.subject_kind, a.subject_id, a.details
+		`SELECT a.id, a.created_at, o.name, a.action, a.subject_kind, a.subject_id, a.details,
+		        a.connector_key_id IS NOT NULL
 		   FROM operator_acts a
 		   JOIN operators o ON o.id = a.operator_id
 		  WHERE $1::timestamptz IS NULL OR (a.created_at, a.id) < ($1, $2::uuid)
@@ -60,7 +61,7 @@ func readLogPage(ctx context.Context, tx *sql.Tx, afterAt, afterID any) (opsapi.
 		var row opsapi.LogRow
 		var kind, subjectID sql.NullString
 		var raw jsontext.Value
-		if err := rows.Scan(&row.ID, &row.At, &row.Operator, &row.Action, &kind, &subjectID, &raw); err != nil {
+		if err := rows.Scan(&row.ID, &row.At, &row.Operator, &row.Action, &kind, &subjectID, &raw, &row.ThroughConnector); err != nil {
 			// coverage:ignore reason: scan failure on a well-typed query, not exercised by unit tests
 			return opsapi.LogPage{}, fmt.Errorf("scan operator log: %w", err)
 		}

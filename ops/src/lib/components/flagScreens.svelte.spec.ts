@@ -101,6 +101,14 @@ describe('StepUpChange', () => {
 		await expect.element(page.getByRole('link', { name: 'Go to Founding' })).toHaveAttribute('href', '/segments/s-1');
 	});
 
+	it('shows what the change answered with', async () => {
+		await change(async () => ({ kind: 'ok', value: 'example' }), { result: said });
+
+		await press();
+
+		await expect.element(page.getByText('Read example')).toBeVisible();
+	});
+
 	it('sends nothing while a field is wrong', async () => {
 		const send = vi.fn();
 		await change(send, { check: () => [{ message: 'Enter a Practice ID', targetId: 'field' }] });

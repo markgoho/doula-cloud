@@ -45,6 +45,31 @@ export interface ClearinghouseNotices {
 	items: ClearinghouseNotice[];
 }
 
+export interface ConnectorKey {
+	madeAt: string;
+	expiresAt: string;
+	expired: boolean;
+	lastUsedAt?: string;
+}
+
+export interface ConnectorKeyMade {
+	token: string;
+	expiresAt: string;
+}
+
+export interface ConnectorKeyMadeDetails {
+	requestKey: string;
+	expiresAt: string;
+}
+
+export interface ConnectorKeyTurnedOffDetails {
+	requestKey: string;
+}
+
+export interface ConnectorKeyView {
+	key?: ConnectorKey;
+}
+
 export type ConsentChange = 'withdrawn' | 'given_again';
 
 export type ContactList = 'practices' | 'deleted';
@@ -330,21 +355,43 @@ export interface LogPage {
 	hasMore: boolean;
 }
 
-export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted;
+export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted | LogRowConnectorKeyMade | LogRowConnectorKeyTurnedOff;
 
 export interface LogRowClearinghouseNoticeSent {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'clearinghouse_notice_sent';
 	details: ClearinghouseNoticeSentDetails;
+}
+
+export interface LogRowConnectorKeyMade {
+	id: string;
+	at: string;
+	operator: string;
+	throughConnector: boolean;
+	subject?: LogSubject;
+	action: 'connector_key_made';
+	details: ConnectorKeyMadeDetails;
+}
+
+export interface LogRowConnectorKeyTurnedOff {
+	id: string;
+	at: string;
+	operator: string;
+	throughConnector: boolean;
+	subject?: LogSubject;
+	action: 'connector_key_turned_off';
+	details: ConnectorKeyTurnedOffDetails;
 }
 
 export interface LogRowCostLineRecorded {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'cost_line_recorded';
 	details: CostLineRecordedDetails;
@@ -354,6 +401,7 @@ export interface LogRowFeedbackRead {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'feedback_read';
 	details: Record<string, never>;
@@ -363,6 +411,7 @@ export interface LogRowFlagEveryoneChanged {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'flag_everyone_changed';
 	details: FlagEveryoneChangedDetails;
@@ -372,6 +421,7 @@ export interface LogRowFlagPracticeChanged {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'flag_practice_changed';
 	details: FlagPracticeChangedDetails;
@@ -381,6 +431,7 @@ export interface LogRowFlagSegmentChanged {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'flag_segment_changed';
 	details: FlagSegmentChangedDetails;
@@ -390,6 +441,7 @@ export interface LogRowFoundingGrant {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'founding_grant';
 	details: FoundingGrantDetails;
@@ -399,6 +451,7 @@ export interface LogRowLegalVersionPublished {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'legal_version_published';
 	details: LegalVersionPublishedDetails;
@@ -408,6 +461,7 @@ export interface LogRowOwnerContactRead {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'owner_contact_read';
 	details: OwnerContactReadDetails;
@@ -417,6 +471,7 @@ export interface LogRowPracticeDeletionRequested {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'practice_deletion_requested';
 	details: DeletionRequestedDetails;
@@ -426,6 +481,7 @@ export interface LogRowPracticeMarkedForTesting {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'practice_marked_for_testing';
 	details: MarkedForTestingDetails;
@@ -435,6 +491,7 @@ export interface LogRowPracticeUnmarkedForTesting {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'practice_unmarked_for_testing';
 	details: UnmarkedForTestingDetails;
@@ -444,6 +501,7 @@ export interface LogRowRefund {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'refund';
 	details: RefundDetails;
@@ -453,6 +511,7 @@ export interface LogRowSecondFactorCleared {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'second_factor_cleared';
 	details: SecondFactorClearedDetails;
@@ -462,6 +521,7 @@ export interface LogRowSegmentCreated {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'segment_created';
 	details: SegmentCreatedDetails;
@@ -471,6 +531,7 @@ export interface LogRowSegmentDeleted {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'segment_deleted';
 	details: SegmentDeletedDetails;
@@ -480,6 +541,7 @@ export interface LogRowSegmentPracticeChanged {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'segment_practice_changed';
 	details: SegmentPracticeChangedDetails;
@@ -489,6 +551,7 @@ export interface LogRowSegmentRenamed {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'segment_renamed';
 	details: SegmentRenamedDetails;
@@ -498,6 +561,7 @@ export interface LogRowSignIn {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'sign_in';
 	details: Record<string, never>;
@@ -507,6 +571,7 @@ export interface LogRowSignOut {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'sign_out';
 	details: Record<string, never>;
@@ -516,6 +581,7 @@ export interface LogRowSignupAddressAdded {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'signup_address_added';
 	details: SignupAddressAddedDetails;
@@ -525,6 +591,7 @@ export interface LogRowSignupGateOpened {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'signup_gate_opened';
 	details: SignupGateOpenedDetails;
@@ -534,6 +601,7 @@ export interface LogRowStaffLookup {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'staff_lookup';
 	details: StaffLookupDetails;
@@ -543,6 +611,7 @@ export interface LogRowStepUpRefused {
 	id: string;
 	at: string;
 	operator: string;
+	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'step_up_refused';
 	details: StepUpRefusedDetails;
@@ -883,6 +952,7 @@ export interface WebhookRoute {
 export interface BffRoutes {
 	'DELETE /api/session': void;
 	'GET /api/clearinghouse-notices': ClearinghouseNotices;
+	'GET /api/connector-key': ConnectorKeyView;
 	'GET /api/costs/unit': UnitCostRead;
 	'GET /api/credits/monthly': MonthlyCreditsRead;
 	'GET /api/disputes': OpenDisputeList;
@@ -909,6 +979,8 @@ export interface BffRoutes {
 	'GET /api/staff/{staffId}/second-factor': SecondFactorStaff;
 	'GET /api/system': SystemView;
 	'POST /api/clearinghouse-notices/{noticeId}/sent': ClearinghouseNoticeSent;
+	'POST /api/connector-key/turn-off': ConnectorKeyView;
+	'POST /api/connector-keys': ConnectorKeyMade;
 	'POST /api/costs/lines': EnteredCostLine;
 	'POST /api/flags/{flagKey}/everyone': FlagView;
 	'POST /api/flags/{flagKey}/practices': FlagView;

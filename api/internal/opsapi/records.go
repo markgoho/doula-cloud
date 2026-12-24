@@ -66,12 +66,14 @@ type LogOwner struct {
 }
 
 type LogRow struct {
-	ID       string      `json:"id"`
-	At       time.Time   `json:"at"`
-	Operator string      `json:"operator"`
-	Action   LogAction   `json:"action"`
-	Subject  *LogSubject `json:"subject,omitzero"`
-	Details  ActDetails  `json:"details"`
+	ID       string    `json:"id"`
+	At       time.Time `json:"at"`
+	Operator string    `json:"operator"`
+	// ThroughConnector is true for an act Claude made with the operator's key.
+	ThroughConnector bool        `json:"throughConnector"`
+	Action           LogAction   `json:"action"`
+	Subject          *LogSubject `json:"subject,omitzero"`
+	Details          ActDetails  `json:"details"`
 }
 
 type LogPage struct {

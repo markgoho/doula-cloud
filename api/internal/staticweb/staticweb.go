@@ -62,7 +62,9 @@ func New(root fs.FS) http.Handler {
 				return
 			}
 		}
-		if strings.HasPrefix(rel, "_app/") {
+		// A program looks for a file under .well-known, so a page there would
+		// answer a question it was not asked.
+		if strings.HasPrefix(rel, "_app/") || strings.HasPrefix(rel, ".well-known/") {
 			http.NotFound(w, r)
 			return
 		}

@@ -31,7 +31,7 @@ function checkedActions(): string[] {
 type Act<A extends LogRow['action']> = Extract<LogRow, { action: A }>;
 
 function row<A extends LogRow['action']>(action: A, details: Act<A>['details']): Act<A> {
-	return { id: 'a-1', at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', action, details } as Act<A>;
+	return { id: 'a-1', at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', throughConnector: false, action, details } as Act<A>;
 }
 
 describe('ACTION_LABELS', () => {

@@ -175,3 +175,18 @@ Decided on [#4429](https://github.com/markgoho/doula-cloud/issues/4429) and reco
 - **Three new acts, on a session with no fresh code:** marking a question ("Fix this" or "Write about this"), taking a mark off, and deleting a question. None moves money, changes anyone's sign-in, or acts on everyone. Each writes an `operator_acts` row with the question's id, and never its words or the note, because that table is kept forever.
 - **Deleting has a check page; marking does not.** This is an exception to *Every act is confirmed on a check-your-answers page*: a mark changes nothing a visitor sees, and it can be taken off.
 - **Opening the Q&A is not a new act.** It is a Flag, changed as every Flag is.
+
+## Amendment, 2026-12-24: Claude reads ops, and changes a Flag for one Practice, through a connector
+
+Decided by the founder on 2026-12-24 and built on [#4632](https://github.com/markgoho/doula-cloud/issues/4632). The founder asked for Claude to do the work of ops itself, authorized as the founder, and picked "Build it, one-Practice Flags included" over a connector that asks for a code each time.
+
+- **`doula-ops` serves a connector at `POST /api/connector`**, in the Model Context Protocol, beside the routes the screens call. It asks the same endpoints the screens ask, so the two cannot answer differently. A list in code names each thing it offers, and a test holds that list.
+- **It opens with a key, not a session.** An operator makes the key in ops with a fresh code, sees it once, and pastes it into Claude. The database holds only its hash. An operator has one key at a time, it stops after 90 days, and turning it off takes effect on the next request and asks for no code. A key opens no screen, and a session does not open the connector.
+- **It never answers with a person's name, contact or words**: no Owner, Staff member, Client, allowlist address or piece of Feedback. Practice names and an operator's name are the two names it gives. So a lookup records nothing, as an aggregate screen records nothing. A test seeds each of those and fails if any comes back.
+- **A Flag for one Practice has two ways in.** This is an exception to *No act has two ways in*. It is also an exception to the check-your-answers page and to the fresh code that act has on its screen: the operator approves the change in Claude, which shows the Flag, the Practice's name and on or off. The change is refused when the name and the ID do not match.
+- **Ops cannot see whether Claude asked.** The tool is marked so that Claude asks a person on every call, and that mark is Claude's to honor. What bounds a call nobody approved is what the key can do: one Flag, for one Practice, undone the same way. Until the question is seen to appear in a project thread, the key changes only the `example` Flag, which gates nothing.
+- **Every other act stays in ops, behind what it asks for today.** The server refuses a fresh-code act to a key even if a tool for it were added by mistake. For those Claude gives the operator a link to the page.
+- **`operator_acts` says which key an act was made with**, and the Operator log shows it as the operator's name, "through Claude". Making a key and turning one off are acts of their own.
+- **What Claude reads goes to Anthropic.** The Privacy Policy names Anthropic before the connector reads a real Practice.
+
+**Rejected:** signing in through OAuth, which would make `doula-ops` an authorization server for one person; a connector inside `doula-api`, which cannot read across Practices; and the staff lookup and the Stedi notices, whose whole answer is a person.

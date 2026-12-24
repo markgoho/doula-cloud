@@ -5,7 +5,7 @@ import OperatorLog from './OperatorLog.svelte';
 import type { LogRow } from '../operatorLog.ts';
 import { SERVICE_PROBLEM } from '../session.ts';
 
-const common = { at: '2026-11-02T14:05:00Z', operator: 'Mark Goho' };
+const common = { at: '2026-11-02T14:05:00Z', operator: 'Mark Goho', throughConnector: false };
 
 function row(id: string, action: 'sign_in' | 'sign_out' = 'sign_in'): LogRow {
 	return { ...common, id, action, details: {} };
@@ -29,6 +29,29 @@ describe('OperatorLog', () => {
 		await expect.element(page.getByText('Mark Goho')).toBeVisible();
 		await expect.element(page.getByText('November 2, 2026 at 9:05 AM EST')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+	});
+
+	it('says which changes Claude made for the operator', async () => {
+		const fetcher = answering({
+			status: 200,
+			body: {
+				items: [
+					{
+						...common,
+						id: 'a-1',
+						throughConnector: true,
+						action: 'flag_practice_changed',
+						subject: { kind: 'practice', id: 'p-1', name: 'Harbor Doulas', deleted: false },
+						details: { flag: 'example', on: true, requestKey: 'k-1' }
+					}
+				],
+				hasMore: false
+			}
+		});
+
+		await render(OperatorLog, { fetcher, onsignedout: vi.fn() });
+
+		await expect.element(page.getByText('Mark Goho, through Claude')).toBeVisible();
 	});
 
 	it('names what a row acted on and says what it did', async () => {

@@ -92,7 +92,7 @@ func stackWith(t *testing.T, deps Deps) *opsStack {
 
 func newOpsStack(t *testing.T, acceptEmulatorFactor bool) *opsStack {
 	t.Helper()
-	return stackWith(t, Deps{AcceptEmulatorFactor: acceptEmulatorFactor, FeedbackRepo: "acme/feedback"})
+	return stackWith(t, Deps{AcceptEmulatorFactor: acceptEmulatorFactor, FeedbackRepo: testFeedbackRepo})
 }
 
 // postKeyed POSTs body to path, carrying key as the Idempotency-Key when

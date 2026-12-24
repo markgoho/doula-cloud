@@ -149,9 +149,9 @@ func recordAct(ctx context.Context, q rowQuerier, op operator, subject *actSubje
 	}
 	var actID string
 	if err := q.QueryRowContext(ctx,
-		`INSERT INTO operator_acts (operator_id, action, subject_kind, subject_id, details, step_up_at, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-		op.ID, action, kind, id, raw, stepUpAt, at).Scan(&actID); err != nil {
+		`INSERT INTO operator_acts (operator_id, action, subject_kind, subject_id, details, step_up_at, created_at, connector_key_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+		op.ID, action, kind, id, raw, stepUpAt, at, op.connectorKeyID).Scan(&actID); err != nil {
 		// coverage:ignore reason: DB failure, not exercised by unit tests
 		return "", fmt.Errorf("record %s: %w", action, err)
 	}
@@ -194,6 +194,9 @@ func beginSpentAct(w http.ResponseWriter, r *http.Request, db *sql.DB, op operat
 }
 
 func spendUnlessReplay(ctx context.Context, tx *sql.Tx, op operator, action opsapi.LogAction, key string) error {
+	if op.connectorKeyID != nil && action == connectorNeedsNoCode {
+		return nil
+	}
 	replay, err := isReplay(ctx, tx, op, action, key)
 	if err != nil || replay {
 		return err
