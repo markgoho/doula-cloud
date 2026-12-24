@@ -5,8 +5,6 @@
 	import { actStatus } from '#lib/actStatus.svelte.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import {
-		DURATION_MINUTES_ERROR,
-		parseDurationMinutes,
 		visitPlaceLabel,
 		visitPlaces,
 		visitTimingText,
@@ -14,6 +12,7 @@
 		type Visit
 	} from '#lib/engagementDetail.js';
 	import { assigneeBlock, birthAdditionLine, visitAssigneeOptions } from '#lib/staff.js';
+	import { joinLength, LENGTH_ERROR, lengthFieldId, NO_LENGTH, splitLength } from '#lib/hours.js';
 	import { staffItems } from '#lib/visitList.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
@@ -31,6 +30,7 @@
 	import TextInput, { INPUT_WIDTHS, type InputWidth } from '#lib/components/atoms/TextInput.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import LengthFields from '#lib/components/molecules/LengthFields.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
@@ -111,7 +111,7 @@
 	// when the change opens, so a field she leaves alone sends nothing.
 	let changeNotes = $state('');
 	let changeStartedAt = $state('');
-	let changeDuration = $state('');
+	let changeDuration = $state(NO_LENGTH);
 	let changeType = $state<Visit['type']>('prenatal');
 	let changePlace = $state<Visit['place']>();
 	let reassignStaffId = $state('');
@@ -137,7 +137,7 @@
 		if (change) {
 			changeNotes = change.visit.notes ?? '';
 			changeStartedAt = toDatetimeLocalValue(change.visit.startedAt, timeZone);
-			changeDuration = change.visit.durationMinutes?.toString() ?? '';
+			changeDuration = splitLength(change.visit.durationMinutes);
 			changeType = change.visit.type;
 			changePlace = change.visit.place;
 		}
@@ -224,9 +224,10 @@
 	const VISIT_TYPES = (['prenatal', 'birth', 'postpartum'] as const).map((value) => ({ value, label: visitTypeLabel(value) }));
 	const typeGroupName = (visit: Visit) => `change-visit-type-${visit.visitId}`;
 	const placeGroupName = (visit: Visit) => `change-visit-place-${visit.visitId}`;
+	const durationName = (visit: Visit) => `change-visit-duration-${visit.visitId}`;
 	const changeFieldIds = (visit: Visit) => ({
 		startedAt: `change-visit-started-at-${visit.visitId}`,
-		durationMinutes: `change-visit-duration-${visit.visitId}`,
+		durationMinutes: lengthFieldId(durationName(visit)),
 		type: radioFieldId(typeGroupName(visit), 'prenatal'),
 		place: radioFieldId(placeGroupName(visit), 'home'),
 		notes: `change-visit-notes-${visit.visitId}`
@@ -270,14 +271,14 @@
 	// The sends, their order and what they make stale are the section's.
 	async function handleChangeVisit(event: SubmitEvent, visit: Visit) {
 		event.preventDefault();
-		const duration = parseDurationMinutes(changeDuration);
+		const duration = joinLength(changeDuration);
 		if (duration.invalid) {
-			changeSubmission.errors = [{ message: DURATION_MINUTES_ERROR, targetId: changeFieldIds(visit).durationMinutes }];
+			changeSubmission.errors = [{ message: LENGTH_ERROR, targetId: changeFieldIds(visit).durationMinutes }];
 			return;
 		}
 		const edit = {
 			startedAt: changeStartedAt,
-			durationMinutes: duration.minutes ?? undefined,
+			durationMinutes: duration.minutes,
 			type: changeType,
 			place: changePlace,
 			notes: changeNotes
@@ -506,25 +507,13 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<LabeledField
-			id={fieldIds.durationMinutes}
-			label="How long it lasted"
+		<LengthFields
+			name={durationName(visit)}
+			legend="How long it lasted"
+			parts={changeDuration}
 			error={changeSubmission.errorFor(fieldIds.durationMinutes)}
-			width={4}
-		>
-			{#snippet children({ id, describedBy, invalid, width })}
-				<TextInput
-					{id}
-					{describedBy}
-					{invalid}
-					{width}
-					inputmode="numeric"
-					suffix="minutes"
-					value={changeDuration}
-					onInput={(value) => (changeDuration = value)}
-				/>
-			{/snippet}
-		</LabeledField>
+			onChange={(parts) => (changeDuration = parts)}
+		/>
 		<RadioGroup
 			legend="Visit type"
 			name={typeGroupName(visit)}

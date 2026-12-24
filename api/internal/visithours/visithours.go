@@ -12,6 +12,7 @@ import (
 
 	"doula-cloud/api/internal/carehours"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/visit"
 )
@@ -61,17 +62,18 @@ func Worked(ctx context.Context, tx *sql.Tx, engagementID, unnamed string) (*Hou
 func read(ctx context.Context, tx *sql.Tx, engagementID, unnamed string, onlyIfBought bool) (*Hours, error) {
 	var hours Hours
 	var practiceID string
-	var postpartumOnly, holdsHours bool
+	var kind engagementkind.Kind
+	var holdsHours bool
 	var endedOn *string
 	var bought, boughtOvernight int64
 	err := tx.QueryRowContext(ctx,
-		`SELECT e.practice_id, e.kind = 'birth', e.status = 'completed', e.pregnancy_ended_on::text,
+		`SELECT e.practice_id, e.kind::text, e.status = 'completed', e.pregnancy_ended_on::text,
 		        b.minutes IS NOT NULL, COALESCE(b.minutes, 0), COALESCE(b.overnight_minutes, 0),
 		        COALESCE(b.tells_overnight, false), COALESCE(b.included, false)
 		   FROM engagements e
 		   LEFT JOIN LATERAL engagement_hours_bought(e.id) b ON true
 		  WHERE e.id = $1`, engagementID,
-	).Scan(&practiceID, &postpartumOnly, &hours.Ended, &endedOn, &holdsHours, &bought, &boughtOvernight, &hours.TellsOvernight, &hours.Included)
+	).Scan(&practiceID, &kind, &hours.Ended, &endedOn, &holdsHours, &bought, &boughtOvernight, &hours.TellsOvernight, &hours.Included)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && onlyIfBought && !holdsHours) {
 		return nil, nil //nolint:nilnil // no hours is an answer, not a failure
 	}
@@ -85,7 +87,7 @@ func read(ctx context.Context, tx *sql.Tx, engagementID, unnamed string, onlyIfB
 		return nil, fmt.Errorf("visithours: %w", err)
 	}
 	counts := func(m visit.Moment) bool {
-		return !postpartumOnly || visit.DeriveType(m, endedOn, zone) == visit.TypePostpartum
+		return kind == engagementkind.Postpartum || visit.DeriveType(m, kind, endedOn, zone) == visit.TypePostpartum
 	}
 	if err := hours.readVisits(ctx, tx, engagementID, unnamed, zone, counts); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

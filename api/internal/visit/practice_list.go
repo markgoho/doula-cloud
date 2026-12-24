@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/personname"
 	"doula-cloud/api/internal/practicetimezone"
@@ -423,7 +424,7 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 // picked; `$5` is the contractor rule she did not pick, and is NULL for
 // every caller ADR-0008 grants ambient reach.
 var scheduleSelect = `SELECT v.id, e.id, cl.id, cl.given_name, cl.preferred_name, cl.family_name, v.staff_id, COALESCE(s.name, '` + activity.DepartedStaffName + `'), v.scheduled_at, v.scheduled_end_at,
-	       ` + offEngagementBefore + `$7` + offEngagementAfter + `, e.pregnancy_ended_on::text, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type` + scheduleFromWhere
+	       ` + offEngagementBefore + `$7` + offEngagementAfter + `, e.kind::text, e.pregnancy_ended_on::text, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type` + scheduleFromWhere
 
 // scheduleFromWhere is the rows the schedule holds, shared by the page and
 // by the count (#2867), so the total can never be of a different set than
@@ -453,6 +454,7 @@ var scheduleFromWhere = `
 	   AND (NOT $8::boolean OR ` + offEngagementBefore + `$7` + offEngagementAfter + `)
 	   AND ($9::text = '' OR (CASE
 	         WHEN v.recorded_type IS NOT NULL THEN v.recorded_type
+	         WHEN e.kind = '` + string(engagementkind.Postpartum) + `' THEN '` + string(TypePostpartum) + `'
 	         WHEN e.pregnancy_ended_on IS NULL THEN '` + string(TypePrenatal) + `'
 	         WHEN (COALESCE(v.started_at, v.scheduled_at) AT TIME ZONE $10::text)::date > e.pregnancy_ended_on THEN '` + string(TypePostpartum) + `'
 	         WHEN (COALESCE(v.started_at, v.scheduled_at) AT TIME ZONE $10::text)::date = e.pregnancy_ended_on THEN '` + string(TypeBirth) + `'
@@ -541,16 +543,17 @@ func listScheduledVisits(
 		var item ScheduledVisit
 		var givenName string
 		var preferredName, familyName sql.NullString
+		var kind engagementkind.Kind
 		var endedOn *string
 		var moment Moment
 		if err := rows.Scan(&item.VisitID, &item.EngagementID, &item.ClientID, &givenName, &preferredName, &familyName,
-			&item.StaffID, &item.StaffName, &item.ScheduledAt, &item.ScheduledEndAt, &item.IsOffEngagement, &endedOn,
+			&item.StaffID, &item.StaffName, &item.ScheduledAt, &item.ScheduledEndAt, &item.IsOffEngagement, &kind, &endedOn,
 			&moment.Start, &moment.Minutes, &moment.Recorded); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("visit: scan practice schedule row: %w", err)
 		}
 		item.ClientName = personname.Full(givenName, preferredName.String, familyName.String)
-		item.Type = DeriveType(moment, endedOn, filter.zone)
+		item.Type = DeriveType(moment, kind, endedOn, filter.zone)
 		list = append(list, item)
 	}
 	if err := rows.Err(); err != nil {

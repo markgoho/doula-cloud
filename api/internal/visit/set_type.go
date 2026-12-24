@@ -5,6 +5,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -39,14 +40,15 @@ func SetTypeHandler() apierr.Endpoint[SetTypeResponse] {
 			return
 		}
 		var m Moment
+		var kind engagementkind.Kind
 		var endedOn *string
-		if !lockVisit(w, r, c.Tx, `SELECT COALESCE(v.started_at, v.scheduled_at, v.created_at), v.duration_minutes, v.recorded_type, e.pregnancy_ended_on::text
+		if !lockVisit(w, r, c.Tx, `SELECT COALESCE(v.started_at, v.scheduled_at, v.created_at), v.duration_minutes, v.recorded_type, e.kind::text, e.pregnancy_ended_on::text
 			  FROM visits v JOIN engagements e ON e.id = v.engagement_id
-			 WHERE v.id = $1 AND v.engagement_id = $2 FOR UPDATE OF v`, visitID, c.EngagementID, &m.Start, &m.Minutes, &m.Recorded, &endedOn) {
+			 WHERE v.id = $1 AND v.engagement_id = $2 FOR UPDATE OF v`, visitID, c.EngagementID, &m.Start, &m.Minutes, &m.Recorded, &kind, &endedOn) {
 			return
 		}
 		if m.Recorded == nil || *m.Recorded != req.Type {
-			if !recordType(w, r, c, visitID, req.Type, m, endedOn) {
+			if !recordType(w, r, c, visitID, req.Type, m, kind, endedOn) {
 				// coverage:ignore reason: recordType only reports false on a DB failure, not exercised by unit tests
 				return
 			}
@@ -55,7 +57,7 @@ func SetTypeHandler() apierr.Endpoint[SetTypeResponse] {
 	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
 }
 
-func recordType(w http.ResponseWriter, r *http.Request, c staffauth.Call, visitID string, to Type, m Moment, endedOn *string) bool {
+func recordType(w http.ResponseWriter, r *http.Request, c staffauth.Call, visitID string, to Type, m Moment, kind engagementkind.Kind, endedOn *string) bool {
 	zone, err := practicetimezone.Load(r.Context(), c.Tx, c.PracticeID)
 	if err == nil {
 		_, err = c.Tx.ExecContext(r.Context(), `UPDATE visits SET recorded_type = $1 WHERE id = $2 AND engagement_id = $3`, to, visitID, c.EngagementID)
@@ -66,7 +68,7 @@ func recordType(w http.ResponseWriter, r *http.Request, c staffauth.Call, visitI
 		return false
 	}
 	return recordVisitActivity(w, r, c, c.EngagementID, visitID, activity.ActionVisitTypeSet, map[string]any{
-		"visitTypeBefore": DeriveType(m, endedOn, zone),
+		"visitTypeBefore": DeriveType(m, kind, endedOn, zone),
 		"visitTypeAfter":  to,
 	})
 }

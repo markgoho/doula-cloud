@@ -167,8 +167,8 @@ type kindRow struct {
 // than applied over it (the n != 1 branch below).
 //
 // What changing kind does not otherwise do, per ADR-0015's own list: it
-// moves no Visit (visit.DeriveType derives a Visit's type from the
-// Engagement's pregnancy-end date alone, never from kind), spends no
+// writes to no Visit (visit.DeriveType reads kind on every read, so a Visit
+// whose type nobody recorded reads the new one at once, #4629), spends no
 // second Credit, and touches no Contract or Invoice -- none of those
 // three tables carries a kind column or a kind-keyed rule, so there is
 // nothing here to cascade. Whether a Birth Plan is offered is

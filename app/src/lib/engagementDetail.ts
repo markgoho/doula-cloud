@@ -33,6 +33,7 @@ import type { Fetcher } from './fetcher.js';
 import { RefusalError, refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
 import { formatCalendarDay } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
+import { lengthWords } from './hours.js';
 import { formatMoney } from './money.js';
 import type { NonEmpty, ReadonlyNonEmpty } from './nonEmpty.js';
 import { cursorBody, readRoute, readRouteAlso, routePath, routeRequest, type RouteParameters } from './bffRoute.js';
@@ -798,17 +799,6 @@ export async function saveVisitType(
 	if (!response.ok) throw await refusalError(response);
 }
 
-export const DURATION_MINUTES_ERROR = 'Enter the minutes as a whole number from 1 to 4320';
-
-/** What a duration field holds as a number of minutes: nothing when empty,
- * `invalid` when it is not a whole number from 1 to 4320. */
-export function parseDurationMinutes(text: string): { minutes?: number; invalid?: true } {
-	const trimmed = text.trim();
-	if (trimmed === '') return {};
-	const minutes = /^\d+$/.test(trimmed) ? Number(trimmed) : 0;
-	return minutes >= 1 && minutes <= 4320 ? { minutes } : { invalid: true };
-}
-
 /** The line a Staff screen shows under a Visit once its timing is recorded,
  * or nothing before then. */
 export function visitTimingText(
@@ -818,7 +808,7 @@ export function visitTimingText(
 	const parts: string[] = [];
 	if (visit.startedAt) parts.push(`Started ${formatStart(visit.startedAt)}`);
 	if (visit.durationMinutes !== undefined) {
-		parts.push(`${visit.durationMinutes} ${visit.durationMinutes === 1 ? 'minute' : 'minutes'}`);
+		parts.push(lengthWords(visit.durationMinutes));
 	}
 	return parts.length > 0 ? parts.join(', ') : undefined;
 }

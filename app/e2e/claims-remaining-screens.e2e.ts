@@ -479,9 +479,9 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 	await expect(startedAt).toHaveValue(/T14:30$/);
 	await typeInto(
 		page,
-		page.getByLabel('How long it lasted'),
+		page.getByRole('group', { name: 'How long it lasted' }).getByLabel('Minutes'),
 		'75',
-		'How long it lasted'
+		'Minutes'
 	);
 	await press(
 		page,
@@ -492,7 +492,7 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 		page.getByRole('heading', { level: 4, name: 'Change the Visit' })
 	).toHaveCount(0);
 	await expect(
-		page.getByText(/75 minutes|1 hour 15|1 h 15/).first()
+		page.getByText('1.25 hours').first()
 	).toBeVisible();
 
 	// A Medicaid Invoice: the refusal, and the Owner's override.

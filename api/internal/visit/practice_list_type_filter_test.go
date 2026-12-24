@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -23,6 +24,7 @@ type typeCase struct {
 	want     visit.Type
 	minutes  int
 	recorded visit.Type
+	kind     engagementkind.Kind
 }
 
 // typeCases is the one table the Go rule and the SQL are both held to. The
@@ -31,20 +33,24 @@ type typeCase struct {
 func typeCases() []typeCase {
 	const ended = "2026-03-15"
 	return []typeCase{
-		{"no end date", time.Date(2026, 3, 20, 14, 0, 0, 0, time.UTC), "", visit.TypePrenatal, 0, ""},
-		{"a day before", time.Date(2026, 3, 14, 14, 0, 0, 0, time.UTC), ended, visit.TypePrenatal, 0, ""},
-		{"last minute of the day before", time.Date(2026, 3, 15, 3, 59, 0, 0, time.UTC), ended, visit.TypePrenatal, 0, ""},
-		{"first minute of the birth day", time.Date(2026, 3, 15, 4, 0, 0, 0, time.UTC), ended, visit.TypeBirth, 0, ""},
-		{"evening of the birth day, already the next day in UTC", time.Date(2026, 3, 16, 2, 0, 0, 0, time.UTC), ended, visit.TypeBirth, 0, ""},
-		{"first minute of the next day", time.Date(2026, 3, 16, 4, 0, 0, 0, time.UTC), ended, visit.TypePostpartum, 0, ""},
-		{"a week after", time.Date(2026, 3, 22, 14, 0, 0, 0, time.UTC), ended, visit.TypePostpartum, 0, ""},
-		{"10pm to 4am across the birth day's midnight", time.Date(2026, 3, 15, 2, 0, 0, 0, time.UTC), ended, visit.TypeBirth, 360, ""},
-		{"ends at the birth day's midnight", time.Date(2026, 3, 15, 2, 0, 0, 0, time.UTC), ended, visit.TypePrenatal, 120, ""},
-		{"ends a minute past it", time.Date(2026, 3, 15, 2, 0, 0, 0, time.UTC), ended, visit.TypeBirth, 121, ""},
-		{"an afternoon hour the day before", time.Date(2026, 3, 14, 18, 0, 0, 0, time.UTC), ended, visit.TypePrenatal, 60, ""},
-		{"false labor past midnight, said to be prenatal", time.Date(2026, 3, 15, 2, 0, 0, 0, time.UTC), ended, visit.TypePrenatal, 360, visit.TypePrenatal},
-		{"the evening of the birth day, said to be postpartum", time.Date(2026, 3, 16, 1, 0, 0, 0, time.UTC), ended, visit.TypePostpartum, 60, visit.TypePostpartum},
-		{"said to be the birth with no end date", time.Date(2026, 3, 21, 14, 0, 0, 0, time.UTC), "", visit.TypeBirth, 0, visit.TypeBirth},
+		{"no end date", time.Date(2026, 3, 20, 14, 0, 0, 0, time.UTC), "", visit.TypePrenatal, 0, "", engagementkind.Birth},
+		{"a day before", time.Date(2026, 3, 14, 14, 0, 0, 0, time.UTC), ended, visit.TypePrenatal, 0, "", engagementkind.Birth},
+		{"last minute of the day before", time.Date(2026, 3, 15, 3, 59, 0, 0, time.UTC), ended, visit.TypePrenatal, 0, "", engagementkind.Birth},
+		{"first minute of the birth day", time.Date(2026, 3, 15, 4, 0, 0, 0, time.UTC), ended, visit.TypeBirth, 0, "", engagementkind.Birth},
+		{"evening of the birth day, already the next day in UTC", time.Date(2026, 3, 16, 2, 0, 0, 0, time.UTC), ended, visit.TypeBirth, 0, "", engagementkind.Birth},
+		{"first minute of the next day", time.Date(2026, 3, 16, 4, 0, 0, 0, time.UTC), ended, visit.TypePostpartum, 0, "", engagementkind.Birth},
+		{"a week after", time.Date(2026, 3, 22, 14, 0, 0, 0, time.UTC), ended, visit.TypePostpartum, 0, "", engagementkind.Birth},
+		{"10pm to 4am across the birth day's midnight", time.Date(2026, 3, 15, 2, 0, 0, 0, time.UTC), ended, visit.TypeBirth, 360, "", engagementkind.Birth},
+		{"ends at the birth day's midnight", time.Date(2026, 3, 15, 2, 0, 0, 0, time.UTC), ended, visit.TypePrenatal, 120, "", engagementkind.Birth},
+		{"ends a minute past it", time.Date(2026, 3, 15, 2, 0, 0, 0, time.UTC), ended, visit.TypeBirth, 121, "", engagementkind.Birth},
+		{"an afternoon hour the day before", time.Date(2026, 3, 14, 18, 0, 0, 0, time.UTC), ended, visit.TypePrenatal, 60, "", engagementkind.Birth},
+		{"false labor past midnight, said to be prenatal", time.Date(2026, 3, 15, 2, 0, 0, 0, time.UTC), ended, visit.TypePrenatal, 360, visit.TypePrenatal, engagementkind.Birth},
+		{"the evening of the birth day, said to be postpartum", time.Date(2026, 3, 16, 1, 0, 0, 0, time.UTC), ended, visit.TypePostpartum, 60, visit.TypePostpartum, engagementkind.Birth},
+		{"said to be the birth with no end date", time.Date(2026, 3, 21, 14, 0, 0, 0, time.UTC), "", visit.TypeBirth, 0, visit.TypeBirth, engagementkind.Birth},
+		{"postpartum work with no end date", time.Date(2026, 3, 20, 3, 0, 0, 0, time.UTC), "", visit.TypePostpartum, 480, "", engagementkind.Postpartum},
+		{"postpartum work before the day of the birth", time.Date(2026, 3, 14, 14, 0, 0, 0, time.UTC), ended, visit.TypePostpartum, 0, "", engagementkind.Postpartum},
+		{"postpartum work on the day of the birth", time.Date(2026, 3, 15, 14, 0, 0, 0, time.UTC), ended, visit.TypePostpartum, 0, "", engagementkind.Postpartum},
+		{"postpartum work, said to be prenatal", time.Date(2026, 3, 21, 14, 0, 0, 0, time.UTC), "", visit.TypePrenatal, 0, visit.TypePrenatal, engagementkind.Postpartum},
 	}
 }
 
@@ -69,6 +75,10 @@ func TestPracticeSchedule_TypeSelectsWhatDeriveTypeSays(t *testing.T) {
 	}
 	setPregnancyEnded(t, f.DB, f.engagementA, "live_birth", "2026-03-15")
 
+	postpartumOpen := f.AnotherEngagement(fixture.NewClient(fixture.ClientName("Cam Client")), fixture.Kind(fixture.KindPostpartum)).ID
+	postpartumEnded := f.AnotherEngagement(fixture.NewClient(fixture.ClientName("Dot Client")), fixture.Kind(fixture.KindPostpartum)).ID
+	setPregnancyEnded(t, f.DB, postpartumEnded, "live_birth", "2026-03-15")
+
 	byType := map[visit.Type][]string{}
 	for _, c := range typeCases() {
 		engagement := f.engagementA
@@ -78,6 +88,12 @@ func TestPracticeSchedule_TypeSelectsWhatDeriveTypeSays(t *testing.T) {
 		} else {
 			endsOn = &c.endsOn
 		}
+		if c.kind == engagementkind.Postpartum {
+			engagement = postpartumOpen
+			if endsOn != nil {
+				engagement = postpartumEnded
+			}
+		}
 		moment := visit.Moment{Start: c.at}
 		if c.minutes > 0 {
 			moment.Minutes = &c.minutes
@@ -85,7 +101,7 @@ func TestPracticeSchedule_TypeSelectsWhatDeriveTypeSays(t *testing.T) {
 		if c.recorded != "" {
 			moment.Recorded = &c.recorded
 		}
-		if got := visit.DeriveType(moment, endsOn, zone); got != c.want {
+		if got := visit.DeriveType(moment, c.kind, endsOn, zone); got != c.want {
 			t.Fatalf("%s: DeriveType = %q, want %q", c.name, got, c.want)
 		}
 		id := seedScheduledVisit(t, f.DB, engagement, f.employeeDoula.ID, c.at)

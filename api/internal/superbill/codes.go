@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/payerrates"
 	"doula-cloud/api/internal/visit"
 )
@@ -145,14 +146,9 @@ func hasValue(options []Option, value string) bool {
 }
 
 // DefaultServiceType reads a Visit against the day the pregnancy
-// ended through visit.DeriveType, the one place ADR-0015's rule is written. A
-// postpartum-kind Engagement has no pregnancy end, so every line is
-// postpartum unless a Staff member said otherwise.
-func DefaultServiceType(m visit.Moment, pregnancyEndedOn *string, zone *time.Location, engagementKind string) ServiceType {
-	if engagementKind == "postpartum" && m.Recorded == nil {
-		return Postpartum
-	}
-	switch visit.DeriveType(m, pregnancyEndedOn, zone) {
+// ended through visit.DeriveType, the one place ADR-0015's rule is written.
+func DefaultServiceType(m visit.Moment, pregnancyEndedOn *string, zone *time.Location, kind engagementkind.Kind) ServiceType {
+	switch visit.DeriveType(m, kind, pregnancyEndedOn, zone) {
 	case visit.TypeBirth:
 		return LaborAndBirth
 	case visit.TypePostpartum:

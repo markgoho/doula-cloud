@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import { defined } from '#testing/defined.js';
-import { balanceLine, balanceWords, hoursKindLabel, lengthWords, loadHours, loadPortalHours, saveVisitHoursKind, usedWords, type HoursBalance, visitHoursToMinutes } from './hours.js';
+import { balanceLine, balanceWords, hoursKindLabel, joinLength, lengthWords, loadHours, loadPortalHours, saveVisitHoursKind, splitLength, usedWords, type HoursBalance } from './hours.js';
 import { pictureAddress } from './personPictures.svelte.js';
 import { jsonResponse } from './testResponse.js';
 
@@ -9,19 +9,35 @@ const reference = { practiceId: 'practice-1', engagementId: 'engagement-1' };
 const left: HoursBalance = { kind: 'any', boughtMinutes: 1200, usedMinutes: 630, leftMinutes: 570, overMinutes: 0 };
 const over: HoursBalance = { kind: 'overnight', boughtMinutes: 1440, usedMinutes: 1560, leftMinutes: 0, overMinutes: 120 };
 
-describe('visitHoursToMinutes', () => {
+describe('a length in hours and minutes', () => {
 	it.each([
-		['8', 480],
-		['3.5', 210],
-		['0.25', 15],
-		['72', 4320],
-		['72.25', undefined],
-		['2.1', undefined],
-		['0', undefined],
-		['', undefined],
-		['eight', undefined]
-	])('reads %j as %s', (typed, minutes) => {
-		expect(visitHoursToMinutes(typed)).toBe(minutes);
+		['', '', {}],
+		[' ', ' ', {}],
+		['8', '', { minutes: 480 }],
+		['9.5', '', { minutes: 570 }],
+		['', '45', { minutes: 45 }],
+		['', '90', { minutes: 90 }],
+		['1', '35', { minutes: 95 }],
+		[' 0 ', ' 1 ', { minutes: 1 }],
+		['72', '0', { minutes: 4320 }],
+		['72', '1', { invalid: true }],
+		['0', '', { invalid: true }],
+		['0', '0', { invalid: true }],
+		['2.1', '', { invalid: true }],
+		['-1', '90', { invalid: true }],
+		['1', '30.5', { invalid: true }],
+		['half', '', { invalid: true }]
+	])('reads %j hours and %j minutes', (hours, minutes, expected) => {
+		expect(joinLength({ hours, minutes })).toEqual(expected);
+	});
+
+	it.each([
+		[undefined, { hours: '', minutes: '' }],
+		[45, { hours: '', minutes: '45' }],
+		[600, { hours: '10', minutes: '' }],
+		[95, { hours: '1', minutes: '35' }]
+	])('puts %s minutes in its two boxes', (minutes, parts) => {
+		expect(splitLength(minutes)).toEqual(parts);
 	});
 });
 
@@ -31,7 +47,9 @@ describe('the words for hours', () => {
 		[1, '1 minute'],
 		[40, '40 minutes'],
 		[60, '1 hour'],
-		[570, '9.5 hours']
+		[570, '9.5 hours'],
+		[61, '1 hour 1 minute'],
+		[500, '8 hours 20 minutes']
 	])('says %d minutes as %s', (minutes, words) => {
 		expect(lengthWords(minutes)).toBe(words);
 	});

@@ -22,7 +22,7 @@ Everything below is the build's position.
 
 ## What is stored
 
-- **Hours are whole minutes, and money is whole cents.** Neither is ever a fraction. Hours are entered to the quarter of an hour.
+- **Hours are whole minutes, and money is whole cents.** Neither is ever a fraction. Hours are entered to the quarter of an hour. A Visit's length is entered in hours and minutes, two boxes, wherever it is asked ([#4627](https://github.com/markgoho/doula-cloud/issues/4627)): a night is hours, and a short Visit on a Claim needs its minutes.
 - **On the rate card**, `practice_postpartum_hours` holds the included minutes, the hourly rate and the overnight hourly rate, each optional. An overnight rate needs an hourly one beside it. The one price stays where it was, in `practice_rates`.
 - **On the Contract**, four columns hold the minutes, the overnight minutes, the hourly rate and the overnight rate. Minutes with no rate are hours included with a birth. No overnight rate means the Contract does not tell daytime from overnight.
 - **The Contract keeps daytime and overnight minutes apart**, so that the hours a Visit used can be taken from the right one. "What counts as overnight", below, says which that is.

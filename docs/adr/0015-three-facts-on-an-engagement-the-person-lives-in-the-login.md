@@ -14,7 +14,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - **Completion ends reach only**: granted attachments and open Offers. Messages, Visits, the Contract, Invoices and the portal stay open.
 - **The freeze.** `client_id` is immutable except in a Client merge ([ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md)). Recording the birth outcome freezes it and its date. A different person or a different baby needs a new Engagement and a new Credit.
 - **Audit.** Each change to status, kind or birth outcome is an `activity` entry with both sides, the Staff member and the time.
-- **Visit type** is derived on every read from the day the pregnancy ended: `prenatal` before it, `birth` for a Visit that began on that day or was still going on it, `postpartum` after it. A type a Staff member records on the Visit wins.
+- **Visit type** is derived on every read from the day the pregnancy ended: `prenatal` before it, `birth` for a Visit that began on that day or was still going on it, `postpartum` after it. On `postpartum` work every Visit is `postpartum`. A type a Staff member records on the Visit wins.
 - **Standing rules.** A surface that presumes a living baby consults *does this Engagement have a living baby?*; an Engagement is editable in place; a status the product can infer is a candidate for automation.
 
 ## Amendments
@@ -22,6 +22,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - [#819](https://github.com/markgoho/doula-cloud/issues/819): [the cardinality stands, and the schema now holds it at the pair](#amendment-2026-09-10-the-cardinality-stands-and-the-schema-now-holds-it-at-the-pair-819).
 - [#1423](https://github.com/markgoho/doula-cloud/issues/1423): [the audit record lives in `activity`](#amendment-2026-09-27-the-audit-record-lives-in-activity-1423); `engagement_events` no longer exists.
 - [#3870](https://github.com/markgoho/doula-cloud/issues/3870): [a Visit that runs into the day of the birth is the birth, and a Staff member can say what a Visit was](#amendment-2026-12-22-a-visit-that-runs-into-the-day-of-the-birth-is-the-birth-3870).
+- [#4629](https://github.com/markgoho/doula-cloud/issues/4629): [every Visit on postpartum work is postpartum](#amendment-2026-12-24-every-visit-on-postpartum-work-is-postpartum-4629).
 - [#4251](https://github.com/markgoho/doula-cloud/issues/4251): [an Engagement is one birth, however many babies](#amendment-2026-12-23-an-engagement-is-one-birth-however-many-babies-4251).
 - [#813](https://github.com/markgoho/doula-cloud/issues/813), recorded in [ADR-0040](0040-a-client-record-merges-and-the-engagement-moves-with-her.md), not here: a merge moves an Engagement to the surviving Client, and a Client may be reached by more than one Portal Account.
 - [#3169](https://github.com/markgoho/doula-cloud/issues/3169), 2026-12-11, recorded in [ADR-0070](0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md), not here: a Practice's request link holds a **Consultation Request** from a person the Practice has not taken on. Nothing here changes: a Consultation Request is not an Engagement and not a Client, it locks no Credit, and `intake` is still never a lead.
@@ -638,3 +639,11 @@ Three rules hold the freeze rule against a record being edited into someone else
 **A due date moves at most 56 days from the first one the Engagement held.** An Owner or Admin can save a later or earlier date as a second act, for a date that was typed wrong, and Activity records who did. A Doula cannot.
 
 **Portal access ends when both the name and the email change.** Both are compared with the values the access was accepted with, so two edits count as one, and a merge counts the same as an edit. Name means the given or the family name. The save is refused until the Staff member confirms it. Ending access ends the login's sessions and the access it was shared with, and the Practice can invite again. DoulaCloud keeps digests of the accepted values only while the access stands.
+
+## Amendment, 2026-12-24: every Visit on postpartum work is postpartum ([#4629](https://github.com/markgoho/doula-cloud/issues/4629))
+
+The Visit type read only the day the pregnancy ended. On `postpartum` work with no such day recorded, every night in the family's house read "Prenatal" on the Schedule and the Engagement record. A Claim and a Superbill already took the same Visit as postpartum, so the screen and the bill disagreed.
+
+**The type now reads the kind of work first.** A Visit on `postpartum` work is `postpartum`, before, on and after the day of the birth, and with no day recorded. The Practice sold no birth there, so no Visit on it is one. `visit.DeriveType` holds the rule for the screens, the Claim and the Superbill.
+
+**A type a Staff member records still wins**, so a planning Visit before the baby comes can be recorded as Prenatal. Nothing branches on the birth outcome. `birth` work is unchanged: until the day is recorded, its Visits are `prenatal`. Changing the kind of work moves the type of each Visit nobody recorded, with no write to the Visit.

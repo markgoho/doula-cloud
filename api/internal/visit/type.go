@@ -3,6 +3,7 @@ package visit
 import (
 	"time"
 
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/practicetimezone"
 )
 
@@ -71,7 +72,9 @@ func (m Moment) ServiceDay(t Type, pregnancyEndedOn *string, zone *time.Location
 
 // DeriveType is ADR-0015's Visit-type rule, and the one place it is written in
 // Go (practice_list.go holds the same rule in SQL, to one table of cases). A
-// type a Staff member recorded wins (#3870). Otherwise a Visit that began
+// type a Staff member recorded wins (#3870). Otherwise every Visit on postpartum
+// work is postpartum, whatever day is recorded and also where none is: the
+// Practice sold no birth there (#4629). On birth work a Visit that began
 // before the day the pregnancy ended is prenatal unless it was still going on
 // that day, one that began on it or ran into it is the birth, and one that
 // began after it is postpartum.
@@ -79,7 +82,7 @@ func (m Moment) ServiceDay(t Type, pregnancyEndedOn *string, zone *time.Location
 // pregnancyEndedOn is the Engagement's own recorded pregnancy-end date
 // (#293), as YYYY-MM-DD text straight off the `date` column -- nil (or
 // empty) means the pregnancy has not ended as far as the product knows,
-// so every Visit on that Engagement is prenatal. There is deliberately
+// so every Visit on that birth Engagement is prenatal. There is deliberately
 // no birth-outcome parameter: postpartum care after a loss is still
 // postpartum, and a bereavement Visit types as postpartum for the same
 // reason any other Visit after the pivot does, with no branch on how the
@@ -90,9 +93,12 @@ func (m Moment) ServiceDay(t Type, pregnancyEndedOn *string, zone *time.Location
 // says which day a Visit's instant falls on (ADR-0036). It is required, and a
 // nil one panics at In rather than standing in UTC and giving the wrong day
 // with nothing said about it.
-func DeriveType(m Moment, pregnancyEndedOn *string, zone *time.Location) Type {
+func DeriveType(m Moment, kind engagementkind.Kind, pregnancyEndedOn *string, zone *time.Location) Type {
 	if m.Recorded != nil {
 		return *m.Recorded
+	}
+	if kind == engagementkind.Postpartum {
+		return TypePostpartum
 	}
 	if pregnancyEndedOn == nil || *pregnancyEndedOn == "" {
 		return TypePrenatal

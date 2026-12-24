@@ -524,11 +524,11 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
 		await testPage.getByLabelText('Started at').fill('2027-03-15T10:30');
-		await testPage.getByLabelText('How long it lasted').fill('45');
+		await testPage.getByLabelText('Hours').fill('10');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await vi.waitFor(() => expect(changed).toHaveBeenCalledWith('visitChanged'));
-		expectOneWrite('timing', { startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 45 });
+		expectOneWrite('timing', { startedAt: '2027-03-15T14:30:00.000Z', durationMinutes: 600 });
 	});
 
 	it('changes the type of a Visit alone, and names it when the BFF refuses it', async () => {
@@ -571,24 +571,24 @@ describe('Visits: a refused save keeps what was typed and names the field (item 
 		await expect.element(testPage.getByText(/^Started .*, 1 minute$/)).toBeVisible();
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
-		await testPage.getByLabelText('How long it lasted').fill('');
+		await testPage.getByLabelText('Minutes').fill('');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(1));
 		expect(defined(defined(apiFetchWithSession.mock.calls[0])[1]).body).toBe('{"durationMinutes":null}');
 	});
 
-	it('refuses a duration that is not whole minutes from 1 to 4320 without sending it', async () => {
+	it('refuses a length that cannot be read without sending it', async () => {
 		await renderVisits({ upcoming: [coming], items: [] });
 
 		await testPage.getByRole('button', { name: 'Change' }).click();
-		await testPage.getByLabelText('How long it lasted').fill('half an hour');
+		await testPage.getByLabelText('Hours').fill('half an hour');
 		await testPage.getByRole('button', { name: 'Save changes' }).click();
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Enter the minutes as a whole number from 1 to 4320' }))
-			.toHaveAttribute('href', '#change-visit-duration-coming');
-		await expect.element(testPage.getByLabelText('How long it lasted')).toHaveValue('half an hour');
+			.element(testPage.getByRole('link', { name: 'Enter how long it lasted in hours and minutes, up to 72 hours' }))
+			.toHaveAttribute('href', '#change-visit-duration-coming-hours');
+		await expect.element(testPage.getByLabelText('Hours')).toHaveValue('half an hour');
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 

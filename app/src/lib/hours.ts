@@ -4,7 +4,7 @@ import type { EngagementReference } from './engagementDetail.js';
 import type { Fetcher } from './fetcher.js';
 import { refusalError } from './formErrors.js';
 import { rememberPortalPictures } from './personPictures.svelte.js';
-import { hoursToMinutes, hoursWords } from './rates.js';
+import { hoursWords } from './rates.js';
 
 export type HoursBalance = CarehoursBalance;
 export type HoursKind = CarehoursKind;
@@ -50,22 +50,56 @@ export async function loadPortalHours(fetcher: Fetcher, engagementId: string): P
 const MINUTES_IN_AN_HOUR = 60;
 const LONGEST_VISIT_MINUTES = 72 * MINUTES_IN_AN_HOUR;
 
-export const VISIT_HOURS_ERROR = 'Enter the hours, to the nearest quarter of an hour, up to 72';
+/**
+What the two boxes of `LengthFields` hold, as typed.
+*/
+export interface LengthParts {
+	hours: string;
+	minutes: string;
+}
+
+export const NO_LENGTH: LengthParts = { hours: '', minutes: '' };
+
+export const LENGTH_ERROR = 'Enter how long it lasted in hours and minutes, up to 72 hours';
 
 /**
-A Visit's length typed in hours as minutes, or undefined where the BFF would refuse it.
+The box an error about a length links to.
 */
-export function visitHoursToMinutes(typed: string): number | undefined {
-	const minutes = hoursToMinutes(typed);
-	return minutes !== undefined && minutes <= LONGEST_VISIT_MINUTES ? minutes : undefined;
+export const lengthFieldId = (name: string) => `${name}-hours`;
+
+export function splitLength(minutes: number | undefined): LengthParts {
+	if (minutes === undefined) return NO_LENGTH;
+	const hours = Math.floor(minutes / MINUTES_IN_AN_HOUR);
+	const rest = minutes % MINUTES_IN_AN_HOUR;
+	return { hours: hours > 0 ? String(hours) : '', minutes: rest > 0 ? String(rest) : '' };
 }
 
 /**
-A length as a person says it: "9.5 hours", and under an hour "40 minutes".
+A typed length as whole minutes: nothing when both boxes are empty, `invalid`
+where the BFF would refuse it. The hours may be to the quarter ("9.5"), and
+the minutes past 59 ("90").
+*/
+export function joinLength(parts: LengthParts): { minutes?: number; invalid?: true } {
+	const hours = parts.hours.trim();
+	const minutes = parts.minutes.trim();
+	if (hours === '' && minutes === '') return {};
+	const total = Number(hours) * MINUTES_IN_AN_HOUR + Number(minutes);
+	const isTaken = /^(\d+(\.(0|00|25|5|50|75))?)?$/.test(hours) && /^\d*$/.test(minutes) && total >= 1 && total <= LONGEST_VISIT_MINUTES;
+	return isTaken ? { minutes: total } : { invalid: true };
+}
+
+const QUARTER_MINUTES = 15;
+
+/**
+A length as a person says it, to the minute: "9.5 hours" on a quarter of an
+hour, else "1 hour 40 minutes". `carehours.Length` is the same rule in Go.
 */
 export function lengthWords(minutes: number): string {
-	if (minutes === 0 || minutes >= MINUTES_IN_AN_HOUR) return hoursWords(minutes);
-	return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+	const rest = minutes % MINUTES_IN_AN_HOUR;
+	const whole = minutes - rest;
+	if (minutes === 0 || (whole > 0 && rest % QUARTER_MINUTES === 0)) return hoursWords(minutes);
+	const words = `${rest} ${rest === 1 ? 'minute' : 'minutes'}`;
+	return whole > 0 ? `${hoursWords(whole)} ${words}` : words;
 }
 
 export function hoursKindLabel(kind: string): string {

@@ -74,7 +74,7 @@ Every word in the middle column is a hypothesis.
 
 ### Stage 4 — Put the nights in the calendar
 
-**Thinking**: "Monday, Wednesday, Friday, ten to six, starting the week they get home." **Pain points**: the baby picks the date. Nights booked before the birth are moved one at a time when the baby comes early, so she books them afterward, in a hurry, with the family waiting to hear. Until she has recorded the day of the birth, every night she books reads "Prenatal" (GA-G4).
+**Thinking**: "Monday, Wednesday, Friday, ten to six, starting the week they get home." **Pain points**: the baby picks the date. Nights booked before the birth are moved one at a time when the baby comes early, so she books them afterward, in a hurry, with the family waiting to hear.
 
 **Budget**:
 
@@ -105,7 +105,7 @@ Every word in the middle column is a hypothesis.
 
 ### Stage 6 — Close the night — moment of truth
 
-**Thinking**: "Three feeds, one bad hour at four, eight hours. Done. Home." **Pain points**: the same fact has two units. **Change the Visit** asks how long it lasted in minutes, and the Hours section asks in hours (GA-G3). She writes the night twice, because the note is for her and the family's own account of it is a Message. **Change the Visit** shows seven decisions at once, each there for a reason of its own: when it started, how long it lasted, the type, the place, the notes, **Save changes** and **Cancel**. Only two of them are hers at this hour.
+**Thinking**: "Three feeds, one bad hour at four, eight hours. Done. Home." **Pain points**: she writes the night twice, because the note is for her and the family's own account of it is a Message. **Change the Visit** shows seven decisions at once, each there for a reason of its own: when it started, how long it lasted, the type, the place, the notes, **Save changes** and **Cancel**. Only two of them are hers at this hour.
 
 **Budget**:
 
@@ -160,8 +160,8 @@ Each was found by reading the code, not by a walk.
 | --- | --- | --- | --- | --- |
 | GA-G1 | 2 | Both | The Contract sections a new Practice is offered are written for a birth: prenatal visits, support at the birth, weeks pregnant, on call until the baby is born (`app/src/lib/contractTopics.ts`). Nothing offered covers a shift. | [#4625](https://github.com/markgoho/doula-cloud/issues/4625) |
 | GA-G2 | 5 | Experience | A new Practice's Care Plan asks nothing about how the baby is fed, who wakes, where anybody sleeps, or older children (`defaultCarePlanFields`, `api/internal/staffauth/signup.go`), and postpartum work is offered no Birth Plan to hold it. | [#4626](https://github.com/markgoho/doula-cloud/issues/4626) |
-| GA-G3 | 6 | Interaction | How long a Visit lasted is typed in minutes in **Change the Visit** (`VisitsPane.svelte`) and in hours in the Hours section (`MissingLength.svelte`). Typing 10 for a ten-hour night saves ten minutes, and the hours left and the Invoice follow. | [#4627](https://github.com/markgoho/doula-cloud/issues/4627) |
-| GA-G4 | 4 | Interaction | A Visit's type is derived from the day the pregnancy ended and never from the kind of work, so on postpartum work with no such day recorded every night reads "Prenatal" (`DeriveType`, `api/internal/visit/type.go`). | [#4629](https://github.com/markgoho/doula-cloud/issues/4629) |
+| GA-G3 | 6 | Interaction | **Closed.** Both places now ask in hours and minutes. Before: how long a Visit lasted was typed in minutes in **Change the Visit** (`VisitsPane.svelte`) and in hours in the Hours section (`MissingLength.svelte`). Typing 10 for a ten-hour night saved ten minutes, and the hours left and the Invoice followed. | [#4627](https://github.com/markgoho/doula-cloud/issues/4627) |
+| GA-G4 | 4 | Interaction | **Closed.** Every Visit on postpartum work is now postpartum (ADR-0015). Before: a Visit's type was derived from the day the pregnancy ended and never from the kind of work, so on postpartum work with no such day recorded every night read "Prenatal" (`DeriveType`, `api/internal/visit/type.go`). | [#4629](https://github.com/markgoho/doula-cloud/issues/4629) |
 
 Also hit here, filed elsewhere: **MO-G6** (a Contract cannot be signed until the Client can sign in), and [#1933](https://github.com/markgoho/doula-cloud/issues/1933) (a note written with no signal).
 

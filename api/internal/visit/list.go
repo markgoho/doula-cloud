@@ -10,6 +10,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/pagecursor"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
@@ -207,7 +208,7 @@ func addLists(ctx context.Context, tx *sql.Tx, engagementID string, resp *ListRe
 // scoping staffauth.Middleware already set up on tx -- the app layer's own
 // filter, so a bug in either one alone can't leak rows.
 //
-// Joins engagements for pregnancy_ended_on -- #281's own pivot -- rather
+// Joins engagements for kind and pregnancy_ended_on -- #281's own pivot -- rather
 // than a second query per row: one Engagement backs every row this
 // query returns, so the join adds one lookup for the whole page, not
 // one per Visit. Read as ::text, matching outcome.go's own convention,
@@ -255,7 +256,7 @@ func upcomingVisits(ctx context.Context, tx *sql.Tx, engagementID string, zone *
 
 // visitSelect is the columns and joins every Visit read shares; $2 is now,
 // which offEngagement reads.
-const visitSelect = `SELECT v.id, v.staff_id, s.name, v.created_at, v.scheduled_at, v.scheduled_end_at, v.notes, v.started_at, v.duration_minutes, v.recorded_type, v.place, e.pregnancy_ended_on::text,
+const visitSelect = `SELECT v.id, v.staff_id, s.name, v.created_at, v.scheduled_at, v.scheduled_end_at, v.notes, v.started_at, v.duration_minutes, v.recorded_type, v.place, e.kind::text, e.pregnancy_ended_on::text,
 		        ` + offEngagementBefore + `$2` + offEngagementAfter + `
 		 FROM visits v
 		 LEFT JOIN staff s ON s.id = v.staff_id
@@ -302,8 +303,9 @@ func queryVisits(ctx context.Context, tx *sql.Tx, query string, args []any, zone
 		var startedAt sql.NullTime
 		var durationMinutes sql.NullInt32
 		var recordedType *Type
+		var kind engagementkind.Kind
 		var pregnancyEndedOn sql.NullString
-		if err := rows.Scan(&v.VisitID, &v.StaffID, &staffName, &v.CreatedAt, &scheduledAt, &v.ScheduledEndAt, &notes, &startedAt, &durationMinutes, &recordedType, &v.Place, &pregnancyEndedOn, &v.IsOffEngagement); err != nil {
+		if err := rows.Scan(&v.VisitID, &v.StaffID, &staffName, &v.CreatedAt, &scheduledAt, &v.ScheduledEndAt, &notes, &startedAt, &durationMinutes, &recordedType, &v.Place, &kind, &pregnancyEndedOn, &v.IsOffEngagement); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("visit: scan visit row: %w", err)
 		}
@@ -335,7 +337,7 @@ func queryVisits(ctx context.Context, tx *sql.Tx, query string, args []any, zone
 		if pregnancyEndedOn.Valid {
 			endedOn = &pregnancyEndedOn.String
 		}
-		v.Type = DeriveType(Moment{Start: start, Minutes: v.DurationMinutes, Recorded: recordedType}, endedOn, zone)
+		v.Type = DeriveType(Moment{Start: start, Minutes: v.DurationMinutes, Recorded: recordedType}, kind, endedOn, zone)
 		list = append(list, v)
 	}
 	if err := rows.Err(); err != nil {

@@ -26,7 +26,6 @@ import {
 	loadVisitsPage,
 	reassignVisit,
 	recordBirthOutcome,
-	parseDurationMinutes,
 	saveVisitNotes,
 	saveVisitPlace,
 	saveVisitTiming,
@@ -739,27 +738,11 @@ describe('visitTimingText', () => {
 	it.each([
 		[{}, undefined],
 		[{ durationMinutes: 1 }, '1 minute'],
-		[{ durationMinutes: 90 }, '90 minutes'],
+		[{ durationMinutes: 600 }, '10 hours'],
 		[{ startedAt: 'T' }, 'Started at T'],
 		[{ startedAt: 'T', durationMinutes: 45 }, 'Started at T, 45 minutes']
 	])('says %j as %s', (visit, expected) => {
 		expect(visitTimingText(visit, at)).toBe(expected);
-	});
-});
-
-describe('parseDurationMinutes', () => {
-	it.each([
-		['', {}],
-		['  ', {}],
-		['45', { minutes: 45 }],
-		[' 4320 ', { minutes: 4320 }],
-		['0', { invalid: true }],
-		['4321', { invalid: true }],
-		['30.5', { invalid: true }],
-		['-5', { invalid: true }],
-		['half', { invalid: true }]
-	])('reads %j', (text, expected) => {
-		expect(parseDurationMinutes(text)).toEqual(expected);
 	});
 });
 
