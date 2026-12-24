@@ -1,5 +1,7 @@
 # The Engagement record: what a 4 means
 
+**Not to be graded against (2026-12-24, [#4114](https://github.com/markgoho/doula-cloud/issues/4114)).** This rubric is for the Engagement record as it was laid out before the visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499), [ADR-0077](../../docs/adr/0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md)): a header above a section list, with one open pane beside it. Today's record has three panels (Care, Billing and Doulas), some sections on its own page, and the rest each open as their own view. The text below is kept as the record of the rounds that used it.
+
 One route, `engagements/[engagementId]/`, and the Birth Plan's own page under it (`birth-plan/`), which T1 reaches from it. A heuristic's checks read both, and a failure on either costs the point.
 
 Each heuristic's checks are lettered, one claim to a letter. A heuristic scores 4 only when **every** lettered check passes, each with evidence a grader can point to: a screenshot, a measured value, the accessible text, or a walk's act log. A check with no evidence fails. 3 = one lettered check fails, 2 = two, 1 = three or more, 0 = the heuristic's core job is absent. A job (T1–T10) costs its point under the heuristic that names it: T1–T5 under 7, T6 under 10, T7 under 5, T8 and T9 under 4, T10 under 9.
