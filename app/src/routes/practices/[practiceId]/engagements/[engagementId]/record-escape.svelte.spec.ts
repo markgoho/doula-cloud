@@ -32,6 +32,10 @@ interface RecordForm {
 	*/
 	section?: string;
 	opener: RegExp;
+	/**
+	The act in the menu the opener shows, where the opener is a menu.
+	*/
+	item?: RegExp;
 	data?: object;
 	respond?: Respond;
 }
@@ -60,6 +64,7 @@ const openInvoice = {
 	daysOverdue: 0,
 	paymentProcessing: false
 };
+const paidInvoice = { ...openInvoice, status: 'paid', activePaymentId: 'payment-1', refundableCents: 90_000, reversible: true };
 const claimVisits = {
 	items: [{ visitId: 'visit-1', serviceDate: '2026-08-01', renderingStaffId: 'staff-1', renderingName: 'Bo Ng', minutes: 60, pickable: true }]
 };
@@ -85,6 +90,7 @@ const FORMS: RecordForm[] = [
 	{ name: 'Void a Superbill', section: 'Superbills', opener: /^Void SB-9999$/, respond: withAnOutOfDateSuperbill.respond },
 	{ name: 'Invoice Change', section: 'Invoices', opener: /^Change when this Invoice is due/ },
 	{ name: 'Record payment', section: 'Invoices', opener: /^Record payment/, respond: answering('/contract/invoices', { items: [openInvoice] }) },
+	{ name: 'Reverse payment', section: 'Invoices', opener: /^More acts/, item: /^Reverse payment$/, respond: answering('/contract/invoices', { items: [paidInvoice] }) },
 	{ name: 'Offer this work', section: 'Offers', opener: /^Offer this work$/ },
 	{ name: 'Record fee payment', section: 'Doula fees', opener: /^Record fee payment/ },
 	{ name: 'Add time away', section: 'On call', opener: /^Add time away$/, data: beforeTheBirth.props!.data as object, respond: answering('/on-call', { ...onCallPanel, gaps: [] }) },
@@ -94,7 +100,7 @@ const FORMS: RecordForm[] = [
 
 const cancel = () => testPage.getByRole('button', { name: 'Cancel', exact: true });
 
-async function setup({ section, opener, data = {}, respond = base }: RecordForm) {
+async function setup({ section, opener, item, data = {}, respond = base }: RecordForm) {
 	await testPage.viewport(1280, 900);
 	apiFetchWithSession.mockImplementation((path: string) => Promise.resolve(respond(path)));
 	await render(Page, { data: { ...detail, session, ...data } } as never);
@@ -104,6 +110,7 @@ async function setup({ section, opener, data = {}, respond = base }: RecordForm)
 	const openIt = async () => {
 		(button().element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
+		if (item) await userEvent.keyboard('{Tab}{Tab}{Enter}');
 		await expect.element(cancel()).toBeVisible();
 	};
 	await openIt();

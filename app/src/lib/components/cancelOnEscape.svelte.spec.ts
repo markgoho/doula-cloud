@@ -113,6 +113,47 @@ describe.each([
 	});
 });
 
+const hide = (event: KeyboardEvent) => event.stopImmediatePropagation();
+
+/*
+ * A close request with no key the page can hear, as Android's back gesture is:
+ * the browser still acts on the Escape, and no listener of ours does.
+ */
+async function requestClose() {
+	addEventListener('keydown', hide, { capture: true });
+	await userEvent.keyboard('{Escape}');
+	removeEventListener('keydown', hide, { capture: true });
+}
+
+describe.each([
+	['a Drawer over the whole screen', openDrawer, 320],
+	['a Dialog', openDialog, 900]
+] as const)('a close request on %s (#4566)', (_name, openPanel, width) => {
+	async function setup() {
+		await page.viewport(width, 700);
+		await openPanel();
+		await reason().click();
+	}
+
+	it('closes it while nothing is typed', async () => {
+		await setup();
+
+		await requestClose();
+
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+	});
+
+	it('keeps it open once something is typed', async () => {
+		await setup();
+		await userEvent.keyboard('Away');
+
+		await requestClose();
+
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(reason()).toHaveValue('Away');
+	});
+});
+
 describe('a ConfirmDialog that asks for a reason', () => {
 	it('keeps the reason on Escape once it is typed', async () => {
 		await render(ConfirmDialog, { open: true, title: "I can't do this one", consequence: undefined, confirmLabel: 'Send', onConfirm: vi.fn(), children: field });
