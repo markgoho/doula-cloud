@@ -8,10 +8,7 @@ const labels = ['First', 'Second', 'Third'];
 
 const top = (name: string) => page.getByRole('link', { name }).element().getBoundingClientRect().top;
 
-const radii = (name: string) => {
-	const style = getComputedStyle(page.getByRole('link', { name }).element());
-	return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius].map((radius) => radius !== '0px');
-};
+const divider = (name: string) => getComputedStyle(page.getByRole('link', { name }).element(), '::before').content !== 'none';
 
 describe('JoinedChoices', () => {
 	it('names the box as a group where it is given a label', async () => {
@@ -41,32 +38,27 @@ describe('JoinedChoices', () => {
 		expect(getComputedStyle(page.getByRole('link', { name: 'Second' }).element()).boxShadow).toBe('none');
 	});
 
-	it('rounds the corners of the part in each corner of a stack, so its ring follows the box', async () => {
-		await page.viewport(1280, 800);
+	it('rounds every part as its own pill', async () => {
+		await render(JoinedLinks, { label: 'Pills', labels, chosen: 'First', isRow: true });
+
+		for (const name of labels) {
+			const part = page.getByRole('link', { name }).element();
+			expect(Number.parseFloat(getComputedStyle(part).borderRadius)).toBeGreaterThanOrEqual(part.getBoundingClientRect().height / 2);
+		}
+	});
+
+	it('divides a row only while nothing is chosen', async () => {
+		const { rerender } = await render(JoinedLinks, { label: 'Row', labels, chosen: '', isRow: true });
+		expect(labels.map((name) => divider(name))).toEqual([false, true, true]);
+
+		await rerender({ chosen: 'First' });
+		expect(labels.map((name) => divider(name))).toEqual([false, false, false]);
+	});
+
+	it('divides the answers of a stack, except beside the chosen one', async () => {
 		await render(JoinedLinks, { label: 'Stack', labels, chosen: 'First' });
 
-		expect(radii('First')).toEqual([true, true, false, false]);
-		expect(radii('Second')).toEqual([false, false, false, false]);
-		expect(radii('Third')).toEqual([false, false, true, true]);
-	});
-
-	it('rounds the corners of the first and last part of a row', async () => {
-		await page.viewport(1280, 800);
-		await render(JoinedLinks, { label: 'Row', labels, chosen: 'First', isRow: true });
-
-		expect(radii('First')).toEqual([true, false, false, true]);
-		expect(radii('Second')).toEqual([false, false, false, false]);
-		expect(radii('Third')).toEqual([false, true, true, false]);
-	});
-
-	it('rounds the part in each corner of a row that wrapped, wherever the wrap fell', async () => {
-		await page.viewport(320, 800);
-		const long: [string, string, string] = ['Medicaid Managed Care plan', 'Commercial insurance', 'Private pay by the Client'];
-		await render(JoinedLinks, { label: 'Wrapped', labels: long, chosen: long[0], isRow: true });
-
-		await expect.poll(() => radii(long[0])).toEqual([true, true, false, false]);
-		expect(radii(long[1])).toEqual([false, false, false, false]);
-		expect(radii(long[2])).toEqual([false, false, true, true]);
+		expect(labels.map((name) => divider(name))).toEqual([false, false, true]);
 	});
 
 	it('keeps a row that is too wide for its place inside the box, at 320px', async () => {
@@ -78,21 +70,5 @@ describe('JoinedChoices', () => {
 		for (const name of long) {
 			expect(page.getByRole('link', { name }).element().getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
 		}
-	});
-
-	it('marks the corners again when parts rewrap inside a box of the same size', async () => {
-		await page.viewport(1280, 800);
-		await render(JoinedLinks, { label: 'Rewrap', labels, chosen: 'First', isRow: true });
-		const box = page.getByRole('group', { name: 'Rewrap' }).element() as HTMLElement;
-		const parts = labels.map((name) => page.getByRole('link', { name }).element() as HTMLElement);
-		box.style.inlineSize = '300px';
-		for (const [index, part] of parts.entries()) part.style.flexBasis = index === 0 ? '60%' : '45%';
-		await expect.poll(() => radii('Second')).toEqual([false, false, false, true]);
-		const height = box.getBoundingClientRect().height;
-
-		parts[0]!.style.flexBasis = '30%';
-
-		await expect.poll(() => radii('Second')).toEqual([false, true, false, false]);
-		expect(box.getBoundingClientRect().height).toBe(height);
 	});
 });

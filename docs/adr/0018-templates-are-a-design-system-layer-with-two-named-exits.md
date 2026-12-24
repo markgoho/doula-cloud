@@ -391,3 +391,11 @@ Filed as [#4466](https://github.com/markgoho/doula-cloud/issues/4466): Add a Vis
 **Amended, 2026-12-23 ([#4484](https://github.com/markgoho/doula-cloud/issues/4484)):** `molecules/ConfirmDialog` gains `isDestructive`. `false` draws the consequence as plain text and the confirm button as the primary one, for an act that destroys nothing and can be taken back. It enters on its first consumer, a Doula's "I can't do this one", under the 2026-10-25 bar: only the molecule holds the warning mark and the red button.
 
 **Amended, 2026-12-24 ([#4524](https://github.com/markgoho/doula-cloud/issues/4524)):** `molecules/FilterBar` and `molecules/DoulaNames` are deleted with their style-guide pages. The visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499)) moved every screen to `FilterRow` and to circles with full names, and no open issue plans a use. The small choice size of the 2026-12-10 amendment goes with them: nothing read `--choice-size-small` or `--choice-gap-small`, and `RadioGroup` has no `size`.
+
+## Amendment, 2026-12-24: `JoinedChoices` is a gray track with a pill on the chosen answer
+
+Picked by the founder on 2026-12-24, from a prototype that switched six real screens between the two looks. It replaces the outlined box of the 2026-12-17 amendment ([#3670](https://github.com/markgoho/doula-cloud/issues/3670)); the component, its props and its consumers do not change.
+
+- **The chosen part is a pill in the page's surface color with a 2px `--color-primary` ring.** The ring stays because the fill alone is 1.35:1 against the track in dark and 1.23:1 in light, under the 3:1 that WCAG 1.4.11 asks of a state.
+- **A divider separates the answers of a stack, and those of a row while nothing is chosen**, so a pick-one question is still told apart from a button and from a pick-any question before it is answered, which is what #3670 asks.
+- **Every part has its own radius**, so the component no longer measures which parts reach a corner of a row that wrapped.

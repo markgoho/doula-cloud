@@ -42,7 +42,7 @@
 	<section>
 		<h2>Parts and boxes</h2>
 		<p>
-			<code>part</code> is one answer of a pick-one set, drawn inside a <code>JoinedChoices</code> box. <code>box</code> with
+			<code>part</code> is one answer of a pick-one set, drawn inside a <code>JoinedChoices</code> track. <code>box</code> with
 			<code>pressed</code> is a pick-any answer: its own box, a check square always drawn, announced as a checkbox.
 		</p>
 		<JoinedChoices isRow label="Which invoices">

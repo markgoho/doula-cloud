@@ -19,8 +19,8 @@
 	<h1>Joined choices</h1>
 
 	<p>
-		The one outlined box a pick-one question is drawn in (#3670). Four kinds of control, told apart
-		with nothing chosen: does something is round and filled; pick one is one box divided into parts;
+		The one track a pick-one question is drawn in (#3670). Four kinds of control, told apart
+		with nothing chosen: does something is round and filled; pick one is one gray track divided into parts;
 		pick any is separate boxes, each with a check square; on or off at once is the switch.
 	</p>
 
@@ -53,7 +53,7 @@
 	</section>
 
 	<section>
-		<h2>Short answers in a row, wrapping inside the box</h2>
+		<h2>Short answers in a row, wrapping inside the track</h2>
 		<RadioGroup
 			legend="Method"
 			options={[
