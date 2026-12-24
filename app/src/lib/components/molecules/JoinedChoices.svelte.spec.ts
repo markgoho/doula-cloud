@@ -79,4 +79,20 @@ describe('JoinedChoices', () => {
 			expect(page.getByRole('link', { name }).element().getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
 		}
 	});
+
+	it('marks the corners again when parts rewrap inside a box of the same size', async () => {
+		await page.viewport(1280, 800);
+		await render(JoinedLinks, { label: 'Rewrap', labels, chosen: 'First', isRow: true });
+		const box = page.getByRole('group', { name: 'Rewrap' }).element() as HTMLElement;
+		const parts = labels.map((name) => page.getByRole('link', { name }).element() as HTMLElement);
+		box.style.inlineSize = '300px';
+		for (const [index, part] of parts.entries()) part.style.flexBasis = index === 0 ? '60%' : '45%';
+		await expect.poll(() => radii('Second')).toEqual([false, false, false, true]);
+		const height = box.getBoundingClientRect().height;
+
+		parts[0]!.style.flexBasis = '30%';
+
+		await expect.poll(() => radii('Second')).toEqual([false, true, false, false]);
+		expect(box.getBoundingClientRect().height).toBe(height);
+	});
 });

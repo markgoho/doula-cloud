@@ -3,6 +3,7 @@ package contracts_test
 import (
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -156,4 +157,32 @@ func TestVoidRequestsAwaitingHandler_ListsARequestFromSomeoneWhoHasLeft(t *testi
 	if len(out.Items) != 1 || out.Total != 1 || out.Items[0].RequestedByID != asker.ID || len(out.Items[0].RequestedByRoles) != 0 {
 		t.Fatalf("response = %+v, want the request listed, with no roles", out)
 	}
+}
+
+// TestSearchVoidRequestsHandler_NarrowsByClientName proves the roll-up is
+// searched by a Client's name as the Contracts list is (#4437), with the total
+// narrowed too, and that a search never rides in an address (#1829).
+func TestSearchVoidRequestsHandler_NarrowsByClientName(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	clientID, engagementID := testdb.SeedNamedEngagement(t, e.DB, e.Practice.ID, "Waiting Client", "waiting@example.com")
+	testdb.NameClient(t, e.DB, clientID, "Wren", "Okafor")
+	seedContract(t, e.DB, engagementID, statusSigned, mergeFieldProse)
+	requestID := seedVoidRequest(t, e.DB, engagementID, e.Staff.ID, "wrong rate")
+
+	search := func(term string) contracts.VoidRequestsAwaitingResponse {
+		return reqtest.Expect[contracts.VoidRequestsAwaitingResponse](t, http.MethodPost, e.voidRequestsAwaitingURL()+"/list", http.StatusOK,
+			e.SignedIn, reqtest.JSON(map[string]any{"search": term}))
+	}
+
+	if out := search("okaf"); out.Total != 1 || len(out.Items) != 1 || out.Items[0].RequestID != requestID {
+		t.Fatalf("search by the Client's name = %+v, want the one request", out)
+	}
+	if out := search("nobody by this name"); out.Total != 0 || len(out.Items) != 0 {
+		t.Fatalf("search for nobody = %+v, want nothing", out)
+	}
+	reqtest.ExpectStatus(t, http.MethodPost, e.voidRequestsAwaitingURL()+"/list", http.StatusBadRequest,
+		e.SignedIn, reqtest.JSON(map[string]any{"search": strings.Repeat("a", 101)}))
+	reqtest.ExpectStatus(t, http.MethodGet, e.voidRequestsAwaitingURL()+"?search=a", http.StatusBadRequest, e.SignedIn)
+	reqtest.ExpectStatus(t, http.MethodPost, e.voidRequestsAwaitingURL()+"/list", http.StatusBadRequest,
+		e.SignedIn, reqtest.JSON(map[string]any{"cursor": 1}))
 }

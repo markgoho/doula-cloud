@@ -47,72 +47,116 @@ type VoidRequestsAwaitingResponse struct {
 	Total      int                       `json:"total"`
 }
 
+// VoidRequestsRequest is the body of the void requests read sent as a POST:
+// the Doula, Mine and cursor the GET reads from its query string, plus the one
+// thing it refuses there, a search.
+type VoidRequestsRequest struct {
+	Doula  string `json:"doula"`
+	Mine   bool   `json:"mine"`
+	Search string `json:"search"`
+	Cursor string `json:"cursor"`
+}
+
 // VoidRequestsAwaitingHandler lists every open void request at the
 // Practice, oldest first -- #971's own "sees the void requests waiting
 // on them". Owner and Admin only: void itself is Owner/Admin-only (#970), so
 // nobody else has anything to act on here. ?doula= and ?mine=true narrow to
-// that Doula's care, as on ListContractsHandler. Must be mounted behind
-// staffauth.Middleware.
+// that Doula's care, as on ListContractsHandler, and a ?search is refused as
+// it is there. Must be mounted behind staffauth.Middleware.
 func VoidRequestsAwaitingHandler() apierr.Endpoint[VoidRequestsAwaitingResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[VoidRequestsAwaitingResponse], r *http.Request, c staffauth.Call) {
-		ctx := r.Context()
-		zone, now, ok := practiceZoneAndNow(w, r, c)
-		if !ok {
-			return
-		}
-
 		query := r.URL.Query()
-		doula, ok := client.DoulaParam(w, query.Get("doula"))
-		if !ok {
+		if query.Has("search") {
+			apierr.WriteError(w, msgVoidSearchInGet, http.StatusBadRequest)
 			return
 		}
-		q := voidRequestQuery{practiceID: c.PracticeID, doula: doula}
-		if query.Get("mine") == "true" {
-			q.mineStaffID = c.StaffID
-		}
-
-		page, ok := pagecursor.Fetch(w, r, pagecursor.MsgInvalidCursor, voidRequestsAwaitingPageSize,
-			func(after *pagecursor.Cursor) ([]VoidRequestAwaitingItem, error) {
-				return q.read(ctx, c.Tx, after, zone, now)
-			},
-			func(v VoidRequestAwaitingItem) (time.Time, string) { return v.CreatedAt, v.RequestID })
-		if !ok {
-			return
-		}
-
-		var total int
-		count, args := q.countQuery()
-		if err := c.Tx.QueryRowContext(ctx, count, args...).Scan(&total); err != nil { //nolint:gosec // G701: every value is bound
-			// coverage:ignore reason: DB query failure, not exercised by unit tests
-			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
-			return
-		}
-		w.JSON(http.StatusOK, VoidRequestsAwaitingResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Total: total})
+		serveVoidRequests(w, r, c, VoidRequestsRequest{
+			Doula:  query.Get("doula"),
+			Mine:   query.Get("mine") == "true",
+			Cursor: query.Get("cursor"),
+		})
 	})
 }
 
+// SearchVoidRequestsHandler is VoidRequestsAwaitingHandler with its filters,
+// cursor and search in a request body, so a Client's name never reaches a URL.
+// The search matches a Client's name as the Contracts list's does. It writes
+// nothing. Must be mounted behind staffauth.Middleware.
+func SearchVoidRequestsHandler() apierr.Endpoint[VoidRequestsAwaitingResponse] {
+	return staffauth.HandlerOf(func(w apierr.Reply[VoidRequestsAwaitingResponse], r *http.Request, c staffauth.Call) {
+		var req VoidRequestsRequest
+		if !apierr.DecodeJSON(w, r, &req) {
+			return
+		}
+		serveVoidRequests(w, r, c, req)
+	})
+}
+
+func serveVoidRequests(w apierr.Reply[VoidRequestsAwaitingResponse], r *http.Request, c staffauth.Call, req VoidRequestsRequest) {
+	ctx := r.Context()
+	zone, now, ok := practiceZoneAndNow(w, r, c)
+	if !ok {
+		return
+	}
+
+	doula, ok := client.DoulaParam(w, req.Doula)
+	if !ok {
+		return
+	}
+	search, ok := searchParam(w, req.Search)
+	if !ok {
+		return
+	}
+	q := voidRequestQuery{practiceID: c.PracticeID, doula: doula, search: search}
+	if req.Mine {
+		q.mineStaffID = c.StaffID
+	}
+
+	page, ok := pagecursor.FetchFrom(w, req.Cursor, pagecursor.MsgInvalidCursor, voidRequestsAwaitingPageSize,
+		func(after *pagecursor.Cursor) ([]VoidRequestAwaitingItem, error) {
+			return q.read(ctx, c.Tx, after, zone, now)
+		},
+		func(v VoidRequestAwaitingItem) (time.Time, string) { return v.CreatedAt, v.RequestID })
+	if !ok {
+		return
+	}
+
+	var total int
+	count, args := q.countQuery()
+	if err := c.Tx.QueryRowContext(ctx, count, args...).Scan(&total); err != nil { //nolint:gosec // G701: every value is bound
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return
+	}
+	w.JSON(http.StatusOK, VoidRequestsAwaitingResponse{Items: page.Items, HasMore: page.HasMore, NextCursor: page.Next, Total: total})
+}
+
 // voidRequestQuery is the Practice's open void requests, narrowed to the care
-// of the reader (mineStaffID) and of one Doula, either "" for no narrowing.
+// of the reader (mineStaffID), of one Doula and of a Client name (search), each
+// "" for no narrowing.
 type voidRequestQuery struct {
-	practiceID, mineStaffID, doula string
+	practiceID, mineStaffID, doula, search string
 }
 
 // where is the narrowing the page and the count share. The care conditions
-// read the Engagement as e.
+// read the Engagement as e, and the search reads the Client as cl.
 func (q voidRequestQuery) where(args *[]any) string {
 	bind := func(v any) string {
 		*args = append(*args, v)
 		return fmt.Sprintf("$%d", len(*args))
 	}
 	return ` WHERE cvr.practice_id = ` + bind(q.practiceID) + ` AND cvr.status = 'open'` +
-		careDoulaClause(q.mineStaffID, bind) + careDoulaClause(q.doula, bind)
+		careDoulaClause(q.mineStaffID, bind) + careDoulaClause(q.doula, bind) + clientSearchClause(q.search, args)
 }
 
 func (q voidRequestQuery) countQuery() (string, []any) {
 	args := []any{}
 	from := `SELECT count(*) FROM contract_void_requests cvr`
-	if q.mineStaffID != "" || q.doula != "" {
+	if q.mineStaffID != "" || q.doula != "" || q.search != "" {
 		from += ` JOIN engagements e ON e.id = cvr.engagement_id`
+	}
+	if q.search != "" {
+		from += ` JOIN clients cl ON cl.id = e.client_id`
 	}
 	return from + q.where(&args), args
 }

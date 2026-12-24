@@ -4270,6 +4270,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/consultation-requests/{requestId}/unreply': ConsultationrequestReplyResponse;
 	'POST /api/practices/{practiceId}/contracts/export': Blob;
 	'POST /api/practices/{practiceId}/contracts/list': ContractsListResponse;
+	'POST /api/practices/{practiceId}/contracts/void-requests/list': ContractsVoidRequestsAwaitingResponse;
 	'POST /api/practices/{practiceId}/coverage-gaps': OncallBulkGapResponse;
 	'POST /api/practices/{practiceId}/deletion': PracticedeletionInitiateResponse;
 	'POST /api/practices/{practiceId}/email-suppressions/clear': void;
