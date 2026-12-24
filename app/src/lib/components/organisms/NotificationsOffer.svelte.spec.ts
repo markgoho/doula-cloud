@@ -26,7 +26,7 @@ interface SetupOptions {
 async function setup({ permission = 'default', answer = 'granted', status = 204, isOffered }: SetupOptions = {}) {
 	const notification = installPushDevice({ permission, answer });
 	apiFetchWithSession.mockResolvedValue(new Response(undefined, { status }));
-	const screen = await render(NotificationsOffer, { props: { staffId: 'staff-1', practiceId: 'practice-1', isOffered } });
+	const screen = await render(NotificationsOffer, { props: { staffId: 'staff-1', practiceId: 'practice-1', about: 'New messages from your Clients', isOffered } });
 	return { notification, screen };
 }
 
@@ -37,7 +37,7 @@ describe('NotificationsOffer.svelte', () => {
 		const { notification } = await setup();
 
 		await expect.element(offer()).toBeVisible();
-		await expect.element(page.getByText('New messages from Clients')).toBeVisible();
+		await expect.element(page.getByText('New messages from your Clients')).toBeVisible();
 		expect(notification.requestPermission).not.toHaveBeenCalled();
 		await turnOn().click();
 

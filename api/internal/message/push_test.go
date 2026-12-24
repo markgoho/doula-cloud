@@ -77,8 +77,8 @@ func TestCreateHandler_NotifiesClientPushSubscription(t *testing.T) {
 
 // TestClientCreateHandler_NotifiesStaffPushSubscriptions proves the
 // mirror direction: a Client-authored Message notifies every Staff
-// member's registered subscription at that Practice, with the Practice
-// id included (the Staff-side thread route is Practice-scoped, unlike
+// member on the Engagement, with the Practice id included (the
+// Staff-side thread route is Practice-scoped, unlike
 // the Client-portal one).
 func TestClientCreateHandler_NotifiesStaffPushSubscriptions(t *testing.T) {
 	db := testdb.New(t)
@@ -87,7 +87,7 @@ func TestClientCreateHandler_NotifiesStaffPushSubscriptions(t *testing.T) {
 	staffB := fixture.Staff(t, db, p, fixture.StaffName("Staff B"))
 	testdb.SeedPushSubscription(t, db, "staff", staffA.ID, "https://push.example.com/staff-a")
 	testdb.SeedPushSubscription(t, db, "staff", staffB.ID, "https://push.example.com/staff-b")
-	engagement := fixture.Engagement(t, db, p, fixture.NewClient(fixture.WithPortalLogin(), fixture.ClientName("Client"), fixture.ClientEmail("client@example.com")))
+	engagement := fixture.Engagement(t, db, p, fixture.WithDoula(staffA), fixture.WithDoula(staffB), fixture.NewClient(fixture.WithPortalLogin(), fixture.ClientName("Client"), fixture.ClientEmail("client@example.com")))
 
 	pusher := push.NewFakePusher()
 	srv, session := newPortalServerWithPusher(t, db, engagement.Client, pusher)

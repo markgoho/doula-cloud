@@ -31,7 +31,7 @@ func newEnv(t *testing.T, opts ...fixture.SceneOption) *env {
 
 func newClientEnv(t *testing.T) *env {
 	t.Helper()
-	return newEnv(t, fixture.WithClient(fixture.WithPortalLogin()))
+	return newEnv(t, fixture.WithClient(fixture.WithPortalLogin()), fixture.Attached())
 }
 
 // subscriptions is one of the two places a device registers: the Staff
