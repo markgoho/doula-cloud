@@ -1,6 +1,6 @@
 import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { componentOf } from '#testing/componentOf.js';
 import type { OnChangeApply } from '#lib/changeApply.js';
@@ -54,6 +54,10 @@ async function setup({ onChangeApply, hasMore = true, hasTyped = false, hasSearc
 	});
 	return { onSubmit, screen };
 }
+
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 describe('FilterRow', () => {
 	it('names its pills as a group and keeps them in one row with the fold', async () => {
@@ -145,9 +149,10 @@ describe('FilterRow', () => {
 	it('stops a pending change when it is taken away', async () => {
 		const onChangeApply = vi.fn<OnChangeApply>();
 		const { screen } = await setup({ onChangeApply });
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		await page.getByRole('combobox', { name: 'Doula' }).selectOptions('a');
 		await screen.unmount();
-		await new Promise((resolve) => { setTimeout(resolve, 400); });
+		await vi.advanceTimersByTimeAsync(400);
 		expect(onChangeApply).not.toHaveBeenCalled();
 	});
 
