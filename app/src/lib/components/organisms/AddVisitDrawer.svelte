@@ -144,7 +144,7 @@
 	const staffError = $derived(staffBlock || submission.errorFor(ids.staff));
 	const staffErrorId = `${ids.staff}-error`;
 	const doulas = $derived(doulaOptions(assignees ?? [], { callerStaffId }));
-	const chosenDoula = $derived(doulas.find((doula) => doula.value === staffId));
+	const chosenDoula = $derived(assignees?.find((each) => each.staffId === staffId));
 	const doulasFound = $derived(
 		drawerRows(doulas.filter((doula) => doula.label.toLowerCase().includes(doulaNeedle.trim().toLowerCase())))
 	);
@@ -327,7 +327,7 @@
 			</stack-l>
 		{:else}
 			{#if isPickingDoula}
-				<stack-l id="add-visit-doulas" space="var(--space-4)">
+				<stack-l id="add-visit-doulas" space="var(--space-3)">
 					{#if isDoulaSearchDrawn}
 						<SearchField label="Find a Doula by name" value={doulaNeedle} onInput={(value) => (doulaNeedle = value)} result={doulaSearchResult} />
 					{/if}
@@ -353,7 +353,7 @@
 				</stack-l>
 			{/if}
 			<div hidden={isPickingDoula}>
-				<stack-l space="var(--space-5)">
+				<stack-l space="var(--space-4)">
 					{#if !fixedEngagementId || request}
 						<ChosenPerson name={care.clientName} line={care.line} personId={care.engagementId} changeLabel="Change whose care" onChange={fixedEngagementId ? undefined : change} />
 					{/if}
@@ -387,10 +387,9 @@
 								{/if}
 								{#if chosenDoula}
 									<ChosenPerson
-										name={chosenDoula.label}
-										line="Doula"
-										personId={chosenDoula.value}
-										pictureOf={chosenDoula.value}
+										name={chosenDoula.name}
+										personId={chosenDoula.staffId}
+										pictureOf={chosenDoula.staffId}
 										changeLabel="Change Doula"
 										changeId={ids.staff}
 										changeDescribedBy={staffError ? staffErrorId : undefined}

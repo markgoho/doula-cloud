@@ -2522,11 +2522,11 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 	 * so she is the Doula-Owner this ticket is about.
 	 */
 	describe('a Doula who owns her Practice, logging her own Visit (#909)', () => {
-		it('names the caller as the Doula, and lists the caller first, marked as the signed-in person', async () => {
+		it('names the caller as the Doula, and lists the caller first, marked as the signed-in person there', async () => {
 			await setupWithRoster();
 			await openAddVisit();
 
-			await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield (you)')).toBeVisible();
+			await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield', { exact: true })).toBeVisible();
 			await visitPicker().click();
 			await expect.element(addDialog().getByRole('list', { name: 'Doulas' }).getByRole('button').first()).toHaveTextContent('Anne-Marie Ochieng-Whitfield (you)');
 		});
@@ -2534,7 +2534,7 @@ describe('choosing who a Visit is for (#268, #274)', () => {
 		it('logs the Visit for the caller without her touching the picker', async () => {
 			await setupWithRoster();
 			await openAddVisit();
-			await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield (you)')).toBeVisible();
+			await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield', { exact: true })).toBeVisible();
 			await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
 
 			expect(apiFetchWithSession).toHaveBeenCalledWith(
@@ -2830,7 +2830,7 @@ describe('the Offers form does not list the person at the screen (#1598)', () =>
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 		await openSection('Visits');
 		await openAddVisit();
-		await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield (you)')).toBeVisible();
+		await expect.element(addDialog().getByText('Anne-Marie Ochieng-Whitfield', { exact: true })).toBeVisible();
 	});
 
 	it('says there is no one to offer the work to when the reader is the only Doula at the Practice', async () => {

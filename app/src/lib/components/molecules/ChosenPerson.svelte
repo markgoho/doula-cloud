@@ -42,10 +42,11 @@
 <style>
 	@layer components {
 		.chosen {
-			display: flex;
-			flex-wrap: wrap;
+			display: grid;
+			grid-template-columns: auto minmax(0, auto) auto;
+			justify-content: start;
 			align-items: center;
-			gap: var(--space-2) var(--space-4);
+			gap: var(--space-2) var(--space-3);
 		}
 
 		.who {

@@ -316,7 +316,7 @@ const change = () => page.getByRole('button', { name: 'Change Doula' });
 describe('AddVisitDrawer, with several Doulas', () => {
 	it('says the Doula as a fact, and lists five to pick from in place of the day and time', async () => {
 		await setupNaming();
-		await expect.element(page.getByText('Doula Number1 (you)')).toBeVisible();
+		await expect.element(page.getByText('Doula Number1')).toBeVisible();
 
 		await change().click();
 
