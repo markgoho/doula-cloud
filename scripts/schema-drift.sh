@@ -27,10 +27,13 @@ API_DIR="$SCRIPT_DIR/../api"
 without_scheme="${MIGRATE_DSN#postgres://}"
 userpass="${without_scheme%%@*}"
 db_user="${userpass%%:*}"
-db_pass="${userpass#*:}"
+url_pass="${userpass#*:}"
+url_escapes="${url_pass//\\/\\\\}"
+printf -v db_pass '%b' "${url_escapes//%/\\x}"
 db_name="${without_scheme##*/}"
 db_name="${db_name%%\?*}"
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
+	echo "::add-mask::$url_pass"
 	echo "::add-mask::$db_pass"
 fi
 

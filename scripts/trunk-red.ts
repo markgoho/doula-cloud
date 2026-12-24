@@ -94,7 +94,7 @@ const MEANING: Record<string, Meaning> = {
   [CI_PATH]: {
     unproven: 'migrate, deploy-api and deploy-ops have',
     whileOpen:
-      'The migrate, deploy-api and deploy-ops jobs run ONLY on trunk, so a green pull request says nothing about them. While this issue is open, **no deploy is reaching the environment** and trunk is not a safe base to branch from. One job is different: if `schema-drift` is the only one named above, the deploys ran, and the deployed database has another schema from the one every test uses. Its log names each object; docs/testing/api.md, "When the deployed schema differs", says what to do.',
+      'The migrate, deploy-api and deploy-ops jobs run ONLY on trunk, so a green pull request says nothing about them. While this issue is open, **no deploy is reaching the environment** and trunk is not a safe base to branch from. One job is different: if `schema-drift` is the only one named above, it held back no deploy. Its log says which of two things happened: the deployed schema differs from the one every test uses, with each object named (docs/testing/api.md, "When the deployed schema differs", says what to do), or the two could not be compared.',
   },
   '.github/workflows/firebase-hosting-merge.yml': {
     unproven: 'the build and the deploy of the marketing site have',

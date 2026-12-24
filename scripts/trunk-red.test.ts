@@ -387,7 +387,7 @@ describe('a red run', () => {
       'The migrate, deploy-api and deploy-ops jobs run ONLY on trunk'
     );
     expect(input.body).toContain(
-      'if `schema-drift` is the only one named above, the deploys ran'
+      'if `schema-drift` is the only one named above, it held back no deploy'
     );
     expect(input.body).toContain(marker(CI));
   });

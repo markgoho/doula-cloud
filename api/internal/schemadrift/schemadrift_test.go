@@ -106,7 +106,7 @@ func TestCompare_FindsNoDifferenceWhenTheOrderDoesNotMatter(t *testing.T) {
 			"GRANT DELETE ON practices TO site_builder;",
 			"GRANT TRUNCATE ON practices TO ops_runtime;",
 		},
-		"an index, a trigger and a policy each": {
+		"an index and a policy each": {
 			"CREATE INDEX first_new ON practices (name); CREATE POLICY first_new ON practices USING (true);",
 			"CREATE INDEX second_new ON practices (name); CREATE POLICY second_new ON practices USING (true);",
 		},
@@ -120,8 +120,9 @@ func TestCompare_FindsNoDifferenceWhenTheOrderDoesNotMatter(t *testing.T) {
 	}
 }
 
-// The dump reads the public schema alone, so an object anywhere else would
-// be compared by nothing.
+// The dump reads the public schema alone, and Compare leaves out the grants
+// on the schema itself, so neither a second schema nor such a grant would be
+// compared.
 func TestEveryMigrationKeepsToThePublicSchema(t *testing.T) {
 	var others string
 	err := testdb.New(t).Admin.QueryRowContext(t.Context(), `
@@ -132,6 +133,16 @@ func TestEveryMigrationKeepsToThePublicSchema(t *testing.T) {
 	}
 	if others != "" {
 		t.Errorf("a migration made schema %s; add it to pg_dump.args", others)
+	}
+
+	var grants string
+	err = testdb.New(t).Admin.QueryRowContext(t.Context(),
+		"SELECT nspacl::text FROM pg_namespace WHERE nspname = 'public'").Scan(&grants)
+	if err != nil {
+		t.Fatalf("read the grants on public: %v", err)
+	}
+	if grants != "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner}" {
+		t.Errorf("a migration granted on schema public (%s); Compare must stop leaving those grants out", grants)
 	}
 }
 
@@ -155,6 +166,11 @@ func TestCompare(t *testing.T) {
 			name:      "another key, version, object order and SET line",
 			deployed:  preamble + view + index + epilogue,
 			fromEmpty: strings.ReplaceAll(preamble, "16.14", "16.15") + index + "SET default_tablespace = '';\n\n" + view + strings.ReplaceAll(epilogue, "k3y", "0ther"),
+		},
+		{
+			name:      "Cloud SQL's own grant on the schema",
+			deployed:  preamble + view + object("SCHEMA public", "ACL", "GRANT ALL ON SCHEMA public TO cloudsqlsuperuser;") + epilogue,
+			fromEmpty: preamble + object("public", "SCHEMA", "CREATE SCHEMA public;") + object("SCHEMA public", "COMMENT", "COMMENT ON SCHEMA public IS 'standard public schema';") + view + epilogue,
 		},
 		{
 			name:      "an object only one side has",

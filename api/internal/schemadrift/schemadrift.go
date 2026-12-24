@@ -28,6 +28,10 @@ var (
 	sessionState = regexp.MustCompile(`(?m)^SET default_(tablespace|table_access_method) = .*;\n`)
 )
 
+// theSchemaItself names the entries for public itself. No migration makes
+// or grants on it, and Cloud SQL adds a grant of its own to it (#2408).
+var theSchemaItself = []string{"SCHEMA public", "COMMENT SCHEMA public", "ACL SCHEMA public"}
+
 // Compare returns how many objects it compared, and one entry for each
 // object the two dumps define differently. The order of objects, of a
 // table's columns, of an enum's labels and of one object's grants is not a
@@ -69,6 +73,9 @@ func objects(dump string) (map[string][]string, error) {
 		}
 		kind := dump[h[4]:h[5]]
 		name := kind + " " + dump[h[2]:h[3]]
+		if slices.Contains(theSchemaItself, name) {
+			continue
+		}
 		found[name] = append(found[name], normalize(kind, dump[h[1]:next]))
 	}
 	if len(found) == 0 {

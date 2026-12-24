@@ -12,7 +12,7 @@ import { run } from '../.claude/hooks/run.ts';
 import { classify } from './ci-transient.ts';
 
 const SCRIPT = path.join(import.meta.dir, 'schema-drift.sh');
-const PASSWORD = 'pa55-of-the-deployed-one';
+const PASSWORD = String.raw`pa55@of/the\deployed%one`;
 
 let directory: string;
 
@@ -56,7 +56,7 @@ function compare(options: {
     `echo "docker $*" >> "${calls}"
 case "$1 $*" in
   "run "*) echo the-container ;;
-  *" pg_dump "*) echo "options $PGOPTIONS" >> "${calls}"; exit ${options.dump ?? 0} ;;
+  *" pg_dump "*) echo "options $PGOPTIONS" >> "${calls}"; printf '%s' "$PGPASSWORD" > "${directory}/password"; exit ${options.dump ?? 0} ;;
   *" psql "*) echo "options $PGOPTIONS" >> "${calls}"
     all="$*"; port="\${all#* -p }"; cat "${directory}/versions-\${port%% *}" ;;
 esac`
@@ -74,7 +74,7 @@ esac`
     env: {
       PATH: `${directory}:${process.env.PATH ?? ''}`,
       INSTANCE_CONNECTION_NAME: 'project:region:instance',
-      MIGRATE_DSN: `postgres://owner:${PASSWORD}@_/name?sslmode=disable`,
+      MIGRATE_DSN: `postgres://owner:${encodeURIComponent(PASSWORD)}@_/name?sslmode=disable`,
       POSTGRES_IMAGE: 'postgres:16-alpine',
       PROXY_PORT: port,
       LOCAL_PORT: '5999',
@@ -152,11 +152,16 @@ describe('schema-drift.sh', () => {
     expect(unbuilt.stderr).toContain('what goose said');
   });
 
-  test('puts the password in no argument and no output', () => {
+  test('decodes the password, and puts it in no argument and no output', () => {
     const result = compare({ drift: 1, deployed: '3\n' });
 
-    expect(result.output).not.toContain(PASSWORD);
-    expect(result.calls.join('\n')).not.toContain(PASSWORD);
+    expect(fs.readFileSync(path.join(directory, 'password'), 'utf8')).toBe(
+      PASSWORD
+    );
+    for (const form of [PASSWORD, encodeURIComponent(PASSWORD)]) {
+      expect(result.output).not.toContain(form);
+      expect(result.calls.join('\n')).not.toContain(form);
+    }
   });
 });
 
