@@ -15,7 +15,7 @@
 		<stack-l space="var(--space-8)">
 			<stack-l>
 				<Heading level={1} text="Claude connector" />
-				<p>Claude can look things up here, and turn the example Flag on or off for one Practice.</p>
+				<p>Claude can look things up here. Once you approve each one, Claude can also turn a Flag on or off for one Practice, change a for-testing mark, and add a signup address.</p>
 			</stack-l>
 			<stack-l>
 				<Heading level={2} text="Your key" />

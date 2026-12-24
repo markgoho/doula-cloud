@@ -389,13 +389,14 @@ site/src/lib/legalTexts.ts, all in one commit.
 			whether it can take payments, and what is turned on for it. For a piece of Feedback, it can
 			receive the kind, the kind of page it was sent from and the time. What Claude looks up never holds the name,
 			contact details or words of a person who works at a practice or of a client, unless a
-			practice's own name includes a person's name.
+			practice's own name includes a person's name. When we use Claude to let someone sign up before
+			signup is open to everyone, Anthropic receives that person's email address.
 		</li>
 		<li>
 			<strong>An AI assistant that a practice connects</strong> receives nothing today, because
 			{PRODUCT_NAME} does not connect to one yet. When it does, it will work like this:
 			<ul>
-				<li>Only an Owner or an Admin of the practice can connect one, such as Claude, made by Anthropic, or ChatGPT, made by OpenAI. Until one of them does, that company receives nothing from the practice's account.</li>
+				<li>Only an Owner or an Admin of the practice can connect one, such as Claude, made by Anthropic, or ChatGPT, made by OpenAI. Until one of them does, no assistant is connected to the practice.</li>
 				<li>The company that makes the assistant receives what that person asks it to look up: the practice's name and settings, the wording of its contract and plans before a client's details are added, and totals, such as how much its clients owe altogether.</li>
 				<li>What we send never holds a client's name, contact details, messages or record, or an amount or a date that belongs to one client, unless the practice put it in its own wording.</li>
 				<li>What a person types to the assistant goes to that company as well, under that company's own terms.</li>
