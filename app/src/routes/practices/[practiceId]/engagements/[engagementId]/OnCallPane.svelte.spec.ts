@@ -143,18 +143,18 @@ describe('Time away', () => {
 
 		await expect.element(testPage.getByText('Clear this time away?')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();
-		await expect.element(testPage.getByRole('button', { name: /^Clear when Bo Ng/ })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Clear Bo Ng.s time away/ })).toBeVisible();
 	});
 
 	it('opens a recorded time as a form, and Cancel returns to the list', async () => {
 		await render(OnCallPane, properties({ panel: { ...comingUp, gaps: [gap] } }));
 
 		await testPage.getByRole('button', { name: 'Add time away' }).click();
-		await testPage.getByRole('button', { name: /^Change when Bo Ng/ }).click();
+		await testPage.getByRole('button', { name: /^Change Bo Ng.s time away/ }).click();
 		await expect.element(testPage.getByRole('heading', { name: 'Change time away' })).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-		await expect.element(testPage.getByRole('button', { name: /^Change when Bo Ng/ })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: /^Change Bo Ng.s time away/ })).toBeVisible();
 	});
 });
 

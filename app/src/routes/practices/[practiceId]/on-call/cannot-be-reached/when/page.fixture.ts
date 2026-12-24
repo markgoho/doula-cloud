@@ -6,10 +6,10 @@ import Page from './+page.svelte';
 seedDraft();
 
 export const fixture: RouteFixture = {
-	name: 'Recording a time a Doula cannot be reached: when',
+	name: 'Adding time away: when',
 	component: Page,
 	params: { practiceId },
 	url: 'https://example.test/practices/practice-1/on-call/cannot-be-reached/when',
 	pageData: ownerSession,
-	readyText: 'When can '
+	readyText: 'When '
 };
