@@ -67,9 +67,8 @@ site/src/lib/legalTexts.ts, all in one commit.
 	<p>When you buy Credits, Stripe takes the payment for us. We never see or store your card number.</p>
 </PageSection>
 
-<!-- Word for word the Refunds section of /pilot-terms. The spec beside
-     this file holds the two together; a change to one is a change to
-     both and to the /support copy (ADR-0054). -->
+<!-- The /support copy's refund rule in substance: a change to one is a
+     change to both (ADR-0054). -->
 <PageSection heading="Refunds">
 	<p>Credits given free of charge are not refundable.</p>
 	<p>

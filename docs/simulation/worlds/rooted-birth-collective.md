@@ -135,7 +135,7 @@ She carries two live Clients into the product, both of them Personas:
 - **Hannah Sorensen**, 18 weeks with her first, hired after two interviews. Her Contract is signed on paper; her birth preferences are a list in a notebook.
 - **Nadia Haddad**, 20 weeks, four months into the Engagement, signed Contract, eleven Visits already worked, and a Birth Plan Maya filled in with her by hand.
 
-Maya's day zero is small and complete, and it is the only place in the World where **every** default the product ships with — the seeded Plan Templates, the signup bonus of three Credits, the Practice Page — meets somebody with nobody to ask for help. Her four-to-six Client load against a three-Credit signup bonus means she, too, meets the paywall, and she meets it with no pilot grant behind her.
+Maya's day zero is small and complete, and it is the only place in the World where **every** default the product ships with — the seeded Plan Templates, the signup bonus of three Credits, the Practice Page — meets somebody with nobody to ask for help. Her four-to-six Client load against a three-Credit signup bonus means she, too, meets the paywall, and she meets it with no further grant behind her.
 
 Nadia's pregnancy ends in stillbirth at 31 weeks. **It falls in run week 14**, settled at [the calendar](../calendar.md#nadia-haddads-place-in-it) ([#765](https://github.com/markgoho/doula-cloud/issues/765)) — arithmetic from the two facts this file fixes, and early enough that her remaining six stages fit inside the span. What this file fixes is that she is Maya's Client, she is in the product before it happens, and she is 20 weeks on day zero — so the run cannot place the loss outside its own span.
 
