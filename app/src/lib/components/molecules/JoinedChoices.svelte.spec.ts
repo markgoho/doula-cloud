@@ -8,7 +8,10 @@ const labels = ['First', 'Second', 'Third'];
 
 const top = (name: string) => page.getByRole('link', { name }).element().getBoundingClientRect().top;
 
-const divider = (name: string) => getComputedStyle(page.getByRole('link', { name }).element(), '::before').content !== 'none';
+const divider = (name: string) => {
+	const line = getComputedStyle(page.getByRole('link', { name }).element(), '::before');
+	return line.content !== 'none' && (line.borderBlockStartWidth === '1px' || line.borderInlineStartWidth === '1px');
+};
 
 describe('JoinedChoices', () => {
 	it('names the box as a group where it is given a label', async () => {

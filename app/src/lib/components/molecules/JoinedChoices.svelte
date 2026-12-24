@@ -97,19 +97,18 @@
 		.joined.row:not(:has(> :global(.part:is(:has(:checked), [aria-current])))) > :global(.part + .part::before) {
 			content: '';
 			position: absolute;
-			border: 0 solid var(--color-outline);
 		}
 
 		.joined:not(.row) > :global(.part + .part::before) {
 			inset-block-start: calc(-1 * (var(--joined-inset) + var(--border-thin)));
 			inset-inline: var(--space-4);
-			border-block-start-width: var(--border-thin);
+			border-block-start: var(--border-thin) solid var(--color-outline);
 		}
 
 		.joined.row > :global(.part + .part::before) {
 			inset-inline-start: calc(-1 * (var(--joined-inset) + var(--border-thin)));
 			inset-block: var(--space-3);
-			border-inline-start-width: var(--border-thin);
+			border-inline-start: var(--border-thin) solid var(--color-outline);
 		}
 
 		.joined > :global(.part:hover) {
