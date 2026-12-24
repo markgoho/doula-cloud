@@ -138,7 +138,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 			without one, the notice below says what deleting needs.
 		-->
 		<WarningText
-			message="Deleting starts a 30-day countdown. After it, every Client's records are erased and cannot be recovered."
+			message="Deleting starts a 30-day countdown. After it, every Client's personal details are erased and cannot be recovered."
 		/>
 		{#if hasSecondFactor}
 			<Link href={exportHref} label="Download this Practice's data first" />

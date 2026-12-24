@@ -1082,6 +1082,7 @@ describe('Erase data', () => {
 
 	it('puts the words to pass on in front of the Owner, with the email and phone the Erasure destroyed', async () => {
 		await setup({ isOwner: true, roles: ['owner'], eligibility: { unsettledInvoices: [], holdsClaim: true } });
+		await expect.element(testPage.getByText(/^Because a Medicaid claim was sent, its records are kept until the payer's retention period ends, with Persephone's name/)).toBeVisible();
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).click();
 		await expect.element(testPage.getByText(/The words to give Persephone about this come next\./)).toBeVisible();
 		apiFetchWithSession.mockImplementation((path: string) => {
