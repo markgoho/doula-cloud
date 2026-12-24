@@ -3,7 +3,6 @@ package visitrequest_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +11,7 @@ import (
 	"doula-cloud/api/internal/internalauth"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffnotice"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/visitrequest"
@@ -48,8 +48,6 @@ func (e *env) drain(worker outbox.Processor) {
 	}
 }
 
-var mailLink = regexp.MustCompile(regexp.QuoteMeta(appBaseURL) + `\S*`)
-
 func requireContentFree(t *testing.T, msg mail.Message) {
 	t.Helper()
 	text := strings.ToLower(msg.Subject + strings.ReplaceAll(msg.Text, appBaseURL, ""))
@@ -58,9 +56,8 @@ func requireContentFree(t *testing.T, msg mail.Message) {
 			t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
 		}
 	}
-	// The link's id can hold any digits.
-	if said := msg.Subject + mailLink.ReplaceAllString(msg.Text, ""); strings.Contains(said, "2026") {
-		t.Fatalf("mail carries the day: %q / %q", msg.Subject, msg.Text)
+	if found := reqtest.NumbersIn(text, "2026"); len(found) > 0 {
+		t.Fatalf("mail names %q: %q / %q", found, msg.Subject, msg.Text)
 	}
 	if links := strings.Count(msg.Text, appBaseURL); links != 1 {
 		t.Fatalf("mail carries %d links, want 1: %q", links, msg.Text)

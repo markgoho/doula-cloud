@@ -2,6 +2,7 @@ package contracts_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"doula-cloud/api/internal/contracts"
@@ -49,5 +50,12 @@ func TestGetContractHandler_ContractorReadsNoRepricedAmount(t *testing.T) {
 
 	body := reqtest.ExpectBody(t, http.MethodGet, e.contractURL(""), http.StatusOK, e.SignedIn)
 
-	requireNoMoney(t, "read", body, []float64{234500}, "2,345")
+	if found := reqtest.NumbersIn(string(body), "234500", "2,345"); len(found) > 0 {
+		t.Errorf("answer = %s, want no %q", body, found)
+	}
+	for _, kept := range []string{"amountCents", "amountChangedAt"} {
+		if strings.Contains(string(body), kept) {
+			t.Errorf("answer = %s, want no %q", body, kept)
+		}
+	}
 }

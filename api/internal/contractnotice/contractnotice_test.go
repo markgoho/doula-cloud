@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +13,7 @@ import (
 	"doula-cloud/api/internal/internalauth"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -134,8 +134,6 @@ func (f fixture) invitedClient(t *testing.T) (token string) {
 	return token
 }
 
-var mailLink = regexp.MustCompile(regexp.QuoteMeta(appBaseURL) + `\S*`)
-
 func requireContentFree(t *testing.T, msg mail.Message) {
 	t.Helper()
 	for _, named := range []string{clientName, practiceNamed, "Test Practice", "birth", "$150"} {
@@ -143,9 +141,8 @@ func requireContentFree(t *testing.T, msg mail.Message) {
 			t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
 		}
 	}
-	// The link's id or token can hold any digits.
-	if said := msg.Subject + mailLink.ReplaceAllString(msg.Text, ""); strings.Contains(said, "15000") {
-		t.Fatalf("mail carries the price: %q / %q", msg.Subject, msg.Text)
+	if found := reqtest.NumbersIn(msg.Subject+msg.Text, "15000"); len(found) > 0 {
+		t.Fatalf("mail names %q: %q / %q", found, msg.Subject, msg.Text)
 	}
 }
 

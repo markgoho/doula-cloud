@@ -117,7 +117,6 @@
 			<Notice message={inbox.refreshError} variant="error" />
 		{/if}
 		<stack-l space="var(--space-section)">
-			<!-- Nothing a Doula does makes an Offer, so the empty list's one act is to hear of the next one. -->
 			{#if !isPractice && isEmpty && !outcome}
 				<NotificationsOffer staffId={session.staffId} practiceId={page.params.practiceId!} />
 			{/if}

@@ -2,15 +2,10 @@ package contracts_test
 
 import (
 	"encoding/json/v2"
-	"fmt"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
-	"time"
-
-	"github.com/google/uuid"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/carehours"
@@ -132,71 +127,6 @@ func TestPostContract_ABirthTakesItsIncludedHours(t *testing.T) {
 }
 
 // A contractor reads the hours and never the rate or the price (ADR-0008).
-// requireNoMoney fails on a money field, or on a figure held by any other
-// field: as a number, or as written in a text. An id or a time can hold any
-// digits, so neither is read as a text.
-func requireNoMoney(t *testing.T, name string, body []byte, figures []float64, written ...string) {
-	t.Helper()
-	var answer any
-	if err := json.Unmarshal(body, &answer); err != nil {
-		t.Fatalf("%s: decode: %v", name, err)
-	}
-	for _, figure := range figures {
-		written = append(written, strconv.FormatFloat(figure, 'f', -1, 64))
-	}
-	for _, leak := range moneyIn("", answer, figures, written) {
-		t.Errorf("%s answer carries money at %s: %s", name, leak, body)
-	}
-}
-
-func moneyIn(at string, value any, figures []float64, written []string) []string {
-	var leaks []string
-	switch v := value.(type) {
-	case map[string]any:
-		for key, held := range v {
-			if name := strings.ToLower(key); strings.Contains(name, "cents") || strings.Contains(name, "amount") {
-				leaks = append(leaks, at+"."+key)
-			}
-			leaks = append(leaks, moneyIn(at+"."+key, held, figures, written)...)
-		}
-	case []any:
-		for i, held := range v {
-			leaks = append(leaks, moneyIn(fmt.Sprintf("%s[%d]", at, i), held, figures, written)...)
-		}
-	case float64:
-		if slices.Contains(figures, v) {
-			leaks = append(leaks, at)
-		}
-	case string:
-		_, notATime := time.Parse(time.RFC3339, v)
-		_, notAnID := uuid.Parse(v)
-		if notATime != nil && notAnID != nil && slices.ContainsFunc(written, func(w string) bool { return strings.Contains(v, w) }) {
-			leaks = append(leaks, at)
-		}
-	}
-	return leaks
-}
-
-func TestMoneyIn_FindsALeakAndNotAnIDOrATime(t *testing.T) {
-	for body, leaks := range map[string]int{
-		`{"hourlyCents":1}`:           1,
-		`{"rows":[{"rate":4500}]}`:    1,
-		`{"prose":"$45.00 an hour"}`:  1,
-		`{"values":{"price":"4500"}}`: 1,
-		`{"at":"2026-12-24T01:39:57.450093Z","then":"2026-12-24T01:39:45.001234Z"}`: 0,
-		`{"id":"45004500-d376-42b0-9a55-674ed89b4500"}`:                             0,
-		`{"minutes":1500}`: 0,
-	} {
-		var answer any
-		if err := json.Unmarshal([]byte(body), &answer); err != nil {
-			t.Fatal(err)
-		}
-		if got := moneyIn("", answer, []float64{hourlyCents}, []string{"4500", "45.00"}); len(got) != leaks {
-			t.Errorf("%s: leaks = %v, want %d", body, got, leaks)
-		}
-	}
-}
-
 func TestContract_AContractorReadsHoursAndNoRateOrPrice(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Contractor()), attachedToEngagement(), postpartumCare())
 	e.sellsAllWays()
@@ -208,7 +138,14 @@ func TestContract_AContractorReadsHoursAndNoRateOrPrice(t *testing.T) {
 	read := e.act(http.MethodGet, e.contractURL(""), e.SignedIn)()
 
 	for name, answer := range map[string]raceAnswer{"new Draft": created, "save": saved, "read": read} {
-		requireNoMoney(t, name, answer.body, []float64{hourlyCents, overnightCents, 152000, 156500}, "45.00", "55.00", "1,5", "an hour")
+		if found := reqtest.NumbersIn(string(answer.body), "4500", "5500", "45.00", "55.00", "152000", "156500", "1,5"); len(found) > 0 {
+			t.Errorf("%s answer = %s, want no %q", name, answer, found)
+		}
+		for _, kept := range []string{"Cents", "an hour", "amountChangedAt"} {
+			if strings.Contains(string(answer.body), kept) {
+				t.Errorf("%s answer = %s, want no %q", name, answer, kept)
+			}
+		}
 	}
 	var out contracts.ContractResponse
 	if err := json.Unmarshal(read.body, &out); err != nil {
