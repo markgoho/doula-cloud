@@ -61,7 +61,7 @@ describe('EarlierContracts', () => {
 		});
 
 		await expect.element(page.getByText(PREVIOUS_CONTRACT_PDF_NOTICE)).toBeVisible();
-		await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+		await page.getByRole('button', { name: 'Download signed PDF' }).click();
 		expect(onDownloadPdf).toHaveBeenCalledOnce();
 	});
 
@@ -73,9 +73,9 @@ describe('EarlierContracts', () => {
 			onDownloadPdf
 		});
 
-		await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+		await page.getByRole('button', { name: 'Download signed PDF' }).click();
 		await expect.element(page.getByRole('alert')).toHaveTextContent('signed PDF not found');
-		await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+		await page.getByRole('button', { name: 'Download signed PDF' }).click();
 		await expect.element(page.getByRole('alert')).toHaveTextContent('We could not download the signed Contract.');
 	});
 

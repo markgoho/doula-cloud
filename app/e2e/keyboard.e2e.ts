@@ -267,7 +267,7 @@ test('A doula edits a Client and starts new work, with no pointer at any step', 
 	// message there takes focus, so a keyboard user starts from it.
 	await tabTo(
 		page,
-		page.getByRole('button', { name: 'Start new work with Jane' }),
+		page.getByRole('button', { name: 'Start new work' }),
 		'the submit button on the Engagement Request form'
 	);
 	await page.keyboard.press('Enter');

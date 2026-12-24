@@ -6,7 +6,6 @@
 	import { ratesHrefFrom } from '#lib/ratesAddress.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
-	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -50,13 +49,13 @@
 	{#if section.isRatesUnread}
 		{@render loadFailure('the rates', section.loadRates)}
 	{:else if section.isRateMissing}
-		<Notice variant="info" message={noRateMessage} />
-		{#if section.canDecide}
-			<Link
-				href={ratesHrefFrom(reference.practiceId, reference.engagementId)}
-				label={`Set the ${section.kind} rate`}
-			/>
-		{/if}
+		<Notice
+			variant="info"
+			message={noRateMessage}
+			link={section.canDecide
+				? { href: ratesHrefFrom(reference.practiceId, reference.engagementId), label: `Set the ${section.kind} rate` }
+				: undefined}
+		/>
 	{/if}
 {/snippet}
 

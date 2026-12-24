@@ -14,6 +14,7 @@
 	 * committing to it.
 	 */
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -161,6 +162,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 		<Notice
 			variant="info"
 			message="This Practice has an unsettled Invoice, so it can't be deleted yet. Settle or void it first."
+			link={{ href: resolve('/practices/[practiceId]/invoices', { practiceId: page.params.practiceId! }), label: 'Open Invoices' }}
 		/>
 	{:else if status && !hasSecondFactor}
 		<SecondFactorNeeded

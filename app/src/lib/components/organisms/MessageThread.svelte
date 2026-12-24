@@ -275,8 +275,10 @@
 							<!-- The box the preview will fill, so the newest Message does not move when it arrives. -->
 							<div class="attachment-preview" aria-hidden="true"></div>
 						{/if}
+						<span class="attachment-name">{filename}</span>
 						<Button
-							label={filename}
+							label="Download"
+							ariaLabel="Download {filename}"
 							icon="paperclip"
 							variant="secondary"
 							size="sm"
@@ -473,6 +475,10 @@
 		.meta {
 			color: var(--color-on-surface-variant);
 			font-size: var(--text-body-sm-size);
+		}
+
+		.attachment-name {
+			overflow-wrap: anywhere;
 		}
 
 		.attachment-preview {

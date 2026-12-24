@@ -130,7 +130,7 @@ describe('whatNeedsYou', () => {
 		const needs = whatNeedsYou({ status: 'sent' }, 1, 75_000);
 
 		expect(needs.map((need) => need.kind)).toEqual(['contract', 'invoice']);
-		expect(needs[0]?.actionLabel).toBe('Read and sign your contract');
+		expect(needs[0]?.actionLabel).toBe('Sign your contract');
 		expect(needs[1]).toMatchObject({ figure: '$750.00', actionLabel: 'Pay this invoice' });
 	});
 

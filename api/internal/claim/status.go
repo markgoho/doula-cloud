@@ -475,7 +475,7 @@ func deriveStanding(ctx context.Context, tx *sql.Tx, in statusInput, decisions [
 		if st.Reason == "" {
 			st.Reason = msgNoReason
 		}
-		st.Action = &StatusAction{Code: ActionRefile, Text: "Fix what is wrong, then file it again"}
+		st.Action = &StatusAction{Code: ActionRefile, Text: "Fix it and file again"}
 		return bounded(st, labelCannotSend), nil
 	}
 	st.State = StateWithPayer
@@ -594,7 +594,7 @@ func derivePaid(ctx context.Context, tx *sql.Tx, in statusInput, st Standing, go
 		st.Reason += " " + next.refusal + "."
 		return st, nil
 	}
-	st.Action = &StatusAction{Code: ActionCorrect, Text: "Correct the Claim and send it again"}
+	st.Action = &StatusAction{Code: ActionCorrect, Text: "Correct and send again"}
 	return st, nil
 }
 

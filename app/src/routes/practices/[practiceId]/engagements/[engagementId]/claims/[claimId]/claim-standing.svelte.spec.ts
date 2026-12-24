@@ -59,14 +59,14 @@ describe('Where a Claim stands (#3475)', () => {
 		await expect.element(page.getByText('The payer counts this service as part of another service it already paid.')).toBeVisible();
 		await expect.element(page.getByText('Correct by: May 17, 2027')).toBeVisible();
 		await expect.element(page.getByText('2 corrections left')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct and send again' })).toBeVisible();
 	});
 
 	it('files a Claim the payer did not accept again, and says so when a refusal comes back', async () => {
 		await setup(notAccepted, { ...notAccepted, version: 2, status: 'draft' });
 		await expect.element(page.getByText('Subscriber ID is not on file')).toBeVisible();
 
-		await page.getByRole('button', { name: 'Fix what is wrong, then file it again' }).click();
+		await page.getByRole('button', { name: 'Fix it and file again' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/claims\/claim-1\/refile$/), { method: 'POST' });
 	});
@@ -88,7 +88,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 	it('opens the correction as a draft with the field the payer named marked, and names nothing else', async () => {
 		await setup(paidInPart, correctionDraft);
 
-		await page.getByRole('button', { name: 'Correct the Claim and send it again' }).click();
+		await page.getByRole('button', { name: 'Correct and send again' }).click();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/claims\/claim-1\/correct$/), { method: 'POST' });
 		await expect.element(page.getByRole('button', { name: 'Drop this correction' })).toBeVisible();
@@ -181,7 +181,7 @@ describe('Correcting and withdrawing a Claim (#3476)', () => {
 		await expect.element(page.getByText('Mar 25, 2027')).toBeVisible();
 		await expect.element(page.getByText('Original reference number is missing or is not valid for this claim')).toBeVisible();
 		await expect.element(page.getByText('Claim not on file')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct and send again' })).toBeVisible();
 
 		await withdraw();
 		await expect.element(page.getByRole('heading', { name: 'Withdrawn' })).toBeVisible();
@@ -346,7 +346,7 @@ describe('A paid Claim whose Doula or NPI changed (#4148)', () => {
 		await expect.element(page.getByText(/only as a new Claim\. Withdraw this Claim first\.$/)).toBeVisible();
 		await expect.element(page.getByText('Visit now with: Persephone Abernathy-Castellanos of the Finger Lakes, NPI 1245319599')).toBeVisible();
 		await expect.element(page.getByText('Withdraw this Claim', { exact: true })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Correct and send again' })).not.toBeInTheDocument();
 	});
 
 	it('names a Doula who has no NPI yet by name alone', async () => {
@@ -495,7 +495,7 @@ describe('What the payer said by phone (#3929)', () => {
 		expect(sentJson(init)).toEqual({ answer: 'denied', spokeTo: 'Dana at the call center', answeredOn: '2027-03-21', reference: 'CALL-778' });
 		await expect.element(page.getByText('Dana at the call center, Mar 21, 2027')).toBeVisible();
 		await expect.element(page.getByText('CALL-778')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Correct the Claim and send it again' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Correct and send again' })).toBeVisible();
 	});
 
 	it('gives the days alone once an erased Client\'s words are gone', async () => {

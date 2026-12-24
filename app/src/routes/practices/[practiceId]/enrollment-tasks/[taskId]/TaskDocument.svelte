@@ -3,6 +3,7 @@
 	import { BlobDownload } from '#lib/blobDownload.js';
 	import { downloadTaskDocument } from '#lib/enrollmentTasks.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 
 	interface Properties {
@@ -24,7 +25,10 @@
 		);
 </script>
 
-<Button variant="secondary" label={`Download ${label}`} loading={download.isBusy} onClick={save} />
+<stack-l space="var(--space-2)">
+	<Text text={label} />
+<div><Button variant="secondary" label="Download" ariaLabel={`Download ${label}`} loading={download.isBusy} onClick={save} /></div>
+</stack-l>
 {#if download.error}
 	<Notice variant="error" message={download.error} />
 {/if}

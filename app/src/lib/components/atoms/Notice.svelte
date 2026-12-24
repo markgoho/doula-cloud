@@ -36,7 +36,12 @@
 		<stack-l space="var(--space-related)">
 			<p class:title={children}>{message}</p>
 			{@render children?.()}
-			{#if link}<Link href={link.href} label={link.label} />{/if}
+			{#if link}<Link
+					href={link.href}
+					label={link.label}
+					variant={variant === 'error' ? 'error' : 'primary'}
+					onClick={link.onClick}
+				/>{/if}
 		</stack-l>
 	</div>
 {:else}

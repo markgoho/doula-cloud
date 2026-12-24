@@ -60,14 +60,16 @@
 		<Text text={isCorrection ? 'Drop this correction and withdraw the Claim first.' : 'Withdraw this Claim first.'} />
 	{:else}
 		{#each payers as payer (payer.payerId)}
-			<div>
+			<stack-l space="var(--space-2)">
+				<Text text={payer.payerName} />
 				<Button
-					label="Draft a Claim for {payer.payerName}"
+					label="Draft a Claim"
+					ariaLabel="Draft a Claim for {payer.payerName}"
 					variant="secondary"
 					loading={workingOn === payer.payerId}
 					onClick={() => bill(payer)}
 				/>
-			</div>
+			</stack-l>
 		{/each}
 		{#if unbillable.length > 0}
 			<RemoveVisits {claim} visitCount={unbillable.length} {reference} {onRemoved} />

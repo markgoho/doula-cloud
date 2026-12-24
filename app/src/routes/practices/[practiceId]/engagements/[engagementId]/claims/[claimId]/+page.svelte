@@ -267,9 +267,10 @@
 							{#if line.practitionerAttestedAt}
 								<Text text="{line.practitionerAttestedByName} attested that a licensed practitioner attended the birth." />
 							{:else if !line.renderingHasLeft}
-								<div>
-									<Button label="Attest that a licensed practitioner attended" variant="secondary" onClick={() => attest(line)} />
-								</div>
+								<stack-l space="var(--space-2)">
+									<Text text="Licensed practitioner at the birth" tone="muted" />
+									<Button label="Attest attendance" variant="secondary" onClick={() => attest(line)} />
+								</stack-l>
 							{/if}
 						{/if}
 						{#if problemsOn(line).length > 0}

@@ -116,7 +116,7 @@ test('Save and continue announces the Start new work form by the Client it is fo
 	await page.getByRole('button', { name: 'Save and continue' }).click();
 
 	await expect(
-		page.getByRole('button', { name: 'Start new work with Ines' })
+		page.getByRole('button', { name: 'Start new work' })
 	).toBeVisible();
 	const title = await page.title();
 	expect(title).toContain('Ines');

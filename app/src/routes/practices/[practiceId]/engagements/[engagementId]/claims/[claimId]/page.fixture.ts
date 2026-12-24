@@ -140,7 +140,7 @@ export const paidInPart: ClaimDraft = {
 		state: 'paid_in_part',
 		label: 'Paid in part ($50.00 of $84.37)',
 		reason: 'The payer counts this service as part of another service it already paid.',
-		action: { code: 'correct', text: 'Correct the Claim and send it again' },
+		action: { code: 'correct', text: 'Correct and send again' },
 		deadline: { label: 'Correct by', date: '2027-05-17' },
 		correctionsLeft: 2,
 		paidCents: 5000,
@@ -213,7 +213,7 @@ export const spokenDenied: ClaimDraft = {
 	claimStatus: {
 		...noDecision.claimStatus,
 		reason: 'The time limit for filing has passed.',
-		action: { code: 'correct', text: 'Correct the Claim and send it again' },
+		action: { code: 'correct', text: 'Correct and send again' },
 		canRecordAnswer: true,
 		canCheckStatus: true
 	},
@@ -291,7 +291,7 @@ export const notAccepted: ClaimDraft = {
 		state: 'not_accepted',
 		label: 'Not accepted',
 		reason: 'Subscriber ID is not on file',
-		action: { code: 'refile', text: 'Fix what is wrong, then file it again' },
+		action: { code: 'refile', text: 'Fix it and file again' },
 		deadline: { label: 'Send by', date: '2027-06-08' },
 		expectedCents: 8437
 	}
@@ -544,7 +544,7 @@ export const paidOnPaper: ClaimDraft = {
 		state: 'paid_in_part',
 		label: 'Paid in part ($50.00 of $84.37)',
 		reason: 'The payer paid $50.00 on Jun 25, 2027.',
-		action: { code: 'correct', text: 'Correct the Claim and send it again' },
+		action: { code: 'correct', text: 'Correct and send again' },
 		expectedCents: 8437,
 		paidCents: 5000,
 		paperAnswer: { ...paperQuestion, again: true }

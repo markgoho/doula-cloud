@@ -3,6 +3,7 @@ import type { Snippet } from 'svelte';
 export interface NoticeLink {
 	href: string;
 	label: string;
+	onClick?: () => void;
 }
 
 export function wayTo(label: string | undefined, href: string): NoticeLink | undefined {

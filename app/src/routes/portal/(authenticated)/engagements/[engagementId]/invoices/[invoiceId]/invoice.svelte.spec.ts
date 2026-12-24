@@ -476,7 +476,7 @@ describe('coming back from a payment method that left the page (#2225)', () => {
 	});
 });
 
-const receiptButton = () => page.getByRole('button', { name: 'Download payment receipt (PDF)' });
+const receiptButton = () => page.getByRole('button', { name: 'Download receipt (PDF)' });
 const receiptPath = '/api/portal/engagements/engagement-1/invoices/invoice-1/receipt';
 
 async function setupReceipt(receipt: () => Promise<Response>) {

@@ -83,7 +83,7 @@ async function searchLongBookFor(text: string) {
 	await setup({ props: { ...ownerProperties, ...longBook.props } });
 	await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill(text);
 }
-const pdf = () => testPage.getByRole('button', { name: 'Download signed Contract (PDF)' });
+const pdf = () => testPage.getByRole('button', { name: 'Download signed PDF' });
 const remind = () => testPage.getByRole('button', { name: 'Send a reminder' });
 const row = (name: string | RegExp) => testPage.getByRole('link', { name });
 

@@ -130,7 +130,7 @@
 	bind:open={portalEnd.open}
 	title="End portal access?"
 	consequence={portalEnd.message}
-	confirmLabel="Save and end portal access"
+	confirmLabel="Save and end access"
 	onConfirm={() => portalEnd.confirm()}
 />
 

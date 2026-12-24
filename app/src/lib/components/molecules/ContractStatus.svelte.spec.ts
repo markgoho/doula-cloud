@@ -252,20 +252,20 @@ describe('ContractStatus.svelte', () => {
 		it('offers the PDF on a signed Contract and calls onDownloadPdf', async () => {
 			const onDownloadPdf = vi.fn().mockResolvedValue(undefined);
 			await setup({ status: 'signed', hasSignedPdf: true, onDownloadPdf });
-			await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+			await page.getByRole('button', { name: 'Download signed PDF' }).click();
 			expect(onDownloadPdf).toHaveBeenCalledOnce();
 		});
 
 		it('shows a failed download beside its button', async () => {
 			const onDownloadPdf = vi.fn().mockRejectedValue(new Error('The PDF is not ready.'));
 			await setup({ status: 'signed', hasSignedPdf: true, onDownloadPdf });
-			await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+			await page.getByRole('button', { name: 'Download signed PDF' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent('The PDF is not ready.');
 		});
 
 		it('says it plainly when a failed download carries no message', async () => {
 			await setup({ status: 'signed', hasSignedPdf: true, onDownloadPdf: vi.fn().mockRejectedValue('no') });
-			await page.getByRole('button', { name: 'Download signed Contract (PDF)' }).click();
+			await page.getByRole('button', { name: 'Download signed PDF' }).click();
 			await expect.element(page.getByRole('alert')).toHaveTextContent('We could not download the signed Contract.');
 		});
 
@@ -278,7 +278,7 @@ describe('ContractStatus.svelte', () => {
 
 		it('offers the PDF on a voided Contract whose signed file still exists', async () => {
 			await setup({ status: 'voided', hasSignedPdf: true, onDownloadPdf: vi.fn() });
-			await expect.element(page.getByRole('button', { name: 'Download signed Contract (PDF)' })).toBeVisible();
+			await expect.element(page.getByRole('button', { name: 'Download signed PDF' })).toBeVisible();
 		});
 
 		it('names an earlier Contract’s PDF beside a Draft', async () => {

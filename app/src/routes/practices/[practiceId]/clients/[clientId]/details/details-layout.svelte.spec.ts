@@ -167,7 +167,7 @@ describe('the details layout', () => {
 		const result = portalEnd.run(send);
 
 		await expect.element(testPage.getByRole('dialog', { name: 'End portal access?' })).toBeVisible();
-		await testPage.getByRole('button', { name: 'Save and end portal access' }).click();
+		await testPage.getByRole('button', { name: 'Save and end access' }).click();
 
 		await expect(result).resolves.toBe('saved');
 	});

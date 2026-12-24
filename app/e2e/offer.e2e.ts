@@ -178,7 +178,7 @@ test('A solo Owner who is a contractor Doula is named on the Start new work form
 			response.request().method() === 'POST' &&
 			response.url().endsWith(`/clients/${secondClientId}/engagement-requests`)
 	);
-	await page.getByRole('button', { name: 'Start new work with Ines' }).click();
+	await page.getByRole('button', { name: 'Start new work' }).click();
 	const writtenResponse = await written;
 	const { engagementId: startedEngagementId } = await readJson<{ engagementId: string }>(writtenResponse);
 	// #1611: an approved start lands on the Engagement it started.

@@ -54,7 +54,7 @@ test('a Client downloads the payment receipt of a paid Invoice, and her record s
 	await signInPortalClient(page, request, clientEmail);
 	await page.goto(`/portal/engagements/${engagementId}/invoices/${invoiceId}`);
 	const download = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Download payment receipt (PDF)' }).click();
+	await page.getByRole('button', { name: 'Download receipt (PDF)' }).click();
 	const file = await download;
 
 	expect(file.suggestedFilename()).toBe('payment-receipt-INV-0005.pdf');

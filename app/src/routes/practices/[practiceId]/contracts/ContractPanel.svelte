@@ -319,7 +319,7 @@
 			<Button label="Remind again {formatDay(remindAgainOn)}" ariaDisabled />
 		{/if}
 		{#if canDownload}
-			<Button label="Download signed Contract (PDF)" variant="secondary" loading={isDownloading} onClick={download} />
+			<Button label="Download signed PDF" variant="secondary" loading={isDownloading} onClick={download} />
 		{/if}
 		<Link href={engagementHref} label="Open record" variant="outline" />
 	</cluster-l>

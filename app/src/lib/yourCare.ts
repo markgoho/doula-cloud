@@ -175,7 +175,7 @@ export function whatNeedsYou(
 			icon: 'signature',
 			status: contractStatusLabel(contract.status),
 			title: 'Contract',
-			actionLabel: 'Read and sign your contract'
+			actionLabel: 'Sign your contract'
 		});
 	}
 	const waiting = contract?.waitingHours;

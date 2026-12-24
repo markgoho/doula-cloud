@@ -169,7 +169,7 @@ describe('The Claim draft screen (#3473)', () => {
 		};
 		await setup((path, init) => jsonResponse(init?.method === 'PUT' ? attested : draft));
 
-		await page.getByRole('button', { name: 'Attest that a licensed practitioner attended' }).click();
+		await page.getByRole('button', { name: 'Attest attendance' }).click();
 
 		await expect.element(page.getByText('Maya Chen attested that a licensed practitioner attended the birth.')).toBeVisible();
 		expect(apiFetchWithSession.mock.calls.some(([path, init]) => String(path).endsWith('/lines/line-2/practitioner-attestation') && init?.method === 'PUT')).toBe(
@@ -494,7 +494,7 @@ describe('The Claim draft screen (#3473)', () => {
 				: jsonResponse(draft)
 		);
 
-		await page.getByRole('button', { name: 'Attest that a licensed practitioner attended' }).click();
+		await page.getByRole('button', { name: 'Attest attendance' }).click();
 
 		await expect.element(page.getByText('Only the Doula who rendered this care can attest to it')).toBeVisible();
 	});

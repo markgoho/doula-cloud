@@ -164,7 +164,7 @@
 			-->
 			{#if contract.hasSignedPdf}
 				<Button
-					label="Download signed contract (PDF)"
+					label="Download signed PDF"
 					icon="file-text"
 					variant="secondary"
 					onClick={handleDownloadSignedContractPdf}
