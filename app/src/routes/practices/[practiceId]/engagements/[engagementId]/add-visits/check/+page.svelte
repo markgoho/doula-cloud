@@ -72,7 +72,7 @@
 	let removed = $state('');
 
 	const onBirth = $derived(data.doulas.map((doula) => doula.staffId));
-	const assignee = $derived(newVisitAssignee(assignees, session.staffId, onBirth));
+	const assignee = $derived(newVisitAssignee(assignees, session.staffId, onBirth, timeZone));
 	const additions = $derived(
 		birthAdditionLines(
 			visits.map((visit) => visit.staffId),

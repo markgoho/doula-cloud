@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/apierrtest"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -34,9 +35,8 @@ func (e *env) assignees() map[string]visit.Assignee {
 // Engagement, and nobody is dropped from it. The employee is nameable
 // because an Admin may attach her directly; the unattached contractor is
 // not, and says why; the contractor holding an open granted attachment
-// is; and the contractor whose attachment was *ended* -- what Engagement
-// completion does -- is not, which is exactly the row a screen deriving
-// eligibility from the Offers list would have got wrong.
+// is; and the contractor who was removed is not, which is exactly the row a
+// screen deriving eligibility from the Offers list would have got wrong.
 func TestVisitAssignees_MarksWhoMayBeNamedOnThisEngagement(t *testing.T) {
 	e := newEnv(t, signedInAs(fixture.Owner()))
 	employee := e.Colleague()
@@ -60,7 +60,7 @@ func TestVisitAssignees_MarksWhoMayBeNamedOnThisEngagement(t *testing.T) {
 		{"an employee Doula", employee.ID, true, ""},
 		{"a contractor with no attachment", unattached.ID, false, visit.ReasonContractorWithoutAcceptedOffer},
 		{"a contractor with an open granted attachment", attached.ID, true, ""},
-		{"a contractor whose granted attachment was ended", ended.ID, false, visit.ReasonContractorWithoutAcceptedOffer},
+		{"a contractor who was removed", ended.ID, false, visit.ReasonContractorRemoved},
 		{"a contractor with only an accrued attachment", accrued.ID, false, visit.ReasonContractorWithoutAcceptedOffer},
 	} {
 		row, listed := rows[want.staffID]
@@ -169,6 +169,74 @@ func TestVisitAssignees_Refuses(t *testing.T) {
 			e := newEnv(t, signedInAs(tc.staff...))
 
 			reqtest.ExpectStatus(t, http.MethodGet, e.assigneesURL(tc.engagementID(e)), tc.want, e.SignedIn)
+		})
+	}
+}
+
+// endGranted puts staffID on this case's Engagement and ends it at endedAt,
+// for reason.
+func (e *env) endGranted(staffID, reason, endedAt string) {
+	e.T.Helper()
+	e.Exec(`INSERT INTO engagement_attachments (engagement_id, staff_id, origin, attached_by, attached_at, ended_at, ended_by, ended_reason)
+	        VALUES ($1, $2, 'granted', $2, '2026-01-01T12:00:00Z', $3::timestamptz, $2, $4::attachment_ending)`,
+		e.Engagement.ID, staffID, endedAt, reason)
+}
+
+// TestVisitAssignees_SaysHowAContractorsWorkEnded is #4524: a contractor
+// who accepted an Offer and is no longer on the work is not one who has no
+// accepted Offer. She is still refused, on the read and on the write, and
+// each says what is true: removed by the Practice, or ended another way,
+// with the Practice's own day.
+func TestVisitAssignees_SaysHowAContractorsWorkEnded(t *testing.T) {
+	e := newEnv(t, signedInAs(fixture.Owner()))
+	e.Exec(`UPDATE practices SET timezone = 'America/New_York' WHERE id = $1`, e.Practice.ID)
+	const (
+		lateOnDec22 = "2026-12-23T03:00:00Z"
+		dec22       = "2026-12-22"
+	)
+
+	for _, tc := range []struct {
+		name     string
+		put      func(staffID string)
+		nameable bool
+		reason   visit.NameableReason
+		endedOn  string
+		refusal  string
+	}{
+		{"removed", func(id string) { e.endGranted(id, "taken_off", lateOnDec22) },
+			false, visit.ReasonContractorRemoved, dec22,
+			"This Doula was removed from this work. Select another Doula, or choose this one once a new Offer is accepted."},
+		{"the work was completed, then reopened", func(id string) { e.endGranted(id, "engagement_completed", lateOnDec22) },
+			false, visit.ReasonContractorWorkEnded, dec22,
+			"This Doula's work here has ended. Select another Doula, or choose this one once a new Offer is accepted."},
+		{"left the Practice and came back", func(id string) { e.endGranted(id, "membership_ended", lateOnDec22) },
+			false, visit.ReasonContractorWorkEnded, dec22,
+			"This Doula's work here has ended. Select another Doula, or choose this one once a new Offer is accepted."},
+		{"ended twice, removed last", func(id string) {
+			e.endGranted(id, "taken_off", lateOnDec22)
+			e.endGranted(id, "engagement_completed", "2026-11-02T12:00:00Z")
+		}, false, visit.ReasonContractorRemoved, dec22,
+			"This Doula was removed from this work. Select another Doula, or choose this one once a new Offer is accepted."},
+		{"removed, then accepted a new Offer", func(id string) {
+			e.endGranted(id, "taken_off", lateOnDec22)
+			testdb.SeedGrantedAttachment(t, e.DB, e.Engagement.ID, id)
+		}, true, "", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doula := e.Colleague(fixture.Contractor())
+			tc.put(doula.ID)
+
+			row := e.assignees()[doula.ID]
+			if row.Nameable != tc.nameable || row.Reason != tc.reason || row.EndedOn != tc.endedOn {
+				t.Errorf("nameable = %v, reason = %q, endedOn = %q; want %v, %q, %q", row.Nameable, row.Reason, row.EndedOn, tc.nameable, tc.reason, tc.endedOn)
+			}
+			if tc.refusal == "" {
+				return
+			}
+			got := apierrtest.Expect(t, http.MethodPost, e.visitsURL(""), http.StatusBadRequest, e.SignedIn, reqtest.JSON(visit.CreateRequest{StaffID: &doula.ID}))
+			if got.Message != tc.refusal {
+				t.Errorf("message = %q, want %q", got.Message, tc.refusal)
+			}
 		})
 	}
 }
