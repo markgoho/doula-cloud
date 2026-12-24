@@ -83,9 +83,7 @@ func decideNameable(m attachment.Membership, attached bool) NameableReason {
 	return ""
 }
 
-// refusalMessage is the sentence the write answers each reason with,
-// unchanged from what it wrote before decideNameable existed -- the
-// refusals are the contract, and this ticket moved none of them.
+// refusalMessage is the sentence the write answers each reason with.
 func refusalMessage(reason NameableReason) string {
 	return refusalMessages[reason]
 }
@@ -93,7 +91,7 @@ func refusalMessage(reason NameableReason) string {
 var refusalMessages = map[NameableReason]string{
 	ReasonNotAtPractice:                  "staff member not found at this practice",
 	ReasonNotADoula:                      "staff member does not hold the Doula role at this practice",
-	ReasonContractorWithoutAcceptedOffer: "that contractor has not accepted an offer on this work",
+	ReasonContractorWithoutAcceptedOffer: "This Doula has no accepted Offer for this work. Select another Doula, or choose this one once an Offer is accepted.",
 }
 
 // Assignee is one row of the Visit pickers on the Engagement page:

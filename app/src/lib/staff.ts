@@ -379,20 +379,19 @@ export type VisitAssignee = VisitAssigneeRow;
  * Offer here. Named once, so no screen spells the token out. */
 export const CONTRACTOR_WITHOUT_ACCEPTED_OFFER = 'contractor_without_accepted_offer' satisfies VisitNameableReason;
 
-/** What follows a person's name when she cannot be named -- the reason
- * and the act that changes it, in one sentence (GOV.UK's error-message
- * rule: say what is wrong and what to do about it).
+/** What a Visit form says when the Doula chosen cannot be named: the marker's
+ * own fact, then what to do next (GOV.UK's error-message rule). "Once an
+ * Offer is accepted" holds whether an Offer is unsent, open, or answered
+ * "available" and not booked (#4289).
  *
  * Lenient on an unrecognized token, for the reason `roleLabel` gives: a
  * reason the BFF grows before this map catches up still blocks the
- * choice and still says she cannot be named, rather than throwing the
- * screen away over a word. */
-function unnameableClause(reason: string | undefined, name: string): string {
+ * choice, rather than throwing the screen away over a word. */
+function unnameableMessage(reason: string | undefined, name: string): string {
 	if (reason === CONTRACTOR_WITHOUT_ACCEPTED_OFFER) {
-		const first = firstName(name);
-		return `is a contractor who has not accepted an Offer for this work, so cannot be named on a Visit here yet. Send ${first} an Offer, then name ${first}.`;
+		return `${name} has ${NO_ACCEPTED_OFFER} for this work. Select another Doula, or choose ${firstName(name)} once an Offer is accepted.`;
 	}
-	return 'cannot be named on a Visit for this work yet.';
+	return `${name} can't go on a Visit for this work yet. Select another Doula.`;
 }
 
 /** The name copy calls a person by once the screen knows who it is
@@ -403,11 +402,14 @@ function firstName(name: string): string {
 	return name.trim().split(/\s+/, 1).join('');
 }
 
-/** The short marker carried in the option's own text. Text, not color and
- * not a bare `disabled` attribute: a person listening to the picker is
- * told the state as she moves through the names, which neither of the
- * other two would do. */
-const UNNAMEABLE_MARKER = 'cannot be named yet';
+const NO_ACCEPTED_OFFER = 'no accepted Offer';
+
+/** The status of a Doula who cannot be named on a Visit here, or `''`: every
+ * Visit form's words for it. In a picker it is part of the option's text,
+ * not a color or a bare `disabled`, so a person listening hears it too. */
+export function assigneeStatus({ nameable }: VisitAssignee): string {
+	return nameable ? '' : NO_ACCEPTED_OFFER;
+}
 
 /**
  * The one derived option list both Visit pickers read (#911). Nobody is
@@ -420,7 +422,7 @@ const UNNAMEABLE_MARKER = 'cannot be named yet';
  * one marking rather than a second list-builder, so #909's per-caller and
  * per-Visit axes -- who is me, who already holds this Visit -- and this
  * ticket's per-Engagement one land on the same rows in the same order:
- * exclusion first, then "(you)", then "(cannot be named yet)". The
+ * exclusion first, then "(you)", then "(no accepted Offer)". The
  * caller's own row is always nameable (she takes the self rule), so no
  * name ever carries both markers.
  */
@@ -428,12 +430,11 @@ export function visitAssigneeOptions(
 	assignees: readonly VisitAssignee[],
 	context: DoulaPickerContext = {}
 ): LabeledValue[] {
-	const nameableById = new Map(assignees.map(({ staffId, nameable }) => [staffId, nameable]));
-	return doulaOptions(assignees, context).map((option) =>
-		nameableById.get(option.value)
-			? option
-			: { ...option, label: `${option.label} (${UNNAMEABLE_MARKER})` }
-	);
+	const statusById = new Map(assignees.map((assignee) => [assignee.staffId, assigneeStatus(assignee)]));
+	return doulaOptions(assignees, context).map((option) => {
+		const status = statusById.get(option.value);
+		return status ? { ...option, label: `${option.label} (${status})` } : option;
+	});
 }
 
 /**
@@ -455,20 +456,6 @@ export function attachableDoulaOptions(
 	);
 }
 
-/** The hint the picker carries when it offers somebody who cannot be
- * named: what the marker in their labels means. The empty string when
- * nobody offered carries it, so the field does not explain a state nobody
- * is in. `offered` is the options the picker draws, so a person it leaves
- * out (the Doula a Visit already has) does not call for the hint. */
-export function unnameableHint(
-	assignees: readonly VisitAssignee[],
-	offered: readonly LabeledValue[] = assignees.map(({ staffId }) => ({ value: staffId, label: '' }))
-): string {
-	const shown = new Set(offered.map(({ value }) => value));
-	const isMarked = assignees.some((assignee) => !assignee.nameable && shown.has(assignee.staffId));
-	return isMarked ? `(${UNNAMEABLE_MARKER}): no accepted Offer for this work` : '';
-}
-
 /**
  * The refusal a picker shows *instead of sending the request*, or the
  * empty string when the choice is fine.
@@ -485,7 +472,7 @@ export function unnameableHint(
 export function assigneeBlock(assignees: readonly VisitAssignee[], staffId: string): string {
 	const chosen = assignees.find((assignee) => assignee.staffId === staffId);
 	if (!chosen || chosen.nameable) return '';
-	return `${chosen.name} ${unnameableClause(chosen.reason, chosen.name)}`;
+	return unnameableMessage(chosen.reason, chosen.name);
 }
 
 /**

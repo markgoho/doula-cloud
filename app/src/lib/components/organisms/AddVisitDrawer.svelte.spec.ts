@@ -337,7 +337,7 @@ describe('AddVisitDrawer, with several Doulas', () => {
 		await expect.element(rows().first()).toBeVisible();
 		expect(rows().elements()).toHaveLength(5);
 		await expect.element(page.getByText('First 5 shown')).toBeVisible();
-		await expect.element(rows().nth(1)).toHaveTextContent('Cannot be named yet: no accepted Offer');
+		await expect.element(rows().nth(1)).toHaveTextContent('No accepted Offer');
 		await expect.element(page.getByLabelText('Day', { exact: true })).not.toBeVisible();
 	});
 

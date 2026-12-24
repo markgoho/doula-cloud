@@ -18,7 +18,7 @@
 		type SeveralVisitsAnswers
 	} from '#lib/severalVisits.js';
 	import { isAttachedByOwnVisit } from '#lib/roles.js';
-	import { birthAdditionLines, loadVisitAssigneesOrNone, newVisitAssignee, unnameableHint, type VisitAssignee } from '#lib/staff.js';
+	import { birthAdditionLines, loadVisitAssigneesOrNone, newVisitAssignee, type VisitAssignee } from '#lib/staff.js';
 	import { isEndNextDay } from '#lib/visitWhen.js';
 	import { readerTimeZone, zoneNote } from '#lib/zonedTime.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -63,7 +63,6 @@
 			{ onBirth, assignees, callerStaffId: session.staffId, doesCallerJoin: isAttachedByOwnVisit(session) }
 		)
 	);
-	const unnameable = $derived(unnameableHint(assignees ?? [], assignee.options));
 
 	onMount(() => {
 		if (isClientErased) return;
@@ -130,7 +129,6 @@
 {/snippet}
 
 {#snippet doulas()}
-	{#if unnameable}<Text text={unnameable} tone="muted" />{/if}
 	{#each answers.weekdays as weekday (weekday)}
 		<LabeledField id={answerIds.doula(weekday)} label={weekday} error={submission.errorFor(answerIds.doula(weekday))}>
 			{#snippet children({ id, describedBy, invalid })}
