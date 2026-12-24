@@ -171,7 +171,6 @@ export const load: LayoutLoad = async ({
 
 	const returnTo = `${pathname}${search}`;
 	if (response.status === 401) {
-		forgetHeldReads();
 		redirect(303, staffLoginAfterRefusal(returnTo));
 	} else if (await isMFARequired(response)) {
 		redirect(303, `${resolve('/(signed-out)/mfa/enroll')}?returnTo=${encodeURIComponent(pathname)}`);

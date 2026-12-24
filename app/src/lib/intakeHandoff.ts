@@ -56,6 +56,14 @@ export function handOffToIntake(practiceId: string, fields: ClientSearchFields):
 }
 
 /**
+Drops what no intake took.
+*/
+export function forgetIntakeHandoff(): void {
+	carried.pending = undefined;
+	carried.request = undefined;
+}
+
+/**
  * What was handed over, read once. Undefined when nothing was
  * handed over, or when it was for another Practice.
  */

@@ -1,11 +1,13 @@
 import { sentJson } from '#testing/sentRequests.js';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, tick } from 'svelte';
 import { page as testPage } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import Layout from './+layout.svelte';
+import { accountRead } from '#lib/accountRead.svelte.js';
+import { forgetPerson } from '#lib/forgetPerson.js';
 import { resetAccountSession } from './session.svelte.js';
 // The skip link parks itself off-screen with a transform written in
 // spacing tokens, so without these the token is invalid, the transform
@@ -67,10 +69,10 @@ async function renderLayout({
 	// (#474), so a fresh test needs a clean slate rather than replaying the
 	// previous test's fetch.
 	resetAccountSession();
-	await render(Layout, {
+	const { unmount } = await render(Layout, {
 		children: createRawSnippet(() => ({ render: () => '<p>account page content</p>' }))
 	});
-	return { avatar: testPage.getByRole('button', { name: 'Your account, Priya Sharma' }) };
+	return { unmount, avatar: testPage.getByRole('button', { name: 'Your account, Priya Sharma' }) };
 }
 
 describe('the account route layout', () => {
@@ -146,6 +148,25 @@ describe('the account route layout', () => {
 		await expect
 			.element(testPage.getByRole('button', { name: 'Your account, Priya Sharma-Okafor' }))
 			.toBeVisible();
+	});
+
+	it('does not read again behind a session that has just ended (#4478)', async () => {
+		await renderLayout();
+		await expect.element(testPage.getByRole('button', { name: 'Your account, Priya Sharma' })).toBeVisible();
+
+		forgetPerson();
+		await tick();
+
+		expect(apiFetchWithSession).toHaveBeenCalledOnce();
+	});
+
+	it('keeps the read while an account screen is open, and forgets it when they are left (#4478)', async () => {
+		const { unmount } = await renderLayout();
+		expect(accountRead.latest).toBeDefined();
+
+		await unmount();
+
+		expect(accountRead.latest).toBeUndefined();
 	});
 
 	it('names no one when the session read fails', async () => {

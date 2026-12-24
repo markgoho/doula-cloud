@@ -1,7 +1,6 @@
 import { resolve } from '$app/paths';
 import { forgetCopy } from './deviceStore.js';
-import { forgetPictures } from './personPictures.svelte.js';
-import { forgetRecordNames } from './recordNames.svelte.js';
+import { forgetPerson } from './forgetPerson.js';
 import { withReturnTo } from './returnTo.js';
 
 /**
@@ -63,12 +62,23 @@ export function didSessionEnd(url: AddressQuery): boolean {
  */
 
 /**
+What a Staff session that ended by itself leaves to forget: everything but what
+waits to be sent, which stays for the same person (ADR-0059).
+*/
+export async function forgetEndedSession(): Promise<void> {
+	forgetPerson();
+	await forgetCopy();
+}
+
+/**
 The Staff login address to send someone to when her Staff session ended.
 */
 export function staffLoginAfterSessionEnded(): string {
-	void forgetCopy();
-	return `${resolve('/(signed-out)/login')}?${PARAM}=${FLAG_VALUE}`;
+	void forgetEndedSession();
+	return endedStaffLogin();
 }
+
+const endedStaffLogin = () => `${resolve('/(signed-out)/login')}?${PARAM}=${FLAG_VALUE}`;
 
 /*
  * #2259: a refusal alone cannot say a session ended. A saved address
@@ -165,10 +175,8 @@ back to returnTo after sign-in, and saying the session ended only when
 this document held one.
 */
 export function staffLoginAfterRefusal(returnTo: string): string {
-	void forgetCopy();
-	forgetRecordNames();
-	forgetPictures();
-	const login = held.inThisDocument ? staffLoginAfterSessionEnded() : resolve('/(signed-out)/login');
+	void forgetEndedSession();
+	const login = held.inThisDocument ? endedStaffLogin() : resolve('/(signed-out)/login');
 	return withReturnTo(login, returnTo);
 }
 
@@ -178,8 +186,7 @@ session: back to returnTo after sign-in (#2496), and saying the session
 ended only when this document held one.
 */
 export function portalLoginAfterRefusal(returnTo: string): string {
-	forgetRecordNames();
-	forgetPictures();
+	forgetPerson();
 	const login = resolve('/portal/(signed-out)/login');
 	return withReturnTo(held.inThisDocument ? `${login}?${PARAM}=${FLAG_VALUE}` : login, returnTo);
 }

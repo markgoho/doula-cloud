@@ -37,7 +37,10 @@
 	interface Properties {
 		open?: boolean;
 		title: string;
-		consequence: string;
+		/**
+		 * Undefined where it would read as done beside `error` (#4478).
+		 */
+		consequence: string | undefined;
 		confirmLabel: string;
 		cancelLabel?: string;
 		error?: string;
@@ -98,7 +101,7 @@
 <Dialog bind:open label={title} initialFocus="heading">
 	<div class="content">
 		<Heading level={2} text={title} />
-		{#if !isHeld}
+		{#if consequence && !isHeld}
 			<WarningText message={consequence} />
 		{/if}
 		{@render children?.()}
