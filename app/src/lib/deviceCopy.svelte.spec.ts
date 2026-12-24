@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { READ_LIMIT_MS } from './api.js';
 import { AHEAD_MS, keepDeviceCopyCurrent, syncDeviceCopy, watchForSignal } from './deviceCopy.js';
 import { PRACTICE_ROWS, deviceSecret, didKeepUnsent, practicesKept, readKept, readUnsent } from './deviceStore.js';
 import { forgetSignal, noteNoSignal, signalState } from './signalState.svelte.js';
@@ -65,6 +66,7 @@ beforeEach(emptyDevice);
 
 afterEach(async () => {
 	vi.restoreAllMocks();
+	tab.location.replace.mockClear();
 	vi.useRealTimers();
 	forgetSignal();
 	await emptyDevice();
@@ -91,6 +93,7 @@ describe('syncDeviceCopy', () => {
 
 		expect(asked).toEqual([PRACTICE, OTHER_PRACTICE]);
 		expect(await practicesKept()).toEqual([PRACTICE]);
+		expect(tab.location.replace).not.toHaveBeenCalled();
 	});
 
 	it('deletes everything, asks no more and leaves, once the BFF says the session is over', async () => {
@@ -123,7 +126,6 @@ describe('syncDeviceCopy', () => {
 		await signedInWith(allowed('staff-1', 'e-1'));
 		await didKeep(PRACTICE, PRACTICE_ROWS, 'person', { staffId: 'staff-1', memberships: [] });
 		rememberRecordNames([{ engagementId: 'e-1', name: 'Millie Boyd' }]);
-		tab.location.replace.mockClear();
 		bff({ [PRACTICE]: refused(401) }, undefined, whoIsSignedIn);
 
 		await syncDeviceCopy(PRACTICE);
@@ -175,6 +177,27 @@ describe('syncDeviceCopy', () => {
 		expect(asked).toEqual([PRACTICE]);
 		expect(await engagementsKept()).toEqual(['e-1']);
 		expect(knownName('e-1')).toBe('Millie Boyd');
+		expect(tab.location.replace).not.toHaveBeenCalled();
+	});
+
+	it('changes nothing, and does not ask who is signed in, when the service does not answer in time (#4520)', async () => {
+		await signedInWith(allowed('staff-1', 'e-1'));
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		const fetcher = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
+			await new Promise((aborted) => {
+				init!.signal!.addEventListener('abort', aborted);
+			});
+			throw init!.signal!.reason;
+		});
+
+		const synced = syncDeviceCopy(PRACTICE);
+		await vi.waitFor(() => expect(fetcher).toHaveBeenCalled());
+		await vi.advanceTimersByTimeAsync(READ_LIMIT_MS);
+		await synced;
+
+		expect(fetcher).toHaveBeenCalledOnce();
+		expect(await engagementsKept()).toEqual(['e-1']);
+		expect(tab.location.replace).not.toHaveBeenCalled();
 	});
 
 	it('asks nothing without a session, and deletes what one left', async () => {
