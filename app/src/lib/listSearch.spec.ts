@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSearchShown, SEARCH_PAST_ITEMS, searchResultWords } from './listSearch.js';
+import { drawerRows, isSearchShown, SEARCH_PAST_ITEMS, searchResultWords } from './listSearch.js';
 
 describe('isSearchShown', () => {
 	it('names ten as the number a list must pass', () => {
@@ -41,5 +41,20 @@ describe('searchResultWords', () => {
 	it('claims no total for a page of a longer list, one with nothing on it included', () => {
 		expect(searchResultWords({ ...visits, count: 30, hasMore: true })).toBe('30 Visits shown');
 		expect(searchResultWords({ ...visits, count: 0, hasMore: true })).toBe('0 Visits shown');
+	});
+});
+
+describe('drawerRows', () => {
+	it.each([
+		{ found: 5, hasNextPage: false, drawn: 5, hasMore: false },
+		{ found: 6, hasNextPage: false, drawn: 5, hasMore: true },
+		{ found: 2, hasNextPage: true, drawn: 2, hasMore: true }
+	])('draws $drawn of $found, more: $hasMore', ({ found, hasNextPage, drawn, hasMore }) => {
+		const rows = drawerRows(
+			Array.from({ length: found }, (_, index) => index),
+			hasNextPage
+		);
+		expect(rows.choices).toHaveLength(drawn);
+		expect(rows.hasMore).toBe(hasMore);
 	});
 });

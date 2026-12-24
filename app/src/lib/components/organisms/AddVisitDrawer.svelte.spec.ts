@@ -117,7 +117,7 @@ describe('AddVisitDrawer', () => {
 		expect(apiFetchWithSession).not.toHaveBeenCalled();
 	});
 
-	describe('searching past ten', () => {
+	describe('searching past five', () => {
 		it.each([
 			['lands', (late: PromiseWithResolvers<Response>) => late.resolve(jsonResponse(many))],
 			['fails', (late: PromiseWithResolvers<Response>) => late.reject(new TypeError('late'))]
@@ -141,20 +141,33 @@ describe('AddVisitDrawer', () => {
 		});
 	});
 
+	it.each([
+		{ count: 5, drawn: 0 },
+		{ count: 6, drawn: 1 }
+	])('draws five rows at most of $count, with $drawn search field', async ({ count, drawn }) => {
+		apiFetchWithSession.mockResolvedValue(jsonResponse({ ...many, items: many.items.slice(0, count) }));
+		await setup();
+
+		await expect.element(page.getByRole('button', { name: /Client Number0/ })).toBeVisible();
+		expect(page.getByRole('button', { name: /Client Number/ }).elements()).toHaveLength(5);
+		expect(page.getByRole('searchbox', { name: 'Find a Client by name' }).elements()).toHaveLength(drawn);
+		expect(page.getByText('First 5 shown').elements()).toHaveLength(drawn);
+	});
+
 	it('keeps the field while a cleared search reads the whole list again, and claims no total for a first page', async () => {
 		const full = { ...many, hasMore: true, nextCursor: 'next' };
 		apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) =>
 			Promise.resolve(jsonResponse(asked(init) ? { items: [full.items[0]], hasMore: false } : full))
 		);
 		await setup();
-		await expect.element(page.getByText('First 11 shown')).toBeVisible();
+		await expect.element(page.getByText('First 5 shown')).toBeVisible();
 		await search('number0');
 		await expect.element(page.getByRole('status').getByText('1 result')).toBeInTheDocument();
 
 		await page.getByRole('button', { name: 'Clear search' }).click();
 
 		await expect.element(page.getByRole('searchbox', { name: 'Find a Client by name' })).toHaveFocus();
-		await expect.element(page.getByRole('status').getByText('11 results shown')).toBeInTheDocument();
+		await expect.element(page.getByRole('status').getByText('5 results shown')).toBeInTheDocument();
 	});
 
 	it('draws the Clients it holds at once when opened again, before the read lands', async () => {
