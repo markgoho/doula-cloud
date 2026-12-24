@@ -8,7 +8,7 @@
 // mistake undone by an additive reversal row (#945), never an edit.
 //
 // Owner and Admin record and read every Fee Payment on an Engagement
-// here. The contractor reads her own on Your offers (offer.InboxHandler),
+// here. The contractor reads her own on the Offers page (offer.InboxHandler),
 // which she still reaches after her Attachment ends.
 package feepayment
 

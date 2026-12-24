@@ -68,7 +68,7 @@
 	<Text
 		text="Your Attachment to the Engagement for Alexandrina Montgomery-Featherstonehaugh ended on September 30, 2027."
 	/>
-	<Text text="Your fee, the terms and what you were paid stay on Your offers." />
+	<Text text="Your fee, the terms and what you were paid stay on your Offers page." />
 {/snippet}
 
 <h2>Words of its own (contractor's work ended)</h2>
@@ -76,5 +76,5 @@
 	title="Your work has ended"
 	body={workEnded}
 	wayOutHref="/practices/practice-1/offers"
-	wayOutLabel="Your offers"
+	wayOutLabel="Offers"
 />

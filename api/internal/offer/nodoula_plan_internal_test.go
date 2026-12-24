@@ -50,13 +50,13 @@ func seedWaitingCare(t *testing.T, db *testdb.DB, clients int) (practiceID strin
 	return practiceID
 }
 
-func explainNoDoula(t *testing.T, practiceID string, db *testdb.DB, how string) string {
+func explainNoDoula(t *testing.T, practiceID string, db *testdb.DB, how string, offeredOnly bool) string {
 	t.Helper()
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
 	if err := client.DisableJIT(t.Context(), tx); err != nil {
 		t.Fatalf("disable jit: %v", err)
 	}
-	args := []any{practiceID, time.Now(), nil, nil, noDoulaPageSize + 1}
+	args := []any{practiceID, time.Now(), nil, nil, noDoulaPageSize + 1, offeredOnly}
 	if p := testdb.ExplainPlan(t, tx, "no doula", noDoulaSelect, args); p.Subplans > maxNoDoulaSubplans {
 		t.Errorf("%d subplans, ceiling %d: a policy is being inlined into it", p.Subplans, maxNoDoulaSubplans)
 	}
@@ -74,7 +74,23 @@ func explainNoDoula(t *testing.T, practiceID string, db *testdb.DB, how string) 
 // Attachments found by index.
 func TestNoDoulaSelect_PlanStaysSmall(t *testing.T) {
 	db := testdb.New(t)
-	explainNoDoula(t, seedWaitingCare(t, db, 500), db, "EXPLAIN ")
+	practiceID := seedWaitingCare(t, db, 500)
+	for name, offeredOnly := range map[string]bool{"all": false, "offered": true} {
+		// A subtest ends its transaction before the next one asks for the connection.
+		t.Run(name, func(t *testing.T) { explainNoDoula(t, practiceID, db, "EXPLAIN ", offeredOnly) })
+	}
+}
+
+// TestWaitingSelect_PlanStaysSmall guards the Offers page's read of Offers not
+// yet answered the same way.
+func TestWaitingSelect_PlanStaysSmall(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := seedWaitingCare(t, db, 500)
+	tx := db.BeginAs(t, testdb.Practice(practiceID))
+	args := []any{practiceID, time.Now(), nil, nil, waitingPageSize + 1}
+	if p := testdb.ExplainPlan(t, tx, "waiting offers", waitingSelect, args); p.Subplans > maxNoDoulaSubplans {
+		t.Errorf("%d subplans, ceiling %d: a policy is being inlined into it", p.Subplans, maxNoDoulaSubplans)
+	}
 }
 
 // TestNoDoulaSelectAtScale prices the read at 5,000 Clients, three in five of
@@ -86,7 +102,7 @@ func TestNoDoulaSelectAtScale(t *testing.T) {
 		t.Skip("set RUN_PERF_TEST=1 to run (seeds thousands of rows)")
 	}
 	db := testdb.New(t)
-	plan := explainNoDoula(t, seedWaitingCare(t, db, 5000), db, "EXPLAIN (ANALYZE, BUFFERS) ")
+	plan := explainNoDoula(t, seedWaitingCare(t, db, 5000), db, "EXPLAIN (ANALYZE, BUFFERS) ", false)
 	t.Log(plan)
 	m := regexp.MustCompile(`Execution Time: ([0-9.]+) ms`).FindStringSubmatch(plan)
 	if m == nil {

@@ -52,7 +52,7 @@
 	const closedId = `${uid}-closed`;
 	const toAnswerMoreId = `${uid}-to-answer`;
 
-	const isEmpty = $derived([toAnswer, work, closed].every((list) => list.items.length === 0));
+	const isEmpty = $derived(!outcome && [toAnswer, work, closed].every((list) => list.items.length === 0));
 	const closedRows = $derived(isAllClosedShown ? closed.items : closed.items.slice(0, CLOSED_SHOWN));
 
 	function workName(offer: Offer): string {

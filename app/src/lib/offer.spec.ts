@@ -26,6 +26,8 @@ import {
 	answerByLine,
 	loadInbox,
 	loadInboxGroup,
+	loadUnansweredWork,
+	loadWaitingOffers,
 	loadPreAccountOffer,
 	offerStateLabels,
 	offerStateVariants,
@@ -87,6 +89,24 @@ describe('loadInboxGroup', () => {
 
 		expect(fetcher).toHaveBeenNthCalledWith(1, '/api/practices/practice-1/offers?group=work');
 		expect(fetcher).toHaveBeenNthCalledWith(2, '/api/practices/practice-1/offers?group=closed&cursor=abc');
+	});
+});
+
+describe('the Practice reads (#4360)', () => {
+	it('reads the Offers waiting and the work with no answer, and the page after a cursor', async () => {
+		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false }));
+
+		await loadWaitingOffers(fetcher, 'practice-1');
+		await loadWaitingOffers(fetcher, 'practice-1', 'abc');
+		await loadUnansweredWork(fetcher, 'practice-1');
+		await loadUnansweredWork(fetcher, 'practice-1', 'def');
+
+		expect(fetcher.mock.calls.map(([path]) => String(path))).toEqual([
+			'/api/practices/practice-1/offers-waiting',
+			'/api/practices/practice-1/offers-waiting?cursor=abc',
+			'/api/practices/practice-1/no-doula-yet?offered=true',
+			'/api/practices/practice-1/no-doula-yet?offered=true&cursor=def'
+		]);
 	});
 });
 

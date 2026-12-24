@@ -17,12 +17,12 @@
 
 {#snippet body()}
 	<Text text={message} />
-	<Text text="Your fee, the terms and what you were paid stay on Your offers." />
+	<Text text="Your fee, the terms and what you were paid stay on your Offers page." />
 {/snippet}
 
 <ErrorPage
 	title="Your work has ended"
 	{body}
 	wayOutHref={resolve('/practices/[practiceId]/offers', { practiceId: page.params.practiceId! })}
-	wayOutLabel="Your offers"
+	wayOutLabel="Offers"
 />

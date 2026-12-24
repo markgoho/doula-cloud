@@ -28,6 +28,7 @@ var cursorInURL = map[string]string{
 	"GET /api/practices/{practiceId}/staff/{staffId}/membership-history":           "when the change was recorded and its id",
 	"GET /api/practices/{practiceId}/offers":                                       "when the Offer was made, runs out or was closed, and its id",
 	"GET /api/practices/{practiceId}/engagements/{engagementId}/offers":            "when the Offer was made and its id",
+	"GET /api/practices/{practiceId}/offers-waiting":                               "when the first of the work's Offers runs out, and the Engagement's id",
 	"GET /api/practices/{practiceId}/no-doula-yet":                                 "when the Doula or the Offer went, or the Engagement began, and the Engagement's id",
 	"GET /api/practices/{practiceId}/family-picks-waiting":                         "when the work was first offered for the family to pick from, and the id of that pick",
 	"GET /api/practices/{practiceId}/consultation-requests":                        "when the request arrived and its id",

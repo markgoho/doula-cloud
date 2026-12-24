@@ -85,6 +85,6 @@ describe("a Staff member's own Offers inbox", () => {
 		await accept().click();
 
 		await expect.element(testPage.getByText('Down')).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Your offers' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { level: 1, name: 'Offers' })).toBeVisible();
 	});
 });

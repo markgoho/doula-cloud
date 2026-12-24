@@ -75,7 +75,7 @@ test('Owner offers an Engagement to a Doula, who accepts it from her own inbox',
 	// browser; a plain Doula has no second factor to pass (#606).
 	await enterPractice(context, page, doula.headers, practiceId);
 	await page.goto(`/practices/${practiceId}/offers`);
-	await expect(page.getByRole('heading', { name: 'Your offers' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Offers' })).toBeVisible();
 	// exact: true -- #515's hidden "North side, due Jan 4, 2027" sibling
 	// (naming the Accept/Decline buttons) otherwise substring-matches too.
 	await expect(page.getByText('North side', { exact: true })).toBeVisible();

@@ -60,6 +60,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, nudge t
 	ir.ReplayableGated("POST /api/practices/{practiceId}/engagements/{engagementId}/offers", false, staffauth.OwnerAndAdmin, CreateHandler(nudge))
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/offers", staffauth.OwnerAndAdmin, EngagementListHandler())
 	g.Get("/api/practices/{practiceId}/offers", staffauth.AnyStaff, InboxHandler())
+	// #4360: every Offer not yet answered, under its work. It names who was
+	// asked, so it is the roster read's rule too.
+	g.Get("/api/practices/{practiceId}/offers-waiting", staffauth.OwnerAndAdmin, WaitingHandler())
 	// #2508, #2596: the work nobody has, for the Overview: declined Offers
 	// and Doulas taken off. Owner-or-Admin here, the roster read's rule: it
 	// names who said no and who was taken off.

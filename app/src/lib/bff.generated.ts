@@ -2366,6 +2366,7 @@ export interface OfferNoDoula {
 	kind: EngagementkindKind;
 	reason: OfferNoDoulaReason;
 	name: string;
+	staffId?: string;
 	at: string;
 }
 
@@ -2434,6 +2435,27 @@ export interface OfferSummary {
 	isFamilyPick: boolean;
 	isShown: boolean;
 	familyMetOn?: string;
+}
+
+export interface OfferWaitingOffer {
+	offerId: string;
+	staffId?: string;
+	name: string;
+	expiresAt: string;
+	familyDecidesBy?: string;
+}
+
+export interface OfferWaitingResponse {
+	items: OfferWaitingWork[];
+	nextCursor?: string;
+	hasMore: boolean;
+}
+
+export interface OfferWaitingWork {
+	engagementId: string;
+	clientName: string;
+	kind: EngagementkindKind;
+	offers: OfferWaitingOffer[];
 }
 
 export interface OncallAtOnceBirth {
@@ -4222,6 +4244,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/my-engagement-requests': EngagementrequestMineResponse;
 	'GET /api/practices/{practiceId}/no-doula-yet': OfferNoDoulaResponse;
 	'GET /api/practices/{practiceId}/offers': OfferListResponse;
+	'GET /api/practices/{practiceId}/offers-waiting': OfferWaitingResponse;
 	'GET /api/practices/{practiceId}/on-call': OncallRosterResponse;
 	'GET /api/practices/{practiceId}/on-call-settings': OncallSettingsResponse;
 	'GET /api/practices/{practiceId}/on-call-settings/effect': OncallEffect;

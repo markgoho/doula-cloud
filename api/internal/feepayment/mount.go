@@ -8,7 +8,7 @@ import (
 // Mount registers the Fee Payment routes (#2271). Owner and Admin only,
 // for the read as for the writes: what the Practice paid one Doula is
 // between her and the Practice (ADR-0008), and the contractor reads her
-// own on Your offers instead. Both writes are Replayable, as recording and
+// own on the Offers page instead. Both writes are Replayable, as recording and
 // reversing a by-hand Payment are: a double-click must not record the
 // same fee twice.
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {

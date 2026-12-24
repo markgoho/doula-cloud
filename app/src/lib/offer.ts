@@ -22,15 +22,22 @@ import type {
 	OfferGetsWork,
 	OfferPreAccountOffer,
 	OfferState as BffOfferState,
-	OfferSummary
+	OfferSummary,
+	OfferWaitingWork
 } from './bff.generated.js';
 import { RefusalError, refusalError } from './formErrors.js';
 import { formatCalendarDay, formatCalendarMonth, formatInstantWithClock } from './dates.js';
 import { formatMoney } from './money.js';
 import { dayIn } from './zonedTime.js';
 import type { IconName } from '#lib/components/atoms/Icon/manifest.js';
+import type { NoDoulaItem } from './practiceLanding.js';
 
 export type Offer = OfferSummary;
+
+/**
+One piece of work with every Offer of it not yet answered.
+*/
+export type WaitingWork = OfferWaitingWork;
 
 /**
 The answer to "Who gets this work?", which every live Offer of one Engagement carries alike.
@@ -149,6 +156,8 @@ export function answerByLine(offer: Pick<Offer, 'expiresAt' | 'familyDecidesBy'>
 
 const ENGAGEMENT_OFFERS = 'GET /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
 const INBOX = 'GET /api/practices/{practiceId}/offers' as const;
+const WAITING = 'GET /api/practices/{practiceId}/offers-waiting' as const;
+const NO_DOULA = 'GET /api/practices/{practiceId}/no-doula-yet' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
 const ACCEPT = 'POST /api/practices/{practiceId}/offers/{offerId}/accept' as const;
 const DECLINE = 'POST /api/practices/{practiceId}/offers/{offerId}/decline' as const;
@@ -209,6 +218,22 @@ export async function loadInboxGroup(
 ): Promise<CursorPage<Offer>> {
 	const query = new URLSearchParams(cursor ? { group, cursor } : { group });
 	return readOrThrow(INBOX, await fetcher(routePath(INBOX, { practiceId }, query)));
+}
+
+/**
+One page of the Offers the Practice is waiting on, by work, soonest first.
+*/
+export async function loadWaitingOffers(fetcher: Fetcher, practiceId: string, cursor = ''): Promise<CursorPage<WaitingWork>> {
+	const query = new URLSearchParams(cursor ? { cursor } : {});
+	return readOrThrow(WAITING, await fetcher(routePath(WAITING, { practiceId }, query)));
+}
+
+/**
+One page of the work whose Offers all closed with nobody on it: "No Doula", kept to work somebody was asked about.
+*/
+export async function loadUnansweredWork(fetcher: Fetcher, practiceId: string, cursor = ''): Promise<CursorPage<NoDoulaItem>> {
+	const query = new URLSearchParams(cursor ? { offered: 'true', cursor } : { offered: 'true' });
+	return readOrThrow(NO_DOULA, await fetcher(routePath(NO_DOULA, { practiceId }, query)));
 }
 
 /** Makes an Offer. Throws with the response body text on refusal -- a
