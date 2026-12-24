@@ -64,17 +64,16 @@ const READERS: readonly Reader[] = [
 ];
 
 // Each seeded state, on the demo Engagement that holds it (demo-practice.ts).
-// `leads` is a section the page puts above the record's own for that state.
-const STATES: readonly { state: string; client: string; leads?: string }[] = [
-	{ state: 'full-record', client: CAMILLE_LISTED_NAME, leads: 'nobody-on-call' },
+const STATES: readonly { state: string; client: string; hasVisitRequest?: boolean }[] = [
+	{ state: 'full-record', client: CAMILLE_LISTED_NAME },
 	{ state: 'intake-contract-sent', client: 'Grace Whitfield' },
 	{ state: 'completed', client: 'Jamie Bishop' },
 	{ state: 'loss', client: 'Mira Castellanos' },
-	{ state: 'postpartum-live-birth', client: 'Imani Brooks', leads: 'visit-requests' },
+	{ state: 'postpartum-live-birth', client: 'Imani Brooks', hasVisitRequest: true },
 	{ state: 'outcome-unknown', client: 'Avery Grier' },
 	{ state: 'erased-client', client: 'Erased Client' },
 	{ state: 'no-due-date-short-note', client: 'Imogen Okafor' },
-	{ state: 'no-doula-six-offers-long-note', client: 'Tamsin Reyes', leads: 'no-doula' },
+	{ state: 'no-doula-six-offers-long-note', client: 'Tamsin Reyes' },
 	{ state: 'fee-paid-invoice-void', client: 'Morgan Grier' },
 	{ state: 'fee-unpaid', client: 'Reese Bishop' },
 	{ state: 'busy-visits', client: 'Morgan Calloway' },
@@ -131,7 +130,15 @@ const EVERY_SECTION: SectionOrderInput = {
 	isClaimsVisible: true
 };
 
-function expectedSections(reader: Reader, detail: EngagementDetail, leads: string | undefined): string[] {
+// The gap in cover the page puts above its own sections, while nobody is on call.
+function gapSections(detail: EngagementDetail): string[] {
+	const isEnded = detail.status === 'completed' || detail.birthOutcome !== undefined || detail.kind === 'postpartum';
+	if (isEnded) return [];
+	if (detail.doulas.length === 0) return detail.canAddDoulas || detail.tonight?.isNobody ? ['no-doula'] : [];
+	return detail.tonight?.isNobody ? ['nobody-on-call'] : [];
+}
+
+function expectedSections(reader: Reader, detail: EngagementDetail, hasVisitRequest: boolean): string[] {
 	const headings = sectionOrder({
 		...EVERY_SECTION,
 		hasHours: detail.hasHours,
@@ -141,7 +148,8 @@ function expectedSections(reader: Reader, detail: EngagementDetail, leads: strin
 	});
 	const hasBirthPlanRow = detail.hasBirthPlan || detail.offersBirthPlanToStart;
 	return [
-		...(leads ? [leads] : []),
+		...(hasVisitRequest ? ['visit-requests'] : []),
+		...gapSections(detail),
 		...headings.filter((heading) => heading !== 'Birth Plan' || hasBirthPlanRow).map((heading) => sectionIdOf(heading))
 	];
 }
@@ -181,14 +189,14 @@ async function reachOf(reader: Reader): Promise<Reach> {
 		const practiceId = memberships.find((membership) => membership.practiceName.startsWith('Rooted'))!.practiceId;
 		const clients = await clientIdsByName(context, practiceId, headers);
 		const engagements: Reach['engagements'] = new Map();
-		for (const { client, leads } of STATES) {
+		for (const { client, hasVisitRequest = false } of STATES) {
 			const clientId = clients.get(client);
 			if (clientId === undefined) continue;
 			const detail = await send(context, 'GET /api/practices/{practiceId}/clients/{clientId}', { practiceId, clientId }, headers);
 			const engagementId = 'engagements' in detail ? detail.engagements[0]?.engagementId : undefined;
 			if (engagementId === undefined) continue;
 			const engagement = await send(context, 'GET /api/practices/{practiceId}/engagements/{engagementId}', { practiceId, engagementId }, headers);
-			engagements.set(client, { engagementId, expected: expectedSections(reader, engagement, leads) });
+			engagements.set(client, { engagementId, expected: expectedSections(reader, engagement, hasVisitRequest) });
 		}
 		return { practiceId, cookie: headers.Cookie.replace(/^__session=/, '').split(';', 1).join(''), engagements };
 	} finally {
