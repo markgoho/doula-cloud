@@ -24,6 +24,7 @@
 	import { formatCalendarDay } from '#lib/dates.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { refusedBackToForm } from '#lib/refusalView.js';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -155,7 +156,7 @@
 	}
 </script>
 
-<section aria-label={label}>
+<section aria-label={label} {@attach cancelOnEscape(() => onCancel())}>
 	{#if heading}<Heading level={3} text={heading} focusOnAppearing />{/if}
 	<!-- Above the step switch: an untargeted refusal leaves the review step
 	     up, and this is still where it shows (#1228). -->

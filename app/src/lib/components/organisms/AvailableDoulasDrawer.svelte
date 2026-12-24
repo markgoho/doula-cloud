@@ -167,7 +167,7 @@
 		initialFocus={offering ? 'first-field' : 'panel'}
 	>
 		{#if offering}
-			<StackedForm onSubmit={submitOffer}>
+			<StackedForm onSubmit={submitOffer} onCancel={cancelOffer}>
 				<LabeledField label="Fee for the days" error={feeError} width={10}>
 					{#snippet children({ id, describedBy, invalid, width })}
 						<TextInput

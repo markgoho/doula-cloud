@@ -59,19 +59,19 @@
 	let voidingId = $state('');
 	let voidError = $state('');
 	const superbillVoided = actStatus();
-	let isOpenerRefocused = $state(false);
+	let refocusedId = $state('');
 
 	function openVoiding(item: SuperbillSummary) {
 		voidingId = item.superbillId;
 		voidError = '';
 		superbillVoided.clear();
-		isOpenerRefocused = false;
+		refocusedId = '';
 	}
 
 	function cancelVoiding() {
+		refocusedId = voidingId;
 		voidingId = '';
 		voidError = '';
-		isOpenerRefocused = true;
 	}
 
 	async function voidIt(item: SuperbillSummary, reason: string) {
@@ -149,7 +149,7 @@
 										label="Void {item.reference ?? 'Superbill'}"
 										variant="link"
 										onClick={() => openVoiding(item)}
-										focusOnAppearing={isOpenerRefocused}
+										focusOnAppearing={refocusedId === item.superbillId}
 									/>
 								{/if}
 							</cluster-l>
@@ -173,7 +173,7 @@
 			</ul>
 		{/if}
 		{#if superbillVoided.message}
-			<p role="status">{superbillVoided.message}</p>
+			<Notice variant="status" message={superbillVoided.message} isFocusedOnAppear />
 		{/if}
 		{#if error}
 			<Notice variant="error" message={error} />

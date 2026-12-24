@@ -25,6 +25,7 @@
 	import { dateFieldId, dateGroupRefusal, dateRefusalError, EMPTY_DATE_PARTS, joinCalendarDay, type DateParts } from '#lib/intakeDate.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { WORK_STATES } from '#lib/workStates.js';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -285,7 +286,7 @@
 
 		{#if mode === 'record'}
 			<!-- stacked-form:ignore: #1108 -- an in-place form inside the Payer section, which stacks its own fields. -->
-			<form onsubmit={submitRecord} novalidate>
+			<form onsubmit={submitRecord} novalidate {@attach cancelOnEscape(close)}>
 				<stack-l space="var(--space-3)">
 					<Heading level={3} text={hasOpenPeriod ? 'Change who pays' : 'Record who pays'} focusOnAppearing />
 					<ErrorSummary errors={submission.errors} />
@@ -350,7 +351,7 @@
 			</form>
 		{:else if mode === 'end'}
 			<!-- stacked-form:ignore: #1108 -- an in-place form inside the Payer section, which stacks its own fields. -->
-			<form onsubmit={submitEnd} novalidate>
+			<form onsubmit={submitEnd} novalidate {@attach cancelOnEscape(close)}>
 				<stack-l space="var(--space-3)">
 					<Heading level={3} text="End {endingLabel}" focusOnAppearing />
 					<ErrorSummary errors={submission.errors} />

@@ -82,7 +82,7 @@
 
 <Drawer bind:open heading={request ? `Reply to ${request.clientName}` : 'Reply'} initialFocus="first-field">
 	{#if open && request}
-		<StackedForm onSubmit={send}>
+		<StackedForm onSubmit={send} onCancel={() => (open = false)}>
 			<LabeledField id={bodyId} label="Message" error={submission.errorFor(bodyId)}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Textarea {id} {describedBy} {invalid} value={body} onInput={(value) => (body = value)} rows={4} />

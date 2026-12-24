@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	/**
 	 * Returning money a Client paid (#1009) -- the form an Owner or Admin
 	 * fills in, then checks, before a Refund is recorded or issued. Its own
@@ -40,6 +41,7 @@
 	} from '#lib/invoice.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
 	import { refusedBackToForm } from '#lib/refusalView.js';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -163,6 +165,13 @@
 		() => (step = 'form')
 	);
 
+	// The review step's Change replaces what was under the keyboard, so focus goes back to the first question.
+	async function changeAnswers() {
+		step = 'form';
+		await tick();
+		document.querySelector<HTMLElement>(`#${amountFieldId}`)?.focus();
+	}
+
 	async function confirm() {
 		forbidden = '';
 		await submission.run(
@@ -178,7 +187,7 @@
 	}
 </script>
 
-<section aria-label="Refund payment">
+<section aria-label="Refund payment" {@attach cancelOnEscape(() => onCancel())}>
 	{#if heading}<Heading level={3} text={heading} />{/if}
 	{#if hint}
 		<Text text={hint} tone="variant" />
@@ -218,6 +227,7 @@
 			<!-- jscpd:ignore-end -->
 		</StackedForm>
 	{:else}
+		<Heading level={heading ? 4 : 3} text="Check the payment" focusOnAppearing />
 		<SummaryList
 			rows={isCardPayment
 				? [
@@ -235,7 +245,7 @@
 		{/if}
 		<FormActions>
 			<Button label="Confirm and refund" onClick={confirm} loading={submission.isSubmitting} />
-			<Button label="Change" variant="secondary" onClick={() => (step = 'form')} />
+			<Button label="Change" variant="secondary" onClick={changeAnswers} />
 		</FormActions>
 	{/if}
 </section>

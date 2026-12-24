@@ -294,7 +294,7 @@
 </script>
 
 {#snippet gapForm()}
-	<StackedForm onSubmit={submitCoverageGap}>
+	<StackedForm onSubmit={submitCoverageGap} onCancel={cancelGapForm}>
 		<Heading
 			level={3}
 			text={gapBeingChangedId ? 'Change time away' : 'Add time away'}

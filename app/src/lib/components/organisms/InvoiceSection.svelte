@@ -88,6 +88,7 @@
 	import ReversePaymentForm from '#lib/components/organisms/ReversePaymentForm.svelte';
 	import { CONNECTION_PROBLEM, RefusalError, type FormError } from '#lib/formErrors.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
@@ -600,24 +601,20 @@
 	let writtenId = $state('');
 	const isOvertaken = (invoice: Invoice) => isOutOfDate && invoice.id === writtenId;
 
-	// The row says what a reversal or a Refund did; one that could not be read again cannot.
-	async function sayUnlessDrawn(message: string) {
-		await tick();
-		if (isOutOfDate) invoicesActed.say(message);
-	}
-
 	async function confirmReversal(reason: string) {
 		await onReversePayment(act!.invoiceId, act!.paymentId!, reason);
 		writtenId = act!.invoiceId;
 		act = undefined;
-		await sayUnlessDrawn('Payment reversed.');
+		await tick();
+		invoicesActed.say('Payment reversed.');
 	}
 
 	async function confirmRefund(input: RefundPaymentInput) {
 		await onRefundPayment(act!.invoiceId, act!.paymentId!, input);
 		writtenId = act!.invoiceId;
 		act = undefined;
-		await sayUnlessDrawn('Payment refunded.');
+		await tick();
+		invoicesActed.say('Payment refunded.');
 	}
 
 	function invoiceFacts(invoice: Invoice): RecordFact[] {
@@ -706,13 +703,6 @@
 	function toggleChange() {
 		isChangeCanceled = false;
 		toggleDefaults();
-	}
-
-	function handleChangeKeydown(event: KeyboardEvent) {
-		if (!isChangingDefaults || event.key !== 'Escape') return;
-		event.preventDefault();
-		event.stopPropagation();
-		cancelChange();
 	}
 
 	/*
@@ -1143,7 +1133,7 @@
 -->
 {#snippet createForm()}
 	{#if createStanding === 'ask'}
-		<StackedForm onSubmit={handleCreate}>
+		<StackedForm onSubmit={handleCreate} onCancel={closeBillingModeQuestion}>
 			<Heading level={3} text="Create an Invoice" focusOnAppearing />
 			{#if createFormErrors.length > 0}
 				<ErrorSummary errors={createFormErrors} />
@@ -1157,7 +1147,7 @@
 		</StackedForm>
 	{:else if createStanding === 'hours' && fill}
 		{@const current = fill}
-		<StackedForm onSubmit={handleCreate}>
+		<StackedForm onSubmit={handleCreate} onCancel={cancelHours}>
 			<Heading level={3} text="Bill hours worked" focusOnAppearing />
 			{#if createFormErrors.length > 0}
 				<ErrorSummary errors={createFormErrors} />
@@ -1186,14 +1176,13 @@
 			</FormActions>
 		</StackedForm>
 	{:else if createStanding === 'form'}
-		<!-- stacked-form:ignore: Create Invoice sits in the Left to bill cell and sends this form by its id, which StackedForm takes no prop for; Escape is a shortcut for Cancel, the keyboard-reachable control. -->
-		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<!-- stacked-form:ignore: Create Invoice sits in the Left to bill cell and sends this form by its id, which StackedForm takes no prop for. -->
 		<form
 			id={createFormId}
 			novalidate
 			hidden={!isChangingDefaults && createFormErrors.length === 0}
 			onsubmit={handleCreate}
-			onkeydown={handleChangeKeydown}
+			{@attach isChangingDefaults && cancelOnEscape(cancelChange)}
 		>
 			<stack-l space="var(--space-field)">
 				{#if createFormErrors.length > 0}

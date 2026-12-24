@@ -503,7 +503,7 @@ function probes3b(): Probe[] {
 		{ key: 'Add a Doula (Tamsin header)', reader: 'renata', client: 'Tamsin Reyes', opener: (s) => headerControl(b(s), 'Add a Doula') },
 		{ key: 'Put another Doula on this birth (on call)', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'button', 'Add a Doula') },
 		{ key: 'Add time away', reader: 'renata', client: camille, pane: 'on-call', before: openTimeAway, opener: (s) => inTimeAway(b(s), 'Add time away') },
-		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', before: openTimeAway, opener: (s) => inTimeAway(b(s), /^Change when .* cannot be reached/) },
+		{ key: 'gap Change', reader: 'renata', client: camille, pane: 'on-call', before: openTimeAway, opener: (s) => inTimeAway(b(s), /^Change .+'s time away, from /) },
 		{ key: 'Change days', reader: 'renata', client: camille, pane: 'on-call', opener: (s) => inSection(b(s), 'on-call', 'link', /^Change days/) },
 		{ key: 'gap Clear', reader: 'renata', client: camille, pane: 'on-call', before: openTimeAway, opener: (s) => inTimeAway(b(s), /^Clear /), shot: '5a-clear' },
 		{ key: 'Birth outcome correction (Jamie)', reader: 'renata', client: 'Jamie Bishop', pane: 'birth-outcome', opener: (s) => inSection(b(s), 'birth-outcome', 'button', 'Correct what was recorded') },

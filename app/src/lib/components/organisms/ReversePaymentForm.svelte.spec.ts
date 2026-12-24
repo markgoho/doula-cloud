@@ -80,9 +80,11 @@ describe('ReversePaymentForm', () => {
 	it('goes back to the reason with what was typed when Change is pressed', async () => {
 		await setup();
 		await reachReview();
+		await expect.element(page.getByRole('heading', { name: 'Check the payment' })).toHaveFocus();
 
 		await page.getByRole('button', { name: 'Change' }).click();
 
+		await expect.element(page.getByLabelText('Reason')).toHaveFocus();
 		await expect
 			.element(page.getByLabelText('Reason'))
 			.toHaveValue('Entered against the wrong Invoice');

@@ -392,7 +392,7 @@
 						<p class="note">{request.note}</p>
 					{/if}
 					<ErrorSummary errors={submission.errors} />
-					<StackedForm onSubmit={save}>
+					<StackedForm onSubmit={save} onCancel={() => (open = false)}>
 						<VisitWhenFields
 							dayId={ids.day}
 							timeId={ids.time}

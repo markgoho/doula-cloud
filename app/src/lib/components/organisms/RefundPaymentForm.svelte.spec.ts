@@ -256,8 +256,9 @@ describe('RefundPaymentForm', () => {
 		await amountField().fill('10');
 		await checkOption().click();
 		await continueButton().click();
+		await expect.element(page.getByRole('heading', { name: 'Check the payment' })).toHaveFocus();
 		await page.getByRole('button', { name: 'Change' }).click();
-		await expect.element(continueButton()).toBeVisible();
+		await expect.element(amountField()).toHaveFocus();
 
 		await page.getByRole('button', { name: 'Cancel' }).click();
 		expect(onCancel).toHaveBeenCalledOnce();

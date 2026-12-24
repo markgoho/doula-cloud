@@ -27,6 +27,7 @@
 	 * refusal instead is not this component.
 	 */
 	import type { Snippet } from 'svelte';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 
 	interface Properties {
 		/**
@@ -36,15 +37,22 @@
 		 */
 		onSubmit: (event: SubmitEvent) => void;
 		/**
+		 * What the form's own Cancel does. Given, Escape does it too until
+		 * something has been typed or chosen (`cancelOnEscape.ts`, #4559).
+		 */
+		onCancel?: () => void;
+		/**
 		 * The fields, and whatever else the form asks for, in source order.
 		 */
 		children: Snippet;
 	}
 
-	let { onSubmit, children }: Properties = $props();
+	let { onSubmit, onCancel, children }: Properties = $props();
+
+	const isCancelable = $derived(onCancel !== undefined);
 </script>
 
-<form onsubmit={onSubmit} novalidate>
+<form onsubmit={onSubmit} novalidate {@attach isCancelable && cancelOnEscape(() => onCancel?.())}>
 	<stack-l space="var(--space-field)">
 		{@render children()}
 	</stack-l>

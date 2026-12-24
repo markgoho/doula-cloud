@@ -102,7 +102,7 @@
 	</LabeledField>
 {/snippet}
 
-<StackedForm onSubmit={save}>
+<StackedForm onSubmit={save} {onCancel}>
 	{#if submission.errors.length > 0}
 		<ErrorSummary errors={submission.errors} />
 	{/if}

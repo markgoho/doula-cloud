@@ -436,7 +436,7 @@
 		to the write. #909: the Doula it is for now is not offered. #911: the
 		rest are marked the way the add picker marks them.
 	-->
-	<StackedForm onSubmit={(event) => handleReassignVisit(event, visit)}>
+	<StackedForm onSubmit={(event) => handleReassignVisit(event, visit)} onCancel={() => cancelVisitChange(visit, 'reassign')}>
 		<Heading level={4} text="Reassign the Visit" focusOnAppearing />
 		<!-- The same gate the add form's summary carries, for #1228's reason. -->
 		{#if hasAttemptedReassign && reassignBlock}
@@ -481,7 +481,7 @@
 {/snippet}
 
 {#snippet changeVisitForm(visit: Visit)}
-	<StackedForm onSubmit={(event) => handleChangeVisit(event, visit)}>
+	<StackedForm onSubmit={(event) => handleChangeVisit(event, visit)} onCancel={() => cancelVisitChange(visit)}>
 		{@const fieldIds = changeFieldIds(visit)}
 		<Heading level={4} text="Change the Visit" />
 		{#if changeSubmission.errors.length > 0}

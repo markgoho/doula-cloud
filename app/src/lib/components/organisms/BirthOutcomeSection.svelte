@@ -290,7 +290,7 @@
 
 	{#if isQuestionShown}
 		<div {@attach (isFormShown || isJustSaved) && focusQuestion}>
-			<StackedForm onSubmit={handleSubmit}>
+			<StackedForm onSubmit={handleSubmit} onCancel={isRecorded ? cancelForm : undefined}>
 				<!--
 					A refused *form*, so the summary rather than a Notice: the
 					same shape the hub's own "End care" question uses

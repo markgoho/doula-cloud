@@ -19,8 +19,10 @@ import {
 	seedClaimsBillingFacts,
 	seedKeptVisit,
 	seedPurchasedCredits,
+	seedSignedHourlyContract,
 	simulatedPracticeDateAfter
 } from '../e2e/stack';
+import { seedIssuedSuperbill } from '../e2e/superbill';
 import { CAMILLE, CAMILLE_LISTED_NAME, DEMO_ACCOUNTS, seedDemoPractice } from './demo-practice';
 import {
 	addClient,
@@ -632,13 +634,15 @@ async function onCallQuiet(request: APIRequestContext): Promise<ScenarioResult> 
 // Rooted with the states no seed reaches: Zainab Okafor, a Medicaid Client
 // whose Doula (Renata) can bill, with four kept Visits, two of them on a
 // drafted Claim, two still claimable, and a booked one that cannot be yet; a
-// Client with a Contract sent and not signed, who can open the portal; and
-// two births due around today with no Doula, so Tonight shows two "Nobody"
-// cards. Runs once per dev:full start.
+// Client with a Contract sent and not signed, who can open the portal; two
+// births due around today with no Doula, so Tonight shows two "Nobody"
+// cards; and Ines Carraway, whose postpartum hours are sold by the hour, with
+// one Visit to bill, one past Visit with no length, and an issued Superbill
+// (#4559). Runs once per dev:full start.
 async function unseenScreens(request: APIRequestContext): Promise<ScenarioResult> {
 	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
-	seedPurchasedCredits(renata.practiceId, 4);
+	seedPurchasedCredits(renata.practiceId, 5);
 	const { members } = await send(
 		request,
 		'GET /api/practices/{practiceId}/staff',
@@ -694,11 +698,18 @@ async function unseenScreens(request: APIRequestContext): Promise<ScenarioResult
 	] as const) {
 		await addClient(request, renata, today, { givenName: given, familyName: family, kind: 'birth', dueInDays });
 	}
+
+	const ines = await addClient(request, renata, today, { givenName: 'Ines', familyName: 'Carraway', kind: 'postpartum' }, { doulaStaffId: renataStaffId });
+	await invitePortal(request, renata, ines);
+	seedSignedHourlyContract(ines.engagementId);
+	seedKeptVisit(ines.engagementId, renataStaffId, 8, 180);
+	await scheduleVisit(request, renata, ines, renataStaffId, instantAfter(today, -5, 15));
+	await seedIssuedSuperbill(request, { practiceId: renata.practiceId, engagementId: ines.engagementId, staffHeaders: renata.owner }, 'INV-HOURS');
 	return {
 		signInUrl: STAFF_SIGN_IN,
 		startUrl: practiceUrl(renata.practiceId),
 		practiceId: renata.practiceId,
-		accounts: [rootedAccount(RENATA), clientAccount(unsigned), clientAccount(zainab)],
+		accounts: [rootedAccount(RENATA), clientAccount(unsigned), clientAccount(zainab), clientAccount(ines)],
 		ownerCookie: cookieValue(renata.owner)
 	};
 }
@@ -812,7 +823,7 @@ export const SCENARIOS: Record<string, Scenario> = {
 	},
 	'unseen-screens': {
 		builds:
-			'Rooted with Zainab Okafor billing Medicaid (four kept Visits, two on a drafted Claim, two claimable, one booked), Philippa Montgomery-Whitcombe with a Contract sent and unsigned, and two births due around today with no Doula. Runs once per dev:full start.',
+			'Rooted with Zainab Okafor billing Medicaid (four kept Visits, two on a drafted Claim, two claimable, one booked), Philippa Montgomery-Whitcombe with a Contract sent and unsigned, two births due around today with no Doula, and Ines Carraway with hours to bill, a Visit with no length and an issued Superbill. Runs once per dev:full start.',
 		run: unseenScreens
 	},
 	'connect-ready': {

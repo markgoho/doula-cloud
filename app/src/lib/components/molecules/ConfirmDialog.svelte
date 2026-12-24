@@ -7,6 +7,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
+	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Dialog from './Dialog.svelte';
 
 	/*
@@ -106,7 +107,7 @@
 </script>
 
 <Dialog bind:open label={title} initialFocus="heading">
-	<div class="content">
+	<div class="content" {@attach open && cancelOnEscape(handleCancel)}>
 		<Heading level={2} text={title} />
 		{#if consequence && !isHeld && isDestructive}
 			<WarningText message={consequence} />

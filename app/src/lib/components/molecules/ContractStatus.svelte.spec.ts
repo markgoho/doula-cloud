@@ -319,6 +319,7 @@ describe('ContractStatus.svelte', () => {
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			await page.getByRole('button', { name: 'Void this Contract' }).click();
 			expect(onVoid).toHaveBeenCalledOnce();
+			await expect.element(page.getByText('Contract voided')).toHaveFocus();
 		});
 
 		it('shows a refusal in place, and clears it on Cancel', async () => {
@@ -389,6 +390,17 @@ describe('ContractStatus.svelte', () => {
 			await page.getByRole('button', { name: 'Send request' }).click();
 			expect(onRequestVoid).toHaveBeenCalledWith('the client moved away');
 			await expect.element(page.getByLabelText('Reason')).not.toBeInTheDocument();
+		});
+
+		it('puts focus on what the request left once it is asked', async () => {
+			const { rerender } = await setup({ status: 'signed', signed: SIGNED, onRequestVoid: vi.fn().mockResolvedValue(undefined) });
+			await page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' }).click();
+			await page.getByLabelText('Reason').fill('the client moved away');
+			await page.getByRole('button', { name: 'Send request' }).click();
+			await expect.element(page.getByLabelText('Reason')).not.toBeInTheDocument();
+			await rerender({ voidRequests: [openVoidRequest()] });
+
+			await expect.element(page.getByRole('status').filter({ hasText: 'Void requested.' })).toHaveFocus();
 		});
 
 		it.each([
@@ -505,6 +517,22 @@ describe('ContractStatus.svelte', () => {
 			await page.getByLabelText('Reason for declining').fill('We keep it for now.');
 			await page.getByRole('button', { name: 'Decline' }).click();
 			expect(onDeclineVoidRequest).toHaveBeenCalledWith('request-1', 'We keep it for now.');
+		});
+
+		it('puts focus on the answer once it is declined', async () => {
+			const { rerender } = await setup({
+				status: 'signed',
+				signed: SIGNED,
+				onDeclineVoidRequest: vi.fn().mockResolvedValue(undefined),
+				voidRequests: [openVoidRequest()]
+			});
+			await page.getByRole('button', { name: 'Decline' }).click();
+			await page.getByLabelText('Reason for declining').fill('We keep it for now.');
+			await page.getByRole('button', { name: 'Decline' }).click();
+			await expect.element(page.getByLabelText('Reason for declining')).not.toBeInTheDocument();
+			await rerender({ voidRequests: [openVoidRequest({ status: 'declined', declineReason: 'We keep it for now.' })] });
+
+			await expect.element(page.getByText('Void request declined: We keep it for now.')).toHaveFocus();
 		});
 
 		it('shows a refused decline in place, with a plain fallback', async () => {
