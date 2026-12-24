@@ -371,53 +371,56 @@
       "regions": ["all"],
       "services": [
         {"id": "prenatal", "codes": ["S9445"], "modifiers": [], "unit": "15-minute",
-          "limits": [],
+          "limits": [{"kind": "count", "max": 8, "per": "day"}],
           "rates": [
-            {"region": "all", "cents": 1500, "effectiveFrom": "2026-05-01"}
+            {"region": "all", "cents": 1500, "effectiveFrom": "2024-02-01"}
           ]},
         {"id": "prenatal-group", "codes": ["S9445"], "modifiers": ["HQ"], "unit": "15-minute",
-          "limits": [],
+          "limits": [{"kind": "count", "max": 8, "per": "day"}],
           "rates": [
-            {"region": "all", "cents": 500, "effectiveFrom": "2026-05-01"}
+            {"region": "all", "cents": 500, "effectiveFrom": "2024-02-01"}
           ]},
         {"id": "birth", "codes": ["59409", "59514", "59612", "59620"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
-            {"region": "all", "cents": 72000, "effectiveFrom": "2026-05-01"}
+            {"region": "all", "cents": 72000, "effectiveFrom": "2024-02-01"}
           ]},
         {"id": "postpartum", "codes": ["S9444"], "modifiers": [], "unit": "15-minute",
-          "limits": [],
+          "limits": [{"kind": "count", "max": 16, "per": "day"}],
           "rates": [
-            {"region": "all", "cents": 1500, "effectiveFrom": "2026-05-01"}
+            {"region": "all", "cents": 1500, "effectiveFrom": "2024-02-01"}
           ]},
         {"id": "postpartum-group", "codes": ["S9444"], "modifiers": ["HQ"], "unit": "15-minute",
-          "limits": [],
+          "limits": [{"kind": "count", "max": 8, "per": "day"}],
           "rates": [
-            {"region": "all", "cents": 500, "effectiveFrom": "2026-05-01"}
+            {"region": "all", "cents": 500, "effectiveFrom": "2024-02-01"}
           ]},
         {"id": "postpartum-visit", "codes": ["59430"], "modifiers": [], "unit": "visit",
           "limits": [{"kind": "count", "max": 2, "per": "pregnancy"}],
           "rates": [
-            {"region": "all", "cents": 5000, "effectiveFrom": "2026-05-01"}
+            {"region": "all", "cents": 5000, "effectiveFrom": "2024-02-01"}
           ]},
         {"id": "newborn-visit", "codes": ["99381"], "modifiers": [], "unit": "visit",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
-            {"region": "all", "cents": 5000, "effectiveFrom": "2026-05-01"}
+            {"region": "all", "cents": 5000, "effectiveFrom": "2024-02-01"}
           ]},
         {"id": "loss", "codes": ["T1032"], "modifiers": [], "unit": "15-minute",
-          "limits": [],
+          "limits": [{"kind": "count", "max": 8, "per": "day"}],
           "rates": [
-            {"region": "all", "cents": 1500, "effectiveFrom": "2026-05-01"}
+            {"region": "all", "cents": 1500, "effectiveFrom": "2024-02-01"}
           ]}
       ],
       "pools": [],
-      "sources": [
-        {"url": "https://hfs.illinois.gov/content/dam/soi/en/web/hfs/medicalproviders/medicaidreimbursement/doula/doulafsupdated10152026.pdf", "title": "Fee Schedule For Doulas, effective 05/01/2026, updated 10/15/2026", "checked": "2026-12-12"},
-        {"url": "https://hfs.illinois.gov/medicalproviders/notices/notice.prn260505a.html", "title": "Provider notice of May 5, 2026, maximum daily quantity limits", "checked": "2026-12-12"}
+      "unmodeled": [
+        {"text": "The daily limits began on May 1, 2026. They are counted here on care before that day too.", "source": "https://hfs.illinois.gov/medicalproviders/notices/notice.prn260505a.html"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "sources": [
+        {"url": "https://hfs.illinois.gov/content/dam/soi/en/web/hfs/medicalproviders/medicaidreimbursement/doula/doulafsupdated10152026.pdf", "title": "Fee Schedule For Doulas, effective 05/01/2026, updated 10/15/2026", "checked": "2026-12-23"},
+        {"url": "https://hfs.illinois.gov/medicalproviders/notices/notice.prn260505a.html", "title": "Provider notice of May 5, 2026, maximum daily quantity limits", "checked": "2026-12-23"}
+      ],
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-in",

@@ -51,11 +51,11 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
-| States with a rate | 62 | 48 | 0 | 8 | 6 | 2 |
+| States with a rate | 62 | 49 | 0 | 7 | 6 | 0 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **249** | **176** | **1** | **63** | **9** | **2** |
+| **All** | **249** | **177** | **1** | **62** | **9** | **0** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 139 of 212.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 140 of 212.
 
 <!-- end -->
 
@@ -399,8 +399,8 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | DC1 | 99600 HD $107.89; 59400, 59514, 59612 HD $762.98; 99199 HD $13.48; 99199 HD U8 $100, for 2026 | rates.json | "99600 – HD Perinatal Doula Support Visit $105.05 $107.89" | quoted | The rates end 2026-12-31 |
 | DC2 | 12 visits in all, 24 units a visit after the birth, when the incentive is paid | rates.json | "The District will pay for up to 12 total visits"; "One postpartum visit cannot be longer than 24 units, which equals 6 hours." | quoted | Recorded as unmodeled, so it only warns |
 | IL1 | S9445 and S9444 $15, HQ $5, 594xx and 596xx $720, 59430 and 99381 $50, T1032 $15 | rates.json | "S9445** 02/01/24 15.00 8 120.00" | quoted |  |
-| IL2 | Those rates start 2026-05-01 | rates.json | "02/01/24", the date on each row | inferred | **Wrong**: May 2026 is when the daily limits began. [#3874](https://github.com/markgoho/doula-cloud/issues/3874) |
-| IL3 | No limit on the 15-minute services | rates.json | "Effective May 1, 2026, the Department will implement limits on the number of daily units for doula services" | inferred | **Wrong**. [#3874](https://github.com/markgoho/doula-cloud/issues/3874) |
+| IL2 | Those rates start 2024-02-01 | rates.json | "02/01/24 15.00 8 120.00", in the S9445 row; each other row has the same date | quoted | The schedule's own heading says "Effective 05/01/2026", which is when the daily limits began |
+| IL3 | 8 units a day of S9445, S9445 HQ, S9444 HQ and T1032, and 16 of S9444, from 2026-05-01; one birth, 2 postpartum visits and one newborn visit in a pregnancy | rates.json | "Effective May 1, 2026, the Department will implement limits on the number of daily units for doula services"; "for individual prenatal educational sessions.", 8 units; "Daily limit of four (4) hours (16 units - billable in 15 min increments per unit) for individual postpartum educational sessions"; "for group prenatal and postpartum educational sessions.", 8 units; "for Medicaid customers that experience a loss due to miscarriage or have an abortion.", 8 units; "limit of two (2) postpartum visits per customer per pregnancy" | inferred | The daily limits and the 2 postpartum visits are quoted. The schedule gives the birth and the newborn visit "1" a day and no period, so once in a pregnancy is our reading. A limit has no start date of its own, so 2026-05-01 is recorded as `unmodeled`. Q-STATE |
 | KS1 | T1032 $15, T1033 $500, T1032 TS $15; 28 units before, 1 birth and 25 units after in a pregnancy, and one birth in any 280 days; from 2024-07-01 | rates.json | "The coverage will be effective with dates of service on and after July 1, 2024."; "Limit per Pregnancy", over "28 (15-minute units)", "1 Visit" and "25 (15-minute units)"; "$15.00 per unit"; "Doulas are allowed to bill T1033 once per 280 days." | quoted | A second birth inside 280 days is paid with papers that show another pregnancy. "The effective date of the policy is June 1, 2024" is the day doulas could enroll. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
 | LA1 | S9445 $69.69 and 99199 $459, from 2026-07-01 | rates.json | none | inferred, not read | The site's certificate failed. Our own record gives a fee date of 2026-01-01. Q-STATE |
 | LA2 | 8 visits and 1 birth | rates.json | "1. five prenatal visits for up to 90 minutes each; 2. three postpartum visits for up to 90 minutes each" | quoted | The file does not keep the split of 5 and 3 |
@@ -575,7 +575,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [A limit can be once in 9 or 10 months, 280 days or 12 months from the first claim (#3871)](https://github.com/markgoho/doula-cloud/issues/3871) | AZ2, CO2, KS1, MT2, OH3 |
 | [State limits the rates file leaves out are in it, or recorded as unmodeled (#3872)](https://github.com/markgoho/doula-cloud/issues/3872) | N18, AZ2, MA2, MO2, NM2, OK2, OR2, PA2, RI3, SD2, WA2 |
 | [Delaware: the incentive code and the postpartum modifier have a source, or are taken out (#3873)](https://github.com/markgoho/doula-cloud/issues/3873) | DE3 |
-| [Illinois: the rates start when the fee schedule says, and the daily limits are in the file (#3874)](https://github.com/markgoho/doula-cloud/issues/3874) | IL2, IL3 |
+| [Illinois: the rates start when the fee schedule says, and the daily limits are in the file (#3874)](https://github.com/markgoho/doula-cloud/issues/3874) | IL2, IL3, built 2026-12-23 |
 | [New Jersey: the doula codes are in the file (#3875)](https://github.com/markgoho/doula-cloud/issues/3875) | NJ2, built 2026-12-23 |
 | [Nevada: the doula codes carry U1, and two of the six visits are conditional (#3876)](https://github.com/markgoho/doula-cloud/issues/3876) | NV2, NV3, built 2026-12-23 |
 | [Pennsylvania: the birth is once in a pregnancy, and other services are twice a year (#3877)](https://github.com/markgoho/doula-cloud/issues/3877) | PA2, PA3, built 2026-12-23 |
@@ -654,6 +654,7 @@ Support, from the Practice-facing Stedi account.
 | Georgia, Iowa, Kentucky, North Carolina, North Dakota, Tennessee, Texas, West Virginia | X4, X6, X7, X11, X12, X13, X14, X16 | Each state's Medicaid provider services: "Does Medicaid pay a doula today?" |
 | Alabama, Mississippi, Wyoming | X1, X9, X18 | The same question |
 | Delaware | DE3 | Division of Medicaid and Medical Assistance: which code is the incentive, and does a visit after the birth carry HD? |
+| Illinois | IL3 | Department of Healthcare and Family Services, 877-782-5565: are the birth and the first newborn visit each paid once in a pregnancy? |
 | Louisiana | LA1 | Louisiana Medicaid provider relations: from what date are the S9445 and 99199 fees? |
 | Massachusetts | MA1, MA2 | MassHealth provider services: are the rates in 101 CMR 319.03 current? |
 | Minnesota | MN2 | Minnesota Health Care Programs provider help: T1033 and U4, and is it 18 sessions with the birth in them? |
