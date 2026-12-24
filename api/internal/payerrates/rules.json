@@ -3728,30 +3728,29 @@
     {
       "id": "PA2",
       "group": "states-rate",
-      "rule": "12 visits a year shared, 30 minutes or more each, U9 too, and 1 birth a year",
+      "rule": "12 visits a year shared, 30 minutes or more each, U9 too, and 1 birth in a pregnancy",
       "facts": [
         "medicaid-pa.services.*.limits",
         "medicaid-pa.pools"
       ],
-      "pin": "50e8531356de",
-      "quote": "\"All visits using procedure code T1032 must be a minimum of 30 minutes.\"; \"Limit one per [...] pregnancy\", in the T1033 row",
-      "tag": "inferred",
-      "scope": "data",
-      "note": "**Wrong** for the birth. [#3877](https://github.com/markgoho/doula-cloud/issues/3877)"
+      "pin": "d794a4ec1ef4",
+      "quote": "\"Combined limit of 12 visits per calendar\"; \"All visits using procedure code T1032 must be a minimum of 30 minutes.\"; \"T1033 Labor and Delivery $1000.00 Limit one per pregnancy\"",
+      "tag": "quoted",
+      "scope": "data"
     },
     {
       "id": "PA3",
       "group": "states-rate",
-      "rule": "No count of U9",
+      "rule": "2 of U9 in a calendar year",
       "facts": [
-        "medicaid-pa.services.*.limits",
-        "medicaid-pa.pools"
+        "medicaid-pa.services.other.limits",
+        "medicaid-pa.unmodeled"
       ],
-      "pin": "50e8531356de",
-      "quote": "\"2 total [...] other services [...] per calendar year\"",
-      "tag": "inferred",
+      "pin": "d37941eb7e64",
+      "quote": "\"$175.00 2 total “other services” per calendar year\"; \"is limited to a total of two visits for “other services” per 365 days\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong**. [#3877](https://github.com/markgoho/doula-cloud/issues/3877)"
+      "note": "The bulletin says both. Its fee table and its covered services chart say a calendar year, so that is counted, and the 365 days are recorded as `unmodeled`"
     },
     {
       "id": "RI1",

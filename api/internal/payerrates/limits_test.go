@@ -106,7 +106,8 @@ func TestAStatesLimitIsOverThePeriodItsSourceStates(t *testing.T) {
 		{"OR", "birth-only", `[` + once + `]`},
 		{"PA", prenatal, `[{"kind":"count","max":12,"per":"year"},{"kind":"minimum-minutes","min":30}]`},
 		{"PA", postpartum, `[{"kind":"count","max":12,"per":"year"},{"kind":"minimum-minutes","min":30}]`},
-		{"PA", "other", `[{"kind":"minimum-minutes","min":30}]`},
+		{"PA", births, `[` + once + `]`},
+		{"PA", "other", `[{"kind":"count","max":2,"per":"year"},{"kind":"minimum-minutes","min":30}]`},
 		{"RI", prenatal, `[{"kind":"count","max":3,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
 		{"RI", "postnatal", `[{"kind":"count","max":7,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
 		{"WA", "intake", `[` + once + `,{"kind":"minimum-minutes","min":120}]`},
@@ -191,7 +192,7 @@ func TestAStatesDollarCapIsAPool(t *testing.T) {
 }
 
 func TestALimitTheFileCannotCountIsSaid(t *testing.T) {
-	for state, words := range map[string]string{"AZ": "up to 2 hours", "NJ": "or 12 visits and the birth", "OR": "2 before the birth and 2 after", "WA": "6 of the 80 units"} {
+	for state, words := range map[string]string{"AZ": "up to 2 hours", "NJ": "or 12 visits and the birth", "OR": "2 before the birth and 2 after", "PA": "2 in 365 days", "WA": "6 of the 80 units"} {
 		payer, _ := payerrates.Must().Medicaid(state)
 		if !slices.ContainsFunc(payer.Unmodeled, func(u payerrates.Unmodeled) bool { return strings.Contains(u.Text, words) }) {
 			t.Errorf("%s's unmodeled limits = %+v, want one that says %q", state, payer.Unmodeled, words)
