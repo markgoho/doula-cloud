@@ -56,6 +56,8 @@ describe('opensHref', () => {
 		[{ kind: 'staff', staffId: 's1' }, '/practices/p1/staff/s1'],
 		[{ kind: 'settings', section: 'agreement' }, '/practices/p1/settings/billing-setup'],
 		[{ kind: 'settings', section: 'rates' }, '/practices/p1/settings/rates'],
+		[{ kind: 'settings', section: 'care_plan' }, '/practices/p1/settings/plan-templates'],
+		[{ kind: 'settings', section: 'birth_plan' }, '/practices/p1/settings/plan-templates?plan=birth_plan'],
 		[{ kind: 'settings' }, '/practices/p1/settings/'],
 		[{ kind: 'engagement' }, '/practices/p1/engagements/'],
 		[{ kind: 'contract' }, '/practices/p1/engagements/#contract-'],

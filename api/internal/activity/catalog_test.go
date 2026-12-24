@@ -16,10 +16,12 @@ var subjectOfActionType = map[string]string{
 	"PracticeAction":            activity.SubjectPractice,
 	"MembershipAction":          activity.SubjectMembership,
 	"ConsultationRequestAction": activity.SubjectConsultationRequest,
+	"PlanTemplateAction":        activity.SubjectPlanTemplate,
+	"ClientFieldTemplateAction": activity.SubjectClientFieldTemplate,
 }
 
 var (
-	typedAction  = regexp.MustCompile(`(?m)^\s*Action[A-Za-z0-9]+\s+(EngagementAction|ClientAction|PracticeAction|MembershipAction|ConsultationRequestAction)\s*=\s*"([a-z_]+)"`)
+	typedAction  = regexp.MustCompile(`(?m)^\s*Action[A-Za-z0-9]+\s+(EngagementAction|ClientAction|PracticeAction|MembershipAction|ConsultationRequestAction|PlanTemplateAction|ClientFieldTemplateAction)\s*=\s*"([a-z_]+)"`)
 	clientEvent  = regexp.MustCompile(`(?m)^\s*event[A-Za-z]+\s+eventType\s*=\s*"([a-z_]+)"`)
 	sqlInsert    = regexp.MustCompile(`(?s)INSERT INTO activity \(([^)]*)\)\s*(?:VALUES \(([^;]*?)\);|SELECT (.*?)\s+FROM)`)
 	sqlString    = regexp.MustCompile(`'([a-z_]+)'`)
@@ -53,10 +55,6 @@ func TestCatalog_DecidesEveryActionWritten(t *testing.T) {
 	}
 	for _, m := range clientEvents {
 		requireDecided(t, activity.SubjectClient, m[1])
-	}
-
-	for _, sub := range []string{activity.SubjectPlanTemplate, activity.SubjectClientFieldTemplate} {
-		requireDecided(t, sub, "updated")
 	}
 
 	migrations, err := filepath.Glob("../../db/migrations/*.sql")
@@ -117,6 +115,7 @@ func TestCatalog_EveryKindIsDecidedWhole(t *testing.T) {
 	subjects := []string{
 		activity.SubjectEngagement, activity.SubjectClient, activity.SubjectPractice,
 		activity.SubjectMembership, activity.SubjectConsultationRequest,
+		activity.SubjectPlanTemplate, activity.SubjectClientFieldTemplate,
 	}
 	for _, action := range activity.Actions() {
 		var k activity.Kind
@@ -169,7 +168,7 @@ func TestKindOf_RefusesAnActionOnAnotherSubject(t *testing.T) {
 	if _, ok := activity.KindOf(activity.SubjectClient, string(activity.ActionInvoicePaid)); ok {
 		t.Error("an Engagement action was decided on a Client")
 	}
-	if _, ok := activity.KindOf(activity.SubjectPlanTemplate, "created"); ok {
+	if _, ok := activity.KindOf(activity.SubjectPlanTemplate, string(activity.ActionPracticeQuestionsChanged)); ok {
 		t.Error("a template was decided an action it never records")
 	}
 }

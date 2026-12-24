@@ -222,6 +222,10 @@ func seedWalkBook(t *testing.T, db *testdb.DB, practiceID string) walkBook {
 	b.memberID = testdb.SeedStaffAtPractice(t, db, practiceID, "member-walks-activity", []string{roleDoula}, "employee")
 	testdb.Scalar[string](t, db.Admin,
 		`INSERT INTO contract_templates (practice_id, prose) VALUES ($1, 'Walk') RETURNING id`, practiceID)
+	for _, plan := range []string{string(activity.TargetCarePlan), string(activity.TargetBirthPlan)} {
+		testdb.Scalar[string](t, db.Admin,
+			`INSERT INTO plan_templates (practice_id, plan_type, fields) VALUES ($1, $2::plan_type, '[]'::jsonb) RETURNING id`, practiceID, plan)
+	}
 	contract := testdb.Scalar[string](t, db.Admin,
 		`INSERT INTO contracts (engagement_id, status, prose, amount_cents) VALUES ($1, 'draft', 'Walk', 75000) RETURNING id`, b.engagementID)
 	b.ids = map[string]string{
@@ -253,6 +257,8 @@ func (b walkBook) subjectOf(action string) (kind, id string) {
 		activity.SubjectConsultationRequest: b.requestID,
 		activity.SubjectMembership:          b.memberID,
 		activity.SubjectPractice:            b.practiceID,
+		activity.SubjectPlanTemplate:        b.practiceID,
+		activity.SubjectClientFieldTemplate: b.practiceID,
 	} {
 		if _, ok := activity.KindOf(kind, action); ok {
 			return kind, id
@@ -282,9 +288,13 @@ func fillRoute(t *testing.T, o *activitypage.Opens, practiceID string) string {
 	if !ok {
 		t.Fatalf("no route for %+v", o)
 	}
+	planType := string(o.Kind)
+	if o.Kind == activity.TargetSettings {
+		planType = o.Section
+	}
 	return strings.NewReplacer(
 		"{practiceId}", practiceID, "{engagementId}", o.EngagementID, "{clientId}", o.ClientID,
 		"{superbillId}", o.SuperbillID, "{claimId}", o.ClaimID, "{requestId}", o.RequestID,
-		"{staffId}", o.StaffID, "{planType}", string(o.Kind),
+		"{staffId}", o.StaffID, "{planType}", planType,
 	).Replace(r.Pattern)
 }

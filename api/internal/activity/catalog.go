@@ -158,24 +158,12 @@ func checkTargetNamed(subjectKind, action string, diff []byte) error {
 // KindOf is the Kind of action on a subjectKind subject, and false for an
 // action no Kind decides there.
 func KindOf(subjectKind, action string) (Kind, bool) {
-	if subjectKind == SubjectPlanTemplate || subjectKind == SubjectClientFieldTemplate {
-		if action != templateChanged {
-			return Kind{}, false
-		}
-		return Kind{Subject: subjectKind, Readers: staffOnly, Group: GroupPractice, Opens: TargetNothing}, true
-	}
 	k, ok := catalog[action]
 	if !ok || k.Subject != subjectKind {
 		return Kind{}, false
 	}
 	return k, true
 }
-
-// templateChanged is the one action a Plan Template or a Client field
-// template records (templatefield.RecordChange). Those subjects have no
-// reader yet (activitygate), so they stand outside catalog and its
-// action-keyed table, where "updated" is a Client record's.
-const templateChanged = "updated"
 
 // Actions is every action the catalog decides, sorted.
 func Actions() []string {
@@ -233,6 +221,10 @@ func practice(section string) Kind {
 	return Kind{Subject: SubjectPractice, Readers: staffOnly, Group: GroupPractice, Opens: TargetSettings, Section: section}
 }
 
+func questions(subject, section string) Kind {
+	return Kind{Subject: subject, Readers: staffOnly, Group: GroupPractice, Opens: TargetSettings, Section: section}
+}
+
 func (k Kind) with(detail DetailKind, values ...string) Kind {
 	k.Detail = detail
 	k.Values = values
@@ -274,6 +266,10 @@ const (
 	SectionMFA            = "mfa"
 	SectionAgreement      = "agreement"
 	SectionContractTerms  = "contract-template"
+
+	SectionCarePlanQuestions  = "care_plan"
+	SectionBirthPlanQuestions = "birth_plan"
+	SectionPracticeQuestions  = "client-fields"
 )
 
 const (
@@ -470,6 +466,9 @@ var catalog = map[string]Kind{
 	string(ActionPracticeClaimChargesChanged):         practice(SectionClaimCharges),
 	string(ActionPracticeContractTermsChanged):        practice(SectionContractTerms),
 	string(ActionPracticeDataExported):                practice(""),
+	string(ActionCarePlanQuestionsChanged):            questions(SubjectPlanTemplate, SectionCarePlanQuestions),
+	string(ActionBirthPlanQuestionsChanged):           questions(SubjectPlanTemplate, SectionBirthPlanQuestions),
+	string(ActionPracticeQuestionsChanged):            questions(SubjectClientFieldTemplate, SectionPracticeQuestions),
 	string(ActionInvoicesExported):                    practice("").with(DetailExport),
 	string(ActionClientsExported):                     practice("").with(DetailExport),
 	string(ActionContractsExported):                   practice("").with(DetailExport),

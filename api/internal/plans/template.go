@@ -27,6 +27,11 @@ import (
 // ever reaches Postgres.
 var validPlanTypes = map[string]bool{"care_plan": true, "birth_plan": true}
 
+var questionsChanged = map[string]activity.PlanTemplateAction{
+	"care_plan":  activity.ActionCarePlanQuestionsChanged,
+	"birth_plan": activity.ActionBirthPlanQuestionsChanged,
+}
+
 // fieldTypeSingleSelect, fieldTypeMultiSelect, fieldTypeCheckbox,
 // fieldTypeShortText, and fieldTypeSectionHeader are shared across this
 // package -- validFieldTypes below, instance.go's validateAnswers, and
@@ -144,7 +149,7 @@ func saveTemplateFields(ctx context.Context, tx *sql.Tx, practiceID, staffID, pl
 	if previous == nil {
 		previous = []Field{}
 	}
-	return templatefield.RecordChange(ctx, tx, practiceID, staffID, activity.SubjectPlanTemplate, templateID, previous, fieldsJSON) //nolint:wrapcheck // RecordChange names its own failures
+	return templatefield.RecordChange(ctx, tx, practiceID, staffID, activity.SubjectPlanTemplate, string(questionsChanged[planType]), templateID, previous, fieldsJSON) //nolint:wrapcheck // RecordChange names its own failures
 }
 
 // normalizeFields validates fields against the ADR-0001 palette and

@@ -51,6 +51,10 @@ var sectionRoutes = map[string]Route{
 	activity.SectionMFA:            {base + "/mfa-required/impact", staffauth.OwnerOnly},
 	activity.SectionAgreement:      {base + "/billing-setup/agreement", staffauth.OwnerAndAdmin},
 	activity.SectionContractTerms:  {base + "/contract-template", staffauth.AnyStaff},
+
+	activity.SectionCarePlanQuestions:  {base + "/plan-templates/{planType}", staffauth.AnyStaff},
+	activity.SectionBirthPlanQuestions: {base + "/plan-templates/{planType}", staffauth.AnyStaff},
+	activity.SectionPracticeQuestions:  {base + "/client-field-template", staffauth.AnyStaff},
 }
 
 // Routes is every read an entry can open, for the test that holds them to

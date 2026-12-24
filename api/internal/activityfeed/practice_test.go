@@ -165,8 +165,7 @@ func TestPracticeHandler_EmptyPracticeHasNoActivity(t *testing.T) {
 
 // TestPracticeHandler_UnregisteredSubjectKindNeverAppears proves the
 // other half of AC2 outside a page boundary: a subject kind #485's
-// registry has no Rule for (client_field_template, per activitygate's own
-// doc comment) is refused by the gate itself, not by any filter this
+// registry has no Rule for is refused by the gate itself, not by any filter this
 // package adds -- the row simply never survives fetchPage's loop.
 func TestPracticeHandler_UnregisteredSubjectKindNeverAppears(t *testing.T) {
 	db := testdb.New(t)
@@ -175,12 +174,12 @@ func TestPracticeHandler_UnregisteredSubjectKindNeverAppears(t *testing.T) {
 	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, identityUID, []string{ownerRole}, employeeType)
 	_, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Feed Client", "feed-unregistered-kind@example.com", "active")
 
-	testdb.SeedActivity(t, db, practiceID, "client_field_template", practiceID, "updated", activity.StaffActor(ownerID))
+	seedUnregistered(t, db, practiceID, ownerID)
 	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, engagementID, string(activity.ActionEngagementCreated), activity.StaffActor(ownerID))
 
 	got := readFeed(t, db, identityUID, practiceID)
 	if len(got.Items) != 1 || got.Items[0].SubjectKind != activity.SubjectEngagement {
-		t.Fatalf("Items = %+v, want exactly one engagement row (client_field_template unregistered)", got.Items)
+		t.Fatalf("Items = %+v, want exactly one engagement row (unregistered_kind has no Rule)", got.Items)
 	}
 }
 
@@ -309,7 +308,7 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 		if notAllowedSeeded%2 == 0 {
 			testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, forbiddenEngagementID, string(activity.ActionVisitLogged), activity.StaffActor(contractorID))
 		} else {
-			testdb.SeedActivity(t, db, practiceID, "client_field_template", practiceID, "updated", activity.StaffActor(contractorID))
+			seedUnregistered(t, db, practiceID, contractorID)
 		}
 		notAllowedSeeded++
 	}
@@ -364,5 +363,53 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 	}
 	if len(got) != allowedTotal {
 		t.Fatalf("union of both pages has %d allowed rows, want %d: %v", len(got), allowedTotal, got)
+	}
+}
+
+// seedUnregistered writes a row of a subject kind no Rule names, which
+// testdb.SeedActivity refuses as the write side does.
+func seedUnregistered(t *testing.T, db *testdb.DB, practiceID, staffID string) {
+	t.Helper()
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id)
+		 VALUES ($1, 'unregistered_kind', $1, 'updated', '{}'::jsonb, 'staff', $2)`, practiceID, staffID); err != nil {
+		t.Fatalf("seed unregistered row: %v", err)
+	}
+}
+
+// TestPracticeHandler_QuestionChangesOpenTheirSettingsPanel is #4385: each
+// change to a list of questions is listed for an Owner and an Admin, opens
+// that list's Settings panel and says nothing of what was in it.
+func TestPracticeHandler_QuestionChangesOpenTheirSettingsPanel(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Feed Questions Practice")
+	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "owner-feed-questions", []string{ownerRole}, employeeType)
+	testdb.SeedStaffAtPractice(t, db, practiceID, "admin-feed-questions", []string{"admin"}, employeeType)
+	testdb.SeedStaffAtPractice(t, db, practiceID, "doula-feed-questions", []string{"doula"}, employeeType)
+
+	changes := []struct{ subject, action, section string }{
+		{activity.SubjectPlanTemplate, string(activity.ActionCarePlanQuestionsChanged), activity.SectionCarePlanQuestions},
+		{activity.SubjectPlanTemplate, string(activity.ActionBirthPlanQuestionsChanged), activity.SectionBirthPlanQuestions},
+		{activity.SubjectClientFieldTemplate, string(activity.ActionPracticeQuestionsChanged), activity.SectionPracticeQuestions},
+	}
+	for _, c := range changes {
+		testdb.SeedActivity(t, db, practiceID, c.subject, practiceID, c.action, activity.StaffActor(ownerID))
+	}
+
+	for _, uid := range []string{"owner-feed-questions", "admin-feed-questions"} {
+		got := readPage(t, db, uid, "/api/practices/"+practiceID+"/activity")
+		if len(got.Items) != len(changes) {
+			t.Fatalf("%s reads %d entries, want %d", uid, len(got.Items), len(changes))
+		}
+		for i, c := range changes {
+			item := got.Items[len(changes)-1-i]
+			if item.Action != c.action || item.ActorName == "" || item.Facts != nil ||
+				item.Opens == nil || item.Opens.Section != c.section {
+				t.Errorf("%s: entry = %+v, want %s opening %s with no facts", uid, item, c.action, c.section)
+			}
+		}
+	}
+	if got := readFeed(t, db, "doula-feed-questions", practiceID); len(got.Items) != 0 {
+		t.Errorf("a Doula reads %+v, want none", got.Items)
 	}
 }
