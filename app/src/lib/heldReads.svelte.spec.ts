@@ -98,6 +98,7 @@ describe('noteWrite', () => {
 
 	it.each([
 		'/api/practices/p-1/clients/list',
+		'/api/practices/p-1/engagements/e-1/contract/invoices/hours',
 		'/api/practices/p-1/clients/search',
 		'/api/staff/accept-invite/lookup',
 		'/api/practices/p-1/push-subscriptions',

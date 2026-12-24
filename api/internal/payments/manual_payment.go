@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/invoicestatus"
+	"doula-cloud/api/internal/paymentmethod"
 	"doula-cloud/api/internal/practicetimezone"
 	"doula-cloud/api/internal/staffauth"
 )
@@ -21,14 +22,14 @@ import (
 // PaymentMethod is the closed set of ways a manually recorded Payment
 // (#271) arrived. PaymentMethodOther requires a note -- see
 // RecordPaymentRequest's own doc comment.
-type PaymentMethod string
+type PaymentMethod = paymentmethod.PaymentMethod
 
 // The four values PaymentMethod takes.
 const (
-	PaymentMethodCheck        PaymentMethod = "check"
-	PaymentMethodBankTransfer PaymentMethod = "bank_transfer"
-	PaymentMethodCash         PaymentMethod = "cash"
-	PaymentMethodOther        PaymentMethod = "other"
+	PaymentMethodCheck        = paymentmethod.Check
+	PaymentMethodBankTransfer = paymentmethod.BankTransfer
+	PaymentMethodCash         = paymentmethod.Cash
+	PaymentMethodOther        = paymentmethod.Other
 )
 
 var validPaymentMethods = map[PaymentMethod]bool{

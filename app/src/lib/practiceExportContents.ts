@@ -54,6 +54,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Hours added to Contracts', files: ['contract_added_hours.csv'] },
 			{ name: 'Void requests', files: ['contract_void_request.csv'] },
 			{ name: 'Invoices', files: ['invoice.csv'] },
+			{ name: 'Visits and hours an Invoice covers', files: ['invoice_visit_hours.csv'] },
 			{ name: 'Payments', files: ['payment.csv'] }
 		]
 	},

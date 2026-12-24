@@ -75,7 +75,9 @@
 				paymentsSettingsHref={resolve('/practices/[practiceId]/settings/payments', { practiceId: reference.practiceId })}
 				paymentScheduleHref={resolve('/practices/[practiceId]/engagements/[engagementId]/payment-schedule', reference)}
 				{landOnInvoiceId}
-				onCreate={section.create}
+				isSoldByTheHour={section.isSoldByTheHour}
+				onCreate={(billingMode, due, amountCents, hours) => section.create(billingMode, due, amountCents, undefined, hours)}
+				onLoadHours={section.loadHours}
 				medicaidBlock={section.medicaidBlock}
 				onCreateNotCovered={(service) => section.create(undefined, undefined, undefined, service)}
 				onRecordPayment={section.recordPayment}

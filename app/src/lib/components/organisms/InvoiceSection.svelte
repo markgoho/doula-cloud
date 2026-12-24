@@ -108,6 +108,13 @@
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
 	import DataTable, { type DataTableColumns, type DataTableView } from '#lib/components/organisms/DataTable.svelte';
 	import { landOnRow } from '#lib/landOnRow.js';
+	import Details from '#lib/components/atoms/Details.svelte';
+	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import DateRangeFields from '#lib/components/molecules/DateRangeFields.svelte';
+	import HoursToBill from '#lib/components/molecules/HoursToBill.svelte';
+	import InvoiceVisits from '#lib/components/molecules/InvoiceVisits.svelte';
+	import { HoursFill } from '#lib/hoursFill.svelte.js';
+	import { coveredWords, hasHoursToBill, HOURS_CHANGED, type HoursDays, type InvoiceHours, type InvoiceHoursChoice } from '#lib/invoiceHours.js';
 
 	let {
 		invoices,
@@ -123,6 +130,7 @@
 		billing,
 		owed,
 		hasUnbilled = true,
+		isSoldByTheHour = false,
 		isAskingBillingMode = $bindable(false),
 		isChangingDefaults = $bindable(false),
 		practiceTimezone,
@@ -135,6 +143,7 @@
 		landOnInvoiceId,
 		medicaidBlock,
 		onCreate,
+		onLoadHours,
 		onCreateNotCovered,
 		onRecordPayment,
 		onVoidInvoice,
@@ -200,6 +209,10 @@
 		 * contractor Doula is told it (#2829): a fact, never a figure. Read
 		 * only when canReadInvoiceMoney is false. */
 		hasUnbilled?: boolean;
+		/**
+		Whether the Contract is sold by the hour, so an Invoice can fill in from the hours worked (#4285).
+		*/
+		isSoldByTheHour?: boolean;
 		/** Whether the billing-mode question is open (#2106): it is on the
 		 * page only once Create Invoice has asked for it. Bindable, as
 		 * OfferSection's isFormOpen, so a demo can draw it open. */
@@ -219,7 +232,11 @@
 		A Medicaid Payer on the Engagement (#3478): Create Invoice is replaced by the refusal and, for an Owner, the statement that lets one through.
 		*/
 		medicaidBlock?: MedicaidBlock;
-		onCreate: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number) => Promise<void>;
+		onCreate: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number, hours?: InvoiceHoursChoice) => Promise<void>;
+		/**
+		Reads the hours worked that no Invoice has billed (#4285).
+		*/
+		onLoadHours?: (days: HoursDays) => Promise<InvoiceHours>;
 		/**
 		Raises the Invoice under an Owner's statement of the service Medicaid does not cover (#3478).
 		*/
@@ -287,6 +304,8 @@
 		resetDefaults();
 	}
 
+	let fill = $state.raw<HoursFill>();
+
 	// #2829: how much of the Contract this Invoice bills. What the Contract
 	// has not yet billed is in the field until a person types over it, so
 	// a press that never reads the question bills what it billed before
@@ -295,8 +314,48 @@
 	let amountError = $state('');
 	const amountFieldId = 'invoice-amount';
 	const unbilledCents = $derived(billing!.unbilledCents);
-	const amountDollars = $derived(typedAmount ?? centsToDollars(unbilledCents));
+	const amountDollars = $derived(typedAmount ?? centsToDollars(fill?.hours?.amountCents ?? unbilledCents));
 	const isAskingAmount = $derived(canReadInvoiceMoney && billing !== undefined);
+
+	// #4285: an Invoice filled in from the hours worked. The amount starts at
+	// what the hours on screen come to, held to what is left to bill.
+	let isHoursCanceled = $state(false);
+	const hoursDaysId = 'invoice-hours';
+
+	function openHours() {
+		invoicesActed.clear();
+		resetDefaults();
+		createError = undefined;
+		isHoursCanceled = false;
+		fill = new HoursFill(onLoadHours!);
+		void fill.read();
+	}
+
+	function closeHours() {
+		fill = undefined;
+		chosenBillingMode = undefined;
+		clearCreateErrors();
+		resetDefaults();
+	}
+
+	function cancelHours() {
+		closeHours();
+		isHoursCanceled = true;
+	}
+
+	async function showHours(current: HoursFill) {
+		clearCreateErrors();
+		await current.read();
+		if (!current.isStale) resetAmountQuestion();
+	}
+
+	function clearCreateErrors() {
+		createError = undefined;
+		billingModeError = '';
+		amountError = '';
+		dueDateError = '';
+		dueWeekError = '';
+	}
 
 	function resetAmountQuestion() {
 		typedAmount = undefined;
@@ -417,6 +476,9 @@
 	const createFormErrors = $derived<FormError[]>(
 		[
 			billingModeError ? { message: billingModeError, targetId: billingModeFieldId } : undefined,
+			fill?.fromError ? { message: fill.fromError, targetId: `${hoursDaysId}-from` } : undefined,
+			fill?.toError ? { message: fill.toError, targetId: `${hoursDaysId}-to` } : undefined,
+			fill?.error ? { message: fill.error } : undefined,
 			amountError ? { message: amountError, targetId: amountFieldId } : undefined,
 			dueDateError ? { message: dueDateError, targetId: dueDateFieldId } : undefined,
 			dueWeekError ? { message: dueWeekError, targetId: dueWeekFieldId } : undefined,
@@ -457,17 +519,18 @@
 
 	async function handleCreate(event: SubmitEvent) {
 		event.preventDefault();
-		createError = undefined;
-		billingModeError = '';
-		amountError = '';
-		dueDateError = '';
-		dueWeekError = '';
+		clearCreateErrors();
 		invoicesActed.clear();
 
+		if (fill?.isStale) {
+			await showHours(fill);
+			if (!fill.isStale) createError = { message: 'The dates changed. Check the hours and create the Invoice again.', targetId: `${hoursDaysId}-from` };
+			return;
+		}
 		if (billingMode === undefined && chosenBillingMode === undefined) {
 			billingModeError = 'Select how this Practice bills Clients';
 		}
-		const amount = isChangingDefaults ? readAmount() : { ok: true as const };
+		const amount = isChangingDefaults || fill ? readAmount() : { ok: true as const };
 		const dueChoice = readDueChoice();
 		if (billingModeError || !amount.ok || !dueChoice.ok) {
 			return;
@@ -487,11 +550,14 @@
 
 		isCreating = true;
 		try {
-			await onCreate(billingMode === undefined ? chosenBillingMode : undefined, dueChoice.due, amount.cents);
+			const answers = [billingMode === undefined ? chosenBillingMode : undefined, dueChoice.due, amount.cents] as const;
+			await (fill ? onCreate(...answers, fill.choice) : onCreate(...answers));
+			fill = undefined;
 			isAskingBillingMode = false;
 			resetDefaults();
 			invoicesActed.say(invoiceCreatedMessage);
 		} catch (error_) {
+			if (fill && error_ instanceof RefusalError && error_.code === HOURS_CHANGED) await showHours(fill);
 			applyCreateRefusal(error_);
 		} finally {
 			isCreating = false;
@@ -582,6 +648,9 @@
 						}
 					]
 				: []),
+			...(invoice.hoursCents !== undefined && invoice.hoursCents !== invoice.amountCents
+				? [{ label: 'Hours worked', icon: 'clock' as const, value: `Hours came to ${formatAmount(invoice.hoursCents)}` }]
+				: []),
 			...(invoiceRefundedLine(invoice)
 				? [{ label: 'Refunded', icon: 'hand-coins' as const, value: invoiceRefundedLine(invoice)! }]
 				: []),
@@ -612,6 +681,7 @@
 			clientsCanPay
 		});
 		if (block) return block;
+		if (fill) return 'hours';
 		if (billingMode === undefined) return isAskingBillingMode ? 'ask' : 'ask-button';
 		return 'form';
 	});
@@ -785,6 +855,7 @@
 		</div>
 		<!-- What was sent stays true; when it is due, paid or refunded may not. -->
 		<RecordFacts facts={isOvertaken(invoice) ? invoiceFacts(invoice).slice(0, 1) : invoiceFacts(invoice)} isPacked />
+		{@render covered(invoice.visits)}
 		{#if invoice.paymentProcessing && isOpenToSettle}
 			<Text text={isOwnerOrAdmin ? `${PAYMENT_ON_ITS_WAY_STATUS}. ${paymentOnItsWayLine}` : `${PAYMENT_ON_ITS_WAY_STATUS}.`} />
 		{/if}
@@ -818,6 +889,14 @@
 	</article>
 {/snippet}
 
+{#snippet covered(visits: Invoice['visits'], sent = '')}
+	{#if visits && visits.length > 0}
+		<Details summary="{sent}{coveredWords(visits)}">
+			<InvoiceVisits {visits} timeZone={practiceTimezone} />
+		</Details>
+	{/if}
+{/snippet}
+
 {#snippet visual()}
 	<Icon name="dots-three" size={24} />
 {/snippet}
@@ -840,6 +919,9 @@
 		rowId={invoiceRowId}
 		emptyMessage="No Invoices yet."
 	/>
+	{#each contractorInvoices as invoice (invoice.id)}
+		{@render covered(invoice.visits, `Sent ${formatCalendarDayNear(invoice.raisedOn, practiceTimezone)}: `)}
+	{/each}
 	<Text text={contractorInvoicesMessage} />
 {:else}
 	<!--
@@ -986,6 +1068,18 @@
 	</SummaryList>
 {/snippet}
 
+{#snippet billingModeQuestion()}
+	<RadioGroup
+		legend="How does this Practice bill Clients?"
+		hint="You answer this one time. A Practice Owner can change it later in Settings."
+		name={billingModeName}
+		options={billingModeOptions({ clientsCanPay, isOwner })}
+		value={chosenBillingMode}
+		onChange={(value) => (chosenBillingMode = value)}
+		error={billingModeError || undefined}
+	/>
+{/snippet}
+
 {#snippet dueQuestion()}
 	<RadioGroup
 		legend="When is this Invoice due?"
@@ -1032,6 +1126,9 @@
 			/>
 		</cluster-l>
 	{/if}
+	{#if isSoldByTheHour && (createStanding === 'ask-button' || createStanding === 'form')}
+		<div class="hours"><Button label="Bill hours worked" variant="secondary" focusOnAppearing={isHoursCanceled} onClick={openHours} /></div>
+	{/if}
 	{#if paymentScheduleHref && isOwnerOrAdmin && (createStanding === 'ask-button' || createStanding === 'form')}
 		<div class="schedule"><Link href={paymentScheduleHref} label="Set up a payment schedule" /></div>
 	{/if}
@@ -1050,19 +1147,41 @@
 			{#if createFormErrors.length > 0}
 				<ErrorSummary errors={createFormErrors} />
 			{/if}
-			<RadioGroup
-				legend="How does this Practice bill Clients?"
-				hint="You answer this one time. A Practice Owner can change it later in Settings."
-				name={billingModeName}
-				options={billingModeOptions({ clientsCanPay, isOwner })}
-				value={chosenBillingMode}
-				onChange={(value) => (chosenBillingMode = value)}
-				error={billingModeError || undefined}
-			/>
+			{@render billingModeQuestion()}
 			{@render invoiceDefaults()}
 			<FormActions>
 				<Button label="Create Invoice" type="submit" variant={createVariant} loading={isCreating} />
 				<Button label="Cancel" variant="secondary" onClick={closeBillingModeQuestion} />
+			</FormActions>
+		</StackedForm>
+	{:else if createStanding === 'hours' && fill}
+		{@const current = fill}
+		<StackedForm onSubmit={handleCreate}>
+			<Heading level={3} text="Bill hours worked" focusOnAppearing />
+			{#if createFormErrors.length > 0}
+				<ErrorSummary errors={createFormErrors} />
+			{/if}
+			<div class="days">
+				<DateRangeFields id={hoursDaysId} bind:from={current.from} bind:to={current.to} fromError={current.fromError || undefined} toError={current.toError || undefined} />
+				<Button label="Show hours" variant="secondary" loading={current.isLoading} onClick={() => showHours(current)} />
+			</div>
+			{#if current.hours}
+				<HoursToBill hours={current.hours} timeZone={practiceTimezone} />
+				{#if hasHoursToBill(current.hours)}
+					{#if billingMode === undefined}
+						{@render billingModeQuestion()}
+					{/if}
+					{@render amountQuestion()}
+					{@render dueQuestion()}
+				{/if}
+			{:else if current.isLoading}
+				<Skeleton label="Loading the hours worked" />
+			{/if}
+			<FormActions>
+				{#if current.hours && hasHoursToBill(current.hours)}
+					<Button label="Create Invoice" type="submit" variant={createVariant} loading={isCreating} />
+				{/if}
+				<Button label="Cancel" variant="secondary" onClick={cancelHours} />
 			</FormActions>
 		</StackedForm>
 	{:else if createStanding === 'form'}
@@ -1205,8 +1324,16 @@
 			font-weight: var(--font-weight-normal);
 		}
 
-		.schedule {
+		.schedule,
+		.hours {
 			margin-block-start: var(--space-3);
+		}
+
+		.days {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: flex-end;
+			gap: var(--space-field) var(--space-related);
 		}
 
 		.make :global(button .label) {

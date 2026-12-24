@@ -61,6 +61,12 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, client Client, enq 
 	// Practice. AttachingWrite closes that: an unattached contractor now
 	// 404s the same way she already does on a Contract write.
 	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices", true, PostInvoiceHandler(enq))
+	// #4285: what an Invoice would fill in with from hours worked. A POST so
+	// the days a Client had care stay out of the URL (docs/api-design.md).
+	// Whoever may raise the Invoice may read it.
+	ir.ExemptGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices/hours",
+		"a read sent as a POST so the days of a Client's Visits stay out of the URL: it writes nothing, so a repeat has nothing to replay",
+		false, staffauth.AnyStaff, PostInvoiceHoursHandler())
 	// #3939: several Invoices on one Contract in one request. Owner and
 	// Admin, narrower than raising one: a schedule commits the Client to
 	// what is owed over months. Money-creating, so Replayable.

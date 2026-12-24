@@ -24,6 +24,7 @@ import {
 	type PaymentMethod,
 	type RefundPaymentInput
 } from '#lib/invoice.js';
+import { loadInvoiceHours, type HoursDays, type InvoiceHours, type InvoiceHoursChoice } from '#lib/invoiceHours.js';
 import { isAmbientContractor } from '#lib/roles.js';
 import { SectionState } from '#lib/sectionState.svelte.js';
 import type { PageData } from './$types';
@@ -54,6 +55,7 @@ export class InvoicesSection {
 	#owed = $state<OwedSummary | undefined>();
 	#isOwedUnread = $state(false);
 	#hasUnbilled = $state(true);
+	#isSoldByTheHour = $state(false);
 	#contractorOpen = $state<ContractorOpenSummary>({ openCount: 0, overdueCount: 0 });
 	#medicaidBlock = $state<MedicaidBlock>();
 
@@ -94,7 +96,8 @@ export class InvoicesSection {
 		chosenBillingMode?: BillingMode,
 		due?: InvoiceDueChoice,
 		amountCents?: number,
-		notCoveredService?: string
+		notCoveredService?: string,
+		hours?: InvoiceHoursChoice
 	): Promise<void> => {
 		const { practiceId, engagementId } = this.#screen.reference();
 		const invoice = await createInvoice(
@@ -104,7 +107,8 @@ export class InvoicesSection {
 			chosenBillingMode,
 			due,
 			amountCents,
-			notCoveredService
+			notCoveredService,
+			hours
 		);
 		this.#billingMode.value = invoice.billingMode;
 		// A contractor's 201 names no amount, so the new row is read back rather than spliced.
@@ -116,6 +120,8 @@ export class InvoicesSection {
 			await this.#screen.facts.changed('invoiceRaised');
 		}
 	};
+
+	loadHours = (days: HoursDays): Promise<InvoiceHours> => loadInvoiceHours(apiFetchWithSession, this.#screen.reference(), days);
 
 	recordPayment = async (invoiceId: string, input: { method: PaymentMethod; note?: string; paidOn: string }): Promise<void> => {
 		await recordPayment(apiFetchWithSession, this.#screen.reference().practiceId, invoiceId, input);
@@ -204,6 +210,7 @@ export class InvoicesSection {
 					this.#billing = read.billing;
 					this.#owed = read.owed;
 					this.#isOwedUnread = false;
+					this.#isSoldByTheHour = read.soldByTheHour;
 				}
 			});
 		} else {
@@ -213,6 +220,7 @@ export class InvoicesSection {
 				apply: (read) => {
 					this.#hasUnbilled = read.hasUnbilled;
 					this.#contractorOpen = read.open;
+					this.#isSoldByTheHour = read.soldByTheHour;
 				}
 			});
 		}
@@ -292,6 +300,10 @@ export class InvoicesSection {
 
 	get hasUnbilled(): boolean {
 		return this.#hasUnbilled;
+	}
+
+	get isSoldByTheHour(): boolean {
+		return this.#isSoldByTheHour;
 	}
 
 	get paymentTermsDays(): number {

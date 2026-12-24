@@ -334,6 +334,28 @@ describe('InvoicesSection raising an Invoice', () => {
 		expect(sent()[0]).toEqual(['POST', list, { notCoveredService: 'Lactation visit' }]);
 	});
 
+	it('sends the Visits and hours an Invoice is filled in from, and says a Contract is sold by the hour', async () => {
+		const { section } = setup({
+			answer: (path, init) => {
+				if (path === `${list}/hours`) return jsonResponse({ visits: [], missing: [], totals: [] });
+				if (path !== list) return;
+				return init?.method === 'POST' ? jsonResponse(raised, 201) : jsonResponse({ ...moneyRead, soldByTheHour: true });
+			}
+		});
+		await section.load();
+		expect(section.isSoldByTheHour).toBe(true);
+		apiFetchWithSession.mockClear();
+		const hours = { from: '2026-11-01', visits: [{ visitId: 'v1', kind: 'any' as const, minutes: 60 }] };
+
+		await expect(section.loadHours({ from: '2026-11-01' })).resolves.toEqual({ visits: [], missing: [], totals: [] });
+		await section.create(undefined, undefined, 5000, undefined, hours);
+
+		expect(sent().slice(0, 2)).toEqual([
+			['POST', `${list}/hours`, { from: '2026-11-01' }],
+			['POST', list, { amountCents: 5000, hours }]
+		]);
+	});
+
 	it('throws a refusal and reads nothing', async () => {
 		const { section, changed } = setup({
 			answer: (path, init) =>

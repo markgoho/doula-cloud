@@ -265,6 +265,11 @@ var dataTables = []DataTable{
 		Omitted:    map[string][]string{"a counter for retrying a charge with Stripe": {"payment_intent_attempt"}},
 	},
 	{
+		Name:       "invoice_visit_hours",
+		Stays:      followsEngagement,
+		ExportFile: "invoice_visit_hours.csv",
+	},
+	{
 		Name:       "messages",
 		Kept:       map[string][]string{careRecord: {"body", "attachment_content_type", "attachment_filename", "attachment_object_path"}},
 		Stays:      followsEngagement,

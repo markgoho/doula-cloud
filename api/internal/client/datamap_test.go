@@ -371,14 +371,18 @@ func seededColumns(seeds, table string) map[string]bool {
 	return out
 }
 
-// rowsIn reports whether file carries one of rows, by its id or by one of the
-// table's own markers.
+// rowsIn reports whether file carries one of rows, by its id, by its Invoice's
+// id where the table has none of its own, or by one of the table's own markers.
 func rowsIn(rows map[string]map[string]string, file, marker string) bool {
 	if strings.Contains(file, marker) {
 		return true
 	}
 	for _, row := range rows {
-		for _, column := range []string{"id", "address"} {
+		columns := []string{"id", "address"}
+		if _, ok := row["id"]; !ok {
+			columns = append(columns, "invoice_id")
+		}
+		for _, column := range columns {
 			if v := strings.Trim(row[column], `"`); v != "" && strings.Contains(file, v) {
 				return true
 			}

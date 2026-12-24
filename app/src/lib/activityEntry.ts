@@ -6,6 +6,7 @@
  * no entry leads to a refusal.
  */
 
+import { coveredWords, workedWords, type CoveredVisit } from './invoiceHours.js';
 import { moreHoursWords } from './addedHours.js';
 import type { IconName } from './components/atoms/Icon/manifest.js';
 import type { Fetcher } from './fetcher.js';
@@ -406,13 +407,25 @@ const PAID_BY: Record<string, string> = {
 	cash: 'in cash'
 };
 
+/**
+The Visits an Invoice covers, each with its day and hours (#4285).
+*/
+function coveredVisits(value: unknown, zone: string): string | undefined {
+	const visits = (Array.isArray(value) ? value : []) as (CoveredVisit & { day?: string })[];
+	if (visits.length === 0) return undefined;
+	const each = visits.map(({ day, minutes, kind }) => `${day ? formatCalendarDayThisYear(day, zone) : 'No date'}, ${workedWords(minutes, kind)}`);
+	return `${coveredWords(visits)}: ${each.join('; ')}`;
+}
+
 function amountValue(values: Record<string, unknown>, zone: string): string | undefined {
 	const amount = (cents(values.amountCents) ?? cents(values.amountCentsAfter) ?? cents(values.totalCents))?.replace(/^-/, '');
 	const due = text(values.dueOn);
 	const how = PAID_BY[text(values.paymentMethodType) ?? text(values.method) ?? ''];
+	const hoursTotal = cents(values.hoursCents);
+	const covered = [hoursTotal && hoursTotal !== amount && `hours came to ${hoursTotal}`, coveredVisits(values.visits, zone)];
 	const schedule = typeof values.part === 'number' && typeof values.parts === 'number' && `payment schedule, ${values.part} of ${values.parts}`;
 	const where = values.origin === 'stripe_dashboard' && "in this Practice's Stripe account";
-	const parts = [amount, due && `due ${formatCalendarDayThisYear(due, zone)}`, schedule, how, where].filter(Boolean);
+	const parts = [amount, due && `due ${formatCalendarDayThisYear(due, zone)}`, ...covered, schedule, how, where].filter(Boolean);
 	return parts.length > 0 ? parts.join(', ') : undefined;
 }
 

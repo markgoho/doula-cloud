@@ -16,6 +16,7 @@ import {
 	type RefundPaymentInput
 } from '#lib/invoice.js';
 import { RefusalError } from '#lib/formErrors.js';
+import type { HoursDays, InvoiceHours, InvoiceHoursChoice } from '#lib/invoiceHours.js';
 
 interface SetupOptions {
 	medicaidBlock?: MedicaidBlock;
@@ -42,7 +43,9 @@ interface SetupOptions {
 	engagementDueDate?: string;
 	clientName?: string;
 	paymentScheduleHref?: string;
-	onCreate?: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number) => Promise<void>;
+	onCreate?: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number, hours?: InvoiceHoursChoice) => Promise<void>;
+	isSoldByTheHour?: boolean;
+	onLoadHours?: (days: HoursDays) => Promise<InvoiceHours>;
 	onRecordPayment?: (
 		invoiceId: string,
 		input: { method: PaymentMethod; note?: string; paidOn: string }
@@ -170,6 +173,8 @@ async function setup({
 	medicaidBlock,
 	onCreateNotCovered = vi.fn().mockResolvedValue(undefined),
 	onCreate = vi.fn().mockResolvedValue(undefined),
+	isSoldByTheHour = false,
+	onLoadHours,
 	onRecordPayment = vi.fn().mockResolvedValue(undefined),
 	onVoidInvoice = vi.fn().mockResolvedValue(undefined),
 	onWriteOffInvoice = vi.fn().mockResolvedValue(undefined),
@@ -202,6 +207,8 @@ async function setup({
 		medicaidBlock,
 		onCreateNotCovered,
 		onCreate,
+		isSoldByTheHour,
+		onLoadHours,
 		onRecordPayment,
 		onVoidInvoice,
 		onWriteOffInvoice,
@@ -2243,5 +2250,168 @@ describe('InvoiceSection.svelte when everything is billed (#2829)', () => {
 
 		await expect.element(page.getByRole('button', { name: 'Create Invoice' })).toBeVisible();
 		await expect.element(page.getByLabelText('Amount to bill (USD)')).not.toBeInTheDocument();
+	});
+});
+
+describe('An Invoice filled in from the hours worked (#4285)', () => {
+	const covered = { visitId: 'v1', kind: 'daytime' as const, minutes: 240 };
+	const worked: InvoiceHours = {
+		visits: [{ ...covered, day: '2025-12-03', doulaName: 'Priya Raman' }],
+		missing: [],
+		totals: [{ kind: 'daytime', minutes: 240, overMinutes: 0, amountCents: 14_000 }],
+		hoursCents: 14_000,
+		amountCents: 14_000,
+		unbilledCents: 15_000
+	};
+	const create = page.getByRole('button', { name: 'Create Invoice' });
+	const open = page.getByRole('button', { name: 'Bill hours worked' });
+	const amount = page.getByLabelText('Amount to bill (USD)');
+
+	async function setupHours(options: SetupOptions = {}) {
+		const onLoadHours = options.onLoadHours ?? vi.fn().mockResolvedValue(worked);
+		const callbacks = await setup({ isSoldByTheHour: true, isOwnerOrAdmin: true, ...options, onLoadHours });
+		await open.click();
+		return { ...callbacks, onLoadHours };
+	}
+
+	it('is not offered on a Contract with one price', async () => {
+		await setup({ isOwnerOrAdmin: true });
+
+		expect(open.elements()).toHaveLength(0);
+	});
+
+	it('fills in the amount from the hours, and sends the Visits on screen', async () => {
+		const { onCreate } = await setupHours();
+
+		await expect.element(page.getByRole('heading', { name: 'Bill hours worked' })).toHaveFocus();
+		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
+		await expect.element(amount).toHaveValue(140);
+		await create.click();
+
+		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 14_000, { from: undefined, to: undefined, visits: [covered] });
+		await expect.element(page.getByText('Invoice created.')).toHaveFocus();
+		await expect.element(open).toBeVisible();
+	});
+
+	it('bills the amount typed over the one filled in', async () => {
+		const { onCreate } = await setupHours();
+
+		await amount.fill('100');
+		await create.click();
+
+		expect(vi.mocked(onCreate).mock.calls[0]?.[2]).toBe(10_000);
+	});
+
+	it('shows the hours of the days picked, and drops an amount typed before', async () => {
+		const { onLoadHours } = await setupHours();
+		await amount.fill('100');
+
+		await page.getByLabelText('From').fill('2025-12-01');
+		await page.getByLabelText('To', { exact: true }).fill('2025-12-07');
+		await page.getByRole('button', { name: 'Show hours' }).click();
+
+		expect(onLoadHours).toHaveBeenLastCalledWith({ from: '2025-12-01', to: '2025-12-07' });
+		await expect.element(amount).toHaveValue(140);
+	});
+
+	it('shows the new hours before it bills days nobody has seen', async () => {
+		const { onCreate, onLoadHours } = await setupHours();
+
+		await page.getByLabelText('From').fill('2025-12-01');
+		await create.click();
+
+		await expect.element(page.getByRole('link', { name: 'The dates changed. Check the hours and create the Invoice again.' })).toBeVisible();
+		expect(onLoadHours).toHaveBeenCalledTimes(2);
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
+	it('says what is wrong with the days, and bills nothing', async () => {
+		const onLoadHours = vi
+			.fn()
+			.mockResolvedValueOnce(worked)
+			.mockRejectedValue(new RefusalError('x', { from: 'Bad first day', to: 'Bad last day' }));
+		const { onCreate } = await setupHours({ onLoadHours });
+
+		await page.getByLabelText('From').fill('2025-12-09');
+		await create.click();
+
+		await expect.element(page.getByRole('link', { name: 'Bad first day' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Bad last day' })).toBeVisible();
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
+	it('reads the hours again when they changed while the form was open', async () => {
+		const onCreate = vi.fn().mockRejectedValue(new RefusalError('The hours changed.', undefined, 409, 'HOURS_CHANGED'));
+		const onLoadHours = vi.fn().mockResolvedValueOnce(worked).mockResolvedValue({ ...worked, amountCents: 7000, hoursCents: 7000 });
+		await setupHours({ onCreate, onLoadHours });
+
+		await create.click();
+
+		await expect.element(page.getByText('The hours changed.')).toBeVisible();
+		await expect.element(amount).toHaveValue(70);
+	});
+
+	it('offers no Invoice where there are no hours, and Cancel gives focus back', async () => {
+		await setupHours({
+			onLoadHours: vi.fn().mockResolvedValue({ visits: [], missing: [], totals: [], hoursCents: 0, amountCents: 0, unbilledCents: 15_000 })
+		});
+
+		await expect.element(page.getByRole('heading', { name: 'No hours to bill' })).toBeVisible();
+		expect(create.elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		await expect.element(open).toHaveFocus();
+	});
+
+	it('says the hours could not be read', async () => {
+		await setupHours({ onLoadHours: vi.fn().mockRejectedValue(new Error('down')) });
+
+		await expect.element(page.getByText('down')).toBeVisible();
+		expect(create.elements()).toHaveLength(0);
+	});
+
+	it('asks how the Practice bills on the first Invoice', async () => {
+		const { onCreate } = await setupHours({ billingMode: 'unset' });
+
+		await page.getByRole('radio', { name: 'By hand' }).click();
+		await create.click();
+
+		expect(vi.mocked(onCreate).mock.calls[0]?.[0]).toBe('by_hand');
+	});
+
+	it('gives a contractor the hours and asks for no amount', async () => {
+		const { visits, missing } = worked;
+		const { onCreate } = await setupHours({
+			canReadInvoiceMoney: false,
+			billing: 'unset',
+			isOwnerOrAdmin: false,
+			onLoadHours: vi.fn().mockResolvedValue({ visits, missing, totals: [{ kind: 'daytime', minutes: 240, overMinutes: 0 }] })
+		});
+
+		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
+		expect(amount.elements()).toHaveLength(0);
+		await create.click();
+
+		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, undefined, { from: undefined, to: undefined, visits: [covered] });
+	});
+
+	it('names on an Invoice the Visits it covers, and what the hours came to where the amount differs', async () => {
+		await setup({ isOwnerOrAdmin: true, invoices: [{ ...invoiceOpen, hoursCents: 16_000, visits: worked.visits }] });
+
+		await expect.element(page.getByText('Hours came to $160.00')).toBeVisible();
+		await page.getByText('1 Visit, 4 hours').click();
+		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
+	});
+
+	it("names the Visits on a contractor's Invoice", async () => {
+		await setup({
+			canReadInvoiceMoney: false,
+			contractorInvoices: [
+				{ id: 'i1', status: 'open', raisedOn: '2025-12-04', dueOn: '2026-01-03', daysOverdue: 0, paymentProcessing: false, visits: worked.visits }
+			]
+		});
+
+		await page.getByText('Sent Dec 4, 2025: 1 Visit, 4 hours').click();
+		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
 	});
 });

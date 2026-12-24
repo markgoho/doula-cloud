@@ -17,11 +17,12 @@ import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
 import { dollarsToCents } from './rates.js';
 import { formatMoney } from './money.js';
+import type { InvoiceHoursChoice } from './invoiceHours.js';
 import { EVERY_DOULA, setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
 import type { NonEmpty } from './nonEmpty.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type {
-	PaymentMethod as BffPaymentMethod,
+	PaymentmethodPaymentMethod,
 	BillingmodeBillingMode,
 	PaymentsBillingModeView,
 	PaymentsListInvoicesResponse,
@@ -51,7 +52,7 @@ export type ContractBilling = PaymentsContractBilling;
 export type MedicaidBlock = PaymentsMedicaidBlock;
 export type Payment = PaymentView;
 export type PaymentTerms = PaymentTermsResponse;
-export type PaymentMethod = BffPaymentMethod;
+export type PaymentMethod = PaymentmethodPaymentMethod;
 
 /** Which Invoices the Practice-wide list shows (#2746): the whole book,
  * the unpaid ones, or the overdue part of those. One choice, since overdue
@@ -225,13 +226,13 @@ export async function loadInvoices(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string
-): Promise<{ invoices: Invoice[]; billing?: ContractBilling; owed?: OwedSummary }> {
+): Promise<{ invoices: Invoice[]; billing?: ContractBilling; owed?: OwedSummary; soldByTheHour: boolean }> {
 	const response = await fetcher(routePath(CONTRACT_INVOICES, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
 	}
 	const body: PaymentsListInvoicesResponse = await readRoute(CONTRACT_INVOICES, response);
-	return { invoices: body.items, billing: body.contractBilling, owed: body.owed };
+	return { invoices: body.items, billing: body.contractBilling, owed: body.owed, soldByTheHour: body.soldByTheHour };
 }
 
 /** `billing` after an Invoice for `amountCents` is raised, so the section
@@ -254,7 +255,7 @@ export async function loadContractorInvoices(
 	fetcher: Fetcher,
 	practiceId: string,
 	engagementId: string
-): Promise<{ invoices: ContractorInvoice[]; hasUnbilled: boolean; open: ContractorOpenSummary }> {
+): Promise<{ invoices: ContractorInvoice[]; hasUnbilled: boolean; open: ContractorOpenSummary; soldByTheHour: boolean }> {
 	const response = await fetcher(routePath(CONTRACT_INVOICES, { practiceId, engagementId }));
 	if (!response.ok) {
 		throw await refusalError(response);
@@ -263,7 +264,8 @@ export async function loadContractorInvoices(
 	return {
 		invoices: body.items,
 		hasUnbilled: body.hasUnbilled,
-		open: { openCount: body.openCount, overdueCount: body.overdueCount, nextDueOn: body.nextDueOn }
+		open: { openCount: body.openCount, overdueCount: body.overdueCount, nextDueOn: body.nextDueOn },
+		soldByTheHour: body.soldByTheHour
 	};
 }
 
@@ -368,12 +370,13 @@ export async function createInvoice(
 	billingMode?: BillingMode,
 	due?: InvoiceDueChoice,
 	amountCents?: number,
-	notCoveredService?: string
+	notCoveredService?: string,
+	hours?: InvoiceHoursChoice
 ): Promise<Invoice | RaisedInvoice> {
 	const response = await fetcher(
 		...routeRequest(RAISE, { practiceId, engagementId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ billingMode, amountCents, notCoveredService, ...due })
+			body: JSON.stringify({ billingMode, amountCents, notCoveredService, hours, ...due })
 		})
 	);
 	// refusalError, matching recordPayment below: InvoiceSection reads

@@ -24,12 +24,13 @@ export const HELD_READS_LIMIT = 40;
 /*
  * Requests sent as POST that change nothing another page draws: reads that
  * carry a name in their body rather than the address (a list, a search, a
- * lookup), this device's push registration, marks that something was seen,
+ * lookup), the hours an Invoice would fill in from, this device's push registration, marks that something was seen,
  * a spreadsheet export and feedback to DoulaCloud. Every other write drops
  * what is held.
  */
 const WRITES_THAT_CHANGE_NO_READ = [
 	/\/(?:list|search|lookup)$/,
+	/\/contract\/invoices\/hours$/,
 	/\/push-subscriptions(?:\/|$)/,
 	/\/seen$/,
 	/\/export$/,

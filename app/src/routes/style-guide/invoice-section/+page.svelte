@@ -14,6 +14,7 @@
 	import { defined } from '#testing/defined.js';
 	import InvoiceSection from '#lib/components/organisms/InvoiceSection.svelte';
 	import type { ContractorInvoice, Invoice } from '#lib/invoice.js';
+	import type { InvoiceHours } from '#lib/invoiceHours.js';
 
 	/*
 	 * The longest realistic value, not a representative one (ADR-0025): an
@@ -102,6 +103,21 @@
 	const billing = { priceCents: 450_000, billedCents: 175_000, unbilledCents: 275_000 };
 	const fullyBilled = { priceCents: 450_000, billedCents: 450_000, unbilledCents: 0 };
 
+	const worked: InvoiceHours = {
+		visits: [
+			{ visitId: 'v1', kind: 'daytime', minutes: 240, day: '2027-11-03', doulaName: 'Persephone Vandermeulen-Achterberg, CD(DONA)' },
+			{ visitId: 'v2', kind: 'overnight', minutes: 600, day: '2027-11-05', doulaName: 'Priya Raman' }
+		],
+		missing: [{ visitId: 'v3', day: '2027-11-09', doulaName: 'Priya Raman' }],
+		totals: [
+			{ kind: 'daytime', minutes: 240, overMinutes: 0, amountCents: 16_000 },
+			{ kind: 'overnight', minutes: 600, overMinutes: 0, amountCents: 50_000 }
+		],
+		hoursCents: 66_000,
+		amountCents: 66_000,
+		unbilledCents: 275_000
+	};
+
 	let { isChangingDefaults = false }: Properties = $props();
 
 	const paymentsSettingsHref ='https://example.test/practices/practice-1/settings/payments';
@@ -156,6 +172,32 @@
 			engagementKind="birth"
 			{engagementDueDate}
 			onCreate={async () => {}}
+			onRecordPayment={async () => {}}
+			onVoidInvoice={async () => {}}
+			onWriteOffInvoice={async () => {}}
+			onReversePayment={async () => {}}
+			onRefundPayment={async () => {}}
+		/>
+	</section>
+
+	<section>
+		<h2>A Contract sold by the hour (#4285)</h2>
+		<InvoiceSection
+			invoices={[{ ...defined(invoices[1]), id: 'in_10', amountCents: 100_000, hoursCents: 135_000, visits: worked.visits }]}
+			{billing}
+			owed={{ owedCents: 100_000, overdueCents: 0, openCount: 1, overdueCount: 0 }}
+			contractStatus="signed"
+			clientsCanPay={true}
+			isOwner={true}
+			isOwnerOrAdmin={true}
+			isSoldByTheHour
+			billingMode="stripe"
+			{paymentsSettingsHref}
+			{practiceTimezone}
+			{paymentTermsDays}
+			engagementKind="postpartum"
+			onCreate={async () => {}}
+			onLoadHours={async () => worked}
 			onRecordPayment={async () => {}}
 			onVoidInvoice={async () => {}}
 			onWriteOffInvoice={async () => {}}

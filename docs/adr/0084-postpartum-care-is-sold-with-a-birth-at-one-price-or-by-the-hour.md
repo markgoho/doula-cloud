@@ -1,6 +1,6 @@
 # Postpartum care is sold with a birth, at one price, or by the hour
 
-Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. Amended 2026-12-23: hours added to a signed Contract, and one Client's own included hours, built on [#4284](https://github.com/markgoho/doula-cloud/issues/4284). The rest is [#4285](https://github.com/markgoho/doula-cloud/issues/4285).
+Status: accepted, 2026-12-23. Decided on [#3937](https://github.com/markgoho/doula-cloud/issues/3937). Rates and the Contract built on [#4282](https://github.com/markgoho/doula-cloud/issues/4282). Amended 2026-12-23: hours used and left built on [#4283](https://github.com/markgoho/doula-cloud/issues/4283), which settled what counts as overnight. Amended 2026-12-23: hours added to a signed Contract, and one Client's own included hours, built on [#4284](https://github.com/markgoho/doula-cloud/issues/4284). Amended 2026-12-23: an Invoice filled in from the hours worked, built on [#4285](https://github.com/markgoho/doula-cloud/issues/4285).
 
 Until now a Practice had two rates, one for a birth and one for postpartum care, and a Contract had one price. A Practice that sells 40 hours at $45 an hour, or that includes 12 hours after a birth, had to keep the hours somewhere else.
 
@@ -100,7 +100,7 @@ The Engagement shows the hours unused, what they are worth, what was paid and an
 ### What comes next reads the same place
 
 - **Hours added to a signed Contract**, once the Client agrees, count in `engagement_hours_bought`, the one database function that says what was bought. Every reader follows.
-- **Hours worked between two dates (#4285)** can use the same Visits: each has its day, its Doula, its minutes and its kind.
+- **An Invoice filled in from the hours worked** covers the same Visits, with the same minutes and kinds.
 
 ## Hours added after the signature
 
@@ -116,6 +116,24 @@ An Owner or an Admin adds hours to a signed Contract sold by the hour. The Clien
 - **The Client gets one email** that there is something to read and agree to. It says nothing of hours, money or care, and is not sent if nothing waits any more.
 - A contractor reads the hours and not the money. A person the Client shares care with reads none of it, as with the Contract.
 - Adding, withdrawing and agreeing are each in the Activity log, and every set is in the Practice's export.
+
+## An Invoice filled in from the hours worked
+
+On a signed Contract sold by the hour, whoever may raise an Invoice can fill it in from the hours worked: every hour no Invoice has billed, or those on the days they pick, both days included, on the Practice's clock. A Visit with no date is included only when no days are picked. A flat price and hours included with a birth have no hourly rate, so it is not offered there.
+
+- **The rates are the signed Contract's.** The amount is the price of all the hours billed so far, less the price of those billed before, so Invoices raised in parts add up to the same cent as one Invoice.
+- **The database holds which Visits, and how many minutes of each kind, an Invoice covers.** It refuses a Visit's minutes past the Visit's own length, across every Invoice that is not void. Two people who raise at once cannot both bill an hour: the second is told the hours changed, and is shown the new ones.
+- **A Visit corrected after it was billed bills the difference.** Longer, and the rest is on the next Invoice filled in this way. Shorter, or changed from overnight to daytime, and the next one takes the hours back. If nothing more is billed, a Refund is the act it always was. A Visit whose length was removed keeps what was billed and is named as having no length.
+- **A billed Visit that no longer counts at all is taken back whole**, and named on the next Invoice filled in this way like any other correction. This happens where its time is moved to a day still to come, where it is left with neither a day nor a length, and where the care is changed to a birth and the Visit is not postpartum. On postpartum care every Visit counts, whatever its type. If the Visit counts again later, it is billed again.
+- **Voiding an Invoice makes its hours unbilled again.** A write-off, a payment and a Refund do not.
+- **The amount never passes what is Left to bill.** Where an earlier Invoice was raised by hand on the same Contract, the amount is held to what is left, and the screen shows both what the hours come to and what is left.
+- **Every Visit shown counts as billed, whatever the amount.** This is so where the amount was held, and where a person typed another one. The Invoice keeps what its hours came to beside its amount.
+- **Hours over what the Contract holds are named and not billed**, the latest first. Once hours are added and agreed, they can be billed.
+- **An Invoice raised without this marks no hours as billed.** Hours billed on a Contract since voided stay billed.
+- **A Visit with no length is named before the Invoice is raised**, with the way to record it. It does not stop the Invoice.
+- **The end of care, or a loss, changes nothing**: hours worked before it can still be billed.
+- **Only Staff read the Visits and hours.** A contractor reads them with no money and types no amount. The Client's Invoice, its emails and Stripe carry none of it, as [the research on Invoice lines](../research/stripe-invoice-line-item-phi-risk.md) has it.
+- The Activity entry for the Invoice names each Visit it covers, and the Practice's export has a file of them. An Erasure keeps them with the Invoice.
 
 ## When Rates change
 

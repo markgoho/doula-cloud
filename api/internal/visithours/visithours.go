@@ -37,9 +37,12 @@ type Hours struct {
 	// Ended is whether the Engagement is completed.
 	Ended    bool
 	Balances []carehours.Balance
-	// Used and Missing run newest first.
-	Used    []Visit
-	Missing []Visit
+	// Used, Missing and Uncounted run newest first. Uncounted is every other
+	// Visit: not given yet, of a type these hours are not for, or with
+	// neither a day nor a length. It holds no Minutes and no Kind.
+	Used      []Visit
+	Missing   []Visit
+	Uncounted []Visit
 }
 
 // Read counts engagementID's hours, nil where no signed Contract holds any.
@@ -122,17 +125,19 @@ func (h *Hours) readVisits(ctx context.Context, tx *sql.Tx, engagementID, unname
 			m.Start = *v.At
 		}
 		v.PlannedEnd = m.PlannedEnd
+		isCounted := m.Given(now) && counts(m)
 		switch {
-		case !m.Given(now) || !counts(m):
-		case m.Minutes != nil:
+		case isCounted && m.Minutes != nil:
 			v.Minutes = int64(*m.Minutes)
 			v.Kind = carehours.AnyTime
 			if h.TellsOvernight {
 				v.Kind = visit.HoursKind(v.At, v.Minutes, recordedOvernight, zone)
 			}
 			h.Used = append(h.Used, v)
-		case v.At != nil:
+		case isCounted && v.At != nil:
 			h.Missing = append(h.Missing, v)
+		default:
+			h.Uncounted = append(h.Uncounted, v)
 		}
 	}
 	if err := rows.Err(); err != nil {

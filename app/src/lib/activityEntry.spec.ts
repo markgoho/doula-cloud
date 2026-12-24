@@ -96,6 +96,17 @@ describe('the values the retired detail sentence held (#3986)', () => {
 		expect(value({ kind: 'reason', values: { voidReason: 'Wrong dates' } }, 'superbill_voided')).toEqual({ fact: 'Reason: Wrong dates' });
 	});
 
+	it('names the Visits and hours an Invoice covers (#4285)', () => {
+		const visits = [
+			{ visitId: 'v1', kind: 'overnight', minutes: 480, day: '2025-12-03' },
+			{ visitId: 'v2', kind: 'daytime', minutes: 240 }
+		];
+		expect(value({ kind: 'amount', values: { amountCents: 50_000, hoursCents: 64_000, visits } }, 'invoice_raised')).toEqual({
+			fact: '$500.00, hours came to $640.00, 2 Visits, 12 hours: Dec 3, 2025, 8 hours overnight; No date, 4 hours, daytime'
+		});
+		expect(value({ kind: 'amount', values: { amountCents: 50_000, hoursCents: 50_000, visits: [] } }, 'invoice_raised')).toEqual({ fact: '$500.00' });
+	});
+
 	it('says a refund was made in the Stripe account', () => {
 		expect(value({ kind: 'amount', values: { amountCents: -5000, origin: 'stripe_dashboard' } }, 'payment_refunded')).toEqual({
 			fact: "$50.00, in this Practice's Stripe account"

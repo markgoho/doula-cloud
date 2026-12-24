@@ -79,8 +79,8 @@ var seedStatements = []string{
 	 VALUES ({id4}, {engagement}, {practice}, {staff}, 'zz:contract_void_requests.reason', 'declined', {staff}, {time}, 'zz:contract_void_requests.decline_reason')`,
 	`INSERT INTO contract_notice_outbox (practice_id, contract_id, kind, next_attempt_at, created_at, last_error, sent_to_address)
 	 VALUES ({practice}, {id4}, 'sent', {time}, {time}, 'zz:contract_notice_outbox.last_error', 'zz:contract_notice_outbox.sent_to_address')`,
-	`INSERT INTO invoices (id, practice_id, contract_id, amount_cents, currency, reference, due_at, billing_mode, status, paid_at, stripe_payment_intent_id)
-	 VALUES ({id5}, {practice}, {id4}, 100, 'zz:invoices.currency', 'zz:invoices.reference', {time}, 'stripe', 'paid', {time}, 'zz:invoices.stripe_payment_intent_id')`,
+	`INSERT INTO invoices (id, practice_id, contract_id, amount_cents, hours_cents, currency, reference, due_at, billing_mode, status, paid_at, stripe_payment_intent_id)
+	 VALUES ({id5}, {practice}, {id4}, 100, 100, 'zz:invoices.currency', 'zz:invoices.reference', {time}, 'stripe', 'paid', {time}, 'zz:invoices.stripe_payment_intent_id')`,
 	`INSERT INTO payments (id, invoice_id, amount_cents, paid_at, kind, method, note, stripe_payment_reference)
 	 VALUES ({id6}, {id5}, 100, {time}, 'manual', (enum_first(NULL::payment_method)), 'zz:payments.note', 'zz:payments.stripe_payment_reference')`,
 	`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, reason)
@@ -125,7 +125,8 @@ var seedStatements = []string{
 	 VALUES ({practice}, {engagement}, {staff}, 'zz:engagement_handoff_notes.body', {time})`,
 	`INSERT INTO plan_instances (engagement_id, plan_type, fields, answers, changed_at)
 	 VALUES ({engagement}, 'birth_plan', '{"m":"zz:plan_instances.fields"}', '{"m":"zz:plan_instances.answers"}', {time})`,
-	`INSERT INTO visits (id, engagement_id, staff_id, notes, recorded_type, place) VALUES ({id12}, {engagement}, {staff}, 'zz:visits.notes', 'birth', 'hospital')`,
+	`INSERT INTO visits (id, engagement_id, staff_id, notes, recorded_type, place, duration_minutes) VALUES ({id12}, {engagement}, {staff}, 'zz:visits.notes', 'birth', 'hospital', 60)`,
+	`INSERT INTO invoice_visit_hours (invoice_id, visit_id, practice_id, kind, minutes) VALUES ({id5}, {id12}, {practice}, 'any', 60)`,
 	`INSERT INTO visit_list_items (practice_id, engagement_id, body, added_at) VALUES ({practice}, {engagement}, 'zz:visit_list_items.body', {time})`,
 	`INSERT INTO visit_requests (id, practice_id, engagement_id, days, times_of_day, note, requested_at)
 	 VALUES ({id13}, {practice}, {engagement}, ARRAY['2026-02-02'::date], ARRAY['morning'], 'zz:visit_requests.note', {time})`,
