@@ -46,7 +46,7 @@ describe('JoinedChoices', () => {
 
 		for (const name of labels) {
 			const part = page.getByRole('link', { name }).element();
-			expect(Number.parseFloat(getComputedStyle(part).borderRadius)).toBeGreaterThanOrEqual(part.getBoundingClientRect().height / 2);
+			expect(Number(getComputedStyle(part).borderRadius.replace('px', ''))).toBeGreaterThanOrEqual(part.getBoundingClientRect().height / 2);
 		}
 	});
 
