@@ -231,3 +231,11 @@ func TestAPlanIsNotBillableWhereItsProgramHasAPool(t *testing.T) {
 		t.Error("a plan whose program shares a cap is billable")
 	}
 }
+
+func TestAPayerWithAKindOfLimitNobodyTaughtTheCheckIsNotBillable(t *testing.T) {
+	unknown := payerrates.Service{Unit: births, Limits: []payerrates.Limit{{Kind: "maximum-miles", Per: payerrates.PerPregnancy}}}
+	payer := payerrates.Payer{ID: "a", Clearinghouse: &payerrates.Clearinghouse{Claims: "x"}, Services: []payerrates.Service{unknown}}
+	if (payerrates.File{Payers: []payerrates.Payer{payer}}).Billable(payer) {
+		t.Error("a payer with a kind of limit the check does not know is billable")
+	}
+}

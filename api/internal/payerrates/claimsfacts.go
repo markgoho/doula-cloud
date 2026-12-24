@@ -282,8 +282,10 @@ func (f File) Billable(p Payer) bool {
 // uncounted is whether a service has a limit claim.checkLimits does not
 // count. It counts Visits in a pregnancy, and a line is one Visit or birth.
 func uncounted(s Service) bool {
+	oneToALine := s.Unit == "visit" || s.Unit == "birth"
 	return slices.ContainsFunc(s.Limits, func(l Limit) bool {
-		return l.Kind == KindCount && (l.Per != PerPregnancy || (s.Unit != "visit" && s.Unit != "birth"))
+		counted := l.Kind == KindMinimumMinutes || (l.Kind == KindCount && l.Per == PerPregnancy && oneToALine)
+		return !counted
 	})
 }
 
