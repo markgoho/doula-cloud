@@ -2,7 +2,8 @@
 // emulator + the podman-compose Postgres/API stack, with doula-ops on its
 // own port beside the BFF, see e2e/stack.ts) and then runs the SvelteKit
 // dev server against it. Tears the stack
-// down again on Ctrl-C or if the dev server exits on its own.
+// down again on Ctrl-C, if the dev server exits on its own, or if any part
+// of the start fails (#4126).
 //
 // It starts from a clean stack each time (#2010): a dev:full that was
 // killed without its teardown leaves the database volume behind, while
@@ -26,11 +27,23 @@
 import { request } from '@playwright/test';
 import { routeRequest as opsRouteRequest } from '../../ops/src/lib/bffRoute';
 import { bffUrl } from '../e2e/bffUrl';
-import { MAILBOX_URL, OPS_TENANT_ID, SEEDED_OPERATOR, startStack, stopStack, WORKER_SECRET } from '../e2e/stack';
+import {
+	MAILBOX_URL,
+	OPS_TENANT_ID,
+	REQUEST_LIMIT_MS,
+	SEEDED_OPERATOR,
+	stackStep,
+	startCleanStack,
+	STOP_SIGNALS,
+	stopStack,
+	WORKER_SECRET
+} from '../e2e/stack';
+import { doesPortAnswer, StackStepError, untilReady } from '../e2e/stackStep';
 import {
 	E2E_EMULATOR_HOST,
 	E2E_EMULATOR_PORT,
 	DEV_SERVER_ORIGIN,
+	DEV_SERVER_PORT,
 	developmentServerPidfilePath,
 	OPS_DEV_SERVER_ORIGIN,
 	opsDevelopmentServerPidfilePath,
@@ -65,17 +78,56 @@ const DRAIN_INTERVAL_MS = 3000;
 
 await stopLeftDevelopmentServer(DEV_SERVER_PIDFILE);
 await stopLeftDevelopmentServer(OPS_DEV_SERVER_PIDFILE);
-stopStack({ quiet: true });
-await startStack(DEV_SERVER_ORIGIN);
+await startCleanStack(DEV_SERVER_ORIGIN);
+
+const servers: Bun.Subprocess[] = [];
+const timers: ReturnType<typeof setInterval>[] = [];
+const shutdown = new AbortController();
+
+// The one way out from here on: whatever ends dev:full, the dev servers and
+// then the stack go down before it exits.
+async function shutDown(exitCode: number) {
+	if (shutdown.signal.aborted) return;
+	shutdown.abort();
+	for (const timer of timers) clearInterval(timer);
+	for (const server of servers) server.kill();
+	await Promise.race([Promise.all(servers.map((server) => server.exited)), Bun.sleep(5000)]);
+	for (const server of servers) server.kill('SIGKILL');
+	let code = exitCode;
+	try {
+		await stopStack();
+	} catch (error) {
+		report(error);
+		code = 1;
+	}
+	// eslint-disable-next-line unicorn/no-process-exit -- the drain and the dev servers would keep the process alive
+	process.exit(code);
+}
+
+function report(error: unknown) {
+	console.error(error instanceof StackStepError ? error.message : error);
+}
+
+for (const signal of STOP_SIGNALS) {
+	process.on(signal, () => void shutDown(servers.length > 0 ? 0 : 1));
+}
 
 if (process.env.SEED_DEMO !== '0') {
-	const context = await request.newContext();
+	const context = await request.newContext({ timeout: REQUEST_LIMIT_MS });
 	try {
-		const practice = await seedDemoPractice(context);
-		console.log(demoSummary(practice, await mintPortalLinks(context)));
+		// Each request and statement of the seed has a limit of its own, so the
+		// step has none for going quiet; on an idle machine it takes 40 seconds.
+		await stackStep(
+			'adding the demo Practice',
+			async () => {
+				const practice = await seedDemoPractice(context);
+				console.log(demoSummary(practice, await mintPortalLinks(context)));
+			},
+			{ stallMs: Infinity, slowAfterMs: 60_000 }
+		);
 	} catch (error) {
-		stopStack();
-		throw error;
+		if (!shutdown.signal.aborted) report(error);
+		await shutDown(1);
 	} finally {
 		await context.dispose();
 	}
@@ -105,9 +157,9 @@ async function drainOutboxes() {
 		isDraining = false;
 	}
 }
-const drainTimer = setInterval(() => {
+timers.push(setInterval(() => {
 	void drainOutboxes();
-}, DRAIN_INTERVAL_MS);
+}, DRAIN_INTERVAL_MS));
 
 // The stand-in for the ops-check job: what it finds is in doula-ops's log.
 const CHECK_INTERVAL_MS = 60_000;
@@ -125,9 +177,9 @@ async function runOpsCheck() {
 		console.error('dev:full: the ops check failed:', error);
 	}
 }
-const checkTimer = setInterval(() => {
+timers.push(setInterval(() => {
 	void runOpsCheck();
-}, CHECK_INTERVAL_MS);
+}, CHECK_INTERVAL_MS));
 console.log(`Local mail is drained every ${DRAIN_INTERVAL_MS / 1000}s. Read it at ${MAILBOX_URL}/\n`);
 
 // Vite's own binary rather than `bun run dev`, so the pid is the dev
@@ -139,11 +191,10 @@ const vite = Bun.spawn([process.execPath, '--bun', './node_modules/.bin/vite', '
 		VITE_FIREBASE_AUTH_EMULATOR_HOST: `${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}`
 	},
 	onExit(_subprocess, exitCode) {
-		teardown();
-		// eslint-disable-next-line unicorn/no-process-exit -- forwards the dev server's own exit code to the parent shell
-		process.exit(exitCode ?? 0);
+		void shutDown(exitCode ?? 0);
 	}
 });
+servers.push(vite);
 
 await Bun.write(DEV_SERVER_PIDFILE, String(vite.pid));
 
@@ -160,6 +211,7 @@ const opsVite = Bun.spawn([process.execPath, '--bun', './node_modules/.bin/vite'
 		VITE_OPS_TENANT_ID: OPS_TENANT_ID
 	}
 });
+servers.push(opsVite);
 await Bun.write(OPS_DEV_SERVER_PIDFILE, String(opsVite.pid));
 console.log(`ops: ${OPS_DEV_SERVER_ORIGIN}/sign-in as ${SEEDED_OPERATOR.email} / ${SEEDED_OPERATOR.password}
 ops code step: the Auth emulator texts nothing. After the password step, open
@@ -167,19 +219,11 @@ http://${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}/emulator/v1/projects/doula-clou
 and type the newest "code" (the sign-in page links to it).
 `);
 
-let isTornDown = false;
-function teardown() {
-	if (isTornDown) return;
-	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- one-shot guard against a double teardown from both the exit handler and a signal handler
-	isTornDown = true;
-	clearInterval(drainTimer);
-	clearInterval(checkTimer);
-	opsVite.kill();
-	stopStack();
-}
-
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-	process.on(signal, () => {
-		vite.kill(signal);
-	});
+try {
+	await stackStep('starting the dev server', (watch) =>
+		untilReady(watch, () => doesPortAnswer('localhost', DEV_SERVER_PORT))
+	);
+} catch (error) {
+	report(error);
+	await shutDown(1);
 }

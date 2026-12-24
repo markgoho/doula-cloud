@@ -1,5 +1,5 @@
 import { stopStack } from './stack';
 
-export default function globalTeardown() {
-	stopStack();
+export default async function globalTeardown() {
+	await stopStack();
 }
