@@ -83,7 +83,7 @@
 	</stack-l>
 	<form novalidate onsubmit={reset}>
 		<stack-l>
-			<StepUpFields {errors} bind:password={act.password} bind:code={act.code} />
+			<StepUpFields email={operator.email} {errors} bind:password={act.password} bind:code={act.code} />
 			<p>
 				Every authenticator app on this sign-in is removed, every device is signed out, and an email says so at once. A
 				reset cannot be undone.

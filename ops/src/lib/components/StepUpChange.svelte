@@ -65,7 +65,7 @@
 	<form novalidate onsubmit={submit}>
 		<stack-l>
 			{@render children(errorFor)}
-			<StepUpFields errors={act.errors} bind:password={act.password} bind:code={act.code} />
+			<StepUpFields email={(page.data.operator as Operator).email} errors={act.errors} bind:password={act.password} bind:code={act.code} />
 			<Button label={submitLabel} type="submit" loading={act.isSending} />
 		</stack-l>
 	</form>

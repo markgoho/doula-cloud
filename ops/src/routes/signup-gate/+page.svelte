@@ -64,7 +64,7 @@
 		</stack-l>
 		<form novalidate onsubmit={open}>
 			<stack-l>
-				<StepUpFields {errors} bind:password={act.password} bind:code={act.code} />
+				<StepUpFields email={operator.email} {errors} bind:password={act.password} bind:code={act.code} />
 				<Button label="Open the signup gate" type="submit" loading={act.isSending} />
 			</stack-l>
 		</form>
