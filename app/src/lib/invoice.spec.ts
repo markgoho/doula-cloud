@@ -139,10 +139,10 @@ describe('loadPracticeInvoices with a search (#2746, #1829)', () => {
 });
 
 describe('invoiceRowStatusLabel and invoiceRowStatusVariant (#2094, #2122)', () => {
-	it('reads Overdue, as an error a step past Owed, once the BFF counts an Invoice late', () => {
+	it('says the days overdue, as an error a step past Owed, once the BFF counts an Invoice late (#4523)', () => {
 		const late = { status: 'open', daysOverdue: 3 };
 
-		expect(invoiceRowStatusLabel(late)).toBe('Overdue');
+		expect(invoiceRowStatusLabel(late)).toBe('3 days overdue');
 		expect(invoiceRowStatusVariant(late)).toBe('error');
 	});
 

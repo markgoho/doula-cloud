@@ -313,10 +313,10 @@ describe('InvoiceSection.svelte', () => {
 	// #2122: the Owner's row reads Overdue from the BFF's count, the same
 	// word a contractor and the Practice-wide list read for this Invoice,
 	// and still offers the Payment it is waiting on.
-	it('reads Overdue once the BFF counts an open Invoice late', async () => {
+	it('says how many days overdue once the BFF counts an open Invoice late', async () => {
 		await setup({ invoices: [{ ...invoiceOpen, daysOverdue: 12, paymentProcessing: false }], isOwnerOrAdmin: true });
 
-		await expect.element(invoiceFact('Overdue')).toBeVisible();
+		await expect.element(invoiceFact('12 days overdue')).toBeVisible();
 		await expect.element(invoiceFact('Owed')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Record payment' })).toBeVisible();
 	});
@@ -1531,13 +1531,13 @@ describe('InvoiceSection.svelte for a contractor Doula (#2002, #2094)', () => {
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
 
-	it('lists each Invoice by the day it was sent and where it stands, Overdue once it is late', async () => {
+	it('lists each Invoice by the day it was sent and where it stands, the days overdue once it is late', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-12-10T15:00:00Z'));
 		await setup({ canReadInvoiceMoney: false, contractorInvoices: [contractorLate, contractorPaid] });
 
 		await expect.element(invoiceTitle('Sent Aug 1')).toBeVisible();
-		await expect.element(invoiceFact('Overdue')).toBeVisible();
+		await expect.element(invoiceFact('12 days overdue')).toBeVisible();
 		await expect.element(invoiceFact('Due Aug 31')).toBeVisible();
 		await expect.element(invoiceTitle('Sent Jul 1')).toBeVisible();
 		await expect.element(invoiceFact('Paid')).toBeVisible();
