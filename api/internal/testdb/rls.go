@@ -155,7 +155,8 @@ func (d *DB) ExecCorrectingOutcome(t *testing.T, query string, args ...any) {
 func Exec(t *testing.T, db *DB, query string, args ...any) {
 	t.Helper()
 	if _, err := db.Admin.ExecContext(t.Context(), query, args...); err != nil {
-		t.Fatalf("exec %q: %v", query, err)
+		// coverage:ignore reason: a test helper's own failure path, only reached when the fixture itself is broken
+		t.Fatalf("testdb: exec %q: %v", query, err)
 	}
 }
 
