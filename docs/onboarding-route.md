@@ -134,12 +134,11 @@ The Practice overview, while the Practice holds no Client record. The heading is
 
 | Part | Words | Decided by |
 | --- | --- | --- |
-| The words | "Nothing is here yet, because no Client is. Add one and this becomes the Client's birth plan, the visits with the Client, and the contract and invoices between the Client and your Practice." | #1515 (Mark, Q4); built by #1599 |
-| The Credits sentence, as its own paragraph before the link | "Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own. This Practice has 3 Welcome credits." | #1516 under delegation; place confirmed on #1496 ("A: own paragraph before the link"); build #1612 |
+| The facts, each a label and a value | "Your roles": "Owner, Admin, Doula". "Adding a Client": "Free". "1 Credit": "1 birth, or postpartum care on its own". "You have": "3 Welcome credits" | #1516, #1612; no paragraph since [#4503](https://github.com/markgoho/doula-cloud/issues/4503) |
 | The one link | **Add your first Client**. It opens the name question, not the search | #1516, ADR-0017 amended; build #1609 |
 
 - **The words are one set**, true for a solo Owner and for an agency Owner, because nothing asks her which she is before this screen.
-- **The number is the balance at that moment.** "Welcome credits" is used only where the balance is the signup bonus and nothing else. In each other case the words are "N Credits". A person who cannot read the balance sees "Adding a Client is free. Starting work with a Client uses 1 Credit, for a birth or for postpartum care on its own."
+- **The number is the balance at that moment.** "Welcome credits" is used only where the balance is the signup bonus and nothing else. In each other case the words are "N Credits". A person who cannot read the balance sees no "You have" row.
 - **The screen has one action.** No Getting paid card, no Credits card, no second-factor notice, no link to the Invitation form (ADR-0048).
 - **The test for "empty" is the count of Client records**, with the Clients that have no work and the erased Clients included. From the first Client on, the search is the only door to intake again.
 
