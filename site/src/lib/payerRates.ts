@@ -14,9 +14,9 @@ export interface RateRow {
 	effectiveTo?: string;
 }
 
-// How long a limit counts over: a pregnancy, a calendar year, or a run of days or months.
+// How long a limit counts over: a pregnancy, a calendar year, a day, or a run of days or months.
 export type RateSpan =
-	| { per: 'pregnancy' | 'year' }
+	| { per: 'pregnancy' | 'year' | 'day' }
 	| { per: 'days' | 'months'; length: number; startsAt?: 'first-claim' };
 
 export type RateLimit =
@@ -32,7 +32,8 @@ export interface RateService {
 	rates: RateRow[];
 }
 
-export type RatePool = { id: string; serviceIds: string[]; max: number } & RateSpan;
+// A shared cap: so many of the services, or so much paid for them.
+export type RatePool = { id: string; serviceIds: string[] } & ({ max: number } | { maxCents: number }) & RateSpan;
 
 export interface RateSource {
 	url: string;
@@ -77,9 +78,9 @@ export function codeOf(service: Pick<RateService, 'codes' | 'modifiers'>): strin
 	return codes.length > 1 ? `${joined} with ${modifiers.join(' ')}` : `${joined} ${modifiers.join(' ')}`;
 }
 
-// The most a service pays in one pregnancy or year, when the file names a count limit.
+// The most a service pays in one pregnancy or year, when the file names a count limit. A day's limit is not that.
 export function countLimit(service: Pick<RateService, 'limits'>): number | undefined {
-	for (const limit of service.limits) if (limit.kind === 'count') return limit.max;
+	for (const limit of service.limits) if (limit.kind === 'count' && limit.per !== 'day') return limit.max;
 	return undefined;
 }
 

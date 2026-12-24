@@ -22,7 +22,7 @@ import (
 
 // billablePayer is the rates-file payer a Payer period bills to: the
 // jurisdiction's Medicaid payer, or the Managed Care plan the period names.
-// A payer with no clearinghouse id cannot be sent to.
+// One the file says is not Billable cannot be sent to.
 func billablePayer(f payerrates.File, kind, jurisdiction, plan string) (payerrates.Payer, bool) {
 	var p payerrates.Payer
 	var ok bool
@@ -32,7 +32,7 @@ func billablePayer(f payerrates.File, kind, jurisdiction, plan string) (payerrat
 	case "medicaid_managed_care":
 		p, ok = f.Payer(plan)
 	}
-	return p, ok && p.Clearinghouse != nil
+	return p, ok && f.Billable(p)
 }
 
 type periodRow struct {
