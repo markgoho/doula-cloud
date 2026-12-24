@@ -13,6 +13,7 @@ import (
 	"log"
 	"time"
 
+	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/objectstore"
 )
@@ -71,10 +72,13 @@ type Sweeper struct {
 	Prefix string
 }
 
-// ProcessPending deletes what it can and reports what it could not; the next
-// tick finds those again. It logs each path, so that a restore of the
-// database can find the objects to restore with it (docs/infrastructure.md,
-// "Recovery point"). A path holds ids and no name.
+// ProcessPending deletes what it can. A file the store refuses to delete
+// (objectstore.ErrRefused) is skipped, and tried again on each pass. Any other
+// failure is the store's and not a file's, and so are more than MaxRefused
+// such files, or access denied to several and none deleted: the run fails and
+// keeps its place. It logs each path, so that a
+// restore of the database can find the objects to restore with it
+// (docs/infrastructure.md, "Recovery point"). A path holds ids and no name.
 func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO stored_object_sweeps (prefix) VALUES ($1) ON CONFLICT DO NOTHING`, s.Prefix); err != nil {
 		return fmt.Errorf("storedobject: start sweeping %s: %w", s.Prefix, err)
@@ -100,20 +104,47 @@ func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("storedobject: find unnamed under %s: %w", s.Prefix, err)
 	}
-	var failed error
+	refused, err := readRefusals(ctx, tx, s.Prefix)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	now, deleted, denied := clock.Now(ctx), 0, 0
+	var denial error
 	for _, path := range unnamed {
-		if err := s.Store.Delete(ctx, path); err != nil {
-			failed = errors.Join(failed, fmt.Errorf("storedobject: delete unnamed: %w", err))
-			continue
+		err := s.Store.Delete(ctx, path)
+		switch {
+		case err == nil:
+			deleted++
+			log.Printf("storedobject: deleted %s, which no row names", path)
+		case errors.Is(err, objectstore.ErrRefused):
+			if refused.add(path, now, err); len(refused) > MaxRefused {
+				return fmt.Errorf("storedobject: the store refuses more than %d files under %s: %w", MaxRefused, s.Prefix, err)
+			}
+			if errors.Is(err, objectstore.ErrDenied) {
+				denied, denial = denied+1, err
+			}
+		default:
+			return fmt.Errorf("storedobject: delete unnamed: %w", err)
 		}
-		log.Printf("storedobject: deleted %s, which no row names", path)
 	}
-	if failed != nil || len(unnamed) > 0 {
-		// unnamed_objects gives at most 200, so this page may hold more. The
-		// next run reads it again.
-		return failed
+	if denied > 1 && deleted == 0 {
+		return fmt.Errorf("storedobject: access denied to every file tried under %s, %d of them: %w", s.Prefix, denied, denial)
 	}
+	// unnamed_objects gives at most 200, so a page that a file was deleted
+	// from may hold more. The next run reads it again.
+	if deleted == 0 {
+		if err := s.goOn(ctx, tx, from, stored, refused); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return err
+		}
+	}
+	return refused.report(ctx, tx, s.Prefix)
+}
 
+// goOn moves the sweep past the page it has finished with, which began at
+// from.
+func (s Sweeper) goOn(ctx context.Context, tx *sql.Tx, from string, stored []string, refused refusals) error {
 	next := ""
 	if len(stored) == PageSize {
 		next = stored[PageSize-1]
@@ -122,5 +153,5 @@ func (s Sweeper) ProcessPending(ctx context.Context, tx *sql.Tx) error {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("storedobject: note where %s was left: %w", s.Prefix, err)
 	}
-	return nil
+	return refused.forget(ctx, tx, from, next)
 }

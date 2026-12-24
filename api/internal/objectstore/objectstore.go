@@ -26,7 +26,9 @@ type ObjectStore interface {
 	// implementation is wired in (#305).
 	Get(ctx context.Context, path string) (io.ReadCloser, error)
 	// Delete removes the object at path. An object that is already gone is
-	// a success, so a retry after a half-finished erasure completes it.
+	// a success, so a retry after a half-finished erasure completes it. An
+	// error matching ErrRefused is an answer about this object, such as a
+	// retention hold; any other says nothing about it.
 	Delete(ctx context.Context, path string) error
 	// List returns, in order, the first limit paths that start with prefix
 	// and are not before from. An object need not exist at from.

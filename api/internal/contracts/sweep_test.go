@@ -2,7 +2,6 @@ package contracts_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -196,37 +195,9 @@ func TestSweep_RefusedOutsideTheWorkerDoor(t *testing.T) {
 	requireStored(t, e.store, signed, unnamed)
 }
 
-// undeletable refuses to delete the one path it holds.
-type undeletable struct {
-	*objectstore.MemoryStore
-
-	path string
-}
-
-func (s undeletable) Delete(ctx context.Context, path string) error {
-	if path == s.path {
-		return errors.New("simulated store failure")
+func TestSweep_ReportsAStoreThatCannotList(t *testing.T) {
+	e := newEnv(t, withStore(failingStore{}))
+	if err := (storedobject.Sweeper{Store: e.store, Prefix: storedobject.SignedPDFs}).ProcessPending(t.Context(), e.DB.BeginAs(t, testdb.NotificationWorker())); err == nil {
+		t.Error("sweep = nil, want the failure")
 	}
-	return s.MemoryStore.Delete(ctx, path) //nolint:wrapcheck // a test double
-}
-
-func TestSweep_ReportsAStoreThatFails(t *testing.T) {
-	t.Run("to list", func(t *testing.T) {
-		e := newEnv(t, withStore(failingStore{}))
-		if err := (storedobject.Sweeper{Store: e.store, Prefix: storedobject.SignedPDFs}).ProcessPending(t.Context(), e.DB.BeginAs(t, testdb.NotificationWorker())); err == nil {
-			t.Error("sweep = nil, want the failure")
-		}
-	})
-	t.Run("to delete one, and deletes the rest", func(t *testing.T) {
-		store := &undeletable{MemoryStore: objectstore.NewMemoryStore()}
-		e := newEnv(t, withStore(store))
-		contractID, _ := seedSignedContract(t, e.DB, e.Engagement.ID)
-		store.path = e.leavesUnnamed(contractID, "a.pdf")
-		e.leavesUnnamed(contractID, "b.pdf")
-
-		if err := (storedobject.Sweeper{Store: store, Prefix: storedobject.SignedPDFs}).ProcessPending(t.Context(), e.DB.BeginAs(t, testdb.NotificationWorker())); err == nil {
-			t.Error("sweep = nil, want the failure")
-		}
-		requireStored(t, store, store.path)
-	})
 }

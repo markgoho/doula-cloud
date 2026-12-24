@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -42,13 +43,14 @@ const (
 )
 
 // store calls uploaded once an upload lands and before the request that made
-// it can go on, refuses to delete while stuck, and while cutOff reports an
+// it can go on, fails to delete while stuck, refuses the paths in refused, and while cutOff reports an
 // upload that landed as failed.
 type store struct {
 	*objectstore.MemoryStore
 
 	uploaded func()
 	stuck    bool
+	refused  map[string]error
 	unlisted bool
 	cutOff   bool
 	listed   int
@@ -68,6 +70,9 @@ func (s *store) Put(ctx context.Context, path, contentType string, r io.Reader) 
 func (s *store) Delete(ctx context.Context, path string) error {
 	if s.stuck {
 		return errors.New("the store cannot delete")
+	}
+	if err := s.refused[path]; err != nil {
+		return fmt.Errorf("%w: %s", err, path)
 	}
 	return s.MemoryStore.Delete(ctx, path) //nolint:wrapcheck // a test double
 }
@@ -285,18 +290,23 @@ func TestSweep_DeletesWhatAFailedRequestCouldNot(t *testing.T) {
 			e.requireStored(left...)
 
 			e.store.stuck = false
-			var logged bytes.Buffer
-			was := log.Writer()
-			log.SetOutput(&logged)
-			e.sweeps(u.prefix)
-			log.SetOutput(was)
+			logged := logs(func() { e.sweeps(u.prefix) })
 
 			e.requireStored()
-			if !strings.Contains(logged.String(), left[0]) {
-				t.Errorf("log = %q, want the deleted path %q in it", logged.String(), left[0])
+			if !strings.Contains(logged, left[0]) {
+				t.Errorf("log = %q, want the deleted path %q in it", logged, left[0])
 			}
 		})
 	}
+}
+
+func logs(run func()) string {
+	var logged bytes.Buffer
+	was := log.Writer()
+	log.SetOutput(&logged)
+	defer log.SetOutput(was)
+	run()
+	return logged.String()
 }
 
 // sweepFails runs one sweep that is expected to fail, and answers its error.
