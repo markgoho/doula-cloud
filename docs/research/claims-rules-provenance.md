@@ -51,11 +51,11 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
-| States with a rate | 62 | 46 | 0 | 10 | 6 | 4 |
+| States with a rate | 62 | 48 | 0 | 8 | 6 | 2 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **249** | **174** | **1** | **65** | **9** | **4** |
+| **All** | **249** | **176** | **1** | **63** | **9** | **2** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 137 of 212.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 139 of 212.
 
 <!-- end -->
 
@@ -417,8 +417,8 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | MT1 | T1032 $17.01 and T1033 $745.25, from 2026-07-01 | rates.json | "Reimbursed at $17.01 per 15 minutes (1 unit)"; "Reimbursed at $745.25 per visit" | quoted |  |
 | MT2 | 36 units before, 12 after and 1 birth, each in any 12 months, and 48 units before and after in a pregnancy | rates.json | "Limited to six antepartum visits and two postpartum visits per 12-month period"; "Each visit is limited to 90 minutes (6 units)"; "Total billed units per pregnancy should not exceed 48 units"; "Limited to one per-diem labor and delivery visit per 12-month period" | quoted | The units are the visits at their longest, so a seventh short visit before the birth is not seen, and the file says so as `unmodeled`. The notice does not say when the 12 months start, so any 12 count. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
 | NV1 | S9445 $100, births $900, and 10% more outside urban Washoe and Clark, from 2023-10-01 | rates.json | "Codes 59409, 59514, 59612 and 59620; $900.00 ii. Code S9445; $100.00 iii. A 10 percent increase to rates identified in i.-ii." | quoted |  |
-| NV2 | No modifier | rates.json | "These codes should be billed with the U1 modifier." | inferred | **Wrong**. [#3876](https://github.com/markgoho/doula-cloud/issues/3876) |
-| NV3 | 6 visits in a pregnancy | rates.json | "Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum" | inferred | **Wrong**: 4, and 2 more on conditions. [#3876](https://github.com/markgoho/doula-cloud/issues/3876) |
+| NV2 | Every code carries U1 | rates.json | "These codes should be billed with the U1 modifier."; "59409 U1 Vaginal delivery only"; "S9445 U1 Patient education not otherwise classified non physician provider" | quoted |  |
+| NV3 | 4 visits, 1 a day, and one birth in a pregnancy. The 2 conditional visits and prior authorization are recorded, not counted | rates.json | "Doula services for the same recipient and pregnancy are limited to a maximum of the following:"; "Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum"; "Code S9445 also has a limitation of one (1) visit per day."; "One (1) visit at the time of labor and delivery"; "up to two (2) additional doula visits may be reimbursed" | quoted | The 2 more are from Web Announcement 3007, of February 2023. The billing guide of July 2026 does not repeat them, and says any other visit needs prior authorization. Neither says the 2 have ended |
 | NH1 | T1032 $12.50 and T1033 $500, 32 units and 1 birth, from 2025-10-01 | rates.json | none | inferred, not read | The rates sit in an interactive portal. The State Plan gives "up to 8 visits per pregnancy". Q-STATE |
 | NJ1 | $16.62 for 15 minutes, $500 for the birth, $100 incentive, from 2022-07-01 | rates.json | "at $16.62 per unit rate"; "Reimbursement for attendance during delivery is set at a flat rate of $500.00" | quoted | The State Plan's figures, approved 2022-10-24 and from 2022-07-01. Newsletter 31-04, of February 2021, is older and prints $235 for the birth |
 | NJ2 | 99600 HD before the birth and 99199 HD after it, U7 on the first visit and 22 on the 4 more of enhanced care; 59409 HD or 59514 HD for the birth; 99199 HD U8 for the incentive | rates.json | "99600 HD U7 Initial prenatal service visit 6 units+ (90 minutes) $99.72"; "99600 HD Prenatal service visits 4 units+ (60 minutes) $66.48"; "59409 HD Attendance at delivery (vaginal)"; "59514 HD Attendance at delivery (cesarean)"; "99199 HD Postpartum service visit 4 units+ (60 minutes) $66.48"; "99199 HD U8 Incentive payment 1 unit (flat rate) $100"; "99600 HD 22 Prenatal service visits 4 units+ (60 minutes) $66.48"; "99199 HD 22 Postpartum service visit 4 units+ (60 minutes) $66.48" | quoted | Newsletter 31-04. The State Plan prints no code |
@@ -577,7 +577,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [Delaware: the incentive code and the postpartum modifier have a source, or are taken out (#3873)](https://github.com/markgoho/doula-cloud/issues/3873) | DE3 |
 | [Illinois: the rates start when the fee schedule says, and the daily limits are in the file (#3874)](https://github.com/markgoho/doula-cloud/issues/3874) | IL2, IL3 |
 | [New Jersey: the doula codes are in the file (#3875)](https://github.com/markgoho/doula-cloud/issues/3875) | NJ2, built 2026-12-23 |
-| [Nevada: the doula codes carry U1, and two of the six visits are conditional (#3876)](https://github.com/markgoho/doula-cloud/issues/3876) | NV2, NV3 |
+| [Nevada: the doula codes carry U1, and two of the six visits are conditional (#3876)](https://github.com/markgoho/doula-cloud/issues/3876) | NV2, NV3, built 2026-12-23 |
 | [Pennsylvania: the birth is once in a pregnancy, and other services are twice a year (#3877)](https://github.com/markgoho/doula-cloud/issues/3877) | PA2, PA3, built 2026-12-23 |
 | [Rhode Island: a vaginal birth is 59400 (#3878)](https://github.com/markgoho/doula-cloud/issues/3878) | RI2, built 2026-12-23 |
 

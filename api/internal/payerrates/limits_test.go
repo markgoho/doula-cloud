@@ -10,6 +10,7 @@ import (
 )
 
 const (
+	anyVisit   = "visit"
 	prenatal   = "prenatal"
 	postpartum = "postpartum"
 )
@@ -101,7 +102,8 @@ func TestAStatesLimitIsOverThePeriodItsSourceStates(t *testing.T) {
 		{"NM", "support", `[{"kind":"count","max":36,"per":"year"},{"kind":"count","max":8,"per":"day"}]`},
 		{"NM", "counseling", `[{"kind":"count","max":36,"per":"year"},{"kind":"count","max":8,"per":"day"}]`},
 		{"NM", births, `[` + once + `]`},
-		{"OK", "visit", `[{"kind":"count","max":8,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
+		{"NV", anyVisit, `[{"kind":"count","max":4,"per":"pregnancy"},{"kind":"count","max":1,"per":"day"}]`},
+		{"OK", anyVisit, `[{"kind":"count","max":8,"per":"pregnancy"},{"kind":"minimum-minutes","min":60}]`},
 		{"OR", "visit-only", `[{"kind":"count","max":4,"per":"pregnancy"}]`},
 		{"OR", "birth-only", `[` + once + `]`},
 		{"PA", prenatal, `[{"kind":"count","max":12,"per":"year"},{"kind":"minimum-minutes","min":30}]`},
@@ -133,6 +135,8 @@ func TestAStatesServiceCarriesTheCodesItsSourcePrints(t *testing.T) {
 		{"NJ", "enhanced-postpartum", "99199 HD 22"},
 		{"NJ", births, "59409 or 59514 with HD"},
 		{"NJ", "incentive", "99199 HD U8"},
+		{"NV", anyVisit, "S9445 U1"},
+		{"NV", births, "59409, 59514, 59612 or 59620 with U1"},
 		{"RI", births, "59400 or 59510"},
 	} {
 		payer, _ := payerrates.Must().Medicaid(c.state)
@@ -192,7 +196,7 @@ func TestAStatesDollarCapIsAPool(t *testing.T) {
 }
 
 func TestALimitTheFileCannotCountIsSaid(t *testing.T) {
-	for state, words := range map[string]string{"AZ": "up to 2 hours", "NJ": "or 12 visits and the birth", "OR": "2 before the birth and 2 after", "PA": "2 in 365 days", "WA": "6 of the 80 units"} {
+	for state, words := range map[string]string{"AZ": "up to 2 hours", "NJ": "or 12 visits and the birth", "NV": "one more after a dental service", "OR": "2 before the birth and 2 after", "PA": "2 in 365 days", "WA": "6 of the 80 units"} {
 		payer, _ := payerrates.Must().Medicaid(state)
 		if !slices.ContainsFunc(payer.Unmodeled, func(u payerrates.Unmodeled) bool { return strings.Contains(u.Text, words) }) {
 			t.Errorf("%s's unmodeled limits = %+v, want one that says %q", state, payer.Unmodeled, words)

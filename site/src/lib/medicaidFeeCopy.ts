@@ -716,7 +716,7 @@ export const STATE_COPY: StateCopy[] = [
 		services: {
 			visit: {
 				label: 'Visit',
-				detail: 'Before the birth or up to 90 days after it. Up to 4, and up to 2 more after certain care.',
+				detail: 'Before the birth or up to 90 days after it. Up to 4, 1 a day. 1 more after 2 prenatal visits with a clinician, and 1 more after a dental visit while pregnant.',
 				unit: 'visit',
 				units: 'visits',
 				countLabel: 'Visits',
@@ -729,7 +729,7 @@ export const STATE_COPY: StateCopy[] = [
 				units: 'births'
 			}
 		},
-		maximumLabel: 'Most you can bill for one pregnancy (6 visits and the birth)',
+		maximumLabel: 'Most you can bill for one pregnancy (4 visits and the birth)',
 		caption: 'Rates in effect since October 1, 2023, 10% higher for a client living outside urban Clark and Washoe counties'
 	},
 	{

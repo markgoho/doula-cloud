@@ -3497,9 +3497,9 @@
       "rule": "S9445 $100, births $900, and 10% more outside urban Washoe and Clark, from 2023-10-01",
       "facts": [
         "medicaid-nv.status",
-        "medicaid-nv.services.*.codes|modifiers|unit|rates"
+        "medicaid-nv.services.*.codes|unit|rates"
       ],
-      "pin": "1909f594df1f",
+      "pin": "e342d5ef6713",
       "quote": "\"Codes 59409, 59514, 59612 and 59620; $900.00 ii. Code S9445; $100.00 iii. A 10 percent increase to rates identified in i.-ii.\"",
       "tag": "quoted",
       "scope": "data"
@@ -3507,29 +3507,29 @@
     {
       "id": "NV2",
       "group": "states-rate",
-      "rule": "No modifier",
+      "rule": "Every code carries U1",
       "facts": [
         "medicaid-nv.services.*.modifiers"
       ],
-      "pin": "275ccb18f6ac",
-      "quote": "\"These codes should be billed with the U1 modifier.\"",
-      "tag": "inferred",
-      "scope": "data",
-      "note": "**Wrong**. [#3876](https://github.com/markgoho/doula-cloud/issues/3876)"
+      "pin": "46ff519ef83d",
+      "quote": "\"These codes should be billed with the U1 modifier.\"; \"59409 U1 Vaginal delivery only\"; \"S9445 U1 Patient education not otherwise classified non physician provider\"",
+      "tag": "quoted",
+      "scope": "data"
     },
     {
       "id": "NV3",
       "group": "states-rate",
-      "rule": "6 visits in a pregnancy",
+      "rule": "4 visits, 1 a day, and one birth in a pregnancy. The 2 conditional visits and prior authorization are recorded, not counted",
       "facts": [
         "medicaid-nv.services.*.limits",
-        "medicaid-nv.pools"
+        "medicaid-nv.pools",
+        "medicaid-nv.unmodeled"
       ],
-      "pin": "fedc75899b75",
-      "quote": "\"Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum\"",
-      "tag": "inferred",
+      "pin": "4089ff598a13",
+      "quote": "\"Doula services for the same recipient and pregnancy are limited to a maximum of the following:\"; \"Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum\"; \"Code S9445 also has a limitation of one (1) visit per day.\"; \"One (1) visit at the time of labor and delivery\"; \"up to two (2) additional doula visits may be reimbursed\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong**: 4, and 2 more on conditions. [#3876](https://github.com/markgoho/doula-cloud/issues/3876)"
+      "note": "The 2 more are from Web Announcement 3007, of February 2023. The billing guide of July 2026 does not repeat them, and says any other visit needs prior authorization. Neither says the 2 have ended"
     },
     {
       "id": "NH1",
