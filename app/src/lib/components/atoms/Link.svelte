@@ -400,7 +400,7 @@
 
 		/*
 		 * One answer of a pick-one question, joined to the others in
-		 * `JoinedChoices`, which draws the box, the divider and the chosen
+		 * `JoinedChoices`, which draws the track, the divider and the chosen
 		 * part. The link is the part: `aria-current` marks the chosen one.
 		 */
 		a.part {
