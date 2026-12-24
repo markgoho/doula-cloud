@@ -7,7 +7,7 @@
  */
 import type { PanelRow } from '#lib/components/molecules/RecordPanels.types.js';
 import type { SupportpersonStaffView } from '#lib/bff.generated.js';
-import type { LineState } from './sectionLines.js';
+import { FAILED_WORDS, type LineState } from './sectionLines.js';
 import type { SectionHeading } from './sectionOrder.js';
 
 export interface RowWords {
@@ -67,6 +67,19 @@ export function rowWords(heading: SectionHeading, state: LineState, hasInvoices 
 	if (!tone && SAYS_NOTHING[heading]?.includes(state.words)) return {};
 	const value = shorten(heading, state.words, hasInvoices);
 	return { ...(value && { value }), ...(tone && { tone }) };
+}
+
+export const BILLING_HEADINGS: readonly SectionHeading[] = ['Contract', 'Invoices', 'Payer', 'Superbills', 'Claims'];
+
+/**
+A line on a record drawn from what the device had. Billing is not kept there, so
+a Billing row with nothing to say is not known to have nothing in it, and a read
+that failed is no fault.
+*/
+export function lineWithNoSignal(heading: SectionHeading, state: LineState, hasInvoices?: boolean): LineState {
+	const { value } = rowWords(heading, state, hasInvoices);
+	const isUnknown = value === undefined ? BILLING_HEADINGS.includes(heading) : value === FAILED_WORDS;
+	return isUnknown ? { words: 'No signal' } : state;
 }
 
 const SAYS_ITSELF: ReadonlySet<string> = new Set(['Invoices', 'On call', 'Hours']);

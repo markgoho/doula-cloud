@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gistOf, rowWords, sharedCareRow } from './panelRows.js';
+import { gistOf, lineWithNoSignal, rowWords, sharedCareRow } from './panelRows.js';
 
 describe('rowWords', () => {
 	it('holds a row still loading at its name alone', () => {
@@ -57,6 +57,30 @@ describe('rowWords', () => {
 		expect(rowWords('Invoices', { words: '$750.00 overdue', tone: 'error' })).toEqual({ value: '$750.00 overdue', tone: 'overdue' });
 		expect(rowWords('On call', { words: 'Nobody on call tonight', tone: 'warning' })).toEqual({ value: 'Nobody on call tonight', tone: 'attention' });
 		expect(rowWords('Visits', { words: 'Could not be read', tone: 'error' })).toEqual({ value: 'Could not be read', tone: 'overdue' });
+	});
+});
+
+describe('lineWithNoSignal', () => {
+	const failed = { words: 'Could not be read', tone: 'error' } as const;
+
+	it.each([
+		['Contract', { words: 'None yet' }],
+		['Invoices', { pending: true }],
+		['Invoices', { words: 'Nothing owed' }],
+		['Payer', failed],
+		['Superbills', failed],
+		['Claims', failed],
+		['Hours', failed]
+	] as const)('says %s has no signal, in place of %o', (heading, state) => {
+		expect(lineWithNoSignal(heading, state)).toEqual({ words: 'No signal' });
+	});
+
+	it.each([
+		['Contract', { words: 'Signed Dec 1' }],
+		['Visits', { words: 'None yet' }],
+		['Visits', { words: 'Visit Dec 26' }]
+	] as const)('keeps what is known of %s', (heading, state) => {
+		expect(lineWithNoSignal(heading, state)).toBe(state);
 	});
 });
 
