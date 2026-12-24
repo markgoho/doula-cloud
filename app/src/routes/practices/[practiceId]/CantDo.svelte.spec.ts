@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import type { CantdoRequest, CantdoState } from '#lib/cantDo.js';
 import CantDo from './CantDo.svelte';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
 import '#lib/styles/app.css';
 
 const apiFetchWithSession = vi.hoisted(() => vi.fn<(path: string, init?: RequestInit) => Promise<Response>>());
@@ -158,6 +159,17 @@ describe('CantDo, when it cannot be read', () => {
 
 		await expect.element(page.getByText('We could not load this.')).toBeVisible();
 	});
+
+	// The record says "No signal" once; a second line here would move the page
+	// when the signal comes back.
+	it('draws nothing when there was no signal', async () => {
+		apiFetchWithSession.mockRejectedValue(new TypeError(CONNECTION_PROBLEM));
+		await render(CantDo, { practiceId: 'p1', engagementId: 'no-signal', timeZone: 'America/New_York' });
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
+		await expect.element(page.getByText('We could not load this.')).not.toBeInTheDocument();
+	});
+
 });
 
 describe('CantDo, refusals a form and a row make', () => {
