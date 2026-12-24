@@ -87,7 +87,7 @@ Google Cloud is out of this check, but its BAA covers only listed services, and 
 
 - **Squarespace** (DNS for `doula.cloud` and `mg.doula.cloud`): DNS records only. No data. None needed.
 - **Buttondown** (pre-launch waitlist, ADR-0014): email addresses and first names of doulas who asked to hear about DoulaCloud. They are prospective customers, not Clients of a Practice. None needed. It is not part of the product after January 2027.
-- **Anthropic and other agent tools** (the founder's agents): agents work on the repository and a synthetic local stack. They are not given production data, and any agent action on production runs through the founder's session (security policies, P5). Agent transcripts that hold a real person's data are an incident. If an agent were ever to read production ePHI, a BAA with that provider would be required first. None is claimed.
+- **Anthropic and other agent tools** (the founder's agents): agents work on the repository and a synthetic local stack. They are given no production data but what the connector in ops answers: Practice names and account facts, with no Client and no ePHI (ADR-0062, amendment of 2026-12-24). Any other agent action on production runs through the founder's session (security policies, P5). Agent transcripts that hold a real person's data are an incident. If an agent were ever to read production ePHI, a BAA with that provider would be required first. None is claimed.
 - **Red Sift** (DMARC reports): declined to avoid a third-party data share (`docs/environment.md`, "Mailgun").
 - **Claim.MD** (named fallback clearinghouse): not built (#3461, Out of Scope). If it is ever used, it joins this register and needs its own BAA before any real data.
 

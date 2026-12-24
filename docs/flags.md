@@ -10,7 +10,7 @@ A Flag is on for a Practice when any of these is true:
 
 Everything else is off: a Flag nobody has touched, a request with no Practice, and a database that does not answer. Turning a Flag off for everyone leaves it on for whatever it still lists; remove those too to turn it off completely.
 
-Claude can also turn a Flag on or off for one Practice, through [the connector in ops](adr/0062-the-platform-operator-works-in-a-separate-app-at-ops-doula-cloud-with-its-own-service-and-database-role.md#amendment-2026-12-24-claude-reads-ops-and-changes-a-flag-for-one-practice-through-a-connector), once the operator approves it in Claude. That change asks for no code, and the Operator log shows it as "through Claude". For now it can change only `example`. A Flag for everyone or for a Segment is changed only in ops.
+Claude can also turn a Flag on or off for one Practice, through [the connector in ops](adr/0062-the-platform-operator-works-in-a-separate-app-at-ops-doula-cloud-with-its-own-service-and-database-role.md#amendment-2026-12-24-claude-reads-ops-and-changes-a-flag-for-one-practice-through-a-connector), once the operator approves it in Claude. That change asks for no code, and the Operator log shows it as "through Claude". A Flag for everyone or for a Segment is changed only in ops.
 
 A change holds from the next request `doula-api` serves, because the answer is read from the database each time and never cached there. An app already open learns it the next time it reads the Practice's session.
 

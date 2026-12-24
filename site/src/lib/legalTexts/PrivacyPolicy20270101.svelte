@@ -389,7 +389,8 @@ site/src/lib/legalTexts.ts, all in one commit.
 			whether it can take payments, and what is turned on for it. For a piece of Feedback, it can
 			receive the kind, the kind of page it was sent from and the time. What Claude looks up never holds the name,
 			contact details or words of a person who works at a practice or of a client, unless a
-			practice's own name includes a person's name.
+			practice's own name includes a person's name. When we use Claude to let someone sign up before
+			signup is open to everyone, Anthropic receives that person's email address.
 		</li>
 	</ul>
 	<p>
