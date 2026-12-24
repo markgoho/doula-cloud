@@ -203,9 +203,13 @@ describe('untilReady', () => {
 });
 
 describe('a command', () => {
+  // The test's clock runs ahead of a real process, so no limit applies here.
+  const NO_LIMIT = { stallMs: Infinity, ceilingMs: Infinity };
+
   test('that fails names the step and shows what it printed', async () => {
-    const { result } = run((watch) =>
-      mustRun(watch, ['sh', '-c', 'echo no such table; exit 3'])
+    const { result } = run(
+      (watch) => mustRun(watch, ['sh', '-c', 'echo no such table; exit 3']),
+      NO_LIMIT
     );
     expect(await failureText(result)).toBe(
       'stack: failed applying the migrations (code 3). no such table'
@@ -227,11 +231,12 @@ describe('a command', () => {
           },
           ['sh', '-c', 'sleep 600 & echo $$; wait']
         ),
-      { interrupt: interrupt.signal, stallMs: Infinity, ceilingMs: Infinity }
+      { ...NO_LIMIT, interrupt: interrupt.signal }
     );
     expect(await failureText(result)).toBe('stopped');
     expect(pid).toBeGreaterThan(0);
-    expect(isGroupSignaled(pid, 0)).toBe(false);
+    // Each has been signaled by now; the system takes a moment to clear them.
+    while (isGroupSignaled(pid, 0)) await Bun.sleep(1);
   });
 });
 

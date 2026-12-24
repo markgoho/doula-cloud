@@ -102,9 +102,9 @@ const WORKTREE_PROJECT_PATTERN = new RegExp(
  * as somebody is working. So age alone must never authorize a reap. It is
  * here to cover the one window the quiet check cannot: a stack brought up
  * seconds ago inside a worktree whose files happen not to have been
- * touched since. 15 minutes is far longer than
- * `compose up -d` plus the migrate (<=90s) and `go build` (<=120s) steps
- * that follow it.
+ * touched since. A start on a busy machine can take longer than 15
+ * minutes (#4126), and the heartbeat below, which beats from the start's
+ * first step, is what covers that one.
  *
  * QUIET_MS is one of two liveness signals: has anything touched the
  * worktree that claims this stack's port offset lately. It is the same
@@ -463,7 +463,7 @@ export function discoverPidfiles(temporaryDirectory: string): PidfileEntry[] {
 
 // The same conjunction pickReapProjects applies to a compose stack,
 // applied to a pidfile instead: not live by liveOffsets, AND older than
-// thresholdMs. Age is read from the pidfile's own mtime -- killPidfile
+// thresholdMs. Age is read from the pidfile's own mtime -- stopProcess
 // (e2e/stack.ts) removes and rewrites it fresh on every startAPI/
 // startEmulator/startMailbox, so its mtime is that process's own start
 // time, the direct pidfile equivalent of a container's `Created`.
@@ -509,7 +509,7 @@ export function isProcessAlive(pid: number): boolean {
  * same way -- mailbox.ts's own path is the *worktree's* (its source
  * tree may no longer exist to check), and firebase-tools' invocation
  * carries no offset at all in its argv -- so their markers only confirm
- * "this is one of ours", the same bar killPidfile itself has always
+ * "this is one of ours", the same bar stopProcess itself has always
  * applied to its own pidfile. That is weaker for those two kinds, and
  * deliberately so: it can still produce a false negative (skip a
  * genuine orphan) but never a false positive strong enough to kill an

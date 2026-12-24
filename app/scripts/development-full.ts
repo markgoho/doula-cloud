@@ -151,7 +151,7 @@ async function drainOutboxes() {
 			console.error(`dev:full: the outbox drain answered ${response.status}: ${await response.text()}`);
 		}
 	} catch (error) {
-		console.error('dev:full: the outbox drain failed:', error);
+		if (!shutdown.signal.aborted) console.error('dev:full: the outbox drain failed:', error);
 	} finally {
 		// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- see the guard above
 		isDraining = false;
@@ -174,7 +174,7 @@ async function runOpsCheck() {
 			console.error(`dev:full: the ops check answered ${response.status}: ${await response.text()}`);
 		}
 	} catch (error) {
-		console.error('dev:full: the ops check failed:', error);
+		if (!shutdown.signal.aborted) console.error('dev:full: the ops check failed:', error);
 	}
 }
 timers.push(setInterval(() => {

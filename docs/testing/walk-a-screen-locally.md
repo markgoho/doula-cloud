@@ -82,7 +82,7 @@ The recipe for running one spec, the local stack and a seeded Practice from a wo
 
    Then `wait` 6 s and `screenshot`. Check overflow with `f.contentDocument.documentElement.scrollWidth <= f.contentWindow.innerWidth`; the iframe's own scrollbar takes about 2px, so `innerWidth` reads 318. Scroll a frame with `f.contentWindow.scrollTo(0, y)`. It does not emulate touch or device pixel ratio; a check that needs them needs `emulate`. Close the tab when done.
 
-10. **Stop the stack** by stopping the background command; `dev:full` takes the stack down on exit. A stack a killed session left behind is collected by the `SessionStart` reaper ([`e2e.md`](e2e.md), "Reaping orphaned e2e stacks").
+10. **Stop the stack** by stopping the background command; `dev:full` takes the stack down on exit, and when its start fails. While a start is slow it says which step it is on every 10 seconds ([`e2e.md`](e2e.md), "A slow start, and a start that fails"). A stack a killed session left behind is collected by the `SessionStart` reaper ([`e2e.md`](e2e.md), "Reaping orphaned e2e stacks").
 
 11. **Walk every section of the Engagement record at every width.** With `dev:full` up and freshly seeded:
 

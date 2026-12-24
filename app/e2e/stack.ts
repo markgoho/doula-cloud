@@ -428,7 +428,7 @@ async function isPostgresAnswering(watch: StepWatch): Promise<boolean> {
 	return code === 0;
 }
 
-// Creates the one bucket the BFF writes to, the same way seedAppE2ERole
+// Creates the one bucket the BFF writes to, the same way prepareDatabase
 // creates the one role it logs in as -- a compose service comes up empty,
 // and neither the SDK nor the BFF creates its own container. Idempotent
 // by way of fake-gcs-server answering 409 for a bucket that already
@@ -520,7 +520,11 @@ function psqlSync(arguments_: readonly string[], stdio: 'inherit' | 'pipe'): str
 		}) as string | null;
 		return output ?? '';
 	} catch (error) {
-		if (!(error instanceof Error && 'code' in error && error.code === 'ETIMEDOUT')) throw error;
+		if (!(error instanceof Error)) throw error;
+		const { code, signal } = error as NodeJS.ErrnoException & { signal?: NodeJS.Signals | null };
+		// A terminal's Ctrl-C reaches the statement before this process can act on it.
+		if (code !== 'ETIMEDOUT' && signal) throw new StackStepError(`stack: ${signal} stopped a database statement.`);
+		if (code !== 'ETIMEDOUT') throw error;
 		throw new StackStepError(
 			`stack: gave up on a database statement after ${seconds(LIMITS.callMs)}, which is the limit.\n${startHelp()}`
 		);

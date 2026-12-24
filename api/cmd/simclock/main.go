@@ -27,9 +27,8 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-// connectTimeout mirrors cmd/migrate's: the e2e stack starts this binary
-// as soon as the db container starts, not once Postgres is actually
-// accepting connections.
+// connectTimeout mirrors cmd/migrate's, which says what waits for Postgres
+// before either binary runs.
 const connectTimeout = 30 * time.Second
 
 const (
@@ -140,8 +139,7 @@ func runAdvance(args []string) error {
 }
 
 // openDB connects to DATABASE_URL and waits for Postgres to accept
-// connections -- the e2e stack starts this binary as soon as the db
-// container starts, not once it is actually listening.
+// connections.
 func openDB() (*sql.DB, error) {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {

@@ -49,7 +49,9 @@ export interface StepLimits {
 
 /**
  * How long the stack may take (#4126). `stallMs` is how long one step may go
- * with nothing new to show, and is what ends a stuck one. `startMs` and
+ * with nothing new to show, and is what ends a stuck one: on a 16-CPU
+ * machine at a load of 52 with a busy disk, Postgres went 59 seconds without
+ * a sign while it set itself up. `startMs` and
  * `stopMs` are ceilings over a whole start or stop. `callMs` is for a single
  * SQL statement or request, which shows nothing while it runs. CI's runner
  * holds one stack, and a start that cannot work has to fail there well inside
@@ -58,7 +60,7 @@ export interface StepLimits {
 export function stackLimits(isCI: boolean) {
 	return isCI
 		? { stallMs: 60_000, startMs: 300_000, stopMs: 60_000, callMs: 30_000 }
-		: { stallMs: 120_000, startMs: 1_200_000, stopMs: 600_000, callMs: 120_000 };
+		: { stallMs: 180_000, startMs: 1_200_000, stopMs: 600_000, callMs: 120_000 };
 }
 
 const POLL_MS = 250;
@@ -233,14 +235,18 @@ export function runCommand(
 				watch.seen(text);
 			});
 		}
+		let ending: Promise<void> | undefined;
 		const stop = () => {
-			if (child.pid !== undefined) void endGroup(watch, child.pid);
+			if (child.pid !== undefined) ending = endGroup(watch, child.pid);
 		};
 		watch.signal.addEventListener('abort', stop, { once: true });
 		child.on('error', reject);
 		child.on('close', (code) => {
 			watch.signal.removeEventListener('abort', stop);
-			resolve({ code, output });
+			void (async () => {
+				await ending;
+				resolve({ code, output });
+			})();
 		});
 	});
 }
