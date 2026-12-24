@@ -20,8 +20,8 @@ const invitationPageSize = 30
 
 // maxMembers caps the roster query rather than paginating it: #446's
 // ticket asks that the roster's two collections each be handled
-// deliberately, and a Practice's roster is a bounded population (the
-// pilot is a 14-doula agency) while its Invitation history is not. The
+// deliberately, and a Practice's roster is a bounded population (we
+// size for a 14-doula agency) while its Invitation history is not. The
 // cap exists only so AC2's "every query carries a LIMIT" holds even for
 // a query that never needs to page -- it is headroom, not an expected
 // ceiling.
@@ -103,7 +103,7 @@ type InvitationPage struct {
 //
 // Members stays a bare, capped slice and Invitations cursor-paginates --
 // #446's ticket asks that this split be deliberate rather than
-// mechanical: a roster is bounded (the pilot is a 14-doula agency) but a
+// mechanical: a roster is bounded (we size for a 14-doula agency) but a
 // Practice's Invitation history is not, since nothing sweeps or deletes
 // a lapsed one (see listPendingInvitations).
 type Roster struct {

@@ -33,8 +33,7 @@ func NewStripeAPIClient(apiKey, appBaseURL string) *StripeAPIClient {
 // inferred it during onboarding, so a value has to be chosen here. "us"
 // matches everything else already committed: the USD credit Price and the
 // USD currency on every InvoiceItem below. A non-US Practice needs a
-// country on the Practice itself, which nothing in the pilot asks for
-// (#247).
+// country on the Practice itself, which nothing asks for yet (#247).
 const connectAccountCountry = "us"
 
 // connectMerchantConfiguration is the one v2 Account configuration this

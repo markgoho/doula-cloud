@@ -86,7 +86,7 @@ func TestPracticeQueryPlanAtScale(t *testing.T) {
 
 	// A 14-doula agency's realistic volume, per the design brief's own
 	// eleven-events-on-a-page estimate for one Engagement's ledger: 5,000
-	// rows is generous headroom over what even a busy pilot Practice
+	// rows is generous headroom over what even a busy Practice
 	// accumulates in its first couple of years, seeded directly (bulk
 	// INSERT, not 5,000 round trips through activity.Record) since this
 	// test is about the read query's plan, not the write path.

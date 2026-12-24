@@ -40,8 +40,8 @@
 	<section>
 		<h2>Several Memberships</h2>
 		<p>
-			A contractor Doula holds Memberships at several agencies — the pilot has one working at three
-			— so this is not an edge case bolted onto a single-Practice product.
+			A contractor Doula holds Memberships at several agencies, so this is not an edge case bolted
+			onto a single-Practice product.
 		</p>
 		<PracticeSwitcher practices={several} currentPracticeId="p1" />
 	</section>

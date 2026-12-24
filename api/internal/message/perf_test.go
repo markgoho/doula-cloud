@@ -26,7 +26,7 @@ import (
 // the same.
 //
 // Captured plan (2026-09-04, this repo's own Podman Postgres): 500
-// Engagements (a generous multiple of a 14-doula pilot Practice's own
+// Engagements (a generous multiple of a 14-doula Practice's own
 // caseload) each carrying 10 Messages, latest sender alternating so half
 // the Engagements are actually awaiting a reply. EXPLAIN (ANALYZE,
 // BUFFERS) shows a Bitmap Heap Scan on engagements via

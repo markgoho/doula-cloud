@@ -163,7 +163,7 @@ func (c GitHubIssueCreator) CloseIssue(ctx context.Context, issueNumber int) err
 // ListIssues lists every issue touched since since, state=all -- the
 // plain REST list, not the Search API, which lags and carries a
 // tighter rate limit (#1500's research). One page (up to 100) is read;
-// at pilot volume with since narrowed to one feedback item's own
+// at Beta volume with since narrowed to one feedback item's own
 // sent_at, this is never exceeded.
 func (c GitHubIssueCreator) ListIssues(ctx context.Context, since time.Time) ([]Issue, error) {
 	path := "/issues?state=all&per_page=100&since=" + url.QueryEscape(since.UTC().Format(time.RFC3339))
