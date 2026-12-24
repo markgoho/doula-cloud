@@ -2,7 +2,7 @@
 // link on and off (#3174, ADR-0070): doula.cloud/p/<slug>/request, a page
 // a Practice puts on her own website.
 //
-// It is off until an Owner turns it on. This package owns that switch and
+// It is off until an Owner or an Admin turns it on. This package owns that switch and
 // the state of the page behind it, and stops there: accepting a request is
 // the public endpoint's, and serving the page is the site's.
 package requestlink

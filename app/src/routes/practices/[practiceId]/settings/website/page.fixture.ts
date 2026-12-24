@@ -7,15 +7,15 @@
  * carry #530's own URL, since a Practice could paste a referral link
  * into either.
  *
- * Two sessions, three trees (#928). `isOwner` decides three things here, and one of
- * them is additive: anybody else reads a Notice in the saved frame, under
- * the answers an Owner has a Change on, saying the setting is not hers to
- * change (#1971). The other two only withhold: each row's Change (#2047), and, for a
+ * Two sessions, three trees (#928). `isOwnerOrAdmin` decides three things here, and one of
+ * them is additive: a Doula reads a Notice in the saved frame, under
+ * the answers an Owner or an Admin has a Change on, saying who changes the
+ * setting (#1971). The other two only withhold: each row's Change (#2047), and, for a
  * Practice that has not answered, the questions themselves (#1968), so a
- * non-Owner never meets a Save or Publish page she cannot press. That
- * undeclared non-Owner tree draws a sentence no other branch draws ("Not
+ * Doula never meets a Save or Publish page she cannot press. That
+ * undeclared Doula tree draws a sentence no other branch draws ("Not
  * answered yet"), so it is swept as its own variant (#1971) rather than
- * taken as a subset of the answered one.
+ * taken as a subset of the answered one. An Admin's tree is the Owner's.
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { PracticeWebsite } from '#lib/website.js';
@@ -36,15 +36,15 @@ export const website: PracticeWebsite = {
 };
 
 /*
- * Everyone who is not an Owner, Admin included. She reads the same saved
+ * A Doula. She reads the same saved
  * answers -- the two pasted URLs above are hers to read as much as the
  * Owner's -- with the Change button gone and a Notice in its place,
  * so this branch inherits `respond` deliberately rather than by omission.
  * Its own new line is that Notice, which is this repo's copy.
  */
-export const nonOwner: RouteVariant = {
-	name: 'The Website settings screen, as a non-Owner',
-	pageData: practiceSession(['admin'])
+export const asDoula: RouteVariant = {
+	name: 'The Website settings screen, as a Doula',
+	pageData: practiceSession(['doula'])
 };
 
 /*
@@ -65,13 +65,13 @@ export const undeclaredWebsite: PracticeWebsite = {
 };
 
 /*
- * A non-Owner at a Practice that has not answered (#1968, #1971). No
- * Owner reaches this tree: an Owner with no answer is on the questions.
+ * A Doula at a Practice that has not answered (#1968, #1971). No Owner or
+ * Admin reaches this tree: with no answer they are on the questions.
  * Its own `respond`, since the unanswered body is the branch's whole point.
  */
-export const nonOwnerUnanswered: RouteVariant = {
-	name: 'The Website settings screen, as a non-Owner, not answered yet',
-	pageData: practiceSession(['admin']),
+export const asDoulaUnanswered: RouteVariant = {
+	name: 'The Website settings screen, as a Doula, not answered yet',
+	pageData: practiceSession(['doula']),
 	respond: () => jsonResponse(undeclaredWebsite)
 };
 
@@ -83,5 +83,5 @@ export const fixture: RouteFixture = {
 	pageData: practiceSession(['owner']),
 	respond: () => jsonResponse(website),
 	readyText: 'Website',
-	variants: [nonOwner, nonOwnerUnanswered]
+	variants: [asDoula, asDoulaUnanswered]
 };

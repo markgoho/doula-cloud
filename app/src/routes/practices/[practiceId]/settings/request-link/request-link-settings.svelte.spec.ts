@@ -5,8 +5,8 @@ import { render } from 'vitest-browser-svelte';
 import { bodyText, jsonResponse } from '#lib/testResponse.js';
 import type { RequestLink } from '#lib/requestLink.js';
 import Page from './+page.svelte';
-import { toPageState } from '../../../../routeFixture.js';
-import { asAdmin, failed, fixture, forTesting, live, off, pending } from './page.fixture.js';
+import { practiceSession, toPageState } from '../../../../routeFixture.js';
+import { failed, fixture, forTesting, live, off, pending } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
@@ -27,7 +27,7 @@ interface SetupOptions {
  * the behavior the switch exists to produce.
  */
 async function setup({ admin = false, read = live, readStatus = 200, putResponse }: SetupOptions = {}) {
-	Object.assign(pageState, toPageState(admin ? { ...fixture, ...asAdmin } : fixture));
+	Object.assign(pageState, toPageState(admin ? { ...fixture, pageData: practiceSession(['admin']) } : fixture));
 	const puts: unknown[] = [];
 	apiFetchWithSession.mockImplementation((_path: string, init?: RequestInit) => {
 		if (init?.method === 'PUT') {
@@ -90,13 +90,13 @@ describe('request link settings screen', () => {
 		await expect.element(testPage.getByText('Could not save the request link')).toBeVisible();
 	});
 
-	it('shows an Admin the state and the link and no switch', async () => {
-		await setup({ admin: true });
+	it('gives an Admin the state, the link and the switch (#4435)', async () => {
+		const { puts } = await setup({ admin: true, putResponse: () => jsonResponse(off) });
 
 		await expect.element(testPage.getByText('On and live')).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: live.linkUrl })).toBeVisible();
-		expect(testPage.getByRole('switch').elements()).toHaveLength(0);
-		await expect.element(testPage.getByText('Only a Practice Owner can turn this on or off.')).toBeVisible();
+		await testPage.getByRole('switch', { name: 'Request link' }).click();
+		expect(puts).toEqual([{ enabled: false }]);
 	});
 
 	it('gives no link while the page is being published, and offers to check again', async () => {

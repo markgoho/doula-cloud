@@ -356,6 +356,7 @@
 	   minutes between publishing and the deploy finishing, and every
 	   Practice passes through it on the way to `live`. */
 	let isPageFailed = $derived(website?.pageState === 'failed');
+	const isWebsiteBlocking = $derived(!hasDeclaredWebsite || isPageFailed);
 
 	/* MO-G15 (#2196): the website's save brings her back here, so the
 	   detour costs her no hunt for the way back to Connect Stripe. */
@@ -616,6 +617,36 @@
 	{/if}
 {/snippet}
 
+<!-- An Owner or an Admin answers the website question (#4435), so both are
+     linked to it. -->
+{#snippet websiteGate()}
+	{#if !hasDeclaredWebsite}
+		<!--
+			Block, do not warn. A disabled button with a tooltip would leave
+			her guessing what unlocks it; this names the missing thing and
+			links to where she supplies it. PostConnectHandler refuses the
+			request as well, which is what actually holds the line.
+		-->
+		<Notice
+			variant="info"
+			message="Stripe will not process Client payments until it can see this Practice online. The website question needs an answer before Stripe can be connected."
+		/>
+		<Link href={websiteHref} label="Answer the website question" variant="start" />
+	{:else}
+		<!--
+			Block again, and name it as our problem: the Practice
+			wrote the words and we failed to put them anywhere. Same shape
+			as the gate above, and PostConnectHandler refuses the request
+			too, which is what actually holds the line.
+		-->
+		<Notice
+			variant="error"
+			message="The page published for this Practice is not loading, so Stripe would find nothing at its web address. Publish the website again."
+		/>
+		<Link href={websiteHref} label="Go to website settings" />
+	{/if}
+{/snippet}
+
 {#snippet onboarding()}
 	{#if isPracticeOwnerOrAdmin && canStartOnboarding && !isStripeCatchingUp}
 		<!--
@@ -635,6 +666,9 @@
 						the Owner's half-finished errand.
 					-->
 					<Text text="A Practice Owner has to connect Stripe." />
+					{#if isWebsiteBlocking}
+						{@render websiteGate()}
+					{/if}
 					<!--
 						#917 (ADR-0035). Two different true things, and which one she
 						reads turns on whether anything else in the product can reach
@@ -677,30 +711,8 @@
 						     presses, is the one that earns the check. -->
 						<Notice variant="info" message={CONNECT_OWNERS_ALREADY_EMAILED_MESSAGE} />
 					{/if}
-				{:else if !hasDeclaredWebsite}
-					<!--
-						Block, do not warn. A disabled button with a tooltip would leave
-						her guessing what unlocks it; this names the missing thing and
-						links to where she supplies it. PostConnectHandler refuses the
-						request as well, which is what actually holds the line.
-					-->
-					<Notice
-						variant="info"
-						message="Stripe will not process Client payments until it can see this Practice online. The website question needs an answer before Stripe can be connected."
-					/>
-					<Link href={websiteHref} label="Answer the website question" variant="start" />
-				{:else if isPageFailed}
-					<!--
-						Block again, and name it as our problem rather than hers: she
-						wrote the words and we failed to put them anywhere. Same shape
-						as the gate above, and PostConnectHandler refuses the request
-						too, which is what actually holds the line.
-					-->
-					<Notice
-						variant="error"
-						message="The page published for this Practice is not loading, so Stripe would find nothing at its web address. Publish the website again."
-					/>
-					<Link href={websiteHref} label="Go to website settings" />
+				{:else if isWebsiteBlocking}
+					{@render websiteGate()}
 				{:else}
 					<Heading level={3} text="What Stripe will ask you for" />
 					<Text

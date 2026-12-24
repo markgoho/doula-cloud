@@ -22,7 +22,7 @@ const SAVE = 'PUT /api/practices/{practiceId}/name' as const;
 
 export type PracticeName = PracticenameResponse;
 
-/** States the Practice's name. Only an Owner's session reaches this
+/** States the Practice's name. Only an Owner's or an Admin's session reaches this
  * without a 403 -- practicename.PutHandler is the authority, and this
  * module makes no role check of its own. */
 export async function savePracticeName(

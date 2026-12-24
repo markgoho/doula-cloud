@@ -230,6 +230,7 @@ const TITLES = {
 	billing_mode_changed: 'Payment setup changed',
 	practice_rate_changed: 'Rate changed',
 	practice_name_changed: 'Practice name changed',
+	practice_website_changed: 'Website changed',
 	practice_timezone_changed: 'Time zone changed',
 	practice_billing_details_changed: 'Billing details changed',
 	practice_claim_charges_changed: 'Claim charges changed',

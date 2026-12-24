@@ -64,13 +64,11 @@ type Session = Pick<RoleSession, 'roles'>;
 Who may change each setting: the role list on its write's mount line.
 */
 export const MAY_CHANGE: Readonly<Record<SettingKey, (session: Session) => boolean>> = {
-	// practicename/mount.go: OwnerOnly.
-	name: isOwner,
-	// website/mount.go: OwnerOnly.
-	website: isOwner,
-	// requestlink/mount.go: the read is OwnerAndAdmin and the switch is
-	// OwnerOnly. An Admin is drawn the row to see the state and the link
-	// (#3174), so this is who may see it; the screen draws no switch for her.
+	// practicename/mount.go: OwnerAndAdmin.
+	name: isOwnerOrAdmin,
+	// website/mount.go: OwnerAndAdmin.
+	website: isOwnerOrAdmin,
+	// requestlink/mount.go: OwnerAndAdmin, read and write.
 	requestLink: isOwnerOrAdmin,
 	// practicetimezone/mount.go: OwnerAndAdmin.
 	timezone: isOwnerOrAdmin,

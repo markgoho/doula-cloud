@@ -56,13 +56,12 @@ const LINKS_ROOT = `${import.meta.dir}/../site/request-links`;
  * The published pages, and the Owner each one names as its contact.
  *
  * The contact is chosen by one rule rather than two: order the
- * Practice's current Owners by whether each is the person who published
- * the page, then by how long she has been an Owner, and take the first.
- * That is the publisher when she is still an Owner -- she is the person
- * who decided what the page says, and #440 recorded her on the event row
- * for exactly that reason -- and the longest-standing Owner when she has
- * since left, so a page does not print a dead address the moment someone
- * moves on.
+ * Practice's current Owners by who published the page last, then by how
+ * long each has been an Owner, and take the first. An Admin publishes too
+ * (#4435) and is never the contact, so an Admin's change leaves the page
+ * naming the Owner it named before. Where no current Owner published it,
+ * the longest-standing one is named, so a page does not print a dead
+ * address the moment someone moves on.
  *
  * `practice_website_events` is filtered to mode 'hosted': the newest
  * event may be a switch away to her own website, which is not the act
@@ -79,7 +78,7 @@ const PUBLISHED_PAGES = `
     FROM practice_websites w
     JOIN practices p ON p.id = w.practice_id
     LEFT JOIN LATERAL (
-           SELECT e.actor_staff_id, e.created_at
+           SELECT e.created_at
              FROM practice_website_events e
             WHERE e.practice_id = w.practice_id
               AND e.mode = 'hosted'
@@ -92,7 +91,13 @@ const PUBLISHED_PAGES = `
              JOIN staff s ON s.id = m.staff_id
             WHERE m.practice_id = w.practice_id
               AND 'owner' = ANY (m.roles)
-            ORDER BY (s.id = published.actor_staff_id) DESC, m.created_at
+            ORDER BY (
+                   SELECT max(e.created_at)
+                     FROM practice_website_events e
+                    WHERE e.practice_id = w.practice_id
+                      AND e.mode = 'hosted'
+                      AND e.actor_staff_id = s.id
+                  ) DESC NULLS LAST, m.created_at
             LIMIT 1
          ) support ON true
    WHERE w.mode = 'hosted'

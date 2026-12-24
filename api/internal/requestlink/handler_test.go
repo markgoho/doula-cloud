@@ -2,6 +2,7 @@ package requestlink_test
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 
 	"doula-cloud/api/internal/activity"
@@ -186,18 +187,38 @@ func TestGet_AFailedProbeSaysWhy(t *testing.T) {
 	}
 }
 
-// Only an Owner turns it on or off. An Admin, a Doula and a caller with
-// no session are each refused, and nothing is written.
-func TestPut_RefusesEveryoneButAnOwner(t *testing.T) {
+// An Admin turns it on and off too, and the record names the Admin (#4435).
+func TestPut_AnAdminTurnsItOnAndOff(t *testing.T) {
 	e := newEnv(t)
 	admin := e.Colleague(fixture.Admin(), fixture.StaffName("Ana Reyes"))
+
+	on := e.put(e.As(admin), onBody)
+	off := e.put(e.As(admin), offBody)
+
+	if !on.Enabled || on.UpdatedBy != "Ana Reyes" || off.Enabled || off.UpdatedBy != "Ana Reyes" {
+		t.Fatalf("on = %+v, off = %+v, want each by the Admin", on, off)
+	}
+	actors := testdb.Column[string](t, e.DB.Admin,
+		`SELECT actor_staff_id::text FROM activity WHERE practice_id = $1 AND action LIKE 'request_link_%'`, e.Practice.ID)
+	if !slices.Equal(actors, []string{admin.ID, admin.ID}) {
+		t.Fatalf("actors = %v, want the Admin %s twice", actors, admin.ID)
+	}
+}
+
+// A Doula, an Admin of another Practice and a caller with no session are each
+// refused, and nothing is written.
+func TestPut_RefusesEveryoneButAnOwnerOrAnAdmin(t *testing.T) {
+	e := newEnv(t)
+	contractor := e.Colleague(fixture.ContractorDoulaCase.Opts...)
+	elsewhere := fixture.Staff(t, e.DB, fixture.Practice(t, e.DB), fixture.Admin())
 	doula := e.Colleague(fixture.Doula(), fixture.StaffName("Dee Park"))
 	cases := []struct {
 		name string
 		who  []reqtest.Option
 		want int
 	}{
-		{"an Admin", []reqtest.Option{e.As(admin)}, http.StatusForbidden},
+		{"a contractor Doula", []reqtest.Option{e.As(contractor)}, http.StatusForbidden},
+		{"another Practice's Admin", []reqtest.Option{e.As(elsewhere)}, http.StatusForbidden},
 		{"a Doula", []reqtest.Option{e.As(doula)}, http.StatusForbidden},
 		{"nobody signed in", nil, http.StatusUnauthorized},
 	}

@@ -16,8 +16,7 @@ import (
 )
 
 // GetHandler reports the Practice's request link. Owner and Admin read
-// it: an Admin starts work for the Practice and may need the link to
-// give a Client, but only an Owner turns it on or off.
+// it.
 func GetHandler() apierr.Endpoint[Response] {
 	return staffauth.HandlerOf(func(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 		writeCurrent(w, r, c)
@@ -41,7 +40,7 @@ func writeCurrent(w apierr.Reply[Response], r *http.Request, c staffauth.Call) {
 // PutHandler turns the request link on or off, in one transaction with
 // the activity row that records who did it.
 //
-// Owner only, declared at the mount. PUT, not POST: the body is the whole
+// Owner or Admin, declared at the mount. PUT, not POST: the body is the whole
 // answer, so sending the same one again is safe -- it changes nothing,
 // writes no second activity row and queues no second rebuild.
 //
@@ -85,7 +84,7 @@ func PutHandler(nudge tasknudge.Enqueuer) apierr.Endpoint[Response] {
 }
 
 // write moves the switch and records the move, and reports whether it
-// moved at all. The row is locked first so two Owners pressing at once
+// moved at all. The row is locked first so two people pressing at once
 // record one move each way and not two of the same.
 func write(ctx context.Context, tx *sql.Tx, practiceID, staffID string, enabled bool) (bool, error) {
 	var current bool

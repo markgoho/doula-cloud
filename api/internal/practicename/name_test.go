@@ -189,21 +189,24 @@ func TestPutHandler_RefusesABodyItCannotRead(t *testing.T) {
 	}
 }
 
-// TestPutHandler_OnlyAnOwnerReachesIt is the AC's refusal: the BFF, not
-// the screen, turns an Admin and a Doula away, and writes nothing.
-func TestPutHandler_OnlyAnOwnerReachesIt(t *testing.T) {
+// TestPutHandler_AnOwnerOrAnAdminReachesIt is the AC's refusal: the BFF, not
+// the screen, turns a Doula away, and writes nothing. An Admin's rename is
+// recorded under the Admin (#4435).
+func TestPutHandler_AnOwnerOrAnAdminReachesIt(t *testing.T) {
 	for _, tc := range []struct {
 		role       string
+		employment string
 		wantStatus int
 	}{
-		{ownerRole, http.StatusOK},
-		{adminRole, http.StatusForbidden},
-		{doulaRole, http.StatusForbidden},
+		{ownerRole, employeeType, http.StatusOK},
+		{adminRole, employeeType, http.StatusOK},
+		{doulaRole, employeeType, http.StatusForbidden},
+		{doulaRole, "contractor", http.StatusForbidden},
 	} {
-		t.Run(tc.role, func(t *testing.T) {
+		t.Run(tc.employment+" "+tc.role, func(t *testing.T) {
 			db := testdb.New(t)
 			uid := "name-role-" + tc.role
-			practiceID, _ := testdb.SeedStaffAtNewPractice(t, db, uid, []string{tc.role}, employeeType)
+			practiceID, staffID := testdb.SeedStaffAtNewPractice(t, db, uid, []string{tc.role}, tc.employment)
 			before := storedName(t, db, practiceID)
 
 			srv, session := newServer(t, db, uid)
@@ -221,6 +224,12 @@ func TestPutHandler_OnlyAnOwnerReachesIt(t *testing.T) {
 				if n := activityCount(t, db, practiceID); n != 0 {
 					t.Fatalf("activity rows = %d, want 0", n)
 				}
+				return
+			}
+			actor := testdb.Scalar[string](t, db.Admin,
+				`SELECT actor_staff_id::text FROM activity WHERE practice_id = $1 AND action = 'practice_name_changed'`, practiceID)
+			if actor != staffID {
+				t.Fatalf("actor = %q, want the %s %q", actor, tc.role, staffID)
 			}
 		})
 	}
@@ -229,7 +238,7 @@ func TestPutHandler_OnlyAnOwnerReachesIt(t *testing.T) {
 func TestPutHandler_AnotherPracticesNameIsOutOfReach(t *testing.T) {
 	db := testdb.New(t)
 	const uid = "name-cross-practice"
-	_, _ = testdb.SeedStaffAtNewPractice(t, db, uid, []string{ownerRole}, employeeType)
+	_, _ = testdb.SeedStaffAtNewPractice(t, db, uid, []string{adminRole}, employeeType)
 	otherID := testdb.SeedPractice(t, db, "Someone Else's Practice")
 
 	srv, session := newServer(t, db, uid)

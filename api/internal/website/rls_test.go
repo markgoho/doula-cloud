@@ -106,7 +106,7 @@ func TestRLS_RefusesAWriteForAnotherPractice(t *testing.T) {
 	db := testdb.New(t)
 	practiceA := fixture.Practice(t, db)
 	practiceB := fixture.Practice(t, db)
-	tx := db.BeginAs(t, testdb.Practice(practiceA.ID))
+	tx := db.BeginAs(t, testdb.Practice(practiceA.ID), testdb.Staff(fixture.Staff(t, db, practiceA, fixture.Admin()).ID))
 
 	if _, err := tx.ExecContext(t.Context(),
 		`INSERT INTO practice_websites (practice_id, mode, own_url) VALUES ($1, 'own', 'https://b.example.com')`,
@@ -208,7 +208,7 @@ func TestSlug_IsSetOnceAndNeverChangedOrCleared(t *testing.T) {
 		}
 	}
 
-	tx := db.BeginAs(t, testdb.Practice(practice.ID))
+	tx := db.BeginAs(t, testdb.Practice(practice.ID), testdb.Staff(fixture.Staff(t, db, practice, fixture.Owner()).ID))
 	if _, err := tx.ExecContext(t.Context(),
 		`UPDATE practices SET slug = 'first', name = 'Renamed' WHERE id = $1`, practice.ID); err != nil {
 		t.Fatalf("renaming a Practice with a slug was refused: %v", err)

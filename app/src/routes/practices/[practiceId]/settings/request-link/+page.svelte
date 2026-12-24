@@ -1,15 +1,14 @@
 <script lang="ts">
 	/*
-	 * Where an Owner turns the Practice's request link on and off (#3174,
+	 * Where an Owner or an Admin turns the Practice's request link on and off (#3174,
 	 * ADR-0070). The link is the public page at doula.cloud/p/<slug>/request
-	 * that a Practice puts on her own website. It is off until an Owner turns
+	 * that a Practice puts on her own website. It is off until one of them turns
 	 * it on, and this screen only sets that: accepting a request and serving
 	 * the page are other screens' work.
 	 *
 	 * The switch acts at once, so it is a switch (ADR-0057) and not a form
-	 * with a Save. An Admin reads the state and the link and is drawn no
-	 * switch, never a disabled one (ADR-0055); the BFF refuses her PUT
-	 * whatever the screen draws.
+	 * with a Save. The BFF refuses a Doula the read, so nobody without the
+	 * switch reaches this screen.
 	 *
 	 * The link and the snippet are drawn only once the page is live, as the
 	 * BFF sends them only then: an address nothing has confirmed is a broken
@@ -24,7 +23,6 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatInstant } from '#lib/dates.js';
-	import { isOwner } from '#lib/roles.js';
 	import { loadRequestLink, setRequestLink, shownState, type RequestLink } from '#lib/requestLink.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -39,7 +37,6 @@
 	import type { PracticeSession } from '../../+layout.js';
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
-	const isPracticeOwner = $derived(isOwner(session));
 
 	const linkRead = new PageRead<RequestLink>();
 	const link = $derived(linkRead.value);
@@ -140,22 +137,20 @@
 {/snippet}
 
 {#snippet switchField()}
-	{#if isPracticeOwner}
-		<LabeledField
-			label="Request link"
-			orientation="inline"
-		>
-			{#snippet children(control)}
-				<Checkbox
-					variant="toggle"
-					checked={link!.enabled}
-					onChange={handleToggle}
-					disabled={isSubmitting}
-					{...control}
-				/>
-			{/snippet}
-		</LabeledField>
-	{/if}
+	<LabeledField
+		label="Request link"
+		orientation="inline"
+	>
+		{#snippet children(control)}
+			<Checkbox
+				variant="toggle"
+				checked={link!.enabled}
+				onChange={handleToggle}
+				disabled={isSubmitting}
+				{...control}
+			/>
+		{/snippet}
+	</LabeledField>
 {/snippet}
 
 {#snippet status()}
@@ -197,20 +192,13 @@
 	{/if}
 {/snippet}
 
-{#snippet adminNotice()}
-	{#if !isPracticeOwner}
-		<Notice variant="status" message="Only a Practice Owner can turn this on or off." />
-	{/if}
-{/snippet}
-
 <FormPage
 	title="Request link"
 	fieldsets={[
 		{ content: notices },
 		{ content: switchField },
 		{ content: status },
-		{ content: changedBy },
-		{ content: adminNotice }
+		{ content: changedBy }
 	]}
 	read={linkRead.frame('Loading the request link')}
 />
