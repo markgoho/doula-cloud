@@ -155,7 +155,9 @@ buttons, because an artifact is one file. No JavaScript.
 	@container (inline-size < 40rem) {
 		.top { position: static; }
 		.tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-		.tabs label { padding-inline: var(--space-3); }
+		.tabs label { padding: var(--space-3) var(--space-1); align-items: center; }
+		.tabs b { font-size: 0.95rem; white-space: nowrap; }
+		.tabs small { display: none; }
 		.pin { inline-size: 1.4rem; block-size: 1.4rem; font-size: 0.8rem; }
 	}
 	.phone { position: fixed; z-index: 9; inset-block-end: 0.75rem; inset-inline: 0; margin-inline: auto; inline-size: fit-content; padding: 0.6rem 1rem; border-radius: 999px; background: #111; color: #fff; font-size: 0.85rem; cursor: pointer; }
