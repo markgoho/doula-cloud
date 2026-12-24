@@ -236,6 +236,8 @@ describe.each(themes)('%s', (_name, palette) => {
 		['--color-on-error', '--color-error'],
 		['--color-on-primary-container', '--color-primary-container'],
 		['--color-warning', '--color-warning-container'],
+		['--color-primary', '--color-warning-container'],
+		['--color-primary-hover', '--color-warning-container'],
 		['--color-error', '--color-error-container'],
 		['--color-status', '--color-status-container'],
 		...['teal', 'blue', 'green', 'violet', 'olive'].map(

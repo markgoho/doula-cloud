@@ -17,6 +17,8 @@ const nextFrame = () =>
 		requestAnimationFrame(resolve);
 	});
 
+const linesShown = (element: Element) => Math.round(element.clientHeight / Number(getComputedStyle(element).lineHeight.replace('px', '')));
+
 const readMore = page.getByRole('button', { name: 'Read more' });
 const showLess = page.getByRole('button', { name: 'Show less' });
 
@@ -68,6 +70,40 @@ describe('LongText.svelte', () => {
 	it('reads right-to-left words from the right', async () => {
 		const { words } = await setup({ text: 'أنا بعيدة في ذلك الأسبوع' });
 		expect(getComputedStyle(words.element()).direction).toBe('rtl');
+	});
+
+	it('ends the closed words on a line with words where a typed blank line falls fourth', async () => {
+		const text = 'One\nTwo\nThree\n\nFive\n\nSeven';
+		const { words } = await setup({ text, width: 1280 });
+		await expect.element(readMore).toBeVisible();
+		expect(linesShown(words.element())).toBe(3);
+
+		await readMore.click();
+		await expect.element(showLess).toBeVisible();
+		expect(linesShown(words.element())).toBe(7);
+		expect(words.element().textContent).toBe(text);
+	});
+
+	it('goes back past a run of blank lines to the last words', async () => {
+		const { words } = await setup({ text: 'One\nTwo\n\n\n\nSix', width: 1280 });
+		await expect.element(readMore).toBeVisible();
+		expect(linesShown(words.element())).toBe(2);
+	});
+
+	it('keeps a blank line, and offers nothing, where the words fit', async () => {
+		const { words } = await setup({ text: 'One\n\nThree\nFour', width: 1280 });
+		await nextFrame();
+		await nextFrame();
+		expect(linesShown(words.element())).toBe(4);
+		expect(readMore.elements()).toHaveLength(0);
+	});
+
+	it('says whose words the control opens', async () => {
+		await page.viewport(320, 640);
+		await render(LongText, { text: LONG, about: 'Quinn Bishop' });
+
+		await page.getByRole('button', { name: 'Read more: Quinn Bishop' }).click();
+		await expect.element(page.getByRole('button', { name: 'Show less: Quinn Bishop' })).toHaveFocus();
 	});
 
 	it('keeps the line breaks as typed', async () => {
