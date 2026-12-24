@@ -154,7 +154,7 @@
 		journey={JOURNEY_NAME}
 		steps={journey.steps('check').map((step) => ({ ...step, status: 'completed' }))}
 		backHref={journey.backFrom('check')}
-		title="Check the time before recording it"
+		title="Check the time away before adding it"
 		{sections}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>

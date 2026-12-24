@@ -17,6 +17,9 @@
 	 * Back, reload and a shared link then all land on the same item, and
 	 * this Template holds no state that could disagree with the address.
 	 * `listHref` is where the list alone is, and what the way back follows.
+	 * Opening an entry by keyboard moves focus to the panel's heading, and
+	 * coming back to the list returns it to the entry.
+	 *
 	 * A wide screen with nothing chosen shows `nothingChosen` in the panel,
 	 * which a page leaves out when it opens its first item by default.
 	 *
@@ -31,6 +34,7 @@
 	import PageTitle from '#lib/components/PageTitle.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
+	import { panelFocus } from './panelFocus.js';
 	import { LOADED_PAGE, type PageReadState, type PageTitling } from '#lib/pageRead.svelte.js';
 
 	interface Properties extends PageTitling {
@@ -109,6 +113,20 @@
 	}: Properties = $props();
 
 	const isOnePanel = $derived(isEmpty && read.status === 'loaded');
+
+	let listElement = $state<HTMLElement>();
+	let panelElement = $state<HTMLElement>();
+	const opening = panelFocus(() => panelElement);
+
+	let wasSelected = false;
+	$effect(() => {
+		const isSelected = hasSelection;
+		if (wasSelected && !isSelected) {
+			opening.returnTo(listElement);
+		}
+		wasSelected = isSelected;
+	});
+	$effect(() => opening.stop);
 </script>
 
 <PageTitle page={title} {serviceName} isPending={read.status === 'loading'} />
@@ -137,9 +155,9 @@
 		</div>
 
 		{#if read.status === 'loaded'}
-			<div class="list">{@render list()}</div>
+			<div class="list" bind:this={listElement} onclickcapture={opening.note}>{@render list()}</div>
 			{#if !isOnePanel}
-				<div class="panel">
+				<div class="panel" bind:this={panelElement}>
 					<div class="back"><BackLink href={listHref} label={listLabel} /></div>
 					{#if hasSelection}
 						{@render detail()}

@@ -1,18 +1,17 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { holeTarget, loadAvailableDoulas, putOnCall, type AvailableDoula } from '#lib/availableDoulas.js';
-	import { saveGap, type EngagementOnCall } from '#lib/onCall.js';
+	import { coverGap, gapDoulas, holeTarget, loadAvailableDoulas, type AvailableDoula } from '#lib/availableDoulas.js';
+	import type { EngagementOnCall } from '#lib/onCall.js';
 	import { onCallClockOf } from '#lib/onCallClock.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
-	import { formatScheduledVisit } from '#lib/dates.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import AvailableDoulaRows from '#lib/components/molecules/AvailableDoulaRows.svelte';
 	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
-	import type { GapCover } from './onCallGap.js';
+	import type { GapCover } from '#lib/onCallGap.js';
 	import type { PageData } from './$types';
 
 	/*
@@ -72,27 +71,7 @@
 		untrack(() => void read());
 	});
 
-	const outIds = $derived(new Set(cover.gaps.map((gap) => gap.staffId)));
-	const onBirth = $derived(
-		cover.gaps.length === 0
-			? []
-			: onCall.doulas
-					.filter((doula) => !outIds.has(doula.staffId))
-					.toSorted((a, b) => a.otherBirthsTonight - b.otherBirthsTonight)
-					.map(
-						(doula): AvailableDoula => ({
-							staffId: doula.staffId,
-							name: doula.name,
-							why: doula.otherBirthsTonight === 0 ? 'On this birth already' : `On this birth, ${doula.otherBirthsTonight} other ${doula.otherBirthsTonight === 1 ? 'birth' : 'births'} today`,
-							isContractor: false
-						})
-					)
-	);
-	const attached = $derived(new Set(onCall.doulas.map((doula) => doula.staffId)));
-	const rows = $derived([
-		...onBirth,
-		...(reading.state === 'landed' ? reading.doulas.filter((doula) => !attached.has(doula.staffId) || doula.isContractor) : [])
-	]);
+	const rows = $derived(gapDoulas(onCall, cover, reading.state === 'landed' ? reading.doulas : []));
 
 	let busyId = $state('');
 	const SHOWN_ROWS = 3;
@@ -104,22 +83,7 @@
 		busyId = doula.staffId;
 		refusal = '';
 		try {
-			if (onBirth.some((each) => each.staffId === doula.staffId)) {
-				for (const gap of cover.gaps) {
-					await saveGap(
-						apiFetchWithSession,
-						reference.practiceId,
-						reference.engagementId,
-						{ staffId: gap.staffId, startsAt: gap.startsAt, endsAt: gap.endsAt, reason: gap.reason, coveringStaffId: doula.staffId },
-						gap.id
-					);
-				}
-				const last = cover.gaps.at(-1)!;
-				await onDone(`${doula.name} covers for ${last.staffName} until ${formatScheduledVisit(last.endsAt, session.timezone, now)}.`);
-			} else {
-				await putOnCall(apiFetchWithSession, hole, doula.staffId);
-				await onDone(`${doula.name} is on call.`);
-			}
+			await onDone(await coverGap(apiFetchWithSession, hole, cover, doula));
 		} catch (error) {
 			refusal = error instanceof Error ? error.message : 'We could not put the Doula on call.';
 		} finally {
@@ -156,7 +120,7 @@
 		fetcher={apiFetchWithSession}
 		{description}
 		{offerTo}
-		onDone={() => onDone(offerTo ? `Offer sent to ${offerTo.name}.` : 'Doula put on call.')}
+		{onDone}
 	/>
 {:else if cover.gaps.length > 0}
 	<Text text="Every Owner and Admin has been told." tone="muted" />

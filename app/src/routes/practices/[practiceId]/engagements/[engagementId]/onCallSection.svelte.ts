@@ -7,7 +7,7 @@ import { SectionState } from '#lib/sectionState.svelte.js';
 import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 import type { PageData } from './$types';
 import type { EngagementFacts } from './engagementFacts.svelte.js';
-import { gapCover } from './onCallGap.js';
+import { gapCover } from '#lib/onCallGap.js';
 import { onCallLine, type LineState } from './sectionLines.js';
 
 export interface OnCallScreen {

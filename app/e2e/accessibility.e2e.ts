@@ -1194,7 +1194,7 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		key: 'practices/[practiceId]/on-call/cannot-be-reached',
 		archetype: 'E',
 		url: (s) => `/practices/${s.practiceId}/on-call/cannot-be-reached`,
-		h1: 'When can you not be reached?'
+		h1: 'When are you away?'
 	},
 	{
 		key: 'practices/[practiceId]/schedule',
@@ -1362,7 +1362,7 @@ const NO_SECOND_FACTOR_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'F',
 		url: (s) => `/practices/${s.practiceId}/settings`,
 		h1: 'Settings',
-		reach: (page) => expect(page.getByRole('link', { name: /Download your data.*Needs two-factor authentication/ })).toBeVisible()
+		reach: (page) => expect(page.getByRole('link', { name: 'Download your data' })).toBeVisible()
 	},
 	{
 		key: 'practices/[practiceId]/settings/delete (no second factor)',

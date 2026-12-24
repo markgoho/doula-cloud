@@ -54,9 +54,9 @@ describe('the addresses', () => {
 
 describe('the words', () => {
 	it('asks the Owner about the Doula by first name, and a Doula about herself', () => {
-		expect(whenQuestion(true, 'Rowan Petrosyan')).toBe('When can Rowan not be reached?');
-		expect(whenQuestion(true, '')).toBe('When can you not be reached?');
-		expect(whenQuestion(false, 'Rowan Petrosyan')).toBe('When can you not be reached?');	});
+		expect(whenQuestion(true, 'Rowan Petrosyan')).toBe('When is Rowan away?');
+		expect(whenQuestion(true, '')).toBe('When are you away?');
+		expect(whenQuestion(false, 'Rowan Petrosyan')).toBe('When are you away?');	});
 
 	it('says each birth and its cover', () => {
 		expect(birthLegend(birth, 'America/New_York', new Date('2026-11-14T12:00:00Z'))).toBe(
@@ -64,8 +64,8 @@ describe('the words', () => {
 		);
 		expect(coverRequired('Camille Boyd')).toBe("Choose who is covering Camille Boyd's birth, or Nobody on call");
 		expect(nobodyElse('Camille Boyd')).toBe("Nobody else is on Camille Boyd's birth, so nobody can cover.");
-		expect(recordButton(1)).toBe('Record it on 1 birth');
-		expect(recordButton(3)).toBe('Record it on 3 births');
+		expect(recordButton(1)).toBe('Add to 1 birth');
+		expect(recordButton(3)).toBe('Add to 3 births');
 		expect(coverAnswer('Priya Raman')).toBe('Priya Raman covering');
 		expect(coverAnswer(undefined)).toBe('Nobody covering');
 	});
@@ -76,16 +76,16 @@ describe('the words', () => {
 	});
 
 	it('leaves out who is told where nobody else is on Staff', () => {
-		expect(recordedMessage('you', 3, 1, false)).toBe('The time you cannot be reached is recorded on 3 births.');
+		expect(recordedMessage('you', 3, 1, false)).toBe('Your time away is added to 3 births.');
 	});
 
 	it('says what was recorded and who is told', () => {
-		expect(recordedMessage('you', 3, 0)).toBe('The time you cannot be reached is recorded on 3 births.');
+		expect(recordedMessage('you', 3, 0)).toBe('Your time away is added to 3 births.');
 		expect(recordedMessage('you', 3, 1)).toBe(
-			'The time you cannot be reached is recorded on 3 births. Every Owner and Admin is told of the 1 with nobody covering.'
+			'Your time away is added to 3 births. Every Owner and Admin is told of the 1 with nobody covering.'
 		);
 		expect(recordedMessage('Rowan', 1, 1)).toBe(
-			'The time Rowan cannot be reached is recorded on 1 birth. Every Owner and Admin is told it has nobody covering.'
+			"Rowan's time away is added to 1 birth. Every Owner and Admin is told it has nobody covering."
 		);
 	});
 });

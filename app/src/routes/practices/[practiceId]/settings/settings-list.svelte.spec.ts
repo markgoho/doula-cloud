@@ -118,10 +118,10 @@ describe('the Settings list', () => {
 		}
 	});
 
-	it('says an Owner with no second factor needs one to download', async () => {
+	it('says nothing about two-factor beside the download, even to an Owner without it', async () => {
 		await setup(ownerWithoutSecondFactor);
 
-		await expect.element(rowFor('Download your data')).toHaveTextContent('Needs two-factor authentication');
+		await expect.element(rowFor('Download your data')).not.toHaveTextContent('two-factor');
 	});
 
 	it('reads a listed zone the label the Timezone question offered', async () => {

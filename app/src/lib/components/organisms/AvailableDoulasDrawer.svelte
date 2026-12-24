@@ -1,17 +1,20 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import {
+		coverGap,
 		coverWords,
 		feeCentsOf,
+		gapDoulas,
 		loadAvailableDoulas,
-		putOnCall,
 		sendOffer,
 		type AvailableDoula,
 		type HoleTarget
 	} from '#lib/availableDoulas.js';
 	import type { Fetcher } from '#lib/fetcher.js';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
+	import { loadEngagementOnCall } from '#lib/onCall.js';
 	import { spanWords } from '#lib/onCallBar.js';
+	import { gapCover, type GapCover } from '#lib/onCallGap.js';
 	import AvailableDoulaRows from '#lib/components/molecules/AvailableDoulaRows.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
@@ -44,12 +47,18 @@
 		Opens on this contractor's Offer form, where a record has already picked her.
 		*/
 		offerTo?: AvailableDoula;
-		onDone?: () => void | Promise<void>;
+		/**
+		Told what was done, to say it on the screen underneath.
+		*/
+		onDone?: (message: string) => void | Promise<void>;
 	}
 
 	let { open = $bindable(false), hole, fetcher, description, offerTo, onDone }: Properties = $props();
 
-	type Reading = { state: 'reading' } | { state: 'failed' } | { state: 'landed'; doulas: AvailableDoula[] };
+	type Reading =
+		| { state: 'reading' }
+		| { state: 'failed' }
+		| { state: 'landed'; doulas: AvailableDoula[]; cover: GapCover; target: HoleTarget };
 	let reading = $state<Reading>({ state: 'reading' });
 	let offering = $state<AvailableDoula>();
 	let busyId = $state('');
@@ -59,12 +68,17 @@
 	let feeError = $state('');
 	let areaError = $state('');
 
-	const span = $derived(spanWords(hole!.start, hole!.end));
+	const target = $derived(reading.state === 'landed' ? reading.target : hole!);
+	const span = $derived(spanWords(target.start, target.end));
 
 	async function readDoulas(asked: HoleTarget, key: number) {
 		try {
-			const doulas = await loadAvailableDoulas(fetcher, asked);
-			if (key === readKey) reading = { state: 'landed', doulas };
+			const onCall = await loadEngagementOnCall(fetcher, asked.practiceId, asked.engagementId);
+			// The gap as the birth's page reads it, whose days can run past the ones pressed.
+			const cover = gapCover(onCall, asked.clock, new Date(), asked) ?? { when: spanWords(asked.start, asked.end), start: asked.start, end: asked.end, gapIds: asked.gapIds, gaps: [] };
+			const covered = { ...asked, start: cover.start, end: cover.end, gapIds: cover.gapIds };
+			const doulas = gapDoulas(onCall, cover, await loadAvailableDoulas(fetcher, covered));
+			if (key === readKey) reading = { state: 'landed', doulas, cover, target: covered };
 		} catch {
 			if (key === readKey) reading = { state: 'failed' };
 		}
@@ -84,17 +98,17 @@
 		void readDoulas(asked, key);
 	});
 
-	async function finish() {
+	async function finish(message: string) {
 		open = false;
-		await onDone?.();
+		await onDone?.(message);
 	}
 
 	async function put(doula: AvailableDoula) {
 		busyId = doula.staffId;
 		refusal = '';
 		try {
-			await putOnCall(fetcher, hole!, doula.staffId);
-			await finish();
+			const { target: at, cover } = reading as Extract<Reading, { state: 'landed' }>;
+			await finish(await coverGap(fetcher, at, cover, doula));
 		} catch (error) {
 			refusal = (error as Error).message;
 		} finally {
@@ -127,8 +141,9 @@
 		busyId = offering!.staffId;
 		refusal = '';
 		try {
-			await sendOffer(fetcher, hole!, { staffId: offering!.staffId }, { feeCents, area: area.trim(), words: coverWords(span) });
-			await finish();
+			const { name } = offering!;
+			await sendOffer(fetcher, target, { staffId: offering!.staffId }, { feeCents, area: area.trim(), words: coverWords(span) });
+			await finish(`Offer sent to ${name}.`);
 		} catch (error) {
 			refusal = (error as Error).message;
 		} finally {
@@ -177,7 +192,7 @@
 		{:else}
 			<div class="heading">
 				<Heading level={3} text="Available" />
-				<span class="days">{span}</span>
+				<span class="days">{reading.state === 'landed' ? reading.cover.when : span}</span>
 			</div>
 			{#if reading.state === 'reading'}
 				<Skeleton variant="row" lines={4} label="Loading who is available" />

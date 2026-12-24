@@ -9,11 +9,11 @@ seedDraft();
 cannotBeReachedDraft.setCover('engagement-1', 'staff-3');
 
 export const fixture: RouteFixture = {
-	name: 'Recording a time a Doula cannot be reached: check',
+	name: 'Adding time away: check',
 	component: Page,
 	params: { practiceId },
 	url: 'https://example.test/practices/practice-1/on-call/cannot-be-reached/check',
 	pageData: ownerSession,
 	respond,
-	readyText: 'Check the time before recording it'
+	readyText: 'Check the time away before adding it'
 };
