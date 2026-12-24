@@ -1,6 +1,6 @@
 # PROTOTYPE (#4304), throwaway: one built page as one file, for an artifact.
 import base64, mimetypes, pathlib, re, sys
-build = pathlib.Path('build'); html = (build / 'prototype-help.html').read_text()
+build = pathlib.Path('build'); html = (build / 'prototype-help-2.html').read_text()
 def data(url):
     f = build / re.sub(r'^(\./|\.\./|/)+', '', url.split('?')[0])
     if not f.is_file(): f = next(build.rglob(pathlib.Path(url).name))
