@@ -1,4 +1,5 @@
 import { canNarrowToMine, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
+import { doulaRoster, type RosterRead } from '#lib/doulaRoster.js';
 import { doulaOptions, doulasOf } from '#lib/staff.js';
 import { streamRead, type StreamedRead } from '#lib/streamedRead.svelte.js';
 import {
@@ -44,31 +45,24 @@ export interface SchedulePageData {
 	isRosterUnavailable: boolean;
 }
 
-type RosterRead = { doulas: LabeledValue[]; isRosterUnavailable: boolean };
-
 /*
  * The roster is read once for a visit to the list, not once for each
  * narrowing: a change of control is one action, and `load` runs again for
- * each. The screen's page forgets it when she leaves (`_forgetRoster`), and a
+ * each. The screen's page forgets it when she leaves (`forgetRoster`), and a
  * roster that is not used within a minute of being read, such as a hovered
  * link's, is read again. A read that failed is not kept.
  */
 const ROSTER_KEPT_MS = 60_000;
-const kept: { roster?: { practiceId: string; readAt: number; read: Promise<RosterRead> } } = {};
-
-export function _forgetRoster() {
-	kept.roster = undefined;
-}
 
 function rosterOf(practiceId: string, fetcher: typeof globalThis.fetch): Promise<RosterRead> {
 	const at = Date.now();
-	const held = kept.roster;
+	const held = doulaRoster.latest;
 	if (held?.practiceId === practiceId && at - held.readAt < ROSTER_KEPT_MS) return held.read;
 	const read = loadDoulaOptions(practiceId, fetcher);
 	const entry = { practiceId, readAt: at, read };
-	kept.roster = entry;
+	doulaRoster.latest = entry;
 	void read.then((landed) => {
-		if (kept.roster === entry && landed.isRosterUnavailable) kept.roster = undefined;
+		if (doulaRoster.latest === entry && landed.isRosterUnavailable) doulaRoster.latest = undefined;
 	});
 	return read;
 }
@@ -128,7 +122,7 @@ export const load: PageLoad = async ({
 async function loadDoulaOptions(
 	practiceId: string,
 	fetcher: typeof globalThis.fetch
-): Promise<{ doulas: LabeledValue[]; isRosterUnavailable: boolean }> {
+): Promise<RosterRead> {
 	const read = await streamRead('GET /api/practices/{practiceId}/staff', { practiceId }, { fetcher });
 	if (!read.isLoaded) return { doulas: [], isRosterUnavailable: true };
 	return { doulas: doulaOptions(doulasOf(read.value)), isRosterUnavailable: false };

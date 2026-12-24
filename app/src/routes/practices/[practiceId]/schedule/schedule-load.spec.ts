@@ -1,8 +1,9 @@
 import { defined } from '#testing/defined.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { forgetRoster } from '#lib/doulaRoster.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { loadedValue } from '#lib/testStreamedRead.js';
-import { _forgetRoster, load, type SchedulePageData } from './+page.js';
+import { load, type SchedulePageData } from './+page.js';
 
 const emptyPage = { items: [], hasMore: false };
 
@@ -65,7 +66,7 @@ const scheduleCalls = (fetchMock: ReturnType<typeof setup>['fetchMock']) =>
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T13:00:00Z') });
-	_forgetRoster();
+	forgetRoster();
 });
 
 afterEach(() => {
@@ -129,7 +130,7 @@ describe('schedule/+page.ts load', () => {
 		const owner = await loadedValue<SchedulePageData>(await load(loadEvent()));
 		expect(owner.doulas).toEqual([{ value: 'staff-1', label: 'Persephone Vandermeulen-Achterberg, CD(DONA)' }]);
 
-		_forgetRoster();
+		forgetRoster();
 		fetchMock.mockClear();
 		const doula = await loadedValue<SchedulePageData>(await load(loadEvent('', ['doula'])));
 		expect(doula.doulas).toEqual([]);

@@ -15,6 +15,7 @@ import {
 	signedInWith
 } from '#testing/deviceStore.js';
 import { DELETE_LOGIN } from './loginDeletion.js';
+import { knownName, rememberRecordNames } from './recordNames.svelte.js';
 import { portalLoginAfterRefusal, staffLoginAfterRefusal } from './sessionEnded.js';
 import { signOutOfSession } from './signOut.js';
 import { jsonResponse } from './testResponse.js';
@@ -79,6 +80,7 @@ describe('syncDeviceCopy', () => {
 	it('deletes everything, and asks no more, once the BFF says the session is over', async () => {
 		await signedInWith(allowed('staff-1', 'e-1'));
 		await signedInWith(allowed('staff-1', 'e-2'), { practiceId: OTHER_PRACTICE });
+		rememberRecordNames([{ engagementId: 'e-1', name: 'Millie Boyd' }]);
 		const asked = bff({ [PRACTICE]: refused(401) });
 
 		await syncDeviceCopy(PRACTICE);
@@ -86,6 +88,7 @@ describe('syncDeviceCopy', () => {
 		expect(asked).toEqual([PRACTICE]);
 		expect(await rawRows('kept')).toEqual([]);
 		expect(deviceSecret()).toBeUndefined();
+		expect(knownName('e-1')).toBeUndefined();
 	});
 
 	it.each([

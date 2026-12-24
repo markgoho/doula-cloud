@@ -152,6 +152,13 @@ describe('the Client-portal sign-out-everywhere control', () => {
 		await signOutEverywhereDialog().getByRole('button', { name: 'Sign out of every device' }).click();
 
 		await expect.element(signOutEverywhereDialog().getByText('Sign-out failed')).toBeVisible();
+		await expect.element(signOutEverywhereDialog().getByText(/You are signed out/)).not.toBeInTheDocument();
+
+		await signOutEverywhereDialog().getByRole('button', { name: 'Cancel' }).click();
+		await signOutEverywhereButton().click();
+
+		await expect.element(signOutEverywhereDialog().getByText(/You are signed out on every device/)).toBeVisible();
+		await expect.element(signOutEverywhereDialog().getByText('Sign-out failed')).not.toBeInTheDocument();
 	});
 });
 

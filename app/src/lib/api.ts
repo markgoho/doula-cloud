@@ -2,15 +2,16 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { signOut } from 'firebase/auth';
 import { getFirebaseAuth } from './firebase.js';
-import { followWrite, forgetWaiting, keptRead } from './deviceReads.js';
+import { forgetPerson } from './forgetPerson.js';
+import { followWrite, keptRead } from './deviceReads.js';
 import { deviceSecret } from './deviceStore.js';
-import { isChangingNoRead, forgetHeldReads, noteWrite } from './heldReads.svelte.js';
+import { isChangingNoRead, noteWrite } from './heldReads.svelte.js';
 import type { BffRoutes } from './bff.generated.js';
 import { answerWithin } from './answerWithin.js';
 import { readRoute, routePath } from './bffRoute.js';
 import { CONNECTION_PROBLEM } from './formErrors.js';
 import { keyRequest } from './idempotencyKey.js';
-import { forgetSignal, noteNoSignal } from './signalState.svelte.js';
+import { noteNoSignal } from './signalState.svelte.js';
 import {
 	isFromBeforeSignOut,
 	isRefusedBySignOut,
@@ -232,9 +233,7 @@ export async function apiFetch(
 }
 
 async function handleExpiredSession(): Promise<void> {
-	forgetHeldReads();
-	forgetWaiting();
-	forgetSignal();
+	forgetPerson();
 	await signOut(getFirebaseAuth());
 	// Which population's login screen, decided here; what the address says
 	// about the session that ended, decided by `#lib/sessionEnded.js`

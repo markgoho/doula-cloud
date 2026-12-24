@@ -8,20 +8,22 @@ function windowAt(pathname: string, isOnline: boolean) {
 			listener = handler;
 		}),
 		location: { pathname, reload: vi.fn() },
-		navigator: { onLine: isOnline }
+		navigator: { onLine: isOnline },
+		document: { documentElement: { style: { visibility: '' } } }
 	};
 	return { win, show: (isPersisted: boolean) => listener?.({ persisted: isPersisted }) };
 }
 
 describe('reloadRestoredPage', () => {
-	it.each([['/practices/p/engagements/e'], ['/portal/engagements/e/contract']])(
-		'reloads a page the browser restored from its back-forward cache on %s',
+	it.each(['/practices/p/engagements/e', '/portal/engagements/e/contract', '/account', '/no-practice', '/'])(
+		'hides and reloads a page the browser restored from its back-forward cache on %s',
 		(pathname) => {
 			const { win, show } = windowAt(pathname, true);
 			reloadRestoredPage(win);
 			show(true);
 			expect(win.addEventListener).toHaveBeenCalledWith('pageshow', expect.any(Function));
 			expect(win.location.reload).toHaveBeenCalledOnce();
+			expect(win.document.documentElement.style.visibility).toBe('hidden');
 		}
 	);
 
@@ -37,6 +39,7 @@ describe('reloadRestoredPage', () => {
 		reloadRestoredPage(win);
 		show(true);
 		expect(win.location.reload).not.toHaveBeenCalled();
+		expect(win.document.documentElement.style.visibility).toBe('');
 	});
 
 	it('leaves a signed-out screen alone, so a half-typed form survives', () => {

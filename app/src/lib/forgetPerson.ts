@@ -1,0 +1,27 @@
+import { forgetAccountRead } from './accountRead.svelte.js';
+import { forgetWaiting } from './deviceReads.js';
+import { forgetRoster } from './doulaRoster.js';
+import { forgetHeldReads } from './heldReads.svelte.js';
+import { forgetIntakeHandoff } from './intakeHandoff.js';
+import { forgetPictures } from './personPictures.svelte.js';
+import { forgetSessionRead } from './practiceSession.js';
+import { forgetRecordNames } from './recordNames.svelte.js';
+import { forgetSignal } from './signalState.svelte.js';
+
+/**
+ * Forgets everything read for the signed-in person that this tab holds in
+ * memory (#4478): the one list, for every way a session ends. A new store of
+ * such reads is added here. What the device keeps is `deviceStore.ts`'s, whose
+ * rule for unsent work differs by how the session ended (ADR-0059).
+ */
+export function forgetPerson(): void {
+	forgetAccountRead();
+	forgetSessionRead();
+	forgetRecordNames();
+	forgetPictures();
+	forgetHeldReads();
+	forgetWaiting();
+	forgetSignal();
+	forgetRoster();
+	forgetIntakeHandoff();
+}

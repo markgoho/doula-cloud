@@ -54,6 +54,11 @@
 		}, () => SERVICE_PROBLEM)
 	);
 
+	function askToSignOutEverywhere() {
+		signOutEverywhereError = '';
+		isSignOutEverywhereDialogOpen = true;
+	}
+
 	// Ends every session on every device, this one included (#618).
 	async function handleSignOutEverywhere() {
 		signOutEverywhereError = '';
@@ -112,12 +117,14 @@
 		label="Sign out of every device"
 		variant="destructive"
 		loading={isSigningOutEverywhere}
-		onClick={() => (isSignOutEverywhereDialogOpen = true)}
+		onClick={askToSignOutEverywhere}
 	/>
 	<ConfirmDialog
 		bind:open={isSignOutEverywhereDialogOpen}
 		title="Sign out of every device"
-		consequence="You are signed out on every device immediately, including this one."
+		consequence={signOutEverywhereError
+			? undefined
+			: 'You are signed out on every device immediately, including this one.'}
 		confirmLabel="Sign out of every device"
 		error={signOutEverywhereError}
 		onConfirm={handleSignOutEverywhere}

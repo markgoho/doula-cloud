@@ -42,8 +42,10 @@
 	 * both need, so mounting together on every visit to /account costs one
 	 * request, not two.
 	 */
+	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { forgetAccountRead } from '#lib/accountRead.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
@@ -61,9 +63,9 @@
 	let pictureOf = $state<string | undefined>();
 
 	/*
-	 * An effect, not onMount (#2044): the memo is `$state`, so a save on
-	 * one of Your account's question pages that forgets it (see
-	 * `resetAccountSession`) runs this again, and the bar names her by
+	 * An effect, not onMount (#2044): it follows `accountSaves`, so a save on
+	 * one of Your account's question pages (see `resetAccountSession`) runs
+	 * this again, and the bar names her by
 	 * the name she has just saved rather than the one she arrived with.
 	 */
 	$effect(() => {
@@ -76,6 +78,8 @@
 			rememberOwnPicture(result.session.staffId, result.session.pictureVersion);
 		});
 	});
+
+	onDestroy(forgetAccountRead);
 
 	let feedback = $state<StaffFeedback>();
 </script>

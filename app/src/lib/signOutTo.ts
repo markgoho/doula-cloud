@@ -1,6 +1,5 @@
 import { refreshAll } from '$app/navigation';
 import { resolve } from '$app/paths';
-import { accountRead } from './accountRead.svelte.js';
 import { apiFetch, didFollowSessionRefusal } from './api.js';
 import { gotoWithOutcome } from './outcome.js';
 import { unregisterPushSubscription, type PushOwner } from './pushRegistration.js';
@@ -53,8 +52,6 @@ export async function signOutTo(
 		async () => {
 			if (isLoadStale) await refreshAll();
 			await gotoWithOutcome(resolve(door), act.said);
-			// Once its screens are gone: the account bar reads again when this is forgotten.
-			accountRead.latest = undefined;
 		}
 	);
 	if (signedOutAlready) await didFollowSessionRefusal(signedOutAlready);

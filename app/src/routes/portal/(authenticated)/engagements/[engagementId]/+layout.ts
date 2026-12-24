@@ -31,7 +31,6 @@ export const load: LayoutLoad = async ({ params, url, untrack, fetch, depends })
 	const response = await apiFetch(path, init, fetch);
 
 	if (response.status === 401) {
-		forgetHeldReads();
 		// Untracked, so moving between this Engagement's pages does not read it again.
 		redirect(303, portalLoginAfterRefusal(untrack(() => `${url.pathname}${url.search}`)));
 	} else if (!response.ok) {
