@@ -575,6 +575,24 @@ func TestNoClientAtStripe_AnInvoiceFilledInFromHours(t *testing.T) {
 
 var idsAndTimes = regexp.MustCompile(`(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})`)
 
+// TestIDsAndTimes_LeavesALeakedNumber proves the numbers are still found in
+// what an Invoice or a Stripe argument could say, and only there.
+func TestIDsAndTimes_LeavesALeakedNumber(t *testing.T) {
+	for text, leaks := range map[string]bool{
+		`{"minutes":437}`:                      true,
+		"437 minutes":                          true,
+		`{"hours":7.28}`:                       true,
+		"98ab2437-d376-42b0-9a55-674ed89b68a1": false,
+		"2026-12-22T10:17:07.437281Z":          false,
+		"2026-12-22T10:17:07.28-05:00":         false,
+	} {
+		rest := idsAndTimes.ReplaceAllString(text, "")
+		if got := strings.Contains(rest, "437") || strings.Contains(rest, "7.28"); got != leaks {
+			t.Errorf("%q: found = %v, want %v", text, got, leaks)
+		}
+	}
+}
+
 // withoutIDsOrTimes is calls with every argument's ids and timestamps removed.
 func withoutIDsOrTimes(calls []payments.FakeCall) []payments.FakeCall {
 	scrubbed := make([]payments.FakeCall, len(calls))
