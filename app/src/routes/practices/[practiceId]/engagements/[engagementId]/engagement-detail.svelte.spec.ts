@@ -1087,14 +1087,14 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await expect
 			.element(activity.getByRole('link', { name: 'Visit added' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visit-visit-1');
-		await expect.element(activity.getByText('Care phase changed')).toBeVisible();
-		await expect.element(activity.getByRole('link', { name: 'Care phase changed' })).not.toBeInTheDocument();
+		await expect.element(activity.getByText('Care started')).toBeVisible();
+		await expect.element(activity.getByRole('link', { name: 'Care started' })).not.toBeInTheDocument();
 		await expect.element(activity.getByText('Visit notes changed').first()).not.toBeVisible();
 		await activity.getByText('2 small changes').click();
 		await expect.element(activity.getByText('Visit notes changed').first()).toBeVisible();
 	});
 
-	it('names the Visit that started care, and opens it (#3756)', async () => {
+	it('names the Visit that started care, and who pressed Start care (#3756, #4434)', async () => {
 		const phases = { statusBefore: 'intake', statusAfter: 'active' };
 		const move = { action: 'care_phase_changed', actorKind: 'staff', actorName: 'Maya Torres', createdAt: new Date().toISOString() };
 		await setup(
@@ -1107,7 +1107,7 @@ describe('the Activity ledger section (#486, #3624)', () => {
 						opens: { kind: 'visit', engagementId: 'engagement-1', visitId: 'visit-1' },
 						facts: { kind: 'change', values: { ...phases, causedBy: 'visit_logged', visitScheduledAt: '2031-03-07T17:00:00Z' } }
 					},
-					{ ...move, id: 'before', facts: { kind: 'change', values: phases } }
+					{ ...move, id: 'pressed', facts: { kind: 'change', values: phases } }
 				],
 				hasMore: false
 			})
@@ -1115,14 +1115,17 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await openSection('Activity');
 
 		const activity = testPage.getByRole('region', { name: 'Activity', exact: true });
-		const caused = activity.getByRole('listitem').filter({ hasText: 'Care started' });
+		const started = activity.getByRole('listitem').filter({ hasText: 'Care started' });
+		const caused = started.filter({ hasText: 'Visit added' });
 		await expect.element(caused.getByText('Visit added Mar 7, 2031')).toBeVisible();
 		await expect.element(caused.getByText(/^Maya Torres, today/)).toBeVisible();
 		await expect
 			.element(caused.getByRole('link', { name: 'Care started' }))
 			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1#visit-visit-1');
-		const before = activity.getByRole('listitem').filter({ hasText: 'Care phase changed' });
-		await expect.element(before.getByText(/^From\s*Intake\s*to\s*Active$/)).toBeVisible();
+		expect(started.elements()).toHaveLength(2);
+		const pressed = started.filter({ hasNotText: 'Visit added' });
+		await expect.element(pressed.getByText(/^Maya Torres, today/)).toBeVisible();
+		await expect.element(pressed.getByText(/^From\s*Intake\s*to\s*Active$/)).toBeVisible();
 	});
 
 	it('tells work starting apart from care starting (#4115)', async () => {
