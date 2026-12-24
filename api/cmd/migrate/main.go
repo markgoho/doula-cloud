@@ -20,11 +20,10 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-// connectTimeout bounds how long waitForConnection retries -- the e2e
-// compose stack (app/compose.e2e.yaml) starts this binary as soon as the
-// db container itself starts, not once Postgres is actually accepting
-// connections, since depends_on: condition: service_healthy never
-// resolves under that runner's Podman setup.
+// connectTimeout bounds how long waitForConnection retries. The e2e stack
+// waits for Postgres itself before it runs this binary (#4126,
+// app/e2e/stack.ts), however long that takes, so there this covers only
+// the published port.
 const connectTimeout = 30 * time.Second
 
 func main() {

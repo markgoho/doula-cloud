@@ -7,12 +7,12 @@
 // The same stack as dev:full without the dev servers.
 import { request } from '@playwright/test';
 import { DEV_SERVER_ORIGIN } from '../e2e/ports';
-import { startStack, stopStack } from '../e2e/stack';
+import { REQUEST_LIMIT_MS, startCleanStack, stopStack } from '../e2e/stack';
 import { demoSummary, mintPortalLinks, seedDemoPractice } from './demo-practice';
 import { SCENARIOS, type Scenario } from './scenarios';
 
 async function didRunToTheEnd(what: string, work: (context: Awaited<ReturnType<typeof request.newContext>>) => Promise<unknown>): Promise<boolean> {
-	const context = await request.newContext();
+	const context = await request.newContext({ timeout: REQUEST_LIMIT_MS });
 	const started = Date.now();
 	try {
 		await work(context);
@@ -27,8 +27,7 @@ async function didRunToTheEnd(what: string, work: (context: Awaited<ReturnType<t
 	}
 }
 
-stopStack({ quiet: true });
-await startStack(DEV_SERVER_ORIGIN);
+await startCleanStack(DEV_SERVER_ORIGIN);
 try {
 	const isSeeded = await didRunToTheEnd('the demo seed', async (context) => {
 		const practice = await seedDemoPractice(context);
@@ -42,5 +41,5 @@ try {
 		}
 	}
 } finally {
-	stopStack();
+	await stopStack();
 }

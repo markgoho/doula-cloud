@@ -2,8 +2,8 @@ import { parseJson, readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { createConnection } from 'node:net';
 import { closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism, constants, loadavg } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { APIRequestContext } from '@playwright/test';
@@ -33,11 +33,25 @@ import {
 	E2E_COMPOSE_FILE,
 	E2E_HEARTBEAT_INTERVAL_MS,
 	e2eApiBinaryPath,
+	e2eDatabaseToolsPath,
 	e2eOpsBinaryPath,
 	e2eComposeProject,
 	e2eHeartbeatPath,
 	e2ePidfilePath
 } from './ports';
+import {
+	doesPortAnswer,
+	endGroup,
+	mustRun,
+	runCommand,
+	runStep,
+	seconds,
+	stackLimits,
+	StackStepError,
+	untilReady,
+	type StepLimits,
+	type StepWatch
+} from './stackStep';
 
 // Absolute, so ops/'s Playwright run, whose working directory is ops/,
 // brings up the same stack app/'s does.
@@ -86,18 +100,9 @@ function emulatorConfigPath(): string | undefined {
 	writeFileSync(WORKTREE_FIREBASE_CONFIG_PATH, JSON.stringify(config, undefined, 2));
 	return WORKTREE_FIREBASE_CONFIG_PATH;
 }
-const READY_TIMEOUT_MS = 60_000;
-// `db` and `gcs` (compose.e2e.yaml) just pull/start pinned
-// postgres:16-alpine and fake-gcs-server images -- no build involved --
-// so they don't need the long budget a Go image build used to require
-// here.
-const DB_UP_TIMEOUT_MS = 60_000;
-// `go run ./cmd/migrate` and `go build` (below) both compile from
-// scratch on a cold module/build cache; actions/setup-go's cache (see
-// ci.yml) keeps that close to free on an unchanged api/, but give both a
-// generous budget for a cold cache or a real api/ change.
-const MIGRATE_TIMEOUT_MS = 90_000;
-const BUILD_TIMEOUT_MS = 120_000;
+const LIMITS = stackLimits(process.env.CI !== undefined);
+// How long one request of a seed may take.
+export const REQUEST_LIMIT_MS = LIMITS.callMs;
 
 // `docker compose` and `podman compose` share the same v2 CLI syntax, so
 // this doubles as the binary to exec for the db-only compose stack
@@ -107,6 +112,36 @@ const BUILD_TIMEOUT_MS = 120_000;
 // with no rootless-socket setup and no docker-compose-as-external
 // -provider translation layer required.
 const CONTAINER_ENGINE = process.env.CONTAINER_ENGINE ?? 'podman';
+const COMPOSE = [CONTAINER_ENGINE, ...COMPOSE_ARGS] as const;
+
+function startHelp(): string {
+	const { npm_package_name: packageName, npm_lifecycle_event: script } = process.env;
+	const again = packageName && script ? `bun run --cwd ${packageName} ${script}` : 'the same command';
+	return [
+		`This machine's load average is ${defined(loadavg()[0]).toFixed(0)} on ${availableParallelism()} CPUs.`,
+		`See what is running: ${CONTAINER_ENGINE} ps -a`,
+		`Then try again: ${again}`
+	].join('\n');
+}
+
+function stopHelp(): string {
+	return [
+		`See what is left: ${CONTAINER_ENGINE} ps -a --filter label=com.docker.compose.project=${COMPOSE_PROJECT}`,
+		`Then take it down: ${COMPOSE.join(' ')} down -v`
+	].join('\n');
+}
+
+type StackStep = <T>(name: string, work: (watch: StepWatch) => Promise<T>, limits?: Partial<StepLimits>) => Promise<T>;
+
+// Steps that share one ceiling, counted from now.
+function stepsWithin(ceilingMs: number, help: () => string, interrupt?: AbortSignal): StackStep {
+	const since = performance.now();
+	return (name, work, limits) =>
+		runStep(name, { stallMs: LIMITS.stallMs, ceilingMs, since, interrupt, ...limits }, help, work);
+}
+
+// One step on its own, for what runs once the stack is up.
+export const stackStep: StackStep = (name, work, limits) => stepsWithin(LIMITS.startMs, startHelp)(name, work, limits);
 
 // The Firebase Auth emulator (see firebase.json) and the Go BFF (see
 // startAPI below) are both plain host processes now -- Postgres is the
@@ -117,6 +152,7 @@ const CONTAINER_ENGINE = process.env.CONTAINER_ENGINE ?? 'podman';
 const EMULATOR_PIDFILE = e2ePidfilePath('firebase-emulator', PORT_OFFSET);
 const API_PIDFILE = e2ePidfilePath('api', PORT_OFFSET);
 const API_BINARY_PATH = e2eApiBinaryPath(PORT_OFFSET);
+const DATABASE_TOOLS_PATH = e2eDatabaseToolsPath(PORT_OFFSET);
 const OPS_PIDFILE = e2ePidfilePath('ops', PORT_OFFSET);
 const OPS_BINARY_PATH = e2eOpsBinaryPath(PORT_OFFSET);
 const MAILBOX_PIDFILE = e2ePidfilePath('mailbox', PORT_OFFSET);
@@ -141,8 +177,8 @@ function touchHeartbeat(): void {
 	}
 }
 
-// Started once the stack is fully up, so a heartbeat is only ever live
-// proof of a stack a caller can actually use. `global-setup.ts` and
+// Started with the stack's first step, so a start slowed by a busy machine
+// is not taken for an orphan, and stopped by a start that fails. `global-setup.ts` and
 // `development-full.ts` are both long-lived processes for the whole
 // run -- Playwright's own runner process executes globalSetup and
 // globalTeardown itself and stays up for every worker in between, and
@@ -213,18 +249,19 @@ export const WORKER_SECRET = NOTIFICATION_WORKER_SECRET;
 // a healthy machine; the timeout caps what a hung Podman machine can cost
 // a start, and a reaper cut off there is finished by the next run.
 const REAPER_HOOKS = ['testdb-reap.ts', 'e2e-stack-reap.ts'];
-const REAPER_TIMEOUT_MS = 20_000;
+const REAPER_LIMIT_MS = 20_000;
 
-function reapOrphans(): void {
+async function reapOrphans(step: StackStep) {
 	if (process.env.CI) return;
 	for (const hook of REAPER_HOOKS) {
 		try {
-			execFileSync('bun', [path.join(REPO_ROOT, '.claude', 'hooks', hook)], {
-				stdio: ['ignore', 'inherit', 'ignore'],
-				timeout: REAPER_TIMEOUT_MS
-			});
+			await step(
+				'looking for stacks that ended sessions left',
+				(watch) => mustRun(watch, ['bun', path.join(REPO_ROOT, '.claude', 'hooks', hook)], { isEchoed: true }),
+				{ ceilingMs: REAPER_LIMIT_MS, since: performance.now() }
+			);
 		} catch {
-			// bun missing, a timeout -- the stack still comes up.
+			// bun missing, the limit -- the stack still comes up.
 		}
 	}
 }
@@ -242,140 +279,216 @@ function reapOrphans(): void {
 // PREVIEW_SERVER_ORIGIN for the Playwright stack (see ports.ts) -- so the
 // BFF's csrf.Wrap (api/internal/csrf) is configured for the one origin
 // that's really going to call it, not a hardcoded union of both.
-export async function startStack(appOrigin: string) {
-	reapOrphans();
-	await startEmulator();
-	const seededOperatorUid = await seedOperatorTenant();
-	await startDatabase();
-	installSimClock();
-	runMigrations();
-	seedAppE2ERole();
-	seedOpsE2ERole();
-	seedOperatorRow(seededOperatorUid, SEEDED_OPERATOR.name, SEEDED_OPERATOR.email);
-	openSignupGate();
-	grantSimClock('app_e2e');
-	grantSimClock('ops_e2e');
-	await seedGCSBucket();
-	await startMailbox();
-	await startAPI(appOrigin);
-	await startOps();
+//
+// A start that fails, or that Ctrl-C ends, takes down what it started
+// (#4126). It listens for the signals itself because the host processes and
+// the commands it runs lead process groups of their own, which a terminal's
+// Ctrl-C does not reach.
+export async function startStack(appOrigin: string): Promise<void> {
+	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- stopStack waits for a start still under way
+	starting = bringUp(appOrigin);
+	await starting;
+}
+
+let starting: Promise<void> = Promise.resolve();
+export const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+
+async function bringUp(appOrigin: string): Promise<void> {
+	const interrupt = new AbortController();
+	const onSignal = (signal: NodeJS.Signals) => {
+		interrupt.abort(new StackStepError(`stack: ${signal} stopped the start.`, 128 + constants.signals[signal]));
+	};
+	for (const signal of STOP_SIGNALS) process.on(signal, onSignal);
+	const step = stepsWithin(LIMITS.startMs, startHelp, interrupt.signal);
 	startHeartbeat();
+	try {
+		await reapOrphans(step);
+		await step('starting the Auth emulator', startEmulator);
+		const seededOperatorUid = await step('adding the operator login', seedOperatorTenant);
+		await startDatabase(step);
+		await prepareDatabase(step, seededOperatorUid);
+		await step('creating the attachments bucket', seedGCSBucket);
+		await step('starting the mailbox', startMailbox);
+		await step('building the API', (watch) => goBuild(watch, API_BINARY_PATH, '.'));
+		await step('starting the API', (watch) => startAPI(watch, appOrigin, {}));
+		await step('building doula-ops', (watch) => goBuild(watch, OPS_BINARY_PATH, './cmd/ops'));
+		await step('starting doula-ops', startOps);
+	} catch (error) {
+		console.error('stack: the start did not finish. Taking down what it started.');
+		try {
+			await tearDown({ quiet: true });
+		} catch (teardownError) {
+			console.error(teardownError);
+		}
+		throw error;
+	} finally {
+		for (const signal of STOP_SIGNALS) process.off(signal, onSignal);
+	}
+}
+
+// What dev:full and seed:check start from: nothing an earlier run left, and
+// a message rather than a stack trace when a limit ends it.
+export async function startCleanStack(appOrigin: string): Promise<void> {
+	try {
+		await stopStack({ quiet: true });
+		await startStack(appOrigin);
+	} catch (error) {
+		if (!(error instanceof StackStepError)) throw error;
+		console.error(error.message);
+		// eslint-disable-next-line unicorn/no-process-exit -- only the two scripts call this, and the message is the whole report
+		process.exit(error.exitCode);
+	}
+}
+
+function goBuild(watch: StepWatch, output: string, ...packages: string[]) {
+	// -v names each package as it compiles, which is how a cold build shows it is moving.
+	return mustRun(watch, ['go', 'build', '-v', '-o', output, ...packages], { cwd: API_DIR });
+}
+
+interface HostProcess {
+	pidfile: string;
+	command: readonly [string, ...string[]];
+	host: string;
+	port: number;
+	cwd?: string;
+	env?: NodeJS.ProcessEnv;
+	// Where its output goes. Unset, it shares this process's.
+	logPath?: string;
+}
+
+// Runs one of the stack's host processes and waits for its port, in place
+// of whatever its pidfile still names.
+async function startHostProcess(watch: StepWatch, { pidfile, command, host, port, cwd, env, logPath }: HostProcess) {
+	await stopProcess(watch, pidfile);
+	const log = logPath === undefined ? undefined : openSync(logPath, 'w');
+	const [file, ...arguments_] = command;
+	const child = spawn(file, arguments_, {
+		stdio: log === undefined ? 'inherit' : ['ignore', log, log],
+		detached: true,
+		cwd,
+		env
+	});
+	if (log !== undefined) closeSync(log);
+	child.unref();
+	if (child.pid !== undefined) writeFileSync(pidfile, String(child.pid));
+
+	const readLog = () => (logPath === undefined ? '' : readFileSync(logPath, 'utf8').trim());
+	const exited = new Promise<string>((resolve) => {
+		child.once('error', (error) => { resolve(error.message); });
+		child.once('exit', (code, signal) => {
+			resolve(`it exited (${signal ?? `code ${code}`}) before ${host}:${port} answered.\n${readLog()}`.trim());
+		});
+	});
+	await untilReady(watch, () => {
+		watch.seen(readLog());
+		return doesPortAnswer(host, port);
+	}, exited);
 }
 
 // The sandbox mailbox (e2e/mailbox.ts), started before the BFF for the
 // same reason the database is: the BFF is pointed at it at boot. A plain
 // Bun host process, tracked by pidfile exactly like the emulator.
-async function startMailbox() {
-	killPidfile(MAILBOX_PIDFILE);
-	const child = spawn('bun', [MAILBOX_SCRIPT], {
-		stdio: 'inherit',
-		detached: true,
+function startMailbox(watch: StepWatch) {
+	return startHostProcess(watch, {
+		pidfile: MAILBOX_PIDFILE,
+		command: ['bun', MAILBOX_SCRIPT],
+		host: MAILBOX_HOST,
+		port: MAILBOX_PORT,
 		env: { ...process.env, MAILGUN_WEBHOOK_SIGNING_KEY }
 	});
-	child.unref();
-	if (child.pid !== undefined) {
-		writeFileSync(MAILBOX_PIDFILE, String(child.pid));
-	}
-	await waitForPort(MAILBOX_HOST, MAILBOX_PORT, READY_TIMEOUT_MS);
 }
 
 // Deliberately doesn't use `up --wait` for `db`: under CI's rootless
 // Podman (when CONTAINER_ENGINE=podman) with docker-compose-as-provider,
 // the container starts fine but its healthcheck never reports "healthy",
 // so --wait blocks forever (confirmed on trunk -- see git log for this
-// file). Polling the host-exposed port directly sidesteps that.
-async function startDatabase() {
-	try {
-		// stdio left as the default (captured), not 'inherit': 'inherit'
-		// hands the child the parent's own file descriptors, so Node never
-		// fills in error.stdout/error.stderr on a non-zero exit -- the exit
-		// status this then throws is all a caller ever sees (#782). Capturing
-		// costs nothing here (compose up -d exits almost immediately) and
-		// lets the catch below put podman-compose's own message on the
-		// console before re-throwing.
-		const output = execFileSync(CONTAINER_ENGINE, [...COMPOSE_ARGS, 'up', '-d'], {
-			timeout: DB_UP_TIMEOUT_MS,
-			env: COMPOSE_ENV
-		});
-		process.stdout.write(output);
-	} catch (error) {
-		if (error instanceof Error) {
-			const { stdout, stderr } = error as Error & { stdout?: Buffer; stderr?: Buffer };
-			const stdoutBytes = stdout ?? Buffer.alloc(0);
-			if (stdoutBytes.length > 0) process.stdout.write(stdoutBytes);
-			const stderrBytes = stderr ?? Buffer.alloc(0);
-			if (stderrBytes.length > 0) process.stderr.write(stderrBytes);
-		}
-		throw error;
-	}
-	await waitForPort(DB_HOST, DB_PORT, READY_TIMEOUT_MS);
-	await waitForPort(GCS_HOST, GCS_PORT, READY_TIMEOUT_MS);
+// file). Asking Postgres itself sidesteps that.
+async function startDatabase(step: StackStep) {
+	await step('starting the database containers', (watch) =>
+		mustRun(watch, [...COMPOSE, 'up', '-d'], { env: COMPOSE_ENV, isEchoed: true })
+	);
+	await step('waiting for Postgres to accept connections', (watch) =>
+		untilReady(watch, async () => (await isPostgresAnswering(watch)) && doesPortAnswer(DB_HOST, DB_PORT))
+	);
 }
 
-// Creates the one bucket the BFF writes to, the same way seedAppE2ERole
+// Over TCP, because the image first runs a server on the Unix socket alone
+// while it sets the database up. The published port is no guide either: it
+// answers before Postgres does. The size of the data directory is what
+// shows a slow first set-up is still moving.
+const POSTGRES_PROBE = 'pg_isready -h 127.0.0.1 -U app || { du -s "$PGDATA"; exit 1; }';
+
+async function isPostgresAnswering(watch: StepWatch): Promise<boolean> {
+	const { code, output } = await runCommand(
+		{ ...watch, seen: () => {} },
+		[...COMPOSE, 'exec', '-T', 'db', 'sh', '-c', POSTGRES_PROBE],
+		{ env: COMPOSE_ENV }
+	);
+	watch.seen(output);
+	return code === 0;
+}
+
+// Creates the one bucket the BFF writes to, the same way prepareDatabase
 // creates the one role it logs in as -- a compose service comes up empty,
 // and neither the SDK nor the BFF creates its own container. Idempotent
 // by way of fake-gcs-server answering 409 for a bucket that already
 // exists, which a re-run against a still-warm stack will hit.
-async function seedGCSBucket() {
-	const response = await fetch(`http://${GCS_HOST}:${GCS_PORT}/storage/v1/b?project=doula-cloud`, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ name: GCS_BUCKET })
-	});
-	if (!response.ok && response.status !== 409) {
+async function seedGCSBucket(watch: StepWatch) {
+	await untilReady(watch, async () => {
+		let response: Response;
+		try {
+			response = await fetch(`http://${GCS_HOST}:${GCS_PORT}/storage/v1/b?project=doula-cloud`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ name: GCS_BUCKET }),
+				signal: watch.signal
+			});
+		} catch (error) {
+			watch.seen(String(error));
+			return false;
+		}
+		if (response.ok || response.status === 409) return true;
 		throw new Error(`could not create the ${GCS_BUCKET} bucket: ${response.status} ${await response.text()}`);
+	});
+}
+
+// Everything the database needs before the BFF can use it, in the order it
+// has to happen. Both commands are built first, so a cold build is a step
+// of its own. startDatabase has already waited for Postgres.
+//
+// Simulated time (#762, #778) goes in as the `app` superuser, before a
+// single migration runs -- DEFAULT now() binds to a function at CREATE
+// TABLE time, so installed any later, every existing default would stay on
+// real time. Idempotent: a resumed run against a kept volume calls this
+// again and it's a no-op. The grants point each login's search_path at the
+// sim schema and give it the USAGE and SELECT sim.now() needs, so they come
+// after the logins are made.
+async function prepareDatabase(step: StackStep, seededOperatorUid: string) {
+	const options = {
+		cwd: API_DIR,
+		env: { ...process.env, DATABASE_URL: `postgres://app:app@${DB_HOST}:${DB_PORT}/app?sslmode=disable` },
+		isEchoed: true
+	};
+	const simclock = path.join(DATABASE_TOOLS_PATH, 'simclock');
+	await step('building the migrate and simclock commands', (watch) =>
+		goBuild(watch, `${DATABASE_TOOLS_PATH}/`, './cmd/migrate', './cmd/simclock')
+	);
+	await step('installing simulated time', (watch) => mustRun(watch, [simclock, 'install', 'app'], options));
+	await step('applying the migrations', (watch) =>
+		mustRun(watch, [path.join(DATABASE_TOOLS_PATH, 'migrate')], options)
+	);
+	const firstRows = [
+		APP_E2E_ROLE_SQL,
+		OPS_E2E_ROLE_SQL,
+		operatorRowSQL(seededOperatorUid, SEEDED_OPERATOR.name, SEEDED_OPERATOR.email),
+		OPEN_SIGNUP_GATE_SQL
+	].join(';\n');
+	await step('adding the database logins and first rows', (watch) =>
+		mustRun(watch, [...COMPOSE, ...PSQL, '-c', firstRows], { env: COMPOSE_ENV })
+	);
+	for (const role of ['app_e2e', 'ops_e2e']) {
+		await step(`granting simulated time to ${role}`, (watch) => mustRun(watch, [simclock, 'grant', role], options));
 	}
-}
-
-// Installs simulated time (#762, #778) into the compose `db` as the
-// `app` superuser, before a single migration runs -- DEFAULT now() binds
-// to a function at CREATE TABLE time, so installed any later, every
-// existing default would stay on real time. Idempotent: a resumed run
-// against a kept volume calls this again and it's a no-op.
-function installSimClock() {
-	execFileSync('go', ['run', './cmd/simclock', 'install', 'app'], {
-		stdio: 'inherit',
-		cwd: API_DIR,
-		timeout: MIGRATE_TIMEOUT_MS,
-		env: {
-			...process.env,
-			DATABASE_URL: `postgres://app:app@${DB_HOST}:${DB_PORT}/app?sslmode=disable`
-		}
-	});
-}
-
-// Points role's search_path at the sim schema installSimClock created,
-// and grants it the USAGE and SELECT sim.now() needs to run under a
-// non-superuser role. Must run after seedAppE2ERole and seedOpsE2ERole --
-// the roles don't exist before that.
-function grantSimClock(role: 'app_e2e' | 'ops_e2e') {
-	execFileSync('go', ['run', './cmd/simclock', 'grant', role], {
-		stdio: 'inherit',
-		cwd: API_DIR,
-		timeout: MIGRATE_TIMEOUT_MS,
-		env: {
-			...process.env,
-			DATABASE_URL: `postgres://app:app@${DB_HOST}:${DB_PORT}/app?sslmode=disable`
-		}
-	});
-}
-
-// Runs api/cmd/migrate as a host process against the compose `db`,
-// connecting as the `app` superuser (the same role compose's old
-// `migrate` service used). cmd/migrate retries its own connection for up
-// to 30s (see its connectTimeout), so there's no separate db-readiness
-// wait needed here beyond startDatabase's own port check.
-function runMigrations() {
-	execFileSync('go', ['run', './cmd/migrate'], {
-		stdio: 'inherit',
-		cwd: API_DIR,
-		timeout: MIGRATE_TIMEOUT_MS,
-		env: {
-			...process.env,
-			DATABASE_URL: `postgres://app:app@${DB_HOST}:${DB_PORT}/app?sslmode=disable`
-		}
-	});
 }
 
 // Runs one SQL statement against the compose `db` via `compose exec` +
@@ -391,12 +504,27 @@ function runMigrations() {
 // caller of sqlLiteral in this file controls its own input (this test
 // run's prior API/emulator calls, or a hardcoded role name), not
 // external input.
+const PSQL = ['exec', '-T', 'db', 'psql', '-U', 'app', '-d', 'app', '-v', 'ON_ERROR_STOP=1'] as const;
+
 function execSQL(sql: string) {
-	execFileSync(
-		CONTAINER_ENGINE,
-		[...COMPOSE_ARGS, 'exec', '-T', 'db', 'psql', '-U', 'app', '-d', 'app', '-v', 'ON_ERROR_STOP=1', '-c', sql],
-		{ stdio: 'inherit', timeout: 30_000, env: COMPOSE_ENV }
-	);
+	psqlSync(['-c', sql], 'inherit');
+}
+
+function psqlSync(arguments_: readonly string[], stdio: 'inherit' | 'pipe'): string {
+	try {
+		const output = execFileSync(CONTAINER_ENGINE, [...COMPOSE_ARGS, ...PSQL, ...arguments_], {
+			stdio,
+			timeout: LIMITS.callMs,
+			env: COMPOSE_ENV,
+			encoding: 'utf8'
+		}) as string | null;
+		return output ?? '';
+	} catch (error) {
+		if (!(error instanceof Error && 'code' in error && error.code === 'ETIMEDOUT')) throw error;
+		throw new StackStepError(
+			`stack: gave up on a database statement after ${seconds(LIMITS.callMs)}, which is the limit.\n${startHelp()}`
+		);
+	}
 }
 
 function sqlLiteral(value: string): string {
@@ -407,23 +535,16 @@ function sqlLiteral(value: string): string {
 // apply to. Migration 00002 creates the app_runtime *group* role, but
 // nothing can sign in as it until a member role exists -- a real deploy
 // would provision that via Cloud SQL IAM instead of a hardcoded
-// password. Used to be compose.e2e.yaml's own `seed-role` service; now
-// runs the identical SQL via execSQL once runMigrations has finished.
-function seedAppE2ERole() {
-	execSQL(
-		"DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_e2e') THEN " +
-			"CREATE ROLE app_e2e LOGIN PASSWORD 'app_e2e' IN ROLE app_runtime; END IF; END $$;"
-	);
-}
+// password.
+const APP_E2E_ROLE_SQL =
+	"DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_e2e') THEN " +
+	"CREATE ROLE app_e2e LOGIN PASSWORD 'app_e2e' IN ROLE app_runtime; END IF; END $$";
 
 // doula-ops's login (ADR-0062), made the same way: 00143 creates the
 // ops_runtime group role, and this is the member doula-ops signs in as.
-function seedOpsE2ERole() {
-	execSQL(
-		"DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'ops_e2e') THEN " +
-			"CREATE ROLE ops_e2e LOGIN PASSWORD 'ops_e2e' IN ROLE ops_runtime; END IF; END $$;"
-	);
-}
+const OPS_E2E_ROLE_SQL =
+	"DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'ops_e2e') THEN " +
+	"CREATE ROLE ops_e2e LOGIN PASSWORD 'ops_e2e' IN ROLE ops_runtime; END IF; END $$";
 
 // Opens #1790's signup gate, which migration 00125 seeds closed. Closed is
 // right for the deployed database, where only an address the founder
@@ -432,8 +553,10 @@ function seedOpsE2ERole() {
 // all. `WHERE opened_at IS NULL` keeps the first record on a long-lived
 // `dev:full` stack, the same rule ops's opening follows. It is opened
 // with no act on record, as a gate opened before ops had the act was.
+const OPEN_SIGNUP_GATE_SQL = 'UPDATE signup_gate SET opened_at = now() WHERE opened_at IS NULL';
+
 export function openSignupGate() {
-	execSQL('UPDATE signup_gate SET opened_at = now() WHERE opened_at IS NULL');
+	execSQL(OPEN_SIGNUP_GATE_SQL);
 }
 
 /**
@@ -1728,12 +1851,7 @@ export function seedConsultationRequest(
 // `-t -A` (tuples-only, unaligned) is what keeps psql's output to just
 // the value, with no header or border for a caller to strip.
 function querySQLValue(sql: string): string {
-	const output = execFileSync(
-		CONTAINER_ENGINE,
-		[...COMPOSE_ARGS, 'exec', '-T', 'db', 'psql', '-U', 'app', '-d', 'app', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-c', sql],
-		{ timeout: 30_000, env: COMPOSE_ENV }
-	);
-	return output.toString('utf8').trim();
+	return psqlSync(['-t', '-A', '-c', sql], 'pipe').trim();
 }
 
 export function practiceSignupSource(practiceId: string): string {
@@ -1906,21 +2024,47 @@ export function simulatedPracticeDateAfter(days: number, zone = 'America/New_Yor
 // and only the host processes, which hold no state of their own, are
 // killed and restarted by a later startStack. quiet keeps compose's own
 // output off the console: dev:full stops the stack before it starts one
-// (#2010), and on a stack with nothing left behind, compose prints an
-// error for each container it does not find, then exits 0.
-export function stopStack({ keepVolume = false, quiet = false }: { keepVolume?: boolean; quiet?: boolean } = {}) {
+// (#2010). A start still under way is left to end first: Playwright runs its
+// global teardown beside a global setup that Ctrl-C interrupted.
+interface StopOptions {
+	keepVolume?: boolean;
+	quiet?: boolean;
+}
+
+export async function stopStack(options: StopOptions = {}): Promise<void> {
+	try {
+		await starting;
+	} catch {
+		// startStack's caller has this error.
+	}
+	await tearDown(options);
+}
+
+async function tearDown({ keepVolume = false, quiet = false }: StopOptions) {
 	stopHeartbeat();
-	killPidfile(OPS_PIDFILE);
-	rmSync(OPS_BINARY_PATH, { force: true });
-	killPidfile(API_PIDFILE);
-	rmSync(API_BINARY_PATH, { force: true });
-	killPidfile(MAILBOX_PIDFILE);
-	killPidfile(EMULATOR_PIDFILE);
-	execFileSync(CONTAINER_ENGINE, [...COMPOSE_ARGS, 'down', ...(keepVolume ? [] : ['-v'])], {
-		stdio: quiet ? 'ignore' : 'inherit',
-		timeout: 60_000,
-		env: COMPOSE_ENV
+	const step = stepsWithin(LIMITS.stopMs, stopHelp);
+	await step("stopping the stack's processes", (watch) =>
+		Promise.all([OPS_PIDFILE, API_PIDFILE, MAILBOX_PIDFILE, EMULATOR_PIDFILE].map((pidfile) => stopProcess(watch, pidfile)))
+	);
+	for (const built of [OPS_BINARY_PATH, API_BINARY_PATH, DATABASE_TOOLS_PATH]) {
+		rmSync(built, { force: true, recursive: true });
+	}
+	await step('taking the containers down', async (watch) => {
+		if (!(await isAnythingLeft(watch, { keepVolume }))) return;
+		await mustRun(watch, [...COMPOSE, 'down', ...(keepVolume ? [] : ['-v'])], { env: COMPOSE_ENV, isEchoed: !quiet });
 	});
+}
+
+// Whether compose has anything to take down. An engine that cannot say
+// counts as yes, so `compose down` still runs and reports it.
+async function isAnythingLeft(watch: StepWatch, { keepVolume }: StopOptions): Promise<boolean> {
+	const lists = [['ps', '-aq'], ['network', 'ls', '-q'], ...(keepVolume ? [] : [['volume', 'ls', '-q']])];
+	const found = await Promise.all(
+		lists.map((list) =>
+			runCommand(watch, [CONTAINER_ENGINE, ...list, '--filter', `label=com.docker.compose.project=${COMPOSE_PROJECT}`])
+		)
+	);
+	return found.some(({ code, output }) => code !== 0 || output.trim() !== '');
 }
 
 // The operator tenant (ADR-0062) and the one operator login dev:full
@@ -1942,12 +2086,13 @@ const EMULATOR_ADMIN = { 'content-type': 'application/json', Authorization: 'Bea
 // emulator has no TOTP, and refuses phone enrollment in a tenant whose
 // mfaConfig does not name PHONE_SMS. MANDATORY does not refuse an
 // unenrolled sign-in here; doula-ops does.
-async function seedOperatorTenant(): Promise<string> {
+async function seedOperatorTenant({ signal }: StepWatch): Promise<string> {
 	const base = `http://${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}/identitytoolkit.googleapis.com`;
 	const tenant = await fetch(
 		`${base}/v2/projects/doula-cloud/tenants/${OPS_TENANT_ID}?updateMask=displayName,allowPasswordSignup,mfaConfig`,
 		{
 			method: 'PATCH',
+			signal,
 			headers: EMULATOR_ADMIN,
 			body: JSON.stringify({
 				displayName: 'operators',
@@ -1960,6 +2105,7 @@ async function seedOperatorTenant(): Promise<string> {
 
 	const login = await fetch(`${base}/v1/projects/doula-cloud/tenants/${OPS_TENANT_ID}/accounts`, {
 		method: 'POST',
+		signal,
 		headers: EMULATOR_ADMIN,
 		body: JSON.stringify({
 			email: SEEDED_OPERATOR.email,
@@ -1975,6 +2121,7 @@ async function seedOperatorTenant(): Promise<string> {
 	}
 	const lookup = await fetch(`${base}/v1/projects/doula-cloud/tenants/${OPS_TENANT_ID}/accounts:lookup`, {
 		method: 'POST',
+		signal,
 		headers: EMULATOR_ADMIN,
 		body: JSON.stringify({ email: [SEEDED_OPERATOR.email] })
 	});
@@ -1989,16 +2136,14 @@ async function seedOperatorTenant(): Promise<string> {
  * the way the founder runs the INSERT in docs/infrastructure.md.
  */
 export function seedOperatorRow(identityUid: string, name: string, email: string) {
-	execSQL(
-		`INSERT INTO operators (identity_uid, name, email) VALUES (${sqlLiteral(identityUid)}, ${sqlLiteral(name)}, ${sqlLiteral(email)}) ON CONFLICT (identity_uid) DO NOTHING`
-	);
+	execSQL(operatorRowSQL(identityUid, name, email));
 }
 
-async function startEmulator() {
-	// A crashed previous run can leave the emulator holding its port.
-	// Clear it out before starting a fresh one instead of failing to bind.
-	killPidfile(EMULATOR_PIDFILE);
+function operatorRowSQL(identityUid: string, name: string, email: string): string {
+	return `INSERT INTO operators (identity_uid, name, email) VALUES (${sqlLiteral(identityUid)}, ${sqlLiteral(name)}, ${sqlLiteral(email)}) ON CONFLICT (identity_uid) DO NOTHING`;
+}
 
+function startEmulator(watch: StepWatch) {
 	// firebase.json sets emulators.auth.host to 0.0.0.0 rather than the
 	// Firebase CLI's 127.0.0.1 default. That used to matter for a second
 	// reason beyond "any host process can reach it" -- the old `api`
@@ -2010,34 +2155,33 @@ async function startEmulator() {
 	// gone, but the 0.0.0.0 bind is harmless to leave as-is.
 
 	const configPath = emulatorConfigPath();
-	const arguments_ = ['firebase-tools', 'emulators:start', '--only', 'auth', '--project', 'doula-cloud'];
-	if (configPath) arguments_.push('--config', configPath);
-
-	const logPath = `${EMULATOR_PIDFILE}.log`;
-	const log = openSync(logPath, 'w');
-	const child = spawn('bunx', ['--bun', ...arguments_], { stdio: ['ignore', log, log], detached: true, cwd: APP_DIR });
-	closeSync(log);
-	child.unref();
-	if (child.pid !== undefined) {
-		writeFileSync(EMULATOR_PIDFILE, String(child.pid));
-	}
-	const exited = new Promise<never>((_resolve, reject) => {
-		child.once('exit', (code, signal) => {
-			rmSync(EMULATOR_PIDFILE, { force: true });
-			const output = readFileSync(logPath, 'utf8').trim();
-			reject(
-				new Error(
-					`the Auth emulator exited (${signal ?? `code ${code}`}) before ${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT} answered:\n${output || '(no output)'}`
-				)
-			);
-		});
+	return startHostProcess(watch, {
+		pidfile: EMULATOR_PIDFILE,
+		command: [
+			'bunx', '--bun', 'firebase-tools', 'emulators:start', '--only', 'auth', '--project', 'doula-cloud',
+			...(configPath ? ['--config', configPath] : [])
+		],
+		host: E2E_EMULATOR_HOST,
+		port: E2E_EMULATOR_PORT,
+		cwd: APP_DIR,
+		logPath: `${EMULATOR_PIDFILE}.log`
 	});
-
-	await Promise.race([waitForPort(E2E_EMULATOR_HOST, E2E_EMULATOR_PORT, READY_TIMEOUT_MS), exited]);
 }
 
-// Builds the BFF once, then runs it as a host process -- `go build` up
-// front (rather than `go run`) gives startAPI a stable binary path and a
+// Stops the BFF and starts the binary startAPI built again, with
+// extraEnvironment on top of its usual environment: the shape of a
+// deploy, for a spec that needs the BFF to start knowing something it did
+// not know before (#1833's legal history, stackswitch.LegalVar). Every
+// other spec on the stack would see its requests refused while the BFF
+// is down, so this runs only in the clock project, alone. A later call
+// with {} puts the usual BFF back.
+export async function restartAPI(appOrigin: string, extraEnvironment: Record<string, string>) {
+	requireClockProject('Restarting the BFF');
+	await stackStep('restarting the API', (watch) => startAPI(watch, appOrigin, extraEnvironment));
+}
+
+// Runs the BFF as a host process -- `go build` up front (rather than
+// `go run`) gives it a stable binary path and a
 // direct child PID to track, so teardown (stopStack) can kill it cleanly
 // the same way it kills the emulator, instead of having to guess at a
 // `go run`-spawned child's PID.
@@ -2064,57 +2208,12 @@ async function startEmulator() {
 // (per #61, PushManager.subscribe() doesn't work headless), so
 // Pusher.Send is never actually reached, but this keeps main() from ever
 // depending on real VAPID keys existing to boot.
-async function startAPI(appOrigin: string) {
-	killPidfile(API_PIDFILE);
-
-	execFileSync('go', ['build', '-o', API_BINARY_PATH, '.'], {
-		stdio: 'inherit',
-		cwd: API_DIR,
-		timeout: BUILD_TIMEOUT_MS
-	});
-
-	await spawnAPI(appOrigin, {});
-}
-
-// Stops the BFF and starts the binary startAPI built again, with
-// extraEnvironment on top of its usual environment: the shape of a
-// deploy, for a spec that needs the BFF to start knowing something it did
-// not know before (#1833's legal history, stackswitch.LegalVar). Every
-// other spec on the stack would see its requests refused while the BFF
-// is down, so this runs only in the clock project, alone. A later call
-// with {} puts the usual BFF back.
-export async function restartAPI(appOrigin: string, extraEnvironment: Record<string, string>) {
-	requireClockProject('Restarting the BFF');
-	await stopAPIProcess();
-	await spawnAPI(appOrigin, extraEnvironment);
-}
-
-// Kills the BFF and waits for the process to be gone, so the next one
-// can bind its port.
-async function stopAPIProcess() {
-	if (!existsSync(API_PIDFILE)) return;
-	const pid = Number(readFileSync(API_PIDFILE, 'utf8'));
-	killPidfile(API_PIDFILE);
-	const deadline = Date.now() + READY_TIMEOUT_MS;
-	for (;;) {
-		try {
-			process.kill(pid, 0);
-		} catch {
-			return;
-		}
-		if (Date.now() > deadline) {
-			throw new Error(`stack: the BFF (pid ${pid}) did not stop within ${READY_TIMEOUT_MS}ms`);
-		}
-		await new Promise((resolve) => { setTimeout(resolve, 100); });
-	}
-}
-
-async function spawnAPI(appOrigin: string, extraEnvironment: Record<string, string>) {
-	const child = spawn(API_BINARY_PATH, [], {
-		// Unlike the emulator, the BFF's own logs are worth seeing inline
-		// in CI when an e2e run fails -- 'inherit' rather than 'ignore'.
-		stdio: 'inherit',
-		detached: true,
+function startAPI(watch: StepWatch, appOrigin: string, extraEnvironment: Record<string, string>) {
+	return startHostProcess(watch, {
+		pidfile: API_PIDFILE,
+		command: [API_BINARY_PATH],
+		host: E2E_API_HOST,
+		port: E2E_API_PORT,
 		env: {
 			...process.env,
 			DATABASE_URL: `postgres://app_e2e:app_e2e@${DB_HOST}:${DB_PORT}/app?sslmode=disable`,
@@ -2162,12 +2261,6 @@ async function spawnAPI(appOrigin: string, extraEnvironment: Record<string, stri
 			...extraEnvironment
 		}
 	});
-	child.unref();
-	if (child.pid !== undefined) {
-		writeFileSync(API_PIDFILE, String(child.pid));
-	}
-
-	await waitForPort(E2E_API_HOST, E2E_API_PORT, READY_TIMEOUT_MS);
 }
 
 // The version doula-ops's history holds beyond the shipped one: material,
@@ -2181,18 +2274,12 @@ export const OPS_LEGAL_VERSION = {
 
 // doula-ops (api/cmd/ops, ADR-0062), built and run as a host process the
 // way startAPI runs the BFF, on its own port and as its own login.
-async function startOps() {
-	killPidfile(OPS_PIDFILE);
-
-	execFileSync('go', ['build', '-o', OPS_BINARY_PATH, './cmd/ops'], {
-		stdio: 'inherit',
-		cwd: API_DIR,
-		timeout: BUILD_TIMEOUT_MS
-	});
-
-	const child = spawn(OPS_BINARY_PATH, [], {
-		stdio: 'inherit',
-		detached: true,
+function startOps(watch: StepWatch) {
+	return startHostProcess(watch, {
+		pidfile: OPS_PIDFILE,
+		command: [OPS_BINARY_PATH],
+		host: E2E_OPS_HOST,
+		port: E2E_OPS_PORT,
 		env: {
 			...process.env,
 			DATABASE_URL: `postgres://ops_e2e:ops_e2e@${DB_HOST}:${DB_PORT}/app?sslmode=disable`,
@@ -2209,45 +2296,14 @@ async function startOps() {
 			PORT: String(E2E_OPS_PORT)
 		}
 	});
-	child.unref();
-	if (child.pid !== undefined) {
-		writeFileSync(OPS_PIDFILE, String(child.pid));
-	}
-
-	await waitForPort(E2E_OPS_HOST, E2E_OPS_PORT, READY_TIMEOUT_MS);
 }
 
-// Kills whatever process the given pidfile points at (if any) and
-// removes it. Used both to clear a stale pidfile before starting a fresh
-// process and to stop a process this module started.
-function killPidfile(pidfile: string) {
+// Stops whatever process the given pidfile points at (if any), and what it
+// started, and removes the pidfile. Used both to clear a stale pidfile
+// before starting a fresh process and to stop a process this module started.
+async function stopProcess(watch: StepWatch, pidfile: string) {
 	if (!existsSync(pidfile)) return;
 	const pid = Number(readFileSync(pidfile, 'utf8'));
-	try {
-		process.kill(pid);
-	} catch {
-		// Already gone -- nothing to clean up.
-	}
+	if (pid > 0) await endGroup(watch, pid);
 	rmSync(pidfile, { force: true });
-}
-
-function waitForPort(host: string, port: number, timeoutMs: number): Promise<void> {
-	const deadline = Date.now() + timeoutMs;
-	return new Promise((resolve, reject) => {
-		const attempt = () => {
-			const socket = createConnection({ host, port }, () => {
-				socket.end();
-				resolve();
-			});
-			socket.on('error', () => {
-				socket.destroy();
-				if (Date.now() > deadline) {
-					reject(new Error(`${host}:${port} not reachable after ${timeoutMs}ms`));
-					return;
-				}
-				setTimeout(attempt, 1000);
-			});
-		};
-		attempt();
-	});
 }

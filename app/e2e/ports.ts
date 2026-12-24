@@ -216,6 +216,11 @@ export function e2eOpsBinaryPath(offset: number): string {
 	return path.join(tmpdir(), `${E2E_COMPOSE_PROJECT_PREFIX}-ops${offset ? `-${offset}` : ''}`);
 }
 
+// The directory cmd/migrate and cmd/simclock are built into for a start.
+export function e2eDatabaseToolsPath(offset: number): string {
+	return path.join(tmpdir(), `${E2E_COMPOSE_PROJECT_PREFIX}-database-tools${offset ? `-${offset}` : ''}`);
+}
+
 export const BASE_PORTS: readonly number[] = [
 	E2E_API_PORT,
 	E2E_EMULATOR_PORT,
