@@ -749,7 +749,8 @@ async function seedInvoiceBook(
 			email
 		};
 		await contractFor(request, roster, today, engagement, await portalSessionFor(request, roster, engagement), {
-			sender: index % 2 === 1 ? doulaOf(roster, 'dee').headers : undefined
+			sender: index % 2 === 1 ? doulaOf(roster, 'dee').headers : undefined,
+			includedMinutes: kind === 'birth' && givenName === 'Morgan' && familyName === 'Grier' ? 20 * 60 : undefined
 		});
 		const oldestInvoice = Math.max(0, ...invoices.map((invoice) => invoice.raisedDaysAgo ?? 0));
 		signed.push({ engagementId: client.engagementId, days: Math.max(oldestInvoice + 2, 3 + ((index * 11) % 68)), signedAfter: 1 });
@@ -1326,7 +1327,8 @@ const IMOGEN_START_NOTE = 'No due date yet: she is waiting on a dating scan. Del
 // hand-made data: Tamsin Reyes, with no Doula, holds six Offers (two
 // declined, two lapsed, one taken back, one open) and a long start note;
 // Imogen Okafor holds a short one; Morgan Grier's fee to Lena is paid, and
-// Reese Bishop's stays unpaid; Avery Grier's outcome was never learned;
+// Reese Bishop's stays unpaid, and Morgan's Contract includes 20 postpartum hours
+// (seedInvoiceBook); Avery Grier's outcome was never learned;
 // Morgan Calloway's postpartum nights run past one page of Visits.
 async function seedWalkStates(
 	request: APIRequestContext,
