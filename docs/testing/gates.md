@@ -61,7 +61,7 @@ When the three passes replaced `eslint.config.js`, every finding it reported wit
 
 ### Production code imports no test support
 
-Pass A fails on an import in `app/src` from `src/testing/`, a `harness/` directory, or a `*.fixture`, `*.testing` or `*.spec` file, by alias or by relative path (`no-restricted-imports` in `app/oxlint.config.ts`, [#4524](https://github.com/markgoho/doula-cloud/issues/4524)). Specs and test support themselves may. To fix a failure, move what both need into `src/lib/` and have the test-support file re-export it, as `defined` does. It reads static imports only, not `import()`.
+Pass A fails on an import in `app/src` from `src/testing/`, a `harness/` directory, or a file named `*.fixture`, `*.testing`, `*.spec`, `*Fixture` or `test[A-Z]*`, by alias or by relative path (`no-restricted-imports` in `app/oxlint.config.ts`, [#4524](https://github.com/markgoho/doula-cloud/issues/4524)). Specs and test support themselves may, and so may the style guide's drag surface, which draws the route fixtures. To fix a failure, move what both need into `src/lib/` and have the test-support file re-export it, as `defined` does. It reads static imports only, not `import()`.
 
 ### Unused exports and files
 

@@ -626,7 +626,7 @@ describe('assigneeBlock', () => {
 
 	it.each([
 		{ reason: 'contractor_removed', block: 'Maya Oyelaran-Fitzgerald was removed from this work. Select another Doula, or choose Maya once a new Offer is accepted.' },
-		{ reason: 'contractor_work_ended', block: 'Maya Oyelaran-Fitzgerald is no longer on this work. Select another Doula, or choose Maya once a new Offer is accepted.' }
+		{ reason: 'contractor_work_ended', block: "Maya Oyelaran-Fitzgerald's work here has ended. Select another Doula, or choose Maya once a new Offer is accepted." }
 	] as const)('says what is true of $reason', ({ reason, block }) => {
 		expect(assigneeBlock([{ ...unattachedContractor, reason, endedOn: '2026-12-22' }], 'staff-2')).toBe(block);
 	});

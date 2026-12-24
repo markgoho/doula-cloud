@@ -61,7 +61,7 @@ export default {
 					{
 						patterns: [
 							{
-								regex: String.raw`^#testing/|/testing/|/harness/|\.(fixture|testing|spec)(\.js|\.ts)?$`,
+								regex: String.raw`^#testing/|/testing/|/harness/|/[Tt]est[A-Z][^/]*$|(\.(fixture|testing|spec)|Fixture)(\.js|\.ts)?$`,
 								message: 'This is test support, and this file ships. Move what both need into src/lib and import it from there.'
 							}
 						]
@@ -70,7 +70,17 @@ export default {
 			}
 		},
 		{
-			files: ['src/testing/**', 'src/**/harness/**', 'src/**/*.spec.ts', 'src/**/*.fixture.ts', 'src/**/*.testing.ts'],
+			files: [
+				'src/testing/**',
+				'src/**/harness/**',
+				'src/**/*.spec.ts',
+				'src/**/*.fixture.ts',
+				'src/**/*.testing.ts',
+				'src/**/*Fixture.ts',
+				'src/routes/practices/[[]practiceId[]]/doulaFilterReaders.ts',
+				// The drag surface draws the route fixtures: that is its job.
+				'src/routes/style-guide/drag-surface/**'
+			],
 			rules: { 'no-restricted-imports': 'off' }
 		},
 		{

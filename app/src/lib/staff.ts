@@ -398,7 +398,7 @@ function unnameableMessage(reason: string | undefined, name: string): string {
 		return `${name} was removed from this work. Select another Doula, or choose ${firstName(name)} once a new Offer is accepted.`;
 	}
 	if (reason === CONTRACTOR_WORK_ENDED) {
-		return `${name} is no longer on this work. Select another Doula, or choose ${firstName(name)} once a new Offer is accepted.`;
+		return `${name}'s work here has ended. Select another Doula, or choose ${firstName(name)} once a new Offer is accepted.`;
 	}
 	return `${name} can't go on a Visit for this work yet. Select another Doula.`;
 }
