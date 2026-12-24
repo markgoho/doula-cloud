@@ -31,7 +31,7 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../routeFixture.js';
-import { onCallPanel } from './engagements/[engagementId]/page.fixture.js';
+import { cantDoRequest, onCallPanel } from './engagements/[engagementId]/page.fixture.js';
 import { offers } from './offers/openOffer.fixture.js';
 import Page from './+page.svelte';
 
@@ -380,6 +380,13 @@ function respondForPopulatedPractice(path: string): Response {
 	 * would stay green, which is the failure this fixture is here to
 	 * stop.
 	 */
+	// #4358: the Owner's rows and one birth's answer for the panel's act.
+	if (path.endsWith('/cant-do-requests')) {
+		return jsonResponse({ items: [{ ...cantDoRequest, dueDate: '2027-01-04' }] });
+	}
+	if (path.endsWith('/cant-do')) {
+		return jsonResponse({ canAsk: true, requests: [] });
+	}
 	if (/\/engagements\/[^/]+\/on-call/.test(path)) {
 		return jsonResponse(onCallPanel);
 	}

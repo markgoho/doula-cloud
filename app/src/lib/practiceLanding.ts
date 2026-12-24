@@ -11,6 +11,7 @@
  * -- but a region that renders and then 403s is worse than one that never
  * renders, so the page asks only for what the caller may have.
  */
+import { loadCantDoRequests, type CantdoRequest } from './cantDo.js';
 import { isOpen, loadInbox, type Offer } from './offer.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { loadPendingRequests, type PendingRequestItem } from './engagementRequest.js';
@@ -224,6 +225,7 @@ export interface PracticeLanding {
 	consultationRequests: Block<ConsultationRequestsHealth>;
 	declined: Block<NoDoulaHealth>;
 	familyPicks: Block<FamilyPickWaiting[]>;
+	cantDo: Block<CantdoRequest[]>;
 	/*
 	 * What claims billing asks of an Owner or Admin (#3471).
 	 */
@@ -380,7 +382,7 @@ export async function loadPracticeLanding(
 	const roster = block(() => loadTonightRoster(fetcher, practiceId));
 	const now = new Date();
 
-	const [offers, clientCount, staff, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, familyPicks, secondFactorRecommended, onCallRoster, overdueInvoices, unsignedContracts, nextVisits] = await Promise.all([
+	const [offers, clientCount, staff, credit, connect, requests, consultationRequests, declined, tonight, waiting, billingNeeds, familyPicks, cantDo, secondFactorRecommended, onCallRoster, overdueInvoices, unsignedContracts, nextVisits] = await Promise.all([
 		// An Offer goes to a Doula (#2141), so a caller without the role has
 		// none to answer and the hub draws no inbox for her: nothing to read.
 		isDoula(session) ? readOffers(fetcher, practiceId) : { open: [], any: false },
@@ -424,6 +426,7 @@ export async function loadPracticeLanding(
 		canReadRoster(roles) ? block(() => loadWaitingVisits(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadBillingNeeds(fetcher, practiceId)) : undefined,
 		canReadRoster(roles) ? block(() => loadFamilyPicks(fetcher, practiceId)) : undefined,
+		canReadRoster(roles) ? block(() => loadCantDoRequests(fetcher, practiceId)) : undefined,
 		canBeRecommendedASecondFactor(session)
 			? isSecondFactorRecommended(fetcher, practiceId)
 			: false,
@@ -453,6 +456,7 @@ export async function loadPracticeLanding(
 		consultationRequests,
 		declined,
 		familyPicks,
+		cantDo,
 		tonight,
 		onCallRoster,
 		overdueInvoices,

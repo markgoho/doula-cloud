@@ -22,6 +22,7 @@
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 	import FindBackupDrawer from './on-call/FindBackupDrawer.svelte';
 	import CoverGap from './CoverGap.svelte';
+	import CantDo from './CantDo.svelte';
 	import type { PracticeSession } from './+layout.js';
 	import MessagesPanel from './MessagesPanel.svelte';
 	import { waitingDetail } from '#lib/consultationRequest.js';
@@ -290,7 +291,22 @@
 		{/key}
 	{:else if need.kind === 'covering'}
 		<PanelHeader name={need.name} line={need.status} {lead} {isFocusedOnAppear} />
+		<CantDo {practiceId} engagementId={need.engagementId} {timeZone} />
 		<div class="acts">{@render recordLink(`${engagementHref(need.engagementId)}#on-call`)}</div>
+	{:else if need.kind === 'cantDo'}
+		{@const request = need.request}
+		{#snippet openWork()}{@render recordLink(engagementHref(request.engagementId), 'Open record')}{/snippet}
+		{#snippet addDoula()}
+			<Link href={`${engagementHref(request.engagementId)}#add-doula`} label="Add a Doula" variant="outline" />
+		{/snippet}
+		<PanelHeader name={need.name} line={weeksLine} {lead} actions={openWork} {isFocusedOnAppear} />
+		<CantDo
+			{practiceId}
+			engagementId={request.engagementId}
+			{timeZone}
+			add={addDoula}
+			onAnswered={(message) => onResolved(need.id, message)}
+		/>
 	{:else if need.kind === 'away'}
 		<PanelHeader
 			name={need.name}

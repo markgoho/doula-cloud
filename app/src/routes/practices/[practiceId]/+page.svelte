@@ -179,6 +179,7 @@
 					landing.consultationRequests,
 					landing.declined,
 					landing.familyPicks,
+					landing.cantDo,
 					landing.billingNeeds
 				].includes('unavailable') || waitingOnReplyError !== ''
 			: false
@@ -202,6 +203,7 @@
 			roster: landing.onCallRoster && landing.onCallRoster !== 'unavailable' ? landing.onCallRoster : undefined,
 			noDoula: landing.declined && landing.declined !== 'unavailable' ? landing.declined.items : undefined,
 			familyPicks: landing.familyPicks && landing.familyPicks !== 'unavailable' ? landing.familyPicks : undefined,
+			cantDo: landing.cantDo && landing.cantDo !== 'unavailable' ? landing.cantDo : undefined,
 			messages: waitingOnReply.items,
 			invoices: landing.overdueInvoices && landing.overdueInvoices !== 'unavailable' ? landing.overdueInvoices : undefined,
 			offers: openOffers,

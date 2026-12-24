@@ -104,6 +104,7 @@
 	import ClaimsSection from './ClaimsSection.svelte';
 	import type { ClaimSummary } from './claims/claim.js';
 	import PayerSection from './PayerSection.svelte';
+	import CantDo from '../../CantDo.svelte';
 	import { isCheckedKind, isInForce, payerLabel, type PayerPeriod } from '#lib/engagementPayer.js';
 	import { loadSuperbills, type SuperbillList } from './superbills/superbill.js';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -1236,6 +1237,14 @@
 		else void handleAttachSelf();
 	}
 
+	// The Overview's "Add a Doula" (#4358) opens the act once it can be drawn.
+	let hasOpenedDoulaAct = false;
+	$effect(() => {
+		if (hasOpenedDoulaAct || !isAttachQuestion || page.url.hash !== '#add-doula') return;
+		hasOpenedDoulaAct = true;
+		untrack(openDoulaAct);
+	});
+
 	async function loadRoster() {
 		if (!isPracticeOwnerOrAdmin) return;
 		await rosterState.load(
@@ -1703,6 +1712,17 @@
 	{#if savedMessage}
 		<div bind:this={savedRegion}><Notice variant="status" message={savedMessage} isFocusedOnAppear /></div>
 	{/if}
+	{#key attachedDoulas.map((doula) => doula.staffId).join()}
+		<CantDo
+			practiceId={reference.practiceId}
+			engagementId={reference.engagementId}
+			{timeZone}
+			onAnswered={async (message, whoIsOn) => {
+				if (whoIsOn) await facts.changed('doulaTakenOff', whoIsOn);
+				recordActed.say(message);
+			}}
+		/>
+	{/key}
 	{@render actDialogs()}
 {/snippet}
 
