@@ -113,7 +113,9 @@ export const voidRequests: AwaitingVoidRequest[] = [
 		engagementId: 'eng-3',
 		clientId: 'client-3',
 		clientName: 'Priya Okonkwo-Fitzgerald',
+		requestedById: 'staff-jamie',
 		requestedByName: 'Jamie Doula',
+		requestedByRoles: ['doula'],
 		reason: 'https://portal.highland-midwifery-group.example.org/notes/2027/reschedule?source=client-call',
 		daysAgo: 11,
 		createdAt: '2026-11-03T15:00:00Z'
@@ -124,7 +126,9 @@ export const voidRequests: AwaitingVoidRequest[] = [
 		engagementId: 'eng-2',
 		clientId: 'client-2',
 		clientName: 'Jamie Dunmore',
+		requestedById: 'staff-joss',
 		requestedByName: 'Joss Adeyemi',
+		requestedByRoles: [],
 		reason: 'Jamie changed from birth to postpartum-only care.',
 		daysAgo: 0,
 		createdAt: '2026-11-14T10:00:00Z'

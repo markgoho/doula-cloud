@@ -361,6 +361,13 @@ Filed as [#3764](https://github.com/markgoho/doula-cloud/issues/3764), for "Add 
 
 - **`ChosenCare` (molecule) is the piece of care a Drawer is about, once picked**: the Client's name, the kind and due date, and "Change" where another can be picked. It came out of `AddVisitDrawer` when `AddToClientDrawer` drew the same block, two consumers that should change together under the 2026-10-25 bar.
 
+## Amendment, 2026-12-23: `StaffName` and `AskedBy` are molecules
+
+Filed as [#4353](https://github.com/markgoho/doula-cloud/issues/4353).
+
+- **`StaffName` (molecule) is a Staff member's circle directly before their own name.** Its consumers are the Schedule, the Clients cards, the Invoices list, the Contract panel and Visit request cards, which should change together under the 2026-10-25 bar.
+- **`AskedBy` (molecule) is "Asked by", a `StaffName`, the asker's roles where the answer carries them, and when.** Its consumers are the Contracts list, the Contract panel and `ContractStatus`.
+
 ## Amendment, 2026-12-23: `RuleSources` is a molecule
 
 Filed as [#3703](https://github.com/markgoho/doula-cloud/issues/3703), box 8: a Practice can see what stands behind an amount.

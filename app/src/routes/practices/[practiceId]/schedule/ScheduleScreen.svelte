@@ -46,6 +46,7 @@
 		type ScheduleView
 	} from '#lib/visitSchedule.js';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
+	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -279,11 +280,7 @@
 		resolve('/practices/[practiceId]/engagements/[engagementId]', { practiceId, engagementId: visit.engagementId });
 	const visitHref = (visit: ScheduledVisit) => `${engagementHref(visit)}#visit-${visit.visitId}`;
 	const clockOf = (visit: ScheduledVisit) => formatVisitClock(visit, timeZone);
-	const tailOf = (visit: ScheduledVisit) => {
-		if (!hasManyDoulas) return visitTypeLabel(visit.type);
-		return visit.isOffEngagement ? '' : firstWord(visit.staffName);
-	};
-	const statusOf = (visit: ScheduledVisit) => [clockOf(visit), tailOf(visit)].filter(Boolean).join(', ');
+
 	const badgeOf = (visit: ScheduledVisit) => (visit.isOffEngagement ? { label: NEEDS_A_DOULA, variant: 'warning' as const } : undefined);
 
 	const isTodayInRange = $derived(isWeek ? weekDays(shownRange).includes(today) : shownRange === currentMonth);
@@ -320,11 +317,6 @@
 	});
 	const upNext = $derived(nextVisit ?? laterVisit);
 	const glance = $derived(todays.length > 0 ? todays : (upNext ? [upNext] : []));
-	const glanceStatus = (visit: ScheduledVisit) => {
-		if (todays.length > 0) return statusOf(visit);
-		return [formatPlannedVisit(visit, timeZone, now), tailOf(visit)].filter(Boolean).join(', ');
-	};
-
 	let openVisit = $state<ScheduledVisit>();
 	let isDialogOpen = $state(false);
 	function openDialog(visit: ScheduledVisit) {
@@ -543,7 +535,6 @@
 					<ListRow
 						href={visitHref(visit)}
 						name={visit.clientName}
-						status={statusOf(visit)}
 						badge={badgeOf(visit)}
 						onClick={(event) => {
 							event.preventDefault();
@@ -551,13 +542,26 @@
 						}}
 					>
 						{#snippet lead()}
-							<Avatar size="md" personId={hasManyDoulas ? visit.staffId : visit.engagementId} pictureOf={hasManyDoulas ? visit.staffId : undefined} />
+							<Avatar size="md" personId={hasManyDoulas ? undefined : visit.engagementId} />
+						{/snippet}
+						{#snippet detail()}
+							{@render visitLine(clockOf(visit), visit)}
 						{/snippet}
 					</ListRow>
 				</li>
 			{/each}
 		</ul>
 	</section>
+{/snippet}
+
+{#snippet visitLine(when: string, visit: ScheduledVisit)}
+	{#if !hasManyDoulas}
+		{when}, {visitTypeLabel(visit.type)}
+	{:else if visit.isOffEngagement}
+		{when}
+	{:else}
+		<span class="visit-line"><span>{when},</span> <StaffName staffId={visit.staffId} name={firstWord(visit.staffName)} /></span>
+	{/if}
 {/snippet}
 
 {#snippet requestsSection()}
@@ -590,7 +594,6 @@
 						<ListRow
 							href={visitHref(visit)}
 							name={visit.clientName}
-							status={glanceStatus(visit)}
 							badge={badgeOf(visit)}
 							onClick={(event) => {
 								event.preventDefault();
@@ -598,7 +601,10 @@
 							}}
 						>
 							{#snippet lead()}
-								<Avatar size="md" personId={hasManyDoulas ? visit.staffId : visit.engagementId} />
+								<Avatar size="md" personId={hasManyDoulas ? undefined : visit.engagementId} />
+							{/snippet}
+							{#snippet detail()}
+								{@render visitLine(todays.length > 0 ? clockOf(visit) : formatPlannedVisit(visit, timeZone, now), visit)}
 							{/snippet}
 						</ListRow>
 					</li>
@@ -713,6 +719,7 @@
 {#if canAdd}
 	<AddVisitDrawer
 		bind:open={isAddOpen}
+		{hasManyDoulas}
 		{practiceId}
 		callerStaffId={session.staffId}
 		canName={isDoulaPickerOffered}
@@ -755,6 +762,13 @@
 
 <style>
 	@layer components {
+		.visit-line {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0 var(--space-2);
+		}
+
 		.schedule {
 			container: schedule / inline-size;
 			min-inline-size: 0;

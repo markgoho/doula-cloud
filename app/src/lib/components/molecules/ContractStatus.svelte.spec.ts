@@ -410,7 +410,7 @@ describe('ContractStatus.svelte', () => {
 				viewerId: 'staff-1',
 				voidRequests: [openVoidRequest()]
 			});
-			await expect.element(page.getByText('You asked')).toBeVisible();
+			await expect.element(page.getByText('Asked by You')).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Ask an Owner or Admin to void this Contract' })).not.toBeInTheDocument();
 		});
 
@@ -422,7 +422,7 @@ describe('ContractStatus.svelte', () => {
 				viewerId: 'staff-2',
 				voidRequests: [openVoidRequest()]
 			});
-			await expect.element(page.getByText('Jamie Doula asked')).toBeVisible();
+			await expect.element(page.getByText('Jamie Doula')).toBeVisible();
 		});
 
 		it('shows a declined request with the decliner’s reason', async () => {
@@ -445,7 +445,7 @@ describe('ContractStatus.svelte', () => {
 				onDeclineVoidRequest: vi.fn(),
 				voidRequests: [openVoidRequest()]
 			});
-			await expect.element(page.getByRole('heading', { name: 'Jamie Doula asked to void this Contract' })).toBeVisible();
+			await expect.element(page.getByRole('heading', { name: 'Void requested' })).toBeVisible();
 			await expect.element(page.getByText('the client rescheduled')).toBeVisible();
 			await expect.element(page.getByText(VOID_CONSEQUENCE)).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Void this Contract' })).toBeVisible();

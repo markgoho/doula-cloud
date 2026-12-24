@@ -18,14 +18,16 @@
 		signedPdfDownloadedWords,
 		VOID_REQUEST_REASON_LIMIT,
 		voidContract,
-		voidRequestAsked,
+		daysAgoWords,
 		type AwaitingVoidRequest,
 		type ContractListItem
 	} from '#lib/contract.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
+	import { namedDoulas } from '#lib/doulaNames.js';
 	import { kindLabel, NO_DOULA_YET_LABEL } from '#lib/engagementRequest.js';
 	import { formatAmount } from '#lib/invoice.js';
 	import { dayIn } from '#lib/zonedTime.js';
+	import AskedBy from '#lib/components/molecules/AskedBy.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
@@ -33,6 +35,7 @@
 	import { VOID_CONSEQUENCE } from '#lib/components/molecules/ContractStatus.svelte';
 	import InPlaceConfirm from '#lib/components/molecules/InPlaceConfirm.svelte';
 	import PanelHeader from '#lib/components/molecules/PanelHeader.svelte';
+	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
 
 	let {
@@ -143,26 +146,10 @@
 			list.push({ label: 'Price', icon: 'coins', value: formatAmount(contract.amountCents) });
 		}
 		if (isDoulaShown) {
-			list.push({
-				label: 'Doula',
-				icon: 'users',
-				names: contract.doulaNames?.length ? contract.doulaNames : [NO_DOULA_YET_LABEL]
-			});
+			list.push(contract.doulaNames?.length ? { label: 'Doula', rich: doulaFact } : { label: 'Doula', value: NO_DOULA_YET_LABEL });
 		}
 		return list;
 	});
-
-	const asked = $derived<RecordFact[]>(
-		request
-			? [
-					{
-						label: 'Asked by',
-						avatar: { name: request.requestedByName },
-						value: `${request.requestedByName} ${voidRequestAsked(request.daysAgo)}`
-					}
-				]
-			: []
-	);
 
 	const remindAgainOn = $derived(contract?.status === 'sent' && !contract.canRemind ? contract.canRemindOn : undefined);
 	const withheld = $derived.by((): { sentence: string; link?: string } | undefined => {
@@ -252,6 +239,14 @@
 	}
 </script>
 
+{#snippet doulaFact()}
+	<cluster-l space="var(--space-2)">
+		{#each namedDoulas(contract!.doulaNames!, contract!.doulaIds) as doula (doula.id)}
+			<StaffName staffId={doula.id} name={doula.name} />
+		{/each}
+	</cluster-l>
+{/snippet}
+
 <stack-l space="var(--space-group)">
 	<PanelHeader name={clientName} line={contract ? kindLabel(contract.engagementKind) : undefined} {badge}>
 		{#snippet lead()}
@@ -271,7 +266,9 @@
 
 	{#if request}
 		<stack-l space="var(--space-related)">
-			<RecordFacts facts={asked} isPacked />
+			<AskedBy staffId={request.requestedById} name={request.requestedByName} roles={request.requestedByRoles}>
+				{#snippet when()}{daysAgoWords(request.daysAgo)}{/snippet}
+			</AskedBy>
 			<p class="words">{request.reason}</p>
 			{#if answering === 'void'}
 				<InPlaceConfirm

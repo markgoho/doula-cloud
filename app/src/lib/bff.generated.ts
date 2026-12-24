@@ -1856,7 +1856,9 @@ export interface ContractsVoidRequestAwaitingItem {
 	engagementId: string;
 	clientId: string;
 	clientName: string;
+	requestedById: string;
 	requestedByName: string;
+	requestedByRoles: string[];
 	reason: string;
 	daysAgo: number;
 	createdAt: string;
@@ -3811,6 +3813,7 @@ export interface VisitScheduleResponse {
 export interface VisitScheduledVisit {
 	visitId: string;
 	engagementId: string;
+	clientId: string;
 	clientName: string;
 	staffId: string;
 	staffName: string;

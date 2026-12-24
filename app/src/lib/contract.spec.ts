@@ -27,7 +27,7 @@ import {
 	signedContractFilename,
 	signedPdfDownloadedWords,
 	voidContract,
-	voidRequestAsked,
+	daysAgoWords,
 	isVoidRequestReasonTooLong,
 	VOID_REQUEST_REASON_LIMIT
 } from './contract.js';
@@ -667,9 +667,9 @@ describe('the void requests read', () => {
 	});
 
 	it('says when each was asked', () => {
-		expect(voidRequestAsked(11)).toBe('asked\u{A0}11\u{A0}days\u{A0}ago');
-		expect(voidRequestAsked(1)).toBe('asked\u{A0}1\u{A0}day\u{A0}ago');
-		expect(voidRequestAsked(0)).toBe('asked\u{A0}today');
+		expect(daysAgoWords(11)).toBe('11\u{A0}days\u{A0}ago');
+		expect(daysAgoWords(1)).toBe('1\u{A0}day\u{A0}ago');
+		expect(daysAgoWords(0)).toBe('today');
 	});
 });
 

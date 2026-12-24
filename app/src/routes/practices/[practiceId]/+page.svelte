@@ -581,7 +581,7 @@
 						{#each visits as visit (visit.visitId)}
 							<li>
 								<ListRow href={offerEngagementHref(visit.engagementId)} name={visit.clientName} status={visit.when}>
-									{#snippet lead()}{@render avatarOf()}{/snippet}
+									{#snippet lead()}{@render avatarOf(visit.clientId)}{/snippet}
 								</ListRow>
 							</li>
 						{/each}

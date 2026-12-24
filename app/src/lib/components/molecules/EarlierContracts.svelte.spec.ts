@@ -23,7 +23,7 @@ describe('EarlierContracts', () => {
 
 		await expect.element(page.getByRole('heading', { name: 'Earlier Contract' })).toBeVisible();
 		await expect.element(page.getByText('Nov 9, 2026 by Dee Whitlock')).toBeVisible();
-		await expect.element(page.getByText('Kimiko Ito asked: Signed the wrong template')).toBeVisible();
+		await expect.element(page.getByText('Asked by Kimiko Ito: Signed the wrong template')).toBeVisible();
 	});
 
 	it('anchors each one by its id, and draws no reason where none was asked', async () => {

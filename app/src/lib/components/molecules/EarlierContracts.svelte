@@ -50,7 +50,7 @@
 				label: 'Voided',
 				value: `${formatInstant(contract.voidedAt, timeZone)}${voidedBecause(contract)}`
 			},
-			...(contract.reason ? [{ label: 'Reason', value: `${contract.requestedBy} asked: ${contract.reason}` }] : [])
+			...(contract.reason ? [{ label: 'Reason', value: `Asked by ${contract.requestedBy}: ${contract.reason}` }] : [])
 		];
 	}
 </script>

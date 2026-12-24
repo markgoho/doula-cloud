@@ -1180,7 +1180,7 @@
 		const doulaRows: PanelRow[] = [
 			...(doulaFacts.length > 0
 				? doulaFacts.map((doula) => ({ name: doula.name, avatar: { personId: doula.staffId, pictureOf: doula.staffId } }))
-				: (displayStatus === 'completed' ? [] : [{ name: NO_DOULA_YET_LABEL, icon: 'users' as const, tone: 'attention' as const }])),
+				: (displayStatus === 'completed' ? [] : [{ name: NO_DOULA_YET_LABEL, icon: 'warning' as const, tone: 'attention' as const }])),
 			...DOULA_HEADINGS.flatMap((heading) => panelRow(heading))
 		];
 		const hasDoulaActs = !isRosterPending && (canTakeOff || isAttachQuestion || isPutOnByPress);

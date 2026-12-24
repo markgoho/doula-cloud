@@ -41,11 +41,11 @@ describe('ClientCard', () => {
 		await expect.element(page.getByText('Yolanda Okonkwo-Fitzgerald', { exact: true })).toBeVisible();
 	});
 
-	it('draws one person icon, the Client\u{2019}s, and no circle for a Doula', async () => {
+	it('draws one circle for the Client and one before each Doula\u{2019}s name', async () => {
 		const screen = await render(ClientCard, { href: '/clients/3', name: 'Millie Boyd', line: 'In care', doulas });
 
 		// The circle is aria-hidden, so no accessible query can count them (case 2 of svelte-tests.md).
-		expect(screen.container.querySelectorAll('.avatar')).toHaveLength(1);
+		expect(screen.container.querySelectorAll('.avatar')).toHaveLength(1 + doulas.length);
 	});
 
 	it('gives the link the id the list returns focus to', async () => {

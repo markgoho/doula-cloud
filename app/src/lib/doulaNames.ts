@@ -19,6 +19,17 @@ export interface DoulaWords {
 }
 
 /**
+ * Each Doula with the id their circle is drawn from, the reader first as 'You'.
+ */
+export function namedDoulas(names: readonly string[], ids: readonly string[] = [], readerId = ''): { id: string; name: string }[] {
+	const named = names.map((name, index) => {
+		const id = ids[index] ?? name;
+		return { id, name: id === readerId ? 'You' : name };
+	});
+	return [...named.filter((doula) => doula.id === readerId), ...named.filter((doula) => doula.id !== readerId)];
+}
+
+/**
  * How a row names its Doulas (#2958). The reader is 'You' wherever she is
  * one, and first, so she finds herself; two names are both drawn where they
  * fit the cell, and a longer list is its first name and how many more.
