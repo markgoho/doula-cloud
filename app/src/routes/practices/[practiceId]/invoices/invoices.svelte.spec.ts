@@ -71,10 +71,57 @@ describe('the groups', () => {
 		await expect.element(testPage.getByRole('link', { name: /Imani Brooks/ })).toHaveTextContent('Due Sep 19');
 	});
 
-	it('says what makes the first Invoice when nothing was ever billed', async () => {
+});
+
+const signed = (count: number) => ({
+	items: Array.from({ length: count }, (_, index) => ({
+		contractId: `k${index}`,
+		engagementId: `e${index}`,
+		clientId: `c${index}`,
+		clientName: `Client Number${index}`,
+		status: 'signed',
+		steppedOn: '2026-10-21'
+	})),
+	hasMore: false,
+	total: count
+});
+
+async function setupEmpty(contracts: unknown, roles = ['owner']) {
+	at('', roles);
+	apiFetchWithSession.mockImplementation(async () => jsonResponse(contracts));
+	await setup(groupsOf({}));
+}
+
+describe('an empty list', () => {
+	it('leads each Client with a signed Contract to that record’s Invoices', async () => {
+		await setupEmpty(signed(2));
+
+		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: /Client Number0/ })).toHaveAttribute('href', `/practices/${practiceId}/engagements/e0#invoices`);
+		await expect.element(testPage.getByRole('link', { name: /Client Number1/ })).toHaveTextContent('Signed Oct 21');
+		expect(testPage.getByRole('link', { name: 'Contracts' }).elements()).toHaveLength(0);
+	});
+
+	it('draws ten and leads to Clients for the rest', async () => {
+		await setupEmpty(signed(11));
+
+		await expect.element(testPage.getByRole('link', { name: 'All Clients' })).toBeVisible();
+		expect(testPage.getByRole('link', { name: /Client Number/ }).elements()).toHaveLength(10);
+	});
+
+	it('leads to Contracts where none is signed', async () => {
+		await setupEmpty(signed(0), ['doula']);
+
+		await expect.element(testPage.getByRole('link', { name: 'Contracts' })).toHaveAttribute('href', `/practices/${practiceId}/contracts`);
+	});
+
+	it('says the plain sentence alone when the read fails', async () => {
+		apiFetchWithSession.mockRejectedValue(new TypeError('offline'));
 		await setup(groupsOf({}));
 
-		await expect.element(testPage.getByText('No Invoices yet. They’ll appear here as soon as a Contract is billed.')).toBeVisible();
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
+		await expect.element(testPage.getByText('No Invoices yet.')).toBeVisible();
+		expect(testPage.getByRole('link').elements()).toHaveLength(0);
 	});
 });
 

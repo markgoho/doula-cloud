@@ -86,6 +86,83 @@ const pdf = () => testPage.getByRole('button', { name: 'Download signed Contract
 const remind = () => testPage.getByRole('button', { name: 'Send a reminder' });
 const row = (name: string | RegExp) => testPage.getByRole('link', { name });
 
+const inCare = (count: number, doulaIds: string[] = []) => ({
+	items: Array.from({ length: count }, (_, index) => ({
+		clientId: `c${index}`,
+		name: `Client Number${index}`,
+		openEngagements: [{ engagementId: `e${index}`, engagementStatus: index === 0 ? 'intake' : 'active', kind: 'birth', doulaIds: index === 0 ? doulaIds : [] }]
+	})),
+	hasMore: false
+});
+
+const emptyBook = { data: groupsOf({}), isQueueExpected: false, doulas: [], isRosterLanded: true };
+
+async function setupEmpty(clients: unknown, session = sessionOf(['owner'])) {
+	apiFetchWithSession.mockImplementation(async () => jsonResponse(clients));
+	await setup({ props: emptyBook, session });
+}
+
+const makes = () => testPage.getByRole('link', { name: /^Make a Contract/ });
+
+describe('an empty list', () => {
+	it('offers each piece of care under way a Contract, intake included', async () => {
+		await setupEmpty(inCare(2));
+
+		await expect.element(testPage.getByText('No Contracts yet.')).toBeVisible();
+		await expect.element(makes().first()).toHaveAttribute('href', '/practices/practice-1/engagements/e0#contract');
+		expect(makes().elements()).toHaveLength(2);
+		expect(testPage.getByRole('link', { name: 'All Clients' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: 'Add a Client' }).elements()).toHaveLength(0);
+	});
+
+	it('draws ten and leads to Clients for the rest', async () => {
+		await setupEmpty(inCare(11));
+
+		await expect.element(testPage.getByRole('link', { name: 'All Clients' })).toBeVisible();
+		expect(makes().elements()).toHaveLength(10);
+	});
+
+	it('offers Add a Client where nobody is in care', async () => {
+		await setupEmpty(inCare(0));
+
+		await expect.element(testPage.getByRole('link', { name: 'Add a Client' })).toBeVisible();
+	});
+
+	it('offers a contractor only that contractor’s care', async () => {
+		const session = sessionOf(['doula'], { isContractor: true, staffId: 'staff-1' });
+		const clients = inCare(3, ['staff-1']);
+		await setupEmpty({ ...clients, items: [...clients.items, { clientId: 'c9', name: 'No Work Yet' }] }, session);
+
+		await expect.element(testPage.getByText('No Contract on your Engagements yet.')).toBeVisible();
+		await expect.element(makes()).toBeVisible();
+		expect(makes().elements()).toHaveLength(1);
+	});
+
+	it('offers a contractor no Client to add', async () => {
+		await setupEmpty(inCare(0), sessionOf(['doula'], { isContractor: true }));
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
+		await expect.element(testPage.getByText('No Contract on your Engagements yet.')).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Add a Client' }).elements()).toHaveLength(0);
+	});
+
+	it('says the plain sentence alone when the read fails', async () => {
+		apiFetchWithSession.mockRejectedValue(new TypeError('offline'));
+		await setup({ props: emptyBook });
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
+		await expect.element(testPage.getByText('No Contracts yet.')).toBeVisible();
+		expect(testPage.getByRole('link').elements()).toHaveLength(0);
+	});
+
+	it('reads nothing while the list holds a Contract', async () => {
+		await setup({ props: { ...emptyBook, data } });
+
+		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Signed', exact: true })).toBeVisible();
+		expect(apiFetchWithSession).not.toHaveBeenCalled();
+	});
+});
+
 describe('the groups', () => {
 	it('draws Not signed, Signed and Voided in that order, each row a link with its name and line', async () => {
 		await setup();
@@ -106,12 +183,6 @@ describe('the groups', () => {
 
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Signed', exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Not signed' })).not.toBeInTheDocument();
-	});
-
-	it('says what makes the first Contract when there is none', async () => {
-		await setup({ props: { ...ownerProperties, data: groupsOf({}) } });
-
-		await expect.element(testPage.getByText('No Contracts yet.', { exact: false })).toBeVisible();
 	});
 
 	it('says a contractor Doula has no Contract on her Engagements yet', async () => {

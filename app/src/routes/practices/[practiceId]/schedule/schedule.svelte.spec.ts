@@ -465,6 +465,11 @@ describe('narrowing', () => {
 		await setup({ data: withVisits([]) });
 
 		await expect.element(testPage.getByText('No Visits in December')).toBeVisible();
+		expect(testPage.getByRole('button', { name: 'Add a Visit', exact: true }).elements()).toHaveLength(2);
+
+		await testPage.getByRole('button', { name: 'Add a Visit', exact: true }).last().click();
+
+		await expect.element(testPage.getByRole('dialog', { name: 'Add a Visit' })).toBeVisible();
 	});
 
 	it('leaves the search out of a short month', async () => {

@@ -33,7 +33,7 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
 	await openSection(page, 'Contract');
 	// #2004: creating the Draft opens its merge fields at once.
-	await page.getByRole('button', { name: 'Create a Draft Contract' }).click();
+	await page.getByRole('button', { name: 'Make a Contract' }).click();
 	await expect(page.getByRole('heading', { name: 'Change the Draft Contract' })).toBeVisible();
 
 	// #258: client_name and practice_name are both resolved by

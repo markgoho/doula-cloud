@@ -447,7 +447,7 @@
 	const emptyWords = $derived(hasFilter ? 'No Visits match' : `No Visits in ${monthTitle(shownRange).split(' ', 1)[0]}`);
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
 		if (needle !== '') return { label: 'Clear search', onClick: () => (search.typed = '') };
-		if (!hasFilter) return undefined;
+		if (!hasFilter) return canAdd ? { label: 'Add a Visit', onClick: () => addOn() } : undefined;
 		return { label: showAllLabel('Visits'), href: scheduleHref(basePath, { mode: view.mode, month: view.month, week: view.week, isMine: false, doula: '', needsDoula: false, type: '' }) };
 	});
 	const searchResult = $derived(

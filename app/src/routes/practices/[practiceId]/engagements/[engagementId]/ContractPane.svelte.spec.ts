@@ -50,7 +50,7 @@ async function setup({ section, properties }: PaneSetup<Properties> = {}) {
 }
 
 const button = (name: string) => page.getByRole('button', { name, exact: true });
-const create = () => button('Create a Draft Contract');
+const create = () => button('Make a Contract');
 const send = () => button('Send Contract');
 const download = () => button('Download signed Contract (PDF)');
 const rateLink = () => page.getByRole('link', { name: 'Set the birth rate' });
@@ -85,7 +85,7 @@ describe('the Contract pane before there is a Contract', () => {
 	it('links an Owner or Admin to the rate that is missing (#1885)', async () => {
 		await setup({ section: { contract: undefined, isRateMissing: true, canCreate: false } });
 
-		await expect.element(page.getByText('Your Practice has no birth rate yet, so you cannot create a Contract.')).toBeVisible();
+		await expect.element(page.getByText('Your Practice has no birth rate yet, so you cannot make a Contract.')).toBeVisible();
 		await expect.element(rateLink()).toHaveAttribute('href', '/practices/practice-1/settings/rates?engagement=engagement-1');
 		expect(create().elements()).toHaveLength(0);
 	});
@@ -243,7 +243,7 @@ describe('the Contract pane on a Draft', () => {
 			}
 		});
 
-		await expect.element(page.getByRole('heading', { level: 3, name: 'Create a Draft Contract' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 3, name: 'Make a Contract' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Select how this care is sold' })).toHaveAttribute('href', '#contract-sold-by-price');
 		expect(page.getByLabelText('Scope of service').elements()).toHaveLength(0);
 		await page.getByRole('radio', { name: 'By the hour' }).click();
@@ -434,7 +434,7 @@ describe('the Contract pane once voided', () => {
 	it('withholds it with the reason where the kind has no rate (#2260)', async () => {
 		await setup({ section: { contract: voided, isRateMissing: true, canCreate: false } });
 
-		await expect.element(page.getByText('Your Practice has no birth rate yet, so you cannot create a Contract.')).toBeVisible();
+		await expect.element(page.getByText('Your Practice has no birth rate yet, so you cannot make a Contract.')).toBeVisible();
 		expect(create().elements()).toHaveLength(0);
 	});
 
