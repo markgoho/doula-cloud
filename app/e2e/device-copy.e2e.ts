@@ -4,7 +4,7 @@ import path from 'node:path';
 import { chromium, expect, test, type APIRequestContext } from '@playwright/test';
 import { signIn } from './auth';
 import { bffPath, bffUrl } from './bffUrl';
-import { engagementsOnDevice, readDevice, signInThroughTheForm } from './device';
+import { engagementsOnDevice, readDevice, rowsOnDevice, signInThroughTheForm } from './device';
 import { API_URL } from './ports';
 import { seedClient, seedPortalClient, signInPortalClient } from './portalClient';
 import { eraseClientRecord, seedEngagement } from './stack';
@@ -80,8 +80,8 @@ test('a Doula’s Clients are on the device with no name to read, follow the BFF
 	await page.getByRole('button', { name: 'Sign out' }).first().click();
 	await expect(page).toHaveURL(/\/login$/);
 
-	expect(await engagementsOnDevice(page)).toEqual([]);
-	expect(await engagementsOnDevice(otherTab)).toEqual([]);
+	expect(await rowsOnDevice(page)).toEqual([]);
+	expect(await rowsOnDevice(otherTab)).toEqual([]);
 	const secret = await otherTab.evaluate(() => document.cookie);
 	expect(secret).not.toContain('__Host-device');
 });
@@ -105,11 +105,13 @@ test('an erased Client leaves the device at the next sync, and an ended session 
 	await page.evaluate(() => dispatchEvent(new Event('online')));
 	await synced;
 	await expect.poll(() => engagementsOnDevice(page)).toEqual([second!.engagementId]);
+	const afterErasure = await readDevice(page);
+	expect(afterErasure!.text).not.toContain(first!.engagementId);
 
 	await context.setOffline(true);
 	await context.clearCookies({ name: '__Host-device' });
 	await page.reload();
-	await expect.poll(() => engagementsOnDevice(page)).toEqual([]);
+	await expect.poll(() => rowsOnDevice(page)).toEqual([]);
 });
 
 test('the browser’s own files hold no Client name from the device’s copy (#1930)', async ({ request }) => {

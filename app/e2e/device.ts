@@ -10,10 +10,10 @@ export async function signInThroughTheForm(page: Page, { email, password, practi
 }
 
 /**
-The Engagement of every row on the device, and every row's bytes as text, read
-without the app. Undefined where there is no database.
+Every Engagement on the device, the name of every row, and every row's bytes as
+text, read without the app. Undefined where there is no database.
 */
-export async function readDevice(page: Page): Promise<{ engagementIds: string[]; text: string } | undefined> {
+export async function readDevice(page: Page): Promise<{ engagementIds: string[]; names: string[]; text: string } | undefined> {
 	return page.evaluate(async () => {
 		const databases = await indexedDB.databases();
 		if (databases.every(({ name }) => name !== 'doulacloud-device')) return;
@@ -30,10 +30,19 @@ export async function readDevice(page: Page): Promise<{ engagementIds: string[];
 		});
 		return {
 			engagementIds: kept.filter(({ name }) => name === 'engagement').map(({ engagementId }) => engagementId),
+			names: kept.map(({ name }) => name),
 			text: kept.map((row) => `${JSON.stringify(row)}${new TextDecoder('latin1').decode(row.data)}`).join('\n')
 		};
 	});
 }
+
+/**
+The name of every row on the device, whatever it is about.
+*/
+export const rowsOnDevice = async (page: Page) => {
+	const device = await readDevice(page);
+	return device?.names;
+};
 
 export const engagementsOnDevice = async (page: Page) => {
 	const device = await readDevice(page);

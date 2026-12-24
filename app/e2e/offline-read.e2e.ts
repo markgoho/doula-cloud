@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { signIn } from './auth';
 import { bffPath, bffUrl } from './bffUrl';
-import { engagementsOnDevice, signInThroughTheForm } from './device';
+import { engagementsOnDevice, readDevice, rowsOnDevice, signInThroughTheForm } from './device';
 import { API_URL } from './ports';
 import { seedClient } from './portalClient';
 import { openSection } from './recordSection';
@@ -10,6 +10,11 @@ import { seedFoundingOwner, uniqueEmail } from './staffSignup';
 
 const HANDOFF_NOTE = 'Prefers the lights low';
 const MESSAGES = Array.from({ length: 24 }, (_, index) => `Message number ${index + 1}`);
+
+const visitAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+// The same day in every time zone of the United States.
+visitAt.setUTCHours(17, 0, 0, 0);
+const VISIT_DAY = visitAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 /**
 An Owner who is the Doula of Orla, and not of Wren, a Client of the same Practice.
@@ -27,12 +32,11 @@ async function setupPractice(request: APIRequestContext) {
 	// A thread takes a Message only once its Client can sign in.
 	seedClientPortalUser(uniqueEmail('client'), orla.clientId);
 	const reference = { practiceId, engagementId: orla.engagementId };
-	const scheduledAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
 	const written = [
 		await request.put(bffUrl('PUT /api/practices/{practiceId}/engagements/{engagementId}/attachments/me', reference), { headers }),
 		await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/visits', reference), {
 			headers,
-			data: { scheduledAt: scheduledAt.toISOString() }
+			data: { scheduledAt: visitAt.toISOString() }
 		}),
 		await request.post(bffUrl('POST /api/practices/{practiceId}/engagements/{engagementId}/handoff-notes', reference), {
 			headers,
@@ -65,27 +69,7 @@ async function signInOnce(page: Page, account: Awaited<ReturnType<typeof setupPr
 	await signInThroughTheForm(page, account);
 	await ahead;
 	await expect.poll(() => engagementsOnDevice(page)).toEqual([account.orla.engagementId]);
-	await expect.poll(() => keptNames(page)).toContain('ahead');
-}
-
-/**
-The name of every row on the device.
-*/
-async function keptNames(page: Page): Promise<string[]> {
-	return page.evaluate(
-		() =>
-			new Promise<string[]>((resolve, reject) => {
-				const opening = indexedDB.open('doulacloud-device');
-				opening.addEventListener('error', () => reject(new Error('IndexedDB refused')));
-				opening.addEventListener('success', () => {
-					const reading = opening.result.transaction('kept').objectStore('kept').getAll();
-					reading.addEventListener('success', () => {
-						opening.result.close();
-						resolve((reading.result as { name: string }[]).map(({ name }) => name));
-					});
-				});
-			})
-	);
+	await expect.poll(() => rowsOnDevice(page)).toContain('ahead');
 }
 
 const connectionProblem = (page: Page) => page.getByText('Check your connection and try again.').first();
@@ -110,6 +94,7 @@ test('with no signal a Doula opens the app and reads a Client never opened befor
 	await page.goto(record);
 	await expect(page.getByText(MESSAGES.at(-1)!, { exact: true })).toBeVisible();
 	await openSection(page, 'Visits');
+	await expect(page.getByRole('region', { name: 'Visits' }).getByText(VISIT_DAY).first()).toBeVisible();
 
 	await page.goto(`${record}/handoff`);
 	await expect(page.getByText(HANDOFF_NOTE)).toBeVisible();
@@ -120,6 +105,8 @@ test('with no signal a Doula opens the app and reads a Client never opened befor
 	}
 	await expect(page.getByText('Wren')).toHaveCount(0);
 	expect(await engagementsOnDevice(page)).toEqual([orla.engagementId]);
+	const device = await readDevice(page);
+	expect(device!.text).not.toContain(wren.engagementId);
 });
 
 test('a Message that cannot be sent stays written, and the signal brings what is new under it (#1931)', async ({ page, request, context }) => {
