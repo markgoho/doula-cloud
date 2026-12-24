@@ -116,7 +116,7 @@ const roster = [
  * Visit pickers are drawn from now, rather than the Practice-wide roster
  * above. Every third roster member is a contractor, and none of them is
  * attached here, so the picker has to carry the widest realistic name
- * *plus* its "(cannot be named yet)" marker at 320px (ADR-0024,
+ * *plus* its "(no accepted Offer)" marker at 320px (ADR-0024,
  * ADR-0025). `staff-1` is the caller -- an Owner who is also a Doula, and
  * a contractor -- and she is nameable regardless, because naming yourself
  * takes the self rule and never the attachment one.

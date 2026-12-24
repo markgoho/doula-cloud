@@ -19,6 +19,7 @@
 	import { drawerRows, searchResultWords } from '#lib/listSearch.js';
 	import { refusedAs } from '#lib/refusalView.js';
 	import {
+		assigneeStatus,
 		birthAdditionLine,
 		doulaOptions,
 		loadVisitAssigneesOrNone,
@@ -170,7 +171,7 @@
 	const doulaSearchResult = $derived(
 		searchResultWords({ count: doulasFound.choices.length, one: 'result', many: 'results', none: 'No Doulas match', hasMore: doulasFound.hasMore })
 	);
-	const isNameable = (doula: string) => assignees!.find((each) => each.staffId === doula)!.nameable;
+	const statusOf = (doula: string) => sentenceCase(assigneeStatus(assignees!.find((each) => each.staffId === doula)!));
 
 	$effect(() => {
 		if (!open) return;
@@ -367,7 +368,7 @@
 						<ul class="choices" aria-label="Doulas">
 							{#each doulasFound.choices as doula (doula.value)}
 								<li>
-									<ListRow name={doula.label} status={isNameable(doula.value) ? undefined : 'Cannot be named yet: no accepted Offer'} onClick={() => leaveDoulas(doula.value)}>
+									<ListRow name={doula.label} status={statusOf(doula.value) || undefined} onClick={() => leaveDoulas(doula.value)}>
 										{#snippet lead()}
 											<Avatar size="md" personId={doula.value} pictureOf={doula.value} />
 										{/snippet}

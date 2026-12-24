@@ -220,7 +220,7 @@ func TestCreateHandler_RefusesAnIneligibleAssignee(t *testing.T) {
 		{
 			name:    "contractor who has accepted no offer",
 			target:  func(e *env) string { return e.Colleague(fixture.Contractor()).ID },
-			wantMsg: "that contractor has not accepted an offer on this work",
+			wantMsg: "This Doula has no accepted Offer for this work. Select another Doula, or choose this one once an Offer is accepted.",
 		},
 	}
 	for _, testCase := range cases {
@@ -237,6 +237,25 @@ func TestCreateHandler_RefusesAnIneligibleAssignee(t *testing.T) {
 			if got := countVisits(t, e.DB, e.Engagement.ID); got != 0 {
 				t.Fatalf("visits = %d, want 0 -- a refused create must write no row", got)
 			}
+		})
+	}
+}
+
+func TestVisitWrites_RefuseAContractorWithNoAcceptedOfferToEachRole(t *testing.T) {
+	for role, c := range map[string]struct {
+		caller fixture.StaffOption
+		want   int
+	}{
+		ownerRole: {fixture.Owner(), http.StatusBadRequest},
+		adminRole: {fixture.Admin(), http.StatusBadRequest},
+		doulaRole: {fixture.Doula(), http.StatusForbidden},
+	} {
+		t.Run(role, func(t *testing.T) {
+			e := newEnv(t, signedInAs(c.caller))
+			contractor := e.Colleague(fixture.Contractor()).ID
+
+			e.refuseCreate(visit.CreateRequest{StaffID: &contractor}, c.want)
+			e.reassign(seedVisit(t, e.DB, e.Engagement.ID, e.Staff.ID), contractor, c.want)
 		})
 	}
 }

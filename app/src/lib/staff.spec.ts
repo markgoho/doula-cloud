@@ -11,7 +11,6 @@ import {
 	birthAdditionLines,
 	newVisitAssignee,
 	newVisitRefusal,
-	unnameableHint,
 	visitAssigneeOptions,
 	endSessions,
 	loadInvitation,
@@ -497,10 +496,10 @@ describe('attachableDoulaOptions', () => {
 describe('visitAssigneeOptions', () => {
 	// Nobody is dropped, and the one who cannot be named says so in her own
 	// label -- text, so a person listening to the picker is told too.
-	it('keeps everybody, marking the ones who cannot be named yet', () => {
+	it('keeps everybody, marking the ones with no accepted Offer', () => {
 		expect(visitAssigneeOptions([nameableEmployee, unattachedContractor])).toEqual([
 			{ value: 'staff-1', label: 'Bess Nakamura-Oduya' },
-			{ value: 'staff-2', label: 'Maya Oyelaran-Fitzgerald (cannot be named yet)' }
+			{ value: 'staff-2', label: 'Maya Oyelaran-Fitzgerald (no accepted Offer)' }
 		]);
 	});
 
@@ -517,7 +516,7 @@ describe('visitAssigneeOptions', () => {
 			})
 		).toEqual([
 			{ value: 'staff-1', label: 'Bess Nakamura-Oduya (you)' },
-			{ value: 'staff-2', label: 'Maya Oyelaran-Fitzgerald (cannot be named yet)' }
+			{ value: 'staff-2', label: 'Maya Oyelaran-Fitzgerald (no accepted Offer)' }
 		]);
 	});
 });
@@ -594,27 +593,6 @@ describe('newVisitRefusal', () => {
 	});
 });
 
-describe('unnameableHint', () => {
-	const hint = '(cannot be named yet): no accepted Offer for this work';
-
-	it('says nothing when nobody offered carries the marker', () => {
-		expect(unnameableHint([nameableEmployee])).toBe('');
-	});
-
-	it('is a few words, whoever carries the marker', () => {
-		const second = { ...unattachedContractor, staffId: 'staff-3', name: 'Trish Halvorsen' };
-
-		expect(unnameableHint([nameableEmployee, unattachedContractor])).toBe(hint);
-		expect(unnameableHint([nameableEmployee, unattachedContractor, second])).toBe(hint);
-	});
-
-	it('is drawn only for somebody the picker offers', () => {
-		const offered = [{ value: nameableEmployee.staffId, label: nameableEmployee.name }];
-
-		expect(unnameableHint([nameableEmployee, unattachedContractor], offered)).toBe('');
-	});
-});
-
 describe('assigneeBlock', () => {
 	const assignees = [nameableEmployee, unattachedContractor];
 
@@ -622,7 +600,7 @@ describe('assigneeBlock', () => {
 	// error says what is wrong and what to do about it.
 	it('refuses a person this Engagement cannot admit, naming the remedy', () => {
 		expect(assigneeBlock(assignees, 'staff-2')).toBe(
-			'Maya Oyelaran-Fitzgerald is a contractor who has not accepted an Offer for this work, so cannot be named on a Visit here yet. Send Maya an Offer, then name Maya.'
+			'Maya Oyelaran-Fitzgerald has no accepted Offer for this work. Select another Doula, or choose Maya once an Offer is accepted.'
 		);
 	});
 
@@ -633,10 +611,10 @@ describe('assigneeBlock', () => {
 
 	// Lenient on a reason this build does not recognize, for the reason
 	// `roleLabel` gives: the choice is still blocked, and the screen still
-	// says she cannot be named, rather than being thrown away over a word.
+	// says so, rather than being thrown away over a word.
 	it('still blocks, in plainer words, on a reason it does not recognize', () => {
 		expect(
 			assigneeBlock([{ ...unattachedContractor, reason: 'some_future_rule' as VisitAssignee['reason'] }], 'staff-2')
-		).toBe('Maya Oyelaran-Fitzgerald cannot be named on a Visit for this work yet.');
+		).toBe("Maya Oyelaran-Fitzgerald can't go on a Visit for this work yet. Select another Doula.");
 	});
 });
