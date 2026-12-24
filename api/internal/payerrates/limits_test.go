@@ -86,11 +86,17 @@ func limitsText(t *testing.T, state, id string) string {
 
 func TestAStatesLimitIsOverThePeriodItsSourceStates(t *testing.T) {
 	const once = `{"kind":"count","max":1,"per":"pregnancy"}`
+	const eightADay = `[{"kind":"count","max":8,"per":"day"}]`
 	for _, c := range []struct{ state, service, want string }{
 		{"AZ", births, `[{"kind":"count","max":1,"per":"months","length":9}]`},
 		{"CO", prenatal, `[{"kind":"count","max":12,"per":"pregnancy"}]`},
 		{"CO", postpartum, `[{"kind":"count","max":12,"per":"pregnancy"}]`},
 		{"CO", births, `[` + once + `]`},
+		{"IL", prenatal, eightADay},
+		{"IL", "prenatal-group", eightADay},
+		{"IL", postpartum, `[{"kind":"count","max":16,"per":"day"}]`},
+		{"IL", "postpartum-group", eightADay},
+		{"IL", "loss", eightADay},
 		{"KS", births, `[` + once + `,{"kind":"count","max":1,"per":"days","length":280}]`},
 		{"MT", prenatal, `[{"kind":"count","max":36,"per":"months","length":12}]`},
 		{"MT", postpartum, `[{"kind":"count","max":12,"per":"months","length":12}]`},
@@ -155,14 +161,19 @@ func TestNewJerseyKeepsTheStatePlansBirthRate(t *testing.T) {
 	}
 }
 
-func TestKansasPaysFromItsFirstDayOfCoverage(t *testing.T) {
-	kansas, _ := payerrates.Must().Medicaid("KS")
-	for _, service := range kansas.Services {
-		if _, ok := service.RateOn("all", "2024-06-30"); ok {
-			t.Errorf("%s has a rate before coverage started", service.ID)
-		}
-		if _, ok := service.RateOn("all", "2024-07-01"); !ok {
-			t.Errorf("%s has no rate on the first day of coverage", service.ID)
+func TestAStatePaysFromTheFirstDayItsSourceGives(t *testing.T) {
+	for _, c := range []struct{ state, dayBefore, first string }{
+		{"IL", "2024-01-31", "2024-02-01"},
+		{"KS", "2024-06-30", "2024-07-01"},
+	} {
+		payer, _ := payerrates.Must().Medicaid(c.state)
+		for _, service := range payer.Services {
+			if _, ok := service.RateOn("all", c.dayBefore); ok {
+				t.Errorf("%s %s has a rate before coverage started", c.state, service.ID)
+			}
+			if _, ok := service.RateOn("all", c.first); !ok {
+				t.Errorf("%s %s has no rate on the first day of coverage", c.state, service.ID)
+			}
 		}
 	}
 }
@@ -196,7 +207,7 @@ func TestAStatesDollarCapIsAPool(t *testing.T) {
 }
 
 func TestALimitTheFileCannotCountIsSaid(t *testing.T) {
-	for state, words := range map[string]string{"AZ": "up to 2 hours", "NJ": "or 12 visits and the birth", "NV": "one more after a dental service", "OR": "2 before the birth and 2 after", "PA": "2 in 365 days", "WA": "6 of the 80 units"} {
+	for state, words := range map[string]string{"AZ": "up to 2 hours", "IL": "began on May 1, 2026", "NJ": "or 12 visits and the birth", "NV": "one more after a dental service", "OR": "2 before the birth and 2 after", "PA": "2 in 365 days", "WA": "6 of the 80 units"} {
 		payer, _ := payerrates.Must().Medicaid(state)
 		if !slices.ContainsFunc(payer.Unmodeled, func(u payerrates.Unmodeled) bool { return strings.Contains(u.Text, words) }) {
 			t.Errorf("%s's unmodeled limits = %+v, want one that says %q", state, payer.Unmodeled, words)

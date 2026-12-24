@@ -3254,7 +3254,7 @@
         "medicaid-il.status",
         "medicaid-il.services.*.codes|modifiers|unit|rates"
       ],
-      "pin": "24abab740e7b",
+      "pin": "29d597c09819",
       "quote": "\"S9445** 02/01/24 15.00 8 120.00\"",
       "tag": "quoted",
       "scope": "data"
@@ -3262,29 +3262,30 @@
     {
       "id": "IL2",
       "group": "states-rate",
-      "rule": "Those rates start 2026-05-01",
+      "rule": "Those rates start 2024-02-01",
       "facts": [
         "medicaid-il.services.*.rates.*.effectiveFrom"
       ],
-      "pin": "125a7cd0122b",
-      "quote": "\"02/01/24\", the date on each row",
-      "tag": "inferred",
+      "pin": "3bcf87758a83",
+      "quote": "\"02/01/24 15.00 8 120.00\", in the S9445 row; each other row has the same date",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong**: May 2026 is when the daily limits began. [#3874](https://github.com/markgoho/doula-cloud/issues/3874)"
+      "note": "The schedule's own heading says \"Effective 05/01/2026\", which is when the daily limits began"
     },
     {
       "id": "IL3",
       "group": "states-rate",
-      "rule": "No limit on the 15-minute services",
+      "rule": "8 units a day of S9445, S9445 HQ, S9444 HQ and T1032, and 16 of S9444, from 2026-05-01; one birth, 2 postpartum visits and one newborn visit in a pregnancy",
       "facts": [
         "medicaid-il.services.*.limits",
-        "medicaid-il.pools"
+        "medicaid-il.pools",
+        "medicaid-il.unmodeled"
       ],
-      "pin": "21cd625f48d9",
-      "quote": "\"Effective May 1, 2026, the Department will implement limits on the number of daily units for doula services\"",
+      "pin": "c34185ac6f5d",
+      "quote": "\"Effective May 1, 2026, the Department will implement limits on the number of daily units for doula services\"; \"for individual prenatal educational sessions.\", 8 units; \"Daily limit of four (4) hours (16 units - billable in 15 min increments per unit) for individual postpartum educational sessions\"; \"for group prenatal and postpartum educational sessions.\", 8 units; \"for Medicaid customers that experience a loss due to miscarriage or have an abortion.\", 8 units; \"limit of two (2) postpartum visits per customer per pregnancy\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "**Wrong**. [#3874](https://github.com/markgoho/doula-cloud/issues/3874)"
+      "note": "The daily limits and the 2 postpartum visits are quoted. The schedule gives the birth and the newborn visit \"1\" a day and no period, so once in a pregnancy is our reading. A limit has no start date of its own, so 2026-05-01 is recorded as `unmodeled`. Q-STATE"
     },
     {
       "id": "KS1",
