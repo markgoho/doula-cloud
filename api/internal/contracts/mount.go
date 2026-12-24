@@ -16,7 +16,7 @@ import (
 // contract read, sign, and PDF.
 //
 // Every Contract write below carries a role declaration at the mount
-// (#970), registered through ir.ExemptGated rather than the role-free
+// (#970), registered through ir.ExemptGated or ir.ReplayableGated rather than the role-free
 // ir.Exempt, which panics if the role list is ever left empty, the same
 // guarantee a GET's role list already carries. Create, set values, send
 // and #971's own void-request are staffauth.AnyStaff -- #282's write
@@ -26,7 +26,7 @@ import (
 // test attaching=true already applies. Void, the void-request decline,
 // and the Template's own write are narrower -- OwnerAndAdmin and
 // OwnerOnly.
-func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store objectstore.ObjectStore, pusher push.Pusher) {
+func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store objectstore.ObjectStore, pusher push.Pusher, voidInvoices InvoiceVoider) {
 	g.Get("/api/practices/{practiceId}/contract-template", staffauth.AnyStaff, GetTemplateHandler())
 	// Owner-only (not Admin): #970 moved this rule from an in-handler
 	// check (reader.Has("owner")) to this declaration without widening
@@ -87,10 +87,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	// Owner and Admin only (#282, #970): every Doula, employee or
 	// contractor, is refused regardless of attachment, so this is exactly
 	// the case AttachingWrite's reach test cannot express -- reach and
-	// role are two different questions here.
-	ir.ExemptGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void",
-		"state-guarded (status != 'signed' -> 409); a retry after the first commit 409s instead of voiding twice",
-		true, staffauth.OwnerAndAdmin, PostVoidContractHandler())
+	// role are two different questions here. Replayable (#4433): it can void
+	// Invoices with the Contract, and a retry reads what the first one did.
+	ir.ReplayableGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void",
+		true, staffauth.OwnerAndAdmin, PostVoidContractHandler(voidInvoices))
 	// #4284: hours added to a Signed Contract for the Client to agree to.
 	// Owner and Admin, as every change to a Contract's price is. Adding is
 	// Replayable: a repeat must not queue a second mail once the first hours

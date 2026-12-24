@@ -1,8 +1,10 @@
+import { readJson } from '#lib/readJson.js';
 import { bffPath } from './bffUrl';
 import { expect, test } from '@playwright/test';
 import { seedPortalClient, signInPortalClient } from './portalClient';
 import { enterPractice } from './auth';
 import { openSection } from './recordSection';
+import { seedInvoice } from './stack';
 
 // Contract signing became testable at #234, which put a fake-gcs-server in
 // compose.e2e.yaml -- before that the object store made signing 500. This is
@@ -116,4 +118,24 @@ test('A Contract can be built, sent, signed by the Client, and its Signed PDF re
 	);
 	expect(staffPdf.ok(), `staff pdf fetch failed: ${staffPdf.status()} ${await staffPdf.text()}`).toBe(true);
 	expect(staffPdf.headers()['content-type']).toBe('application/pdf');
+
+	// #4433: voiding it lists its open Invoices, and voids the one ticked.
+	seedInvoice(practiceId, engagementId, { reference: 'INV-9001', amountCents: 30_000 });
+	seedInvoice(practiceId, engagementId, { reference: 'INV-9002', amountCents: 50_000 });
+	await page.goto(`/practices/${practiceId}/engagements/${engagementId}`);
+	await openSection(page, 'Contract');
+	await page.getByRole('link', { name: 'Void this Contract' }).click();
+	await expect(page.getByRole('checkbox', { name: 'INV-9001' })).not.toBeChecked();
+	await page.getByRole('checkbox', { name: 'INV-9002' }).check();
+	await expect(page.getByText('1 Invoice, $300.00')).toBeVisible();
+	await page.getByRole('button', { name: 'Void this Contract' }).click();
+	await expect(page.getByText(/’s Contract and 1 Invoice are void\./)).toBeVisible();
+	const listed = await page.request.get(
+		bffPath('GET /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices', { practiceId, engagementId })
+	);
+	const { items } = await readJson<{ items: { reference: string; status: string }[] }>(listed);
+	expect(Object.fromEntries(items.map(({ reference, status }) => [reference, status]))).toEqual({
+		'INV-9001': 'open',
+		'INV-9002': 'void'
+	});
 });

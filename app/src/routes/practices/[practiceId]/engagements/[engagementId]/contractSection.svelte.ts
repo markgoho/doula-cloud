@@ -263,7 +263,7 @@ export class ContractSection {
 
 	constructor(screen: ContractScreen) {
 		this.#screen = screen;
-		screen.facts.reads({ rates: () => this.#loadRatesWhenAsked() });
+		screen.facts.reads({ rates: () => this.#loadRatesWhenAsked(), contract: () => this.#loadOpenInvoices() });
 	}
 
 	async #moveHours(write: () => Promise<Contract>): Promise<void> {
@@ -330,6 +330,11 @@ export class ContractSection {
 		const isAsked = contract === undefined || (contract.status === 'draft' && this.#screen.facts.current.kind === 'postpartum');
 		if (!isAsked || this.#rates.value !== undefined) return;
 		await this.loadRates();
+	}
+
+	// Only a Signed Contract's void asks about its open Invoices, and only an Owner or Admin voids one.
+	async #loadOpenInvoices(): Promise<void> {
+		if (this.canDecide && this.status === 'signed') await this.load();
 	}
 
 	async load(): Promise<void> {

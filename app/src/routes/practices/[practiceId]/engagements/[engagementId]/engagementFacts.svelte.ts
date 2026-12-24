@@ -3,6 +3,7 @@ import type { EngagementSummary } from '#lib/engagementDetail.js';
 export type EngagementSection =
 	| 'activity'
 	| 'attachmentPreviews'
+	| 'contract'
 	| 'doulaFees'
 	| 'hours'
 	| 'invoices'
@@ -50,9 +51,9 @@ const STALE = {
 	contractChanged: ['activity'],
 	contractHoursMoved: ['hours', 'invoices', 'activity'],
 	contractVoided: ['rates', 'invoices', 'hours', 'activity'],
-	invoiceRaised: ['owed', 'activity'],
-	paymentChanged: ['invoices', 'hours', 'superbills', 'activity'],
-	invoiceClosed: ['invoices', 'activity'],
+	invoiceRaised: ['owed', 'contract', 'activity'],
+	paymentChanged: ['invoices', 'contract', 'hours', 'superbills', 'activity'],
+	invoiceClosed: ['invoices', 'contract', 'activity'],
 	doulaFeeChanged: ['doulaFees', 'activity'],
 	offerChanged: ['offers', 'activity'],
 	offerBooked: ['offers', 'engagement', 'visits', 'onCall', 'doulaFees', 'activity'],

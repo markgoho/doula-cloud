@@ -354,6 +354,7 @@ export type ApierrCode =
 	| 'IDEMPOTENCY_KEY_REUSED'
 	| 'IDEMPOTENCY_KEY_IN_FLIGHT'
 	| 'CONTRACT_CHANGED'
+	| 'INVOICES_CHANGED'
 	| 'OFFER_STILL_OPEN'
 	| 'DOULA_ROLE_REQUIRED'
 	| 'EMAIL_NOT_VERIFIED'
@@ -1716,6 +1717,15 @@ export interface ContractChangedResponse {
 	conflict: ContractResponse;
 }
 
+export interface ContractInvoice {
+	id: string;
+	reference: string;
+	status: InvoicestatusStatus;
+	amountCents: number;
+	dueOn: string;
+	paymentProcessing: boolean;
+}
+
 export interface ContractListItem {
 	contractId: string;
 	engagementId: string;
@@ -1776,6 +1786,7 @@ export interface ContractResponse {
 	terms?: CarehoursTerm[];
 	revision?: string;
 	addedHours?: ContractsAddedHours[];
+	openInvoices?: ContractInvoice[];
 }
 
 export interface ContractSoldAs {
@@ -1816,6 +1827,17 @@ export interface ContractsEarlierContract {
 	requestedBy?: string;
 	reason?: string;
 	voidedByErasure: boolean;
+}
+
+export interface ContractsInvoicesChangedConflict {
+	changed: ContractInvoice[];
+	openInvoices: ContractInvoice[];
+}
+
+export interface ContractsInvoicesChangedResponse {
+	code: ApierrCode;
+	message: string;
+	conflict: ContractsInvoicesChangedConflict;
 }
 
 export interface ContractsListResponse {
@@ -1862,6 +1884,7 @@ export interface ContractsVoidRequestAwaitingItem {
 	reason: string;
 	daysAgo: number;
 	createdAt: string;
+	hasOpenInvoices: boolean;
 }
 
 export type ContractsVoidRequestStatus = 'open' | 'voided' | 'declined';
@@ -2226,6 +2249,8 @@ export interface HandoffNote {
 	authorId: string;
 	createdAt: string;
 }
+
+export type InvoicestatusStatus = 'open' | 'paid' | 'uncollectible' | 'void';
 
 export type MailsuppressCause = 'bounce' | 'complaint';
 
@@ -4026,6 +4051,7 @@ export interface BffAlsoBodies {
 	'POST /api/practices/{practiceId}/clients': ClientCreateResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/added-hours': ContractChangedResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/invoices': PaymentsRaisedInvoice;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void': ContractsInvoicesChangedResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits': VisitOverlapResponse;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/visits/batch': VisitOverlapResponse;
 	'POST /api/practices/{practiceId}/staff/invitations': StaffauthOpenOfferResponse;

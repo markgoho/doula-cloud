@@ -13,7 +13,7 @@ import { DATE_MERGE_FIELDS, MERGE_FIELDS } from './contractTemplate.js';
 import { dueParts, type DueParts } from './client.js';
 import { formatCalendarDay } from './dates.js';
 import { setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';
-import { refusalError } from './formErrors.js';
+import { refusalError, RefusalError } from './formErrors.js';
 import { fetchBlob } from './blobDownload.js';
 import type { ContractTerms } from './contractTerms.js';
 import type { SentDays } from './sentPeriod.js';
@@ -24,6 +24,7 @@ import type {
 	ContractListItem as BffContractListItem,
 	ContractReminder as BffContractReminder,
 	ContractResponse as BffContractResponse,
+	ContractsInvoicesChangedConflict,
 	ContractsEarlierContract,
 	ContractsListResponse,
 	ContractsRemindWithheld,
@@ -391,18 +392,38 @@ export function contractVersionKey(contract: Pick<Contract, 'id' | 'version'>): 
 export async function voidContract(
 	fetcher: Fetcher,
 	practiceId: string,
-	engagementId: string
+	engagementId: string,
+	invoiceIds: readonly string[] = []
 ): Promise<Contract> {
-	const response = await fetcher(...routeRequest(VOID, { practiceId, engagementId }));
+	const chosen = invoiceIds.length > 0 ? jsonInit({ invoiceIds }) : {};
+	const response = await fetcher(...routeRequest(VOID, { practiceId, engagementId }, chosen));
 	if (!response.ok) {
-		throw await refusalError(response);
+		const refusal = await refusalError(response.clone());
+		if (refusal.code !== INVOICES_CHANGED) throw refusal;
+		const { conflict } = await readRouteAlso(VOID, response);
+		throw new InvoicesChangedRefusal(refusal, conflict);
 	}
 	return readRoute(VOID, response);
 }
 
-const reasonInit = (reason: string): RequestInit => ({
+const INVOICES_CHANGED: ApierrCode = 'INVOICES_CHANGED';
+
+/**
+ * A void refused because an Invoice it named was paid, voided or written off,
+ * or has a payment on its way, since the list was read (#4433).
+ */
+export class InvoicesChangedRefusal extends RefusalError {
+	readonly conflict: ContractsInvoicesChangedConflict;
+
+	constructor(refusal: RefusalError, conflict: ContractsInvoicesChangedConflict) {
+		super(refusal.message, refusal.details, refusal.status, refusal.code);
+		this.conflict = conflict;
+	}
+}
+
+const jsonInit = (body: unknown): RequestInit => ({
 	headers: { 'Content-Type': 'application/json' },
-	body: JSON.stringify({ reason })
+	body: JSON.stringify(body)
 });
 
 async function postReason(
@@ -428,7 +449,7 @@ export async function requestContractVoid(
 	engagementId: string,
 	reason: string
 ): Promise<Contract> {
-	return postReason(fetcher, routeRequest(VOID_REQUEST, { practiceId, engagementId }, reasonInit(reason)), VOID_REQUEST);
+	return postReason(fetcher, routeRequest(VOID_REQUEST, { practiceId, engagementId }, jsonInit({ reason })), VOID_REQUEST);
 }
 
 /** Declines one open void request against engagementId's Contract (#971)
@@ -445,7 +466,7 @@ export async function declineContractVoidRequest(
 ): Promise<Contract> {
 	return postReason(
 		fetcher,
-		routeRequest(DECLINE_VOID_REQUEST, { practiceId, engagementId, requestId }, reasonInit(reason)),
+		routeRequest(DECLINE_VOID_REQUEST, { practiceId, engagementId, requestId }, jsonInit({ reason })),
 		DECLINE_VOID_REQUEST
 	);
 }

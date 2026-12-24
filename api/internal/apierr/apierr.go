@@ -220,6 +220,11 @@ const (
 	// because the same route's other 409 is a Contract no longer waiting for a
 	// signature.
 	CodeContractChanged Code = "CONTRACT_CHANGED"
+	// CodeInvoicesChanged is #4433's 409 on voiding a Contract with Invoices
+	// that can no longer all be voided. Nothing is voided, and the body's
+	// conflict is each one that changed and the Invoices open now. Its own
+	// code, because the route's other 409 is a Contract that is not signed.
+	CodeInvoicesChanged Code = "INVOICES_CHANGED"
 	// CodeOfferStillOpen is #4124's 409 on taking the Doula role, the
 	// Membership or the Invitation away from someone who holds an open Offer.
 	// Nothing is changed, and the body's conflict is the Offers to withdraw

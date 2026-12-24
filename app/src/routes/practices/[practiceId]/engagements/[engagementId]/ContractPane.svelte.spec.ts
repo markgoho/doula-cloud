@@ -345,6 +345,17 @@ describe('the Contract pane once signed, by role', () => {
 		expect(button('Ask an Owner or Admin to void this Contract').elements()).toHaveLength(0);
 	});
 
+	it('leads the void to its own page where an Invoice is open (#4433)', async () => {
+		const openInvoices = [
+			{ id: 'invoice-1', reference: 'INV-0001', status: 'open' as const, amountCents: 5000, dueOn: '2099-01-05', paymentProcessing: false }
+		];
+		await setup({ section: { contract: { ...signed, openInvoices } } });
+
+		await expect
+			.element(page.getByRole('link', { name: 'Void this Contract' }))
+			.toHaveAttribute('href', '/practices/practice-1/engagements/engagement-1/void-contract');
+	});
+
 	it('lets a Doula ask, and neither void nor answer', async () => {
 		const requestVoid = vi.fn(async () => {});
 		await setup({ section: { contract: { ...signed, voidRequests: [] }, canDecide: false, requestVoid } });

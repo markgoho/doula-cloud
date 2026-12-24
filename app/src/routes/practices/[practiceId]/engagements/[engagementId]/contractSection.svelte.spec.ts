@@ -388,6 +388,18 @@ describe('ContractSection writes', () => {
 		expect(changed).not.toHaveBeenCalled();
 	});
 
+	it.each<[string, Contract, string[], string[]]>([
+		['a Signed Contract, for who can void it', signed, ['owner'], [path]],
+		['nothing for a Doula', signed, ['doula'], []],
+		['nothing beside a voided one', voided, ['owner'], []]
+	])('reads again after an Invoice changes: %s', async (_, stored, roles, reads) => {
+		const { facts } = await loaded({ stored, screen: { session: () => ({ ...session, roles, isContractor: false }) } });
+
+		await facts.changed('invoiceClosed');
+
+		expect(asked().filter((called) => called === path)).toEqual(reads);
+	});
+
 	it('reads the rates after a void, and only once', async () => {
 		const { section, changed } = await loaded({
 			stored: signed,
