@@ -729,8 +729,9 @@
 					<!--
 						#1592 (decided on #1495). What comes after the form. Stripe
 						publishes no time for its review of a new account, so the
-						first sentence gives none; #1591 replaces it when the pilot
-						gives a number. The 7 to 14 days is Stripe's own, from its
+						first sentence gives none; #1591 replaces it once Practices
+						have connected Stripe in live mode and their review times can
+						be read. The 7 to 14 days is Stripe's own, from its
 						Payouts page (https://docs.stripe.com/payouts): "After you
 						successfully receive your first live payment, Stripe
 						typically schedules your initial payout to complete within

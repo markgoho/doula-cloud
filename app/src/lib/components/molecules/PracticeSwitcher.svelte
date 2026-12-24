@@ -12,9 +12,8 @@
 
 	/*
 	 * Which Practice the person is looking at, and the way to the others
-	 * (#431). A contractor Doula holds Memberships at several agencies --
-	 * the pilot has one working at three -- so this is not an edge case
-	 * bolted onto a single-Practice product.
+	 * (#431). A contractor Doula holds Memberships at several agencies,
+	 * so this is not an edge case bolted onto a single-Practice product.
 	 */
 	interface Properties {
 		practices: PracticeOption[];

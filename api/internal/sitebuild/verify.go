@@ -10,7 +10,7 @@ import (
 
 // probeConcurrency bounds how many pages are fetched at once.
 //
-// Sequential would be simpler and is fine at the pilot's scale, but the
+// Sequential would be simpler and is fine for a few pages, but the
 // sweep runs on a fixed cadence and every probe can spend its whole
 // timeout: a few hundred unreachable pages, one after another, is a
 // request that never finishes and a sweep that never reports. Eight at

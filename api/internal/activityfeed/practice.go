@@ -226,7 +226,7 @@ const personSubjectKind = activity.SubjectMembership
 // scope alongside every other Activity-table change. Measured instead
 // (perf_test.go's TestPracticeQueryPlanAtScale, 2026-09-04, seeded via
 // this repo's own Podman Postgres): at 5,000 activity rows for one
-// Practice -- generous headroom over a pilot-scale 14-doula agency's
+// Practice -- generous headroom over a 14-doula agency's
 // first couple of years, going by the design brief's own "eleven events
 // on a page" estimate for a single Engagement -- EXPLAIN (ANALYZE,
 // BUFFERS) shows `Limit -> Sort (top-N heapsort) -> Bitmap Heap Scan on

@@ -331,7 +331,7 @@ async function readOffers(fetcher: Fetcher, practiceId: string): Promise<{ open:
 
 // The pending/expired invitation counts are read off the roster's first
 // page only (#446 paginates invitations at 30/page): undercounting past
-// that is an accepted approximation for a 14-doula pilot practice, not a
+// that is an accepted approximation for a 14-doula Practice, not a
 // promise this is exact for an unbounded invitation history.
 async function loadRoster(fetcher: Fetcher, practiceId: string): Promise<RosterHealth> {
 	const response = await fetcher(...routeRequest(STAFF, { practiceId }));

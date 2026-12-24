@@ -25,7 +25,7 @@ export type Balance = BillingBalanceResponse;
 /** What each `credit_ledger` origin is called on the Billing screen.
  *
  * A founding grant and a signup bonus are two different things (#439, and
- * #449 gave them two enum values so the pilot terms can say "one-time"
+ * #449 gave them two enum values so the terms can say "one-time"
  * about one and not the other), so the screen has to tell them apart
  * rather than printing whichever enum value arrived. It also stops
  * printing the enum at all: `signup_bonus` is an engineering word on a

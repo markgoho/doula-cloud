@@ -55,7 +55,7 @@ type OfferWithdrawer func(ctx context.Context, tx *sql.Tx, practiceID, staffID s
 // event; IPRule bounds the address minting fresh credentials to keep
 // retrying it. Values are generous rather than tight: nothing has ever
 // limited this endpoint before, so any finite cap is a real improvement.
-// Sized above a 14-doula agency's pilot-sized onboarding burst (#602
+// Sized above a 14-doula agency's onboarding burst (#602
 // sizing note): several people fumbling an invite from the same
 // birth-center connection in one hour must not lock each other out.
 //
