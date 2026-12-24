@@ -65,6 +65,32 @@ describe('Drawer', () => {
 		await expect.element(page.getByLabelText('First')).toHaveFocus();
 	});
 
+	it.each([WIDE, NARROW])('lands focus again when its content is swapped while it is open, at %ipx (#4547)', async (width, height) => {
+		await page.viewport(width, height);
+		const list = createRawSnippet(() => ({ render: () => '<button type="button">Add one</button>' }));
+		const form = createRawSnippet(() => ({ render: () => '<form><label>First <input name="first" /></label></form>' }));
+		const { rerender } = await render(Drawer, { open: true, heading: HEADING, initialFocus: 'panel', children: list });
+		await page.getByRole('button', { name: 'Add one' }).click();
+
+		await rerender({ initialFocus: 'first-field', children: form });
+		await expect.element(page.getByLabelText('First')).toHaveFocus();
+
+		await rerender({ initialFocus: 'panel', children: list });
+		await expect.element(page.getByRole('dialog')).toHaveFocus();
+	});
+
+	it('leaves focus where it is when a swap did not take it', async () => {
+		await page.viewport(...WIDE);
+		const form = createRawSnippet(() => ({ render: () => '<form><label>First <input name="first" /></label></form>' }));
+		const { rerender } = await render(Drawer, { open: true, heading: HEADING, initialFocus: 'panel', children: CONTENT });
+		const close = page.getByRole('button', { name: 'Close' });
+		(close.element() as HTMLElement).focus();
+
+		await rerender({ initialFocus: 'first-field', children: form });
+		await expect.element(page.getByLabelText('First')).toBeVisible();
+		await expect.element(close).toHaveFocus();
+	});
+
 	it('falls back to the panel when it holds no field', async () => {
 		await page.viewport(...WIDE);
 		await render(Drawer, { open: true, heading: HEADING, initialFocus: 'first-field', children: CONTENT });

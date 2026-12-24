@@ -107,6 +107,15 @@ describe('AvailableDoulasDrawer', () => {
 		await expect.element(page.getByRole('button', { name: 'Add, Bethany Kroll' })).toBeVisible();
 	});
 
+	it('moves focus into the Offer form, and back to its act on Cancel (#4547)', async () => {
+		await setup();
+		const offer = page.getByRole('button', { name: 'Send an Offer, Lena Vasquez' });
+		await offer.click();
+		await expect.element(page.getByLabelText('Fee for the days')).toHaveFocus();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(offer).toHaveFocus();
+	});
+
 	it('draws nothing while there is no hole to fill', async () => {
 		await render(AvailableDoulasDrawer, { open: true, fetcher: vi.fn() });
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();

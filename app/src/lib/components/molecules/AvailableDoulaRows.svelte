@@ -15,10 +15,14 @@
 		onPut: (doula: AvailableDoula) => void;
 		onOffer: (doula: AvailableDoula) => void;
 		busyId?: string;
+		/**
+		The contractor whose Offer was just canceled: the act takes focus back.
+		*/
+		refocusedId?: string;
 		isTinted?: boolean;
 	}
 
-	let { doulas, onPut, onOffer, busyId = '', isTinted = false }: Properties = $props();
+	let { doulas, onPut, onOffer, busyId = '', refocusedId, isTinted = false }: Properties = $props();
 </script>
 
 <ul class="people" class:tinted={isTinted}>
@@ -30,7 +34,7 @@
 				<span class="fact">{doula.why}</span>
 			</span>
 			{#if doula.isContractor}
-				<Button label="Send an Offer" variant="secondary" size="sm" ariaLabel="Send an Offer, {doula.name}" onClick={() => onOffer(doula)} />
+				<Button label="Send an Offer" variant="secondary" size="sm" ariaLabel="Send an Offer, {doula.name}" focusOnAppearing={refocusedId === doula.staffId} onClick={() => onOffer(doula)} />
 			{:else}
 				<Button
 					label="Add"

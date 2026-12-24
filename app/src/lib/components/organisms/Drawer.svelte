@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import { didFocusFirstField, syncDialogOpen } from '#lib/components/nativeDialog.js';
@@ -45,7 +45,10 @@
 		description?: string;
 		/**
 		 * Where focus lands on opening: the panel itself, which announces
-		 * its name (the default), or the first field, for a form.
+		 * its name (the default), or the first field, for a form. A caller
+		 * that swaps a list for a form while the panel is open changes this
+		 * with it, and focus lands again if the swap took the control that
+		 * held it (#4547).
 		 */
 		initialFocus?: 'panel' | 'first-field';
 		/**
@@ -125,8 +128,19 @@
 			 * and a keyboard user starts inside the panel rather than on
 			 * the trigger behind it.
 			 */
-			if (initialFocus === 'first-field' && didFocusFirstField(d)) return;
-			d.focus();
+			landFocus(d);
+		});
+	});
+
+	function landFocus(d: HTMLDialogElement) {
+		if (initialFocus === 'first-field' && didFocusFirstField(d)) return;
+		d.focus();
+	}
+
+	$effect(() => {
+		void initialFocus;
+		void tick().then(() => {
+			if (dialog?.open && document.activeElement === document.body) landFocus(dialog);
 		});
 	});
 

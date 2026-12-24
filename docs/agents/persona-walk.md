@@ -26,7 +26,7 @@ It builds the state through the BFF and the Auth emulator, so the audit rows are
 | Scenario | What it builds | Walks it starts |
 | --- | --- | --- |
 | `connect-ready` | A fresh solo Practice (Maya, Owner, Admin and Doula) with its own website declared and Stripe not connected, so **Getting paid** shows **Connect Stripe**; Nadia Haddad with a signed Contract. `--no-client` leaves Nadia out | [connect-onboarding.md](../test-plans/connect-onboarding.md), solo-birth-doula stage 7 |
-| `fresh-practice` | A solo Practice a signup made just now, its email unverified, with nothing in it | evaluator-doula stage 6, solo-birth-doula's second Practice |
+| `fresh-practice` | A solo Practice a signup made just now, its email verified, with nothing in it | evaluator-doula stage 6, solo-birth-doula's second Practice |
 | `first-time-client` | Hannah Sorensen at Maya's Practice: birth work with Maya as Doula, a portal invitation in the mailbox, a Birth Plan saved three times (three answers, one changed, one save that changed nothing) | first-time-client |
 | `loss-client` | Nadia Haddad at Maya's Practice before her loss: signed Contract, Birth Plan, two past Visits and one booked, a message; Rana Saleh with a loss recorded and no Birth Plan. `--after-loss` goes on to Nadia's loss, a condolence message and her Contract voided | loss-client |
 | `doula-invited` | Rooted with a pending Invitation for a new employed Doula, to accept from the mailbox | employed-doula stage 1 |

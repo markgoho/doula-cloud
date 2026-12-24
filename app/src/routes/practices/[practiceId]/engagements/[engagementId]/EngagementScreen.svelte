@@ -54,7 +54,7 @@
 	import { dayIn } from '#lib/zonedTime.js';
 	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { callHref, formatPhoneNumber } from '#lib/contactDetails.js';	import { sectionOrder, type SectionHeading } from './sectionOrder.js';
-	import { sectionId, sectionOfHash } from './sectionAddress.js';
+	import { WAITING_IDS, sectionId, sectionOfHash } from './sectionAddress.js';
 	import {
 		SECTION_ICONS,
 		activityLine,
@@ -183,7 +183,7 @@
 
 	provideActStatus(
 		() => pickedSection,
-		(tab) => homeHeadings.some((heading) => sectionId(heading) === tab)
+		(tab) => WAITING_IDS.includes(tab) || homeHeadings.some((heading) => sectionId(heading) === tab)
 	);
 	const arrival = actStatus();
 	untrack(() => {
@@ -1229,7 +1229,7 @@
 	});
 
 	// The section the address names, read from the URL so it is open on first paint (#3022).
-	const sectionIds = $derived(orderedHeadings.map((heading) => sectionId(heading)));
+	const sectionIds = $derived(orderedSections.map((section) => sectionId(section.heading)));
 	const pickedSection = $derived(sectionOfHash(page.url.hash, sectionIds));
 
 	// #3039: the same act as the header's, from where the gap is read.
@@ -2122,8 +2122,14 @@
 	bind:isAddOpen={isAnsweringOpen}
 	replying={replyingRequest}
 	bind:isReplyOpen={isReplyingOpen}
-	onAdded={() => facts.changed('visitRequestAnswered')}
-	onReplied={() => facts.changed('visitRequestReplied')}
+	onAdded={async () => {
+		await facts.changed('visitRequestAnswered');
+		recordActed.say('Visit added');
+	}}
+	onReplied={async ({ closed }) => {
+		await facts.changed('visitRequestReplied');
+		recordActed.say(closed ? 'Reply sent, request closed' : 'Reply sent');
+	}}
 	onMovedOn={() => facts.changed('visitRequestMovedOn')}
 />
 

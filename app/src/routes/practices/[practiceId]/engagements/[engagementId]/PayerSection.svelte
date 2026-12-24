@@ -26,6 +26,7 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { WORK_STATES } from '#lib/workStates.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
@@ -75,6 +76,7 @@
 	let offer = $state<PayerOffer>();
 	let mode = $state<'idle' | 'record' | 'end'>('idle');
 	let endingId = $state('');
+	let refocused = $state<'record' | 'offer' | 'end'>();
 	let kind = $state<PayerKind>();
 	let jurisdiction = $state('');
 	let memberId = $state('');
@@ -100,11 +102,14 @@
 		}
 	});
 
+	let openedFrom: typeof refocused;
 	const offerWords = $derived(offer ? payerLabel(offer) : '');
 	const isOfferShown = $derived(canWrite && offer !== undefined && periods.length === 0 && mode === 'idle');
 
 	function openRecord(from?: PayerOffer) {
 		mode = 'record';
+		refocused = undefined;
+		openedFrom = from ? 'offer' : 'record';
 		payerActed.clear();
 		submission.errors = [];
 		kind = from?.kind;
@@ -117,12 +122,15 @@
 	function openEnd(item: PayerPeriod) {
 		mode = 'end';
 		endingId = item.id;
+		refocused = undefined;
+		openedFrom = 'end';
 		payerActed.clear();
 		submission.errors = [];
 		toParts = { ...EMPTY_DATE_PARTS };
 	}
 
 	function close() {
+		refocused = openedFrom;
 		mode = 'idle';
 		submission.errors = [];
 	}
@@ -250,6 +258,7 @@
 								<Button
 									label="End {payerLabel(item)}"
 									variant={item.lastCheck?.outcome === 'not_covered' ? 'secondary' : 'link'}
+									focusOnAppearing={refocused === 'end'}
 									onClick={() => openEnd(item)}
 								/>
 							</div>
@@ -264,13 +273,13 @@
 		{/if}
 
 		{#if payerActed.message}
-			<p role="status">{payerActed.message}</p>
+			<Notice variant="status" message={payerActed.message} isFocusedOnAppear />
 		{/if}
 
 		{#if isOfferShown && offer}
 			<stack-l space="var(--space-2)">
 				<Text text="This Client was paid by {offerWords} on earlier work, with a member ID on file." />
-				<div><Button label="Use these details" variant="secondary" onClick={() => openRecord(offer)} /></div>
+				<div><Button label="Use these details" variant="secondary" focusOnAppearing={refocused === 'offer'} onClick={() => openRecord(offer)} /></div>
 			</stack-l>
 		{/if}
 
@@ -278,6 +287,7 @@
 			<!-- stacked-form:ignore: #1108 -- an in-place form inside the Payer section, which stacks its own fields. -->
 			<form onsubmit={submitRecord} novalidate>
 				<stack-l space="var(--space-3)">
+					<Heading level={3} text={hasOpenPeriod ? 'Change who pays' : 'Record who pays'} focusOnAppearing />
 					<ErrorSummary errors={submission.errors} />
 					<RadioGroup
 						legend="Who pays"
@@ -342,6 +352,7 @@
 			<!-- stacked-form:ignore: #1108 -- an in-place form inside the Payer section, which stacks its own fields. -->
 			<form onsubmit={submitEnd} novalidate>
 				<stack-l space="var(--space-3)">
+					<Heading level={3} text="End {endingLabel}" focusOnAppearing />
 					<ErrorSummary errors={submission.errors} />
 					<DateFields
 						name={TO_NAME}
@@ -363,6 +374,7 @@
 				<Button
 					label={hasOpenPeriod ? 'Change who pays' : 'Record who pays'}
 					variant="secondary"
+					focusOnAppearing={refocused === 'record'}
 					onClick={() => openRecord()}
 				/>
 			</div>

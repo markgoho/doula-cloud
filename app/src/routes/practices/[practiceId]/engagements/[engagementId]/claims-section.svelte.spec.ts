@@ -125,7 +125,7 @@ describe('The Claims section of an Engagement (#3473)', () => {
 		await expect.element(page.getByText('No Visit can go on a Claim yet.')).toBeVisible();
 		expect(page.getByRole('button', { name: 'Draft the Claim' }).elements()).toHaveLength(0);
 		await page.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(page.getByRole('button', { name: 'Start a Claim' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Start a Claim' })).toHaveFocus();
 	});
 
 	it('shows the Staff-facing refusal when drafting is refused', async () => {

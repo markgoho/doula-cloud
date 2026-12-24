@@ -31,6 +31,7 @@
 
 	const claims = $derived(read.value);
 	let visits = $state<ClaimVisitOption[]>();
+	let isOpenerRefocused = $state(false);
 	let isPicking = $state(false);
 	let isLoadingVisits = $state(false);
 	let isDrafting = $state(false);
@@ -62,6 +63,7 @@
 			visits = await loadClaimVisits(practiceId, engagementId);
 			chosen = [];
 			pickError = '';
+			isOpenerRefocused = false;
 			isPicking = true;
 		} catch {
 			error = 'We could not load the Visits.';
@@ -71,6 +73,7 @@
 	}
 
 	function cancel() {
+		isOpenerRefocused = true;
 		isPicking = false;
 		pickError = '';
 	}
@@ -171,7 +174,7 @@
 				</cluster-l>
 			</stack-l>
 		{:else}
-			<div><Button label="Start a Claim" variant="secondary" onClick={open} loading={isLoadingVisits} /></div>
+			<div><Button label="Start a Claim" variant="secondary" focusOnAppearing={isOpenerRefocused} onClick={open} loading={isLoadingVisits} /></div>
 		{/if}
 	{/if}
 </stack-l>
