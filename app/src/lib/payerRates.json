@@ -776,13 +776,13 @@
       "status": "fee-schedule",
       "regions": ["urban", "rest-of-state"],
       "services": [
-        {"id": "visit", "codes": ["S9445"], "modifiers": [], "unit": "visit",
-          "limits": [{"kind": "count", "max": 6, "per": "pregnancy"}],
+        {"id": "visit", "codes": ["S9445"], "modifiers": ["U1"], "unit": "visit",
+          "limits": [{"kind": "count", "max": 4, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}],
           "rates": [
             {"region": "urban", "cents": 10000, "effectiveFrom": "2023-10-01"},
             {"region": "rest-of-state", "cents": 11000, "effectiveFrom": "2023-10-01"}
           ]},
-        {"id": "birth", "codes": ["59409", "59514", "59612", "59620"], "modifiers": [], "unit": "birth",
+        {"id": "birth", "codes": ["59409", "59514", "59612", "59620"], "modifiers": ["U1"], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "urban", "cents": 90000, "effectiveFrom": "2023-10-01"},
@@ -790,14 +790,18 @@
           ]}
       ],
       "pools": [],
-      "sources": [
-        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NV-23-0016.pdf", "title": "Nevada State Plan Amendment 23-0016, Doula Rates", "checked": "2026-12-12"},
-        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NV-25-0013.pdf", "title": "Nevada State Plan Amendment 25-0013", "checked": "2026-12-12"},
-        {"url": "https://www.medicaid.nv.gov/Downloads/provider/NV_BillingGuidelines_PT90.pdf", "title": "Provider Type 90 Billing Guide, Doula Services", "checked": "2026-12-12"},
-        {"url": "https://www.medicaid.nv.gov/Downloads/provider/web_announcement_3007_20230213.pdf", "title": "Web Announcement 3007, Additional Doula Visits Allowed", "checked": "2026-12-12"}
+      "unmodeled": [
+        {"text": "Past the 4 visits, one more is paid after 2 prenatal visits with a physician, nurse midwife, APRN or physician assistant, and one more after a dental service in the pregnancy. Each needs form FA-111, completed by whoever gave that care.", "source": "https://www.medicaid.nv.gov/Downloads/provider/web_announcement_3007_20230213.pdf"},
+        {"text": "Any other visit needs prior authorization.", "source": "https://www.medicaid.nv.gov/Downloads/provider/NV_BillingGuidelines_PT90.pdf"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "sources": [
+        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NV-23-0016.pdf", "title": "Nevada State Plan Amendment 23-0016, Doula Rates", "checked": "2026-12-23"},
+        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NV-25-0013.pdf", "title": "Nevada State Plan Amendment 25-0013", "checked": "2026-12-23"},
+        {"url": "https://www.medicaid.nv.gov/Downloads/provider/NV_BillingGuidelines_PT90.pdf", "title": "Provider Type 90 Billing Guide, Doula Services", "checked": "2026-12-23"},
+        {"url": "https://www.medicaid.nv.gov/Downloads/provider/web_announcement_3007_20230213.pdf", "title": "Web Announcement 3007, Additional Doula Visits Allowed", "checked": "2026-12-23"}
+      ],
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-nh",
