@@ -18,7 +18,7 @@ const gapNoticeSubject = "DoulaCloud: a birth needs on-call cover"
 
 func gapNoticeText(link string) string {
 	return "Hello,\n\n" +
-		"Someone at your Practice recorded a time when a doula on call cannot be reached, and nobody is covering it yet.\n\n" +
+		"Someone at your Practice added time away for a doula on call, and nobody is covering it yet.\n\n" +
 		"See who is on call:\n" +
 		link + "\n\n" +
 		"If you have questions, reply to this email.\n"

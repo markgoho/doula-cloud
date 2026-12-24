@@ -138,7 +138,10 @@ func TestContract_AContractorReadsHoursAndNoRateOrPrice(t *testing.T) {
 	read := e.act(http.MethodGet, e.contractURL(""), e.SignedIn)()
 
 	for name, answer := range map[string]raceAnswer{"new Draft": created, "save": saved, "read": read} {
-		for _, kept := range []string{"4500", "5500", "45.00", "55.00", "152000", "156500", "1,5", "Cents", "an hour", "amountChangedAt"} {
+		if found := reqtest.NumbersIn(string(answer.body), "4500", "5500", "45.00", "55.00", "152000", "156500", "1,5"); len(found) > 0 {
+			t.Errorf("%s answer = %s, want no %q", name, answer, found)
+		}
+		for _, kept := range []string{"Cents", "an hour", "amountChangedAt"} {
 			if strings.Contains(string(answer.body), kept) {
 				t.Errorf("%s answer = %s, want no %q", name, answer, kept)
 			}

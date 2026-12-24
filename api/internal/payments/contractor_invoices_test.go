@@ -76,10 +76,8 @@ func TestGetInvoicesHandler_AContractorReadsDatesAndStatusNeverMoney(t *testing.
 	raw := reqtest.ExpectBody(t, http.MethodGet, e.PracticeURL(invoicesPath(engagementID)), http.StatusOK, e.SignedIn)
 	body := string(raw)
 
-	for _, figure := range []int{leakInvoiceCents, leakPaymentCents, leakRefundCents} {
-		if strings.Contains(body, strconv.Itoa(figure)) {
-			t.Fatalf("a contractor's Invoice list carries the figure %d: %s", figure, body)
-		}
+	if found := reqtest.NumbersIn(body, strconv.Itoa(leakInvoiceCents), strconv.Itoa(leakPaymentCents), strconv.Itoa(leakRefundCents)); len(found) > 0 {
+		t.Fatalf("a contractor's Invoice list carries the figures %v: %s", found, body)
 	}
 	if strings.Contains(strings.ToLower(body), "usd") {
 		t.Fatalf("a contractor's Invoice list names a currency: %s", body)

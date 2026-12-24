@@ -1,7 +1,8 @@
 <script lang="ts">
 	/*
 	 * The one offer of notifications (#4503), to someone the browser has never
-	 * asked. It also registers this device where the browser already allows it.
+	 * asked. It also registers this device where the browser already allows it,
+	 * whether or not the offer is drawn.
 	 */
 	import { onMount } from 'svelte';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -16,8 +17,9 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import Text from '#lib/components/atoms/Text.svelte';
 
-	let { staffId, practiceId }: StaffDevice = $props();
+	let { staffId, practiceId, isOffered = true }: StaffDevice & { isOffered?: boolean } = $props();
 
 	const headingId = $props.id();
 
@@ -51,10 +53,11 @@
 
 {#if outcome}
 	<Notice variant="status" message={outcome} isFocusedOnAppear />
-{:else if isOpen && (status === 'unasked' || error)}
+{:else if isOffered && isOpen && (status === 'unasked' || error)}
 	<section aria-labelledby={headingId}><!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
 		<stack-l space="var(--space-2)">
 			<Heading level={2} variant="card" id={headingId} text="Notifications" />
+			<Text text="New messages from Clients" step="meta" tone="muted" />
 			{#if error}
 				<Notice variant="error" message={error} />
 			{/if}

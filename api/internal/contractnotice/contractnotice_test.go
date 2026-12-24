@@ -13,6 +13,7 @@ import (
 	"doula-cloud/api/internal/internalauth"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -135,10 +136,13 @@ func (f fixture) invitedClient(t *testing.T) (token string) {
 
 func requireContentFree(t *testing.T, msg mail.Message) {
 	t.Helper()
-	for _, named := range []string{clientName, practiceNamed, "Test Practice", "birth", "15000", "$150"} {
+	for _, named := range []string{clientName, practiceNamed, "Test Practice", "birth", "$150"} {
 		if strings.Contains(msg.Subject+msg.Text, named) {
 			t.Fatalf("mail names %q: %q / %q", named, msg.Subject, msg.Text)
 		}
+	}
+	if found := reqtest.NumbersIn(msg.Subject+msg.Text, "15000"); len(found) > 0 {
+		t.Fatalf("mail names %q: %q / %q", found, msg.Subject, msg.Text)
 	}
 }
 
