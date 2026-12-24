@@ -2,6 +2,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { signOut } from 'firebase/auth';
 import { getFirebaseAuth } from './firebase.js';
+import { forgetPerson } from './forgetPerson.js';
 import { followWrite, keptRead } from './deviceReads.js';
 import { deviceSecret } from './deviceStore.js';
 import { isChangingNoRead, noteWrite } from './heldReads.svelte.js';
@@ -232,6 +233,7 @@ export async function apiFetch(
 }
 
 async function handleExpiredSession(): Promise<void> {
+	forgetPerson();
 	await signOut(getFirebaseAuth());
 	// Which population's login screen, decided here; what the address says
 	// about the session that ended, decided by `#lib/sessionEnded.js`

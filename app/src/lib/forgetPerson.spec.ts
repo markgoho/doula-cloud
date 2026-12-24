@@ -1,3 +1,4 @@
+import { signOut } from 'firebase/auth';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goto } from '#testing/routePage.js';
 import { accountRead } from './accountRead.svelte.js';
@@ -92,6 +93,15 @@ describe('what a session leaves in this tab (#4478)', () => {
 		answerWith(answer);
 
 		await end();
+
+		expect(whatIsHeld()).toEqual([]);
+	});
+
+	it('is nothing after a refused read, though Firebase cannot sign out', async () => {
+		answerWith(status(401));
+		vi.mocked(signOut).mockRejectedValueOnce(new Error('no Firebase'));
+
+		await expect(refusedRead()).rejects.toThrow('no Firebase');
 
 		expect(whatIsHeld()).toEqual([]);
 	});
