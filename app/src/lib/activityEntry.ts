@@ -46,7 +46,7 @@ The title of every action a write site records: what happened, in a person's wor
 */
 const TITLES = {
 	engagement_created: 'Work started',
-	care_phase_changed: 'Care phase changed',
+	care_phase_changed: 'Care started',
 	engagement_completed: 'Care ended',
 	engagement_reopened: 'Care reopened',
 	kind_changed: 'Type of care changed',
@@ -726,9 +726,8 @@ function factsValue(entry: ActivityEntry, zone: string): ActivityValue | undefin
 	}
 }
 
-function titleOf(entry: ActivityEntry, zone: string): string {
+function titleOf(entry: ActivityEntry): string {
 	let title = actionTitle(entry.action);
-	if (entry.facts && careCause(entry.action, entry.facts.values, zone)) title = 'Care started';
 	if (entry.action === 'birth_outcome_recorded' && entry.facts?.values.birthOutcomeAfter === 'loss') title = 'Pregnancy ended';
 	if (entry.action === 'visit_scheduled' && entry.facts && !text(entry.facts.values.scheduledAtBefore)) title = 'Visit booked';
 	const count = entry.count ?? 1;
@@ -781,7 +780,7 @@ export function entryView(entry: ActivityEntry, options: ViewOptions): ActivityE
 		id: entry.id ?? `${entry.action}-${entry.createdAt}`,
 		at: entry.createdAt,
 		icon: activityIcon(entry.action),
-		title: titleOf(entry, options.zone),
+		title: titleOf(entry),
 		...(opens && { href: opensHref(opens, options.here.practiceId) }),
 		...(options.subjectOf?.(entry) && { subject: options.subjectOf(entry) }),
 		...(value && { value }),

@@ -350,6 +350,8 @@ describe('entryWhen', () => {
 });
 
 const here = { practiceId: P, engagementId: 'e1', clientId: 'c1' };
+const careStart = (values: Record<string, unknown>) =>
+	entryView(entry({ action: 'care_phase_changed', facts: { kind: 'change', values } }), { here, zone: ZONE, now: NOW });
 const title = (overrides: Partial<ActivityEntry>) => entryView(entry(overrides), { here, zone: ZONE, now: NOW }).title;
 
 describe('entryView', () => {
@@ -403,11 +405,16 @@ describe('entryView', () => {
 		expect(created).toMatchObject({ title: 'Work started', value: { fact: 'Postpartum' } });
 	});
 
-	it('titles care a Visit started, and keeps the title of a move with no cause', () => {
+	it('titles care started by a Visit and by Start care the same, and tells them apart by the value (#4434)', () => {
 		const phases = { statusBefore: 'intake', statusAfter: 'active' };
 		const caused = { ...phases, causedBy: 'visit_logged', visitScheduledAt: '2026-12-20T15:00:00Z' };
-		expect(title({ action: 'care_phase_changed', facts: { kind: 'change', values: caused } })).toBe('Care started');
-		expect(title({ action: 'care_phase_changed', facts: { kind: 'change', values: phases } })).toBe('Care phase changed');
+		expect(careStart(caused)).toMatchObject({ title: 'Care started', value: { fact: 'Visit added Dec 20' } });
+		expect(careStart(phases)).toMatchObject({ title: 'Care started', value: { was: 'Intake', now: 'Active' } });
+	});
+
+	it('keeps the titles of care ending and reopening', () => {
+		expect(title({ action: 'engagement_completed' })).toBe('Care ended');
+		expect(title({ action: 'engagement_reopened' })).toBe('Care reopened');
 	});
 
 	it('words a loss, a first booking and a folded run', () => {

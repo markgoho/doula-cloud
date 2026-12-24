@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/engagement"
 	"doula-cloud/api/internal/fixture"
@@ -186,11 +187,12 @@ func TestTransitionHandler_LegalMovesByRole(t *testing.T) {
 		from         engagement.Status
 		to           engagement.Status
 		endingReason string
+		wantAction   activity.EngagementAction
 	}{
-		{"intake to active", engagement.StatusIntake, engagement.StatusActive, ""},
-		{"active to completed", engagement.StatusActive, engagement.StatusCompleted, careCompleteReason},
-		{"intake to completed", engagement.StatusIntake, engagement.StatusCompleted, careCompleteReason},
-		{"completed to active (reopen)", engagement.StatusCompleted, engagement.StatusActive, ""},
+		{"intake to active", engagement.StatusIntake, engagement.StatusActive, "", activity.ActionCarePhaseChanged},
+		{"active to completed", engagement.StatusActive, engagement.StatusCompleted, careCompleteReason, activity.ActionEngagementCompleted},
+		{"intake to completed", engagement.StatusIntake, engagement.StatusCompleted, careCompleteReason, activity.ActionEngagementCompleted},
+		{"completed to active (reopen)", engagement.StatusCompleted, engagement.StatusActive, "", activity.ActionEngagementReopened},
 	}
 	roles := []struct {
 		fixture.RoleCase
@@ -223,6 +225,12 @@ func TestTransitionHandler_LegalMovesByRole(t *testing.T) {
 				}
 				if got, _, _ := readEngagementStatus(t, e.DB, e.Engagement.ID); got != move.to {
 					t.Fatalf("engagements.status = %q, want %q", got, move.to)
+				}
+				if n := e.countActivity(string(move.wantAction)); n != 1 {
+					t.Fatalf("%s entries = %d, want 1: the app titles the entry from its action", move.wantAction, n)
+				}
+				if n := countFactEntries(t, e.DB, e.Engagement.ID); n != 1 {
+					t.Fatalf("fact entries = %d, want 1 for one move", n)
 				}
 			})
 		}
@@ -464,8 +472,12 @@ func TestTransitionHandler_IntakeToActiveWritesCarePhaseChanged(t *testing.T) {
 	if actorName != e.Staff.Name {
 		t.Fatalf("actor name = %q, want the acting Staff member %q", actorName, e.Staff.Name)
 	}
-	assertDiff(t, readFactDiff(t, e.DB, e.Engagement.ID, "care_phase_changed"), map[string]any{
+	diff := readFactDiff(t, e.DB, e.Engagement.ID, "care_phase_changed")
+	assertDiff(t, diff, map[string]any{
 		diffStatusBefore: string(engagement.StatusIntake),
 		diffStatusAfter:  string(engagement.StatusActive),
 	})
+	if len(diff) != 2 {
+		t.Fatalf("diff = %v, want only the two phases: a cause belongs to a move a Visit made", diff)
+	}
 }
