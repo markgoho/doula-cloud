@@ -137,6 +137,10 @@ const InvoicePaymentJoin = `LEFT JOIN LATERAL (
 	 WHERE p.invoice_id = i.id AND ` + ArrivedExpr + ` AND ps.standing <> 'reversed'
 	 ORDER BY p.created_at DESC LIMIT 1) ap ON true`
 
+// ReopenedExpr is whether the invoices row aliased i is open because a
+// Payment on it was reversed (#945).
+const ReopenedExpr = `(i.status = 'open' AND EXISTS (SELECT 1 FROM payments pt WHERE pt.invoice_id = i.id AND pt.kind = 'reversal'))`
+
 // Queryer is what Read reads through: a *sql.Tx in every caller.
 type Queryer interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row

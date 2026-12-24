@@ -35,7 +35,7 @@ func TestPracticeInvoiceReads_PlanStaysSmall(t *testing.T) {
 		query, args = practiceInvoiceMatchCountQuery(practiceID, invoiceListQuery{search: "750", doulas: doulas}, days)
 		requireSmallPlan(t, tx, "the match count, "+name, query, args)
 	}
-	requireSmallPlan(t, tx, "who voided the page's Invoices", voidedStampsQuery, voidedStampsArgs(practiceID, []string{practiceID}, []string{practiceID}))
+	requireSmallPlan(t, tx, "who acted on the page's Invoices", invoiceStampsQuery, invoiceStampsArgs(practiceID, []string{practiceID}, []string{practiceID}))
 }
 
 func requireSmallPlan(t *testing.T, tx *sql.Tx, what, query string, args []any) {
