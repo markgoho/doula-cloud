@@ -354,6 +354,8 @@ describe('filling a gap', () => {
 		await testPage.getByRole('button', { name: 'Add, Bethany Kroll' }).click();
 
 		await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith(ON_CALL_READ));
+		const said = testPage.getByRole('status').filter({ hasText: 'Bethany Kroll is on call.' });
+		await expect.element(said).toHaveFocus();
 	});
 
 	it('offers a Doula, who cannot fill a gap, no button and no press', async () => {
@@ -756,6 +758,17 @@ describe('when there is nothing to show', () => {
 		expect(testPage.getByRole('link', { name: /, from / }).elements()).toHaveLength(0);
 	});
 
+	it.each([
+		['whoever can add one', false, 'Add a Client'],
+		['a contractor', true, 'Open Offers']
+	])('offers a next act on a Practice with no births, to %s', async (_who, isContractor, label) => {
+		if (isContractor) asVariant(asContractor);
+		const none = { ...roster, windows: [], noWindow: [], doulas: [] };
+		await setup({ data: emptyData({ roster: none, view: { ...data.view, doula: '', isMine: false } }) });
+
+		await expect.element(testPage.getByRole('link', { name: label })).toBeVisible();
+	});
+
 	it('still lists the births with no due date', async () => {
 		await setup({ data: emptyData({ roster: { ...roster, windows: [], doulas: [] } }) });
 
@@ -825,11 +838,11 @@ describe('the heading row', () => {
 	});
 
 	it('says what the act did above the title', async () => {
-		takeOutcome.mockReturnValueOnce('The time you cannot be reached is recorded on 2 births.');
+		takeOutcome.mockReturnValueOnce('Your time away is added to 2 births.');
 
 		await setup();
 
-		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('The time you cannot be reached is recorded on 2 births.');
+		await expect.element(testPage.getByRole('status').first()).toHaveTextContent('Your time away is added to 2 births.');
 	});
 });
 

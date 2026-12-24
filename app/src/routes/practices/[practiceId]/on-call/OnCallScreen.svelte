@@ -52,7 +52,7 @@
 	} from '#lib/onCall.js';
 	import { journeyHref } from '#lib/cannotBeReached.js';
 	import { takeOutcome } from '#lib/outcome.js';
-	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
+	import { canNarrowToMine, hasDoulaChoice, isDoula, isOwnerOrAdmin, isAmbientContractor } from '#lib/roles.js';
 	import { dayIn } from '#lib/zonedTime.js';
 	import { onCallClockOf, onCallDayOf } from '#lib/onCallClock.js';
 	import { apiFetchWithSession } from '#lib/api.js';
@@ -81,6 +81,7 @@
 	import ListPage from '#lib/components/templates/ListPage.svelte';
 	import type { EmptyStateAction } from '#lib/components/molecules/EmptyState.svelte';
 	import FindBackupDrawer from './FindBackupDrawer.svelte';
+	import { startHref } from '../clients/new/intake.js';
 	import type { PracticeSession } from '../+layout.js';
 	import type { OnCallPageData } from './+page.js';
 
@@ -440,7 +441,12 @@
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
 		if (!data) return undefined;
 		const next = onCallEmptyNextStep(data.view, roster?.nextBirth, onCallDaysOf(data.view, today).days);
-		return next ? { label: next.label, href: onCallHref(basePath, next.view) } : undefined;
+		if (next) return { label: next.label, href: onCallHref(basePath, next.view) };
+		// Nothing to narrow back to, so the next act is where a birth comes from.
+		if (data.view.doula !== '' || data.view.isMine || roster?.noWindow.length !== 0) return undefined;
+		return isAmbientContractor(session)
+			? { label: 'Open Offers', href: resolve('/practices/[practiceId]/offers', { practiceId }) }
+			: { label: 'Add a Client', href: startHref(practiceId, 'clients') };
 	});
 	const emptyWords = $derived(
 		onCallEmptyWords({
@@ -455,6 +461,7 @@
 	const coveredFold = new CoveredFold(() => tonight.covered);
 
 	let isHoleOpen = $state(false);
+	let filled = $state('');
 	let hole = $state<HoleTarget>();
 	let holeDescription = $state('');
 	let isBackupOpen = $state(false);
@@ -470,12 +477,17 @@
 			isBackupOpen = true;
 			return;
 		}
+		filled = '';
 		hole = holeTarget(practiceId, clock, row, segment);
 		holeDescription = describeBirth(row);
 		isHoleOpen = true;
 	}
 	const fillLabel = (segment: Pick<BarSegment, 'kind'>) => (isSolo && segment.kind === 'away' ? 'Find a backup' : 'Add a Doula');
 	const refreshRead = () => invalidate(ON_CALL_READ);
+	async function covered(message: string) {
+		await refreshRead();
+		filled = message;
+	}
 
 	function fillTonight(row: RosterWindow) {
 		const segment = barSegments(
@@ -785,10 +797,10 @@
 	</span>
 {/snippet}
 
-<ListPage title="On call" actions={canRecordGap || isOwnerView ? actions : undefined} {outcome} {content} />
+<ListPage title="On call" actions={canRecordGap || isOwnerView ? actions : undefined} outcome={filled || outcome} {content} />
 
 {#if isOwnerView}
-	<AvailableDoulasDrawer bind:open={isHoleOpen} {hole} fetcher={apiFetchWithSession} description={holeDescription} onDone={refreshRead} />
+	<AvailableDoulasDrawer bind:open={isHoleOpen} {hole} fetcher={apiFetchWithSession} description={holeDescription} onDone={covered} />
 	{#if isSolo}
 		<FindBackupDrawer
 			bind:open={isBackupOpen}

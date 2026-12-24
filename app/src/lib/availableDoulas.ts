@@ -1,6 +1,7 @@
 import { apiErrorMessage } from '#lib/apiErrorMessage.js';
 import { readRoute, routePath } from '#lib/bffRoute.js';
 import { daysIn } from '#lib/dayRange.js';
+import { formatScheduledVisit } from '#lib/dates.js';
 import { attachDoula } from '#lib/engagementDetail.js';
 import type { Fetcher } from '#lib/fetcher.js';
 import { createOffer, type NewOffer } from '#lib/offer.js';
@@ -8,10 +9,12 @@ import {
 	loadEngagementOnCall,
 	rosterSearch,
 	saveGap,
+	type EngagementOnCall,
 	type Roster
 } from '#lib/onCall.js';
 import type { BarSegment } from '#lib/onCallBar.js';
 import { gapDays, type OnCallClock } from '#lib/onCallClock.js';
+import type { GapCover } from '#lib/onCallGap.js';
 import { draftOf, saveOnCallDays } from '#lib/onCallDays.js';
 import { loadStaff, type StaffSummary } from '#lib/staff.js';
 
@@ -61,6 +64,10 @@ export interface AvailableDoula {
 	A contractor is offered the work and decides; an employee is put on call.
 	*/
 	isContractor: boolean;
+	/**
+	Already on this birth, so the act names them as the cover on the recorded time.
+	*/
+	isOnBirth?: boolean;
 }
 
 const isOverlapping = (from: string, to: string, start: string, end: string) => from <= end && to >= start;
@@ -100,7 +107,8 @@ export function availableDoulas(staff: readonly StaffSummary[], roster: Roster, 
 			let why = 'Contractor';
 			if (!isContractor) {
 				if (count > 0) why = `${count} other ${count === 1 ? 'birth' : 'births'}`;
-				else why = days === 1 ? 'Free that day' : `Free all ${days} days`;
+				else if (days === 1) why = 'Free that day';
+				else why = days === 2 ? 'Free both days' : `Free all ${days} days`;
 			}
 			return { staffId: member.staffId, name: member.name, why, isContractor, count };
 		})
@@ -120,6 +128,54 @@ export async function loadAvailableDoulas(fetcher: Fetcher, target: HoleTarget):
 	const [staff, rosterResponse] = await Promise.all([loadStaff(fetcher, target.practiceId), fetcher(rosterPath)]);
 	if (!rosterResponse.ok) throw new Error(await apiErrorMessage(rosterResponse));
 	return availableDoulas(staff.members, await readRoute('GET /api/practices/{practiceId}/on-call', rosterResponse), target);
+}
+
+/**
+ * The rows for one gap, the same on the birth's page, the Overview and On call:
+ * the Doulas already on the birth first, where a recorded time can name one as
+ * its cover, then whoever else is available.
+ */
+export function gapDoulas(onCall: EngagementOnCall, cover: GapCover, available: readonly AvailableDoula[]): AvailableDoula[] {
+	const outIds = new Set(cover.gaps.map((gap) => gap.staffId));
+	const onBirth =
+		cover.gaps.length === 0
+			? []
+			: onCall.doulas
+					.filter((doula) => !outIds.has(doula.staffId))
+					.toSorted((a, b) => a.otherBirthsTonight - b.otherBirthsTonight)
+					.map((doula): AvailableDoula => {
+						const count = doula.otherBirthsTonight;
+						return {
+							staffId: doula.staffId,
+							name: doula.name,
+							why: count === 0 ? 'On this birth already' : `On this birth, ${count} other ${count === 1 ? 'birth' : 'births'} today`,
+							isContractor: false,
+							isOnBirth: true
+						};
+					});
+	const attached = new Set(onCall.doulas.map((doula) => doula.staffId));
+	return [...onBirth, ...available.filter((doula) => !attached.has(doula.staffId) || doula.isContractor)];
+}
+
+/**
+Does the row's act for a gap, and says what was done.
+*/
+export async function coverGap(fetcher: Fetcher, target: HoleTarget, cover: GapCover, doula: AvailableDoula): Promise<string> {
+	if (!doula.isOnBirth) {
+		await putOnCall(fetcher, target, doula.staffId);
+		return `${doula.name} is on call.`;
+	}
+	for (const gap of cover.gaps) {
+		await saveGap(
+			fetcher,
+			target.practiceId,
+			target.engagementId,
+			{ staffId: gap.staffId, startsAt: gap.startsAt, endsAt: gap.endsAt, reason: gap.reason, coveringStaffId: doula.staffId },
+			gap.id
+		);
+	}
+	const last = cover.gaps.at(-1)!;
+	return `${doula.name} covers for ${last.staffName} until ${formatScheduledVisit(last.endsAt, target.clock.timeZone, new Date())}.`;
 }
 
 /**

@@ -12,7 +12,7 @@ import type { JourneyStep } from '#lib/components/organisms/StepRail.types.js';
 import { canNarrowToMine, hasDoulaChoice, hasOtherOwnerOrAdmin, isDoula, isOwnerOrAdmin } from '#lib/roles.js';
 import type { PracticeSession } from '../../+layout.js';
 
-export const JOURNEY_NAME = 'Recording a time you cannot be reached';
+export const JOURNEY_NAME = 'Adding time away';
 
 /**
  * What every page of the act reads about where it is: the Practice, who the

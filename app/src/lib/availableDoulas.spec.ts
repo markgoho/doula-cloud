@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { defined } from '#testing/defined.js';
 import {
 	availableDoulas,
+	coverGap,
+	gapDoulas,
 	coverWords,
 	feeCentsOf,
 	holeTarget,
@@ -79,7 +81,48 @@ describe('holeTarget', () => {
 	});
 });
 
+const onBirth = (staffId: string, otherBirthsTonight: number) => ({ staffId, name: staffId, stretches: [], onCall: [], otherBirthsTonight });
+
+describe('gapDoulas and coverGap', () => {
+	const gap = { id: 'gap-1', engagementId: 'casey', staffId: 'priya', staffName: 'Priya Raman', startsAt: '2026-12-24T23:00:00Z', endsAt: '2026-12-26T15:00:00Z' };
+	const cover = { when: 'Dec 24 to 26', start: '2026-12-24', end: '2026-12-26', gapIds: ['gap-1'], gaps: [gap] };
+	const onCall = {
+		window: undefined,
+		rule: { startRule: 'gestational_week' as const, startWeek: 37, graceDays: 0, overridden: false, practice: { startRule: 'gestational_week' as const, startWeek: 37, graceDays: 0 } },
+		doulas: [onBirth('priya', 0), onBirth('cleo', 2), onBirth('dana', 1), onBirth('bethany', 0)],
+		gaps: [gap]
+	};
+	const available = [
+		{ staffId: 'bethany', name: 'bethany', why: 'Free that day', isContractor: false },
+		{ staffId: 'erin', name: 'erin', why: 'Free that day', isContractor: false }
+	];
+
+	it('puts the Doulas already on the birth first, fewest other births first, and nobody twice', () => {
+		expect(gapDoulas(onCall, cover, available).map(({ staffId, why }) => [staffId, why])).toEqual([
+			['bethany', 'On this birth already'],
+			['dana', 'On this birth, 1 other birth today'],
+			['cleo', 'On this birth, 2 other births today'],
+			['erin', 'Free that day']
+		]);
+		expect(gapDoulas(onCall, { ...cover, gaps: [] }, available).map((doula) => doula.staffId)).toEqual(['erin']);
+	});
+
+	it('names a Doula on the birth as the cover on the recorded time, and says until when', async () => {
+		const fetcher = vi.fn<Fetcher>(async () => ok({ doulas: [], gaps: [] }));
+
+		const said = await coverGap(fetcher, target, cover, { staffId: 'bethany', name: 'Bethany Kroll', why: '', isContractor: false, isOnBirth: true });
+
+		expect(said).toMatch(/^Bethany Kroll covers for Priya Raman until /);
+		expect(fetcher).toHaveBeenCalledTimes(1);
+		expect(fetcher.mock.calls[0]![1]!.body).toContain('"coveringStaffId":"bethany"');
+	});
+});
+
 describe('availableDoulas', () => {
+	it('says "both" for two days', () => {
+		expect(availableDoulas([member('b', 'B')], roster([]), { ...target, end: '2026-12-25' })[0]?.why).toBe('Free both days');
+	});
+
 	const staff = [
 		member('bethany', 'Bethany Kroll'),
 		member('marisol', 'Marisol Terrazas'),

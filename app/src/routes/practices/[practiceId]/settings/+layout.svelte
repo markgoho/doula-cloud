@@ -26,7 +26,6 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { provideLeaveHeld, provideOnSaved } from '#lib/panelContext.js';
-	import { hasSecondFactor } from '#lib/roles.js';
 	import {
 		loadSettingsSummary,
 		loadSettingValue,
@@ -154,12 +153,10 @@
 		if (wanted) void goto(wanted.pathname + wanted.search + wanted.hash);
 	}
 
-	const isWithoutTwoFactor = $derived(!hasSecondFactor(session));
-
 	function valueOf(row: SettingRow): 'loading' | 'unavailable' | undefined | { text: string } {
 		if (row.key === 'name') return { text: session.practiceName };
-		if (row.key === 'export') return isWithoutTwoFactor ? { text: 'Needs two-factor authentication' } : undefined;
-		if (row.key === 'activity' || row.key === 'delete') return undefined;
+		if (row.key === 'export' || row.key === 'activity') return undefined;
+		if (row.key === 'delete') return undefined;
 		const read = values[row.key];
 		return read === undefined ? 'loading' : read;
 	}

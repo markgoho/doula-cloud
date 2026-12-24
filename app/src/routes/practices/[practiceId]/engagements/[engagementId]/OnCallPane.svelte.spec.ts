@@ -138,10 +138,10 @@ describe('Time away', () => {
 		await render(OnCallPane, properties({ panel: { ...comingUp, gaps: [gap] } }));
 
 		await testPage.getByRole('button', { name: 'Add time away' }).click();
-		await expect.element(testPage.getByRole('button', { name: /^Change when Bo Ng cannot be reached, from Fri Feb 12/ })).toBeVisible();
-		await testPage.getByRole('button', { name: /^Clear when Bo Ng cannot be reached, from Fri Feb 12/ }).click();
+		await expect.element(testPage.getByRole('button', { name: /^Change Bo Ng's time away, from Fri Feb 12/ })).toBeVisible();
+		await testPage.getByRole('button', { name: /^Clear Bo Ng's time away, from Fri Feb 12/ }).click();
 
-		await expect.element(testPage.getByText('Clear this time a Doula cannot be reached?')).toBeVisible();
+		await expect.element(testPage.getByText('Clear this time away?')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Cancel', exact: true }).click();
 		await expect.element(testPage.getByRole('button', { name: /^Clear when Bo Ng/ })).toBeVisible();
 	});

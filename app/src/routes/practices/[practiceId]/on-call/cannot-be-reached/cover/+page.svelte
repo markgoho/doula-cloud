@@ -146,7 +146,7 @@
 				{/if}
 				{#if recorded.length > 0}
 					<section>
-						<Heading level={2} text="Already recorded" />
+						<Heading level={2} text="Already added" />
 						{#each recorded as birth (birth.engagementId)}
 							<div>
 								<Text text={birthLegend(birth.existingGap ? { ...birth, startsAt: birth.existingGap.startsAt, endsAt: birth.existingGap.endsAt } : birth, timeZone, now)} step="label" />

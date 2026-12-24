@@ -54,7 +54,7 @@
 	function next(event: SubmitEvent) {
 		event.preventDefault();
 		if (chosen === '') {
-			errors = [{ message: 'Select the Doula who cannot be reached', targetId: SELECT_ID }];
+			errors = [{ message: 'Select who is away', targetId: SELECT_ID }];
 			return;
 		}
 		if (chosen !== draft.answers.staffId) {
@@ -74,7 +74,7 @@
 		journey={JOURNEY_NAME}
 		steps={journey.steps('doula')}
 		backHref={journey.rosterHref}
-		question={{ as: 'label', text: 'Which Doula cannot be reached?', for: SELECT_ID }}
+		question={{ as: 'label', text: 'Who is away?', for: SELECT_ID }}
 		error={errors[0]?.message}
 		errorSummary={errors.length > 0 ? errorSummary : undefined}
 	>

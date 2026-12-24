@@ -66,7 +66,7 @@ describe('AvailableDoulasDrawer', () => {
 	it('puts an employee on call and reports it done', async () => {
 		const { fetcher, onDone } = await setup();
 		await page.getByRole('button', { name: 'Add, Bethany Kroll' }).click();
-		await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
+		await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith('Bethany Kroll is on call.'));
 		expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('/on-call-days'), expect.anything());
 	});
 
@@ -119,24 +119,28 @@ describe('AvailableDoulasDrawer', () => {
 	});
 
 	it.each([
-		['landed', (index: number) => ok(index === 0 ? { members: [member('stale', 'Stale Doula', 'employee')], invitations: { items: [], hasMore: false } } : roster())],
+		['landed', () => ok({ doulas: [], gaps: [] })],
 		['failed', () => new Response('{}', { status: 500 })]
 	])('keeps the days asked last when an earlier read %s late', async (_how, early) => {
-		const answers: ((value: Response) => void)[] = [];
-		const fetcher = vi.fn(
-			() =>
-				new Promise<Response>((resolve) => {
-					answers.push(resolve);
-				})
-		);
+		const held: ((value: Response) => void)[] = [];
+		let staffReads = 0;
+		const fetcher = vi.fn(async (path: string) => {
+			if (path.endsWith('/on-call')) {
+				return new Promise<Response>((resolve) => {
+					held.push(resolve);
+				});
+			}
+			if (!path.includes('/staff')) return ok(roster());
+			const members = staffReads++ === 0 ? [] : [member('stale', 'Stale Doula', 'employee')];
+			return ok({ members, invitations: { items: [], hasMore: false } });
+		});
 		const { rerender } = await render(AvailableDoulasDrawer, { open: true, hole, fetcher });
-		await vi.waitFor(() => expect(answers.length).toBe(2));
+		await vi.waitFor(() => expect(held.length).toBe(1));
 		await rerender({ hole: { ...hole, clientName: 'Dana Pruitt' } });
-		await vi.waitFor(() => expect(answers.length).toBe(4));
-		for (const [index, resolve] of answers.entries()) {
-			if (index < 2) resolve(early(index));
-			else resolve(ok(index === 2 ? { members: [], invitations: { items: [], hasMore: false } } : roster()));
-		}
+		await vi.waitFor(() => expect(held.length).toBe(2));
+		held[1]!(ok({ doulas: [], gaps: [] }));
+		await expect.element(page.getByText('No Doula is available for these days.')).toBeVisible();
+		held[0]!(early());
 		await expect.element(page.getByText('No Doula is available for these days.')).toBeVisible();
 		await expect.element(page.getByText('Stale Doula')).not.toBeInTheDocument();
 	});
