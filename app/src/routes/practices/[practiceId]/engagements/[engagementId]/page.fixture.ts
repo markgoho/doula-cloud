@@ -631,6 +631,23 @@ export const asDoula: RouteVariant<RouteParameters> = {
 };
 
 /*
+ * #4358: another Doula's "I can't do this one", with every act an Owner has on
+ * it and a reason as long as a person types on a phone.
+ */
+export const cantDoRequest = {
+	id: 'cant-do-1',
+	engagementId: 'engagement-1',
+	clientName: 'Anne-Marie Ochieng-Whitfield',
+	staffId: 'staff-9',
+	name: 'Marguerite Oyelaran-Vasquez',
+	reason: 'My own surgery is booked for the week of the due date, and I will not be driving for a while after it.',
+	createdAt: '2026-12-23T22:20:00Z',
+	openVisits: 2,
+	isYours: false,
+	canKeepOn: true
+};
+
+/*
  * The contractor Doula's own reading (#2002, #2094). She is not a strict
  * subset of `asDoula`: her Invoices section is a table of dates and
  * status with no money, and an information line, which no other session
@@ -696,6 +713,8 @@ export const asContractor: RouteVariant<RouteParameters> = {
 	},
 	respond: (path) => {
 		if (path.endsWith('/contract/invoices')) return jsonResponse({ items: contractorInvoices, hasMore: false, hasUnbilled: true });
+		// #4358: on the work, so the act is offered.
+		if (path.endsWith('/cant-do')) return jsonResponse({ canAsk: true, requests: [] });
 		return fixture.respond!(path);
 	}
 };
@@ -814,6 +833,12 @@ export const withAPhone: RouteVariant<RouteParameters> = {
 	name: 'The Staff-side Engagement detail hub, with a phone number on file',
 	props: { data: { ...detail, session } },
 	respond: (path) => (/\/clients\/client-1$/.test(path) ? jsonResponse({ ...clientRecord, phone: '5855550142' }) : fixture.respond!(path))
+};
+
+export const withACantDoRequest: RouteVariant<RouteParameters> = {
+	name: 'The Staff-side Engagement detail hub, with a Doula who can’t do this one',
+	respond: (path) =>
+		path.endsWith('/cant-do') ? jsonResponse({ canAsk: false, requests: [cantDoRequest] }) : fixture.respond!(path)
 };
 
 /*
@@ -1113,6 +1138,7 @@ export const fixture: RouteFixture<RouteParameters> = {
 	respond: (path) => {
 		if (/\/engagements\/engagement-1$/.test(path)) return jsonResponse(detail);
 		if (/\/clients\/client-1$/.test(path)) return jsonResponse(clientRecord);
+		if (path.endsWith('/cant-do')) return jsonResponse({ canAsk: false, requests: [] });
 		if (path.endsWith('/visit-assignees')) return jsonResponse({ items: visitAssignees });
 		// #3393: a draft, and an issued Superbill with its reference, so the
 		// Prepare link and the Download PDF button are both measured.
@@ -1256,5 +1282,5 @@ export const fixture: RouteFixture<RouteParameters> = {
 		throw new Error(`engagements/[engagementId] fixture: unmatched fetch path ${path}`);
 	},
 	readyText: clientName,
-	variants: [withAnOutOfDateSuperbill, asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen, withHoursOpen, withHoursAtCareEndOpen]
+	variants: [withAnOutOfDateSuperbill, asDoula, asContractor, withNoRate, beforeTheBirth, afterALoss, dueFarOff, withAPhone, typical, typicalWithVisitsOpen, typicalWithInvoicesOpen, typicalWithActivityOpen, typicalWithDoulaFeesOpen, withHoursOpen, withHoursAtCareEndOpen, withACantDoRequest]
 };

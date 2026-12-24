@@ -88,6 +88,15 @@ const KindFamilyPickWaiting Kind = "family_pick_waiting"
 // again: with the drain's own five minutes, a pick is mailed within ten.
 const FamilyPickHold = 5 * time.Minute
 
+// KindCantDoAsked is a Doula saying "I can't do this one" (#4358), told to
+// each Owner and Admin. KindCantDoKeptOn is the answer that keeps the Doula
+// on, told to the Doula; the answer that removes the Doula is
+// KindTakenOffEngagement. Each subject is the cant_do_requests row.
+const (
+	KindCantDoAsked  Kind = "cant_do_asked"
+	KindCantDoKeptOn Kind = "cant_do_kept_on"
+)
+
 // Notice is one person to tell about one record.
 type Notice struct {
 	PracticeID       string
@@ -124,6 +133,16 @@ func Queue(ctx context.Context, tx *sql.Tx, n Notice) error {
 // except actorStaffID when the act was theirs. A family's own act has no Staff
 // actor, and is empty.
 func QueueFamilyPick(ctx context.Context, tx *sql.Tx, practiceID, familyPickID, actorStaffID string) error {
+	return queueToOwnersAndAdmins(ctx, tx, practiceID, KindFamilyPickWaiting, familyPickID, actorStaffID, FamilyPickHold)
+}
+
+// QueueCantDo tells each Owner and Admin of practiceID, except the Doula who
+// asked, that the can't-do request requestID waits.
+func QueueCantDo(ctx context.Context, tx *sql.Tx, practiceID, requestID, askerStaffID string) error {
+	return queueToOwnersAndAdmins(ctx, tx, practiceID, KindCantDoAsked, requestID, askerStaffID, 0)
+}
+
+func queueToOwnersAndAdmins(ctx context.Context, tx *sql.Tx, practiceID string, kind Kind, subjectID, actorStaffID string, hold time.Duration) error {
 	now := clock.Now(ctx)
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO staff_notice_outbox
@@ -133,10 +152,10 @@ func QueueFamilyPick(ctx context.Context, tx *sql.Tx, practiceID, familyPickID, 
 		  WHERE pm.practice_id = $1 AND pm.roles && ARRAY['owner', 'admin']::practice_role[]
 		    AND pm.staff_id IS DISTINCT FROM NULLIF($4, '')::uuid
 		 ON CONFLICT (kind, subject_id, recipient_staff_id) WHERE status = 'pending' DO NOTHING`,
-		practiceID, string(KindFamilyPickWaiting), familyPickID, actorStaffID, now.Add(FamilyPickHold), now,
+		practiceID, string(kind), subjectID, actorStaffID, now.Add(hold), now,
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("staffnotice: queue family pick: %w", err)
+		return fmt.Errorf("staffnotice: queue to owners and admins: %w", err)
 	}
 	return nil
 }
@@ -318,6 +337,30 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 				return "", "", "", err
 			}
 			subject, text = void.subject, voidText(void.sentence, link)
+		case KindCantDoAsked, KindCantDoKeptOn:
+			engagementID, doulaID, status, err := cantDoState(ctx, tx, p.subjectID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return "", "", "", err
+			}
+			isAsked := p.kind == KindCantDoAsked
+			isStale := status != "open" || !p.isOwnerAdmin
+			if !isAsked {
+				on, err := stillOn(ctx, tx, engagementID, doulaID)
+				if err != nil {
+					// coverage:ignore reason: DB query failure, not exercised by unit tests
+					return "", "", "", err
+				}
+				isStale = status != "kept_on" || !on
+			}
+			if isStale {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			link := mailer.AppBaseURL + "/practices/" + p.practiceID + "/engagements/" + engagementID
+			subject, text = cantDoKeptOnSubject, cantDoKeptOnText(link)
+			if isAsked {
+				subject, text = cantDoAskedSubject, cantDoAskedText(link)
+			}
 		case KindSuperbillIssued:
 			engagementID, err := issuedSuperbillEngagement(ctx, tx, p.subjectID)
 			if err != nil {
@@ -490,6 +533,23 @@ func voidRequestState(ctx context.Context, tx *sql.Tx, requestID string) (string
 		return "", "", fmt.Errorf("staffnotice: read void request: %w", err)
 	}
 	return engagementID, status, nil
+}
+
+// cantDoState reports the Engagement and Doula of a can't-do request and how
+// it stands, all empty when it is gone. Read through cant_do_requests'
+// notification-worker policy.
+func cantDoState(ctx context.Context, tx *sql.Tx, requestID string) (engagementID, doulaID, status string, err error) {
+	err = tx.QueryRowContext(ctx,
+		`SELECT engagement_id, staff_id, status::text FROM cant_do_requests WHERE id = $1`, requestID,
+	).Scan(&engagementID, &doulaID, &status)
+	if err == sql.ErrNoRows {
+		return "", "", "", nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", "", "", fmt.Errorf("staffnotice: read can't-do request: %w", err)
+	}
+	return engagementID, doulaID, status, nil
 }
 
 // openableLink is the link to the Engagement's page, or outbox.ErrAlreadyDone

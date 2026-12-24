@@ -21,6 +21,7 @@ import {
 	fixture,
 	onCallPanel,
 	session
+	, cantDoRequest
 } from './page.fixture.js';
 import { type Contract } from '#lib/contract.js';
 import { DOULA_RADIOS_MAX } from '#lib/engagementRequest.js';
@@ -5108,5 +5109,51 @@ describe('the section list (#3022)', () => {
 		await openMore();
 		await expect.element(line(/^Kind of care/)).toBeVisible();
 		await expect.element(line(/^Care Plan/)).toBeVisible();
+	});
+});
+
+// #4358: a record with another Doula's request waiting on it.
+function asked(path: string, init?: RequestInit) {
+	return !init?.method && path.endsWith('/cant-do')
+		? Promise.resolve(jsonResponse({ canAsk: false, requests: [cantDoRequest] }))
+		: undefined;
+}
+
+describe("a Doula's “I can't do this one” on the record (#4358)", () => {
+	it('removes the Doula from the request and says so', async () => {
+		await renderWithFixtureResponder((path, init) =>
+			init?.method === 'DELETE' && path.endsWith(`/attachments/${cantDoRequest.staffId}`)
+				? Promise.resolve(jsonResponse({ engagementId: 'engagement-1', doulas: [], canAttachSelf: false }))
+				: asked(path, init)
+		);
+
+		await testPage.getByRole('button', { name: `Remove ${cantDoRequest.name}` }).click();
+		await testPage.getByRole('dialog').getByRole('button', { name: `Remove ${cantDoRequest.name}` }).click();
+
+		await expect.element(testPage.getByText(`${cantDoRequest.name} is removed from this work.`, { exact: false })).toBeVisible();
+	});
+
+	it('says who is kept on', async () => {
+		await renderWithFixtureResponder((path, init) =>
+			init?.method === 'POST' && path.endsWith('/keep-on')
+				? Promise.resolve(jsonResponse({ canAsk: false, requests: [] }))
+				: asked(path, init)
+		);
+
+		await testPage.getByRole('button', { name: 'Keep on' }).click();
+
+		await expect.element(testPage.getByText(`${cantDoRequest.name} is kept on`)).toBeVisible();
+	});
+
+	it('opens the act that adds a Doula when the address asks for it', async () => {
+		const before = pageState.url;
+		pageState.url = new URL(`${before.href}#add-doula`);
+		try {
+			await renderWithFixtureResponder();
+
+			await expect.element(testPage.getByRole('dialog')).toBeVisible();
+		} finally {
+			pageState.url = before;
+		}
 	});
 });

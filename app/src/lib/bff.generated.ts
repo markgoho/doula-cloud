@@ -75,6 +75,9 @@ export type ActivityAction =
 	| 'credits_refunded'
 	| 'delay_reason_given'
 	| 'doula_attached'
+	| 'doula_cant_do'
+	| 'doula_cant_do_taken_back'
+	| 'doula_kept_on'
 	| 'doula_picked'
 	| 'doula_taken_off'
 	| 'due_date_changed'
@@ -452,6 +455,29 @@ export interface BillingneedsTask {
 	id: string;
 	payerName: string;
 	assignedTo: string;
+}
+
+export interface CantdoList {
+	items: CantdoRequest[];
+}
+
+export interface CantdoRequest {
+	id: string;
+	engagementId: string;
+	clientName: string;
+	dueDate?: string;
+	staffId: string;
+	name: string;
+	openVisits: number;
+	reason?: string;
+	createdAt: string;
+	isYours: boolean;
+	canKeepOn: boolean;
+}
+
+export interface CantdoState {
+	canAsk: boolean;
+	requests: CantdoRequest[];
 }
 
 export type CardpaymentsStatus = 'active' | 'pending' | 'restricted' | 'unsupported';
@@ -4135,6 +4161,7 @@ export interface BffRoutes {
 	'DELETE /api/practices/{practiceId}/clients/{clientId}/notes/{noteId}': void;
 	'DELETE /api/practices/{practiceId}/deletion': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/attachments/{staffId}': EngagementAttachSelfResponse;
+	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/cant-do': CantdoState;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/coverage-gaps/{gapId}': void;
 	'DELETE /api/practices/{practiceId}/engagements/{engagementId}/superbills/{superbillId}': void;
@@ -4180,6 +4207,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/billing-setup/enrollment-tasks': PayerenrollmentTasksPage;
 	'GET /api/practices/{practiceId}/billing-setup/payer-enrollments': PayerenrollmentOverview;
 	'GET /api/practices/{practiceId}/billing-setup/program-enrollments': ProgramenrollmentGrid;
+	'GET /api/practices/{practiceId}/cant-do-requests': CantdoList;
 	'GET /api/practices/{practiceId}/claim-charges': ClaimchargeAnswer;
 	'GET /api/practices/{practiceId}/claim-payments': ClaimmoneyResponse;
 	'GET /api/practices/{practiceId}/client-field-template': ClientfieldtemplateTemplateResponse;
@@ -4208,6 +4236,7 @@ export interface BffRoutes {
 	'GET /api/practices/{practiceId}/engagement-requests': EngagementrequestListResponse;
 	'GET /api/practices/{practiceId}/engagement-requests/{requestId}': EngagementrequestDetailResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}': EngagementDetail;
+	'GET /api/practices/{practiceId}/engagements/{engagementId}/cant-do': CantdoState;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims': ClaimListResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims/visits': ClaimVisitsResponse;
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}': ClaimView;
@@ -4382,6 +4411,8 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/engagement-requests/{requestId}/approve': EngagementrequestApproveResponse;
 	'POST /api/practices/{practiceId}/engagement-requests/{requestId}/refuse': EngagementrequestDecisionResponse;
 	'POST /api/practices/{practiceId}/engagement-requests/{requestId}/withdraw': EngagementrequestDecisionResponse;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/cant-do': CantdoState;
+	'POST /api/practices/{practiceId}/engagements/{engagementId}/cant-do/{requestId}/keep-on': CantdoState;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/check-status': ClaimView;
 	'POST /api/practices/{practiceId}/engagements/{engagementId}/claims/{claimId}/correct': ClaimView;

@@ -9,6 +9,7 @@ _A summary of the decision as amended, added on [#1680](https://github.com/markg
 - **Membership.** A Staff person is one row; what she is to one Practice is a Membership, which holds her roles and an Employment type, `employee` or `contractor`. Employment type is not a role.
 - **Reach.** An employee Doula reads and writes every Engagement at the Practice. A contractor who holds neither Owner nor Admin (`staffauth.Reader.IsAmbientContractor`) reads and writes only the Engagements she holds a granted attachment on. An Owner or an Admin has the reach of that role, whatever her Employment type.
 - **Attachment.** An accrued attachment is a record of work and never a key; only a granted one reaches. Five writers grant one: acceptance of an Offer, a Visit that names her, approval of an Engagement Request that names her, *Put me on this Engagement*, and an Owner or an Admin choosing her on the Doula row (#2230). A contractor who holds neither Owner nor Admin is attached only by accepting an Offer. Every writer reads one rule, `attachment.Membership.WhyNotAttachable`.
+- **Dropping out.** A Doula on the work says "I can't do this one". It asks and removes nobody: an Owner or an Admin removes the Doula or, for an employee, keeps the Doula on; until then the Doula can take it back. (#4358, 2026-12-23.)
 - **Who gets offered work.** Every live Offer for one Engagement carries the same answer: the first Doula to say yes, or the Doula the family picks. For the second, a Doula's yes attaches nobody; an Owner or an Admin books one of the Doulas who said yes, whoever the Client picked in the portal. (#4289, 2026-12-23.)
 - **Staff phone number.** A Staff member's own phone number is a fact of her Staff row, entered by her on her own account. The Owners and Admins of every Practice she holds a Membership at read it; so do the Doulas who share a birth with her, each holding a granted attachment on the same Engagement. Ambient reach alone does not give it. ([#2933](https://github.com/markgoho/doula-cloud/issues/2933), 2026-11-14.)
 - **Money.** `employment_type` is the one boundary. An Owner, an Admin and an employee Doula read Contract money and Invoice and payment history, an employee Doula for every Client, on her care or not (#3231, 2026-12-12); the confined contractor reads only her own agreed fee, and, on her Engagements, each Invoice's dates and status with no money (#2094). The Credit balance and ledger are Owner and Admin only. An Owner, an Admin and an employee Doula read the rate card, and the confined contractor does not (#4389); an Owner or an Admin sets it. The confined contractor reads a Claim's dates, Visits and status, and none of its amounts (#4401).
@@ -38,6 +39,7 @@ In the order they landed. Some are written into the section they change, and som
 
 - [#4389](https://github.com/markgoho/doula-cloud/issues/4389), 2026-12-23: [a contractor does not read the rate card](#amendment-a-contractor-does-not-read-the-rate-card).
 - [#4401](https://github.com/markgoho/doula-cloud/issues/4401), 2026-12-23: [a contractor reads a Claim's dates and status, never its money](#amendment-a-contractor-reads-a-claims-dates-and-status-never-its-money).
+- [#4358](https://github.com/markgoho/doula-cloud/issues/4358), 2026-12-23: [a Doula drops out by asking, and an Owner or an Admin answers](#amendment-a-doula-drops-out-by-asking-and-an-owner-or-an-admin-answers).
 
 Supersedes [ADR-0006](0006-read-follows-the-role.md)'s read table. ADR-0006 keeps its own argument — why read-follows-write and one-practice-one-view both lost, and why the Staff roster and Templates cells fall where they do — and gains a pointer to this document. Only its table is superseded.
 
@@ -509,3 +511,16 @@ Added on [#4401](https://github.com/markgoho/doula-cloud/issues/4401) on 2026-12
 - **A Claim mailed on paper.** The form carries a charge on each line, and she is not shown it: the mailing steps say to ask an Owner or an Admin. She still records the mailing.
 - **What is left as it is.** "Paid at $0.00" names a payer's answer, not the Practice's price. A payer's and the clearinghouse's own words are shown as written.
 - **How it is built.** `employment_type`, read through `staffauth.Reader.IsAmbientContractor`, decides. A Claim is one shape, because a send and a line edit write from the whole of it: the words are composed without a figure, and one function blanks the amount fields as the response goes out. A test fails on any response to her that has a key ending in `Cents`.
+
+## Amendment: a Doula drops out by asking, and an Owner or an Admin answers
+
+Added on [#4358](https://github.com/markgoho/doula-cloud/issues/4358) on 2026-12-23. It is how "she drops out", the first of the four triggers this ADR names for ending an Attachment, happens: a Doula never ends their own Attachment.
+
+- **The ask.** A Doula holding a granted Attachment on work that has not completed says "I can't do this one", with an optional reason of up to 500 characters. One request is open for each Doula on each piece of work, enforced by the database. The Doula stays on the work, and on call, while it is open.
+- **Who is not offered it.** The Doula who is the Practice's only Owner or Admin, who removes themselves instead.
+- **The answers.** An Owner or an Admin removes the Doula, by the act of [#2596](#amendment-an-owner-or-an-admin-takes-a-doula-off-an-engagement), which answers the request in the same transaction; or keeps the Doula on, for a Membership whose Employment type is `employee` only, and never their own request. A contractor's request is answered only by removal, or taken back. Whether holding a contractor to work bears on classification is a legal question, and this avoids it. Adding another Doula answers nothing.
+- **Taking it back.** The Doula who asked, until it is answered.
+- **Every other ending closes it.** The work completing, the Membership ending and the login being deleted close the request, as removal does.
+- **The reason.** Read by Owners, Admins and the Doula who wrote it, by nobody else, never copied to the Activity or an email, and emptied when the Client is erased.
+- **Mail.** Each Owner and Admin, other than the asker, gets one that names nobody, dropped if the request was answered or taken back first. A Doula who is kept on gets one; a Doula who is removed gets the removal mail of #2596. No job runs to send any of them.
+- **The record.** The Activity says who asked, who took it back or kept the Doula on, and when.

@@ -4,6 +4,7 @@ import (
 	"doula-cloud/api/internal/activityfeed"
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/billingneeds"
+	"doula-cloud/api/internal/cantdo"
 	"doula-cloud/api/internal/claim"
 	"doula-cloud/api/internal/claimcharge"
 	"doula-cloud/api/internal/claimmoney"
@@ -83,6 +84,7 @@ func registerPracticeRoutes(g *staffauth.GatedRouter, ir *idempotency.Router, d 
 	handoff.Mount(g, ir)
 	devicecopy.Mount(g)
 	message.Mount(g, ir, d.DB, d.Store, d.Pusher)
+	cantdo.Mount(g, ir)
 	visitrequest.Mount(g, ir, d.DB)
 	doulapick.Mount(ir, d.DB)
 	visitlist.Mount(g, ir, d.DB)
