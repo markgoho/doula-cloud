@@ -31,6 +31,7 @@ here needs a media query (ADR-0024).
 	const sections = $derived(sectionsWithPages(pages));
 	const legal = [
 		{ name: 'Pricing', path: '/pricing' },
+		{ name: 'Ask a question', path: '/ask' }, // PROTOTYPE (#4427)
 		{ name: 'Support', path: '/support' },
 		TERMS,
 		PRIVACY,

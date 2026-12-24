@@ -9,6 +9,7 @@ The root is indexable (#368) and names itself canonical (#3066): the two
 agree, and the canonical folds UTM-tagged links into one URL.
 -->
 <script lang="ts">
+	import EntryPoint from '../../prototype-ask/EntryPoint.svelte'; // PROTOTYPE (#4427)
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
@@ -61,8 +62,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<meta name="twitter:card" content="summary_large_image" />
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeForScript escapes every "<" -->
 	{@html structuredData}
-	<!-- Pirsch's tag, verbatim from #392. ADR-0016 allows it on this page only. If it is blocked, the signup still works. -->
-	<script defer src="https://api.pirsch.io/pa.js" id="pianjs" data-code="MbvnhdqLauluFOdAKiUtNuHisLThCYam"></script>
+	<!-- PROTOTYPE (#4427): the analytics tag is out, so a review counts no visit. -->
 </svelte:head>
 
 <MarketingPage>
@@ -191,6 +191,11 @@ agree, and the canonical folds UTM-tagged links into one URL.
 			store. It runs in the browser, on your phone or your computer.
 		</p>
 	</EntrySection>
+
+	<EntryPoint
+		heading="Ask about DoulaCloud"
+		questions={['Does it do birth plans?', 'Can my second doula share on-call?', 'Can I get my data out if I leave?']}
+	/>
 
 	<EntrySection heading="Beta">
 		<p>

@@ -1,5 +1,6 @@
 <!-- The pricing page (#284), word for word from docs/copy/pricing-page.md. -->
 <script lang="ts">
+	import EntryPoint from '../../../prototype-ask/EntryPoint.svelte'; // PROTOTYPE (#4427)
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
@@ -106,6 +107,11 @@
 	<EntrySection heading="Where {PRODUCT_NAME} is offered">
 		<p>{PRODUCT_NAME} is for practices in the United States.</p>
 	</EntrySection>
+
+	<EntryPoint
+		heading="Ask about the price"
+		questions={['What counts as a birth?', 'Do I pay in a month with no births?', 'Can I get a refund?']}
+	/>
 
 	<EntrySection heading="Join the waitlist">
 		<p>You don't need a card, and your first three Credits are free.</p>

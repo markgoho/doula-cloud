@@ -10,6 +10,7 @@ the arithmetic that sets a flat price beside it, so a rise changes this page
 with no edit to it.
 -->
 <script lang="ts">
+	import EntryPoint from '../../../prototype-ask/EntryPoint.svelte'; // PROTOTYPE (#4427)
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
@@ -139,6 +140,11 @@ with no edit to it.
 			{/each}
 		</ul>
 	</EntrySection>
+
+	<EntryPoint
+		heading="Ask about DoulaCloud"
+		questions={[`How is it different from ${comparison.tool}?`, 'Can my clients book a visit?', 'What does it cost?']}
+	/>
 
 	<WaitlistPanel>
 		<p class="lead">Put your name down and I'll write to you when {PRODUCT_NAME} opens.</p>
