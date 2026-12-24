@@ -239,6 +239,21 @@ const (
 	SubjectClientFieldTemplate = "client_field_template"
 )
 
+// PlanTemplateAction is a change to one of the two lists of plan questions.
+type PlanTemplateAction string
+
+// The two plan question lists.
+const (
+	ActionCarePlanQuestionsChanged  PlanTemplateAction = "care_plan_questions_changed"
+	ActionBirthPlanQuestionsChanged PlanTemplateAction = "birth_plan_questions_changed"
+)
+
+// ClientFieldTemplateAction is a change to the Practice questions.
+type ClientFieldTemplateAction string
+
+// ActionPracticeQuestionsChanged is a change to the Practice questions.
+const ActionPracticeQuestionsChanged ClientFieldTemplateAction = "practice_questions_changed"
+
 // MembershipAction is one of the fixed action strings a write site
 // records against SubjectMembership. It exists for the same reason
 // EngagementAction does, and #1148 is the reason it exists now: the five

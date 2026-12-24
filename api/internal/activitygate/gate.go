@@ -179,6 +179,15 @@ var registry = map[string]Rule{
 			return reader.IsOwnerOrAdmin(), nil
 		},
 	},
+	// A change to a Practice's questions is read by who reads any other
+	// Practice setting's change. The entry carries no question and no
+	// answer.
+	activity.SubjectPlanTemplate:        {CanAccessSubject: ownerOrAdmin},
+	activity.SubjectClientFieldTemplate: {CanAccessSubject: ownerOrAdmin},
+}
+
+func ownerOrAdmin(_ context.Context, _ *sql.Tx, reader staffauth.Reader, _ string) (bool, error) {
+	return reader.IsOwnerOrAdmin(), nil
 }
 
 // unregistered names every subject kind a write site records that
@@ -205,10 +214,7 @@ var registry = map[string]Rule{
 // down, and splitting the "yes, on these terms" half from the "no, for
 // this reason" half would leave a reader of registry alone unable to tell
 // a considered omission from the bug this ticket fixed.
-var unregistered = map[string]string{
-	"client_field_template": "written through templatefield.RecordChange (activity.SubjectClientFieldTemplate) as the audit trail of who changed a Client field template and how, and read back by nothing yet -- no handler queries activity WHERE subject_kind = 'client_field_template'. A reader added later must register a Rule before this gate will ever return true for it (#485's AC5).",
-	"plan_template":         "written through templatefield.RecordChange (activity.SubjectPlanTemplate, #2193) as the audit trail of who changed a Plan Template and how, and read back by nothing yet -- no handler queries activity WHERE subject_kind = 'plan_template'. A reader added later must register a Rule before this gate will ever return true for it.",
-}
+var unregistered = map[string]string{}
 
 // engagementRestrictedActions is every Engagement action the catalog keeps
 // from a contractor.

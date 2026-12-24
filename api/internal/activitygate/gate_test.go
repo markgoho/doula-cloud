@@ -221,25 +221,22 @@ func TestCanAccessSubject_Client(t *testing.T) {
 	requireOwnerAndContractorAccess(t, "Gate Client Access Practice", activity.SubjectClient)
 }
 
-// TestCanAccessSubject_ClientFieldTemplateUnregistered pins #485's AC5
-// choice for client_field_template specifically, rather than relying only
-// on the generic "bogus kind" pin: clientfieldtemplate.Save writes
-// activity rows (template.go), but no handler reads them back, so there
-// is no access rule to reuse yet -- it is deliberately absent from the
-// registry, refused like any other unregistered kind, until a reader
-// exists to register one.
-func TestCanAccessSubject_ClientFieldTemplateUnregistered(t *testing.T) {
+// TestCanAccessSubject_Questions is #4385's Rule for a change to the plan
+// questions and the Practice questions: an Owner and an Admin, as for any
+// other Practice setting's change.
+func TestCanAccessSubject_Questions(t *testing.T) {
 	db := testdb.New(t)
-	practiceID := testdb.SeedPractice(t, db, "Gate Client Field Template Practice")
-	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "gate-cft-owner", []string{ownerRole}, employeeType)
-	reader, tx := buildReader(t, db, practiceID, ownerID, []string{ownerRole}, employeeType)
+	practiceID := testdb.SeedPractice(t, db, "Gate Questions Practice")
+	ownerID := testdb.SeedStaffAtPractice(t, db, practiceID, "gate-questions-owner", []string{ownerRole}, employeeType)
 
-	got, err := activitygate.CanAccessSubject(t.Context(), tx, reader, "client_field_template", practiceID)
-	if err != nil {
-		t.Fatalf("CanAccessSubject: %v", err)
-	}
-	if got {
-		t.Fatal("CanAccessSubject(client_field_template) = true, want false: no reader exists yet to justify registering it")
+	for kind, actions := range map[string][]string{
+		activity.SubjectPlanTemplate:        {string(activity.ActionCarePlanQuestionsChanged), string(activity.ActionBirthPlanQuestionsChanged)},
+		activity.SubjectClientFieldTemplate: {string(activity.ActionPracticeQuestionsChanged)},
+	} {
+		t.Run(kind, func(t *testing.T) {
+			requireOwnerAndAdminOnly(t, db, practiceID, kind, practiceID, ownerID)
+			requireRestrictsNothing(t, kind, actions)
+		})
 	}
 }
 

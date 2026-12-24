@@ -83,7 +83,7 @@ func CheckOptions(id string, fieldType Type, options []string) string {
 // from previous to fieldsJSON, subject_kind subjectKind, holding both
 // sides. A save that changes nothing writes no row, so the trail stays one
 // row per real act.
-func RecordChange(ctx context.Context, tx *sql.Tx, practiceID, staffID, subjectKind, templateID string, previous any, fieldsJSON []byte) error {
+func RecordChange(ctx context.Context, tx *sql.Tx, practiceID, staffID, subjectKind, action, templateID string, previous any, fieldsJSON []byte) error {
 	previousJSON, err := json.Marshal(previous)
 	if err != nil {
 		// coverage:ignore reason: a Field list always marshals cleanly, not exercised by unit tests
@@ -102,7 +102,7 @@ func RecordChange(ctx context.Context, tx *sql.Tx, practiceID, staffID, subjectK
 		PracticeID:  practiceID,
 		SubjectKind: subjectKind,
 		SubjectID:   templateID,
-		Action:      "updated",
+		Action:      action,
 		Diff:        diff,
 		Actor:       activity.StaffActor(staffID),
 	}); err != nil {

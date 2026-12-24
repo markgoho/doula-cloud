@@ -239,6 +239,9 @@ const TITLES = {
 	practice_claim_charges_changed: 'Claim charges changed',
 	practice_on_call_changed: 'On-call rule changed',
 	practice_contract_terms_changed: 'Contract terms changed',
+	care_plan_questions_changed: 'Care Plan questions changed',
+	birth_plan_questions_changed: 'Birth Plan questions changed',
+	practice_questions_changed: 'Practice questions changed',
 	practice_urgent_calls_changed: 'Number for urgent calls changed',
 	practice_data_exported: 'Practice data downloaded',
 	invoices_exported: 'Invoices downloaded',
@@ -336,7 +339,9 @@ export interface ActivityHere {
 
 const SETTINGS_SECTIONS: Record<string, string> = {
 	agreement: 'billing-setup',
-	'billing-setup': 'billing-setup'
+	'billing-setup': 'billing-setup',
+	care_plan: 'plan-templates',
+	birth_plan: 'plan-templates?plan=birth_plan'
 };
 
 /**

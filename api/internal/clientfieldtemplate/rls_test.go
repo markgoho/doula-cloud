@@ -103,7 +103,7 @@ func TestRLS_ActivityIsScopedToCurrentPractice(t *testing.T) {
 	e := newEnv(t, fixture.Owner())
 	theirs := fixture.Practice(t, e.DB, fixture.PracticeName("Practice B"))
 	e.Exec(`INSERT INTO activity (practice_id, subject_kind, subject_id, action, diff, actor_kind, actor_staff_id)
-		 VALUES ($1, 'client_field_template', $1, 'updated', '{}'::jsonb, 'staff', $2)`,
+		 VALUES ($1, 'client_field_template', $1, 'practice_questions_changed', '{}'::jsonb, 'staff', $2)`,
 		e.Practice.ID, e.Staff.ID)
 
 	for _, tc := range []struct {

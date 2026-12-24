@@ -161,5 +161,5 @@ func saveFields(ctx context.Context, tx *sql.Tx, practiceID, staffID string, pre
 		return fmt.Errorf("clientfieldtemplate: save fields: %w", err)
 	}
 
-	return templatefield.RecordChange(ctx, tx, practiceID, staffID, activity.SubjectClientFieldTemplate, templateID, previous, fieldsJSON) //nolint:wrapcheck // RecordChange names its own failures
+	return templatefield.RecordChange(ctx, tx, practiceID, staffID, activity.SubjectClientFieldTemplate, string(activity.ActionPracticeQuestionsChanged), templateID, previous, fieldsJSON) //nolint:wrapcheck // RecordChange names its own failures
 }

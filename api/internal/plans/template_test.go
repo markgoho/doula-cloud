@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/fixture"
 	"doula-cloud/api/internal/plans"
 	"doula-cloud/api/internal/reqtest"
@@ -170,15 +171,15 @@ func TestPutTemplateHandler_ReplacesExistingRow(t *testing.T) {
 
 // planTemplateAudit reads the plan_template activity rows for practiceID,
 // oldest first: who wrote each, and its before/after diff.
-func planTemplateAudit(t *testing.T, db *testdb.DB, practiceID string) []struct {
+func planTemplateAudit(t *testing.T, db *testdb.DB, practiceID string, action activity.PlanTemplateAction) []struct {
 	actor string
 	diff  map[string][]plans.Field
 } {
 	t.Helper()
 	rows, err := db.Admin.QueryContext(t.Context(),
 		`SELECT actor_staff_id, diff FROM activity
-		 WHERE practice_id = $1 AND subject_kind = 'plan_template' AND action = 'updated'
-		 ORDER BY created_at, id`, practiceID)
+		 WHERE practice_id = $1 AND subject_kind = 'plan_template' AND action = $2
+		 ORDER BY created_at, id`, practiceID, action)
 	if err != nil {
 		t.Fatalf("read audit rows: %v", err)
 	}
@@ -224,7 +225,7 @@ func TestPutTemplateHandler_WritesOneAuditRowPerRealChange(t *testing.T) {
 		e.putTemplate(carePlanType, changed, http.StatusOK)
 	}
 
-	audit := planTemplateAudit(t, e.DB, e.Practice.ID)
+	audit := planTemplateAudit(t, e.DB, e.Practice.ID, activity.ActionCarePlanQuestionsChanged)
 	if len(audit) != 1 {
 		t.Fatalf("audit rows = %d, want 1 (the second PUT changed nothing)", len(audit))
 	}
@@ -244,7 +245,7 @@ func TestPutTemplateHandler_AuditsAFirstSaveAgainstAnEmptyList(t *testing.T) {
 
 	e.putTemplate(birthPlanType, []plans.Field{{ID: "first", Type: shortTextType, Label: "First"}}, http.StatusOK)
 
-	audit := planTemplateAudit(t, e.DB, e.Practice.ID)
+	audit := planTemplateAudit(t, e.DB, e.Practice.ID, activity.ActionBirthPlanQuestionsChanged)
 	if len(audit) != 1 || len(audit[0].diff["before"]) != 0 || len(audit[0].diff["after"]) != 1 {
 		t.Fatalf("audit = %+v, want one row from an empty list to one field", audit)
 	}

@@ -92,13 +92,13 @@ func TestRecordChange_WritesOneRowOnlyWhenTheListChanged(t *testing.T) {
 	type field struct {
 		ID string `json:"id"`
 	}
-	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "plan_template", templateID, []field{{ID: "a"}}, []byte(`[{"id":"a"}]`)); err != nil {
+	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "plan_template", "care_plan_questions_changed", templateID, []field{{ID: "a"}}, []byte(`[{"id":"a"}]`)); err != nil {
 		t.Fatalf("unchanged: %v", err)
 	}
 	if got := count(); got != 0 {
 		t.Fatalf("unchanged list wrote %d rows, want 0", got)
 	}
-	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "plan_template", templateID, []field{{ID: "a"}}, []byte(`[{"id":"a"},{"id":"b"}]`)); err != nil {
+	if err := templatefield.RecordChange(t.Context(), tx, practiceID, staffID, "plan_template", "care_plan_questions_changed", templateID, []field{{ID: "a"}}, []byte(`[{"id":"a"},{"id":"b"}]`)); err != nil {
 		t.Fatalf("changed: %v", err)
 	}
 	if got := count(); got != 1 {
