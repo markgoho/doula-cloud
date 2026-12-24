@@ -834,29 +834,55 @@
       "status": "fee-schedule",
       "regions": ["all"],
       "services": [
-        {"id": "support", "codes": [], "modifiers": [], "unit": "15-minute",
+        {"id": "first-prenatal", "codes": ["99600"], "modifiers": ["HD", "U7"], "unit": "15-minute",
           "limits": [],
           "rates": [
             {"region": "all", "cents": 1662, "effectiveFrom": "2022-07-01"}
           ]},
-        {"id": "birth", "codes": [], "modifiers": [], "unit": "birth",
+        {"id": "prenatal", "codes": ["99600"], "modifiers": ["HD"], "unit": "15-minute",
+          "limits": [],
+          "rates": [
+            {"region": "all", "cents": 1662, "effectiveFrom": "2022-07-01"}
+          ]},
+        {"id": "postpartum", "codes": ["99199"], "modifiers": ["HD"], "unit": "15-minute",
+          "limits": [],
+          "rates": [
+            {"region": "all", "cents": 1662, "effectiveFrom": "2022-07-01"}
+          ]},
+        {"id": "enhanced-prenatal", "codes": ["99600"], "modifiers": ["HD", "22"], "unit": "15-minute",
+          "limits": [],
+          "rates": [
+            {"region": "all", "cents": 1662, "effectiveFrom": "2022-07-01"}
+          ]},
+        {"id": "enhanced-postpartum", "codes": ["99199"], "modifiers": ["HD", "22"], "unit": "15-minute",
+          "limits": [],
+          "rates": [
+            {"region": "all", "cents": 1662, "effectiveFrom": "2022-07-01"}
+          ]},
+        {"id": "birth", "codes": ["59409", "59514"], "modifiers": ["HD"], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 50000, "effectiveFrom": "2022-07-01"}
           ]},
-        {"id": "incentive", "codes": [], "modifiers": [], "unit": "payment",
+        {"id": "incentive", "codes": ["99199"], "modifiers": ["HD", "U8"], "unit": "payment",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 10000, "effectiveFrom": "2022-07-01"}
           ]}
       ],
       "pools": [],
-      "sources": [
-        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NJ-22-0020.pdf", "title": "New Jersey State Plan Amendment 22-0020, Doula Services", "checked": "2026-12-12"},
-        {"url": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf", "title": "Newsletter Volume 31 No. 04, Coverage of Doula Services", "checked": "2026-12-12"}
+      "unmodeled": [
+        {"text": "The first prenatal visit is at most 6 units, and any other visit at most 4.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf"},
+        {"text": "Each doula can bill for up to 8 visits and the birth with a member, or 12 visits and the birth when the member was 19 or younger at the first one. The last 4 of the 12 carry modifier 22.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf"},
+        {"text": "Two visits in one day are paid only when one of them is the birth.", "source": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "notes": ["The birth is $500 in the State Plan, approved 2022-10-24 and effective 2022-07-01, and $235 in Newsletter 31-04, of February 2021. The State Plan is the newer, so its rate is the one here. The codes are the newsletter's, because the State Plan prints none."],
+      "sources": [
+        {"url": "https://www.medicaid.gov/medicaid/spa/downloads/NJ-22-0020.pdf", "title": "New Jersey State Plan Amendment 22-0020, Doula Services", "checked": "2026-12-23"},
+        {"url": "https://www.nj.gov/humanservices/dmahs/documents/providers-stakeholders/Newsletter_31-04_Doula.pdf", "title": "Newsletter Volume 31 No. 04, Coverage of Doula Services", "checked": "2026-12-23"}
+      ],
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-nm",

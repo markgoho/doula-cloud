@@ -123,6 +123,32 @@ func TestAStatesLimitIsOverThePeriodItsSourceStates(t *testing.T) {
 	}
 }
 
+func TestAStatesServiceCarriesTheCodesItsSourcePrints(t *testing.T) {
+	for _, c := range []struct{ state, service, want string }{
+		{"NJ", "first-prenatal", "99600 HD U7"},
+		{"NJ", prenatal, "99600 HD"},
+		{"NJ", postpartum, "99199 HD"},
+		{"NJ", "enhanced-prenatal", "99600 HD 22"},
+		{"NJ", "enhanced-postpartum", "99199 HD 22"},
+		{"NJ", births, "59409 or 59514 with HD"},
+		{"NJ", "incentive", "99199 HD U8"},
+	} {
+		payer, _ := payerrates.Must().Medicaid(c.state)
+		service, _ := payer.Service(c.service)
+		if got := service.Code(); got != c.want {
+			t.Errorf("%s %s = %q, want %q", c.state, c.service, got, c.want)
+		}
+	}
+}
+
+func TestNewJerseyKeepsTheStatePlansBirthRate(t *testing.T) {
+	newJersey, _ := payerrates.Must().Medicaid("NJ")
+	birth, _ := newJersey.Service(births)
+	if rate, _ := birth.RateOn("all", "2022-07-01"); rate.Cents != 50000 {
+		t.Errorf("New Jersey pays %d cents for a birth, want the State Plan's $500 and not the older newsletter's $235", rate.Cents)
+	}
+}
+
 func TestKansasPaysFromItsFirstDayOfCoverage(t *testing.T) {
 	kansas, _ := payerrates.Must().Medicaid("KS")
 	for _, service := range kansas.Services {
@@ -164,7 +190,7 @@ func TestAStatesDollarCapIsAPool(t *testing.T) {
 }
 
 func TestALimitTheFileCannotCountIsSaid(t *testing.T) {
-	for state, words := range map[string]string{"AZ": "up to 2 hours", "OR": "2 before the birth and 2 after", "WA": "6 of the 80 units"} {
+	for state, words := range map[string]string{"AZ": "up to 2 hours", "NJ": "or 12 visits and the birth", "OR": "2 before the birth and 2 after", "WA": "6 of the 80 units"} {
 		payer, _ := payerrates.Must().Medicaid(state)
 		if !slices.ContainsFunc(payer.Unmodeled, func(u payerrates.Unmodeled) bool { return strings.Contains(u.Text, words) }) {
 			t.Errorf("%s's unmodeled limits = %+v, want one that says %q", state, payer.Unmodeled, words)
