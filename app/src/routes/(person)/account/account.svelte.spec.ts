@@ -261,6 +261,15 @@ describe('the account summary', () => {
 			.toBeVisible();
 	});
 
+	it('offers to Add an NPI and a certification that are not given yet', async () => {
+		await setup({ sessionResponse: jsonResponse({ ...session, npi: '', certification: '' }) });
+
+		const adds = testPage.getByRole('link', { name: 'Add', exact: true });
+		await expect.element(adds.first()).toHaveAccessibleDescription('NPI');
+		await expect.element(adds.nth(1)).toHaveAccessibleDescription('certification');
+		await expect.element(adds.nth(1)).toHaveAttribute('href', '/account/credentials');
+	});
+
 	it('links a doula to her Program enrollments at each Practice she works at as one (#3468)', async () => {
 		await setup({
 			sessionResponse: jsonResponse({

@@ -231,6 +231,7 @@ describe('the Clients page as cards', () => {
 		const loss = { ...clientAt(1), clientId: 'client-8', name: 'Quiet Loss', openEngagements: [{ engagementId: 'e-8', kind: 'birth', engagementStatus: 'active', birthOutcome: 'loss', pregnancyEndedOn: '2026-11-30' }] };
 		await setup(jsonResponse({ items: [ended, open, loss], hasMore: false }));
 
+		await expect.element(cardLink(ended.name)).toBeVisible();
 		expect(cardLink(ended.name).element().hasAttribute('aria-describedby')).toBe(false);
 		expect(cardLink('Open Ended').element().hasAttribute('aria-describedby')).toBe(false);
 		await expect.element(cardLink('Quiet Loss')).toHaveAccessibleDescription(/Ended Nov 30/);
@@ -912,14 +913,33 @@ describe('an empty page', () => {
 		await expect.element(testPage.getByRole('link', { name: /Show/ })).not.toBeInTheDocument();
 	});
 
-	it('offers to search every Client for a name that found nobody', async () => {
+	it('offers to search every Client for a name that found nobody here and somebody elsewhere', async () => {
 		historyState.clientsName = 'Nobody';
-		await setup(none);
+		await setup(undefined, { responder: matching(0, 2) });
 
-		await expect.element(testPage.getByText('No Client named "Nobody"')).toBeVisible();
-		await testPage.getByRole('button', { name: 'Search every Client for "Nobody"' }).click();
+		await expect.element(testPage.getByText('No Client named "Nobody" in this list')).toBeVisible();
+		await testPage.getByRole('button', { name: 'Search every Client' }).click();
 
 		expect(goto).toHaveBeenCalledWith(`${base}?all=true`, { state: { clientsName: 'Nobody' } });
+	});
+
+	it('offers to add the Client when no list holds the name', async () => {
+		historyState.clientsName = 'Nobody';
+		await setup(undefined, { responder: matching(0, 0) });
+
+		await expect.element(testPage.getByText('No Client named "Nobody"', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add a Client' }).last()).toHaveAttribute('href', `${base}/new?from=clients`);
+	});
+
+	it('says how many more Clients a name matches than the list shows, as a link to them (#4504)', async () => {
+		historyState.clientsName = 'Hargrove';
+		await setup(undefined, { responder: matching(1, 23) });
+
+		const more = testPage.getByRole('link', { name: 'Show 22 more named "Hargrove"' });
+		await expect.element(more).toHaveAttribute('href', `${base}?all=true`);
+		await more.click();
+
+		expect(goto).toHaveBeenCalledWith(`${base}?all=true`, { state: { clientsName: 'Hargrove' } });
 	});
 
 	it('offers to add the Client when even every Client holds no such name', async () => {
@@ -968,6 +988,17 @@ describe('an empty page', () => {
 		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).toHaveAttribute('href', `${base}/new?from=clients`);
 	});
 });
+
+/**
+ * A name that `here` Clients in the list match, and `everywhere` of every Client.
+ */
+function matching(here: number, everywhere: number) {
+	return (path: string, init?: RequestInit) => {
+		if (!path.endsWith('/list')) return Promise.resolve(jsonResponse({}));
+		const count = (JSON.parse(init!.body as string) as { all: boolean }).all ? everywhere : here;
+		return Promise.resolve(jsonResponse({ items: count === 0 ? [] : [clientAt(0)], hasMore: false, clientCount: count }));
+	};
+}
 
 describe('a read that fails', () => {
 	it('says in plain words that the Clients did not load, and keeps the server\'s text off the screen', async () => {

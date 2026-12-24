@@ -203,7 +203,7 @@
 				<span class="who">
 					<span class="name">{invoice.clientName}</span>
 					<span class="line">
-					<span>{invoiceRowLine(invoice, group, timeZone)}{isDoulaShown ? ' ·' : ''}</span>
+					<span>{invoiceRowLine(invoice, group, timeZone)}</span>
 					{#if isDoulaShown}
 						{#each doulasOf(invoice) as doula, index (doula.id)}
 							<StaffName staffId={doula.id} name={doula.name} />{#if index < doulasOf(invoice).length - 1}<span class="visually-hidden">,</span>{/if}

@@ -411,7 +411,8 @@
 	});
 
 	let savedMessage = $state('');
-	let landing = $state<{ day: string; visitId: string }>();
+	// `before` is compared by identity, so this is never a deep proxy.
+	let landing = $state.raw<{ day: string; visitId: string; before: typeof data }>();
 
 	/*
 	 * After a Visit is added or moved, the dates it is in are drawn and read
@@ -437,18 +438,22 @@
 		isReloadForced = true;
 		search.typed = '';
 		savedMessage = words;
-		landing = { day, visitId };
+		landing = { day, visitId, before: data };
 		await (scheduleHref(basePath, next) === scheduleHref(basePath, view) ? invalidate(SCHEDULE_READ) : go(next));
 	}
 
 	$effect(() => {
 		const wanted = landing;
-		if (wanted === undefined || !isFullyLoaded || !byDay.has(wanted.day)) return;
+		if (wanted === undefined || !isFullyLoaded) return;
+		const rows = byDay.get(wanted.day);
+		// The saved Visit is looked for until the read made after the save lands: a
+		// filter can leave it out, and a later change to the rows must not move focus.
+		const isReadBack = data !== wanted.before;
 		// The day may be drawn before the read holding the saved Visit lands: show the day, then the Visit.
-		const isRead = byDay.get(wanted.day)!.some((visit) => visit.visitId === wanted.visitId);
+		const isFound = rows?.some((visit) => visit.visitId === wanted.visitId) ?? false;
 		untrack(() => {
-			if (isRead) landing = undefined;
-			void showDay(wanted.day, isRead ? wanted.visitId : undefined);
+			if (isFound || isReadBack) landing = undefined;
+			if (rows) void showDay(wanted.day, isFound ? wanted.visitId : undefined);
 		});
 	});
 

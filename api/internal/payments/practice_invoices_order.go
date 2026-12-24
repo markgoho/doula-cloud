@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"doula-cloud/api/internal/pagecursor"
 )
@@ -17,8 +18,9 @@ const msgInvalidInvoiceCursor = pagecursor.MsgInvalidCursor
 const msgInvalidInvoiceOrder = "Choose how the Invoices are ordered: sent newest or oldest first, payment due earliest or latest first, or largest or smallest amount first."
 
 // The orders a reader can ask the Invoices list for (#2869). The empty
-// name is the view's own order: sent, newest first on the whole book, and
-// payment due, earliest first on Unpaid and Overdue.
+// name is the view's own order: sent, newest first on the whole book and
+// Closed, the day paid, newest first on Paid (#4504), and payment due,
+// earliest first on Unpaid, Overdue and Owed.
 const (
 	orderViewDefault    = ""
 	orderSentNewest     = "sent-newest"
@@ -30,7 +32,8 @@ const (
 )
 
 // invoiceSort is one order resolved to what it sorts on. Every sorted
-// column is NOT NULL (created_at, due_at and amount_cents), so no row
+// column is NOT NULL (created_at, due_at and amount_cents, and paid_at on a
+// paid Invoice), so no row
 // sorts last for want of a value; ties on the key fall to the Invoice id
 // in the same direction as the key.
 type invoiceSort struct {
@@ -45,6 +48,7 @@ const (
 	keyInstantSent invoiceKeyKind = iota
 	keyInstantDue
 	keyAmount
+	keyPaidDay
 )
 
 // resolveInvoiceOrder turns the order a request named into the sort it
@@ -52,7 +56,11 @@ const (
 // unknown name reports false.
 func resolveInvoiceOrder(order string, n invoiceNarrowing) (invoiceSort, bool) {
 	if order == orderViewDefault {
-		if n == narrowAll || n == narrowPaid || n == narrowClosed {
+		// Its column is written by bindZone, which holds the Practice's zone.
+		if n == narrowPaid {
+			return invoiceSort{desc: true, kind: keyPaidDay}, true
+		}
+		if n == narrowAll || n == narrowClosed {
 			order = orderSentNewest
 		} else {
 			order = orderDueEarliest
@@ -76,6 +84,17 @@ func resolveInvoiceOrder(order string, n invoiceNarrowing) (invoiceSort, bool) {
 		return invoiceSort{column: "i.amount_cents", kind: keyAmount}, true
 	}
 	return invoiceSort{}, false
+}
+
+// bindZone gives the day-paid sort its column: the day a row shows as
+// paid, paymentstanding.PaidOn's rule in SQL. A Payment recorded by hand
+// holds its typed day as UTC midnight; any other holds an instant, whose day
+// is the Practice's.
+func (s invoiceSort) bindZone(zone string, bind func(v any) int) invoiceSort {
+	if s.kind == keyPaidDay {
+		s.column = fmt.Sprintf(`(i.paid_at AT TIME ZONE CASE WHEN ap.kind = '%s' THEN 'UTC' ELSE $%d END)::date`, paymentKindManual, bind(zone))
+	}
+	return s
 }
 
 // cursorOrder is the name a cursor is bound to: the view and the order as
@@ -122,6 +141,8 @@ func (s invoiceSort) keyOf(v PracticeInvoiceView) string {
 		return pagecursor.TimeKey(v.dueAt)
 	case keyAmount:
 		return strconv.FormatInt(v.AmountCents, 10)
+	case keyPaidDay:
+		return *v.PaidOn
 	case keyInstantSent:
 	}
 	return pagecursor.TimeKey(v.CreatedAt)
@@ -142,6 +163,12 @@ func (s invoiceSort) decode(raw, cursorName string) (invoiceAfter, error) {
 			return invoiceAfter{}, fmt.Errorf("payments: invoice cursor: amount: %w", err)
 		}
 		return invoiceAfter{key: cents, id: c.ID}, nil
+	}
+	if s.kind == keyPaidDay {
+		if _, err := time.Parse(time.DateOnly, c.Keys[0]); err != nil {
+			return invoiceAfter{}, fmt.Errorf("payments: invoice cursor: day paid: %w", err)
+		}
+		return invoiceAfter{key: c.Keys[0], id: c.ID}, nil
 	}
 	at, err := pagecursor.ParseTimeKey(c.Keys[0])
 	if err != nil {

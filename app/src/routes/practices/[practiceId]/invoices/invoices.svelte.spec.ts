@@ -408,15 +408,15 @@ describe('whose Invoices the list shows (#3763)', () => {
 	it('names every Doula on the care in the short line, the reader first, and says when there is none', async () => {
 		await setup();
 
-		await expect.element(row(/Anne-Marie/)).toHaveTextContent(/56 days ·\s*Persephone Featherstonehaugh-Montgomery,\s*Priya Raman/);
-		await expect.element(row(/Imani Brooks/)).toHaveTextContent(/Payment on its way ·\s*You,\s*Priya Raman/);
-		await expect.element(row(/Odalys Reyes/)).toHaveTextContent(/Void ·\s*No Doula/);
+		await expect.element(row(/Anne-Marie/)).toHaveTextContent(/56 days\s*Persephone Featherstonehaugh-Montgomery,\s*Priya Raman/);
+		await expect.element(row(/Imani Brooks/)).toHaveTextContent(/Payment on its way\s*You,\s*Priya Raman/);
+		await expect.element(row(/Odalys Reyes/)).toHaveTextContent(/Void\s*No Doula/);
 	});
 
 	it('holds the names inside the row at 320px', async () => {
 		await setup(data, 320);
 
-		const line = row(/persephone/).getByText(/^Paid Jul 4 · Persephone/).element();
+		const line = row(/persephone/).getByText('Persephone Featherstonehaugh-Montgomery').element();
 		const box = row(/persephone/).element().getBoundingClientRect();
 		expect(line.getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);

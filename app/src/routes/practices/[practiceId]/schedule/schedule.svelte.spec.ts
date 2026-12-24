@@ -651,6 +651,25 @@ describe('adding a Visit from the Schedule (#3631)', () => {
 		await expect.element(testPage.getByRole('status').getByText('Visit added')).toBeVisible();
 	});
 
+	it('stops looking for the saved Visit once the read after the save leaves it out', async () => {
+		respond({ items: assignees.items.slice(0, 1) });
+		const { rerender } = await setup();
+		await testPage.getByRole('button', { name: 'Add a Visit, Thursday, December 24' }).click();
+		await testPage.getByRole('button', { name: 'Alma Sutherland Postpartum' }).click();
+		await testPage.getByLabelText('Day', { exact: true }).fill('2026-12-18');
+await testPage.getByLabelText('Time', { exact: true }).fill('09:00');
+		await testPage.getByRole('dialog', { name: 'Add a Visit' }).getByRole('button', { name: 'Add a Visit', exact: true }).click();
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
+		await rerender({ data: { ...data } });
+		const elsewhere = testPage.getByRole('button', { name: 'Add a Visit', exact: true });
+		(elsewhere.element() as HTMLElement).focus();
+
+		await rerender({ data: withVisits(data.page.items.slice(0, -1), { offEngagementCount: 1 }) });
+		await rerender({ data: { ...withVisits(data.page.items.slice(1)), filters: { ...data.filters, to: '2026-12-30' } } });
+
+		await expect.element(elsewhere).toHaveFocus();
+	});
+
 	it('lets a Doula who names nobody add her own Visit, sending no one', async () => {
 		pageState.data = { session: { ...practiceSession(['doula']).session } };
 		respond();

@@ -2,7 +2,9 @@ package payments_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -542,13 +544,16 @@ func TestNoClientAtStripe_AnInvoiceFilledInFromHours(t *testing.T) {
 	w.openPayScreen(t, invoice.ID)
 	w.post(t, invoiceActionPath(invoice.ID, "void"))
 
-	secrets := []string{visit, *invoice.Visits[0].Day, yesterday.Format("Jan 2"), "437", "7.28", string(carehours.Daytime), "overnight", "hour", "visit", "postpartum", "minutes"}
+	secrets := []string{visit, *invoice.Visits[0].Day, yesterday.Format("Jan 2"), string(carehours.Daytime), "overnight", "hour", "visit", "postpartum", "minutes"}
+	// The minutes and the hours they make: short enough to sit inside an id or a
+	// timestamp by chance, so they are looked for with those taken out.
+	numbers := []string{"437", "7.28"}
 	calls := w.fake.CallLog()
 	if !slices.Contains(calledMethods(calls), methodCreatePaymentIntent) {
 		t.Fatal("no PaymentIntent was made, so the walk proved nothing")
 	}
 	w.requireNoClientAtStripe(t)
-	if problems := stripeNamesNoClient(calls, secrets...); len(problems) > 0 {
+	if problems := append(stripeNamesNoClient(calls, secrets...), stripeNamesNoClient(withoutIDsOrTimes(calls), numbers...)...); len(problems) > 0 {
 		t.Errorf("hours are at Stripe:\n%s", strings.Join(problems, "\n"))
 	}
 
@@ -561,4 +566,41 @@ func TestNoClientAtStripe_AnInvoiceFilledInFromHours(t *testing.T) {
 			t.Errorf("the Client's Invoice holds %q: %s", secret, seen)
 		}
 	}
+	for _, number := range numbers {
+		if strings.Contains(idsAndTimes.ReplaceAllString(seen, ""), number) {
+			t.Errorf("the Client's Invoice holds %q: %s", number, seen)
+		}
+	}
+}
+
+var idsAndTimes = regexp.MustCompile(`(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})`)
+
+// TestIDsAndTimes_LeavesALeakedNumber proves the numbers are still found in
+// what an Invoice or a Stripe argument could say, and only there.
+func TestIDsAndTimes_LeavesALeakedNumber(t *testing.T) {
+	for text, leaks := range map[string]bool{
+		`{"minutes":437}`:                      true,
+		"437 minutes":                          true,
+		`{"hours":7.28}`:                       true,
+		"98ab2437-d376-42b0-9a55-674ed89b68a1": false,
+		"2026-12-22T10:17:07.437281Z":          false,
+		"2026-12-22T10:17:07.28-05:00":         false,
+	} {
+		rest := idsAndTimes.ReplaceAllString(text, "")
+		if got := strings.Contains(rest, "437") || strings.Contains(rest, "7.28"); got != leaks {
+			t.Errorf("%q: found = %v, want %v", text, got, leaks)
+		}
+	}
+}
+
+// withoutIDsOrTimes is calls with every argument's ids and timestamps removed.
+func withoutIDsOrTimes(calls []payments.FakeCall) []payments.FakeCall {
+	scrubbed := make([]payments.FakeCall, len(calls))
+	for i, call := range calls {
+		scrubbed[i] = payments.FakeCall{Method: call.Method}
+		for _, arg := range call.Args {
+			scrubbed[i].Args = append(scrubbed[i].Args, idsAndTimes.ReplaceAllString(fmt.Sprintf("%+v", arg), ""))
+		}
+	}
+	return scrubbed
 }

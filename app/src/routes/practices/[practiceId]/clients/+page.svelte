@@ -474,6 +474,8 @@
 	// What the rows on screen were asked for: they answer to the last view while a newer one loads.
 	let shown = $state.raw(appliedView());
 	let shownTotal = $state<number>();
+	// The matches of the typed name the rows on screen leave out.
+	let shownHidden = $state(0);
 	const isShownDoulaPending = $derived(!isRosterLanded && shown.doula !== '');
 	const isReady = $derived(isLoaded && (clients.items.length > 0 || (hasAnyClient !== undefined && !isShownDoulaPending)));
 
@@ -568,6 +570,23 @@
 		first: CursorPage<ClientListItem>;
 		pages: number;
 		total?: number;
+		hidden: number;
+	}
+
+	type View = ReturnType<typeof appliedView>;
+
+	function isEveryClient({ showAll, showMine, showOwing, showNoContract, doula, due, dueFrom, dueTo, needs, care }: View): boolean {
+		return showAll && !showMine && !showOwing && !showNoContract && !needs && !doula && !due && !dueFrom && !dueTo && !care;
+	}
+
+	async function everyMatch(view: View): Promise<number> {
+		if (!view.name || isEveryClient(view)) return 0;
+		const every = await loadClients(apiFetchWithSession, page.params.practiceId!, { name: view.name, showAll: true });
+		return every.clientCount ?? 0;
+	}
+
+	function searchEveryClient(name: string) {
+		return go(clientsPath({ all: true }), name);
 	}
 
 	// The writes count the rows on screen were read at; a page more is held only with rows no write has overtaken.
@@ -579,6 +598,7 @@
 		pagesLoaded = read.pages;
 		loadedKey = JSON.stringify(view);
 		shownTotal = read.total;
+		shownHidden = read.hidden;
 		isDoulaUnknown = false;
 		isLoaded = true;
 		isRefreshing = false;
@@ -596,7 +616,8 @@
 		error = '';
 		try {
 			const wanted = held ? held.value.pages : pagesToRestore(untrack(() => page.state.clientsPages));
-			let first = await loadClients(apiFetchWithSession, page.params.practiceId!, view);
+			const [opening, every] = await Promise.all([loadClients(apiFetchWithSession, page.params.practiceId!, view), everyMatch(view)]);
+			let first = opening;
 			const total = first.clientCount;
 			let pages = 1;
 			while (pages < wanted && first.hasMore && first.nextCursor) {
@@ -609,7 +630,7 @@
 				endRefresh?.('gone');
 				return;
 			}
-			const read: HeldClients = { first, pages, total };
+			const read: HeldClients = { first, pages, total, hidden: Math.max(0, every - (total ?? 0)) };
 			hold(key, read, writes);
 			endRefresh?.('fresh');
 			if (held) {
@@ -638,6 +659,7 @@
 				pagesLoaded = 1;
 				loadedKey = JSON.stringify(view);
 				shownTotal = undefined;
+				shownHidden = 0;
 				isDoulaUnknown = true;
 				isLoaded = true;
 				isRefreshing = false;
@@ -657,7 +679,7 @@
 		await clients.loadMore();
 		if (clients.items.length === before) return;
 		pagesLoaded += 1;
-		hold(holdKey(`clients ${JSON.stringify(shown)}`), { first: clients.page, pages: pagesLoaded, total: shownTotal } satisfies HeldClients, shownAtWrites);
+		hold(holdKey(`clients ${JSON.stringify(shown)}`), { first: clients.page, pages: pagesLoaded, total: shownTotal, hidden: shownHidden } satisfies HeldClients, shownAtWrites);
 		if (!isLeaving) replaceState('', { clientsName: page.state.clientsName, clientsPages: pagesLoaded });
 	}
 
@@ -667,15 +689,13 @@
 
 	const emptyAction = $derived.by((): EmptyStateAction | undefined => {
 		const { name, showAll, needs, care, showMine } = shown;
-		const isNarrowed = shown.showMine || shown.showOwing || shown.showNoContract || shown.doula !== '' || shown.due !== '' || shown.dueFrom !== '';
 		if (name) {
-			if (!isNarrowed && showAll) {
-				return isContractor
-					? { label: showFilterLabel(FIRST_PILL, 'Clients'), href: clientsPath({}) }
-					: { label: 'Add a Client', href: addHref() };
-			}
-			return { label: `Search every Client for "${name}"`, onClick: () => void go(clientsPath({ all: true }), name) };
+			if (shownHidden > 0) return { label: 'Search every Client', onClick: () => void searchEveryClient(name) };
+			return isContractor
+				? { label: showFilterLabel(FIRST_PILL, 'Clients'), href: clientsPath({}) }
+				: { label: 'Add a Client', href: addHref() };
 		}
+		const isNarrowed = shown.showMine || shown.showOwing || shown.showNoContract || shown.doula !== '' || shown.due !== '' || shown.dueFrom !== '';
 		if (isNarrowed || needs || care) {
 			return !needs && !care && showMine && isOnMineByDefault && !shown.showOwing && !shown.showNoContract && shown.doula === ''
 				? undefined
@@ -691,7 +711,7 @@
 
 	const emptyMessage = $derived.by(() => {
 		if (isDoulaUnknown) return UNKNOWN_DOULA;
-		if (shown.name) return `No Client named "${shown.name}"`;
+		if (shown.name) return shownHidden > 0 ? `No Client named "${shown.name}" in this list` : `No Client named "${shown.name}"`;
 		if (shown.needs) return 'Nothing needs you';
 		if (shown.care === 'past') return 'No past Clients';
 		if (shown.care === 'nowork') return 'Every Client has work';
@@ -786,6 +806,16 @@
 				<div class="count">
 					<p role="status" tabindex="-1" bind:this={resultLine}>{resultText}</p>
 					{#if isExportDrawn}<DownloadCsvButton isExporting={csv.isExporting} description={exportDescription} onDownload={downloadCsv} isFlush />{/if}
+					{#if shownHidden > 0}
+						<Link
+							href={clientsPath({ all: true })}
+							label={'Show ' + shownHidden + ' more named "' + shown.name + '"'}
+							onClick={(event) => {
+								event.preventDefault();
+								return searchEveryClient(shown.name);
+							}}
+						/>
+					{/if}
 				</div>
 				{#if isFactorAsked}
 					<SecondFactorNeeded message="You need two-factor authentication before you can download your Clients." returnTo={page.url.pathname} isFocusedOnAppear />
