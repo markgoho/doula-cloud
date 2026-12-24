@@ -1570,7 +1570,7 @@
           "rates": [
             {"region": "all", "cents": 10000, "effectiveFrom": "2023-07-01"}
           ]},
-        {"id": "birth", "codes": ["59510"], "modifiers": [], "unit": "birth",
+        {"id": "birth", "codes": ["59400", "59510"], "modifiers": [], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 90000, "effectiveFrom": "2023-07-01"}

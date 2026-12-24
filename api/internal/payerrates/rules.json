@@ -3756,12 +3756,12 @@
     {
       "id": "RI1",
       "group": "states-rate",
-      "rule": "S9445 $100, 59510 $900, S9446 $100, from 2023-07-01",
+      "rule": "S9445 $100, 59400 and 59510 $900, S9446 $100, from 2023-07-01",
       "facts": [
         "medicaid-ri.status",
         "medicaid-ri.services.*.codes|modifiers|unit|rates"
       ],
-      "pin": "5100cd81bbf9",
+      "pin": "0afec23ae31a",
       "quote": "\"The rate per visit is $100.\"; \"Labor and Delivery: The rate is $900.\"",
       "tag": "quoted",
       "scope": "data"
@@ -3769,15 +3769,15 @@
     {
       "id": "RI2",
       "group": "states-rate",
-      "rule": "The birth is 59510",
+      "rule": "The birth is 59400 when it is vaginal and 59510 when it is a cesarean",
       "facts": [
         "medicaid-ri.services.*.codes"
       ],
-      "pin": "eccbe440f4f4",
-      "quote": "\"59400 – Routine obstetric care including antepartum care, vaginal delivery\"",
-      "tag": "inferred",
+      "pin": "588b979f03f7",
+      "quote": "\"59510 – Routine obstetric care including antepartum care, cesarean delivery, and postpartum care (labor & delivery doula services)\"; \"59400 – Routine obstetric care including antepartum care, vaginal delivery (with or without episiotomy, and/or forceps) and postpartum care\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong**: 59510 is the cesarean code, and 59400 is the vaginal one. [#3878](https://github.com/markgoho/doula-cloud/issues/3878)"
+      "note": "The manual says a Managed Care plan may ask for a modifier with these codes"
     },
     {
       "id": "RI3",

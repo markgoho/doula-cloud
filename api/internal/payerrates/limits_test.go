@@ -132,6 +132,7 @@ func TestAStatesServiceCarriesTheCodesItsSourcePrints(t *testing.T) {
 		{"NJ", "enhanced-postpartum", "99199 HD 22"},
 		{"NJ", births, "59409 or 59514 with HD"},
 		{"NJ", "incentive", "99199 HD U8"},
+		{"RI", births, "59400 or 59510"},
 	} {
 		payer, _ := payerrates.Must().Medicaid(c.state)
 		service, _ := payer.Service(c.service)
