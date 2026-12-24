@@ -333,6 +333,39 @@ func TestInvoiceHours_AVisitCorrectedAfterItWasBilled(t *testing.T) {
 		e.requireHours(engagementID, 0)
 	})
 
+	for name, change := range map[string]string{
+		"its time moved to a day still to come": `UPDATE visits SET started_at = '2027-01-10T15:00:00Z' WHERE id = $1`,
+		"its day and its length both taken off": `UPDATE visits SET started_at = NULL, scheduled_at = NULL, duration_minutes = NULL WHERE id = $1`,
+		"the care now a birth, the Visit prenatal": `WITH typed AS (UPDATE visits SET recorded_type = 'prenatal' WHERE id = $1 RETURNING engagement_id)
+			UPDATE engagements SET kind = 'birth' WHERE id = (SELECT engagement_id FROM typed)`,
+	} {
+		t.Run(name+" takes it all back", func(t *testing.T) {
+			e, engagementID, visit := setup(t)
+			e.Exec(change, visit)
+			e.requireHours(engagementID, -18000, daytime(visit, -240))
+
+			next := e.worked(engagementID, "2026-12-11T15:00:00Z", 300)
+			e.Exec(`UPDATE visits SET recorded_type = 'postpartum' WHERE id = $1`, next)
+			e.requireHours(engagementID, 4500, daytime(visit, -240), daytime(next, 300))
+			if got := e.fill(engagementID, payments.HoursDays{From: new("2026-12-11"), To: new("2026-12-11")}); len(got.Visits) != 1 {
+				t.Errorf("on the 11th = %+v, want only the Visit of that day", got.Visits)
+			}
+			e.raiseHours(engagementID)
+			e.requireHours(engagementID, 0)
+		})
+	}
+
+	t.Run("a Visit that counts again is billed again", func(t *testing.T) {
+		e, engagementID, visit := setup(t)
+		e.Exec(`UPDATE visits SET started_at = '2027-01-10T15:00:00Z' WHERE id = $1`, visit)
+		e.worked(engagementID, "2026-12-11T15:00:00Z", 300)
+		e.raiseHours(engagementID)
+
+		e.Exec(`UPDATE visits SET started_at = '2026-12-10T15:00:00Z' WHERE id = $1`, visit)
+
+		e.requireHours(engagementID, 18000, daytime(visit, 240))
+	})
+
 	t.Run("its length taken off waits for one", func(t *testing.T) {
 		e, engagementID, visit := setup(t)
 		e.Exec(`UPDATE visits SET duration_minutes = NULL WHERE id = $1`, visit)

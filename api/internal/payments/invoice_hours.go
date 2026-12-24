@@ -195,7 +195,7 @@ func hoursToBill(ctx context.Context, c staffauth.Call, contractID string, req I
 //
 // A Visit's unbilled minutes are its minutes now less what standing Invoices
 // cover, so one corrected after it was billed bills the difference, or takes
-// it back. Hours over what the Contract holds are left out (ADR-0084), the
+// it back; one that no longer counts at all is taken back whole. Hours over what the Contract holds are left out (ADR-0084), the
 // latest first. Minutes billed on another Contract of the Engagement stay
 // billed.
 func fillFromHours(ctx context.Context, tx *sql.Tx, practiceID, engagementID, contractID string, days HoursDays) (*hoursFill, *invoiceRefusal, error) {
@@ -250,13 +250,25 @@ func fillFrom(hours *visithours.Hours, rates map[carehours.Kind]int64, billed bi
 		day     *string
 		minutes int64
 	}
+	kinds := []carehours.Kind{carehours.AnyTime, carehours.Daytime, carehours.Overnight}
+	for _, v := range slices.Backward(hours.Uncounted) {
+		day := dayIn(v.At, zone)
+		if !days.hold(day) {
+			continue
+		}
+		for _, kind := range kinds {
+			if minutes := billed.here[billedKey{v.ID, kind}]; minutes != 0 {
+				cover(v, day, kind, -minutes)
+			}
+		}
+	}
 	var worked []unbilled
 	for _, v := range slices.Backward(hours.Used) {
 		day := dayIn(v.At, zone)
 		if !days.hold(day) {
 			continue
 		}
-		for _, kind := range []carehours.Kind{carehours.AnyTime, carehours.Daytime, carehours.Overnight} {
+		for _, kind := range kinds {
 			var now int64
 			if kind == v.Kind {
 				now = max(v.Minutes-billed.elsewhere[v.ID], 0)
@@ -278,7 +290,7 @@ func fillFrom(hours *visithours.Hours, rates map[carehours.Kind]int64, billed bi
 		}
 	}
 
-	for _, kind := range []carehours.Kind{carehours.AnyTime, carehours.Daytime, carehours.Overnight} {
+	for _, kind := range kinds {
 		if added[kind] == 0 && over[kind] == 0 {
 			continue
 		}
