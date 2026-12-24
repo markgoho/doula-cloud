@@ -63,7 +63,8 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import ReauthPrompt from '#lib/components/molecules/ReauthPrompt.svelte';
 	import SummaryList from '#lib/components/molecules/SummaryList.svelte';
-	import { deleteOwnLogin } from '#lib/loginDeletion.js';
+	import { DELETE_LOGIN } from '#lib/loginDeletion.js';
+	import { signOutTo } from '#lib/signOutTo.js';
 	import ConfirmDialog from '#lib/components/molecules/ConfirmDialog.svelte';
 	import Avatar from '#lib/components/atoms/Avatar.svelte';
 	import { rememberOwnPicture, rememberPictureAddress } from '#lib/personPictures.svelte.js';
@@ -348,22 +349,20 @@ import { routeRequest } from '#lib/bffRoute.js';
 	async function handleDeleteLogin() {
 		deleteLoginError = '';
 		isDeletingLogin = true;
-		try {
-			await deleteOwnLogin(apiFetchWithSession);
-		} catch (error) {
+		const ended = await signOutTo('/(signed-out)/login', { act: DELETE_LOGIN });
+		isDeletingLogin = false;
+		if (!ended.ok) {
 			/*
 			 * The last-Owner refusal names the Practices in the way, so it is
 			 * rendered verbatim rather than replaced with a generic sentence.
 			 *
-			 * Rethrown so ConfirmDialog stays open and renders this inside
+			 * Thrown so ConfirmDialog stays open and renders this inside
 			 * itself (#804) -- she reads the named Practices right there,
 			 * with the same Cancel and a confirm she can retry once she has
 			 * acted on them, rather than losing the dialog's own context.
 			 */
-			deleteLoginError = error instanceof Error ? error.message : SERVICE_PROBLEM;
-			throw error;
-		} finally {
-			isDeletingLogin = false;
+			deleteLoginError = ended.message;
+			throw new Error(ended.message);
 		}
 
 		/*
@@ -375,7 +374,6 @@ import { routeRequest } from '#lib/bffRoute.js';
 		 * this tab is not something to leave lying around.
 		 */
 		signOutOfMfaFirebaseSDK();
-		await goto(resolve('/(signed-out)/login'));
 	}
 </script>
 

@@ -58,6 +58,18 @@ test('a doula deletes her own login from /account, and cannot get back in', asyn
 	// She lands signed out. The cookie she arrived with is a dead token
 	// now, so the BFF refuses it rather than answering with her account.
 	await expect(page).toHaveURL(/\/login$/);
+	const deleted = page.getByRole('status').filter({ hasText: 'Login deleted' });
+	await expect(deleted).toBeVisible();
+	await expect(deleted).toBeFocused();
+	await expect(page.getByText(doula.email)).toHaveCount(0);
+
+	// #4416: Back shows neither the deleted login nor a session that ended
+	// by itself.
+	await page.goBack();
+	await expect(page).toHaveURL(/\/login\?/);
+	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+	await expect(page.getByText(/For your security/)).toHaveCount(0);
+	await expect(deleted).toHaveCount(0);
 
 	const afterwards = await request.get(bffUrl('GET /api/staff/session', {}), { headers: doula.headers });
 	expect(afterwards.status()).toBe(401);

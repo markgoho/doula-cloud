@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Page from './+page.svelte';
 import { gotoWithOutcome } from '#lib/outcome.js';
+import { SIGN_OUT_OF_EVERY_DEVICE, type SignOutOutcome } from '#lib/signOut.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
 import { fixture, session } from './page.fixture.js';
-import { goto, pageState, refreshAll } from '#testing/routePage.js';
+import { goto, pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
 
 /*
@@ -21,17 +22,8 @@ vi.mock('$app/navigation', () => import('#testing/routePage.js'));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
-// Push unregister is #618's own borrowing of signOut.ts's bounded
-// best-effort pattern -- mocked rather than exercised, the same as the
-// portal layout's own sign-out spec: it is fire-and-forget by design,
-// and the Service Worker/Push APIs it drives have nothing to do with
-// this screen's own behavior.
-const unregisterPushSubscription = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock('#lib/pushRegistration.js', () => ({ unregisterPushSubscription }));
-vi.mock('#lib/signOut.js', () => ({
-	bestEffort: (work: () => Promise<void>) => work(),
-	UNREGISTER_TIMEOUT_MS: 3000
-}));
+const signOutTo = vi.hoisted(() => vi.fn<() => Promise<SignOutOutcome>>());
+vi.mock('#lib/signOutTo.js', () => ({ signOutTo }));
 
 // The address the fixture says signs her in today, so the spec asserts
 // on the same screen the sweep measures.
@@ -44,25 +36,20 @@ interface SetupOptions {
 	*/
 	load?: Response | Error;
 	/**
-	What DELETE /api/portal/sessions (#618's sign-out-everywhere) answers.
+	How #618's sign-out-everywhere ended.
 	*/
-	signOutEverywhere?: Response | Error;
+	outcome?: SignOutOutcome;
 }
 
 async function setup({
 	load,
-	signOutEverywhere = jsonResponse('', 204)
+	outcome = { ok: true }
 }: SetupOptions = {}) {
 	apiFetchWithSession.mockReset();
 	goto.mockReset();
-	refreshAll.mockReset();
-	unregisterPushSubscription.mockClear();
-	apiFetchWithSession.mockImplementation((path: string, init?: RequestInit) => {
-		if (init?.method === 'DELETE') {
-			return signOutEverywhere instanceof Error
-				? Promise.reject(signOutEverywhere)
-				: Promise.resolve(signOutEverywhere);
-		}
+	signOutTo.mockReset();
+	signOutTo.mockResolvedValue(outcome);
+	apiFetchWithSession.mockImplementation((path: string) => {
 		if (load === undefined) return happyPath(path);
 		return load instanceof Error ? Promise.reject(load) : Promise.resolve(load);
 	});
@@ -140,44 +127,31 @@ describe('the Client-portal sign-out-everywhere control', () => {
 		await signOutEverywhereButton().click();
 
 		await expect.element(signOutEverywhereDialog()).toBeVisible();
-		expect(apiFetchWithSession).not.toHaveBeenCalledWith(
-			'/api/portal/sessions',
-			expect.anything()
-		);
+		expect(signOutTo).not.toHaveBeenCalled();
 	});
 
-	it('takes this device off push, signs out of every device, and returns to the login screen', async () => {
+	it('signs out of every device through the one sign-out, to the portal sign-in page', async () => {
 		await setup();
 
 		await signOutEverywhereButton().click();
 		await signOutEverywhereDialog().getByRole('button', { name: 'Sign out of every device' }).click();
 
-		expect(unregisterPushSubscription).toHaveBeenCalledWith({ engagementId: 'engagement-1' }, expect.anything());
-		expect(apiFetchWithSession).toHaveBeenCalledWith('/api/portal/sessions', { method: 'DELETE' });
-		// #487: a Back press to this exact URL must not reuse the
-		// still-signed-in load result instead of re-checking the session.
-		expect(refreshAll).toHaveBeenCalled();
-		expect(goto).toHaveBeenCalledWith('/portal/login');
+		expect(signOutTo).toHaveBeenCalledWith('/portal/(signed-out)/login', {
+			pushOwner: { engagementId: 'engagement-1' },
+			// #487: a Back press to this exact URL must not reuse the
+			// still-signed-in load result instead of re-checking the session.
+			isLoadStale: true,
+			act: SIGN_OUT_OF_EVERY_DEVICE
+		});
 	});
 
-	it('reports a failed sign-out-everywhere in place, without navigating away', async () => {
-		await setup({ signOutEverywhere: jsonResponse('Sign-out failed', 500) });
+	it('reports a failed sign-out-everywhere in the dialog that asked', async () => {
+		await setup({ outcome: { ok: false, message: 'Sign-out failed' } });
 
 		await signOutEverywhereButton().click();
 		await signOutEverywhereDialog().getByRole('button', { name: 'Sign out of every device' }).click();
 
-		await expect.element(page.getByText('Sign-out failed')).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
-	});
-
-	it('reports a thrown sign-out-everywhere in place', async () => {
-		await setup({ signOutEverywhere: new Error('offline') });
-
-		await signOutEverywhereButton().click();
-		await signOutEverywhereDialog().getByRole('button', { name: 'Sign out of every device' }).click();
-
-		await expect.element(page.getByText('offline')).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
+		await expect.element(signOutEverywhereDialog().getByText('Sign-out failed')).toBeVisible();
 	});
 });
 
@@ -201,7 +175,9 @@ describe('the sign-in address of a person the care is shared with (#4243)', () =
 		await signOutEverywhereButton().click();
 		await signOutEverywhereDialog().getByRole('button', { name: 'Sign out of every device' }).click();
 
-		await expect.poll(() => goto.mock.calls.length).toBe(1);
-		expect(unregisterPushSubscription).not.toHaveBeenCalled();
+		expect(signOutTo).toHaveBeenCalledWith(
+			'/portal/(signed-out)/login',
+			expect.objectContaining({ pushOwner: undefined })
+		);
 	});
 });

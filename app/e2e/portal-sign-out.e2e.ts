@@ -62,6 +62,32 @@ test('a Client signs out and can no longer reach their Engagement', async ({ pag
 	await expect(page.getByRole('heading', { name: 'Your care' })).toHaveCount(0);
 });
 
+// #4416: the act lands like any other Sign out, and Back afterwards is not
+// told that the session ended by itself.
+test('a Client signs out of every device, and Back does not say we signed them out', async ({ page, request }) => {
+	const { clientEmail, engagementId } = await seedPortalClient(request, 'Juniper Doulas');
+	await Promise.all([
+		portalEngagementSettled(page, engagementId),
+		signInPortalClient(page, request, clientEmail)
+	]);
+	await page.goto(`/portal/engagements/${engagementId}/sign-in-address`);
+	await expect(page.getByText(clientEmail).first()).toBeVisible();
+
+	await page.getByRole('button', { name: 'Sign out of every device' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Sign out of every device' }).click();
+
+	await expect(page).toHaveURL(/\/portal\/login$/);
+	const signedOut = page.getByRole('status').filter({ hasText: 'Signed out of every device' });
+	await expect(signedOut).toBeVisible();
+	await expect(signedOut).toBeFocused();
+
+	await page.goBack();
+	await expect(page).toHaveURL(/\/portal\/login\?/);
+	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+	await expect(page.getByText(/For your security/)).toHaveCount(0);
+	await expect(signedOut).toHaveCount(0);
+});
+
 // The stale-tab case from #153: two tabs share one cookie, so the second
 // tab signs out against a session the first already ended. It must land on
 // the portal login screen like any other sign-out, not report an error --
