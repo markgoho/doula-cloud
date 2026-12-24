@@ -1,28 +1,23 @@
 <script lang="ts">
 	/**
-	 * A Staff member's own Offers (#230, #317): what she has been offered
-	 * and not yet taken, and what became of the ones she has already
-	 * decided. The four decidable facts plus the terms are everything
-	 * shown, because they are everything an Offer carries -- no Client
-	 * name, no Engagement to click through to, until she accepts.
+	 * A Staff member's own live Offers (#230, #317): the ones to answer, and
+	 * the yeses not yet booked. The four decidable facts plus the terms are
+	 * everything shown, because they are everything an Offer carries -- no
+	 * Client name, no Engagement to click through to, until she accepts.
 	 *
 	 * onDecide owns the API call and the resulting state change; this
 	 * component reports which Offer and which answer.
 	 */
 	import { tick } from 'svelte';
-	import { dayIn } from '#lib/zonedTime.js';
-	import { formatCalendarDay, formatCalendarMonth } from '#lib/dates.js';
-	import { feePaidLine } from '#lib/doulaFee.js';
+	import { formatCalendarDay } from '#lib/dates.js';
 	import {
-		answerBy,
+		answerByLine,
 		clientFactRows,
 		decideDescription,
 		decisionOutcome,
-		engagementLinkLabel,
 		formatFee,
 		getsWorkLabels,
 		inboxBadge,
-		isLive,
 		isOpen,
 		type DecideOffer,
 		type DecisionOutcome,
@@ -30,6 +25,7 @@
 		type OfferAnswer
 	} from '#lib/offer.js';
 	import Badge from '#lib/components/atoms/Badge.svelte';
+	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -51,6 +47,7 @@
 		practiceName,
 		timeZone,
 		engagementHref,
+		groupHeading,
 		outcome = $bindable()
 	}: {
 		offers: Offer[];
@@ -62,55 +59,34 @@
 		practiceName: string;
 		engagementHref: (engagementId: string) => string;
 		outcome?: DecisionOutcome;
+		/**
+		Heads the list as one group of a page: drawn only with an Offer under it, and the page says when there are none.
+		*/
+		groupHeading?: string;
 	} = $props();
 
+	const headingId = $props.id();
+
 	/*
-	 * An Offer's facts, through `SummaryList` (#2021). The Client's own
-	 * fields stop being served once an Offer goes terminal (#230), so a
-	 * past Offer reads as the fact of the asking rather than as three
-	 * blank rows. An accepted one keeps its due month (#2383), so two
-	 * births she worked read apart. `terms` is a Practice's own free text
-	 * and may be a pasted URL (#595); the list's value column breaks it.
+	 * An Offer's facts, through `SummaryList` (#2021). `terms` is a
+	 * Practice's own free text and may be a pasted URL (#595); the list's
+	 * value column breaks it.
 	 */
 	function offerFacts(offer: Offer): SummaryListRow[] {
-		const rows: SummaryListRow[] = [];
-		const isFamilyPick = offer.getsWork === 'family_pick';
-		if (isLive(offer)) {
-			rows.push(...clientFactRows(offer));
-		}
-		if (offer.state === 'accepted' && offer.dueMonth) {
-			rows.push({ label: 'Due', value: formatCalendarMonth(offer.dueMonth) });
-		}
-		// #2513: the Practice's day, as Ended beside it is.
-		if (offer.state === 'accepted' && offer.acceptedOn) {
-			rows.push({ label: isFamilyPick ? 'Booked on' : 'Accepted on', value: formatCalendarDay(offer.acceptedOn) });
-		}
-		// #2270: the day the work ended, beside the day it began.
-		if (offer.state === 'accepted' && offer.endedOn) {
-			rows.push({ label: 'Ended', value: formatCalendarDay(offer.endedOn) });
-		}
-		// #2271: what the Practice recorded paying her, on the one screen
-		// she keeps after the job ends. Only an accepted fee is ever paid.
-		if (offer.state === 'accepted' && offer.amountCents !== undefined) {
-			rows.push({ label: 'Paid', value: offer.feePaid ? feePaidLine(offer.feePaid) : 'Not recorded yet' });
-		}
+		const rows: SummaryListRow[] = isOpen(offer)
+			? [{ label: 'Answer by', value: answerByLine(offer, timeZone) }]
+			: [];
+		rows.push(...clientFactRows(offer));
 		if (offer.terms) {
 			rows.push({ label: 'Terms', value: offer.terms });
 		}
 		if (isOpen(offer)) {
-			rows.push(
-				{ label: 'Who gets it', value: getsWorkLabels[offer.getsWork] },
-				{ label: 'Answer by', value: formatCalendarDay(answerBy(offer, timeZone)) }
-			);
-		} else if (offer.availableOn && offer.state !== 'accepted') {
+			rows.push({ label: 'Who gets it', value: getsWorkLabels[offer.getsWork] });
+		} else if (offer.availableOn) {
 			rows.push({ label: 'You said yes', value: formatCalendarDay(offer.availableOn) });
 		}
-		if (isLive(offer) && offer.familyDecidesBy) {
+		if (offer.familyDecidesBy) {
 			rows.push({ label: 'Family decides by', value: formatCalendarDay(offer.familyDecidesBy) });
-		}
-		if (isFamilyPick && offer.state === 'superseded' && offer.decidedAt) {
-			const bookedOn = dayIn(new Date(offer.decidedAt), timeZone);
-			rows.push({ label: 'Booked', value: formatCalendarDay(bookedOn) });
 		}
 		return rows;
 	}
@@ -167,9 +143,7 @@
 	</stack-l>
 {/if}
 
-{#if offers.length === 0}
-	<EmptyState message="You have no offers." />
-{:else}
+{#snippet list()}
 	<ul>
 		{#each offers as offer (offer.offerId)}
 			{@const badge = inboxBadge(offer)}
@@ -179,9 +153,6 @@
 					<Badge {...badge} />
 				</div>
 				<SummaryList rows={offerFacts(offer)} isCompact />
-				{#if offer.engagementId}
-					<Link href={engagementHref(offer.engagementId)} label={engagementLinkLabel(offer)} />
-				{/if}
 				{#if isOpen(offer)}
 					<!-- One group, Accept the one primary, so the two answers keep a
 					     gap between them and wrap together at a narrow width (#2019). -->
@@ -226,6 +197,21 @@
 			</li>
 		{/each}
 	</ul>
+{/snippet}
+
+{#if offers.length === 0}
+	{#if !groupHeading}
+		<EmptyState message="You have no offers." />
+	{/if}
+{:else if groupHeading}
+	<section aria-labelledby={headingId}> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
+		<stack-l space="var(--space-related)">
+			<Heading level={2} variant="section" text={groupHeading} id={headingId} />
+			{@render list()}
+		</stack-l>
+	</section>
+{:else}
+	{@render list()}
 {/if}
 
 {#if decideError}

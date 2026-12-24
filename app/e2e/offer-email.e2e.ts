@@ -95,7 +95,7 @@ test('A new Doula opens an emailed Offer, joins and accepts it, and the tab forg
 
 	await page.goto(`/practices/${practiceId}/offers`);
 	await page.getByRole('button', { name: 'Accept' }).click();
-	await expect(page.getByText('Accepted', { exact: true })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Your work', exact: true })).toBeVisible();
 
 	await expectTokenForgotten(page, token);
 	expectTokenOnlyInBodies(requests, token, bffPath('POST /api/staff/accept-invite', {}));

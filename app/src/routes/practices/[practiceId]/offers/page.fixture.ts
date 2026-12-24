@@ -1,18 +1,13 @@
 /*
- * A Staff member's own Offers inbox, as the continuum check sees it
- * (#595).
+ * A Staff member's own Offers page, as the continuum check sees it (#595).
  *
- * The same shape as the Practice hub's own Offers block, on its own
- * route: `terms` and `targetName` carry #537's vocabulary.
- *
- * Two Offers, not one (#720): `isOpen()` is the only thing this screen
- * branches on -- Client/Area/Due date and the Accept/Decline buttons
- * render only while an Offer is open -- so a fixture holding a single
- * open Offer never shows what a decided one looks like. The second
- * Offer is 'superseded', the longest of the five terminal labels
- * ("Taken by someone else"), with neither `amountCents` nor `terms`
- * set, so the Fee row's undefined-amount text and the absent Terms row
- * are both on screen too.
+ * `terms` and `targetName` carry #537's vocabulary. Each group of the page
+ * (#4359) is its own read, answered by `group`. To answer holds an open
+ * Offer and one whose Client was erased (#2385), which draws no Client rows.
+ * Your work holds a paid, ended job (#2271, #2270) beside an unpaid one that
+ * still links to its Engagement (#2269). Closed holds four, so the button for
+ * the rest is on screen (#720); the first carries the longest state label and
+ * the second no fee.
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { Offer } from '#lib/offer.js';
@@ -20,83 +15,75 @@ import { practiceSession, type RouteFixture } from '../../../routeFixture.js';
 import { offers as openOffers } from './openOffer.fixture.js';
 import Page from './+page.svelte';
 
-const offers: Offer[] = [
+const bare = {
+	clientFirstInitial: '',
+	clientArea: '',
+	dueDate: '',
+	employmentType: 'contractor',
+	getsWork: 'first_yes',
+	isFamilyPick: false,
+	isShown: false
+} as const;
+
+export const toAnswer: Offer[] = [
 	...openOffers,
 	{
-		offerId: 'offer-2',
-		state: 'superseded',
-		clientFirstInitial: 'A',
-		clientArea: 'Rochester, NY',
-		dueDate: '2027-02-01',
-		employmentType: 'contractor',
+		...bare,
+		offerId: 'offer-4',
+		state: 'offered',
+		amountCents: 450_000,
+		offeredAt: '2026-08-02T00:00:00Z',
+		expiresAt: '2026-08-09T00:00:00Z'
+	}
+];
+
+export const work: Offer[] = [
+	{
+		...bare,
+		offerId: 'offer-5',
+		state: 'accepted',
+		dueMonth: '2027-12',
+		amountCents: 450_000,
 		offeredAt: '2026-07-01T00:00:00Z',
 		expiresAt: '2026-07-08T00:00:00Z',
-		getsWork: 'first_yes',
-		isFamilyPick: false,
-		isShown: false,
-		decidedAt: '2026-07-05T00:00:00Z',
-		targetName: 'Persephone Ochieng-Whitfield'
+		decidedAt: '2026-07-02T00:00:00Z',
+		acceptedOn: '2026-07-02',
+		engagementId: 'engagement-5'
 	},
-	// #2271: an accepted fee renders a third way, with the day she
-	// accepted and what the Practice recorded paying her. #2383: and the
-	// due month that tells it from another birth she worked.
 	{
+		...bare,
 		offerId: 'offer-3',
 		state: 'accepted',
-		clientFirstInitial: '',
-		clientArea: '',
-		dueDate: '',
 		dueMonth: '2027-02',
 		amountCents: 450_000,
-		employmentType: 'contractor',
+		terms: openOffers[0]!.terms,
 		offeredAt: '2026-06-01T00:00:00Z',
 		expiresAt: '2026-06-08T00:00:00Z',
-		getsWork: 'first_yes',
-		isFamilyPick: false,
-		isShown: false,
 		decidedAt: '2026-06-02T00:00:00Z',
 		acceptedOn: '2026-06-02',
 		feePaid: { amountCents: 450_000, method: 'bank_transfer', paidOn: '2026-09-30' },
-		// #2270: the work ended, so no link to it.
 		endedOn: '2026-10-31'
-	},
-	// #2269: an accepted Offer she still reaches links to its Engagement.
-	{
-		offerId: 'offer-5',
-		state: 'accepted',
-		clientFirstInitial: '',
-		clientArea: '',
-		dueDate: '',
-		dueMonth: '2027-12',
-		amountCents: 450_000,
-		employmentType: 'contractor',
-		offeredAt: '2026-04-01T00:00:00Z',
-		expiresAt: '2026-04-08T00:00:00Z',
-		getsWork: 'first_yes',
-		isFamilyPick: false,
-		isShown: false,
-		decidedAt: '2026-04-02T00:00:00Z',
-		acceptedOn: '2026-04-02',
-		engagementId: 'engagement-5'
-	},
-	// #2385: an open Offer whose Client was erased carries none of her
-	// fields, so it renders without the Client rows and is told apart
-	// by its fee.
-	{
-		offerId: 'offer-4',
-		state: 'offered',
-		clientFirstInitial: '',
-		clientArea: '',
-		dueDate: '',
-		amountCents: 450_000,
-		employmentType: 'contractor',
-		offeredAt: '2026-05-01T00:00:00Z',
-		expiresAt: '2026-05-08T00:00:00Z',
-		getsWork: 'first_yes',
-		isFamilyPick: false,
-		isShown: false
 	}
 ];
+
+const shut = (offerId: string, state: Offer['state'], day: string): Offer => ({
+	...bare,
+	offerId,
+	state,
+	amountCents: 450_000,
+	offeredAt: `2026-0${day}T12:00:00Z`,
+	expiresAt: `2026-0${day}T12:00:00Z`,
+	decidedAt: `2026-0${day}T12:00:00Z`
+});
+
+export const closed: Offer[] = [
+	shut('offer-2', 'superseded', '5-05'),
+	{ ...shut('offer-6', 'withdrawn', '4-04'), amountCents: undefined, employmentType: 'employee' },
+	shut('offer-7', 'expired', '3-03'),
+	shut('offer-8', 'declined', '2-02')
+];
+
+const groups: Record<string, Offer[]> = { 'to-answer': toAnswer, work, closed };
 
 export const fixture: RouteFixture = {
 	name: "A Staff member's own Offers inbox",
@@ -105,6 +92,9 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/offers',
 	// #2268: the decline confirm and its outcome name the Practice.
 	pageData: practiceSession(['doula']),
-	respond: () => jsonResponse({ items: offers }),
+	respond: (path) => {
+		const group = new URL(path, 'https://example.test').searchParams.get('group')!;
+		return jsonResponse({ items: groups[group], hasMore: false });
+	},
 	readyText: 'Your offers'
 };

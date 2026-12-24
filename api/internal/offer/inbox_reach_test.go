@@ -59,6 +59,9 @@ func TestInboxHandler_ContractorLinksToTheEngagementUntilHerAttachmentEnds(t *te
 	if got.EndedOn != today {
 		t.Fatalf("endedOn = %q, want %q (the Practice's day)", got.EndedOn, today)
 	}
+	if work := f.group(t, "work", "").Items; len(work) != 1 || work[0].EndedOn != today {
+		t.Fatalf("work after the end = %+v, want the Offer still there", work)
+	}
 
 	var practiceSide offer.ListResponse
 	decode(t, do(t, http.MethodGet, f.offersURL(), f.ownerSession, nil), http.StatusOK, &practiceSide)

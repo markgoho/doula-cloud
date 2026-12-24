@@ -77,7 +77,8 @@ describe("a Staff member's own Offers inbox", () => {
 				);
 			}
 			reads += 1;
-			return reads === 1 ? toApiResponder(fixture)(path) : Promise.resolve(jsonResponse({ message: 'Down' }, 503));
+			// The first load is one read for each of the three groups.
+			return reads <= 3 ? toApiResponder(fixture)(path) : Promise.resolve(jsonResponse({ message: 'Down' }, 503));
 		});
 		await render(Page, {});
 

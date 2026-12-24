@@ -12,6 +12,7 @@
  */
 
 import type { Fetcher } from './fetcher.js';
+import type { CursorPage } from './paginatedList.svelte.js';
 
 import { readRoute, routePath, routeRequest, type JsonRoute } from './bffRoute.js';
 import type {
@@ -136,6 +137,16 @@ export function answerBy(offer: Pick<Offer, 'expiresAt' | 'familyDecidesBy'>, ti
 	return offer.familyDecidesBy && offer.familyDecidesBy < day ? offer.familyDecidesBy : day;
 }
 
+/**
+The day and time an Offer must be answered by. The family's last day ends at midnight, so it reads as its last minute.
+*/
+export function answerByLine(offer: Pick<Offer, 'expiresAt' | 'familyDecidesBy'>, timeZone: string): string {
+	const day = answerBy(offer, timeZone);
+	return day === dayIn(new Date(offer.expiresAt), timeZone)
+		? formatInstantWithClock(offer.expiresAt, timeZone)
+		: `${formatCalendarDay(day)}, 11:59pm`;
+}
+
 const ENGAGEMENT_OFFERS = 'GET /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
 const INBOX = 'GET /api/practices/{practiceId}/offers' as const;
 const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/offers' as const;
@@ -180,6 +191,24 @@ export async function loadEngagementOffers(
 export async function loadInbox(fetcher: Fetcher, practiceId: string): Promise<Offer[]> {
 	const body = await readOrThrow(INBOX, await fetcher(routePath(INBOX, { practiceId })));
 	return body.items;
+}
+
+/**
+The three parts of her Offers page, each its own read.
+*/
+export type OfferGroup = 'to-answer' | 'work' | 'closed';
+
+/**
+One page of one part of the caller's own Offers, in that part's order.
+*/
+export async function loadInboxGroup(
+	fetcher: Fetcher,
+	practiceId: string,
+	group: OfferGroup,
+	cursor = ''
+): Promise<CursorPage<Offer>> {
+	const query = new URLSearchParams(cursor ? { group, cursor } : { group });
+	return readOrThrow(INBOX, await fetcher(routePath(INBOX, { practiceId }, query)));
 }
 
 /** Makes an Offer. Throws with the response body text on refusal -- a

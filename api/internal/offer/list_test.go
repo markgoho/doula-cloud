@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -193,6 +194,9 @@ func TestInboxHandler_CarriesTheFeePaymentOnHerAcceptedOffer(t *testing.T) {
 	paid := listed.Items[0].FeePaid
 	if paid == nil || paid.AmountCents != 45000 || paid.Method != "check" || paid.PaidOn != "2026-10-01" {
 		t.Fatalf("feePaid = %+v, want the recorded $450 check", paid)
+	}
+	if got := ids(f.group(t, "work", "")); !slices.Equal(got, []string{offerID}) {
+		t.Fatalf("work after the payment = %v, want the Offer still there", got)
 	}
 }
 

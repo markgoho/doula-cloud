@@ -70,74 +70,6 @@ describe('OfferInbox.svelte', () => {
 		await expect.element(page.getByText('Two prenatal visits, on call from 38 weeks.')).toBeVisible();
 	});
 
-	describe('an accepted fee (#2271)', () => {
-		const accepted: Offer = {
-			...openOffer,
-			state: 'accepted',
-			clientFirstInitial: '',
-			clientArea: '',
-			dueDate: '',
-			decidedAt: '2026-10-27T15:00:00Z',
-			acceptedOn: '2026-10-27'
-		};
-
-		it('links to the Engagement while she still reaches it (#2269)', async () => {
-			await setup([{ ...accepted, dueMonth: '2027-02', engagementId: 'eng-7' }]);
-
-			await expect
-				.element(page.getByRole('link', { name: 'Open the birth due Feb 2027' }))
-				.toHaveAttribute('href', '/engagements/eng-7');
-		});
-
-		it('says the day the work ended, with no link (#2270)', async () => {
-			await setup([{ ...accepted, dueMonth: '2027-02', endedOn: '2026-10-31' }]);
-
-			await expect.element(page.getByText('Ended', { exact: true })).toBeVisible();
-			await expect.element(page.getByText('Oct 31, 2026', { exact: true })).toBeVisible();
-			await expect.element(page.getByRole('link')).not.toBeInTheDocument();
-		});
-
-		it("says the Practice's day it was accepted, not the reader's (#2513)", async () => {
-			await setup([{ ...accepted, decidedAt: '2026-11-01T03:30:00Z', acceptedOn: '2026-10-31', endedOn: '2026-10-31' }]);
-
-			await expect.element(page.getByText('Accepted on', { exact: true })).toBeVisible();
-			expect(page.getByText('Oct 31, 2026', { exact: true }).all()).toHaveLength(2);
-			expect(page.getByText('Nov 1, 2026', { exact: true }).all()).toHaveLength(0);
-		});
-
-		it('says what the Practice recorded paying her', async () => {
-			await setup([{ ...accepted, feePaid: { amountCents: 45_000, method: 'bank_transfer', paidOn: '2027-03-03' } }]);
-
-			await expect.element(page.getByText('$450.00 on Mar 3, 2027, by bank transfer')).toBeVisible();
-			await expect.element(page.getByText('Oct 27, 2026')).toBeVisible();
-		});
-
-		it('says nothing is recorded yet', async () => {
-			await setup([accepted]);
-
-			await expect.element(page.getByText('Not recorded yet')).toBeVisible();
-		});
-
-		it('names the due month on an accepted Offer (#2383)', async () => {
-			await setup([{ ...accepted, dueMonth: '2027-02' }]);
-
-			await expect.element(page.getByText('Feb 2027')).toBeVisible();
-		});
-
-		it('shows no due month when the read carries none', async () => {
-			await setup([accepted]);
-
-			expect(page.getByText('Due', { exact: true }).all()).toHaveLength(0);
-		});
-
-		it('shows no Paid row on an accepted Offer with no fee', async () => {
-			await setup([{ ...accepted, amountCents: undefined, decidedAt: undefined, acceptedOn: undefined }]);
-
-			expect(page.getByText('Not recorded yet').all()).toHaveLength(0);
-			expect(page.getByText('Accepted', { exact: true }).all()).toHaveLength(1);
-		});
-	});
-
 	it('leaves the terms row out when the Offer carries none', async () => {
 		await setup([{ ...openOffer, terms: undefined }]);
 
@@ -273,33 +205,19 @@ describe('OfferInbox.svelte', () => {
 		expect(descriptions[2]).not.toBe(descriptions[3]);
 	});
 
-	it('offers no decision on an Offer that is already closed, and names its state', async () => {
-		await setup([{ ...openOffer, state: 'superseded', decidedAt: '2026-08-02T00:00:00Z' }]);
-
-		await expect.element(page.getByText('Taken by someone else')).toBeVisible();
-		expect(page.getByRole('button', { name: 'Accept' }).elements()).toHaveLength(0);
-	});
-
-	// #230: the Client's own fields stop being served once an Offer goes
-	// terminal, so a past Offer reads as the fact of the asking -- her
-	// fee and what she answered -- rather than as three blank rows.
-	it('leaves out the Client rows on a closed Offer, and keeps the fee', async () => {
-		await setup([
-			{ ...openOffer, state: 'declined', clientFirstInitial: '', clientArea: '', dueDate: '' }
-		]);
-
-		expect(page.getByText('Area').elements()).toHaveLength(0);
-		expect(page.getByText('Due date').elements()).toHaveLength(0);
-		await expect.element(page.getByText('$450.00')).toBeVisible();
-	});
-
-	// #2385: an erased Client's open Offer carries none of her fields.
 	it('leaves out the Client rows on an open Offer whose Client is erased, and names it by when it was sent', async () => {
 		const { container } = await setup([{ ...openOffer, clientFirstInitial: '', clientArea: '', dueDate: '' }]);
 
 		expect(page.getByText('Area').elements()).toHaveLength(0);
 		expect(page.getByText('Due date').elements()).toHaveLength(0);
 		expect(describedByText(container, page.getByRole('button', { name: 'Accept' }))).toBe(`Sent ${sent}`);
+	});
+
+	it('offers no decision on an Offer that is already closed', async () => {
+		await setup([{ ...openOffer, state: 'superseded', decidedAt: '2026-08-02T00:00:00Z' }]);
+
+		await expect.element(page.getByText('Taken by someone else')).toBeVisible();
+		expect(page.getByRole('button').elements()).toHaveLength(0);
 	});
 
 	it('shows the error when onDecide throws', async () => {
@@ -353,17 +271,36 @@ describe('work the family picks a Doula for (#4289)', () => {
 		await expect.element(page.getByText('No longer available, visible to Rooted Birth Collective')).toBeVisible();
 	});
 
-	it('names nobody when another Doula is booked', async () => {
-		const { container } = await setup([
-			{ ...yes, state: 'superseded', decidedAt: '2026-08-04T15:00:00Z', clientFirstInitial: '', clientArea: '', dueDate: '' }
-		]);
-		await expect.element(page.getByText('Another Doula booked')).toBeVisible();
-		expect(container.textContent).toMatch(/Booked\s*Aug 4, 2026/);
-		expect(page.getByRole('button').elements()).toHaveLength(0);
+	it('leaves out the day of a yes it was not given', async () => {
+		const { container } = await setup([{ ...yes, availableOn: undefined }]);
+
+		expect(container.textContent).not.toContain('You said yes');
+	});
+});
+
+async function setupGroup(offers: Offer[]) {
+	await render(OfferInbox, {
+		timeZone: 'America/New_York',
+		offers,
+		onDecide: vi.fn(),
+		practiceName: 'Rooted Birth Collective',
+		engagementHref: () => '#',
+		groupHeading: 'To answer'
+	});
+}
+
+describe('as one group of a page (#4359)', () => {
+	it('heads the list, with the day and time each answer is due', async () => {
+		await setupGroup([openOffer]);
+
+		await expect.element(page.getByRole('region', { name: 'To answer' })).toBeVisible();
+		await expect.element(page.getByText(formatInstantWithClock(openOffer.expiresAt, 'America/New_York'))).toBeVisible();
 	});
 
-	it('says the day the Doula was booked', async () => {
-		const { container } = await setup([{ ...yes, state: 'accepted', acceptedOn: '2026-08-04' }]);
-		expect(container.textContent).toMatch(/Booked on\s*Aug 4, 2026/);
+	it('draws nothing with no Offer', async () => {
+		await setupGroup([]);
+
+		await expect.element(page.getByRole('heading')).not.toBeInTheDocument();
+		await expect.element(page.getByText('You have no offers.')).not.toBeInTheDocument();
 	});
 });
