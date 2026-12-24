@@ -194,7 +194,7 @@ How to read a cell. Claim.MD: `ID` then 837P (or **no 837P**), then ERA and elig
 | Medicaid fee-for-service | `MIMCD` 837P, ERA, elig | `D00111` 837P **enroll**, ERA (enroll), elig (enroll) |  |
 | Aetna Better Health of Michigan | `128MI` 837P, ERA, elig | `128MI` 837P, ERA (enroll), elig |  |
 | Blue Cross Complete of Michigan | `32002` 837P, ERA, elig | `32002` 837P, ERA (enroll), elig |  |
-| HAP CareSource | `MIHAP` 837P, ERA, elig | `MIMCRCS1` 837P, ERA (enroll), elig | Stedi row is the MI Health Link duals plan |
+| HAP CareSource | `MIHAP` 837P, ERA, elig | `MIMCDCS1` 837P, ERA (enroll), elig | Stedi row is "CareSource of Michigan Medicaid", read 2026-12-24. HAP CareSource's [provider manual](https://www.caresource.com/documents/mi-multi-p-2462851-mmp-and-medicaid-hap-caresource-provider-manual.pdf) gives `MIMCDCS1` for Medicaid and `MIMCRCS1` for MI Health Link, the duals plan |
 | HAP Empowered | `38224` 837P, ERA | `38224` 837P, ERA (enroll), elig | Health Alliance Plan of Michigan rows; whether they carry the Medicaid plan is not stated. **Not on MDHHS's county listing (2025-01-10)** |
 | McLaren Health Plan | `3833C` 837P, ERA | `3833C` 837P, ERA (enroll), elig |  |
 | Meridian Health Plan of Michigan | `MHPMI` 837P, ERA | `MHPMI` 837P, ERA (enroll), elig |  |

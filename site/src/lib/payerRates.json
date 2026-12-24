@@ -104,47 +104,47 @@
       "status": "fee-schedule",
       "regions": ["all"],
       "services": [
-        {"id": "initial", "codes": ["Z1032"], "modifiers": [], "unit": "visit",
+        {"id": "initial", "codes": ["Z1032"], "modifiers": ["XP"], "unit": "visit",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 19798, "effectiveFrom": "2024-01-01"}
           ]},
-        {"id": "visit", "codes": ["Z1034"], "modifiers": [], "unit": "visit",
+        {"id": "visit", "codes": ["Z1034"], "modifiers": ["XP"], "unit": "visit",
           "limits": [{"kind": "count", "max": 8, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 16211, "effectiveFrom": "2024-01-01"}
           ]},
-        {"id": "vaginal", "codes": ["59409"], "modifiers": [], "unit": "birth",
+        {"id": "vaginal", "codes": ["59409"], "modifiers": ["XP"], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 68507, "effectiveFrom": "2024-01-01"}
           ]},
-        {"id": "vbac", "codes": ["59612"], "modifiers": [], "unit": "birth",
+        {"id": "vbac", "codes": ["59612"], "modifiers": ["XP"], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 76869, "effectiveFrom": "2024-01-01"}
           ]},
-        {"id": "cesarean", "codes": ["59620"], "modifiers": [], "unit": "birth",
+        {"id": "cesarean", "codes": ["59620"], "modifiers": ["XP"], "unit": "birth",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 79573, "effectiveFrom": "2024-01-01"}
           ]},
-        {"id": "miscarriage", "codes": ["T1033"], "modifiers": [], "unit": "payment",
+        {"id": "miscarriage", "codes": ["T1033"], "modifiers": ["XP"], "unit": "payment",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 25085, "effectiveFrom": "2024-01-01"}
           ]},
-        {"id": "abortion", "codes": ["59840"], "modifiers": [], "unit": "payment",
+        {"id": "abortion", "codes": ["59840"], "modifiers": ["XP"], "unit": "payment",
           "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 25085, "effectiveFrom": "2024-01-01"}
           ]},
-        {"id": "extended", "codes": ["T1032"], "modifiers": [], "unit": "visit",
+        {"id": "extended", "codes": ["T1032"], "modifiers": ["XP"], "unit": "visit",
           "limits": [{"kind": "count", "max": 2, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 48636, "effectiveFrom": "2024-01-01"}
           ]},
-        {"id": "additional", "codes": ["Z1038"], "modifiers": [], "unit": "visit",
+        {"id": "additional", "codes": ["Z1038"], "modifiers": ["XP"], "unit": "visit",
           "limits": [{"kind": "count", "max": 9, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 16211, "effectiveFrom": "2024-01-01"}
@@ -153,7 +153,7 @@
       "pools": [],
       "sources": [
         {"url": "https://www.dhcs.ca.gov/providers-partners/medi-cal-ffs-doula-billing-codes-chart/", "title": "Medi-Cal FFS Doula Billing Codes Chart", "checked": "2026-12-13"},
-        {"url": "https://www.dhcs.ca.gov/providers-partners/doula-services-frequently-asked-questions-doula-providers-reimbursement-faq/", "title": "Doula Services Frequently Asked Questions, Doula Providers: Reimbursement", "checked": "2026-12-12"}
+        {"url": "https://www.dhcs.ca.gov/providers-partners/doula-services-frequently-asked-questions-doula-providers-reimbursement-faq/", "title": "Doula Services Frequently Asked Questions, Doula Providers: Reimbursement", "checked": "2026-12-24"}
       ],
       "checkedOn": "2026-12-13",
       "recheckBy": "2027-12-13"
@@ -620,7 +620,7 @@
       "regions": ["all"],
       "services": [
         {"id": "visit", "codes": ["S9445"], "modifiers": ["HD"], "unit": "visit",
-          "limits": [{"kind": "count", "max": 12, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 12, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "day"}, {"kind": "minimum-minutes", "min": 20}],
           "rates": [
             {"region": "all", "cents": 10000, "effectiveFrom": "2024-10-01"}
           ]},
@@ -632,11 +632,13 @@
       ],
       "pools": [],
       "sources": [
-        {"url": "https://content.govdelivery.com/attachments/MIDHHS/2024/09/26/file_attachments/3011696/Final%20Bulletin%20MMP%2024-40-Doula.pdf", "title": "Medical Services Administration Bulletin MMP 24-40, Doula Services", "checked": "2026-12-12"},
-        {"url": "https://content.govdelivery.com/attachments/MIDHHS/2026/11/02/file_attachments/3842668/Final%20Bulletin%20MMP%2026-43-Homebirth-Final.pdf", "title": "Medical Services Administration Bulletin MMP 26-43", "checked": "2026-12-12"}
+        {"url": "https://content.govdelivery.com/attachments/MIDHHS/2024/09/26/file_attachments/3011696/Final%20Bulletin%20MMP%2024-40-Doula.pdf", "title": "Medical Services Administration Bulletin MMP 24-40, Doula Services", "checked": "2026-12-24"},
+        {"url": "https://content.govdelivery.com/attachments/MIDHHS/2026/11/02/file_attachments/3842668/Final%20Bulletin%20MMP%2026-43-Homebirth-Final.pdf", "title": "Medical Services Administration Bulletin MMP 26-43", "checked": "2026-12-24"},
+        {"url": "https://content.govdelivery.com/attachments/MIDHHS/2022/12/19/file_attachments/2358932/Final%20Bulletin--Medicaid%20Doula%20Policy.pdf", "title": "Medical Services Administration Bulletin MMP 22-47, Medicaid Coverage of Doula Services", "checked": "2026-12-24"},
+        {"url": "https://www.michigan.gov/mdhhs/-/media/Project/Websites/mdhhs/Maternal-and-Infant-Health/Doula-Provider-FAQ-Guidance_Final.pdf", "title": "MDHHS Doula Provider Frequently Asked Questions Guidance", "checked": "2026-12-24"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "checkedOn": "2026-12-24",
+      "recheckBy": "2027-12-24"
     },
     {
       "id": "medicaid-mn",

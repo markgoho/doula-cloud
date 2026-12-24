@@ -3114,14 +3114,26 @@
       "rule": "Nine services and their rates and limits, from 2024-01-01",
       "facts": [
         "medicaid-ca.status",
-        "medicaid-ca.services.*.codes|modifiers|unit|rates",
+        "medicaid-ca.services.*.codes|unit|rates",
         "medicaid-ca.services.*.limits",
         "medicaid-ca.pools"
       ],
-      "pin": "a11011aaaad3",
+      "pin": "0e325348057e",
       "tag": "inferred, not read",
       "scope": "data",
       "note": "The chart returned an empty page. Q-STATE"
+    },
+    {
+      "id": "CA2",
+      "group": "states-rate",
+      "rule": "Every code carries XP",
+      "facts": [
+        "medicaid-ca.services.*.modifiers"
+      ],
+      "pin": "850b538d2810",
+      "quote": "\"Doulas need to use modifier XP when billing for services provided to fee-for-service and Medi-Cal MCP members.\"",
+      "tag": "quoted",
+      "scope": "data"
     },
     {
       "id": "CO1",
@@ -3403,15 +3415,16 @@
     {
       "id": "MI2",
       "group": "states-rate",
-      "rule": "12 visits and 1 birth",
+      "rule": "12 visits, 1 a day and at least 20 minutes each, and 1 birth",
       "facts": [
         "medicaid-mi.services.*.limits",
         "medicaid-mi.pools"
       ],
-      "pin": "bd549e61894b",
-      "quote": "\"The total number of covered doula visits is increased to 12 per pregnancy.\"",
+      "pin": "00817aeb4624",
+      "quote": "\"The total number of covered doula visits is increased to 12 per pregnancy.\"; \"must be at least a minimum of 20 minutes in duration with a beneficiary to be considered eligible\"; \"a doula may only bill for one prenatal/postpartum visit per calendar day.\"",
       "tag": "quoted",
-      "scope": "data"
+      "scope": "data",
+      "note": "The 20 minutes are from Bulletin MMP 22-47, and the Medicaid Provider Manual of October 2026 repeats them. The one visit a day is from the state's FAQ of November 5, 2025. Its FAQ of 2023 said one service a day, so whether a visit on the day of the birth is paid is not settled"
     },
     {
       "id": "MN1",

@@ -98,6 +98,8 @@ func TestAStatesLimitIsOverThePeriodItsSourceStates(t *testing.T) {
 		{"IL", "postpartum-group", eightADay},
 		{"IL", "loss", eightADay},
 		{"KS", births, `[` + once + `,{"kind":"count","max":1,"per":"days","length":280}]`},
+		{"MI", anyVisit, `[{"kind":"count","max":12,"per":"pregnancy"},{"kind":"count","max":1,"per":"day"},{"kind":"minimum-minutes","min":20}]`},
+		{"MI", births, `[` + once + `]`},
 		{"MT", prenatal, `[{"kind":"count","max":36,"per":"months","length":12}]`},
 		{"MT", postpartum, `[{"kind":"count","max":12,"per":"months","length":12}]`},
 		{"MT", births, `[{"kind":"count","max":1,"per":"months","length":12}]`},
@@ -134,6 +136,15 @@ func TestAStatesLimitIsOverThePeriodItsSourceStates(t *testing.T) {
 
 func TestAStatesServiceCarriesTheCodesItsSourcePrints(t *testing.T) {
 	for _, c := range []struct{ state, service, want string }{
+		{"CA", "initial", "Z1032 XP"},
+		{"CA", anyVisit, "Z1034 XP"},
+		{"CA", "vaginal", "59409 XP"},
+		{"CA", "vbac", "59612 XP"},
+		{"CA", "cesarean", "59620 XP"},
+		{"CA", "miscarriage", "T1033 XP"},
+		{"CA", "abortion", "59840 XP"},
+		{"CA", "extended", "T1032 XP"},
+		{"CA", "additional", "Z1038 XP"},
 		{"DE", postpartum, "T1032 HD"},
 		{"DE", "incentive", "T5999 HD"},
 		{"NJ", "first-prenatal", "99600 HD U7"},

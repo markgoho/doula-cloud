@@ -51,11 +51,11 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
-| States with a rate | 62 | 50 | 0 | 6 | 6 | 0 |
+| States with a rate | 63 | 51 | 0 | 6 | 6 | 0 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **249** | **178** | **1** | **61** | **9** | **0** |
+| **All** | **250** | **179** | **1** | **61** | **9** | **0** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 141 of 212.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 142 of 213.
 
 <!-- end -->
 
@@ -389,6 +389,7 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | AR1 | 59409 $468.55, 59514 $325.45, 59612 $527.78, 59620 $546.50, all HD, from 2026-03-01 | rates.json | "59409 HD $468.55 59514 HD $325.45 59612 HD $527.78 59620 HD $546.50" | quoted | 59899 HD is left out on purpose: the schedule gives no unit |
 | AR2 | One birth in a pregnancy | rates.json | none | inferred | Q-STATE |
 | CA1 | Nine services and their rates and limits, from 2024-01-01 | rates.json | none | inferred, not read | The chart returned an empty page. Q-STATE |
+| CA2 | Every code carries XP | rates.json | "Doulas need to use modifier XP when billing for services provided to fee-for-service and Medi-Cal MCP members." | quoted |  |
 | CO1 | T1032 $24.50, T1033 $882, from 2026-07-01 | rates.json | "T1032 [...] 24.5"; "T1033 [...] 882" | quoted |  |
 | CO2 | 12 units before, 12 after and 1 birth, each in a pregnancy | rates.json | "Prenatal doula services billed under HCPCS procedure code T1032 are limited to 12 units (180 minutes) per member per pregnancy."; "Postpartum doula services billed under HCPCS procedure code T1032 are limited to 12 units (180 minutes) per member per pregnancy."; "Labor and delivery support services billed under HCPCS procedure code T1033 are limited to one unit per member per pregnancy" | quoted | The manual was changed on 2026-12-22, by its own log "Updated Covered Services". Before that it limited each to 12 months from the first doula claim, and the heading of its table still says "Limitations per 12-month period". [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
 | CT1 | T1033 $100 a visit, T1033 HD $800 for the birth, from 2025-01-01 | rates.json | "T1033 Services performed $100.00"; "T1033-HD* Services $800.00" | quoted |  |
@@ -409,7 +410,7 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | MA1 | 99600 $100, 99600 TF $150, 99199 $900, from 2023-12-08 | rates.json | "99600", "$100", "Perinatal visit up to 60 minutes."; "99600 TF", "$150", "Perinatal visit from 61 minutes up to 90 minutes."; "99199", "$900", "Labor and delivery support."; "effective for dates of service provided on and after December 8, 2023" | quoted | 101 CMR 319.03, read in a browser on 2026-12-23. Q-STATE asks whether the rates are current |
 | MA2 | Visits are paid up to $800 in a pregnancy, and one birth | rates.json | "For MassHealth providers of doula services, the payment for perinatal visits will not exceed $800 per perinatal period per member, with the exception of payment for additional perinatal visits for which a provider receives prior authorization" | inferred | The cap is quoted. The perinatal period is "pregnancy and labor and delivery, through 12 months following delivery". That a pregnancy has one birth is not in the regulation. Q-STATE |
 | MI1 | S9445 HD $100 and T1033 HD $1,500, from 2024-10-01 | rates.json | "S9445 HD Prenatal: 12 Total Visits $100"; "T1033 HD Z33.1 1 Visit $1500" | quoted |  |
-| MI2 | 12 visits and 1 birth | rates.json | "The total number of covered doula visits is increased to 12 per pregnancy." | quoted |  |
+| MI2 | 12 visits, 1 a day and at least 20 minutes each, and 1 birth | rates.json | "The total number of covered doula visits is increased to 12 per pregnancy."; "must be at least a minimum of 20 minutes in duration with a beneficiary to be considered eligible"; "a doula may only bill for one prenatal/postpartum visit per calendar day." | quoted | The 20 minutes are from Bulletin MMP 22-47, and the Medicaid Provider Manual of October 2026 repeats them. The one visit a day is from the state's FAQ of November 5, 2025. Its FAQ of 2023 said one service a day, so whether a visit on the day of the birth is paid is not settled |
 | MN1 | $100 a visit and $1,400 for the birth, from 2024-01-01 | rates.json | "$100 per prenatal or postpartum visit and $1,400 for attending and providing doula services at birth" | quoted |  |
 | MN2 | T1033 and T1033 U4; 17 visits | rates.json | none | inferred, not read | The manual sits behind a bot check. Q-STATE |
 | MO1 | S9445 TH and TS $75, S9443 $50, S9482 $25, T1033 $800, T1032 $5, from 2024-10-01 | rates.json | "S9445 TH classified, 60+ minutes Six $75.00 session"; "S9482 stabilization navigation 15+ minutes by phone; up $25.00" | quoted |  |
@@ -535,9 +536,9 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 | Eligibility | 10 | 4 | 0 |
 | Sending, responses and money | 21 | 1 | 0 |
 | Reason codes | 37 | 0 | 0 |
-| States with a rate | 0 | 62 | 0 |
+| States with a rate | 0 | 63 | 0 |
 | States with no rate | 0 | 18 | 0 |
-| **All** | **90** | **144** | **15** |
+| **All** | **90** | **145** | **15** |
 
 <!-- end -->
 
