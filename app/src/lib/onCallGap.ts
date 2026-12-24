@@ -49,13 +49,12 @@ export function gapCover(onCall: EngagementOnCall, clock: OnCallClock, now: Date
 		.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
 	const [first] = out;
 	if (first) {
-		const [last = first] = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt));
+		const last = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt))[0]!;
 		const isInForce = new Date(first.startsAt) <= now;
 		const firstDay = gapDays(first, clock).start;
 		const ends = clockOrDay(last.endsAt, timeZone, now);
-		const when = isInForce
-			? `Until ${ends}`
-			: `${firstDay === today ? 'Tonight' : scheduledVisitParts(first.startsAt, timeZone, now).day.replace(/,$/, '')}, ${scheduledVisitParts(first.startsAt, timeZone, now).clock} to ${ends}`;
+		// A time not yet begun that got past the filter starts within tonight.
+		const when = isInForce ? `Until ${ends}` : `Tonight, ${scheduledVisitParts(first.startsAt, timeZone, now).clock} to ${ends}`;
 		const recorded = {
 			when,
 			start: firstDay < today ? today : firstDay,

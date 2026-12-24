@@ -273,7 +273,13 @@ describe('TwoLayer, by keyboard', () => {
 
 		const second = document.createElement('h2');
 		second.textContent = 'Invoice 1044';
-		first.replaceWith(second);
+		const parent = first.parentElement!;
+		// Something else landing in the panel leaves the focused heading alone.
+		parent.append(document.createElement('p'));
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1043' })).toHaveFocus();
+		first.remove();
+		await expect.element(page.getByRole('heading', { level: 2 })).not.toBeInTheDocument();
+		parent.append(second);
 
 		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1044' })).toHaveFocus();
 	});
@@ -306,5 +312,26 @@ describe('TwoLayer, by keyboard', () => {
 		await screen.rerender({ hasSelection: false });
 
 		await expect.element(entry('Millie Boyd')).toHaveFocus();
+	});
+
+	it('waits past what lands in the panel before the chosen heading', async () => {
+		await setup();
+		(page.getByRole('list').element() as HTMLElement).click();
+		await press('Millie Boyd');
+
+		panelHeading().element().parentElement!.append(document.createElement('p'));
+
+		await expect.element(entry('Millie Boyd')).toHaveFocus();
+	});
+
+	it('leaves focus where it is when the list comes back and the reader is elsewhere', async () => {
+		const screen = await setup();
+		await press('Millie Boyd');
+		const action = page.getByRole('link', { name: 'New invoice' });
+		(action.element() as HTMLElement).focus();
+
+		await screen.rerender({ hasSelection: false });
+
+		await expect.element(action).toHaveFocus();
 	});
 });

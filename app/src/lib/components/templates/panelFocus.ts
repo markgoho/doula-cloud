@@ -24,21 +24,21 @@ export function panelFocus(panelOf: () => HTMLElement | undefined) {
 		if (!panel || event.detail !== 0) return;
 		const before = headingIn();
 		const words = before?.textContent;
-		let taken = link.getAttribute('aria-current') === 'true' ? (before ?? undefined) : undefined;
+		let taken = link.getAttribute('aria-current') === 'true' ? before : undefined;
 		if (taken) takeFocus(taken);
 		// The chosen entry's heading lands after the navigation and its read,
 		// and a page that reads its own can then replace it.
 		watcher = new MutationObserver(() => {
 			const active = document.activeElement;
 			// The reader has moved on.
-			const isElsewhere = ![document.body, link, taken].includes(active as Element);
+			const isElsewhere = ![document.body, link, taken].includes(active);
 			if (isElsewhere) {
 				stop();
 				return;
 			}
 			const heading = headingIn();
-			const isStale = heading === before && heading?.textContent === words;
-			if (!heading || taken?.isConnected || (!taken && isStale)) return;
+			if (!heading || taken?.isConnected) return;
+			if (!taken && heading === before && heading.textContent === words) return;
 			taken = heading;
 			takeFocus(heading);
 		});
