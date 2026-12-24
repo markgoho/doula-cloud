@@ -1,6 +1,7 @@
 package staffnotice_test
 
 import (
+	"database/sql"
 	"strings"
 	"testing"
 
@@ -129,5 +130,31 @@ func TestWorker_MailsNothingOnceTheCantDoRequestHasMovedOn(t *testing.T) {
 
 			requireMails(t, f.run(t, putOnNow), 0)
 		})
+	}
+}
+
+func TestQueueCantDo_QueuesForEachOwnerAndAdminButTheAsker(t *testing.T) {
+	f := newCantDoFixture(t)
+	f.inTx(t, func(tx *sql.Tx) error {
+		return staffnotice.QueueCantDo(t.Context(), tx, f.practiceID, f.requestID, f.employeeID)
+	})
+
+	if msg := requireMails(t, f.run(t, putOnNow), 1)[0]; msg.To != ownerAddress {
+		t.Fatalf("to = %q", msg.To)
+	}
+}
+
+func (f cantDoFixture) inTx(t *testing.T, write func(*sql.Tx) error) {
+	t.Helper()
+	tx, err := f.db.Admin.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := write(tx); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit: %v", err)
 	}
 }
