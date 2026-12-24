@@ -52,11 +52,29 @@ const (
 // Period is the span a Limit or a Pool counts over.
 type Period string
 
-// The periods a limit counts over.
+// The periods a limit counts over. PerYear is a calendar year. PerDays and
+// PerMonths take a Span's Length.
 const (
 	PerPregnancy Period = "pregnancy"
 	PerYear      Period = "year"
+	PerDays      Period = "days"
+	PerMonths    Period = "months"
 )
+
+// SpanStart is the day a run of days or months counts from.
+type SpanStart string
+
+// FromFirstClaim starts the run at the Client's first claim for the service.
+// A Span with no start is any run of that length.
+const FromFirstClaim SpanStart = "first-claim"
+
+// Span is how long a Limit or a Pool counts over: "per months, length 9" is
+// once in any 9 months.
+type Span struct {
+	Per      Period    `json:"per,omitempty"`
+	Length   int       `json:"length,omitzero"`
+	StartsAt SpanStart `json:"startsAt,omitempty"`
+}
 
 // File is the whole rates file.
 type File struct {
@@ -138,12 +156,12 @@ type Rate struct {
 	EffectiveTo   string `json:"effectiveTo,omitempty"`
 }
 
-// Limit caps a service: a count of Max per Per, or at least Min minutes.
+// Limit caps a service: a count of Max in a Span, or at least Min minutes.
 type Limit struct {
 	Kind LimitKind `json:"kind"`
 	Max  int       `json:"max,omitzero"`
-	Per  Period    `json:"per,omitempty"`
-	Min  int       `json:"min,omitzero"`
+	Span
+	Min int `json:"min,omitzero"`
 }
 
 // Pool is a cap shared by several of a payer's services.
@@ -151,7 +169,7 @@ type Pool struct {
 	ID         string   `json:"id"`
 	ServiceIDs []string `json:"serviceIds"`
 	Max        int      `json:"max"`
-	Per        Period   `json:"per"`
+	Span
 }
 
 // Source is a page a fact was read from, and the day it was read.
@@ -235,6 +253,9 @@ func (p Payer) validate() error {
 		}
 	}
 	for _, pool := range p.Pools {
+		if pool.Max <= 0 || !pool.valid() {
+			return fmt.Errorf("payer rates: %s has the pool %+v, which is not a max over a period", p.ID, pool)
+		}
 		for _, id := range pool.ServiceIDs {
 			if !ids[id] {
 				return fmt.Errorf("payer rates: %s pools %s, which it does not list", p.ID, id)

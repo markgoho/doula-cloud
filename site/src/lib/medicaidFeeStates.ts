@@ -1,7 +1,7 @@
 import { CALCULATOR_STATE_SLUGS } from '#lib/medicaidCalculatorStates.js';
 import { STATE_COPY, type ServiceCopy, type StateCopy } from '#lib/medicaidFeeCopy.js';
 import { checkStates, type FeeService, type StateFees } from '#lib/medicaidFees.js';
-import { codeOf, countLimit, medicaidPayer, rateOn, type Payer } from '#lib/payerRates.js';
+import { codeOf, countLimit, medicaidPayer, rateOn, type Payer, type RatePool } from '#lib/payerRates.js';
 import type { SearchPageSource } from '#lib/searchPage.js';
 
 /**
@@ -33,6 +33,11 @@ function service(payer: Payer, today: string, { shared, words }: ServicePair): F
 	return { ...words, id, code: codeOf(shared), max: countLimit(shared), cents };
 }
 
+// What a shared cap counts, in the words of its first service unless the state has its own.
+function poolUnits(copy: StateCopy, pool: RatePool): string {
+	return copy.poolUnits ?? copy.services![pool.serviceIds[0]!]!.units;
+}
+
 export function joinFees(copy: StateCopy, payer: Payer | undefined, today: string): StateFees {
 	if (payer === undefined) throw new Error(`Medicaid fees: ${copy.code} is not in the rates file.`);
 	const ids = payer.services.map((candidate) => candidate.id);
@@ -50,7 +55,7 @@ export function joinFees(copy: StateCopy, payer: Payer | undefined, today: strin
 		notice: copy.notice,
 		regions: copy.regions,
 		services: pairs.map((pair) => service(payer, today, pair)),
-		pools: pool === undefined ? undefined : [{ ids: pool.serviceIds, max: pool.max, units: copy.poolUnits as string }],
+		pools: pool === undefined ? undefined : [{ ids: pool.serviceIds, max: pool.max, units: poolUnits(copy, pool) }],
 		hasCalculator: copy.hasCalculator,
 		maximumLabel: copy.maximumLabel,
 		caption: copy.caption,

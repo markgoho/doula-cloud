@@ -156,10 +156,13 @@ function fillPool(pool: Pool, entries: { service: FeeService; count: number }[])
 	}
 }
 
-// The pool whose cap a typed set of counts goes over, if any.
+// The pool whose cap a typed set of counts still goes over with each held to its own, if any.
 export function overflowingPool(fees: StateFees, typed: Record<string, number>): Pool | undefined {
 	return (fees.pools ?? []).find(
-		(pool) => pool.ids.reduce((sum, id) => sum + Math.max(0, Math.trunc(typed[id] ?? 0) || 0), 0) > pool.max
+		(pool) =>
+			countedServices(fees)
+				.filter((service) => pool.ids.includes(service.id))
+				.reduce((sum, service) => sum + clampCount(service, typed[service.id] ?? 0), 0) > pool.max
 	);
 }
 

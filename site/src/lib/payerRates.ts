@@ -14,8 +14,13 @@ export interface RateRow {
 	effectiveTo?: string;
 }
 
+// How long a limit counts over: a pregnancy, a calendar year, or a run of days or months.
+export type RateSpan =
+	| { per: 'pregnancy' | 'year' }
+	| { per: 'days' | 'months'; length: number; startsAt?: 'first-claim' };
+
 export type RateLimit =
-	| { kind: 'count'; max: number; per: 'pregnancy' | 'year' }
+	| ({ kind: 'count'; max: number } & RateSpan)
 	| { kind: 'minimum-minutes'; min: number };
 
 export interface RateService {
@@ -27,12 +32,7 @@ export interface RateService {
 	rates: RateRow[];
 }
 
-export interface RatePool {
-	id: string;
-	serviceIds: string[];
-	max: number;
-	per: 'pregnancy' | 'year';
-}
+export type RatePool = { id: string; serviceIds: string[]; max: number } & RateSpan;
 
 export interface RateSource {
 	url: string;

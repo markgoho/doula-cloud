@@ -3068,16 +3068,16 @@
     {
       "id": "AZ2",
       "group": "states-rate",
-      "rule": "One birth in a pregnancy, and no limit on T1032",
+      "rule": "One birth in any 9 months, and no limit on T1032",
       "facts": [
         "medicaid-az.services.*.limits",
         "medicaid-az.pools"
       ],
-      "pin": "b7833e3a83b7",
+      "pin": "5817ec71a0d2",
       "quote": "\"per 15 minutes (up to 2 hours)\"; \"per diem (once per day, once every 9 months)\"",
       "tag": "inferred",
       "scope": "data",
-      "note": "**Wrong**. [#3871](https://github.com/markgoho/doula-cloud/issues/3871), [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
+      "note": "**Wrong** for T1032, whose 2 hours are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872)"
     },
     {
       "id": "AR1",
@@ -3143,10 +3143,10 @@
         "medicaid-co.pools"
       ],
       "pin": "e2e1a286bd87",
-      "quote": "\"There is a limit of 12 units of service per member during a 12-month period (period starts at the time of the first doula claim).\"",
-      "tag": "inferred",
+      "quote": "\"Prenatal doula services billed under HCPCS procedure code T1032 are limited to 12 units (180 minutes) per member per pregnancy.\"; \"Postpartum doula services billed under HCPCS procedure code T1032 are limited to 12 units (180 minutes) per member per pregnancy.\"; \"Labor and delivery support services billed under HCPCS procedure code T1033 are limited to one unit per member per pregnancy\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong**: 12 months, not a pregnancy. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
+      "note": "The manual was changed on 2026-12-22, by its own log \"Updated Covered Services\". Before that it limited each to 12 months from the first doula claim, and the heading of its table still says \"Limitations per 12-month period\". [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
     },
     {
       "id": "CT1",
@@ -3287,17 +3287,18 @@
     {
       "id": "KS1",
       "group": "states-rate",
-      "rule": "T1032 $15, T1033 $500, T1032 TS $15; 28 units, 1 birth, 25 units; from 2024-05-01",
+      "rule": "T1032 $15, T1033 $500, T1032 TS $15; 28 units before, 1 birth and 25 units after in a pregnancy, and one birth in any 280 days; from 2024-07-01",
       "facts": [
         "medicaid-ks.status",
         "medicaid-ks.services.*.codes|modifiers|unit|rates",
         "medicaid-ks.services.*.limits",
         "medicaid-ks.pools"
       ],
-      "pin": "7be4a473d87d",
-      "tag": "inferred, not read",
+      "pin": "da04eac5f826",
+      "tag": "quoted",
       "scope": "data",
-      "note": "The bulletin site sent the reader to a sign-in. Our own record says coverage starts 2024-07-01 and the birth is once in 280 days, and the file says neither. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
+      "note": "A second birth inside 280 days is paid with papers that show another pregnancy. \"The effective date of the policy is June 1, 2024\" is the day doulas could enroll. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)",
+      "quote": "\"The coverage will be effective with dates of service on and after July 1, 2024.\"; \"Limit per Pregnancy\", over \"28 (15-minute units)\", \"1 Visit\" and \"25 (15-minute units)\"; \"$15.00 per unit\"; \"Doulas are allowed to bill T1033 once per 280 days.\""
     },
     {
       "id": "LA1",
@@ -3464,16 +3465,17 @@
     {
       "id": "MT2",
       "group": "states-rate",
-      "rule": "36 units before, 12 after and 1 birth, each in a pregnancy",
+      "rule": "36 units before, 12 after and 1 birth, each in any 12 months, and 48 units before and after in a pregnancy",
       "facts": [
         "medicaid-mt.services.*.limits",
-        "medicaid-mt.pools"
+        "medicaid-mt.pools",
+        "medicaid-mt.unmodeled"
       ],
-      "pin": "a06737246b83",
-      "quote": "\"Limited to six antepartum visits and two postpartum visits per 12-month period\"; \"Limited to one per-diem labor and delivery visit per 12-month period\"",
-      "tag": "inferred",
+      "pin": "6988d295dae1",
+      "quote": "\"Limited to six antepartum visits and two postpartum visits per 12-month period\"; \"Each visit is limited to 90 minutes (6 units)\"; \"Total billed units per pregnancy should not exceed 48 units\"; \"Limited to one per-diem labor and delivery visit per 12-month period\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong**: 12 months, not a pregnancy. Only the 48 units in all are per pregnancy. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
+      "note": "The units are the visits at their longest, so a seventh short visit before the birth is not seen, and the file says so as `unmodeled`. The notice does not say when the 12 months start, so any 12 count. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
     },
     {
       "id": "NV1",
@@ -3608,7 +3610,7 @@
         "medicaid-oh.services.*.limits",
         "medicaid-oh.pools"
       ],
-      "pin": "d183dc1c52ac",
+      "pin": "1660e5add225",
       "quote": "\"provided in fifteen-minute units up to a maximum of forty-eight units\"",
       "tag": "quoted",
       "scope": "data"
@@ -3616,16 +3618,16 @@
     {
       "id": "OH3",
       "group": "states-rate",
-      "rule": "One birth in a pregnancy",
+      "rule": "One birth in a pregnancy, and one in any 10 months",
       "facts": [
         "medicaid-oh.services.*.limits",
         "medicaid-oh.pools"
       ],
-      "pin": "d183dc1c52ac",
-      "quote": "\"T1033 can be billed once per ten (10) months\"",
-      "tag": "inferred",
+      "pin": "1660e5add225",
+      "quote": "\"T1033 can be billed once per ten (10) months\"; \"One comprehensive support service, regardless of duration, provided during labor and delivery\", in \"a coverage period\"",
+      "tag": "quoted",
       "scope": "data",
-      "note": "**Wrong**. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
+      "note": "The coverage period is the rule's: from conception, or the first visit, to 365 days after the birth. [#3871](https://github.com/markgoho/doula-cloud/issues/3871)"
     },
     {
       "id": "OK1",

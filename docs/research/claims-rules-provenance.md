@@ -51,11 +51,11 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
-| States with a rate | 60 | 35 | 0 | 17 | 8 | 15 |
+| States with a rate | 60 | 39 | 0 | 14 | 7 | 12 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **247** | **163** | **1** | **72** | **11** | **15** |
+| **All** | **247** | **167** | **1** | **69** | **10** | **12** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 126 of 210.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 130 of 210.
 
 <!-- end -->
 
@@ -385,12 +385,12 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | # | Rule | Where | Quote | Tag | Note |
 |---|---|---|---|---|---|
 | AZ1 | T1032 $16.28 for 15 minutes, T1033 $781.32, from 2026-10-01 | rates.json | "T1032 Services performed by a doula birth worker, per 15 minutes $ 16.28 T1033 Services performed by a doula birth worker, per diem $ 781.32" | quoted |  |
-| AZ2 | One birth in a pregnancy, and no limit on T1032 | rates.json | "per 15 minutes (up to 2 hours)"; "per diem (once per day, once every 9 months)" | inferred | **Wrong**. [#3871](https://github.com/markgoho/doula-cloud/issues/3871), [#3872](https://github.com/markgoho/doula-cloud/issues/3872) |
+| AZ2 | One birth in any 9 months, and no limit on T1032 | rates.json | "per 15 minutes (up to 2 hours)"; "per diem (once per day, once every 9 months)" | inferred | **Wrong** for T1032, whose 2 hours are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872) |
 | AR1 | 59409 $468.55, 59514 $325.45, 59612 $527.78, 59620 $546.50, all HD, from 2026-03-01 | rates.json | "59409 HD $468.55 59514 HD $325.45 59612 HD $527.78 59620 HD $546.50" | quoted | 59899 HD is left out on purpose: the schedule gives no unit |
 | AR2 | One birth in a pregnancy | rates.json | none | inferred | Q-STATE |
 | CA1 | Nine services and their rates and limits, from 2024-01-01 | rates.json | none | inferred, not read | The chart returned an empty page. Q-STATE |
 | CO1 | T1032 $24.50, T1033 $882, from 2026-07-01 | rates.json | "T1032 [...] 24.5"; "T1033 [...] 882" | quoted |  |
-| CO2 | 12 units before, 12 after and 1 birth, each in a pregnancy | rates.json | "There is a limit of 12 units of service per member during a 12-month period (period starts at the time of the first doula claim)." | inferred | **Wrong**: 12 months, not a pregnancy. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
+| CO2 | 12 units before, 12 after and 1 birth, each in a pregnancy | rates.json | "Prenatal doula services billed under HCPCS procedure code T1032 are limited to 12 units (180 minutes) per member per pregnancy."; "Postpartum doula services billed under HCPCS procedure code T1032 are limited to 12 units (180 minutes) per member per pregnancy."; "Labor and delivery support services billed under HCPCS procedure code T1033 are limited to one unit per member per pregnancy" | quoted | The manual was changed on 2026-12-22, by its own log "Updated Covered Services". Before that it limited each to 12 months from the first doula claim, and the heading of its table still says "Limitations per 12-month period". [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
 | CT1 | T1033 $100 a visit, T1033 HD $800 for the birth, from 2025-01-01 | rates.json | "T1033 Services performed $100.00"; "T1033-HD* Services $800.00" | quoted |  |
 | CT2 | 4 visits and 1 birth | rates.json | "four (4) total antepartum or postpartum visits" | quoted |  |
 | DE1 | T1032 $15.83, T1033 $477, $100 incentive, as two plans pay it | rates.json | "Attendance at delivery T1033 $477 1 $477 (Flat Fee)"; "T1032 $15.83 6 $95"; "Incentive Payment $100 1 $100" | quoted | The state posts no rate |
@@ -401,7 +401,7 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | IL1 | S9445 and S9444 $15, HQ $5, 594xx and 596xx $720, 59430 and 99381 $50, T1032 $15 | rates.json | "S9445** 02/01/24 15.00 8 120.00" | quoted |  |
 | IL2 | Those rates start 2026-05-01 | rates.json | "02/01/24", the date on each row | inferred | **Wrong**: May 2026 is when the daily limits began. [#3874](https://github.com/markgoho/doula-cloud/issues/3874) |
 | IL3 | No limit on the 15-minute services | rates.json | "Effective May 1, 2026, the Department will implement limits on the number of daily units for doula services" | inferred | **Wrong**. [#3874](https://github.com/markgoho/doula-cloud/issues/3874) |
-| KS1 | T1032 $15, T1033 $500, T1032 TS $15; 28 units, 1 birth, 25 units; from 2024-05-01 | rates.json | none | inferred, not read | The bulletin site sent the reader to a sign-in. Our own record says coverage starts 2024-07-01 and the birth is once in 280 days, and the file says neither. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
+| KS1 | T1032 $15, T1033 $500, T1032 TS $15; 28 units before, 1 birth and 25 units after in a pregnancy, and one birth in any 280 days; from 2024-07-01 | rates.json | "The coverage will be effective with dates of service on and after July 1, 2024."; "Limit per Pregnancy", over "28 (15-minute units)", "1 Visit" and "25 (15-minute units)"; "$15.00 per unit"; "Doulas are allowed to bill T1033 once per 280 days." | quoted | A second birth inside 280 days is paid with papers that show another pregnancy. "The effective date of the policy is June 1, 2024" is the day doulas could enroll. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
 | LA1 | S9445 $69.69 and 99199 $459, from 2026-07-01 | rates.json | none | inferred, not read | The site's certificate failed. Our own record gives a fee date of 2026-01-01. Q-STATE |
 | LA2 | 8 visits and 1 birth | rates.json | "1. five prenatal visits for up to 90 minutes each; 2. three postpartum visits for up to 90 minutes each" | quoted | The file does not keep the split of 5 and 3 |
 | MD1 | T1032 $16.62, T1032 U9 $19.62, T1033 $800, from 2023-07-01 | rates.json | "Prenatal service visits (15 min/unit) T1032 $16.62 4 Attendance at delivery (flat rate) T1033 $800 1 Postpartum service visit (15 min/unit) T1032 U9 $19.62 4" | quoted |  |
@@ -414,7 +414,7 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | MO1 | S9445 TH and TS $75, S9443 $50, S9482 $25, T1033 $800, T1032 $5, from 2024-10-01 | rates.json | "S9445 TH classified, 60+ minutes Six $75.00 session"; "S9482 stabilization navigation 15+ minutes by phone; up $25.00" | quoted |  |
 | MO2 | 6 sessions shared, 2, 10, 1, 95 units | rates.json | "Six combined", in the S9445 TS row | quoted | The least minutes for each are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872) |
 | MT1 | T1032 $17.01 and T1033 $745.25, from 2026-07-01 | rates.json | "Reimbursed at $17.01 per 15 minutes (1 unit)"; "Reimbursed at $745.25 per visit" | quoted |  |
-| MT2 | 36 units before, 12 after and 1 birth, each in a pregnancy | rates.json | "Limited to six antepartum visits and two postpartum visits per 12-month period"; "Limited to one per-diem labor and delivery visit per 12-month period" | inferred | **Wrong**: 12 months, not a pregnancy. Only the 48 units in all are per pregnancy. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
+| MT2 | 36 units before, 12 after and 1 birth, each in any 12 months, and 48 units before and after in a pregnancy | rates.json | "Limited to six antepartum visits and two postpartum visits per 12-month period"; "Each visit is limited to 90 minutes (6 units)"; "Total billed units per pregnancy should not exceed 48 units"; "Limited to one per-diem labor and delivery visit per 12-month period" | quoted | The units are the visits at their longest, so a seventh short visit before the birth is not seen, and the file says so as `unmodeled`. The notice does not say when the 12 months start, so any 12 count. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
 | NV1 | S9445 $100, births $900, and 10% more outside urban Washoe and Clark, from 2023-10-01 | rates.json | "Codes 59409, 59514, 59612 and 59620; $900.00 ii. Code S9445; $100.00 iii. A 10 percent increase to rates identified in i.-ii." | quoted |  |
 | NV2 | No modifier | rates.json | "These codes should be billed with the U1 modifier." | inferred | **Wrong**. [#3876](https://github.com/markgoho/doula-cloud/issues/3876) |
 | NV3 | 6 visits in a pregnancy | rates.json | "Four (4) visits during the prenatal, antepartum, and/or postpartum period up to 90 days postpartum" | inferred | **Wrong**: 4, and 2 more on conditions. [#3876](https://github.com/markgoho/doula-cloud/issues/3876) |
@@ -425,7 +425,7 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | NM2 | 36 units a year of U1, and no limit on U2 | rates.json | "Max of 8 units per day"; "Max of 36 units per Calendar year", in the U2 row too | inferred | **Wrong** for U2 and for the day. [#3872](https://github.com/markgoho/doula-cloud/issues/3872) |
 | OH1 | T1032 $12.50 and T1033 $600, from 2026-01-01 | rates.json | "T1032 – Services provided by a doula birth worker, per 15 min unit: $12.50 per unit" | quoted | The date is the document's. The rule took effect 2024-10-03 |
 | OH2 | 48 units in a pregnancy | rates.json | "provided in fifteen-minute units up to a maximum of forty-eight units" | quoted |  |
-| OH3 | One birth in a pregnancy | rates.json | "T1033 can be billed once per ten (10) months" | inferred | **Wrong**. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
+| OH3 | One birth in a pregnancy, and one in any 10 months | rates.json | "T1033 can be billed once per ten (10) months"; "One comprehensive support service, regardless of duration, provided during labor and delivery", in "a coverage period" | quoted | The coverage period is the rule's: from conception, or the first visit, to 365 days after the birth. [#3871](https://github.com/markgoho/doula-cloud/issues/3871) |
 | OK1 | 59899 $64.45, 59409 $468.55, 59514 $325.45, 59612 $527.78, 59620 $546.50, all HD, from 2023-07-01 | rates.json | "59899 Prenatal & Postpartum Visit Billing Codes 99215 $ 161.13 $ 64.45 8 $ 515.60 59409 Labor & Delivery (VAGINAL DELIVERY ONLY) 59409 $ 720.84 $ 468.55" | quoted | What the state proposed in 2023. The same amounts as Arkansas's, and both sources print them |
 | OK2 | 8 visits and 1 birth | rates.json | "The limit of this code is 8 per member per pregnancy. All other codes are based off the same procedure code and are limited to one per member per delivery." | quoted | The 60 minutes a visit needs are left out. [#3872](https://github.com/markgoho/doula-cloud/issues/3872) |
 | OR1 | T1033 HD $1,505, T1033 $215, T1033 22 $645, from 2025-01-01 | rates.json | "T1033 HD Global doula benefit with support at delivery $1505.00" | quoted |  |
@@ -652,7 +652,6 @@ Support, from the Practice-facing Stedi account.
 | Georgia, Iowa, Kentucky, North Carolina, North Dakota, Tennessee, Texas, West Virginia | X4, X6, X7, X11, X12, X13, X14, X16 | Each state's Medicaid provider services: "Does Medicaid pay a doula today?" |
 | Alabama, Mississippi, Wyoming | X1, X9, X18 | The same question |
 | Delaware | DE3 | Division of Medicaid and Medical Assistance: which code is the incentive, and does a visit after the birth carry HD? |
-| Kansas | KS1 | KMAP provider services: from what date are the rates in bulletin 24099? |
 | Louisiana | LA1 | Louisiana Medicaid provider relations: from what date are the S9445 and 99199 fees? |
 | Massachusetts | MA1 | MassHealth provider services: are the rates in 101 CMR 319.03 current? |
 | Minnesota | MN2 | Minnesota Health Care Programs provider help: T1033 and U4, and is it 18 sessions with the birth in them? |
