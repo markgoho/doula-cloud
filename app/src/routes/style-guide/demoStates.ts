@@ -1,4 +1,4 @@
-import { defined } from '#testing/defined.js';
+import { defined } from '#lib/defined.js';
 /*
  * The discovery rule for a component demo's states (#1638, ADR-0025): a
  * style-guide page has no control of its own.

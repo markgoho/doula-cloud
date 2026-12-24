@@ -234,7 +234,7 @@
 		emptyMessage: string;
 		emptyAction?: EmptyStateAction;
 		/**
-		 * False where the list's own live result line (`FilterBar`'s status,
+		 * False where the list's own live result line (`FilterRow`'s status,
 		 * hidden from sight while the list is empty) says `emptyMessage`
 		 * word for word: the line is then read there and drawn here, never
 		 * heard twice (`EmptyState`'s `isMessageSpoken`).

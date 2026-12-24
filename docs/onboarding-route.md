@@ -278,7 +278,7 @@ Each ticket that a decision of the map filed, with its state and its blocking ed
 | [The overview's Getting paid card asks an Owner to connect Stripe, and a Practice that bills by hand does not see it (#1589)](https://github.com/markgoho/doula-cloud/issues/1589) | No, after First Value | Open | None |
 | [The first Invoice's billing question opens with no option selected, and says what Stripe needs (#1590)](https://github.com/markgoho/doula-cloud/issues/1590) | No | Open | None |
 | [The Getting paid screen says what comes after Stripe's form: a review, and a first payout in 7 to 14 days (#1592)](https://github.com/markgoho/doula-cloud/issues/1592) | No | Open | None |
-| [Tell an Owner how long Stripe's review takes, from the first Practices' own numbers (#1591)](https://github.com/markgoho/doula-cloud/issues/1591) | No | Open | #1589, #1592. It cannot start before Practices in Beta have connected in live mode |
+| [Tell an Owner how long Stripe's review takes, from Practices connected in live mode (#1591)](https://github.com/markgoho/doula-cloud/issues/1591) | No | Open | #1589, #1592. It cannot start before Practices in Beta have connected in live mode |
 
 ### Tickets of the Doula decision (#1515)
 

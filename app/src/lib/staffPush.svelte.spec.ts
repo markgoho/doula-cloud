@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFirstVisit, installPushDevice, removePushDevice, DEVICE_ENDPOINT } from '#testing/pushDevice.js';
 import { sentJson } from '#testing/sentRequests.js';
-import { REGISTER_WITHIN_MS, closeNotificationsOffer, isNotificationsOfferOpen, registerStaffDevice, turnOffStaffDevice, turnOnStaffDevice } from './staffPush.js';
+import { REGISTER_WITHIN_MS, closeNotificationsOffer, isNotificationsOfferOpen, notifiedOf, registerStaffDevice, turnOffStaffDevice, turnOnStaffDevice } from './staffPush.js';
 
 const device = { staffId: 'staff-1', practiceId: 'practice-1' };
 const ok = () => vi.fn(async (_path: string, _init?: RequestInit) => new Response(undefined, { status: 204 }));
@@ -157,5 +157,17 @@ describe('turning notifications off and on', () => {
 			throw new Error('blocked');
 		});
 		expect(isNotificationsOfferOpen('staff-8')).toBe(false);
+	});
+});
+
+describe('notifiedOf', () => {
+	it.each([
+		[['doula'], true, 'New messages from your Clients'],
+		[['owner'], true, 'New messages from Clients with no Doula'],
+		[['admin'], true, 'New messages from Clients with no Doula'],
+		[['owner', 'doula'], true, 'New messages from your Clients and Clients with no Doula'],
+		[['owner', 'admin', 'doula'], false, 'New messages from Clients']
+	])('tells %j, others on Staff %s, "%s"', (roles, hasOtherStaff, words) => {
+		expect(notifiedOf({ roles, hasOtherStaff })).toBe(words);
 	});
 });

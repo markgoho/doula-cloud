@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { sectionId, sectionOfHash } from './sectionAddress.js';
+import { PANE_IDS, WAITING_IDS, sectionId, sectionOfHash } from './sectionAddress.js';
 
-const IDS = ['on-call', 'birth-outcome', 'birth-plan', 'visits', 'messages', 'care-plan', 'contract', 'payer', 'invoices', 'claims', 'offers', 'doula-fees', 'activity', 'kind-of-care'];
+const IDS = [...PANE_IDS, ...WAITING_IDS];
 
 describe('sectionId', () => {
 	it.each([
@@ -21,9 +21,19 @@ describe('sectionOfHash', () => {
 		expect(sectionOfHash(`#${id}`, IDS)).toBe(id);
 	});
 
+	it.each(IDS)('opens nothing for %s where it is not drawn, never another section (#4547)', (id) => {
+		expect(sectionOfHash(`#${id}`, IDS.filter((other) => other !== id))).toBeUndefined();
+	});
+
+	it('names each section once', () => {
+		expect(new Set(IDS).size).toBe(IDS.length);
+		expect(IDS).toContain('visit-requests');
+	});
+
 	it.each([
 		['#visit-3f2a', 'visits'],
 		['#add-visit', 'visits'],
+		['#add-visit-day', 'visits'],
 		['#invoice-9b1c', 'invoices'],
 		['#contract-earlier-77', 'contract'],
 		['#void-request-12', 'contract'],

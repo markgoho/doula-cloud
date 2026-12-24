@@ -209,6 +209,18 @@ describe('the Clients page as cards', () => {
 		await expect.element(testPage.getByText('Request waiting', { exact: true })).toBeVisible();
 	});
 
+	it('says late money once, with the days and in the late color, beside a gap in cover (#4523)', async () => {
+		const late = { ...clientAt(0), attention: 'gap' as const, owedCents: 150_000, owedInvoiceCount: 2, oldestOverdueDays: 34 };
+		const notLate = { ...late, clientId: 'client-not-late', name: 'Not Late', oldestOverdueDays: 0 };
+		await setup(jsonResponse({ items: [late, notLate], hasMore: false }));
+
+		await expect.element(cardLink(late.name)).toHaveAccessibleDescription(/\$1,500, 34 days overdue.*Nobody on call/);
+		expect(testPage.getByText(/overdue/i).elements()).toHaveLength(1);
+		const colorOf = (words: string) => getComputedStyle(testPage.getByText(words, { exact: true }).element()).color;
+		await expect.element(testPage.getByText('$1,500 owed', { exact: true })).toBeVisible();
+		expect(colorOf('$1,500, 34 days overdue')).not.toBe(colorOf('$1,500 owed'));
+	});
+
 	it('names the kind of care for a Client who has a Request and no Engagement', async () => {
 		await setup();
 

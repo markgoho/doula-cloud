@@ -37,9 +37,11 @@ function clockOrDay(instant: string, timeZone: string, now: Date): string {
 /**
  * The first stretch from today nobody holds: the recorded times nobody
  * covers that are in force for the rest of the on-call day, or, with none, the first
- * hole in the bar.
+ * hole in the bar. With `pressed`, the one that touches those days, so On call
+ * answers for the gap it was asked about.
  */
-export function gapCover(onCall: EngagementOnCall, clock: OnCallClock, now: Date): GapCover | undefined {
+export function gapCover(onCall: EngagementOnCall, clock: OnCallClock, now: Date, pressed?: { start: string; end: string }): GapCover | undefined {
+	const isAsked = ({ start, end }: { start: string; end: string }) => !pressed || (start <= pressed.end && end >= pressed.start);
 	const { timeZone } = clock;
 	const today = onCallDayOf(now, clock);
 	const out = onCall.gaps
@@ -47,24 +49,25 @@ export function gapCover(onCall: EngagementOnCall, clock: OnCallClock, now: Date
 		.toSorted((a, b) => a.startsAt.localeCompare(b.startsAt));
 	const [first] = out;
 	if (first) {
-		const [last = first] = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt));
+		const last = out.toSorted((a, b) => b.endsAt.localeCompare(a.endsAt))[0]!;
 		const isInForce = new Date(first.startsAt) <= now;
 		const firstDay = gapDays(first, clock).start;
 		const ends = clockOrDay(last.endsAt, timeZone, now);
-		const when = isInForce
-			? `Until ${ends}`
-			: `${firstDay === today ? 'Tonight' : scheduledVisitParts(first.startsAt, timeZone, now).day.replace(/,$/, '')}, ${scheduledVisitParts(first.startsAt, timeZone, now).clock} to ${ends}`;
-		return {
+		// A time not yet begun that got past the filter starts within tonight.
+		const when = isInForce ? `Until ${ends}` : `Tonight, ${scheduledVisitParts(first.startsAt, timeZone, now).clock} to ${ends}`;
+		const recorded = {
 			when,
 			start: firstDay < today ? today : firstDay,
 			end: gapDays(last, clock).end,
 			gapIds: out.map((gap) => gap.id),
 			gaps: out
 		};
+		if (isAsked(recorded)) return recorded;
 	}
-	const hole = barSegmentsOf(onCall, clock, today).find((segment) => isHole(segment));
+	const hole = barSegmentsOf(onCall, clock, today).find((segment) => isHole(segment) && isAsked(segment));
 	if (!hole) return undefined;
-	return { when: spanWords(hole.start, hole.end), start: hole.start, end: hole.end, gapIds: hole.gapIds, gaps: [] };
+	const gaps = onCall.gaps.filter((gap) => !gap.coveringStaffName && hole.gapIds.includes(gap.id));
+	return { when: spanWords(hole.start, hole.end), start: hole.start, end: hole.end, gapIds: hole.gapIds, gaps };
 }
 
 /**

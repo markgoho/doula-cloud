@@ -9,6 +9,8 @@ import { chromium, request, type Browser, type BrowserContext, type Page, type R
 import { signIn } from '../../e2e/auth';
 import { bffPath, bffUrl } from '../../e2e/bffUrl';
 import { API_URL } from '../../e2e/ports';
+import { CAMILLE_LISTED_NAME } from '../demo-practice';
+import { clientIdsByName, installRecordReaders, openSection, sectionIdOf, sectionIds, waitForPanels, waitForRecord } from '../recordScreen';
 import { send, signInWithPassword } from '../seedThroughBff';
 
 function textOf(value: unknown): string {
@@ -31,9 +33,9 @@ const EMAIL = {
 } as const;
 type Who = keyof typeof EMAIL;
 
-const CAMILLE = 'Millie Boyd';
+const CAMILLE = CAMILLE_LISTED_NAME;
 const STATES = [
-	{ state: 'full-record', client: 'Millie Boyd' },
+	{ state: 'full-record', client: CAMILLE },
 	{ state: 'intake-contract-sent', client: 'Grace Whitfield' },
 	{ state: 'completed', client: 'Jamie Bishop' },
 	{ state: 'loss', client: 'Mira Castellanos' },
@@ -64,8 +66,14 @@ const PANE_READS = [
 	{ pane: 'birth-plan', pattern: /\/engagements\/[^/]+\/plans\/birth_plan$/ },
 	{ pane: 'care-plan', pattern: /\/engagements\/[^/]+\/plans\/care_plan$/ },
 	{ pane: 'activity', pattern: /\/practices\/[^/]+\/activity$/ },
+	{ pane: 'payer', pattern: /\/engagements\/[^/]+\/payer-periods$/ },
+	{ pane: 'superbills', pattern: /\/engagements\/[^/]+\/superbills$/ },
+	{ pane: 'claims', pattern: /\/engagements\/[^/]+\/claims$/ },
 	{ pane: 'details', pattern: /\/clients\/[^/?]+$/ }
 ];
+
+// `record` and `details` (the Client's own read) are read on the record's own page.
+const hashOf = (pane: string) => (pane === 'record' || pane === 'details' ? '' : pane);
 
 // Pane heading -> named Client (rubric 6c, notes (e)).
 const PANE_CLIENT: Record<string, string> = {
@@ -80,7 +88,10 @@ const PANE_CLIENT: Record<string, string> = {
 	'Doula fees': 'Reese Bishop',
 	Messages: CAMILLE,
 	Activity: CAMILLE,
-	Details: CAMILLE
+	Payer: CAMILLE,
+	Superbills: CAMILLE,
+	Claims: CAMILLE,
+	'Kind of care': CAMILLE
 };
 
 const MONEY = /amount|cents|fee|price|total|owed|paid|balance|billed|currency|payout|rate\b|deposit/i;
@@ -119,13 +130,7 @@ async function reachOf(who: Who): Promise<Reach> {
 		const headers = await signIn(context, API_URL, idToken);
 		const { memberships } = await send(context, 'GET /api/staff/session', {}, headers);
 		const practiceId = memberships.find((m) => m.practiceName.startsWith('Rooted'))!.practiceId;
-		const clients = new Map<string, string>();
-		let cursor = '';
-		do {
-			const page = await send(context, 'POST /api/practices/{practiceId}/clients/list', { practiceId }, headers, { cursor });
-			for (const item of page.items) clients.set(item.name, item.clientId);
-			cursor = page.nextCursor ?? '';
-		} while (cursor);
+		const clients = await clientIdsByName(context, practiceId, headers);
 		const engagements = new Map<string, string>();
 		for (const name of NAMES) {
 			const clientId = clients.get(name);
@@ -148,6 +153,7 @@ async function reachOf(who: Who): Promise<Reach> {
 const aborted: string[] = [];
 async function newContext(browser: Browser, reach: Reach, width: number, height: number): Promise<BrowserContext> {
 	const context = await browser.newContext({ viewport: { width, height }, colorScheme: 'light' });
+	await installRecordReaders(context);
 	await context.addCookies([{ name: '__session', value: reach.cookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
 	// HARD RULE: nothing but GET reaches /api/.
 	await context.route(
@@ -181,7 +187,7 @@ async function settle(page: Page) {
 
 async function open(page: Page, url: string) {
 	await page.goto(url);
-	await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 20_000 }));
+	await quiet(waitForRecord(page));
 	await settle(page);
 }
 
@@ -198,47 +204,49 @@ async function accessibleName(page: Page, selector: string, index = 0) {
 }
 
 async function lines(page: Page) {
-	const base = await page.locator('.record-panels li.row a').evaluateAll((links) =>
-		links.map((link) => {
-			const tone = (link.closest('li.row') as HTMLElement | null)?.dataset.tone;
+	return page.evaluate(() =>
+		globalThis.recordOnScreen.lines().map((link) => {
+			const tone = link.closest('li')?.dataset.tone;
 			const r = link.getBoundingClientRect();
+			const text = link.textContent.trim().replaceAll(/\s+/g, ' ');
+			const describedBy = link.getAttribute('aria-describedby');
+			const value = describedBy ? (document.querySelector(`#${CSS.escape(describedBy)}`)?.textContent.trim() ?? '') : '';
 			return {
-				text: (link as HTMLElement).innerText.trim().replaceAll(/\s+/g, ' '),
+				text,
 				href: link.getAttribute('href'),
 				ariaLabel: link.getAttribute('aria-label'),
 				current: link.getAttribute('aria-current'),
-				mark: tone ? `${tone === 'error' ? 'warning-circle' : 'warning'} (${tone})` : null,
+				mark: tone ? `${tone === 'overdue' ? 'warning-circle' : 'warning'} (${tone})` : null,
+				isFolded: !link.checkVisibility(),
 				bottom: Math.round(r.bottom),
 				w: Math.round(r.width),
-				h: Math.round(r.height)
+				h: Math.round(r.height),
+				accessibleName: `${link.getAttribute('aria-label') ?? text}${value ? `, ${value}` : ''}`
 			};
 		})
 	);
-	const navSnapshot = (await page.locator('.record-panels').count()) ? await page.locator('.record-panels').ariaSnapshot() : '';
-	const names = navSnapshot
-		.matchAll(/- link "((?:[^"\\]|\\.)*)"/g)
-		.map((m) => m[1])
-		.toArray();
-	return base.map((line, index) => ({ ...line, accessibleName: names.at(index) }));
+}
+
+const idOf = (href: string | null) => (href ?? '').slice(1);
+
+// What a panel's row says of a section, or the section's own id where no row links to it.
+function lineNamed(all: Awaited<ReturnType<typeof lines>>, id: string) {
+	return all.find((l) => idOf(l.href) === id)?.accessibleName ?? id;
 }
 
 async function header(page: Page) {
 	const facts = await page.evaluate(() => {
-		const strip = document.querySelector('.record-header .strip');
-		const factList = strip
-			? [...strip.querySelectorAll(':scope dl > div')].map((div) => ({
-					label: (div.querySelector('dt'))?.innerText.trim(),
-					value: (div.querySelector('dd'))?.innerText.trim().replaceAll(/\s+/g, ' '),
-					acts: [...div.querySelectorAll('a, button')].map((a) => (a.getAttribute('aria-label') || (a as HTMLElement).innerText).trim())
-				}))
-			: null;
+		const statusLine = globalThis.recordOnScreen.statusLine();
+		const drawnPanels = globalThis.recordOnScreen.panels();
+		const flat = (text: string) => text.trim().replaceAll(/\s+/g, ' ');
+		const actsIn = (block: Element) => [...block.querySelectorAll('a, button')].map((a) => (a.getAttribute('aria-label') || (a as HTMLElement).innerText).trim());
+		const factList = statusLine ? [{ label: 'under the name', value: flat(statusLine.innerText), acts: actsIn(statusLine) }] : null;
 		const h1 = document.querySelector('h1') as HTMLElement | null;
-		const nav = document.querySelector('.record-panels');
 		const tel = [...document.querySelectorAll('a[href^="tel:"]')].map((a) => ({ href: a.getAttribute('href'), ariaLabel: a.getAttribute('aria-label'), text: (a as HTMLElement).innerText.trim() }));
 		return {
 			h1: h1?.innerText.trim(),
-			navLabel: nav?.getAttribute('aria-label'),
-			stripText: (document.querySelector('.record-header .status-line') as HTMLElement | null)?.innerText.trim().replaceAll(/\s+/g, ' '),
+			navLabel: drawnPanels.map((panel) => panel.getAttribute('aria-label') ?? flat(panel.querySelector('h2')?.textContent ?? '')).join(', '),
+			stripText: statusLine ? flat(statusLine.innerText) : undefined,
 			facts: factList,
 			tel
 		};
@@ -357,23 +365,24 @@ await section(3, 'strip', async () => {
 async function snapshotLoad(page: Page) {
 	return page.evaluate(() => {
 		const r = (element: Element | null) => (element ? Math.round(element.getBoundingClientRect().top) : null);
+		const record = globalThis.recordOnScreen;
+		const isDrawn = (element: Element) => element.getBoundingClientRect().height > 0;
 		const lis = document.querySelectorAll('nav:has(ul) li');
-		const nav = document.querySelector('.split nav ul');
-		const lastLine = document.querySelector('.split nav li:last-child');
-		const openHeading = document.querySelector('.pane section[data-open] h2') ?? document.querySelector('.pane h2');
+		const block = record.panelsBlock();
+		const openHeading = record.openSection()?.querySelector('h2') ?? [...document.querySelectorAll('main section h2')].find((heading) => isDrawn(heading)) ?? null;
 		return {
 			h1: (document.querySelector('h1') as HTMLElement | null)?.innerText.trim() ?? null,
 			titlePlaceholder: !!document.querySelector('.title-placeholder'),
-			strip: !!document.querySelector('.record-header .strip'),
-			stripPending: !!document.querySelector('.pending-facts'),
-			linePlaceholders: document.querySelectorAll('.split nav .value-placeholder').length,
-			lines: document.querySelectorAll('.record-panels li.row a').length,
-			paneBars: document.querySelectorAll('.pane .loading-bars, .pane [aria-busy="true"], .pane .skeleton').length,
-			marks: document.querySelectorAll('.record-panels li.row[data-tone]').length,
-			listTop: r(nav),
+			strip: record.statusLine() !== null,
+			stripPending: !!document.querySelector('.under-placeholder'),
+			linePlaceholders: document.querySelectorAll('main [data-count][aria-hidden="true"] .rows-pending > *').length,
+			lines: record.lines().length,
+			paneBars: [...document.querySelectorAll('main section :is(.loading-bars, [aria-busy="true"], .skeleton)')].filter((bars) => isDrawn(bars)).length,
+			marks: record.panels().reduce((sum, panel) => sum + panel.querySelectorAll('li[data-tone]').length, 0),
+			listTop: r(block),
 			openPaneHeading: (openHeading as HTMLElement | null)?.innerText.trim() ?? null,
 			openPaneHeadingTop: r(openHeading),
-			lastLineBottom: lastLine ? Math.round(lastLine.getBoundingClientRect().bottom) : null,
+			lastLineBottom: block ? Math.round(block.getBoundingClientRect().bottom) : null,
 			liCount: lis.length
 		};
 	});
@@ -398,7 +407,7 @@ await section(4, 'held reads', async () => {
 				);
 				const id = R.engagements.get(pane === 'doula-fees' ? 'Morgan Grier' : CAMILLE)!;
 				const t0 = Date.now();
-				await page.goto(addressOf(R, id, pane === 'record' ? '' : pane), { waitUntil: 'commit' });
+				await page.goto(addressOf(R, id, hashOf(pane)), { waitUntil: 'commit' });
 				await page.waitForTimeout(300);
 				const at300 = await snapshotLoad(page);
 				await page.waitForTimeout(700);
@@ -417,7 +426,7 @@ await section(4, 'held reads', async () => {
 
 async function paneText(page: Page) {
 	return page.evaluate(() => {
-		const s = document.querySelector('.pane section[data-open]') as HTMLElement | null;
+		const s = globalThis.recordOnScreen.openSection();
 		return s ? { id: s.id, text: s.innerText.trim().replaceAll(/\n+/g, ' | ') } : null;
 	});
 }
@@ -441,8 +450,7 @@ await section(5, 'refused reads', async () => {
 					}
 				);
 				const id = R.engagements.get(pane === 'doula-fees' ? 'Morgan Grier' : CAMILLE)!;
-				const paneHash = pane === 'record' ? '' : pane;
-				await page.goto(addressOf(R, id, paneHash));
+				await page.goto(addressOf(R, id, hashOf(pane)));
 				await page.waitForTimeout(2500);
 				await settle(page);
 				const reading: Record<string, unknown> = { pane, client: pane === 'doula-fees' ? 'Morgan Grier' : CAMILLE, role: 'Renata', viewport: `${width}x${height}` };
@@ -452,13 +460,14 @@ await section(5, 'refused reads', async () => {
 					reading.statuses = statuses;
 					return reading;
 				}
+				reading.openPane = await paneText(page);
+				reading.tryAgainInPane = await page.locator(`section#${pane}`).getByRole('button', { name: 'Try again' }).count();
+				reading.tryAgainOnPage = await page.getByRole('button', { name: 'Try again' }).count();
+				if (hashOf(pane) !== '') await open(page, addressOf(R, id));
 				const all = await lines(page);
 				const own = all.find((l) => l.href === `#${pane}`);
-				reading.openPane = await paneText(page);
-				reading.tryAgainInPane = await page.locator('.pane section[data-open] button', { hasText: 'Try again' }).count();
-				reading.tryAgainOnPage = await page.locator('button', { hasText: 'Try again' }).count();
 				reading.line = own ?? null;
-				reading.otherLines = all.filter((l) => l !== own).map((l) => `${l.accessibleName ?? l.text}${l.mark ? ` [${l.mark}]` : ''}`);
+				reading.otherLines = all.filter((l) => l !== own).map((l) => `${l.accessibleName}${l.mark ? ` [${l.mark}]` : ''}`);
 				if (pane === 'on-call') {
 						const onCallHeader = await header(page);
 						reading.header = onCallHeader.stripText;
@@ -466,11 +475,7 @@ await section(5, 'refused reads', async () => {
 				// one other pane
 				const other = all.find((l) => l.href !== `#${pane}` && l.href !== '#on-call') ?? all.at(0);
 				if (other) {
-					if (width < 600) {
-						await quiet(page.goto(addressOf(R, id)));
-						await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 10_000 }));
-					}
-					await quiet(page.locator(`.record-panels a[href="${other.href}"]`).click({ timeout: 5000 }));
+					await quiet(openSection(page, idOf(other.href), 5000));
 					await settle(page);
 					const t = await paneText(page);
 					reading.otherPane = t ? { id: t.id, text: t.text.slice(0, 300) } : null;
@@ -512,11 +517,11 @@ await section(6, 'numbers', async () => {
 			await open(page, addressOf(R, id));
 			const stripReading = await header(page);
 			const lineReadings = await lines(page);
-			const drawn: Record<string, unknown> = { strip: stripReading.facts, lines: lineReadings.map((l) => l.accessibleName ?? l.text) };
+			const drawn: Record<string, unknown> = { strip: stripReading.facts, lines: lineReadings.map((l) => l.accessibleName) };
 			for (const line of ['Visits', 'Invoices', 'Messages']) {
-				const link = page.locator('.record-panels li.row a', { hasText: new RegExp(`^${line}$`) });
-				if (await link.count()) {
-					await link.first().click();
+				const present = await sectionIds(page);
+				if (present.includes(sectionIdOf(line))) {
+					await openSection(page, sectionIdOf(line));
 					await settle(page);
 					const drawnPane = await paneText(page);
 					drawn[line] = drawnPane?.text.slice(0, 1500);
@@ -580,7 +585,7 @@ await section(8, 'layout per pane', async () => {
 			for (const { href, text } of hrefs) {
 				await page.evaluate(() => window.scrollTo(0, 0));
 				await page.waitForTimeout(100);
-				await page.locator(`.record-panels a[href="${href}"]`).click();
+				await openSection(page, idOf(href));
 				await page.waitForTimeout(600);
 				rows.push({
 					line: text,
@@ -592,19 +597,20 @@ await section(8, 'layout per pane', async () => {
 							const b = element.getBoundingClientRect();
 							return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), width: Math.round(b.width), height: Math.round(b.height) };
 						};
-						const pane = document.querySelector('.pane') as HTMLElement;
-						const openSection = document.querySelector('.pane section[data-open]') as HTMLElement | null;
+						const record = globalThis.recordOnScreen;
+						const opened = record.openSection();
+						const pane = opened ?? document.querySelector('main')!;
 						const probe = document.createElement('div');
 						probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:var(--measure)';
 						pane.append(probe);
 						const measure = Math.round(probe.getBoundingClientRect().width);
 						probe.remove();
-						const stack = openSection?.querySelector(':scope > stack-l');
+						const stack = opened?.querySelector(':scope > stack-l');
 						const blocks = stack
 							? [...stack.children].map((c) => ({ tag: `${c.tagName.toLowerCase()}${c.className && typeof c.className === 'string' ? `.${c.className.split(' ', 1)[0]}` : ''}`, width: Math.round(c.getBoundingClientRect().width) }))
 							: [];
-						const firstRow = openSection?.querySelector(':scope tr:nth-child(1), :scope li, :scope dl > div, :scope article, :scope p');
-						const table = openSection?.querySelector('table') as HTMLTableElement | null;
+						const firstRow = opened?.querySelector(':scope tr:nth-child(1), :scope li, :scope dl > div, :scope article, :scope p');
+						const table = opened?.querySelector('table') as HTMLTableElement | null;
 						let tableReading = null;
 						if (table) {
 							const w = table.getBoundingClientRect().width;
@@ -614,7 +620,7 @@ await section(8, 'layout per pane', async () => {
 							table.style.width = old;
 							tableReading = { width: Math.round(w), maxContent: Math.round(mc), wrapperClientWidth: table.parentElement?.clientWidth };
 						}
-						const stripElement = openSection?.querySelector('.strip') ?? null;
+						const stripElement = opened?.querySelector('dl') ?? null;
 						let stripReading = null;
 						if (stripElement) {
 							const label = stripElement.querySelector('dt');
@@ -628,20 +634,20 @@ await section(8, 'layout per pane', async () => {
 								tableRight: table ? Math.round(table.getBoundingClientRect().right) : null
 							};
 						}
-						const nav = document.querySelector('.split nav');
+						const nav = record.panelsBlock();
 						const navR = nav?.getBoundingClientRect();
 						const paneR = pane.getBoundingClientRect();
 						return {
 							scrollY: Math.round(window.scrollY),
 							h1: rect(document.querySelector('h1')),
-							paneHeading: rect(openSection?.querySelector('h2') ?? null),
-							firstLineBottom: rect(document.querySelector('.record-panels li.row a'))?.bottom,
+							paneHeading: rect(opened?.querySelector('h2') ?? null),
+							firstLineBottom: rect(record.lines().at(0) ?? null)?.bottom,
 							firstRowInPane: rect(firstRow ?? null),
 							paneWidth: Math.round(paneR.width),
 							measurePx: measure,
 							blocks,
 							documentHeight: document.documentElement.scrollHeight,
-							listBottom: rect(document.querySelector('.split nav ul'))?.bottom,
+							listBottom: rect(nav)?.bottom,
 							table: tableReading,
 							strip: stripReading,
 							paneLeft: Math.round(paneR.left),
@@ -662,7 +668,7 @@ await section(8, 'layout per pane', async () => {
 			split.push({
 				viewport: w === 640 ? '640x400 (200% zoom at 1280x800)' : `${w}x800`,
 				...(await page.evaluate(() => {
-					const s = document.querySelector('.split') as HTMLElement | null;
+					const s = globalThis.recordOnScreen.panelsBlock();
 					const probe = document.createElement('div');
 					probe.style.cssText = 'position:absolute;visibility:hidden;inline-size:50rem';
 					document.body.append(probe);
@@ -686,9 +692,9 @@ await section(9, 'per pane 375 and 320', async () => {
 				await open(page, addressOf(R, id));
 				let isOpened = heading === '(header and list)';
 				if (!isOpened) {
-					const link = page.locator('.record-panels li.row a', { hasText: new RegExp(`^${heading}$`) });
-					if (await link.count()) {
-						await link.first().click();
+					const present = await sectionIds(page);
+					if (present.includes(sectionIdOf(heading))) {
+						await openSection(page, sectionIdOf(heading));
 						await settle(page);
 						isOpened = true;
 					}
@@ -803,17 +809,18 @@ async function responsesWithMoney(page: Page, sink: unknown[]) {
 async function everyPane(page: Page) {
 	const all = await lines(page);
 	const panes: unknown[] = [];
-	for (const l of all) {
-		await quiet(page.locator(`.record-panels a[href="${l.href}"]`).click({ timeout: 5000 }));
+	const ids = await sectionIds(page);
+	for (const id of ids) {
+		await quiet(openSection(page, id, 5000));
 		await settle(page);
 		const paneReading = await paneText(page);
-			panes.push({ line: l.accessibleName ?? l.text, text: paneReading?.text.slice(0, 2000) });
+		panes.push({ line: lineNamed(all, id), text: paneReading?.text.slice(0, 2000) });
 		if ((page.viewportSize()?.width ?? 1280) < 700) {
 			await quiet(page.goBack());
-			await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 5000 }));
+			await quiet(waitForPanels(page, 5000));
 		}
 	}
-	return { lines: all.map((l) => `${l.accessibleName ?? l.text}${l.mark ? ` [${l.mark}]` : ''}`), panes };
+	return { lines: all.map((l) => `${l.accessibleName}${l.mark ? ` [${l.mark}]` : ''}`), panes };
 }
 
 // 10. roles
@@ -828,19 +835,19 @@ await section(10, 'roles', async () => {
 			await open(page, addressOf(P, priyaCamille));
 			if (width === 375) await page.screenshot({ path: `${outputDirectory}/shots/priya-first-screen-375.png` });
 			const headerBottoms = await page.evaluate(() =>
-				[...document.querySelectorAll('.record-header > *, .record-header cluster-l > *')].map((element) => {
+				[...(globalThis.recordOnScreen.header()?.querySelectorAll(':scope > *, :scope cluster-l > *') ?? [])].map((element) => {
 					const b = element.getBoundingClientRect();
 					return `${element.tagName.toLowerCase()}${typeof element.className === 'string' && element.className ? `.${element.className.split(' ', 1)[0]}` : ''} "${(element as HTMLElement).innerText.trim().replaceAll(/\s+/g, ' ').slice(0, 50)}" bottom=${Math.round(b.bottom)}`;
 				})
 			);
 			const ls = await lines(page);
-			return { role: 'Priya', viewport: `${width}x${height}`, fold: height, headerBottoms, lines: ls.map((l) => `${l.accessibleName ?? l.text} bottom=${l.bottom} ${l.bottom <= height ? 'above' : 'below'}`), lineCount: ls.length, controlsAboveFold: await controlsAboveFold(page) };
+			return { role: 'Priya', viewport: `${width}x${height}`, fold: height, headerBottoms, lines: ls.map((l) => (l.isFolded ? `${l.accessibleName} folded` : `${l.accessibleName} bottom=${l.bottom} ${l.bottom <= height ? 'above' : 'below'}`)), lineCount: ls.length, controlsAboveFold: await controlsAboveFold(page) };
 		}));
 	}
 	if (priyaCamille)
 		out.a.push(await withPage('priya', 1280, 800, async (page) => {
 			await open(page, addressOf(P, priyaCamille));
-			return { role: 'Priya', viewport: '1280x800', listBottom: await page.evaluate(() => Math.round(document.querySelector('.split nav ul')!.getBoundingClientRect().bottom)) };
+			return { role: 'Priya', viewport: '1280x800', listBottom: await page.evaluate(() => Math.round(globalThis.recordOnScreen.panelsBlock()!.getBoundingClientRect().bottom)) };
 		}));
 	// (b)
 	for (const who of ['renata', 'priya'] as Who[]) {
@@ -852,7 +859,7 @@ await section(10, 'roles', async () => {
 			await page.mouse.click(1, 1);
 			const fromTop = await tabStops(page, 60, 'Birth Plan');
 			await page.goto(addressOf(reach[who], id));
-			await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 20_000 }));
+			await quiet(waitForPanels(page));
 			await settle(page);
 			await page.keyboard.press('Tab');
 			const first = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.innerText.trim());
@@ -873,9 +880,9 @@ await section(10, 'roles', async () => {
 			await open(page, addressOf(L, lenaMorgan));
 			const h = await header(page);
 			const walk = await everyPane(page);
-			const fee = page.locator('.record-panels li.row a', { hasText: /^Doula fees$/ });
-			if (await fee.count()) {
-				await fee.first().click();
+			const present = await sectionIds(page);
+			if (present.includes('doula-fees')) {
+				await openSection(page, 'doula-fees');
 				await settle(page);
 				await page.screenshot({ path: `${outputDirectory}/shots/lena-doula-fees-1280.png`, fullPage: true });
 			}
@@ -924,9 +931,9 @@ await section(10, 'roles', async () => {
 		out.e = await withPage('dee', 1280, 800, async (page) => {
 			await open(page, addressOf(D, deeCamille));
 			const h = await header(page);
-			const actions = await page.evaluate(() => [...document.querySelectorAll('.record-header a, .record-header button')].map((a) => `${a.tagName.toLowerCase()} "${(a.getAttribute('aria-label') || (a as HTMLElement).innerText).trim()}"`));
+			const actions = await page.evaluate(() => [...(globalThis.recordOnScreen.header()?.querySelectorAll('a, button') ?? [])].map((a) => `${a.tagName.toLowerCase()} "${(a.getAttribute('aria-label') || (a as HTMLElement).innerText).trim()}"`));
 			const deeLines = await lines(page);
-			return { role: 'Dee', viewport: '1280x800', strip: h.stripText, facts: h.facts, headerControls: actions, lines: deeLines.map((l) => `${l.accessibleName ?? l.text}${l.mark ? ` [${l.mark}]` : ''}`) };
+			return { role: 'Dee', viewport: '1280x800', strip: h.stripText, facts: h.facts, headerControls: actions, lines: deeLines.map((l) => `${l.accessibleName}${l.mark ? ` [${l.mark}]` : ''}`) };
 		});
 	stamp('10', out);
 });
@@ -943,25 +950,23 @@ await section(11, 'offline', async () => {
 		out.push(await withPage(who, 375, 740, async (page, context) => {
 			await open(page, addressOf(reach[who], id));
 			const swControlled = await page.evaluate(() => 'serviceWorker' in navigator && !!navigator.serviceWorker.controller);
-			for (const name of ['Birth Plan', 'Visits']) {
-				const link = page.locator('.record-panels li.row a', { hasText: new RegExp(`^${name}$`) });
-				if (await link.count()) {
-					await link.first().click();
-					await settle(page);
-					await quiet(page.goBack());
-					await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 5000 }));
-				}
+			for (const pane of ['birth-plan', 'visits']) {
+				if (!(await quiet(openSection(page, pane)))) continue;
+				await settle(page);
+				await quiet(page.goBack());
+				await quiet(waitForPanels(page, 5000));
 			}
 			await context.setOffline(true);
 			const offlinePanes: unknown[] = [];
 			const all = await lines(page);
-			for (const l of all) {
-				await quiet(page.locator(`.record-panels a[href="${l.href}"]`).click({ timeout: 5000 }));
+			const ids = await sectionIds(page);
+			for (const pane of ids) {
+				await quiet(openSection(page, pane, 5000));
 				await page.waitForTimeout(1200);
 				const offlinePane = await paneText(page);
-				offlinePanes.push({ line: l.accessibleName ?? l.text, text: offlinePane?.text.slice(0, 800) });
+				offlinePanes.push({ line: lineNamed(all, pane), text: offlinePane?.text.slice(0, 800) });
 				await quiet(page.goBack());
-				await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 5000 }));
+				await quiet(waitForPanels(page, 5000));
 			}
 			const reloaded = await quiet(page.reload({ timeout: 10_000 }));
 			await page.waitForTimeout(1500);
@@ -972,7 +977,7 @@ await section(11, 'offline', async () => {
 				afterReload = `unreadable: ${String(error).slice(0, 100)}`;
 			}
 			await context.setOffline(false);
-			return { who, viewport: '375x740', serviceWorkerControlled: swControlled, lines: all.map((l) => l.accessibleName ?? l.text), offlinePanes, reloadFinished: reloaded, afterReload };
+			return { who, viewport: '375x740', serviceWorkerControlled: swControlled, lines: all.map((l) => l.accessibleName), offlinePanes, reloadFinished: reloaded, afterReload };
 		}));
 	}
 	stamp('11', out);
@@ -982,6 +987,7 @@ const SCHEMES = ['light', 'dark'] as const;
 
 async function withScheme<T>(who: Who, width: number, height: number, scheme: (typeof SCHEMES)[number], work: (page: Page) => Promise<T>): Promise<T> {
 	const themed = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
+	await installRecordReaders(themed);
 	await themed.addCookies([{ name: '__session', value: reach[who].cookie, url: baseUrl, httpOnly: true, secure: false, sameSite: 'Lax' }]);
 	await themed.route(
 		(url) => url.pathname.startsWith('/api/'),
@@ -1002,14 +1008,14 @@ type Screen = 'record' | 'client' | 'list';
 
 // One role per row, each screen's selector for the same component, so a role is only ever compared with itself.
 const ROLE_SELECTORS: Record<string, Partial<Record<Screen, string>>> = {
-	'RecordFacts label (Invoices figures)': { record: '#invoices .strip dt' },
-	'SummaryList key': { record: '#details dl .row > dt', client: 'main dl .row > dt', list: 'main dl .row > dt' },
+	'RecordFacts label (Invoices figures)': { record: '#invoices dl dt' },
+	'SummaryList key': { record: '#birth-plan dl .row > dt', client: 'main dl .row > dt', list: 'main dl .row > dt' },
 	'secondary Button': { record: 'main button.secondary', client: 'main button.secondary', list: 'main :is(button, a).secondary' },
 	'link Button': { record: 'main button.link', client: 'main button.link' },
-	'body link: email or phone in a pane': { record: '#details a[href^="mailto:"], #details a[href^="tel:"]', client: 'main a[href^="mailto:"], main a[href^="tel:"]' },
-	'body link: a row\'s own link in a list': { record: '#activity .log a[href]', client: '.log a[href]', list: 'main td a[href]' },
-	'p in a pane or result line': { record: '.pane p', client: 'main p', list: 'main p' },
-	'time in an ActivityLog entry or a DataTable cell': { record: '#activity .log time', client: '.log time', list: 'main td time, main table time' }
+	'body link: email or phone in a pane': { record: 'main a[href^="mailto:"], main a[href^="tel:"]', client: 'main a[href^="mailto:"], main a[href^="tel:"]' },
+	'body link: a row\'s own link in a list': { record: '#activity li a[href]', client: '.log a[href]', list: 'main td a[href]' },
+	'p in a pane or result line': { record: 'main section[id]:not([hidden]) p', client: 'main p', list: 'main p' },
+	'time in an ActivityLog entry or a DataTable cell': { record: '#activity li time', client: '.log time', list: 'main td time, main table time' }
 };
 
 async function typeStyles(page: Page, found: Record<string, unknown>, screen: Screen) {
@@ -1043,8 +1049,8 @@ await section(12, 'craft C2', async () => {
 			const record: Record<string, unknown> = {};
 			await open(page, addressOf(R, R.engagements.get(CAMILLE)!));
 			await typeStyles(page, record, 'record');
-			for (const pane of ['activity', 'visits', 'details', 'invoices']) {
-				await quiet(page.locator(`.record-panels a[href="#${pane}"]`).click({ timeout: 4000 }));
+			for (const pane of ['activity', 'visits', 'birth-plan', 'invoices']) {
+				await quiet(openSection(page, pane, 4000));
 				await settle(page);
 				await typeStyles(page, record, 'record');
 			}
@@ -1063,7 +1069,7 @@ await section(12, 'craft C2', async () => {
 			await quiet(page.waitForSelector('main h1', { timeout: 15_000 }));
 			await settle(page);
 			await typeStyles(page, invoices, 'list');
-			readings[scheme] = { 'Engagement record (Millie Boyd)': record, 'Client record (Millie Boyd)': clientRecord, 'Invoices list': invoices };
+			readings[scheme] = { [`Engagement record (${CAMILLE})`]: record, [`Client record (${CAMILLE})`]: clientRecord, 'Invoices list': invoices };
 		});
 	}
 	const rows: string[] = [];
@@ -1150,16 +1156,16 @@ await section(13, 'craft C3', async () => {
 				const cs = getComputedStyle(document.documentElement);
 				return { caretColor: cs.caretColor, scrollbarColor: cs.scrollbarColor, scrollbarWidth: cs.scrollbarWidth, scrollbarGutter: cs.scrollbarGutter };
 			});
-			await quiet(page.locator('.record-panels a[href="#messages"]').click({ timeout: 4000 }));
+			await quiet(openSection(page, 'messages', 4000));
 			await settle(page);
 			const textareaCaret = await page.evaluate(() => {
 				const area = document.querySelector('main textarea');
 				return area ? getComputedStyle(area).caretColor : null;
 			});
-			await quiet(page.locator('.record-panels a[href="#activity"]').click({ timeout: 4000 }));
+			await quiet(openSection(page, 'activity', 4000));
 			await settle(page);
 			const selection = await page.evaluate(() => {
-				const paragraph = [...document.querySelectorAll('.pane p, .pane li')].find((element) => (element as HTMLElement).innerText.trim().length > 20 && element.getBoundingClientRect().height > 0) as HTMLElement | undefined;
+				const paragraph = [...(globalThis.recordOnScreen.openSection()?.querySelectorAll('p, li') ?? [])].find((element) => (element as HTMLElement).innerText.trim().length > 20 && element.getBoundingClientRect().height > 0) as HTMLElement | undefined;
 				if (!paragraph) return null;
 				const range = document.createRange();
 				range.selectNodeContents(paragraph);
@@ -1173,13 +1179,14 @@ await section(13, 'craft C3', async () => {
 			if (selection) await page.screenshot({ path: `${outputDirectory}/shots/c3-selection-${scheme}.png`, clip: selection.box });
 			await page.evaluate(() => getSelection()?.removeAllRanges());
 			const link = await page.evaluate(() => {
-				const element = [...document.querySelectorAll('main a[href]:not(.line)')].find((a) => a.getBoundingClientRect().height > 0 && (a as HTMLElement).innerText.trim() !== '' && getComputedStyle(a).textDecorationLine.includes('underline')) as HTMLElement | undefined;
+				const lineLinks = new Set<Element>(globalThis.recordOnScreen.lines());
+				const element = [...document.querySelectorAll('main a[href]')].find((a) => !lineLinks.has(a) && a.getBoundingClientRect().height > 0 && (a as HTMLElement).innerText.trim() !== '' && getComputedStyle(a).textDecorationLine.includes('underline')) as HTMLElement | undefined;
 				if (!element) return null;
 				const cs = getComputedStyle(element);
 				return { text: element.innerText.trim().slice(0, 40), textUnderlineOffset: cs.textUnderlineOffset, textDecorationThickness: cs.textDecorationThickness, textDecorationLine: cs.textDecorationLine, fontSize: cs.fontSize };
 			});
 			await page.goto(addressOf(R, R.engagements.get(CAMILLE)!));
-			await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 20_000 }));
+			await quiet(waitForPanels(page));
 			await settle(page);
 			const buttonName = await tabTo(page, (name) => name === 'Message the Client');
 			const button = buttonName ? await contrastOf(page, '[data-evidence-focus]') : null;
@@ -1203,7 +1210,7 @@ await section(13, 'craft C3', async () => {
 			for (const [pane, label, selector] of [
 				['visits', "a Visit's Change (link Button)", 'section#visits button.link']
 			] as const) {
-				await quiet(page.locator(`.record-panels a[href="#${pane}"]`).click({ timeout: 4000 }));
+				await quiet(openSection(page, pane, 4000));
 				await settle(page);
 				underlines[label] = await underlineOf(selector);
 			}
@@ -1280,14 +1287,14 @@ await section(15, '8a at 375x740', async () => {
 		for (const { href, text } of hrefs) {
 			const reading: Record<string, unknown> = { line: text, role: 'Renata', viewport: '375x740' };
 			try {
-				if (!(await page.locator('.record-panels li.row a').first().isVisible())) {
+				if (!(await quiet(waitForPanels(page, 1000)))) {
 					await quiet(page.goBack());
-					await quiet(page.waitForSelector('.record-panels li.row a', { timeout: 5000 }));
+					await quiet(waitForPanels(page, 5000));
 				}
 				await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 				await page.waitForTimeout(250);
 				reading.scrollYBefore = await page.evaluate(() => Math.round(window.scrollY));
-				await page.locator(`.record-panels a[href="${href}"]`).click({ timeout: 5000 });
+				await openSection(page, idOf(href), 5000);
 				await page.waitForTimeout(600);
 				reading.after = await page.evaluate(() => {
 					const h1 = document.querySelector('h1') as HTMLElement | null;
@@ -1298,9 +1305,9 @@ await section(15, '8a at 375x740', async () => {
 						h1Top: box ? Math.round(box.top) : null,
 						h1Bottom: box ? Math.round(box.bottom) : null,
 						h1OnScreen: box ? box.bottom > 0 && box.top < window.innerHeight : false,
-						openHeading: (document.querySelector('.pane section[data-open] h2') as HTMLElement | null)?.innerText.trim() ?? null,
+						openHeading: globalThis.recordOnScreen.openSection()?.querySelector('h2')?.innerText.trim() ?? null,
 						openHeadingTop: (() => {
-							const heading = document.querySelector('.pane section[data-open] h2');
+							const heading = globalThis.recordOnScreen.openSection()?.querySelector('h2');
 							return heading ? Math.round(heading.getBoundingClientRect().top) : null;
 						})()
 					};
@@ -1414,12 +1421,12 @@ await section(17, '8a one line after another, and the Care Plan page', async () 
 		await withPage('renata', width, height, async (page) => {
 			await open(page, addressOf(R, engagementId));
 			const drawnLines = await lines(page);
-			const order = ['#birth-plan', '#visits', '#messages', ...drawnLines.map((l) => l.href ?? '')];
+			const order = ['#birth-plan', '#visits', '#messages', ...drawnLines.map((l) => l.href ?? ''), '#activity'];
 			for (const href of order) {
 				const reading: Record<string, unknown> = { picked: href, role: 'Renata', viewport: `${width}x${height}` };
 				try {
-					await page.locator(`.record-panels a[href="${href}"]`).click({ timeout: 5000 });
-					if (href === '#messages') await quiet(page.locator('.pane textarea').first().waitFor({ state: 'visible', timeout: 8000 }));
+					await openSection(page, idOf(href), 5000);
+					if (href === '#messages') await quiet(page.locator('section#messages textarea').first().waitFor({ state: 'visible', timeout: 8000 }));
 					await page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
 					await page.waitForTimeout(600);
 					Object.assign(
@@ -1448,12 +1455,12 @@ await section(17, '8a one line after another, and the Care Plan page', async () 
 	] as const) {
 		await withPage('renata', width, height, async (page) => {
 			await open(page, addressOf(R, engagementId));
-			await page.locator('.record-panels a[href="#care-plan"]').click({ timeout: 5000 });
+			await openSection(page, 'care-plan', 5000);
 			await page.waitForTimeout(600);
 			out.push({
 				carePlan: `${width}x${height}`,
 				...(await page.evaluate(() => {
-					const answer = document.querySelector('.pane section[data-open] .answer')?.getBoundingClientRect();
+					const answer = globalThis.recordOnScreen.openSection()?.querySelector('li')?.getBoundingClientRect();
 					return {
 						documentHeight: document.documentElement.scrollHeight,
 						firstAnswerTop: answer ? Math.round(answer.top) : null,
@@ -1480,7 +1487,7 @@ const TITLES: Record<string, string> = {
 	'5': '5. T10: each read refused alone',
 	'6': '6. 1d: response JSON beside the drawn strings',
 	'7': '7. 1e + cross-cutting: console errors, page errors, overflow',
-	'8': '8. 4a/4b/8a/8c/8i: layout per pane at 1440 and 1280; .split inline size',
+	'8': '8. 4a/4b/8a/8c/8i: layout per pane at 1440 and 1280; the panels\' inline size',
 	'9': '9. 4h: per pane at 375x740 and 320x640',
 	'10': '10. Roles',
 	'11': '11. Priya (and Dee) offline',

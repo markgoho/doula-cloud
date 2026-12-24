@@ -1,5 +1,7 @@
 # The Terms hold the refund rule, a dispute goes to court, and only an Owner agrees
 
+> **Amended 2026-12-24 on [#4499](https://github.com/markgoho/doula-cloud/issues/4499): no pilot ran in 2026, and the Beta that starts in January 2027 takes its place ([ADR-0067](0067-credits-arrive-with-each-doula-who-takes-an-engagement-and-beta-has-no-end-date.md)).** The page at `/pilot-terms` was removed on 2026-12-10 ([#3136](https://github.com/markgoho/doula-cloud/issues/3136)), so the refund rule is in two texts, the Terms and `/support`, and a change to one is a change to both. The Terms stay the binding home.
+
 The Terms of Service and the Privacy Policy are live at `/terms` and `/privacy` on the marketing site. [ADR-0053](0053-a-practice-agrees-through-its-owner-and-a-change-that-matters-asks-again.md) decided how a Practice agrees to them and how a change asks again. It left the text to [Seed: the product's legal surface (#1505)](https://github.com/markgoho/doula-cloud/issues/1505). On 2026-09-28 the founder chose a spec in place of a charting session, [Publish the Terms of Service and the Privacy Policy at /terms and /privacy (#1556)](https://github.com/markgoho/doula-cloud/issues/1556), and answered the four questions that no record settled. This ADR records those four answers. The text itself, and the record behind each clause, is in [`docs/copy/terms-of-service-page.md`](../copy/terms-of-service-page.md) and [`docs/copy/privacy-policy-page.md`](../copy/privacy-policy-page.md).
 
 ## A dispute goes to court

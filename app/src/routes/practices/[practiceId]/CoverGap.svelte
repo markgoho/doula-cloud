@@ -7,7 +7,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
 	import OnCallGap from './engagements/[engagementId]/OnCallGap.svelte';
-	import { gapCover } from './engagements/[engagementId]/onCallGap.js';
+	import { gapCover } from '#lib/onCallGap.js';
 	import type { PracticeSession } from './+layout.js';
 
 	/*

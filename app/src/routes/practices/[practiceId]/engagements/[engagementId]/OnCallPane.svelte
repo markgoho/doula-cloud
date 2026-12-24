@@ -34,7 +34,7 @@
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import AvailableDoulasDrawer from '#lib/components/organisms/AvailableDoulasDrawer.svelte';
 	import OnCallStartForm from './OnCallStartForm.svelte';
-	import { BAR_DAYS, barSegmentsOf } from './onCallGap.js';
+	import { BAR_DAYS, barSegmentsOf } from '#lib/onCallGap.js';
 	import type { Properties } from './OnCallPane.types.js';
 
 	let { section, loadFailure }: Properties = $props();
@@ -91,8 +91,7 @@
 	let isStartOpen = $state(false);
 	let isAwayOpen = $state(false);
 	let isGapFormOpen = $state(false);
-	let refocusedGapId = $state<string | undefined>();
-	let refocusedClearId = $state<string | undefined>();
+	let refocused = $state('');
 
 	function openStart() {
 		onCallActed.clear();
@@ -116,8 +115,7 @@
 	}
 
 	function openAway() {
-		refocusedGapId = undefined;
-		refocusedClearId = undefined;
+		refocused = '';
 		onCallActed.clear();
 		confirmingClearId = undefined;
 		clearError = '';
@@ -153,7 +151,7 @@
 	}
 
 	function cancelGapForm() {
-		refocusedGapId = gapBeingChangedId;
+		refocused = gapBeingChangedId ? `change:${gapBeingChangedId}` : 'add';
 		if ((onCall?.gaps.length ?? 0) === 0) {
 			closeAway();
 			return;
@@ -179,7 +177,7 @@
 	function coverageGapErrors(startsAt: Date | undefined, endsAt: Date | undefined): FormError[] {
 		const errors: FormError[] = [];
 		if (gapStaffId === '') {
-			errors.push({ message: 'Select the Doula who cannot be reached', targetId: gapFieldIds.staffId });
+			errors.push({ message: 'Select who is away', targetId: gapFieldIds.staffId });
 		}
 		if (!startsAt) errors.push({ message: 'Enter the From day and time', targetId: gapFieldIds.startsAt });
 		if (!endsAt) errors.push({ message: 'Enter the Until day and time', targetId: gapFieldIds.endsAt });
@@ -215,10 +213,10 @@
 					gapBeingChangedId
 				);
 				const name = onCall?.doulas.find((doula) => doula.staffId === gapStaffId)?.name ?? 'the Doula';
-				const verb = gapBeingChangedId ? 'changed' : 'recorded';
+				const verb = gapBeingChangedId ? 'changed' : 'added';
 				closeAway();
 				await section.changed();
-				onCallActed.say(`The time ${name} cannot be reached is ${verb}.`);
+				onCallActed.say(`${name}'s time away is ${verb}.`);
 			},
 			async (refusal) => inFieldOrder(await orThrownErrors(gapFieldIds)(refusal))
 		);
@@ -230,7 +228,7 @@
 			await section.removeGap(gap.id);
 			closeAway();
 			await section.changed();
-			onCallActed.say(`${gap.staffName} can be reached again.`);
+			onCallActed.say(`${gap.staffName}'s time away is cleared.`);
 		} catch (error) {
 			clearError = error instanceof Error ? error.message : 'We could not clear this time.';
 		}
@@ -305,7 +303,7 @@
 			<ErrorSummary errors={gapSubmission.errors} />
 		{/if}
 		{#if isPracticeOwnerOrAdmin && gapStaffOptions.length !== 1}
-			<LabeledField id={gapFieldIds.staffId} label="Doula who cannot be reached" error={gapSubmission.errorFor(gapFieldIds.staffId)}>
+			<LabeledField id={gapFieldIds.staffId} label="Who is away?" error={gapSubmission.errorFor(gapFieldIds.staffId)}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Select {id} {describedBy} {invalid} options={gapStaffOptions} placeholder="Choose a Doula" bind:value={gapStaffId} required />
 				{/snippet}
@@ -429,13 +427,13 @@
 								<li>
 									{#if confirmingClearId === gap.id}
 										<InPlaceConfirm
-											heading="Clear this time a Doula cannot be reached?"
+											heading="Clear this time away?"
 											consequence="{gap.staffName} is counted as reachable again for these hours. Any cover named for these hours comes off."
 											confirmLabel="Clear it"
 											error={clearError}
 											onConfirm={() => clearCoverageGap(gap)}
 											onCancel={() => {
-												refocusedClearId = gap.id;
+												refocused = `clear:${gap.id}`;
 												confirmingClearId = undefined;
 											}}
 										/>
@@ -457,18 +455,18 @@
 											<cluster-l space="var(--space-2)">
 												<Button
 													label="Change"
-													ariaLabel="Change when {gap.staffName} cannot be reached, from {formatScheduledVisit(gap.startsAt, timeZone, now)}"
+													ariaLabel="Change {gap.staffName}'s time away, from {formatScheduledVisit(gap.startsAt, timeZone, now)}"
 													variant="secondary"
 													size="sm"
-													focusOnAppearing={refocusedGapId === gap.id}
+													focusOnAppearing={refocused === `change:${gap.id}`}
 													onClick={() => changeGap(gap)}
 												/>
 												<Button
 													label="Clear"
-													ariaLabel="Clear when {gap.staffName} cannot be reached, from {formatScheduledVisit(gap.startsAt, timeZone, now)}"
+													ariaLabel="Clear {gap.staffName}'s time away, from {formatScheduledVisit(gap.startsAt, timeZone, now)}"
 													variant="secondary"
 													size="sm"
-													focusOnAppearing={refocusedClearId === gap.id}
+													focusOnAppearing={refocused === `clear:${gap.id}`}
 													onClick={() => (confirmingClearId = gap.id)}
 												/>
 											</cluster-l>
@@ -479,7 +477,7 @@
 						</ul>
 					{/if}
 					{#if canRecordGap}
-						<div><Button label="Add time away" variant="secondary" onClick={openNewGap} /></div>
+						<div><Button label="Add time away" variant="secondary" focusOnAppearing={refocused === 'add'} onClick={openNewGap} /></div>
 					{/if}
 				</stack-l>
 			{/if}
@@ -492,7 +490,7 @@
 			hole={fill}
 			fetcher={apiFetchWithSession}
 			{description}
-			onDone={() => section.coverDone('Doula put on call.')}
+			onDone={(message) => section.coverDone(message)}
 		/>
 	{/if}
 {:else}

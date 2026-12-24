@@ -3,6 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { StaffVisitRequest } from '#lib/staffVisitRequest.js';
 import VisitRequestCards from './VisitRequestCards.svelte';
+import '#lib/styles/app.css';
+
+const nextFrame = () =>
+	new Promise((resolve) => {
+		requestAnimationFrame(resolve);
+	});
 
 const quinn: StaffVisitRequest = {
 	id: 'r1',
@@ -45,12 +51,26 @@ describe('VisitRequestCards', () => {
 		await render(VisitRequestCards, { requests: [{ ...quinn, note }], canAdd: true, onAdd: vi.fn(), onReply: vi.fn() });
 
 		const preview = page.getByText('We would like to talk', { exact: false }).first();
-		await expect.element(page.getByText('Read more')).toBeVisible();
+		const readMore = page.getByRole('button', { name: 'Read more: Quinn Bishop' });
+		await expect.element(readMore).toHaveAttribute('aria-expanded', 'false');
 		expect(preview.element().scrollHeight).toBeGreaterThan(preview.element().clientHeight);
-		await page.getByText('Read more').click();
-		await expect.element(page.getByText('Show less')).toBeVisible();
+		await readMore.click();
+		await expect.element(page.getByRole('button', { name: 'Show less: Quinn Bishop' })).toHaveAttribute('aria-expanded', 'true');
 		expect(preview.element().scrollHeight).toBeLessThanOrEqual(preview.element().clientHeight);
-		expect(page.getByText('Read more').elements().filter((element) => element.checkVisibility())).toHaveLength(0);
+		expect(readMore.elements()).toHaveLength(0);
+	});
+
+	it('offers nothing to open where a wide card shows the whole note', async () => {
+		await page.viewport(1280, 640);
+		const note = 'Could we go over the birth plan again, and talk about who comes to the hospital with us in January?';
+		await render(VisitRequestCards, { requests: [{ ...quinn, note }], canAdd: true, onAdd: vi.fn(), onReply: vi.fn() });
+
+		const words = page.getByText(note);
+		await expect.element(words).toBeVisible();
+		expect(words.element().scrollHeight).toBeLessThanOrEqual(words.element().clientHeight);
+		await nextFrame();
+		await nextFrame();
+		expect(page.getByText('Read more').elements()).toHaveLength(0);
 	});
 
 	it('names the Doulas only where there are several', async () => {

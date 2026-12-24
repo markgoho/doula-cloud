@@ -1,6 +1,6 @@
 import { createRawSnippet } from 'svelte';
-import { page } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import TwoLayer from './TwoLayer.svelte';
@@ -228,5 +228,110 @@ describe('TwoLayer, while the read is not done', () => {
 		await setup({ read: { status: 'failed', message: 'Failed to load invoices' } });
 
 		await expect.element(page.getByRole('alert').first()).toHaveTextContent('Failed to load invoices');
+	});
+});
+
+// Stands in for the router: a press on a link never leaves the test page.
+const stay = (event: Event) => event.preventDefault();
+
+const entry = (name: string) => page.getByRole('link', { name });
+const panelHeading = () => page.getByRole('heading', { level: 2, name: 'Invoice 1042' });
+
+async function press(name: string) {
+	(entry(name).element() as HTMLElement).focus();
+	await userEvent.keyboard('{Enter}');
+}
+
+describe('TwoLayer, by keyboard', () => {
+	beforeEach(() => document.addEventListener('click', stay));
+	afterEach(() => document.removeEventListener('click', stay));
+
+	it('moves focus to the heading of the entry already shown', async () => {
+		await setup();
+
+		await press('Persephone Adeyemi-Wollstonecraft');
+
+		await expect.element(panelHeading()).toHaveFocus();
+	});
+
+	it('moves focus to the heading once another entry lands', async () => {
+		await setup();
+
+		await press('Millie Boyd');
+		await expect.element(entry('Millie Boyd')).toHaveFocus();
+		panelHeading().element().textContent = 'Invoice 1043';
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1043' })).toHaveFocus();
+	});
+
+	it('follows a heading its page replaces', async () => {
+		await setup();
+		await press('Millie Boyd');
+		const first = panelHeading().element();
+		first.textContent = 'Invoice 1043';
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1043' })).toHaveFocus();
+
+		const second = document.createElement('h2');
+		second.textContent = 'Invoice 1044';
+		const parent = first.parentElement!;
+		// Something else landing in the panel leaves the focused heading alone.
+		parent.append(document.createElement('p'));
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1043' })).toHaveFocus();
+		first.remove();
+		await expect.element(page.getByRole('heading', { level: 2 })).not.toBeInTheDocument();
+		parent.append(second);
+
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Invoice 1044' })).toHaveFocus();
+	});
+
+	it('takes nothing from a reader who has moved on', async () => {
+		await setup();
+		await press('Millie Boyd');
+		const other = entry('Persephone Adeyemi-Wollstonecraft');
+		(other.element() as HTMLElement).focus();
+
+		panelHeading().element().textContent = 'Invoice 1043';
+
+		await expect.element(other).toHaveFocus();
+	});
+
+	it('leaves focus on the entry for a press of the pointer', async () => {
+		await setup();
+
+		await entry('Persephone Adeyemi-Wollstonecraft').click();
+
+		await expect.element(panelHeading()).not.toHaveFocus();
+	});
+
+	it('returns focus to the entry when the list comes back', async () => {
+		const screen = await setup({ viewport: NARROW, hasSelection: false });
+		await press('Millie Boyd');
+		await screen.rerender({ hasSelection: true });
+		(page.getByRole('link', { name: 'All invoices' }).element() as HTMLElement).focus();
+
+		await screen.rerender({ hasSelection: false });
+
+		await expect.element(entry('Millie Boyd')).toHaveFocus();
+	});
+
+	it('waits past what lands in the panel before the chosen heading', async () => {
+		await setup();
+		(page.getByRole('list').element() as HTMLElement).click();
+		await press('Millie Boyd');
+
+		panelHeading().element().parentElement!.append(document.createElement('p'));
+
+		await expect.element(entry('Millie Boyd')).toHaveFocus();
+	});
+
+	it('leaves focus where it is when the list comes back and the reader is elsewhere', async () => {
+		const screen = await setup();
+		await press('Millie Boyd');
+		const action = page.getByRole('link', { name: 'New invoice' });
+		(action.element() as HTMLElement).focus();
+
+		await screen.rerender({ hasSelection: false });
+
+		await expect.element(action).toHaveFocus();
 	});
 });

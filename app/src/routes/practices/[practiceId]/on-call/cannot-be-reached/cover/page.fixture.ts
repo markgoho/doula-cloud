@@ -6,7 +6,7 @@ import Page from './+page.svelte';
 seedDraft();
 
 export const fixture: RouteFixture = {
-	name: 'Recording a time a Doula cannot be reached: who is covering',
+	name: 'Adding time away: who is covering',
 	component: Page,
 	params: { practiceId },
 	url: 'https://example.test/practices/practice-1/on-call/cannot-be-reached/cover',

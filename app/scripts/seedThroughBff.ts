@@ -1,5 +1,5 @@
-import type { BffRoutes } from '../src/lib/bff.generated';
-import type { RouteParameters } from '../src/lib/bffRoute';
+import type { BffRoutes, ClientMatch, PlansType } from '../src/lib/bff.generated';
+import { readRouteAlso, type RouteParameters } from '../src/lib/bffRoute';
 import { parseJson, readJson } from '../src/lib/readJson';
 import { defined } from '../src/testing/defined';
 // The writes both local seeds make: seed:demo (demo-practice.ts) and
@@ -60,8 +60,22 @@ export async function send<R extends keyof BffRoutes>(
 	headers: Record<string, string>,
 	data?: unknown
 ): Promise<BffRoutes[R]> {
+	return readSent(route, parameters, await answerTo(request, route, parameters, headers, data));
+}
+
+function answerTo<R extends keyof BffRoutes>(
+	request: APIRequestContext,
+	route: R,
+	parameters: RouteParameters<R>,
+	headers: Record<string, string>,
+	data?: unknown
+): Promise<APIResponse> {
 	const [method] = route.split(' ', 1);
-	const response = await retryPastRateLimit(() => request.fetch(bffUrl(route, parameters), { method, headers, data }));
+	return retryPastRateLimit(() => request.fetch(bffUrl(route, parameters), { method, headers, data }));
+}
+
+async function readSent<R extends keyof BffRoutes>(route: R, parameters: RouteParameters<R>, response: APIResponse): Promise<BffRoutes[R]> {
+	const [method] = route.split(' ', 1);
 	const body = await readOk(response, `${method} ${bffPath(route, parameters)}`);
 	return (body === '' ? {} : parseJson<BffRoutes[R]>(body)) as BffRoutes[R];
 }
@@ -171,6 +185,18 @@ export interface NamedEngagement {
 	email: string;
 }
 
+const CREATE_CLIENT = 'POST /api/practices/{practiceId}/clients' as const;
+
+/**
+The Practice already holds this Client: the 409's `conflict`, as `createClient` in the app reads it.
+*/
+export class ClientAlreadyHeld extends Error {
+	constructor(readonly matches: ClientMatch[]) {
+		super(`seed: the Practice already holds this Client (${matches.map((match) => match.id).join(', ')})`);
+		this.name = 'ClientAlreadyHeld';
+	}
+}
+
 /**
  * A Client's record, with an address so the portal can reach her, and her
  * Engagement Request, which a request from someone with approval authority
@@ -185,13 +211,33 @@ export async function addClient(
 	options: { email?: string; doulaStaffId?: string; override?: boolean } = {}
 ): Promise<NamedEngagement> {
 	const email = options.email ?? demoAddress(client.givenName, client.familyName);
-	const { id: clientId } = await send(request, 'POST /api/practices/{practiceId}/clients', { practiceId: practice.practiceId }, practice.owner, {
+	const parameters = { practiceId: practice.practiceId };
+	const response = await answerTo(request, CREATE_CLIENT, parameters, practice.owner, {
 		givenName: client.givenName,
 		familyName: client.familyName,
 		email,
 		...(client.phone !== undefined && { phone: client.phone }),
 		override: options.override ?? false
 	});
+	if (response.status() === 409) {
+		const { conflict } = await readRouteAlso(CREATE_CLIENT, response);
+		if (conflict) throw new ClientAlreadyHeld(conflict.matches);
+	}
+	const { id: clientId } = await readSent(CREATE_CLIENT, parameters, response);
+	return { client, clientId, email, engagementId: await startWork(request, practice, today, clientId, client, options.doulaStaffId) };
+}
+
+/**
+The Engagement Request for a Client the Practice holds, approved at once, as the id of the Engagement it opens.
+*/
+export async function startWork(
+	request: APIRequestContext,
+	practice: PracticeSession,
+	today: string,
+	clientId: string,
+	client: NamedClient,
+	doulaStaffId?: string
+): Promise<string> {
 	const { engagementId } = await send(
 		request,
 		'POST /api/practices/{practiceId}/clients/{clientId}/engagement-requests',
@@ -200,10 +246,10 @@ export async function addClient(
 		{
 			kind: client.kind,
 			...(client.dueInDays !== undefined && { dueDate: dayAfter(today, client.dueInDays) }),
-			...(options.doulaStaffId !== undefined && { doulaStaffId: options.doulaStaffId })
+			...(doulaStaffId !== undefined && { doulaStaffId })
 		}
 	);
-	return { client, clientId, engagementId: defined(engagementId, `the Engagement of ${email}`), email };
+	return defined(engagementId, `the Engagement of ${client.givenName} ${client.familyName}`);
 }
 
 // The Client's own portal session, through the Practice's invitation and
@@ -243,10 +289,12 @@ export async function contractFor(
 	today: string,
 	engagement: NamedEngagement,
 	portal: Session | undefined,
-	options: { send?: boolean; sender?: Record<string, string>; startsOn?: string; endsOn?: string } = {}
+	options: { send?: boolean; sender?: Record<string, string>; startsOn?: string; endsOn?: string; includedMinutes?: number } = {}
 ): Promise<void> {
 	const contract = { practiceId: practice.practiceId, engagementId: engagement.engagementId };
-	const { values } = await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract', contract, practice.owner);
+	const { values } = await send(request, 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract', contract, practice.owner, options.includedMinutes === undefined ? undefined : {
+		terms: { soldBy: 'price', minutes: options.includedMinutes }
+	});
 	const editable = Object.fromEntries(Object.entries(values).filter(([key]) => key !== 'price'));
 	await send(request, 'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract', contract, practice.owner, {
 		values: {
@@ -289,7 +337,7 @@ export async function startAndSavePlan(
 	request: APIRequestContext,
 	practice: PracticeSession,
 	engagement: NamedEngagement,
-	planType: 'care_plan' | 'birth_plan',
+	planType: PlansType,
 	headers: Record<string, string>,
 	answers: PlanAnswers,
 	saves: readonly PlanAnswers[] = []

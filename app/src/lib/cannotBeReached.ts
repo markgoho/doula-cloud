@@ -26,7 +26,7 @@ export const NOBODY_YET = 'nobody';
 
 export const BIRTHS_CHANGED = 'The births on call changed since you checked. Check them again.';
 export const NOT_ON_CALL_THEN = 'You are not on call for any birth then.';
-export const NOTHING_TO_RECORD = 'There is nothing more to record.';
+export const NOTHING_TO_RECORD = "There's nothing more to add.";
 
 export type CoverOption = OncallStaffReference;
 export type PreviewBirth = OncallGapPreviewBirth;
@@ -87,7 +87,7 @@ export function rosterHrefFor(
 }
 
 export function whenQuestion(isOwnerView: boolean, doulaName: string): string {
-	return isOwnerView && doulaName ? `When can ${firstWord(doulaName)} not be reached?` : 'When can you not be reached?';
+	return isOwnerView && doulaName ? `When is ${firstWord(doulaName)} away?` : 'When are you away?';
 }
 
 export function birthLegend(birth: PreviewBirth, timeZone: string, now: Date): string {
@@ -103,7 +103,7 @@ export function nobodyElse(clientName: string): string {
 }
 
 export function recordButton(births: number): string {
-	return `Record it on ${births} ${births === 1 ? 'birth' : 'births'}`;
+	return `Add to ${births} ${births === 1 ? 'birth' : 'births'}`;
 }
 
 export function nobodyElseOn(births: number): string {
@@ -129,10 +129,11 @@ export function coverAnswer(coveringName: string | undefined): string {
 What the roster says after the act: how many births, and who is told.
 */
 export function recordedMessage(subject: string, births: number, uncovered: number, isTold = true): string {
-	const recorded = `The time ${subject} cannot be reached is recorded on ${births} ${births === 1 ? 'birth' : 'births'}.`;
-	if (uncovered === 0 || !isTold) return recorded;
+	const whose = subject === 'you' ? 'Your' : `${subject}'s`;
+	const added = `${whose} time away is added to ${births} ${births === 1 ? 'birth' : 'births'}.`;
+	if (uncovered === 0 || !isTold) return added;
 	const told = births === 1 ? 'it has nobody covering' : `of the ${uncovered} with nobody covering`;
-	return `${recorded} Every Owner and Admin is told ${told}.`;
+	return `${added} Every Owner and Admin is told ${told}.`;
 }
 
 /**

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import RuleSources from '#lib/components/molecules/RuleSources.svelte';
-	import { chargeRule, otherZipsRule, regionRule } from '#testing/claimRules.js';
+	import { chargeRule, otherZipsRule, regionRule } from './claimRules.js';
 </script>
 
 <stack-l space="var(--space-6)">

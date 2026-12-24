@@ -10,7 +10,7 @@ import { page as testPage } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
-import { sentJson } from '#testing/sentRequests.js';
+import { sentJson, sentRequests } from '#testing/sentRequests.js';
 import Page from './+page.svelte';
 import { toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture, settings } from './page.fixture.js';
@@ -34,6 +34,7 @@ const grace = () => testPage.getByLabelText('Days on call after the due date', {
 const changeover = () => testPage.getByLabelText('On call changes over at', { exact: true });
 const save = () => testPage.getByRole('button', { name: 'Save' }).click();
 const savedStatus = () => testPage.getByRole('status').filter({ hasText: 'On-call rule saved.' });
+const savesSent = () => sentRequests(apiFetchWithSession).filter(([path, init]) => path === settingsPath && init?.method === 'PUT');
 const pathsFetched = () => apiFetchWithSession.mock.calls.map((call) => String(call[0]));
 
 beforeEach(() => {
@@ -176,16 +177,21 @@ describe('the on-call rule screen', () => {
 		await grace().fill('10');
 		await save();
 
-		expect(apiFetchWithSession).toHaveBeenLastCalledWith(settingsPath, {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ startRule: 'gestational_week', startWeek: 39, graceDays: 10, changesAt: '08:00' })
-		});
 		await expect
 			.element(savedStatus())
 			.toHaveTextContent(
 				'On-call rule saved. On call now opens at week 39 of pregnancy and runs 10 days past the due date, for every birth without its own start.'
 			);
+		expect(savesSent()).toEqual([
+			[
+				settingsPath,
+				{
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ startRule: 'gestational_week', startWeek: 39, graceDays: 10, changesAt: '08:00' })
+				}
+			]
+		]);
 		await expect.element(testPage.getByRole('button', { name: 'Save' })).toHaveFocus();
 		await expect.element(testPage.getByText('just now')).toBeVisible();
 	});
@@ -193,14 +199,14 @@ describe('the on-call rule screen', () => {
 	it('saves the time on call changes over, and reads the Practice session again', async () => {
 		await setup();
 		await expect.element(changeover()).toHaveValue('08:00');
-		apiFetchWithSession.mockResolvedValueOnce(jsonResponse({ ...settings, changesAt: '19:30' }));
+		answerSaveWith(jsonResponse({ ...settings, changesAt: '19:30' }));
 
 		await changeover().fill('19:30');
 		await save();
 
 		await expect.element(savedStatus()).toBeVisible();
 		await expect.element(changeover()).toHaveValue('19:30');
-		expect(sentJson(apiFetchWithSession.mock.lastCall?.[1])).toMatchObject({ changesAt: '19:30' });
+		expect(savesSent().map(([, init]) => sentJson(init))).toEqual([expect.objectContaining({ changesAt: '19:30' })]);
 		expect(invalidate).toHaveBeenCalledExactlyOnceWith('practice:session');
 	});
 

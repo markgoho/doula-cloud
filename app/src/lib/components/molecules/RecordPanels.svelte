@@ -11,7 +11,7 @@
 	 * each is one line that opens, as a native `<details>` with the act
 	 * inside. The switch is a query on this component's own container, and
 	 * the closed content is shown by undoing the user agent's own
-	 * `content-visibility: hidden` on `::details-content`, as FilterBar does.
+	 * `content-visibility: hidden` on `::details-content`.
 	 * With `picked`, a row's address is open: the panels give way to the
 	 * names of that panel's other rows.
 	 */

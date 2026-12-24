@@ -1,4 +1,4 @@
-import { defined } from '#testing/defined.js';
+import { defined } from '#lib/defined.js';
 /*
  * The floor check's own instrument (#564), pulled apart from
  * `floor.svelte.spec.ts` the same way `continuum.ts` is pulled apart from

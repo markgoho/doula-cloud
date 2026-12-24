@@ -50,7 +50,16 @@ describe('gapCover', () => {
 	it('leaves out at 2am a time that starts once on call has changed over', () => {
 		const later = { ...away, startsAt: '2026-12-17T23:00:00Z', endsAt: '2026-12-18T03:00:00Z' };
 
-		expect(gapCover(onCall({ gaps: [later] }), CLOCK, new Date('2026-12-17T07:00:00Z'))).toMatchObject({ when: 'Dec 17', gaps: [] });
+		expect(gapCover(onCall({ gaps: [later] }), CLOCK, new Date('2026-12-17T07:00:00Z'))).toMatchObject({ when: 'Dec 17', gaps: [later] });
+	});
+
+	it('answers for the gap that was pressed, not only the first', () => {
+		const later = { ...away, id: 'gap-2', startsAt: '2026-12-22T23:00:00Z', endsAt: '2026-12-23T15:00:00Z' };
+		const gaps = [away, later];
+
+		expect(gapCover(onCall({ gaps }), CLOCK, now, { start: '2026-12-16', end: '2026-12-16' })).toMatchObject({ gapIds: ['gap-1'], end: '2026-12-17' });
+		expect(gapCover(onCall({ gaps }), CLOCK, now, { start: '2026-12-22', end: '2026-12-22' })).toMatchObject({ gapIds: ['gap-2'], gaps: [later] });
+		expect(gapCover(onCall({ gaps }), CLOCK, now, { start: '2026-12-29', end: '2026-12-29' })).toBeUndefined();
 	});
 
 	it('starts the cover today for a time that began yesterday and is still open', () => {

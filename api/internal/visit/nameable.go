@@ -8,6 +8,7 @@ import (
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/attachment"
+	"doula-cloud/api/internal/attachmentstate"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -26,21 +27,34 @@ const (
 	// not carry the Doula role.
 	ReasonNotADoula NameableReason = "not_a_doula"
 	// ReasonContractorWithoutAcceptedOffer: she is a contractor who holds
-	// neither Owner nor Admin, with no open, granted attachment to this
-	// Engagement. GLOSSARY.md's Attachment entry: that contractor is put on
-	// a birth by her own acceptance of an Offer and by nothing else, so
-	// sending her one is what changes this.
+	// neither Owner nor Admin, who has never held a granted attachment to
+	// this Engagement. GLOSSARY.md's Attachment entry: that contractor is
+	// put on a birth by her own acceptance of an Offer and by nothing else,
+	// so sending her one is what changes this.
 	ReasonContractorWithoutAcceptedOffer NameableReason = "contractor_without_accepted_offer"
+	// ReasonContractorRemoved: the same contractor, who was on this
+	// Engagement until the Practice removed her (#4524). A new Offer,
+	// accepted, is what changes it.
+	ReasonContractorRemoved NameableReason = "contractor_removed"
+	// ReasonContractorWorkEnded: the same contractor, whose granted
+	// attachment ended any other way: the Engagement completed and was
+	// reopened, or her Membership ended and she came back.
+	ReasonContractorWorkEnded NameableReason = "contractor_work_ended"
 )
 
-// grantedAttachmentPredicate is "she agreed to be on this birth", written
-// once: an engagement_attachments row that is granted (never accrued --
-// #228: a record of work, never a key) and still open. Both the write's
-// per-person check (hasGrantedAttachment) and the read's set query below
-// concatenate this const, so the two cannot drift apart. A const, not a
-// fmt.Sprintf, so every query built from it stays a constant expression
-// and gosec's G201/G202 have nothing to object to.
-const grantedAttachmentPredicate = `state = 'granted'`
+// standing is what one Staff member's granted attachments to one
+// Engagement say about her: she is on it, or she was and it ended, or
+// (the zero value) she never was. An accrued attachment is a record of
+// work, never a key (#228), so it says nothing here.
+type standing struct {
+	attached bool
+	// ending is why the latest one ended; empty on a row older than the
+	// column.
+	ending attachmentstate.Ending
+	// endedOn is the Practice's day it ended, YYYY-MM-DD; empty unless one
+	// has ended and none is open.
+	endedOn string
+}
 
 // decideNameable is the whole rule for whether a *named* Staff member may
 // be put on a Visit at one Engagement, in one place: she is a person the
@@ -67,15 +81,22 @@ const grantedAttachmentPredicate = `state = 'granted'`
 // Deliberately not given the caller's own identity: naming yourself is a
 // different act with a different rule (see resolveAssignee in roles.go, and
 // listVisitAssignees below).
-func decideNameable(m attachment.Membership, attached bool) NameableReason {
+func decideNameable(m attachment.Membership, on standing) NameableReason {
 	switch m.WhyNotAttachable() {
 	case attachment.NotAtPractice:
 		return ReasonNotAtPractice
 	case attachment.NotADoula:
 		return ReasonNotADoula
 	case attachment.IsContractor:
-		if !attached {
+		switch {
+		case on.attached:
+			return ""
+		case on.endedOn == "":
 			return ReasonContractorWithoutAcceptedOffer
+		case on.ending == attachmentstate.TakenOff:
+			return ReasonContractorRemoved
+		default:
+			return ReasonContractorWorkEnded
 		}
 	case attachment.Attachable:
 		// Nothing is in her way. Named so the switch is whole.
@@ -83,9 +104,7 @@ func decideNameable(m attachment.Membership, attached bool) NameableReason {
 	return ""
 }
 
-// refusalMessage is the sentence the write answers each reason with,
-// unchanged from what it wrote before decideNameable existed -- the
-// refusals are the contract, and this ticket moved none of them.
+// refusalMessage is the sentence the write answers each reason with.
 func refusalMessage(reason NameableReason) string {
 	return refusalMessages[reason]
 }
@@ -93,7 +112,9 @@ func refusalMessage(reason NameableReason) string {
 var refusalMessages = map[NameableReason]string{
 	ReasonNotAtPractice:                  "staff member not found at this practice",
 	ReasonNotADoula:                      "staff member does not hold the Doula role at this practice",
-	ReasonContractorWithoutAcceptedOffer: "that contractor has not accepted an offer on this work",
+	ReasonContractorWithoutAcceptedOffer: "This Doula has no accepted Offer for this work. Select another Doula, or choose this one once an Offer is accepted.",
+	ReasonContractorRemoved:              "This Doula was removed from this work. Select another Doula, or choose this one once a new Offer is accepted.",
+	ReasonContractorWorkEnded:            "This Doula's work here has ended. Select another Doula, or choose this one once a new Offer is accepted.",
 }
 
 // Assignee is one row of the Visit pickers on the Engagement page:
@@ -111,6 +132,10 @@ type Assignee struct {
 	EmploymentType staffauth.EmploymentType `json:"employmentType"`
 	Nameable       bool                     `json:"nameable"`
 	Reason         NameableReason           `json:"reason,omitempty"`
+	// EndedOn is the Practice's day, YYYY-MM-DD, her work on this
+	// Engagement ended: set with ReasonContractorRemoved and
+	// ReasonContractorWorkEnded only.
+	EndedOn string `json:"endedOn,omitempty"`
 }
 
 // AssigneesResponse is a bounded list, so it carries no cursor: a
@@ -162,14 +187,18 @@ const doulaRosterQuery = `SELECT s.id, s.name, m.employment_type::text, ` + atta
 	 WHERE m.practice_id = $1 AND $2 = ANY(m.roles)
 	 ORDER BY s.last_name, s.first_name, s.id`
 
-// grantedAttachmentsQuery reads, in one go, every Staff member holding the
-// attachment this Engagement's contractors need. Two set queries rather
-// than a per-person check inside the loop: a fourteen-doula agency would
-// otherwise cost fourteen extra round trips to answer one picker, and the
-// rule that reads the result is still decideNameable's, not this query's
-// -- the SQL half it shares with the write is grantedAttachmentPredicate.
-const grantedAttachmentsQuery = `SELECT staff_id FROM engagement_attachments
-	 WHERE engagement_id = $1 AND ` + grantedAttachmentPredicate
+// standingsQuery reads the standing of everybody who has held a granted
+// attachment to one Engagement: the open one where there is one, else the
+// one that ended last. The write and the read both use it, so they cannot
+// drift apart, and one set query answers a whole roster.
+const standingsQuery = `SELECT DISTINCT ON (ea.staff_id)
+	       ea.staff_id, ea.state = 'granted', COALESCE(ea.ended_reason::text, ''),
+	       COALESCE(to_char(ea.ended_at AT TIME ZONE p.timezone, 'YYYY-MM-DD'), '')
+	  FROM engagement_attachments ea
+	  JOIN engagements e ON e.id = ea.engagement_id
+	  JOIN practices p ON p.id = e.practice_id
+	 WHERE ea.engagement_id = $1 AND ea.origin = 'granted'
+	 ORDER BY ea.staff_id, (ea.state = 'granted') DESC, ea.ended_at DESC`
 
 // listVisitAssignees builds the answer: every Doula at the Practice, each
 // marked with whether she may be named on this Engagement.
@@ -189,7 +218,7 @@ func listVisitAssignees(
 	tx *sql.Tx,
 	practiceID, engagementID, callerStaffID string,
 ) ([]Assignee, error) {
-	attached, err := grantedAttachmentHolders(ctx, tx, engagementID)
+	standings, err := readStandings(ctx, tx, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, err
@@ -216,8 +245,12 @@ func listVisitAssignees(
 			// Every row the query returns is a Member who holds the Doula
 			// role.
 			member := attachment.Membership{Exists: true, IsDoula: true, IsOwnerOrAdmin: isOwnerOrAdmin, EmploymentType: string(row.EmploymentType)}
-			row.Reason = decideNameable(member, attached[row.StaffID])
+			on := standings[row.StaffID]
+			row.Reason = decideNameable(member, on)
 			row.Nameable = row.Reason == ""
+			if row.Reason == ReasonContractorRemoved || row.Reason == ReasonContractorWorkEnded {
+				row.EndedOn = on.endedOn
+			}
 		}
 		list = append(list, row)
 	}
@@ -228,29 +261,29 @@ func listVisitAssignees(
 	return list, nil
 }
 
-// grantedAttachmentHolders is hasGrantedAttachment asked of everybody at
-// once: the set of staff ids holding an open, granted attachment to this
-// Engagement.
-func grantedAttachmentHolders(ctx context.Context, tx *sql.Tx, engagementID string) (map[string]bool, error) {
-	rows, err := tx.QueryContext(ctx, grantedAttachmentsQuery, engagementID)
+// readStandings is standingsQuery, by staff id. A person with no entry has
+// never been on this Engagement.
+func readStandings(ctx context.Context, tx *sql.Tx, engagementID string) (map[string]standing, error) {
+	rows, err := tx.QueryContext(ctx, standingsQuery, engagementID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return nil, fmt.Errorf("visit: list granted attachments: %w", err)
+		return nil, fmt.Errorf("visit: list attachment standings: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
-	held := map[string]bool{}
+	standings := map[string]standing{}
 	for rows.Next() {
 		var staffID string
-		if err := rows.Scan(&staffID); err != nil {
+		var on standing
+		if err := rows.Scan(&staffID, &on.attached, &on.ending, &on.endedOn); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
-			return nil, fmt.Errorf("visit: scan granted attachment row: %w", err)
+			return nil, fmt.Errorf("visit: scan attachment standing row: %w", err)
 		}
-		held[staffID] = true
+		standings[staffID] = on
 	}
 	if err := rows.Err(); err != nil {
 		// coverage:ignore reason: row iteration failure, not exercised by unit tests
-		return nil, fmt.Errorf("visit: iterate granted attachment rows: %w", err)
+		return nil, fmt.Errorf("visit: iterate attachment standing rows: %w", err)
 	}
-	return held, nil
+	return standings, nil
 }

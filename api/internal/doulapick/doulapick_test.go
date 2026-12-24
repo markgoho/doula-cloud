@@ -194,7 +194,10 @@ func TestPortal_NeverCarriesTheFeeTheTermsOrWhoDidNotSayYes(t *testing.T) {
 
 	body := string(reqtest.ExpectBody(t, http.MethodGet, e.portalURL(), http.StatusOK, e.AsClient))
 
-	for _, private := range []string{"48213", secretTerms, "A clash", "Noor", e.noorOffer, e.lena.ID, e.imani.ID, e.noor.ID, "declined", "offered", "amountCents", e.decidesBy.Format(time.DateOnly)} {
+	if found := reqtest.NumbersIn(body, "48213"); len(found) > 0 {
+		t.Fatalf("the portal carries the fee %v: %s", found, body)
+	}
+	for _, private := range []string{secretTerms, "A clash", "Noor", e.noorOffer, e.lena.ID, e.imani.ID, e.noor.ID, "declined", "offered", "amountCents", e.decidesBy.Format(time.DateOnly)} {
 		if strings.Contains(body, private) {
 			t.Fatalf("the portal carries %q: %s", private, body)
 		}

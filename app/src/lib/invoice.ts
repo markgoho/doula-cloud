@@ -712,11 +712,10 @@ Where Record payment would be while a payment settles (#2381).
 export const paymentOnItsWayLine = 'You can record a payment by hand if this bank payment does not go through.';
 
 /** The status every Staff screen shows for an Invoice (#2094, #2122):
- * Overdue in place of Open once the BFF counts it late, because lateness
+ * the days overdue in place of Open once the BFF counts it late, because lateness
  * is the one status the stored value does not say. Every other status
  * reads through invoiceStatusLabel. The Engagement's Invoices section
- * reads it for every role; where a screen says how late, it says so
- * through overdueWords.
+ * reads it for every role.
  * Never the Client portal's: ADR-0038 keeps Overdue off it, and she
  * reads "Not yet paid" (clientInvoiceStatusLabel).
  *
@@ -725,7 +724,7 @@ export const paymentOnItsWayLine = 'You can record a payment by hand if this ban
  * merely open would say something the model does not hold. */
 export function invoiceRowStatusLabel(invoice: InvoiceStanding): string {
 	if (invoice.paymentProcessing) return PAYMENT_ON_ITS_WAY_STATUS;
-	return invoice.daysOverdue > 0 ? 'Overdue' : invoiceStatusLabel(invoice.status);
+	return invoice.daysOverdue > 0 ? overdueWords(invoice.daysOverdue) : invoiceStatusLabel(invoice.status);
 }
 
 /** What a paid Invoice's status says after "Paid" once money went back

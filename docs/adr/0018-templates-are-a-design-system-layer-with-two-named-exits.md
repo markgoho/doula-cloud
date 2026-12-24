@@ -389,3 +389,5 @@ Filed as [#4466](https://github.com/markgoho/doula-cloud/issues/4466): Add a Vis
 - **`Button` (atom) gains `id?`**, so an error summary's link and a return of focus can reach "Change" and "Choose a Doula".
 
 **Amended, 2026-12-23 ([#4484](https://github.com/markgoho/doula-cloud/issues/4484)):** `molecules/ConfirmDialog` gains `isDestructive`. `false` draws the consequence as plain text and the confirm button as the primary one, for an act that destroys nothing and can be taken back. It enters on its first consumer, a Doula's "I can't do this one", under the 2026-10-25 bar: only the molecule holds the warning mark and the red button.
+
+**Amended, 2026-12-24 ([#4524](https://github.com/markgoho/doula-cloud/issues/4524)):** `molecules/FilterBar` and `molecules/DoulaNames` are deleted with their style-guide pages. The visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499)) moved every screen to `FilterRow` and to circles with full names, and no open issue plans a use. The small choice size of the 2026-12-10 amendment goes with them: nothing read `--choice-size-small` or `--choice-gap-small`, and `RadioGroup` has no `size`.

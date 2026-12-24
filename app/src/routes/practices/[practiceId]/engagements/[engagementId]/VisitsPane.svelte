@@ -13,7 +13,7 @@
 		visitTypeLabel,
 		type Visit
 	} from '#lib/engagementDetail.js';
-	import { assigneeBlock, birthAdditionLine, unnameableHint, visitAssigneeOptions } from '#lib/staff.js';
+	import { assigneeBlock, birthAdditionLine, visitAssigneeOptions } from '#lib/staff.js';
 	import { staffItems } from '#lib/visitList.js';
 	import { landOnRow } from '#lib/landOnRow.js';
 	import { formatCalendarWeekdayDay, formatPlannedVisit, formatScheduledVisit, toDatetimeLocalValue } from '#lib/dates.js';
@@ -248,7 +248,7 @@
 	);
 
 	function reassignOptionsFor(visit: Visit) {
-		return visitAssigneeOptions(doulas ?? [], { callerStaffId, currentAssigneeStaffId: visit.staffId });
+		return visitAssigneeOptions(doulas ?? [], timeZone, { callerStaffId, currentAssigneeStaffId: visit.staffId });
 	}
 
 	function staffName(staffId: string): string {
@@ -259,8 +259,8 @@
 	   option, which is the count `Select` asks for (a narrower box cuts the
 	   chosen name off). Past the scale's top it is the top step, never the
 	   whole column (#1999): a step counts `ch`, the width of a digit, and
-	   a name in a proportional face is narrower than that, so the 37
-	   characters of "Trish Halvorsen (cannot be named yet)" still show
+	   a name in a proportional face is narrower than that, so the 35
+	   characters of "Trish Halvorsen (no accepted Offer)" still show
 	   whole in the 30 step, as the walk of 2026-10-26 saw. */
 	function widthToHold(options: readonly { label: string }[]): InputWidth {
 		const longest = Math.max(0, ...options.map((option) => option.label.length));
@@ -447,7 +447,6 @@
 		<LabeledField
 			id={staffFieldId}
 			label="Who takes this Visit instead?"
-			hint={unnameableHint(doulas ?? [], options)}
 			error={reassignBlock || reassignSubmission.errorFor(staffFieldId)}
 			width={widthToHold(options)}
 		>

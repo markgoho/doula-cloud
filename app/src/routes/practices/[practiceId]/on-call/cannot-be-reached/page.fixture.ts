@@ -3,11 +3,11 @@ import { ownerSession, practiceId, respond } from './journeyFixture.js';
 import Page from './+page.svelte';
 
 export const fixture: RouteFixture = {
-	name: 'Recording a time a Doula cannot be reached: which Doula',
+	name: 'Adding time away: which Doula',
 	component: Page,
 	params: { practiceId },
 	url: 'https://example.test/practices/practice-1/on-call/cannot-be-reached',
 	pageData: ownerSession,
 	respond,
-	readyText: 'Which Doula cannot be reached?'
+	readyText: 'Who is away?'
 };

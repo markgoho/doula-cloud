@@ -105,6 +105,35 @@ describe('The Payer section of an Engagement (#3466)', () => {
 		expect(onChanged).toHaveBeenCalledTimes(1);
 	});
 
+	it.each([
+		['Record who pays', {}],
+		['Change who pays', { items: [open] }],
+		['End New York Medicaid', { items: [open] }],
+		['Use these details', { offer }]
+	] as const)('moves focus into the form %s opens, and back on Cancel (#4547)', async (name, options) => {
+		await setup(options as Setup);
+		const opener = page.getByRole('button', { name });
+		await opener.click();
+		const heading = page.getByRole('heading', { level: 3 });
+		await expect.element(heading).toHaveFocus();
+
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(heading).not.toBeInTheDocument();
+		await expect.element(opener).toHaveFocus();
+	});
+
+	it('puts focus on what was saved', async () => {
+		await setup({
+			items: [open],
+			respond: (path, init) => (init?.method === 'POST' ? jsonResponse({ ...open, effectiveTo: '2027-04-23' }) : undefined)
+		});
+		await page.getByRole('button', { name: 'End New York Medicaid' }).click();
+		await enterDate('4', '23', '2027');
+		await page.getByRole('button', { name: 'End New York Medicaid' }).click();
+
+		await expect.element(page.getByText('New York Medicaid ends on Apr 23, 2027.')).toHaveFocus();
+	});
+
 	it('names a date that is not a date without asking the server', async () => {
 		await setup();
 

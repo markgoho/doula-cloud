@@ -37,6 +37,8 @@ it('refuses a route whose wildcard the caller leaves out, and a parameter the ro
 		routePath('GET /api/practices/{practiceId}/timezone', { practiceId: 'p1', clientId: 'c1' });
 		// @ts-expect-error -- a route with two wildcards needs both
 		routePath('GET /api/practices/{practiceId}/clients/{clientId}/erasure', { practiceId: 'p1' });
+		// @ts-expect-error -- the BFF knows `care_plan`; `care-plan` is the screen's address for it
+		routePath('GET /api/practices/{practiceId}/plan-templates/{planType}', { practiceId: 'p1', planType: 'care-plan' });
 		// @ts-expect-error -- a PUT route is not read by a stream
 		routePath('PUT /api/practices/{practiceId}/timezone', { practiceId: 'p1' });
 	}).not.toThrow();

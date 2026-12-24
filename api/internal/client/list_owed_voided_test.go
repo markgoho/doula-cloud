@@ -3,6 +3,7 @@ package client_test
 import (
 	"database/sql"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strconv"
 	"testing"
@@ -129,10 +130,7 @@ func TestAnInvoiceOnAVoidedContractIsOwedOnEveryScreen(t *testing.T) {
 		bookCount += c.count
 	}
 
-	srv, session := fixture.ServeStaff(t, db, ownerUID, mountClientAndPayments)
-	defer srv.Close()
-	url := func(path string) string { return srv.URL + "/api/practices/" + practiceID + path }
-	as := reqtest.Session(session)
+	srv, session, url, as := serveOwed(t, db, ownerUID, practiceID)
 
 	owes := readClients(t, srv.URL, session, practiceID, "?owes=true")
 	if owes.ClientCount == nil || *owes.ClientCount != len(owing) || len(owes.Items) != len(owing) {
@@ -222,6 +220,15 @@ func TestAnInvoiceOnAVoidedContractIsOwedOnEveryScreen(t *testing.T) {
 	if !slices.IsSortedFunc(mostLate, func(a, b client.ListItem) int { return deref(b.OldestOverdueDays) - deref(a.OldestOverdueDays) }) {
 		t.Errorf("most overdue first is out of order: %v", idsInOrder(mostLate))
 	}
+}
+
+// serveOwed serves the Client and payments routes to uid at practiceID: url is
+// a path in that Practice and as is the session to read it with.
+func serveOwed(t *testing.T, db *testdb.DB, uid, practiceID string) (srv *httptest.Server, session string, url func(path string) string, as reqtest.Option) {
+	t.Helper()
+	srv, session = fixture.ServeStaff(t, db, uid, mountClientAndPayments)
+	t.Cleanup(srv.Close)
+	return srv, session, func(path string) string { return srv.URL + "/api/practices/" + practiceID + path }, reqtest.Session(session)
 }
 
 func execAdmin(t *testing.T, db *testdb.DB, statement string, args ...any) {

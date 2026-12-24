@@ -3387,7 +3387,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 	beforeEach(atVisits);
 	// The unattached contractor the fixture's own roster produces.
 	const unattached = 'Guadalupe Fernández-Castellanos';
-	const unattachedOption = `${unattached} (cannot be named yet)`;
+	const unattachedOption = `${unattached} (no accepted Offer)`;
 
 	beforeEach(() => {
 		apiFetchWithSession.mockReset();
@@ -3401,7 +3401,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		await visitPicker().click();
 		await addDialog().getByRole('searchbox', { name: 'Find a Doula by name' }).fill(unattached);
 
-		await expect.element(doulaRow(unattached)).toHaveTextContent('Cannot be named yet: no accepted Offer');
+		await expect.element(doulaRow(unattached)).toHaveTextContent('No accepted Offer');
 		await expect.element(doulaRow(unattached)).toBeEnabled();
 	});
 
@@ -3424,8 +3424,8 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 
 		await chooseVisitDoula(unattached);
 
-		await expect.element(addDialog().getByRole('alert')).toHaveTextContent(`${unattached} is a contractor who has not accepted`);
-		await expect.element(visitPicker()).toHaveAccessibleDescription(new RegExp(`^${unattached} is a contractor`));
+		await expect.element(addDialog().getByRole('alert')).toHaveTextContent(`${unattached} has no accepted Offer`);
+		await expect.element(visitPicker()).toHaveAccessibleDescription(new RegExp(`^${unattached} has no accepted Offer`));
 		await expect.element(testPage.getByRole('heading', { name: 'There is a problem' })).not.toBeInTheDocument();
 	});
 
@@ -3443,7 +3443,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 		// it now appears twice on screen (the summary and the field).
 		await expect
 			.element(
-				testPage.getByText(new RegExp(`^${unattached} is a contractor who has not accepted`)).first()
+				testPage.getByText(new RegExp(`^${unattached} has no accepted Offer`)).first()
 			)
 			.toBeVisible();
 	});
@@ -3472,7 +3472,7 @@ describe('who can be named on a Visit at this Engagement (#911)', () => {
 
 		await visitPicker().click();
 
-		await expect.element(doulaRow('Anne-Marie Ochieng-Whitfield')).not.toHaveTextContent('Cannot be named yet');
+		await expect.element(doulaRow('Anne-Marie Ochieng-Whitfield')).not.toHaveTextContent('No accepted Offer');
 	});
 });
 
@@ -3790,7 +3790,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 
 		const invoices = testPage.getByRole('region', { name: 'Invoices', exact: true });
 		await expect.element(invoices.getByText(/^Sent Aug 1(, 2026)?$/).last()).toBeVisible();
-		await expect.element(invoices.getByText('Overdue').last()).toBeVisible();
+		await expect.element(invoices.getByText('12 days overdue').last()).toBeVisible();
 		await expect
 			.element(testPage.getByText("These are the Client's bills from this Practice. You see when each is due and where it stands, not amounts."))
 			.toBeVisible();

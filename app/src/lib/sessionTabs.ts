@@ -2,7 +2,7 @@ import { resolve } from '$app/paths';
 import { probeSession } from './api.js';
 import { forgetPerson } from './forgetPerson.js';
 import { hearOtherTabs } from './sessionChannel.js';
-import { didHoldSession, endedLogin, forgetSessionHeld, isSigningOut } from './sessionEnded.js';
+import { didHoldSession, endedLogin, forgetEndedSession, forgetSessionHeld, isSigningOut } from './sessionEnded.js';
 
 type Tab = {
 	location: Pick<Location, 'pathname' | 'search' | 'hash' | 'reload' | 'replace'>;
@@ -34,11 +34,17 @@ function leaveFor({ pathname, search, hash }: Tab['location'], hasEndedByItself:
 	return resolve('/(signed-out)/login');
 }
 
+// The first word to move a tab is the last it follows.
+const leaving = new WeakSet<Tab>();
+
+const isStaying = (tab: Tab) => !leaving.has(tab) && isShowingSomeone(tab.location);
+
 /*
  * A page load, not a `goto`: it takes with it whatever this document still
  * holds, and a request it still has out is no longer answered.
  */
 function leave(tab: Tab, href: string | undefined): void {
+	leaving.add(tab);
 	forgetSessionHeld();
 	forgetPerson();
 	tab.document.documentElement.style.visibility = 'hidden';
@@ -53,25 +59,32 @@ in, so the service answers for them. Returns what stops it.
 
 `ended` is checked first. A refusal can be a late one from before a sign-in, or
 ask only for a fresh sign-in, and neither ends a live session. After a sign-out,
-in this tab or another, it is that sign-out's own doing: the first word to move
-a tab is the last it follows.
+in this tab or another, it is that sign-out's own doing.
 */
 export function followOtherTabs(tab: Tab): () => void {
-	let isLeaving = false;
-	const go = (href: string | undefined) => {
-		isLeaving = true;
-		leave(tab, href);
-	};
-	const isStaying = () => !isLeaving && isShowingSomeone(tab.location);
 	const hear = async (news: unknown) => {
-		if (!isStaying()) return;
-		if (news === 'started') go(undefined);
-		else if (news === 'signedOut') go(leaveFor(tab.location, false));
+		if (!isStaying(tab)) return;
+		if (news === 'started') leave(tab, undefined);
+		else if (news === 'signedOut') leave(tab, leaveFor(tab.location, false));
 		if (news !== 'ended') return;
 		const current = await probeSession('GET /api/session');
 		if (current !== undefined && current.signedInAs !== 'nobody') return;
 		if (await isSigningOut()) return;
-		if (isStaying()) go(leaveFor(tab.location, true));
+		if (isStaying(tab)) leave(tab, leaveFor(tab.location, true));
 	};
 	return hearOtherTabs((news) => void hear(news));
+}
+
+/**
+Follows a refusal of this tab's own background sync as the other tabs follow
+what it tells them (#4520). The refusal is a Staff session's, so a live one of a
+Client's does not answer it. A check the service did not answer ends nothing:
+the next sync asks again.
+*/
+export async function leaveEndedSession(tab: Tab): Promise<void> {
+	const current = await probeSession('GET /api/session');
+	if (current === undefined || current.signedInAs === 'staff') return;
+	if (await isSigningOut()) return;
+	void forgetEndedSession();
+	if (isStaying(tab)) leave(tab, leaveFor(tab.location, true));
 }

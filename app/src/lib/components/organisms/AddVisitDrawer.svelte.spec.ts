@@ -337,8 +337,19 @@ describe('AddVisitDrawer, with several Doulas', () => {
 		await expect.element(rows().first()).toBeVisible();
 		expect(rows().elements()).toHaveLength(5);
 		await expect.element(page.getByText('First 5 shown')).toBeVisible();
-		await expect.element(rows().nth(1)).toHaveTextContent('Cannot be named yet: no accepted Offer');
+		await expect.element(rows().nth(1)).toHaveTextContent('No accepted Offer');
 		await expect.element(page.getByLabelText('Day', { exact: true })).not.toBeVisible();
+	});
+
+	it('says when a contractor was removed from the work, not that no Offer was accepted', async () => {
+		const removed = { ...doula('staff-2', 'Lena Vasquez', false), reason: 'contractor_removed', endedOn: '2020-12-22' };
+		await setupNaming({ items: [doula('staff-1', 'Maya Okonkwo'), removed] });
+
+		await change().click();
+		await expect.element(rows().nth(1)).toHaveTextContent('Removed Dec 22, 2020');
+		await rows().nth(1).click();
+
+		await expect.element(page.getByText('Lena Vasquez was removed from this work.')).toBeVisible();
 	});
 
 	it('keeps what was typed once a Doula is picked or the list is left, with focus on Change', async () => {

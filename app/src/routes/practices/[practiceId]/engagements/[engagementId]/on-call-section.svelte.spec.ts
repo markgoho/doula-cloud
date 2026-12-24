@@ -118,7 +118,7 @@ async function chooseVisitDoula(name: string) {
 	await dialog.getByRole('list', { name: 'Doulas' }).getByRole('button', { name: new RegExp(`^${name}`) }).click();
 }
 const awayOption = (name: string) => gapStaffField().getByRole('option', { name });
-const gapChange = () => button(/^Change when .+ cannot be reached, from /).first();
+const gapChange = () => button(/^Change .+'s time away, from /).first();
 const putOnCall = (name: string) => button(`Add, ${name}`);
 const recordGapOpener = () => button('Add time away').last();
 
@@ -135,7 +135,7 @@ async function setupGapForm(extra?: (path: string, init?: RequestInit) => Respon
 	await recordGapOpener().click();
 }
 
-const gapStaffField = () => testPage.getByRole('combobox', { name: 'Doula who cannot be reached' });
+const gapStaffField = () => testPage.getByRole('combobox', { name: 'Who is away?' });
 const coveringField = () => testPage.getByRole('combobox', { name: 'Who is covering' });
 const optionNames = (select: ReturnType<typeof testPage.getByRole>) =>
 	select
@@ -271,7 +271,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		await vi.waitFor(() => expect(puts).toHaveLength(1));
 		expect(defined(puts[0]).path).toBe(`${gapsPath}/gap-1`);
 		expect(defined(puts[0]).body.coveringStaffId).toBe('staff-2');
-		await expect.element(testPage.getByText(/cannot be reached is changed\./)).toBeVisible();
+		await expect.element(testPage.getByText(/time away is changed\./)).toBeVisible();
 	});
 
 	it('records a gap for a doula on the birth, and reads the section back', async () => {
@@ -284,7 +284,7 @@ describe('the on-call section on a birth (#1093)', () => {
 		expect(body.staffId).toBe(defined(onCallPanel.doulas[1]).staffId);
 		expect(body.reason).toBe('Away overnight');
 		expect(body.coveringStaffId).toBeUndefined();
-		await expect.element(testPage.getByText('The time Bo Ng cannot be reached is recorded.')).toBeVisible();
+		await expect.element(testPage.getByText("Bo Ng's time away is added.")).toBeVisible();
 		await button('Add time away').first().click();
 		await recordGapOpener().click();
 		await expect.element(gapStaffField()).toHaveValue('');
@@ -293,7 +293,7 @@ describe('the on-call section on a birth (#1093)', () => {
 	// #1916, ADR-0055: which Doula cannot be reached is a fact about
 	// someone else, and every Owner and Admin is told of the gap, so the
 	// question opens with nobody chosen.
-	describe('Doula who cannot be reached', () => {
+	describe('Who is away?', () => {
 		it('opens with nobody chosen', async () => {
 			await setupGapForm();
 
@@ -307,10 +307,10 @@ describe('the on-call section on a birth (#1093)', () => {
 			await submitGap({ from: '2026-10-20T22:00', until: '2026-10-21T08:00' });
 
 			await expect
-				.element(testPage.getByRole('link', { name: 'Select the Doula who cannot be reached' }))
+				.element(testPage.getByRole('link', { name: 'Select who is away' }))
 				.toHaveAttribute('href', '#coverage-gap-staff');
 			await expect.element(gapStaffField()).toHaveAttribute('aria-invalid', 'true');
-			await expect.element(testPage.getByText('Select the Doula who cannot be reached').last()).toBeVisible();
+			await expect.element(testPage.getByText('Select who is away').last()).toBeVisible();
 			expect(posted).toHaveLength(0);
 		});
 
@@ -424,7 +424,7 @@ describe('the on-call section on a birth (#1093)', () => {
 
 			await expect.element(testPage.getByRole('link', { name: 'Enter the From day and time' })).toBeVisible();
 			expect(summaryLinks()).toEqual([
-				['Select the Doula who cannot be reached', '#coverage-gap-staff'],
+				['Select who is away', '#coverage-gap-staff'],
 				['Enter the From day and time', '#coverage-gap-starts'],
 				['Enter the Until day and time', '#coverage-gap-ends']
 			]);
@@ -492,7 +492,7 @@ describe('the on-call section on a birth (#1093)', () => {
 					? jsonResponse(
 							{
 								code: 'failed_precondition',
-								message: 'Care has ended on this birth, so there is no on-call window to add a time a Doula cannot be reached in.'
+								message: "Care has ended on this birth, so you can't add time away."
 							},
 							409
 						)
@@ -505,7 +505,7 @@ describe('the on-call section on a birth (#1093)', () => {
 				.element(
 					testPage
 						.getByRole('alert')
-						.getByText('Care has ended on this birth, so there is no on-call window to add a time a Doula cannot be reached in.')
+						.getByText("Care has ended on this birth, so you can't add time away.")
 				)
 				.toBeVisible();
 			expect(summaryLinks()).toEqual([]);
@@ -522,16 +522,16 @@ describe('the on-call section on a birth (#1093)', () => {
 			return;
 		});
 
-		const clear = button(/^Clear when .+ cannot be reached, from /).first();
-		await expect.element(clear).toHaveAccessibleName(/when Persephone Vandermeulen-Achterberg, CD\(DONA\) cannot be reached/);
+		const clear = button(/^Clear .+'s time away, from /).first();
+		await expect.element(clear).toHaveAccessibleName(/Persephone Vandermeulen-Achterberg, CD\(DONA\)'s time away/);
 		await clear.click();
 		expect(cleared).toEqual([]);
-		await expect.element(testPage.getByRole('heading', { name: 'Clear this time a Doula cannot be reached?' })).toHaveFocus();
+		await expect.element(testPage.getByRole('heading', { name: 'Clear this time away?' })).toHaveFocus();
 		await button('Clear it').click();
 
 		await vi.waitFor(() => expect(cleared).toEqual([`${gapsPath}/gap-1`]));
 		await expect
-			.element(testPage.getByText('Persephone Vandermeulen-Achterberg, CD(DONA) can be reached again.'))
+			.element(testPage.getByText('Persephone Vandermeulen-Achterberg, CD(DONA)\'s time away is cleared.'))
 			.toBeVisible();
 	});
 
@@ -542,7 +542,7 @@ describe('the on-call section on a birth (#1093)', () => {
 				: undefined
 		);
 
-		await button(/^Clear when .+ cannot be reached, from /).first().click();
+		await button(/^Clear .+'s time away, from /).first().click();
 		await button('Clear it').click();
 
 		await expect.element(testPage.getByText('You cannot clear this gap.')).toBeVisible();
@@ -555,7 +555,7 @@ describe('the on-call section on a birth (#1093)', () => {
 			if (init?.method === 'DELETE') sent.push(path);
 			return;
 		});
-		const clear = button(/^Clear when .+ cannot be reached, from /).first();
+		const clear = button(/^Clear .+'s time away, from /).first();
 
 		await clear.click();
 		await button('Cancel').click();
@@ -611,9 +611,9 @@ describe('the on-call section on a birth (#1093)', () => {
 
 		expect(testPage.getByRole('link', { name: 'Change days' }).query()).toBeNull();
 		// The fixture's reader is staff-1: gap-1 is hers, gap-2 is Bo Ng's.
-		expect(button(/^Change when .+ cannot be reached, from /).elements()).toHaveLength(1);
-		expect(button(/^Clear when .+ cannot be reached, from /).elements()).toHaveLength(1);
-		await expect.element(gapChange()).toHaveAccessibleName(/when Persephone Vandermeulen-Achterberg, CD\(DONA\) cannot be reached/);
+		expect(button(/^Change .+'s time away, from /).elements()).toHaveLength(1);
+		expect(button(/^Clear .+'s time away, from /).elements()).toHaveLength(1);
+		await expect.element(gapChange()).toHaveAccessibleName(/Persephone Vandermeulen-Achterberg, CD\(DONA\)'s time away/);
 	});
 
 	it('does not ask a Doula who is not an Owner or an Admin to choose a Doula, and records the gap as hers', async () => {

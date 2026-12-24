@@ -58,8 +58,8 @@ describe('which Doula', () => {
 		at('');
 		await render(Which);
 
-		await expect.element(testPage.getByRole('heading', { name: 'Which Doula cannot be reached?' })).toBeVisible();
-		const select = testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' });
+		await expect.element(testPage.getByRole('heading', { name: 'Who is away?' })).toBeVisible();
+		const select = testPage.getByRole('combobox', { name: 'Who is away?' });
 		await expect.element(select).toHaveValue('');
 		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
 		await expect.element(testPage.getByRole('option', { name: 'Nobody Yet' })).not.toBeInTheDocument();
@@ -69,7 +69,7 @@ describe('which Doula', () => {
 		at('', { search: '?doula=staff-3' });
 		await render(Which);
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' })).toHaveValue('staff-3');
+		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toHaveValue('staff-3');
 	});
 
 	it('asks for a Doula before going on, then keeps her and goes to the time', async () => {
@@ -78,10 +78,10 @@ describe('which Doula', () => {
 		await expect.element(testPage.getByRole('option', { name: 'Marguerite Okonkwo-Fitzgerald' })).toBeInTheDocument();
 
 		await testPage.getByRole('button', { name: 'Continue' }).click();
-		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Select the Doula who cannot be reached');
+		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('Select who is away');
 		expect(goto).not.toHaveBeenCalled();
 
-		await testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' }).selectOptions('staff-3');
+		await testPage.getByRole('combobox', { name: 'Who is away?' }).selectOptions('staff-3');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
 		expect(draft.answers).toMatchObject({ staffId: 'staff-3', staffName: 'Marguerite Okonkwo-Fitzgerald' });
@@ -117,7 +117,7 @@ describe('which Doula', () => {
 
 		await expect.element(testPage.getByRole('alert')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
-		await expect.element(testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' })).toBeVisible();
+		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toBeVisible();
 	});
 
 	it('is not asked of a Doula, who goes on to the time', async () => {
@@ -137,12 +137,12 @@ describe('when', () => {
 	it('names the Doula for an Owner and says "you" to a Doula', async () => {
 		at('/when');
 		const owner = await render(When);
-		await expect.element(testPage.getByRole('heading', { name: 'When can Rowan not be reached?' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'When is Rowan away?' })).toBeVisible();
 		await owner.unmount();
 
 		at('/when', { session: doulaSession });
 		await render(When);
-		await expect.element(testPage.getByRole('heading', { name: 'When can you not be reached?' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'When are you away?' })).toBeVisible();
 	});
 
 	it('goes back to the Doula question when an Owner has chosen nobody', async () => {
@@ -196,7 +196,7 @@ describe('who is covering', () => {
 		await expect.element(testPage.getByRole('group', { name: /Wilhelmina Featherstonehaugh-Ravenscroft, Sat Nov 21, 10:00pm to Sun Nov 22, 8:00am/ })).toBeVisible();
 		await expect.element(testPage.getByRole('radio', { name: 'Marguerite Okonkwo-Fitzgerald' }).first()).not.toBeChecked();
 		await expect.element(testPage.getByText("Nobody else is on Ana Ruiz's birth, so nobody can cover.")).toBeVisible();
-		await expect.element(testPage.getByRole('heading', { name: 'Already recorded' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Already added' })).toBeVisible();
 		await expect.element(testPage.getByText('This birth is left as it is.')).toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: "Change it on Kim Tran's birth" }))
@@ -251,7 +251,7 @@ describe('who is covering', () => {
 		at('/cover');
 		await render(Cover);
 
-		await expect.element(testPage.getByText('There is nothing more to record.')).toBeVisible();
+		await expect.element(testPage.getByText("There's nothing more to add.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
 	});
 
@@ -301,7 +301,7 @@ function recordWith(response: Response) {
 async function pressRecordAndExpectCover() {
 	at('/check');
 	await render(Check);
-	await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+	await testPage.getByRole('button', { name: 'Add to 2 births' }).click();
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith(`${base}/cover?changed=true`));
 }
 
@@ -315,10 +315,10 @@ describe('check the time', () => {
 		at('/check');
 		await render(Check);
 
-		await expect.element(testPage.getByRole('heading', { name: 'Check the time before recording it' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'Check the time away before adding it' })).toBeVisible();
 		await expect.element(testPage.getByText('Marguerite Okonkwo-Fitzgerald covering')).toBeVisible();
 		await expect.element(testPage.getByText('Nobody covering')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Record it on 2 births' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add to 2 births' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: /Change/ }).first()).toHaveAttribute('href', base);
 	});
 
@@ -337,11 +337,11 @@ describe('check the time', () => {
 		at('/check', { search: '?back=days%3D7' });
 		await render(Check);
 
-		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+		await testPage.getByRole('button', { name: 'Add to 2 births' }).click();
 
 		await vi.waitFor(() => expect(landing.href).toBe(`/practices/${practiceId}/on-call?days=7`));
 		expect(landing.message).toBe(
-			'The time Persephone cannot be reached is recorded on 2 births. Every Owner and Admin is told of the 1 with nobody covering.'
+			"Persephone's time away is added to 2 births. Every Owner and Admin is told of the 1 with nobody covering."
 		);
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST')!;
 		expect(sentJson(post[1])).toMatchObject({
@@ -371,7 +371,7 @@ describe('check the time', () => {
 		at('/check');
 		await render(Check);
 
-		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+		await testPage.getByRole('button', { name: 'Add to 2 births' }).click();
 
 		await expect.element(testPage.getByRole('alert').first()).toHaveTextContent('The coverage gap could not be saved.');
 		expect(draft.answers.startsAt).not.toBe('');
@@ -392,7 +392,7 @@ describe('check the time', () => {
 
 		await expect.element(testPage.getByRole('alert')).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
-		await expect.element(testPage.getByRole('button', { name: 'Record it on 2 births' })).toBeVisible();
+		await expect.element(testPage.getByRole('button', { name: 'Add to 2 births' })).toBeVisible();
 	});
 
 	it('sends a reader with nothing answered back to the start of the act', async () => {
@@ -413,9 +413,9 @@ describe('check the time', () => {
 		at('/check', { session: doulaSession });
 		await render(Check);
 
-		await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+		await testPage.getByRole('button', { name: 'Add to 2 births' }).click();
 
-		await vi.waitFor(() => expect(landing.message).toBe('The time you cannot be reached is recorded on 1 birth.'));
+		await vi.waitFor(() => expect(landing.message).toBe('Your time away is added to 1 birth.'));
 	});
 });
 
@@ -446,7 +446,7 @@ async function recordAloneAs(session: ReturnType<typeof solo>) {
 	const landing = captureLanding(goto);
 	at('/check', { session });
 	await render(Check);
-	await testPage.getByRole('button', { name: 'Record it on 2 births' }).click();
+	await testPage.getByRole('button', { name: 'Add to 2 births' }).click();
 	return landing;
 }
 
@@ -458,8 +458,8 @@ describe('a Practice of one Doula (#3127)', () => {
 		at('/when', { session: soloDoula });
 		await render(When);
 
-		await expect.element(testPage.getByRole('heading', { name: 'When can you not be reached?' })).toBeVisible();
-		await expect.element(testPage.getByRole('navigation', { name: 'Recording a time you cannot be reached' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('heading', { name: 'When are you away?' })).toBeVisible();
+		await expect.element(testPage.getByRole('navigation', { name: 'Adding time away' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/practices/${practiceId}/on-call`);
 	});
 
@@ -485,7 +485,7 @@ describe('a Practice of one Doula (#3127)', () => {
 		at('', { session: solo(['owner']) });
 		await render(Which);
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Which Doula cannot be reached?' })).toBeVisible();
+		await expect.element(testPage.getByRole('combobox', { name: 'Who is away?' })).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});
 
@@ -506,8 +506,8 @@ describe('a Practice of one Doula (#3127)', () => {
 		await render(Check);
 
 		await expect.element(testPage.getByText('Nobody on call. No other Doula is on these births.')).toBeVisible();
-		await expect.element(testPage.getByRole('button', { name: 'Record it on 2 births' })).toBeVisible();
-		await expect.element(testPage.getByRole('navigation', { name: 'Recording a time you cannot be reached' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('button', { name: 'Add to 2 births' })).toBeVisible();
+		await expect.element(testPage.getByRole('navigation', { name: 'Adding time away' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText(/steps completed/)).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `${base}/when`);
 	});
@@ -515,7 +515,7 @@ describe('a Practice of one Doula (#3127)', () => {
 	it('records with nobody covering, without saying Owners and Admins are told when no one else is Owner or Admin', async () => {
 		const landing = await recordAloneAs(soloDoula);
 
-		await vi.waitFor(() => expect(landing.message).toBe('The time you cannot be reached is recorded on 1 birth.'));
+		await vi.waitFor(() => expect(landing.message).toBe('Your time away is added to 1 birth.'));
 	});
 
 	it('says Owners and Admins are told when someone else is Owner or Admin', async () => {
@@ -553,7 +553,7 @@ describe('a Practice of one Doula (#3127)', () => {
 		draft.update({ staffName: 'Rowan Petrosyan' });
 		await render(When);
 
-		await expect.element(testPage.getByRole('heading', { name: 'When can Rowan not be reached?' })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'When is Rowan away?' })).toBeVisible();
 	});
 });
 

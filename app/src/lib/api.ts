@@ -59,10 +59,10 @@ on to read the same response (`apiErrorMessage`, say) still can.
 // that path instead of falling through. A property on an object, not a
 // bare module-level variable, so setting it stays an assignment to that
 // object rather than a reassignment of the binding itself.
-const redirectGuard = { isRedirecting: false };
+const redirectGuard: { isRedirecting: boolean; toSignIn?: Promise<void>; login?: string } = { isRedirecting: false };
 
 function isRedirecting(): boolean {
-	return redirectGuard.isRedirecting;
+	return redirectGuard.isRedirecting || redirectGuard.toSignIn !== undefined;
 }
 
 export async function apiFetchWithSession(path: string, init: RequestInit = {}): Promise<Response> {
@@ -82,13 +82,11 @@ goes nowhere: the sign-out is already on its way to the sign-in page (#4416).
 */
 export async function didFollowSessionRefusal(response: Response): Promise<boolean> {
 	if ((response.status === 401 || response.status === 403) && (await isRefusedBySignOut(response))) return true;
-	if (redirectGuard.isRedirecting) return true;
 	if (response.status === 401) {
-		redirectGuard.isRedirecting = true;
-		await handleExpiredSession();
-		redirectGuard.isRedirecting = false;
+		await goToSignIn();
 		return true;
 	}
+	if (isRedirecting()) return true;
 	if (await isMFARequired(response)) {
 		if (isRedirecting() || location.pathname === resolve('/(signed-out)/mfa/enroll')) return false;
 		redirectGuard.isRedirecting = true;
@@ -113,7 +111,7 @@ async function didGoToAgreement(): Promise<boolean> {
 	const practiceId = /^\/practices\/([^/]+)/.exec(location.pathname)?.[1];
 	if (practiceId === undefined) return false;
 	const agreement = resolve('/practices/[practiceId]/agreement', { practiceId });
-	if (redirectGuard.isRedirecting || location.pathname === agreement) return false;
+	if (isRedirecting() || location.pathname === agreement) return false;
 	redirectGuard.isRedirecting = true;
 	await goto(agreement);
 	redirectGuard.isRedirecting = false;
@@ -232,14 +230,58 @@ export async function apiFetch(
 	return response;
 }
 
+const isAtSignIn = () =>
+	location.pathname === resolve('/(signed-out)/login') || location.pathname === resolve('/portal/(signed-out)/login');
+const isWhereSent = () => `${location.pathname}${location.search}` === redirectGuard.login;
+
+/*
+ * A refusal met while the way to the sign-in page is still loading waits for it,
+ * and goes itself if another navigation took its place (#4520).
+ */
+async function goToSignIn(): Promise<void> {
+	while (redirectGuard.toSignIn !== undefined) await redirectGuard.toSignIn;
+	if (isWhereSent()) return;
+	const { promise, resolve: settle } = Promise.withResolvers<void>();
+	redirectGuard.toSignIn = promise;
+	try {
+		await handleExpiredSession();
+	} finally {
+		redirectGuard.toSignIn = undefined;
+		settle();
+	}
+}
+
 async function handleExpiredSession(): Promise<void> {
 	forgetPerson();
 	await signOut(getFirebaseAuth());
-	// Which population's login screen, decided here; what the address says
-	// about the session that ended, decided by `#lib/sessionEnded.js`
-	// (#1131), which is the only place that flag is spelled.
+	// Back and Forward drop a `goto` still loading its screen, and it settles as if it had landed.
+	const presses = { count: 0 };
+	const notePress = () => {
+		presses.count += 1;
+	};
+	addEventListener('popstate', notePress);
+	try {
+		let login: string | undefined;
+		let before: number;
+		do {
+			before = presses.count;
+			login = login !== undefined && isAtSignIn() ? login : loginAfterRefusal();
+			redirectGuard.login = login;
+			await goto(login);
+		} while (before !== presses.count && !isWhereSent());
+	} finally {
+		removeEventListener('popstate', notePress);
+	}
+}
+
+/*
+ * Which population's login screen, decided here; what the address says
+ * about the session that ended, decided by `#lib/sessionEnded.js`
+ * (#1131), which is the only place that flag is spelled.
+ */
+function loginAfterRefusal(): string {
 	const here = `${location.pathname}${location.search}${location.hash}`;
-	await goto(location.pathname.startsWith('/portal') ? portalLoginAfterRefusal(here) : staffLoginAfterRefusal(here));
+	return location.pathname.startsWith('/portal') ? portalLoginAfterRefusal(here) : staffLoginAfterRefusal(here);
 }
 
 /**

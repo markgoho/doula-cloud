@@ -64,6 +64,9 @@ func TestGapNoticeWorker_MailsEveryOwnerAndAdminAndNamesNothing(t *testing.T) {
 				t.Errorf("the notice carries %q; a Platform Notification is content-free", identifying)
 			}
 		}
+		if !strings.Contains(msg.Text, "added time away for a doula on call") {
+			t.Errorf("the notice does not say time away was added: %s", msg.Text)
+		}
 		if !strings.Contains(msg.Text, testAppBaseURL+"/practices/"+e.Practice.ID+"/on-call") {
 			t.Errorf("the notice does not link to the roster: %s", msg.Text)
 		}

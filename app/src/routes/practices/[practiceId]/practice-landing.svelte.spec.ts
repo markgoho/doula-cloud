@@ -294,6 +294,34 @@ describe('the Practice landing page', () => {
 		removePushDevice();
 	});
 
+	it('offers notifications under what needs the reader', async () => {
+		installPushDevice({ permission: 'default' });
+		await setup();
+
+		const offer = testPage.getByRole('region', { name: 'Notifications' });
+		await expect.element(offer).toBeVisible();
+		await expect.element(offer.getByText('New messages from your Clients and Clients with no Doula')).toBeVisible();
+		const follows = needsYou().element().compareDocumentPosition(offer.element()) & Node.DOCUMENT_POSITION_FOLLOWING;
+		expect(follows).toBeTruthy();
+		removePushDevice();
+	});
+
+	it.each([
+		['with no work yet', { roles: ['doula'], overrides: quiet }, 'Nothing needs you.'],
+		['with no Client', { clients: [], overrides: firstRun }, 'Adding a Client'],
+		['with no Client and a Consultation Request', { clients: [], overrides: { clients: jsonResponse({ records: 0 }) } }, 'Needs you']
+	])('offers no notifications on an Overview %s', async (_, options, shown) => {
+		installPushDevice({ permission: 'default' });
+		await setup(options);
+
+		await expect.element(testPage.getByText(shown).first()).toBeVisible();
+		await new Promise<void>((done) => {
+			setTimeout(done, 100);
+		});
+		await expect.element(testPage.getByRole('region', { name: 'Notifications' })).not.toBeInTheDocument();
+		removePushDevice();
+	});
+
 	it('lists each thing that needs her as its own row, most pressing first', async () => {
 		await setup({ overrides: { 'awaiting-reply': awaitingOne } });
 

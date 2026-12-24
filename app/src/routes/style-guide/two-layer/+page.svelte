@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-	import { defined } from '#testing/defined.js';
+	import { defined } from '#lib/defined.js';
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';

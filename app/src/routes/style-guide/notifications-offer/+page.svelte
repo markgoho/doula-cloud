@@ -7,9 +7,9 @@
 <stack-l space="var(--space-6)">
 	<Heading level={2} variant="section" text="Notifications offer" />
 	<Text
-		text="Shown on the Overview, and on a Doula's empty Offers list, where this browser has never been asked. It draws nothing in a browser that has already answered."
+		text="Shown on an Overview with work on it, under what needs the reader and tonight's on call, where this browser has never been asked. It draws nothing in a browser that has already answered."
 		tone="variant"
 	/>
 
-	<NotificationsOffer staffId="style-guide" practiceId="style-guide" />
+	<NotificationsOffer staffId="style-guide" practiceId="style-guide" about="New messages from your Clients and Clients with no Doula" />
 </stack-l>

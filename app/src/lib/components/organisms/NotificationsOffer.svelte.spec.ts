@@ -20,12 +20,13 @@ interface SetupOptions {
 	permission?: NotificationPermission;
 	answer?: NotificationPermission;
 	status?: number;
+	isOffered?: boolean;
 }
 
-async function setup({ permission = 'default', answer = 'granted', status = 204 }: SetupOptions = {}) {
+async function setup({ permission = 'default', answer = 'granted', status = 204, isOffered }: SetupOptions = {}) {
 	const notification = installPushDevice({ permission, answer });
 	apiFetchWithSession.mockResolvedValue(new Response(undefined, { status }));
-	const screen = await render(NotificationsOffer, { props: { staffId: 'staff-1', practiceId: 'practice-1' } });
+	const screen = await render(NotificationsOffer, { props: { staffId: 'staff-1', practiceId: 'practice-1', about: 'New messages from your Clients', isOffered } });
 	return { notification, screen };
 }
 
@@ -36,11 +37,28 @@ describe('NotificationsOffer.svelte', () => {
 		const { notification } = await setup();
 
 		await expect.element(offer()).toBeVisible();
+		await expect.element(page.getByText('New messages from your Clients')).toBeVisible();
 		expect(notification.requestPermission).not.toHaveBeenCalled();
 		await turnOn().click();
 
 		await expect.element(page.getByText('Notifications turned on')).toBeVisible();
 		expect(notification.requestPermission).toHaveBeenCalledOnce();
+	});
+
+	it('registers an allowed device where no offer is to be drawn', async () => {
+		await setup({ permission: 'granted', isOffered: false });
+
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
+		await expect.element(offer()).not.toBeInTheDocument();
+	});
+
+	it('draws nothing where it is not to be offered', async () => {
+		await setup({ isOffered: false });
+
+		await new Promise<void>((done) => {
+			setTimeout(done, 100);
+		});
+		await expect.element(offer()).not.toBeInTheDocument();
 	});
 
 	it('says so where the browser is told to block', async () => {

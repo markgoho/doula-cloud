@@ -90,7 +90,13 @@ const INVITED = TYPICAL_STAFF.slice(1);
 
 // Priya's book: the World gives her four Clients. Camille Boyd is Rooted's
 // Client Persona and the demo's portal account.
-const CAMILLE: NamedClient = { givenName: 'Camille', familyName: 'Boyd', kind: 'birth', dueInDays: 20, phone: '(585) 555-0142' };
+export const CAMILLE: NamedClient = { givenName: 'Camille', familyName: 'Boyd', kind: 'birth', dueInDays: 20, phone: '(585) 555-0142' };
+const CAMILLE_PREFERRED_NAME = 'Millie';
+
+/**
+Camille Boyd as every Staff screen and the Clients list name her: by the preferred name her record holds.
+*/
+export const CAMILLE_LISTED_NAME = `${CAMILLE_PREFERRED_NAME} ${CAMILLE.familyName}`;
 const PRIYA_CLIENTS: readonly NamedClient[] = [
 	CAMILLE,
 	{ givenName: 'Tessa', familyName: 'Moreau', kind: 'birth', dueInDays: 45 },
@@ -293,7 +299,7 @@ async function buildRoster(request: APIRequestContext): Promise<Roster> {
 	for (const member of INVITED) {
 		staff[slugOf(member)] = await joinStaff(request, practiceId, owner, member);
 	}
-	// The pilot's founding grant (#439), sized from the roster just built:
+	// The founding grant (#439), sized from the roster just built:
 	// three Credits a Staff member. ops gives it (#2482), so the seed
 	// writes the operator's act directly.
 	seedFoundingGrant(practiceId, 'Local demo seed');
@@ -743,7 +749,8 @@ async function seedInvoiceBook(
 			email
 		};
 		await contractFor(request, roster, today, engagement, await portalSessionFor(request, roster, engagement), {
-			sender: index % 2 === 1 ? doulaOf(roster, 'dee').headers : undefined
+			sender: index % 2 === 1 ? doulaOf(roster, 'dee').headers : undefined,
+			includedMinutes: kind === 'birth' && givenName === 'Morgan' && familyName === 'Grier' ? 20 * 60 : undefined
 		});
 		const oldestInvoice = Math.max(0, ...invoices.map((invoice) => invoice.raisedDaysAgo ?? 0));
 		signed.push({ engagementId: client.engagementId, days: Math.max(oldestInvoice + 2, 3 + ((index * 11) % 68)), signedAfter: 1 });
@@ -1320,7 +1327,8 @@ const IMOGEN_START_NOTE = 'No due date yet: she is waiting on a dating scan. Del
 // hand-made data: Tamsin Reyes, with no Doula, holds six Offers (two
 // declined, two lapsed, one taken back, one open) and a long start note;
 // Imogen Okafor holds a short one; Morgan Grier's fee to Lena is paid, and
-// Reese Bishop's stays unpaid; Avery Grier's outcome was never learned;
+// Reese Bishop's stays unpaid, and Morgan's Contract includes 20 postpartum hours
+// (seedInvoiceBook); Avery Grier's outcome was never learned;
 // Morgan Calloway's postpartum nights run past one page of Visits.
 async function seedWalkStates(
 	request: APIRequestContext,
@@ -1548,7 +1556,7 @@ async function seedClientRecordStates(
 		addressPostalCode: '14607',
 		dateOfBirth: '1992-06-18'
 	});
-	await changeClient(request, roster, priya.headers, camilleId, { preferredName: 'Millie' });
+	await changeClient(request, roster, priya.headers, camilleId, { preferredName: CAMILLE_PREFERRED_NAME });
 	await changeClient(request, roster, priya.headers, camilleId, {
 		fieldValues: {
 			'planned-setting': 'Hospital',

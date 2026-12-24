@@ -25,7 +25,7 @@
 		type ListedVisit
 	} from '#lib/severalVisits.js';
 	import { isAttachedByOwnVisit } from '#lib/roles.js';
-	import { birthAdditionLines, newVisitAssignee, newVisitRefusal, unnameableHint } from '#lib/staff.js';
+	import { birthAdditionLines, newVisitAssignee, newVisitRefusal } from '#lib/staff.js';
 	import { OverlapCheck } from '#lib/visitOverlap.svelte.js';
 	import { whenErrors, whenInWords } from '#lib/visitWhen.js';
 	import { readerTimeZone, zoneNote } from '#lib/zonedTime.js';
@@ -72,7 +72,7 @@
 	let removed = $state('');
 
 	const onBirth = $derived(data.doulas.map((doula) => doula.staffId));
-	const assignee = $derived(newVisitAssignee(assignees, session.staffId, onBirth));
+	const assignee = $derived(newVisitAssignee(assignees, session.staffId, onBirth, timeZone));
 	const additions = $derived(
 		birthAdditionLines(
 			visits.map((visit) => visit.staffId),
@@ -177,7 +177,7 @@
 			dayInWords={whenInWords(changing!.day, changing!.time, changing!.endTime)}
 		/>
 		{#if assignee.isAsked}
-			<LabeledField id={CHANGE_IDS.staff} label="Doula" hint={unnameableHint(assignees!, assignee.options)} error={changeSubmission.errorFor(CHANGE_IDS.staff)}>
+			<LabeledField id={CHANGE_IDS.staff} label="Doula" error={changeSubmission.errorFor(CHANGE_IDS.staff)}>
 				{#snippet children({ id, describedBy, invalid })}
 					<Select {id} {describedBy} {invalid} options={assignee.options} value={changing!.staffId} onChange={(value) => (changing!.staffId = value)} />
 				{/snippet}

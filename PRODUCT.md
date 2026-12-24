@@ -10,7 +10,7 @@ web
 
 ## Users
 
-Practice-management software for doula practices, sized for a multi-doula agency (the pilot is a 14-doula agency) and still usable by one doula working alone.
+Practice-management software for doula practices, sized for a multi-doula agency (the Beta agency has 14 doulas) and still usable by one doula working alone.
 
 - **Staff**, in the Staff app. Roles combine on one person:
   - **Owner** — runs the Practice, reconciles invoices, approves work (Renata Alvarez, `docs/personas/practice-owner.md`).
@@ -20,7 +20,7 @@ Practice-management software for doula practices, sized for a multi-doula agency
 - **Clients**, in the Client portal — sign a contract, keep a birth plan, pay invoices, message their doula (Hannah Sorensen first pregnancy, Camille Boyd postpartum only, Nadia Haddad pregnancy loss).
 - **Evaluators** — a doula deciding whether to sign up (Tasha Bell).
 
-The personas are proto-personas built from the founder's knowledge, not research; a pilot finding overrides them.
+The personas are proto-personas built from the founder's knowledge, not research; a finding from a Practice in Beta overrides them.
 
 ## Product Purpose
 
@@ -63,7 +63,7 @@ Binding, and not open to redesign:
 ## Evidence on Hand
 
 - No customers, testimonials, case studies, press, pricing or usage numbers exist yet. Do not fabricate any.
-- Research so far: `docs/research/` (pilot agency interviews, when recorded) and the persona files above.
+- Research so far: `docs/research/` (Beta agency interviews, when recorded) and the persona files above.
 
 ## Product Principles
 

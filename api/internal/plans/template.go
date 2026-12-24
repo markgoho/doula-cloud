@@ -22,10 +22,19 @@ import (
 	"doula-cloud/api/internal/templatefield"
 )
 
-// validPlanTypes is the plan_type enum from 00011_plan_templates.sql,
-// mirrored here so the :planType path segment can be validated before it
+// Type is the plan_type enum from 00011_plan_templates.sql, a named type so
+// the app gets the union (ADR-0081).
+type Type string
+
+// The two kinds of Plan.
+const (
+	CarePlan  Type = "care_plan"
+	BirthPlan Type = "birth_plan"
+)
+
+// validPlanTypes lets the :planType path segment be validated before it
 // ever reaches Postgres.
-var validPlanTypes = map[string]bool{"care_plan": true, "birth_plan": true}
+var validPlanTypes = map[string]bool{string(CarePlan): true, string(BirthPlan): true}
 
 var questionsChanged = map[string]activity.PlanTemplateAction{
 	"care_plan":  activity.ActionCarePlanQuestionsChanged,
@@ -58,7 +67,7 @@ type Field struct {
 // TemplateResponse is the body of both the GET response and the PUT
 // request/response: a Practice's field list for one plan type.
 type TemplateResponse struct {
-	PlanType string  `json:"planType"`
+	PlanType Type    `json:"planType"`
 	Fields   []Field `json:"fields"`
 }
 
@@ -80,7 +89,7 @@ func GetTemplateHandler() apierr.Endpoint[TemplateResponse] {
 			return
 		}
 
-		w.JSON(http.StatusOK, TemplateResponse{PlanType: planType, Fields: fields})
+		w.JSON(http.StatusOK, TemplateResponse{PlanType: Type(planType), Fields: fields})
 	}, planTypeGate())
 }
 
@@ -109,7 +118,7 @@ func PutTemplateHandler() apierr.Endpoint[TemplateResponse] {
 			return
 		}
 
-		w.JSON(http.StatusOK, TemplateResponse{PlanType: planType, Fields: fields})
+		w.JSON(http.StatusOK, TemplateResponse{PlanType: Type(planType), Fields: fields})
 	}, planTypeGate())
 }
 

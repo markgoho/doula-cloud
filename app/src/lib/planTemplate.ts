@@ -9,7 +9,7 @@
 import type { Fetcher } from './fetcher.js';
 
 import { apiErrorMessage } from './apiErrorMessage.js';
-import type { PlansField, PlansTemplateResponse } from './bff.generated.js';
+import type { PlansField, PlansTemplateResponse, PlansType } from './bff.generated.js';
 import { readRoute, routeRequest } from './bffRoute.js';
 
 /** The field-type palette from ADR-0001 -- the only kinds of field a Plan
@@ -70,7 +70,7 @@ const SAVE = 'PUT /api/practices/{practiceId}/plan-templates/{planType}' as cons
 export async function loadTemplate(
 	fetcher: Fetcher,
 	practiceId: string,
-	planType: string
+	planType: PlansType
 ): Promise<Template> {
 	const response = await fetcher(...routeRequest(READ, { practiceId, planType }));
 	if (!response.ok) {
@@ -85,7 +85,7 @@ export async function loadTemplate(
 export async function saveTemplate(
 	fetcher: Fetcher,
 	practiceId: string,
-	planType: string,
+	planType: PlansType,
 	fields: Field[]
 ): Promise<Template> {
 	const response = await fetcher(

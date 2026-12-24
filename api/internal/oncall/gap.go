@@ -33,16 +33,16 @@ const (
 	// each is fixed by something different and "add a due date" is wrong
 	// advice for four of them -- the same rule the roster follows when
 	// it states why a birth has no window rather than guessing a date.
-	MsgNoWindowNoDueDate  = "This birth has no on-call window yet, so there is no time to add a time a Doula cannot be reached in. Add a due date first."
-	MsgNoWindowPostpartum = "Postpartum care is not on-call work, so there is no on-call window to add a time a Doula cannot be reached in."
-	MsgNoWindowCompleted  = "Care has ended on this birth, so there is no on-call window to add a time a Doula cannot be reached in."
+	MsgNoWindowNoDueDate  = "This birth has no on-call window yet, so you can't add time away. Add a due date first."
+	MsgNoWindowPostpartum = "Postpartum care isn't on-call work, so you can't add time away."
+	MsgNoWindowCompleted  = "Care has ended on this birth, so you can't add time away."
 	MsgNoWindowNobodyOnIt = "Nobody is on this birth yet, so there is nobody to add a time for."
-	MsgNoWindowEnded      = "The baby arrived before on call would have opened, so there is no window to add a time a Doula cannot be reached in."
+	MsgNoWindowEnded      = "The baby arrived before on call would have opened, so you can't add time away."
 	MsgNotOnCall          = "Choose a doula who is on this birth."
 	// MsgStaffIDNeeded is the gap form's own empty-Doula words (#1916):
 	// the form opens with no Doula chosen (ADR-0055), so a send that
 	// skips the question is refused here in the same words as the page.
-	MsgStaffIDNeeded = "Select the Doula who cannot be reached"
+	MsgStaffIDNeeded = "Select who is away"
 	// The three range refusals are the page's own words too (#1969): the
 	// gap form checks an empty From, an empty Until and an Until that is
 	// not after From itself, and lists the page's and these in one summary.
@@ -51,8 +51,8 @@ const (
 	MsgEndsBeforeStarts = "The Until time must be after the From time"
 	MsgOutsideWindow    = "The time must fall inside this birth's on-call days."
 	MsgReasonTooLong    = "Keep the reason to 500 characters or fewer."
-	MsgCoverIsTheSame   = "Choose someone other than the doula who cannot be reached."
-	MsgOnlyYourOwnGap   = "You can add a time you cannot be reached only for yourself. An Owner or Admin can add one for a colleague."
+	MsgCoverIsTheSame   = "Choose someone other than the Doula who is away."
+	MsgOnlyYourOwnGap   = "You can add time away only for yourself. An Owner or Admin can add it for a colleague."
 	MsgGapNotFound      = "This time was not found. It may already have been cleared."
 )
 

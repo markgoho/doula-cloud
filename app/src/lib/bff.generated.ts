@@ -3137,7 +3137,7 @@ export interface PlansField {
 
 export interface PlansInstanceResponse {
 	engagementId: string;
-	planType: string;
+	planType: PlansType;
 	fields: PlansField[];
 	answers: Record<string, string | string[] | boolean>;
 	clientAcknowledgedAt?: string;
@@ -3154,9 +3154,11 @@ export interface PlansMasthead {
 }
 
 export interface PlansTemplateResponse {
-	planType: string;
+	planType: PlansType;
 	fields: PlansField[];
 }
+
+export type PlansType = 'care_plan' | 'birth_plan';
 
 export interface PortalDetail {
 	engagementId: string;
@@ -3886,6 +3888,7 @@ export interface VisitAssignee {
 	employmentType: StaffauthEmploymentType;
 	nameable: boolean;
 	reason?: VisitNameableReason;
+	endedOn?: string;
 }
 
 export interface VisitAssigneesResponse {
@@ -3915,7 +3918,7 @@ export interface VisitListResponse {
 	waitingListItems?: VisitlistItem[];
 }
 
-export type VisitNameableReason = 'not_at_practice' | 'not_a_doula' | 'contractor_without_accepted_offer';
+export type VisitNameableReason = 'not_at_practice' | 'not_a_doula' | 'contractor_without_accepted_offer' | 'contractor_removed' | 'contractor_work_ended';
 
 export interface VisitNotesResponse {
 	visitId: string;

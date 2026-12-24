@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { defined } from '#testing/defined.js';
+	import { defined } from '#lib/defined.js';
 	import DoulaFeeSection from '#lib/components/organisms/DoulaFeeSection.svelte';
 	import type { DoulaFee } from '#lib/doulaFee.js';
 
