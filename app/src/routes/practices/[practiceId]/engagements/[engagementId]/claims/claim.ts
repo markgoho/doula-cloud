@@ -523,7 +523,8 @@ The words a line's limits are shown as, from the rates file the API read them fr
 */
 export function limitWords(limit: ClaimLimit): string {
 	if (limit.kind === 'minimum-minutes') return `At least ${limit.min} minutes`;
-	return `Up to ${limit.max} per ${limit.per}`;
+	if (limit.length === undefined) return `Up to ${limit.max} per ${limit.per}`;
+	return `Up to ${limit.max} in ${limit.length} ${limit.per}${limit.startsAt ? ' from the first claim' : ''}`;
 }
 
 function comparedWords({ compared, differenceCents = 0, atLeast }: ClaimLinePaid, isExpectedKnown: boolean): string {

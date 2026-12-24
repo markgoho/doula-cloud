@@ -445,9 +445,19 @@ func shift(date string, years, days int) (string, bool) {
 	return parsed.AddDate(years, 0, days).Format(time.DateOnly), true
 }
 
+func (s Span) valid() bool {
+	switch s.Per {
+	case PerPregnancy, PerYear:
+		return s.Length == 0 && s.StartsAt == ""
+	case PerDays, PerMonths:
+		return s.Length > 0 && (s.StartsAt == "" || s.StartsAt == FromFirstClaim)
+	}
+	return false
+}
+
 func (l Limit) validate() error {
 	switch {
-	case l.Kind == KindCount && l.Max > 0 && l.Per != "":
+	case l.Kind == KindCount && l.Max > 0 && l.valid():
 		return nil
 	case l.Kind == KindMinimumMinutes && l.Min > 0:
 		return nil
@@ -569,7 +579,7 @@ func (p Payer) validateClaimsFacts() error {
 		}
 	}
 	for _, limit := range p.Unmodeled {
-		if limit.Text == "" || !listed(limit.Source) {
+		if limit.Text == "" || (!listed(limit.Source) && !slices.ContainsFunc(p.Sources, func(s Source) bool { return s.URL == limit.Source })) {
 			return fail("unmodeled", "needs its text and a source the payer lists")
 		}
 	}

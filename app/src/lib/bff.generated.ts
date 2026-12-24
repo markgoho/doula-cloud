@@ -2758,6 +2758,8 @@ export interface PayerratesLimit {
 	kind: PayerratesLimitKind;
 	max?: number;
 	per?: PayerratesPeriod;
+	length?: number;
+	startsAt?: PayerratesSpanStart;
 	min?: number;
 }
 
@@ -2777,7 +2779,7 @@ export interface PayerratesPaperRemittance {
 	source: string;
 }
 
-export type PayerratesPeriod = 'pregnancy' | 'year';
+export type PayerratesPeriod = 'pregnancy' | 'year' | 'days' | 'months';
 
 export interface PayerratesRuleAnswer {
 	from: string;
@@ -2799,6 +2801,8 @@ export interface PayerratesShownRule {
 	sources: PayerratesRuleSource[];
 	answers: PayerratesRuleAnswer[];
 }
+
+export type PayerratesSpanStart = 'first-claim';
 
 export type PayerratesSupport = 'SUPPORTED' | 'ENROLLMENT_REQUIRED' | 'NOT_SUPPORTED';
 

@@ -43,7 +43,7 @@
             {"region": "all", "cents": 1628, "effectiveFrom": "2026-10-01"}
           ]},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
-          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 1, "per": "months", "length": 9}],
           "rates": [
             {"region": "all", "cents": 78132, "effectiveFrom": "2026-10-01"}
           ]}
@@ -51,7 +51,7 @@
       "pools": [],
       "sources": [
         {"url": "https://azahcccs.gov/PlansProviders/Downloads/FFSrates/Doula/FY27_FinalDoulaRates.xlsx", "title": "Final Doula Fee Schedule, effective 10/1/2026", "checked": "2026-12-12"},
-        {"url": "https://azahcccs.gov/PlansProviders/Downloads/OtherProviderProgramsAndInitiatives/DoulaFAQs.pdf", "title": "Doula FAQs", "checked": "2026-12-12"}
+        {"url": "https://azahcccs.gov/PlansProviders/Downloads/OtherProviderProgramsAndInitiatives/DoulaFAQs.pdf", "title": "Doula FAQs", "checked": "2026-12-23"}
       ],
       "checkedOn": "2026-12-12",
       "recheckBy": "2027-12-12"
@@ -185,7 +185,7 @@
       "pools": [],
       "sources": [
         {"url": "https://hcpf.colorado.gov/sites/g/files/lrnvjt4251/files/01_CO_Fee%20Schedule_Health%20First%20Colorado_07012026%20v1.7.xlsx", "title": "Health First Colorado Fee Schedule, July 1, 2026", "checked": "2026-12-12"},
-        {"url": "https://hcpf.colorado.gov/doula-manual", "title": "Doula Services Billing Manual", "checked": "2026-12-12"}
+        {"url": "https://hcpf.colorado.gov/doula-manual", "title": "Doula Services Billing Manual", "checked": "2026-12-23"}
       ],
       "checkedOn": "2026-12-12",
       "recheckBy": "2027-12-12"
@@ -457,25 +457,25 @@
         {"id": "prenatal", "codes": ["T1032"], "modifiers": [], "unit": "15-minute",
           "limits": [{"kind": "count", "max": 28, "per": "pregnancy"}],
           "rates": [
-            {"region": "all", "cents": 1500, "effectiveFrom": "2024-05-01"}
+            {"region": "all", "cents": 1500, "effectiveFrom": "2024-07-01"}
           ]},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
-          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "days", "length": 280}],
           "rates": [
-            {"region": "all", "cents": 50000, "effectiveFrom": "2024-05-01"}
+            {"region": "all", "cents": 50000, "effectiveFrom": "2024-07-01"}
           ]},
         {"id": "postpartum", "codes": ["T1032"], "modifiers": ["TS"], "unit": "15-minute",
           "limits": [{"kind": "count", "max": 25, "per": "pregnancy"}],
           "rates": [
-            {"region": "all", "cents": 1500, "effectiveFrom": "2024-05-01"}
+            {"region": "all", "cents": 1500, "effectiveFrom": "2024-07-01"}
           ]}
       ],
       "pools": [],
       "sources": [
-        {"url": "https://portal.kmap-state-ks.us/Documents/Provider/Bulletins/24099%20%20-%20General%20-%20Doulas_Enrollment_and_Coverage.pdf", "title": "KMAP General Bulletin 24099, Doulas Enrollment and Coverage", "checked": "2026-12-13"}
+        {"url": "https://portal.kmap-state-ks.us/Documents/Provider/Bulletins/24099%20%20-%20General%20-%20Doulas_Enrollment_and_Coverage.pdf", "title": "KMAP General Bulletin 24099, Doulas Enrollment and Coverage", "checked": "2026-12-23"}
       ],
-      "checkedOn": "2026-12-13",
-      "recheckBy": "2027-12-13"
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-ky",
@@ -724,28 +724,31 @@
       "regions": ["all"],
       "services": [
         {"id": "prenatal", "codes": ["T1032"], "modifiers": [], "unit": "15-minute",
-          "limits": [{"kind": "count", "max": 36, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 36, "per": "months", "length": 12}],
           "rates": [
             {"region": "all", "cents": 1701, "effectiveFrom": "2026-07-01"}
           ]},
         {"id": "postpartum", "codes": ["T1032"], "modifiers": [], "unit": "15-minute",
-          "limits": [{"kind": "count", "max": 12, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 12, "per": "months", "length": 12}],
           "rates": [
             {"region": "all", "cents": 1701, "effectiveFrom": "2026-07-01"}
           ]},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
-          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 1, "per": "months", "length": 12}],
           "rates": [
             {"region": "all", "cents": 74525, "effectiveFrom": "2026-07-01"}
           ]}
       ],
-      "pools": [],
-      "sources": [
-        {"url": "https://medicaidprovider.mt.gov/docs/feeschedules/2026/July2026DoulaServicesFeeSchedule.pdf", "title": "Montana Healthcare Programs Fee Schedule, Doula Services, July 1, 2026", "checked": "2026-12-12"},
-        {"url": "https://medicaidprovider.mt.gov/docs/providernotices/2026/DoulaProviderNoticeFinal.pdf", "title": "Doula provider notice", "checked": "2026-12-12"}
+      "pools": [{"id": "shared-cap", "serviceIds": ["prenatal", "postpartum"], "max": 48, "per": "pregnancy"}],
+      "unmodeled": [
+        {"text": "The 12-month limits are 6 visits before the birth and 2 after, each up to 90 minutes. The units here are that many visits at their longest.", "source": "https://medicaidprovider.mt.gov/docs/providernotices/2026/DoulaProviderNoticeFinal.pdf"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "sources": [
+        {"url": "https://medicaidprovider.mt.gov/docs/feeschedules/2026/July2026DoulaServicesFeeSchedule.pdf", "title": "Montana Healthcare Programs Fee Schedule, Doula Services, July 1, 2026", "checked": "2026-12-23"},
+        {"url": "https://medicaidprovider.mt.gov/docs/providernotices/2026/DoulaProviderNoticeFinal.pdf", "title": "Doula provider notice", "checked": "2026-12-23"}
+      ],
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-ne",
@@ -1394,18 +1397,18 @@
             {"region": "all", "cents": 1250, "effectiveFrom": "2026-01-01"}
           ]},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
-          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}, {"kind": "count", "max": 1, "per": "months", "length": 10}],
           "rates": [
             {"region": "all", "cents": 60000, "effectiveFrom": "2026-01-01"}
           ]}
       ],
       "pools": [],
       "sources": [
-        {"url": "https://dam.assets.ohio.gov/image/upload/medicaid.ohio.gov/Families%2C%20Individuals/Programs/MISP/MISP_Services_Overview_V_2.0_FINAL_1.22.2026.pdf", "title": "Maternal and Infant Support Program services overview, January 22, 2026", "checked": "2026-12-12"},
-        {"url": "https://codes.ohio.gov/assets/laws/administrative-code/authenticated/5160/0/8/5160-8-43_20251001.pdf", "title": "Ohio Administrative Code 5160-8-43, Doula services", "checked": "2026-12-12"}
+        {"url": "https://dam.assets.ohio.gov/image/upload/medicaid.ohio.gov/Families%2C%20Individuals/Programs/MISP/MISP_Services_Overview_V_2.0_FINAL_1.22.2026.pdf", "title": "Maternal and Infant Support Program services overview, January 22, 2026", "checked": "2026-12-23"},
+        {"url": "https://codes.ohio.gov/assets/laws/administrative-code/authenticated/5160/0/8/5160-8-43_20251001.pdf", "title": "Ohio Administrative Code 5160-8-43, Doula services", "checked": "2026-12-23"}
       ],
-      "checkedOn": "2026-12-12",
-      "recheckBy": "2027-12-12"
+      "checkedOn": "2026-12-23",
+      "recheckBy": "2027-12-23"
     },
     {
       "id": "medicaid-ok",

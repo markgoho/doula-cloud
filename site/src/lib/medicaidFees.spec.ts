@@ -65,6 +65,7 @@ describe('the fee arithmetic (#3326)', () => {
 		expect(overflowingPool(pooled, { visit: 5, later: 6 })?.max).toBe(8);
 		expect(overflowingPool(pooled, { visit: 5, later: NaN })).toBeUndefined();
 		expect(overflowingPool(fees, { visit: 50 })).toBeUndefined();
+		expect(overflowingPool(pooled, { visit: 50, later: 0 })).toBeUndefined();
 	});
 
 	it('gives the most one pregnancy pays, filling a pool with its best-paid service first', () => {
