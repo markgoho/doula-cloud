@@ -910,7 +910,12 @@ export const STATE_COPY: StateCopy[] = [
 				units: 'visits',
 				countLabel: 'Prenatal visits'
 			},
-			birth: { label: 'Labor and delivery', unit: 'birth', units: 'births' },
+			birth: {
+				label: 'Labor and delivery',
+				detail: 'The code depends on how the baby is born. The rate is the same.',
+				unit: 'birth',
+				units: 'births'
+			},
 			postnatal: {
 				label: 'Postnatal visit',
 				detail: "At least 60 minutes. Up to 3, or up to 7 if you didn't bill the other visits or the birth.",

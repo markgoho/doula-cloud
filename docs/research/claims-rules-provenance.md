@@ -51,11 +51,11 @@ The api tests read `rates.json` and the Go code that makes, checks and sends a C
 | Eligibility | 14 | 9 | 0 | 5 | 0 | 0 |
 | Sending, responses and money | 22 | 16 | 0 | 6 | 0 | 0 |
 | Reason codes | 37 | 37 | 0 | 0 | 0 | 0 |
-| States with a rate | 62 | 43 | 0 | 13 | 6 | 7 |
+| States with a rate | 62 | 44 | 0 | 12 | 6 | 6 |
 | States with no rate | 18 | 6 | 0 | 9 | 3 | 0 |
-| **All** | **249** | **171** | **1** | **68** | **9** | **7** |
+| **All** | **249** | **172** | **1** | **67** | **9** | **6** |
 
-"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 134 of 212.
+"Wrong" is a part of "inferred". The 37 reason codes are translations of X12's list, so read the quoted total with them set aside: 135 of 212.
 
 <!-- end -->
 
@@ -435,8 +435,8 @@ A row with two parts has two lines, so a quoted rate is not lent to a limit nobo
 | PA1 | T1032 U7 and U8 $100, U9 $175, T1033 $1,000, from 2025-01-01 | rates.json | "T1032 U7 Doula Services (Prenatal visit) $100.00 Combined limit of 12 visits per calendar" | quoted |  |
 | PA2 | 12 visits a year shared, 30 minutes or more each, U9 too, and 1 birth a year | rates.json | "All visits using procedure code T1032 must be a minimum of 30 minutes."; "Limit one per [...] pregnancy", in the T1033 row | inferred | **Wrong** for the birth. [#3877](https://github.com/markgoho/doula-cloud/issues/3877) |
 | PA3 | No count of U9 | rates.json | "2 total [...] other services [...] per calendar year" | inferred | **Wrong**. [#3877](https://github.com/markgoho/doula-cloud/issues/3877) |
-| RI1 | S9445 $100, 59510 $900, S9446 $100, from 2023-07-01 | rates.json | "The rate per visit is $100."; "Labor and Delivery: The rate is $900." | quoted |  |
-| RI2 | The birth is 59510 | rates.json | "59400 – Routine obstetric care including antepartum care, vaginal delivery" | inferred | **Wrong**: 59510 is the cesarean code, and 59400 is the vaginal one. [#3878](https://github.com/markgoho/doula-cloud/issues/3878) |
+| RI1 | S9445 $100, 59400 and 59510 $900, S9446 $100, from 2023-07-01 | rates.json | "The rate per visit is $100."; "Labor and Delivery: The rate is $900." | quoted |  |
+| RI2 | The birth is 59400 when it is vaginal and 59510 when it is a cesarean | rates.json | "59510 – Routine obstetric care including antepartum care, cesarean delivery, and postpartum care (labor & delivery doula services)"; "59400 – Routine obstetric care including antepartum care, vaginal delivery (with or without episiotomy, and/or forceps) and postpartum care" | quoted | The manual says a Managed Care plan may ask for a modifier with these codes |
 | RI3 | 3 before, 1 birth, up to 7 after, 7 in all; 60 minutes or more a visit; $1,500 in a pregnancy | rates.json | "a Doula Provider may claim up to seven (7) post-natal visits"; "Pre-natal and post-natal visits must be at least sixty (60) minutes in duration to be billed."; "A doula may not receive more than $1500.00 per pregnancy." | quoted | The cap is in RI-21-0013, and is what 6 visits and the birth come to |
 | SD1 | T1032 $17.32 and T1033 $616.01, from 2026-07-01 | rates.json | none | inferred, not read | The rates sit in an interactive report. Q-STATE |
 | SD2 | One birth, and $1,800 for the time and the birth, in a pregnancy | rates.json | "Medicaid covers a maximum of $1,800 of doula services per pregnancy."; "One labor and delivery care visit is covered per recipient, per pregnancy." | quoted | More than $1,800 needs prior authorization |
@@ -544,7 +544,7 @@ So a contractor who has joined the group in eMedNY, with a written agreement, lo
 What another state's Claim needs that is Go today, and not data:
 
 1. **Units.** Always 1 (N21). Seventeen payers in the file pay by 15 minutes.
-2. **Which code.** Always the first (`claim/draft.go`). DC, Illinois, Nevada and Virginia have a code for each kind of birth.
+2. **Which code.** Always the first (`claim/draft.go`). DC, Illinois, Nevada, New Jersey, Rhode Island and Virginia have a code for each kind of birth.
 3. **Which service.** Only `perinatal` and `birth` are drafted (N27). Other states name a visit before and a visit after the birth, an intake, an incentive, a group session.
 4. **Diagnosis.** Z32.2 and Z32.3 only (N19, N20).
 5. **Place of service**: the map is in the rates file, and New York's is the only one in it (N15, N23 to N26).
@@ -579,7 +579,7 @@ Filed from this audit, all under [#335](https://github.com/markgoho/doula-cloud/
 | [New Jersey: the doula codes are in the file (#3875)](https://github.com/markgoho/doula-cloud/issues/3875) | NJ2, built 2026-12-23 |
 | [Nevada: the doula codes carry U1, and two of the six visits are conditional (#3876)](https://github.com/markgoho/doula-cloud/issues/3876) | NV2, NV3 |
 | [Pennsylvania: the birth is once in a pregnancy, and other services are twice a year (#3877)](https://github.com/markgoho/doula-cloud/issues/3877) | PA2, PA3 |
-| [Rhode Island: a vaginal birth is 59400 (#3878)](https://github.com/markgoho/doula-cloud/issues/3878) | RI2 |
+| [Rhode Island: a vaginal birth is 59400 (#3878)](https://github.com/markgoho/doula-cloud/issues/3878) | RI2, built 2026-12-23 |
 
 Already filed: [A claim's charge is the Practice's customary charge (#3705)](https://github.com/markgoho/doula-cloud/issues/3705), N29; [The NYC ZIP list comes from HUD's crosswalk (#3709)](https://github.com/markgoho/doula-cloud/issues/3709), N7, built 2026-12-22.
 
