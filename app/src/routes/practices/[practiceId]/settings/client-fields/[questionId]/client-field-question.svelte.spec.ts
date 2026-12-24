@@ -210,7 +210,7 @@ describe('a Client field that cannot be changed here (#2193)', () => {
 	it('says so for an archived field, which is collected again from the list', async () => {
 		await setup({ ...fixture, params: { ...fixture.params, questionId: defined(template.fields[2]).id } });
 
-		await expect.element(testPage.getByText('This question is not on the Practice questions any more.')).toBeVisible();
+		await expect.element(testPage.getByText("This question isn't on your list anymore.")).toBeVisible();
 	});
 
 	it('says so when the template cannot be read', async () => {

@@ -20,7 +20,7 @@
 </script>
 
 {#if onProseChange}
-	<LabeledField label="Contract template prose">
+	<LabeledField label="Your terms">
 		{#snippet children({ id, describedBy, invalid })}
 			<Textarea {id} {describedBy} {invalid} value={prose} onInput={onProseChange} rows={12} />
 		{/snippet}
@@ -29,9 +29,9 @@
 	<div class="prose">{prose}</div>
 {/if}
 
-<Details summary="Merge-field placeholders">
+<Details summary="Details we fill in for you">
 	{#if onProseChange}
-		<p>Insert these tokens into the prose above; they are replaced for each piece of work.</p>
+		<p>Type any of these into your terms, and each Contract gets its own details.</p>
 	{:else}
 		<p>Each Contract fills these in for its Client.</p>
 	{/if}

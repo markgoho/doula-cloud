@@ -122,7 +122,7 @@ describe('the blocked email addresses screen', () => {
 		await expect.element(unblock).toBeVisible();
 		expect(describedByText(unblock)).toBe(bounced.address);
 		await expect
-			.element(testPage.getByText('This block stays. It cannot be undone.').first())
+			.element(testPage.getByText("You can't undo this block.").first())
 			.toBeVisible();
 	});
 

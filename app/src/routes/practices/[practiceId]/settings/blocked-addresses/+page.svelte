@@ -162,7 +162,7 @@
 			hide -- only a sentence saying so, in the cell where the button
 			would otherwise be.
 		-->
-		<Text text="This block stays. It cannot be undone." step="body-sm" tone="variant" />
+		<Text text="You can't undo this block." step="body-sm" tone="variant" />
 	{/if}
 {/snippet}
 

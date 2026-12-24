@@ -30,7 +30,7 @@
 
 {#snippet body()}
 	{#if !canDownload}
-		<Notice variant="status" message="Only a Practice Owner can download this Practice's data." />
+		<Notice variant="info" message="Only a Practice Owner can download this Practice's data." />
 	{:else}
 		<Text text="One ZIP file of spreadsheets." />
 		<SummaryList rows={contents} />

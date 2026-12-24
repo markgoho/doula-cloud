@@ -304,7 +304,7 @@
 	function pageValue(saved: PracticeWebsite): string {
 		if (saved.pageState === 'live') return saved.pageUrl;
 		if (saved.pageState === 'failed') return 'We could not load your page';
-		return 'Being published. This usually takes a few minutes. We say it is live once we have loaded it ourselves.';
+		return "Being published. This usually takes a few minutes. We'll show it as live here once we've loaded it.";
 	}
 
 	/* The saved answers, one row each, and a Change on each row an Owner
@@ -439,7 +439,7 @@
 
 {#snippet intro()}
 	<Text
-		text="Stripe will not let you take Client payments until you have a website it can look at. Tell us where yours is, or let us publish one for you."
+		text="Stripe won't let you take payments until it can see you online. Tell us where yours is, or let us publish one for you."
 	/>
 {/snippet}
 
@@ -554,7 +554,7 @@
 {#snippet ownerOrAdminOnly()}
 	{#if !canChangeWebsite}
 		<Notice
-			variant="status"
+			variant="info"
 			message="Only a Practice Owner or Admin can change this. Ask one of them if it needs updating."
 		/>
 	{/if}

@@ -24,6 +24,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 
 	const onSaved = onSavedInPanel();
@@ -93,7 +94,7 @@
 {/snippet}
 
 {#snippet readOnlyFields()}
-	<Notice variant="status" message="Only a Practice Owner or Admin can see or change the billing details." />
+	<Notice variant="info" message="Only a Practice Owner or Admin can see or change the billing details." />
 {/snippet}
 
 {#snippet fields()}
@@ -170,12 +171,22 @@
 	{/if}
 {/snippet}
 
+{#snippet help()}
+	{#if canChange}
+		<SettingHelp
+			name="billing details"
+			text="Receipts, Superbills and insurance Claims take your details from here. A Superbill is a receipt a Client sends an insurer to ask for money back. If you never deal with insurance, you can leave the NPI empty."
+		/>
+	{/if}
+{/snippet}
+
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `FormPage` stacks each fieldset's content itself, so the `<form>` here owns the submit and arranges nothing; a `StackedForm` would put a second, empty stack around one child. -->
 <form onsubmit={save} novalidate>
 	<FormPage
 		title="Billing details"
 		fieldsets={[{ content: canChange ? fields : readOnlyFields }]}
 		{actions}
+		{help}
 		read={billingRead.frame('Loading the billing details')}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	/>

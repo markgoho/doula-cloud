@@ -221,7 +221,7 @@
 {/snippet}
 
 {#snippet keptFromReader()}
-	<Notice variant="status" message="This Practice sets the rates, and does not show them to contractors." />
+	<Notice variant="info" message="This Practice sets the rates, and does not show them to contractors." />
 {/snippet}
 
 {#snippet actions()}{/snippet}

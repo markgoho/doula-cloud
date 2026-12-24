@@ -130,7 +130,7 @@
 	let billingModeSaveError = $state('');
 
 	onMount(() =>
-		billingModeRead.load(() => loadBillingMode(apiFetchWithSession, page.params.practiceId!), 'Failed to load billing mode')
+		billingModeRead.load(() => loadBillingMode(apiFetchWithSession, page.params.practiceId!), "We couldn't load how Clients pay")
 	);
 
 	/*
@@ -182,7 +182,7 @@
 			await tick();
 			outcome = billingModeSavedMessage(saved);
 		} catch (error_) {
-			billingModeSaveError = error_ instanceof Error ? error_.message : 'Failed to change billing mode';
+			billingModeSaveError = error_ instanceof Error ? error_.message : "We couldn't save how Clients pay";
 		} finally {
 			isSavingBillingMode = false;
 		}
@@ -302,7 +302,7 @@
 		}
 	> = {
 		not_connected: {
-			explanation: 'Clients cannot pay by card yet.',
+			explanation: "Clients can't pay by card yet.",
 			onboarding: 'always'
 		},
 		onboarding_incomplete: {
@@ -433,12 +433,12 @@
 		const rows: FactRow[] = [
 			{
 				fact: 'billingMode',
-				label: 'Billing mode',
+				label: 'How Clients pay',
 				value:
 					billingModeRead.state.status === 'failed'
 						? readFailed(billingModeRead.state.message)
 						: billingModeValue(billingMode),
-				...(isPracticeOwner && billingMode !== undefined && { changes: 'the billing mode', isDetailShown: isBillingModeOpen })
+				...(isPracticeOwner && billingMode !== undefined && { changes: 'how Clients pay', isDetailShown: isBillingModeOpen })
 			},
 			{
 				fact: 'paymentTerms',
@@ -498,7 +498,7 @@
 			     (#259): it only promises to keep checking while a poll is
 			     actually running. -->
 			<Notice
-				variant="status"
+				variant="info"
 				message="Stripe is checking your details. This can take a minute or two."
 			/>
 		{:else if banner === 'finished'}
@@ -507,7 +507,7 @@
 			     this stops short of promising an update that is not coming. -->
 			<Notice variant="status" message="Stripe onboarding finished." />
 		{:else if banner === 'link-expired'}
-			<Notice variant="status" message="The Stripe onboarding link expired. Start again below." />
+			<Notice variant="warning" message="The Stripe onboarding link expired. Start again below." />
 		{/if}
 	{/if}
 
@@ -579,7 +579,7 @@
 				{/if}
 				<cluster-l space="var(--space-3)">
 					<Button
-						label="Save billing mode"
+						label="Save how Clients pay"
 						variant="secondary"
 						size="sm"
 						onClick={handleChangeBillingMode}
@@ -611,7 +611,7 @@
 			there is no row for it and no button to explain the absence of.
 		-->
 		<Notice
-			variant="status"
+			variant="info"
 			message="Only a Practice Owner or Admin can see how this Practice gets paid."
 		/>
 	{/if}

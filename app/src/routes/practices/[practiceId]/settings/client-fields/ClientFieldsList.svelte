@@ -15,6 +15,7 @@
 	import PracticeQuestionList, {
 		type ListedQuestion
 	} from '#lib/components/organisms/PracticeQuestionList.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { startHref } from '../../clients/new/intake.js';
@@ -81,7 +82,7 @@
 			templateRead.set(template.fields);
 			outcome = clientFieldsSavedMessage;
 		} catch (error_) {
-			saveError = error_ instanceof Error ? error_.message : 'Failed to save Client Field Template';
+			saveError = error_ instanceof Error ? error_.message : "We couldn't save your questions";
 		}
 	}
 
@@ -101,16 +102,19 @@
 		const said = takeOutcome(to.url);
 		if (said === undefined) return;
 		outcome = said;
-		void templateRead.refresh(readFields, 'Failed to load Client Field Template');
+		void templateRead.refresh(readFields, "We couldn't load your questions");
 	});
 
 	onMount(() => {
-		void templateRead.load(readFields, 'Failed to load Client Field Template');
+		void templateRead.load(readFields, "We couldn't load your questions");
 	});
 </script>
 
 {#snippet intro()}
-	<Text text="Asked about every Client, never shown to them" tone="muted" />
+	<Text
+		text={canChange ? "Your Staff fill these in. Clients don't see them." : "Clients don't see these."}
+		tone="muted"
+	/>
 {/snippet}
 
 {#snippet add()}
@@ -163,7 +167,15 @@
 	{/if}
 {/snippet}
 
+{#snippet help()}
+	<SettingHelp
+		name="Practice questions"
+		text="These are extra things you want to know about every Client, like how each one heard about you. You or your Staff fill in the answers on the Client's record."
+	/>
+{/snippet}
+
 <FormPage
+	{help}
 	title="Practice questions"
 	{intro}
 	{outcome}

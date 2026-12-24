@@ -78,7 +78,7 @@ describe('the on-call rule screen', () => {
 		await expect.element(grace()).toHaveAttribute('type', 'text');
 		await expect.element(grace()).toHaveAttribute('inputmode', 'numeric');
 		await expect.element(testPage.getByText('From 20 to 42', { exact: true })).toBeVisible();
-		await expect.element(testPage.getByText('From 0 to 42', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Pick 0 to 42 days', { exact: true })).toBeVisible();
 	});
 
 	it('draws a skeleton and no 37 or 14 before the read lands', async () => {
@@ -111,7 +111,7 @@ describe('the on-call rule screen', () => {
 		await setup(jsonResponse({ ...settings, lastChanged: undefined }));
 
 		await expect
-			.element(testPage.getByText('Not changed since this Practice was set up.'))
+			.element(testPage.getByText("You haven't changed this yet."))
 			.toBeVisible();
 	});
 

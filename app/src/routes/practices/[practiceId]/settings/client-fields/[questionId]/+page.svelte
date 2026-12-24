@@ -63,8 +63,8 @@
 			return page.url.searchParams.get('kind') ?? undefined;
 		},
 		load,
-		loadFailure: 'Failed to load Client Field Template',
-		notOnList: 'This question is not on the Practice questions any more.',
+		loadFailure: "We couldn't load your questions",
+		notOnList: "This question isn't on your list anymore.",
 		isEditable: (field) => !field.archived,
 		locksKind: true,
 		refuseLabel: structuralFieldRefusal,

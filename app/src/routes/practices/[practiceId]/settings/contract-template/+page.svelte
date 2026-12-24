@@ -12,6 +12,7 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import SetByPractice from '#lib/components/molecules/SetByPractice.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
 
@@ -78,7 +79,10 @@
 	{#if !isPracticeOwner}
 		<SetByPractice practiceName={session.practiceName} />
 	{/if}
-	<Text text="Contracts already written keep their terms" tone="muted" />
+	<Text
+		text={isPracticeOwner ? "Contracts you've already written won't change" : "Contracts already written won't change"}
+		tone="muted"
+	/>
 {/snippet}
 
 {#snippet editor()}
@@ -114,10 +118,7 @@
 		<stack-l space="var(--space-4)">
 			<Button label="Save" onClick={save} />
 			{#if isSaved}
-				<Notice
-					variant="status"
-					message="Contract Template saved. Every Contract written from now on uses these terms, and a Contract already written keeps the terms it was written from."
-				/>
+				<Notice variant="status" message="Terms saved. New Contracts will use them." />
 			{/if}
 			{#if session.hasClients === false}
 				<Link href={startHref(page.params.practiceId!, 'contract-template')} label="Next, add your first Client" />
@@ -126,4 +127,13 @@
 	{/if}
 {/snippet}
 
-<FormPage title="Contract" {intro} fieldsets={[{ content: editor }]} {actions} />
+{#snippet help()}
+	<SettingHelp
+		name="the Contract"
+		text={isPracticeOwner
+			? "Every new Contract starts from these terms. We wrote the first version to get you started, so replace it with your own. The Client's name and the price are filled in for you."
+			: "Every new Contract starts from these terms. The Client's name and the price are filled in for you."}
+	/>
+{/snippet}
+
+<FormPage {help} title="Contract" {intro} fieldsets={[{ content: editor }]} {actions} />

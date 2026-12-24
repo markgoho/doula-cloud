@@ -94,7 +94,7 @@ describe('PracticeQuestionForm', () => {
 		await setup({ isKindLocked: true });
 
 		await expect.element(page.getByLabelText('Kind of answer')).toBeDisabled();
-		await expect.element(page.getByText('You cannot change this once it is saved.')).toBeVisible();
+		await expect.element(page.getByText("You can't change this after you save.")).toBeVisible();
 	});
 
 	it('draws each refusal against its own control', async () => {

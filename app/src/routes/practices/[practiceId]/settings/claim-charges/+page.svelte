@@ -22,6 +22,7 @@
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 
@@ -143,10 +144,18 @@
 {#snippet actions()}{/snippet}
 
 <!-- jscpd:ignore-end -->
+{#snippet help()}
+	<SettingHelp
+		name="claim charges"
+		text="This is what you ask an insurer to pay for each service, and the insurer may pay less. It's separate from your Rates, which are what a Client pays you. If you don't bill insurance, skip this."
+	/>
+{/snippet}
+
 <FormPage
 	title="Claim charges"
 	fieldsets={[{ content: fields }]}
 	{actions}
+	{help}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	read={read.frame('Loading your claim charges')}
 />

@@ -33,6 +33,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
 
@@ -56,9 +57,9 @@
 	function toggledNotice(isEnabled: boolean, isForTesting: boolean): string {
 		if (isForTesting) return `Your request link is ${isEnabled ? 'on' : 'off'}.`;
 		if (isEnabled) {
-			return 'Your request link is on. We will say it is live once we have loaded the page ourselves.';
+			return "Your request link is on. We'll show it as live here once we've loaded the page.";
 		}
-		return 'Your request link is off. The page goes away the next time the site updates.';
+		return 'Your request link is off. The page will come down soon.';
 	}
 
 	async function handleToggle(isEnabled: boolean) {
@@ -101,17 +102,14 @@
 		}
 	}
 
-	const rows = $derived.by((): SummaryListRow[] => {
-		if (!link) return [];
-		const answer: SummaryListRow[] = [{ label: 'Request link', value: stateValue(link) }];
-		if (shownState(link) === 'live') {
-			answer.push(
-				{ label: 'Your link', value: link.linkUrl },
-				{ label: 'To paste on your website', value: link.snippet }
-			);
-		}
-		return answer;
-	});
+	const rows = $derived.by((): SummaryListRow[] =>
+		link && shownState(link) === 'live'
+			? [
+					{ label: 'Your link', value: link.linkUrl },
+					{ label: 'To paste on your website', value: link.snippet }
+				]
+			: []
+	);
 
 	const shown = $derived(link ? shownState(link) : undefined);
 	const isUnconfirmed = $derived(shown === 'pending' || shown === 'failed');
@@ -137,44 +135,42 @@
 {/snippet}
 
 {#snippet switchField()}
-	<LabeledField
-		label="Request link"
-		orientation="inline"
-	>
-		{#snippet children(control)}
-			<Checkbox
-				variant="toggle"
-				checked={link!.enabled}
-				onChange={handleToggle}
-				disabled={isSubmitting}
-				{...control}
-			/>
-		{/snippet}
-	</LabeledField>
+	<cluster-l space="var(--space-3)" align="center">
+		<LabeledField label="Request link" orientation="inline" isLabelHidden>
+			{#snippet children(control)}
+				<Checkbox
+					variant="toggle"
+					checked={link!.enabled}
+					onChange={handleToggle}
+					disabled={isSubmitting}
+					{...control}
+				/>
+			{/snippet}
+		</LabeledField>
+		<Badge label={stateValue(link!)} variant={shown === 'live' ? 'success' : 'neutral'} />
+	</cluster-l>
 {/snippet}
 
 {#snippet status()}
-	<SummaryList {rows}>
-		{#snippet value(row)}
-			{#if row.label === 'Request link'}
-				<Badge label={row.value} variant={shown === 'live' ? 'success' : 'neutral'} />
-			{:else if row.label === 'Your link'}
-				<span class="address"><Link href={row.value} label={row.value} /></span>
-			{:else if row.label === 'To paste on your website'}
-				<code class="address">{row.value}</code>
-			{:else}
-				{row.value}
-			{/if}
-		{/snippet}
-	</SummaryList>
-	<Text text="Your request page ends with a link to DoulaCloud" tone="muted" />
+	{#if rows.length > 0}
+		<SummaryList {rows}>
+			{#snippet value(row)}
+				{#if row.label === 'Your link'}
+					<span class="address"><Link href={row.value} label={row.value} /></span>
+				{:else}
+					<code class="address">{row.value}</code>
+				{/if}
+			{/snippet}
+		</SummaryList>
+		<Text text="The page has a small link to DoulaCloud at the bottom." tone="muted" />
+	{/if}
 	{#if link?.forTesting}
 		<Text
 			text="This Practice is for testing, so your request page is not published on doula.cloud. Requests sent to the API still arrive."
 		/>
 	{:else if link?.state === 'pending'}
 		<Text
-			text="Being published. This usually takes a few minutes. We say it is live once we have loaded the page ourselves."
+			text="Being published. This usually takes a few minutes. We'll show it as live here once we've loaded it."
 		/>
 	{/if}
 	{#if isUnconfirmed}
@@ -192,8 +188,16 @@
 	{/if}
 {/snippet}
 
+{#snippet help()}
+	<SettingHelp
+		name="the request link"
+		text="This is a page where someone who isn't a Client yet can ask you to get in touch. Put the link on your website or in your Instagram bio. Requests show up on your Overview, and Owners and Admins get an email."
+	/>
+{/snippet}
+
 <FormPage
 	title="Request link"
+	{help}
 	fieldsets={[
 		{ content: notices },
 		{ content: switchField },

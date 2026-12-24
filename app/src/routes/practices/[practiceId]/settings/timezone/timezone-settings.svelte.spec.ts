@@ -72,7 +72,7 @@ describe('the Timezone screen', () => {
 		await setup(jsonResponse({ timezone: 'America/New_York' }));
 
 		await expect
-			.element(testPage.getByText(/Visits already recorded are judged again by the new day/))
+			.element(testPage.getByText(/This also changes the day of Visits you've already recorded/))
 			.toBeVisible();
 	});
 

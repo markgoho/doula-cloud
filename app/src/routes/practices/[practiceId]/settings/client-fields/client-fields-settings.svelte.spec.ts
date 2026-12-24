@@ -130,14 +130,14 @@ describe('client fields settings screen (#2193)', () => {
 		}));
 		await setup({ fields: many });
 
-		await expect.element(testPage.getByText('This template asks a Client 21 questions', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('You have 21 extra questions to fill in', { exact: false })).toBeVisible();
 	});
 
 	it('shows no count warning at 20 questions or fewer', async () => {
 		await setup();
 
 		await expect.element(addLink()).toBeVisible();
-		expect(testPage.getByText('questions beyond the standard ones', { exact: false }).query()).toBeNull();
+		expect(testPage.getByText('extra questions to fill in', { exact: false }).query()).toBeNull();
 	});
 });
 
@@ -179,10 +179,17 @@ describe('client fields settings screen: the archived questions (#461, #2193)', 
 });
 
 describe('client fields settings screen: what the questions are (#865, #3617)', () => {
+	it('tells an Owner who fills them in, and ends with what they are', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText("Your Staff fill these in. Clients don't see them.")).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'About Practice questions' })).toBeVisible();
+	});
+
 	it('says it in one line, for a caller who cannot edit them too', async () => {
 		await setup({ roles: ['doula'] });
 
-		await expect.element(testPage.getByText('Asked about every Client, never shown to them')).toBeVisible();
+		await expect.element(testPage.getByText("Clients don't see these.")).toBeVisible();
 	});
 });
 

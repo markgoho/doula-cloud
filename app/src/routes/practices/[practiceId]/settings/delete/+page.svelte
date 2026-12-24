@@ -146,15 +146,15 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 	{#if !isOwner}
 		{#if session.pendingDeletion}
 			<Notice
-				variant="status"
+				variant="info"
 				message="This Practice is scheduled for deletion. Only an Owner can restore it."
 			/>
 		{:else}
-			<Notice variant="status" message="Only a Practice Owner can view or change this setting." />
+			<Notice variant="info" message="Only a Practice Owner can view or change this setting." />
 		{/if}
 	{:else if status?.pending}
 		<Notice
-			variant="status"
+			variant="warning"
 			message={`This Practice is scheduled to be deleted on ${formatInstant(status.finalizeAt!, session.timezone)}. Restore it before then to keep it.`}
 		/>
 	{:else if status?.hasUnsettledInvoices}

@@ -112,7 +112,7 @@ describe('plan-templates settings screen: what plans keep', () => {
 	it('says a plan already filled in keeps its questions', async () => {
 		await setup();
 
-		await expect.element(testPage.getByText('Plans already filled in keep their questions')).toBeVisible();
+		await expect.element(testPage.getByText("For your Staff. Clients don't see it.")).toBeVisible();
 	});
 });
 
@@ -144,5 +144,21 @@ describe('plan-templates settings screen: a reader who may not change them (#224
 
 		await expect.element(changeLinks().first()).toBeVisible();
 		expect(testPage.getByText('Set by', { exact: false }).query()).toBeNull();
+	});
+});
+
+describe('the Plan Templates list: the title line and the help block (#4345)', () => {
+	const birth = `${fixture.url}?plan=birth_plan`;
+
+	it.each([
+		['an Owner, on the Care Plan', fixture.pageData, fixture.url, "For your Staff. Clients don't see it.", 'About the Care Plan'],
+		['a Doula, on the Care Plan', asDoula.pageData, fixture.url, "Clients don't see it.", 'About the Care Plan'],
+		['an Owner, on the Birth Plan', fixture.pageData, birth, 'Your Clients can read and print it.', 'About the Birth Plan'],
+		['a Doula, on the Birth Plan', asDoula.pageData, birth, 'Clients can read and print it.', 'About the Birth Plan']
+	])('speaks to %s', async (_, pageData, url, line, heading) => {
+		await setup({ subject: { ...fixture, pageData }, url });
+
+		await expect.element(testPage.getByText(line, { exact: true })).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: heading })).toBeVisible();
 	});
 });

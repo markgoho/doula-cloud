@@ -102,7 +102,7 @@
 	<Text text={TIMEZONE_HINT} />
 	<!-- The payments screen's shape for a fact she can see but not change
 	     (#267): a plain sentence naming who holds it, not the BFF's 403. -->
-	<Notice variant="status" message="Only a Practice Owner or Admin can change the timezone." />
+	<Notice variant="info" message="Only a Practice Owner or Admin can change the timezone." />
 {/snippet}
 
 {#snippet fields()}
@@ -123,7 +123,7 @@
 		calendar day an evening Visit belongs to.
 	-->
 	<WarningText
-		message="Visits already recorded are judged again by the new day. A late evening Visit can change between birth and postpartum."
+		message="This also changes the day of Visits you've already recorded. A late evening Visit can move from birth to postpartum."
 	/>
 {/snippet}
 

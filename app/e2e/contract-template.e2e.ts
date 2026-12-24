@@ -26,10 +26,10 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/contract-template$`));
 
 	// Seeded default prose renders.
-	await expect(page.getByLabel('Contract template prose')).not.toHaveValue('');
+	await expect(page.getByLabel('Your terms')).not.toHaveValue('');
 
 	// Merge-field reference is behind its disclosure.
-	await page.getByText('Merge-field placeholders').click();
+	await page.getByText('Details we fill in for you').click();
 	await expect(page.getByText('{{client_name}}')).toBeVisible();
 
 	// Edit and save, then navigate away and back -- each visit re-fetches
@@ -37,9 +37,9 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	// through the real API rather than only updating client-side state.
 	// A client-side nav, not a full page.reload(), matches how Firebase Auth
 	// state is exercised elsewhere in this suite (plan-templates.e2e.ts).
-	await page.getByLabel('Contract template prose').fill('Updated agreement with {{client_name}}');
+	await page.getByLabel('Your terms').fill('Updated agreement with {{client_name}}');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('status').filter({ hasText: 'Contract Template saved.' })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'Terms saved.' })).toBeVisible();
 	// #2194: a founding Owner holds no Client yet, so she is linked on to
 	// her first one.
 	await expect(page.getByRole('link', { name: 'Next, add your first Client' })).toBeVisible();
@@ -48,7 +48,7 @@ test('Practice Owner can view the seeded contract template and edit/save it', as
 	await page.getByRole('main').getByRole('link', { name: /^Timezone/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/timezone$`));
 	await page.getByRole('main').getByRole('link', { name: /^Contract/ }).click();
-	await expect(page.getByLabel('Contract template prose')).toHaveValue(
+	await expect(page.getByLabel('Your terms')).toHaveValue(
 		'Updated agreement with {{client_name}}'
 	);
 });

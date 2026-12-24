@@ -27,7 +27,8 @@ vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 /*
  * What the screen says it is -- the one fact both sessions are asked for.
  */
-const PURPOSE = 'Contracts already written keep their terms';
+const PURPOSE = "Contracts you've already written won't change";
+const READER_PURPOSE = "Contracts already written won't change";
 
 interface SetupOptions {
 	/*
@@ -62,7 +63,9 @@ describe('contract-template settings screen: it introduces itself (#865)', () =>
 	it('introduces itself to a caller who cannot change the terms', async () => {
 		await setup({ as: nonOwner });
 
-		await expect.element(intro(PURPOSE)).toBeVisible();
+		await expect.element(intro(READER_PURPOSE)).toBeVisible();
+		await expect.element(testPage.getByRole('heading', { name: 'About the Contract' })).toBeVisible();
+		expect(testPage.getByText('We wrote the first version', { exact: false }).query()).toBeNull();
 	});
 });
 
@@ -74,7 +77,7 @@ describe('contract-template settings screen: it introduces itself (#865)', () =>
  * (docs/design/govuk-alignment.md, Notification banner).
  */
 const SAVED =
-	'Contract Template saved. Every Contract written from now on uses these terms, and a Contract already written keeps the terms it was written from.';
+	'Terms saved. New Contracts will use them.';
 
 function saveButton() {
 	return testPage.getByRole('button', { name: 'Save' });
@@ -122,7 +125,7 @@ describe('contract-template settings screen: what a save says (#2194)', () => {
 			as: { ...nonOwner, pageData: { session: { ...practiceSession(['admin']).session, hasClients: false } } }
 		});
 
-		await expect.element(intro(PURPOSE)).toBeVisible();
+		await expect.element(intro(READER_PURPOSE)).toBeVisible();
 		expect(firstClientLink().query()).toBeNull();
 	});
 });
@@ -139,7 +142,7 @@ describe('contract-template settings screen: who gets the editor (#2244)', () =>
 	it('gives an Owner the prose to change, and Save', async () => {
 		await setup();
 
-		await expect.element(testPage.getByRole('textbox', { name: 'Contract template prose' })).toBeVisible();
+		await expect.element(testPage.getByRole('textbox', { name: 'Your terms' })).toBeVisible();
 		await expect.element(saveButton()).toBeVisible();
 		expect(testPage.getByText('Set by', { exact: false }).query()).toBeNull();
 	});
@@ -152,7 +155,7 @@ describe('contract-template settings screen: who gets the editor (#2244)', () =>
 
 		await expect.element(testPage.getByText(PROSE_START, { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Set by Riverside Doula Collective')).toBeVisible();
-		await expect.element(testPage.getByText('Merge-field placeholders')).toBeVisible();
+		await expect.element(testPage.getByText('Details we fill in for you')).toBeVisible();
 		expect(testPage.getByRole('textbox').query()).toBeNull();
 		expect(saveButton().query()).toBeNull();
 	});

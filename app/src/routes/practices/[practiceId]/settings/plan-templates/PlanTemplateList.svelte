@@ -13,6 +13,7 @@
 	import PracticeQuestionList, {
 		type ListedQuestion
 	} from '#lib/components/organisms/PracticeQuestionList.svelte';
+	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { loadTemplate, type Field } from '#lib/planTemplate.js';
@@ -36,6 +37,17 @@
 	const planType = $derived(isPlanType(page.params.planType) ? page.params.planType : planTypeFromQuery(page.url));
 	const listHref = $derived(planTemplatesHref(practiceId, planType));
 	const template = new PageRead<Field[]>();
+
+	const titleLine = $derived.by(() => {
+		if (planType === 'birth_plan') return canChange ? 'Your Clients can read and print it.' : 'Clients can read and print it.';
+		return canChange ? "For your Staff. Clients don't see it." : "Clients don't see it.";
+	});
+
+	const helpText = $derived(
+		planType === 'birth_plan'
+			? 'A Birth Plan says what the Client wants for labor and birth. Your Staff fill it in, and the Client can hand it to the hospital. These are the questions on every new one.'
+			: "A Care Plan is your Practice's own notes on how you'll support a Client. These are the questions on every new one."
+	);
 
 	function readFields(wanted = planType) {
 		return async () => {
@@ -74,7 +86,7 @@
 	{#if !canChange}
 		<SetByPractice practiceName={session.practiceName} />
 	{/if}
-	<Text text="Plans already filled in keep their questions" tone="muted" />
+	<Text text={titleLine} tone="muted" />
 {/snippet}
 
 {#snippet add()}
@@ -108,4 +120,8 @@
 	</stack-l>
 {/snippet}
 
-<FormPage title={planLabel(planType)} {intro} {outcome} titleAction={add} fieldsets={[{ content: list }]} />
+{#snippet help()}
+	<SettingHelp name="the {planLabel(planType)}" text={helpText} />
+{/snippet}
+
+<FormPage {help} title={planLabel(planType)} {intro} {outcome} titleAction={add} fieldsets={[{ content: list }]} />
