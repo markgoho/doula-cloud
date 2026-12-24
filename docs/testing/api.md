@@ -65,6 +65,10 @@ resp := reqtest.Get(t, url, reqtest.Session(fixture.Session(t, db, owner)))
 
 Defaults are an employee Doula, a Client named "Test Client" with a unique address, and an intake birth Engagement for a new Client. `fixture.WithPortalLogin()` gives a Client an accepted Portal Account so `fixture.Session` can sign her in. The builders write through the Admin connection, as the `testdb.Seed*` functions do, and write no activity row; a test that asserts on activity seeds its own. A test that needs an exact identity (a shared Staff and Client uid, an RLS session variable) passes `fixture.StaffUID`. A new option goes in `fixture` when a second package needs it.
 
+### Sending a request in a test
+
+Send through `reqtest`, or `srv.Client()` when a test builds its own request, never `http.DefaultClient`, `http.Get` or `http.Post`. Every `httptest.Server.Close` closes the idle connections of `http.DefaultTransport`, and Go parks a connection as idle just before it hands over a response with no body, so a parallel test closing its own server can fail your request with `http: CloseIdleConnections called` ([#4558](https://github.com/markgoho/doula-cloud/issues/4558)). `forbidigo` refuses the package-level names in tests and in production code. It cannot see an `http.Client{}` with no `Transport`, which sends through the default one: in a test, give it `srv.Client().Transport`.
+
 ### Transactions, workers and the clock in a test
 
 `testdb.BeginAs(t, vars...)` opens a transaction on `App` scoped like a request and rolls it back when the test ends. **`App` holds one connection, and `BeginAs` holds it until the transaction commits, rolls back or the test ends.** A second `BeginAs`, or any `db.App` query, while one is open waits for that connection and hangs the test with no error. Three habits keep it safe: commit or roll back before the next `App` use; in a closure or loop that calls `BeginAs` once per pass, `defer func() { _ = tx.Rollback() }()` inside the closure; and read through `db.Admin`, which has its own connections, when a test only needs to look. `testdb.ReadAs` already rolls back for you.

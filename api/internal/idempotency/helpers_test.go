@@ -98,7 +98,7 @@ func postWidget(t *testing.T, srv *httptest.Server, session, practiceID, idempot
 	if idempotencyKey != "" {
 		req.Header.Set("Idempotency-Key", idempotencyKey)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}

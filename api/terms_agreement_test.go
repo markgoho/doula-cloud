@@ -74,7 +74,7 @@ func TestAgreementGate_RealRoutes(t *testing.T) {
 			authntest.AddSessionCookie(req, session)
 		}
 		req.Header.Set("X-Internal-Secret", testWorkerSecret)
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := srv.Client().Do(req)
 		if err != nil {
 			t.Fatalf("request: %v", err)
 		}

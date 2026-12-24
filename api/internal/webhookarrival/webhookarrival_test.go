@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/outbox"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 	"doula-cloud/api/internal/webhookarrival"
 )
@@ -28,10 +29,7 @@ func post(t *testing.T, db *sql.DB, route webhookarrival.Route, body string, nex
 	t.Helper()
 	srv := httptest.NewServer(clockAt(webhookarrival.Record(db, route, apierr.Bind[apierr.NoBody](next))))
 	t.Cleanup(srv.Close)
-	resp, err := http.Post(srv.URL, "application/json", strings.NewReader(body)) //nolint:noctx // test request
-	if err != nil {
-		t.Fatalf("post: %v", err)
-	}
+	resp := reqtest.Post(t, srv.URL, reqtest.RawJSON([]byte(body)))
 	_ = resp.Body.Close()
 	return resp.StatusCode
 }

@@ -3,23 +3,18 @@ package ratelimit_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/ratelimit"
+	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
 )
 
 func postJSON(t *testing.T, srv *httptest.Server, body string) *http.Response {
 	t.Helper()
-	//nolint:noctx // test-only fixed-format URL, not user input
-	resp, err := http.Post(srv.URL, "application/json", strings.NewReader(body))
-	if err != nil {
-		t.Fatalf("POST: %v", err)
-	}
-	return resp
+	return reqtest.Post(t, srv.URL, reqtest.RawJSON([]byte(body)))
 }
 
 // TestSessionCookieRule_KeysBySessionDigest proves SessionCookieRule

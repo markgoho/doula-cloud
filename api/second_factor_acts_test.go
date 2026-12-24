@@ -131,7 +131,7 @@ func doSecondFactorAct(t *testing.T, srv *httptest.Server, session string, tc se
 	req.Header.Set("X-Confirmed", "true")
 	req.Header.Set("Idempotency-Key", "second-factor-act-"+tc.act)
 	req.Header.Set("Authorization", "Bearer recent-sign-in")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}

@@ -39,7 +39,7 @@ func putRaw(t *testing.T, srv *httptest.Server, session, practiceID string, body
 	}
 	authntest.AddSessionCookie(req, session)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}

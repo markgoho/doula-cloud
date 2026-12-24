@@ -26,7 +26,7 @@ func postCreateWithSession(t *testing.T, srv *httptest.Server, idToken, cookieTo
 	if confirmed {
 		req.Header.Set("X-Confirmed", "true")
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}

@@ -53,7 +53,7 @@ func (e *env) deliver(eventID, resource, transactionID string) int {
 		e.T.Fatal(err)
 	}
 	req.Header = header
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := srv.Client().Do(req)
 	if err != nil {
 		e.T.Fatal(err)
 	}

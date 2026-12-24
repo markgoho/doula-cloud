@@ -2,6 +2,7 @@ package reqtest_test
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -199,6 +200,21 @@ func TestExpectPDF_ReturnsTheDispositionAndTheBytes(t *testing.T) {
 	if got.Disposition != `attachment; filename="plan.pdf"` || string(got.Body) != "%PDF-1.4" {
 		t.Fatalf("pdf = %+v, want the plan.pdf download and its bytes", got)
 	}
+}
+
+type refusingTransport struct{}
+
+func (refusingTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("sent through http.DefaultTransport")
+}
+
+func TestDo_DoesNotSendThroughTheDefaultTransport(t *testing.T) {
+	srv := echoServer(t)
+	shared := http.DefaultTransport                      //nolint:forbidigo // the test takes it away to prove Do does not use it
+	t.Cleanup(func() { http.DefaultTransport = shared }) //nolint:forbidigo // puts it back
+	http.DefaultTransport = refusingTransport{}          //nolint:forbidigo // see above
+
+	reqtest.ExpectStatus(t, http.MethodPost, srv.URL, http.StatusOK)
 }
 
 func TestRequirePage_PassesOnAFullAndOnALastPage(t *testing.T) {

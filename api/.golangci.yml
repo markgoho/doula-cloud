@@ -98,6 +98,13 @@ linters:
           msg: "a dumped request or response holds the body and the session cookie; log ids and the status -- see issue #3719"
         - pattern: '^stripe\.NewClient$'
           msg: "use stripeapi.NewClient: stripe-go's own errors and logger print the Client's billing details -- see issue #3719"
+        # #4558: every httptest.Server.Close closes the idle connections of
+        # http.DefaultTransport, and a parallel test's request on it then
+        # fails with "CloseIdleConnections called". This cannot see an
+        # http.Client{} with no Transport, which sends through the same one.
+        - pattern: '^http\.(DefaultClient|DefaultTransport|Get|Head|Post|PostForm)$'
+          pkg: '^net/http$'
+          msg: "send through a client of its own: srv.Client() or reqtest in a test, an http.Client with a Timeout in production -- see issue #4558"
   exclusions:
     rules:
       # opsapi is the body types doula-ops answers with, read by the
@@ -112,10 +119,12 @@ linters:
         linters:
           - errcheck
       # Every _test.go file is free to call time.Now() directly -- #773's
-      # count, and this gate, are both about production Go only.
+      # count, and the forbidigo rules named here, are about production Go
+      # only. #4558's rule holds in tests too.
       - path: _test\.go
         linters:
           - forbidigo
+        text: "see issue #(773|4033|1635|3719)"
 
 # Report every finding, not the default first 50 per linter and first 3
 # of a kind (#1409). Moving to Go 1.27 turned on modernize analyzers with

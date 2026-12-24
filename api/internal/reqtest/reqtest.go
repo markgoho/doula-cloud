@@ -69,7 +69,12 @@ func HeaderIf(cond bool, key, value string) Option {
 	return Header(key, value)
 }
 
-// Do sends one request with http.DefaultClient and returns the response.
+// client is not http.DefaultClient: every httptest.Server.Close closes the
+// default transport's idle connections, which can fail a parallel test's
+// request (#4558). It keeps no connection, so none outlives its server.
+var client = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+
+// Do sends one request and returns the response.
 // The caller owns resp.Body.
 func Do(t *testing.T, method, url string, opts ...Option) *http.Response {
 	t.Helper()
@@ -99,7 +104,7 @@ func Do(t *testing.T, method, url string, opts ...Option) *http.Response {
 	for _, h := range r.headers {
 		req.Header.Set(h[0], h[1])
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		// coverage:ignore reason: a test helper's own failure path, only reached when the fixture itself is broken
 		t.Fatalf("reqtest: request: %v", err)
