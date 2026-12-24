@@ -25,6 +25,7 @@ import { cantDoRequest, onCallPanel } from './engagements/[engagementId]/page.fi
 import { defined } from '#testing/defined.js';
 import { apiFetchWithSession, apiFetch } from '#testing/apiMock.js';
 import { installPushDevice, removePushDevice } from '#testing/pushDevice.js';
+import { REGISTER_WITHIN_MS } from '#lib/staffPush.js';
 
 // Rendering `+page.svelte` directly bypasses `+layout.svelte`, which is the
 // only place that calls this in the real app -- without it every layout
@@ -65,6 +66,8 @@ const registerPushSubscription = vi.hoisted(() => vi.fn());
 const isHomeScreenRequiredForPush = vi.hoisted(() => vi.fn(() => false));
 vi.mock('#lib/pushRegistration.js', () => ({
 	registerPushSubscription,
+	requestPushPermission: vi.fn(),
+	turnOnPushSubscription: vi.fn(),
 	unregisterPushSubscription: vi.fn(),
 	isHomeScreenRequiredForPush,
 	practicePushSubscriptionsPath: (practiceId: string) =>
@@ -276,7 +279,7 @@ describe('the Practice landing page', () => {
 		installPushDevice();
 		await setup();
 
-		await vi.waitFor(() => expect(registerPushSubscription).toHaveBeenCalledWith({ practiceId }, expect.any(Function)));
+		await vi.waitFor(() => expect(registerPushSubscription).toHaveBeenCalledWith({ practiceId }, expect.any(Function), REGISTER_WITHIN_MS));
 		removePushDevice();
 	});
 

@@ -4,7 +4,7 @@
 	 * turn it on or off without signing out.
 	 *
 	 * The explanation sits above the action deliberately, and nothing on
-	 * this route calls registerPushSubscription except handleToggle below --
+	 * this route calls turnOnPushSubscription except handleToggle below --
 	 * the browser's own permission prompt only ever fires from that one
 	 * click, after she has read what it is for. #61's content-free rule
 	 * (ADR-0002/ADR-0009) means the copy can describe the mechanism but
@@ -24,8 +24,9 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import {
 		isHomeScreenRequiredForPush,
-		isPushPermissionGranted,
-		registerPushSubscription,
+		pushPermission,
+		requestPushPermission,
+		turnOnPushSubscription,
 		unregisterPushSubscription
 	} from '#lib/pushRegistration.js';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
@@ -40,6 +41,13 @@
 	// device can't receive" is a state this type names, not an invariant
 	// two variables have to be kept in step to represent.
 	type NotificationStatus = 'off' | 'on' | 'blocked';
+
+	// A device that has not been asked is off: the press is what asks.
+	const STATUS_BY_PERMISSION: Record<NotificationPermission, NotificationStatus> = {
+		granted: 'on',
+		default: 'off',
+		denied: 'blocked'
+	};
 
 	// The preference's read. Its value is held in `notificationStatus`
 	// below, which a toggle then moves.
@@ -61,16 +69,12 @@
 		const response = await apiFetchWithSession(routePath(READ_PREFERENCE, { engagementId: page.params.engagementId! }));
 		if (!response.ok) throw new RefusalError(await refusalMessage(response));
 		const data = await readRoute(READ_PREFERENCE, response);
-		if (data.enabled) {
-			// A read of the device's current permission, never a subscribe
-			// attempt -- catches permission having been revoked since this
-			// device last subscribed, without the mere mount ever risking the
-			// browser's own permission prompt (see registerPushSubscriptionIfEnabled's
-			// doc comment for why that prompt is reserved for an explicit toggle).
-			notificationStatus = isPushPermissionGranted() ? 'on' : 'blocked';
-		} else {
-			notificationStatus = 'off';
-		}
+		// A read of the device's current permission, never a subscribe
+		// attempt -- catches permission having been revoked since this
+		// device last subscribed, without the mere mount ever risking the
+		// browser's own permission prompt (see registerPushSubscriptionIfEnabled's
+		// doc comment for why that prompt is reserved for an explicit toggle).
+		notificationStatus = data.enabled ? STATUS_BY_PERMISSION[pushPermission()] : 'off';
 	}
 
 	let isHomeScreenRequired = $state(false);
@@ -89,12 +93,18 @@
 	 * mute regardless of whether any subscription row exists. Writing it
 	 * first means a failed subscribe/unsubscribe call never leaves the
 	 * stored choice out of step with what she asked for.
+	 *
+	 * The browser's question comes before both, while the press still counts
+	 * as one (#4473). A person who closes it has changed nothing.
 	 */
 	async function handleToggle(shouldEnable: boolean) {
 		saveError = '';
 		savedNotice = '';
 		isSaving = true;
 		try {
+			const permission = shouldEnable ? await requestPushPermission() : undefined;
+			if (permission === 'default') return;
+
 			const response = await apiFetchWithSession(
 				...routeRequest(SAVE_PREFERENCE, { engagementId: page.params.engagementId! }, {
 					headers: { 'Content-Type': 'application/json' },
@@ -109,11 +119,18 @@
 
 			const owner = { engagementId: page.params.engagementId! };
 			if (saved.enabled) {
-				const isSubscribed = await registerPushSubscription(owner, apiFetchWithSession);
-				notificationStatus = isSubscribed ? 'on' : 'blocked';
-				// A failed subscribe attempt must never claim success (#715) --
-				// the status snippet below shows the device-level caveat instead.
-				savedNotice = isSubscribed ? 'Notifications are on for this device.' : '';
+				const outcome = permission === 'granted' ? await turnOnPushSubscription(owner, apiFetchWithSession) : 'refused';
+				if (outcome === 'registered') {
+					notificationStatus = 'on';
+					savedNotice = 'Notifications are on for this device.';
+				} else if (outcome === 'not-installed') {
+					notificationStatus = 'off';
+					saveError = 'Notifications did not turn on. Try again.';
+				} else {
+					// A failed subscribe attempt must never claim success (#715) --
+					// the status snippet below shows the device-level caveat instead.
+					notificationStatus = 'blocked';
+				}
 			} else {
 				await unregisterPushSubscription(owner, apiFetchWithSession);
 				notificationStatus = 'off';

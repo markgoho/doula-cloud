@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installPushDevice, removePushDevice, DEVICE_ENDPOINT } from '#testing/pushDevice.js';
+import { installFirstVisit, installPushDevice, removePushDevice, DEVICE_ENDPOINT } from '#testing/pushDevice.js';
 import { sentJson } from '#testing/sentRequests.js';
 import { REGISTER_WITHIN_MS, registerStaffDevice, turnOffStaffDevice, turnOnStaffDevice } from './staffPush.js';
 
@@ -73,6 +73,33 @@ describe('registerStaffDevice', () => {
 });
 
 describe('turning notifications off and on', () => {
+	it('waits on a press for an install longer than the silent limit', async () => {
+		const { workers } = installFirstVisit();
+		vi.useFakeTimers();
+		try {
+			const state = turnOnStaffDevice(device, ok());
+			await vi.advanceTimersByTimeAsync(35_000);
+			workers[0]!.end('activated');
+
+			await expect(state).resolves.toBe('on');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('stays off where the install fails, and turns on at the next press', async () => {
+		const { workers } = installFirstVisit();
+		const first = turnOnStaffDevice(device, ok());
+		await vi.waitFor(() => expect(workers).toHaveLength(1));
+		workers[0]!.end('redundant');
+		await expect(first).resolves.toBe('off');
+
+		const second = turnOnStaffDevice(device, ok());
+		await vi.waitFor(() => expect(workers).toHaveLength(2));
+		workers[1]!.end('activated');
+		await expect(second).resolves.toBe('on');
+	});
+
 	it('removes this device alone and stays off until turned on', async () => {
 		installPushDevice();
 		const fetcher = ok();

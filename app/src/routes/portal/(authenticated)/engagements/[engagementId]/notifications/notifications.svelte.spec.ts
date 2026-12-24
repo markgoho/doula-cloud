@@ -6,6 +6,7 @@ import { toApiResponder, toPageState } from '../../../../../routeFixture.js';
 import { fixture } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
+import type { PushOutcome } from '#lib/pushRegistration.js';
 
 /*
  * The `page` this route reads comes from its own fixture (#596), so what
@@ -22,22 +23,22 @@ Object.assign(pageState, toPageState(fixture));
 
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
-// registerPushSubscription/unregisterPushSubscription/isPushPermissionGranted
-// touch the real Service Worker/PushManager/Notification browser APIs
-// (registerPushSubscription/unregisterPushSubscription are `istanbul ignore`d in
-// pushRegistration.ts for exactly that reason) -- mocked here so this spec
+// These touch the real Service Worker/PushManager/Notification browser APIs,
+// and pushRegistration.svelte.spec.ts covers them -- mocked here so this spec
 // proves what the route does with the durable preference and the
 // device-level signal, not whether a headless browser happens to grant a
 // subscription.
-const registerPushSubscription = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
+const turnOnPushSubscription = vi.hoisted(() => vi.fn<() => Promise<PushOutcome>>());
+const requestPushPermission = vi.hoisted(() => vi.fn<() => Promise<NotificationPermission>>());
 const unregisterPushSubscription = vi.hoisted(() => vi.fn(() => Promise.resolve()));
-const isPushPermissionGranted = vi.hoisted(() => vi.fn(() => true));
+const pushPermission = vi.hoisted(() => vi.fn<() => NotificationPermission>());
 const isHomeScreenRequiredForPush = vi.hoisted(() => vi.fn(() => false));
 vi.mock('#lib/pushRegistration.js', () => ({
 	isHomeScreenRequiredForPush,
-	registerPushSubscription,
-	unregisterPushSubscription,
-	isPushPermissionGranted
+	pushPermission,
+	requestPushPermission,
+	turnOnPushSubscription,
+	unregisterPushSubscription
 }));
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -75,6 +76,11 @@ async function setup({ respond, ...options }: SetupOptions = {}) {
 
 const toggleButton = (label: string) => page.getByRole('button', { name: label });
 
+async function pressTurnOn() {
+	await setup({ loadResponse: jsonResponse({ enabled: false }), putResponse: jsonResponse({ enabled: true }) });
+	await toggleButton('Turn on notifications').click();
+}
+
 const DEVICE_BLOCKED_CAVEAT =
 	"Notifications are turned on, but this device is not receiving them. To fix this, allow notifications for this site in your browser's own settings.";
 
@@ -82,11 +88,12 @@ const { engagementId } = fixture.params;
 
 beforeEach(() => {
 	apiFetchWithSession.mockReset();
-	registerPushSubscription.mockClear();
-	registerPushSubscription.mockResolvedValue(true);
+	turnOnPushSubscription.mockReset();
+	turnOnPushSubscription.mockResolvedValue('registered');
+	requestPushPermission.mockReset();
+	requestPushPermission.mockResolvedValue('granted');
 	unregisterPushSubscription.mockClear();
-	isPushPermissionGranted.mockClear();
-	isPushPermissionGranted.mockReturnValue(true);
+	pushPermission.mockReturnValue('granted');
 	isHomeScreenRequiredForPush.mockReturnValue(false);
 });
 
@@ -134,7 +141,7 @@ describe('the Client portal Notifications settings screen', () => {
 	// notifications on needs its own, independent check on every mount --
 	// not only right after a toggle.
 	it('shows a device-level caveat when the preference is on but this device cannot receive pushes', async () => {
-		isPushPermissionGranted.mockReturnValue(false);
+		pushPermission.mockReturnValue('denied');
 		await setup({ loadResponse: jsonResponse({ enabled: true }) });
 
 		await expect.element(page.getByText(DEVICE_BLOCKED_CAVEAT)).toBeVisible();
@@ -147,16 +154,14 @@ describe('the Client portal Notifications settings screen', () => {
 	// registers) and only then asks the browser to subscribe -- the
 	// explanation above has already been read by the time this fires.
 	it('turns notifications on: persists the choice, then registers this device', async () => {
-		await setup({ loadResponse: jsonResponse({ enabled: false }), putResponse: jsonResponse({ enabled: true }) });
-
-		await toggleButton('Turn on notifications').click();
+		await pressTurnOn();
 
 		expect(apiFetchWithSession).toHaveBeenCalledWith(`/api/portal/engagements/${engagementId}/notification-preference`, {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ enabled: true })
 		});
-		expect(registerPushSubscription).toHaveBeenCalledWith({ engagementId }, apiFetchWithSession);
+		expect(turnOnPushSubscription).toHaveBeenCalledWith({ engagementId }, apiFetchWithSession);
 		expect(unregisterPushSubscription).not.toHaveBeenCalled();
 		await expect
 			.element(page.getByRole('status'))
@@ -167,15 +172,55 @@ describe('the Client portal Notifications settings screen', () => {
 	// notice -- the persistent status area's caveat is the only thing she
 	// sees, not a false "on for this device."
 	it('turns notifications on but the subscribe attempt fails: shows the caveat, not the success notice', async () => {
-		registerPushSubscription.mockResolvedValue(false);
-		await setup({ loadResponse: jsonResponse({ enabled: false }), putResponse: jsonResponse({ enabled: true }) });
-
-		await toggleButton('Turn on notifications').click();
+		turnOnPushSubscription.mockResolvedValue('refused');
+		await pressTurnOn();
 
 		await expect.element(page.getByText(DEVICE_BLOCKED_CAVEAT)).toBeVisible();
 		await expect
 			.element(page.getByText('Notifications are on for this device.'))
 			.not.toBeInTheDocument();
+	});
+
+	it('says to try again where the worker did not install, and the next press works', async () => {
+		turnOnPushSubscription.mockResolvedValueOnce('not-installed');
+		await pressTurnOn();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Notifications did not turn on. Try again.');
+		await expect.element(page.getByText(DEVICE_BLOCKED_CAVEAT)).not.toBeInTheDocument();
+
+		await toggleButton('Turn on notifications').click();
+
+		await expect.element(page.getByRole('status')).toHaveTextContent('Notifications are on for this device.');
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('asks the browser before the first request, and saves nothing where the question is closed', async () => {
+		const question = Promise.withResolvers<NotificationPermission>();
+		requestPushPermission.mockReturnValue(question.promise);
+		await setup({ loadResponse: jsonResponse({ enabled: false }) });
+		await toggleButton('Turn on notifications').click();
+
+		expect(requestPushPermission).toHaveBeenCalledOnce();
+		question.resolve('default');
+
+		await expect.element(toggleButton('Turn on notifications')).toBeEnabled();
+		expect(apiFetchWithSession).toHaveBeenCalledOnce();
+		expect(turnOnPushSubscription).not.toHaveBeenCalled();
+	});
+
+	it('shows the caveat without waiting for the worker where the browser is told no', async () => {
+		requestPushPermission.mockResolvedValue('denied');
+		await pressTurnOn();
+
+		await expect.element(page.getByText(DEVICE_BLOCKED_CAVEAT)).toBeVisible();
+		expect(turnOnPushSubscription).not.toHaveBeenCalled();
+	});
+
+	it('offers to turn on a device that has not been asked, where the preference is already on', async () => {
+		pushPermission.mockReturnValue('default');
+		await setup({ loadResponse: jsonResponse({ enabled: true }) });
+
+		await expect.element(toggleButton('Turn on notifications')).toBeVisible();
 	});
 
 	// #303 AC3/AC4: turning it off persists the mute first (the send-path
@@ -192,7 +237,8 @@ describe('the Client portal Notifications settings screen', () => {
 			body: JSON.stringify({ enabled: false })
 		});
 		expect(unregisterPushSubscription).toHaveBeenCalledWith({ engagementId }, apiFetchWithSession);
-		expect(registerPushSubscription).not.toHaveBeenCalled();
+		expect(requestPushPermission).not.toHaveBeenCalled();
+		expect(turnOnPushSubscription).not.toHaveBeenCalled();
 		await expect.element(page.getByRole('status')).toHaveTextContent('Notifications are off.');
 	});
 
