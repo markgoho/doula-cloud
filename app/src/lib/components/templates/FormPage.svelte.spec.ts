@@ -239,6 +239,7 @@ describe('FormPage.svelte', () => {
 describe('FormPage.svelte in a settings panel (#3617)', () => {
 	it.each([
 		['loaded', undefined],
+		['loading', { status: 'loading', label: 'Loading the rates' }],
 		['failed', { status: 'failed', message: 'Rates did not load.' }]
 	] as const)('titles a %s page as a level 2 heading', async (_state, read) => {
 		await render(InPanel, {
