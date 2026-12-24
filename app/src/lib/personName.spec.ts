@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstName, fullName } from './personName.js';
+import { FORMER_COLLEAGUE, firstName, fullName, nameAtStart, staffFirstName } from './personName.js';
 
 describe('firstName', () => {
 	it('reads the preferred name when there is one', () => {
@@ -22,5 +22,17 @@ describe('fullName', () => {
 
 	it('is the first name alone when there is no family name', () => {
 		expect(fullName({ givenName: 'Amara' })).toBe('Amara');
+	});
+});
+
+describe('a Staff member who has deleted the login', () => {
+	it('starts a line with a capital, and leaves every other name as it is written', () => {
+		expect(nameAtStart(FORMER_COLLEAGUE)).toBe('A former colleague');
+		expect(nameAtStart('de la Cruz')).toBe('de la Cruz');
+	});
+
+	it('is never cut to one word', () => {
+		expect(staffFirstName(FORMER_COLLEAGUE)).toBe('a former colleague');
+		expect(staffFirstName('Priya Raman')).toBe('Priya');
 	});
 });

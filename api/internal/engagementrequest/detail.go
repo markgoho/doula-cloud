@@ -155,20 +155,17 @@ func loadDetail(ctx context.Context, tx *sql.Tx, practiceID, requestID string) (
 // pending Request.
 func scanRequest(ctx context.Context, tx *sql.Tx, requestID string) (resp DetailResponse, clientID string, err error) {
 	var dueDate, note, doulaStaffID, doulaName sql.NullString
-	// The named Doula's staff row is a LEFT JOIN, and not the plain JOIN
-	// the requester gets: "No Doula yet" has no row to join, and a Doula
-	// who has left since is one RLS no longer shows this reader.
 	err = tx.QueryRowContext(ctx,
 		`SELECT r.id, r.state::text, r.kind::text, r.due_date::text, r.note,
-		        r.requested_by, rs.name, r.requested_at,
+		        r.requested_by, COALESCE(rs.name, $2), r.requested_at,
 		        c.id, c.given_name, coalesce(c.family_name, ''), coalesce(c.preferred_name, ''),
 		        r.doula_staff_id, ds.name
 		   FROM engagement_requests r
-		   JOIN staff rs ON rs.id = r.requested_by
+		   LEFT JOIN staff rs ON rs.id = r.requested_by AND rs.deleted_at IS NULL
 		   JOIN clients c ON c.id = r.client_id
 		   LEFT JOIN staff ds ON ds.id = r.doula_staff_id
 		  WHERE r.id = $1`,
-		requestID,
+		requestID, activity.DepartedStaffName,
 	).Scan(&resp.RequestID, &resp.State, &resp.Kind, &dueDate, &note,
 		&resp.RequestedBy, &resp.RequestedByName, &resp.RequestedAt,
 		&resp.Client.ClientID, &resp.Client.GivenName, &resp.Client.FamilyName, &resp.Client.PreferredName,

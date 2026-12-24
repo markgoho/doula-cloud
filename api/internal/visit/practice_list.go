@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/pagecursor"
@@ -421,7 +422,7 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 // "this parameter is NULL, or it matches". `$4` is the Doula a reader
 // picked; `$5` is the contractor rule she did not pick, and is NULL for
 // every caller ADR-0008 grants ambient reach.
-var scheduleSelect = `SELECT v.id, e.id, cl.id, cl.given_name, cl.preferred_name, cl.family_name, s.id, s.name, v.scheduled_at, v.scheduled_end_at,
+var scheduleSelect = `SELECT v.id, e.id, cl.id, cl.given_name, cl.preferred_name, cl.family_name, v.staff_id, COALESCE(s.name, '` + activity.DepartedStaffName + `'), v.scheduled_at, v.scheduled_end_at,
 	       ` + offEngagementBefore + `$7` + offEngagementAfter + `, e.pregnancy_ended_on::text, COALESCE(v.started_at, v.scheduled_at), v.duration_minutes, v.recorded_type` + scheduleFromWhere
 
 // scheduleFromWhere is the rows the schedule holds, shared by the page and
@@ -438,7 +439,7 @@ var scheduleFromWhere = `
 	  FROM visits v
 	  JOIN engagements e ON e.id = v.engagement_id
 	  JOIN clients cl ON cl.id = e.client_id
-	  JOIN staff s ON s.id = v.staff_id
+	  LEFT JOIN staff s ON s.id = v.staff_id AND s.deleted_at IS NULL
 	 WHERE e.practice_id = $1
 	   AND v.scheduled_at IS NOT NULL
 	   AND v.scheduled_at >= $2

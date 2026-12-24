@@ -85,14 +85,14 @@ type postVoidRequestDeclineBody struct {
 // they return.
 func listVoidRequests(ctx context.Context, tx *sql.Tx, contractID string) ([]VoidRequestSummary, error) {
 	rows, err := tx.QueryContext(ctx,
-		`SELECT cvr.id, cvr.requested_by, s.name, cvr.reason, cvr.status::text,
+		`SELECT cvr.id, cvr.requested_by, COALESCE(s.name, $2), cvr.reason, cvr.status::text,
 		        COALESCE(cvr.decline_reason, ''), COALESCE(cvr.decided_by::text, ''),
 		        cvr.decided_at, cvr.created_at
 		   FROM contract_void_requests cvr
-		   JOIN staff s ON s.id = cvr.requested_by
+		   LEFT JOIN staff s ON s.id = cvr.requested_by AND s.deleted_at IS NULL
 		  WHERE cvr.contract_id = $1
 		  ORDER BY cvr.created_at DESC, cvr.id DESC`,
-		contractID,
+		contractID, activity.DepartedStaffName,
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

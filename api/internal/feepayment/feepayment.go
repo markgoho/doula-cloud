@@ -118,14 +118,14 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 
 // listFeesQuery reads each contractor fee on an Engagement with the Fee
 // Payment standing on it (paymentstanding.FeeStandsExpr).
-const listFeesQuery = `SELECT ea.id, ea.staff_id, s.name, ea.fee_amount_cents,
+const listFeesQuery = `SELECT ea.id, ea.staff_id, COALESCE(s.name, $3), ea.fee_amount_cents,
 	        (ea.attached_at AT TIME ZONE p.timezone)::date::text,
 	        (ea.ended_at AT TIME ZONE p.timezone)::date::text,
-	        fp.id, fp.amount_cents, fp.method::text, fp.note, fp.paid_on::text, rs.name, fp.recorded_at
+	        fp.id, fp.amount_cents, fp.method::text, fp.note, fp.paid_on::text, COALESCE(rs.name, $3), fp.recorded_at
 	   FROM engagement_attachments ea
 	   JOIN engagements e ON e.id = ea.engagement_id
 	   JOIN practices p ON p.id = e.practice_id
-	   JOIN staff s ON s.id = ea.staff_id
+	   LEFT JOIN staff s ON s.id = ea.staff_id AND s.deleted_at IS NULL
 	   LEFT JOIN LATERAL (
 	        SELECT f.id, f.amount_cents, f.method, f.note, f.paid_on, f.recorded_by, f.recorded_at
 	          FROM attachment_fee_payments f
@@ -133,7 +133,7 @@ const listFeesQuery = `SELECT ea.id, ea.staff_id, s.name, ea.fee_amount_cents,
 	         ORDER BY f.recorded_at DESC
 	         LIMIT 1
 	   ) fp ON true
-	   LEFT JOIN staff rs ON rs.id = fp.recorded_by
+	   LEFT JOIN staff rs ON rs.id = fp.recorded_by AND rs.deleted_at IS NULL
 	  WHERE ea.engagement_id = $1 AND e.practice_id = $2
 	    AND ea.origin = 'granted' AND ea.fee_amount_cents IS NOT NULL
 	  ORDER BY ea.attached_at, ea.id`
@@ -141,7 +141,7 @@ const listFeesQuery = `SELECT ea.id, ea.staff_id, s.name, ea.fee_amount_cents,
 func listFees(ctx context.Context, tx *sql.Tx, practiceID, engagementID string) ([]DoulaFee, error) {
 	rows, err := tx.QueryContext(ctx,
 		listFeesQuery,
-		engagementID, practiceID,
+		engagementID, practiceID, activity.DepartedStaffName,
 	)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests

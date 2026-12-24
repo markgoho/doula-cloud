@@ -12,6 +12,7 @@ import type { SchedulePageData } from './+page.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
 import { jsonResponse } from '#lib/testResponse.js';
+import { FORMER_COLLEAGUE } from '#lib/personName.js';
 import { goto, invalidate } from '$app/navigation';
 import { forgetHeldReads } from '#lib/heldReadStore.svelte.js';
 import { apiFetchWithSession } from '#testing/apiMock.js';
@@ -223,6 +224,13 @@ describe('the list', () => {
 
 		await expect.element(testPage.getByRole('link', { name: /^Dara Quinn/ })).toHaveTextContent(/10:30am.*Needs a Doula/);
 		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveTextContent('10:00am, Bo');
+	});
+
+	it('names a former colleague whole in a row', async () => {
+		setAddress('?view=list');
+		await setup({ data: withVisits([{ ...millie, staffName: FORMER_COLLEAGUE }]) });
+
+		await expect.element(testPage.getByRole('link', { name: /^Millie Boyd/ })).toHaveTextContent('10:00am, a former colleague');
 	});
 });
 
@@ -853,6 +861,13 @@ describe('one calendar with three views (#3682)', () => {
 		await expect.element(visit).toHaveTextContent('Millie Boyd');
 		await expect.element(visit).toHaveTextContent('Bo');
 		await expect.element(testPage.getByRole('heading', { name: 'Today' })).toBeVisible();
+	});
+
+	it('names a former colleague whole in the week', async () => {
+		setAddress('?view=week');
+		await setup({ data: weekRead('2026-12-13', [{ ...millie, staffName: FORMER_COLLEAGUE }]) });
+
+		await expect.element(testPage.getByRole('button', { name: /^Millie Boyd, Friday, December 18/ })).toHaveTextContent('A former colleague');
 	});
 
 	it('says the kind of Visit in a week where there is one Doula', async () => {

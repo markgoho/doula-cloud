@@ -78,14 +78,14 @@ func listAddedHours(ctx context.Context, tx *sql.Tx, engagementID string, forCli
 	rows, err := tx.QueryContext(ctx,
 		`SELECT h.id, h.state, h.minutes, h.overnight_minutes, h.hourly_cents, h.overnight_hourly_cents, h.amount_cents,
 		        h.contract_amount_before_cents, h.contract_amount_after_cents,
-		        h.added_at, CASE WHEN $2 THEN '' ELSE COALESCE(a.name, '') END,
-		        h.withdrawn_at, COALESCE(w.name, ''), h.withdrawn_by_erasure, h.signed_at, COALESCE(h.signer_full_name, '')
+		        h.added_at, CASE WHEN $2 THEN '' ELSE COALESCE(a.name, $3) END,
+		        h.withdrawn_at, CASE WHEN h.withdrawn_by IS NULL THEN '' ELSE COALESCE(w.name, $3) END, h.withdrawn_by_erasure, h.signed_at, COALESCE(h.signer_full_name, '')
 		   FROM contract_added_hours h
-		   LEFT JOIN staff a ON a.id = h.added_by
-		   LEFT JOIN staff w ON w.id = h.withdrawn_by
+		   LEFT JOIN staff a ON a.id = h.added_by AND a.deleted_at IS NULL
+		   LEFT JOIN staff w ON w.id = h.withdrawn_by AND w.deleted_at IS NULL
 		  WHERE h.contract_id = (SELECT id FROM contracts WHERE engagement_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1)
 		    AND NOT ($2 AND h.state = 'withdrawn')
-		  ORDER BY h.added_at, h.id`, engagementID, forClient)
+		  ORDER BY h.added_at, h.id`, engagementID, forClient, activity.DepartedStaffName)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("contracts: list added hours: %w", err)

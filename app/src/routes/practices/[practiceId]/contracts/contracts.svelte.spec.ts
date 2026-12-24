@@ -8,6 +8,7 @@ import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import { toPageState } from '../../../routeFixture.js';
 import type { ContractGroupsData } from '#lib/contract.js';
+import { FORMER_COLLEAGUE } from '#lib/personName.js';
 import { contractorItems, data, doulas, fixture, groupsOf, items, longBook, pageOf, queue, withheldItems } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 import { goto } from '$app/navigation';
@@ -426,6 +427,14 @@ describe('the void request queue', () => {
 			expect.objectContaining({ method: 'POST' })
 		);
 		await expect.element(testPage.getByText('Void request declined.')).toBeVisible();
+	});
+
+	it('names a former colleague who asked, and does not say they read the answer', async () => {
+		await setup({ props: { ...ownerProperties, queue: { ...queue, items: [{ ...defined(queue.items[0]), requestedByName: FORMER_COLLEAGUE, requestedByRoles: [] }] } } });
+
+		await expect.element(testPage.getByRole('link', { name: /Asked by a former colleague 11 days ago/ })).toBeVisible();
+		await testPage.getByRole('button', { name: 'Decline' }).click();
+		await expect.element(testPage.getByText('Say why. The reason stays on the Contract.')).toBeVisible();
 	});
 
 	it('refuses a reason that is too long, and shows what the server refused', async () => {
