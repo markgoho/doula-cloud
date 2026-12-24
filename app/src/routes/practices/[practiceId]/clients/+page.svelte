@@ -828,7 +828,7 @@
 							{/if}
 							<ul class="cards">
 								{#each run.clients as client (client.clientId)}
-									{@const status = statusOf(client.attention, client)}
+									{@const status = statusOf(client.attention)}
 									{@const fee = feeFact(client)}
 									<li>
 										<ClientCard

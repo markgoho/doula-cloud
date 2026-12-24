@@ -38,16 +38,15 @@ export function careRuns(clients: readonly ClientListItem[]): CareRun[] {
 
 export interface Status {
 	label: string;
-	variant: 'warning' | 'error' | 'accent';
+	variant: 'warning' | 'accent';
 	icon: IconName;
 }
 
-const STATUSES: Record<Attention, Status> = {
+const STATUSES: Record<Exclude<Attention, 'overdue'>, Status> = {
 	gap: { label: 'Nobody on call', variant: 'warning', icon: 'phone-x' },
 	'no-doula': { label: 'No Doula', variant: 'warning', icon: 'user-plus' },
 	reply: { label: 'New message', variant: 'warning', icon: 'chat-circle' },
 	request: { label: 'Request waiting', variant: 'accent', icon: 'tray' },
-	overdue: { label: 'Overdue', variant: 'error', icon: 'receipt' },
 	unsigned: { label: 'Contract unsigned', variant: 'warning', icon: 'signature' }
 };
 
@@ -56,28 +55,30 @@ function dollars(cents: number): string {
 }
 
 /**
- * What needs someone on a Client, as the line the card draws: its words, its
- * icon, and whether it is late money (red) or the rest (orange). Late money
- * names the Invoice that is latest: its amount and its days.
+ * What needs someone on a Client, as the line the card draws. Late money is
+ * the owed line's to say, whatever needs someone first (owedLine).
  */
-export function statusOf(attention: Attention | undefined, client?: ClientListItem): Status | undefined {
-	if (!attention) return undefined;
-	const status = STATUSES[attention];
-	if (attention !== 'overdue') return status;
-	const late = (client?.openEngagements ?? []).filter((line) => (line.daysOverdue ?? 0) > 0 && line.invoiceAmountCents !== undefined);
-	const latest = late.toSorted((a, b) => b.daysOverdue! - a.daysOverdue!).at(0);
-	if (!latest) return status;
-	return { ...status, label: `${dollars(latest.invoiceAmountCents!)}, ${overdueWords(latest.daysOverdue!)}` };
+export function statusOf(attention: Attention | undefined): Status | undefined {
+	return !attention || attention === 'overdue' ? undefined : STATUSES[attention];
+}
+
+export interface Owed {
+	label: string;
+	isLate: boolean;
 }
 
 /**
- * What a Client owes, as "$750 owed", where it is not already said as late
- * money. Absent for a contractor Doula, who is never told money.
+ * Everything a Client owes: "$750 owed", or "$750, 12 days overdue" once the
+ * oldest of it is late, as the Client record says it. Absent for a contractor
+ * Doula, who is never told money.
  */
-export function owedLine(client: ClientListItem): string | undefined {
+export function owedLine(client: ClientListItem): Owed | undefined {
 	const owedCents = client.owedCents ?? 0;
-	if (owedCents === 0 || client.attention === 'overdue') return undefined;
-	return `${dollars(owedCents)} owed`;
+	if (owedCents === 0) return undefined;
+	const days = client.oldestOverdueDays ?? 0;
+	return days > 0
+		? { label: `${dollars(owedCents)}, ${overdueWords(days)}`, isLate: true }
+		: { label: `${dollars(owedCents)} owed`, isLate: false };
 }
 
 /**
