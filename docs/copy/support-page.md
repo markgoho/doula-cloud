@@ -72,6 +72,8 @@ To ask for a refund, email us. We do not need a reason.
 
 Email us before disputing the charge with your bank. If we have charged you in error we will refund it. We would rather fix it than argue about it.
 
+If you dispute a purchase of Credits with your bank or card company, we remove that purchase's unspent Credits, and you cannot start a new engagement until the dispute closes. Engagements you have already started carry on. If your money is returned to you, those Credits stay removed. If it is not, we put them back, at the same price and with the same refund date.
+
 ## Contact us
 
 Email **hello@doula.cloud**. That address reaches a person, and it is also where privacy and data requests go.
@@ -91,4 +93,5 @@ Email **hello@doula.cloud**. That address reaches a person, and it is also where
 | *"To ask for a refund, email us."* | A refund the platform initiates inherits the original balance's dormancy date; one issued on the Practice's recorded request restarts the clock. |
 | *"…within three years…"* | Matches two clocks that are already three years long. [§1139](https://www.nysenate.gov/legislation/laws/TAX/1139) is how long New York gives us to reclaim sales tax we have already remitted, so every refundable dollar of tax stays recoverable for the life of the promise. And [APL §1315(1-b)](https://www.nysenate.gov/legislation/laws/ABP/1315) escheats an unspent balance to New York at three years' dormancy — so a shorter window would mean refusing a practice its own money and then surrendering the same money to the State. The practice can ask for it back for as long as we are allowed to hold it. Cost accepted: a refund outside the current or next filing quarter needs an **AU-11** claim rather than [§1132(e)](https://www.nysenate.gov/legislation/laws/TAX/1132)'s straight exclusion from the ST-100. Amended on [#439](https://github.com/markgoho/doula-cloud/issues/439); it was 90 days when a Credit cost $5.00. |
 | *"Email us before disputing the charge with your bank."* | Stripe asks for a dispute policy. A business that invites contact first is a business with a low chargeback rate, which is what the reviewer is assessing. |
+| *"If you dispute a purchase of Credits…"* | The Terms' own paragraph, word for word, so a practice reads what a dispute does before opening one (#4320). |
 | *"Email **hello@doula.cloud**."* | Stripe's required customer service contact. Email is explicitly accepted. A business phone, (585) 601-1330, exists since [#1795](https://github.com/markgoho/doula-cloud/issues/1795) and is already on every Stripe receipt; it goes on this page at launch, not before ([#2292](https://github.com/markgoho/doula-cloud/issues/2292)), because before launch it would only draw sales calls. |

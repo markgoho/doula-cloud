@@ -38,6 +38,13 @@ describe('/support', () => {
 		await expect.element(testPage.getByText('To ask for a refund, email us. We do not need a reason.')).toBeVisible();
 	});
 
+	it('says what a dispute does to Credits, as the Terms of Service do (#4320)', async () => {
+		await render(Page);
+		await expect
+			.element(testPage.getByText('you cannot start a new engagement until the dispute closes', { exact: false }))
+			.toBeVisible();
+	});
+
 	it('says there is no store app, and how to add DoulaCloud to an iPhone and an Android phone', async () => {
 		await render(Page);
 		await expect

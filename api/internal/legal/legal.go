@@ -119,7 +119,7 @@ var Terms = Document{
 	Versions: []Version{
 		{Effective: "2026-09-29", Material: false, Change: "First version.", CreditPriceCents: 2000},
 		{Effective: "2026-10-03", Material: false, Change: "Writes the name of the product as one word, DoulaCloud.", CreditPriceCents: 2000},
-		{Effective: "2027-01-01", Material: true, Change: "Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients.", CreditPriceCents: 2000},
+		{Effective: "2027-01-01", Material: true, Change: "Adds a business associate agreement for a practice that is a covered entity under HIPAA, says a practice is covered from its first electronic eligibility check or claim, and says a covered practice does not use Stripe Invoicing, Billing or Tax for its clients. Says what happens to Credits when a purchase of them is disputed.", CreditPriceCents: 2000},
 	},
 }
 

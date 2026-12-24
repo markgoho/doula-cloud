@@ -80,6 +80,12 @@ the version started (ADR-0053, 2026-12-17 amendment).
 		original payment method. A Credit already used to start an engagement has been spent, and is not
 		refundable. To ask for a refund, email us. We do not need a reason.
 	</p>
+	<p>
+		If you dispute a purchase of Credits with your bank or card company, we remove that purchase's
+		unspent Credits, and you cannot start a new engagement until the dispute closes. Engagements you
+		have already started carry on. If your money is returned to you, those Credits stay removed. If it
+		is not, we put them back, at the same price and with the same refund date.
+	</p>
 </PageSection>
 
 <PageSection heading="Your practice is the merchant">
