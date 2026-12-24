@@ -1540,17 +1540,20 @@
             {"region": "all", "cents": 10000, "effectiveFrom": "2025-01-01"}
           ]},
         {"id": "birth", "codes": ["T1033"], "modifiers": [], "unit": "birth",
-          "limits": [{"kind": "count", "max": 1, "per": "year"}],
+          "limits": [{"kind": "count", "max": 1, "per": "pregnancy"}],
           "rates": [
             {"region": "all", "cents": 100000, "effectiveFrom": "2025-01-01"}
           ]},
         {"id": "other", "codes": ["T1032"], "modifiers": ["U9"], "unit": "visit",
-          "limits": [{"kind": "minimum-minutes", "min": 30}],
+          "limits": [{"kind": "count", "max": 2, "per": "year"}, {"kind": "minimum-minutes", "min": 30}],
           "rates": [
             {"region": "all", "cents": 17500, "effectiveFrom": "2025-01-01"}
           ]}
       ],
       "pools": [{"id": "shared-cap", "serviceIds": ["prenatal", "postpartum"], "max": 12, "per": "year"}],
+      "unmodeled": [
+        {"text": "The bulletin's fee table limits other services to 2 in a calendar year, which is counted here. Its text says 2 in 365 days, which is not counted.", "source": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/publications/documents/forms-and-pubs-omap/mab2024122309.pdf"}
+      ],
       "sources": [
         {"url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dhs/documents/docs/publications/documents/forms-and-pubs-omap/mab2024122309.pdf", "title": "Medical Assistance Bulletin 13-25-01 and others, Coverage of and Payment for Doula Services", "checked": "2026-12-23"}
       ],
