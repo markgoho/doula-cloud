@@ -51,15 +51,9 @@ type WaitingResponse struct {
 // mount holds it to an Owner or an Admin.
 func WaitingHandler() apierr.Endpoint[WaitingResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[WaitingResponse], r *http.Request, c staffauth.Call) {
-		var afterAt *time.Time
-		var afterID *string
-		if raw := r.URL.Query().Get("cursor"); raw != "" {
-			after, err := pagecursor.Decode(raw)
-			if err != nil {
-				apierr.WriteError(w, "That page of Offers cannot be found. Load the list again.", http.StatusBadRequest)
-				return
-			}
-			afterAt, afterID = &after.At, &after.ID
+		afterAt, afterID, ok := timeCursor(w, r, "That page of Offers cannot be found. Load the list again.")
+		if !ok {
+			return
 		}
 		items, err := listWaiting(r.Context(), c.Tx, c.PracticeID, afterAt, afterID)
 		if err != nil {
