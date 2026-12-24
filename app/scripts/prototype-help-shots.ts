@@ -249,7 +249,7 @@ try {
 	lap('wait for the app build');
 	preview = Bun.spawn([...vite, 'preview', '--strictPort'], { stdio: ['ignore', 'ignore', 'inherit'], env: process.env });
 	while (!(await fetch(PREVIEW_SERVER_ORIGIN).then(() => true, () => false))) await Bun.sleep(100);
-	const browser = await chromium.launch();
+	const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 	const navs = new Map(await Promise.all(readers.map(async (reader) => [reader.name, await navOf(browser, reader)] as const)));
 	const nav = Object.fromEntries([...navs].map(([name, links]) => [name, SECTIONS.filter((section) => links.has(section))]));
 	for (let pass = 1; pass <= Number(passes); pass++) {
