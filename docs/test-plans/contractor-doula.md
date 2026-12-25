@@ -114,7 +114,7 @@ Identical to Priya's stages 6–8 and marked there; walk [employed-doula.md](emp
 
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
-| 8.1 | End the attachment when the job is finished | Renata records the birth outcome and presses **Mark care complete**, with a reason ("The work finished as agreed"): "The care phase is now Completed." Completing the Engagement ends every attachment on it (`EndAttachments`), and the Doula row goes. Nothing ends one attachment on its own, and Lena cannot end hers | `manual` |
+| 8.1 | End the attachment when the job is finished | Renata records the birth outcome and presses **Mark care complete**, with a reason ("The work finished as agreed"): "The care phase is now Completed." Completing the Engagement ends every attachment on it, and the Doula row goes. An Owner or Admin can also end one on its own, with **Take off** on the Doula's row ([#2596](https://github.com/markgoho/doula-cloud/issues/2596)); Lena cannot end hers | `manual` |
 | 8.1-a | Re-run step 4.1 afterwards | **Her reach on it is gone.** Her Clients list holds only her other open Engagement, the completed Engagement's address answers "Page not found", and its reads answer `404`. Nothing tells her it ended ([LV-G15](https://github.com/markgoho/doula-cloud/issues/2270)). Walked 2026-11-01 ([#2264](https://github.com/markgoho/doula-cloud/issues/2264)). The address now reads "Your work has ended" and "Your work on the birth due (month) ended on (day).", with a **Your offers** link, and the Engagement read answers `410 ATTACHMENT_ENDED` with that sentence and nothing else. **Your offers** reads "Ended" and the day beside the accepted Offer, with no link. Renata's On call reads "Care has ended." with no Doula | `manual` |
 | 8.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow) | `manual` |
 | 8.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule). The ended Engagement says it ended, and when, and is no longer in her list. Walked 2026-11-01 ([#2264](https://github.com/markgoho/doula-cloud/issues/2264)). See 8.1-a ([LV-G15](https://github.com/markgoho/doula-cloud/issues/2270)) | `manual` |
@@ -131,6 +131,10 @@ Identical to Priya's stages 6–8 and marked there; walk [employed-doula.md](emp
 LV-G5 is observed at 4.2 rather than given a step of its own: the list opens, and what it shows is the finding. On the second walk it shows only her own work.
 
 ## Run log
+
+### 2026-12-25 — the map and the persona read against the code, no walk ([#1434](https://github.com/markgoho/doula-cloud/issues/1434))
+
+The journey map and the persona still told the story from before [ADR-0008](../adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md) for LV-G1, LV-G4, LV-G5, LV-G6, LV-G7 and RA-G8. Each was read against `00030_employment_attachment_offer.sql`, `api/internal/offer`, `api/internal/engagement/take_off_doula.go` and `InviteRequest`, and is closed on the map. The plan's own cells had moved on the walks below, so **no mark moves** and the Marks summary stands. One expected result changed: 8.1 said nothing ends one attachment on its own, and **Take off** has since [#2596](https://github.com/markgoho/doula-cloud/issues/2596).
 
 ### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
 

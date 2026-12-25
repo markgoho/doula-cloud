@@ -17,6 +17,15 @@ She is not "one of Renata's doulas". She is a business talking to another busine
 
 To carry a Practice's Client the way that Practice expects, without being handed the Practice's whole book — and to be able to check, months later, exactly what she agreed to and what she is owed.
 
+## How she uses a Care Plan
+
+The founder knows the work and no doula has been asked ([ADR-0045](../adr/0045-a-doula-is-heard-before-she-is-chosen.md)), so each line below says which kind it is ([#3050](https://github.com/markgoho/doula-cloud/issues/3050)).
+
+- **When she opens it, and for what.** Once she has accepted a job, before she first meets the Client, and again before each Visit. *From doulas' own words:* she scans the last notes on her phone first. What doulas write in public, read 2026-11-09 and 10 (ADR-0088 sets what may be used of it). *Hypothesis:* the first read is the longest, because she knows nobody at the agency who met this Client.
+- **Who writes it, and when.** *Hypothesis:* the agency's Doula or the office has started it before she arrives, with the agency's questions and not hers. She adds what she learns, a line at a time, because the agency expects to be able to replace her. *From doulas' own words:* keeping both the agency and the Client informed is double work.
+- **What she has to find in seconds.** *Hypothesis:* the support people and their numbers, how to get in, and anything the agency has promised this Client that she would not guess.
+- **How it differs.** *Hypothesis:* the Care Plan is the agency's, a Visit's notes are the record that she did the work, and the Birth Plan is the Client's. The terms of the job are in none of them; they are on her Offer.
+
 ## Primary journey
 
 From an offered job to a finished, paid one: join the agency, weigh a job she is offered and take it, find it again afterwards, confirm the terms and the fee are what she agreed, do the care work, and close the job out.
@@ -28,11 +37,11 @@ The Engagement she took is finished, she can point to what she agreed and what s
 ## Watch for
 
 - She is the second negative-permission Persona, and the tighter one. Priya Raman ([employed-doula.md](employed-doula.md)) may read every Engagement at the Practice by design; Lena may not. Where Priya is refused only money, Lena is refused the Practice.
-- **Nothing distinguishes her from Priya.** `practice_memberships` carries `practice_id`, `staff_id`, `roles`, `created_at` and nothing else (`api/db/migrations/00002_practice_staff_tenancy.sql:29`). There is no employment type anywhere in the schema, so neither half of her read rule — the money she should see, and the Engagements she should not — is expressible today.
-- **She already has an account, and the accept route now reuses it.** `staffauth`'s accept path resolves her existing `staff` row by `identity_uid` (`resolveStaff` in `api/internal/staffauth/accept.go`) and inserts a `practice_memberships` row for the new Practice, rather than a second `staff` row — `staff.identity_uid` stays `UNIQUE` (`00002_practice_staff_tenancy.sql:21`) as the one-row-per-identity mechanism the same migration's own comment (lines 16–18) always described.
-- **The work she takes is not recorded as hers.** `engagements` has no staff column (`00005_client_engagement.sql:20`), so "the Engagement she is attached to" — the phrase her whole read rule rests on ([ADR-0006](../adr/0006-read-follows-the-role.md)) — names nothing the app can store.
-- The Contract read returns prose, merge fields and values in one object with no role check (`api/internal/contracts/contract.go:136`). Her rule and Priya's are opposite halves of the same missing split.
-- **What the Practice owes *her* is absent.** `invoices` rows point at a `practice_id` and a `contract_id` (`00024_invoices.sql:16`) — a Practice billing a Client. No table records a payment from a Practice to a doula.
-- **She may refuse.** Nothing in the schema expresses a job being offered, taken, or turned down — the only assignment the product has is a Visit's `staff_id` (`00007_visit.sql:8`), which is a bare fact with no one agreeing to it.
-- A contracted job ends. Nothing in the schema expresses an attachment ending, so whatever grants her a read has no observed way to stop granting it.
-- She works across Practices in one session and will land on the Practice picker more often than any other Persona.
+- **One field distinguishes her from Priya.** `practice_memberships.employment_type` is `contractor` for her and `employee` for Priya, and [ADR-0008](../adr/0008-employment-type-gates-the-practice-attachment-gates-the-engagement.md) hangs her whole read rule on it: no ambient reach over the Practice, only the Engagements she is attached to.
+- **She already has an account, and the accept route reuses it.** `staffauth`'s accept path resolves her existing `staff` row by `identity_uid` (`resolveStaff` in `api/internal/staffauth/accept.go`) and inserts a `practice_memberships` row for the new Practice, rather than a second `staff` row.
+- **The work she takes is recorded as hers.** Accepting an Offer opens an `engagement_attachments` row, and only a granted one with no `ended_at` lets her read the Engagement. A Visit she logged is a record of work and never a key.
+- The Contract read gives her the terms without the price the Client pays, and her own fee beside them. Priya reads that price ([#282](https://github.com/markgoho/doula-cloud/issues/282)); Lena never does.
+- **What the Practice paid *her* is a record, never a payment.** An Owner or Admin records it as a Fee Payment, and she reads it on **Your offers** ([#2271](https://github.com/markgoho/doula-cloud/issues/2271)). She still invoices Renata from her own books.
+- **She may refuse.** An Offer is accepted, declined, withdrawn, superseded or expired, and a decline lasts. An employee can be assigned without one; Lena cannot.
+- A contracted job ends. Her attachment ends when the Engagement does, or when an Owner or Admin takes her off it, and her read stops then. Her fee, the terms and what she was paid stay on **Your offers**.
+- She works across Practices in one session and moves between them with the Practice switcher more often than any other Persona.

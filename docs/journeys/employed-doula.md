@@ -24,7 +24,7 @@ She is the negative-permission Persona. Half of this map is about what should be
 | Engagement | "my client", "the March one" | |
 | Client | "the mom", "she" | `GLOSSARY.md` avoids "mom" deliberately. The Persona says it anyway — a real divergence between the model's language and a Doula's speech |
 | Visit | "a prenatal", "the birth", "the postpartum" | She names three kinds; the model has one and it carries no type |
-| Care Plan | "Renata's notes" | She reads them far more than she writes them |
+| Care Plan | "Renata's notes" | She reads them far more than she writes them, most of all for a birth she covers |
 | Birth Plan | "her birth plan" | Matches |
 
 ## Stages
@@ -88,6 +88,8 @@ She is the negative-permission Persona. Half of this map is about what should be
 
 - **5.1** — Open `/practices/[practiceId]/engagements/[engagementId]`.
 - **5.2** — See the Contract section (`GET .../contract`) and the Invoices section (`GET .../contract/invoices`), neither of which she should need.
+
+**The Care Plan here**: she reads it whole before the Visit: who is in the room, how to get in, what this Client has asked nobody to do. See [her persona](../personas/employed-doula.md#how-she-uses-a-care-plan) for the source of each line.
 
 ### Stage 6 — Read the Birth Plan — moment of truth
 

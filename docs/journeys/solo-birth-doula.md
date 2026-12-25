@@ -18,7 +18,7 @@ Maya is close to a domain expert but not inside the model.
 | Domain term | What Maya says | Note |
 | --- | --- | --- |
 | Engagement | "her file", "my client" | The word Engagement is invisible in her workflow and should stay that way |
-| Care Plan | "my notes" | She would not call her own notes a plan |
+| Care Plan | "my notes" | She would not call her own notes a plan. She says it of a Visit's notes too, and means what is true until the birth, not what happened on one day |
 | Plan Instance | — | She has no word for it, and needs none. It is a modeling term |
 | Plan Template | "the form I use every time" | |
 | Visit | "a visit", "the birth" | Matches |
@@ -97,6 +97,8 @@ She is **not** a test of role separation. Every permission boundary rides on Ren
 
 - **4.1** — On the Engagement page, fill the Care Plan section (`PUT /api/practices/{id}/engagements/{id}/plans/care`).
 - **4.2** — Fill the Birth Plan section (`.../plans/birth`). Each Plan Instance snapshots the template's field definitions at creation, so a later template edit cannot alter it.
+
+**The Care Plan after today**: she comes back to the Care Plan in the car before the next prenatal, and after it adds one line where something changed. She reads it far more often than she writes it. See [her persona](../personas/solo-birth-doula.md#how-she-uses-a-care-plan) for the source of each line.
 
 ### Stage 5 — Contract and signature
 

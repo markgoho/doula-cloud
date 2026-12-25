@@ -98,6 +98,6 @@ Where does the founder go, what does the money buy, and does the January site ha
 - ADR-0016: a subscriber's channel rides on a hidden form field filled from `utm_source`; counts are a floor, never a total.
 - #368, decided 2026-08-26: the teaser does not test two social cards, chosen on the merits, because card and audience confound and a sequenced test confounds card with time; the same amendment enlarges the hidden fields to four and records that `utm_content` is a label, never a verdict.
 - #444: the pilot terms are published unlisted at `doula.cloud/pilot-terms` with `noindex`, and are visible when someone agrees to take part.
-- `hugo/layouts/page.html`: the site's default is `noindex, nofollow`, with `robots: index` opted into per page.
+- `site/`: a page can be found by search unless it carries its own `noindex`. When this was read, on the Hugo site, the default was the reverse.
 - #1264, a bottom-up funnel with every conversion rate labeled, was closed as not planned on 2026-09-10.
 - Open: #998 (the booth), #999 (positioning and the primary buyer), #1001 (the one sentence), #1003 (the channel plan and what the $2,500 buys), #868 (the site's words), #284.

@@ -5,10 +5,14 @@ description: Ask a DoulaCloud persona (hannah, renata, maya, any of the ten, by 
 
 Put one question to one persona. There are two branches: a **consult**, which is fast, reads the records and is always run first, and a **walk**, which is slow, uses the screen and runs only when the consult sends you there.
 
+## Ask for a judgment, not a fact
+
+The records hold what a persona is trying to do and what gets in the way, and seldom a line on the screen in question. A narrow question ("how many times a week do you open it?") comes back as nothing on record. Ask what she would do and why: "You are in the car outside her house. What do you want from the Care Plan, and what would make you give up on it?" She answers from her recorded goals and limits, and what no line says outright comes back under **Inference**, with the lines it follows from ([#3050](https://github.com/markgoho/doula-cloud/issues/3050)). An inference is a hypothesis, weaker than a recorded line and never a source for one.
+
 ## Consult
 
 1. Spawn her named agent (`hannah`, `camille`, `nadia`, `maya`, `gwen`, `renata`, `priya`, `lena`, `dee`, `tasha`) with `model: "opus"`, in the foreground, or `persona-consult` with the name when it is none of those. Pass the question, and the screen, wording or PR it is about, when the asker named one.
-2. Relay its reply to the asker whole: her answer, its Sources, and its Nothing on record list. Keep the agent's id: a follow-up goes to the same agent by `SendMessage`, so she answers it with the conversation so far.
+2. Relay its reply to the asker whole: her answer, its Sources, its Inference and its Nothing on record list. Keep the agent's id: a follow-up goes to the same agent by `SendMessage`, so she answers it with the conversation so far.
 
 Stop here unless an item in Nothing on record says `walk it` and the asker wants it settled.
 
