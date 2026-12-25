@@ -55,7 +55,7 @@ function isMarked(source: string, line: number): boolean {
 }
 
 function refusedIn(file: string, line: number, text: string): Offense[] {
-	return refusedForms(text).map((say) => ({ file, line, text, say }));
+	return refusedForms(text, file).map((say) => ({ file, line, text, say }));
 }
 
 // jscpd:ignore-start -- the same markup-and-script-string reader every copy.*.usage.spec.ts carries, over a different list of words

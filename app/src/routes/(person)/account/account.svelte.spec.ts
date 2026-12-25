@@ -157,8 +157,8 @@ describe('notifications on this device', () => {
 	});
 
 	it.each([
-		['on', 'did not turn off', turnOff],
-		['off', 'did not turn on', turnOn]
+		['on', "didn't turn off", turnOff],
+		['off', "didn't turn on", turnOn]
 	])('says so where a device that is %s %s', async (state, words, control) => {
 		installPushDevice();
 		mockApi();
@@ -526,7 +526,7 @@ describe('removing a second factor (#606)', () => {
 		await testPage.getByLabelText('Password').fill('wrong');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		expect(await fieldErrorOf('account-mfa-password')).toBe('Password is not correct');
+		expect(await fieldErrorOf('account-mfa-password')).toBe("Password isn't correct");
 	});
 
 	it('lets her cancel out of the step-up back to the row', async () => {
@@ -573,7 +573,7 @@ describe('removing a second factor (#606)', () => {
 		await testPage.getByRole('button', { name: 'Remove' }).last().click();
 
 		expect(await fieldErrorOf('account-mfa-code')).toBe(
-			'The code is not correct. Enter the 6-digit code from your authenticator app.'
+			"The code isn't correct. Enter the 6-digit code from your authenticator app."
 		);
 	});
 
@@ -673,7 +673,7 @@ describe('deleting your own login', () => {
 		await setupDeleteLogin({
 			ok: false,
 			message:
-				'cannot delete your login while you are the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the practice first'
+				"can't delete your login while you're the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the practice first"
 		});
 
 		await deleteButton().first().click();

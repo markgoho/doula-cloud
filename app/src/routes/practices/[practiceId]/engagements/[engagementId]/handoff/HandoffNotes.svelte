@@ -34,7 +34,7 @@
 	let { reference, timeZone, staffId, canAdd }: Properties = $props();
 
 	const FIELD = 'handoff-note';
-	const UNREAD = 'We could not load the handoff notes.';
+	const UNREAD = "We couldn't load the handoff notes.";
 
 	const notes = new PaginatedList<HandoffNote>({
 		first: { items: [], hasMore: false },

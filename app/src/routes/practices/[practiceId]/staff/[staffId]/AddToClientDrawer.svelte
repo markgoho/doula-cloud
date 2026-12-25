@@ -39,7 +39,7 @@
 		/**
 		Runs once the Doula is on the care and the Drawer has closed.
 		*/
-		onAdded: () => void;
+		onAdded: (clientName: string) => void;
 	}
 
 	let { open = $bindable(), practiceId, staffId, who, onAdded }: Properties = $props();
@@ -107,8 +107,9 @@
 		event.preventDefault();
 		await submission.run(async () => {
 			await attachDoula(apiFetchWithSession, { practiceId, engagementId: chosen!.engagementId }, staffId);
+			const { clientName } = chosen!;
 			open = false;
-			onAdded();
+			onAdded(clientName);
 		}, orThrownMessage);
 	}
 </script>

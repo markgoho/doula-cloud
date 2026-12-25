@@ -91,7 +91,7 @@ export function whenQuestion(isOwnerView: boolean, doulaName: string): string {
 }
 
 export function notOnCallThen(isAboutReader: boolean, doulaName: string): string {
-	return isAboutReader || !doulaName ? 'You are not on call for any birth then.' : `${firstWord(doulaName)} is not on call for any birth then.`;
+	return isAboutReader || !doulaName ? "You aren't on call for any birth then." : `${firstWord(doulaName)} isn't on call for any birth then.`;
 }
 
 export function timesWords(times: readonly OncallGapTime[], timeZone: string, now: Date): string {

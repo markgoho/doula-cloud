@@ -116,7 +116,7 @@
 					clientsCanPay: data.clientsCanPay
 				})
 			};
-		}, 'We could not load what is left to bill.');
+		}, "We couldn't load what is left to bill.");
 	});
 
 	keepsAnswers('payment-schedule', () => (reader.isOwnerOrAdmin ? { parts, chosenMode, count } : undefined), (kept) => {

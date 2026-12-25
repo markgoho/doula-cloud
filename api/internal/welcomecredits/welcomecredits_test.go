@@ -101,11 +101,11 @@ func TestWorker_MailsEveryCurrentOwnerAndRecordsTheSend(t *testing.T) {
 		if m.From != "hello@mg.doula.test" {
 			t.Errorf("From = %q, want the Platform identity", m.From)
 		}
-		if m.Subject != "DoulaCloud: your 3 Welcome credits are still there" {
+		if m.Subject != "DoulaCloud: your first three are still free, birth or postpartum" {
 			t.Errorf("Subject = %q", m.Subject)
 		}
 		link := appBaseURL + "/practices/" + practiceID + "\n"
-		if !strings.Contains(m.Text, "Start with a Client here:\n"+link) {
+		if !strings.Contains(m.Text, "Start with a Client you have now:\n"+link) {
 			t.Errorf("Text does not link the Practice overview: %q", m.Text)
 		}
 		for _, banned := range []string{"/billing", "Test Practice", "unsubscribe"} {

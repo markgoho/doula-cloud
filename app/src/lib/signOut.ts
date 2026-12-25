@@ -14,7 +14,7 @@ import type { SignOutOutcome } from './signOutOutcome.js';
  * someone walking away from a shared laptop believing the session is
  * closed (#152).
  */
-export const SIGN_OUT_FAILED_MESSAGE = 'Sign-out failed. You are still signed in on this device.';
+export const SIGN_OUT_FAILED_MESSAGE = "Sign-out failed. You're still signed in on this device.";
 
 /**
 What a person reads once sign-out went through, on a screen that stays theirs (#3758).

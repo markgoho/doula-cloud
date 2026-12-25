@@ -64,15 +64,15 @@ describe('the Invoices pane', () => {
 		const reload = vi.fn(async () => {});
 		await setup({ section: { error: 'down', isReady: false, reload } });
 
-		await page.getByRole('button', { name: 'Could not load the Invoices' }).click();
+		await page.getByRole('button', { name: "Couldn't load the Invoices" }).click();
 
 		expect(reload).toHaveBeenCalledOnce();
 		expect(loading().elements()).toHaveLength(0);
 	});
 
 	it.each([
-		['billingModeError', 'We could not load how this Practice bills.'],
-		['paymentTermsError', 'We could not load the payment terms.']
+		['billingModeError', "We couldn't load how this Practice bills."],
+		['paymentTermsError', "We couldn't load the payment terms."]
 	])('says %s', async (key, message) => {
 		await setup({ section: { [key]: message, isReady: false } });
 

@@ -205,7 +205,7 @@ func TestVisitAssignees_SaysHowAContractorsWorkEnded(t *testing.T) {
 	}{
 		{"removed", func(id string) { e.endGranted(id, "taken_off", lateOnDec22) },
 			false, visit.ReasonContractorRemoved, dec22,
-			"This Doula was removed from this work. Select another Doula, or choose this one once a new Offer is accepted."},
+			"This Doula was removed from this care. Select another Doula, or choose this one once a new Offer is accepted."},
 		{"the work was completed, then reopened", func(id string) { e.endGranted(id, "engagement_completed", lateOnDec22) },
 			false, visit.ReasonContractorWorkEnded, dec22,
 			"This Doula's work here has ended. Select another Doula, or choose this one once a new Offer is accepted."},
@@ -216,7 +216,7 @@ func TestVisitAssignees_SaysHowAContractorsWorkEnded(t *testing.T) {
 			e.endGranted(id, "taken_off", lateOnDec22)
 			e.endGranted(id, "engagement_completed", "2026-11-02T12:00:00Z")
 		}, false, visit.ReasonContractorRemoved, dec22,
-			"This Doula was removed from this work. Select another Doula, or choose this one once a new Offer is accepted."},
+			"This Doula was removed from this care. Select another Doula, or choose this one once a new Offer is accepted."},
 		{"removed, then accepted a new Offer", func(id string) {
 			e.endGranted(id, "taken_off", lateOnDec22)
 			testdb.SeedGrantedAttachment(t, e.DB, e.Engagement.ID, id)

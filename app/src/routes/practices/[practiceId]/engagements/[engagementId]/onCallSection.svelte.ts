@@ -77,7 +77,7 @@ export class OnCallSection {
 		const { practiceId, engagementId } = this.reference;
 		await this.#read.load(
 			() => loadEngagementOnCall(apiFetchWithSession, practiceId, engagementId),
-			'We could not load who is on call.',
+			"We couldn't load who is on call.",
 			{ hold: 'on-call' }
 		);
 	}

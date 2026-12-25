@@ -105,7 +105,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		steps={[]}
 		backHref={accountHref}
 		question={{ as: 'label', text: 'Which state do you work from?', for: workStateId }}
-		hint="We use it for sales tax on your Practice's Credits, from today. Past purchases are not re-priced."
+		hint="For sales tax on your Practice's Credits, from today. Earlier purchases keep their price."
 		error={submission.errorFor(workStateId)}
 		errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	>

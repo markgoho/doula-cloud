@@ -1,8 +1,8 @@
 /*
  * Requesting a new Engagement, as the continuum check sees it (#595).
  *
- * `title` starts as the static "Start new work" and becomes the
- * button's words with her full name (`Ask to start new work with ${fullName}`
+ * `title` starts as the static "Add care" and becomes the
+ * button's words with her full name (`Ask to add care for ${fullName}`
  * for a Doula; the button itself leaves the name off, #4362) once the
  * Client loads -- the two strings differ, so `readyText`
  * genuinely gates on the fetch. A Doula role keeps the Owner/Admin-only
@@ -14,6 +14,8 @@ import { DOULA_RADIOS_MAX, type RequestDoulas } from '#lib/engagementRequest.js'
 import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../../routeFixture.js';
 import { persephone } from '../../client.fixture.js';
 import Page from './+page.svelte';
+
+const PRICE = { unitAmountCents: 2000, currency: 'usd' };
 
 export const detail: ClientDetail = {
 	...persephone,
@@ -86,12 +88,22 @@ export const soloRoster: RequestDoulas = {
 	callerIsOnlyDoula: true
 };
 
+// What an Owner's form reads: the balance, the Doulas it may name, and the Client.
+function respondToOwner(roster: RequestDoulas): NonNullable<RouteVariant['respond']> {
+	return (path) => {
+		if (path.includes('/billing')) {
+			return jsonResponse({ balance: 1284, price: PRICE, ledger: { items: [], hasMore: false } });
+		}
+		return jsonResponse(path.includes(DOULAS_PATH) ? roster : detail);
+	};
+}
+
 /*
  * The approver's screen (#928), and the two things that make it a screen
  * of its own rather than the Doula's with a word changed.
  *
- * `isOwnerOrAdmin` decides both the verb -- "Start new work with" against
- * "Ask to start new work with", ADR-0017's solo-Practice collapse -- and
+ * `isOwnerOrAdmin` decides both the verb -- "Add care for" against
+ * "Ask to add care for", ADR-0017's solo-Practice collapse -- and
  * whether the sentence about the Credit and the balance after it (#1612)
  * is drawn above the form at all. That sentence is content the base fixture has no
  * way to reach, and it arrives through a read only an approver makes, so
@@ -110,14 +122,8 @@ export const soloRoster: RequestDoulas = {
 export const asApprover: RouteVariant = {
 	name: 'Requesting a new Engagement, as an Owner',
 	pageData: practiceSession(['owner']),
-	respond: (path) => {
-		if (path.includes('/billing')) {
-			return jsonResponse({ balance: 1284, ledger: { items: [], hasMore: false } });
-		}
-		if (path.includes(DOULAS_PATH)) return jsonResponse(agencyRoster);
-		return jsonResponse(detail);
-	},
-	readyText: 'Start new work with Persephone Ochieng-Whitfield'
+	respond: respondToOwner(agencyRoster),
+	readyText: 'Add care for Persephone Ochieng-Whitfield'
 };
 
 /*
@@ -138,6 +144,7 @@ export const asSoloOwner: RouteVariant = {
 		if (path.includes('/billing')) {
 			return jsonResponse({
 				balance: 3,
+				price: PRICE,
 				ledger: {
 					items: [{ origin: 'signup_bonus', quantity: 3, createdAt: '2026-10-01T00:00:00Z' }],
 					hasMore: false
@@ -147,7 +154,7 @@ export const asSoloOwner: RouteVariant = {
 		if (path.includes(DOULAS_PATH)) return jsonResponse(soloRoster);
 		return jsonResponse(detail);
 	},
-	readyText: 'Start new work with Persephone Ochieng-Whitfield'
+	readyText: 'Add care for Persephone Ochieng-Whitfield'
 };
 
 /*
@@ -158,14 +165,8 @@ export const asSoloOwner: RouteVariant = {
 export const asTeamOwner: RouteVariant = {
 	name: 'Requesting a new Engagement, as an Owner of seven Doulas',
 	pageData: practiceSession(['owner']),
-	respond: (path) => {
-		if (path.includes('/billing')) {
-			return jsonResponse({ balance: 1284, ledger: { items: [], hasMore: false } });
-		}
-		if (path.includes(DOULAS_PATH)) return jsonResponse(teamRoster);
-		return jsonResponse(detail);
-	},
-	readyText: 'Start new work with Persephone Ochieng-Whitfield'
+	respond: respondToOwner(teamRoster),
+	readyText: 'Add care for Persephone Ochieng-Whitfield'
 };
 
 export const fixture: RouteFixture = {
@@ -175,6 +176,6 @@ export const fixture: RouteFixture = {
 	url: 'https://example.test/practices/practice-1/clients/client-1/engagement-requests/new',
 	pageData: practiceSession(['doula']),
 	respond: (path) => jsonResponse(path.includes(DOULAS_PATH) ? ownDoula : detail),
-	readyText: 'Ask to start new work with Persephone Ochieng-Whitfield',
+	readyText: 'Ask to add care for Persephone Ochieng-Whitfield',
 	variants: [asApprover, asTeamOwner, asSoloOwner]
 };

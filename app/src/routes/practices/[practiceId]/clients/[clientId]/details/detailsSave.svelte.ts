@@ -131,7 +131,7 @@ export class DetailsSave {
 			if (!result) return;
 			// override: true skips the match query entirely (edit.go), so a
 			// conflict here means something else refused the write.
-			if (result.conflict) throw new Error('The Client record could not be saved.');
+			if (result.conflict) throw new Error("We couldn't save this Client's record. Try again.");
 			saved = result.record;
 		} catch (error) {
 			this.overrideError = errorsFromCause(error, {})

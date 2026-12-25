@@ -52,7 +52,7 @@ describe('the Settings index values', () => {
 			href: 'https://rochesterdoulas.com'
 		});
 		expect(websiteValue({ ...unanswered, mode: 'hosted', pageState: 'failed' })).toEqual({
-			text: 'Your page could not be loaded'
+			text: "Your page couldn't be loaded"
 		});
 		expect(websiteValue({ ...unanswered, mode: 'hosted', pageState: 'pending' })).toEqual({
 			text: 'Your page is being published'
@@ -107,7 +107,7 @@ describe('the Settings index values', () => {
 
 		expect(requestLinkValue({ ...link, enabled: false, state: 'off' })).toEqual({ text: 'Off' });
 		expect(requestLinkValue(link)).toEqual({ text: 'On, being published' });
-		expect(requestLinkValue({ ...link, state: 'failed' })).toEqual({ text: 'On, but your page could not be loaded' });
+		expect(requestLinkValue({ ...link, state: 'failed' })).toEqual({ text: "On, but your page couldn't be loaded" });
 		expect(requestLinkValue({ ...link, state: 'live', linkUrl: address })).toEqual({ text: address, href: address });
 		expect(requestLinkValue({ ...link, state: 'live', linkUrl: address, forTesting: true })).toEqual({ text: 'On, not published' });
 		expect(requestLinkValue({ ...link, enabled: false, state: 'off', forTesting: true })).toEqual({ text: 'Off' });

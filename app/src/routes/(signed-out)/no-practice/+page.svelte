@@ -93,4 +93,4 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	<SignOutButton signOut={() => signOutTo('/(signed-out)/login')} />
 {/snippet}
 
-<EntryPage title="Your account is not part of a Practice" {content} />
+<EntryPage title="Your account isn't part of a Practice" {content} />

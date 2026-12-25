@@ -135,10 +135,10 @@ describe('joinResult', () => {
 		const result = joinResult(kept, closed);
 
 		expect(result.rows).toEqual([
-			{ label: 'Given name', value: 'Stays Alma. Camille on the other record is not kept.' },
+			{ label: 'Given name', value: "Stays Alma. Camille on the other record isn't kept." },
 			{ label: 'Family name', value: 'Stays Sutherland' },
-			{ label: 'Email address', value: 'Stays alma@example.test. ALMA@example.test on the other record is not kept.' },
-			{ label: 'Phone number', value: 'Stays (585) 555-0142. (585) 555-0199 on the other record is not kept.' }
+			{ label: 'Email address', value: "Stays alma@example.test. ALMA@example.test on the other record isn't kept." },
+			{ label: 'Phone number', value: "Stays (585) 555-0142. (585) 555-0199 on the other record isn't kept." }
 		]);
 		expect(result.hasDropped).toBe(true);
 		expect(result.isUnchanged).toBe(false);
@@ -158,7 +158,7 @@ describe('joinResult', () => {
 
 	it('words a dropped value the way the caller says, and lists Practice answers after the facts', () => {
 		const result = joinResult(kept, { ...blank, phone: '5855550199' }, {
-			dropped: (value) => `You typed ${value}. It is not kept.`,
+			dropped: (value) => `You typed ${value}. It isn't kept.`,
 			answers: [
 				{ label: 'Pets', kept: ['Dog'], closed: ['Cat'] },
 				{ label: 'Allergies', kept: '', closed: 'Nuts' },
@@ -180,8 +180,8 @@ describe('joinResult', () => {
 			'Photos'
 		]);
 		expect(result.rows.slice(3).map((row) => row.value)).toEqual([
-			'Stays (585) 555-0142. You typed (585) 555-0199. It is not kept.',
-			'Stays Dog. You typed Cat. It is not kept.',
+			"Stays (585) 555-0142. You typed (585) 555-0199. It isn't kept.",
+			"Stays Dog. You typed Cat. It isn't kept.",
 			'Not set → Nuts',
 			'Stays Yes',
 			'Stays No'
@@ -223,7 +223,7 @@ describe('refusedJoin', () => {
 	});
 
 	it('says it could not be done for a server fault, a raw body and anything else', () => {
-		const words = [{ message: 'We could not join the two records. Try again.' }];
+		const words = [{ message: "We couldn't join the two records. Try again." }];
 
 		expect(refuse(new RefusalError('internal error', undefined, 500))).toEqual(words);
 		expect(refuse(new RefusalError('{"a":1}', undefined, 400))).toEqual(words);

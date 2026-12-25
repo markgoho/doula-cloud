@@ -88,7 +88,7 @@ type SearchResponse struct {
 func SearchHandler() apierr.Endpoint[SearchResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[SearchResponse], r *http.Request, c staffauth.Call) {
 		if c.Reader.IsAmbientContractor() {
-			apierr.WriteError(w, "You contract for this Practice, so you cannot search its Clients. Work reaches you as an Offer.", http.StatusForbidden)
+			apierr.WriteError(w, "You contract for this Practice, so you can't search its Clients. Work reaches you as an Offer.", http.StatusForbidden)
 			return
 		}
 

@@ -72,7 +72,7 @@ func (t Transition) Check(current Standing) (ok bool, refusal string) {
 	if current == t.Requires {
 		return true, ""
 	}
-	return false, fmt.Sprintf("%s, so you cannot %s.", standingClause(current), t.Act)
+	return false, fmt.Sprintf("%s, so you can't %s.", standingClause(current), t.Act)
 }
 
 // standingClause says what standing a Practice is in, as the opening
@@ -80,7 +80,7 @@ func (t Transition) Check(current Standing) (ok bool, refusal string) {
 func standingClause(current Standing) string {
 	switch current {
 	case StandingActive:
-		return "This Practice is not set to be deleted"
+		return "This Practice isn't set to be deleted"
 	case StandingPendingDeletion, StandingFinalizeOverdue:
 		return "This Practice is set to be deleted"
 	case StandingDeleted:

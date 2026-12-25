@@ -102,7 +102,7 @@ describe('the Billing panel (#1931)', () => {
 		await visit();
 
 		await expect.element(billing().getByText('No signal').nth(5)).toBeInTheDocument();
-		await expect.element(billing().getByText('Could not be read')).not.toBeInTheDocument();
+		await expect.element(billing().getByText("Couldn't be read")).not.toBeInTheDocument();
 
 		apiFetchWithSession.mockImplementation((path: string) =>
 			path.endsWith('/payer-periods') ? Promise.resolve(jsonResponse({ items: [] })) : respond(path)
@@ -117,7 +117,7 @@ describe('the Billing panel (#1931)', () => {
 		await setupBillingUnread();
 		await visit();
 
-		await expect.element(billing().getByText('Could not be read').last()).toBeVisible();
+		await expect.element(billing().getByText("Couldn't be read").last()).toBeVisible();
 		await expect.element(billing().getByText('No signal')).not.toBeInTheDocument();
 	});
 });

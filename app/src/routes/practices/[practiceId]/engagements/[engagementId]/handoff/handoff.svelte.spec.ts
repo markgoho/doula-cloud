@@ -125,7 +125,7 @@ describe('the handoff view', () => {
 		});
 
 		await expect.element(page.getByText(/^Room 4/)).toBeVisible();
-		await expect.element(page.getByText('We could not load the phone number.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the phone number.")).toBeVisible();
 		isDown = false;
 		for (const title of ['phone number', 'On call', 'New messages', 'Last Visit', 'Birth Plan', 'Care Plan']) {
 			await page.getByRole('button', { name: `Try again: ${title}` }).click();
@@ -175,7 +175,7 @@ describe('handoff notes', () => {
 		let isDown = true;
 		await setup({ answers: { '/handoff-notes': () => (isDown ? refused() : jsonResponse(notes)) } });
 
-		await expect.element(page.getByText('We could not load the handoff notes.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the handoff notes.")).toBeVisible();
 		isDown = false;
 		await page.getByRole('button', { name: 'Try again', exact: true }).click();
 		await expect.element(page.getByText(/^Room 4/)).toBeVisible();
@@ -216,7 +216,7 @@ describe('handoff notes', () => {
 		await add().click();
 		await field().fill('Room 6 now');
 		await save().click();
-		await expect.element(field()).toHaveAccessibleDescription(/We could not reach the service\./);
+		await expect.element(field()).toHaveAccessibleDescription(/We couldn't reach the service\./);
 		await expect.element(field()).toHaveValue('Room 6 now');
 	});
 

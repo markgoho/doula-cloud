@@ -277,7 +277,7 @@
 			choice = '';
 			parts = { ...EMPTY_DATE_PARTS };
 			submission.errors = [];
-		}, 'We could not remove the recorded outcome.');
+		}, "We couldn't remove the recorded outcome. Try again.");
 	}
 </script>
 
@@ -314,7 +314,7 @@
 				{#if isDateAsked}
 					<DateFields
 						legend="When did the pregnancy end?"
-						hint="The day the pregnancy ended, which is often not the day you are recording it. For example, 11 3 2026 for November 3, 2026."
+						hint="The day the pregnancy ended, which is often not the day you're recording it. For example, 11 3 2026 for November 3, 2026."
 						name={DATE_NAME}
 						{parts}
 						onChange={(next) => (parts = next)}
@@ -402,7 +402,7 @@
      that knows this Engagement was recorded while the page was open. -->
 <ConfirmDialog
 	bind:open={isFrozenDialogShown}
-	title="This work already has a recorded outcome"
+	title="This care already has a recorded outcome"
 	consequence={frozenMessage}
 	confirmLabel="Overwrite the outcome"
 	onConfirm={handleFrozenConfirm}
@@ -411,7 +411,7 @@
 <ConfirmDialog
 	bind:open={isClearDialogShown}
 	title="Remove the recorded outcome?"
-	consequence="This work goes back to having no outcome recorded at all, and the date the pregnancy ended goes with it. That is not the same as recording that the Practice never learned."
+	consequence="This clears the outcome and the date the pregnancy ended. If you never found out how it ended, record that instead."
 	confirmLabel="Remove this record"
 	onConfirm={handleClear}
 />

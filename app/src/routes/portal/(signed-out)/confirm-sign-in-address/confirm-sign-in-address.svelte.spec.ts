@@ -75,7 +75,7 @@ describe('confirming a changed Client sign-in address', () => {
 	it('says so when the link carries no token at all', async () => {
 		await setup({ url: 'https://example.test/portal/confirm-sign-in-address' });
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('This link is not complete.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("This link isn't complete.");
 		await expect
 			.element(page.getByRole('link', { name: 'Sign in to ask for a new link' }))
 			.toHaveAttribute('href', '/portal/(signed-out)/login');

@@ -65,7 +65,7 @@ describe('DoulaFeeSection', () => {
 
 		await expect.element(page.getByText('Owed to Lena Vasquez since Jan 27')).toBeVisible();
 		await expect.element(page.getByText('Lena Vasquez', { exact: true })).toBeVisible();
-		await expect.element(page.getByText('on this work since Jan 27')).toBeVisible();
+		await expect.element(page.getByText('since Jan 27', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Hana Kim', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Jan 2 to Jan 14')).toBeVisible();
 		await expect.element(page.getByText('Jan 30')).toBeVisible();
@@ -100,7 +100,7 @@ describe('DoulaFeeSection', () => {
 	it('names the year on a day that is not this year', async () => {
 		await setup({ fees: [{ ...unpaid, acceptedOn: '2019-10-27' }] });
 
-		await expect.element(page.getByText('on this work since Oct 27, 2019')).toBeVisible();
+		await expect.element(page.getByText('since Oct 27, 2019', { exact: true })).toBeVisible();
 	});
 
 	it('draws no count line above the cards: each card says whether it is paid', async () => {
@@ -113,7 +113,7 @@ describe('DoulaFeeSection', () => {
 	it('says so when no Doula has a fee, and draws no card', async () => {
 		await setup({ fees: [] });
 
-		await expect.element(page.getByText('No Doula on this work has an agreed fee.')).toBeVisible();
+		await expect.element(page.getByText('No Doula here has an agreed fee.')).toBeVisible();
 		expect(page.getByRole('listitem').all()).toHaveLength(0);
 	});
 
@@ -194,12 +194,12 @@ describe('DoulaFeeSection', () => {
 	});
 
 	it('names the field the BFF refused, back on the questions, with the summary focused', async () => {
-		const onRecord = vi.fn().mockRejectedValue(new RefusalError('refused', { paidOn: 'The date cannot be before the work began' }, 400));
+		const onRecord = vi.fn().mockRejectedValue(new RefusalError('refused', { paidOn: 'The date cannot be before the care began' }, 400));
 		await setup({ onRecord });
 
 		await recordCheckFee('2026-10-01');
 
-		await expect.element(page.getByLabelText('Date paid')).toHaveAccessibleDescription('The date cannot be before the work began');
+		await expect.element(page.getByLabelText('Date paid')).toHaveAccessibleDescription('The date cannot be before the care began');
 		await expect.element(page.getByLabelText('Date paid')).toHaveValue('2026-10-01');
 		await expect.poll(() => document.activeElement?.textContent).toContain('There is a problem');
 	});
@@ -240,7 +240,7 @@ describe('DoulaFeeSection', () => {
 
 	it('reads a refusal back onto the reason, and asks for one', async () => {
 		const onRemove = vi.fn().mockRejectedValue(
-			new RefusalError('reason cannot be blank', { reason: 'Enter a reason for removing this payment' })
+			new RefusalError("reason can't be blank", { reason: 'Enter a reason for removing this payment' })
 		);
 		await setup({ onRemove });
 

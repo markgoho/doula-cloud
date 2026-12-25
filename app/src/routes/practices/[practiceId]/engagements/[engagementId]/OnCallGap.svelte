@@ -86,7 +86,7 @@
 		try {
 			await onDone(await coverGap(apiFetchWithSession, hole, cover, doula));
 		} catch (error) {
-			refusal = error instanceof Error ? error.message : 'We could not put the Doula on call.';
+			refusal = error instanceof Error ? error.message : "We couldn't put the Doula on call. Try again.";
 		} finally {
 			busyId = '';
 		}
@@ -107,7 +107,7 @@
 			<div class="flush"><Button label="More Doulas" variant="text" onClick={() => offer()} /></div>
 		{/if}
 	{:else if reading.state === 'failed'}
-		<Notice variant="error" message={unreadWords('Who is available did not load.')} />
+		<Notice variant="error" message={unreadWords("Who is available didn't load.")} />
 		<div><Button label="Try again" variant="secondary" onClick={read} /></div>
 	{:else}
 		<Text text="No Doula is available for these days." tone="muted" />

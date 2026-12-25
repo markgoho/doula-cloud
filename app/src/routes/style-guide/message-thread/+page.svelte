@@ -162,7 +162,7 @@
 			ownSide="staff"
 			landsOnNewest={false}
 			{messages}
-			error="We could not load the rest of this conversation. Check your connection and try again."
+			error="We couldn't load the rest of this conversation. Check your connection and try again."
 			hasMore={false}
 			isLoadingOlder={false}
 			{onLoadOlder}

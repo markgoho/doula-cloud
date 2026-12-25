@@ -69,7 +69,7 @@ export type ConnectBanner = 'still-restricted' | 'checking' | 'finished' | 'link
 /**
 What a failed first read says when what was thrown has no words.
 */
-export const CONNECT_STATUS_LOAD_FAILED_MESSAGE = 'Failed to load Stripe Connect status';
+export const CONNECT_STATUS_LOAD_FAILED_MESSAGE = "We couldn't load your Stripe status.";
 
 export class ConnectStatusCheck {
 	readonly #fetcher: Fetcher;

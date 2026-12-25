@@ -204,11 +204,11 @@ describe('the record while it reads', () => {
 		await setupRecord({ overrides: oneInGoodStanding, detailRead: promise });
 		await expect.element(testPage.getByRole('heading', { level: 2, name: 'Care' })).toBeVisible();
 
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 		const before = careTop();
 
 		land(jsonResponse({ ...baseDetail, ...oneInGoodStanding }));
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
 
 		expect(Math.abs(careTop() - before)).toBeLessThanOrEqual(4);
 	});
@@ -223,7 +223,7 @@ describe('the record while it reads', () => {
 		const before = careTop();
 
 		land(jsonResponse({ ...baseDetail, ...overrides }));
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
 
 		expect(Math.abs(careTop() - before)).toBeLessThanOrEqual(4);
 	});
@@ -244,14 +244,14 @@ describe('a failed read', () => {
 	it('keeps a tab title when the service refuses', async () => {
 		await setupRecord({ detailRead: Promise.resolve(jsonResponse({}, 500)) });
 
-		await expect.element(testPage.getByText("We could not load this Client's record.")).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load this Client's record.")).toBeVisible();
 		expect(document.title).toBe('Client record — DoulaCloud');
 	});
 
 	it('keeps a tab title when there is no signal', async () => {
 		await setupRecord({ detailError: new TypeError('Failed to fetch') });
 
-		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't reach the service. Check your connection and try again.")).toBeVisible();
 		expect(document.title).toBe('Client record — DoulaCloud');
 	});
 });

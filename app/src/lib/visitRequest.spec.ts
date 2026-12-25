@@ -107,7 +107,7 @@ describe('the requests it sends', () => {
 			.mockRejectedValueOnce(new TypeError('offline'))
 			.mockResolvedValueOnce(reply(200, { id: 'r1' }))
 			.mockResolvedValueOnce(reply(200, { id: 'r1' }));
-		await expect(changeVisitRequest(fetcher, 'e1', input)).rejects.toThrow('We could not reach the service');
+		await expect(changeVisitRequest(fetcher, 'e1', input)).rejects.toThrow("We couldn't reach the service. Check your connection and try again.");
 		await changeVisitRequest(fetcher, 'e1', input);
 		await changeVisitRequest(fetcher, 'e1', input);
 		const keys = fetcher.mock.calls.map((call) => (call[1] as { headers: Record<string, string> }).headers['Idempotency-Key']);

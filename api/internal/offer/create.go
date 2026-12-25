@@ -45,7 +45,7 @@ type CreateRequest struct {
 	ClientFirstInitial string `json:"clientFirstInitial"`
 	ClientArea         string `json:"clientArea"`
 	DueDate            string `json:"dueDate"`
-	// GetsWork answers "Who gets this work?", and FamilyDecidesBy is the day
+	// GetsWork answers "How is the Doula chosen?", and FamilyDecidesBy is the day
 	// the family decides by when the family picks (#4289). Both may be left
 	// out while the Engagement has a live Offer: that Offer has answered.
 	GetsWork        GetsWork `json:"getsWork,omitempty"`
@@ -188,12 +188,12 @@ func parseFacts(w http.ResponseWriter, req CreateRequest) (facts, bool) {
 func checkFee(employmentType string, amountCents *int64) (int, string) {
 	if employmentType == contractorType {
 		if amountCents == nil || *amountCents <= 0 {
-			return http.StatusBadRequest, "a fee is required when offering work to a contractor"
+			return http.StatusBadRequest, "a fee is required when making an Offer to a contractor"
 		}
 		return http.StatusOK, ""
 	}
 	if amountCents != nil {
-		return http.StatusBadRequest, "an employee's work carries no separate fee for this work"
+		return http.StatusBadRequest, "an employee has no separate fee for this care"
 	}
 	return http.StatusOK, ""
 }
@@ -219,7 +219,7 @@ func requireOpenEngagement(ctx context.Context, tx *sql.Tx, engagementID string)
 // Engagement is over", which are a 404 and a 409.
 var errEngagementCompleted = errors.New("offer: engagement already completed")
 
-const msgWorkCompleted = "that work has completed"
+const msgWorkCompleted = "that care has ended"
 
 func writeEngagementErr(w http.ResponseWriter, err error) {
 	switch {
@@ -339,9 +339,9 @@ func refuseAnswer(refused *answerRefusal) (CreateResponse, int, apierr.Code, str
 // the sender named the target in.
 func openOfferRefusal(target offerTarget) (string, map[string]string) {
 	if target.staffID.Valid {
-		return apierr.FieldDetails("staffId", "Select another Doula. This Doula already has an open Offer for this work.")
+		return apierr.FieldDetails("staffId", "Select another Doula. This Doula already has an open Offer for this Client.")
 	}
-	return apierr.FieldDetails("email", "Enter another email address. This one already has an open Offer for this work.")
+	return apierr.FieldDetails("email", "Enter another email address. This one already has an open Offer for this Client.")
 }
 
 // hasOpenOffer reports whether target already holds an Offer on

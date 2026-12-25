@@ -224,7 +224,7 @@
 			const errors: FormError[] = [];
 
 			if (answer === undefined) {
-				errors.push({ message: 'Select who to offer this work to', targetId: targetFieldId });
+				errors.push({ message: 'Select who gets the Offer', targetId: targetFieldId });
 			} else if (doulaFieldId !== undefined) {
 				if (!staffId) errors.push({ message: 'Select a Doula', targetId: doulaFieldId });
 				else if (hasOpenOffer(staffId)) errors.push({ message: DOULA_HOLDS_OPEN_OFFER, targetId: doulaFieldId });
@@ -236,7 +236,7 @@
 			}
 
 			if (!getsWork && chosenWay === undefined) {
-				errors.push({ message: 'Select who gets this work', targetId: getsWorkFieldId });
+				errors.push({ message: 'Select how the Doula is chosen', targetId: getsWorkFieldId });
 			} else if (!getsWork && chosenWay === 'family_pick' && familyDecidesBy === '') {
 				errors.push({ message: 'Enter the day the family decides by', targetId: familyDecidesByFieldId });
 			}
@@ -332,7 +332,7 @@
 	// #2755: how many Offers are open and when the latest went out.
 	const offerStateLine = $derived.by(() => {
 		if (familyPick) return `${familyPick.dayPassed ? 'Nobody booked by' : 'Family decides by'} ${calendarDay(familyPick.familyDecidesBy)}`;
-		if (offers.length === 0) return 'Nobody has been offered this work yet.';
+		if (offers.length === 0) return 'Not offered to anyone yet.';
 		if (booked?.getsWork === 'family_pick') return '';
 		const open = offers.filter((offer) => isOpen(offer));
 		const [latest] = open.toSorted((a, b) => b.offeredAt.localeCompare(a.offeredAt));
@@ -352,7 +352,7 @@
 	}
 
 	// The BFF refuses a second open Offer to one Doula in these same words.
-	const DOULA_HOLDS_OPEN_OFFER = 'Select another Doula. This Doula already has an open Offer for this work.';
+	const DOULA_HOLDS_OPEN_OFFER = 'Select another Doula. This Doula already has an open Offer for this Client.';
 
 	function hasOpenOffer(id: string): boolean {
 		const held = heldOffer(offers, id);
@@ -435,7 +435,7 @@
 			withdrawingId = '';
 			offerSent.say(`Offer to ${offerName(offer)} withdrawn.`);
 		} catch (error_) {
-			withdrawError = error_ instanceof Error ? error_.message : 'We could not withdraw the Offer.';
+			withdrawError = error_ instanceof Error ? error_.message : "We couldn't withdraw the Offer. Try again.";
 		}
 	}
 </script>
@@ -471,7 +471,7 @@
 					}}
 				/>
 			{/if}
-			<Button label="Offer this work" variant={offers.length > 0 ? 'secondary' : 'primary'} onClick={openForm} />
+			<Button label="Offer to a Doula" variant={offers.length > 0 ? 'secondary' : 'primary'} onClick={openForm} />
 		{/if}
 	</div>
 
@@ -487,7 +487,7 @@
 					{#if withdrawingId === offer.offerId}
 						<InPlaceConfirm
 							heading="Withdraw this Offer?"
-							consequence={isOpen(offer) ? `${offerName(offer)} can no longer accept this work. You can offer it again.` : undefined}
+							consequence={isOpen(offer) ? `${offerName(offer)} can no longer accept it. You can offer it again.` : undefined}
 							confirmLabel="Withdraw the Offer"
 							onConfirm={() => handleWithdraw(offer)}
 							onCancel={cancelWithdraw}
@@ -572,7 +572,7 @@
 	<Notice variant="info" message={createRefusal} />
 {/if}
 
-<Drawer bind:open={() => isFormOpen && !createRefusal, cancelForm} heading="Offer this work" initialFocus="first-field">
+<Drawer bind:open={() => isFormOpen && !createRefusal, cancelForm} heading="Offer to a Doula" initialFocus="first-field">
 	{#if isFormOpen && !createRefusal}
 		{@render offerForm()}
 	{/if}
@@ -594,16 +594,16 @@
 		{#if doulas === undefined}
 			<!-- The section's one line of context (#2023): it says why the form
 			     below asks only for an email address. -->
-			<p>We could not load who is at this Practice. Offer this work by email, or reload the page to choose someone here.</p>
+			<p>We couldn't load who is at this Practice. Send an Offer by email, or reload the page to choose someone here.</p>
 		{:else if firstDoula === undefined}
 			<!-- True for a Practice with no Doula, and for a reader who is its
 			     only Doula, whom the Engagement page leaves out (#1598): the words
 			     say nothing about whether the person at the screen is a Doula. -->
-			<p>There is no one at this Practice to offer this work to, so offer it by email.</p>
+			<p>There is no one at this Practice to offer it to, so send an Offer by email.</p>
 		{:else}
 			<RadioGroup
-				legend="Offer this work to"
-				hint="If the Doula is a contractor, you will be asked for the fee."
+				legend="Who gets the Offer?"
+				hint="If the Doula is a contractor, you'll be asked for the fee."
 				isInline
 				name={targetGroupName}
 				options={[
@@ -663,7 +663,7 @@
 			</div>
 		{:else}
 			<RadioGroup
-				legend="Who gets this work?"
+				legend="How is the Doula chosen?"
 				name={getsWorkGroupName}
 				options={[
 					{ value: 'first_yes', label: getsWorkLabels.first_yes },

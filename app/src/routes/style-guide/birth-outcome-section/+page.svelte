@@ -22,7 +22,7 @@
 	const frozen: BirthOutcomeResult = {
 		kind: 'confirmable',
 		message:
-			'this work already has a birth outcome; only a Practice Owner can correct it'
+			'this care already has a birth outcome; only a Practice Owner can correct it'
 	};
 </script>
 

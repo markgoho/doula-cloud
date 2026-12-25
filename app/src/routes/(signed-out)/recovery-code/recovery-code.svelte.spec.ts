@@ -96,14 +96,14 @@ describe('spending a recovery code', () => {
 	 * code field.
 	 */
 	it("shows the endpoint's one refusal, and points it at neither field", async () => {
-		await setup({ response: jsonResponse({ message: 'That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works.' }, 400) });
+		await setup({ response: jsonResponse({ message: "That code didn't work. Check the email address and the code. If more than one code was sent, only the newest one works." }, 400) });
 
 		await fillAndSubmit('nobody@example.test', 'nope');
 
 		await expect
-			.element(testPage.getByText('That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works.'))
+			.element(testPage.getByText("That code didn't work. Check the email address and the code. If more than one code was sent, only the newest one works."))
 			.toBeVisible();
-		expect(testPage.getByRole('link', { name: 'That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works.' }).elements()).toHaveLength(0);
+		expect(testPage.getByRole('link', { name: "That code didn't work. Check the email address and the code. If more than one code was sent, only the newest one works." }).elements()).toHaveLength(0);
 		expect(goto).not.toHaveBeenCalled();
 	});
 

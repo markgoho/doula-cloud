@@ -42,17 +42,10 @@ describe('requestEngagement', () => {
 		expect(result).toEqual({ noCredits: false, outcome });
 	});
 
-	it('reports the collapsed approved state and its Engagement id', async () => {
-		const outcome = { requestId: 'request-1', state: 'approved', engagementId: 'engagement-1' };
-		const fetcher = vi.fn().mockResolvedValue(response(outcome));
-
-		const result = await requestEngagement(fetcher, 'practice-1', 'client-1', body);
-
-		expect(result).toEqual({ noCredits: false, outcome });
-	});
-
-	it('carries the second-live-Engagement warning through unchanged', async () => {
-		const outcome = { requestId: 'request-1', state: 'pending', warning: 'this client already has live work' };
+	it.each([
+		['the collapsed approved state and its Engagement id', { requestId: 'request-1', state: 'approved', engagementId: 'engagement-1' }],
+		['the second-live-Engagement warning', { requestId: 'request-1', state: 'pending', warning: 'this client is already in care' }]
+	])('carries %s through unchanged', async (_name, outcome) => {
 		const fetcher = vi.fn().mockResolvedValue(response(outcome));
 
 		const result = await requestEngagement(fetcher, 'practice-1', 'client-1', body);

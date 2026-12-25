@@ -37,7 +37,7 @@ describe('the no-Practice landing screen', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('heading', { name: 'Your account is not part of a Practice' }))
+			.element(testPage.getByRole('heading', { name: "Your account isn't part of a Practice" }))
 			.toBeVisible();
 		const setUp = testPage.getByRole('link', { name: 'Set up a Practice' });
 		await expect.element(setUp).toBeVisible();
@@ -101,7 +101,7 @@ describe('the no-Practice landing screen', () => {
 		await setup();
 
 		await expect
-			.element(testPage.getByRole('heading', { name: 'Your account is not part of a Practice' }))
+			.element(testPage.getByRole('heading', { name: "Your account isn't part of a Practice" }))
 			.toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});

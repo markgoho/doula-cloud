@@ -122,7 +122,7 @@ func (a PaymentAct) Check(standing paymentstanding.Standing) (ok bool, refusal s
 	if slices.Contains(a.From, standing) {
 		return true, ""
 	}
-	return false, refusalOr(a.Refusals[standing], fmt.Sprintf("%s cannot start from a Payment that is %s", a.Name, standing))
+	return false, refusalOr(a.Refusals[standing], fmt.Sprintf("%s can't start from a Payment that is %s", a.Name, standing))
 }
 
 // admits reports whether a Payment of kind, at standing, may take a.

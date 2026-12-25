@@ -31,7 +31,7 @@ const (
 
 // MsgNotADraft is the refusal of a change to a Superbill that is no longer
 // a draft.
-const MsgNotADraft = "This Superbill is no longer a draft, so its lines cannot be changed."
+const MsgNotADraft = "This Superbill is no longer a draft, so its lines can't be changed."
 
 // MsgVisitOnAnotherSuperbill is the refusal of a line for a Visit that is
 // already on another Superbill that is not void.
@@ -45,9 +45,9 @@ const MsgVisitOnAClaim = "A Visit on these lines is already on a Claim."
 // MsgVisitNotOver is the refusal of a line for a Visit whose care is not over
 // (visit.Moment.Given, #4087), when the lines are saved and when the Superbill
 // is issued.
-const MsgVisitNotOver = "A Visit on these lines is not over yet."
+const MsgVisitNotOver = "A Visit on these lines isn't over yet."
 
-const detailVisitNotOver = "This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits"
+const detailVisitNotOver = "This Visit isn't over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits"
 
 const maxLines = 200
 

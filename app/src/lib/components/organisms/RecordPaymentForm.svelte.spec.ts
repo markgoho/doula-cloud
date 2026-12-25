@@ -91,7 +91,7 @@ describe('RecordPaymentForm', () => {
 		await answer({ date: '2999-01-01' });
 		await page.getByRole('button', { name: 'Continue' }).click();
 
-		await expect.element(page.getByText('The date cannot be in the future').first()).toBeVisible();
+		await expect.element(page.getByText("The date can't be in the future").first()).toBeVisible();
 	});
 
 	it('reviews every answer before anything is written, with the amount', async () => {
@@ -141,7 +141,7 @@ describe('RecordPaymentForm', () => {
 
 		await page.getByRole('button', { name: 'Confirm and record' }).click();
 
-		await expect.element(page.getByText('We could not reach the service. Check your connection and try again.').first()).toBeVisible();
+		await expect.element(page.getByText("We couldn't reach the service. Check your connection and try again.").first()).toBeVisible();
 	});
 
 	it('puts focus on the review step’s heading when Continue replaces the form', async () => {

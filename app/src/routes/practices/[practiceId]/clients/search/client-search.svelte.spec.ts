@@ -398,13 +398,13 @@ describe('a search with more than one page of results', () => {
 		await showMoreButton().click();
 
 		await expect
-			.element(testPage.getByText('We could not show more Clients. The ones above are kept. Try again.'))
+			.element(testPage.getByText("We couldn't show more Clients. The ones above are kept. Try again."))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Ada Byron' })).toBeVisible();
 
 		await showTheLastPage();
 		await expect
-			.element(testPage.getByText('We could not show more Clients.', { exact: false }))
+			.element(testPage.getByText("We couldn't show more Clients.", { exact: false }))
 			.not.toBeInTheDocument();
 	});
 
@@ -449,14 +449,14 @@ describe('a result and its failures (#2754)', () => {
 
 		await searchByName('Ada');
 
-		await expect.element(testPage.getByText('We could not search. What you typed is kept. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't search. What you typed is kept. Try again.")).toBeVisible();
 		await expect.element(testPage.getByLabelText('Name')).toHaveValue('Ada');
 	});
 
 	it('says there is no connection when the request never arrives', async () => {
 		await searchWithNoSignal();
 
-		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't reach the service. Check your connection and try again.")).toBeVisible();
 	});
 
 	it('draws no notice for a browser that says it is offline, only for a search that did not arrive (ADR-0059)', async () => {

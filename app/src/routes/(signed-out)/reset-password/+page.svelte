@@ -112,7 +112,7 @@
 					`overflow-wrap` lets a long address wrap at 320px.
 				-->
 				<div class="account">
-					<Text text={`You are resetting the password for ${accountEmail}.`} />
+					<Text text={`You're resetting the password for ${accountEmail}.`} />
 				</div>
 				<!--
 					#1813: a password manager saves a new password against the

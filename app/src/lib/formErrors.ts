@@ -62,7 +62,7 @@ export const SERVICE_PROBLEM = 'There is a problem with the service. Try again i
  * (ADR-0059, position 5). Waiting a few minutes does not bring a signal
  * back, so it names the step that works.
  */
-export const CONNECTION_PROBLEM = 'We could not reach the service. Check your connection and try again.';
+export const CONNECTION_PROBLEM = "We couldn't reach the service. Check your connection and try again.";
 
 /**
 Whether a request never reached the service: `fetch` fails with a `TypeError`,
@@ -230,7 +230,7 @@ export async function isUnusableLink(response: Response): Promise<boolean> {
  * short when it was copied; a refused one has run out or was spent, and
  * the BFF does not say which, so neither does this.
  */
-export const LINK_NOT_COMPLETE = 'This link is not complete.';
+export const LINK_NOT_COMPLETE = "This link isn't complete.";
 export const LINK_EXPIRED_OR_USED = 'This link has expired or was already used.';
 
 /*
@@ -465,7 +465,7 @@ export function authRefusal(
 			// wrong tells anyone who asks whether an address has an account
 			// here, and a Client's Practice is a fact about her pregnancy.
 			return {
-				message: 'The email address or password is not correct',
+				message: "The email address or password isn't correct",
 				targetId: fields.emailId
 			};
 		}
@@ -508,7 +508,7 @@ export function authRefusal(
 
 // The cause and the next step for an address no one has proven (#1504).
 export const UNVERIFIED_EMAIL =
-	'Your email address is not verified yet. Open the message we sent you, follow its link, then try again.';
+	"Your email address isn't verified yet. Open the message we sent you, follow its link, then try again.";
 
 /*
  * Identity Platform's refusal for the password re-entry step MFA
@@ -521,7 +521,7 @@ export function passwordReauthRefusal(cause: unknown, passwordId: string): FormE
 	switch (code) {
 		case 'auth/invalid-credential':
 		case 'auth/wrong-password': {
-			return { message: 'Password is not correct', targetId: passwordId };
+			return { message: "Password isn't correct", targetId: passwordId };
 		}
 		case 'auth/too-many-requests': {
 			return { message: 'Too many attempts from this device. Wait a few minutes and try again.' };
@@ -566,7 +566,7 @@ export function totpCodeRefusal(cause: unknown, codeId: string): FormError {
 	switch (code) {
 		case 'auth/invalid-verification-code': {
 			return {
-				message: 'The code is not correct. Enter the 6-digit code from your authenticator app.',
+				message: "The code isn't correct. Enter the 6-digit code from your authenticator app.",
 				targetId: codeId
 			};
 		}

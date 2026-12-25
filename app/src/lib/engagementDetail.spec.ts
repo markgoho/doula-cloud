@@ -461,13 +461,13 @@ describe('takeOffWords and takenOffMessage', () => {
 
 	it('names the act, the email and the Visits that stay', () => {
 		expect(takeOffWords({ ...lena, openVisits: 3 }, false)).toEqual({
-			title: 'Remove Lena Vasquez from this work?',
+			title: 'Remove Lena Vasquez from this care?',
 			consequence:
 				"We will email Lena Vasquez to say so. Lena Vasquez still has 3 Visits that haven't happened yet. They stay with Lena Vasquez until you reassign them.",
 			confirm: 'Remove Lena Vasquez'
 		});
 		expect(takenOffMessage({ ...lena, openVisits: 3 }, false)).toBe(
-			"Lena Vasquez is removed from this work. We emailed Lena Vasquez to say so. 3 Visits that haven't happened yet are still Lena Vasquez's. Reassign each one under Visits."
+			"Lena Vasquez is removed from this care. We emailed Lena Vasquez to say so. 3 Visits that haven't happened yet are still Lena Vasquez's. Reassign each one under Visits."
 		);
 	});
 
@@ -480,7 +480,7 @@ describe('takeOffWords and takenOffMessage', () => {
 
 	it('says nothing of an email to the person who pressed, or of Visits that are not there', () => {
 		expect(takeOffWords({ ...lena, openVisits: 0 }, true).consequence).toBe('Lena Vasquez can be added back later.');
-		expect(takenOffMessage({ ...lena, openVisits: 0 }, true)).toBe('Lena Vasquez is removed from this work.');
+		expect(takenOffMessage({ ...lena, openVisits: 0 }, true)).toBe('Lena Vasquez is removed from this care.');
 	});
 });
 
@@ -880,7 +880,7 @@ describe('recordBirthOutcome', () => {
 			jsonResponse(
 				{
 					code: 'BIRTH_OUTCOME_FROZEN',
-					message: 'this work already has a birth outcome; only a Practice Owner can correct it'
+					message: 'this care already has a birth outcome; only a Practice Owner can correct it'
 				},
 				409
 			)
@@ -890,7 +890,7 @@ describe('recordBirthOutcome', () => {
 
 		expect(result).toEqual({
 			kind: 'confirmable',
-			message: 'this work already has a birth outcome; only a Practice Owner can correct it'
+			message: 'this care already has a birth outcome; only a Practice Owner can correct it'
 		});
 	});
 
@@ -898,7 +898,7 @@ describe('recordBirthOutcome', () => {
 		const fetcher = vi
 			.fn()
 			.mockResolvedValue(
-				jsonResponse({ message: 'this work has no birth outcome to correct' }, 409)
+				jsonResponse({ message: 'this care has no birth outcome to correct' }, 409)
 			);
 
 		const result = await recordBirthOutcome(fetcher, reference, {
@@ -908,7 +908,7 @@ describe('recordBirthOutcome', () => {
 
 		expect(result).toEqual({
 			kind: 'errors',
-			errors: [{ message: 'this work has no birth outcome to correct' }]
+			errors: [{ message: 'this care has no birth outcome to correct' }]
 		});
 	});
 });

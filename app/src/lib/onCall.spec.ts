@@ -241,7 +241,7 @@ describe('what an empty range says', () => {
 });
 
 const refused = (details: Record<string, string>, status = 400) =>
-	jsonResponse({ code: 'INVALID_ARGUMENT', message: 'The days could not be shown.', details }, status);
+	jsonResponse({ code: 'INVALID_ARGUMENT', message: "We couldn't show the days.", details }, status);
 
 describe('refusals the BFF sends for the days', () => {
 

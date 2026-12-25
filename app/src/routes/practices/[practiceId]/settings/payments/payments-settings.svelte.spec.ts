@@ -469,7 +469,7 @@ describe('payments settings screen: the states Accounts v1 could not report', ()
 		await expect.element(testPage.getByText('Taking payments, payouts on hold')).toBeVisible();
 		await expect
 			.element(
-				testPage.getByText("Clients can pay their invoices, but Stripe cannot send the money to this Practice's bank yet.")
+				testPage.getByText("Clients can pay their invoices, but Stripe can't send the money to this Practice's bank yet.")
 			)
 			.toBeVisible();
 	});
@@ -517,7 +517,7 @@ describe('payments settings screen: what #442 refuses and what it warns about', 
 		await expect
 			.element(
 				testPage.getByText(
-					'Stripe will not process Client payments until it can see this Practice online.',
+					"Stripe won't process Client payments until it can see this Practice online.",
 					{ exact: false }
 				)
 			)
@@ -550,7 +550,7 @@ describe('payments settings screen: what #442 refuses and what it warns about', 
 		});
 
 		await expect
-			.element(testPage.getByText('The page published for this Practice is not loading', { exact: false }))
+			.element(testPage.getByText("The page published for this Practice isn't loading", { exact: false }))
 			.toBeVisible();
 		await expect
 			.element(testPage.getByRole('link', { name: 'Go to website settings' }))
@@ -587,7 +587,7 @@ describe('payments settings screen: what #442 refuses and what it warns about', 
 
 		await expect
 			.element(
-				testPage.getByText('After you finish, Stripe reviews your details. Stripe does not say how long this takes.')
+				testPage.getByText("After you finish, Stripe reviews your details. Stripe doesn't say how long this takes.")
 			)
 			.toBeVisible();
 		await expect
@@ -952,7 +952,7 @@ describe('payments settings screen: billing mode (#271, #2046)', () => {
 		await setup({ roles: ['owner'], billingModeBody: {} });
 
 		await expect
-			.element(testPage.getByText('Not chosen yet. You are asked the first time an Invoice is raised.'))
+			.element(testPage.getByText("Not chosen yet. You're asked the first time an Invoice is raised."))
 			.toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Change', exact: true })).not.toBeInTheDocument();
 	});
@@ -960,7 +960,7 @@ describe('payments settings screen: billing mode (#271, #2046)', () => {
 	it('says the mode could not be loaded, in its row', async () => {
 		await setup({ roles: ['owner'], billingModeBody: 'refused' });
 
-		await expect.element(testPage.getByText(/^Could not load this: /)).toBeVisible();
+		await expect.element(testPage.getByText(/^Couldn't load this: /)).toBeVisible();
 	});
 });
 
@@ -991,7 +991,7 @@ describe('payments settings screen: payment terms (#768, #2046)', () => {
 	it('says the terms could not be loaded, with no Change', async () => {
 		await setup({ roles: ['owner'], paymentTermsBody: 'refused' });
 
-		await expect.element(testPage.getByText(/^Could not load this: /)).toBeVisible();
+		await expect.element(testPage.getByText(/^Couldn't load this: /)).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: 'Change', exact: true })).not.toBeInTheDocument();
 	});
 

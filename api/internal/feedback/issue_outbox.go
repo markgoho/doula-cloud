@@ -29,7 +29,7 @@ func EnqueueIssueOutbox(ctx context.Context, tx *sql.Tx, feedbackID string) erro
 // kindTitle is #1498 Q5's own three phrases, used to build an issue's
 // title -- kind plus the route pattern, never free text.
 var kindTitle = map[Kind]string{
-	KindNotWorking:    "Something is not working",
+	KindNotWorking:    "Something isn't working",
 	KindIdeaOrRequest: "An idea or a request",
 	KindSomethingElse: "Something else",
 }

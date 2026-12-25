@@ -122,7 +122,7 @@ describe('the details layout', () => {
 	it('says the record could not be loaded when the read fails, with a way to try again', async () => {
 		await setup({ error: 'boom' }, 503);
 
-		await expect.element(testPage.getByText('We could not load this page. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load this page.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 		await expect.element(testPage.getByRole('link', { name: "Back to the Client's record" })).toBeVisible();
 	});

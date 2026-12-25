@@ -80,7 +80,7 @@
 	$effect(() => {
 		const current = narrowing;
 		untrack(() => {
-			void read.load(() => loadActivityPage(apiFetchWithSession, practiceId, current), 'We could not load the activity.');
+			void read.load(() => loadActivityPage(apiFetchWithSession, practiceId, current), "We couldn't load the activity.");
 		});
 	});
 
@@ -95,7 +95,7 @@
 			const next = await loadActivityPage(apiFetchWithSession, practiceId, narrowing, current.nextCursor);
 			read.set({ items: [...current.items, ...next.items], hasMore: next.hasMore, nextCursor: next.nextCursor });
 		} catch (error) {
-			loadMoreError = connectionOr(error, 'We could not load more activity.');
+			loadMoreError = connectionOr(error, "We couldn't load more activity.");
 		} finally {
 			isLoadingMore = false;
 		}

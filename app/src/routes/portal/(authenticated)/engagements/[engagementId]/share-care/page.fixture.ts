@@ -32,7 +32,7 @@ const nobody: RouteVariant = {
 };
 
 const expired: RouteVariant = {
-	name: 'Share your care, an expired invite whose email did not arrive',
+	name: "Share your care, an expired invite whose email didn't arrive",
 	respond: () => jsonResponse({ person: { ...waiting, state: 'expired', undelivered: true } })
 };
 

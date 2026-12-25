@@ -309,7 +309,7 @@ describe('the Feedback drawer (#1528, #3441)', () => {
 		await setup();
 
 		await openFeedbackFromMenu();
-		await page.getByLabelText('Something is not working').click();
+		await page.getByLabelText("Something isn't working").click();
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 
 		await expect
@@ -333,7 +333,7 @@ describe('the Feedback drawer (#1528, #3441)', () => {
 		await setup();
 		heldReadState.isOutOfDate = true;
 
-		await expect.element(page.getByText('This page may be out of date. It could not be refreshed.')).toBeVisible();
+		await expect.element(page.getByText("This page may be out of date. It couldn't be refreshed.")).toBeVisible();
 	});
 
 	it('says nothing while a refresh is running (#3633)', async () => {
@@ -389,7 +389,7 @@ describe('a person the care is shared with (#4243, ADR-0083)', () => {
 		await setup({ supportAccess: alex });
 
 		await openFeedbackFromMenu();
-		await page.getByLabelText('Something is not working').click();
+		await page.getByLabelText("Something isn't working").click();
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 
 		await expect.poll(sentFeedback).toBeDefined();

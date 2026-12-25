@@ -45,9 +45,9 @@ type AttachSelfResponse struct {
 // is a whole sentence a person can read, and each names the reason. The
 // first two also name the path that is open to her.
 const (
-	msgAttachSelfNotADoula   = "Only a Staff member who holds the Doula role can be put on this work."
+	msgAttachSelfNotADoula   = "Only a Staff member who holds the Doula role can be added to this care."
 	msgAttachSelfContractor  = "You contract for this Practice, so you take on work by accepting an Offer."
-	msgAttachSelfIsCompleted = "This work has completed, so nobody can be put on it."
+	msgAttachSelfIsCompleted = "This care has ended, so nobody can be added to it."
 )
 
 // readAttachedDoulas reads the Doulas on engagementID, in the order they

@@ -75,10 +75,10 @@
 		isRosterLanded?: boolean;
 	} = $props();
 
-	const LOAD_FAILED = 'Your Contracts did not load.';
-	const LOAD_MORE_FAILED = 'More Contracts did not load. Try again.';
-	const QUEUE_FAILED = 'The void requests did not load.';
-	const QUEUE_MORE_FAILED = 'More void requests did not load. Try again.';
+	const LOAD_FAILED = "Your Contracts didn't load.";
+	const LOAD_MORE_FAILED = "More Contracts didn't load. Try again.";
+	const QUEUE_FAILED = "The void requests didn't load.";
+	const QUEUE_MORE_FAILED = "More void requests didn't load. Try again.";
 
 	const basePath = $derived(resolve('/practices/[practiceId]/contracts', { practiceId: page.params.practiceId! }));
 	const session = $derived((page.data as { session: PracticeSession }).session);

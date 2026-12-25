@@ -26,7 +26,7 @@ const goto = vi.hoisted(() => vi.fn());
 vi.mock('$app/navigation', () => ({ goto }));
 // jscpd:ignore-end
 
-const NOT_OVER = 'This Visit is not over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits';
+const NOT_OVER = "This Visit isn't over yet. Remove this line or, if the Visit has ended, add how long it lasted under Visits";
 
 const VISITS = 'Visits not on a line';
 
@@ -83,7 +83,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 	it("leaves the Contract's price off until its box is ticked, and sends the choice with the lines", async () => {
 		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse({ ...draft, includeContractPrice: true }) : toApiResponder(fixture)(path)));
 
-		const box = page.getByRole('checkbox', { name: 'Include the Contract price and what is not paid' });
+		const box = page.getByRole('checkbox', { name: "Include the Contract price and what isn't paid" });
 		await expect.element(box).not.toBeChecked();
 		await box.click();
 		await page.getByRole('button', { name: 'Save lines' }).click();
@@ -166,7 +166,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 		await setup(answering(refusedPriceDraft));
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent(NO_CONTRACT_PRICE);
-		await page.getByRole('checkbox', { name: 'Include the Contract price and what is not paid' }).click();
+		await page.getByRole('checkbox', { name: "Include the Contract price and what isn't paid" }).click();
 		await page.getByRole('button', { name: 'Save lines' }).click();
 
 		await vi.waitFor(() => expect(savedBody().includeContractPrice).toBe(false));
@@ -193,7 +193,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 	});
 
 	it('stays on the lines when the save is refused', async () => {
-		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse({ code: 'INVALID_ARGUMENT', message: 'A line is not valid.' }, 400) : toApiResponder(fixture)(path)));
+		await setup((path, init) => (init?.method === 'PUT' ? jsonResponse({ code: 'INVALID_ARGUMENT', message: "A line isn't valid." }, 400) : toApiResponder(fixture)(path)));
 
 		await page.getByRole('button', { name: 'Save and check your answers' }).click();
 
@@ -268,7 +268,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 	it('shows what the server refused in words', async () => {
 		await setup((path, init) =>
 			init?.method === 'PUT'
-				? jsonResponse({ code: 'INVALID_ARGUMENT', message: 'A line is not valid.', details: { 'lines[0].procedureCode': 'Enter a procedure code of 5 letters or numbers, like T1032' } }, 400)
+				? jsonResponse({ code: 'INVALID_ARGUMENT', message: "A line isn't valid.", details: { 'lines[0].procedureCode': 'Enter a procedure code of 5 letters or numbers, like T1032' } }, 400)
 				: toApiResponder(fixture)(path)
 		);
 
@@ -279,7 +279,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 	});
 
 	it.each([
-		['A Visit on these lines is not over yet.', NOT_OVER],
+		["A Visit on these lines isn't over yet.", NOT_OVER],
 		['A Visit on these lines is already on another Superbill.', 'This Visit is already on another Superbill']
 	])('shows "%s" on the line it is about, within 320px', async (message, detail) => {
 		await page.viewport(320, 800);
@@ -384,7 +384,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 	it('takes a refusal away with the line it was about', async () => {
 		await setup((path, init) =>
 			init?.method === 'PUT'
-				? jsonResponse({ code: 'FAILED_PRECONDITION', message: 'A Visit on these lines is not over yet.', details: { 'lines[1].visitId': NOT_OVER } }, 409)
+				? jsonResponse({ code: 'FAILED_PRECONDITION', message: "A Visit on these lines isn't over yet.", details: { 'lines[1].visitId': NOT_OVER } }, 409)
 				: toApiResponder(fixture)(path)
 		);
 		await page.getByRole('button', { name: 'Save lines' }).click();
@@ -410,7 +410,7 @@ describe('The Superbill prepare screen (#3392)', () => {
 	it('says why a delete was refused', async () => {
 		await setup((path, init) =>
 			init?.method === 'DELETE'
-				? jsonResponse({ code: 'FAILED_PRECONDITION', message: 'This Superbill is no longer a draft, so its lines cannot be changed.' }, 409)
+				? jsonResponse({ code: 'FAILED_PRECONDITION', message: "This Superbill is no longer a draft, so its lines can't be changed." }, 409)
 				: toApiResponder(fixture)(path)
 		);
 

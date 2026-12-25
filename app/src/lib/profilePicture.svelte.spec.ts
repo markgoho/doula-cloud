@@ -58,7 +58,7 @@ describe('savePicture', () => {
 			throw new TypeError('offline');
 		});
 
-		await expect(savePicture(fetcher, await wideFile())).rejects.toThrow('We could not reach the service');
+		await expect(savePicture(fetcher, await wideFile())).rejects.toThrow("We couldn't reach the service. Check your connection and try again.");
 	});
 });
 
@@ -82,6 +82,6 @@ describe('removePicture', () => {
 			throw new TypeError('offline');
 		});
 
-		await expect(removePicture(fetcher)).rejects.toThrow('We could not reach the service');
+		await expect(removePicture(fetcher)).rejects.toThrow("We couldn't reach the service. Check your connection and try again.");
 	});
 });
