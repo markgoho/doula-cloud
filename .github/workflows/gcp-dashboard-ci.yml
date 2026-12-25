@@ -107,15 +107,7 @@ jobs:
       # .github/actions/setup-playwright (#1661).
       - name: Install Playwright browser
         working-directory: gcp-dashboard
-        run: |
-          for attempt in 1 2 3; do
-            if timeout 120 bunx --bun playwright install --only-shell chromium; then
-              exit 0
-            fi
-            echo "Browser install attempt ${attempt} failed; retrying in 30s..."
-            sleep 30
-          done
-          exit 1
+        run: bash ../scripts/install-playwright-browser.sh --only-shell
         if: steps.playwright-cache.outputs.cache-hit != 'true'
 
       - name: Unit test with coverage gate

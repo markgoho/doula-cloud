@@ -440,10 +440,7 @@ const documentFiles = [
 	...globFiles('docs/**/*.md', { cwd: repoRoot }).filter(
 		(file) => !file.startsWith('docs/research/transcripts/')
 	),
-	'GLOSSARY.md',
-	'README.md',
-	'CLAUDE.md',
-	'CONTRIBUTING.md'
+	...globFiles('*.md', { cwd: repoRoot })
 ];
 
 // Read and scanned once, at module scope, so the cost of walking roughly
