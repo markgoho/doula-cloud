@@ -289,16 +289,30 @@ starts again.
 			</ul>
 		{:else}
 			<h2 tabindex="-1" bind:this={answerHeading}>{shown.question}</h2>
-			<div class="answer stack-l">
-				{#if shown.reply}
-					<AskAnswer reply={shown.reply} source={copy.page.source} />
-				{:else}
-					<p class="writing" aria-hidden="true">{copy.page.writing}</p>
-				{/if}
+			<div class="shown">
+				<div class="answer stack-l">
+					{#if shown.reply}
+						<AskAnswer reply={shown.reply} />
+					{:else}
+						<p class="writing" aria-hidden="true">{copy.page.writing}</p>
+					{/if}
+				</div>
+				<div class="beside">
+					{#if shown.reply && shown.reply.pages.length > 0}
+						<div class="from">
+							<p>{copy.page.source}</p>
+							<ul>
+								{#each shown.reply.pages as page (page.path)}
+									<li><a href={page.path}>{page.title}</a></li>
+								{/each}
+							</ul>
+						</div>
+					{/if}
+					{#if !isOver}
+						<Button label={copy.page.more} variant="secondary" onClick={openList} />
+					{/if}
+				</div>
 			</div>
-			{#if !isOver}
-				<div class="more"><Button label={copy.page.more} variant="secondary" onClick={openList} /></div>
-			{/if}
 		{/if}
 	</div>
 
@@ -332,11 +346,9 @@ starts again.
 		overflow-y: auto;
 	}
 
+	/* The header's own two edges. */
 	.column {
-		inline-size: 100%;
-		max-inline-size: calc(var(--form-max) + 2 * var(--page-gutter));
-		margin-inline: auto;
-		padding-inline: var(--page-gutter);
+		padding-inline: max(var(--page-gutter), (100% - var(--page-wide)) / 2);
 	}
 
 	.band {
@@ -442,6 +454,16 @@ starts again.
 		list-style: none;
 	}
 
+	/* Two columns where there is room, each read downward as the arrows go. */
+	.list {
+		columns: 2 var(--list-column-max);
+		column-gap: var(--space-6);
+	}
+
+	.list li {
+		break-inside: avoid;
+	}
+
 	.list a {
 		display: flex;
 		align-items: center;
@@ -473,7 +495,40 @@ starts again.
 		outline: none;
 	}
 
+	/* What the answer came from stands beside it, or under it when narrow. */
+	.shown {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3) var(--space-8);
+	}
+
+	.beside {
+		display: flex;
+		flex: 1 1 16rem;
+		flex-direction: column;
+		align-items: start;
+		gap: var(--space-3);
+	}
+
+	.from {
+		color: var(--color-on-surface-variant);
+		font-size: var(--text-meta-size);
+		line-height: var(--text-meta-leading);
+	}
+
+	.from ul {
+		padding: 0;
+		list-style: none;
+	}
+
+	.from a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--hit-target-min);
+	}
+
 	.answer {
+		flex: 3 1 30rem;
 		gap: var(--space-3);
 		font-size: var(--text-subheading-size);
 	}
@@ -482,13 +537,9 @@ starts again.
 		color: var(--color-on-surface-variant);
 	}
 
-	.more {
-		margin-block-start: var(--space-2);
-	}
-
 	/* Button fills a narrow column, which here would leave no room to type. */
 	.field :global(button),
-	.more :global(button) {
+	.beside :global(button) {
 		flex: none;
 		inline-size: auto;
 	}
