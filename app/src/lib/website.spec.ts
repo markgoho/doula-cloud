@@ -70,7 +70,7 @@ describe('saveWebsite', () => {
 				response(
 					{
 						code: 'INVALID_ARGUMENT',
-						message: 'invalid request body',
+						message: "We couldn't read this request",
 						details: { ownUrl: 'Enter a web address in the correct format' }
 					},
 					400

@@ -31,7 +31,7 @@ func doulaChangeHandler(fn func(w apierr.Reply[AttachSelfResponse], r *http.Requ
 		if c, ok := beginDoulaChange(w, r, call); ok {
 			fn(w, r, c)
 		}
-	}, staffauth.EngagementID(), staffauth.PathID("staff", "staffId"))
+	}, staffauth.EngagementID(), staffauth.PathID("Staff member", "staffId"))
 }
 
 // beginDoulaChange takes the caller and the two path ids staffauth.Handler

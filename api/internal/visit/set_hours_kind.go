@@ -79,5 +79,5 @@ func SetHoursKindHandler() apierr.Endpoint[SetHoursKindResponse] {
 			}
 		}
 		w.JSON(http.StatusOK, SetHoursKindResponse{VisitID: visitID, Kind: req.Kind})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement())
 }

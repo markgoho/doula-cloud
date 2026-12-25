@@ -39,11 +39,11 @@ describe('loadClientNotes', () => {
 	});
 
 	it('throws the BFF message with the status it answered', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('client not found', 404));
+		const fetcher = vi.fn().mockResolvedValue(response("This Client can't be found", 404));
 
 		const failed = loadClientNotes(fetcher, 'practice-1', 'client-1');
 		await expect(failed).rejects.toBeInstanceOf(ClientReadError);
-		await expect(failed).rejects.toMatchObject({ message: 'client not found', status: 404 });
+		await expect(failed).rejects.toMatchObject({ message: "This Client can't be found", status: 404 });
 	});
 });
 

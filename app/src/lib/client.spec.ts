@@ -395,10 +395,10 @@ describe('editClient', () => {
 	});
 
 	it('throws with the response body text on a non-conflict, non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('client not found', 404));
+		const fetcher = vi.fn().mockResolvedValue(response("This Client can't be found", 404));
 
 		await expect(editClient(fetcher, 'practice-1', 'client-1', editFields, false)).rejects.toThrow(
-			'client not found'
+			"This Client can't be found"
 		);
 	});
 });

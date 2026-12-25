@@ -100,7 +100,7 @@ func TestFromQuery(t *testing.T) {
 	t.Run("absent cursor is the first page", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", nil)
-		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "This page of the list can't be found. Load the list again.")
 		if !ok || after != nil {
 			t.Fatalf("got (%v, %v), want (nil, true)", after, ok)
 		}
@@ -109,7 +109,7 @@ func TestFromQuery(t *testing.T) {
 	t.Run("valid cursor decodes", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x?cursor="+good, nil)
-		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "This page of the list can't be found. Load the list again.")
 		if !ok || after == nil || after.ID != "row-1" {
 			t.Fatalf("got (%v, %v), want the decoded cursor", after, ok)
 		}
@@ -118,7 +118,7 @@ func TestFromQuery(t *testing.T) {
 	t.Run("malformed cursor is a 400 with the caller's message", func(t *testing.T) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x?cursor=!!!", nil)
-		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "This page of the list can't be found. Load the list again.")
 		if ok || after != nil {
 			t.Fatalf("got (%v, %v), want (nil, false)", after, ok)
 		}

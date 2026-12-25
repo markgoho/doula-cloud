@@ -282,7 +282,7 @@ func InitiateHandler() apierr.Endpoint[InitiateResponse] {
 		}
 		if blocked {
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"can't delete a practice with unsettled invoices: settle or void them first", nil)
+				"Settle or void every unpaid Invoice before you delete this Practice", nil)
 			return
 		}
 

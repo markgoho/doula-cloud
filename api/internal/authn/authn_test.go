@@ -107,7 +107,7 @@ func TestHandler_RunsFnOnTheOpenTransactionOnlyForASignedInCaller(t *testing.T) 
 	gotUID = ""
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
-	assertUnauthorized(t, rec, "missing credential")
+	assertUnauthorized(t, rec, "Sign in to continue")
 	if gotUID != "" {
 		t.Fatal("fn ran for a caller with no credential")
 	}
@@ -127,7 +127,7 @@ func TestBegin_MissingCredential(t *testing.T) {
 	if ok {
 		t.Fatal("expected ok=false, got true")
 	}
-	assertUnauthorized(t, rec, "missing credential")
+	assertUnauthorized(t, rec, "Sign in to continue")
 }
 
 func TestBegin_SessionCookie_Success(t *testing.T) {
@@ -188,7 +188,7 @@ func TestBegin_SessionCookie_Rejected(t *testing.T) {
 			if ok {
 				t.Fatal("expected ok=false, got true")
 			}
-			assertUnauthorized(t, rec, "invalid session")
+			assertUnauthorized(t, rec, "Your session has ended. Sign in again.")
 		})
 	}
 }
@@ -331,7 +331,7 @@ func TestBegin_BearerTokenAloneIsRejected(t *testing.T) {
 	if ok {
 		t.Fatal("expected ok=false, got true -- Begin still accepts a Bearer ID token")
 	}
-	assertUnauthorized(t, rec, "missing credential")
+	assertUnauthorized(t, rec, "Sign in to continue")
 }
 
 // bootstrapRequest runs authn.BeginBootstrap against db for a request
@@ -390,7 +390,7 @@ func TestBootstrapHandler_RunsFnOnTheOpenTransactionOnlyForAVerifiedToken(t *tes
 	gotUID = ""
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", nil))
-	assertUnauthorized(t, rec, "missing credential")
+	assertUnauthorized(t, rec, "Sign in to continue")
 	if gotUID != "" {
 		t.Fatal("fn ran with no credential")
 	}
@@ -403,7 +403,7 @@ func TestBeginBootstrap_MissingCredential(t *testing.T) {
 	if ok {
 		t.Fatal("expected ok=false, got true")
 	}
-	assertUnauthorized(t, rec, "missing credential")
+	assertUnauthorized(t, rec, "Sign in to continue")
 }
 
 func TestBeginBootstrap_InvalidToken(t *testing.T) {
@@ -415,7 +415,7 @@ func TestBeginBootstrap_InvalidToken(t *testing.T) {
 	if ok {
 		t.Fatal("expected ok=false, got true")
 	}
-	assertUnauthorized(t, rec, "invalid token")
+	assertUnauthorized(t, rec, "That sign-in didn't work. Sign in again.")
 }
 
 func TestBeginBootstrap_RefusesAVerifiedOperatorToken(t *testing.T) {
@@ -444,7 +444,7 @@ func TestBeginBootstrap_SessionCookieIsNotACredential(t *testing.T) {
 	if ok {
 		t.Fatal("expected ok=false, got true")
 	}
-	assertUnauthorized(t, rec, "missing credential")
+	assertUnauthorized(t, rec, "Sign in to continue")
 }
 
 // TestMintSession_SweepsExpiredSessions covers the AC that expired rows

@@ -21,7 +21,7 @@ describe('savePracticeName', () => {
 			jsonResponse(
 				{
 					code: 'INVALID_ARGUMENT',
-					message: 'name is required',
+					message: 'Enter the name of your Practice',
 					details: { name: 'Enter the name of your Practice' }
 				},
 				400

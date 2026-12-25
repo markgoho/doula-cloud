@@ -236,7 +236,7 @@ describe('Client-portal signed Contract download (#302)', () => {
 	it('reports a failed PDF fetch in words rather than swallowing it (#305 is what fails this locally/in CI)', async () => {
 		await setup((path) =>
 			path.endsWith('/pdf')
-				? new Response('signed PDF not found', { status: 500 })
+				? new Response("The signed copy can't be found", { status: 500 })
 				: jsonResponse({ ...contract, status: 'signed', hasSignedPdf: true })
 		);
 		await page.getByRole('button', { name: 'Download signed PDF' }).click();

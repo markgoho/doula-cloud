@@ -50,7 +50,7 @@ describe('noteReadWords', () => {
 	it('says what could not be loaded, keeps the connection words and the BFF sentence', () => {
 		expect(noteReadWords(new ClientReadError('boom', 500))).toBe("We couldn't load the notes.");
 		expect(noteReadWords(new TypeError('Failed to fetch'))).toBe(CONNECTION_PROBLEM);
-		expect(noteReadWords(new ClientReadError('client not found', 404))).toBe('client not found');
+		expect(noteReadWords(new ClientReadError("This Client can't be found", 404))).toBe("This Client can't be found");
 	});
 });
 

@@ -177,7 +177,7 @@ func DetailHandler() apierr.Endpoint[Detail] {
 			&d.UrgentCallPhone, &d.UrgentCallLine)
 		if errors.Is(err, sql.ErrNoRows) {
 			// coverage:ignore reason: clientauth.Middleware already confirmed ownership; unreachable in practice
-			apierr.WriteError(w, "engagement not found", http.StatusNotFound)
+			apierr.WriteError(w, "That care can't be found", http.StatusNotFound)
 			return
 		}
 		if err != nil {

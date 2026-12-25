@@ -168,5 +168,5 @@ func TimingHandler() apierr.Endpoint[TimingResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, TimingResponse{VisitID: visitID, StartedAt: afterStarted, DurationMinutes: afterDuration})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }

@@ -46,10 +46,10 @@ const defaultScheduleWindow = 30 * 24 * time.Hour
 // The refusals this endpoint owns; the screen renders them and the tests
 // assert them.
 const (
-	MsgInvalidFrom   = "from must be an RFC3339 timestamp"
-	MsgInvalidTo     = "to must be an RFC3339 timestamp"
-	MsgEmptyRange    = "to must be after from"
-	MsgInvalidCursor = "invalid cursor"
+	MsgInvalidFrom   = "The start of these dates can't be read"
+	MsgInvalidTo     = "The end of these dates can't be read"
+	MsgEmptyRange    = "The end has to be after the start"
+	MsgInvalidCursor = "This page of the list can't be found. Load the list again."
 	MsgInvalidOrder  = "The order must be empty or latest."
 	// MsgInvalidOffEngagement refuses an offEngagement narrowing that is not true (#2863).
 	MsgInvalidOffEngagement = "The offEngagement narrowing must be true or absent."
@@ -367,7 +367,7 @@ func parseScheduleFilter(w http.ResponseWriter, r *http.Request, c staffauth.Cal
 	}
 
 	if raw := req.StaffID; raw != "" {
-		if !staffauth.ParseUUID(w, "staff", raw) {
+		if !staffauth.ParseUUID(w, "Staff member", raw) {
 			return scheduleFilter{}, false
 		}
 		filter.staffID = raw

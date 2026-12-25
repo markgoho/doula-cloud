@@ -185,11 +185,11 @@ func recordPreAccountDecline(ctx context.Context, tx *sql.Tx, offerID string) er
 func withTokenTx(w http.ResponseWriter, r *http.Request, db *sql.DB, token, code string,
 	fn func(context.Context, *sql.Tx, PreAccountOffer) (any, int, string)) {
 	offerID := r.PathValue("offerId")
-	if !staffauth.ParseUUID(w, "offer", offerID) {
+	if !staffauth.ParseUUID(w, "Offer", offerID) {
 		return
 	}
 	if token == "" || code == "" {
-		apierr.WriteError(w, "a token and a code are required", http.StatusBadRequest)
+		apierr.WriteError(w, "Enter the code from your email", http.StatusBadRequest)
 		return
 	}
 
@@ -264,7 +264,7 @@ func resolveByToken(ctx context.Context, tx *sql.Tx, offerID, token, code string
 	).Scan(&o.OfferID, &o.State, &initial, &area, &dueDate, &amountCents, &terms,
 		&expiresAt, &codeDigest, &attempts, &decidesBy)
 	if errors.Is(err, sql.ErrNoRows) {
-		return PreAccountOffer{}, http.StatusNotFound, "", "offer not found"
+		return PreAccountOffer{}, http.StatusNotFound, "", "This Offer can't be found"
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -273,7 +273,7 @@ func resolveByToken(ctx context.Context, tx *sql.Tx, offerID, token, code string
 
 	if attempts >= maxAccessCodeAttempts {
 		return PreAccountOffer{}, http.StatusTooManyRequests, apierr.CodeOfferCodeExhausted,
-			"too many incorrect codes -- ask the practice to send this offer again"
+			"That's too many wrong codes. Ask the Practice to send this Offer again."
 	}
 	if subtle.ConstantTimeCompare([]byte(codeDigest.String), []byte(staffauth.TokenDigest(code))) != 1 {
 		if _, err := tx.ExecContext(ctx,
@@ -282,7 +282,7 @@ func resolveByToken(ctx context.Context, tx *sql.Tx, offerID, token, code string
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			return PreAccountOffer{}, http.StatusInternalServerError, "", apierr.MsgInternalError
 		}
-		return PreAccountOffer{}, http.StatusForbidden, "", "that code isn't right"
+		return PreAccountOffer{}, http.StatusForbidden, "", "That code isn't right"
 	}
 
 	if err := recordLapses(ctx, tx, byID, o.OfferID); err != nil {

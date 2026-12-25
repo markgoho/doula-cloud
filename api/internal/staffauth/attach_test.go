@@ -182,7 +182,7 @@ func TestAttachingWrite_MalformedEngagementIDReachesTheHandler(t *testing.T) {
 	mount := func(g *staffauth.GatedRouter, _ *idempotency.Router, _ *sql.DB) {
 		g.GatedWrite("POST /api/practices/{practiceId}/engagements/{engagementId}/writes", staffauth.AnyStaff,
 			staffauth.AttachingWrite(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				http.Error(w, "invalid engagement id", http.StatusBadRequest)
+				http.Error(w, "That care can't be found", http.StatusBadRequest)
 			})))
 	}
 	s := fixture.NewScene(t, mount)

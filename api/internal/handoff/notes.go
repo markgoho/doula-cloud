@@ -23,7 +23,7 @@ const (
 	bodyMaxChars  = 2000
 	pageSize      = 30
 	msgBodyNeeded = "Write something in the note before you save it."
-	msgNotFound   = "engagement not found"
+	msgNotFound   = "This Engagement can't be found"
 )
 
 // Note is one handoff note. It is never changed or removed.

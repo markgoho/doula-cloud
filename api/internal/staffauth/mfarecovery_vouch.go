@@ -66,7 +66,7 @@ func GetMFARecoveryHandler(accounts authn.AccountManager) apierr.Endpoint[MFARec
 		if _, enrolled, ok := memberSecondFactor(w, r, c, accounts, c.ID("staffId")); ok {
 			w.JSON(http.StatusOK, MFARecoveryResponse{HasSecondFactor: enrolled})
 		}
-	}, PathID("staff", "staffId"))
+	}, PathID("Staff member", "staffId"))
 }
 
 // VouchHandler lets an Owner vouch for any other Staff member holding a
@@ -139,7 +139,7 @@ func VouchHandler(verifier authn.Verifier, accounts authn.AccountManager, enq ta
 		tasknudge.Register(r.Context(), tasknudge.Fire(enq, tasknudge.MFARecoveryCode))
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("staff", "staffId")))
+	}, PathID("Staff member", "staffId")))
 }
 
 // endVouchedCodes ends every recovery code staffID holds unspent, for a

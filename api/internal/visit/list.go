@@ -106,7 +106,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 			return
 		}
 		serveVisits(w, r, c, "")
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }
 
 // PageHandler is ListHandler with its cursor in a request body: the cursor
@@ -117,14 +117,14 @@ func PageHandler() apierr.Endpoint[ListResponse] {
 		if cursor, ok := pagecursor.FromBody(w, r); ok {
 			serveVisits(w, r, c, cursor)
 		}
-	}, staffauth.EngagementReach("engagement not found"))
+	}, staffauth.EngagementReach("This Engagement can't be found"))
 }
 
 func serveVisits(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call, cursor string) {
 	ctx := r.Context()
 	var next, last *Visit
 	upcoming := []Visit{}
-	page, ok := pagecursor.FetchFrom(w, cursor, "invalid cursor", pageSize,
+	page, ok := pagecursor.FetchFrom(w, cursor, "This page of the list can't be found. Load the list again.", pageSize,
 		func(after *pagecursor.Cursor) ([]Visit, error) {
 			// Read once for the whole page, before the rows: every Visit on
 			// it types against the same Practice's day (#953). The zone comes

@@ -88,7 +88,7 @@ func refuseFactWrite(w http.ResponseWriter, reader staffauth.Reader, contractorM
 		return true
 	}
 	if !reader.IsOwnerOrAdmin() && !reader.Has(doulaRole) {
-		apierr.WriteError(w, "only a Practice Owner, Admin or Doula can do that", http.StatusForbidden)
+		apierr.WriteError(w, "Only an Owner, Admin or Doula can do that", http.StatusForbidden)
 		return true
 	}
 	return false
@@ -211,7 +211,7 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 		// before the request body is even decoded -- the same ordering
 		// CompleteHandler's RequireOwnerOrAdmin already used for its own
 		// role gate.
-		if refuseFactWrite(w, c.Reader, "a contractor Doula can't change the status of this care") {
+		if refuseFactWrite(w, c.Reader, "A contractor Doula can't change the status of this care") {
 			return
 		}
 
@@ -220,16 +220,12 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 			return
 		}
 		if req.Status != StatusActive && req.Status != StatusCompleted {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"status must be 'active' or 'completed'",
-				map[string]string{"status": MsgStatusUnknown})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "status", MsgStatusUnknown)
 			return
 		}
 		if req.Status == StatusCompleted {
 			if req.EndingReason == nil || !endingReasons[*req.EndingReason] {
-				apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-					"endingReason is required to complete this care",
-					map[string]string{"endingReason": MsgEndingReasonNeeded})
+				apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "endingReason", MsgEndingReasonNeeded)
 				return
 			}
 		}
@@ -255,7 +251,7 @@ func TransitionHandler() apierr.Endpoint[TransitionResponse] {
 		// "intake" as a target at all, so they are already rejected by
 		// the 400 above. What is left to gate here is role, not legality.
 		if !isNoOp && isReopen && !c.Reader.IsOwnerOrAdmin() {
-			apierr.WriteError(w, "only a Practice Owner or Admin can reopen care that has ended", http.StatusForbidden)
+			apierr.WriteError(w, "Only an Owner or Admin can reopen care that has ended", http.StatusForbidden)
 			return
 		}
 

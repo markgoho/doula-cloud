@@ -37,7 +37,7 @@ func TestDecode_ReadsTheWholeEnvelope(t *testing.T) {
 // tag keeps off the wire entirely.
 func TestDecode_LeavesDetailsNilWhenAbsent(t *testing.T) {
 	rec := httptest.NewRecorder()
-	apierr.WriteError(rec, "engagement not found", http.StatusNotFound)
+	apierr.WriteError(rec, "This Engagement can't be found", http.StatusNotFound)
 
 	got := apierrtest.Decode(t, rec.Result())
 
@@ -62,7 +62,7 @@ func TestExpect_ReturnsTheEnvelopeOfTheExpectedStatus(t *testing.T) {
 
 func TestRequireCode_PassesOnAMatchingCode(t *testing.T) {
 	rec := httptest.NewRecorder()
-	apierr.WriteError(rec, "engagement not found", http.StatusNotFound)
+	apierr.WriteError(rec, "This Engagement can't be found", http.StatusNotFound)
 
 	apierrtest.RequireCode(t, rec.Result(), apierr.CodeNotFound)
 }

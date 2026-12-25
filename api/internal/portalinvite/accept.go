@@ -56,7 +56,7 @@ func AcceptInviteHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[Acc
 		}
 		req.InviteToken = strings.TrimSpace(req.InviteToken)
 		if req.InviteToken == "" {
-			apierr.WriteError(w, "inviteToken is required", http.StatusBadRequest)
+			apierr.WriteError(w, "The invite link isn't complete", http.StatusBadRequest)
 			return
 		}
 		// #2025: a link cut short carries part of a token, which names no
@@ -172,7 +172,7 @@ func acceptInvite(r *http.Request, tx *sql.Tx, inviteToken string) (result accep
 		inviteToken, TransitionAccept.FromStates(),
 	).Scan(&clientID, &expiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		return acceptResult{}, "", "", false, http.StatusNotFound, apierr.CodeLinkUnusable, "invite not found or already accepted"
+		return acceptResult{}, "", "", false, http.StatusNotFound, apierr.CodeLinkUnusable, "This invite wasn't found or was already accepted."
 	}
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -184,7 +184,7 @@ func acceptInvite(r *http.Request, tx *sql.Tx, inviteToken string) (result accep
 	// Not marked on the way past: expired is derived, never stored, and a
 	// re-invite rotates the token and its expiry together.
 	if TokenExpired(expiresAt, clock.Now(ctx)) {
-		return acceptResult{}, "", "", false, http.StatusGone, apierr.CodeLinkUnusable, "this invitation has expired -- ask your practice to send a new one"
+		return acceptResult{}, "", "", false, http.StatusGone, apierr.CodeLinkUnusable, "This invite has expired. Ask your doula to send a new one."
 	}
 
 	// Opens clients_self_visibility (00009_messaging_client_portal_read.sql)
@@ -283,7 +283,7 @@ func acceptInvite(r *http.Request, tx *sql.Tx, inviteToken string) (result accep
 	}
 	if claimed, err := res.RowsAffected(); err != nil || claimed != 1 {
 		// coverage:ignore reason: the row was read under the same token and From a moment ago in this transaction; only a concurrent accept or revoke between the two statements reaches this
-		return acceptResult{}, "", "", false, http.StatusNotFound, apierr.CodeLinkUnusable, "invite not found or already accepted"
+		return acceptResult{}, "", "", false, http.StatusNotFound, apierr.CodeLinkUnusable, "This invite wasn't found or was already accepted."
 	}
 
 	return acceptResult{ClientID: clientID, practiceID: practiceID}, identifier, engagementID, reused, http.StatusOK, "", ""

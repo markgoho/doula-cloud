@@ -41,8 +41,8 @@ func TestHandler_PathIDExposesAUUIDAndRefusesTheRest(t *testing.T) {
 	bad := reqtest.Get(t, base+"nope", session)
 	defer bad.Body.Close()
 	reqtest.RequireStatus(t, bad, http.StatusBadRequest)
-	if got := apierrtest.Decode(t, bad).Message; got != "invalid message id" {
-		t.Fatalf("message = %q, want invalid message id", got)
+	if got := apierrtest.Decode(t, bad).Message; got != "This message can't be found" {
+		t.Fatalf("message = %q, want This message can't be found", got)
 	}
 }
 

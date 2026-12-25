@@ -193,7 +193,7 @@ func PutBillingModeHandler() apierr.Endpoint[SavedBillingMode] {
 		}
 		mode := BillingMode(req.BillingMode)
 		if mode != BillingModeStripe && mode != BillingModeByHand {
-			apierr.WriteError(w, `billingMode must be "stripe" or "by_hand"`, http.StatusBadRequest)
+			apierr.WriteError(w, "Choose how this Practice is paid, by card on Stripe or by hand", http.StatusBadRequest)
 			return
 		}
 		current, has, err := fetchBillingMode(r.Context(), c.Tx, c.PracticeID)

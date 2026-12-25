@@ -103,7 +103,7 @@ var groupRefusals = map[routeGroup]refusal{
 	},
 	groupBootstrap: {
 		status:  http.StatusUnauthorized,
-		message: "missing credential",
+		message: "Sign in to continue",
 		why:     "a bootstrap route reads a Bearer ID token and never the cookie, so a Portal session must be as invisible to it as no session at all",
 	},
 	groupPreAccount: {
@@ -124,7 +124,7 @@ var groupRefusals = map[routeGroup]refusal{
 //   - groupSession answers authn.Begin's own 401 carrying
 //     MsgInvalidSession, with no Set-Cookie -- a refused request must not
 //     walk away with a renewed session.
-//   - groupBootstrap answers 401 "missing credential", the same thing it
+//   - groupBootstrap answers 401 "Sign in to continue", the same thing it
 //     answers an anonymous caller. That is the assertion, not a
 //     weaker one: the claim for this group is precisely that the cookie
 //     plays no part here, so a Portal session must be as invisible to it

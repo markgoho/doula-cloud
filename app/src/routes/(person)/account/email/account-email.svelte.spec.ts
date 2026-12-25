@@ -79,11 +79,11 @@ describe('the email address question', () => {
 	});
 
 	it('says so when the account cannot be read', async () => {
-		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse('no matching staff account', 404)));
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse('No account at a Practice matches this sign-in', 404)));
 
 		await giveAddress(NEW_EMAIL);
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('no matching staff account');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent('No account at a Practice matches this sign-in');
 	});
 
 	it('asks for the password, then sends the address with a fresh sign-in and says where the link went', async () => {
@@ -124,12 +124,12 @@ describe('the email address question', () => {
 	});
 
 	it('keeps any other refusal on the password step', async () => {
-		globalFetch.mockResolvedValue(jsonResponse('this action requires a fresh sign-in', 401));
+		globalFetch.mockResolvedValue(jsonResponse('Sign in again before you do this', 401));
 		await giveAddress(NEW_EMAIL);
 
 		await givePassword();
 
-		await expect.element(testPage.getByRole('alert')).toHaveTextContent('this action requires a fresh sign-in');
+		await expect.element(testPage.getByRole('alert')).toHaveTextContent('Sign in again before you do this');
 		await expect.element(passwordHeading()).toBeVisible();
 	});
 

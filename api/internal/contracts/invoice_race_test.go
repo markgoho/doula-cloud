@@ -100,7 +100,7 @@ func TestRaise_AgainstAnErasure(t *testing.T) {
 			got := e.race(holdContract, raise(), e.erases())
 
 			requireWon(t, got[0], http.StatusCreated)
-			if got[1].status != http.StatusConflict || !strings.Contains(string(got[1].body), "unsettled invoices") {
+			if got[1].status != http.StatusConflict || !strings.Contains(string(got[1].body), "before you erase this Client") {
 				t.Errorf("Erasure = %s, want 409 for the unsettled Invoice", got[1])
 			}
 			if erased(e) != 0 {

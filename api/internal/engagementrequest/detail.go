@@ -91,7 +91,7 @@ func DetailHandler() apierr.Endpoint[DetailResponse] {
 		resp, err := loadDetail(r.Context(), tx, practiceID, requestID)
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			apierr.WriteError(w, "engagement request not found", http.StatusNotFound)
+			apierr.WriteError(w, "This request can't be found", http.StatusNotFound)
 			return
 		case errors.Is(err, errNotPending):
 			writeRequestNotDecidable(w, r, tx, requestID)

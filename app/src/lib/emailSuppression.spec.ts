@@ -61,14 +61,14 @@ describe('clearEmailSuppression', () => {
 			.fn()
 			.mockResolvedValue(
 				jsonResponse(
-					{ message: 'this address reported the email as spam, so it stays blocked' },
+					{ message: 'This address reported the email as spam, so it stays blocked' },
 					409
 				)
 			);
 
 		await expect(
 			clearEmailSuppression(fetcher, 'practice-1', 'persephone@example.test')
-		).rejects.toThrow('this address reported the email as spam, so it stays blocked');
+		).rejects.toThrow('This address reported the email as spam, so it stays blocked');
 	});
 
 	/*
@@ -82,13 +82,13 @@ describe('clearEmailSuppression', () => {
 			.fn()
 			.mockResolvedValue(
 				jsonResponse(
-					{ message: "couldn't reach the email provider; nothing was changed" },
+					{ message: "We couldn't reach the email service. Nothing was changed." },
 					502
 				)
 			);
 
 		await expect(
 			clearEmailSuppression(fetcher, 'practice-1', 'anne-marie@example.test')
-		).rejects.toThrow("couldn't reach the email provider; nothing was changed");
+		).rejects.toThrow("We couldn't reach the email service. Nothing was changed.");
 	});
 });

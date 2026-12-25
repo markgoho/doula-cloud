@@ -180,7 +180,7 @@ func DrainHandler(db *sql.DB, auth *internalauth.Guard, registrations []Registra
 		}
 
 		if len(failed) > 0 {
-			apierr.WriteError(w, "drain failed: "+strings.Join(failed, ", "), http.StatusInternalServerError)
+			apierr.WriteError(w, "The outbox drain failed: "+strings.Join(failed, ", "), http.StatusInternalServerError)
 			return
 		}
 		w.WriteHeader(http.StatusOK)

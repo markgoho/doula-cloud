@@ -79,7 +79,7 @@ func normalizeFields(fields []Field, previous []Field) ([]Field, string) {
 			return nil, msg
 		}
 		if structural, blocked := structuralFieldNames[strings.ToLower(strings.TrimSpace(f.Label))]; blocked {
-			return nil, fmt.Sprintf("field %s: %q is already on every Client record as the structural %s field", f.ID, f.Label, structural)
+			return nil, fmt.Sprintf("%q is already on every Client record, as %s. Give this question other words.", f.Label, structural)
 		}
 
 		if msg := templatefield.CheckOptions(f.ID, f.Type, f.Options); msg != "" {

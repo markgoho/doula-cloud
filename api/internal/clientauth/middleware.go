@@ -99,7 +99,7 @@ func middleware(db *sql.DB, reach Reach) func(http.Handler) http.Handler {
 
 			engagementID := r.PathValue("engagementId")
 			if _, err := uuid.Parse(engagementID); err != nil {
-				apierr.WriteError(w, "invalid engagement id", http.StatusBadRequest)
+				apierr.WriteError(w, "That care can't be found", http.StatusBadRequest)
 				return
 			}
 

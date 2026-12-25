@@ -164,16 +164,23 @@ func collectStringConsts(file *ast.File, into map[string]string) {
 // way.
 func detailOffenses(file *ast.File, fset *token.FileSet, rel string, consts map[string]string, _ bool) []string {
 	var offenses []string
-	check := func(expr ast.Expr) {
-		text, ok := stringValue(expr, consts)
-		if !ok {
-			return
-		}
+	for at, text := range detailTexts(file, fset, rel, consts) {
 		for _, word := range bannedDetailWords {
 			if containsWord(text, word) {
-				offenses = append(offenses,
-					fmt.Sprintf("%s:%d: %q contains %q", rel, fset.Position(expr.Pos()).Line, text, word))
+				offenses = append(offenses, fmt.Sprintf("%s: %q contains %q", at, text, word))
 			}
+		}
+	}
+	return offenses
+}
+
+// detailTexts returns every Details value the gate can read in file, keyed
+// by its position, in the shapes detailOffenses names.
+func detailTexts(file *ast.File, fset *token.FileSet, rel string, consts map[string]string) map[string]string {
+	texts := map[string]string{}
+	note := func(expr ast.Expr) {
+		if text, ok := stringValue(expr, consts); ok {
+			texts[fmt.Sprintf("%s:%d", rel, fset.Position(expr.Pos()).Line)] = text
 		}
 	}
 
@@ -185,7 +192,7 @@ func detailOffenses(file *ast.File, fset *token.FileSet, rel string, consts map[
 			}
 			for _, elt := range node.Elts {
 				if kv, ok := elt.(*ast.KeyValueExpr); ok {
-					check(kv.Value)
+					note(kv.Value)
 				}
 			}
 		case *ast.AssignStmt:
@@ -193,19 +200,19 @@ func detailOffenses(file *ast.File, fset *token.FileSet, rel string, consts map[
 				if _, ok := lhs.(*ast.IndexExpr); !ok || i >= len(node.Rhs) {
 					continue
 				}
-				check(node.Rhs[i])
+				note(node.Rhs[i])
 			}
 		case *ast.CallExpr:
 			switch {
 			case isWriteFieldErrorCall(node) && len(node.Args) >= 5:
-				check(node.Args[4])
+				note(node.Args[4])
 			case isFieldDetailsCall(node) && len(node.Args) >= 2:
-				check(node.Args[1])
+				note(node.Args[1])
 			}
 		}
 		return true
 	})
-	return offenses
+	return texts
 }
 
 // identifierOffenses reports every Details value in file that opens with

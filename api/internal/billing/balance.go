@@ -172,7 +172,7 @@ func GetBalanceHandler(terms legal.Document) apierr.Endpoint[BalanceResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[BalanceResponse], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		var balance int
-		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
+		page, ok := pagecursor.Fetch(w, r, "This page of the list can't be found. Load the list again.", pageSize,
 			func(after *pagecursor.Cursor) ([]LedgerEntry, error) {
 				var err error
 				if balance, err = Balance(ctx, c.Tx, c.PracticeID); err != nil {

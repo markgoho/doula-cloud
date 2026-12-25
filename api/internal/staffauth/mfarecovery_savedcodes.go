@@ -258,13 +258,13 @@ func RotateSavedCodesHandler(db *sql.DB) apierr.Endpoint[RotateSavedCodesRespons
 			return
 		}
 		if !sole {
-			apierr.WriteError(w, "saved recovery codes are only issued to a practice's sole owner", http.StatusForbidden)
+			apierr.WriteError(w, "Saved recovery codes are only for a Practice's only Owner", http.StatusForbidden)
 			return
 		}
 		// #1531: before she has a second factor there is nothing for a
 		// code to recover, so none is minted for her, asked for or not.
 		if !secondFactor {
-			apierr.Write(w, http.StatusForbidden, apierr.CodeSecondFactorRequired, "saved recovery codes need two-factor authentication first", nil)
+			apierr.Write(w, http.StatusForbidden, apierr.CodeSecondFactorRequired, "Set up two-factor authentication before you save recovery codes", nil)
 			return
 		}
 

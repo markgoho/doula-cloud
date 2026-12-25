@@ -88,9 +88,9 @@ describe('acknowledgeClientBirthPlan', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no birth plan found for this engagement', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("There's no birth plan here yet", 404));
 
-		await expect(acknowledgeClientBirthPlan(fetcher, 'eng-1')).rejects.toThrow('no birth plan found for this engagement');
+		await expect(acknowledgeClientBirthPlan(fetcher, 'eng-1')).rejects.toThrow("There's no birth plan here yet");
 	});
 });
 
@@ -108,10 +108,10 @@ describe('createInstance', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no plan template found for this practice and plan type', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('This Practice has no template for this plan yet', 404));
 
 		await expect(createInstance(fetcher, 'practice-1', 'eng-1', 'care_plan')).rejects.toThrow(
-			'no plan template found for this practice and plan type'
+			'This Practice has no template for this plan yet'
 		);
 	});
 });

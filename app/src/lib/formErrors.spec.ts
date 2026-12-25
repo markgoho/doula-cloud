@@ -301,8 +301,8 @@ describe('refusalMessage', () => {
 	});
 
 	it('falls back to the raw text when the body is neither JSON nor empty', async () => {
-		expect(await refusalMessage(jsonResponse('engagement not found', 404))).toBe(
-			'engagement not found'
+		expect(await refusalMessage(jsonResponse("This Engagement can't be found", 404))).toBe(
+			"This Engagement can't be found"
 		);
 	});
 
@@ -332,8 +332,8 @@ describe('apiErrorMessage', () => {
 	});
 
 	it('falls back to the raw text when the body is neither JSON nor empty', async () => {
-		expect(await apiErrorMessage(jsonResponse('engagement not found', 404))).toBe(
-			'engagement not found'
+		expect(await apiErrorMessage(jsonResponse("This Engagement can't be found", 404))).toBe(
+			"This Engagement can't be found"
 		);
 	});
 
@@ -349,9 +349,9 @@ describe('apiErrorMessage', () => {
 	it('shows a 502’s own sentence rather than collapsing it to SERVICE_PROBLEM', async () => {
 		expect(
 			await apiErrorMessage(
-				jsonResponse({ message: "couldn't reach the email provider; nothing was changed" }, 502)
+				jsonResponse({ message: "We couldn't reach the email service. Nothing was changed." }, 502)
 			)
-		).toBe("couldn't reach the email provider; nothing was changed");
+		).toBe("We couldn't reach the email service. Nothing was changed.");
 	});
 
 	it.each([
@@ -409,7 +409,7 @@ describe('refusalErrors', () => {
 	it('reads one FormError per details entry, targeted at the route’s control', async () => {
 		const errors = await refusalErrors(
 			jsonResponse(
-				{ code: 'INVALID_ARGUMENT', message: 'invalid request body', details: { inviteToken: 'Enter the invitation link you were sent' } },
+				{ code: 'INVALID_ARGUMENT', message: "We couldn't read this request", details: { inviteToken: 'Enter the invitation link you were sent' } },
 				400
 			),
 			FIELD_IDS

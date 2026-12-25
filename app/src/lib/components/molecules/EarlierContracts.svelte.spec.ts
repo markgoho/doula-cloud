@@ -69,7 +69,7 @@ describe('EarlierContracts', () => {
 	});
 
 	it('says why a download failed, and says it plainly when no message came', async () => {
-		const onDownloadPdf = vi.fn().mockRejectedValueOnce(new Error('signed PDF not found')).mockRejectedValueOnce('no');
+		const onDownloadPdf = vi.fn().mockRejectedValueOnce(new Error("The signed copy can't be found")).mockRejectedValueOnce('no');
 		await render(EarlierContracts, {
 			timeZone: TIME_ZONE,
 			earlier: [{ id: 'c5', voidedAt: '2026-11-09T15:00:00Z', voidedByErasure: false }],
@@ -77,7 +77,7 @@ describe('EarlierContracts', () => {
 		});
 
 		await page.getByRole('button', { name: 'Download signed PDF' }).click();
-		await expect.element(page.getByRole('alert')).toHaveTextContent('signed PDF not found');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("The signed copy can't be found");
 		await page.getByRole('button', { name: 'Download signed PDF' }).click();
 		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't download the signed Contract. Try again.");
 	});

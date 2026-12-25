@@ -262,7 +262,7 @@ func parseCursor(w http.ResponseWriter, r *http.Request, decode func(string) (cu
 	}
 	c, err := decode(raw)
 	if err != nil {
-		apierr.WriteError(w, "invalid cursor", http.StatusBadRequest)
+		apierr.WriteError(w, "This page of the list can't be found. Load the list again.", http.StatusBadRequest)
 		return nil, false
 	}
 	return &c, true

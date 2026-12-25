@@ -423,7 +423,8 @@ func requireRefusedFor(t *testing.T, rec *httptest.ResponseRecorder, reason stri
 	if body.Code != apierr.CodeRateLimited || body.Reason != reason {
 		t.Fatalf("refusal = %+v, want %q with reason %q", body, apierr.CodeRateLimited, reason)
 	}
-	want := "too many requests -- try again in " + resp.Header.Get("Retry-After") + " seconds"
+	wait := map[string]string{"site": "24 hours", "address-day": "24 hours", "address-hour": "60 minutes", "ip": "60 minutes"}[reason]
+	want := "Too many tries in a short time. Try again in " + wait + "."
 	if body.Message != want {
 		t.Fatalf("message = %q, want %q", body.Message, want)
 	}

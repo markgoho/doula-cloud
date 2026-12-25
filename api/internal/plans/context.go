@@ -7,7 +7,7 @@ import (
 	"doula-cloud/api/internal/staffauth"
 )
 
-const noPlanInstanceFound = "no plan instance found for this engagement and plan type"
+const noPlanInstanceFound = "This care doesn't have this plan yet"
 
 // instanceHandler is the common prologue shared by PostInstanceHandler,
 // GetInstanceHandler, PatchInstanceHandler and GetBirthPlanPDFHandler: the

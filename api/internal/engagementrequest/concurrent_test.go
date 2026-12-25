@@ -16,7 +16,7 @@ import (
 	"doula-cloud/api/internal/testdb"
 )
 
-const msgOutOfCredits = "no credits remaining, ask a practice owner or admin to buy more"
+const msgOutOfCredits = "This Practice has no Credits left. An Owner or Admin can buy more."
 
 type raceAnswer struct {
 	status int

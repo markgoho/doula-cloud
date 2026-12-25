@@ -42,13 +42,13 @@ const recentAuthWindow = 5 * time.Minute
 func RequireRecentAuth(w http.ResponseWriter, r *http.Request, verifier authn.Verifier, tx *sql.Tx, staffID string) (ok bool) {
 	idToken, present := authn.BearerToken(r)
 	if !present {
-		apierr.WriteError(w, "this action requires a fresh sign-in", http.StatusUnauthorized)
+		apierr.WriteError(w, "Sign in again before you do this", http.StatusUnauthorized)
 		return false
 	}
 
 	verified, err := verifier.VerifyIDToken(r.Context(), idToken)
 	if err != nil {
-		apierr.WriteError(w, "this action requires a fresh sign-in", http.StatusUnauthorized)
+		apierr.WriteError(w, "Sign in again before you do this", http.StatusUnauthorized)
 		return false
 	}
 	if authn.RefuseOperatorToken(w, *verified) {
@@ -62,7 +62,7 @@ func RequireRecentAuth(w http.ResponseWriter, r *http.Request, verifier authn.Ve
 		return false
 	}
 	if verified.UID != sessionIdentityUID {
-		apierr.WriteError(w, "this action requires a fresh sign-in", http.StatusUnauthorized)
+		apierr.WriteError(w, "Sign in again before you do this", http.StatusUnauthorized)
 		return false
 	}
 
@@ -75,7 +75,7 @@ func RequireRecentAuth(w http.ResponseWriter, r *http.Request, verifier authn.Ve
 	// never ran on. time.Since stays real for the same reason the token
 	// verification two lines up does.
 	if time.Since(verified.AuthTime) > recentAuthWindow {
-		apierr.WriteError(w, "this action requires a fresh sign-in", http.StatusUnauthorized)
+		apierr.WriteError(w, "Sign in again before you do this", http.StatusUnauthorized)
 		return false
 	}
 

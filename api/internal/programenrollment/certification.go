@@ -89,7 +89,7 @@ func PutCertificationHandler() apierr.Endpoint[Record] {
 		if signedOn, ok := decodeSignedOn(w, r, c); ok {
 			writeDoulas(w, r, c, signedOn, holder.add)
 		}
-	}, staffauth.PathID("staff", "staffId"))
+	}, staffauth.PathID("Staff member", "staffId"))
 }
 
 // DeleteCertificationHandler takes one of a doula's dates off the file. The
@@ -99,7 +99,7 @@ func DeleteCertificationHandler() apierr.Endpoint[Record] {
 		if authorize(w, c) {
 			writeDoulas(w, r, c, c.ID(paramSignedOn), holder.remove)
 		}
-	}, staffauth.PathID("staff", "staffId"), signedOnPath())
+	}, staffauth.PathID("Staff member", "staffId"), signedOnPath())
 }
 
 // PutGroupCertificationHandler adds the date the Practice's group signed its

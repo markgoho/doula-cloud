@@ -127,7 +127,7 @@ func VisitsPageHandler() apierr.Endpoint[VisitsResponse] {
 }
 
 func serveVisits(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call, cursor string) {
-	page, ok := pagecursor.FetchFrom(w, cursor, "invalid cursor", visitPageSize,
+	page, ok := pagecursor.FetchFrom(w, cursor, "This page of the list can't be found. Load the list again.", visitPageSize,
 		func(after *pagecursor.Cursor) ([]Visit, error) {
 			return listPortalVisits(r.Context(), c.Tx, c.EngagementID, after)
 		},

@@ -49,7 +49,7 @@ func PostPurchaseHandler(clients stripemode.Pair[StripeClient], terms legal.Docu
 			return
 		}
 		if req.Quantity < 1 {
-			apierr.WriteError(w, "quantity must be at least 1", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter at least 1 Credit", http.StatusBadRequest)
 			return
 		}
 
