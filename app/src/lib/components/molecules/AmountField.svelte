@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MoneyInput from '../atoms/MoneyInput.svelte';
 	import TextInput from '../atoms/TextInput.svelte';
 	import LabeledField from './LabeledField.svelte';
 
@@ -20,17 +21,12 @@
 {#if unit === 'dollars'}
 	<LabeledField {id} {label} {error} width={10}>
 		{#snippet children({ id: fieldId, describedBy, invalid, width })}
-			<TextInput
+			<MoneyInput
 				id={fieldId}
 				{describedBy}
 				{invalid}
 				{width}
 				ariaLabel={`${label}, in dollars`}
-				prefix="$"
-				type="number"
-				step={0.01}
-				min={0.01}
-				inputmode="decimal"
 				{value}
 				{onInput}
 			/>

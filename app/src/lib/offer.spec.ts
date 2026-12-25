@@ -35,6 +35,7 @@ import {
 	type Offer
 } from './offer.js';
 import { jsonResponse } from './testResponse.js';
+import { sentJson } from '#testing/sentRequests.js';
 
 const offer: Offer = {
 	offerId: 'offer-1',
@@ -94,19 +95,20 @@ describe('loadInboxGroup', () => {
 
 describe('the Practice reads (#4360)', () => {
 	it('reads the Offers waiting and the work with no answer, and the page after a cursor', async () => {
-		const fetcher = vi.fn().mockImplementation(async () => jsonResponse({ items: [], hasMore: false }));
+		const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => jsonResponse({ items: [], hasMore: false }));
 
 		await loadWaitingOffers(fetcher, 'practice-1');
 		await loadWaitingOffers(fetcher, 'practice-1', 'abc');
 		await loadUnansweredWork(fetcher, 'practice-1');
 		await loadUnansweredWork(fetcher, 'practice-1', 'def');
 
-		expect(fetcher.mock.calls.map(([path]) => String(path))).toEqual([
+		expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
 			'/api/practices/practice-1/offers-waiting',
 			'/api/practices/practice-1/offers-waiting?cursor=abc',
 			'/api/practices/practice-1/no-doula-yet?offered=true',
-			'/api/practices/practice-1/no-doula-yet?offered=true&cursor=def'
+			'/api/practices/practice-1/no-doula-yet/list'
 		]);
+		expect(sentJson(fetcher.mock.calls[3]![1])).toEqual({ offered: true, cursor: 'def' });
 	});
 });
 

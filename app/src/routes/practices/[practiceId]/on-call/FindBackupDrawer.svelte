@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { feeCentsOf } from '#lib/availableDoulas.js';
+	import { dollarsToCents } from '#lib/money.js';
 	import type { Fetcher } from '#lib/fetcher.js';
 	import { sendBackupOffers, type BackupBirth } from '#lib/findBackup.js';
 	import { spanWords } from '#lib/onCallBar.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
@@ -59,7 +60,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		const feeCents = feeCentsOf(fee);
+		const feeCents = dollarsToCents(fee);
 		emailError = /^\S+@\S+\.\S+$/.test(email.trim()) ? '' : 'Enter an email address';
 		feeError = feeCents === undefined ? (fee.trim() === '' ? 'Enter a fee' : 'Enter a fee greater than zero') : '';
 		birthsError = picked.length === 0 ? 'Choose a birth' : '';
@@ -97,7 +98,7 @@
 		<!-- jscpd:ignore-start -- the fee and Area fields AvailableDoulasDrawer draws for one Offer: two fields in two drawers that differ in their label and their action, and a shared component for them is the heavier choice (ADR-0018) -->
 		<LabeledField label="Fee for each birth" error={feeError} width={10}>
 			{#snippet children({ id, describedBy, invalid, width })}
-				<TextInput {id} {describedBy} {invalid} {width} prefix="$" type="number" step={0.01} value={fee} onInput={(value) => (fee = value)} />
+				<MoneyInput {id} {describedBy} {invalid} {width} value={fee} onInput={(value) => (fee = value)} />
 			{/snippet}
 		</LabeledField>
 		<LabeledField label="Area" error={areaError} hint="Shown before accepting: first initial, area, due date, fee">

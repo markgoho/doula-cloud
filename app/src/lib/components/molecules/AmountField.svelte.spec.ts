@@ -13,8 +13,8 @@ describe('AmountField', () => {
 	it('takes dollars and cents, and says so to a reader who cannot see the "$"', async () => {
 		const { onInput } = await setup();
 
-		const field = page.getByRole('spinbutton', { name: 'Hourly rate, in dollars' });
-		await expect.element(field).toHaveValue(45);
+		const field = page.getByRole('textbox', { name: 'Hourly rate, in dollars' });
+		await expect.element(field).toHaveValue('45.00');
 		expect(page.getByText('In dollars').elements()).toHaveLength(0);
 		await field.fill('50.5');
 

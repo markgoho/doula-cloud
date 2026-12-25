@@ -250,15 +250,6 @@ export async function sendOffer(
 }
 
 /**
-A fee typed in dollars, as cents, or nothing where it is blank, not a number or not above zero.
-*/
-export function feeCentsOf(typed: string): number | undefined {
-	if (typed.trim() === '') return undefined;
-	const dollars = Number(typed);
-	return Number.isFinite(dollars) && dollars > 0 ? Math.round(dollars * 100) : undefined;
-}
-
-/**
 What an Offer says of the days it asks for.
 */
 export const coverWords = (span: string) => `Cover ${span}`;

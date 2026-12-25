@@ -15,6 +15,7 @@
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Select from '#lib/components/atoms/Select.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -23,8 +24,6 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import DocumentPage from '#lib/components/templates/DocumentPage.svelte';
 	import {
-		centsToDollars,
-		dollarsToCents,
 		loadSuperbill,
 		deleteSuperbillDraft,
 		saveSuperbillLines,
@@ -34,6 +33,7 @@
 		type SuperbillOptions,
 		type VisitLine
 	} from '../superbill.js';
+	import { centsToDollars, dollarsToCentsOrZero } from '#lib/money.js';
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
@@ -97,7 +97,7 @@
 	);
 	const heading = $derived(`Superbill for ${data.clientDisplayName}`);
 
-	const onLinesCents = $derived(lines.reduce((sum, line) => sum + (dollarsToCents(line.charge) ?? 0), 0));
+	const onLinesCents = $derived(lines.reduce((sum, line) => sum + (dollarsToCentsOrZero(line.charge) ?? 0), 0));
 	const leftCents = $derived(amountPaidCents - onLinesCents - onOtherCents);
 	const hasPostpartumLine = $derived(lines.some((line) => line.serviceType === 'postpartum'));
 	const linesWithNoHours = $derived(
@@ -220,7 +220,7 @@
 			const date = joinCalendarDay(line.date, 'Date of service');
 			if (!date.ok) errors.push(dateRefusalError(`line-${index}-date`, date));
 			else if (date.value === '') errors.push({ message: 'Enter the date of service', targetId: dateFieldId(`line-${index}-date`, 'month') });
-			const chargeCents = dollarsToCents(line.charge);
+			const chargeCents = dollarsToCentsOrZero(line.charge);
 			if (chargeCents === undefined) errors.push({ message: 'Enter the charge in dollars, like 75.00', targetId: `line-${index}-charge` });
 			return {
 				visitId: line.visitId,
@@ -378,7 +378,7 @@
 										</LabeledField>
 										<LabeledField id="line-{index}-charge" label="Charge" width={10} error={submission.errorFor(`line-${index}-charge`)}>
 											{#snippet children({ id, describedBy, invalid, width })}
-												<TextInput {id} {describedBy} {invalid} {width} prefix="$" inputmode="decimal" value={line.charge} onInput={(value) => (line.charge = value)} />
+												<MoneyInput {id} {describedBy} {invalid} {width} value={line.charge} onInput={(value) => (line.charge = value)} />
 											{/snippet}
 										</LabeledField>
 										<div><Button label="Remove line {index + 1}" variant="secondary" onClick={() => removeLine(index)} /></div>

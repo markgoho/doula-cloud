@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
 import { bffUrl } from './bffUrl';
+import { randomUUID } from './repeatableIds';
 import { seedCashPayment, seedInvoice } from './stack';
 
 export const SUPERBILL_CHARGE_CENTS = 50_000;

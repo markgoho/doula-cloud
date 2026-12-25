@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { CLIENT_READ } from './clientRead';
 import { globFiles } from './globFiles';
 import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
+import { lowercasePhrases } from '../copy/rules';
 
 /*
  * #2247 (`docs/design/brief.md`, Voice rule 8): a domain noun takes a
@@ -47,9 +48,6 @@ import { QUOTED, quotedStringsInSource, regionLines } from './quotedCopy';
  * keeps its sentence-case capital, so it is not an offense.
  */
 
-const DOMAIN_NOUN =
-	/\b(?:this|that|these|those|the|each|every|an?|your|its|no|any|one)\s+(?:practice|engagement|invoice|contract|client|visit|credit)s?\b/i;
-const LOWERCASE_NOUN = /\s(?:practice|engagement|invoice|contract|client|visit|credit)s?\b/;
 const MARKER_WITH_REASON = /voice:ignore\W*\w/;
 
 // A word, then a capitalized Contract or Invoice: not the first word of
@@ -93,18 +91,6 @@ interface Offense {
 	file: string;
 	line: number;
 	text: string;
-}
-
-/**
-The phrases in one line of copy that point at a record in lowercase.
-*/
-function lowercasePhrases(text: string): string[] {
-	const pattern = new RegExp(DOMAIN_NOUN.source, 'gi');
-	return text
-		.matchAll(pattern)
-		.map((match) => match[0])
-		.filter((phrase) => LOWERCASE_NOUN.test(phrase))
-		.toArray();
 }
 
 /**

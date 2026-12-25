@@ -8,6 +8,7 @@
 
 import type { Fetcher } from './fetcher.js';
 
+import { dollarsToCents } from './money.js';
 import { apiErrorMessage } from './apiErrorMessage.js';
 import { refusalError } from './formErrors.js';
 import type { CarehoursCard, EngagementkindKind, PracticerateRate, PracticerateRatesResponse } from './bff.generated.js';
@@ -128,24 +129,4 @@ export function hourlyToCents(dollars: string): number | undefined {
  * (carehours.Price), for a form to show before the save. */
 export function hoursPriceCents(minutes: number, centsPerHour: number): number {
 	return Math.floor((minutes * centsPerHour + MINUTES_IN_AN_HOUR / 2) / MINUTES_IN_AN_HOUR);
-}
-
-/** Parses a dollars-and-cents string typed into a form field into the
- * integer cents PutRateHandler requires, or undefined if dollars is not a
- * finite, positive number -- mirrored client-side purely for early UX
- * feedback before a round trip; the server remains the authority. */
-export function dollarsToCents(dollars: string): number | undefined {
-	const value = Number(dollars);
-	if (!Number.isFinite(value) || value <= 0) {
-		return undefined;
-	}
-	return Math.round(value * 100);
-}
-
-/** Renders amountCents as a plain "12.00"-shaped string for a form
- * field's own value -- not formatMoney's locale-aware "$12.00", since a
- * form field re-parses what it displays and a currency symbol would have
- * to be stripped back out first. */
-export function centsToDollars(amountCents: number): string {
-	return (amountCents / 100).toFixed(2);
 }
