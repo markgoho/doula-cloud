@@ -8,6 +8,8 @@ on:
       # The site's stylesheet is app/'s own, by import (ADR-0051), so a
       # change to it changes the site.
       - "app/src/lib/styles/**"
+      # The version history of the Terms and the Privacy Policy (site/src/lib/legal.ts).
+      - "api/internal/legal/history.json"
       - "firebase.json"
       # The build unpacks the Practice-page bundle with this script (#3341).
       - "scripts/sync-practice-pages.ts"

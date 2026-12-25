@@ -44,13 +44,14 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 			{ name: 'Lists for the next Visit', files: ['visit_list_item.csv'] },
 			{ name: 'Birth Plans', files: PLAN_FILES },
 			{ name: 'Care Plans', files: PLAN_FILES },
-			{ name: 'Messages', files: ['message.csv'] }
+			{ name: 'Messages and the files sent with them', files: ['message.csv'] }
 		]
 	},
 	{
 		label: 'Getting paid',
 		kinds: [
 			{ name: 'Contracts', files: ['contract.csv', 'contract_template.csv'] },
+			{ name: 'Signed Contract PDFs', files: ['contract.csv', 'contract_added_hours.csv'] },
 			{ name: 'Hours added to Contracts', files: ['contract_added_hours.csv'] },
 			{ name: 'Void requests', files: ['contract_void_request.csv'] },
 			{ name: 'Invoices', files: ['invoice.csv'] },

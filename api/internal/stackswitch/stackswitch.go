@@ -7,7 +7,7 @@
 //     now() tell the same time after a jump.
 //   - LegalVar appends versions to the shipped legal history
 //     (api/internal/legal), so a spec can publish a material version the
-//     shipped history does not have, without a fixture in legal.go.
+//     shipped history does not have, without a fixture in history.json.
 //   - AddressScaleVar multiplies the cap of every per-address rate limit
 //     (ratelimit.IPRule), since every request the suite makes arrives
 //     from the one loopback address (#1858).
