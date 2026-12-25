@@ -105,5 +105,5 @@ func PlaceHandler() apierr.Endpoint[PlaceResponse] {
 			}
 		}
 		w.JSON(http.StatusOK, PlaceResponse{VisitID: visitID, Place: place.value})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }

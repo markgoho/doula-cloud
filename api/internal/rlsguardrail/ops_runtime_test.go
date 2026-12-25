@@ -88,6 +88,8 @@ var wantDefinerFunctions = map[string][]string{
 		"ops_mark_qa_question(uuid,text,text,uuid,timestamp with time zone)",
 		"ops_unmark_qa_question(uuid,text)",
 		"ops_delete_qa_question(uuid)",
+		"ops_outbox_failures(text,uuid,integer)",
+		"ops_requeue_outbox_row(text,uuid,timestamp with time zone)",
 		"ops_record_clearinghouse_notice(uuid,text,uuid,timestamp with time zone)",
 		"ops_dormant_practices(timestamp with time zone,timestamp with time zone,uuid,integer)",
 		"ops_feedback_list(boolean,timestamp with time zone,uuid,integer)",

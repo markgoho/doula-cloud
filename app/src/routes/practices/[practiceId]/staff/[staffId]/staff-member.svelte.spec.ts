@@ -384,14 +384,14 @@ describe("a Staff member's Access section", () => {
 	it('keeps the dialog open with the reason when removing is refused', async () => {
 		await setup({
 			variant: asContractor,
-			answer: (path, init) => (isRemove(path, init) ? refusal('a practice must keep at least one Owner') : undefined)
+			answer: (path, init) => (isRemove(path, init) ? refusal('A Practice has to keep at least one Owner') : undefined)
 		});
 
 		await testPage.getByRole('button', { name: 'Remove from this Practice' }).click();
 		const dialog = testPage.getByRole('dialog');
 		await dialog.getByRole('button', { name: 'Remove from this Practice' }).click();
 
-		await expect.element(dialog.getByText('a practice must keep at least one Owner')).toBeVisible();
+		await expect.element(dialog.getByText('A Practice has to keep at least one Owner')).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});
 

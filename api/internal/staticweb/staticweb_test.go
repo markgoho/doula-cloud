@@ -228,11 +228,10 @@ func TestMountDir_SendsHSTSOnPagesAndAPIButNotWhenUnset(t *testing.T) {
 	}
 }
 
-// A URL of the app can hold a credential or a Client's id, and Cloud Run logs
-// the referring page, so no request says where it came from, not even one to
-// the same origin (#4012).
-func TestMountDir_SendsNoReferrerOnPagesAndAPIButNotWhenUnset(t *testing.T) {
-	const header = "Referrer-Policy"
+// headerOnEveryAnswer holds a header to one value on each path once the app is
+// mounted, and to none while WEB_ROOT is unset.
+func headerOnEveryAnswer(t *testing.T, header, want string, paths ...string) {
+	t.Helper()
 	api := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("api"))
 	})
@@ -242,11 +241,23 @@ func TestMountDir_SendsNoReferrerOnPagesAndAPIButNotWhenUnset(t *testing.T) {
 	}
 
 	mounted := staticweb.MountDir(api, shellDir(t))
-	for _, p := range []string{"/", "/portal/sign-in", helloPath, "/_app/nope.json"} {
-		if got := serve(t, mounted, http.MethodGet, p).Header().Values(header); len(got) != 1 || got[0] != "no-referrer" {
-			t.Errorf("%s %s = %q, want no-referrer once", p, header, got)
+	for _, p := range paths {
+		if got := serve(t, mounted, http.MethodGet, p).Header().Values(header); len(got) != 1 || got[0] != want {
+			t.Errorf("%s %s = %q, want %q once", p, header, got, want)
 		}
 	}
+}
+
+// A URL of the app can hold a credential or a Client's id, and Cloud Run logs
+// the referring page, so no request says where it came from, not even one to
+// the same origin (#4012).
+func TestMountDir_SendsNoReferrerOnPagesAndAPIButNotWhenUnset(t *testing.T) {
+	headerOnEveryAnswer(t, "Referrer-Policy", "no-referrer", "/", "/portal/sign-in", helloPath, "/_app/nope.json")
+}
+
+// No other site may draw the app in a frame (#4702).
+func TestMountDir_RefusesFramingOnPagesAndAPIButNotWhenUnset(t *testing.T) {
+	headerOnEveryAnswer(t, "Content-Security-Policy", "frame-ancestors 'none'", "/", helloPath)
 }
 
 func bigFS() fstest.MapFS {

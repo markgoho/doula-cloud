@@ -29,7 +29,7 @@ import (
 // The status beside it is 404 on every pre-Practice route and 403 behind
 // a {practiceId}; requireSelf records why, and is the one place the
 // pre-Practice pair is written at all (#1182).
-const MsgNoMatchingStaffAccount = "no matching staff account"
+const MsgNoMatchingStaffAccount = "No account at a Practice matches this sign-in"
 
 // MsgAlreadyBelongsToPractice is what signup answers a caller whose
 // identity already holds a staff row with at least one Membership. The
@@ -54,7 +54,7 @@ const MsgYouBelongToAPractice = "You already belong to a Practice."
 // Platform verified, not about email_verified -- at signup the address is
 // unconfirmed by construction, and #613's mail is what proves control of
 // it later.
-const MsgNoAddressToCreateAPractice = "your account has no verified email address, so it can't create a Practice"
+const MsgNoAddressToCreateAPractice = "Your account has no confirmed email address, so it can't create a Practice"
 
 // MsgTimezoneRequired is what a caller who omitted a timezone, or sent
 // one the IANA database does not name, reads in APIError.Message. It
@@ -66,7 +66,7 @@ const MsgNoAddressToCreateAPractice = "your account has no verified email addres
 // database -- "" and "Local" -- are refused with everything else, which
 // is what stops an omitted field being read as a deliberate choice of
 // UTC. See ianazone.Parse.
-const MsgTimezoneRequired = "timezone is needed, and must be an IANA zone name such as America/New_York"
+const MsgTimezoneRequired = "Select your time zone"
 
 // SignupRequest is the body of a Practice-signup request: a new Practice,
 // created together with the Staff row for the person creating it.
@@ -155,7 +155,7 @@ func createPractice(w http.ResponseWriter, r *http.Request, tx *sql.Tx, enq task
 		// are asked for on one screen and can be missing together, so
 		// answering only the first would send her back twice.
 		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"firstName and lastName are required", nameDetails)
+			"Enter your first name and last name", nameDetails)
 		return
 	}
 	// #1536: the Practice name is optional, and an empty one is her own

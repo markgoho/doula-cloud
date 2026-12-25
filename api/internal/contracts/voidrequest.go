@@ -34,8 +34,8 @@ var msgVoidRequestReasonTooLong = fmt.Sprintf("Use %d characters or fewer for th
 const (
 	msgVoidRequestReasonNeeded   = "Enter why this contract needs to be voided"
 	msgVoidDeclineReasonNeeded   = "Enter why this request is being declined"
-	msgVoidRequestAlreadyOpen    = "you already have a void request open for this contract"
-	msgVoidRequestNotFoundOrGone = "no open void request found with this id for this contract"
+	msgVoidRequestAlreadyOpen    = "You've already asked for this Contract to be voided"
+	msgVoidRequestNotFoundOrGone = "There's no open request to void this Contract"
 )
 
 // VoidRequestStatus is where a void request stands: the
@@ -62,7 +62,7 @@ type VoidRequestSummary struct {
 	Status          VoidRequestStatus `json:"status"`
 	DeclineReason   string            `json:"declineReason,omitempty"`
 	DecidedBy       string            `json:"decidedBy,omitempty"`
-	DecidedAt       *time.Time        `json:"decidedAt,omitempty"`
+	DecidedAt       *time.Time        `json:"decidedAt,omitzero"`
 	CreatedAt       time.Time         `json:"createdAt"`
 }
 

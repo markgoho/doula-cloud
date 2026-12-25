@@ -125,7 +125,7 @@ describe('the work-state question', () => {
 
 	it("shows the server's own words when a save is refused, and stays", async () => {
 		await setup({
-			saveResponse: jsonResponse('workState is required, and must be a two-letter US state abbreviation', 400)
+			saveResponse: jsonResponse('Select the state you work in', 400)
 		});
 		await expect.element(stateSelect()).toHaveValue('New York');
 
@@ -133,7 +133,7 @@ describe('the work-state question', () => {
 
 		await expect
 			.element(testPage.getByRole('alert').first())
-			.toHaveTextContent('workState is required, and must be a two-letter US state abbreviation');
+			.toHaveTextContent('Select the state you work in');
 		expect(gotoWithOutcome).not.toHaveBeenCalled();
 	});
 

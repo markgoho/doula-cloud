@@ -11,6 +11,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -56,6 +57,26 @@ func ValidKind(kind Kind) bool {
 // bytes her alphabet costs UTF-8.
 func ValidText(text string) bool {
 	return utf8.RuneCountInString(text) <= MaxTextRunes
+}
+
+// routePattern is SvelteKit's route id: segments that are a word, a
+// [parameter] in any of its forms, or a (group). No route has a digit in a
+// word of its own, and every id has one, so a resolved address is refused.
+var routePattern = regexp.MustCompile(`^(?:/|(?:/(?:[a-z]+(?:-[a-z]+)*|\[(?:\.\.\.)?[a-zA-Z]+(?:=[a-z]+)?\]|\[\[[a-zA-Z]+(?:=[a-z]+)?\]\]|\([a-z-]+\)))+)$`)
+
+// ValidRouteID reports whether id is a route pattern, which is what crosses
+// to GitHub, and never the address it resolved to (#1697). It is empty for an
+// address no route answers.
+func ValidRouteID(id string) bool {
+	return id == "" || routePattern.MatchString(id)
+}
+
+var buildPattern = regexp.MustCompile(`^[0-9A-Za-z.-]{0,64}$`)
+
+// ValidAppBuild reports whether build can be a build's name, which crosses to
+// GitHub as the route does, and so holds no words and no address.
+func ValidAppBuild(build string) bool {
+	return buildPattern.MatchString(build)
 }
 
 // Page is the screen a piece of Feedback was sent from, named the way

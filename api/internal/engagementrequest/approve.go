@@ -47,7 +47,7 @@ type ApproveResponse struct {
 
 // liveEngagementWarning is the fixed copy ADR-0017's second-live-Engagement
 // warning carries at both seats it appears in.
-const liveEngagementWarning = "this client is already in care"
+const liveEngagementWarning = "This Client is already in care"
 
 // ApproveHandler approves a pending Engagement Request: it is the only
 // path in the codebase that creates an engagements row (approve, below),
@@ -99,9 +99,9 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 	var notLive clientstanding.RefusalError
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		apierr.WriteError(w, "engagement request not found", http.StatusNotFound)
+		apierr.WriteError(w, "This request can't be found", http.StatusNotFound)
 	case errors.Is(err, errNotPending):
-		apierr.WriteError(w, "that request is no longer pending", http.StatusConflict)
+		apierr.WriteError(w, "This request has already been answered", http.StatusConflict)
 	case errors.As(err, &notLive):
 		// approve refuses before it writes, so the Request stays pending
 		// and can still be refused or withdrawn.
@@ -146,7 +146,7 @@ func writeApproveErr(w http.ResponseWriter, r *http.Request, db *sql.DB, enq tas
 				return
 			}
 		}
-		apierr.WriteError(w, "no credits remaining, ask a practice owner or admin to buy more", http.StatusPaymentRequired)
+		apierr.WriteError(w, "This Practice has no Credits left. An Owner or Admin can buy more.", http.StatusPaymentRequired)
 	default:
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

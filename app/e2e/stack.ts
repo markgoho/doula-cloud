@@ -784,6 +784,19 @@ export function seedDeadLetteredClientFeedback(practiceId: string, clientName: s
 }
 
 /**
+ * Seeds a low-Credit email to the Practice's Owner that failed after its
+ * retries, which ops can send again (#4197). Returns the outbox row's id.
+ */
+export function seedFailedOutboxRow(practiceId: string): string {
+	const rowId = randomUUID();
+	execSQL(
+		`INSERT INTO low_credit_outbox (id, practice_id, status, attempt_count, last_error, dead_letter_reason, dead_lettered_at)
+		 VALUES (${sqlLiteral(rowId)}, ${sqlLiteral(practiceId)}, 'dead_lettered', 5, '503 from Mailgun', 'retries_exhausted', now());`
+	);
+	return rowId;
+}
+
+/**
  * Seeds a question the Q&A answered, asked just after previousId when one
  * is given (#4579). Returns its id.
  */

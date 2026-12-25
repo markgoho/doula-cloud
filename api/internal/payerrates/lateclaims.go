@@ -63,7 +63,7 @@ type LateClaims struct {
 	Source         string        `json:"source"`
 	Reasons        []DelayReason `json:"reasons"`
 	// Paper is how a claim with a LatePaper reason is mailed.
-	Paper *PaperClaim `json:"paper,omitempty"`
+	Paper *PaperClaim `json:"paper,omitzero"`
 }
 
 // PaperClaim is what a payer asks of a claim sent by mail. AccountField is

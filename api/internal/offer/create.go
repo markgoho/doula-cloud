@@ -157,17 +157,17 @@ type facts struct {
 func parseFacts(w http.ResponseWriter, req CreateRequest) (facts, bool) {
 	initial := strings.TrimSpace(req.ClientFirstInitial)
 	if initial == "" {
-		apierr.WriteError(w, "clientFirstInitial is required", http.StatusBadRequest)
+		apierr.WriteError(w, "Enter the first letter of the Client's name", http.StatusBadRequest)
 		return facts{}, false
 	}
 	area := strings.TrimSpace(req.ClientArea)
 	if area == "" {
-		apierr.WriteError(w, "clientArea is required", http.StatusBadRequest)
+		apierr.WriteError(w, "Enter the area the Client lives in", http.StatusBadRequest)
 		return facts{}, false
 	}
 	dueDate, err := time.Parse(time.DateOnly, strings.TrimSpace(req.DueDate))
 	if err != nil {
-		apierr.WriteError(w, "dueDate is required, as YYYY-MM-DD", http.StatusBadRequest)
+		apierr.WriteError(w, "Enter the due date", http.StatusBadRequest)
 		return facts{}, false
 	}
 	terms := strings.TrimSpace(req.Terms)
@@ -188,12 +188,12 @@ func parseFacts(w http.ResponseWriter, req CreateRequest) (facts, bool) {
 func checkFee(employmentType string, amountCents *int64) (int, string) {
 	if employmentType == contractorType {
 		if amountCents == nil || *amountCents <= 0 {
-			return http.StatusBadRequest, "a fee is required when making an Offer to a contractor"
+			return http.StatusBadRequest, "Enter a fee for this contractor"
 		}
 		return http.StatusOK, ""
 	}
 	if amountCents != nil {
-		return http.StatusBadRequest, "an employee has no separate fee for this care"
+		return http.StatusBadRequest, "Leave out the fee. An employee has no separate fee for this care."
 	}
 	return http.StatusOK, ""
 }
@@ -219,12 +219,12 @@ func requireOpenEngagement(ctx context.Context, tx *sql.Tx, engagementID string)
 // Engagement is over", which are a 404 and a 409.
 var errEngagementCompleted = errors.New("offer: engagement already completed")
 
-const msgWorkCompleted = "that care has ended"
+const msgWorkCompleted = "That care has ended"
 
 func writeEngagementErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		apierr.WriteError(w, "engagement not found", http.StatusNotFound)
+		apierr.WriteError(w, "This Engagement can't be found", http.StatusNotFound)
 	case errors.Is(err, errEngagementCompleted):
 		apierr.WriteError(w, msgWorkCompleted, http.StatusConflict)
 	default:

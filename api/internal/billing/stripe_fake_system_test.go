@@ -24,15 +24,19 @@ func TestFakeStripeClient_CountsUndeliveredEventsUpToTheLimitAndRecordsTheWindow
 	f := billing.NewFakeStripeClient()
 	f.Undelivered = 5
 	since := time.Date(2026, 10, 26, 0, 0, 0, 0, time.UTC)
+	until := since.AddDate(0, 0, 7)
 
-	if got, err := f.UndeliveredEventCount(t.Context(), since, 3); got != 3 || err != nil {
+	if got, err := f.UndeliveredEventCount(t.Context(), since, until, 3); got != 3 || err != nil {
 		t.Errorf("UndeliveredEventCount() = %d, %v; want 3", got, err)
 	}
 	f.UndeliveredEventsErr = errors.New("down")
-	if _, err := f.UndeliveredEventCount(t.Context(), since, 3); err == nil {
+	if _, err := f.UndeliveredEventCount(t.Context(), since, until, 3); err == nil {
 		t.Error("UndeliveredEventCount() = nil error, want the set one")
 	}
 	if len(f.UndeliveredSince) != 2 || !f.UndeliveredSince[0].Equal(since) {
 		t.Errorf("UndeliveredSince = %v", f.UndeliveredSince)
+	}
+	if len(f.UndeliveredUntil) != 2 || !f.UndeliveredUntil[0].Equal(until) {
+		t.Errorf("UndeliveredUntil = %v", f.UndeliveredUntil)
 	}
 }

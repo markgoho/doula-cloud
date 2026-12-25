@@ -189,8 +189,8 @@ describe('before she types -- the Invitation read (#2238)', () => {
 	});
 
 	it.each([
-		[404, 'invitation not found, already accepted, or revoked'],
-		[410, 'this invitation has expired -- ask for a new one']
+		[404, "This invitation can't be found. It may have been accepted or taken back."],
+		[410, 'This invitation has expired. Ask for a new one.']
 	])('says the link cannot be used when the read answers %i', async (status, message) => {
 		await setup({ lookup: () => deadLink(status, message) });
 
@@ -445,14 +445,14 @@ describe('what happens after the invite is accepted (#2239)', () => {
 	});
 
 	it("shows the server's own words when the invite is refused, and signs out", async () => {
-		await setup({ accepts: [() => refusal(409, 'you already hold a membership at this practice')] });
+		await setup({ accepts: [() => refusal(409, "You're already on this Practice's Staff")] });
 		await answerAsNewPerson();
 
 		await acceptButton().click();
 
 		await expect
 			.element(testPage.getByRole('alert'))
-			.toHaveTextContent('you already hold a membership at this practice');
+			.toHaveTextContent("You're already on this Practice's Staff");
 		expect(signOut).toHaveBeenCalled();
 		expect(gotoWithOutcome).not.toHaveBeenCalled();
 	});
@@ -544,7 +544,7 @@ describe('accepting over a live portal session (#816)', () => {
 	});
 
 	it('returns to the form with the refusal when the confirmed accept is refused', async () => {
-		await setup({ accepts: [evictionWarning, () => refusal(409, 'you already hold a membership at this practice')] });
+		await setup({ accepts: [evictionWarning, () => refusal(409, "You're already on this Practice's Staff")] });
 		await answerAsNewPerson();
 		await acceptButton().click();
 
@@ -552,7 +552,7 @@ describe('accepting over a live portal session (#816)', () => {
 
 		await expect
 			.element(testPage.getByRole('alert'))
-			.toHaveTextContent('you already hold a membership at this practice');
+			.toHaveTextContent("You're already on this Practice's Staff");
 		await expect.element(acceptButton()).toBeVisible();
 		expect(signOut).toHaveBeenCalled();
 	});

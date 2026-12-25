@@ -126,21 +126,17 @@ type membership struct {
 // way RequireOwner writes its own 403.
 func parseMembership(w http.ResponseWriter, roles []string, employmentType string) (membership, bool) {
 	if len(roles) == 0 {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "at least one role is required",
-			map[string]string{fieldRoles: MsgRoleNeeded})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldRoles, MsgRoleNeeded)
 		return membership{}, false
 	}
 	for _, role := range roles {
 		if !validRoles[role] {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "unknown role: "+role,
-				map[string]string{fieldRoles: MsgUnknownRole})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldRoles, MsgUnknownRole)
 			return membership{}, false
 		}
 	}
 	if !validEmploymentTypes[employmentType] {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"employmentType must be employee or contractor",
-			map[string]string{"employmentType": MsgEmploymentTypeNeeded})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "employmentType", MsgEmploymentTypeNeeded)
 		return membership{}, false
 	}
 	// Every role here is a known enum member, so this literal is safe to
@@ -219,7 +215,7 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 			return
 		}
 		if lastOwner {
-			apierr.WriteError(w, "a practice must keep at least one Owner", http.StatusConflict)
+			apierr.WriteError(w, "A Practice has to keep at least one Owner", http.StatusConflict)
 			return
 		}
 		if endsDoulaRole(splitRoles(previousRoles), next.roles) &&
@@ -294,7 +290,7 @@ func UpdateMembershipHandler() apierr.Endpoint[UpdateMembershipResponse] {
 
 		updated := UpdateMembershipResponse{StaffID: targetStaffID, Roles: next.roles, EmploymentType: next.employmentType}
 		apierr.WriteJSON(w, http.StatusOK, updated)
-	}, PathID("staff", "staffId"))).Also(reflect.TypeFor[OpenOfferResponse]())
+	}, PathID("Staff member", "staffId"))).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // lockMembership reads staffID's Membership under the roster lock and holds
@@ -313,7 +309,7 @@ func lockMembership(w http.ResponseWriter, r *http.Request, c Call, staffID stri
 		c.PracticeID, staffID,
 	).Scan(&roles, &employmentType)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "no membership found for that staff member at this practice", http.StatusNotFound)
+		apierr.WriteError(w, "That person isn't on this Practice's Staff", http.StatusNotFound)
 		return "", "", false
 	}
 	if err != nil {
@@ -380,7 +376,7 @@ func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 		if lastOwner {
-			apierr.WriteError(w, "a practice must keep at least one Owner", http.StatusConflict)
+			apierr.WriteError(w, "A Practice has to keep at least one Owner", http.StatusConflict)
 			return
 		}
 		if !requireNoOpenOffer(w, r, c, targetStaffID, actRemoveMembership, "") {
@@ -428,7 +424,7 @@ func RemoveMembershipHandler() apierr.Endpoint[apierr.NoBody] {
 		}
 
 		w.WriteHeader(http.StatusNoContent)
-	}, PathID("staff", "staffId"), Confirmed())).Also(reflect.TypeFor[OpenOfferResponse]())
+	}, PathID("Staff member", "staffId"), Confirmed())).Also(reflect.TypeFor[OpenOfferResponse]())
 }
 
 // isSoleOwnerAnywhere reports whether staffID currently holds the

@@ -54,7 +54,7 @@ async function setup({
 			return Promise.resolve(jsonResponse({ kind }));
 		}
 		if (init?.method === 'PUT') {
-			if (isPutRefused) return Promise.resolve(jsonResponse({ message: 'amountCents must be a positive integer' }, 400));
+			if (isPutRefused) return Promise.resolve(jsonResponse({ message: 'Enter an amount greater than $0.00' }, 400));
 			if (path.endsWith('/postpartum-hours')) {
 				if (hoursRefusal) return Promise.resolve(jsonResponse({ code: 'INVALID_ARGUMENT', message: 'refused', details: hoursRefusal }, 400));
 				hours = JSON.parse(bodyText(init)) as PostpartumHoursCard;
@@ -141,7 +141,7 @@ describe('Rates settings screen (#2030)', () => {
 		await testPage.getByLabelText('Birth rate').fill('1800');
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
-		await expect.element(testPage.getByText('amountCents must be a positive integer')).toBeVisible();
+		await expect.element(testPage.getByText('Enter an amount greater than $0.00')).toBeVisible();
 	});
 
 	it('says the rates could not be loaded, with no form to fill', async () => {

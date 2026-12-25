@@ -10,7 +10,7 @@ import (
 // MsgClientNotFound is the one thing a caller is told when a Client is not
 // hers to reach: it does not exist at the Practice, or ADR-0017's rule
 // keeps it from a contractor Doula who holds no attachment to it.
-const MsgClientNotFound = "client not found"
+const MsgClientNotFound = "This Client can't be found"
 
 // RequireClientAccess confirms reader may reach clientID, writing the 404
 // MsgClientNotFound when she may not.

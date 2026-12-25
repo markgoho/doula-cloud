@@ -46,18 +46,18 @@ var selectTypes = map[Type]bool{SingleSelect: true, MultiSelect: true}
 // ids of the fields before it in the list and gains this one.
 func CheckIdentity(seenIDs map[string]bool, id string, fieldType Type, label string) string {
 	if id == "" {
-		return "field id is required"
+		return "Every question needs an id"
 	}
 	if seenIDs[id] {
-		return "duplicate field id: " + id
+		return "Two questions have the same id: " + id
 	}
 	seenIDs[id] = true
 
 	if !types[fieldType] {
-		return "unknown field type: " + string(fieldType)
+		return "There's no kind of question named " + string(fieldType)
 	}
 	if label == "" {
-		return "field label is required"
+		return "Enter the words of every question"
 	}
 	return ""
 }
@@ -68,13 +68,13 @@ func CheckIdentity(seenIDs map[string]bool, id string, fieldType Type, label str
 func CheckOptions(id string, fieldType Type, options []string) string {
 	if selectTypes[fieldType] {
 		if len(options) == 0 {
-			return "field " + id + " requires at least one option"
+			return "Enter at least one answer to choose from: " + id
 		}
 		if slices.Contains(options, "") {
-			return "field " + id + " has a blank option"
+			return "Enter every answer to choose from, or remove the blank one: " + id
 		}
 	} else if len(options) > 0 {
-		return "field " + id + " of type " + string(fieldType) + " may not have options"
+		return "This kind of question has no answers to choose from: " + id
 	}
 	return ""
 }

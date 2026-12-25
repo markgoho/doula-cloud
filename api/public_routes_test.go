@@ -49,7 +49,7 @@ func TestRoutes_ThePublicOriginIsRefusedOnEveryAppRoute(t *testing.T) {
 		path := strings.NewReplacer("{practiceId}", "p", "{engagementId}", "e", "{staffId}", "s", "{invoiceId}", "i",
 			"{clientId}", "c", "{offerId}", "o", "{messageId}", "m", "{token}", "t").Replace(route.Pattern)
 		rec := postTo(t, handler, path, testPublicOrigin, "application/json", "{}")
-		if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "cross-site request rejected") {
+		if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "This request came from another site, so it was refused") {
 			t.Errorf("%s %s from %s = %d, want the CSRF refusal", route.Method, route.Pattern, testPublicOrigin, rec.Code)
 		}
 		refused++

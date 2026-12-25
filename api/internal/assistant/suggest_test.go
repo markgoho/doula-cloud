@@ -155,5 +155,5 @@ func TestSuggestQuestions_RefusesWhatThePlanWould(t *testing.T) {
 	e.requireToolRefusal(token, toolQuestions, map[string]any{fieldPlan: "visit_plan"}, "The plan is care_plan or birth_plan.")
 	e.requireToolRefusal(token, toolAsk, map[string]any{fieldPlan: "visit_plan", fieldQuestions: []any{}}, "The plan is care_plan or birth_plan.")
 	e.requireToolRefusal(token, toolAsk, map[string]any{fieldPlan: carePlan, fieldQuestions: []any{}}, "Give the whole list of questions.")
-	e.requireToolRefusal(token, toolAsk, map[string]any{fieldPlan: carePlan, fieldQuestions: []map[string]any{{fieldType: "essay", fieldLabel: "Why?"}}}, "unknown field type: essay")
+	e.requireToolRefusal(token, toolAsk, map[string]any{fieldPlan: carePlan, fieldQuestions: []map[string]any{{fieldType: "essay", fieldLabel: "Why?"}}}, "There's no kind of question named essay")
 }

@@ -80,7 +80,7 @@ func UpdateColorHandler() apierr.Endpoint[ColorResponse] {
 			}
 		}
 		w.JSON(http.StatusOK, ColorResponse{StaffID: staffID, Color: req.Color})
-	}, PathID("staff", "staffId"))
+	}, PathID("Staff member", "staffId"))
 }
 
 func saveColor(ctx context.Context, c Call, staffID string, from, to doulacolor.Color) error {

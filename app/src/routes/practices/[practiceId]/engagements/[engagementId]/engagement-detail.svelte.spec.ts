@@ -3695,7 +3695,7 @@ describe('the Kind section (#874)', () => {
 		apiFetchWithSession.mockImplementation((path: string) =>
 			Promise.resolve(
 				jsonResponse(
-					path.endsWith('/kind') ? 'only a Practice Owner, Admin or Doula can do that' : 'not available',
+					path.endsWith('/kind') ? 'Only an Owner, Admin or Doula can do that' : 'not available',
 					403
 				)
 			)
@@ -3704,7 +3704,7 @@ describe('the Kind section (#874)', () => {
 		await careHalf('Postpartum').click();
 
 		await expect
-			.element(testPage.getByText('only a Practice Owner, Admin or Doula can do that').first())
+			.element(testPage.getByText('Only an Owner, Admin or Doula can do that').first())
 			.toBeVisible();
 		await expect.element(careHalf('Birth')).toBeChecked();
 	});

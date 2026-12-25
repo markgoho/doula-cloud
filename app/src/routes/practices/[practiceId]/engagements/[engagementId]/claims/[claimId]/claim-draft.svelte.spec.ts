@@ -90,7 +90,7 @@ describe('The Claim draft screen (#3473)', () => {
 		await expect.element(page.getByText('Your Practice has no live claims enrollment with New York Medicaid yet')).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 2, name: 'What stops this Claim' })).toBeVisible();
 		await expect.element(page.getByRole('group', { name: 'What stops line 2' })).toBeVisible();
-		await expect.element(page.getByText('A visit that is not kept is not reimbursed.')).toBeVisible();
+		await expect.element(page.getByText('Your charge for T1032 is below the New York Medicaid rate, so the payer may pay only your charge')).toBeVisible();
 	});
 
 	describe('where each reason is settled', () => {
@@ -292,6 +292,34 @@ describe('The Claim draft screen (#3473)', () => {
 		const post = apiFetchWithSession.mock.calls.find(([, init]) => init?.method === 'POST');
 		expect(String(post?.[0])).toMatch(/\/claims\/claim-1\/send$/);
 		expect(sentJson(post?.[1])).toEqual({ coverageConfirmedElsewhere: false, paymentTrackedElsewhere: false });
+	});
+
+	it('offers no send while something stops the Claim (#3712)', async () => {
+		await answering(draft);
+
+		await expect.element(page.getByRole('heading', { name: 'What stops this Claim' })).toBeVisible();
+		expect(send().elements()).toHaveLength(0);
+		expect(page.getByText('A sent Claim cannot be changed.').elements()).toHaveLength(0);
+	});
+
+	it('offers no statement to check while something else stops the Claim', async () => {
+		await answering({ ...unanswered, problems: [...unanswered.problems, ...withoutRemittance.problems, ...draft.problems] });
+
+		await expect.element(page.getByRole('heading', { name: 'What stops this Claim' })).toBeVisible();
+		expect(page.getByRole('checkbox').elements()).toHaveLength(0);
+	});
+
+	it('offers the send before anybody has checked eligibility, which the send does', async () => {
+		await answering({ ...unanswered, problems: [{ ...unanswered.problems[0], text: 'Check this Client\'s eligibility', overridable: false }] });
+
+		await expect.element(send()).toBeVisible();
+	});
+
+	it('still asks why a stopped Claim is late, for one that is mailed', async () => {
+		await answering({ ...lateDraft, problems: draft.problems });
+
+		await expect.element(radio('Your Medicaid enrollment was approved or changed late')).toBeInTheDocument();
+		expect(send().elements()).toHaveLength(0);
 	});
 
 	it('offers the override only after a check did not answer, and sends it checked', async () => {

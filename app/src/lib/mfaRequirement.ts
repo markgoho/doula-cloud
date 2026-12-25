@@ -41,7 +41,7 @@ export async function loadMfaRequirementImpact(
 
 /**
  * Raises or lowers the switch. The server refuses this without an
- * `X-Confirmed` header ("this action requires confirmation"), on the
+ * `X-Confirmed` header ("Confirm this before you go on"), on the
  * assumption the caller already showed the affected count before
  * calling this -- `settings/mfa/+page.svelte`'s confirmation step owns
  * that for the direction that actually bars anyone. Throws on a

@@ -229,7 +229,7 @@ func beginTx(w http.ResponseWriter, r *http.Request, db *sql.DB) (*sql.Tx, bool)
 // #1024 adds the fourth: telling a caller that her cookie is live but
 // belongs to the other namespace discloses something she did not already
 // prove by holding it, which is the rule eviction.go's header states.
-const MsgInvalidSession = "invalid session"
+const MsgInvalidSession = "Your session has ended. Sign in again."
 
 // sessionCredential resolves the caller's identity from the __session
 // cookie, for the population named. It writes a 401 and returns
@@ -244,7 +244,7 @@ const MsgInvalidSession = "invalid session"
 func sessionCredential(w http.ResponseWriter, r *http.Request, db *sql.DB, population Tier) (string, bool, bool) {
 	cookie, err := r.Cookie(SessionCookieName)
 	if err != nil {
-		apierr.WriteError(w, "missing credential", http.StatusUnauthorized)
+		apierr.WriteError(w, "Sign in to continue", http.StatusUnauthorized)
 		return "", false, false
 	}
 
@@ -306,13 +306,13 @@ func CurrentSession(w http.ResponseWriter, r *http.Request, db *sql.DB) (uid str
 func idTokenCredential(w http.ResponseWriter, r *http.Request, verifier Verifier) (VerifiedToken, bool) {
 	idToken, ok := BearerToken(r)
 	if !ok {
-		apierr.WriteError(w, "missing credential", http.StatusUnauthorized)
+		apierr.WriteError(w, "Sign in to continue", http.StatusUnauthorized)
 		return VerifiedToken{}, false
 	}
 
 	verified, err := verifier.VerifyIDToken(r.Context(), idToken)
 	if err != nil {
-		apierr.WriteError(w, "invalid token", http.StatusUnauthorized)
+		apierr.WriteError(w, "That sign-in didn't work. Sign in again.", http.StatusUnauthorized)
 		return VerifiedToken{}, false
 	}
 	if RefuseOperatorToken(w, *verified) {

@@ -121,7 +121,7 @@ describe('Redeeming a sign-in link over a live Staff session (#610)', () => {
 				.fn()
 				.mockResolvedValue(
 					jsonResponse(
-						{ code: 'LINK_UNUSABLE', message: 'this link is invalid or has expired -- ask for a new one' },
+						{ code: 'LINK_UNUSABLE', message: "This link has expired or isn't valid. Ask for a new one." },
 						400
 					)
 				)

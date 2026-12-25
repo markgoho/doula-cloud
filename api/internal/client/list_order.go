@@ -23,7 +23,7 @@ const (
 const (
 	msgInvalidOrder        = "The order must be empty, name, name-desc, owed or overdue."
 	msgOwedOrderContractor = "You contract for this Practice, so you can't order Clients by what they owe or by what is late. Money is the Practice's to see."
-	msgInvalidCursor       = "invalid cursor"
+	msgInvalidCursor       = "This page of the list can't be found. Load the list again."
 )
 
 func isKnownOrder(order string) bool {

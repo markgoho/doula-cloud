@@ -85,7 +85,7 @@ type SystemView struct {
 	Signup     SignupView      `json:"signup"`
 }
 
-// CheckResult is how many outboxes the Scheduler's check found failing.
+// CheckResult is how many signals the Scheduler's check found failing.
 type CheckResult struct {
 	Failing int `json:"failing"`
 }

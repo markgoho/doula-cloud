@@ -29,7 +29,7 @@ const AddressChangeLifetime = 24 * time.Hour
 // msgNotAPortalAccount refuses a caller whose session is real but whose
 // identity is not a Portal Account -- a signed-in Staff member reaching
 // this route. Nothing about her own account is disclosed.
-const msgNotAPortalAccount = "this isn't a portal account"
+const msgNotAPortalAccount = "This isn't a portal account"
 
 // fieldEmail is the email json tag every address-keyed refusal in this
 // package writes its Details under -- the address-change request's own
@@ -169,12 +169,12 @@ type spendAddressChangeResponse struct {
 // Account has claimed since the link was sent. Safe to say plainly, and
 // only here: she has proved this mailbox, so she could have learned the
 // same fact by asking for a sign-in link at it.
-const MsgAddressTaken = "that address already signs in to DoulaCloud -- choose another"
+const MsgAddressTaken = "That address already signs in to DoulaCloud. Choose another."
 
 // MsgAddressLinkInvalid is the one outcome an unusable confirmation link
 // gets, whatever made it unusable -- never minted, already spent, or
 // expired -- the same single-outcome rule authtoken.ErrInvalid keeps.
-const MsgAddressLinkInvalid = "this link is invalid or has expired -- ask for a new one"
+const MsgAddressLinkInvalid = "This link has expired or isn't valid. Ask for a new one."
 
 // SpendAddressChangeHandler proves the new mailbox and moves the
 // address (#619, ADR-0026). Public and session-free by design: the link

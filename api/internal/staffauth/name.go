@@ -32,7 +32,7 @@ const (
 	// MsgNamesRequired is the summary line carried in APIError.Message
 	// for a caller reading the API; the two sentences above are for the
 	// person looking at the controls.
-	MsgNamesRequired = "firstName and lastName are required"
+	MsgNamesRequired = "Enter your first name and last name"
 )
 
 // normalizeNames trims both fields and reports, per field, what is

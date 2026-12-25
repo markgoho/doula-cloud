@@ -73,15 +73,12 @@ func requireNameableDoula(w http.ResponseWriter, r *http.Request, tx *sql.Tx, pr
 	}
 	parsed, err := uuid.Parse(strings.TrimSpace(*requested))
 	if err != nil {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "doulaStaffId must be a staff id",
-			map[string]string{fieldDoula: MsgDoulaMalformed})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldDoula, MsgDoulaMalformed)
 		return sql.NullString{}, false
 	}
 	staffID := parsed.String()
 	if staffID != callerStaffID && !mayApproveDirectly(reader) {
-		apierr.Write(w, http.StatusForbidden, apierr.CodeForbidden,
-			"only an Owner or an Admin can name another Staff member as the Doula",
-			map[string]string{fieldDoula: MsgDoulaNotHerself})
+		apierr.WriteFieldError(w, http.StatusForbidden, apierr.CodeForbidden, fieldDoula, MsgDoulaNotHerself)
 		return sql.NullString{}, false
 	}
 	named, err := attachment.ReadMembership(r.Context(), tx, practiceID, staffID)
@@ -91,9 +88,7 @@ func requireNameableDoula(w http.ResponseWriter, r *http.Request, tx *sql.Tx, pr
 		return sql.NullString{}, false
 	}
 	if reason := named.WhyNotAttachable(); reason != attachment.Attachable {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"the named staff member can't be the Doula on this request: "+string(reason),
-			map[string]string{fieldDoula: detailFor(reason)})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldDoula, detailFor(reason))
 		return sql.NullString{}, false
 	}
 	return sql.NullString{String: staffID, Valid: true}, true

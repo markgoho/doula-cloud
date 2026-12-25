@@ -19,7 +19,7 @@ func DecodeSpend[T any](w http.ResponseWriter, r *http.Request, token func(*T) *
 	t := token(&req)
 	*t = strings.TrimSpace(*t)
 	if *t == "" {
-		apierr.WriteError(w, "token is required", http.StatusBadRequest)
+		apierr.WriteError(w, "This link isn't complete. Open it again from your email.", http.StatusBadRequest)
 		return req, false
 	}
 	return req, true
@@ -28,7 +28,7 @@ func DecodeSpend[T any](w http.ResponseWriter, r *http.Request, token func(*T) *
 // MsgLinkUnusable is what a spend answers for a token that is unknown,
 // already spent, expired or minted for another purpose, so the four cannot
 // be told apart.
-const MsgLinkUnusable = "this link is invalid or has expired -- ask for a new one"
+const MsgLinkUnusable = "This link has expired or isn't valid. Ask for a new one."
 
 // SpendOrRefuse spends token for purpose and returns the identity it was
 // minted for. It writes the 400 LINK_UNUSABLE for a token Spend refuses and

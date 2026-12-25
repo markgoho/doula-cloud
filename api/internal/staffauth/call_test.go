@@ -60,7 +60,7 @@ func TestHandler_HandsOverWhatMiddlewareResolvedAndGatesTheDeclaredIDs(t *testin
 		func(w http.ResponseWriter, _ *http.Request, c staffauth.Call) {
 			_ = json.MarshalWrite(w, callEcho{EngagementID: c.EngagementID, StaffPathID: c.ID("staffId")})
 		},
-		staffauth.EngagementID(), staffauth.PathID("staff", "staffId"))))
+		staffauth.EngagementID(), staffauth.PathID("Staff member", "staffId"))))
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 
@@ -106,8 +106,8 @@ func TestHandler_HandsOverWhatMiddlewareResolvedAndGatesTheDeclaredIDs(t *testin
 	})
 	t.Run("a malformed id is the 400 ParseUUID writes", func(t *testing.T) {
 		status, _, msg := get(t, ownerUID, "/engagements/not-a-uuid/id")
-		if status != http.StatusBadRequest || msg != "invalid engagement id" {
-			t.Fatalf("status %d, error %q; want 400, invalid engagement id", status, msg)
+		if status != http.StatusBadRequest || msg != "This Engagement can't be found" {
+			t.Fatalf("status %d, error %q; want 400 for a malformed id", status, msg)
 		}
 	})
 	t.Run("Engagement refuses one at another Practice", func(t *testing.T) {
@@ -139,8 +139,8 @@ func TestHandler_HandsOverWhatMiddlewareResolvedAndGatesTheDeclaredIDs(t *testin
 			t.Fatalf("unattached: status %d, error %q; want 404 %q", status, msg, staffauth.MsgClientNotFound)
 		}
 		status, _, msg = get(t, ownerUID, "/clients/not-a-uuid")
-		if status != http.StatusBadRequest || msg != "invalid client id" {
-			t.Fatalf("malformed: status %d, error %q; want 400 invalid client id", status, msg)
+		if status != http.StatusBadRequest || msg != "This Client can't be found" {
+			t.Fatalf("malformed: status %d, error %q; want 400 for a malformed id", status, msg)
 		}
 	})
 	t.Run("PathID exposes a declared wildcard and refuses a malformed one", func(t *testing.T) {
@@ -149,8 +149,8 @@ func TestHandler_HandsOverWhatMiddlewareResolvedAndGatesTheDeclaredIDs(t *testin
 			t.Fatalf("status %d, call %+v; want 200 with staff %s", status, got, ownerID)
 		}
 		status, _, msg := get(t, ownerUID, enc+"/staff/nope")
-		if status != http.StatusBadRequest || msg != "invalid staff id" {
-			t.Fatalf("status %d, error %q; want 400 invalid staff id", status, msg)
+		if status != http.StatusBadRequest || msg != "This Staff member can't be found" {
+			t.Fatalf("status %d, error %q; want 400 for a malformed id", status, msg)
 		}
 	})
 }

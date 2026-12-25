@@ -58,7 +58,7 @@ func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 			return
 		}
 		if !clientExists(r.Context(), tx, clientID) {
-			apierr.WriteError(w, "client not found", http.StatusNotFound)
+			apierr.WriteError(w, "This Client can't be found", http.StatusNotFound)
 			return
 		}
 		if !clientstanding.ActRequestEngagement.Require(w, r, tx, clientID) {
@@ -96,9 +96,7 @@ func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 				// invite's already-a-member 409 takes (#488): the
 				// duplicate is per client *and kind*, and kind is the one
 				// control on this form she can change to get past it.
-				apierr.Write(w, http.StatusConflict, apierr.CodeConflict,
-					"a pending request for this client and kind already exists",
-					map[string]string{fieldKind: MsgKindAlreadyRequested})
+				apierr.WriteFieldError(w, http.StatusConflict, apierr.CodeConflict, fieldKind, MsgKindAlreadyRequested)
 				return
 			}
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -129,7 +127,7 @@ func RequestHandler(db *sql.DB, accounts authn.AccountManager, enq tasknudge.Enq
 			resp.Warning = liveEngagementWarning
 		}
 		w.JSON(http.StatusCreated, resp)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // collapse finishes the pending row RequestHandler just inserted with an
@@ -200,22 +198,19 @@ const (
 func parseRequestBody(w http.ResponseWriter, body RequestBody) (kind string, dueDate sql.NullString, ok bool) {
 	kind = strings.TrimSpace(body.Kind)
 	if !validKinds[kind] {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "kind must be 'birth' or 'postpartum'",
-			map[string]string{fieldKind: MsgKindNeeded})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldKind, MsgKindNeeded)
 		return "", sql.NullString{}, false
 	}
 	due := strings.TrimSpace(body.DueDate)
 	if due == "" {
 		if kind == kindBirth {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "A birth needs a dueDate",
-				map[string]string{fieldDueDate: MsgDueDateNeeded})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldDueDate, MsgDueDateNeeded)
 			return "", sql.NullString{}, false
 		}
 		return kind, sql.NullString{}, true
 	}
 	if _, err := time.Parse(time.DateOnly, due); err != nil {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "dueDate must be YYYY-MM-DD",
-			map[string]string{fieldDueDate: MsgDueDateMalformed})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldDueDate, MsgDueDateMalformed)
 		return "", sql.NullString{}, false
 	}
 	return kind, sql.NullString{String: due, Valid: true}, true

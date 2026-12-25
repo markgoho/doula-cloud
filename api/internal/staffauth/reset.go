@@ -3,7 +3,6 @@ package staffauth
 import (
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
 	"unicode/utf8"
 
@@ -43,8 +42,7 @@ func RequestResetHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpo
 		}
 		address := NormalizeAddress(req.Email)
 		if address == "" {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "email is required",
-				map[string]string{fieldEmail: MsgOwnAddressNeeded})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldEmail, MsgOwnAddressNeeded)
 			return
 		}
 
@@ -97,17 +95,13 @@ func SpendResetHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoin
 			return
 		}
 		if utf8.RuneCountInString(req.NewPassword) < minPasswordLength {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				fmt.Sprintf("newPassword must be at least %d characters", minPasswordLength),
-				map[string]string{"newPassword": MsgPasswordTooShort})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "newPassword", MsgPasswordTooShort)
 			return
 		}
 		// #1539: before the token is spent, so a refused password leaves the
 		// link usable for a second try.
 		if isPasswordTooCommon(req.NewPassword) {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"newPassword is a commonly used password",
-				map[string]string{"newPassword": MsgPasswordTooCommon})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "newPassword", MsgPasswordTooCommon)
 			return
 		}
 

@@ -44,7 +44,7 @@ describe('requestEngagement', () => {
 
 	it.each([
 		['the collapsed approved state and its Engagement id', { requestId: 'request-1', state: 'approved', engagementId: 'engagement-1' }],
-		['the second-live-Engagement warning', { requestId: 'request-1', state: 'pending', warning: 'this client is already in care' }]
+		['the second-live-Engagement warning', { requestId: 'request-1', state: 'pending', warning: 'This Client is already in care' }]
 	])('carries %s through unchanged', async (_name, outcome) => {
 		const fetcher = vi.fn().mockResolvedValue(response(outcome));
 
@@ -56,7 +56,7 @@ describe('requestEngagement', () => {
 	it('decodes a 402 into a named noCredits outcome rather than throwing', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(response('no credits remaining, ask a practice owner or admin to buy more', 402));
+			.mockResolvedValue(response('This Practice has no Credits left. An Owner or Admin can buy more.', 402));
 
 		const result = await requestEngagement(fetcher, 'practice-1', 'client-1', body);
 
@@ -64,9 +64,9 @@ describe('requestEngagement', () => {
 	});
 
 	it('throws with the response body text on a non-402, non-ok response', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('client not found', 404));
+		const fetcher = vi.fn().mockResolvedValue(response("This Client can't be found", 404));
 
-		await expect(requestEngagement(fetcher, 'practice-1', 'client-1', body)).rejects.toThrow('client not found');
+		await expect(requestEngagement(fetcher, 'practice-1', 'client-1', body)).rejects.toThrow("This Client can't be found");
 	});
 
 	it('throws on a duplicate-pending-request conflict', async () => {
@@ -203,10 +203,10 @@ describe('loadApprovalDetail', () => {
 	});
 
 	it('throws with the response body text when the Request has already been decided', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('that request is no longer pending -- it is approved', 409));
+		const fetcher = vi.fn().mockResolvedValue(response('This request is already approved', 409));
 
 		await expect(loadApprovalDetail(fetcher, 'practice-1', 'request-1')).rejects.toThrow(
-			'that request is no longer pending -- it is approved'
+			'This request is already approved'
 		);
 	});
 });
@@ -227,16 +227,16 @@ describe('approveRequest', () => {
 	it('decodes a 402 into a named noCredits outcome rather than throwing', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(response('no credits remaining, ask a practice owner or admin to buy more', 402));
+			.mockResolvedValue(response('This Practice has no Credits left. An Owner or Admin can buy more.', 402));
 
 		await expect(approveRequest(fetcher, 'practice-1', 'request-1')).resolves.toEqual({ noCredits: true });
 	});
 
 	it('throws with the response body text on any other refusal', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('that request is no longer pending', 409));
+		const fetcher = vi.fn().mockResolvedValue(response('This request has already been answered', 409));
 
 		await expect(approveRequest(fetcher, 'practice-1', 'request-1')).rejects.toThrow(
-			'that request is no longer pending'
+			'This request has already been answered'
 		);
 	});
 });
@@ -255,9 +255,9 @@ describe('refuseRequest', () => {
 	});
 
 	it('throws with the response body text on a refusal', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('reason is required', 400));
+		const fetcher = vi.fn().mockResolvedValue(response('Enter a reason', 400));
 
-		await expect(refuseRequest(fetcher, 'practice-1', 'request-1', '')).rejects.toThrow('reason is required');
+		await expect(refuseRequest(fetcher, 'practice-1', 'request-1', '')).rejects.toThrow('Enter a reason');
 	});
 });
 
@@ -273,10 +273,10 @@ describe('withdrawRequest', () => {
 	});
 
 	it('throws with the response body text on a refusal', async () => {
-		const fetcher = vi.fn().mockResolvedValue(response('only the staff member who made this request may withdraw it', 403));
+		const fetcher = vi.fn().mockResolvedValue(response('Only the person who made this request can withdraw it', 403));
 
 		await expect(withdrawRequest(fetcher, 'practice-1', 'request-1')).rejects.toThrow(
-			'only the staff member who made this request may withdraw it'
+			'Only the person who made this request can withdraw it'
 		);
 	});
 });

@@ -63,8 +63,8 @@ type Mailing struct {
 // a later one, absent where a later one cannot be recorded.
 type MailingQuestion struct {
 	LastDay string `json:"lastDay,omitempty"`
-	Before  *Late  `json:"before,omitempty"`
-	After   *Late  `json:"after,omitempty"`
+	Before  *Late  `json:"before,omitzero"`
+	After   *Late  `json:"after,omitzero"`
 	// Again is true while a mailed Claim waits for its answer, so a second
 	// mailing of it can be recorded.
 	Again bool `json:"again,omitzero"`
@@ -345,7 +345,7 @@ func claimEndpoint[T any](act claimAct[T], more ...staffauth.Option) apierr.Endp
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			internalError(w)
 		}
-	}, append([]staffauth.Option{staffauth.EngagementReach("engagement not found"), staffauth.PathID("claim", "claimId")}, more...)...)
+	}, append([]staffauth.Option{staffauth.EngagementReach("This Engagement can't be found"), staffauth.PathID("Claim", "claimId")}, more...)...)
 }
 
 // RecordNextMailingHandler records that the Practice mailed a Claim another

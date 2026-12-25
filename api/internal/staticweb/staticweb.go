@@ -23,6 +23,9 @@ const (
 	// referrerPolicyValue is no-referrer and not same-origin: Cloud Run logs
 	// the referring page of a request to our own origin too (#4012).
 	referrerPolicyValue = "no-referrer"
+	// The rest of the policy is in the page itself (app/contentSecurityPolicy.ts),
+	// where a browser ignores who may frame it.
+	framingPolicyValue = "frame-ancestors 'none'"
 )
 
 var contentTypes = map[string]string{
@@ -90,8 +93,8 @@ func Mount(apiHandler, staticHandler http.Handler) http.Handler {
 }
 
 // MountDir mounts static files from dir alongside apiHandler when dir is
-// non-empty, and sends Strict-Transport-Security and Referrer-Policy on every
-// response, API included; otherwise it returns apiHandler unchanged. Local dev
+// non-empty, and sends Strict-Transport-Security, Referrer-Policy and the
+// policy on framing on every response, API included; otherwise it returns apiHandler unchanged. Local dev
 // and e2e leave WEB_ROOT unset so Vite serves the frontend.
 func MountDir(apiHandler http.Handler, dir string) http.Handler {
 	dir = strings.TrimSpace(dir)
@@ -102,6 +105,7 @@ func MountDir(apiHandler http.Handler, dir string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Strict-Transport-Security", hstsValue)
 		w.Header().Set("Referrer-Policy", referrerPolicyValue)
+		w.Header().Set("Content-Security-Policy", framingPolicyValue)
 		mounted.ServeHTTP(w, r)
 	})
 }

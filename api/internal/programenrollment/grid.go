@@ -39,9 +39,9 @@ type Grid struct {
 	Rows    []GridRow `json:"rows"`
 	// GroupCertification is the group's own Certification Statement, there only
 	// where the Practice bills as a group a program that asks for one.
-	GroupCertification *Certification `json:"groupCertification,omitempty"`
+	GroupCertification *Certification `json:"groupCertification,omitzero"`
 	// CertificationAsked is there with GroupCertification.
-	CertificationAsked *StatementAsked `json:"certificationAsked,omitempty"`
+	CertificationAsked *StatementAsked `json:"certificationAsked,omitzero"`
 }
 
 type doulaFacts struct {

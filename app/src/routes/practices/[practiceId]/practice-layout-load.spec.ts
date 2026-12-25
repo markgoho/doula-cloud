@@ -281,7 +281,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () =>
-				Response.json({ code: 'MFA_REQUIRED', message: 'this Practice requires two-factor authentication' }, { status: 403 })
+				Response.json({ code: 'MFA_REQUIRED', message: 'This Practice requires two-factor authentication. Set it up to go on.' }, { status: 403 })
 			)
 		);
 
@@ -306,7 +306,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 	// #748 AC1: removed from every Practice mid-session.
 	it('sends her to /no-practice when an ordinary 403 leaves no other Membership standing', async () => {
 		setup({
-			'/api/practices/practice-1/session': { status: 403, body: 'no membership at this practice' },
+			'/api/practices/practice-1/session': { status: 403, body: "You aren't on this Practice's Staff" },
 			'/api/staff/session': { status: 200, body: { memberships: [], lastPracticeId: undefined } }
 		});
 
@@ -317,7 +317,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 	// stands -- she lands somewhere she can still work, not /no-practice.
 	it('redirects to her one remaining Practice when a 404 leaves exactly one Membership standing', async () => {
 		setup({
-			'/api/practices/practice-1/session': { status: 404, body: 'no matching staff account' },
+			'/api/practices/practice-1/session': { status: 404, body: 'No account at a Practice matches this sign-in' },
 			'/api/staff/session': {
 				status: 200,
 				body: { memberships: [{ practiceId: 'practice-2', practiceName: 'Hilltop Doulas', roles: ['doula'] }] }
@@ -329,7 +329,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 
 	it('sends her to the picker at / when several other Memberships remain and none is last-used', async () => {
 		setup({
-			'/api/practices/practice-1/session': { status: 403, body: 'no membership at this practice' },
+			'/api/practices/practice-1/session': { status: 403, body: "You aren't on this Practice's Staff" },
 			'/api/staff/session': {
 				status: 200,
 				body: {
@@ -347,8 +347,8 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 
 	it('sends her to /no-practice when her Staff row itself is gone -- there is no session left to decide from', async () => {
 		setup({
-			'/api/practices/practice-1/session': { status: 404, body: 'no matching staff account' },
-			'/api/staff/session': { status: 404, body: 'no matching staff account' }
+			'/api/practices/practice-1/session': { status: 404, body: 'No account at a Practice matches this sign-in' },
+			'/api/staff/session': { status: 404, body: 'No account at a Practice matches this sign-in' }
 		});
 
 		await expect(load(loadArguments)).rejects.toMatchObject({ status: 303, location: '/no-practice' });
@@ -356,7 +356,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 
 	it('redirects to login if the fallback staff-session read itself finds the session ended', async () => {
 		setup({
-			'/api/practices/practice-1/session': { status: 403, body: 'no membership at this practice' },
+			'/api/practices/practice-1/session': { status: 403, body: "You aren't on this Practice's Staff" },
 			'/api/staff/session': { status: 401, body: 'no session' }
 		});
 

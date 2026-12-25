@@ -39,10 +39,10 @@ describe('vouchForStaff', () => {
 	it('throws with the refusal message when the step-up token is no longer fresh', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(jsonResponse({ message: 'this action requires a fresh sign-in' }, 401));
+			.mockResolvedValue(jsonResponse({ message: 'Sign in again before you do this' }, 401));
 
 		await expect(vouchForStaff(fetcher, 'practice-1', 'staff-9', 'stale')).rejects.toThrow(
-			'this action requires a fresh sign-in'
+			'Sign in again before you do this'
 		);
 	});
 });
@@ -63,13 +63,13 @@ describe('rotateSavedCodes', () => {
 	it("throws with the BFF's own words when the caller is not a sole owner", async () => {
 		const fetcher = vi.fn().mockResolvedValue(
 			jsonResponse(
-				{ message: "saved recovery codes are only issued to a practice's sole owner" },
+				{ message: "Saved recovery codes are only for a Practice's only Owner" },
 				403
 			)
 		);
 
 		await expect(rotateSavedCodes(fetcher)).rejects.toThrow(
-			"saved recovery codes are only issued to a practice's sole owner"
+			"Saved recovery codes are only for a Practice's only Owner"
 		);
 	});
 });

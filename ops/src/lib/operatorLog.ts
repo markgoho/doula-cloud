@@ -7,6 +7,7 @@ import { longDate, newYorkDay } from './dates.ts';
 import { money } from './money.ts';
 import { monthName } from './monthlyCredits.ts';
 import { MARK_LABELS } from './questions.ts';
+import { outboxLabel } from './system.ts';
 
 export type { LogPage, LogRow, LogSubject } from './bff.generated.ts';
 
@@ -39,7 +40,8 @@ export const ACTION_LABELS: Record<LogRow['action'], string> = {
 	connector_key_turned_off: 'Turned off a Claude connector key',
 	question_marked: 'Marked a question',
 	question_unmarked: 'Removed a mark from a question',
-	question_deleted: 'Deleted a question'
+	question_deleted: 'Deleted a question',
+	outbox_row_requeued: 'Queued a failed row to send again'
 };
 
 const LEGAL_DOCUMENTS: Record<LegalDocumentKey, string> = { terms: 'The Terms of Service', privacy: 'The Privacy Policy' };
@@ -136,6 +138,9 @@ export function logDetail(row: LogRow): string | undefined {
 		case 'question_marked':
 		case 'question_unmarked': {
 			return MARK_LABELS[row.details.mark];
+		}
+		case 'outbox_row_requeued': {
+			return outboxLabel(row.details.outbox);
 		}
 		case 'question_deleted':
 		case 'connector_key_turned_off':

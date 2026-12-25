@@ -434,7 +434,7 @@ func FieldDetails(field, message string) (string, map[string]string) {
 // the same *http.MaxBytesError, and the app can only tell "too much" from
 // "garbage" if the two arrive under different codes. Any other decode
 // failure (malformed JSON, wrong shape) writes the section 7 refusal
-// (400, "invalid request body" -- the one message every site that
+// (400, "We couldn't read this request" -- the one message every site that
 // hand-wrote this already agreed on). Either way it returns false; the
 // caller's only remaining job is to return when DecodeJSON does.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -469,10 +469,10 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, v any, allowEmpty bool) 
 	}
 	if err != nil {
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			Write(w, http.StatusRequestEntityTooLarge, CodePayloadTooLarge, "request body exceeds 1 MiB", nil)
+			Write(w, http.StatusRequestEntityTooLarge, CodePayloadTooLarge, "This is too large to send", nil)
 			return false
 		}
-		WriteError(w, "invalid request body", http.StatusBadRequest)
+		WriteError(w, "We couldn't read this request", http.StatusBadRequest)
 		return false
 	}
 	return true

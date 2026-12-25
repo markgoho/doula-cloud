@@ -60,7 +60,7 @@ type Record struct {
 	NPI string `json:"npi"`
 	// CertificationAsked is the statement a program she can enroll with asks
 	// for, absent where none asks for one.
-	CertificationAsked *StatementAsked `json:"certificationAsked,omitempty"`
+	CertificationAsked *StatementAsked `json:"certificationAsked,omitzero"`
 }
 
 // PutRequest is the whole body of a save: it replaces the enrollment.
@@ -179,7 +179,7 @@ func GetHandler() apierr.Endpoint[Record] {
 			return
 		}
 		w.JSON(http.StatusOK, rec)
-	}, staffauth.PathID("staff", "staffId"))
+	}, staffauth.PathID("Staff member", "staffId"))
 }
 
 func parseDate(s string) (time.Time, bool) {
@@ -320,7 +320,7 @@ func PutHandler() apierr.Endpoint[Record] {
 			return
 		}
 		w.JSON(http.StatusOK, rec)
-	}, staffauth.PathID("staff", "staffId"), staffauth.PathValue("payerId", validPayerID, func(string) string { return msgUnknownProgram }))
+	}, staffauth.PathID("Staff member", "staffId"), staffauth.PathValue("payerId", validPayerID, func(string) string { return msgUnknownProgram }))
 }
 
 func validPayerID(id string) bool {

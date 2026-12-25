@@ -160,7 +160,7 @@ func ClientPostSignContractHandler(store objectstore.ObjectStore) apierr.Endpoin
 func requireSigner(w http.ResponseWriter, fullLegalName *string, attestation bool) bool {
 	*fullLegalName = strings.TrimSpace(*fullLegalName)
 	if *fullLegalName == "" || !attestation {
-		apierr.WriteError(w, "full legal name and attestation are both required to sign", http.StatusBadRequest)
+		apierr.WriteError(w, "Enter your full legal name and check the box to sign", http.StatusBadRequest)
 		return false
 	}
 	return true

@@ -59,7 +59,7 @@ type AddedVisit struct {
 	VisitID        string     `json:"visitId"`
 	StaffID        string     `json:"staffId"`
 	ScheduledAt    time.Time  `json:"scheduledAt"`
-	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitzero"`
 }
 
 type plannedVisit struct {

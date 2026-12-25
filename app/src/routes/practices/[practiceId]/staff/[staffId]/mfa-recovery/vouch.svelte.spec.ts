@@ -191,7 +191,7 @@ describe('vouching for a locked-out Staff member', () => {
 		assertionForSignIn.mockReturnValue({ assertion: true });
 		resolver.resolveSignIn.mockResolvedValue({ user: { getIdToken: async () => 'stale' } });
 		await setup({
-			vouchResponse: jsonResponse({ message: 'this action requires a fresh sign-in' }, 401)
+			vouchResponse: jsonResponse({ message: 'Sign in again before you do this' }, 401)
 		});
 		await reachCodeStep();
 
@@ -199,7 +199,7 @@ describe('vouching for a locked-out Staff member', () => {
 		await testPage.getByRole('button', { name: 'Send the code' }).click();
 
 		await expect
-			.element(testPage.getByText('this action requires a fresh sign-in'))
+			.element(testPage.getByText('Sign in again before you do this'))
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText('Password')).toBeVisible();
 	});
