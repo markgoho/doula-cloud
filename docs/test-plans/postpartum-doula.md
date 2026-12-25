@@ -211,3 +211,12 @@ Counted on the built forms in their component tests, by [the README's rules](../
 | --- | --- | --- | --- |
 | 3.B-decisions | 7 | **7** on **Make a Contract**, at a Practice that sells care both ways: how it is sold, two hours, two rates, **Make a Contract**, **Cancel**. **6** on the form that follows: **Change hours and rates**, **Change names**, two dates, **Save Contract**, **Cancel**. **7** with the hours and rates open there. A Contract whose own terms ask for more, such as a scope of service, adds one for each | yes, GA-G8 ([#4759](https://github.com/markgoho/doula-cloud/issues/4759)) |
 | 8.B-decisions | 5 | **5** on **Bill hours worked**: **Change** beside the dates, the amount, when it is due, **Send Invoice**, **Cancel**. The first Invoice a Practice ever sends also asks how it bills, once | yes, GA-G10 ([#4761](https://github.com/markgoho/doula-cloud/issues/4761)) |
+
+### 2026-12-25 — two times measured again
+
+Measured by script on the local stack, on a Client of Rooted Birth Collective with hours to bill: at 390x844 in headless Chromium, with the values DevTools gives `Slow 4G` and no CPU throttling, on the development server, with each page's code loaded before the press. No other step was measured.
+
+| Step | Budget | Measured | Met |
+| --- | --- | --- | --- |
+| 5.B-time | 400 ms, 100 ms | **Handoff** from the Engagement: the screen changes, with the Client's name on it, at **20 to 37 ms** over three presses | yes, GA-G11 ([#4762](https://github.com/markgoho/doula-cloud/issues/4762)) |
+| 6.B-time | 400 ms, 100 ms | **Save changes** with new notes **217 ms**, twice, and a length saved in Hours **217 ms**. Each reads "Not sent yet" until the service answers, then saved | yes, GA-G12 ([#4763](https://github.com/markgoho/doula-cloud/issues/4763)) |

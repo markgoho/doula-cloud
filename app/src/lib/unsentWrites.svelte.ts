@@ -278,17 +278,17 @@ async function keep(write: NewWrite, isTried: boolean, answer?: Promise<Outcome>
  * What is kept while its first send still waits for an answer, by its id: nothing
  * sends it a second time, or sends what was written after it, until that is known.
  */
+// eslint-disable-next-line svelte/prefer-svelte-reactivity -- awaited, never drawn
 const onItsWay = new Map<string, Promise<Outcome>>();
 
 async function hasAnsweredWithin(ms: number, sending: Promise<unknown>): Promise<boolean> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	const slow = new Promise<boolean>((resolve) => {
-		timer = setTimeout(() => resolve(false), ms);
+	const slow = new Promise<undefined>((resolve) => {
+		timer = setTimeout(() => resolve(undefined), ms);
 	});
-	const answered = Promise.allSettled([sending]).then(() => true);
-	const isAnswered = await Promise.race([answered, slow]);
+	const answered = await Promise.race([Promise.allSettled([sending]), slow]);
 	clearTimeout(timer);
-	return isAnswered;
+	return answered !== undefined;
 }
 
 async function keepWhileSent(write: NewWrite, sending: Promise<Response>, onAnswer: (response: Response) => void): Promise<UnsentWrite | undefined> {
