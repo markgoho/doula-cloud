@@ -76,6 +76,10 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 	if tenantID == "" {
 		return nil, nil, fmt.Errorf("doula-ops: %s must be set", tenantVar)
 	}
+	stripe, err := stripeClients(getenv, emulator)
+	if err != nil {
+		return nil, nil, fmt.Errorf("doula-ops: %w", err)
+	}
 	verifier, err := newVerifier(ctx, getenv(projectVar), tenantID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("doula-ops: %w", err)
@@ -120,7 +124,7 @@ func newServer(ctx context.Context, getenv func(string) string, newVerifier veri
 		Verifier:             verifier,
 		AcceptEmulatorFactor: emulator,
 		Origins:              origins(getenv(originsVar)),
-		Stripe:               stripeClient(getenv(stripeKeyVar), getenv(creditPriceVar), emulator),
+		Stripe:               stripe,
 		StripeMode:           stripeKeyMode(getenv(stripeKeyVar)),
 		Accounts:             accounts,
 		FeedbackRepo:         strings.TrimSpace(getenv(feedbackRepoVar)),
@@ -148,6 +152,23 @@ func stripeClient(apiKey, creditPriceID string, emulator bool) billing.StripeCli
 		return billing.NewFakeStripeClient()
 	}
 	return billing.NewStripeAPIClient(apiKey, creditPriceID, "")
+}
+
+// stripeClients is the main account's client, and the Sandbox's for a Practice
+// for testing. With no Sandbox key both are the main one, which a live main
+// key refuses: a refund for a Practice for testing would ask the live account.
+func stripeClients(getenv func(string) string, emulator bool) (stripemode.Pair[billing.StripeClient], error) {
+	apiKey, creditPriceID := getenv(stripeKeyVar), getenv(creditPriceVar)
+	clients := stripemode.Same(stripeClient(apiKey, creditPriceID, emulator))
+	sandboxKey := strings.TrimSpace(getenv(stripemode.SandboxAPIKeyVar))
+	if sandboxKey == "" && stripeKeyMode(apiKey) != stripemode.Live {
+		return clients, nil
+	}
+	if err := stripemode.CheckSandboxKey(sandboxKey); err != nil {
+		return clients, fmt.Errorf("stripe: %w", err)
+	}
+	clients.Testing = stripeClient(sandboxKey, "", emulator)
+	return clients, nil
 }
 
 // A key with none of the four Stripe prefixes, or none at all, has no mode.

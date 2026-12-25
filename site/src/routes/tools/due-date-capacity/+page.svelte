@@ -91,10 +91,14 @@ under it is added by script and reads the same capacity.ts.
 		</p>
 	</PageSection>
 
-	<PageSection heading="About {PRODUCT_NAME}">
+	<PageSection heading="See which days nobody is on call">
 		<p>
-			I'm Mark, and I'm building {PRODUCT_NAME}, where you set who is on call for each birth.
-			{PRODUCT_NAME} opens in January 2027, and you can put your name down below.
+			A full month is easier with a backup. In {PRODUCT_NAME}, each birth shows who's on call and which days nobody is, so you know where you need one.
+			<a href="/doula-on-call-schedule">On call and backups</a>
+		</p>
+		<p>
+			I'm Mark, and I'm building {PRODUCT_NAME}. It's software for running a doula practice, and it opens in
+			January 2027. Put your name down and I'll write to you when it opens.
 		</p>
 	</PageSection>
 

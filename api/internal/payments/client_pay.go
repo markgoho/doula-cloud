@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/invoicestatus"
 	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/ratelimit"
+	"doula-cloud/api/internal/stripemode"
 )
 
 // Refusals a Client reads when an Invoice cannot be paid in the portal
@@ -70,7 +71,7 @@ type ClientPaymentResponse struct {
 // payableInvoiceQuery resolves the one Invoice she asked for, and the
 // Practice's connected account behind it, in a single read through her own
 // Client-portal transaction: an Invoice outside her Engagement is zero rows.
-const payableInvoiceQuery = `SELECT i.status, i.stripe_payment_intent_id, i.payment_intent_attempt, i.billing_mode, i.amount_cents, i.currency, p.stripe_connect_account_id, ` + cardpayments.ClientsCanPayExpr + `, ` + paymentProcessingExpr + `
+const payableInvoiceQuery = `SELECT i.status, i.stripe_payment_intent_id, i.payment_intent_attempt, i.billing_mode, i.amount_cents, i.currency, p.stripe_connect_account_id, p.for_testing, ` + cardpayments.ClientsCanPayExpr + `, ` + paymentProcessingExpr + `
 	FROM invoices i
 	JOIN contracts c ON c.id = i.contract_id
 	JOIN engagements e ON e.id = c.engagement_id
@@ -99,11 +100,11 @@ func paymentIntentKey(invoiceID string, attempt int) string {
 // as the read), a by-hand Invoice, an Invoice that is not open, one with
 // a payment already on its way (#2225), and a
 // Practice that cannot take a card yet, or a deployment with no publishable
-// key (each 409). publishableKey is the
-// platform's public key from configuration.
+// key (each 409). publishableKeys are the platform's public keys from
+// configuration, one for each Stripe account.
 //
 // Must be mounted behind clientauth.Middleware.
-func ClientGetPaymentHandler(client Client, publishableKey string) apierr.Endpoint[ClientPaymentResponse] {
+func ClientGetPaymentHandler(clients stripemode.Pair[Client], publishableKeys stripemode.Pair[string]) apierr.Endpoint[ClientPaymentResponse] {
 	return clientauth.HandlerOf(func(w apierr.Reply[ClientPaymentResponse], r *http.Request, c clientauth.Call) {
 		invoiceID, ok := clientInvoiceID(w, r)
 		if !ok {
@@ -112,7 +113,7 @@ func ClientGetPaymentHandler(client Client, publishableKey string) apierr.Endpoi
 
 		var inv payableInvoice
 		err := c.Tx.QueryRowContext(r.Context(), payableInvoiceQuery, c.EngagementID, invoiceID).
-			Scan(&inv.status, &inv.paymentIntentID, &inv.attempt, &inv.billingMode, &inv.amountCents, &inv.currency, &inv.accountID, &inv.clientsCanPay, &inv.paymentProcessing)
+			Scan(&inv.status, &inv.paymentIntentID, &inv.attempt, &inv.billingMode, &inv.amountCents, &inv.currency, &inv.accountID, &inv.forTesting, &inv.clientsCanPay, &inv.paymentProcessing)
 		if errors.Is(err, sql.ErrNoRows) {
 			apierr.WriteError(w, msgClientInvoiceNotFound, http.StatusNotFound)
 			return
@@ -123,6 +124,7 @@ func ClientGetPaymentHandler(client Client, publishableKey string) apierr.Endpoi
 			return
 		}
 
+		publishableKey := publishableKeys.For(inv.forTesting)
 		payable, refusal := TransitionClientPay.Check(inv.status, railOf(inv.billingMode))
 		switch {
 		case !payable:
@@ -145,7 +147,7 @@ func ClientGetPaymentHandler(client Client, publishableKey string) apierr.Endpoi
 			return
 		}
 
-		intent, ok := payableIntent(w, r, c, client, invoiceID, inv)
+		intent, ok := payableIntent(w, r, c, clients.For(inv.forTesting), invoiceID, inv)
 		if !ok {
 			return
 		}
@@ -176,6 +178,7 @@ type payableInvoice struct {
 	billingMode, currency            string
 	amountCents                      int64
 	attempt                          int
+	forTesting                       bool
 	clientsCanPay, paymentProcessing bool
 }
 

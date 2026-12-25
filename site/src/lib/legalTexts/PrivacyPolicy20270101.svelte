@@ -1,7 +1,7 @@
 <!--
 @component
 The text of the version of the Privacy Policy that takes effect on 2027-01-01
-(#1556, #1816, #3138, #3178, #3671, #1393, #1930, #4076). Copy, and the record behind each sentence:
+(#1556, #1816, #3138, #3178, #3671, #1393, #1930, #4076, #2937). Copy, and the record behind each sentence:
 docs/copy/privacy-policy-page.md. This text never changes: a change to a
 sentence is a new version, with its own component beside this one, its
 entry in api/internal/legal/history.json, and its line in
@@ -125,12 +125,17 @@ site/src/lib/legalTexts.ts, all in one commit.
 		change or remove it at any time.
 	</p>
 	<p>
+		You can add your own phone number, so that the people you share a birth with can call you. At a
+		practice you work at, the Owners and Admins see it, and so does a doula who is on the same
+		client's care as you. A client never sees it. You can change or remove it at any time.
+	</p>
+	<p>
 		If you are an Owner or an Admin, we email you when a request to your practice is waiting. The
 		email links to the request in {PRODUCT_NAME} and says nothing of what the person typed. We send
 		at most one an hour for each practice.
 	</p>
 	<p>
-		You can delete your login yourself. It is deleted at once, and your place at every practice ends. Your name, your email address and your NPI (the national number of a person who bills for care) go with it, and so does your picture. The work you did stays in each practice's records, under “a former colleague” in place of your name. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, before you can delete your login.
+		You can delete your login yourself. It is deleted at once, and your place at every practice ends. Your name, your email address and your NPI (the national number of a person who bills for care) go with it, and so do your phone number and your picture. The work you did stays in each practice's records, under “a former colleague” in place of your name. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, before you can delete your login.
 	</p>
 	<p>
 		These records keep your real name after your login is deleted:
@@ -457,6 +462,12 @@ site/src/lib/legalTexts.ts, all in one commit.
 		when they send the form and when they sign out. If their session expires, only the same person
 		can open it again, by signing in. What is left from a tab that was closed is deleted the next
 		time they use the app after a day.
+	</p>
+	<p>
+		A visit, a visit's notes or a message that person writes with no signal is also kept encrypted
+		on their device, and is sent when the signal returns. If their session expires first, it stays
+		on the device, where nobody can read it, until the same person signs in again. If they sign out
+		first, the app asks whether to stay signed in or to delete it.
 	</p>
 	<p>
 		While you set up a practice, the tab's storage also keeps what you have typed, never your

@@ -91,6 +91,7 @@ export const EXPORTED_GROUPS: readonly ExportedGroup[] = [
 		kinds: [
 			{ name: 'Names and roles', files: ['staff.csv'] },
 			{ name: 'NPI numbers and certifications', files: ['staff.csv'] },
+			{ name: 'Phone numbers', files: ['staff.csv'] },
 			{ name: 'Work state changes', files: ['staff_work_state_event.csv'] },
 			{ name: 'Profile pictures', files: ['staff.csv'] },
 			{ name: 'Invitations', files: ['staff_invitation.csv'] },

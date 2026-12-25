@@ -42,6 +42,7 @@ export const KEPT_ROUTES = {
 	[`${ENGAGEMENT}/messages`]: { for: 'engagement', row: 'messages' },
 	[`${ENGAGEMENT}/on-call`]: { for: 'engagement', row: 'on-call' },
 	[`${ENGAGEMENT}/handoff-notes`]: { for: 'engagement', row: 'handoff' },
+	[`${ENGAGEMENT}/visit-assignees`]: { for: 'engagement', row: 'assignees' },
 	'GET /api/practices/{practiceId}/engagements/{engagementId}/plans/{planType}': {
 		for: 'engagement',
 		row: { birth_plan: 'plan-a', care_plan: 'plan-b' },

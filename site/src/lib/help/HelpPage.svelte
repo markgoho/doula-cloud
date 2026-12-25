@@ -23,13 +23,14 @@ the page is narrow. No script.
 
 	const isOneReaders = $derived(page.tabs.length > 0);
 	const heading = $derived(page.heading === 'Help' ? page.title : `${page.title}, Help`);
+	const tabTitle = $derived(formatPageTitle(heading));
 	const structuredData = $derived(
 		structuredDataTag(helpStructuredData({ path: page.canonicalPath, title: page.heading, description: page.description }, page.parents))
 	);
 </script>
 
 <svelte:head>
-	<title>{formatPageTitle(heading)}</title>
+	<title>{`${tabTitle}`}</title>
 	{#if page.description}<meta name="description" content={page.description} />{/if}
 	<meta name="robots" content={page.isIndexed ? 'index, follow' : 'noindex, follow'} />
 	{#if page.isIndexed}

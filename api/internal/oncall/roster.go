@@ -69,11 +69,13 @@ type Tonight struct {
 }
 
 // Holder is one Doula holding a birth tonight. CoveringFor is the name of
-// the Doula she covers where a covered gap is in force.
+// the Doula she covers where a covered gap is in force. Phone is that Doula's
+// own number, present only for a reader phonesInReach gives it to.
 type Holder struct {
 	StaffID     string  `json:"staffId"`
 	Name        string  `json:"name"`
 	CoveringFor *string `json:"coveringFor,omitempty"`
+	Phone       string  `json:"phone,omitempty"`
 }
 
 // RosterOnCall is one attached Doula and each run of days in the range she
@@ -195,6 +197,11 @@ func RosterHandler() apierr.Endpoint[RosterResponse] {
 		}
 		resp, err := buildRoster(r.Context(), c.Tx, c.PracticeID, settings, q, filter)
 		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		if err := addTonightPhones(r.Context(), c, resp.Windows); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return

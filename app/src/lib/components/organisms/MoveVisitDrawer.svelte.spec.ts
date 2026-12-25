@@ -41,7 +41,7 @@ describe('MoveVisitDrawer', () => {
 		await page.getByLabelText('Time', { exact: true }).fill('16:00');
 		await page.getByRole('button', { name: 'Move the Visit' }).click();
 
-		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-17T21:00:00.000Z' }));
+		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-17T21:00:00.000Z', isKept: false }));
 		expect(apiFetchWithSession.mock.calls[0]?.[0]).toBe('/api/practices/p1/engagements/e1/visits/v1/schedule');
 	});
 
@@ -63,7 +63,7 @@ describe('MoveVisitDrawer', () => {
 
 		await page.getByRole('button', { name: 'Clear the day' }).click();
 
-		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: undefined }));
+		await vi.waitFor(() => expect(onMoved).toHaveBeenCalledWith({ scheduledAt: undefined, isKept: false }));
 	});
 
 	it('asks for what is missing and sends nothing', async () => {
@@ -84,7 +84,7 @@ describe('MoveVisitDrawer', () => {
 		await page.getByRole('button', { name: 'Move the Visit' }).click();
 
 		await vi.waitFor(() =>
-			expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-21T03:00:00.000Z', scheduledEndAt: '2026-12-21T11:00:00.000Z' })
+			expect(onMoved).toHaveBeenCalledWith({ scheduledAt: '2026-12-21T03:00:00.000Z', scheduledEndAt: '2026-12-21T11:00:00.000Z', isKept: false })
 		);
 	});
 
@@ -95,7 +95,10 @@ describe('MoveVisitDrawer', () => {
 		await page.getByRole('button', { name: 'Move the Visit' }).click();
 
 		await vi.waitFor(() => expect(onMoved).toHaveBeenCalled());
-		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({ scheduledAt: '2026-12-18T03:00:00.000Z' });
+		expect(sentJson(apiFetchWithSession.mock.calls[0]?.[1])).toEqual({
+			scheduledAt: '2026-12-18T03:00:00.000Z',
+			was: { scheduledAt: overnight.scheduledAt, scheduledEndAt: overnight.scheduledEndAt }
+		});
 	});
 
 	it('says what the BFF refused beside the end time', async () => {

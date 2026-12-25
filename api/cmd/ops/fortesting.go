@@ -9,6 +9,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/opsapi"
+	"doula-cloud/api/internal/stripemode"
 )
 
 const (
@@ -16,6 +17,7 @@ const (
 	msgForTestingKeyReused  = "This Idempotency-Key was already used to change this mark the other way. Nothing has changed."
 	msgAlreadyForTesting    = "This Practice is already for testing, so nothing has changed."
 	msgAlreadyNotForTesting = "This Practice is already not for testing, so nothing has changed."
+	msgForTestingOnStripe   = "This Practice already has records at Stripe, so its mark cannot change. A Practice for testing uses the Stripe Sandbox, and every other Practice uses the live account."
 	msgForTestingRaced      = "This Practice's mark changed while this change was being made, so nothing has changed. Check the Practice again."
 )
 
@@ -49,7 +51,7 @@ func forTestingCheckRead(db *sql.DB) apierr.Endpoint[opsapi.ForTestingView] {
 	})
 }
 
-func forTestingAct(db *sql.DB) apierr.Endpoint[opsapi.ForTestingView] {
+func forTestingAct(d Deps) apierr.Endpoint[opsapi.ForTestingView] {
 	return apierr.Respond(func(w apierr.Reply[opsapi.ForTestingView], r *http.Request) {
 		var req forTestingRequest
 		requestKey, ok := requestKeyOf(w, r, "change")
@@ -60,7 +62,7 @@ func forTestingAct(db *sql.DB) apierr.Endpoint[opsapi.ForTestingView] {
 		if !ok {
 			return
 		}
-		tx, v, ok := beginForTesting(w, r, db, practiceID)
+		tx, v, ok := beginForTesting(w, r, d.DB, practiceID)
 		if !ok {
 			return
 		}
@@ -115,6 +117,21 @@ func forTestingAct(db *sql.DB) apierr.Endpoint[opsapi.ForTestingView] {
 			// coverage:ignore reason: another change committed between this request's read and its update; the function's WHERE is what refuses it
 			apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgForTestingRaced, nil)
 			return
+		}
+		// Read after the update, which holds the Practice's row, so a purchase
+		// or a connection made at the same moment is seen here or sees the new
+		// mark.
+		if d.StripeMode == stripemode.Live {
+			var onStripe bool
+			if err := tx.QueryRowContext(r.Context(), `SELECT on_stripe FROM ops_practice_stripe($1)`, practiceID).Scan(&onStripe); err != nil {
+				// coverage:ignore reason: DB failure, not exercised by unit tests
+				writeInternal(w)
+				return
+			}
+			if onStripe {
+				apierr.Write(w, http.StatusConflict, apierr.CodeConflict, msgForTestingOnStripe, nil)
+				return
+			}
 		}
 		if !dbtx.Commit(w, tx) {
 			// coverage:ignore reason: the helper already wrote the failure response; reached only on a DB failure, not exercised by unit tests

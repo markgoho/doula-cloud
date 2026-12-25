@@ -23,6 +23,8 @@ describe('the Privacy Policy of 2027-01-01 (#1393)', () => {
 		'The 6 years start on the day of your last visit on the claim, the last day the claim was sent or the day it was paid, whichever is latest.',
 		'an Owner can delete it, and it stays until an Owner does that.',
 		'We keep each entry for 6 years, even if your record is erased or the practice is deleted, and then delete it.',
+		'A client never sees it.',
+		'and so do your phone number and your picture',
 		'We send Stripe the amount, and never your name or what the invoice is for.',
 		'is the clearinghouse that carries coverage checks and claims between a practice and a payer',
 		'receives an NPI and nothing else',

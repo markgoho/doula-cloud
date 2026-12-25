@@ -27,7 +27,8 @@
  */
 
 import { isFromDevice } from './signalState.svelte.js';
-import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, VisitCreateResponse, Message, MessageListResponse } from './bff.generated.js';
+import { noteListRead, unsentState } from './unsentWrites.svelte.js';
+import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, VisitCreateResponse, VisitValues, Message, MessageListResponse } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
 import { RefusalError, refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
@@ -397,11 +398,13 @@ export async function loadVisitsPage(
 	reference: EngagementReference,
 	cursor: string
 ): Promise<VisitsPage> {
+	const sentBefore = unsentState.sent;
 	const response = await fetcher(
 		...(cursor ? routeRequest(LIST_VISITS_AFTER, reference, cursorBody(cursor)) : routeRequest(LIST_VISITS, reference))
 	);
 	if (!response.ok) throw await refusalError(response);
 	const wire = await readRoute(cursor ? LIST_VISITS_AFTER : LIST_VISITS, response);
+	if (!cursor && !isFromDevice(response)) noteListRead(reference.engagementId, 'visits', sentBefore);
 	return { ...wire, earlier: wire.items };
 }
 
@@ -424,10 +427,12 @@ export async function loadMessagesPage(
 	reference: EngagementReference,
 	cursor: string
 ): Promise<MessagesPage> {
+	const sentBefore = unsentState.sent;
 	const query = cursor ? new URLSearchParams({ cursor }) : undefined;
 	const response = await fetcher(routePath(LIST_MESSAGES, reference, query));
 	if (!response.ok) throw await refusalError(response);
 	const page = await readRoute(LIST_MESSAGES, response);
+	if (!cursor && !isFromDevice(response)) noteListRead(reference.engagementId, 'messages', sentBefore);
 	return { ...page, items: page.items.toReversed(), ...(isFromDevice(response) && { isFromDevice: true }) };
 }
 
@@ -602,6 +607,13 @@ export async function sendPortalInvite(
 	return { inviteToken };
 }
 
+/**
+ * What the screen showed when a change to a Visit was made. The BFF reads it only
+ * for a change that was held on a device (ADR-0059), and answers a field somebody
+ * else has changed since with what it holds now.
+ */
+export type VisitWas = VisitValues;
+
 export interface VisitPlan {
 	scheduledAt?: string;
 	scheduledEndAt?: string;
@@ -631,7 +643,7 @@ async function visitWriteRefusal(
 ): Promise<RefusalError> {
 	if (response.status !== 409) return refusalError(response);
 	const body = await readRouteAlso(route, response);
-	return body.overlaps ? new VisitOverlapError(body.message, body.overlaps) : new RefusalError(body.message, body.details, 409, body.code);
+	return 'overlaps' in body && body.overlaps ? new VisitOverlapError(body.message, body.overlaps) : new RefusalError(body.message, body.details, 409, body.code);
 }
 
 /**
@@ -713,12 +725,13 @@ export async function scheduleVisit(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	visitId: string,
-	plan: VisitPlan
+	plan: VisitPlan,
+	was: VisitWas = {}
 ): Promise<void> {
 	const response = await fetcher(
 		...routeRequest(SCHEDULE_VISIT, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(plan)
+			body: JSON.stringify({ ...plan, was })
 		})
 	);
 	if (!response.ok) throw await visitWriteRefusal(SCHEDULE_VISIT, response);
@@ -734,12 +747,13 @@ export async function saveVisitNotes(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	visitId: string,
-	notes: string
+	notes: string,
+	was: VisitWas = {}
 ): Promise<void> {
 	const response = await fetcher(
 		...routeRequest(SAVE_VISIT_NOTES, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ notes })
+			body: JSON.stringify({ notes, was })
 		})
 	);
 	if (!response.ok) throw await refusalError(response);
@@ -755,11 +769,12 @@ export async function saveVisitTiming(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	visitId: string,
-	timing: { startedAt?: string; durationMinutes?: number; clear?: ('startedAt' | 'durationMinutes')[] }
+	timing: { startedAt?: string; durationMinutes?: number; clear?: ('startedAt' | 'durationMinutes')[] },
+	was: VisitWas = {}
 ): Promise<void> {
 	const { clear = [], ...given } = timing;
 	// eslint-disable-next-line unicorn/no-null -- the BFF clears a field on an explicit JSON null; an absent key keeps it
-	const body = { ...given, ...Object.fromEntries(clear.map((field) => [field, null])) };
+	const body = { ...given, ...Object.fromEntries(clear.map((field) => [field, null])), was };
 	const response = await fetcher(
 		...routeRequest(SAVE_VISIT_TIMING, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
@@ -773,12 +788,13 @@ export async function saveVisitPlace(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	visitId: string,
-	place: VisitPlace
+	place: VisitPlace,
+	was: VisitWas = {}
 ): Promise<void> {
 	const response = await fetcher(
 		...routeRequest(SAVE_VISIT_PLACE, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ place })
+			body: JSON.stringify({ place, was })
 		})
 	);
 	if (!response.ok) throw await refusalError(response);
@@ -788,12 +804,13 @@ export async function saveVisitType(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	visitId: string,
-	type: Visit['type']
+	type: Visit['type'],
+	was: VisitWas = {}
 ): Promise<void> {
 	const response = await fetcher(
 		...routeRequest(SAVE_VISIT_TYPE, { ...reference, visitId }, {
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ type })
+			body: JSON.stringify({ type, was })
 		})
 	);
 	if (!response.ok) throw await refusalError(response);

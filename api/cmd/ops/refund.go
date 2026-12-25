@@ -213,8 +213,15 @@ func refundAct(d Deps) apierr.Endpoint[opsapi.RefundResult] {
 			return
 		}
 
+		var forTesting bool
+		if err := tx.QueryRowContext(r.Context(), `SELECT for_testing FROM ops_practice_stripe($1)`, practiceID).Scan(&forTesting); err != nil {
+			// coverage:ignore reason: DB failure, not exercised by unit tests
+			writeInternal(w)
+			return
+		}
+
 		var actID string
-		receipt, err := billing.Refund(r.Context(), tx, d.Stripe,
+		receipt, err := billing.Refund(r.Context(), tx, d.Stripe.For(forTesting),
 			billing.RefundOrder{PracticeID: practiceID, Credits: req.Credits, RequestKey: requestKey}, now,
 			func(ctx context.Context, q billing.RefundQuote) (string, error) {
 				var err error

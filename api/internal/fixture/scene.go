@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/authntest"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/idempotency"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
@@ -157,9 +158,9 @@ func NewScene(t *testing.T, mount Mount, opts ...SceneOption) *Scene {
 	for _, m := range append([]Mount{mount}, spec.mounts...) {
 		m(g, ir, db.App)
 	}
-	var handler http.Handler = mux
+	handler := devicetime.Middleware(mux)
 	if !spec.at.IsZero() {
-		handler = clock.Middleware(s.now)(mux)
+		handler = clock.Middleware(s.now)(handler)
 	}
 	s.Srv = httptest.NewServer(handler)
 	t.Cleanup(s.Srv.Close)

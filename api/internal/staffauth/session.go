@@ -67,6 +67,9 @@ type SessionResponse struct {
 	// empty when she has entered none.
 	NPI           string `json:"npi"`
 	Certification string `json:"certification"`
+	// Phone is the person's own number, entered on /account (#2937), in E.164;
+	// empty when nothing is stored.
+	Phone string `json:"phone"`
 	// PictureVersion is the version of her own picture (#3671), left out
 	// while she has none. The shell's avatar and /account draw it at
 	// /api/staff/picture?v=<version>.
@@ -168,6 +171,7 @@ func resolveSession(ctx context.Context, tx *sql.Tx, self selfStaff, secondFacto
 		WorkStateReportedAt: self.WorkStateReportedAt,
 		NPI:                 self.NPI,
 		Certification:       self.Certification,
+		Phone:               self.Phone,
 		PictureVersion:      self.PictureVersion,
 		Memberships:         memberships,
 		SecondFactor:        secondFactor,

@@ -59,7 +59,8 @@ function gap(overrides: Partial<CoverageGap> & Pick<CoverageGap, 'id' | 'engagem
 const holder = (index: number, coveringFor?: number) => ({
 	staffId: staffIdOf(index),
 	name: defined(doulaNames[index]),
-	coveringFor: coveringFor === undefined ? undefined : doulaNames[coveringFor]
+	coveringFor: coveringFor === undefined ? undefined : doulaNames[coveringFor],
+	phone: index === 0 ? undefined : '+15855550142'
 });
 
 const windows: RosterWindow[] = [

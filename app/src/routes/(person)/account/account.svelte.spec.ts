@@ -253,6 +253,22 @@ describe('the account summary', () => {
 		expect(testPage.getByText(/refuse a Superbill/).elements()).toHaveLength(0);
 	});
 
+	it('shows the phone number and opens the question page that changes it', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('(585) 555-0142')).toBeVisible();
+		const change = testPage.getByRole('link', { name: 'Change' }).nth(4);
+		await expect.element(change).toHaveAttribute('href', '/account/phone');
+		await expect.element(change).toHaveAccessibleDescription('phone number');
+	});
+
+	it('offers to Add a phone number that is not given yet', async () => {
+		await setup({ sessionResponse: jsonResponse({ ...session, phone: '' }) });
+
+		const add = testPage.getByRole('link', { name: 'Add', exact: true });
+		await expect.element(add).toHaveAttribute('href', '/account/phone');
+	});
+
 	it('says what having no NPI means', async () => {
 		await setup({ sessionResponse: jsonResponse({ ...session, npi: '', certification: '' }) });
 

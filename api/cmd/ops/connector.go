@@ -421,7 +421,7 @@ func (c call) setForTesting(in setForTestingInput) (any, error) {
 	if err := c.requireName(in.PracticeID, in.PracticeName); err != nil {
 		return nil, err
 	}
-	return ask(c, forTestingAct(c.deps.DB), post(forTestingRequest{ForTesting: in.ForTesting}, fieldPracticeID, in.PracticeID))
+	return ask(c, forTestingAct(c.deps), post(forTestingRequest{ForTesting: in.ForTesting}, fieldPracticeID, in.PracticeID))
 }
 
 func (c call) addAddress(in addAddressInput) (any, error) {

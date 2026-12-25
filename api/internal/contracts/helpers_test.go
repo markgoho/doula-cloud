@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/push"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -123,7 +124,7 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 	}
 	e := &env{store: spec.store, pusher: push.NewFakePusher()}
 	mount := func(g *staffauth.GatedRouter, ir *idempotency.Router, app *sql.DB) {
-		contracts.Mount(g, ir, app, e.store, e.pusher, payments.VoidWithContract(spec.stripe))
+		contracts.Mount(g, ir, app, e.store, e.pusher, payments.VoidWithContract(stripemode.Same(spec.stripe)))
 	}
 	e.Scene = fixture.NewScene(t, mount, spec.scene...)
 	return e

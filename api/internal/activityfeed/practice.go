@@ -404,7 +404,7 @@ const listPracticeActivityQueryTemplate = `SELECT a.id, a.subject_kind, a.subjec
 	       CASE WHEN a.action = ANY($4::text[])
 	            THEN (SELECT count(*) FROM activity f WHERE %[15]s AND f.created_at >= %[16]s AND (f.created_at, f.id) <= (a.created_at, a.id))
 	            ELSE 1 END,
-	       a.actor_staff_id::text
+	       a.actor_staff_id::text, a.written_on_device_at
 	FROM activity a
 	%[4]s
 	LEFT JOIN staff subj ON a.subject_kind = '%[2]s' AND subj.id = a.subject_id
@@ -614,7 +614,7 @@ func queryBatch(ctx context.Context, tx *sql.Tx, practiceID string, n narrowing)
 		if err := rows.Scan(&row.cursorID, &row.SubjectKind, &row.SubjectID, &row.Action, &actorKind,
 			&staffName, &clientGivenName, &clientPreferredName, &clientFamilyName, &operatorName, &subjectName,
 			&subjectClientGivenName, &subjectClientPreferredName, &subjectClientFamilyName, &row.CreatedAt, &visitScheduledAt, &visitAddedAt, &row.movedFrom, &row.movedTo, &exportDiff,
-			&row.diff, &row.Count, &actorStaffID); err != nil {
+			&row.diff, &row.Count, &actorStaffID, &row.WrittenAt); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
 			return nil, fmt.Errorf("activityfeed: scan practice activity row: %w", err)
 		}

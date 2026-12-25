@@ -338,6 +338,14 @@ const (
 	ActionPictureChanged MembershipAction = "picture_changed"
 	ActionPictureRemoved MembershipAction = "picture_removed"
 
+	// ActionPhoneAdded, ActionPhoneChanged and ActionPhoneRemoved record a
+	// person entering, changing or clearing their own phone number on their
+	// Account (#2937), written at each Practice they belong to. Diff "{}": the
+	// number itself is never in the record.
+	ActionPhoneAdded   MembershipAction = "phone_added"
+	ActionPhoneChanged MembershipAction = "phone_changed"
+	ActionPhoneRemoved MembershipAction = "phone_removed"
+
 	// ActionColorChanged records an Owner or an Admin picking a Doula's color
 	// or putting it back to automatic (#4589). Diff carries it before and
 	// after, empty for automatic.
@@ -363,6 +371,9 @@ func MembershipActions() []MembershipAction {
 		ActionPictureAdded,
 		ActionPictureChanged,
 		ActionPictureRemoved,
+		ActionPhoneAdded,
+		ActionPhoneChanged,
+		ActionPhoneRemoved,
 		ActionColorChanged,
 	}
 	slices.Sort(out)

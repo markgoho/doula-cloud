@@ -7,6 +7,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/devicetime"
 	"doula-cloud/api/internal/staffauth"
 )
 
@@ -23,6 +24,7 @@ type ScheduleRequest struct {
 	ScheduledAt    *string `json:"scheduledAt"`
 	ScheduledEndAt *string `json:"scheduledEndAt"`
 	AllowOverlap   bool    `json:"allowOverlap"`
+	Was
 }
 
 // ScheduleResponse confirms a Visit's scheduled instant after the write.
@@ -92,6 +94,16 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 			visitID, engagementID, &previous.Start, &previous.End, &staffID) {
 			return
 		}
+		isSaved := sameTime(previous.Start, plan.Start) && sameTime(previous.End, plan.End)
+		if req.changedSince(r.Context(), w, Values{ScheduledAt: previous.Start, ScheduledEndAt: previous.End}, isSaved, func(a, b Values) bool {
+			return sameTime(a.ScheduledAt, b.ScheduledAt) && sameTime(a.ScheduledEndAt, b.ScheduledEndAt)
+		}) {
+			return
+		}
+		if isSaved && devicetime.From(r.Context()) != nil {
+			apierr.WriteJSON(w, http.StatusOK, ScheduleResponse{VisitID: visitID, ScheduledAt: plan.Start, ScheduledEndAt: plan.End})
+			return
+		}
 		overlaps, ok := warnOfOverlap(w, r, c, staffID, plan, visitID, req.AllowOverlap)
 		if !ok {
 			return
@@ -129,5 +141,5 @@ func ScheduleHandler() apierr.Endpoint[ScheduleResponse] {
 			ScheduledAt:    plan.Start,
 			ScheduledEndAt: plan.End,
 		})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse]())
+	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[OverlapResponse](), reflect.TypeFor[ChangedResponse]())
 }

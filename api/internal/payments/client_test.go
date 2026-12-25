@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/payments"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/stripemode"
 	"doula-cloud/api/internal/tasknudge"
 	"doula-cloud/api/internal/testdb"
 )
@@ -52,14 +53,19 @@ func newClientMoneyServerWith(t *testing.T, db *testdb.DB, client payments.Clien
 	return newClientMoneyServerKeyed(t, db, client, testPublishableKey)
 }
 
+// paymentsMux is this package's whole surface on a mux of its own.
+func paymentsMux(db *testdb.DB, clients stripemode.Pair[payments.Client], enq tasknudge.Enqueuer, publishableKeys stripemode.Pair[string]) *http.ServeMux {
+	mux := http.NewServeMux()
+	g := staffauth.NewGatedRouter(mux, db.App)
+	payments.Mount(g, idempotency.NewRouter(g, db.App), clients, enq, db.App, publishableKeys)
+	return mux
+}
+
 // newClientMoneyServerKeyed is newClientMoneyServerWith over an explicit
 // publishable key, for the deployment that has none.
 func newClientMoneyServerKeyed(t *testing.T, db *testdb.DB, client payments.Client, publishableKey string) *httptest.Server {
 	t.Helper()
-	mux := http.NewServeMux()
-	g := staffauth.NewGatedRouter(mux, db.App)
-	ir := idempotency.NewRouter(g, db.App)
-	payments.Mount(g, ir, client, tasknudge.NoOpEnqueuer{}, db.App, publishableKey)
+	mux := paymentsMux(db, stripemode.Same(client), tasknudge.NoOpEnqueuer{}, stripemode.Same(publishableKey))
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv

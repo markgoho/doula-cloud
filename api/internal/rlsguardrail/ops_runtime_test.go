@@ -126,6 +126,7 @@ var wantDefinerFunctions = map[string][]string{
 		"ops_record_second_factor_cleared(uuid,uuid,timestamp with time zone)",
 		"ops_practice_deletion(uuid)",
 		"ops_practice_for_testing(uuid)",
+		"ops_practice_stripe(uuid)",
 		"ops_practice_list(boolean,timestamp with time zone,timestamp with time zone,uuid,integer)",
 		"ops_refund_practice(uuid)",
 		"ops_second_factor_staff(uuid)",
