@@ -10,7 +10,7 @@ the address. The menu is beside the page, and folds under "Help pages" where
 the page is narrow. No script.
 -->
 <script lang="ts">
-	import { PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
+	import { formatPageTitle, SITE_ORIGIN } from '#lib/product.js';
 	import { helpStructuredData, structuredDataTag } from '#lib/structuredData.js';
 	import HelpChoices from './HelpChoices.svelte';
 	import HelpList from './HelpList.svelte';
@@ -22,14 +22,14 @@ the page is narrow. No script.
 	let { page }: { page: HelpPage } = $props();
 
 	const isOneReaders = $derived(page.tabs.length > 0);
-	const heading = $derived(page.heading === 'Help' ? page.title : `${page.title} | Help`);
+	const heading = $derived(page.heading === 'Help' ? page.title : `${page.title}, Help`);
 	const structuredData = $derived(
 		structuredDataTag(helpStructuredData({ path: page.canonicalPath, title: page.heading, description: page.description }, page.parents))
 	);
 </script>
 
 <svelte:head>
-	<title>{`${heading} | ${PRODUCT_NAME}`}</title>
+	<title>{formatPageTitle(heading)}</title>
 	{#if page.description}<meta name="description" content={page.description} />{/if}
 	<meta name="robots" content={page.isIndexed ? 'index, follow' : 'noindex, follow'} />
 	{#if page.isIndexed}
