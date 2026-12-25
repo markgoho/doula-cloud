@@ -24,10 +24,9 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	// The Practice-wide "waiting on a reply" roll-up (#455): every
 	// Engagement whose thread's latest Message came from the Client, so a
 	// doula sees who is waiting without opening every Engagement in turn.
-	// AnyStaff, the same as the thread read above -- the contractor's
-	// attachment narrowing is enforced inside the handler's own query, not
-	// at this mount, mirroring ListHandler's own CanAccessEngagement
-	// narrowing rather than a role declaration.
+	// AnyStaff, the same as the thread read above -- the narrowing to their
+	// own Engagements for anyone who is neither Owner nor Admin (#4590) is
+	// in the handler's own query, not at this mount.
 	g.Get("/api/practices/{practiceId}/messages/awaiting-reply", staffauth.AnyStaff, AwaitingReplyHandler())
 	ir.Replayable("POST /api/practices/{practiceId}/engagements/{engagementId}/messages", true, CreateHandler(store, pusher))
 	g.Get("/api/practices/{practiceId}/engagements/{engagementId}/messages/{messageId}/attachment", staffauth.AnyStaff, AttachmentHandler(store))

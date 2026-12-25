@@ -29,6 +29,6 @@ The three alternatives were weighed and rejected:
 
 ## What this means
 
-Unfinished work is found where the work lives. A Client waiting on a reply appears in a roll-up block on the Practice landing page ([#455](https://github.com/markgoho/doula-cloud/issues/455)); Practice-wide Activity appears low on the hub ([#486](https://github.com/markgoho/doula-cloud/issues/486)). Both are lists a person reads when they choose to, which is what the brief asks for.
+Unfinished work is found where the work lives. A Client waiting on a reply appears in a roll-up block on the Practice landing page ([#455](https://github.com/markgoho/doula-cloud/issues/455)): every one for an Owner or an Admin, and only their own Clients for anyone else ([#4590](https://github.com/markgoho/doula-cloud/issues/4590), 2026-12-24); Practice-wide Activity appears low on the hub ([#486](https://github.com/markgoho/doula-cloud/issues/486)). Both are lists a person reads when they choose to, which is what the brief asks for.
 
 The shell's reserved slot stays empty. A future decision may fill it, but it needs its own ADR and it has to say what it is doing to the Motion rule.

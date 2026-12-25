@@ -387,6 +387,9 @@ func listZone(ctx context.Context, c staffauth.Call, filters *listFilters) (*tim
 	} else {
 		filters.overdueFrom = overdue.From(filters.now, zone)
 	}
+	if !c.Reader.IsOwnerOrAdmin() {
+		filters.repliesStaff = c.StaffID
+	}
 	return zone, nil
 }
 
@@ -569,6 +572,9 @@ type listFilters struct {
 	// what needsExpr and the card's facts (list_card.go) are counted by.
 	now           time.Time
 	attachedStaff string
+	// repliesStaff is the Staff id whose own Engagements alone count for a
+	// Message to answer, "" for an Owner or an Admin, who count every one.
+	repliesStaff string
 	// doula is the Staff id from ?doula, "" for none: Clients with an open
 	// Engagement that Staff member holds an open, granted attachment on. It is
 	// not money, so every reader may use it; for an ambient contractor it
@@ -770,7 +776,7 @@ func joinFor(order string, filters listFilters, next int) (string, []any) {
 }
 
 // clientsFromWhere is the rows the ambient-reach list holds, from FROM on,
-// with its bind arguments $1 to $8. The page and the count (#2867) both read
+// with its bind arguments $1 to $9. The page and the count (#2867) both read
 // it, so the total is of the rows and never of a looser set. The count asks
 // for no order, so it carries no join an order's key needs.
 func clientsFromWhere(practiceID string, filters listFilters, order string) (string, []any) {
@@ -787,7 +793,7 @@ func clientsFromWhere(practiceID string, filters listFilters, order string) (str
 
 // attachedClientsFromWhere is clientsFromWhere narrowed to Clients staffID
 // holds an open, granted attachment on, or has a Request waiting for
-// (#3157), with its bind arguments $1 to $9. Both are existence tests, so a
+// (#3157), with its bind arguments $1 to $10. Both are existence tests, so a
 // Client appears once however many Engagements she is attached to.
 func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, order string) (string, []any) {
 	narrow, narrowArgs := filters.narrowing(6)

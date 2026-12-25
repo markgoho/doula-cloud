@@ -125,8 +125,10 @@ func scopeExpr(n int) string {
 // attentionExprs are the five things that need someone on a Client, each a
 // boolean over the Client alias c, bound at the placeholders now (the
 // request's instant), cutoff (overdue.From, NULL for a reader who sees no
-// money) and staff (the Staff id an ambient contractor is narrowed to, NULL
-// for everyone else). One definition: the "Needs you" filter ORs them and the
+// money), staff (the Staff id an ambient contractor is narrowed to, NULL
+// for everyone else) and replies (the Staff id whose own Engagements alone
+// count for a Message to answer, NULL for an Owner or an Admin: #4590, the
+// rule message.AwaitingReplyHandler lists by). One definition: the "Needs you" filter ORs them and the
 // card names the first, so a Client is listed under it exactly when her card
 // says what is waiting. Each is a count over a correlated scalar subquery and
 // not an EXISTS: under the row-level security policy the planner estimates one
@@ -150,14 +152,15 @@ var gapOnOwnDays = `COALESCE((SELECT bool_or(daterange(os.first_day, os.last_day
 			JOIN practices gp ON gp.id = os.practice_id
 			WHERE ga.engagement_id = ge2.id AND ga.staff_id = g.staff_id AND ga.state = 'granted'), true)`
 
-func attentionFor(now, cutoff, staff int) attentionExprs {
-	scoped := func(alias string) string {
+func attentionFor(now, cutoff, staff, replies int) attentionExprs {
+	attachedTo := func(staff int, alias string) string {
 		return fmt.Sprintf(`($%[1]d::uuid IS NULL OR EXISTS (SELECT 1 FROM engagement_attachments sa
 			WHERE sa.engagement_id = %[2]s.id AND sa.staff_id = $%[1]d::uuid AND sa.state = 'granted'))`, staff, alias)
 	}
+	scoped := func(alias string) string { return attachedTo(staff, alias) }
 	return attentionExprs{
 		reply: `(SELECT count(*) FROM engagements re
-			WHERE re.client_id = c.id AND re.status <> 'completed' AND ` + scoped("re") + `
+			WHERE re.client_id = c.id AND re.status <> 'completed' AND ` + attachedTo(replies, "re") + `
 			  AND (SELECT m.sender_type::text FROM messages m WHERE m.engagement_id = re.id
 			       ORDER BY m.created_at DESC, m.id DESC LIMIT 1) = 'client') > 0`,
 		gap: fmt.Sprintf(`(SELECT count(*) FROM engagements ge2
@@ -178,24 +181,27 @@ func attentionFor(now, cutoff, staff int) attentionExprs {
 }
 
 // needsClause is "Needs you" as a condition on c, whose bind arguments are
-// numbered from first: the flag, the instant, the overdue cutoff and the
-// contractor's Staff id.
+// numbered from first: the flag, the instant, the overdue cutoff, the
+// contractor's Staff id and the Staff id a Message to answer is narrowed to.
 func (f listFilters) needsClause(first int) (string, []any) {
-	a := attentionFor(first+1, first+2, first+3)
+	a := attentionFor(first+1, first+2, first+3, first+4)
 	clause := fmt.Sprintf(`(NOT $%d::boolean OR %s OR %s OR %s OR %s OR %s OR %s)`,
 		first, a.reply, a.gap, a.noDoula, a.overdue, a.unsigned, pendingRequestExpr)
 	return clause, f.attentionArgs(f.needs)
 }
 
 func (f listFilters) attentionArgs(needs bool) []any {
-	var cutoff, staff any
+	var cutoff, staff, replies any
 	if !f.overdueFrom.IsZero() {
 		cutoff = f.overdueFrom
 	}
 	if f.attachedStaff != "" {
 		staff = f.attachedStaff
 	}
-	return []any{needs, f.now, cutoff, staff}
+	if f.repliesStaff != "" {
+		replies = f.repliesStaff
+	}
+	return []any{needs, f.now, cutoff, staff, replies}
 }
 
 // cardFactsQuery reads, for one page of Clients, what the card says beyond
@@ -205,9 +211,9 @@ func (f listFilters) attentionArgs(needs bool) []any {
 func cardFactsQuery(idCount int) string {
 	placeholders := make([]string, idCount)
 	for i := range placeholders {
-		placeholders[i] = fmt.Sprintf("$%d", i+4)
+		placeholders[i] = fmt.Sprintf("$%d", i+5)
 	}
-	a := attentionFor(1, 2, 3)
+	a := attentionFor(1, 2, 3, 4)
 	return `SELECT c.id::text, ` + strings.Join([]string{a.reply, a.gap, a.noDoula, a.overdue, a.unsigned, pendingRequestExpr}, ", ") + `,
 		       (SELECT min(v.scheduled_at) FROM visits v JOIN engagements ve ON ve.id = v.engagement_id
 		         WHERE ve.client_id = c.id AND ve.status <> 'completed'
