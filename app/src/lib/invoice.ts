@@ -16,7 +16,7 @@ import type { RecordFact } from './components/molecules/RecordFacts.types.js';
 
 import { formatCalendarDay, formatCalendarDayNear } from './dates.js';
 import { refusalError } from './formErrors.js';
-import { dollarsToCents } from './rates.js';
+import { dollarsToCents } from './money.js';
 import { formatMoney } from './money.js';
 import type { InvoiceHoursChoice } from './invoiceHours.js';
 import { EVERY_DOULA, setDoulaNarrowing, type DoulaNarrowing } from './doulaNarrowing.js';

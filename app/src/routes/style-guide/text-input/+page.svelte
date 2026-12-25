@@ -74,7 +74,7 @@
 		<h2>Prefix and suffix</h2>
 		<p>The unit says what the narrow box holds. The label says it again for a screen reader.</p>
 		<stack-l space="var(--space-3)">
-			<TextInput ariaLabel="Fee (USD)" type="number" width={10} prefix="$" value={fee} onInput={(value) => (fee = value)} />
+			<TextInput ariaLabel="Fee (USD)" inputmode="decimal" width={10} prefix="$" value={fee} onInput={(value) => (fee = value)} />
 			<TextInput ariaLabel="Days to pay" type="number" width={3} suffix="days" value={days} onInput={(value) => (days = value)} />
 		</stack-l>
 	</section>

@@ -3,11 +3,11 @@
 	import type { BirthOutcomeResult } from '#lib/engagementDetail.js';
 
 	/*
-	 * Five states, because every one of them is a different screen and a
+	 * Six states, because every one of them is a different screen and a
 	 * style-guide entry that shows one hides the rest (govuk-alignment.md,
 	 * rule 4): the question itself while nothing is recorded, the same
 	 * question answered by a row frozen elsewhere, a recorded live birth an
-	 * Owner may correct, a recorded loss read by somebody who may not, and
+	 * Owner may correct, twins with one not born alive, a recorded loss read by somebody who may not, and
 	 * the unrecorded state a contractor Doula sees -- no control at all.
 	 *
 	 * The recorded pair is a `loss` in one of them on purpose. That is the
@@ -50,6 +50,22 @@
 			recordedOn="Aug 15"
 			canRecord
 			canCorrect
+			onRecord={async () => recorded}
+		/>
+	</section>
+
+	<section>
+		<h2>Recorded for twins, one of them not born alive</h2>
+		<BirthOutcomeSection
+			outcome="live_birth"
+			endedOn="2026-08-14"
+			babies={2}
+			babiesBornAlive={1}
+			kind="birth"
+			recordedBy="Priya Raman"
+			recordedOn="Aug 15"
+			canRecord
+			canCorrect={false}
 			onRecord={async () => recorded}
 		/>
 	</section>

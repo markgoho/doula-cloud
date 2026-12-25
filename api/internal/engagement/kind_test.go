@@ -83,6 +83,13 @@ func TestOffersBirthPlan(t *testing.T) {
 			}
 		})
 	}
+	t.Run("birth, one of two born alive", func(t *testing.T) {
+		if engagement.OffersBirthPlan(engagement.BirthPlanInputs{
+			Kind: engagement.KindBirth, BirthOutcome: new(engagement.OutcomeLiveBirth), BabiesBornAlive: new(1),
+		}) {
+			t.Fatal("OffersBirthPlan = true, want it closed as after a loss")
+		}
+	})
 }
 
 // TestOffersBirthPlanToStart is ADR-0015's create side (#2277, #2317):

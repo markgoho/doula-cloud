@@ -1893,7 +1893,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await expect.poll(() => document.activeElement === opener.element()).toBe(true);
 
 		await opener.click();
-		await expect.element(page.getByLabelText('Amount to bill (USD)')).toHaveValue(3000);
+		await expect.element(page.getByLabelText('Amount to bill (USD)')).toHaveValue('3000.00');
 	});
 
 	it('closes the amount and due questions on Escape and returns focus to the opener', async () => {
@@ -1958,7 +1958,7 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await openChange();
 		const amount = page.getByLabelText('Amount to bill (USD)');
 
-		await expect.element(amount).toHaveValue(3000);
+		await expect.element(amount).toHaveValue('3000.00');
 		await expect.element(page.getByText('Up to $3,000.00 is left to bill on this Contract.')).toBeVisible();
 		await amount.fill('1250.50');
 		await page.getByRole('button', { name: 'Create Invoice' }).click();
@@ -2342,7 +2342,7 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 
 		await expect.element(page.getByRole('heading', { name: 'Bill hours worked' })).toHaveFocus();
 		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
-		await expect.element(amount).toHaveValue(140);
+		await expect.element(amount).toHaveValue('140.00');
 		await create.click();
 
 		expect(onCreate).toHaveBeenCalledWith(undefined, undefined, 14_000, { from: undefined, to: undefined, visits: [covered] });
@@ -2368,7 +2368,7 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 		await page.getByRole('button', { name: 'Show hours' }).click();
 
 		expect(onLoadHours).toHaveBeenLastCalledWith({ from: '2025-12-01', to: '2025-12-07' });
-		await expect.element(amount).toHaveValue(140);
+		await expect.element(amount).toHaveValue('140.00');
 	});
 
 	it('shows the new hours before it bills days nobody has seen', async () => {
@@ -2405,7 +2405,7 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 		await create.click();
 
 		await expect.element(page.getByText('The hours changed.')).toBeVisible();
-		await expect.element(amount).toHaveValue(70);
+		await expect.element(amount).toHaveValue('70.00');
 	});
 
 	it('offers no Invoice where there are no hours, and Cancel gives focus back', async () => {

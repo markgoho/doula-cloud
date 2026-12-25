@@ -41,12 +41,13 @@
 		type RefundPaymentInput
 	} from '#lib/invoice.js';
 	import { FormSubmission } from '#lib/formSubmission.svelte.js';
+	import { dollarsToCents } from '#lib/money.js';
 	import { refusedBackToForm } from '#lib/refusalView.js';
 	import { cancelOnEscape } from '#lib/components/cancelOnEscape.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
-	import TextInput from '#lib/components/atoms/TextInput.svelte';
+	import MoneyInput from '#lib/components/atoms/MoneyInput.svelte';
 	import WarningText from '#lib/components/atoms/WarningText.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -116,22 +117,12 @@
 		submission.errors = [];
 	}
 
-	/** The typed amount in cents, or undefined when it is not a positive
-	 * number. Rounded, never truncated: 19.99 * 100 is 1998.9999... */
-	function amountCents(): number | undefined {
-		const dollars = Number(amountDollars);
-		if (amountDollars.trim() === '' || !Number.isFinite(dollars) || dollars <= 0) {
-			return undefined;
-		}
-		return Math.round(dollars * 100);
-	}
-
 	/** The same checks the BFF makes, each on the field it is about, so a
 	 * refusal arrives before she confirms rather than after. */
 	function review(event: SubmitEvent) {
 		event.preventDefault();
 		resetErrors();
-		const cents = amountCents();
+		const cents = dollarsToCents(amountDollars);
 		if (cents === undefined) {
 			submission.errors = [{ message: 'Enter an amount to refund greater than $0.00', targetId: amountFieldId }];
 			return;
@@ -264,17 +255,12 @@
 		error={submission.errorFor(amountFieldId)}
 		width={10}
 	>
-		<!-- Money to the cent, the same width and "$" as the Practice rates (#1216). -->
 		{#snippet children({ id, describedBy, invalid, width })}
-			<TextInput
+			<MoneyInput
 				{id}
 				{describedBy}
 				{invalid}
 				{width}
-				prefix="$"
-				type="number"
-				step={0.01}
-				inputmode="decimal"
 				value={amountDollars}
 				onInput={(value) => (amountDollars = value)}
 			/>

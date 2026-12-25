@@ -23,14 +23,13 @@
 		saveRate,
 		removeRate,
 		savePostpartumHours,
-		dollarsToCents,
-		centsToDollars,
 		hourlyToCents,
 		hoursToMinutes,
 		minutesToHours,
 		type EngagementKind,
 		type RatesResponse
 	} from '#lib/rates.js';
+	import { centsToDollars, dollarsToCents } from '#lib/money.js';
 	import { loadWayBack, type WayBack } from '#lib/ratesAddress.js';
 	import { isAmbientContractor } from '#lib/roles.js';
 	import type { PracticeSession } from '../../+layout.js';

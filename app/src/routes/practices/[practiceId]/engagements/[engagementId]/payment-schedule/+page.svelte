@@ -37,7 +37,7 @@
 		scheduleTotal,
 		type SchedulePart
 	} from '#lib/paymentSchedule.js';
-	import { centsToDollars } from '#lib/rates.js';
+	import { centsToDollars } from '#lib/money.js';
 	import { isOwner, isOwnerOrAdmin } from '#lib/roles.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';

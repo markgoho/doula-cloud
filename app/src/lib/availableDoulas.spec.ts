@@ -6,7 +6,6 @@ import {
 	coverGap,
 	gapDoulas,
 	coverWords,
-	feeCentsOf,
 	holeTarget,
 	loadAvailableDoulas,
 	offerFacts,
@@ -249,16 +248,5 @@ describe('the reads and writes', () => {
 
 	it('will not send an Offer for a birth with no due date', async () => {
 		await expect(sendOffer(vi.fn(), { ...target, dueDate: undefined }, { staffId: 'l' }, { feeCents: 1 })).rejects.toThrow('no due date');
-	});
-
-	it('reads a fee in dollars as cents', () => {
-		expect([feeCentsOf(''), feeCentsOf('abc'), feeCentsOf('0'), feeCentsOf('-5'), feeCentsOf('50'), feeCentsOf('12.345')]).toEqual([
-			undefined,
-			undefined,
-			undefined,
-			undefined,
-			5000,
-			1235
-		]);
 	});
 });

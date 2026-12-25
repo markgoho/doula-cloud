@@ -155,15 +155,16 @@ func DetailHandler() apierr.Endpoint[Detail] {
 		var d Detail
 		var dueDate sql.NullString
 		var kind string
-		// Both selected only to answer engagement.OffersBirthPlan, and
-		// neither is ever assigned to a Detail field: ADR-0015 keeps the
+		// All three selected only to answer engagement.OffersBirthPlan, and
+		// none is ever assigned to a Detail field: ADR-0015 keeps the
 		// kind and the birth outcome staff-only, so what crosses to the
 		// portal is the derived answer alone.
 		var birthOutcome *string
+		var bornAlive *int
 		err := tx.QueryRowContext(r.Context(),
 			`SELECT e.id, p.name, p.timezone,
 			        trim(concat_ws(' ', coalesce(c.preferred_name, c.given_name), c.family_name)),
-			        e.due_date::text, e.created_at, e.kind::text, e.birth_outcome::text,
+			        e.due_date::text, e.created_at, e.kind::text, e.birth_outcome::text, e.babies_born_alive,
 			        e.status = 'completed',
 			        EXISTS(SELECT 1 FROM engagements o WHERE o.client_id = e.client_id AND o.id <> e.id),
 			        COALESCE(p.urgent_call_phone, ''), COALESCE(p.urgent_call_line, '')
@@ -172,7 +173,7 @@ func DetailHandler() apierr.Endpoint[Detail] {
 			 JOIN clients c ON c.id = e.client_id
 			 WHERE e.id = $1 AND e.client_id = $2`,
 			engagementID, clientID,
-		).Scan(&d.EngagementID, &d.PracticeName, &d.PracticeTimezone, &d.ClientName, &dueDate, &d.CreatedAt, &kind, &birthOutcome, &d.CareEnded, &d.IsOneOfSeveral,
+		).Scan(&d.EngagementID, &d.PracticeName, &d.PracticeTimezone, &d.ClientName, &dueDate, &d.CreatedAt, &kind, &birthOutcome, &bornAlive, &d.CareEnded, &d.IsOneOfSeveral,
 			&d.UrgentCallPhone, &d.UrgentCallLine)
 		if errors.Is(err, sql.ErrNoRows) {
 			// coverage:ignore reason: clientauth.Middleware already confirmed ownership; unreachable in practice
@@ -191,7 +192,7 @@ func DetailHandler() apierr.Endpoint[Detail] {
 			d.UrgentCallLine = ""
 		}
 		d.OffersBirthPlan = engagement.OffersBirthPlan(engagement.BirthPlanInputs{
-			Kind: engagement.Kind(kind), BirthOutcome: birthOutcome,
+			Kind: engagement.Kind(kind), BirthOutcome: birthOutcome, BabiesBornAlive: bornAlive,
 		})
 
 		if c.Support != nil {

@@ -7,8 +7,6 @@ import type { ContractSoldAs } from './bff.generated.js';
 import type { Contract } from './contract.js';
 import type { FormError } from './formErrors.js';
 import {
-	centsToDollars,
-	dollarsToCents,
 	hourlyToCents,
 	hoursPriceCents,
 	hoursToMinutes,
@@ -16,6 +14,7 @@ import {
 	type EngagementKind,
 	type RatesResponse
 } from './rates.js';
+import { centsToDollars, dollarsToCents } from './money.js';
 
 export type SoldBy = 'price' | 'hour';
 

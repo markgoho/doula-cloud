@@ -38,7 +38,7 @@ describe('Claim charges settings screen (#3705)', () => {
 	it('names each service by its code and unit, with the charge that is set', async () => {
 		await setup();
 
-		await expect.element(testPage.getByLabelText(visitLabel)).toHaveValue(99_999.99);
+		await expect.element(testPage.getByLabelText(visitLabel)).toHaveValue('99999.99');
 		await expect.element(testPage.getByLabelText(birthLabel)).toHaveDisplayValue('');
 	});
 
