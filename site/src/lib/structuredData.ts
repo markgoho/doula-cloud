@@ -147,6 +147,14 @@ export function plainPageStructuredData(page: PageFacts) {
 }
 
 /**
+ * A page of Help (ADR-0087), by its canonical address, with the pages between
+ * the home page and itself.
+ */
+export function helpStructuredData(page: PageFacts, parents: Crumb[]) {
+	return pageStructuredData('WebPage', page, parents);
+}
+
+/**
  * A Practice's own page describes the Practice, not DoulaCloud. It is an
  * Organization and not a LocalBusiness, which needs a street address the
  * page does not have.
