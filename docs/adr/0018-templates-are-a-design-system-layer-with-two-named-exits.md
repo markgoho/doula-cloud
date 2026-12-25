@@ -436,3 +436,11 @@ The founder, reviewing the built Engagement record ([#3035](https://github.com/m
 - **`Link` gains `tab`**, the look of one name in it.
 - **`JoinedChoices` keeps every question a form asks.** It still holds links in ops.
 - **`JoinedChoices` is also the view switch**, holding `Link`s of the `part` variant beside the page's heading, for On call and Schedule ([#4790](https://github.com/markgoho/doula-cloud/issues/4790)). The founder, on a drawing that had made an outlined box for it: "obviously this would use our newer UI element right?" No second look is made for it: where it stands, beside a heading and not under a question, tells the two apart.
+
+## Amendment, 2026-12-25: a check box is a gray pill, to match the track
+
+The founder, seeing a checked filter beside the `JoinedChoices` track: "it doesn't really seem to jive with the styling of our (what is essentially) radio options". Of two looks drawn on the real screens, the founder picked separate gray pills over one shared track.
+
+- **`CheckboxGroup` and `Link`'s `box` variant draw each answer as its own gray pill** in the track's color, with the check square always drawn. A checked one takes the page's surface and the 2px `--color-primary` ring, exactly as the track's chosen part does. The outline and the `primary-container` tint are gone.
+- **The pills stay apart from each other**, so a pick-any question is still told from a pick-one question before anything is chosen ([#3670](https://github.com/markgoho/doula-cloud/issues/3670)). The square says it too.
+- **The components, their props and their consumers do not change.**
