@@ -490,16 +490,32 @@ type rawEntry struct {
 	diff               string
 }
 
-// fetchPage reads one practiceBatchSize(+1)-row batch, gates each row in
+// fetchPage is n's page: the first batch that holds a row this reader may
+// see, or an empty page once the feed has no more. A batch of rows the gate
+// refuses is read past and never sent, since a page with no entries reads as
+// "Nothing has happened yet.".
+func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practiceID string, n narrowing) (PracticeListResponse, error) {
+	gateCache := map[string]bool{}
+	for {
+		resp, last, err := fetchBatch(ctx, tx, reader, practiceID, n, gateCache)
+		if err != nil || len(resp.Items) > 0 || !resp.HasMore {
+			return resp, err
+		}
+		n.after = &pagecursor.Cursor{At: last.CreatedAt, ID: last.cursorID}
+	}
+}
+
+// fetchBatch reads one practiceBatchSize(+1)-row batch, gates each row in
 // order through activitygate, and stops the moment n.pageSize allowed rows
-// are collected.
+// are collected. It answers the last row it examined, where the next batch
+// resumes.
 //
 // The cursor and hasMore are both read off the last RAW row examined,
 // never off the last ALLOWED one: a page boundary that lands mid-batch on
 // a row the gate refuses must still be resumable from exactly that point,
 // or the next page silently skips whatever came after it. gateCache
 // memoizes CanAccessSubject per (subjectKind, subjectID) seen in this
-// batch -- activitygate.CanAccessSubject is a pure in-memory check for an
+// request -- activitygate.CanAccessSubject is a pure in-memory check for an
 // Owner, an Admin or an employee (staffauth.Reader.CanAccessEngagement/
 // CanAccessClient's own fast path), so this only matters for a
 // contractor, where it turns practiceBatchSize+1 possible round trips into
@@ -507,12 +523,12 @@ type rawEntry struct {
 //
 // A folded run is gated as one: every row of it shares the subject and
 // the action the gate decides by.
-func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practiceID string, n narrowing) (PracticeListResponse, error) {
+func fetchBatch(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practiceID string, n narrowing, gateCache map[string]bool) (PracticeListResponse, rawEntry, error) {
 	n.claims = claim.MayRead(reader)
 	rows, err := queryBatch(ctx, tx, practiceID, n)
 	// coverage:ignore reason: DB query failure, not exercised by unit tests
 	if err != nil {
-		return PracticeListResponse{}, err
+		return PracticeListResponse{}, rawEntry{}, err
 	}
 
 	// The sentinel row (see the query templates' own comment) says more
@@ -523,7 +539,6 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 		rows = rows[:practiceBatchSize]
 	}
 
-	gateCache := map[string]bool{}
 	items := []PracticeEntry{}
 	opened := []activityopen.Entry{}
 	moves := []move{}
@@ -536,7 +551,7 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 			can, err = activitygate.CanAccessSubject(ctx, tx, reader, row.SubjectKind, row.SubjectID)
 			if err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
-				return PracticeListResponse{}, fmt.Errorf("activityfeed: check subject access: %w", err)
+				return PracticeListResponse{}, rawEntry{}, fmt.Errorf("activityfeed: check subject access: %w", err)
 			}
 			gateCache[key] = can
 		}
@@ -554,12 +569,12 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 
 	if err := nameTheMoves(ctx, tx, items, moves); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return PracticeListResponse{}, err
+		return PracticeListResponse{}, rawEntry{}, err
 	}
 	said, err := activityopen.Resolve(ctx, tx, reader, opened)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return PracticeListResponse{}, fmt.Errorf("activityfeed: resolve what entries open: %w", err)
+		return PracticeListResponse{}, rawEntry{}, fmt.Errorf("activityfeed: resolve what entries open: %w", err)
 	}
 	for i := range items {
 		items[i].Opens = said[i].Opens
@@ -568,15 +583,15 @@ func fetchPage(ctx context.Context, tx *sql.Tx, reader staffauth.Reader, practic
 
 	resp := PracticeListResponse{Items: items}
 	if examinedIndex < 0 {
-		return resp, nil
+		return resp, rawEntry{}, nil
 	}
+	last := rows[examinedIndex]
 	resp.HasMore = examinedIndex < len(rows)-1 || moreBeyondBatch
 	if resp.HasMore {
-		last := rows[examinedIndex]
 		next := pagecursor.Encode(last.CreatedAt, last.cursorID)
 		resp.NextCursor = &next
 	}
-	return resp, nil
+	return resp, last, nil
 }
 
 func queryBatch(ctx context.Context, tx *sql.Tx, practiceID string, n narrowing) ([]rawEntry, error) {

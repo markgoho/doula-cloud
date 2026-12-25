@@ -2,7 +2,7 @@
 	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onChangedInPanel, onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { readTerms, termsProblems, writeTerms, type Terms, type TermsProblem } from '#lib/contractProse.js';
@@ -24,6 +24,7 @@
 	import type { PracticeSession } from '../../+layout.js';
 
 	const onSaved = onSavedInPanel();
+	const onChanged = onChangedInPanel();
 
 	// An Owner or an Admin may write the terms (#4605), so
 	// a Doula reads them, with no field and no Save (#2244).
@@ -37,6 +38,7 @@
 
 	let read = $state<PageReadState>({ status: 'loading', label: 'Loading the Contract' });
 	let terms = $state<Terms>({ opening: '', sections: [] });
+	let savedTerms = $state('');
 	let isStarting = $state(false);
 	let view = $state<(typeof VIEWS)[number]['value']>('write');
 	let problems = $state.raw<TermsProblem[]>([]);
@@ -46,10 +48,16 @@
 
 	const kept = keepsAnswers('contract-terms', () => (isWriting && read.status === 'loaded' ? terms : undefined), (typedTerms) => (terms = typedTerms));
 
+	// A section moved, added or removed by its button is a change like a typed one.
+	$effect(() => {
+		if (isWriting && read.status === 'loaded' && JSON.stringify(terms) !== savedTerms) onChanged();
+	});
+
 	async function load() {
 		try {
 			const template = await loadContractTemplate(apiFetchWithSession, page.params.practiceId!);
 			terms = readTerms(template.prose);
+			savedTerms = JSON.stringify(terms);
 			isStarting = canChange && template.isStarting && !kept.isKept;
 			read = LOADED_PAGE;
 		} catch (error) {
@@ -69,9 +77,11 @@
 			view = 'write';
 			return;
 		}
+		const sent = JSON.stringify(terms);
 		try {
 			await saveContractTemplate(apiFetchWithSession, page.params.practiceId!, writeTerms(terms));
 			kept.sent();
+			savedTerms = sent;
 			isSaved = true;
 			onSaved();
 		} catch (error) {

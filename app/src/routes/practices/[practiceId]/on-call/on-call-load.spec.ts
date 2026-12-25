@@ -30,6 +30,7 @@ const roster: Roster = {
 	windows: [
 		{
 			engagementId: 'eng-1',
+			clientId: 'client-1',
 			clientName: 'Anne-Marie Ochieng-Whitfield',
 			dueDate: '2026-10-30',
 			noDoula: false,

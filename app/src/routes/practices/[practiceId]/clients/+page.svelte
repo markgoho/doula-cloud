@@ -702,9 +702,7 @@
 				: { label: showFilterLabel(FIRST_PILL, 'Clients'), href: clientsPath({}) };
 		}
 		if (isContractor) {
-			return hasAnyClient && !showAll
-				? { label: showFilterLabel(PAST_PILL, 'Clients'), href: clientsPath({ care: 'past' }) }
-				: { label: 'How to add Clients of your own', href: addHref() };
+			return { label: 'How to add Clients of your own', href: addHref() };
 		}
 		return hasAnyClient ? { label: 'Show Clients with no work yet', href: clientsPath({ care: 'nowork' }) } : undefined;
 	});
@@ -726,7 +724,8 @@
 {/snippet}
 
 {#snippet scopePicks()}
-	{#each pills.filter((pill) => !(isContractor && pill.label === 'No work yet')) as pill (pill.label)}
+	<!-- A contractor comes off a Client's care when it ends, so neither list could hold anyone. -->
+	{#each pills.filter((pill) => !(isContractor && (pill.label === 'No work yet' || pill.label === PAST_PILL))) as pill (pill.label)}
 		<Link href={pill.href} label={pill.label} variant="part" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
 	{/each}
 {/snippet}

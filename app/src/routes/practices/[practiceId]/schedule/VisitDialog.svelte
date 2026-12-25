@@ -51,7 +51,7 @@
 
 <Dialog bind:open label={clientName} initialFocus="heading">
 	<div class="head">
-		<Avatar size="lg" personId={hasManyDoulas ? undefined : visit?.engagementId} />
+		<Avatar size="lg" personId={hasManyDoulas ? undefined : visit?.clientId} />
 		<div class="who">
 			<Heading level={2} variant="section" text={clientName} />
 			<p>{visit ? `${visitTypeLabel(visit.type)} visit` : ''}</p>

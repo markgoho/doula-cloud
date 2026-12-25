@@ -65,6 +65,7 @@ const holder = (index: number, coveringFor?: number) => ({
 const windows: RosterWindow[] = [
 	{
 		engagementId: 'eng-1',
+		clientId: 'client-1',
 		clientName: 'Anne-Marie Ochieng-Whitfield',
 		dueDate: '2026-11-25',
 		noDoula: false,
@@ -81,6 +82,7 @@ const windows: RosterWindow[] = [
 	},
 	{
 		engagementId: 'eng-2',
+		clientId: 'client-2',
 		clientName: 'Bea Okafor',
 		dueDate: '2026-11-20',
 		noDoula: false,
@@ -116,6 +118,7 @@ const windows: RosterWindow[] = [
 	},
 	{
 		engagementId: 'eng-3',
+		clientId: 'client-3',
 		clientName: 'https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake',
 		dueDate: '2026-12-02',
 		window: { start: '2026-11-11', end: '2026-12-16' },
@@ -128,6 +131,7 @@ const windows: RosterWindow[] = [
 	},
 	{
 		engagementId: 'eng-4',
+		clientId: 'client-4',
 		clientName: 'Cleo Marsh',
 		dueDate: '2026-11-26',
 		noDoula: false,
@@ -150,6 +154,7 @@ const windows: RosterWindow[] = [
 	},
 	{
 		engagementId: 'eng-6',
+		clientId: 'client-6',
 		clientName: 'Casey Estrada',
 		dueDate: '2026-12-12',
 		noDoula: false,
@@ -162,6 +167,7 @@ const windows: RosterWindow[] = [
 	},
 	{
 		engagementId: 'eng-5',
+		clientId: 'client-5',
 		clientName: 'Dot Nakamura',
 		dueDate: '2026-12-20',
 		noDoula: false,
@@ -254,6 +260,7 @@ const typicalWindows: RosterWindow[] = TYPICAL_CLIENTS.slice(0, 6).map((person, 
 	const isUncovered = index === 1;
 	return {
 		engagementId: `eng-${index + 1}`,
+		clientId: `client-${index + 1}`,
 		clientName: person.name,
 		dueDate: new Date(Date.UTC(2026, 10, index * 4 + 20)).toISOString().slice(0, 10),
 		noDoula: false,

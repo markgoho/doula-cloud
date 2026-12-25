@@ -53,7 +53,7 @@
 	const MOST_VISITS = 3;
 	const MOST_DOTS = 3;
 	const weeks = $derived(monthWeeks(month));
-	const personOf = (visit: ScheduledVisit) => (hasManyDoulas ? visit.staffId : visit.engagementId);
+	const personOf = (visit: ScheduledVisit) => (hasManyDoulas ? visit.staffId : visit.clientId);
 	const clockOf = (visit: ScheduledVisit) => formatVisitClock(visit, timeZone);
 	const visitName = (visit: ScheduledVisit, day: string) => `${visit.clientName}, ${dayWords(day)}, ${clockOf(visit)}${visit.isOffEngagement ? `, ${NEEDS_A_DOULA}` : ''}`;
 	const dayLabel = (day: string, count: number) => (count === 0 ? dayWords(day) : `${dayWords(day)}, ${count} ${count === 1 ? 'Visit' : 'Visits'}`);

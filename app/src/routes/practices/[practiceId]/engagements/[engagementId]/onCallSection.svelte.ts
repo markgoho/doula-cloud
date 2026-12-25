@@ -34,7 +34,9 @@ export class OnCallSection {
 
 	readonly #isEnded = $derived.by(() => {
 		const { status, birthOutcome, kind } = this.#screen.facts.current;
-		return status === 'completed' || birthOutcome !== undefined || kind === 'postpartum';
+		// "Not known" records no date, so on call runs on until care ends.
+		const hasPregnancyEnded = birthOutcome !== undefined && birthOutcome !== 'unknown';
+		return status === 'completed' || hasPregnancyEnded || kind === 'postpartum';
 	});
 
 	readonly #line = $derived.by((): LineState => {
@@ -113,7 +115,8 @@ export class OnCallSection {
 	}
 
 	get dueDate(): string | undefined {
-		return this.#screen.facts.current.dueDate;
+		const { dueDate, birthOutcome } = this.#screen.facts.current;
+		return birthOutcome === undefined ? dueDate : undefined;
 	}
 
 	

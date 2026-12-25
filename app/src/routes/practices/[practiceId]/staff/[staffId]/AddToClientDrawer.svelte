@@ -119,7 +119,7 @@
 			<!-- typed-work:ignore: nothing is typed in it; the Client is chosen from a search. -->
 			<StackedForm onSubmit={save}>
 				<ErrorSummary errors={submission.errors} />
-				<ChosenPerson name={chosen.clientName} line={chosen.line} personId={chosen.engagementId} changeLabel="Change whose care" onChange={change} />
+				<ChosenPerson name={chosen.clientName} line={chosen.line} personId={chosen.clientId} changeLabel="Change whose care" onChange={change} />
 				<cluster-l space="var(--space-3)">
 					<Button type="submit" label="Add to this Client" focusOnAppearing loading={submission.isSubmitting} />
 					<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
@@ -142,7 +142,7 @@
 							<li>
 								<ListRow name={choice.clientName} status={choice.line} onClick={() => (chosen = choice)}>
 									{#snippet lead()}
-										<Avatar size="md" personId={isOneDoula ? choice.engagementId : undefined} />
+										<Avatar size="md" personId={isOneDoula ? choice.clientId : undefined} />
 									{/snippet}
 								</ListRow>
 							</li>

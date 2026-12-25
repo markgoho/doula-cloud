@@ -32,6 +32,10 @@ export interface HomeScreenInputs {
 	hasPushManager: boolean;
 }
 
+/**
+ * Whether only an app on the Home Screen can get a notification here: every
+ * browser on an iPhone or an iPad, not Safari alone.
+ */
 export function requiresHomeScreenForPush({
 	userAgent,
 	maxTouchPoints,
@@ -40,8 +44,7 @@ export function requiresHomeScreenForPush({
 }: HomeScreenInputs): boolean {
 	if (hasPushManager || isStandalone) return false;
 	const isIPadAsMac = maxTouchPoints > 1 && userAgent.includes('Macintosh');
-	if (!isIPadAsMac && !/iPhone|iPad|iPod/.test(userAgent)) return false;
-	return !/CriOS|FxiOS|EdgiOS|OPiOS/.test(userAgent);
+	return isIPadAsMac || /iPhone|iPad|iPod/.test(userAgent);
 }
 
 export function isHomeScreenRequiredForPush(): boolean {

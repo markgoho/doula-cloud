@@ -2730,6 +2730,7 @@ export interface OncallRosterResponse {
 
 export interface OncallRosterWindow {
 	engagementId: string;
+	clientId: string;
 	clientName: string;
 	dueDate?: string;
 	window: OncallWindow;

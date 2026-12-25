@@ -50,10 +50,11 @@ type attachedDoula struct {
 }
 
 // engagementOnCall is one Engagement as the window derivation needs it,
-// plus the Client's name the roster labels it with and nothing else of
-// hers.
+// plus the Client's name the roster labels it with, the id her color is
+// drawn from, and nothing else of hers.
 type engagementOnCall struct {
 	id         string
+	clientID   string
 	clientName string
 	dueDate    *string
 	rule       Rule
@@ -129,7 +130,7 @@ type engagementsFilter struct {
 // visit.scheduleSelect uses, so no clause is assembled at run time. $4
 // admits the births nobody is granted on, one row each with a NULL
 // Attachment; a contractor's narrowing refuses those rows by itself.
-const engagementsSelect = `SELECT e.id, e.status::text, cl.given_name, cl.preferred_name, cl.family_name,
+const engagementsSelect = `SELECT e.id, e.status::text, cl.id, cl.given_name, cl.preferred_name, cl.family_name,
 	       e.due_date::text, e.pregnancy_ended_on::text,
 	       e.on_call_start_rule::text, e.on_call_start_week,
 	       ea.staff_id, s.name, ea.attached_at,
@@ -165,18 +166,18 @@ func loadEngagements(ctx context.Context, tx *sql.Tx, practiceID string, setting
 	var out []engagementOnCall
 	for rows.Next() {
 		var (
-			id, status, givenName     string
-			preferredName, familyName sql.NullString
-			staffName                 sql.NullString
-			dueDate, endedOn          sql.NullString
-			overrideRule              sql.NullString
-			overrideWeek              sql.NullInt16
-			doula                     attachedDoula
-			staffID                   sql.NullString
-			attachedAt                sql.NullTime
-			stretches                 []byte
+			id, status, clientID, givenName string
+			preferredName, familyName       sql.NullString
+			staffName                       sql.NullString
+			dueDate, endedOn                sql.NullString
+			overrideRule                    sql.NullString
+			overrideWeek                    sql.NullInt16
+			doula                           attachedDoula
+			staffID                         sql.NullString
+			attachedAt                      sql.NullTime
+			stretches                       []byte
 		)
-		if err := rows.Scan(&id, &status, &givenName, &preferredName, &familyName, &dueDate, &endedOn,
+		if err := rows.Scan(&id, &status, &clientID, &givenName, &preferredName, &familyName, &dueDate, &endedOn,
 			&overrideRule, &overrideWeek,
 			&staffID, &staffName, &attachedAt, &stretches); err != nil {
 			// coverage:ignore reason: row scan failure, not exercised by unit tests
@@ -201,6 +202,7 @@ func loadEngagements(ctx context.Context, tx *sql.Tx, practiceID string, setting
 			}
 			out = append(out, engagementOnCall{
 				id:         id,
+				clientID:   clientID,
 				clientName: personname.Full(givenName, preferredName.String, familyName.String),
 				dueDate:    nullString(dueDate),
 				rule:       settings.rule.Resolve(nullString(overrideRule), week),

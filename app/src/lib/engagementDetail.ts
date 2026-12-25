@@ -511,7 +511,7 @@ export function birthOutcomeEffects(outcome: string, kind: string): string[] {
 	const effects: string[] = [];
 	if (kind === 'birth') {
 		effects.push(
-			'On call has ended.',
+			outcome === 'unknown' ? 'On call stays as it was until care ends.' : 'On call has ended.',
 			outcome === 'live_birth'
 				? 'A new Birth Plan is no longer offered.'
 				: 'The Birth Plan is closed to the Client, and a new one is no longer offered.',

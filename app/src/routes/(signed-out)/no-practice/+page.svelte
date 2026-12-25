@@ -3,10 +3,11 @@
 	 * Where a signed-in identity that belongs to neither population lands
 	 * (#745).
 	 *
-	 * Two different people arrive here and they are in the same state:
+	 * Different people arrive here and they are in the same state:
 	 * someone whose signup half-landed -- the Identity Platform account
 	 * created, `POST /api/staff/signup` refused -- and a Staff member whose
-	 * last Membership was removed. Both hold a live session that resolves
+	 * last Membership was removed, or whose last
+	 * Practice was deleted. Both hold a live session that resolves
 	 * to no Practice, and before this screen both were shown
 	 * `no matching staff account`, which names an internal lookup and
 	 * offers no way forward. ADR-0021's rule for a screen that reports a
@@ -66,8 +67,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	     each paragraph a section apart. -->
 	<stack-l space="var(--space-related)">
 		<p>
-			You are signed in, but this account does not belong to a Practice yet. That happens when
-			setting up a Practice stopped part-way through, or when your last Practice removed you.
+			You're signed in, but this account isn't part of a Practice. That happens when setting up a
+			Practice stopped part-way through, when your last Practice removed you, or when it was deleted.
 		</p>
 		<p>There are two ways on from here.</p>
 		<ul>
@@ -76,7 +77,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			     that would push the sentence's lines apart (#1828). -->
 			<li>
 				<p>
-					<Link href={resolve('/(signed-out)/signup')} label="Set up a Practice" /> — you keep this
+					<Link href={resolve('/(signed-out)/signup')} label="Set up a Practice" />. You keep this
 					email address, and this account becomes its Owner.
 				</p>
 			</li>
@@ -86,6 +87,8 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 			</li>
 		</ul>
 	</stack-l>
+
+	<Link href={resolve('/(person)/account')} label="Your account" />
 
 	<SignOutButton signOut={() => signOutTo('/(signed-out)/login')} />
 {/snippet}

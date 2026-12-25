@@ -178,7 +178,7 @@
 		untrack(() => {
 			reset();
 			chosenDay = askedDays ? (askedDays[0] ?? '') : day;
-			if (fixedEngagementId) void choose({ engagementId: fixedEngagementId, clientName: request?.clientName ?? '', line: '', doulaIds: request?.doulas.map((doula) => doula.staffId) });
+			if (fixedEngagementId) void choose({ engagementId: fixedEngagementId, clientId: request?.clientId ?? '', clientName: request?.clientName ?? '', line: '', doulaIds: request?.doulas.map((doula) => doula.staffId) });
 			else void readCare('');
 		});
 	});
@@ -327,7 +327,7 @@
 </script>
 
 {#snippet careLead(choice: CareChoice)}
-	<Avatar size="md" personId={hasManyDoulas ? undefined : choice.engagementId} />
+	<Avatar size="md" personId={hasManyDoulas ? undefined : choice.clientId} />
 {/snippet}
 
 <Drawer bind:open heading="Add a Visit" description={care || request ? undefined : dayInWords} initialFocus="first-field">
@@ -390,7 +390,7 @@
 			<div hidden={isPickingDoula}>
 				<stack-l space="var(--space-4)">
 					{#if !fixedEngagementId || request}
-						<ChosenPerson name={care.clientName} line={care.line} personId={care.engagementId} changeLabel="Change whose care" onChange={fixedEngagementId ? undefined : change} />
+						<ChosenPerson name={care.clientName} line={care.line} personId={care.clientId} changeLabel="Change whose care" onChange={fixedEngagementId ? undefined : change} />
 					{/if}
 					{#if request?.note}
 						<p class="note">{request.note}</p>

@@ -239,6 +239,9 @@ func TestRoster_AmbientReadersReadTheWholePractice(t *testing.T) {
 			if got := windowIDs(roster); !slices.Equal(got, want) {
 				t.Fatalf("windows = %v, want %v", got, want)
 			}
+			if roster.Windows[0].ClientID != testdb.Scalar[string](t, e.DB.Admin, `SELECT client_id FROM engagements WHERE id = $1`, roster.Windows[0].EngagementID) {
+				t.Errorf("clientId = %q, want the Client of the birth", roster.Windows[0].ClientID)
+			}
 			if len(roster.NoWindow) != 1 || roster.NoWindow[0].EngagementID != e.Dot.ID ||
 				roster.NoWindow[0].Reason != oncall.NoWindowNoDueDate {
 				t.Fatalf("noWindow = %+v, want Dot's Engagement with reason no_due_date", roster.NoWindow)

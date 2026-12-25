@@ -44,6 +44,7 @@ const view = (overrides: Partial<OnCallView> = {}): OnCallView => ({
 function windowRow(overrides: Partial<RosterWindow> = {}): RosterWindow {
 	return {
 		engagementId: 'eng-1',
+		clientId: 'client-1',
 		clientName: 'Ada Whitfield',
 		dueDate: '2026-10-30',
 		noDoula: false,

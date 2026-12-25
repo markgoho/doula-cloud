@@ -11,7 +11,7 @@ function client(name: string, openEngagements: ClientListItem['openEngagements']
 describe('careChoices', () => {
 	it('gives one row to a Client with one piece of care', () => {
 		const rows = careChoices([client('Quinn Dunmore', [{ engagementId: 'e1', kind: 'birth', engagementStatus: 'active', dueDate: '2027-01-04' }])], 'America/New_York', NOW);
-		expect(rows).toEqual([{ engagementId: 'e1', clientName: 'Quinn Dunmore', line: 'Birth, due Jan 4', doulaIds: [] }]);
+		expect(rows).toEqual([{ engagementId: 'e1', clientId: 'Quinn Dunmore', clientName: 'Quinn Dunmore', line: 'Birth, due Jan 4', doulaIds: [] }]);
 	});
 
 	it('tells a birth and a postpartum of one Client apart', () => {

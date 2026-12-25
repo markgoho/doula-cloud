@@ -560,7 +560,7 @@
 						}}
 					>
 						{#snippet lead()}
-							<Avatar size="md" personId={hasManyDoulas ? undefined : visit.engagementId} />
+							<Avatar size="md" personId={hasManyDoulas ? undefined : visit.clientId} />
 						{/snippet}
 						{#snippet detail()}
 							{@render visitLine(clockOf(visit), visit)}
@@ -619,7 +619,7 @@
 							}}
 						>
 							{#snippet lead()}
-								<Avatar size="md" personId={hasManyDoulas ? undefined : visit.engagementId} />
+								<Avatar size="md" personId={hasManyDoulas ? undefined : visit.clientId} />
 							{/snippet}
 							{#snippet detail()}
 								{@render visitLine(todays.length > 0 ? clockOf(visit) : formatPlannedVisit(visit, timeZone, now), visit)}
