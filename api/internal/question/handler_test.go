@@ -28,12 +28,12 @@ func TestAnAnswerIsRecordedAsShownWithThePagesItCameFrom(t *testing.T) {
 	e := newEnv(t)
 	e.model.SortFunc = sorts(question.Sorted{Kind: question.KindProduct, Usage: question.Usage{Model: "sorter", Host: "Google", NanoUSD: 13_200}}, nil)
 	e.model.AnswerFunc = answers(question.Answered{
-		Covered: true, Text: "$20 a birth.", Sources: []string{question.SourceFacts, pricingPath, pricingPath}, Also: question.AlsoNone,
+		Covered: true, Text: aBirth, Sources: []string{question.SourceFacts, pricingPath, pricingPath}, Also: question.AlsoNone,
 		Usage: question.Usage{Model: "writer", Host: hostName, NanoUSD: oneCall},
 	})
 
 	got := e.ask("  " + priceAsked + " ")
-	got.want(t, question.OutcomeAnswered, "$20 a birth.")
+	got.want(t, question.OutcomeAnswered, aBirth)
 	if len(got.Pages) != 1 || got.Pages[0] != (question.Page{Path: pricingPath, Title: "Pricing"}) {
 		t.Errorf("pages = %v, want Pricing once", got.Pages)
 	}
@@ -49,7 +49,7 @@ func TestAnAnswerIsRecordedAsShownWithThePagesItCameFrom(t *testing.T) {
 		t.Fatalf("read the record: %v", err)
 	}
 	record := []string{asked, shown, pages, kind, outcome, version, sorter, writer, host}
-	want := []string{priceAsked, "$20 a birth.", pricingPath, "product", "answered", sampleVersion, "sorter", "writer", hostName}
+	want := []string{priceAsked, aBirth, pricingPath, "product", "answered", sampleVersion, "sorter", "writer", hostName}
 	if !slices.Equal(record, want) || pressed.Valid || failure.Valid || previous.Valid || sortCost != 13_200 || answerCost != oneCall {
 		t.Errorf("record = %v %v %v %v %d %d, want %v and nothing else", record, pressed, failure, previous, sortCost, answerCost, want)
 	}

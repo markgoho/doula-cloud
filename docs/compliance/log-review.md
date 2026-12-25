@@ -95,6 +95,7 @@ An error counts as whatever its text can hold, not as "an error". Three kinds he
 | `cmd/hostingedge/main.go`:69, 71 | A check of Google's published address ranges: IP ranges and usage text | No PHI |
 | `cmd/migrate/main.go`:35, 78 | The result of the migrations. A failed data migration prints Postgres's message, without its detail | No PHI |
 | `cmd/simclock/main.go`:52, 100, 110, 137 | A database role name, a duration, or a startup failure | No PHI |
+| `cmd/answercheck/main.go`:57 | A startup failure of the answer check, and test questions from `docs/copy/qa-questions.md`. No Practice, no visitor | No PHI |
 | `internal/testdb/setup.go`:84 | A test container that would not stop | No PHI |
 | `tools/covcheck/main.go`:38, 43, 49, 57, 62, 66, 68 | Coverage and test sharding output: package names, file paths, line numbers | No PHI |
 | `tools/testshard/main.go`:31, 35, 51 | Coverage and test sharding output: package names, file paths, line numbers | No PHI |

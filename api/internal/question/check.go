@@ -19,7 +19,7 @@ type Checked struct {
 
 // ReadSource reads a source file from a site build.
 func ReadSource(path string) (*Source, error) {
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(path) //nolint:gosec // the path is the one the operator of the check typed
 	if err != nil {
 		return nil, fmt.Errorf("question: read source: %w", err)
 	}

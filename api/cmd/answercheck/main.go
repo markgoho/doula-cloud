@@ -140,7 +140,7 @@ func run(ctx context.Context, args []string, key string, newModel func(host stri
 	if err != nil {
 		return fmt.Errorf("answercheck: %w", err)
 	}
-	doc, err := os.ReadFile(args[1])
+	doc, err := os.ReadFile(args[1]) //nolint:gosec // the path is the one the caller typed
 	if err != nil {
 		return fmt.Errorf("answercheck: %w", err)
 	}
@@ -165,7 +165,7 @@ func run(ctx context.Context, args []string, key string, newModel func(host stri
 	}
 	wg.Wait()
 
-	if err := os.WriteFile(args[2], []byte(report(src.Version, visits, runs)), 0o600); err != nil {
+	if err := os.WriteFile(args[2], []byte(report(src.Version, visits, runs)), 0o600); err != nil { //nolint:gosec // the path is the one the caller typed
 		return fmt.Errorf("answercheck: %w", err)
 	}
 	return tally(stdout, visits, runs)
