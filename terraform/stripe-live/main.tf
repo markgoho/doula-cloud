@@ -1,6 +1,6 @@
 # Validated in CI, never applied by #2390. Applying it is #2463, the day
 # before the switch (#2384), and the first thing that touches the live
-# account. #2463 also adds this root's plan to terraform-plan.yml.
+# account. terraform-plan.yml's plan-stripe-live plans it from then on.
 
 terraform {
   required_version = "~> 1.16"
@@ -39,6 +39,8 @@ module "stripe" {
   livemode      = true
   base_url      = "https://doula-api-850855848778.us-central1.run.app"
   credit_prices = { "2000" = true }
+
+  snapshot_api_versions = { "/api/stripe/webhook" = "2026-07-29.dahlia" }
 }
 
 output "credit_product_id" {

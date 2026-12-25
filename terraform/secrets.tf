@@ -705,6 +705,29 @@ resource "google_secret_manager_secret_iam_member" "stripe_sandbox_plan_key_plan
   secret_id = google_secret_manager_secret.stripe_sandbox_plan_key.id
 }
 
+# The live account's read-only restricted key, for the same plan (#2463).
+# Its first version is added after the live root's first apply: before it,
+# every live resource reads as one still to create.
+resource "google_secret_manager_secret" "stripe_live_plan_key" {
+  project   = "doula-cloud"
+  secret_id = "doula-cloud-stripe-live-plan-key"
+
+  replication {
+    auto {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_secret_manager_secret_iam_member" "stripe_live_plan_key_plan_accessor" {
+  member    = google_service_account.terraform_plan.member
+  project   = "doula-cloud"
+  role      = "roles/secretmanager.secretAccessor"
+  secret_id = google_secret_manager_secret.stripe_live_plan_key.id
+}
+
 resource "google_secret_manager_secret" "vapid_private_key" {
   annotations         = {}
   deletion_policy     = "DELETE"
