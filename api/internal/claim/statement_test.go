@@ -248,7 +248,7 @@ func TestStatement_TheGroupsOwnIsAskedForOnceForAClaimOfTwoDoulas(t *testing.T) 
 func TestStatement_TheGroupsHoldsBackEveryKindOfSendUntilItIsSigned(t *testing.T) {
 	e := newEnv(t)
 	e.signGroupStatement()
-	v := e.readyDraft()
+	v := e.draft(e.visit("2027-03-12", 45))
 	e.sendAnyway(v, http.StatusConflict)
 
 	e.signGroupStatement("2027-01-05")

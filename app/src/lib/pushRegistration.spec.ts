@@ -3,6 +3,7 @@ import {
 	isHomeScreenRequiredForPush,
 	pushPermission,
 	requiresHomeScreenForPush,
+	registerPushSubscription,
 	registerPushSubscriptionIfEnabled,
 	urlBase64ToUint8Array,
 	vapidPublicKey
@@ -174,5 +175,14 @@ describe('isHomeScreenRequiredForPush', () => {
 		vi.stubGlobal('matchMedia', () => ({ matches: false }));
 		vi.stubGlobal('navigator', { userAgent: IPHONE_SAFARI, maxTouchPoints: 5, standalone: true });
 		expect(isHomeScreenRequiredForPush()).toBe(false);
+	});
+});
+
+describe('registerPushSubscription', () => {
+	it('is refused where the browser has no push at all', async () => {
+		vi.stubGlobal('navigator', {});
+		const fetcher = vi.fn();
+		await expect(registerPushSubscription({ practiceId: 'practice-1' }, fetcher)).resolves.toBe('refused');
+		expect(fetcher).not.toHaveBeenCalled();
 	});
 });
