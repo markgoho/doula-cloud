@@ -63,7 +63,7 @@ import {
 } from './seedThroughBff';
 
 // The picture command names the Practice something no real group is called.
-const PRACTICE_NAME = process.env.SEED_PRACTICE_NAME ?? TYPICAL_PRACTICE_NAME;
+export const PRACTICE_NAME = process.env.SEED_PRACTICE_NAME ?? TYPICAL_PRACTICE_NAME;
 
 // The seed for describeWorld: the simulation's own, so the demo's tail is
 // the same book a rehearsal run provisions.

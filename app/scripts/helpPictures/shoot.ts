@@ -230,15 +230,15 @@ function wordsOn(page: Page): Promise<string> {
 	});
 }
 
-async function addressOf(stack: Stack, session: Session | undefined, { path, client }: Shot): Promise<string> {
-	let filled = path;
+async function addressOf(stack: Stack, session: Session | undefined, { path, client, invitedBy }: Shot): Promise<string> {
+	let filled = invitedBy === undefined ? path : path.replaceAll('{invitation}', () => stack.inviteTokenOf(invitedBy));
 	if (client !== undefined) {
 		if (!session) throw new Error('a screen of a Client needs someone signed in');
 		const ids = await stack.clientIds(session, client);
 		if (path.includes('{engagement}') && ids.engagement === undefined) throw new Error(`${client} has no work to open`);
-		filled = path.replaceAll('{client}', () => ids.client).replaceAll('{engagement}', () => ids.engagement ?? '');
+		filled = filled.replaceAll('{client}', () => ids.client).replaceAll('{engagement}', () => ids.engagement ?? '');
 	}
-	if (filled.includes('{')) throw new Error(`the path ${path} needs a client`);
+	if (filled.includes('{')) throw new Error(`the path ${path} needs a client or an invitation`);
 	if (filled.startsWith('/')) return `${PREVIEW_SERVER_ORIGIN}${filled}`;
 	if (!session) throw new Error(`the path ${path} is under a Practice, which needs someone signed in`);
 	return `${PREVIEW_SERVER_ORIGIN}/practices/${session.practiceId}${filled === '' ? '' : `/${filled}`}`;

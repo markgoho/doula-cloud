@@ -55,7 +55,7 @@ export default {
 					readers: ['contractor'],
 					question: 'Is a Client missing?',
 					answer:
-						"You see only the Clients you're on, so the Practice may have more. When your work with a Client ends, that Client leaves your list. What you're paid stays on [Offers](offers)."
+						"You see only the Clients you're on, so the Practice may have more. When your work with a Client ends, that Client leaves your list. What you're paid stays on [Offers](offers#your-work)."
 				},
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
@@ -116,7 +116,7 @@ export default {
 				{
 					question: 'No care to start yet?',
 					answer: [
-						{ readers: ['work-alone', 'run-a-team'], text: "Stop once the name is saved. The Client waits under **No work yet**, and it doesn't use a Credit." },
+						{ readers: ['work-alone', 'run-a-team'], text: "Stop once the name is saved. The Client waits under **No work yet**, and it doesn't use a [Credit](settings#credits)." },
 						{ readers: ['on-a-team'], text: 'Stop once the name is saved. The Client waits under **No work yet** until you ask.' }
 					]
 				}
@@ -129,7 +129,7 @@ export default {
 			words: [
 				{
 					readers: ['work-alone', 'run-a-team'],
-					text: 'When someone fills in your request form, it waits on your [Overview](overview), and you get an email. Press **Add as a Client** to start a record from it.'
+					text: 'When someone fills in your [request form](settings#request-link), it waits on your [Overview](overview#needs-you), and you get an email. Press **Add as a Client** to start a record from it.'
 				},
 				{
 					readers: ['work-alone', 'run-a-team'],
@@ -137,14 +137,14 @@ export default {
 				},
 				{
 					readers: ['run-a-team'],
-					text: "You'll also get an email when a Doula asks to start care with a Client. It waits on your Overview and on the Client's page until you or another Owner or Admin approves it. Approving it uses 1 Credit."
+					text: "You'll also get an email when a Doula asks to start care with a Client. It waits on your [Overview](overview#needs-you) and on the Client's page until you or another Owner or Admin approves it. Approving it uses 1 [Credit](settings#credits)."
 				},
 				{
 					readers: ['on-a-team'],
 					text: "You add the Client, and an Owner or an Admin says yes before the care begins. Each of them gets an email when you ask. Until then, the Client's page says **Waiting for approval**."
 				},
 				{ readers: ['on-a-team'], text: "New families who fill in the Practice's request form go to the Owners and Admins, so you won't see those." },
-				{ readers: ['contractor'], text: "New work comes to you as an Offer, so there's no **Add a Client** button here. When the Practice sends you one, it's on [Offers](offers). Once the work is yours, the Client is on this list." }
+				{ readers: ['contractor'], text: "New work comes to you as an Offer, so there's no **Add a Client** button here. When the Practice sends you one, it's on [Offers](offers#to-answer). Once the work is yours, the Client is on this list." }
 			]
 		},
 		{
@@ -155,7 +155,7 @@ export default {
 			notes: [
 				{
 					question: 'Does it ask for two-factor authentication?',
-					answer: "The list holds your Clients' private details, so you have to turn that on first. It's on [your account](your-account)."
+					answer: "The list holds your Clients' private details, so you have to turn that on first. It's on [your account](your-account#two-factor)."
 				}
 			]
 		}

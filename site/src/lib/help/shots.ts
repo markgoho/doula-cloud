@@ -73,6 +73,8 @@ interface ShotFacts {
 	 * right or wrong here, so stop at the screen that asks for one.
 	 */
 	typedBy?: SignIn;
+	// The scenario whose Invitation `{invitation}` in the path stands for, as in `/accept-invite#token={invitation}`.
+	invitedBy?: string;
 	/**
 	 * What reaches the state in the picture, in order. Open things; don't
 	 * save anything. Nothing written while pictures are taken is kept, so a

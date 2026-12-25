@@ -95,8 +95,8 @@ export default {
 			isOnScreen: false,
 			words: [
 				'This is a page where someone new can ask you to get in touch. Turn it on, and you get a link for your website or your Instagram bio.',
-				{ readers: ['work-alone'], text: 'New requests show up on your [Overview](overview), and you get an email.' },
-				{ readers: ['run-a-team'], text: 'New requests show up on [Overview](overview) for each Owner and Admin, who get an email too.' },
+				{ readers: ['work-alone'], text: 'New requests show up on your [Overview](overview#needs-you), and you get an email.' },
+				{ readers: ['run-a-team'], text: 'New requests show up on [Overview](overview#needs-you) for each Owner and Admin, who get an email too.' },
 				'When you turn it off, the page comes down.'
 			],
 			notes: [
@@ -106,7 +106,7 @@ export default {
 				},
 				{
 					question: 'More requests than emails?',
-					answer: 'You get one email an hour at most, so look at Overview for the rest. A request is deleted after 90 days.'
+					answer: 'You get one email an hour at most, so look at [Overview](overview#needs-you) for the rest. A request is deleted after 90 days.'
 				}
 			]
 		},
@@ -162,7 +162,7 @@ export default {
 			words: [
 				"A Care Plan is notes on how you'll support a Client. The Client doesn't see it.",
 				{ readers: ['work-alone', 'run-a-team'], text: 'Here you choose the questions on every new one. You add and change them the same way as [Practice questions](settings#client-fields).' },
-				{ readers: ['on-a-team', 'contractor'], text: "Here you can read the questions on every new one. To fill one in, go to [the Client's page](a-clients-page)." }
+				{ readers: ['on-a-team', 'contractor'], text: "Here you can read the questions on every new one. To fill one in, go to [the Client's page](a-clients-page#practice-questions)." }
 			],
 			pictures: [
 				{ name: 'care-plan-on-a-team', readers: ['on-a-team'], alt: "Care Plan, set by Lantern Street Doulas. Clients don't see it. The first questions are Earlier births and how they went, and Health and this pregnancy." },
@@ -262,8 +262,8 @@ export default {
 				{
 					question: 'Paid by cash or check?',
 					answer: [
-						{ readers: ['work-alone'], text: 'You can do that without Stripe. When you make your first Invoice, the app asks how Clients pay. Choose **By hand**, and record each payment in the app as it comes. You can change it here later.' },
-						{ readers: ['run-a-team'], text: 'You can do that without Stripe. When you make your first Invoice, the app asks how Clients pay. Choose **By hand**, and record each payment in the app as it comes. An Owner can change it here later.' }
+						{ readers: ['work-alone'], text: 'You can do that without Stripe. When you make your first [Invoice](invoices#send-an-invoice), the app asks how Clients pay. Choose **By hand**, and [record each payment](invoices#record-a-payment) in the app as it comes. You can change it here later.' },
+						{ readers: ['run-a-team'], text: 'You can do that without Stripe. When you make your first [Invoice](invoices#send-an-invoice), the app asks how Clients pay. Choose **By hand**, and [record each payment](invoices#record-a-payment) in the app as it comes. An Owner can change it here later.' }
 					]
 				},
 				{
@@ -294,7 +294,7 @@ export default {
 			heading: 'Rates',
 			isOnScreen: false,
 			words: [
-				'This is what you charge for a birth, and for postpartum care on its own. The price on each new Contract comes from here.',
+				'This is what you charge for a birth, and for postpartum care on its own. The price on each new [Contract](contracts#send-a-contract) comes from here.',
 				'Postpartum care can be one price or by the hour. If some hours come with a birth, say how many.',
 				{ readers: ['run-a-team'], text: "Contractors can't see your rates." }
 			],
@@ -331,9 +331,9 @@ export default {
 			heading: 'Two-factor authentication',
 			words: [
 				'With this on, a password is not enough to sign in. You need a code from an app on your phone too.',
-				{ readers: ['work-alone'], text: 'First, set it up for yourself in [Your account](your-account). That may be all you need.' },
-				{ readers: ['work-alone'], text: 'If you add someone to your Practice later, press **Require it for all Staff** here. Then everyone has to use it.' },
-				{ readers: ['run-a-team'], text: 'First, set it up for yourself in [Your account](your-account). Then press **Require it for all Staff** here.' },
+				{ readers: ['work-alone'], text: 'First, set it up for yourself in [Your account](your-account#two-factor). That may be all you need.' },
+				{ readers: ['work-alone'], text: 'If you [add someone](staff#invite) to your Practice later, press **Require it for all Staff** here. Then everyone has to use it.' },
+				{ readers: ['run-a-team'], text: 'First, set it up for yourself in [Your account](your-account#two-factor). Then press **Require it for all Staff** here.' },
 				{ readers: ['run-a-team'], text: "Anyone who doesn't have it yet has to set it up before opening your Practice again." },
 				{ readers: ['run-a-team'], text: 'Only an Owner can turn this on or off.' }
 			],
@@ -368,7 +368,7 @@ export default {
 			group: 'DoulaCloud account',
 			heading: 'Credits',
 			words: [
-				'A Credit pays for DoulaCloud. You use one for each birth, or for postpartum care on its own, when the work starts.',
+				'A Credit pays for DoulaCloud. You use one for each birth, or for postpartum care on its own, when [the work starts](a-clients-page#start-new-work).',
 				'Press **Buy Credits** to get more. You pay on a Stripe page, and Credits never expire. The [pricing page](/pricing) has the price.',
 				'**History** shows each Credit you bought or used, and which Client it was for.'
 			],
@@ -425,7 +425,7 @@ export default {
 			isOnScreen: false,
 			words: [
 				'Press **Download** to get a copy of everything in your Practice. It comes as one ZIP file, with spreadsheets, PDFs and pictures inside.',
-				'You need two-factor authentication first. You can set it up in [Your account](your-account).',
+				'You need two-factor authentication first. You can set it up in [Your account](your-account#two-factor).',
 				"The file has your Clients' private details in it, so keep it somewhere safe.",
 				{ readers: ['run-a-team'], text: 'Only an Owner can download it.' }
 			]
@@ -436,7 +436,7 @@ export default {
 			heading: 'Delete this Practice',
 			isOnScreen: false,
 			words: [
-				'This closes your Practice for good, after 30 days. You need two-factor authentication to do it, and no Invoice can still be open.',
+				'This closes your Practice for good, after 30 days. You need [two-factor authentication](your-account#two-factor) to do it, and no Invoice can still be open.',
 				{ readers: ['work-alone'], text: "In those 30 days, you can't use the Practice, and Clients can't use the portal. If you change your mind, press **Restore this Practice**." },
 				{ readers: ['run-a-team'], text: "In those 30 days, nobody on your team can use the Practice, and Clients can't use the portal. If you change your mind, an Owner can press **Restore this Practice**." },
 				"After that, it can't be undone. Your Clients' personal details are erased, and any Credits you have left are gone.",

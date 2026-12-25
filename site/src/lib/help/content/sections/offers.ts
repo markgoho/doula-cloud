@@ -56,7 +56,7 @@ export default {
 			isOnScreen: false,
 			heading: 'No answer',
 			words:
-				'A birth moves here when nobody is left to answer: each Offer was declined, taken back, or ran out. It says which, so you know to try someone else.'
+				'A birth moves here when nobody is left to answer: each Offer was declined, taken back, or ran out. It says which, so you know to [try someone else](offers#send-an-offer).'
 		},
 		{
 			key: 'send-an-offer',
@@ -85,7 +85,7 @@ export default {
 				},
 				{
 					question: 'Is the Doula new to you?',
-					answer: 'Saying yes also adds that Doula to your [Staff](staff), as a contractor.'
+					answer: 'Saying yes also adds that Doula to your [Staff](staff#roles), as a contractor.'
 				},
 				{
 					question: 'No place to enter a fee?',

@@ -1,0 +1,31 @@
+{
+	"width": 1280,
+	"height": 2144,
+	"markers": [
+		{
+			"key": "tonight",
+			"x": 15.94,
+			"y": 8.09
+		},
+		{
+			"key": "needs-you",
+			"x": 15.94,
+			"y": 34.9
+		},
+		{
+			"key": "notifications",
+			"x": 17.46,
+			"y": 68.69
+		},
+		{
+			"key": "needs-a-doula",
+			"x": 15.94,
+			"y": 78.05
+		},
+		{
+			"key": "visits",
+			"x": 15.94,
+			"y": 87.49
+		}
+	]
+}

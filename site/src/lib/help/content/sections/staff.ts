@@ -126,7 +126,7 @@ export default {
 				},
 				{
 					question: "Can't send the code?",
-					answer: 'You need two-factor authentication on your own account first. Set it up in [Your account](your-account).'
+					answer: 'You need two-factor authentication on your own account first. Set it up in [Your account](your-account#two-factor).'
 				}
 			]
 		},
@@ -136,7 +136,7 @@ export default {
 			isOnScreen: false,
 			heading: 'When someone leaves',
 			words: [
-				"First find another Doula for that person's Clients. Then open the person's page and press **Remove from this Practice**.",
+				"First [find another Doula](a-clients-care#doulas) for that person's Clients. Then open the person's page and press **Remove from this Practice**.",
 				"From that moment the person can't see your Clients, and comes off each Client's care. The notes and visits stay, with the name on them."
 			],
 			pictures: [
