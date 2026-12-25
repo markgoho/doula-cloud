@@ -140,7 +140,7 @@ In DoulaCloud, you open the birth on your phone and it's all there. If your back
 
 A Credit is $20. One Credit covers one birth, with the visits before and after it.
 
-You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged. Adding another doula to your practice doesn't change what you pay.
+You use a Credit the day you add a birth for a client who's hired you, even if the birth is months away. If you don't take on anyone in a month, you won't be charged. Adding another doula to your practice doesn't change what you pay.
 
 Sales tax is added where it applies.
 
@@ -174,7 +174,7 @@ You can download everything and delete your practice yourself, without a call. I
 
 1. Set up your practice. You can do it without a credit card.
 2. Add a client.
-3. Start work with that client. Your first three births are free.
+3. Add that client's birth. Your first three births are free.
 
 **[Take my first three births free]**
 

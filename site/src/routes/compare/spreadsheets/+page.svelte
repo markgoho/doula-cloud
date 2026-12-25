@@ -36,7 +36,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			If you take on a few births a year, work alone and can find what you need, keep it. It's free, and you
 			already know how it works.
 		</p>
-		<p>You can also add any column you want to it, and you can't do that in {PRODUCT_NAME}.</p>
+		<p>You can also set it up any way you like. In {PRODUCT_NAME}, you can add your own questions to a client's record, but you can't rearrange the screens.</p>
 	</EntrySection>
 
 	<EntrySection heading="Where it comes apart">
