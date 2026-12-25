@@ -20,6 +20,15 @@ const nontaxableTaxCode = "txcd_00000000"
 // apportionment is a headcount of where her Staff work.
 const remainderProductName = "Credits for staff outside New York"
 
+// creditProductName and creditProductDescription are the credit Product's
+// own words in Stripe (terraform/stripe/main.tf), restated for the line of a
+// Practice with no New York Staff. That line cannot name the Product, which
+// would bring its tax code with it.
+const (
+	creditProductName        = "DoulaCloud Credit"
+	creditProductDescription = "Each covers one birth, or postpartum care on its own."
+)
+
 // creditPricing is what CreateCheckoutSession needs to know about the
 // credit Price to build a Session's line items: the active Price on the
 // credit Product whose amount is the one the Terms in force state
@@ -67,10 +76,11 @@ func SplitPurchase(totalCents int64, newYorkStaff, totalStaff int) PurchaseSplit
 //
 // A Practice whose Staff all work in New York gets the configured Price
 // and a quantity, so her Checkout page looks ordinary: "DoulaCloud Credit
-// x 5". Any other Practice gets the amount split across two inline
-// prices, because a Price times a quantity can only ever produce whole
-// multiples of one credit and the New York share is a ratio, not a count
-// of credits.
+// x 5". A Practice with no Staff in New York reads the same line, on an
+// inline price with the nontaxable code (#4276). A Practice with both gets
+// the amount split across two inline prices, because a Price times a
+// quantity can only ever produce whole multiples of one credit and the New
+// York share is a ratio, not a count of credits.
 func creditLineItems(cfg creditPricing, req CheckoutSessionRequest) []*stripe.CheckoutSessionCreateLineItemParams {
 	if req.NewYorkStaff == req.TotalStaff {
 		return []*stripe.CheckoutSessionCreateLineItemParams{
@@ -78,19 +88,34 @@ func creditLineItems(cfg creditPricing, req CheckoutSessionRequest) []*stripe.Ch
 		}
 	}
 
-	split := SplitPurchase(cfg.unitAmountCents*int64(req.Quantity), req.NewYorkStaff, req.TotalStaff)
-	items := []*stripe.CheckoutSessionCreateLineItemParams{}
-	if split.NewYorkCents > 0 {
-		items = append(items, &stripe.CheckoutSessionCreateLineItemParams{
-			Quantity: new(int64(1)),
+	if req.NewYorkStaff == 0 {
+		return []*stripe.CheckoutSessionCreateLineItemParams{{
+			Quantity: new(int64(req.Quantity)),
 			PriceData: &stripe.CheckoutSessionCreateLineItemPriceDataParams{
 				Currency:    stripe.String(cfg.currency),
-				Product:     stripe.String(cfg.productID),
 				TaxBehavior: stripe.String("exclusive"),
-				UnitAmount:  new(split.NewYorkCents),
+				UnitAmount:  new(cfg.unitAmountCents),
+				ProductData: &stripe.CheckoutSessionCreateLineItemPriceDataProductDataParams{
+					Name:        stripe.String(creditProductName),
+					Description: stripe.String(creditProductDescription),
+					TaxCode:     stripe.String(nontaxableTaxCode),
+				},
 			},
-		})
+		}}
 	}
+
+	split := SplitPurchase(cfg.unitAmountCents*int64(req.Quantity), req.NewYorkStaff, req.TotalStaff)
+	// At least one of the Staff works in New York, and its share rounds up,
+	// so this line is never zero.
+	items := []*stripe.CheckoutSessionCreateLineItemParams{{
+		Quantity: new(int64(1)),
+		PriceData: &stripe.CheckoutSessionCreateLineItemPriceDataParams{
+			Currency:    stripe.String(cfg.currency),
+			Product:     stripe.String(cfg.productID),
+			TaxBehavior: stripe.String("exclusive"),
+			UnitAmount:  new(split.NewYorkCents),
+		},
+	}}
 	if split.RemainderCents > 0 {
 		items = append(items, &stripe.CheckoutSessionCreateLineItemParams{
 			Quantity: new(int64(1)),
