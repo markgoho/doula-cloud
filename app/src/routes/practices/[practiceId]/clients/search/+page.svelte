@@ -29,6 +29,7 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import DateFields from '#lib/components/molecules/DateFields.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import {
 		EMPTY_DATE_PARTS,
@@ -260,13 +261,13 @@
 				/>
 			{/snippet}
 		</LabeledField>
-		<cluster-l space="var(--space-3)" align="center">
+		<FormActions>
 			<Button
 				type="submit"
 				label={submission.isSubmitting ? 'Searching…' : 'Search'}
 				loading={submission.isSubmitting}
 			/>
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 
 	{#if failure}

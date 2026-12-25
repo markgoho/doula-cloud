@@ -6,7 +6,6 @@
 
 import type { Fetcher } from './fetcher.js';
 
-import { formatCalendarDay } from './dates.js';
 import { isRoleRefusal } from './errorPage.js';
 import { refusalError } from './formErrors.js';
 import { formatAmount, type PaymentMethod, type RecordPaymentInput } from './invoice.js';
@@ -102,8 +101,10 @@ const paidHow: Readonly<Record<PaymentMethod, string>> = {
 	other: 'another way'
 };
 
-/** "$450.00 on Mar 3, 2027, by bank transfer", under a Paid label: read by the
- * Owner on the Engagement and by the Doula on the Offers page. */
-export function feePaidLine(paid: { amountCents: number; method: PaymentMethod; paidOn: string }): string {
-	return `${formatAmount(paid.amountCents)} on ${formatCalendarDay(paid.paidOn)}, ${paidHow[paid.method]}`;
+/**
+"$450.00 on Mar 3, by bank transfer", under a Paid label. The caller says the
+day, with or without its year, as the rest of its screen does.
+*/
+export function feePaidLine(paid: { amountCents: number; method: PaymentMethod }, day: string): string {
+	return `${formatAmount(paid.amountCents)} on ${day}, ${paidHow[paid.method]}`;
 }

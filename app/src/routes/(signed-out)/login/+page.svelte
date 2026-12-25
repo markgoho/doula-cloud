@@ -27,6 +27,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import PasswordField from '#lib/components/molecules/PasswordField.svelte';
 	import EmailAddressField from '#lib/components/molecules/EmailAddressField.svelte';
 	import PracticeChooser from '#lib/components/molecules/PracticeChooser.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import TotpCodeField from '#lib/components/molecules/TotpCodeField.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -379,7 +380,9 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		<StackedForm onSubmit={handleSubmit}>
 			<EmailAddressField id={emailId} value={email} onInput={(value) => (email = value)} error={submission.errorFor(emailId)} />
 			<PasswordField id={passwordId} value={password} onInput={(value) => (password = value)} error={submission.errorFor(passwordId)} />
-			<Button type="submit" label="Sign in" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Sign in" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 
 		<!-- One group (#2020): the two other ways in sit together, not a
@@ -427,7 +430,9 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		-->
 		<StackedForm onSubmit={(event) => handleChallengeSubmit(challenge, event)}>
 			<TotpCodeField id={codeId} value={totpCode} onInput={(value) => (totpCode = value)} error={submission.errorFor(codeId)} />
-			<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 
 		<!--

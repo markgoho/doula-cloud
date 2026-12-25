@@ -102,20 +102,16 @@ export class MessagesSection {
 		});
 	}
 
-	// Object URLs, because the attachment endpoint needs the session cookie, which a plain <img src> cannot send.
 	async #loadPreviews(): Promise<void> {
-		try {
-			const loaded = await loadAttachmentPreviews(
-				apiFetchWithSession,
-				this.#screen.reference(),
-				this.#pages.items,
-				this.#previewURLs
-			);
-			Object.assign(this.#previewURLs, loaded);
-		} catch (error) {
-			// A thread from the device has no pictures (#1931), and "No signal" says why.
-			if (!this.#isFromDevice) throw error;
-		}
+		const { urls, unreached } = await loadAttachmentPreviews(
+			apiFetchWithSession,
+			this.#screen.reference(),
+			this.#pages.items,
+			this.#previewURLs
+		);
+		Object.assign(this.#previewURLs, urls);
+		// A thread from the device has no pictures (#1931), and "No signal" says why.
+		if (unreached && !this.#isFromDevice) throw unreached;
 	}
 
 	load(): Promise<void> {

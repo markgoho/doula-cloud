@@ -39,6 +39,7 @@
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FieldRow from '#lib/components/molecules/FieldRow.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -213,9 +214,9 @@
 				{@render box('overnight', 'Overnight rate, per hour (optional)')}
 			</FieldRow>
 		{/if}
-		<cluster-l space="var(--space-3)" align="center">
+		<FormActions>
 			<Button type="submit" label="Save" loading={submission.isSubmitting} />
-		</cluster-l>
+		</FormActions>
 	</StackedForm>
 {/snippet}
 

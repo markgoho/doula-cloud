@@ -30,6 +30,10 @@ async function setup({ fields = defaultFields, answers = {}, headingLevel = 4 }:
 
 /* The options repeat across questions, so a box is found inside its own
    question's group, as a screen reader meets it. */
+function locationGroup() {
+	return page.getByRole('group', { name: 'Location' });
+}
+
 function notifyGroup() {
 	return page.getByRole('group', { name: 'Notify' });
 }
@@ -81,10 +85,11 @@ describe('PlanInstanceForm.svelte', () => {
 		await expect.element(page.getByLabelText('Consent to photos')).not.toBeChecked();
 	});
 
-	it('renders the selected option for a single_select field', async () => {
+	it('checks the chosen option for a single_select field', async () => {
 		await setup({ answers: { location: 'Hospital' } });
 
-		await expect.element(page.getByLabelText('Location')).toHaveValue('Hospital');
+		await expect.element(locationGroup().getByRole('radio', { name: 'Hospital' })).toBeChecked();
+		await expect.element(locationGroup().getByRole('radio', { name: 'Home' })).not.toBeChecked();
 	});
 
 	it('checks the selected options for a multi_select field', async () => {
@@ -121,7 +126,7 @@ describe('PlanInstanceForm.svelte', () => {
 	it('calls onAnswerChange when the single_select changes', async () => {
 		const { onAnswerChange } = await setup();
 
-		await page.getByLabelText('Location').selectOptions('Home');
+		await locationGroup().getByRole('radio', { name: 'Home' }).click();
 
 		expect(onAnswerChange).toHaveBeenCalledWith('location', 'Home');
 	});
@@ -152,12 +157,10 @@ describe('PlanInstanceForm.svelte', () => {
 		expect(onToggleOption).toHaveBeenCalledWith('notify', 'Partner');
 	});
 
-	// The first option is the unanswered state, and it stays selectable,
-	// so a Staff member can take an answer back.
-	it('clears a single_select answer through its Not answered yet option', async () => {
+	it('clears a single_select answer', async () => {
 		const { onAnswerChange } = await setup({ answers: { location: 'Home' } });
 
-		await page.getByLabelText('Location').selectOptions('Not answered yet');
+		await page.getByRole('button', { name: 'Clear answer: Location' }).click();
 
 		expect(onAnswerChange).toHaveBeenCalledWith('location', '');
 	});

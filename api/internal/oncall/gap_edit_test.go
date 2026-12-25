@@ -53,6 +53,17 @@ func TestUpdateGap_AddingCoverQueuesNothingAndIsRecorded(t *testing.T) {
 	}
 }
 
+func TestUpdateGap_CoverCanBeNamedOnceTheGapHasBegun(t *testing.T) {
+	e := newGapEnv(t)
+	e.moveTo(gapStart.Add(time.Hour))
+
+	gap := e.save(e.SignedIn, gapBody(e.Doula.ID, &e.Backup.ID))
+
+	if gap.CoveringStaffID == nil || *gap.CoveringStaffID != e.Backup.ID || !gap.StartsAt.Equal(gapStart) {
+		t.Fatalf("gap = %+v, want the backup covering from the same start", gap)
+	}
+}
+
 func TestUpdateGap_SavingItStillUncoveredQueuesAgain(t *testing.T) {
 	e := newGapEnv(t)
 	e.Exec(`UPDATE coverage_gap_outbox SET status = 'sent', sent_at = now()`)

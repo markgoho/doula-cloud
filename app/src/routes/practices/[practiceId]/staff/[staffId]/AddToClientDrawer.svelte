@@ -24,6 +24,7 @@
 	import ListRow from '#lib/components/molecules/ListRow.svelte';
 	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import SearchField from '#lib/components/molecules/SearchField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import Drawer from '#lib/components/organisms/Drawer.svelte';
 	import { CLIENTS_FAILED, loadCareToAdd } from './memberCare.svelte.js';
@@ -121,10 +122,10 @@
 			<StackedForm onSubmit={save}>
 				<ErrorSummary errors={submission.errors} />
 				<ChosenPerson name={chosen.clientName} line={chosen.line} personId={chosen.clientId} changeLabel="Change whose care" onChange={change} />
-				<cluster-l space="var(--space-3)">
+				<FormActions>
 					<Button type="submit" label="Add to this Client" focusOnAppearing loading={submission.isSubmitting} />
 					<Button label="Cancel" variant="secondary" onClick={() => (open = false)} />
-				</cluster-l>
+				</FormActions>
 			</StackedForm>
 		{:else}
 			<stack-l id="add-to-client" space="var(--space-4)">

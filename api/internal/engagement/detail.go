@@ -98,6 +98,10 @@ type Detail struct {
 	ClientPortalInviteDelivery *portalinvite.Delivery `json:"clientPortalInviteDelivery,omitempty"`
 	ClientEmailSuppressed      bool                   `json:"clientEmailSuppressed"`
 	ClientHasEmail             bool                   `json:"clientHasEmail"`
+	// ClientHasPhone (#3043) lets the header hold the call link's place
+	// while the Client's own read, which carries the number, is on its way,
+	// and hold nothing for a Client with none.
+	ClientHasPhone bool `json:"clientHasPhone"`
 
 	// ClientStanding is the Client record's standing (clientstanding),
 	// so the hub can say an erased Client cannot be invited and is
@@ -400,13 +404,14 @@ func DetailHandler() apierr.Endpoint[Detail] {
 		var dueDate sql.NullString
 		err = c.Tx.QueryRowContext(r.Context(),
 			`SELECT e.id, c.id, c.given_name, c.family_name, c.preferred_name, e.status, e.created_at, e.due_date::text,
-			        e.kind::text, e.birth_outcome::text, e.pregnancy_ended_on::text, `+BabyCountsColumns+`, c.standing::text, e.ever_completed
+			        e.kind::text, e.birth_outcome::text, e.pregnancy_ended_on::text, `+BabyCountsColumns+`, c.standing::text, e.ever_completed,
+			        COALESCE(c.phone, '') <> ''
 			 FROM engagements e
 			 JOIN clients c ON c.id = e.client_id
 			 WHERE e.id = $1 AND e.practice_id = $2`,
 			c.EngagementID, c.PracticeID,
 		).Scan(&d.EngagementID, &d.ClientID, &givenName, &familyName, &preferredName, &d.Status, &d.CreatedAt, &dueDate,
-			&d.Kind, &d.BirthOutcome, &d.PregnancyEndedOn, &d.Babies, &d.BabiesBornAlive, &d.ClientStanding, &d.BirthOutcomeKept)
+			&d.Kind, &d.BirthOutcome, &d.PregnancyEndedOn, &d.Babies, &d.BabiesBornAlive, &d.ClientStanding, &d.BirthOutcomeKept, &d.ClientHasPhone)
 		if !engagementRead(w, err) {
 			return
 		}

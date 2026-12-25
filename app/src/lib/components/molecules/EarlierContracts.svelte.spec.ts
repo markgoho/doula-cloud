@@ -1,10 +1,13 @@
 import { page } from 'vitest/browser';
+import { fixToday } from '#testing/fixedToday.js';
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, it, vi } from 'vitest';
 import EarlierContracts from './EarlierContracts.svelte';
 import { PREVIOUS_CONTRACT_PDF_NOTICE } from './ContractStatus.types.js';
 
 const TIME_ZONE = 'America/New_York';
+
+fixToday('2026-12-10');
 
 describe('EarlierContracts', () => {
 	it('says the day, who voided it, and the request that asked', async () => {
@@ -22,7 +25,7 @@ describe('EarlierContracts', () => {
 		});
 
 		await expect.element(page.getByRole('heading', { name: 'Earlier Contract' })).toBeVisible();
-		await expect.element(page.getByText('Nov 9, 2026 by Dee Whitlock')).toBeVisible();
+		await expect.element(page.getByText('Nov 9 by Dee Whitlock')).toBeVisible();
 		await expect.element(page.getByText('Asked by Kimiko Ito: Signed the wrong template')).toBeVisible();
 	});
 
@@ -40,7 +43,7 @@ describe('EarlierContracts', () => {
 		expect(container.querySelector('#contract-c1')).not.toBeNull();
 		expect(container.querySelector('#contract-c2')).not.toBeNull();
 		expect(page.getByText('Reason').elements()).toHaveLength(0);
-		await expect.element(page.getByText('Nov 10, 2026')).toBeVisible();
+		await expect.element(page.getByText('Nov 10')).toBeVisible();
 	});
 
 	it('says the Client was erased where her erasure voided it, with no name (#2997)', async () => {
@@ -49,7 +52,7 @@ describe('EarlierContracts', () => {
 			earlier: [{ id: 'c3', voidedAt: '2026-11-09T15:00:00Z', voidedByErasure: true }]
 		});
 
-		await expect.element(page.getByText('Nov 9, 2026 because the Client was erased')).toBeVisible();
+		await expect.element(page.getByText('Nov 9 because the Client was erased')).toBeVisible();
 	});
 
 	it('names the PDF as an earlier Contract’s and downloads it, where the reader may have it', async () => {

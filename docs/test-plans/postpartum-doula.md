@@ -84,7 +84,7 @@
 | 6.1 | Press **Change** on tonight's Visit, give the length and the notes, and save | "How long it lasted" takes hours and minutes, so a ten-hour night is 10 hours. The Visit then shows "10 hours" and its notes | `manual` |
 | 6.1-a | On another night, leave the length out and open **Hours** | The night is listed as "No length recorded", and the same question is asked the same way, in hours and minutes. "Length saved: 10 hours" | `manual` |
 | 6.2 | Read the hours left | Down by the night, on the overnight side, since the Visit was still going on at 3:00 AM. The Visit is listed under "Visits that used hours" | `manual` |
-| 6.3 | Press **Write a message**, say how the night went, and send | The Message is in the thread, and in the portal. The Visit's notes are not in the portal anywhere | `manual` |
+| 6.3 | In Messages, say how the night went, and send | The Message is in the thread, and in the portal. The Visit's notes are not in the portal anywhere | `manual` |
 | 6.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow) | `manual` |
 | 6.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 7 (Hick's Law, Miller's Law) | `manual` |
 | 6.B-memory | Note every later step that needs an earlier answer | **Memory**: yes (Working Memory) | `manual` |

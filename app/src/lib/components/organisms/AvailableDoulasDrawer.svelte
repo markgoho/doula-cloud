@@ -12,6 +12,7 @@
 	} from '#lib/availableDoulas.js';
 	import type { Fetcher } from '#lib/fetcher.js';
 	import { dollarsToCents } from '#lib/money.js';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { loadEngagementOnCall } from '#lib/onCall.js';
 	import { spanWords } from '#lib/onCallBar.js';
@@ -190,10 +191,10 @@
 				{#if refusal}
 					<Notice message={refusal} variant="error" />
 				{/if}
-				<div class="actions">
-					<Button label="Send Offer" type="submit" loading={busyId !== ''} />
-					<Button label="Cancel" variant="text" onClick={cancelOffer} />
-				</div>
+				<FormActions>
+						<Button label="Send Offer" type="submit" loading={busyId !== ''} />
+						<Button label="Cancel" variant="secondary" onClick={cancelOffer} />
+					</FormActions>
 			</StackedForm>
 		{:else}
 			<div class="heading">
@@ -228,13 +229,6 @@
 		.days {
 			color: var(--color-warning);
 			font-weight: var(--font-weight-semibold);
-		}
-
-		.actions {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: var(--space-3);
 		}
 	}
 </style>

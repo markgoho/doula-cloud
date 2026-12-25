@@ -1,4 +1,4 @@
-import { formatInstant } from './dates.js';
+import { formatInstantThisYear } from './dates.js';
 
 /**
  * Who did a thing and when (#2104): a Contract's send or signature, a
@@ -12,8 +12,9 @@ export interface Stamp {
 }
 
 /**
-A Stamp as a summary-list row reads it: "Oct 25, 2026 by Priya Raman".
+A Stamp as a summary-list row reads it: "Oct 25 by Priya Raman", with
+the year only when it is not this one.
 */
 export function stampText(stamp: Stamp, timeZone: string): string {
-	return `${formatInstant(stamp.at, timeZone)} by ${stamp.by}`;
+	return `${formatInstantThisYear(stamp.at, timeZone)} by ${stamp.by}`;
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { formatInstant } from '#lib/dates.js';
+	import { formatInstantThisYear } from '#lib/dates.js';
 	import { planProgress, type Instance } from '#lib/planInstance.js';
 	import { stampText } from '#lib/stamp.js';
 	import Button from '#lib/components/atoms/Button.svelte';
@@ -12,6 +12,7 @@
 	import EmptyState from '#lib/components/molecules/EmptyState.svelte';
 	import PlanInstanceView from '#lib/components/molecules/PlanInstanceView.svelte';
 	import RecordFacts, { type RecordFact } from '#lib/components/molecules/RecordFacts.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import PlanInstanceForm from '#lib/components/organisms/PlanInstanceForm.svelte';
 	import type { Properties } from './BirthPlanPane.types.js';
@@ -45,7 +46,7 @@
 	function readText(plan: Instance): string {
 		if (!offersBirthPlan) return `Not shown to ${clientName}`;
 		return plan.clientAcknowledgedAt
-			? `${clientName} read it on ${formatInstant(plan.clientAcknowledgedAt, timeZone)}`
+			? `${clientName} read it on ${formatInstantThisYear(plan.clientAcknowledgedAt, timeZone)}`
 			: `${clientName} hasn't read it yet`;
 	}
 
@@ -89,10 +90,10 @@
 					{idPrefix}
 					beneath={savedNow}
 				/>
-				<cluster-l space="var(--space-3)">
+				<FormActions>
 					<Button label="Save Birth Plan" type="submit" loading={section.isBusy} />
 					<Button label="Cancel" variant="secondary" onClick={section.cancelForm} />
-				</cluster-l>
+				</FormActions>
 			</StackedForm>
 		</div>
 	{:else}

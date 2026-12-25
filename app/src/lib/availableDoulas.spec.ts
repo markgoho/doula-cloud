@@ -82,7 +82,7 @@ describe('holeTarget', () => {
 	});
 });
 
-const onBirth = (staffId: string, otherBirthsTonight: number) => ({ staffId, name: staffId, stretches: [], onCall: [], otherBirthsTonight });
+const onBirth = (staffId: string, otherBirthsTonight?: number) => ({ staffId, name: staffId, stretches: [], onCall: [], otherBirthsTonight });
 
 describe('gapDoulas and coverGap', () => {
 	const gap = { id: 'gap-1', engagementId: 'casey', staffId: 'priya', staffName: 'Priya Raman', startsAt: '2026-12-24T23:00:00Z', endsAt: '2026-12-26T15:00:00Z' };
@@ -106,6 +106,15 @@ describe('gapDoulas and coverGap', () => {
 			['erin', 'Free that day']
 		]);
 		expect(gapDoulas(onCall, { ...cover, gaps: [] }, available).map((doula) => doula.staffId)).toEqual(['erin']);
+	});
+
+	it('says only that a Doula is on the birth where the reader is not told of other births', () => {
+		const untold = { ...onCall, doulas: [onBirth('priya', 0), onBirth('cleo'), onBirth('bethany')] };
+
+		expect(gapDoulas(untold, cover, []).map(({ staffId, why }) => [staffId, why])).toEqual([
+			['cleo', 'On this birth already'],
+			['bethany', 'On this birth already']
+		]);
 	});
 
 	it('names a Doula on the birth as the cover on the recorded time, and says until when', async () => {

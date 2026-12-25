@@ -1,19 +1,6 @@
-<script lang="ts" module>
-	import { checkboxFieldId } from '#lib/components/molecules/CheckboxGroup.types.js';
-	import type { Field as ClientField } from '#lib/clientFieldTemplate.js';
-	import type { Field as PlanField } from '#lib/planTemplate.js';
-
-	type AskedField = ClientField | PlanField;
-
-	export function clientFieldTargetId(idPrefix: string, field: AskedField): string {
-		const own = `${idPrefix}-${field.id}`;
-		const first = field.type === 'multi_select' ? field.options?.[0] : undefined;
-		return first === undefined ? own : checkboxFieldId(own, first);
-	}
-</script>
-
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
+	import { clientFieldTargetId, type AskedField } from './ClientFieldAnswers.types.js';
 	/*
 	 * A Practice's own questions, asked (#466) -- the one renderer for a
 	 * Practice-defined field, whoever is answering it.
@@ -51,24 +38,21 @@
 	 * because a heading is not a question. Of the five that do:
 	 *
 	 * - **short_text** a text input, **long_text** a textarea.
-	 * - **single_select** a `Select`, not radios. Radios are GOV.UK's
-	 *   default for a small option set, but a Practice's list is
-	 *   unbounded and, since the save is free (ADR-0017), every one of
-	 *   these has to have a real unanswered state. It is the first
-	 *   option, "Not answered yet", and it stays selectable, so an answer
-	 *   given by mistake can be taken back -- a disabled placeholder
-	 *   could not be chosen again once left. #1253 turns these into
-	 *   radios, in this one place.
+	 * - **single_select** a `RadioGroup`, however long the Practice's
+	 *   list (#1253): a `Select` hides the choices. Not answered is no
+	 *   radio checked, and since a radio cannot be unchecked, "Clear
+	 *   answer" takes back one given by mistake.
 	 * - **multi_select** a `CheckboxGroup`, which is GOV.UK's Checkboxes
 	 *   pattern and the only control where "none of them" and "several of
 	 *   them" are both sayable.
 	 * - **checkbox** one checkbox, its label the question.
 	 */
-	import Select from '#lib/components/atoms/Select.svelte';
+	import Button from '#lib/components/atoms/Button.svelte';
 	import Textarea from '#lib/components/atoms/Textarea.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import type { FieldValue } from '#lib/intakeDraft.svelte.js';
 
 	/*
@@ -94,8 +78,6 @@
 
 	let { fields, values, onChange, idPrefix, errors = {}, beneath }: Properties = $props();
 
-	const UNANSWERED = { value: '', label: 'Not answered yet' };
-
 	function fieldId(field: AskedField): string {
 		return `${idPrefix}-${field.id}`;
 	}
@@ -112,6 +94,22 @@
 
 	function isChecked(field: AskedField): boolean {
 		return values[field.id] === true;
+	}
+
+	/*
+	The offered option that was chosen; an answer the question no longer offers checks no radio.
+	*/
+	function chosenOption(field: AskedField): string | undefined {
+		return field.options?.find((option) => option === values[field.id]);
+	}
+
+	/*
+	"Clear answer" goes once it is pressed, so the question's first radio takes focus.
+	*/
+	async function clearAnswer(field: AskedField) {
+		onChange(field.id, '');
+		await tick();
+		document.querySelector<HTMLElement>(`#${CSS.escape(clientFieldTargetId(idPrefix, field))}`)?.focus();
 	}
 
 	function choiceOptions(field: AskedField) {
@@ -142,19 +140,25 @@
 				autocomplete="off"
 			/>
 		{:else if field.type === 'single_select'}
-			<LabeledField id={fieldId(field)} label={field.label} error={errors[field.id]}>
-				{#snippet children({ id, describedBy, invalid })}
-					<Select
-						{id}
-						{describedBy}
-						{invalid}
-						options={[UNANSWERED, ...choiceOptions(field)]}
-						value={textValue(field)}
-						onChange={(chosen) => onChange(field.id, chosen)}
-						autocomplete="off"
+			<RadioGroup
+				legend={field.label}
+				error={errors[field.id]}
+				name={fieldId(field)}
+				options={choiceOptions(field)}
+				value={chosenOption(field)}
+				onChange={(chosen) => onChange(field.id, chosen)}
+			/>
+			{#if chosenOption(field) !== undefined}
+				<cluster-l>
+					<Button
+						label="Clear answer"
+						ariaLabel="Clear answer: {field.label}"
+						variant="text"
+						size="sm"
+						onClick={() => clearAnswer(field)}
 					/>
-				{/snippet}
-			</LabeledField>
+				</cluster-l>
+			{/if}
 		{:else if field.type === 'long_text'}
 			<LabeledField id={fieldId(field)} label={field.label} error={errors[field.id]}>
 				{#snippet children({ id, describedBy, invalid })}

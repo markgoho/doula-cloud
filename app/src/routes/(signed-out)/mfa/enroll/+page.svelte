@@ -64,6 +64,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import SignOutConfirmation from '#lib/components/molecules/SignOutConfirmation.svelte';
 	import PasswordField from '#lib/components/molecules/PasswordField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import TotpCodeField from '#lib/components/molecules/TotpCodeField.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
@@ -342,7 +343,9 @@ import { routeRequest } from '#lib/bffRoute.js';
 				<Text text="We ask for your password again so that only you can change how you sign in." />
 			</stack-l>
 			<PasswordField id={passwordId} value={password} onInput={(value) => (password = value)} error={submission.errorFor(passwordId)} />
-			<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Continue" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 	{:else if step === 'verify-email'}
 		<!--
@@ -415,7 +418,9 @@ import { routeRequest } from '#lib/bffRoute.js';
 			{:else if session && session.memberships.length > 0}
 				<Text text="If you lose your phone, {isOwner ? 'another Owner' : 'an Owner or Admin'} at your Practice can let you back in." />
 			{/if}
-			<Button type="submit" label="Confirm and turn on" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Confirm and turn on" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 	{/if}
 {/snippet}

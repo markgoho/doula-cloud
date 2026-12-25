@@ -31,18 +31,18 @@
 
 	<section>
 		<h2>Nothing recorded, and this reader may record it</h2>
-		<BirthOutcomeSection kind="birth" canRecord canCorrect={false} onRecord={async () => recorded} />
+		<BirthOutcomeSection timeZone="America/New_York" kind="birth" canRecord canCorrect={false} onRecord={async () => recorded} />
 	</section>
 
 	<section>
 		<h2>Nothing recorded, and the row is already frozen elsewhere</h2>
 		<p>Submitting here answers with the press-through an Owner confirms.</p>
-		<BirthOutcomeSection kind="birth" canRecord canCorrect onRecord={async () => frozen} />
+		<BirthOutcomeSection timeZone="America/New_York" kind="birth" canRecord canCorrect onRecord={async () => frozen} />
 	</section>
 
 	<section>
 		<h2>Recorded, read by a Practice Owner</h2>
-		<BirthOutcomeSection
+		<BirthOutcomeSection timeZone="America/New_York"
 			outcome="live_birth"
 			endedOn="2026-08-14"
 			kind="birth"
@@ -57,6 +57,7 @@
 	<section>
 		<h2>Recorded for twins, one of them not born alive</h2>
 		<BirthOutcomeSection
+			timeZone="America/New_York"
 			outcome="live_birth"
 			endedOn="2026-08-14"
 			babies={2}
@@ -72,7 +73,7 @@
 
 	<section>
 		<h2>Recorded, read by somebody who may not correct it</h2>
-		<BirthOutcomeSection
+		<BirthOutcomeSection timeZone="America/New_York"
 			outcome="loss"
 			endedOn="2026-08-14"
 			kind="birth"
@@ -86,7 +87,7 @@
 
 	<section>
 		<h2>A contractor Doula, who is offered nothing</h2>
-		<BirthOutcomeSection
+		<BirthOutcomeSection timeZone="America/New_York"
 			kind="birth"
 			canRecord={false}
 			canCorrect={false}

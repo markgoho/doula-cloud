@@ -47,10 +47,8 @@
 	});
 
 	async function refreshPreviews(items: Message[]) {
-		Object.assign(
-			attachmentPreviewURLs,
-			await loadAttachmentPreviews(apiFetchWithSession, reference, items, attachmentPreviewURLs)
-		);
+		const { urls } = await loadAttachmentPreviews(apiFetchWithSession, reference, items, attachmentPreviewURLs);
+		Object.assign(attachmentPreviewURLs, urls);
 	}
 
 	$effect(() => {
@@ -66,7 +64,7 @@
 
 	$effect(() => {
 		const items = read.value;
-		if (items) untrack(() => void refreshPreviews(items).catch(() => {}));
+		if (items) untrack(() => void refreshPreviews(items));
 	});
 
 	onDestroy(() => {

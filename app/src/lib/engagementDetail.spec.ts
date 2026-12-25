@@ -1,5 +1,6 @@
 import { defined } from '#testing/defined.js';
 import { sentJson, sentRequests } from '#testing/sentRequests.js';
+import { fixToday } from '#testing/fixedToday.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { errorsFromCause } from './formErrors.js';
@@ -208,7 +209,7 @@ describe('loadAttachmentPreviews', () => {
 	it('fetches only the image attachments not already loaded', async () => {
 		const fetcher = vi.fn().mockResolvedValue(blobResponse());
 
-		const loaded = await loadAttachmentPreviews(
+		const { urls } = await loadAttachmentPreviews(
 			fetcher,
 			reference,
 			[
@@ -222,29 +223,29 @@ describe('loadAttachmentPreviews', () => {
 
 		expect(fetcher).toHaveBeenCalledTimes(1);
 		expect(fetcher).toHaveBeenCalledWith(`${base}/messages/has-image/attachment`);
-		expect(Object.keys(loaded)).toEqual(['has-image']);
+		expect(Object.keys(urls)).toEqual(['has-image']);
 	});
 
 	// A thumbnail that will not load is a missing image, not a broken
-	// thread, so the refusal is skipped rather than thrown.
-	it('skips an attachment the caller may not read', async () => {
+	// thread, so the refusal is an empty URL rather than a throw.
+	it('says an attachment the caller may not read did not load', async () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('nope', 403));
 
-		const loaded = await loadAttachmentPreviews(
+		const { urls } = await loadAttachmentPreviews(
 			fetcher,
 			reference,
 			[{ messageId: 'refused', attachmentContentType: 'image/png' }],
 			{}
 		);
 
-		expect(loaded).toEqual({});
+		expect(urls).toEqual({ refused: '' });
 	});
 
 	it('returns the new URLs rather than mutating what it was given', async () => {
 		const fetcher = vi.fn().mockResolvedValue(blobResponse());
 		const existing = { 'already-here': 'blob:existing' };
 
-		const loaded = await loadAttachmentPreviews(
+		const { urls } = await loadAttachmentPreviews(
 			fetcher,
 			reference,
 			[{ messageId: 'fresh', attachmentContentType: 'image/png' }],
@@ -252,7 +253,7 @@ describe('loadAttachmentPreviews', () => {
 		);
 
 		expect(existing).toEqual({ 'already-here': 'blob:existing' });
-		expect(Object.keys(loaded)).toEqual(['fresh']);
+		expect(Object.keys(urls)).toEqual(['fresh']);
 	});
 });
 
@@ -1041,21 +1042,23 @@ describe('visitTypeLabel', () => {
 });
 
 describe('yourFeeRows', () => {
+	fixToday('2026-12-20');
+
 	it('puts the terms she accepted beside her fee (#2269)', () => {
-		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27', terms: 'Backup for the birth.' })).toEqual([
-			{ label: 'Your fee', value: '$450.00', note: 'You accepted the Offer on Oct 27, 2026.' },
+		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27', terms: 'Backup for the birth.' }, 'America/New_York')).toEqual([
+			{ label: 'Your fee', value: '$450.00', note: 'You accepted the Offer on Oct 27.' },
 			{ label: 'Paid', value: 'Not paid yet' },
 			{ label: 'Your terms', value: 'Backup for the birth.' }
 		]);
 	});
 
 	it('draws no Terms row for an Offer that had none', () => {
-		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27' })).toHaveLength(2);
+		expect(yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27' }, 'America/New_York')).toHaveLength(2);
 	});
 
 	it('says when and how the fee was paid (#2755)', () => {
 		expect(
-			yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27', paid: { amountCents: 45_000, method: 'check', paidOn: '2026-12-12' } })[1]
-		).toEqual({ label: 'Paid', value: '$450.00 on Dec 12, 2026, by check' });
+			yourFeeRows({ amountCents: 45_000, acceptedOn: '2026-10-27', paid: { amountCents: 45_000, method: 'check', paidOn: '2026-12-12' } }, 'America/New_York')[1]
+		).toEqual({ label: 'Paid', value: '$450.00 on Dec 12, by check' });
 	});
 });

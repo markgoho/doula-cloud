@@ -5,6 +5,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 	import RadioGroup, { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import { FormSubmission, orThrownErrors, type FormError } from '#lib/formSubmission.svelte.js';
 	import { reviewForms, type ClaimDraft, type ClaimReference } from '../claim.js';
@@ -67,8 +68,8 @@
 			onChange={(value) => (choice = value)}
 			error={submission.errorFor(choiceId)}
 		/>
-		<div>
+		<FormActions>
 			<Button label={form.button} type="submit" variant="secondary" loading={submission.isSubmitting} />
-		</div>
+		</FormActions>
 	</StackedForm>
 </Details>

@@ -26,13 +26,14 @@
  * first change deleted thirteen of.
  */
 
+import { previewURLs, type Previews } from './attachmentPreviews.js';
 import { isFromDevice } from './signalState.svelte.js';
 import { noteListRead, unsentState } from './unsentWrites.svelte.js';
 import type { EngagementAgreedFee, EngagementDetail, Visit as BffVisit, VisitListResponse, VisitOverlap, VisitCreateResponse, VisitValues, Message, MessageListResponse } from './bff.generated.js';
 import type { Fetcher } from './fetcher.js';
 
 import { RefusalError, refusalError, refusalOrConfirmable, type Refusal } from './formErrors.js';
-import { formatCalendarDay } from './dates.js';
+import { formatCalendarDayThisYear } from './dates.js';
 import { feePaidLine } from './doulaFee.js';
 import { lengthWords } from './hours.js';
 import { formatMoney } from './money.js';
@@ -91,10 +92,10 @@ export interface FeeRow {
 
 /** What this Practice pays her for this birth, whether it has been paid
  * (#2755), and the terms she accepted with it (#2269). */
-export function yourFeeRows(fee: AgreedFee): FeeRow[] {
+export function yourFeeRows(fee: AgreedFee, timeZone: string): FeeRow[] {
 	return [
-		{ label: 'Your fee', value: yourFeeValue(fee), note: `You accepted the Offer on ${formatCalendarDay(fee.acceptedOn)}.` },
-		{ label: 'Paid', value: fee.paid ? feePaidLine(fee.paid) : 'Not paid yet' },
+		{ label: 'Your fee', value: yourFeeValue(fee), note: `You accepted the Offer on ${formatCalendarDayThisYear(fee.acceptedOn, timeZone)}.` },
+		{ label: 'Paid', value: fee.paid ? feePaidLine(fee.paid, formatCalendarDayThisYear(fee.paid.paidOn, timeZone)) : 'Not paid yet' },
 		...(fee.terms ? [{ label: 'Your terms', value: fee.terms }] : [])
 	];
 }
@@ -906,38 +907,19 @@ export async function downloadAttachment(
 }
 
 /**
- * Object URLs for the image attachments in `items` that do not already
- * have one, keyed by message id.
- *
- * Returns them rather than mutating a caller's map, so a test can read the
- * answer without a component. The caller owns revoking them --
- * `URL.createObjectURL` allocates against the document, and only the
- * component knows when its own teardown has come.
- *
- * A fetch that refuses is skipped rather than throwing: an attachment that
- * will not load is a missing thumbnail, not a broken thread.
+ * The thread's image attachments as object URLs (`previewURLs`).
  */
-export async function loadAttachmentPreviews(
+export function loadAttachmentPreviews(
 	fetcher: Fetcher,
 	reference: EngagementReference,
 	items: readonly MessageReference[],
 	alreadyLoaded: Readonly<Record<string, string>>
-): Promise<Record<string, string>> {
-	const wanted = items.filter(
-		(message) =>
-			message.attachmentContentType?.startsWith('image/') &&
-			!Object.hasOwn(alreadyLoaded, message.messageId)
+): Promise<Previews> {
+	return previewURLs(
+		(messageId) => fetcher(routePath(MESSAGE_ATTACHMENT, { ...reference, messageId })),
+		items,
+		alreadyLoaded
 	);
-
-	const loaded: Record<string, string> = {};
-	await Promise.all(
-		wanted.map(async (message) => {
-			const response = await fetcher(routePath(MESSAGE_ATTACHMENT, { ...reference, messageId: message.messageId }));
-			if (!response.ok) return;
-			loaded[message.messageId] = URL.createObjectURL(await response.blob());
-		})
-	);
-	return loaded;
 }
 
 /**

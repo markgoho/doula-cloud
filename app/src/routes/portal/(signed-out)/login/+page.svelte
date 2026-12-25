@@ -13,6 +13,7 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import EmailAddressField from '#lib/components/molecules/EmailAddressField.svelte';
+	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import EntryPage from '#lib/components/templates/EntryPage.svelte';
@@ -135,7 +136,9 @@ import { postSignedOut } from '#lib/signedOutPost.js';
 		<!-- `novalidate`: this page refuses the submit, not the browser. -->
 		<StackedForm onSubmit={submit}>
 			<EmailAddressField id={emailId} value={form.email} onInput={(value) => (form.email = value)} error={submission.errorFor(emailId)} />
-			<Button type="submit" label="Send me a sign-in link" loading={submission.isSubmitting} />
+			<FormActions>
+				<Button type="submit" label="Send me a sign-in link" loading={submission.isSubmitting} />
+			</FormActions>
 		</StackedForm>
 
 		<!-- #2025: the other door, named as the signed-out landing names it. -->

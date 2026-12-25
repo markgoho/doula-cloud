@@ -118,12 +118,12 @@ export default {
 				{
 					name: 'sent-work-alone',
 					readers: ['work-alone'],
-					alt: 'A Contract sent February 21 by Maya Okonkwo, not opened yet, waiting for Aisha to sign. The price is $1,800.00. The buttons are Send it again and Read the Contract text.'
+					alt: 'A Contract sent February 21 by Maya Okonkwo, not opened yet, waiting for Aisha to sign. The price is $1,800.00. The buttons are Send a reminder and Read the Contract text.'
 				},
 				{
 					name: 'sent-contractor',
 					readers: ['contractor'],
-					alt: "The Client's Contract, sent January 20 by Renata Alvarez, opened January 20, waiting for Reese to sign. The buttons are Send it again and Read the Client's Contract text."
+					alt: "The Client's Contract, sent January 20 by Renata Alvarez, opened January 20, waiting for Reese to sign. The buttons are Send a reminder and Read the Client's Contract text."
 				}
 			],
 			notes: [
