@@ -11,6 +11,8 @@
 //   - AddressScaleVar multiplies the cap of every per-address rate limit
 //     (ratelimit.IPRule), since every request the suite makes arrives
 //     from the one loopback address (#1858).
+//   - IDsVar makes the ids the BFF gives records the same on every run of
+//     the same requests (#4660).
 //
 // # The gate
 //
@@ -60,6 +62,9 @@ const (
 	// ClearinghouseVar is the switch that, set to "1", mounts the seam a
 	// spec scripts the clearinghouse Fake through (clearinghouse.Seam).
 	ClearinghouseVar = "E2E_CLEARINGHOUSE_SEAM"
+	// IDsVar is the switch that, set to "1", makes the BFF's ids
+	// repeatable (IDs).
+	IDsVar = "E2E_REPEATABLE_IDS"
 	// MarkerVar is the stack's mark in the environment: the Firebase
 	// Auth emulator's address.
 	MarkerVar = "FIREBASE_AUTH_EMULATOR_HOST"

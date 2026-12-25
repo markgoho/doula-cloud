@@ -1932,16 +1932,17 @@ export interface EraseOwner {
 async function seedEraseOwner(request: APIRequestContext): Promise<EraseOwner> {
 	const email = demoAddress(ERASE_OWNER.givenName, ERASE_OWNER.familyName);
 	const founded = await signUpPractice(request, { email, ...ERASE_OWNER, workState: 'NY' });
-	const [first] = await Promise.all(
-		ERASE_CLIENTS.map((client) =>
-			send(request, 'POST /api/practices/{practiceId}/clients', { practiceId: founded.practiceId }, founded.owner, {
-				...NO_FACTS,
-				...client,
-				email: demoAddress(client.givenName, client.familyName),
-				override: false
-			})
-		)
-	);
+	const clientIds: string[] = [];
+	// One at a time, so ids are handed out in the same order on every run.
+	for (const client of ERASE_CLIENTS) {
+		const { id } = await send(request, 'POST /api/practices/{practiceId}/clients', { practiceId: founded.practiceId }, founded.owner, {
+			...NO_FACTS,
+			...client,
+			email: demoAddress(client.givenName, client.familyName),
+			override: false
+		});
+		clientIds.push(id);
+	}
 	const enrolled = await signInEnrolled(request, founded.idToken, localIdOf(founded.idToken));
 	const practiceUrl = `${DEV_SERVER_ORIGIN}/practices/${founded.practiceId}`;
 	return {
@@ -1949,7 +1950,7 @@ async function seedEraseOwner(request: APIRequestContext): Promise<EraseOwner> {
 		email,
 		practiceName: ERASE_OWNER.practiceName,
 		practiceUrl,
-		clientUrl: `${practiceUrl}/clients/${defined(first).id}`,
+		clientUrl: `${practiceUrl}/clients/${defined(clientIds[0])}`,
 		cookieValue: enrolled.Cookie.replace('__session=', '')
 	};
 }

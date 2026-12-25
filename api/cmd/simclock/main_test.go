@@ -24,6 +24,7 @@ func TestRun_BadUsage(t *testing.T) {
 		{modeInstall},
 		{"bogus", testRole},
 		{modeInstall, testRole, extraArg},
+		{modeRepeatIDs, extraArg},
 	}
 	for _, args := range cases {
 		if err := run(args); err == nil {
@@ -41,8 +42,10 @@ func TestRun_RejectsAnUnsafeRoleName(t *testing.T) {
 func TestRun_MissingDatabaseURL(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
 
-	if err := run([]string{modeInstall, testRole}); err == nil {
-		t.Fatal("expected an error when DATABASE_URL is unset, got nil")
+	for _, args := range [][]string{{modeInstall, testRole}, {modeRepeatIDs}} {
+		if err := run(args); err == nil {
+			t.Fatalf("run(%v): expected an error when DATABASE_URL is unset, got nil", args)
+		}
 	}
 }
 
