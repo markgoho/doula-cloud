@@ -8,6 +8,7 @@ practice (docs/flags.md), so the page says that before it lists anything.
 The price is printed from the Terms in force (#1841), never typed.
 -->
 <script lang="ts">
+	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
@@ -121,6 +122,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			New York doesn't let you charge a client for care that Medicaid covers. So {PRODUCT_NAME} doesn't let you
 			invoice a client whose care Medicaid pays for.
 		</p>
+		<AskLine line="ask-needs" />
 	</EntrySection>
 
 	<EntrySection heading="What it costs">

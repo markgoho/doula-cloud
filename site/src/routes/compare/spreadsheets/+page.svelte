@@ -6,6 +6,7 @@ each part: docs/copy/compare-spreadsheets.md.
 The price is printed from the Terms in force (#1841), never typed.
 -->
 <script lang="ts">
+	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
@@ -78,6 +79,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			You can't import a spreadsheet, and you don't have to type it all in. Start with your next client, and let the births you have now
 			finish where they are.
 		</p>
+		<AskLine line="ask-needs" />
 		<p>
 			The first birth takes the longest, because you write your contract then. For the next client, you use the same wording.
 		</p>

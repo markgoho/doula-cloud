@@ -10,6 +10,7 @@ read: docs/copy/compare-<tool>.md.
 The price of a Credit is printed from the Terms in force (#1841).
 -->
 <script lang="ts">
+	import AskLine from '#lib/components/AskLine.svelte';
 	import EntrySection from '#lib/components/EntrySection.svelte';
 	import MedicaidBilling from '#lib/components/MedicaidBilling.svelte';
 	import SearchPageFrame from '#lib/components/SearchPageFrame.svelte';
@@ -75,6 +76,7 @@ The price of a Credit is printed from the Terms in force (#1841).
 			You can't import clients from another tool, and you don't have to move everything over. Let the births you have now finish where they are, and start with your
 			next client.
 		</p>
+		<AskLine line="ask-needs" />
 		<p>
 			I'm Mark, and I built {PRODUCT_NAME}. You buy a Credit for each birth, and it's spent once you use it. I'll refund
 			any you've bought and haven't used, up to three years after the day you bought it.
