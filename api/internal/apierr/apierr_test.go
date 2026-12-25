@@ -97,6 +97,18 @@ func TestWrite(t *testing.T) {
 	})
 }
 
+func TestWriteRateLimited(t *testing.T) {
+	rec := httptest.NewRecorder()
+	apierr.WriteRateLimited(rec, "Too many requests.", "site")
+	if rec.Code != http.StatusTooManyRequests {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusTooManyRequests)
+	}
+	const want = `{"code":"RATE_LIMITED","message":"Too many requests.","reason":"site"}`
+	if got := strings.TrimSpace(rec.Body.String()); got != want {
+		t.Errorf("body = %s, want %s", got, want)
+	}
+}
+
 func TestWriteError(t *testing.T) {
 	rec := httptest.NewRecorder()
 	apierr.WriteError(rec, "engagement not found", http.StatusNotFound)
