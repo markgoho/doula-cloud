@@ -261,6 +261,10 @@ site/src/lib/legalTexts.ts, all in one commit.
 		your request.
 	</p>
 	<p>
+		Pirsch counts your visit to the page, as the section "If you visit this site" says. It never
+		receives what you type.
+	</p>
+	<p>
 		Only the owners and admins of that practice can read your request. The practice decides what to
 		do with it, and we store it for the practice.
 	</p>
@@ -290,22 +294,23 @@ site/src/lib/legalTexts.ts, all in one commit.
 		This site sets no cookies. Every page of doula.cloud runs a short script of ours that passes the
 		label in a link you arrived by along to the next page and to signup. It stores nothing. A page
 		with the waitlist form also runs a script of ours, which copies any campaign tags in the address
-		you arrived by, such as <code>utm_source</code>, into the form. The home page also runs one from
-		Pirsch, which counts visits to that page. Each of the three calculators under
+		you arrived by, such as <code>utm_source</code>, into the form. Every page also runs one
+		from Pirsch, which counts visits. Each of the three calculators under
 		<code>/tools</code> also runs a script of ours, which does its math in your browser and sends
 		nothing. A practice's request page also runs a script of ours, which sends your request when you
 		press the button; with scripts off, the form sends it without one. No page runs any other
 		script.
 	</p>
 	<p>
-		Pirsch, a German company, counts how many people visit the home page, and holds its counts in
-		Germany. It works out that two visits came from the same person by mixing your IP address, your
+		Pirsch, a German company, counts how many people visit each page, and holds its counts in Germany.
+		It also counts which site a visit came from, and presses on a link to another site or a file. That
+		includes a practice's own page and its request page. Pirsch works out that two visits came from the same person by mixing your IP address, your
 		browser's own description of itself, the date and a secret value into a fingerprint that cannot
 		be unscrambled. Your IP address goes in and is thrown away, never stored. The secret changes daily
 		and differs from site to site, so nothing can recognize you tomorrow or on another site. Your
 		rough location comes from a list Pirsch holds on its own machines, not from keeping your address.
 		Pirsch never sees your name or your email address, and it cannot connect a visit to a signup. We
-		count visits because a waitlist number means little without knowing how many people saw the page.
+		count visits to learn which pages people read, and how many who read them join.
 		A tracker blocker stops the count, and nothing on the page breaks.
 	</p>
 	<p>Firebase Hosting, a Google service, delivers each page, and receives your IP address to do so.</p>
@@ -344,7 +349,7 @@ site/src/lib/legalTexts.ts, all in one commit.
 			{PRODUCT_NAME} opens.
 		</li>
 		<li>
-			<strong>Pirsch</strong>, a German company, counts visits to the home page of this site, and
+			<strong>Pirsch</strong>, a German company, counts visits to every page of this site, and
 			holds its counts in Germany. It sets no cookie and keeps no IP address.
 		</li>
 		<li>

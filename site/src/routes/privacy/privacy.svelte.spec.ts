@@ -107,7 +107,7 @@ describe('the Privacy Policy at /privacy (#1556)', () => {
 		await expect
 			.element(testPage.getByText('Pirsch, a German company, counts how many people visit', { exact: false }))
 			.toBeVisible();
-		await expect.element(testPage.getByText('holds its counts in Germany. It works out', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByText('holds its counts in Germany. It also counts', { exact: false })).toBeVisible();
 		await expect.element(testPage.getByText('Buttondown', { exact: true })).toBeVisible();
 	});
 

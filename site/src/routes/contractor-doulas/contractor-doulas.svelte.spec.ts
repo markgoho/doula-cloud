@@ -64,9 +64,8 @@ describe('/contractor-doulas (#3090)', () => {
 		expect(text).not.toMatch(/\b(IRS|W-?9|1099|misclassif\w*|payroll)\b/i);
 	});
 
-	it('asks for one thing, a name on the waitlist, and takes no analytics tag', async () => {
+	it('asks for one thing, a name on the waitlist', async () => {
 		await render(Page);
 		await expect.element(testPage.getByText("Put your name down and I'll write when it's open.")).toBeVisible();
-		expect(document.head.querySelector('script[src*="pirsch"]')).toBeNull();
 	});
 });

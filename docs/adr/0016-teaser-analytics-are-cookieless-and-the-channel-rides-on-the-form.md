@@ -67,3 +67,13 @@ This strengthens the decision rather than disturbing it. Firebase Hosting reques
 The sites are **not** unrelated: several are intended to generate revenue and to roll up to the same entity. That makes one account under the LLC, covered by one DPA in the LLC's name, the right end state — not a split. The whole account transfers, once there is an entity to transfer it to, and every site on it is covered by the same agreement. It is the shape [#376](https://github.com/markgoho/doula-cloud/issues/376) already chose: a neutral holding name with DoulaCloud run as a DBA, deliberately leaving room for more than one product.
 
 Nothing needs doing before January. The teaser runs on a personal account under a personally-signed DPA, and the transfer happens once the entity exists — the same handover as the Google Cloud BAA ([#336](https://github.com/markgoho/doula-cloud/issues/336)) and taking Stripe to production under the real entity ([#387](https://github.com/markgoho/doula-cloud/issues/387)).
+
+## Amendment, 2026-12-25: the tag is on every page of the site, not only the home page
+
+Founder, 2026-12-25: "the script should be loaded in the head and should be on every page".
+
+The tag went on the home page on 2026-10-22, when that was the whole site, and "this page only" was then read as a rule. ADR-0046 had already decided that the January site counts visitors, and nothing built it, so no other page was counted until now. The tag is in the shared layout's `<svelte:head>`, so a new page gets it without asking. That includes Help and `/ask`.
+
+**A Practice's own page and its request page, under `/p/`, are counted too.** Leaving them out was put to the founder, because a person there is asking a doula for care and Pirsch signs a DPA and not a BAA (ADR-0046). The founder, 2026-12-25: "we ABSOLUTLEY need to have tracking for those things as well". Pirsch receives the page's address and title, which name the Practice, and never what a person types in the form.
+
+The vendor, the cookieless posture, the basis and the no-banner finding are unchanged. `/privacy` says it in the version of 2026-12-25.

@@ -170,14 +170,6 @@ describe('the home page at / (#284), before DoulaCloud opens', () => {
 		expect(graph.map((node) => node['@type'])).toEqual(['Organization', 'WebSite']);
 	});
 
-	it('loads Pirsch, verbatim from #392, outside the form (#358)', async () => {
-		await setup();
-		const tag = document.head.querySelector('script#pianjs');
-		expect(tag?.getAttribute('src')).toBe('https://api.pirsch.io/pa.js');
-		expect((tag as HTMLElement | null)?.dataset.code).toBe('MbvnhdqLauluFOdAKiUtNuHisLThCYam');
-		expect(tag?.hasAttribute('defer')).toBe(true);
-	});
-
 	it('carries the site footer, and one contentinfo landmark', async () => {
 		await render(PageInLayout, { page: Page });
 		await expectTheSiteFooter();

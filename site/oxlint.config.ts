@@ -52,7 +52,7 @@ export default {
 		},
 		{
 			// Pirsch's `<script defer src>` in <svelte:head> reads as an empty script block.
-			files: ['src/routes/+page.svelte'],
+			files: ['src/routes/+layout.svelte'],
 			rules: { [unicornName('no-empty-file')]: 'off' }
 		},
 		{

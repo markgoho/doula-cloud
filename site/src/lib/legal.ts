@@ -87,6 +87,12 @@ export const PRIVACY: LegalDocument = {
 			change: 'Says a person who works at a practice can add a picture of themselves, who sees it, and how it is deleted.'
 		},
 		{
+			effective: '2026-12-25',
+			material: false,
+			change:
+				"Says Pirsch counts visits to every page of doula.cloud, a practice's own page and its request page included, where it counted only the home page before."
+		},
+		{
 			effective: '2027-01-01',
 			material: false,
 			change:
