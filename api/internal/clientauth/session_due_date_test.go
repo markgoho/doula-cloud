@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"doula-cloud/api/internal/clientauth"
+	"doula-cloud/api/internal/engagementkind"
 	"doula-cloud/api/internal/portalaccount"
 	"doula-cloud/api/internal/reqtest"
 	"doula-cloud/api/internal/testdb"
@@ -21,10 +22,11 @@ func readSession(t *testing.T, db *testdb.DB, identityUID string) clientauth.Ses
 	return reqtest.Decode[clientauth.SessionResponse](t, resp)
 }
 
-// #3586: the chooser tells two Engagements apart by the due date, and
-// never once a birth outcome is recorded. A loss must leave no due date,
+// #3586: the chooser tells two Engagements apart by the kind of care and the
+// due date, and never once a birth outcome is recorded. A loss must leave no
+// kind and no due date,
 // and no field that could carry one, on the wire.
-func TestSessionHandler_DueDateOnlyWhileABabyIsExpected(t *testing.T) {
+func TestSessionHandler_KindAndDueDateOnlyWhileABabyIsExpected(t *testing.T) {
 	db := testdb.New(t)
 	const identityUID = portalaccount.Prefix + "due-date-client"
 	practiceID := testdb.SeedPractice(t, db, "Test Practice")
@@ -53,7 +55,13 @@ func TestSessionHandler_DueDateOnlyWhileABabyIsExpected(t *testing.T) {
 			if e.DueDate == nil || *e.DueDate != "2027-03-04" {
 				t.Fatalf("expected Engagement dueDate = %v, want 2027-03-04", e.DueDate)
 			}
+			if e.Kind == nil || *e.Kind != engagementkind.Birth {
+				t.Fatalf("expected Engagement kind = %v, want birth", e.Kind)
+			}
 		case ended:
+			if e.Kind != nil {
+				t.Fatalf("an Engagement with a recorded outcome carries kind %q, want none", *e.Kind)
+			}
 			if e.DueDate != nil {
 				t.Fatalf("an Engagement with a recorded outcome carries dueDate %q, want none", *e.DueDate)
 			}

@@ -250,22 +250,22 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 		{
 			// #613's Staff auth mail outbox (verification and reset links),
 			// whose write sites are staffauth's signup/verify/reset
-			// handlers. No Nudge on purpose: that ticket accepted ADR-0010's
-			// plain delay, so Cloud Scheduler's cadence alone carries it.
+			// handlers. Nudged: whoever asked is waiting for the link.
 			Path:   staffTokenMailOutboxPath,
 			Door:   outbox.NotificationDoor,
+			Nudge:  tasknudge.StaffTokenMail,
 			Worker: d.StaffTokenMailWorker,
 		},
 		{
-			// #613's second outbox, the email-change notice. Not nudged, for
-			// the same reason as the one above.
+			// #613's second outbox, the email-change notice. Not nudged:
+			// it goes to the old address, and nobody waits on it.
 			Path:   staffEmailChangeOutboxPath,
 			Door:   outbox.NotificationDoor,
 			Worker: d.StaffEmailChangeWorker,
 		},
 		{
-			// #615's vouched recovery code outbox. Nudged, unlike
-			// #613's two, because a person is waiting on the phone for it.
+			// #615's vouched recovery code outbox. Nudged:
+			// a person is waiting on the phone for it.
 			Path:   "/api/internal/notifications/process-mfa-recovery-outbox",
 			Door:   outbox.NotificationDoor,
 			Nudge:  tasknudge.MFARecoveryCode,
@@ -273,27 +273,25 @@ func outboxRegistrations(d Deps) []outbox.Registration {
 		},
 		{
 			// #617's Client sign-in-link outbox, whose write site is
-			// clientauth.RequestMagicLinkHandler. No Nudge, for the same
-			// reason as #613's two above: ADR-0026 carves no ADR-0010
-			// exception for this mail -- "no synchronous send and no
-			// exception carved" -- so Cloud Scheduler's own cadence is the
-			// whole delivery guarantee.
+			// clientauth.RequestMagicLinkHandler. Nudged: the link
+			// lasts 15 minutes and she is waiting for it.
 			Path:   portalMagicLinkOutboxPath,
 			Door:   outbox.NotificationDoor,
+			Nudge:  tasknudge.PortalMagicLink,
 			Worker: d.PortalMagicLinkWorker,
 		},
 		{
-			// #619's sign-in-address confirmation outbox. No Nudge, for
+			// #619's sign-in-address confirmation outbox. Nudged, for
 			// the same reason as #617's above.
 			Path:   portalAddressChangeOutboxPath,
 			Door:   outbox.NotificationDoor,
+			Nudge:  tasknudge.PortalAddressChange,
 			Worker: d.PortalAddressChangeWorker,
 		},
 		{
 			// #871's Practice-deletion outbox: a day-23 reminder to every
-			// current Owner and the day-30 finalization itself. No Nudge,
-			// for the same reason as #613's and #617's mail outboxes above
-			// -- both acts are inherently weeks out, so there is nothing
+			// current Owner and the day-30 finalization itself. No Nudge:
+			// both acts are inherently weeks out, so there is nothing
 			// for an ADR-0013 nudge to move earlier.
 			Path:   practiceDeletionOutboxPath,
 			Door:   outbox.NotificationDoor,

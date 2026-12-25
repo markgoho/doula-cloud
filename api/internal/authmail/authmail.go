@@ -13,10 +13,8 @@
 // request time because it is gone from the account by the time the
 // worker runs.
 //
-// Neither table has a tasknudge.OutboxType: #613's AC is explicit that no
-// ADR-0010 exception is carved for this mail -- "delay accepted" -- so
-// Cloud Scheduler's own cadence is the whole delivery guarantee here,
-// unlike the eight kinds ADR-0013's nudge speeds up.
+// The first is nudged (ADR-0013), because whoever asked is waiting for the
+// link. The second is not: nobody waits on a notice to an old address.
 package authmail
 
 import (

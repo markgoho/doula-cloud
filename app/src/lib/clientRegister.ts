@@ -15,7 +15,7 @@
  * API DTO keeps sending the raw enum.
  */
 
-import type { ClientActivityAction } from './bff.generated.js';
+import type { ClientActivityAction, EngagementkindKind } from './bff.generated.js';
 
 import { formatCalendarDay, formatInstant } from './dates.js';
 
@@ -169,16 +169,27 @@ export function engagementLabel(engagement: EngagementLabelInput, timeZone: stri
  * outcome is recorded (GLOSSARY.md, Engagement), so after a loss, or any
  * other outcome, this falls to the start date and carries no word of a
  * pregnancy -- the same line for every outcome, so it never tells her the
- * staff-only one. `dueDate` is a calendar day and `createdAt` an instant.
+ * staff-only one. The kind of care leads the line under the same rule
+ * (ADR-0015, amended 2026-12-25). `dueDate` is a calendar day and
+ * `createdAt` an instant.
  */
 export interface EngagementWhenInput extends EngagementLabelInput {
 	dueDate?: string;
+	kind?: EngagementkindKind;
 }
 
+const CARE_KIND_LABELS: Record<EngagementkindKind, string> = {
+	birth: 'Birth care',
+	postpartum: 'Postpartum care'
+};
+
 export function engagementWhen(engagement: EngagementWhenInput, timeZone: string): string {
-	return engagement.dueDate
-		? `Due ${formatCalendarDay(engagement.dueDate)}`
-		: `Started ${formatInstant(engagement.createdAt, timeZone)}`;
+	const when = engagement.dueDate
+		? `due ${formatCalendarDay(engagement.dueDate)}`
+		: `started ${formatInstant(engagement.createdAt, timeZone)}`;
+	return engagement.kind
+		? `${CARE_KIND_LABELS[engagement.kind]}, ${when}`
+		: `${when.charAt(0).toUpperCase()}${when.slice(1)}`;
 }
 
 /**

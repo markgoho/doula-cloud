@@ -52,7 +52,8 @@ export const portalPickerData: Extract<RootLanding, { type: 'portal-picker' }> =
 			status: 'active',
 			createdAt: '2026-01-15T20:00:00Z',
 			practiceTimezone: 'America/New_York',
-			dueDate: '2027-03-04'
+			dueDate: '2027-03-04',
+			kind: 'birth'
 		},
 		{
 			engagementId: 'engagement-2',

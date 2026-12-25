@@ -11,6 +11,7 @@ import (
 	"doula-cloud/api/internal/authtoken"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/tasknudge"
 )
 
 // RequestVerificationHandler lets a signed-in Staff member ask for a
@@ -38,7 +39,7 @@ import (
 // hole look closed from the outside while a token and an outbox row were
 // still being written on every call. Refusing here is the difference
 // between not writing the row and writing one nothing will send.
-func RequestVerificationHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+func RequestVerificationHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		// Sets app.current_identity_uid on the way, which is what `staff`'s
 		// own self-visibility RLS policy reads -- the pre-Practice
@@ -48,15 +49,16 @@ func RequestVerificationHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 
-		queueLinkAndAccept(w, r, tx, uid, authtoken.PurposeStaffEmailVerification, authmail.VerificationLinkLifetime, authmail.KindEmailVerification)
+		queueLinkAndAccept(w, r, tx, enq, uid, authtoken.PurposeStaffEmailVerification, authmail.VerificationLinkLifetime, authmail.KindEmailVerification)
 	}))
 }
 
 // queueLinkAndAccept mints a fresh single-use link token for uid, queues
-// the mail that carries it, and commits tx with a 202 -- the whole of a
+// the mail that carries it, commits tx with a 202 and nudges the mail out
+// -- the whole of a
 // request-a-link route once its caller is known. A failure writes the 500
 // itself.
-func queueLinkAndAccept(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string, purpose authtoken.Purpose, lifetime time.Duration, kind authmail.TokenMailKind) {
+func queueLinkAndAccept(w http.ResponseWriter, r *http.Request, tx *sql.Tx, enq tasknudge.Enqueuer, uid string, purpose authtoken.Purpose, lifetime time.Duration, kind authmail.TokenMailKind) {
 	token, err := authtoken.Mint(r.Context(), tx, uid, purpose, lifetime, clock.Now(r.Context()))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -70,6 +72,7 @@ func queueLinkAndAccept(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid 
 	}
 
 	dbtx.CommitWith(w, tx, http.StatusAccepted)
+	tasknudge.Fire(enq, tasknudge.StaffTokenMail)(r.Context())
 }
 
 // SpendVerificationRequest is the body of a verification-link spend: the

@@ -35,7 +35,18 @@ describe('engagementWhen', () => {
 		).toBe('Due Mar 4, 2027');
 	});
 
-	// After a loss the BFF sends no due date, so nothing about a due date,
+	it('names the kind of care where the BFF sends one', () => {
+		const engagement = { practiceName: 'Riverside Doulas', createdAt: '2026-03-12T20:00:00Z' };
+
+		expect(engagementWhen({ ...engagement, kind: 'birth', dueDate: '2027-03-04' }, 'America/New_York')).toBe(
+			'Birth care, due Mar 4, 2027'
+		);
+		expect(engagementWhen({ ...engagement, kind: 'postpartum' }, 'America/New_York')).toBe(
+			'Postpartum care, started Mar 12, 2026'
+		);
+	});
+
+	// After a loss the BFF sends no due date and no kind, so nothing about a due date,
 	// a birth or a baby can appear: the line is the start date.
 	it('gives only the start date where the BFF sends no due date', () => {
 		const line = engagementWhen(
