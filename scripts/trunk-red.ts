@@ -107,6 +107,11 @@ const MEANING: Record<string, Meaning> = {
     whileOpen:
       "This check runs once a day. It fails when the Firebase Hosting rewrite connects from an address of Google's own outside `hostingEdgeRanges` in `api/internal/clientip`, or a range in that list stops being Google's own. While this issue is open, **clientip.From can be returning Google's address for callers who come through Hosting**: they share one rate-limit bucket, and `signer_ip` and `terms_accepted` record the edge. The failed run's log names each address; see #1867 for how the ranges were chosen.",
   },
+  '.github/workflows/help-alarm.yml': {
+    unproven: 'the check that Help is following trunk has',
+    whileOpen:
+      'Once a day this checks that the scheduled task that keeps doula.cloud/help true is still running. While this issue is open, **Help can say things about the app that are no longer true**. The failed step names the reason. A marker that has not moved means that the task has stopped, and only the founder can turn it back on, in the DoulaCloud project. A missing marker is started again with `bun scripts/help-marker.ts start <commit>`, at the last commit Help is known to match. A rerun passes once the marker moves.',
+  },
   '.github/workflows/nyc-zips.yml': {
     unproven:
       "the comparison of the NYC ZIP list with HUD's newest quarter has",
