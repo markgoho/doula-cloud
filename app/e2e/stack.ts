@@ -1,7 +1,7 @@
 import { parseJson, readJson } from '#lib/readJson.js';
 import { defined } from '../src/testing/defined';
 import { execFileSync, spawn } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, constants, loadavg } from 'node:os';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import type { APIRequestContext } from '@playwright/test';
 // scope, so neither is read before the whole graph has finished loading.
 import { readMailbox } from './outboxMail';
 import { requireClockProject } from './clockProject';
+import { isRepeatingIds, randomUUID } from './repeatableIds';
 import {
 	E2E_API_HOST,
 	E2E_API_PORT,
@@ -478,6 +479,9 @@ async function prepareDatabase(step: StackStep, seededOperatorUid: string) {
 		goBuild(watch, `${DATABASE_TOOLS_PATH}/`, './cmd/migrate', './cmd/simclock')
 	);
 	await step('installing simulated time', (watch) => mustRun(watch, [simclock, 'install', 'app'], options));
+	if (isRepeatingIds()) {
+		await step('making the ids repeatable', (watch) => mustRun(watch, [simclock, 'repeat-ids'], options));
+	}
 	await step('applying the migrations', (watch) =>
 		mustRun(watch, [path.join(DATABASE_TOOLS_PATH, 'migrate')], options)
 	);
@@ -512,7 +516,26 @@ async function prepareDatabase(step: StackStep, seededOperatorUid: string) {
 const PSQL = ['exec', '-T', 'db', 'psql', '-U', 'app', '-d', 'app', '-v', 'ON_ERROR_STOP=1'] as const;
 
 function execSQL(sql: string) {
-	psqlSync(['-c', sql], 'inherit');
+	psqlSync(['-c', stampOfNextWrite() + sql], 'inherit');
+}
+
+/**
+ * SQL that moves the stack's clock, the database's and the BFF's, to one
+ * instant. Unlike a jump, it can go back.
+ */
+export function clockAtSQL(instant: Date): string {
+	return `UPDATE sim.offset_row SET delta = timestamptz '${instant.toISOString()}' - pg_catalog.now();`;
+}
+
+let stampOfNextWrite: () => string = () => '';
+
+/**
+ * Has every statement this file writes happen at the instant `next` gives,
+ * so a seed run twice gives its rows the same times. Undefined stops it.
+ */
+export function stampWrites(next: (() => Date) | undefined): void {
+	// eslint-disable-next-line unicorn-js/no-top-level-assignment-in-function -- the one clock every statement here shares
+	stampOfNextWrite = next === undefined ? () => '' : () => clockAtSQL(next());
 }
 
 function psqlSync(arguments_: readonly string[], stdio: 'inherit' | 'pipe'): string {

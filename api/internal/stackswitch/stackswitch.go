@@ -13,6 +13,8 @@
 //     from the one loopback address (#1858).
 //   - ConnectedAccountsVar has the accounts the stack makes up read as
 //     connected to Stripe, with no call to Stripe (#4663).
+//   - IDsVar makes the ids the BFF gives records the same on every run of
+//     the same requests (#4660).
 //
 // # The gate
 //
@@ -65,6 +67,9 @@ const (
 	// ConnectedAccountsVar is the switch that, set to "1", has the Stripe
 	// accounts the stack makes up read as connected (ConnectedAccounts).
 	ConnectedAccountsVar = "E2E_CONNECTED_ACCOUNTS"
+	// IDsVar is the switch that, set to "1", makes the BFF's ids
+	// repeatable (IDs).
+	IDsVar = "E2E_REPEATABLE_IDS"
 	// MarkerVar is the stack's mark in the environment: the Firebase
 	// Auth emulator's address.
 	MarkerVar = "FIREBASE_AUTH_EMULATOR_HOST"

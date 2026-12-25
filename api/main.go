@@ -209,6 +209,11 @@ func main() {
 		log.Fatalf("address rate-limit scale: %v", err)
 	}
 	ratelimit.SetAddressScale(addressScale)
+	// coverage:ignore reason: main's wiring; stackswitch's own tests cover the switch and the gate
+	if err := stackswitch.IDs(context.Background(), os.Getenv, db); err != nil {
+		// coverage:ignore reason: main's wiring; stackswitch's own tests cover the refusal
+		log.Fatalf("repeatable ids: %v", err)
+	}
 
 	// coverage:ignore reason: requires real GCP credentials and network access, not exercised by unit tests
 	verifier, err := authn.NewFirebaseVerifier(context.Background(), os.Getenv("GCP_PROJECT_ID"))

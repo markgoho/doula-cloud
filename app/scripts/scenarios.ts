@@ -37,6 +37,7 @@ import {
 	instantAfter,
 	invitePortal,
 	portalSessionFor,
+	SEED_DOMAIN,
 	send,
 	signInWithPassword,
 	signUpPractice,
@@ -103,7 +104,7 @@ function suffix(): string {
 // Maya Okonkwo's solo Practice, signed up fresh: she is Owner, Admin and
 // Doula at once.
 async function signUpMaya(request: APIRequestContext): Promise<FoundedPractice & { account: ScenarioAccount }> {
-	const email = `maya.okonkwo.${suffix()}@sim.doula.cloud`;
+	const email = `maya.okonkwo.${suffix()}@${SEED_DOMAIN}`;
 	const practice = await signUpPractice(request, {
 		email,
 		practiceName: 'Okonkwo Birth Support',
@@ -357,7 +358,7 @@ async function listClients(request: APIRequestContext, practice: PracticeSession
 function invitedStaff(slug: string, name: string, roles: string[]): Scenario['run'] {
 	return async (request) => {
 		const renata = await rooted(request);
-		const email = `${slug}.${suffix()}@sim.doula.cloud`;
+		const email = `${slug}.${suffix()}@${SEED_DOMAIN}`;
 		await send(request, 'POST /api/practices/{practiceId}/staff/invitations', { practiceId: renata.practiceId }, renata.owner, {
 			email,
 			roles,
@@ -400,7 +401,7 @@ async function contractorSecondPractice(request: APIRequestContext): Promise<Sce
 	const today = simulatedPracticeDateAfter(0);
 	const renata = await rooted(request);
 
-	const ridgelineEmail = `ridgeline.owner.${suffix()}@sim.doula.cloud`;
+	const ridgelineEmail = `ridgeline.owner.${suffix()}@${SEED_DOMAIN}`;
 	const ridgeline = await signUpPractice(request, {
 		email: ridgelineEmail,
 		practiceName: 'Ridgeline Doulas',
