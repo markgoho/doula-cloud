@@ -253,6 +253,15 @@ describe('the account summary', () => {
 		expect(testPage.getByText(/refuse a Superbill/).elements()).toHaveLength(0);
 	});
 
+	it('opens the email address question, and says when the address last changed (#1650)', async () => {
+		await setup({ sessionResponse: jsonResponse({ ...session, emailChangedAt: '2026-12-25T15:00:00Z' }) });
+
+		await expect.element(testPage.getByText('Changed Dec 25, 2026.')).toBeVisible();
+		const change = testPage.getByRole('link', { name: 'Change' }).nth(4);
+		await expect.element(change).toHaveAttribute('href', '/account/email');
+		await expect.element(change).toHaveAccessibleDescription('your email address');
+	});
+
 	it('says what having no NPI means', async () => {
 		await setup({ sessionResponse: jsonResponse({ ...session, npi: '', certification: '' }) });
 

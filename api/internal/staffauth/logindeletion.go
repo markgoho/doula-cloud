@@ -471,6 +471,11 @@ func redactStaffRow(ctx context.Context, tx *sql.Tx, staffID, uid string, now ti
 		return err
 	}
 
+	if err := redactOwnEmailEvents(ctx, tx, staffID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+
 	if err := resolveQueuedMail(ctx, tx, uid, now); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return err

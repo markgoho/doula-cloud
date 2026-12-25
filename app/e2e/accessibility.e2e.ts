@@ -1193,6 +1193,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		url: () => '/account/credentials',
 		h1: 'What are your NPI and certification?'
 	},
+	{
+		key: 'account/email',
+		archetype: 'E',
+		url: () => '/account/email',
+		h1: 'What is your new email address?'
+	},
 	// #1810: the screens that were in neither this inventory nor the
 	// not-scanned list. Archetype by shape: a ListPage is C, a
 	// FormPage under settings is F, a question page is E.
