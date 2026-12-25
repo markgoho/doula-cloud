@@ -381,8 +381,10 @@ func (t *trip) sort(ctx context.Context, turns []Turn) (Sorted, error) {
 		places[key] = p.Name
 	}
 	saved := map[string]string{}
-	for _, a := range t.src.Saved {
-		saved[a.Name] = a.Question
+	if len(turns) == 0 { // a follow-up is not the same thing as a saved question
+		for _, a := range t.src.Saved {
+			saved[a.Name] = a.Question
+		}
 	}
 	call, cancel := context.WithTimeout(ctx, sortTimeout)
 	defer cancel()

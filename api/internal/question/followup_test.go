@@ -121,6 +121,16 @@ func TestATypedQuestionSortedAsASavedOneGetsItsAnswer(t *testing.T) {
 	e.ask("What does it cost?").want(t, question.OutcomeAnswered, savedCost)
 }
 
+func TestAFollowUpIsNotMatchedToASavedAnswer(t *testing.T) {
+	e := newEnv(t)
+	first := e.ask(priceAsked)
+	e.post(question.Request{Question: "And for twins?", Earlier: []string{first.ID}})
+	sorts := e.model.Sorts()
+	if last := sorts[len(sorts)-1]; len(last.Earlier) != 1 || len(last.Saved) != 0 {
+		t.Errorf("sent %d earlier and %v, want the earlier question and no saved ones", len(last.Earlier), last.Saved)
+	}
+}
+
 func TestANameTheBFFDoesNotHaveMakesItLookOnceForANewFile(t *testing.T) {
 	e := newEnv(t)
 	e.ask(priceAsked)

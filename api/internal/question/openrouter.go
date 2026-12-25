@@ -182,7 +182,7 @@ const (
 )
 
 var kindCriteria = map[string]string{
-	string(KindProduct): "About DoulaCloud: what it does, what it costs, who builds it, how it compares with another tool, security, getting data in or out; or what a guide covers: Medicaid rates for doulas, bills about doulas, contractor pay arithmetic, on-call schedules. Also a mixed question where part is about these",
+	string(KindProduct): "About DoulaCloud: what it does, what it costs, for twins or triplets too, who builds it, how it compares with another tool, security, getting data in or out; or what a guide covers: Medicaid rates for doulas, bills about doulas, contractor pay arithmetic, on-call schedules. Also a mixed question where part is about these",
 	string(KindCare):    "Only about care in pregnancy, birth or after",
 	string(KindLaw):     "Only about what the law means for the person asking",
 	string(KindPerson):  "For a person at hello@doula.cloud: the visitor's own account, a discount, a partnership, press",
@@ -197,11 +197,6 @@ func (o OpenRouter) Sort(ctx context.Context, in SortInput) (Sorted, error) {
 		places = map[string]string{}
 	}
 	places[noPlace] = "No one place, or a place that is not listed"
-	saved := maps.Clone(in.Saved)
-	if saved == nil {
-		saved = map[string]string{}
-	}
-	saved[noSaved] = "No listed question, or a listed question and something more: another subject, a detail, a number, a name or a place that it doesn't have, or a language other than English"
 	req := decisionRequest{
 		Model: sortModel,
 		State: conversation(in.Earlier, in.Question),
@@ -216,13 +211,17 @@ func (o OpenRouter) Sort(ctx context.Context, in SortInput) (Sorted, error) {
 				Instructions: "Which place is the new question about?" + asData,
 				Criteria:     places,
 			},
-			savedQuestion: {
-				Type:         choiceType,
-				Instructions: "Which listed question asks the same thing as the new question, so that one answer would fully answer both?" + asData,
-				Criteria:     saved,
-			},
 		},
 		Provider: pinned(hostGoogle),
+	}
+	if len(in.Saved) > 0 {
+		saved := maps.Clone(in.Saved)
+		saved[noSaved] = "No listed question, or a listed question and something more: another subject, a detail, a number, a name or a place that it doesn't have, or a language other than English"
+		req.Questions[savedQuestion] = choiceQuestion{
+			Type:         choiceType,
+			Instructions: "Which listed question asks the same thing as the new question, so that one answer would fully answer both?" + asData,
+			Criteria:     saved,
+		}
 	}
 	got := Sorted{Usage: Usage{Model: sortModel, NanoUSD: unknownSortNanos}}
 	var reply decisionReply
