@@ -9,6 +9,7 @@
 import { rename, rm } from 'node:fs/promises';
 import { readJson } from '../src/lib/readJson';
 import { directoryAt, PUBLISHED_DIRECTORY } from './helpPictures/directories';
+import { fateOf, goneFrom, type Fate } from './helpPictures/publish';
 
 const [firstArgument, secondArgument] = process.argv.slice(2);
 if (!firstArgument || !secondArgument) throw new Error('usage: bun run --cwd app help:pictures:compare <run> <second run> [published directory]');
@@ -46,39 +47,31 @@ async function bytesOf(directory: string, name: string): Promise<Buffer[]> {
 	);
 }
 
-const isSame = (a: Buffer[], b: Buffer[]) => a.every((bytes, index) => bytes.equals(b[index] ?? Buffer.alloc(0)));
-
-const added: string[] = [];
-const replaced: string[] = [];
-const unsteady: string[] = [];
+const fates: Record<Fate, string[]> = { 'as it was': [], added: [], replaced: [], unsteady: [] };
 
 for (const name of run.pictures) {
 	const [taken, takenAgain, old] = await Promise.all([bytesOf(first, name), bytesOf(second, name), bytesOf(published, name)]);
-	if (isSame(taken, old)) continue;
-	if (!isSame(taken, takenAgain)) {
-		if (!isSame(takenAgain, old)) unsteady.push(name);
-		continue;
-	}
+	const fate = fateOf(taken, takenAgain, old);
+	fates[fate].push(name);
+	if (fate !== 'added' && fate !== 'replaced') continue;
 	for (const [index, extension] of EXTENSIONS.entries()) {
 		// Written beside it and moved, so a run that is stopped leaves no half of a picture.
 		await Bun.write(`${published}/${name}.${extension}.new`, taken[index] ?? '');
 		await rename(`${published}/${name}.${extension}.new`, `${published}/${name}.${extension}`);
 	}
-	(old.every((bytes) => bytes.length === 0) ? added : replaced).push(name);
 }
 
 const publishedNames = [...new Bun.Glob('*/*.webp').scanSync({ cwd: published })].map((file) => file.slice(0, -'.webp'.length));
-const gone = publishedNames.filter((name) => run.pages.some((page) => name.startsWith(`${page}/`)) && !run.pictures.includes(name));
+const gone = goneFrom(run, publishedNames);
 for (const name of gone) await Promise.all(EXTENSIONS.map((extension) => rm(`${published}/${name}.${extension}`, { force: true })));
 
 const said: [string, string[]][] = [
-	['added', added],
-	['replaced', replaced],
+	['added', fates.added],
+	['replaced', fates.replaced],
 	['removed', gone],
-	['unsteady, so left alone', unsteady]
+	['unsteady, so left alone', fates.unsteady]
 ];
 for (const [what, which] of said) {
 	if (which.length > 0) console.log(`help:pictures:compare: ${what} (${which.length}): ${which.join(', ')}`);
 }
-const touched = added.length + replaced.length;
-console.log(`help:pictures:compare: ${run.pictures.length - touched - unsteady.length} of ${run.pictures.length} pictures are as they were`);
+console.log(`help:pictures:compare: ${fates['as it was'].length} of ${run.pictures.length} pictures are as they were`);

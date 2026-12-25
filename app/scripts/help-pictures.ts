@@ -2,8 +2,8 @@
 //
 // It starts the local stack from nothing, fills it, signs in as each reader and takes every picture on the lists in
 // site/src/lib/help/content/shots/, or only the named pages' own. Each lands in the output directory as
-// <page>/<name>.webp, with its size and its markers' places in <name>.json. It never touches Help's published pictures:
-// help-pictures-compare.ts does, from two runs of this.
+// <page>/<name>.webp, with its size and its markers' places in <name>.json. It empties that directory first, so it takes
+// none in the repository. Help's published pictures are help-pictures-compare.ts's to change, from two runs of this.
 //
 // It also writes menus.json: each reader's menu in the app, and where it differs from the one Help gives them.
 //
@@ -21,16 +21,20 @@ import type { ShotList } from '../../site/src/lib/help/shots';
 import { E2E_EMULATOR_HOST, E2E_EMULATOR_PORT, PREVIEW_SERVER_ORIGIN } from '../e2e/ports';
 import { defined } from '../src/testing/defined';
 import { STOP_SIGNALS, stopStack } from '../e2e/stack';
-import { directoryAt, SHOTS_DIRECTORY } from './helpPictures/directories';
-import { helpMenuOf, MENU_SIGN_INS, menuDifference, readMenu, type MenuDifference } from './helpPictures/menus';
+import { directoryAt, outputProblem, SHOTS_DIRECTORY } from './helpPictures/directories';
+import { helpMenuOf, menuDifference, type MenuDifference } from './helpPictures/menuDifference';
+import { MENU_SIGN_INS, readMenu } from './helpPictures/menus';
+import { picturesOf, signInOf, type Picture } from './helpPictures/pictures';
 import { preparePublicSeed, startSeededStack, type Stack } from './helpPictures/seed';
-import { picturesOf, signInOf, takePicture, type Picture } from './helpPictures/shoot';
+import { takePicture } from './helpPictures/shoot';
 
 const STAY = '--stay';
 const isStaying = process.argv.includes(STAY);
 const [outputArgument, ...pages] = process.argv.slice(2).filter((argument) => argument !== STAY);
 if (!outputArgument) throw new Error('usage: bun run --cwd app help:pictures <output directory> [page...] [--stay]');
 const output = directoryAt(outputArgument);
+const outputRefused = outputProblem(output);
+if (outputRefused) throw new Error(`help:pictures: ${outputRefused}`);
 
 const startedAt = performance.now();
 const laps = [startedAt];

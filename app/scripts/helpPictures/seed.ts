@@ -11,6 +11,7 @@ import { signIn } from '../../e2e/auth';
 import { clockAtSQL, REQUEST_LIMIT_MS, resetFlags, stampWrites, startCleanStack } from '../../e2e/stack';
 import { defined } from '../../src/testing/defined';
 import type { ScenarioResult } from '../scenarios';
+import type * as SeedThroughBff from '../seedThroughBff';
 
 // A Tuesday, from 9:00 in the Practice's zone. Every picture is taken at 10:30, however long the seed took.
 const SEED_FROM = Date.parse('2027-03-02T14:00:00Z');
@@ -138,6 +139,63 @@ function oneAtATime(context: APIRequestContext, before: () => Promise<unknown>):
 	});
 }
 
+interface Seeded {
+	context: APIRequestContext;
+	demoId: string;
+	demoOwner: string;
+	built: ReadonlyMap<string, ScenarioResult>;
+}
+
+// Who can sign in to a filled stack, and one session for each. `seedThroughBff` is passed in because it reads its
+// settings as it loads (preparePublicSeed).
+function signInsTo({ context, demoId, demoOwner, built }: Seeded, { DEMO_PASSWORD, demoAddress, send, signInWithPassword }: typeof SeedThroughBff) {
+	async function passwordSession(practiceId: string, email: string): Promise<Session> {
+		const idToken = await signInWithPassword(context, email);
+		if (idToken === undefined) throw new Error(`help:pictures: ${email} can't sign in with the seed's password.`);
+		const { Cookie } = await signIn(context, API_URL, idToken);
+		return { practiceId, cookie: Cookie.replace('__session=', '') };
+	}
+
+	const scenarioOf = (practice: string) => defined(built.get(practice), `the scenario ${practice}`);
+
+	function emailOf({ practice, person }: SignIn): string {
+		if (practice === 'demo') {
+			const [givenName = '', familyName = ''] = (person ?? demoOwner).split(' ', 2);
+			return demoAddress(givenName, familyName);
+		}
+		const { accounts } = scenarioOf(practice);
+		const account = accounts.find(({ name, password }) => name === person && password === DEMO_PASSWORD);
+		if (!account) {
+			const names = accounts.filter(({ password }) => password !== undefined).map(({ name }) => name);
+			throw new Error(`help:pictures: ${practice} has no account for ${person} with a password. It has: ${names.join(', ')}.`);
+		}
+		return account.email;
+	}
+
+	function signInAs(who: SignIn): Promise<Session> {
+		if (who.practice === 'demo') return passwordSession(demoId, emailOf(who));
+		const { practiceId, ownerCookie } = scenarioOf(who.practice);
+		if (who.person === undefined) return Promise.resolve({ practiceId, cookie: ownerCookie });
+		return passwordSession(practiceId, emailOf(who));
+	}
+
+	async function newSession(who: SignIn): Promise<Session> {
+		const session = await signInAs(who);
+		const { flags } = await send(context, 'GET /api/practices/{practiceId}/session', { practiceId: session.practiceId }, { Cookie: `__session=${session.cookie}` });
+		if (flags && flags.length > 0) throw new Error(`help:pictures: ${flags.join(' and ')} is on, and Help shows no work behind a Flag.`);
+		return session;
+	}
+
+	const sessions = new Map<string, Promise<Session>>();
+	function sessionFor(who: SignIn): Promise<Session> {
+		const key = `${who.practice}/${who.person ?? ''}`;
+		const session = sessions.get(key) ?? newSession(who);
+		sessions.set(key, session);
+		return session;
+	}
+	return { emailOf, scenarioOf, sessionFor };
+}
+
 /**
  * Starts the stack from nothing, fills it with the demo Practice and then
  * `scenarios`, in the order app/scripts/scenarios.ts lists them, and leaves
@@ -151,7 +209,8 @@ export async function startSeededStack(scenarios: ReadonlySet<string>, lap: (nam
 	const { DEMO_ACCOUNTS, seedDemoPractice } = await import('../demo-practice');
 	const { clientIdsByName } = await import('../recordScreen');
 	const { SCENARIOS } = await import('../scenarios');
-	const { DEMO_PASSWORD, demoAddress, send, signInWithPassword } = await import('../seedThroughBff');
+	const seedThroughBff = await import('../seedThroughBff');
+	const { DEMO_PASSWORD, send } = seedThroughBff;
 	for (const name of scenarios) {
 		if (!Object.hasOwn(SCENARIOS, name)) throw new Error(`help:pictures: no scenario is named "${name}". See app/scripts/scenarios.ts.`);
 	}
@@ -187,52 +246,10 @@ export async function startSeededStack(scenarios: ReadonlySet<string>, lap: (nam
 	}
 	await setClock(SHOOT_AT);
 
-	async function passwordSession(practiceId: string, email: string): Promise<Session> {
-		const idToken = await signInWithPassword(context, email);
-		if (idToken === undefined) throw new Error(`help:pictures: ${email} can't sign in with the seed's password.`);
-		const { Cookie } = await signIn(context, API_URL, idToken);
-		return { practiceId, cookie: Cookie.replace('__session=', '') };
-	}
-
-	const scenarioOf = (practice: string) => defined(built.get(practice), `the scenario ${practice}`);
-
-	function emailOf({ practice, person }: SignIn): string {
-		if (practice === 'demo') {
-			const [givenName = '', familyName = ''] = (person ?? defined(DEMO_ACCOUNTS[0]).name).split(' ', 2);
-			return demoAddress(givenName, familyName);
-		}
-		const { accounts } = scenarioOf(practice);
-		const account = accounts.find(({ name, password }) => name === person && password === DEMO_PASSWORD);
-		if (!account) {
-			const names = accounts.filter(({ password }) => password !== undefined).map(({ name }) => name);
-			throw new Error(`help:pictures: ${practice} has no account for ${person} with a password. It has: ${names.join(', ')}.`);
-		}
-		return account.email;
-	}
-
-	function signInAs(who: SignIn): Promise<Session> {
-		if (who.practice === 'demo') return passwordSession(demoId, emailOf(who));
-		const { practiceId, ownerCookie } = scenarioOf(who.practice);
-		if (who.person === undefined) return Promise.resolve({ practiceId, cookie: ownerCookie });
-		return passwordSession(practiceId, emailOf(who));
-	}
-
-	async function newSession(who: SignIn): Promise<Session> {
-		const session = await signInAs(who);
-		const { flags } = await send(context, 'GET /api/practices/{practiceId}/session', { practiceId: session.practiceId }, { Cookie: `__session=${session.cookie}` });
-		if (flags && flags.length > 0) throw new Error(`help:pictures: ${flags.join(' and ')} is on, and Help shows no work behind a Flag.`);
-		return session;
-	}
-
-	const sessions = new Map<string, Promise<Session>>();
+	const { emailOf, scenarioOf, sessionFor } = signInsTo({ context, demoId, demoOwner: defined(DEMO_ACCOUNTS[0]).name, built }, seedThroughBff);
 	return {
 		request: context,
-		sessionFor(who) {
-			const key = `${who.practice}/${who.person ?? ''}`;
-			const session = sessions.get(key) ?? newSession(who);
-			sessions.set(key, session);
-			return session;
-		},
+		sessionFor,
 		credentialsOf: (who) => ({ email: emailOf(who), password: DEMO_PASSWORD }),
 		inviteTokenOf: (scenario) => defined(scenarioOf(scenario).inviteToken, `an Invitation to accept in ${scenario}`),
 		async clientIds({ practiceId, cookie }, name) {

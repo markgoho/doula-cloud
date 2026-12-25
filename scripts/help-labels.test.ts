@@ -1,23 +1,22 @@
 import { describe, expect, test } from 'bun:test';
 import type { HelpSection } from '../site/src/lib/help/section.ts';
-import {
-  appTexts,
-  helpSections,
-  labelProblems,
-  textsIn,
-} from './help-labels.ts';
+import { appTexts, labelProblems, textsIn } from './help-labels.ts';
+import { helpSections, type NamedSection } from './help-sections.ts';
 
 const texts = new Set(['Add a Doula', "Doula's day", 'Save']);
 
 function quoting(
   words: HelpSection['purpose'],
   rest: Partial<HelpSection> = {}
-): HelpSection {
+): NamedSection {
   return {
-    page: 'on-call',
-    purpose: 'See it.',
-    parts: [{ key: 'one', heading: 'One', words }],
-    ...rest,
+    name: 'On call',
+    section: {
+      page: 'on-call',
+      purpose: 'See it.',
+      parts: [{ key: 'one', heading: 'One', words }],
+      ...rest,
+    },
   };
 }
 
@@ -58,7 +57,7 @@ describe('labelProblems', () => {
       parts: [
         {
           key: 'one',
-          readers: ['on-a-team'],
+          readers: ['on-a-team', 'contractor'],
           heading: line,
           words: line,
           steps: line,
@@ -73,7 +72,9 @@ describe('labelProblems', () => {
       found.filter((each) => each.startsWith('on-call, contractor,'))
     ).toHaveLength(2);
     expect(
-      found.filter((each) => each.startsWith('on-call, on-a-team,'))
+      found.filter((each) =>
+        each.startsWith('on-call, on-a-team and contractor,')
+      )
     ).toHaveLength(4);
   });
 });
@@ -118,5 +119,5 @@ describe('textsIn', () => {
 test('the app and Help are there to read', async () => {
   const [app, sections] = await Promise.all([appTexts(), helpSections()]);
   expect(app.size).toBeGreaterThan(1000);
-  expect(sections.map(({ page }) => page)).toContain('on-call');
+  expect(sections.map(({ section }) => section.page)).toContain('on-call');
 });

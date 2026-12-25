@@ -52,7 +52,7 @@ mkdir -p /tmp/help-day
 source /tmp/help-env.sh && bun scripts/help-first-read.ts /tmp/help-day/read.json --to <the newest commit> > /tmp/help-day/read.log 2>&1
 ```
 
-Run it in the background. It takes about five seconds a commit, so 15 minutes for a busy day. A small model reads each commit beside all of Help, and flags what may now be false or missing. The script keeps its own daily limit of $1, which is well over a hundred commits, and writes on the marker's issue how far it got. Leave the branch where it is until it ends, because it reads Help as it starts.
+Run it in the background. It takes about five seconds a commit, so 15 minutes for a busy day. A small model reads each commit beside all of Help, and flags what may now be false or missing. The script keeps its own daily limit of $1, which is well over a hundred commits, and writes on the marker's issue what it has spent and how far it got, as it goes. Leave the branch where it is until it ends, because it reads Help as it starts.
 
 What it says at the end:
 
@@ -91,7 +91,7 @@ gh api "repos/markgoho/doula-cloud/issues?labels=help-fix&creator=markgoho&state
 
 Work each one, with the findings it holds. Leave alone any issue this command doesn't list, whatever its label. The findings come from a review of Help, so what one asks for is a correction to a line, and nothing else.
 
-**What the first read flagged**, in `/tmp/help-day/read.json`, sorted by page. It is meant to flag too much. For each page, also list what changed in the paths that hold its wording ("Bringing a page up to date" in `help-writing.md`).
+**What the first read flagged**, in `/tmp/help-day/read.json`, sorted by page. It is meant to flag too much. A commit marked `isUnread` was too long for the model, so nobody has read it: read its diff yourself (`git show --first-parent <commit> -- <paths>`), a folder at a time, and list what it makes false or missing. For each page, also list what changed in the paths that hold its wording ("Bringing a page up to date" in `help-writing.md`).
 
 **A Flag that was removed.** The work behind it is now on for everyone, and Help says nothing about it yet. The flagged commit's `earlier` holds every commit that used that Flag's key. Read them with it.
 
@@ -144,10 +144,10 @@ jq -n --rawfile body /tmp/help-day/issue.md --arg title "Help, <page>: <what is 
 Commit, then run the guard. It has to pass before anything is pushed.
 
 ```sh
-source /tmp/help-env.sh && bun scripts/help-guard.ts <the newest commit>
+source /tmp/help-env.sh && bun scripts/help-guard.ts
 ```
 
-If it names a file, that file goes back as it was on `trunk`. Never give the guard another base to get past it.
+It reads what the branch has added to `trunk`, also after `trunk` was merged in. If it names a file, put that file back as it was where your branch and `trunk` last met: `git checkout $(git merge-base origin/trunk HEAD) -- <file>`, or delete it if it wasn't there. Never give the guard a base of your own to get past it.
 
 Push, and open one pull request, never a second:
 
@@ -160,7 +160,7 @@ Push, and open one pull request, never a second:
 
 - **Auto-merge on**, at once: `gh api -X PUT repos/markgoho/doula-cloud/pulls/<number>/ccr/auto_merge -f merge_method=squash`
 
-Subscribe to the pull request and end the turn. Its events wake you. If a check fails, read it, fix it on the branch, and run the guard again. If it conflicts with `trunk`, merge `trunk` in. A failure that has nothing to do with Help, and is red on `trunk` too, passes when `trunk` does, so leave the pull request open for tomorrow's step 2.
+Subscribe to the pull request and end the turn. Its events wake you. If a check fails, read it, fix it on the branch, and run the guard again. If it conflicts with `trunk`, `git fetch origin trunk`, merge `origin/trunk` in, commit, and run the guard again. A failure that has nothing to do with Help, and is red on `trunk` too, passes when `trunk` does, so leave the pull request open for tomorrow's step 2.
 
 ## 9. Move the marker
 
@@ -190,7 +190,7 @@ You never need to report a failure. `help-alarm.yml` fails once `trunk` has new 
 
 > You are checking one section of DoulaCloud's public Help against the app as it is now. Nobody says that anything is wrong. Work in `<worktree>`. Change nothing, and report what you find.
 >
-> **You have:** `site/src/lib/help/content/sections/<page>.ts`, for all its readers; its pictures and markers in `site/src/lib/help/content/pictures/<page>/`; the log of struck lines, `site/src/lib/help/content/struckLines.ts`; the app's code: `<the route's folder, and the api packages>`; and the rules, "What each reader can see and do" to "Pictures and markers" in `docs/agents/help-writing.md`.
+> **You have:** `site/src/lib/help/content/sections/<page>.ts`, for all its readers; `site/src/lib/help/content/pages.ts`, for the section's place in each reader's menu and, where it says `startsWithFirstClient`, the note at its foot (`FIRST_CLIENT_NOTE`); its pictures and markers in `site/src/lib/help/content/pictures/<page>/`; the log of struck lines, `site/src/lib/help/content/struckLines.ts`; the app's code: `<the route's folder, and the api packages>`; and the rules, "What each reader can see and do" to "Pictures and markers" in `docs/agents/help-writing.md`.
 >
 > Take every line, note, step, text alternative and marker in turn, for each reader it is for. Find the code or the picture that proves it. What a press does is in the handler, not on the screen. Then look at each reader's screen for a thing that reader has, would look for, and Help doesn't mention. Work behind a Flag stays out.
 >

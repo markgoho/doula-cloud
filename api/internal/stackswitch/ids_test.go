@@ -41,18 +41,11 @@ func useIDs(t *testing.T, db *testdb.DB) {
 	t.Cleanup(func() { _ = release() })
 }
 
-// randomAfter puts uuid's own random source back when the test ends.
-func randomAfter(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() { uuid.SetRand(nil) })
-}
-
 func threeIDs() []string {
 	return []string{uuid.NewString(), uuid.NewString(), uuid.NewString()}
 }
 
 func TestIDs_UnsetStaysRandomAndReadsNoDatabase(t *testing.T) {
-	randomAfter(t)
 	start := func() []string {
 		release, err := stackswitch.IDs(t.Context(), env(map[string]string{stackswitch.MarkerVar: marker}), nil)
 		if err != nil {
@@ -69,7 +62,6 @@ func TestIDs_UnsetStaysRandomAndReadsNoDatabase(t *testing.T) {
 }
 
 func TestIDs_ComeFromTheDatabasesCount(t *testing.T) {
-	randomAfter(t)
 	db := countingDB(t)
 	useIDs(t, db)
 	from := func(place int) []string {
@@ -90,8 +82,21 @@ func TestIDs_ComeFromTheDatabasesCount(t *testing.T) {
 	}
 }
 
+func TestIDs_ReleasedAreRandomAgain(t *testing.T) {
+	db := countingDB(t)
+	release, err := stackswitch.IDs(t.Context(), idsEnv("1", db.AppURL), db.App)
+	if err != nil {
+		t.Fatalf("IDs: %v", err)
+	}
+	if err := release(); err != nil {
+		t.Fatalf("release: %v", err)
+	}
+	if id, err := uuid.NewRandom(); err != nil {
+		t.Fatalf("after the release = %s, %v, want uuid's own source", id, err)
+	}
+}
+
 func TestIDs_StayDistinctWhenRequestsRunAtOnce(t *testing.T) {
-	randomAfter(t)
 	useIDs(t, countingDB(t))
 	const callers, each = 8, 200
 	made := make([][]string, callers)
@@ -114,7 +119,6 @@ func TestIDs_StayDistinctWhenRequestsRunAtOnce(t *testing.T) {
 }
 
 func TestIDs_FailWhenTheDatabaseCannotCount(t *testing.T) {
-	randomAfter(t)
 	useIDs(t, stackDB(t, "0"))
 	if id, err := uuid.NewRandom(); err == nil {
 		t.Fatalf("drew %s from a database with no count", id)
@@ -122,7 +126,6 @@ func TestIDs_FailWhenTheDatabaseCannotCount(t *testing.T) {
 }
 
 func TestIDs_RefusesAnythingButTheStack(t *testing.T) {
-	randomAfter(t)
 	stack := stackDB(t, "0")
 	for name, tc := range map[string]struct {
 		getenv func(string) string

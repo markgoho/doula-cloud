@@ -103,22 +103,18 @@ func closeNothing() error { return nil }
 // hold one connection while asking for another, and a capped pool
 // deadlocks once every connection is held that way (#2432).
 func Clock(ctx context.Context, getenv func(string) string, db *sql.DB) (clock.Clock, func() error, error) {
-	switch getenv(ClockVar) {
-	case "":
-		return clock.Real, closeNothing, nil
-	case "1":
-	default:
-		return nil, nil, fmt.Errorf("stackswitch: %s must be 1 or unset, not %q", ClockVar, getenv(ClockVar))
-	}
-	if err := requireStack(ctx, getenv, db); err != nil {
+	on, err := isOn(ctx, getenv, db, ClockVar)
+	if err != nil {
 		return nil, nil, err
 	}
-	own, err := sql.Open("pgx", getenv(DatabaseURLVar))
-	if err != nil {
-		// coverage:ignore reason: pgx's sql.Open never fails; it connects on first use
-		return nil, nil, fmt.Errorf("stackswitch: open the clock's pool: %w", err)
+	if !on {
+		return clock.Real, closeNothing, nil
 	}
-	own.SetMaxOpenConns(1)
+	own, err := oneConnection(getenv)
+	if err != nil {
+		// coverage:ignore reason: oneConnection never fails
+		return nil, nil, err
+	}
 	// The clock outlives the call that built it, so it keeps ctx's values
 	// and drops its cancellation.
 	base := context.WithoutCancel(ctx)
@@ -262,6 +258,31 @@ func AddressScale(ctx context.Context, getenv func(string) string, db *sql.DB) (
 		return 0, err
 	}
 	return scale, nil
+}
+
+// isOn is whether the switch name, which is "1" or unset, is set, behind the
+// gate when it is.
+func isOn(ctx context.Context, getenv func(string) string, db *sql.DB, name string) (bool, error) {
+	switch getenv(name) {
+	case "":
+		return false, nil
+	case "1":
+		return true, requireStack(ctx, getenv, db)
+	default:
+		return false, fmt.Errorf("stackswitch: %s must be 1 or unset, not %q", name, getenv(name))
+	}
+}
+
+// oneConnection opens a pool of one connection to the stack's database, for a
+// read that can't wait on the request pool. It connects on first use.
+func oneConnection(getenv func(string) string) (*sql.DB, error) {
+	own, err := sql.Open("pgx", getenv(DatabaseURLVar))
+	if err != nil {
+		// coverage:ignore reason: pgx's sql.Open never fails; it connects on first use
+		return nil, fmt.Errorf("stackswitch: open a pool: %w", err)
+	}
+	own.SetMaxOpenConns(1)
+	return own, nil
 }
 
 // requireStack is the gate: both of the stack's marks, or ErrNotTheStack.

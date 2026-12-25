@@ -14,15 +14,12 @@ import (
 // ClearinghouseVar unset. It refuses to start unless the stack's marks are
 // present and the client is the Fake.
 func ClearinghouseSeam(ctx context.Context, getenv func(string) string, db *sql.DB, client clearinghouse.Client, next http.Handler) (http.Handler, error) {
-	switch getenv(ClearinghouseVar) {
-	case "":
-		return next, nil
-	case "1":
-	default:
-		return nil, fmt.Errorf("stackswitch: %s must be 1 or unset, not %q", ClearinghouseVar, getenv(ClearinghouseVar))
-	}
-	if err := requireStack(ctx, getenv, db); err != nil {
+	on, err := isOn(ctx, getenv, db, ClearinghouseVar)
+	if err != nil {
 		return nil, err
+	}
+	if !on {
+		return next, nil
 	}
 	fake, ok := client.(*clearinghouse.Fake)
 	if !ok {
