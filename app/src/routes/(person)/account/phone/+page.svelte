@@ -13,6 +13,7 @@
 	import { FormSubmission, orServiceProblem, type FormError } from '#lib/formSubmission.svelte.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
 	// jscpd:ignore-end
+	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import TextInput from '#lib/components/atoms/TextInput.svelte';
@@ -65,7 +66,7 @@
 {/snippet}
 
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs, not to arrange anything. -->
-<form onsubmit={handleSave} novalidate>
+<form onsubmit={handleSave} novalidate {@attach keepsTyped(() => 'account-phone')}>
 	<QuestionPage
 		journey="Changing your phone number"
 		steps={[]}
