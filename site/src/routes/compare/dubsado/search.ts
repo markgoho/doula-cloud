@@ -6,10 +6,11 @@ import { comparison } from './comparison.js';
 // docs/copy/compare-dubsado.md.
 export default defineSearchPage({
 	path: '/compare/dubsado',
-	related: ['/pay-per-birth', '/tools/due-date-capacity'],
-	title: 'DoulaCloud and Dubsado for a doula practice',
+	related: ['/pay-per-birth', '/doula-on-call-schedule'],
+	title: 'DoulaCloud and Dubsado for doulas',
+	headline: 'Who should pick Dubsado, and who should pick DoulaCloud',
 	description:
-		'DoulaCloud and Dubsado side by side. Each fact about Dubsado is from its own pages with the day it was read, and the page says where Dubsado is the better pick. DoulaCloud opens in January 2027.',
+		'Who should pick Dubsado and who should pick DoulaCloud, and what each costs for the births you take in a year. Every fact about Dubsado is from its own pages.',
 	updated: CHECKED,
 	sources: sourcesOf(comparison)
 });

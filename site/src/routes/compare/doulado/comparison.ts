@@ -3,14 +3,14 @@ import { hasBaa, type Comparison } from '../comparison.js';
 
 export function insuranceLine(terms: LegalVersion): string {
 	const doulado =
-		'If you bill Medicaid or private insurance, Doulado has claims submission on Premium, its HIPAA plan, and a help article on getting a signed BAA.';
+		'You bill Medicaid or private insurance. Its Premium plan, $29 a month, has claims submission, with a fee for each claim, and a signed business associate agreement (BAA).';
 	const ours = hasBaa(terms)
-		? "If HIPAA covers your practice, DoulaCloud's Terms of Service include a BAA too."
-		: "DoulaCloud doesn't sign a BAA or submit claims. Its Terms ask you to tell me before your practice sends its first electronic claim.";
+		? "DoulaCloud's Terms of Service include a BAA if HIPAA covers your practice."
+		: "DoulaCloud doesn't sign a BAA or submit claims. If you send electronic claims some other way, DoulaCloud's Terms ask you to tell me before you start.";
 	return `${doulado} ${ours}`;
 }
 
-// What Doulado's own public pages say, read on 2026-12-11 (#3085). Copy
+// What Doulado's own public pages say, read on 2026-12-25 (#3085). Copy
 // and where each line came from: docs/copy/compare-doulado.md.
 export const comparison: Comparison = {
 	tool: 'Doulado',
@@ -54,15 +54,18 @@ export const comparison: Comparison = {
 		}
 	],
 	flatPrices: [
-		{ label: 'Doulado Starter at $19 a month, before any annual discount', yearly: 228, source: 'home' },
-		{ label: 'Doulado Premium at $29 a month, before any annual discount', yearly: 348, source: 'home' }
+		// The page says "2 Months Free" and prints no annual price, so ten months
+		// of each. Left out, the count would lean toward DoulaCloud.
+		{ label: 'Doulado Starter on an annual plan, if 2 months free means paying for 10', yearly: 190, source: 'home' },
+		{ label: 'Doulado Starter at $19 a month', yearly: 228, source: 'home' },
+		{ label: 'Doulado Premium on an annual plan, counted the same way', yearly: 290, source: 'home' },
+		{ label: 'Doulado Premium at $29 a month', yearly: 348, source: 'home' }
 	],
+	billing: 'Doulado charges by the month, busy or not.',
 	better: [
 		insuranceLine(versionInForce(TERMS, new Date())),
-		"Doulado has booking pages where a client picks a time, and lead forms. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.",
-		'Doulado Starter and Premium are flat monthly prices, and the arithmetic below shows how many births a year it takes for a flat price to cost less.'
+		'You want a client to book a time with you. Its booking pages are on Premium.',
+		'You want video appointments, or texts sent to your clients. Both are on Premium.'
 	],
-	fit: [
-		"Doulado's pricing page lists Team Management on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay."
-	]
+	team: "Doulado lists Team Management on Premium, so if there are two of you, compare the Premium price. On DoulaCloud, adding another doula to your practice doesn't change what you pay."
 };
