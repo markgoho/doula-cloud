@@ -540,7 +540,7 @@ test('the Payer panel says what the eligibility check found, a Visit is timed, a
 				Name: { FirstName: 'Pat', LastName: 'Okafor' },
 				DateOfBirth: '1992-04-01',
 			}),
-		/is not covered on/
+		/isn't covered on/
 	);
 	await expect(page.getByRole('button', { name: /^End / })).toBeVisible();
 	await scanSettled(
