@@ -53,7 +53,7 @@ The first half is the category from `positioning.md`, part 5. The second half is
 | 1. The character, and what the character wants | A doula who runs a practice, whether solo or with a team. The want: to take one family from intake to the end of care | Fact: this is the work (ADR-0066) |
 | 2. The problem | The work that comes with each family beside the care: a contract to sign, a birth to be on call for, visits to record, an invoice to send and see paid | Fact: the founder's knowledge of the work. No feeling is attached to it. The internal problem, how the work feels, is **not written** |
 | 3. The guide | The founder, first person. His reason and three founding facts, below | His reason is his own. The facts can be checked |
-| 4. The plan | Three acts: start a practice, add a client, start work with that family. The agreement beside it: the price is published, an unspent Credit is refunded, and an Owner leaves with everything | Fact: ADR-0048 (three acts), ADR-0042, [ADR-0031](../adr/0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md) |
+| 4. The plan | Three acts: start a practice, add a client, add that client's birth. The agreement beside it: the price is published, an unspent Credit is refunded, and an Owner leaves with everything | Fact: ADR-0048 (three acts), ADR-0042, [ADR-0031](../adr/0031-practice-deletion-is-a-thirty-day-window-then-the-erasure-cascade.md) |
 | 5. The call to action | "Start": a Practice with three free Credits and no card. The smaller step is `hello@doula.cloud`, which reaches the founder | Fact: [ADR-0044](../adr/0044-the-founder-goes-where-doulas-already-gather-and-the-site-is-arrived-at.md) |
 | 6. What failure looks like | **Not written.** No doula has named a loss, so there are no stakes here and no stakes section on the site | ADR-0047, ADR-0066 |
 | 7. What success looks like | Product facts in verbs: one family's contract, plans, visits, messages and invoice are on one record. In a month when you don't take on anyone, you aren't charged | Fact. No picture of how a doula's life is changed is written |
@@ -76,7 +76,7 @@ The founding facts, and nothing beside them (ADR-0044, ADR-0047):
 
 > 1. Set up your practice. You can do it without a credit card.
 > 2. Add a client.
-> 3. Start work with that client. Your first three births are free.
+> 3. Add that client's birth. Your first three births are free.
 
 The agreement, as three sentences a surface may use together or apart:
 

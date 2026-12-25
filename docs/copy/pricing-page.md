@@ -50,7 +50,7 @@ Beside it, the bill, the same one the [home page](home-page.md) carries.
 
 A Credit is $20. One Credit covers one birth, with the visits before and after it. Sales tax is added where it applies.
 
-Adding a client is free, so you can add someone who's still deciding. You use a Credit when that client hires you and you start work. More visits don't cost extra, and twins are one birth.
+Adding a client is free, so you can add someone who's still deciding. Once you're hired, you use a Credit the day you add the birth, even if it's months away. More visits don't cost extra, and twins count as one birth.
 
 Adding another doula to your practice doesn't change what you pay, and neither does what you charge. Every feature is included, from the contract and the birth plan to invoices.
 
@@ -104,7 +104,7 @@ Or write to me at [hello@doula.cloud](mailto:hello@doula.cloud).
 |---|---|---|
 | The headline | The price and the offer, first | [ADR-0042](../adr/0042-a-practice-pays-per-engagement-and-doula-cloud-is-paid-when-the-doula-is.md); ADR-0088 |
 | "A Credit is $20. One Credit covers one birth…" | The agreement's sentence, word for word. It puts plain words beside "Credit" | `message.md`; the Terms |
-| "Adding a client is free… You use a Credit when that client hires you and you start work." | A Credit locks when the Engagement is created, and not before | `GLOSSARY.md`, **Credit** |
+| "Adding a client is free… Once you're hired, you use a Credit the day you add the birth, even if it's months away." | A Credit locks when the Engagement is created, and not before | `GLOSSARY.md`, **Credit** |
 | "twins are one birth" | A Credit is for the Engagement, however many babies are born | [#4022](https://github.com/markgoho/doula-cloud/issues/4022) |
 | "Adding another doula… neither does what you charge" | No seat price and no percentage | [#3766](https://github.com/markgoho/doula-cloud/issues/3766); [#3945](https://github.com/markgoho/doula-cloud/issues/3945) |
 | When it's another $20 | Each is its own Engagement. The free case is said beside the paid one | #4022; [ADR-0015](../adr/0015-three-facts-on-an-engagement-the-person-lives-in-the-login.md) |

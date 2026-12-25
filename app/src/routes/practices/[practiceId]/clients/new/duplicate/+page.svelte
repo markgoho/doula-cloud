@@ -33,6 +33,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { dropDraft } from '#lib/clientDrafts.js';
 	import { editClient, type ClientMatch } from '#lib/client.js';
 	import { fullName } from '#lib/personName.js';
 	import { matchHistory, matchedOn } from '#lib/clientMatch.js';
@@ -149,6 +150,7 @@
 			// to confirm and nothing to write. Straight to the record.
 			if (match && proposedChanges(match, intakeDraft.answers).length === 0) {
 				await linkIntakeRequest(practiceId, answer);
+				await dropDraft(practiceId);
 				intakeDraft.clear();
 				await goto(detailHref(practiceId, answer));
 				return;
@@ -173,6 +175,7 @@
 			}
 			const clientId = reviewing.id;
 			await linkIntakeRequest(practiceId, clientId);
+			await dropDraft(practiceId);
 			intakeDraft.clear();
 			// #1710: the save leaves this page, so her record says it
 			// happened.

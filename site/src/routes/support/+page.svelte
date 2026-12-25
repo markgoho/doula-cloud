@@ -63,7 +63,7 @@ password, no cookie and no JavaScript.
 	<PageSection heading="What we sell">
 		<p>
 			Practices buy <strong>Credits</strong>. One Credit covers one birth, with the visits before
-			and after it. Postpartum care sold and started on its own uses a Credit too, even after a birth
+			and after it. Postpartum care sold on its own uses a Credit too, even after a birth
 			the practice took on.
 		</p>
 		<p>

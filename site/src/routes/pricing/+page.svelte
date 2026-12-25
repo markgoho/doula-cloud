@@ -55,8 +55,8 @@
 			where it applies.
 		</p>
 		<p>
-			Adding a client is free, so you can add someone who's still deciding. You use a Credit when that client hires you and you start work. More visits don't cost
-			extra, and twins are one birth.
+			Adding a client is free, so you can add someone who's still deciding. Once you're hired, you use a Credit the day you add the birth, even if it's months away. More visits don't cost
+			extra, and twins count as one birth.
 		</p>
 		<p>
 			Adding another doula to your practice doesn't change what you pay, and neither does what you charge. Every feature is included, from the contract and the birth plan to invoices.

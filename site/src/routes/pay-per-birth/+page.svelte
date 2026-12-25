@@ -61,8 +61,8 @@ to put a name down.
 			A Credit is {price}. One Credit covers one birth, with the visits before and after it. Twins are one birth.
 		</p>
 		<p>
-			You use the Credit the day you start work with a client. If a client comes back for another baby, that's a new
-			Credit. Postpartum care you sell and start on its own is a new Credit too.
+			You use the Credit the day you add a birth for a client who's hired you, even if the birth is months away. If a client comes back for another baby, that's a new
+			Credit. Postpartum care you sell on its own uses its own Credit.
 		</p>
 		<p>
 			It's {price} a birth whatever you charge. Adding another doula to your practice doesn't change what you pay, and

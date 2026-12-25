@@ -25,6 +25,7 @@
 	 * inputs, which is what gives GOV.UK's implicit submission -- Enter,
 	 * from any field, saves.
 	 */
+	import { onDestroy } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
@@ -35,7 +36,8 @@
 	import QuestionPage from '#lib/components/templates/QuestionPage.svelte';
 	import { formatPhoneNumber } from '#lib/contactDetails.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
-	import { intakeDraft } from '#lib/intakeDraft.svelte.js';
+	import { saveDraftIfWaiting, saveDraftSoon } from '#lib/clientDrafts.js';
+	import { intakeDraft, type IntakeAnswers } from '#lib/intakeDraft.svelte.js';
 	import {
 		EMAIL_ID,
 		GIVEN_NAME_ID,
@@ -66,6 +68,14 @@
 		].filter((item) => item.value !== '')
 	);
 
+	function typeIn(changes: Partial<IntakeAnswers>) {
+		intakeDraft.type(changes);
+		saveDraftSoon();
+	}
+
+	const saveOnClosing = () => saveDraftIfWaiting(true);
+	onDestroy(() => saveDraftIfWaiting());
+
 	async function handleSave(event: SubmitEvent) {
 		event.preventDefault();
 		await submission.run(async () => {
@@ -76,6 +86,9 @@
 	}
 </script>
 
+<svelte:window onpagehide={saveOnClosing} />
+<svelte:document onvisibilitychange={() => document.visibilityState === 'hidden' && saveOnClosing()} />
+
 <!-- Passed only while there is a refusal, never declared as a child of
      the Template: a declared snippet is always truthy, so the Template
      would title a first visit "Error: " (#1705). -->
@@ -83,7 +96,7 @@
 	<ErrorSummary errors={submission.errors} />
 {/snippet}
 
-<!-- typed-work:ignore: `IntakeDraft` keeps every step. -->
+<!-- typed-work:ignore: `IntakeDraft` keeps every step, and the service its draft (#1715). -->
 <!-- stacked-form:ignore: #1108 -- this form wraps a Template. `QuestionPage` renders the controls and the actions as two separate regions of one column and stacks each itself, so the `<form>` here exists to put the submit button inside the form that owns the inputs (see the note above), not to arrange anything. -->
 <form onsubmit={handleSave} novalidate>
 	<QuestionPage
@@ -109,7 +122,7 @@
 							{describedBy}
 							{invalid}
 							value={intakeDraft.answers.givenName}
-							onInput={(value) => intakeDraft.update({ givenName: value })}
+							onInput={(value) => typeIn({ givenName: value })}
 							autocomplete="off"
 						/>
 					{/snippet}
@@ -120,7 +133,7 @@
 							{id}
 							{describedBy}
 							value={intakeDraft.answers.familyName}
-							onInput={(value) => intakeDraft.update({ familyName: value })}
+							onInput={(value) => typeIn({ familyName: value })}
 							autocomplete="off"
 						/>
 					{/snippet}
@@ -135,7 +148,7 @@
 							{id}
 							{describedBy}
 							value={intakeDraft.answers.preferredName}
-							onInput={(value) => intakeDraft.update({ preferredName: value })}
+							onInput={(value) => typeIn({ preferredName: value })}
 							autocomplete="off"
 						/>
 					{/snippet}
@@ -156,7 +169,7 @@
 								{invalid}
 								type="email"
 								value={intakeDraft.answers.email}
-								onInput={(value) => intakeDraft.update({ email: value })}
+								onInput={(value) => typeIn({ email: value })}
 								autocomplete="off"
 							/>
 						{/snippet}
@@ -176,7 +189,7 @@
 								{width}
 								type="tel"
 								value={intakeDraft.answers.phone}
-								onInput={(value) => intakeDraft.update({ phone: value })}
+								onInput={(value) => typeIn({ phone: value })}
 								autocomplete="off"
 							/>
 						{/snippet}
@@ -187,6 +200,9 @@
 
 		{#snippet actions()}
 			<Button type="submit" label="Save and continue" loading={submission.isSubmitting} />
+			{#if intakeDraft.isSaved}
+				<Text text="Draft kept on your Clients list" />
+			{/if}
 		{/snippet}
 	</QuestionPage>
 </form>

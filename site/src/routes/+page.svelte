@@ -200,7 +200,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	<EntrySection heading="What {PRODUCT_NAME} costs">
 		<p>A Credit is {price}. One Credit covers one birth, with the visits before and after it.</p>
 		<p>
-			You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged.
+			You use a Credit the day you add a birth for a client who's hired you, even if the birth is months away. If you don't take on anyone in a month, you won't be charged.
 			Adding another doula to your practice doesn't change what you pay.
 		</p>
 		<p>Sales tax is added where it applies.</p>
@@ -252,7 +252,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		<ol>
 			<li>Set up your practice. You can do it without a credit card.</li>
 			<li>Add a client.</li>
-			<li>Start work with that client. Your first three births are free.</li>
+			<li>Add that client's birth. Your first three births are free.</li>
 		</ol>
 		<a class="start" href="#waitlist">Join the waitlist</a>
 	</EntrySection>

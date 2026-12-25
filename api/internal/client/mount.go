@@ -50,6 +50,15 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router) {
 		"a read whose one write is its audit row; a replay would store a book of Client names in the idempotency table",
 		false, staffauth.OwnerAndAdmin, ExportHandler())
 	ir.Replayable("POST /api/practices/{practiceId}/clients", false, CreateHandler())
+	// #1715: the Add a Client forms the reader has not saved yet, their own
+	// only. The contractor refusal is inside, as the create's is.
+	g.Get("/api/practices/{practiceId}/client-drafts", staffauth.AnyStaff, DraftsHandler())
+	ir.Exempt("PUT /api/practices/{practiceId}/client-drafts/{draftId}",
+		"PUT replaces the whole draft under the id its form gave it; re-sending the same body is a no-op",
+		false, SaveDraftHandler())
+	ir.Exempt("DELETE /api/practices/{practiceId}/client-drafts/{draftId}",
+		"deletes one draft; a retry finds it gone, which is what was asked",
+		false, DiscardDraftHandler())
 	g.Get("/api/practices/{practiceId}/clients/{clientId}", staffauth.AnyStaff, DetailHandler())
 	ir.Exempt("PUT /api/practices/{practiceId}/clients/{clientId}",
 		"PUT replaces the Client record wholesale; re-sending the same body is a no-op",

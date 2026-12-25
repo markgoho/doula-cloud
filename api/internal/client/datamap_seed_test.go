@@ -53,6 +53,8 @@ var seedStatements = []string{
 	 VALUES ({practice}, {engagement}, 'accepted', 'zz:support_people.name', 'zz:support_people.email', true, 'seed-support-login', {time}, {time})`,
 	`INSERT INTO consultation_requests (id, practice_id, state, message, decided_at, decided_by_staff_id, client_id, received_at)
 	 VALUES ({id2}, {practice}, 'added', 'zz:consultation_requests.message', {time}, {staff}, {client}, {time})`,
+	`INSERT INTO client_drafts (practice_id, staff_id, id, given_name, family_name, preferred_name, email, phone, consultation_request_id, started_at, changed_at)
+	 VALUES ({practice}, {staff}, {id1}, 'zz:client_drafts.given_name', 'zz:client_drafts.family_name', 'zz:client_drafts.preferred_name', '', '', {id2}, {time}, {time})`,
 	`INSERT INTO engagement_requests (id, practice_id, client_id, kind, requested_by, state, note, reason, decided_by, decided_at)
 	 VALUES ({id3}, {practice}, {client}, 'postpartum', {staff}, 'refused', 'zz:engagement_requests.note', 'zz:engagement_requests.reason', {staff}, {time})`,
 	`INSERT INTO feedback (id, kind, text, page_url, route_id, app_build, screen_width, browser, sent_at, practice_id, client_id, portal_account)
