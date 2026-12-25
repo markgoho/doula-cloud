@@ -177,7 +177,7 @@ when its answer is being written and when it is there.
 	/* ReadingPage gives a paragraph the column's width, and a hidden one that
 	   wide scrolls a 320px page sideways. */
 	.status {
-		inline-size: 1px;
+		inline-size: min-content;
 	}
 
 	ol {
