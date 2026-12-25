@@ -18,7 +18,7 @@ This document is the copy for the day DoulaCloud opens. Until then the live page
 | Who built DoulaCloud: "It opened in January 2027." | "It opens in January 2027." |
 | Set up your practice, on `/`: the heading | No heading. The paragraph and the button stay |
 | Set up your practice, on `/pricing`: the heading | Join the waitlist |
-| `/support`: "DoulaCloud opened in January 2027." | Unchanged: it keeps "in a private pilot ... ahead of a public launch in January 2027" |
+| `/support`: "DoulaCloud opened in January 2027." | "DoulaCloud opens in January 2027 as a beta." |
 
 ## The site's pages
 
