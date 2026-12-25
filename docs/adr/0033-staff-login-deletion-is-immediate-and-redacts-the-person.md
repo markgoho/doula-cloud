@@ -8,6 +8,8 @@ Decided on [#892](https://github.com/markgoho/doula-cloud/issues/892), split fro
 
 ADR-0031 split the two words and this ADR holds the split. **Erasure** is what happens to a Client. **Deletion** is what happens to a Practice, and now to a Staff login. A Staff person is a natural person like a Client, so she gets ADR-0027's *mechanism*; she is not a Client, holds no Portal Account and is nobody's billing party, so she does not get ADR-0027's *word*.
 
+**Amended, 2026-12-25 ([#2148](https://github.com/markgoho/doula-cloud/issues/2148)):** the act is still "Login deletion" here, in the glossary and in code, and people read "Delete your account". The founder decided on 2026-10-26 that copy says "account", never "login". The reason for "login" above was that "account" might sound like the Practice or its Clients' records, and the screen answers that itself: it says what goes and names what stays.
+
 ## Deletion redacts the `staff` row; it never deletes it
 
 ADR-0027's redact-in-place template applies here for its own reason and for a second one this ADR adds.
@@ -82,6 +84,8 @@ The per-Practice `removed` membership events still go to `activity`, one per Pra
 **Amended, 2026-12-23 ([#3917](https://github.com/markgoho/doula-cloud/issues/3917)):** `npi_registry_checks` keeps the billing NPI, the billing name and the public registry's name for that NPI, and is not redacted. Where the Practice bills as one Doula, those are the Doula's. They record what the Practice enrolled under, `practices` keeps the same NPI and billing name, and the registry shows its entry to anyone. The name is in the Practice's archive, and on screen only while a check holds an enrollment back.
 
 **Amended, 2026-12-23 ([#4297](https://github.com/markgoho/doula-cloud/issues/4297)):** `staff_npi_checks` keeps each answer the public registry gave about a person's own NPI when they saved it. Unlike `npi_registry_checks`, no Practice acted on it, so it is redacted with `staff.npi`: the number, the person's name and the registry's name go. What stays is the answer, the kind of entry, when it was given, and whether the person went on. The table is not in a Practice's archive. The `credentials_changed` entry in `activity` holds the answer and none of the three.
+
+**Amended, 2026-12-25 ([#1650](https://github.com/markgoho/doula-cloud/issues/1650)):** `staff_email_events` keeps each change a person made to their own account address. It is redacted with `staff.email`: both addresses go, and who made the change and when stay.
 
 **Stated limitations — her address survives in three places this act cannot reach.**
 

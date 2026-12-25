@@ -33,6 +33,7 @@ func TestRLS_SelfEventsRefuseAForeignActor(t *testing.T) {
 		insert string
 	}{
 		{"work state", `INSERT INTO staff_work_state_events (staff_id, previous_work_state, work_state, actor_staff_id) VALUES ($1, 'NY', 'TX', $2)`},
+		{"email", `INSERT INTO staff_email_events (staff_id, previous_email, email, actor_staff_id) VALUES ($1, 'a@example.com', 'b@example.com', $2)`},
 		{"name", `INSERT INTO staff_name_events (staff_id, kind, actor_staff_id) VALUES ($1, 'changed', $2)`},
 	}
 	for _, tc := range cases {

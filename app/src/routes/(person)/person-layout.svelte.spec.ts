@@ -19,7 +19,7 @@ import { apiFetchWithSession } from '#testing/apiMock.js';
 vi.mock('#lib/api.js', () => import('#testing/apiMock.js'));
 
 const goto = vi.hoisted(() => vi.fn());
-vi.mock('$app/navigation', () => ({ goto }));
+vi.mock('$app/navigation', () => ({ goto, beforeNavigate: vi.fn() }));
 vi.mock('$app/state', () => ({
 	page: { route: { id: '/(person)/account' }, params: {}, url: new URL('http://localhost/account'), data: {} }
 }));

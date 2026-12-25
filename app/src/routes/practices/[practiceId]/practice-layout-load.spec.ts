@@ -281,7 +281,7 @@ describe('practices/[practiceId]/+layout.ts load', () => {
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () =>
-				Response.json({ code: 'MFA_REQUIRED', message: 'this Practice requires a second sign-in factor' }, { status: 403 })
+				Response.json({ code: 'MFA_REQUIRED', message: 'this Practice requires two-factor authentication' }, { status: 403 })
 			)
 		);
 

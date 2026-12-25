@@ -395,6 +395,7 @@ jobs:
   #
   # `Select.usage.spec.ts` is on it since #3617: it reads the source of app, ops and site for a raw `<select>`.
   # `emailedLink.usage.spec.ts` is on it since #4012: it reads the same three for a credential in a query string.
+  # `copy.signIn.usage.spec.ts` is on it since #2148: it reads app, ops, api and site for "login" as a noun.
   #
   # `brand.usage.spec.ts` is on the list since #1463, for the same reason:
   # it holds the documents and the code to one form of the product's name.
@@ -438,6 +439,7 @@ jobs:
           src/lib/styles/tokens.usage.spec.ts
           src/lib/components/atoms/Select.usage.spec.ts
           src/lib/emailedLink.usage.spec.ts
+          src/lib/copy.signIn.usage.spec.ts
 
   # `api`, `app`, `ops`, `seed`, `site` and `api-image` each skip when `changes`
   # says the PR cannot affect them (#1466, #3266, #3355). GitHub reads a skipped

@@ -229,7 +229,7 @@
 	{/if}
 {/snippet}
 
-<FormPage {help} isWide title="Two-factor authentication" {intro} fieldsets={[{ content: body }]} {actions} {read} />
+<FormPage {help} isWide title="Two-factor authentication for all Staff" {intro} fieldsets={[{ content: body }]} {actions} {read} />
 
 <ConfirmDialog
 	bind:open={isConfirmOpen}

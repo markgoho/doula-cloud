@@ -827,8 +827,8 @@ func entities() []entity {
 		{
 			file:        "credit_ledger.csv",
 			description: "This Practice's Credit ledger: every grant, purchase, consumption, refund and forfeit, and each Credit taken or returned by a dispute.",
-			header:      []string{"id", "origin", "quantity", "unit_price_cents", "tax_cents", "consumed_engagement_id", "consumed_at", "stripe_payment_intent_id", "stripe_refund_id", "drawn_lot_id", "refund_request_key", "operator", "granted_to_staff_id", "dispute_id", colCreatedAt},
-			query: `SELECT id::text, origin::text, quantity::text, unit_price_cents::text, tax_cents::text,
+			header:      []string{"id", "origin", "quantity", "unit_price_cents", "tax_cents", "billing_state", "consumed_engagement_id", "consumed_at", "stripe_payment_intent_id", "stripe_refund_id", "drawn_lot_id", "refund_request_key", "operator", "granted_to_staff_id", "dispute_id", colCreatedAt},
+			query: `SELECT id::text, origin::text, quantity::text, unit_price_cents::text, tax_cents::text, billing_state,
 			               consumed_engagement_id::text, consumed_at::text, stripe_payment_intent_id,
 			               stripe_refund_id, drawn_lot_id::text, refund_request_key, operator_act_actor_name(operator_act_id), granted_to_staff_id::text, dispute_id::text, created_at::text
 			          FROM credit_ledger WHERE practice_id = $1

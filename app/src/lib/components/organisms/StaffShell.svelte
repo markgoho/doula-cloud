@@ -28,7 +28,9 @@
 	 * Narrow, the nav is a bar at the bottom of the screen with four places
 	 * and More. More opens the rest of the nav, the Practice and the
 	 * account in a drawer, which a native <dialog> traps focus in and
-	 * Escape shuts. A screen that offers no section (`/account`, the
+	 * Escape shuts. A person in several Practices also gets a row above the
+	 * page that names the one they are in and switches from there (#3759).
+	 * A screen that offers no section (`/account`, the
 	 * agreement screen) has no bar to draw, so a slim bar at the top keeps
 	 * the lockup and the account in reach.
 	 *
@@ -53,6 +55,7 @@
 
 	const hasSections = $derived(navItems.length > 0);
 	const hasPractice = $derived(currentPracticeOf(practices, currentPracticeId) !== undefined);
+	const isInSeveral = $derived(hasSections && hasPractice && practices.length > 1);
 	const dailyItems = $derived(navItems.filter((item) => item.group === 'daily'));
 	const practiceItems = $derived(navItems.filter((item) => item.group === 'practice'));
 	const inBar = $derived(placesInBar(navItems));
@@ -162,6 +165,12 @@
 				<div class="end">
 					<AvatarMenu {firstName} {lastName} {pictureOf} {email} {accountHref} {helpHref} {onOpenFeedback} {signOut} />
 				</div>
+			</header>
+		{/if}
+
+		{#if isInSeveral}
+			<header class="which">
+				<PracticeSwitcher {practices} {currentPracticeId} variant="heading" />
 			</header>
 		{/if}
 
@@ -276,6 +285,7 @@
 		@media print {
 			.side,
 			.topbar,
+			.which,
 			.tabs {
 				display: none;
 			}
@@ -339,6 +349,23 @@
 		.topbar .end {
 			display: flex;
 			margin-inline-start: auto;
+		}
+
+		/* As tall as the name it holds, so a long one wraps inside it. */
+		.which {
+			padding-block-start: var(--space-1);
+			/* The name starts on the line the page's heading starts on. */
+			padding-inline: calc(var(--panel-inset) - var(--space-3)) var(--panel-inset);
+			background-color: var(--color-surface-bright);
+		}
+
+		/* Over a page of two layers, the ground those layers sit on. */
+		.which:has(+ main > :global([data-two-layer])) {
+			background-color: transparent;
+		}
+
+		.which + main {
+			--page-top: var(--space-2);
 		}
 
 		/* The phone's bar. Sticky at the foot of the shell rather than fixed:
@@ -477,12 +504,14 @@
 			}
 
 			.topbar,
+			.which,
 			.tabs {
 				display: none;
 			}
 
 			main {
 				margin: var(--shell-ground) var(--shell-ground) var(--shell-ground) 0;
+				--page-top: var(--panel-top);
 				border-radius: var(--radius-panel);
 				--panel-radius: var(--radius-panel);
 				--stage-block-size: calc(100dvh - 2 * var(--shell-ground));

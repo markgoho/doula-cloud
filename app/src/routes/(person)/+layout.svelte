@@ -52,6 +52,7 @@
 	import { rememberOwnPicture } from '#lib/personPictures.svelte.js';
 	import { signOutTo } from '#lib/signOutTo.js';
 	import Link from '#lib/components/atoms/Link.svelte';
+	import ArrivalNotice from '#lib/components/molecules/ArrivalNotice.svelte';
 	import StaffFeedback from '#lib/components/organisms/StaffFeedback.svelte';
 	import StaffShell from '#lib/components/organisms/StaffShell.svelte';
 	import { loadAccountSession } from './session.svelte.js';
@@ -104,6 +105,7 @@
 	onOpenFeedback={() => feedback?.open()}
 	signOut={() => signOutTo('/(signed-out)/login')}
 >
+	<ArrivalNotice />
 	{@render children()}
 </StaffShell>
 <!-- Keyed on the path, matching practices/+layout.svelte's own reason

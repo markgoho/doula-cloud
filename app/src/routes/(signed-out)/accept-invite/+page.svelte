@@ -26,7 +26,7 @@
 	import { getFirebaseAuth } from '#lib/firebase.js';
 	import { apiBaseURL, apiFetch, apiFetchWithSession } from '#lib/api.js';
 	import { tellOtherTabs } from '#lib/sessionChannel.js';
-import { readRoute, routeRequest } from '#lib/bffRoute.js';
+	import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import {
 		authRefusal,
 		LINK_EXPIRED_OR_USED,
@@ -338,6 +338,12 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 				/>
 				<WorkStateField id={workStateId} bind:value={workStateName_} error={submission.errorFor(workStateId)} />
 			{/if}
+			<!--
+				Tells a password manager whose password this is (#1900), as
+				`/reset-password` does: the address is in the lede, not a field.
+			-->
+			<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a field nobody sees or types in: TextInput is a visible, labeled control, and this one has no label, no handler and no value but the invite's -->
+			<input type="email" autocomplete="username" value={invitation.address} hidden />
 			<LabeledField
 				id={passwordId}
 				label={isNew ? 'Create a password' : 'Password'}

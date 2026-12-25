@@ -37,12 +37,12 @@
 		},
 		{
 			kind: 'secondFactor',
-			heading: 'Second sign-in factor (403 MFA_REQUIRED)',
+			heading: 'Two-factor authentication (403 MFA_REQUIRED)',
 			wayOutLabel: 'Go to the Highland Midwifery Practice overview'
 		},
 		{
 			kind: 'actSecondFactor',
-			heading: 'An act that needs a second factor (403 SECOND_FACTOR_REQUIRED)',
+			heading: 'An act that needs two-factor authentication (403 SECOND_FACTOR_REQUIRED)',
 			wayOutLabel: 'Go to the Highland Midwifery Practice overview'
 		},
 		{

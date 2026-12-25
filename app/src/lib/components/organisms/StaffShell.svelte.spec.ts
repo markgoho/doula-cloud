@@ -155,6 +155,33 @@ describe('StaffShell, narrow', () => {
 		await expect.element(bar.getByRole('link', { name: 'Invoices' })).not.toBeInTheDocument();
 	});
 
+	it.each([320, 390])('names the Practice above the page at %ipx, and switches from there, for a person in several (#3759)', async (width) => {
+		const name = 'Highland Midwifery & Birth Support Collective of Western New York';
+		await setup({
+			viewport: [width, 640],
+			practices: [{ ...PRACTICES[0]!, practiceName: name }, PRACTICES[1]!]
+		});
+		const row = page.getByRole('banner');
+		const current = row.getByRole('button', { name });
+
+		await expect.element(current).toBeVisible();
+		const [outer, inner] = [row.element().getBoundingClientRect(), current.element().getBoundingClientRect()];
+		expect(inner.bottom).toBeLessThanOrEqual(outer.bottom);
+		expect(inner.right).toBeLessThanOrEqual(width);
+		expect(page.getByRole('main').element().getBoundingClientRect().top).toBeGreaterThanOrEqual(outer.bottom);
+
+		await current.click();
+		await expect.element(row.getByRole('link', { name: 'Finger Lakes Birth Support' })).toHaveAttribute('href', '/p2');
+	});
+
+	it('draws nothing above the page for a person in one Practice', async () => {
+		await setup({ viewport: NARROW, practices: [PRACTICES[0]!] });
+
+		await expect.element(page.getByRole('navigation', { name: 'Practice' })).toBeVisible();
+		expect(page.getByRole('banner').elements()).toHaveLength(0);
+		expect(page.getByRole('main').element().getBoundingClientRect().top).toBe(0);
+	});
+
 	it('is shut until More is pressed', async () => {
 		await setup({ viewport: NARROW });
 

@@ -24,6 +24,10 @@ type Account struct {
 // account-enumeration rule, restated by #613).
 var ErrAccountNotFound = errors.New("authn: no account for that identifier")
 
+// ErrEmailInUse is what SetEmail returns for an address another Identity
+// Platform account already signs in with.
+var ErrEmailInUse = errors.New("authn: another account has that email address")
+
 // AccountManager is the Admin SDK surface #613 widens ADR-0004's
 // single-method Verifier into: reading and writing the account records
 // Identity Platform owns as credential store, never sending mail --
@@ -150,6 +154,10 @@ func (v *FirebaseVerifier) SetPassword(ctx context.Context, uid, password string
 func (v *FirebaseVerifier) SetEmail(ctx context.Context, uid, email string) error {
 	// coverage:ignore reason: requires a real GCP Identity Platform project, not exercised by unit tests
 	if _, err := v.client.UpdateUser(ctx, uid, (&auth.UserToUpdate{}).Email(email).EmailVerified(false)); err != nil {
+		// coverage:ignore reason: requires a real GCP Identity Platform project, not exercised by unit tests
+		if auth.IsEmailAlreadyExists(err) {
+			return ErrEmailInUse
+		}
 		// coverage:ignore reason: requires a real GCP Identity Platform project, not exercised by unit tests
 		return fmt.Errorf("authn: set email: %w", err)
 	}

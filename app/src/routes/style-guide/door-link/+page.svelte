@@ -36,7 +36,7 @@
 		<DoorLink
 			href="/style-guide/door-link"
 			label="https://portal.highland-midwifery-group.example.org/referrals/2027/persephone?source=intake"
-			description="Owner, Admin and Doula, as an employee"
+			description="Owner, Admin and Doula"
 			variant="row"
 		/>
 		<DoorLink

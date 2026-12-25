@@ -157,7 +157,7 @@ describe('needsFrom', () => {
 		expect(needs.map((need) => need.name)).toEqual(['Tonight', 'Nobody', 'Soon', 'Later', 'Unknown']);
 		expect(needs.map((need) => need.status)).toEqual([
 			'Nobody on call tonight',
-			'No Doula, login deleted',
+			'No Doula, account deleted',
 			'Nobody on call Sun Dec 20',
 			'Nobody on call Fri Jan 8, 2027 to Sat Jan 9, 2027',
 			'Nobody on call'
@@ -172,7 +172,7 @@ describe('needsFrom', () => {
 		['offer_withdrawn', 'Offer withdrawn', 'Offer to Lena Vasquez withdrawn, Oct 30, 2026'],
 		['taken_off', 'Doula removed', 'Lena Vasquez was removed, Oct 30, 2026'],
 		['staff_removed', 'Staff member removed', 'Lena Vasquez was removed from the Practice, Oct 30, 2026'],
-		['login_deleted', 'login deleted', 'Login deleted, Oct 30, 2026'],
+		['login_deleted', 'account deleted', 'Account deleted, Oct 30, 2026'],
 		['care_reopened', 'care reopened', 'Care reopened']
 	] as const)('says why care has no Doula: %s', (reason, words, fact) => {
 		const item = noDoulaItem({ reason });

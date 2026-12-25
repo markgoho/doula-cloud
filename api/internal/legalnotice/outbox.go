@@ -67,7 +67,7 @@ func scanRow(rows *sql.Rows) (outbox.RowMeta, pendingRow, error) {
 func compose(mailer outbox.Mailer, docs []legal.Document) func(context.Context, *sql.Tx, pendingRow, time.Time) (string, string, string, error) {
 	return func(_ context.Context, _ *sql.Tx, p pendingRow, _ time.Time) (string, string, string, error) {
 		if p.loginDeleted {
-			return "", "", "", &outbox.DeadLetterError{Reason: "the Owner's login was deleted before the email was sent"}
+			return "", "", "", &outbox.DeadLetterError{Reason: "the Owner's account was deleted before the email was sent"}
 		}
 		doc, version, ok := Find(docs, p.document, p.version)
 		if !ok {

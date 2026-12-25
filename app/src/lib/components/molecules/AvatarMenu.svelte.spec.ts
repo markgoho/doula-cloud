@@ -175,6 +175,19 @@ describe('AvatarMenu', () => {
 		await expect.element(page.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
 	});
 
+	it('lets an address that stands for the name wrap before its @ and before each dot after it (#3586)', async () => {
+		const { container } = await render(AvatarMenu, {
+			firstName: 'mark.goho@riverside.example.test',
+			signOut: vi.fn(),
+			inline: true,
+			hasAvatar: false
+		});
+
+		const name = container.querySelector(':scope .who-name')!;
+		expect(name.getHTML().replaceAll(/<!--.*?-->/g, '').trim()).toBe('mark.goho<wbr>@riverside<wbr>.example<wbr>.test');
+		expect(container.querySelector(':scope svg, :scope img')).toBeNull();
+	});
+
 	it('draws a person with no address or Account screen inline as a name and Sign out', async () => {
 		await setup({ isInline: true, lastName: '', hasEmail: false, hasAccountScreen: false });
 

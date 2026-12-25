@@ -88,7 +88,7 @@
 	<stack-l class="demo" space="var(--space-group)">
 		<Heading level={1} variant="page" text="Clients" />
 		<Text
-			text="The nav sits on its own tint at the left and folds to icons with Collapse, the account at its foot, and this panel holds the page. Narrow, the nav is a bar at the bottom with four places and More; More opens the rest, the Practice and the account in a drawer. A screen that offers no section draws a slim bar at the top."
+			text="The nav sits on its own tint at the left and folds to icons with Collapse, the account at its foot, and this panel holds the page. Narrow, the nav is a bar at the bottom with four places and More; More opens the rest, the Practice and the account in a drawer, and a person in several Practices reads the current one's name above the page. A screen that offers no section draws a slim bar at the top."
 		/>
 	</stack-l>
 </StaffShell>

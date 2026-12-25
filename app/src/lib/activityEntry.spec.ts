@@ -361,7 +361,7 @@ describe('entryValue', () => {
 		expect(value({ kind: 'care', values: { kind: 'birth' } })).toEqual({ fact: 'Birth' });
 		expect(value({ kind: 'care', values: {} })).toBeUndefined();
 		expect(value({ kind: 'reason', values: { reason: 'duplicate' } })).toEqual({ fact: 'Already asked, or a duplicate' });
-		expect(value({ kind: 'reason', values: { reason: 'login_deleted' } }, 'offer_withdrawn')).toEqual({ fact: 'Login deleted' });
+		expect(value({ kind: 'reason', values: { reason: 'login_deleted' } }, 'offer_withdrawn')).toEqual({ fact: 'Account deleted' });
 		expect(value({ kind: 'reason', values: { reason: 'spam' } })).toBeUndefined();
 		expect(value({ kind: 'reason', values: {} })).toBeUndefined();
 		expect(value({ kind: 'gap', values: { after: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-16T20:00:00Z' } } })).toEqual({

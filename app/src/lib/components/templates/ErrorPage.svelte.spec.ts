@@ -1,9 +1,13 @@
 import { createRawSnippet } from 'svelte';
 import type { ErrorKind } from '#lib/errorPage.js';
 import { page } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ErrorPage from './ErrorPage.svelte';
+
+vi.mock('$app/state', () => ({
+	page: { url: new URL('https://example.test/practices/practice-1/clients?view=past') }
+}));
 
 interface SetupOptions {
 	kind?: ErrorKind;
@@ -47,9 +51,9 @@ describe('ErrorPage.svelte', () => {
 		await setup({ kind: 'secondFactor' });
 
 		await expect
-			.element(page.getByRole('heading', { name: 'Set up a second sign-in factor' }))
+			.element(page.getByRole('heading', { name: 'This Practice needs two-factor authentication' }))
 			.toBeVisible();
-		await expect.element(page.getByText('then try this page again')).toBeVisible();
+		await expect.element(page.getByText('come back to this page')).toBeVisible();
 		await expect
 			.element(page.getByText("Trying again won't change that."))
 			.not.toBeInTheDocument();
@@ -63,8 +67,22 @@ describe('ErrorPage.svelte', () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'This needs two-factor authentication' }))
 			.toBeVisible();
-		await expect.element(page.getByText('then try again')).toBeVisible();
-		await expect.element(page.getByText('before its screens open')).not.toBeInTheDocument();
+		await expect.element(page.getByText('The rest of this Practice is open to you.')).toBeVisible();
+		await expect.element(page.getByText('Its screens open once')).not.toBeInTheDocument();
+	});
+
+	it.each(['secondFactor', 'actSecondFactor'] as const)('links %s to enrollment, which comes back to this page (#1784)', async (kind) => {
+		await setup({ kind });
+
+		await expect
+			.element(page.getByRole('link', { name: 'Set up two-factor authentication' }))
+			.toHaveAttribute('href', '/mfa/enroll?returnTo=%2Fpractices%2Fpractice-1%2Fclients%3Fview%3Dpast');
+	});
+
+	it('links no other refusal to enrollment', async () => {
+		await setup({ kind: 'refused' });
+
+		expect(page.getByRole('link', { name: 'Set up two-factor authentication' }).elements()).toHaveLength(0);
 	});
 
 	it('renders distinct copy for an unavailable page, and says trying again will help', async () => {
