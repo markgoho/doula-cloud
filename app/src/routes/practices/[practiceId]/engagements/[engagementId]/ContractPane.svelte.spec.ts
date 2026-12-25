@@ -126,7 +126,7 @@ describe('the Contract pane before there is a Contract', () => {
 		await expect.element(page.getByRole('heading', { name: 'Your fee' })).toBeVisible();
 		await expect.element(page.getByRole('heading', { name: "The Client's Contract" })).toBeVisible();
 		await expect.element(page.getByText('$450.00')).toBeVisible();
-		await expect.element(page.getByText('You accepted the Offer on Oct 27, 2026.')).toBeVisible();
+		await expect.element(page.getByText(/^You accepted the Offer on Oct 27/)).toBeVisible();
 		await expect.element(page.getByText('Backup for the birth.')).toBeVisible();
 	});
 
@@ -309,14 +309,14 @@ describe('the Contract pane on a Draft', () => {
 describe('the Contract pane once sent', () => {
 	const sentLongAgo = { at: '2020-01-02T15:00:00Z', by: 'Dee Whitlock' };
 
-	it('sends it again where the BFF says it may (#2951)', async () => {
+	it('sends a reminder where the BFF says it may (#2951)', async () => {
 		const remind = vi.fn(async () => {});
 		await setup({ section: { contract: draftOf({ status: 'sent', sent: sentLongAgo, canRemind: true }), remind } });
 
-		await button('Send it again').click();
+		await button('Send a reminder').click();
 
 		expect(remind).toHaveBeenCalled();
-		await expect.element(page.getByRole('status').filter({ hasText: 'Sent again.' })).toBeVisible();
+		await expect.element(page.getByRole('status').filter({ hasText: 'Reminder on its way to' })).toBeVisible();
 	});
 
 	it.each(Object.entries(REMIND_WITHHELD_WORDS))('says why Remind is withheld: %s (#2981)', async (reason, words) => {
@@ -325,7 +325,7 @@ describe('the Contract pane once sent', () => {
 		});
 
 		await expect.element(page.getByText(words.sentence)).toBeVisible();
-		expect(button('Send it again').elements()).toHaveLength(0);
+		expect(button('Send a reminder').elements()).toHaveLength(0);
 	});
 });
 
@@ -400,7 +400,7 @@ describe('the Contract pane once signed, by role', () => {
 
 		const [replaced] = defined(signed.earlier);
 		const voidedBy = defined(replaced).voidedBy;
-		await expect.element(page.getByText(`Jul 2, 2026 by ${voidedBy}`)).toBeVisible();
+		await expect.element(page.getByText(new RegExp(`Jul 2(, 2026)? by ${voidedBy}`))).toBeVisible();
 	});
 });
 

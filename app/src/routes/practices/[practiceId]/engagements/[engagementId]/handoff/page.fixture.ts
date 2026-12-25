@@ -19,6 +19,7 @@ export const engagement: PageProperties['data'] = {
 	offersBirthPlan: true,
 	clientEmailSuppressed: false,
 	clientHasEmail: true,
+	clientHasPhone: false,
 	clientStanding: 'live',
 	clientsCanPay: false,
 	doulas: [],

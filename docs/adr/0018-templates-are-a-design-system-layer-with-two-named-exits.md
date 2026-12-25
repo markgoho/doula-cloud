@@ -408,3 +408,10 @@ Filed as [#4591](https://github.com/markgoho/doula-cloud/issues/4591): `{{practi
 - **`ContractDetails` (molecule) is the same pill in words that are only read.** Its consumers are the section list and `ContractView`, which should change together under the 2026-10-25 bar.
 - **`ContractTermsStart` (organism) is the two questions a new Practice answers** before there is anything to edit. It is an organism of its own because it is replaced by `ContractTemplateEditor` and never shown beside it.
 - **`ContractView` gains `values?` and `headingLevel?`.** It draws a section's title as a heading, and the level depends on the page it is on.
+
+## Amendment, 2026-12-25: `DataTable` loses the options its lists left behind
+
+Filed as [#3113](https://github.com/markgoho/doula-cloud/issues/3113), which asked for a second consumer of `besideTitle` or its fold back into `InvoiceSection`. On 2026-12-10 the founder chose to redesign the Contracts list's narrow record as that second consumer. The visual rebuild ([#3499](https://github.com/markgoho/doula-cloud/issues/3499)) then moved the Clients, Invoices, Contracts, Schedule and On call lists off `DataTable`, so there is no such record to redesign, and the other branch of the issue is the one left.
+
+- **`InvoiceSection` draws a contractor's Invoices as the Owner's cards**, without the money and without the acts, and no longer uses `DataTable`. A contractor's Invoices are read one by one, so they are cards and not a table, by DESIGN.md's "A table compares; an entry is read on its own" ([#3035](https://github.com/markgoho/doula-cloud/issues/3035)).
+- **Removed from `DataTable`, each with no consumer left:** `recordLayout` and its `compact` card, `besideTitle`, `recordLabel`, `namedByRowLink`, `columnWidths="one-line"` with `grows` and `track`, `rowActions.isAtEnd`, `rowDetail` and `rowId`. `rowPress` in `rowTarget.ts` goes with `rowDetail`. The amendments above that added them stand as a record of their dates.

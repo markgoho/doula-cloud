@@ -550,7 +550,7 @@ describe('a birth Engagement with no due date (#2118)', () => {
 
 		await testPage.getByRole('button', { name: 'Save due date' }).click();
 
-		await expect.element(testPage.getByText('The due date is now Mar 15, 2027.')).toBeVisible();
+		await expect.element(testPage.getByText(/The due date is now Mar 15/)).toBeVisible();
 		await expect.element(statusLine().getByText(/due Mar 15/)).toBeVisible();
 		await expect.element(statusLine().getByRole('button', { name: 'Change' }).first()).toBeVisible();
 		expect(callsTo('/due-date').at(-1)?.[1]).toEqual({
@@ -615,7 +615,7 @@ describe("the due date's Change (#2013)", () => {
 
 		await testPage.getByRole('button', { name: 'Save due date' }).click();
 
-		await expect.element(testPage.getByText('The due date is now Mar 15, 2027.')).toBeVisible();
+		await expect.element(testPage.getByText(/The due date is now Mar 15/)).toBeVisible();
 		await expect.element(statusLine().getByText(/due Mar 15/)).toBeVisible();
 		await expect.element(dueDateGroup()).not.toBeInTheDocument();
 		expect(callsTo('/due-date').at(-1)?.[1]).toEqual({
@@ -2362,7 +2362,7 @@ describe('the Care Plan and Birth Plan sections (#2004)', () => {
 
 		expect(saved).toEqual([{ fieldId: 'lights', answer: 'Low' }]);
 		await expect.element(section.getByText('Low', { exact: true })).toBeVisible();
-		await expect.element(section.getByText(/Last changed Dec 1, 2026 by Renata Alvarez/)).toBeVisible();
+		await expect.element(section.getByText(/Last changed Dec 1(, 2026)? by Renata Alvarez/)).toBeVisible();
 		await expect.element(section.getByRole('status')).toHaveTextContent('Saved.');
 		await expect.element(section.getByRole('status')).toHaveFocus();
 	});
@@ -3798,7 +3798,7 @@ describe('what a reader sees about money (#2002, #2003)', () => {
 		await expect.element(testPage.getByRole('heading', { name: 'Your fee' })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: 'The Client\'s Contract' })).toBeVisible();
 		await expect.element(testPage.getByText('$12,620.00')).toBeVisible();
-		await expect.element(testPage.getByText('You accepted the Offer on Jul 22, 2026.')).toBeVisible();
+		await expect.element(testPage.getByText(/^You accepted the Offer on Jul 22/)).toBeVisible();
 	});
 
 	it('tells a contractor which words are her terms and which are the Client’s Contract (#2958)', async () => {
@@ -4744,6 +4744,17 @@ describe("the Client's phone as a fact (#2755, round 3)", () => {
 
 		const link = testPage.getByRole('link', { name: 'Call Anne-Marie, (585) 555-0142' });
 		await expect.element(link).toHaveAttribute('href', 'tel:+15855550142');
+	});
+
+	it.each([
+		{ clientHasPhone: true, held: 1 },
+		{ clientHasPhone: false, held: 0 }
+	])("holds the call link's place while the number is on its way, and only for a Client with one: $clientHasPhone (#3043)", async ({ clientHasPhone, held }) => {
+		const unanswered = Promise.withResolvers<Response>();
+		await renderWithFixtureResponder((path) => (/\/clients\/[^/]+$/.test(path) ? unanswered.promise : undefined), { ...fixtureDetail, clientHasPhone });
+		await expect.element(testPage.getByRole('link', { name: 'Message the Client' })).toBeVisible();
+
+		expect(document.querySelectorAll('main .reserved [href="#messages"], .reserved [href="#messages"]')).toHaveLength(held);
 	});
 
 	it('draws no call link in the header with no number on file, or for an erased Client (#3040)', async () => {

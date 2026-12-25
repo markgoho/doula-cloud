@@ -113,51 +113,6 @@
 		 * layout gives every column the same share whatever it holds.
 		 */
 		wraps?: boolean;
-		/**
-		 * The one column of a `columnWidths="one-line"` table that may wrap.
-		 * Every other column keeps its content's width on one line. This one
-		 * is at least its track (`--data-table-grows-track` on an ancestor, a
-		 * width the route measures its busiest value at), so the columns after
-		 * it start at one place whichever rows are shown; a longer value takes
-		 * its own one-line width while the frame has room, and wraps only
-		 * where the frame is too narrow for the table. Read only by that
-		 * layout. One per table.
-		 */
-		grows?: boolean;
-		/**
-		 * The width this column is held at in a `columnWidths="one-line"`
-		 * table, a CSS length with the cell's own insets in it: the room its
-		 * busiest real value takes, so the columns after it start at one place
-		 * whichever rows are shown. A longer value takes its own width. On the
-		 * `grows` column it is the width that column wraps down from where the
-		 * frame runs out. Read only by that layout.
-		 */
-		track?: string;
-		/**
-		 * The row link's accessible name already says this column's value
-		 * ("Quinn Dunmore, Fri Nov 13, 2:00pm" says the When), so a screen
-		 * reader skips the cell, and on a compact card its label, and hears the
-		 * fact once. The name keeps the fact, so a list of links still tells two
-		 * rows of one Client apart; a description would not. Read only with
-		 * `rowHref` and `rowLinkLabel`, never on the first column, and not on a
-		 * `list` card, whose label stands in its own term.
-		 */
-		namedByRowLink?: boolean;
-		/**
-		 * On a `compact` card, the word drawn before the value in place of the
-		 * column's label, which is then not read: the card says "Due Fri Dec 4",
-		 * seen once and heard once. Without it the label is read and not drawn.
-		 * Read only by that layout.
-		 */
-		recordLabel?: string;
-		/**
-		 * On a `compact` card, drawn on the title's line after the title, a
-		 * status beside the name it belongs to, and not among the fields below
-		 * it. Its label is still read. A card with one has no line of its own
-		 * under the title: the fields below share one line. Read only by that
-		 * layout.
-		 */
-		besideTitle?: boolean;
 	}
 
 	export type DataTableColumns<T> = NonEmpty<Column<T>>;
@@ -165,7 +120,7 @@
 
 <script lang="ts" generics="T">
 	import { headingOrder, type ColumnOrder } from '#lib/headingOrder.js';
-	import { rowPress, rowTarget } from '#lib/rowTarget.js';
+	import { rowTarget } from '#lib/rowTarget.js';
 	import Button from '../atoms/Button.svelte';
 	import Link from '../atoms/Link.svelte';
 	import Notice from '../atoms/Notice.svelte';
@@ -180,13 +135,6 @@
 		 * `DataTableView`.
 		 */
 		content: Snippet<[row: T, view: DataTableView]>;
-		/**
-		 * The column holds one control, the row's own button: its heading and
-		 * its cells sit at the row's inline end, so the controls of every row
-		 * stand in one line down the table (#3034). On a `compact` card it
-		 * stands at the end of the title's line, not at the card's foot.
-		 */
-		isAtEnd?: boolean;
 	}
 
 	interface Properties<T> {
@@ -214,12 +162,6 @@
 		 * still reaches it (WCAG 2.5.3, Label in Name).
 		 */
 		rowLinkLabel?: (row: T) => string;
-		/**
-		 * An id for each row, so a link can land on one (#2240). It names
-		 * the view, since both trees are always in the DOM (#666), and the
-		 * row takes `tabindex="-1"` so the caller can move focus to it.
-		 */
-		rowId?: (row: T, view: DataTableView) => string;
 		rowActions?: RowActions<T>;
 		hasMore?: boolean;
 		onLoadMore?: () => void;
@@ -248,15 +190,10 @@
 		 * the content does not decide, for sibling tables of the same
 		 * columns read one under the next -- the portal's three Invoice
 		 * sections -- so a column starts at the same place in each (Law of
-		 * Similarity). `one-line` is for a list a reader filters again and
-		 * again (the Clients and Invoices lists, whose columns moved sideways
-		 * with every result under `content`): every column but the one marked
-		 * `grows` keeps its longest value on one line, that one holds its
-		 * track, and the table stops where its columns are satisfied, never
-		 * stretched across a wide frame, so a row's facts stay together. It
-		 * changes the table only; the record view is already one card width.
+		 * Similarity). It changes the table only; the record view is already
+		 * one card width.
 		 */
-		columnWidths?: 'content' | 'even' | 'one-line';
+		columnWidths?: 'content' | 'even';
 		/**
 		 * The table takes the frame's whole width, the columns sharing what its
 		 * values leave (#3034): for a table that stands under a strip of figures
@@ -264,14 +201,6 @@
 		 * already its own width, never the window's.
 		 */
 		isFilling?: boolean;
-		/**
-		 * How a record is drawn when the frame is too narrow for the table.
-		 * `list`, the default, is the card of labeled rows. `compact` is for a
-		 * list a reader scans for one record among many: the first column as the
-		 * title, the next column on a line of its own, and the rest on one
-		 * line with no stacked labels (each label is kept for a screen reader).
-		 */
-		recordLayout?: 'list' | 'compact';
 		/**
 		 * How the records sit in the room the frame has. `auto`, the default,
 		 * is cards at the reading measure, two to a line where the frame holds
@@ -351,30 +280,6 @@
 		 * header and has no level.
 		 */
 		groupHeadingLevel?: 2 | 3;
-		/**
-		 * What a row opens beneath itself (a form for the row it changes): drawn
-		 * straight under that row's `<tr>` as one full-width row, and straight
-		 * under its card in the record view, only for a row `isOpen` says is
-		 * open. Rendered into both trees like `rowActions`, so the caller
-		 * scopes any id by `view`.
-		 */
-		rowDetail?: {
-			isOpen: (row: T) => boolean;
-			content: Snippet<[row: T, view: DataTableView]>;
-			/**
-			 * Makes a press anywhere on a row, or on its card, open and close
-			 * its detail (#3034), a pointer convenience on top of the row's own
-			 * control, which the caller draws in `rowActions` and which is the
-			 * keyboard's and a screen reader's way to the same thing. A press on
-			 * a control, at the end of a drag or in a selection is not one.
-			 */
-			onToggle?: (row: T) => void;
-			/**
-			 * Draws the detail on a tinted ground, for a detail that is the
-			 * row's own facts and acts and not a form that replaces it.
-			 */
-			isTinted?: boolean;
-		};
 	}
 
 	let {
@@ -382,7 +287,6 @@
 		rows,
 		rowHref,
 		rowLinkLabel,
-		rowId,
 		rowActions,
 		hasMore = false,
 		onLoadMore,
@@ -393,7 +297,6 @@
 		isEmptyMessageSpoken = true,
 		columnWidths = 'content',
 		isFilling = false,
-		recordLayout = 'list',
 		recordColumns = 'auto',
 		caption,
 		describedBy,
@@ -403,8 +306,7 @@
 		orderedBy,
 		sortOrders,
 		onSort,
-		groupHeadingLevel = 2,
-		rowDetail
+		groupHeadingLevel = 2
 	}: Properties<T> = $props();
 
 	interface Entry<T> {
@@ -475,35 +377,6 @@
 			candidate.focus();
 		}
 	});
-
-	/*
-	 * Which of the two trees the container query is drawing. A row's detail
-	 * (a form) is rendered into that one only, so the hidden tree never holds
-	 * a second copy of its controls. Read from the table's own `display`
-	 * whenever its size changes, which it does when the query swaps trees.
-	 */
-	let shownView = $state<DataTableView>('table');
-
-	function trackShownView(table: HTMLElement) {
-		const read = () => {
-			const view = getComputedStyle(table).display === 'none' ? 'record' : 'table';
-			if (view !== shownView) shownView = view;
-		};
-		read();
-		// The frame, which is always laid out: a table that starts hidden gives
-		// its own observer no first callback. The read waits a frame, because
-		// drawing the detail resizes the frame being observed.
-		let pendingFrame = 0;
-		const observer = new ResizeObserver(() => {
-			cancelAnimationFrame(pendingFrame);
-			pendingFrame = requestAnimationFrame(read);
-		});
-		observer.observe(table.parentElement as HTMLElement);
-		return () => {
-			cancelAnimationFrame(pendingFrame);
-			observer.disconnect();
-		};
-	}
 
 	/*
 	 * Whether a given cell actually renders its column's snippet (#740),
@@ -582,10 +455,6 @@
 	{/if}
 {/snippet}
 
-{#snippet recordWord(field: { label: string; column: (typeof columns)[number] })}
-	{#if field.column.recordLabel}{`${field.column.recordLabel} `}{:else}<span class="visually-hidden">{`${field.label}: `}</span>{/if}
-{/snippet}
-
 <stack-l class="frame" bind:this={frame}>
 	<!-- One empty state, not one per tree (#2015): the container query
 	     below picks which tree shows, and both would draw it. An empty
@@ -601,10 +470,8 @@
 			aria-describedby={describedBy}
 			aria-busy={isBusy}
 			class:even={columnWidths === 'even'}
-			class:one-line={columnWidths === 'one-line'}
 			class:filling={isFilling}
 			class:has-wrapping-column={columns.some((column) => column.wraps)}
-			{@attach rowDetail ? trackShownView : undefined}
 		>
 			{#if caption}
 				<caption class="visually-hidden">{caption}</caption>
@@ -619,9 +486,6 @@
 							aria-sort={orderedBy?.column === column.label ? orderedBy.direction : undefined}
 							class:numeric={column.numeric}
 							class:wraps={column.wraps}
-							class:grows={column.grows}
-							class:tracked={column.track !== undefined}
-							style:--column-track={column.track}
 							>{#if isSortable}
 								<!-- eslint-disable-next-line svelte/no-restricted-html-elements -- a column heading's sort button takes the header's own type and no chrome (MOJ sortable table, #2955); Button has no such variant and this is its one user -->
 								<button
@@ -642,7 +506,7 @@
 						<!-- `actions` names the column of this table's own controls for
 						     the floor check's table-fit measurement (#1981, `floor.ts`);
 						     no rule here selects it. -->
-						<th scope="col" class="actions" class:at-end={rowActions.isAtEnd}>{rowActions.label}</th>
+						<th scope="col" class="actions">{rowActions.label}</th>
 					{/if}
 				</tr>
 			</thead>
@@ -655,13 +519,10 @@
 				{/if}
 				{#each group.entries as { row, index, opensGroup } (index)}
 					<tr
-						id={rowId?.(row, 'table')}
-						tabindex={rowId ? -1 : undefined}
 						data-row-index={index}
 						class:opens-group={opensGroup}
-						class:row-target={rowHref || rowDetail?.onToggle}
+						class:row-target={rowHref}
 						{@attach rowHref ? rowTarget : undefined}
-						{@attach rowDetail?.onToggle ? rowPress(() => rowDetail.onToggle!(row)) : undefined}
 					>
 						{#each columns as column, columnIndex (column.label)}
 							<!-- `content` has no counterpart on the record view's
@@ -677,24 +538,16 @@
 								class:muted={column.variant === 'muted'}
 								class:content={isContentCell(column, columnIndex)}
 								class:wraps={column.wraps}
-								class:grows={column.grows}
 							>
 								{@render cell(column, columnIndex, row, 'table')}
 							</svelte:element>
 						{/each}
 						{#if rowActions}
-							<td class="actions" class:at-end={rowActions.isAtEnd}>
+							<td class="actions">
 								{@render rowActions.content(row, 'table')}
 							</td>
 						{/if}
 					</tr>
-					{#if rowDetail?.isOpen(row) && shownView === 'table'}
-						<tr class="row-detail" class:tinted={rowDetail.isTinted}>
-							<td colspan={columns.length + (rowActions ? 1 : 0)}>
-								{@render rowDetail.content(row, 'table')}
-							</td>
-						</tr>
-					{/if}
 				{/each}
 			</tbody>
 			{/each}
@@ -726,63 +579,15 @@
 				     know the level its page needs, and the title is often the
 				     row's link, which the `Heading` atom does not hold. -->
 				{@const fields = recordRows(row)}
-				{@const isCompact = recordLayout === 'compact'}
-				{@const beside = isCompact ? fields.filter((field) => field.column.besideTitle) : []}
-				{@const below = isCompact ? fields.filter((field) => !field.column.besideTitle) : fields}
-				{@const isActionAtHead = isCompact && rowActions?.isAtEnd === true}
-				<!-- The tabindex is only ever -1, which the check cannot see
-				     through the condition. -->
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<div
 					class="record"
-					class:row-target={rowHref || rowDetail?.onToggle}
-					id={rowId?.(row, 'record')}
-					tabindex={rowId ? -1 : undefined}
+					class:row-target={rowHref}
 					data-row-index={index}
 					{@attach rowHref ? rowTarget : undefined}
-					{@attach rowDetail?.onToggle ? rowPress(() => rowDetail.onToggle!(row)) : undefined}
 				>
-					{#if beside.length > 0 || isActionAtHead}
-						<div class="record-head">
-							<div class="record-head-lead">
-								<div class="record-title">{@render cell(columns[0], 0, row, 'record')}</div>
-								{#each beside as field (field.label)}
-									<span>{@render recordWord(field)}{@render cell(field.column, field.columnIndex, row, 'record')}</span>
-								{/each}
-							</div>
-							{#if isActionAtHead}
-								<span class="record-actions record-head-end">{@render rowActions!.content(row, 'record')}</span>
-							{/if}
-						</div>
-					{:else}
-						<div class="record-title">{@render cell(columns[0], 0, row, 'record')}</div>
-					{/if}
-					{#if below.length > 0 && isCompact}
-						<!-- The first field is the line under the title; the rest share
-						     one line. Each label is read, never drawn, so no stacked
-						     labels take the card's height. -->
-						{@const view = 'record' as const}
-						{@const lead = beside.length > 0 ? undefined : below[0]}
-						{@const rest = lead ? below.slice(1) : below}
-						{#if lead}
-							<div class="compact-lead">
-								{@render recordWord(lead)}{@render cell(lead.column, lead.columnIndex, row, view)}
-							</div>
-						{/if}
-						{#if rest.length > 0}
-							<div class="compact-meta">
-								{#each rest as field, index (field.label)}
-									<!-- The dot hangs in the gap before its field, so a field that
-									     starts a line takes its dot past the line's start, where it is
-									     clipped: no line starts or ends on one. -->
-									<span class="compact-field">
-										{#if index > 0}<span class="compact-separator" aria-hidden="true">·</span>{/if}<span class="compact-value">{@render recordWord(field)}{@render cell(field.column, field.columnIndex, row, view)}</span>
-									</span>
-								{/each}
-							</div>
-						{/if}
-					{:else if below.length > 0}
-						<SummaryList rows={below}>
+					<div class="record-title">{@render cell(columns[0], 0, row, 'record')}</div>
+					{#if fields.length > 0}
+						<SummaryList rows={fields}>
 							{#snippet value(field)}
 								<!-- Neither `variant-body` nor `content` is written
 								     here, and for one reason: each would name a rule
@@ -798,7 +603,7 @@
 							{/snippet}
 						</SummaryList>
 					{/if}
-					{#if rowActions && !isActionAtHead}
+					{#if rowActions}
 						<!-- The actions are the card's own, not one more key and
 						     value: GOV.UK's summary card puts them in its frame. -->
 						<cluster-l class="record-actions" space="var(--space-related)" align="center">
@@ -806,9 +611,6 @@
 						</cluster-l>
 					{/if}
 				</div>
-				{#if rowDetail?.isOpen(row) && shownView === 'record'}
-					<div class="record-detail" class:tinted={rowDetail.isTinted}>{@render rowDetail.content(row, 'record')}</div>
-				{/if}
 			{/each}
 			{/each}
 		</div>
@@ -895,46 +697,8 @@
 			table-layout: fixed;
 		}
 
-		/* `columnWidths="one-line"` (#2739): the shrink-to-fit width #542
-		   chose, so the table stops where its columns are satisfied and a
-		   wide frame leaves its room after the table, not between a name and
-		   its amount. Every column but `grows` keeps its value on one line;
-		   that one is as wide as its track or its longest value on one line,
-		   whichever is wider, so the columns after it start at one place in
-		   every filter state, and it alone wraps, only where the frame runs
-		   out. The track is an empty grid in the header cell, whose
-		   `minmax(0, track)` counts toward the column's one-line width and
-		   not its least one: a width set on the cell itself would replace the
-		   one-line width (a two-word name wrapped beside an empty frame), and
-		   a least width would push the table past a narrow frame. The track
-		   is the whole cell's width, so the grid is the track less the cell's
-		   inline padding. */
-		.table-view.one-line :is(th, td):not(.grows) {
-			white-space: nowrap;
-		}
-
-		.table-view.one-line {
-			--data-table-cell-inset: var(--space-2);
-		}
-
 		.table-view.filling {
 			inline-size: 100%;
-		}
-
-		.table-view.one-line th.grows::after {
-			--grows-padding: calc(2 * var(--data-table-cell-inset));
-
-			content: '';
-			display: grid;
-			grid-template-columns: minmax(0, calc(var(--column-track, 0ch) - var(--grows-padding)));
-		}
-
-		.table-view.one-line th.grows:first-child::after {
-			--grows-padding: var(--data-table-cell-inset);
-		}
-
-		.table-view.one-line thead th.tracked:not(.grows) {
-			min-inline-size: var(--column-track);
 		}
 
 		/* Rows that are about to be replaced (`isBusy`) dim a little, so a
@@ -943,10 +707,6 @@
 		.table-view[aria-busy='true'],
 		.record-view[aria-busy='true'] {
 			opacity: 0.6;
-		}
-
-		.table-view.one-line :is(th, td) {
-			max-inline-size: none;
 		}
 
 		/* A table with a wrapping column (#2091). The auto table layout
@@ -978,10 +738,6 @@
 			align-items: start;
 		}
 
-		.record-view:has(:is(.compact-lead, .compact-meta)) {
-			gap: var(--space-related);
-		}
-
 		.record-view.fill {
 			grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(38 * var(--digit-width))), 1fr));
 		}
@@ -1004,9 +760,7 @@
 		th,
 		td {
 			block-size: var(--row-height);
-			/* A caller whose columns hold more than a window gives them at 1280px
-			   sets --data-table-cell-inset on an ancestor to hold its rows to one line. */
-			padding: 0 var(--data-table-cell-inset, var(--space-3));
+			padding: 0 var(--space-3);
 			font-size: var(--text-body-sm-size);
 			font-variant-numeric: tabular-nums;
 			/* The cells are `body-sm`, so they take `body-sm`'s own line
@@ -1133,13 +887,13 @@
 		   the table's own targets, so a page whose table is not drawn, and a
 		   jump to an anchor elsewhere, keep their own scroll. */
 		.table-view > tbody > tr :global(:is(a, button, input, select, textarea, [tabindex])),
-		.table-view > tbody > tr[tabindex]:not([id]) {
+		.table-view > tbody > tr:global([tabindex]) {
 			scroll-margin-block-start: calc(var(--row-height) + var(--border-thin));
 		}
 
 		/* A row that opens a group keeps its heading row clear as well. */
 		.table-view > tbody > tr.opens-group :global(:is(a, button, input, select, textarea, [tabindex])),
-		.table-view > tbody > tr.opens-group[tabindex] {
+		.table-view > tbody > tr.opens-group:global([tabindex]) {
 			scroll-margin-block-start: calc(2 * var(--row-height) + var(--border-thin));
 		}
 
@@ -1158,32 +912,6 @@
 			line-height: var(--text-body-sm-leading);
 		}
 
-		/* A row's opened detail (a form): the table's whole width, the card
-		   grid's whole width, with room above and below it. */
-		.row-detail > td {
-			block-size: auto;
-			max-inline-size: none;
-			padding-block: var(--space-group);
-			overflow-wrap: normal;
-		}
-
-		.record-detail {
-			grid-column: 1 / -1;
-			min-inline-size: 0;
-			/* Closer to its card than the cards are to each other. */
-			margin-block-start: calc(var(--space-related) - var(--space-group));
-		}
-
-		.row-detail.tinted > td,
-		.record-detail.tinted {
-			padding: var(--space-4);
-			background-color: var(--color-surface-container);
-		}
-
-		.actions.at-end {
-			text-align: end;
-		}
-
 		.group-title:not(:first-child) {
 			margin-block-start: var(--space-related);
 		}
@@ -1191,7 +919,7 @@
 		/* A row hover tint, never the only cue for anything. A row with a
 		   link is a click target as a whole (#2888): the pointer says so, and
 		   the row's own controls, which are not part of it, say they are not. */
-		tbody tr:not(.group-heading, .row-detail):hover > :is(td, th) {
+		tbody tr:not(.group-heading):hover > :is(td, th) {
 			background-color: var(--color-surface-container);
 		}
 
@@ -1415,19 +1143,6 @@
 
 		/* Records are a group from the next, so the group step (#2020):
 		   28px at the floor, never the field step inside one. */
-		/* A row a link lands on (#2240) clears the top bar, as a record
-		   page's section does, and draws a Link's ring when focused. */
-		tr[id],
-		.record[id] {
-			scroll-margin-block-start: calc(var(--top-bar-height) + var(--space-4));
-		}
-
-		tr[id]:focus-visible,
-		.record[id]:focus-visible {
-			outline: var(--focus-ring-width) solid var(--color-primary);
-			outline-offset: var(--focus-ring-offset);
-		}
-
 		/* The card's title: the subheading step, the brief's "card and
 		   group titles". `anywhere` because a first column can be a
 		   Practice's own words, a pasted URL included (#530). */
@@ -1438,80 +1153,6 @@
 			line-height: var(--text-subheading-leading);
 			letter-spacing: var(--text-subheading-tracking);
 			overflow-wrap: anywhere;
-		}
-
-		/* The compact record (`recordLayout="compact"`): a title, the next
-		   field under it, and the others on one line, so a phone's screen
-		   holds several records. The group step between cards is the
-		   related step, since the cards are rows of one list. */
-		.record:has(:is(.compact-lead, .compact-meta)) {
-			gap: var(--space-1);
-			padding: var(--space-3) var(--space-4);
-		}
-
-		/* The title's line when a status stands beside it and the row's one
-		   control ends it: the title and status wrap together, the control
-		   keeps the line's end. */
-		.record-head {
-			display: flex;
-			align-items: center;
-			column-gap: var(--space-3);
-		}
-
-		.record-head-lead {
-			display: flex;
-			flex: 1;
-			flex-wrap: wrap;
-			align-items: center;
-			min-inline-size: 0;
-			column-gap: var(--space-3);
-			row-gap: var(--space-1);
-		}
-
-		.record-head-end {
-			flex: none;
-			margin-inline-start: auto;
-			padding-block-start: 0;
-		}
-
-		.compact-lead,
-		.compact-meta {
-			font-size: var(--text-body-sm-size);
-			line-height: var(--text-body-sm-leading);
-			font-variant-numeric: tabular-nums;
-		}
-
-		/* The fields run on as one line and wrap between fields, so a short
-		   field fills the end of the line a long one left (#2746). Each dot
-		   sits in the gap before its field; a field that starts a line puts
-		   its dot past the line's start, which the clip hides; only that
-		   edge is clipped, so a field too long for its line still shows. A
-		   caller that wants one field to a line makes the line a column (the
-		   Clients list). */
-		.compact-meta {
-			display: flex;
-			flex-wrap: wrap;
-			column-gap: var(--space-3);
-			clip-path: inset(-100vmax -100vmax -100vmax 0);
-			color: var(--color-on-surface-variant);
-			overflow-wrap: anywhere;
-		}
-
-		.compact-field {
-			display: flex;
-			align-items: baseline;
-			min-inline-size: 0;
-		}
-
-		.compact-value {
-			min-inline-size: 0;
-		}
-
-		.compact-separator {
-			flex: none;
-			inline-size: var(--space-3);
-			margin-inline-start: calc(-1 * var(--space-3));
-			text-align: center;
 		}
 
 		/* The last row's hairline is the card's edge's job. */

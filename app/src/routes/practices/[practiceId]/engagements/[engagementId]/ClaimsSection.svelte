@@ -16,6 +16,7 @@
 	import Skeleton from '#lib/components/atoms/Skeleton.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import CheckboxGroup from '#lib/components/molecules/CheckboxGroup.svelte';
+	import ReadFailure from '#lib/components/molecules/ReadFailure.svelte';
 	import {
 		claimBadgeVariant,
 		draftClaim,
@@ -46,7 +47,9 @@
 	const offered = $derived((visits ?? []).filter((visit) => visit.pickable));
 	const notOffered = $derived((visits ?? []).filter((visit) => !visit.pickable));
 
-	onMount(() => read.load(() => loadClaims(practiceId, engagementId), 'We could not load the Claims.'));
+	const readClaims = () => loadClaims(practiceId, engagementId);
+	const failure = (cause: unknown) => connectionOr(cause, "We couldn't load the Claims.");
+	onMount(() => read.load(readClaims, failure));
 
 	const claimHref = (claimId: string) =>
 		resolve('/practices/[practiceId]/engagements/[engagementId]/claims/[claimId]', { practiceId, engagementId, claimId });
@@ -108,7 +111,7 @@
 	{#if read.state.status === 'loading'}
 		<Skeleton label="Loading the Claims" />
 	{:else if read.state.status === 'failed'}
-		<Notice variant="error" message={read.state.message} />
+		<ReadFailure message={read.state.message} variant="secondary" onRetry={async () => void (await read.refresh(readClaims, failure))} />
 	{:else if claims}
 		{#if claims.length === 0}
 			<Text text="No Claim yet." />

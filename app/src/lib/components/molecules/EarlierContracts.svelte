@@ -11,7 +11,7 @@
 	import { PREVIOUS_CONTRACT_PDF_NOTICE } from '#lib/components/molecules/ContractStatus.svelte';
 	import SummaryList, { type SummaryListRow } from '#lib/components/molecules/SummaryList.svelte';
 	import type { EarlierContract } from '#lib/contract.js';
-	import { formatInstant } from '#lib/dates.js';
+	import { formatInstantThisYear } from '#lib/dates.js';
 
 	interface Properties {
 		earlier: readonly EarlierContract[];
@@ -48,7 +48,7 @@
 		return [
 			{
 				label: 'Voided',
-				value: `${formatInstant(contract.voidedAt, timeZone)}${voidedBecause(contract)}`
+				value: `${formatInstantThisYear(contract.voidedAt, timeZone)}${voidedBecause(contract)}`
 			},
 			...(contract.reason ? [{ label: 'Reason', value: `Asked by ${contract.requestedBy}: ${contract.reason}` }] : [])
 		];

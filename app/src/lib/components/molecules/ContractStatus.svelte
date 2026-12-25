@@ -44,7 +44,7 @@
 	 * for an Owner or an Admin and onRequestVoid for a Doula, onDownloadPdf
 	 * only where the PDF endpoint will serve the reader (#1119, a contractor
 	 * is refused it), onRemind exactly when the BFF would email a reminder
-	 * today (#2951), which this pane words as "Send it again". An open void
+	 * today (#2951), which this pane and the Contracts list both word as "Send a reminder". An open void
 	 * request is first on the pane, with both answers beside it. The
 	 * download is offered whenever a signed PDF exists, a voided Contract's
 	 * included (#299); isPreviousContractPdf (#1229) names the one case
@@ -144,7 +144,7 @@
 	const nextSendWords = $derived.by(() => {
 		if (canRemindOn) {
 			const today = EMAILED_TODAY_SENTENCES[remindWithheld === 'reminded_today' ? remindWithheld : 'emailed_today'];
-			return `${today} You can send it again on ${formatCalendarDayThisYear(canRemindOn, timeZone)}.`;
+			return `${today} You can send a reminder on ${formatCalendarDayThisYear(canRemindOn, timeZone)}.`;
 		}
 		return remindWithheld && remindWithheld !== 'emailed_today' && remindWithheld !== 'reminded_today'
 			? REMIND_WITHHELD_WORDS[remindWithheld].sentence
@@ -152,17 +152,17 @@
 	});
 	let isReminding = $state(false);
 	let remindError = $state('');
-	const sentAgain = actStatus();
+	const reminderSent = actStatus();
 
 	async function handleRemind() {
 		remindError = '';
-		sentAgain.clear();
+		reminderSent.clear();
 		isReminding = true;
 		try {
 			await onRemind!();
-			sentAgain.say('Sent again. The signing link is on its way to the Client.');
+			reminderSent.say(`Reminder on its way to ${clientName}.`);
 		} catch (error_) {
-			remindError = error_ instanceof Error ? error_.message : "We couldn't send the Contract again. Try again.";
+			remindError = error_ instanceof Error ? error_.message : "We couldn't send the reminder. Try again.";
 		} finally {
 			isReminding = false;
 		}
@@ -457,7 +457,7 @@
 		<div class="acts">
 			{@render acts?.()}
 			{#if status === 'sent' && onRemind}
-				<Button label="Send it again" variant="secondary" onClick={handleRemind} loading={isReminding} />
+				<Button label="Send a reminder" variant="secondary" onClick={handleRemind} loading={isReminding} />
 			{/if}
 			{#if hasSignedPdf && onDownloadPdf}
 				<Button
@@ -480,8 +480,8 @@
 		</div>
 	{/if}
 
-	{#if sentAgain.message}
-		<p role="status">{sentAgain.message}</p>
+	{#if reminderSent.message}
+		<Notice variant="status" message={reminderSent.message} isFocusedOnAppear />
 	{/if}
 	{#if remindError}
 		<p role="alert">{remindError}</p>

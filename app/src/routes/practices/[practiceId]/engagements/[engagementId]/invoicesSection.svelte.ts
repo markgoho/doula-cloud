@@ -1,5 +1,5 @@
 import { apiFetchWithSession } from '#lib/api.js';
-import { formatCalendarDayNear, formatCalendarDayThisYear } from '#lib/dates.js';
+import { formatCalendarDayNear } from '#lib/dates.js';
 import {
 	billingAfterRaising,
 	createInvoice,
@@ -88,7 +88,7 @@ export class InvoicesSection {
 		if (openCount === 0) return { text: 'No Invoice is open.', isOverdue: false };
 		const noun = openCount === 1 ? 'Invoice' : 'Invoices';
 		const late = overdueCount > 0 ? `, ${overdueCount} overdue` : '';
-		const next = nextDueOn ? `, next due ${formatCalendarDayThisYear(nextDueOn, this.#screen.session().timezone)}` : '';
+		const next = nextDueOn ? `, next due ${formatCalendarDayNear(nextDueOn, this.#screen.session().timezone)}` : '';
 		return { text: `${openCount} ${noun} open${late}${next}.`, isOverdue: overdueCount > 0 };
 	});
 

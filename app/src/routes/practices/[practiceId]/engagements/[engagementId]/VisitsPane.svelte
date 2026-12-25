@@ -223,7 +223,7 @@
 			return;
 		}
 		hasLandedOnVisit = true;
-		void tick().then(() => landOnRow([visitEntryId(visit)]));
+		void tick().then(() => landOnRow(visitEntryId(visit)));
 	});
 
 	const VISIT_TYPES = (['prenatal', 'birth', 'postpartum'] as const).map((value) => ({ value, label: visitTypeLabel(value) }));

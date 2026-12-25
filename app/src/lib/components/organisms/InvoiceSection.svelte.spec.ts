@@ -245,9 +245,8 @@ function invoiceFact(text: string | RegExp) {
 	return page.getByText(text).last();
 }
 
-/* The card's title is its first column's value -- an Owner's Invoice
- * number, a contractor's raised day -- in a block with no role of its own;
- * the card's tree is the later of DataTable's two, so `last()` is its copy. */
+/* The words that title a card: an Owner's Invoice number, a contractor's
+ * day sent, in a span with no role of its own. */
 function invoiceTitle(text: string | RegExp) {
 	return page.getByText(text, { exact: typeof text === 'string' }).last();
 }
@@ -2468,7 +2467,7 @@ describe('An Invoice filled in from the hours worked (#4285)', () => {
 			]
 		});
 
-		await page.getByText('Sent Dec 4, 2025: 1 Visit, 4 hours').click();
+		await page.getByText('1 Visit, 4 hours').click();
 		await expect.element(page.getByText('4 hours, daytime')).toBeVisible();
 	});
 });

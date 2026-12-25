@@ -123,7 +123,7 @@ She is the negative-permission Persona. Half of this map is about what should be
 
 ### Stage 8 — Message the Client
 
-**Thinking**: "Confirm Thursday." **Pain points**: the message form shows four decisions at once, Message, Attachment, **Send** and **Cancel**, each a recorded choice: the Engagement page shows a section's form only when asked, behind **Write a message** (#2004), with a **Cancel** that hands focus back to it (#2103), and a Message may carry an image or PDF (GLOSSARY.md, Message). The reasoning is on Maya Okonkwo's map, [MO-G16](solo-birth-doula.md#gaps-found) ([#2197](https://github.com/markgoho/doula-cloud/issues/2197)). Push-triggered fetch wakes the Client's device (ADR-0002); Priya must not treat it as a substitute for a phone call in labor.
+**Thinking**: "Confirm Thursday." **Pain points**: the reply row shows three decisions, the Message, **Attach a file** and **Send**, each a recorded choice: the row is always there, as in every messaging app ([#3031](https://github.com/markgoho/doula-cloud/issues/3031)), and a Message may carry an image or PDF (GLOSSARY.md, Message). The reasoning is on Maya Okonkwo's map, [MO-G16](solo-birth-doula.md#gaps-found) ([#2197](https://github.com/markgoho/doula-cloud/issues/2197)). Push-triggered fetch wakes the Client's device (ADR-0002); Priya must not treat it as a substitute for a phone call in labor.
 
 **Budget**:
 

@@ -273,6 +273,13 @@ describe('MessageThread.svelte thread', () => {
 		expect(container.querySelectorAll('div.attachment-preview')).toHaveLength(1);
 	});
 
+	it('lets the box go for an image that did not load, and keeps its name and download', async () => {
+		const { container } = await setup({ attachmentPreviewURLs: { m2: '' } });
+
+		expect(container.querySelectorAll('.attachment-preview')).toHaveLength(0);
+		await expect.element(page.getByRole('button', { name: 'Download photo.png' })).toBeVisible();
+	});
+
 	it('scrolls the newest Message into view when the thread opens with its Messages', async () => {
 		const scrolled = recordScrolls();
 		await setup({ messages });

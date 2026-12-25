@@ -2145,6 +2145,7 @@ export interface EngagementDetail {
 	clientPortalInviteDelivery?: PortalinviteDelivery;
 	clientEmailSuppressed: boolean;
 	clientHasEmail: boolean;
+	clientHasPhone: boolean;
 	clientStanding: ClientstandingStanding;
 	clientsCanPay: boolean;
 	doulas: EngagementAttachedDoula[];
@@ -2660,7 +2661,7 @@ export interface OncallEngagementDoula {
 	name: string;
 	stretches: OncallStretch[];
 	onCall: OncallWindow[];
-	otherBirthsTonight: number;
+	otherBirthsTonight?: number;
 	phone?: string;
 }
 
