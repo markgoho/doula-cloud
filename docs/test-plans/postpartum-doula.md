@@ -92,6 +92,7 @@
 | 6.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
 | 6.B-cold | Walk the stage in a fresh browser profile, with nothing explained first | **Cold**: yes (Paradox of the Active User) | `manual` |
 | 6.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 6.O-offline | On the phone, with the family opened once, set the browser to `Offline` and open the app at its address. Read the Client and tonight's Visit; press **Change** on it and give the length and the notes; send a Message; open **Hours**; then set it back to `No throttling` | The app opens to its own screens, on the Clients list, under "No signal" and the time the page was saved. The Client and the Visit read as they did. The length, the notes and the Message each say "Not sent yet". **Hours** says "We couldn't reach the service. Check your connection and try again." With the signal back, each is sent once and **Hours** counts the night | `manual` |
 
 ### Stage 7 — The hours run low
 
@@ -123,11 +124,15 @@
 | Mark | Steps |
 | --- | --- |
 | `automated` | 9 (8 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 54 (31 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 55 (31 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 0 |
 
 GA-G1 and GA-G2 are closed. Steps 2.2 and 5.1 say what replaced them.
 
 ## Run log
 
-No run yet.
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. At 390x844. The app opened on the Clients list, and the Client and the Visit were there. A Message, and the length and notes of the Visit, read "3 not sent yet", **Hours** said the connection was lost, and with the signal back the service held each once. No other step was walked.
+
+No whole run yet.

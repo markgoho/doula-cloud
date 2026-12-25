@@ -3,6 +3,8 @@ import { sentJson } from '#testing/sentRequests.js';
 import { page as testPage, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
+import { forgetSignal, noteNoSignal } from '#lib/signalState.svelte.js';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
 import { findDuplicateIds } from '#lib/duplicateIds.js';
@@ -1229,6 +1231,15 @@ describe('the Activity ledger section (#486, #3624)', () => {
 		await openSection('Activity');
 
 		await expect.element(testPage.getByText("We couldn't load the Activity.")).toBeVisible();
+	});
+
+	it('says the connection was lost when that is why the ledger cannot be read (#1937)', async () => {
+		await setup(fixtureDetail, jsonResponse('nope', 403));
+		noteNoSignal();
+		await openSection('Activity');
+
+		await expect.element(testPage.getByRole('region', { name: 'Activity', exact: true }).getByText(CONNECTION_PROBLEM)).toBeVisible();
+		forgetSignal();
 	});
 
 	// #2105: the newest eight, as the Overview's Recent activity shows, and

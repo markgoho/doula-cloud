@@ -65,6 +65,7 @@ Walked as Maya. Nadia is not in the app.
 | 4.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule). The screen says where her care stands now, in words that are true after a loss | `manual` |
 | 4.B-cold | Walk the stage in a fresh browser profile, with nothing explained first | **Cold**: yes (Paradox of the Active User). Three weeks away, she meets it as if for the first time | `manual` |
 | 4.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (portal-320.e2e.ts)` |
+| 4.O-offline | Signed in, set the browser to `Offline` and open the portal at its address, then **Messages**; then set it back to `No throttling` | The portal opens to its own page and not the browser's, and each page says "We couldn't reach the service. Check your connection and try again." The portal keeps nothing on the device, and nothing on the page mentions the pregnancy, a due date or a Birth Plan. With the signal back, the page opens again | `manual` |
 
 ### Stage 5 — The Birth Plan will not go away
 
@@ -104,7 +105,7 @@ Walked as Maya. Nadia is not in the app.
 | 7.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow) | `manual` |
 | 7.B-decisions | On each screen, count the decisions visible at once; record the largest | **Decisions**: 3 (Hick's Law, Miller's Law). Message, Attachment and **Send**; the optional Attachment counts ([#2197](https://github.com/markgoho/doula-cloud/issues/2197); NH-G11, [#2216](https://github.com/markgoho/doula-cloud/issues/2216)) | `manual` |
 | 7.B-time | Time each routine act on the stage's device, from the input to the result settled on screen | **Time**: 400 ms, 100 ms (Doherty Threshold) | `manual` |
-| 7.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule). After **Send**, her reply is last under "You" and a status reads "Message sent to {Practice}. A reply will show here. Do not rely on messages for anything urgent.", with focus kept on **Send**. Offline, the send is refused with "We could not reach the service. Check your connection and try again." and the draft stays ([HS-G10](https://github.com/markgoho/doula-cloud/issues/2210), ADR-0059) | `manual` |
+| 7.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule). After **Send**, her reply is last under "You" and a status reads "Message sent to {Practice}. A reply will show here. Do not rely on messages for anything urgent.", with focus kept on **Send**. Offline, the send is refused with "We couldn't reach the service. Check your connection and try again." and the draft stays ([HS-G10](https://github.com/markgoho/doula-cloud/issues/2210), ADR-0059) | `manual` |
 | 7.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (portal-320.e2e.ts)` |
 
 ### Stage 8 — The record closes without erasing her
@@ -123,7 +124,7 @@ Walked as Maya. Nadia is not in the app.
 | Mark | Steps |
 | --- | --- |
 | `automated` | 10 (6 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 45 (20 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 46 (20 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 1 ([NH-G6](https://github.com/markgoho/doula-cloud/issues/297)) |
 
 No step is `blocked`. The Practice's Stripe account is set up on the Practice side, so nothing on her side waits on infrastructure. 6.2-c, the one `missing-feature` step, is a bill that did not come from Stripe, exempt from the run's gate (#329, 2026-10-27).
@@ -133,6 +134,10 @@ NH-G4, NH-G5, **MO-G1**, **MO-G2**, **PR-G6** and [#212](https://github.com/mark
 Her automated steps all come from specs written for a happy path. On the first run `client-portal-login` greeted her, `push-notification` reached her and `birth-plan` showed her the document, and the suite could not tell her journey from Hannah's. The heading is now true for both, and 5.2 left `birth-plan.e2e.ts` on the second run because no spec records a loss: what the portal does after one is walked, not asserted.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+4.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **4.O-offline passed**. The app's address and **Messages** each opened to the portal's own page and said the connection was lost, with no due date, pregnancy or Birth Plan named, and nothing kept on the device. With the signal back **Your care** opened again. No other step was walked.
 
 ### 2026-11-01 — the fixed steps walked again ([#2264](https://github.com/markgoho/doula-cloud/issues/2264))
 

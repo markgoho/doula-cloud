@@ -1,0 +1,42 @@
+# Reopens a parent issue that closed while a sub-issue is open (#1760).
+#
+# A pull request with `Closes #N` closes a parent on GitHub, where no local
+# hook sees it. The rule is in docs/agents/issue-tracker.md, "A parent stays
+# open until every sub-issue is closed". An issue closed as "Not planned"
+# stays closed. An `issues` trigger runs from the default branch only, so
+# scripts/parent-reopen.test.ts is the proof on a pull request.
+name: Reopen a parent with open sub-issues
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number }}
+
+jobs:
+  reopen:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    if: github.event.issue.state_reason == 'completed'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            .claude/hooks
+            .github/actions
+
+      - uses: ./.github/actions/setup-bun
+
+      - name: Reopen it when a sub-issue is open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          STATE_REASON: ${{ github.event.issue.state_reason }}
+        run: bun scripts/parent-reopen.ts

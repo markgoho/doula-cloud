@@ -182,6 +182,8 @@ The quarters are **1 March–31 May, 1 June–31 August, 1 September–30 Novemb
 
 The zero return is the trap: **the minimum penalty for filing late is $50 "even if no tax is due for the reporting period."** A quarter with no sales still needs a filing.
 
+**Look at the other states on the same day.** Added 2026-12-25 for [#388](https://github.com/markgoho/doula-cloud/issues/388). With each quarterly return, open "Sales by state" at `ops.doula.cloud/sales-by-state`. It counts Credit purchases and their amount by the state they were billed to, this year and last, and marks a state from 150 purchases or $75,000: three quarters of the 200 sales or $100,000 at which a state commonly starts asking for its sales tax. The mark means read that state's own rule, because states differ. A purchase is one sale however many Credits it holds, and a refund takes nothing off. Stripe's own monitor stays on as a second look.
+
 ### Why this is issue #285's problem, not only a filing item
 
 Charging a New York Practice $X means either the Practice pays $X plus 8%-ish sales tax, or $X is treated as tax-inclusive and the business remits the tax out of it — a real haircut on revenue. That decision has to be made **before a price is published**, because changing a published price from tax-exclusive to tax-inclusive later is a price rise, and the reverse is a revenue cut. Raised against [#285](https://github.com/markgoho/doula-cloud/issues/285).

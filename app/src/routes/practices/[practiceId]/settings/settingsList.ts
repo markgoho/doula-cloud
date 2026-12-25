@@ -69,7 +69,7 @@ export function settingGroups(practiceId: string, session: Session): SettingGrou
 		{
 			heading: 'Security',
 			rows: [
-				{ key: 'mfa', label: 'Two-factor authentication', href: at('mfa') },
+				{ key: 'mfa', label: 'Two-factor authentication for all Staff', href: at('mfa') },
 				{ key: 'blockedAddresses', label: 'Blocked email addresses', href: at('blocked-addresses') },
 				{ key: 'assistants', label: 'AI assistants', href: at('assistants') }
 			]

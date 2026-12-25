@@ -200,6 +200,19 @@ function invalidMarkOffenses(plan: string, invalidCells: readonly string[]): str
 	);
 }
 
+// #1937: README.md's "### The Offline step" gives every plan one step
+// walked with no signal, whose id is its stage number and `O-offline`.
+const OFFLINE_STEP = /^\d+\.O-offline$/;
+
+function offlineStepOffenses(plan: string, stepsSection: string): string[] {
+	const count = parseTables(stepsSection)
+		.filter((table) => table.header.at(-1) === 'Mark')
+		.flatMap((table) => table.rows)
+		.filter((row) => OFFLINE_STEP.test(row[0] ?? '')).length;
+	if (count === 1) return [];
+	return [`${plan}: the Steps tables hold ${count} Offline steps (\`<stage>.O-offline\`), and a plan carries one`];
+}
+
 // -- A single plan's Steps + Marks, read off disk ------------------------
 
 interface Plan {
@@ -216,7 +229,8 @@ function readPlan(file: string, text: string): Plan | undefined {
 	// than a walk recipe (connect-onboarding.md) -- the only other kind of
 	// file the directory holds besides README.md, which is read separately.
 	if (!/^## Marks\s*$/m.test(text)) return undefined;
-	const { tally, marks, invalidCells } = classifyStepCells(sectionBetween(text, 'Steps', 'Marks'));
+	const stepsSection = sectionBetween(text, 'Steps', 'Marks');
+	const { tally, marks, invalidCells } = classifyStepCells(stepsSection);
 	const summary = parseMarksSummary(sectionBetween(text, 'Marks', 'Run log'));
 	const automatedSpecs = marks
 		.filter((mark) => mark.kind === 'automated')
@@ -224,7 +238,11 @@ function readPlan(file: string, text: string): Plan | undefined {
 	const missingFeatureGapIds = marks
 		.filter((mark) => mark.kind === 'missing-feature')
 		.flatMap((mark) => (mark.detail ?? '').split(',').map((id) => id.trim()));
-	const offenses = [...summaryOffenses(file, tally, summary), ...invalidMarkOffenses(file, invalidCells)];
+	const offenses = [
+		...summaryOffenses(file, tally, summary),
+		...invalidMarkOffenses(file, invalidCells),
+		...offlineStepOffenses(file, stepsSection)
+	];
 	return { file, tally, summary, automatedSpecs, missingFeatureGapIds, offenses };
 }
 
@@ -409,7 +427,7 @@ const FIXTURE_STEPS_SECTION = [
 	'| Step | Action | Expected result | Mark |',
 	'| --- | --- | --- | --- |',
 	'| 1.1 | Do a thing | It does the thing | `automated (signup-form.e2e.ts)` |',
-	'| 1.2 | Do another | It refuses | `manual` |',
+	'| 1.O-offline | Do it with no signal | It says so | `manual` |',
 	'| 1.3 | Look for it | Not built | `missing-feature (TB-G1)` |',
 	''
 ].join('\n');
@@ -616,6 +634,12 @@ describe('readPlan', () => {
 		const drifted = FIXTURE_PLAN.replace('| `manual` | 1 |', '| `manual` | 2 |');
 		expect(readPlan('fixture.md', drifted)?.offenses).toEqual([
 			'fixture.md: the Marks summary says `manual` is 2, but the Steps table holds 1'
+		]);
+	});
+
+	it('reports a plan with no Offline step (#1937)', () => {
+		expect(readPlan('fixture.md', FIXTURE_PLAN.replace('1.O-offline', '1.2'))?.offenses).toEqual([
+			'fixture.md: the Steps tables hold 0 Offline steps (`<stage>.O-offline`), and a plan carries one'
 		]);
 	});
 });

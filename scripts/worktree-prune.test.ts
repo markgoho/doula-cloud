@@ -132,10 +132,10 @@ function makeStale(worktreePath: string): void {
  */
 async function invoke(
   root: string,
-  flag: '--dry-run' | '--merged'
+  ...flags: ['--dry-run'] | ['--merged'] | ['--release', string]
 ): Promise<{ exitCode: number; stdout: string }> {
   const child = Bun.spawn(
-    ['bun', path.join(root, '.claude', 'hooks', 'worktree-prune.ts'), flag],
+    ['bun', path.join(root, '.claude', 'hooks', 'worktree-prune.ts'), ...flags],
     {
       cwd: root,
       stdin: 'ignore',
@@ -220,8 +220,8 @@ describe('worktree-prune (stale registration, #1058)', () => {
 /**
 Backdates every mtime `wasRecentlyTouched` reads, so the 30-minute quiet window has passed.
 */
-function makeQuiet(worktreePath: string): void {
-  const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
+function makeQuiet(worktreePath: string, hours = 2): void {
+  const old = new Date(Date.now() - hours * 60 * 60 * 1000);
   const gitDirectory = git(worktreePath, ['rev-parse', '--absolute-git-dir']);
   for (const target of [
     worktreePath,
@@ -508,6 +508,119 @@ describe('worktree-prune (an unprovisioned stub, #3192)', () => {
       expect(isRegistered(root, wt)).toBe(true);
       expect(hasBranch(root, 'agent-ahead')).toBe(true);
       expect(stdout).not.toContain('removed stub');
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+async function expectRefused(root: string, target: string): Promise<void> {
+  const { exitCode } = await invoke(root, '--release', target);
+  expect(exitCode).toBe(1);
+}
+
+/*
+ * #1340: a `research/*` map branch or a `prototype/*` spike never merges, so
+ * its worktree held a port offset forever. The worktree goes and the branch
+ * stays, by age (`--merged`) or at once (`--release`).
+ */
+describe('worktree-prune (a branch that will never merge, #1340)', () => {
+  const EIGHT_DAYS = 8 * 24;
+
+  function addSpike(
+    root: string,
+    pid: number,
+    started = LONG_AGO,
+    hours = EIGHT_DAYS
+  ): string {
+    const spike = addWorktree(root, 'spike', 'prototype/1-spike');
+    writeFileSync(path.join(spike, '.port-offset'), '1\n');
+    writeOwner(spike, pid, started);
+    writeFileSync(path.join(spike, 'spike.txt'), 'kept\n');
+    git(spike, ['add', 'spike.txt']);
+    git(spike, ['commit', '-q', '-m', 'spike']);
+    makeQuiet(spike, hours);
+    return spike;
+  }
+
+  test('--merged releases one that is quiet for a week with its owner gone, and keeps the branch', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const spike = addSpike(root, deadPid());
+      const tip = git(root, ['rev-parse', 'prototype/1-spike']);
+
+      const report = await invoke(root, '--dry-run');
+      expect(report.stdout).toContain('reclaimable=branch kept');
+      expect(isRegistered(root, spike)).toBe(true);
+
+      // The report itself must not restart the wait.
+      const { exitCode, stdout } = await invoke(root, '--merged');
+      expect(exitCode).toBe(0);
+      expect(stdout).toContain(`released: ${spike}`);
+      expect(isRegistered(root, spike)).toBe(false);
+      expect(git(root, ['rev-parse', 'prototype/1-spike'])).toBe(tip);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('--merged leaves one that was touched this week', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const spike = addSpike(root, deadPid(), LONG_AGO, 24);
+      const { stdout } = await invoke(root, '--merged');
+      expect(stdout).toContain(`skip (not merged into trunk): ${spike}`);
+      expect(isRegistered(root, spike)).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('neither form releases one whose owner is still running', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const spike = addSpike(root, process.pid, startedAt(process.pid));
+      const { stdout } = await invoke(root, '--merged');
+      expect(stdout).toContain('skip (owner alive');
+      const { exitCode } = await invoke(root, '--release', spike);
+      expect(exitCode).toBe(1);
+      expect(isRegistered(root, spike)).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('--release takes one at once and keeps the branch', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const spike = addSpike(root, deadPid(), LONG_AGO, 0);
+      const { exitCode, stdout } = await invoke(root, '--release', spike);
+      expect(exitCode).toBe(0);
+      expect(stdout).toContain(`released: ${spike}`);
+      expect(isRegistered(root, spike)).toBe(false);
+      expect(hasBranch(root, 'prototype/1-spike')).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  test('--release refuses uncommitted work, a detached HEAD, a lock and a path that is no worktree', async () => {
+    const { root, cleanup } = makeFixture();
+    try {
+      const spike = addSpike(root, deadPid());
+      writeFileSync(path.join(spike, 'more.txt'), 'not committed\n');
+      await expectRefused(root, spike);
+      rmSync(path.join(spike, 'more.txt'));
+
+      git(root, ['worktree', 'lock', spike]);
+      await expectRefused(root, spike);
+      git(root, ['worktree', 'unlock', spike]);
+
+      git(spike, ['checkout', '-q', '--detach']);
+      await expectRefused(root, spike);
+      expect(isRegistered(root, spike)).toBe(true);
+
+      await expectRefused(root, root);
     } finally {
       cleanup();
     }

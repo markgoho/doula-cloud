@@ -57,6 +57,9 @@ type SessionResponse struct {
 	// account is this" is a real question at the top right of every
 	// screen, and the answer is her email rather than her name.
 	Email string `json:"email"`
+	// EmailChangedAt is when that address last changed (#1650), left out
+	// while it never has.
+	EmailChangedAt *time.Time `json:"emailChangedAt,omitempty"`
 	// WorkState is the US state she works from, and WorkStateReportedAt
 	// is when she last asserted it -- the pair the roster prints as "New
 	// York -- self-reported 28 Aug 2026", shown to her here so she can
@@ -161,6 +164,12 @@ func resolveSession(ctx context.Context, tx *sql.Tx, self selfStaff, secondFacto
 		return SessionResponse{}, err
 	}
 
+	var emailChangedAt sql.NullTime
+	if err := tx.QueryRowContext(ctx, `SELECT max(created_at) FROM staff_email_events WHERE staff_id = $1`, staffID).Scan(&emailChangedAt); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return SessionResponse{}, fmt.Errorf("staffauth: read address change: %w", err)
+	}
+
 	resp := SessionResponse{
 		StaffID:             staffID,
 		Name:                self.Name,
@@ -176,6 +185,9 @@ func resolveSession(ctx context.Context, tx *sql.Tx, self selfStaff, secondFacto
 		Memberships:         memberships,
 		SecondFactor:        secondFactor,
 		SoleOwner:           soleOwner,
+	}
+	if emailChangedAt.Valid {
+		resp.EmailChangedAt = &emailChangedAt.Time
 	}
 	if self.LastPracticeID.Valid {
 		resp.LastPracticeID = &self.LastPracticeID.String

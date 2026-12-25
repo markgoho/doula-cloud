@@ -279,7 +279,7 @@ function settingReads(
 		credits: async () => creditCount(await loadBalance(fetcher, practiceId)),
 		mfa: async () => {
 			const { required } = await loadMfaRequirementImpact(fetcher, practiceId);
-			return required ? 'On for every Staff member' : 'Off';
+			return required ? 'On' : 'Off';
 		},
 		blockedAddresses: async () => {
 			const suppressions = await loadEmailSuppressions(fetcher, practiceId);

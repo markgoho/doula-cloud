@@ -45,6 +45,7 @@
 	import { apiBaseURL, apiFetchWithSession, probeSession } from '#lib/api.js';
 	import { tellOtherTabs } from '#lib/sessionChannel.js';
 import { routeRequest } from '#lib/bffRoute.js';
+	import { gotoWithArrival } from '#lib/outcome.js';
 	import { readReturnTo } from '#lib/returnTo.js';
 	import {
 		isUnverifiedEmail,
@@ -57,6 +58,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import { FormSubmission, orServiceProblem } from '#lib/formSubmission.svelte.js';
 	import type { SessionInfo } from '#lib/landing.js';
 	import Button from '#lib/components/atoms/Button.svelte';
+	import Link from '#lib/components/atoms/Link.svelte';
 	import Heading from '#lib/components/atoms/Heading.svelte';
 	import Text from '#lib/components/atoms/Text.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -76,12 +78,16 @@ import { routeRequest } from '#lib/bffRoute.js';
 	// mints a session, the same reasoning the sign-in page's Continue
 	// button uses.
 	let step = $state<'password' | 'verify-email' | 'setup' | 'confirm-sign-out'>('password');
-	let email = $state('');
+	let session = $state<SessionInfo | undefined>();
+	const email = $derived(session?.email ?? '');
+	const isOwner = $derived(session?.memberships.some(({ roles }) => roles.includes('owner')) ?? false);
 	let password = $state('');
 	let code = $state('');
 	const submission = new FormSubmission();
 	let qrCodeDataUrl = $state('');
 	let secretKey = $state('');
+	let setupHref = $state('');
+	let copyOutcome = $state('');
 	let signOutWarning = $state<string | undefined>();
 
 	/*
@@ -102,12 +108,10 @@ import { routeRequest } from '#lib/bffRoute.js';
 
 	onMount(async () => {
 		sessionProbe = probeSession('GET /api/staff/session');
-		const session = await sessionProbe;
+		session = await sessionProbe;
 		if (!session) {
 			await goto(resolve('/(signed-out)/login'));
-			return;
 		}
-		email = session.email;
 	});
 
 	function signOutOfFirebaseSDK() {
@@ -129,15 +133,18 @@ import { routeRequest } from '#lib/bffRoute.js';
 	// does.
 	async function landAfterEnrollment(): Promise<void> {
 		const returnTo = readReturnTo(page.url);
+		const arrival = session?.soleOwner
+			? 'Two-factor authentication is on. Next, get your recovery codes from Your account.'
+			: 'Two-factor authentication is on.';
 		if (returnTo) {
 			try {
-				await goto(returnTo);
+				await gotoWithArrival(returnTo, arrival);
 				return;
 			} catch {
 				// Falls through to the root.
 			}
 		}
-		await goto(resolve('/(signed-out)'));
+		await gotoWithArrival(resolve('/(signed-out)'), arrival);
 	}
 
 	async function handlePasswordSubmit(event: SubmitEvent): Promise<void> {
@@ -147,10 +154,10 @@ import { routeRequest } from '#lib/bffRoute.js';
 				return [{ message: 'Enter your password', targetId: passwordId }];
 			}
 
-			const session = await sessionProbe;
-			if (!session) return;
+			const probed = await sessionProbe;
+			if (!probed) return;
 
-			const credential = await signInWithEmailAndPassword(getFirebaseAuth(), session.email, password);
+			const credential = await signInWithEmailAndPassword(getFirebaseAuth(), probed.email, password);
 			enrollingUser = credential.user;
 
 			await openEnrollmentSession(enrollingUser);
@@ -172,16 +179,27 @@ import { routeRequest } from '#lib/bffRoute.js';
 			return;
 		}
 		try {
-			const session = await multiFactor(user).getSession();
-			totpSecret = await TotpMultiFactorGenerator.generateSecret(session);
+			const enrollment = await multiFactor(user).getSession();
+			totpSecret = await TotpMultiFactorGenerator.generateSecret(enrollment);
 		} catch (error) {
 			if (!isUnverifiedEmail(error)) throw error;
 			step = 'verify-email';
 			return;
 		}
-		qrCodeDataUrl = await QRCode.toDataURL(totpSecret.generateQrCodeUrl(email, 'DoulaCloud'));
+		setupHref = totpSecret.generateQrCodeUrl(email, 'DoulaCloud');
+		qrCodeDataUrl = await QRCode.toDataURL(setupHref);
 		secretKey = totpSecret.secretKey;
 		step = 'setup';
+	}
+
+	async function copyKey(): Promise<void> {
+		copyOutcome = '';
+		try {
+			await navigator.clipboard.writeText(secretKey);
+			copyOutcome = 'Key copied.';
+		} catch {
+			copyOutcome = "Your browser didn't copy it. Select the key and copy it.";
+		}
 	}
 
 	// "I have verified my email address": reads the account's current flag
@@ -318,7 +336,11 @@ import { routeRequest } from '#lib/bffRoute.js';
 	{#if step === 'password'}
 		<!-- `novalidate`: the page refuses the submit, not the browser (#467). -->
 		<StackedForm onSubmit={handlePasswordSubmit}>
-			<Text text="Confirm your password to set up an authenticator app." />
+			<stack-l space="var(--space-related)">
+				<Text text="It keeps your Clients' records private if someone gets your password. An Owner needs it to download or delete those records." />
+				<Text text="The code comes from an authenticator app on your phone. Two free ones are Google Authenticator and Microsoft Authenticator, in the App Store or Google Play. If you don't have one, install it now." />
+				<Text text="We ask for your password again so that only you can change how you sign in." />
+			</stack-l>
 			<PasswordField id={passwordId} value={password} onInput={(value) => (password = value)} error={submission.errorFor(passwordId)} />
 			<Button type="submit" label="Continue" loading={submission.isSubmitting} />
 		</StackedForm>
@@ -359,24 +381,40 @@ import { routeRequest } from '#lib/bffRoute.js';
 		/>
 	{:else}
 		<StackedForm onSubmit={handleCodeSubmit}>
-			<Text
-				text="Scan this QR code with an authenticator app, such as Google Authenticator or 1Password."
-			/>
-			<img
-				src={qrCodeDataUrl}
-				alt="QR code for setting up two-factor authentication in an authenticator app"
-				width="200"
-				height="200"
-				class="qr"
-			/>
-			<Text text="Can't scan the code? Enter this key into your authenticator app instead:" />
-			<!--
-				Selectable plain text, not an input: a person enrolling on the
-				same device she is reading the screen on cannot scan her own
-				screen, so this is the one alternative path -- #606's own AC.
-			-->
-			<p><code class="key">{secretKey}</code></p>
+			<stack-l space="var(--space-related)">
+				<Heading level={2} variant="section" text="On a computer" />
+				<Text text="Open the authenticator app on your phone, add an account, and point the camera at this QR code." />
+				<img
+					src={qrCodeDataUrl}
+					alt="QR code for setting up two-factor authentication in an authenticator app"
+					width="200"
+					height="200"
+					class="qr"
+				/>
+			</stack-l>
+			<stack-l space="var(--space-related)">
+				<Heading level={2} variant="section" text="On the phone with the app" />
+				<Link href={setupHref} label="Add DoulaCloud to the app" />
+				<Text text="If nothing opens, copy this key. In the app, add an account and choose to enter a setup key." />
+				<!--
+					Selectable plain text, not an input: a person enrolling on the
+					same device she is reading the screen on cannot scan her own
+					screen, so this is the one alternative path -- #606's own AC.
+				-->
+				<p><code class="key">{secretKey}</code></p>
+				<Button type="button" variant="secondary" label="Copy key" onClick={copyKey} />
+				<div aria-live="polite">{#if copyOutcome}<Text text={copyOutcome} />{/if}</div>
+			</stack-l>
+			<stack-l space="var(--space-related)">
+				<Heading level={2} variant="section" text="Then enter the code" />
+				<Text text="The app now shows a 6-digit code for DoulaCloud. It changes every 30 seconds, and you'll enter a new one each time you sign in." />
+			</stack-l>
 			<TotpCodeField id={codeId} value={code} onInput={(value) => (code = value)} error={submission.errorFor(codeId)} />
+			{#if session?.soleOwner}
+				<Text text="You're the only Owner, so nobody else can let you back in if you lose your phone. Once this is on, get your recovery codes from Your account and keep them somewhere safe." />
+			{:else if session && session.memberships.length > 0}
+				<Text text="If you lose your phone, {isOwner ? 'another Owner' : 'an Owner or Admin'} at your Practice can let you back in." />
+			{/if}
 			<Button type="submit" label="Confirm and turn on" loading={submission.isSubmitting} />
 		</StackedForm>
 	{/if}
@@ -384,6 +422,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 
 <EntryPage
 	title="Set up two-factor authentication"
+	lede={step === 'password' ? 'Each time you sign in, you enter your password and then a code from your phone.' : undefined}
 	backHref={readReturnTo(page.url) ?? resolve('/(signed-out)')}
 	errorSummary={submission.errors.length > 0 ? errorSummary : undefined}
 	{content}

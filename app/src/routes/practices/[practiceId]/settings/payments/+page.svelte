@@ -377,7 +377,7 @@
 	   and the website field. Neither appears in the walked flow any more,
 	   so neither belongs in a list of what she will be asked. */
 	const stripeAsksFor = [
-		'A Stripe login: an email address, a password, and two-factor authentication on your phone. Stripe gives you a backup code — keep it.',
+		'Your Stripe sign-in details: an email address, a password, and two-factor authentication on your phone. Stripe gives you a backup code — keep it.',
 		'Whether your Practice is registered with the government, and whether it has an EIN.',
 		'Your legal name, date of birth, home address, phone number, and the last four digits of your Social Security number.',
 		'Your bank routing and account numbers, so Stripe can send you the money.',

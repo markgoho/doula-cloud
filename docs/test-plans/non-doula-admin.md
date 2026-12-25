@@ -95,6 +95,7 @@ The Billing screen is automated for an *Owner* (`billing.e2e.ts`); no spec reads
 | 7.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow). One list of every unsigned Contract, with no Engagement opened | `manual` |
 | 7.B-time | Time each routine act on the stage's device, from the input to the result settled on screen | **Time**: 400 ms, 100 ms (Doherty Threshold) | `manual` |
 | 7.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 7.O-offline | With the **Contracts** list open, set the browser to `Offline` and open the app at its address, then **Contracts** and **Clients**; then set it back to `No throttling` | The app opens to its own page and not the browser's. She is nobody's Doula, so the device holds no Client, and every page says "We couldn't reach the service. Check your connection and try again." No Client's name is on any of them. With the signal back, the page opens again | `manual` |
 
 **Nadia crossing, settled.** `POST .../contract/void` had no step here. [Her plan](loss-client.md) needs a voided Contract for its stage 6, and the only control that produces one is on this screen — so **7.1-a is added** and the void path is walked once, on the Staff side that owns it. Stages 8 and 9 are **unchanged**: what she adds there is the Client's side of the same moment — the bare word `voided` (**NH-G5**) and the absence of any Invoice surface in the portal (**NH-G6**) — and both gaps are hers to own. The step ids here are otherwise untouched.
 
@@ -148,7 +149,7 @@ A live Stripe account would not fix this step. It is not the out-of-scope Stripe
 | Mark | Steps |
 | --- | --- |
 | `automated` | 12 (9 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 54 (31 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 55 (31 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `blocked` | 0 (8.1 cleared on the walk — Connect completed) |
 | `missing-feature` | 0 (RA-G4, DW-G3 and DW-G5 are built, and their steps were walked on 2026-10-28) |
 
@@ -157,6 +158,10 @@ Stages 8 and 9 sat either side of the `blocked` / `missing-feature` line on the 
 `admin-invite-role.e2e.ts` ([#965](https://github.com/markgoho/doula-cloud/issues/965)) reaches the app as an Admin who holds neither `owner` nor `doula`, invited and accepted through the real invite and accept screens. It drives 1.1 and 3.2, and asserts two things no step here names: her roster row reads `Admin` and nothing else, and the roster work [ADR-0006](../adr/0006-read-follows-the-role.md) gives an Admin works ([#4250](https://github.com/markgoho/doula-cloud/issues/4250)): Dee invites a Doula and an Admin from `/invite`, which does not offer Owner, and changes an Invitation; the Owner's page offers no act, its roles page says only a Practice owner can change an owner's roles, and the invite route refuses the Owner role with "You need to be an owner of this Practice to do that." Every other spec in the suite still runs as an Owner who signed up.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+7.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **7.O-offline passed**. The app's address, **Contracts** and **Clients** each opened to the app's own page and said the connection was lost, with no Client's name on any. With the signal back **Contracts** opened again. No other step was walked.
 
 ### 2026-11-02 — the take-off walked ([#2596](https://github.com/markgoho/doula-cloud/issues/2596))
 

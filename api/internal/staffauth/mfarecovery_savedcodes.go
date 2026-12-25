@@ -264,7 +264,7 @@ func RotateSavedCodesHandler(db *sql.DB) apierr.Endpoint[RotateSavedCodesRespons
 		// #1531: before she has a second factor there is nothing for a
 		// code to recover, so none is minted for her, asked for or not.
 		if !secondFactor {
-			apierr.Write(w, http.StatusForbidden, apierr.CodeSecondFactorRequired, "saved recovery codes need a second sign-in factor first", nil)
+			apierr.Write(w, http.StatusForbidden, apierr.CodeSecondFactorRequired, "saved recovery codes need two-factor authentication first", nil)
 			return
 		}
 

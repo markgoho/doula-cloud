@@ -29,15 +29,16 @@ One worktree per unit of work, landed by a squash-merged PR, never a direct push
 
    A canceled run proves nothing; the next run whose head contains your merge does. If a job in it ran out of time, `trunk-red` opens an issue as for a failed run. The reference's "What a green PR does not prove" says how to tell. A red run: [`docs/testing/gates.md`](../testing/gates.md), "Reading a failed CI run".
 
-9. **Leave.** `ExitWorktree` once the PR reads `MERGED`. The pruner collects what a dead session left; never remove another session's worktree by hand (the reference's "A live worktree is never removed").
+9. **Leave.** `ExitWorktree` once the PR reads `MERGED`. The pruner collects what a dead session left; never remove another session's worktree by hand (the reference's "A live worktree is never removed"). If no port offset is free, or you are done with a `research/*` or `prototype/*` branch, `bun .claude/hooks/worktree-prune.ts --release <worktree path>` frees the offset and keeps the branch (the reference's "Cleanup").
 
 ## Forms the worktree isolation accepts
 
 Inside a worktree-isolated session the Bash tool refuses a command whose shape it cannot verify stays inside the worktree, whatever the command actually touches. `.claude/hooks/gate-worktree-bash-shape.ts` refuses the common shapes first, and its message names the form that passes ([#1678](https://github.com/markgoho/doula-cloud/issues/1678)); it also refuses `gh pr create --fill` in every session. The forms that pass:
 
-- One plain command per tool call, with absolute paths. Git runs in a call of its own, never as `git -C <path>` or `cd <dir> && git …`; the Bash tool already starts in the worktree.
+- One plain command per tool call, with absolute paths. Git runs in a call of its own, never as `git -C <path>` (with or without other options before the `-C`) or `cd <dir> && git …`; the Bash tool already starts in the worktree.
 - Variables in front of the command they are for (`X=v cmd`), never `export`.
 - File content written with the Write tool, then the command run on the file (`git commit -F <file>`, `--body-file <file>`), never a heredoc.
 - A `gh api` body edit as a JSON file passed with `gh api --input <file>`, not `-f body="$(cat …)"`; `gh issue edit --body-file <file>` for an issue body.
+- A `gh pr create --title` with no apostrophe in it.
 - A `--jq` filter of plain paths, joined when you need several (`--jq '.a + " " + .b'`, `(.n | tostring)` for a number); no `\(...)` template and no `{...}` object.
 - No `sleep N` followed by a command. Poll with separate repeated tool calls about once a minute, never faster (steps 7 and 8); a loop that has to run unattended goes in a script run as `python3 <file>.py`.

@@ -446,7 +446,7 @@ test('Archetype A -- the two screens behind a session with no Practice', async (
 	// above, which depends on the real 404 for its own screen.
 	await page.route(
 		(url) => url.pathname === bffPath('GET /api/staff/session', {}),
-		(route) => route.fulfill({ status: 200, json: { email } })
+		(route) => route.fulfill({ status: 200, json: { email, memberships: [] } })
 	);
 	await stubTotpFactor(page, request);
 
@@ -1205,6 +1205,12 @@ const STAFF_ROUTES: SeededRoute<StaffSeed>[] = [
 		archetype: 'E',
 		url: () => '/account/credentials',
 		h1: 'What are your NPI and certification?'
+	},
+	{
+		key: 'account/email',
+		archetype: 'E',
+		url: () => '/account/email',
+		h1: 'What is your new email address?'
 	},
 	// #1810: the screens that were in neither this inventory nor the
 	// not-scanned list. Archetype by shape: a ListPage is C, a

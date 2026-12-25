@@ -103,6 +103,7 @@
 // scanner, not a shell parser.
 import os from 'node:os'; // node-import:ignore: os.homedir; Bun has no homedir API
 import path from 'node:path'; // node-import:ignore: path.resolve/join/relative/isAbsolute; Bun has no path API
+import { maskQuotes, scanQuotes, splitStages } from './shell-quotes.ts';
 import { isTrackedInMainCheckout, readStdin } from './tracked-path.ts';
 import { findMainCheckoutRoot } from './worktree-root.ts';
 
@@ -156,33 +157,9 @@ function stripHeredocBodies(command: string): string {
 // redirection scan below cannot read it as an operator. Everything else --
 // including a `>` that precedes a quoted target, e.g. `echo hi > "f.md"` --
 // passes through untouched, so a genuinely quoted write target is still
-// recognized. Double-quote escaping (`\"`, `\\`) is tracked only well enough
-// to find the real closing quote; single quotes have no escape mechanism in
-// shell, so none is needed there.
+// recognized.
 function maskQuotedRedirectionChars(command: string): string {
-  let out = '';
-  let quote: '"' | "'" | null = null;
-
-  for (let index = 0; index < command.length; index++) {
-    const char = command[index] ?? '';
-
-    if (quote === '"' && char === '\\' && index + 1 < command.length) {
-      out += char + command[index + 1];
-      index++;
-      continue;
-    }
-
-    if (quote !== null) {
-      if (char === quote) quote = null;
-      out += char === '>' ? '_' : char;
-      continue;
-    }
-
-    if (char === "'" || char === '"') quote = char;
-    out += char;
-  }
-
-  return out;
+  return maskQuotes(command, (quoted) => quoted.replaceAll('>', '_'));
 }
 
 // One stage of a list or pipeline, with the separator that ends it -- `&&`,
@@ -214,7 +191,7 @@ interface Stage {
 // and any `$(` or backtick, because a command substitution runs its own
 // stages even inside double quotes (`echo "$(true; sed -i x f)"`).
 function segments(command: string): Stage[] {
-  const quoted = /\$\(|`/.test(command) ? null : splitOutsideQuotes(command);
+  const quoted = /\$\(|`/.test(command) ? null : splitStages(command);
   // The parts alternate stage, separator, stage, separator, ..., stage. An
   // empty stage is kept rather than filtered out, so the separator that
   // follows it is not lost with it; it contributes no write target and no
@@ -232,80 +209,14 @@ function segments(command: string): Stage[] {
   return stages;
 }
 
-// The same alternating stage/separator list as a plain split, but a
-// separator only counts outside quotes and when not backslash-escaped.
-// Returns `null` when a quote is left open at the end of the command.
-const SEPARATOR = /\r?\n|;|\|\||\||&&|&/y;
-
-function splitOutsideQuotes(command: string): string[] | null {
-  const parts: string[] = [];
-  let current = '';
-  let quote: '"' | "'" | null = null;
-
-  for (let index = 0; index < command.length; index++) {
-    const char = command[index] ?? '';
-
-    if (quote !== "'" && char === '\\' && index + 1 < command.length) {
-      current += char + command[index + 1];
-      index++;
-      continue;
-    }
-
-    if (quote !== null) {
-      if (char === quote) quote = null;
-      current += char;
-      continue;
-    }
-
-    if (char === "'" || char === '"') {
-      quote = char;
-      current += char;
-      continue;
-    }
-
-    SEPARATOR.lastIndex = index;
-    const separator = SEPARATOR.exec(command)?.[0];
-    if (separator) {
-      parts.push(current, separator);
-      current = '';
-      index += separator.length - 1;
-      continue;
-    }
-
-    current += char;
-  }
-
-  if (quote !== null) return null;
-  parts.push(current);
-  return parts;
-}
-
-// True when the command holds a `(` or `)` outside every quoted span, using
-// the same quote tracking as `maskQuotedRedirectionChars`. A parenthesis
-// means a subshell (or a command substitution whose text survived), and
-// `segments` cannot tell where one ends -- so no `cd` in such a command is
-// honored at all (#680).
+// True when the command holds a `(` or `)` outside every quoted span. A
+// parenthesis means a subshell (or a command substitution whose text
+// survived), and `segments` cannot tell where one ends -- so no `cd` in such
+// a command is honored at all (#680).
 function hasUnquotedParenthesis(command: string): boolean {
-  let quote: '"' | "'" | null = null;
-
-  for (let index = 0; index < command.length; index++) {
-    const char = command[index] ?? '';
-
-    if (quote === '"' && char === '\\' && index + 1 < command.length) {
-      index++;
-      continue;
-    }
-
-    if (quote !== null) {
-      if (char === quote) quote = null;
-      continue;
-    }
-
-    if (char === "'" || char === '"') quote = char;
-    else if (char === '(' || char === ')') return true;
-  }
-
-  return false;
+  return scanQuotes(command).pieces.some(
+    ({ text, kind }) => kind === 'plain' && (text === '(' || text === ')')
+  );
 }
 
 function tokenize(segment: string): string[] {

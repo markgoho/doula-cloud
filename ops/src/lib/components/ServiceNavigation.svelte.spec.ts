@@ -9,6 +9,7 @@ const operator = { name: 'Mark Goho', email: 'mark@example.com' };
 const SECTIONS = [
 	['Practices', '/practices'],
 	['Monthly Credits', '/credits'],
+	['Sales by state', '/sales-by-state'],
 	['Disputes', '/disputes'],
 	['Unit cost', '/costs'],
 	['Feedback', '/feedback'],

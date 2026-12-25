@@ -5,7 +5,7 @@
 </script>
 
 <stack-l space="var(--space-6)">
-	<Heading level={2} variant="section" text="Second factor needed" />
+	<Heading level={2} variant="section" text="Two-factor authentication needed" />
 	<Text
 		text="Shown in place of an act's control when the act needs two-factor authentication and the signed-in session has none. It names the act, and links to enrollment, which comes back to this screen."
 		tone="variant"
