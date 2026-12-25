@@ -7,6 +7,7 @@
 	import { readRoute, routeRequest } from '#lib/bffRoute.js';
 	import { signOutTo } from '#lib/signOutTo.js';
 	import { hasOtherStaff, isAmbientContractor, isOwnerOrAdmin, listEntryHref } from '#lib/roles.js';
+	import { helpHref } from '#lib/helpPage.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
 	import { provideFeedback } from '#lib/feedbackContext.js';
 	import { PRACTICE_SESSION_DEPENDENCY, practiceDetour } from '#lib/practiceSession.js';
@@ -262,6 +263,7 @@
 	pictureOf={session?.staffId}
 	email={session?.email}
 	accountHref={resolve('/(person)/account')}
+	helpHref={helpHref(page, roles && { roles, isContractor, hasOtherStaff: practiceSession?.hasOtherStaff })}
 	onOpenFeedback={openFeedback}
 	signOut={() => signOutTo('/(signed-out)/login', { pushOwner: practiceId === undefined ? undefined : { practiceId } })}
 >

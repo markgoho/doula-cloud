@@ -13,6 +13,7 @@ interface SetupOptions {
 	hasEmail?: boolean;
 	hasAccountScreen?: boolean;
 	outcome?: SignOutOutcome;
+	helpHref?: string;
 	onOpenFeedback?: () => void;
 	isInline?: boolean;
 }
@@ -23,13 +24,14 @@ async function setup({
 	hasEmail = true,
 	hasAccountScreen = true,
 	outcome = { ok: true },
+	helpHref,
 	onOpenFeedback,
 	isInline = false
 }: SetupOptions = {}) {
 	const email = hasEmail ? 'mark@example.test' : undefined;
 	const accountHref = hasAccountScreen ? '/account' : undefined;
 	const signOut = vi.fn<() => Promise<SignOutOutcome>>().mockResolvedValue(outcome);
-	await render(AvatarMenu, { firstName, lastName, email, accountHref, onOpenFeedback, signOut, inline: isInline });
+	await render(AvatarMenu, { firstName, lastName, email, accountHref, helpHref, onOpenFeedback, signOut, inline: isInline });
 	const name = [firstName, lastName].filter(Boolean).join(' ');
 	return { signOut, trigger: page.getByRole('button', { name: `Your account, ${name}` }) };
 }
@@ -88,6 +90,42 @@ describe('AvatarMenu', () => {
 		expect(onOpenFeedback).toHaveBeenCalledOnce();
 		expect(document.querySelector('[popover]:popover-open')).toBeNull();
 		await expect.element(trigger).toHaveFocus();
+	});
+
+	it('offers no Help unless the shell passes one', async () => {
+		const { trigger } = await setup({ onOpenFeedback: vi.fn() });
+
+		await trigger.click();
+
+		await expect.element(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: /Help/ })).not.toBeInTheDocument();
+	});
+
+	it.each([{ isInline: false }, { isInline: true }])(
+		'puts Help between Account and "Tell us what you think", in a new tab that is told nothing (inline: $isInline)',
+		async ({ isInline }) => {
+			const { trigger } = await setup({ helpHref: 'https://doula.cloud/help/work-alone', onOpenFeedback: vi.fn(), isInline });
+			if (!isInline) await trigger.click();
+
+			const help = page.getByRole('link', { name: 'Help (opens in new tab)' });
+			await expect.element(help).toBeVisible();
+			await expect.element(help).toHaveAttribute('href', 'https://doula.cloud/help/work-alone');
+			await expect.element(help).toHaveAttribute('target', '_blank');
+			await expect.element(help).toHaveAttribute('rel', 'noopener noreferrer');
+			const rows = [...document.querySelectorAll('a, [popover] button, .rows button')].map((row) => row.textContent.trim());
+			expect(rows).toEqual(['Account', 'Help (opens in new tab)', 'Tell us what you think', 'Sign out']);
+		}
+	);
+
+	it('shuts the menu as Help opens', async () => {
+		const { trigger } = await setup({ helpHref: 'https://doula.cloud/help/work-alone' });
+		await trigger.click();
+		const help = page.getByRole('link', { name: /Help/ });
+		help.element().addEventListener('click', (event) => event.preventDefault());
+
+		await help.click();
+
+		expect(document.querySelector('[popover]:popover-open')).toBeNull();
 	});
 
 	it('signs the person out', async () => {

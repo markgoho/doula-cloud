@@ -45,6 +45,7 @@
 	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { helpHref } from '#lib/helpPage.js';
 	import { forgetAccountRead } from '#lib/accountRead.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { sendStaffFeedback } from '#lib/feedback.js';
@@ -99,6 +100,7 @@
 	{pictureOf}
 	{email}
 	accountHref={resolve('/(person)/account')}
+	helpHref={helpHref(page)}
 	onOpenFeedback={() => feedback?.open()}
 	signOut={() => signOutTo('/(signed-out)/login')}
 >

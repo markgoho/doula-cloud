@@ -12,6 +12,7 @@ export interface Properties {
 	pictureOf?: string;
 	email?: string;
 	accountHref?: string;
+	helpHref?: string;
 	onOpenFeedback?: () => void;
 	signOut: () => Promise<SignOutOutcome>;
 	children: Snippet;

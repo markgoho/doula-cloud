@@ -30,6 +30,7 @@
 			lastName="Ochieng-Whitfield"
 			email="anne-marie.ochieng-whitfield@highland-midwifery-group.example.org"
 			accountHref="#account"
+			helpHref="https://doula.cloud/help"
 			{signOut}
 		/>
 	</section>
@@ -54,6 +55,7 @@
 			lastName="Ochieng-Whitfield"
 			email="anne-marie.ochieng-whitfield@highland-midwifery-group.example.org"
 			accountHref="#account"
+			helpHref="https://doula.cloud/help"
 			onOpenFeedback={() => {}}
 			{signOut}
 			inline
