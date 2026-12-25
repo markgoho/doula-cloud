@@ -1430,24 +1430,24 @@ describe('Visit requests on the Overview (#3687)', () => {
 	});
 });
 
+const sendButton = () => testPage.getByRole('button', { name: 'Send', exact: true });
+const feedbackCalls = () => apiFetchWithSession.mock.calls.filter(([path]) => path === '/api/staff/feedback');
 
 describe('the question a new Practice is asked (ADR-0088)', () => {
 	const QUESTION = 'What was going on when you went looking for something like DoulaCloud?';
 	const box = () => testPage.getByRole('textbox', { name: QUESTION });
-	const send = () => testPage.getByRole('button', { name: 'Send', exact: true });
 	const newPractice = { clients: [], overrides: { ...quiet, ...firstRun, feedback: new Response(undefined, { status: 204 }) } };
-	const sends = () => apiFetchWithSession.mock.calls.filter(([path]) => path === '/api/staff/feedback');
 
 	it('sends an Owner\'s answer as Feedback, with the question it answers, and thanks them', async () => {
 		Object.assign(pageState, { route: { id: '/practices/[practiceId]' } });
 		await setup(newPractice);
 
 		await box().fill('I lost a birth plan in my email.');
-		await send().click();
+		await sendButton().click();
 
 		await expect.element(testPage.getByText('Sent. Thank you.')).toBeVisible();
 		await expect.element(box()).not.toBeInTheDocument();
-		const body = JSON.parse((sends()[0]![1] as RequestInit).body as string) as Record<string, unknown>;
+		const body = JSON.parse((feedbackCalls()[0]![1] as RequestInit).body as string) as Record<string, unknown>;
 		expect(body).toMatchObject({
 			kind: 'something_else',
 			text: `${QUESTION}\n\nI lost a birth plan in my email.`,
@@ -1458,10 +1458,10 @@ describe('the question a new Practice is asked (ADR-0088)', () => {
 	it('asks for an answer before it sends one', async () => {
 		await setup(newPractice);
 
-		await send().click();
+		await sendButton().click();
 
 		await expect.element(testPage.getByRole('link', { name: 'Enter your answer' })).toBeVisible();
-		expect(sends()).toEqual([]);
+		expect(feedbackCalls()).toEqual([]);
 	});
 
 	it('is not asked of anyone but the Owner', async () => {
