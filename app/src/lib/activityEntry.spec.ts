@@ -279,6 +279,7 @@ describe('entryValue', () => {
 			now: 'Dec 18, 10:00pm to Dec 19, 6:00am'
 		});
 		expect(value({ kind: 'change', values: { scheduledAtBefore: scheduledAtAfter } })).toEqual({ was: 'Dec 18, 10:00pm', now: 'Not yet scheduled' });
+		expect(value({ kind: 'change', values: { scheduledAtAfter: undefined } })).toBeUndefined();
 		expect(value({ kind: 'doula', values: { visitScheduledAt: '2026-12-18T18:00:00Z', visitScheduledEndAt: '2026-12-18T20:00:00Z' } })).toEqual({
 			fact: 'Dec 18, 1:00pm to 3:00pm'
 		});

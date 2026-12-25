@@ -309,7 +309,8 @@ describe('what a Visit says, on a slow connection (#4763)', () => {
 	it('waits for its answer where the device cannot store it', async () => {
 		const { answer } = slowService();
 		await emptyDevice();
-		setTimeout(() => answer.resolve(Response.json({})), SLOW_MS * 2);
+		giveSecret(LATER_SECRET);
+		setTimeout(() => answer.resolve(Response.json({})), SLOW_MS * 5);
 
 		expect(await wasKept(() => writeNotes('Slept well'))).toBe(false);
 	});

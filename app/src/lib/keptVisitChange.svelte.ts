@@ -27,8 +27,7 @@ export function keptVisitChange(): { follow: (change: KeptChange) => void } {
 	let followed = $state.raw<KeptChange>();
 
 	async function reopen({ visitId, onRefused }: KeptChange) {
-		const words = await takeRefused(visitId);
-		if (words !== undefined) onRefused(words);
+		onRefused((await takeRefused(visitId))!);
 	}
 
 	$effect(() => {
