@@ -228,6 +228,9 @@ const TITLES = {
 	picture_added: 'Picture added',
 	picture_changed: 'Picture changed',
 	picture_removed: 'Picture removed',
+	phone_added: 'Phone number added',
+	phone_changed: 'Phone number changed',
+	phone_removed: 'Phone number removed',
 
 	stripe_connect_form_returned: 'Back from Stripe setup',
 	stripe_connect_nudge_requested: 'Owners asked to connect Stripe',

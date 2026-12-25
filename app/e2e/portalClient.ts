@@ -228,13 +228,14 @@ export async function seedContractorDoula(
 	request: APIRequestContext,
 	practiceId: string,
 	ownerHeaders: { Cookie: string },
-	name = 'Casey Contractor'
+	name = 'Casey Contractor',
+	employmentType: 'contractor' | 'employee' = 'contractor'
 ): Promise<SeededContractorDoula> {
 	const email = uniqueEmail('contractor');
 
 	const invite = await request.post(bffUrl('POST /api/practices/{practiceId}/staff/invitations', { practiceId }), {
 		headers: ownerHeaders,
-		data: { email, roles: ['doula'], employmentType: 'contractor' }
+		data: { email, roles: ['doula'], employmentType }
 	});
 	const inviteBody = await invite.text();
 	expect(invite.ok(), `contractor invite failed: ${invite.status()} ${inviteBody}`).toBe(true);

@@ -44,6 +44,7 @@ const (
 	colVisitID            = "visit_id"
 	colReason             = "reason"
 	colEmail              = "email"
+	colPhone              = "phone"
 	colClientID           = "client_id"
 	colDecidedAt          = "decided_at"
 	colDecidedBy          = "decided_by_staff_id"
@@ -174,12 +175,12 @@ func entities() []entity {
 			// last_practice_id (which Practice she last visited, not
 			// specific to this one) are deliberately not selected.
 			file:        "staff.csv",
-			description: "Every Staff member's Membership at this Practice: her roles, employment type, work state, the color picked for her when there is one, and the file of her picture when she has one.",
-			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at", "picture_file", "npi", "certification", "work_state_reported_at", "color"},
+			description: "Every Staff member's Membership at this Practice: her roles, employment type, work state, the color picked for her when there is one, her own phone number when she has given one, and the file of her picture when she has one.",
+			header:      []string{colStaffID, "first_name", "last_name", colEmail, "roles", colEmploymentType, "work_state", "last_active_at", "membership_created_at", "picture_file", "npi", "certification", "work_state_reported_at", "color", colPhone},
 			query: `SELECT s.id::text, s.first_name, s.last_name, s.email, array_to_string(pm.roles, ','), pm.employment_type::text,
 			               s.work_state, s.last_active_at::text, pm.created_at::text,
 			               ` + pictureFile + `,
-			               s.npi, s.certification, s.work_state_reported_at::text, pm.color::text
+			               s.npi, s.certification, s.work_state_reported_at::text, pm.color::text, s.phone
 			          FROM practice_memberships pm
 			          JOIN staff s ON s.id = pm.staff_id
 			         WHERE pm.practice_id = $1
@@ -235,7 +236,7 @@ func entities() []entity {
 			// own text representation, which is already valid JSON.
 			file:        "client.csv",
 			description: "Every Client this Practice serves, with her Practice-defined field values. An erased Client shows only her placeholder name and erased_at.",
-			header:      []string{"id", "given_name", "family_name", "preferred_name", colEmail, "phone", "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "date_of_birth", "field_values", "erased_at", "merged_into", colCreatedAt, "merged_at", "merged_by_staff_id", "erased_by_kind", "erased_by_staff_id"},
+			header:      []string{"id", "given_name", "family_name", "preferred_name", colEmail, colPhone, "address_line1", "address_line2", "address_locality", "address_region", "address_postal_code", "date_of_birth", "field_values", "erased_at", "merged_into", colCreatedAt, "merged_at", "merged_by_staff_id", "erased_by_kind", "erased_by_staff_id"},
 			query: `SELECT id::text, given_name, family_name, preferred_name, email, phone,
 			               address_line1, address_line2, address_locality, address_region, address_postal_code,
 			               date_of_birth::text, field_values::text, erased_at::text, merged_into::text, created_at::text,
@@ -300,7 +301,7 @@ func entities() []entity {
 			// is not the Practice's record and is not selected.
 			file:        "consultation_request.csv",
 			description: "Every request a person sent through this Practice's request link, with what became of it. The details of a request that was added, dismissed or expired are already gone.",
-			header:      []string{"id", colState, colName, colEmail, "phone", "message", colReceivedAt, colDecidedBy, colDecidedAt, "dismissal_reason", colClientID, "details_removed_at", "replied_by_staff_id", "replied_at"},
+			header:      []string{"id", colState, colName, colEmail, colPhone, "message", colReceivedAt, colDecidedBy, colDecidedAt, "dismissal_reason", colClientID, "details_removed_at", "replied_by_staff_id", "replied_at"},
 			query: `SELECT id::text, state::text, name, email, phone, message, received_at::text,
 			               decided_by_staff_id::text, decided_at::text, dismissal_reason::text,
 			               client_id::text, details_removed_at::text, replied_by_staff_id::text, replied_at::text

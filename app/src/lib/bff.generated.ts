@@ -149,6 +149,9 @@ export type ActivityAction =
 	| 'payment_refunded'
 	| 'payment_reversed'
 	| 'payment_terms_changed'
+	| 'phone_added'
+	| 'phone_changed'
+	| 'phone_removed'
 	| 'picture_added'
 	| 'picture_changed'
 	| 'picture_removed'
@@ -2627,6 +2630,7 @@ export interface OncallEngagementDoula {
 	stretches: OncallStretch[];
 	onCall: OncallWindow[];
 	otherBirthsTonight: number;
+	phone?: string;
 }
 
 export interface OncallEngagementOnCall {
@@ -2671,6 +2675,7 @@ export interface OncallHolder {
 	staffId: string;
 	name: string;
 	coveringFor?: string;
+	phone?: string;
 }
 
 export interface OncallLastChanged {
@@ -3684,6 +3689,10 @@ export interface StaffauthOwnNPICheck {
 	registryKind: NpiregistryKind;
 }
 
+export interface StaffauthPhoneResponse {
+	phone: string;
+}
+
 export interface StaffauthPictureReference {
 	staffId: string;
 	version: string;
@@ -3735,6 +3744,7 @@ export interface StaffauthSessionResponse {
 	workStateReportedAt: string;
 	npi: string;
 	certification: string;
+	phone: string;
 	pictureVersion?: string;
 	lastPracticeId?: string;
 	memberships: StaffauthMembership[];
@@ -4738,6 +4748,7 @@ export interface BffRoutes {
 	'PUT /api/staff/credentials': StaffauthCredentialsResponse;
 	'PUT /api/staff/email': void;
 	'PUT /api/staff/name': StaffauthNameResponse;
+	'PUT /api/staff/phone': StaffauthPhoneResponse;
 	'PUT /api/staff/picture': StaffauthPictureResponse;
 	'PUT /api/staff/work-state': StaffauthWorkStateResponse;
 }

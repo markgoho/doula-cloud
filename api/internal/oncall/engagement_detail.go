@@ -132,6 +132,9 @@ type EngagementDoula struct {
 	// the same tonightOf the panel's own Tonight is made with: on call
 	// for it, or covering a gap on it. A count only (#3028).
 	OtherBirthsTonight int `json:"otherBirthsTonight"`
+	// Phone is the Doula's own number, present only for a reader
+	// phonesInReach gives it to.
+	Phone string `json:"phone,omitempty"`
 }
 
 // oneEngagement is one Engagement and its Practice's settings, as the on-call
@@ -215,8 +218,18 @@ func EngagementHandler() apierr.Endpoint[EngagementOnCall] {
 		e := read.live[0]
 		resp.Rule.Settings = settingsOf(e.rule)
 		resp.Window, resp.NoWindowReason = e.window, e.reason
+		var ids []string
 		for _, d := range e.doulas {
-			row := EngagementDoula{StaffID: d.staffID, Name: d.name, Stretches: d.stretches, OnCall: []Window{}}
+			ids = append(ids, d.staffID)
+		}
+		phones, err := phonesInReach(r.Context(), c, ids)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+		for _, d := range e.doulas {
+			row := EngagementDoula{StaffID: d.staffID, Name: d.name, Stretches: d.stretches, OnCall: []Window{}, Phone: phones[d.staffID]}
 			if e.window != nil {
 				row.OnCall = e.window.Held(d.stretches)
 			}

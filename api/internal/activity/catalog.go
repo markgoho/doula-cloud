@@ -455,6 +455,9 @@ var catalog = map[string]Kind{
 	string(ActionPictureAdded):                   member().small(),
 	string(ActionPictureChanged):                 member().small(),
 	string(ActionPictureRemoved):                 member().small(),
+	string(ActionPhoneAdded):                     member().small(),
+	string(ActionPhoneChanged):                   member().small(),
+	string(ActionPhoneRemoved):                   member().small(),
 	string(ActionColorChanged):                   member().small(),
 
 	string(ActionStripeConnectFormReturned):           practice(SectionPayments),
