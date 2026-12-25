@@ -238,6 +238,13 @@ export default {
 			],
 			notes: [
 				{
+					question: [
+						{ readers: ['work-alone', 'on-a-team', 'contractor'], text: 'Away longer than you said?' },
+						{ readers: ['run-a-team'], text: 'Is a Doula away longer than you said?' }
+					],
+					answer: 'Add it again with the new start and end. Only the extra time goes on, and what was there stays as it is.'
+				},
+				{
 					readers: ['run-a-team', 'on-a-team', 'contractor'],
 					question: "Don't see the Doula you want?",
 					answer: [
