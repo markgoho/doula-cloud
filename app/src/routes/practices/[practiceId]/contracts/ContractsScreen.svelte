@@ -373,14 +373,14 @@
 			<ReadFailure message={book.readFailure} onRetry={book.tryAgain} />
 		{:else if isBookEmpty}
 			<EmptyState
-				message={isContractor ? 'No Contract on your Engagements yet.' : 'No Contracts yet.'}
+				message={isContractor ? 'No Contracts for your Clients yet.' : 'No Contracts yet.'}
 				action={isClientNeeded ? { label: 'Add a Client', href: startHref(page.params.practiceId!, 'clients') } : undefined}
 			/>
 			{#if offers && offers.rows.length > 0}
 				<ul>
 					{#each offers.rows as care (care.engagementId)}
 						<li class="row offer">
-							<Avatar size="md" personId={avatarId(care.engagementId)} />
+							<Avatar size="md" personId={avatarId(care.clientId)} />
 							<span class="text">
 								<span class="who">
 									<span class="name">{care.clientName}</span>

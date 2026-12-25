@@ -366,6 +366,32 @@ func TestPracticeHandler_ContractorPageBoundaryNeverLeaksForbiddenRows(t *testin
 	}
 }
 
+// TestPracticeHandler_ReadsPastABatchTheReaderMayNotSee is a contractor whose
+// one entry is older than a whole batch of other people's: the first page
+// holds it, rather than nothing and a cursor.
+func TestPracticeHandler_ReadsPastABatchTheReaderMayNotSee(t *testing.T) {
+	db := testdb.New(t)
+	const contractorUID = "contractor-feed-refused-batch"
+	practiceID := testdb.SeedPractice(t, db, "Feed Refused Batch Practice")
+	contractorID := testdb.SeedContractorAtPractice(t, db, practiceID, contractorUID)
+	_, hers := testdb.SeedEngagementInStatus(t, db, practiceID, "Hers", "feed-refused-hers@example.com", "active")
+	_, others := testdb.SeedEngagementInStatus(t, db, practiceID, "Others", "feed-refused-others@example.com", "active")
+	testdb.SeedGrantedAttachment(t, db, hers, contractorID)
+
+	testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, hers, string(activity.ActionVisitLogged), activity.StaffActor(contractorID))
+	for range 125 { // > practiceBatchSize (120)
+		testdb.SeedActivity(t, db, practiceID, activity.SubjectEngagement, others, string(activity.ActionVisitLogged), activity.StaffActor(contractorID))
+	}
+
+	got := readFeed(t, db, contractorUID, practiceID)
+	if len(got.Items) != 1 || got.Items[0].SubjectID != hers {
+		t.Fatalf("items = %+v, want the one entry on her Engagement", got.Items)
+	}
+	if got.HasMore || got.NextCursor != nil {
+		t.Fatalf("hasMore = %v, cursor = %v, want the end of the feed", got.HasMore, got.NextCursor)
+	}
+}
+
 // seedUnregistered writes a row of a subject kind no Rule names, which
 // testdb.SeedActivity refuses as the write side does.
 func seedUnregistered(t *testing.T, db *testdb.DB, practiceID, staffID string) {

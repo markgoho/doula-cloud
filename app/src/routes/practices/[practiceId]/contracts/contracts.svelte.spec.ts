@@ -134,7 +134,7 @@ describe('an empty list', () => {
 		const clients = inCare(3, ['staff-1']);
 		await setupEmpty({ ...clients, items: [...clients.items, { clientId: 'c9', name: 'No Work Yet' }] }, session);
 
-		await expect.element(testPage.getByText('No Contract on your Engagements yet.')).toBeVisible();
+		await expect.element(testPage.getByText('No Contracts for your Clients yet.')).toBeVisible();
 		await expect.element(makes()).toBeVisible();
 		expect(makes().elements()).toHaveLength(1);
 	});
@@ -143,7 +143,7 @@ describe('an empty list', () => {
 		await setupEmpty(inCare(0), sessionOf(['doula'], { isContractor: true }));
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
-		await expect.element(testPage.getByText('No Contract on your Engagements yet.')).toBeVisible();
+		await expect.element(testPage.getByText('No Contracts for your Clients yet.')).toBeVisible();
 		expect(testPage.getByRole('link', { name: 'Add a Client' }).elements()).toHaveLength(0);
 	});
 
@@ -207,7 +207,7 @@ describe('the groups', () => {
 			props: { data: groupsOf({}), isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByText('No Contract on your Engagements yet.')).toBeVisible();
+		await expect.element(testPage.getByText('No Contracts for your Clients yet.')).toBeVisible();
 	});
 
 	it('says the read failed and tries it again', async () => {

@@ -17,8 +17,8 @@ import (
 // The Plan Template's read and write differ. The GET is open to every
 // Staff role (ADR-0008's read table, its "Plan Template and Contract
 // Template" row), with no attachment narrowing -- a Template isn't
-// Engagement-scoped. The PUT is an Owner's or an Admin's (ADR-0006); its
-// Contract Template sibling in contracts.Mount is Owner-only.
+// Engagement-scoped. The PUT is an Owner's or an Admin's (ADR-0006), as
+// its Contract Template sibling's in contracts.Mount is.
 func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB) {
 	g.Get("/api/practices/{practiceId}/plan-templates/{planType}", staffauth.AnyStaff, GetTemplateHandler())
 	ir.ExemptGated("PUT /api/practices/{practiceId}/plan-templates/{planType}",
