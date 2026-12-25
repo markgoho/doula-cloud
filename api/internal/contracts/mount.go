@@ -82,6 +82,10 @@ func Mount(g *staffauth.GatedRouter, ir *idempotency.Router, db *sql.DB, store o
 	// repeat must not email her again; the same reach as send.
 	ir.ReplayableGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind",
 		true, staffauth.AnyStaff, PostRemindContractHandler(pusher))
+	// #4718: an Owner or an Admin turns a Sent Contract back into a Draft.
+	ir.ExemptGated("POST /api/practices/{practiceId}/engagements/{engagementId}/contract/take-back",
+		"state-guarded (status != 'sent' -> 409); a retry after the first commit finds a Draft and 409s instead of emailing the Client twice",
+		true, staffauth.OwnerAndAdmin, PostTakeBackContractHandler())
 	// Owner and Admin only (#282, #970): every Doula, employee or
 	// contractor, is refused regardless of attachment, so this is exactly
 	// the case AttachingWrite's reach test cannot express -- reach and

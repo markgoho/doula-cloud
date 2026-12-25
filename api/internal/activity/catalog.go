@@ -335,6 +335,7 @@ var catalog = map[string]Kind{
 	string(ActionContractSigned):           money(everyone, TargetContract),
 	string(ActionContractOpened):           money(staffOnly, TargetContract).small(),
 	string(ActionContractReminded):         money(staffOnly, TargetContract),
+	string(ActionContractTakenBack):        money(everyone, TargetContract),
 	string(ActionContractVoidedByErasure):  money(staffOnly, TargetNothing),
 	string(ActionContractVoided):           money(everyone, TargetContract),
 	string(ActionContractVoidRequested):    money(staffOnly, TargetContract),

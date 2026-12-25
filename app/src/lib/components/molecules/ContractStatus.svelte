@@ -1,6 +1,6 @@
 <script module lang="ts">
 	export { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE, VOID_CONSEQUENCE_WITH_INVOICES } from './ContractStatus.types.js';
-	import { PREVIOUS_CONTRACT_PDF_NOTICE, VOID_CONSEQUENCE, VOID_CONSEQUENCE_WITH_INVOICES } from './ContractStatus.types.js';
+	import { PREVIOUS_CONTRACT_PDF_NOTICE, TAKE_BACK_CONSEQUENCE, VOID_CONSEQUENCE, VOID_CONSEQUENCE_WITH_INVOICES } from './ContractStatus.types.js';
 
 	const ASK_TO_VOID_LINE = 'Tell an Owner or Admin why this Contract should end. Only they can void it.';
 </script>
@@ -59,6 +59,7 @@
 		amountChangedAt,
 		voidRequests = [],
 		viewerId = '',
+		onTakeBack,
 		onVoid,
 		voidHref,
 		onDownloadPdf,
@@ -105,7 +106,7 @@
 	type Step = { name: string; isReached: boolean; lines: string[] };
 
 	const sentLines = $derived.by(() => {
-		if (status === 'draft') return ['Not sent yet'];
+		if (status === 'draft') return [sent ? 'Not sent again yet' : 'Not sent yet'];
 		if (!sent) return [];
 		const latest = reminded && status === 'sent' ? reminded : undefined;
 		const first = formatInstantThisYear(sent.at, timeZone);
@@ -242,6 +243,31 @@
 		isVoidOpenerRefocused = true;
 		isVoidingShown = false;
 		voidError = '';
+	}
+
+	let isTakingBackShown = $state(false);
+	let isTakeBackOpenerRefocused = $state(false);
+	let takeBackError = $state('');
+
+	function openTakingBack() {
+		isTakeBackOpenerRefocused = false;
+		takeBackError = '';
+		isTakingBackShown = true;
+	}
+
+	function cancelTakingBack() {
+		isTakeBackOpenerRefocused = true;
+		isTakingBackShown = false;
+	}
+
+	async function handleTakeBack() {
+		takeBackError = '';
+		try {
+			await onTakeBack!();
+			isTakingBackShown = false;
+		} catch (error_) {
+			takeBackError = error_ instanceof Error ? error_.message : "We couldn't take the Contract back. Try again.";
+		}
 	}
 
 	// The open request's red Void asks first too, beside the Decline it sits with.
@@ -497,6 +523,29 @@
 		<div id="contract-text" class="text" hidden={!isTextOpen}>
 			{#if isTextOpen}
 				{@render text()}
+			{/if}
+		</div>
+	{/if}
+
+	{#if status === 'sent' && onTakeBack}
+		<div class="last">
+			{#if isTakingBackShown}
+				<InPlaceConfirm
+					heading="Take this Contract back?"
+					consequence={TAKE_BACK_CONSEQUENCE}
+					confirmLabel="Take it back"
+					isRequest
+					onConfirm={handleTakeBack}
+					onCancel={cancelTakingBack}
+					error={takeBackError}
+				/>
+			{:else}
+				<Button
+					label="Take this Contract back"
+					variant="link"
+					onClick={openTakingBack}
+					focusOnAppearing={isTakeBackOpenerRefocused}
+				/>
 			{/if}
 		</div>
 	{/if}

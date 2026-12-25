@@ -40,6 +40,7 @@ export interface Properties {
 		| 'save'
 		| 'send'
 		| 'remind'
+		| 'takeBack'
 		| 'voidContract'
 		| 'requestVoid'
 		| 'declineVoidRequest'

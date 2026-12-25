@@ -119,7 +119,7 @@ func (req DaysRequest) normalize() map[string]string {
 			}
 		}
 		d.Stretches = append([]Stretch{}, d.Stretches...)
-		slices.SortFunc(d.Stretches, func(a, b Stretch) int { return cmp.Compare(a.opens(), b.opens()) })
+		slices.SortFunc(d.Stretches, byFirstDay)
 	}
 	return details
 }
@@ -157,6 +157,8 @@ func (s Stretch) opens() string {
 	}
 	return *s.From
 }
+
+func byFirstDay(a, b Stretch) int { return cmp.Compare(a.opens(), b.opens()) }
 
 func (s Stretch) closes() string {
 	if s.To == nil {
@@ -234,24 +236,40 @@ func replaceStretches(ctx context.Context, c staffauth.Call, attachmentID string
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("oncall: queue on-call days notice: %w", err)
 	}
-	if _, err := c.Tx.ExecContext(ctx, `DELETE FROM on_call_stretches WHERE attachment_id = $1`, attachmentID); err != nil {
+	return writeStretches(ctx, c.Tx, stretchesWrite{
+		practiceID: c.PracticeID, engagementID: c.EngagementID, actorID: c.StaffID,
+		attachmentID: attachmentID, staffID: d.StaffID, before: before, after: d.Stretches,
+	})
+}
+
+// stretchesWrite is one Doula's stretches on a birth before and after a change
+// to them, and who made it.
+type stretchesWrite struct {
+	practiceID, engagementID, actorID string
+	attachmentID, staffID             string
+	before, after                     []Stretch
+}
+
+// writeStretches replaces the stretches on an Attachment and records the change.
+func writeStretches(ctx context.Context, tx *sql.Tx, s stretchesWrite) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM on_call_stretches WHERE attachment_id = $1`, s.attachmentID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("oncall: remove on-call stretches: %w", err)
 	}
-	first, last := make([]*string, len(d.Stretches)), make([]*string, len(d.Stretches))
-	for i, s := range d.Stretches {
-		first[i], last[i] = s.From, s.To
+	first, last := make([]*string, len(s.after)), make([]*string, len(s.after))
+	for i, day := range s.after {
+		first[i], last[i] = day.From, day.To
 	}
-	if _, err := c.Tx.ExecContext(ctx,
+	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO on_call_stretches (practice_id, attachment_id, first_day, last_day)
 		 SELECT $1, $2, day.first::date, day.last::date FROM unnest($3::text[], $4::text[]) AS day (first, last)`,
-		c.PracticeID, attachmentID, first, last,
+		s.practiceID, s.attachmentID, first, last,
 	); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("oncall: add on-call stretches: %w", err)
 	}
-	if err := activity.RecordOnEngagement(ctx, c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionOnCallNarrowingChanged,
-		map[string]any{activity.DiffKeyAttachedStaffID: d.StaffID, diffBefore: before, diffAfter: d.Stretches}); err != nil {
+	if err := activity.RecordOnEngagement(ctx, tx, s.practiceID, s.engagementID, activity.StaffActor(s.actorID), activity.ActionOnCallNarrowingChanged,
+		map[string]any{activity.DiffKeyAttachedStaffID: s.staffID, diffBefore: s.before, diffAfter: s.after}); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("oncall: record on-call days: %w", err)
 	}

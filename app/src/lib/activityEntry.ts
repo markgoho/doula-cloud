@@ -65,6 +65,7 @@ const TITLES = {
 	contract_signed: 'Contract signed',
 	contract_opened: 'Contract opened',
 	contract_reminded: 'Contract reminder sent',
+	contract_taken_back: 'Contract taken back',
 	contract_voided: 'Contract voided',
 	contract_voided_by_erasure: 'Contract voided on erasure',
 	contract_edited: 'Contract changed',

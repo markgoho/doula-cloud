@@ -122,6 +122,7 @@ const CREATE = 'POST /api/practices/{practiceId}/engagements/{engagementId}/cont
 const SAVE = 'PUT /api/practices/{practiceId}/engagements/{engagementId}/contract' as const;
 const SEND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/send' as const;
 const REMIND = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/remind' as const;
+const TAKE_BACK = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/take-back' as const;
 const VOID = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void' as const;
 const VOID_REQUEST = 'POST /api/practices/{practiceId}/engagements/{engagementId}/contract/void-request' as const;
 const DECLINE_VOID_REQUEST =
@@ -301,6 +302,18 @@ export async function remindContract(
 		throw await refusalError(response);
 	}
 	return readRoute(REMIND, response);
+}
+
+/**
+Turns a Sent Contract back into a Draft (#4718), Owner and Admin only.
+Throws with the refusal on a non-2xx response, a Contract the Client has just signed among them.
+*/
+export async function takeBackContract(fetcher: Fetcher, practiceId: string, engagementId: string): Promise<Contract> {
+	const response = await fetcher(...routeRequest(TAKE_BACK, { practiceId, engagementId }));
+	if (!response.ok) {
+		throw await refusalError(response);
+	}
+	return readRoute(TAKE_BACK, response);
 }
 
 /** What became of a reminder's mail, in the words a Staff reader gets

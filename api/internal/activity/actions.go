@@ -516,6 +516,11 @@ const (
 	// to anything of hers.
 	ActionContractReminded EngagementAction = "contract_reminded"
 
+	// ActionContractTakenBack records an Owner or an Admin turning a Sent
+	// Contract back into a Draft (#4718). The Client reads it: a Contract that
+	// waited for them no longer does.
+	ActionContractTakenBack EngagementAction = "contract_taken_back"
+
 	// ActionContractPriced records a Contract's amount being set for the
 	// first time, at creation -- PostContractHandler's own write,
 	// alongside (never instead of) ActionContractCreated (#972). Diff

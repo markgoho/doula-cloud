@@ -3,7 +3,6 @@
 	import { untrack } from 'svelte';
 	import {
 		coverGap,
-		coverWords,
 		gapDoulas,
 		loadAvailableDoulas,
 		sendOffer,
@@ -152,7 +151,7 @@
 		refusal = '';
 		try {
 			const { name } = offering!;
-			await sendOffer(fetcher, target, { staffId: offering!.staffId }, { feeCents, area: area.trim(), words: coverWords(span) });
+			await sendOffer(fetcher, target, { staffId: offering!.staffId }, { feeCents, area: area.trim(), cover: { start: target.start, end: target.end } });
 			await finish(`Offer sent to ${name}.`);
 		} catch (error) {
 			refusal = (error as Error).message;

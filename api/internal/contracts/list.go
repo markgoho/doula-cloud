@@ -276,7 +276,7 @@ func staffNameSQL(column string) string {
 
 var listColumns = `SELECT c.id, e.id, cl.id, cl.given_name, cl.preferred_name, cl.family_name, e.kind::text, c.status::text,
 	       c.stepped_at, c.sent_at, c.opened_at,
-	       (SELECT max(o.created_at) FROM contract_notice_outbox o WHERE o.contract_id = c.id AND o.kind = 'reminder' AND o.status IN ('pending', 'sent')),
+	       (SELECT max(o.created_at) FROM contract_notice_outbox o WHERE o.contract_id = c.id AND o.kind = 'reminder' AND o.created_at >= c.sent_at AND o.status IN ('pending', 'sent')),
 	       ` + staffNameSQL("c.sent_by") + `,
 	       ` + staffNameSQL("c.created_by") + `,
 	       ` + staffNameSQL("c.voided_by") + `, c.voided_by_erasure,

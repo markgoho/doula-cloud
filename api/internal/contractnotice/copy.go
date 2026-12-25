@@ -8,6 +8,7 @@ const (
 	sentSubject     = "You have a contract waiting for you"
 	reminderSubject = "A reminder: you have a contract waiting for you"
 	addedSubject    = "You have something to read and agree to"
+	backSubject     = "Your contract isn't ready to sign yet"
 )
 
 func copyFor(kind Kind, link string) (subject, text string) {
@@ -16,6 +17,8 @@ func copyFor(kind Kind, link string) (subject, text string) {
 		return reminderSubject, body("This is a reminder that you have a contract waiting for your signature.", link)
 	case KindHoursAdded:
 		return addedSubject, body("There is a change to your contract for you to read and agree to.", link)
+	case KindTakenBack:
+		return backSubject, body("The contract sent to you was taken back so it can be changed. You have nothing to sign for now. You'll get another email when it's ready.", link)
 	case KindSent:
 	}
 	return sentSubject, body("You have a contract waiting for your signature.", link)

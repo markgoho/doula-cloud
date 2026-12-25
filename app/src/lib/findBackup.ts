@@ -1,6 +1,6 @@
 import type { Fetcher } from '#lib/fetcher.js';
-import { coverWords, sendOffer } from '#lib/availableDoulas.js';
-import { spanWords, type BarSegment } from '#lib/onCallBar.js';
+import { sendOffer } from '#lib/availableDoulas.js';
+import type { BarSegment } from '#lib/onCallBar.js';
 
 export interface BackupBirth {
 	engagementId: string;
@@ -66,7 +66,7 @@ export async function sendBackupOffers(
 				fetcher,
 				{ practiceId, engagementId: birth.engagementId, clientName: birth.clientName, dueDate: birth.dueDate },
 				{ email },
-				{ ...details, words: coverWords(spanWords(birth.start, birth.end)) }
+				{ ...details, cover: { start: birth.start, end: birth.end } }
 			);
 			outcome.sent.push(birth.engagementId);
 		} catch (error) {

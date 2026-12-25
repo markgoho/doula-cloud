@@ -343,14 +343,15 @@ func entities() []entity {
 			// is deliberately not selected here.
 			file:        "engagement_offer.csv",
 			description: "Every offer of employment or a contractor fee this Practice has made for a Client's care.",
-			header:      []string{"id", colEngagementID, colStaffID, "invitation_id", colEmploymentType, colAmountCents, "terms", "client_first_initial", "client_area", colDueDate, colState, "offered_by_staff_id", "offered_at", "expires_at", colDecidedBy, colDecidedAt, "access_code_attempts", "decline_reason", "access_code_sent_at", "decided_by_kind", "family_pick_id", "available_at", "family_met_on", "shown_at", "shown_by_staff_id"},
+			header:      []string{"id", colEngagementID, colStaffID, "invitation_id", colEmploymentType, colAmountCents, "terms", "client_first_initial", "client_area", colDueDate, colState, "offered_by_staff_id", "offered_at", "expires_at", colDecidedBy, colDecidedAt, "access_code_attempts", "decline_reason", "access_code_sent_at", "decided_by_kind", "family_pick_id", "available_at", "family_met_on", "shown_at", "shown_by_staff_id", "cover_from", "cover_to"},
 			query: `SELECT o.id::text, o.engagement_id::text, o.staff_id::text, o.invitation_id::text,
 			               o.employment_type::text, o.amount_cents::text, o.terms, o.client_first_initial,
 			               o.client_area, o.due_date::text, o.state::text, o.offered_by::text, o.offered_at::text,
 			               o.expires_at::text, o.decided_by::text, o.decided_at::text, o.access_code_attempts::text,
 			               o.decline_reason,
 			               o.access_code_sent_at::text, o.decided_by_kind::text, o.family_pick_id::text,
-			               o.available_at::text, o.family_met_on::text, o.shown_at::text, o.shown_by::text
+			               o.available_at::text, o.family_met_on::text, o.shown_at::text, o.shown_by::text,
+			               o.cover_from::text, o.cover_to::text
 			          FROM engagement_offers o
 			          JOIN engagements e ON e.id = o.engagement_id
 			         WHERE e.practice_id = $1

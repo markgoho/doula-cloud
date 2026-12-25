@@ -32,14 +32,7 @@ func TestPostVoidContractHandler_NoContract(t *testing.T) {
 // every status but 'signed' -- draft/sent haven't reached an agreement
 // yet, and an already-voided Contract can't be voided a second time.
 func TestPostVoidContractHandler_NonSignedRejected(t *testing.T) {
-	for _, status := range []string{statusDraft, statusSent, statusVoided} {
-		t.Run(status, func(t *testing.T) {
-			e := newEnv(t, signedInAs(fixture.Owner()))
-			e.seedContract(status)
-
-			reqtest.ExpectStatus(t, http.MethodPost, e.voidURL(), http.StatusConflict, e.SignedIn)
-		})
-	}
+	refusesContractsThatAre(t, "/void", statusDraft, statusSent, statusVoided)
 }
 
 // TestPostVoidContractHandler_Success proves the signed -> voided

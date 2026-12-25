@@ -45,6 +45,11 @@ type CreateRequest struct {
 	ClientFirstInitial string `json:"clientFirstInitial"`
 	ClientArea         string `json:"clientArea"`
 	DueDate            string `json:"dueDate"`
+	// CoverFrom and CoverTo are the days asked for, where the Offer is to
+	// cover some days of a birth and not the whole of it (#4717): both or
+	// neither. A yes puts the Doula on call for those days only.
+	CoverFrom string `json:"coverFrom,omitempty"`
+	CoverTo   string `json:"coverTo,omitempty"`
 	// GetsWork answers "How is the Doula chosen?", and FamilyDecidesBy is the day
 	// the family decides by when the family picks (#4289). Both may be left
 	// out while the Engagement has a live Offer: that Offer has answered.
@@ -148,6 +153,31 @@ type facts struct {
 	clientArea         string
 	dueDate            time.Time
 	terms              sql.NullString
+	coverFrom, coverTo sql.NullString
+}
+
+// The refusals of the days an Offer asks to have covered.
+const (
+	MsgCoverDaysMalformed = "Enter the first and the last day to cover, such as 2026-10-09"
+	MsgCoverDaysOrder     = "The last day to cover must be on or after the first"
+)
+
+// parseCover reads the days to cover: both days, or neither.
+func parseCover(w http.ResponseWriter, req CreateRequest) (from, to sql.NullString, ok bool) {
+	if req.CoverFrom == "" && req.CoverTo == "" {
+		return from, to, true
+	}
+	first, firstErr := time.Parse(time.DateOnly, req.CoverFrom)
+	last, lastErr := time.Parse(time.DateOnly, req.CoverTo)
+	if firstErr != nil || lastErr != nil {
+		apierr.WriteError(w, MsgCoverDaysMalformed, http.StatusBadRequest)
+		return from, to, false
+	}
+	if last.Before(first) {
+		apierr.WriteError(w, MsgCoverDaysOrder, http.StatusBadRequest)
+		return from, to, false
+	}
+	return sql.NullString{String: req.CoverFrom, Valid: true}, sql.NullString{String: req.CoverTo, Valid: true}, true
 }
 
 // parseFacts validates the four decidable facts' non-fee half. The fee
@@ -170,8 +200,14 @@ func parseFacts(w http.ResponseWriter, req CreateRequest) (facts, bool) {
 		apierr.WriteError(w, "Enter the due date", http.StatusBadRequest)
 		return facts{}, false
 	}
+	coverFrom, coverTo, ok := parseCover(w, req)
+	if !ok {
+		return facts{}, false
+	}
 	terms := strings.TrimSpace(req.Terms)
 	return facts{
+		coverFrom:          coverFrom,
+		coverTo:            coverTo,
 		clientFirstInitial: initial,
 		clientArea:         area,
 		dueDate:            dueDate,
@@ -286,11 +322,11 @@ func create(ctx context.Context, tx *sql.Tx, c staffauth.Call, req CreateRequest
 	if err := tx.QueryRowContext(ctx,
 		`INSERT INTO engagement_offers
 		     (engagement_id, staff_id, invitation_id, employment_type, amount_cents, terms,
-		      client_first_initial, client_area, due_date, offered_by, offered_at, expires_at, access_code_digest, family_pick_id)
-		 VALUES ($1, $2, $3, $4::employment_type, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+		      client_first_initial, client_area, due_date, offered_by, offered_at, expires_at, access_code_digest, family_pick_id, cover_from, cover_to)
+		 VALUES ($1, $2, $3, $4::employment_type, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::date, $16::date)
 		 RETURNING id`,
 		engagementID, target.staffID, target.invitationID, target.employmentType, req.AmountCents, f.terms,
-		f.clientFirstInitial, f.clientArea, f.dueDate, actorStaffID, now, expiresAt, target.accessCodeDigest, set.familyPickID,
+		f.clientFirstInitial, f.clientArea, f.dueDate, actorStaffID, now, expiresAt, target.accessCodeDigest, set.familyPickID, f.coverFrom, f.coverTo,
 	).Scan(&offerID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return CreateResponse{}, http.StatusInternalServerError, apierr.CodeInternal, apierr.MsgInternalError, nil

@@ -59,6 +59,10 @@ var TransitionOpen = Transition{Act: "open it", Requires: StatusSent}
 // only a Sent Contract is waiting on her, and the move leaves it Sent.
 var TransitionRemind = Transition{Act: "send a reminder", Requires: StatusSent}
 
+// TransitionTakeBack is PostTakeBackContractHandler's precondition (#4718):
+// only a Sent Contract goes back to a Draft. A Signed one is voided.
+var TransitionTakeBack = Transition{Act: "take it back", Requires: StatusSent}
+
 // TransitionVoid is PostVoidContractHandler's precondition: only a Signed
 // Contract may be voided.
 var TransitionVoid = Transition{Act: "void it", Requires: StatusSigned}
@@ -86,7 +90,7 @@ var TransitionAddHours = Transition{Act: "add hours to it", Requires: StatusSign
 
 // Transitions is every declared Contract lifecycle precondition, walked
 // by lifecycle_test.go's guardrail.
-var Transitions = []Transition{TransitionEdit, TransitionSend, TransitionSign, TransitionOpen, TransitionRemind, TransitionVoid, TransitionBill, TransitionOverrideAmount, TransitionAddHours}
+var Transitions = []Transition{TransitionEdit, TransitionSend, TransitionSign, TransitionOpen, TransitionRemind, TransitionTakeBack, TransitionVoid, TransitionBill, TransitionOverrideAmount, TransitionAddHours}
 
 // Check reports whether current satisfies t (ok=true, no refusal
 // message), or, if not, the 409 message a caller should write -- naming
