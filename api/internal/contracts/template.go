@@ -164,7 +164,7 @@ func requireTemplateProse(w http.ResponseWriter, r *http.Request, c staffauth.Ca
 		return "", false
 	}
 	if !found {
-		apierr.WriteError(w, "no contract template found for this practice", http.StatusNotFound)
+		apierr.WriteError(w, "This Practice has no Contract terms yet", http.StatusNotFound)
 		return "", false
 	}
 	return prose, true

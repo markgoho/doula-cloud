@@ -33,7 +33,7 @@ type TimingRequest struct {
 // TimingResponse confirms a Visit's timing after the write.
 type TimingResponse struct {
 	VisitID         string     `json:"visitId"`
-	StartedAt       *time.Time `json:"startedAt,omitempty"`
+	StartedAt       *time.Time `json:"startedAt,omitzero"`
 	DurationMinutes *int       `json:"durationMinutes,omitempty"`
 }
 
@@ -168,5 +168,5 @@ func TimingHandler() apierr.Endpoint[TimingResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, TimingResponse{VisitID: visitID, StartedAt: afterStarted, DurationMinutes: afterDuration})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }

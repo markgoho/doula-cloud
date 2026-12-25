@@ -26,7 +26,7 @@ const BIRTH_OUTCOME_FIELD_IDS = {
 
 const frozen: BirthOutcomeResult = {
 	kind: 'confirmable',
-	message: 'this care already has a birth outcome; only a Practice Owner can correct it'
+	message: 'This care already has a birth outcome. Only an Owner can correct it.'
 };
 
 interface SetupOptions {
@@ -409,14 +409,14 @@ describe('BirthOutcomeSection', () => {
 			result: frozen,
 			thenResult: {
 				kind: 'errors',
-				errors: [{ message: 'only a Practice Owner can correct a recorded birth outcome' }]
+				errors: [{ message: 'Only an Owner can correct a birth outcome' }]
 			}
 		});
 		await recordLiveBirth();
 		await page.getByRole('button', { name: 'Overwrite the outcome' }).click();
 
 		await expect
-			.element(page.getByText('only a Practice Owner can correct a recorded birth outcome').first())
+			.element(page.getByText('Only an Owner can correct a birth outcome').first())
 			.toBeVisible();
 	});
 
@@ -430,13 +430,13 @@ describe('BirthOutcomeSection', () => {
 
 	it('renders every other refusal as itself', async () => {
 		await setup({
-			result: { kind: 'errors', errors: [{ message: 'this care has no birth outcome to correct' }] }
+			result: { kind: 'errors', errors: [{ message: 'This care has no birth outcome to correct' }] }
 		});
 		await page.getByLabelText('Not known how the pregnancy ended').click();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
 		await expect
-			.element(page.getByText('this care has no birth outcome to correct').first())
+			.element(page.getByText('This care has no birth outcome to correct').first())
 			.toBeVisible();
 	});
 

@@ -80,7 +80,7 @@ describe('the details layout', () => {
 	// A contractor Doula not attached to her reads a 404 too, the same as
 	// a Client that does not exist, so she learns nothing either way.
 	it.each([
-		[404, 'client not found'],
+		[404, "This Client can't be found"],
 		[400, 'invalid client id']
 	])('says the page is not found, with a way back, for a %i on a Client that is not there', async (status, message) => {
 		await setup({ code: 'NOT_FOUND', message }, status);
@@ -245,7 +245,7 @@ describe('the door', () => {
 	});
 
 	it('opens the first question when the record cannot be read, and lets the layout say why', async () => {
-		expect(await opened('', { code: 'NOT_FOUND', message: 'client not found' }, 404)).toEqual(
+		expect(await opened('', { code: 'NOT_FOUND', message: "This Client can't be found" }, 404)).toEqual(
 			expect.objectContaining({ location: `${details}/date-of-birth` })
 		);
 	});

@@ -33,7 +33,7 @@ type RequestSummary struct {
 	RequestedAt     time.Time           `json:"requestedAt"`
 	DecidedBy       *string             `json:"decidedBy,omitempty"`
 	DecidedByName   *string             `json:"decidedByName,omitempty"`
-	DecidedAt       *time.Time          `json:"decidedAt,omitempty"`
+	DecidedAt       *time.Time          `json:"decidedAt,omitzero"`
 	Reason          *string             `json:"reason,omitempty"`
 	EngagementID    *string             `json:"engagementId,omitempty"`
 	// DoulaStaffID and DoulaName are the Doula the asker chose, as
@@ -73,7 +73,7 @@ type DetailResponse struct {
 	CreatedAt time.Time `json:"createdAt"`
 	// Owed is what she owes across every Engagement, finished ones
 	// included. Absent for a contractor Doula (ADR-0008).
-	Owed *OwedTotal `json:"owed,omitempty"`
+	Owed *OwedTotal `json:"owed,omitzero"`
 	// Requests sets her waiting and refused Engagement Requests apart from
 	// the Activity (#2754).
 	Requests RecordRequests `json:"requests"`
@@ -87,7 +87,7 @@ type DetailResponse struct {
 	// (ADR-0027), absent for every Client who has not asked. It is what a
 	// screen reads to explain why her record shows a placeholder instead
 	// of a name, and why editing her is refused.
-	ErasedAt *time.Time `json:"erasedAt,omitempty"`
+	ErasedAt *time.Time `json:"erasedAt,omitzero"`
 	// MergedFrom names every record absorbed into this one (#813), in the
 	// order they were absorbed. Empty for the ordinary Client, which is
 	// almost all of them. A chain resolves into a flat list here: if A
@@ -101,15 +101,15 @@ type DetailResponse struct {
 	// invited and whether her address is blocked (#785).
 	PortalInviteStatus   *portalinvite.State    `json:"portalInviteStatus,omitempty"`
 	PortalInviteDelivery *portalinvite.Delivery `json:"portalInviteDelivery,omitempty"`
-	PortalInvite         *PortalInviteDates     `json:"portalInvite,omitempty"`
+	PortalInvite         *PortalInviteDates     `json:"portalInvite,omitzero"`
 	EmailSuppressed      bool                   `json:"emailSuppressed,omitzero"`
 	// ConsultationRequests are the requests that were added as this Client
 	// (#3177), each a link to the request's own page where the message and
 	// who added it are read. Owner and Admin only, because that page is:
 	// a Doula who reads her record is not told they exist.
 	ConsultationRequests []LinkedConsultationRequest `json:"consultationRequests,omitempty"`
-	TelehealthConsent    *TelehealthConsentAsked     `json:"telehealthConsent,omitempty"`
-	Recommendation       *RecommendationAsked        `json:"recommendation,omitempty"`
+	TelehealthConsent    *TelehealthConsentAsked     `json:"telehealthConsent,omitzero"`
+	Recommendation       *RecommendationAsked        `json:"recommendation,omitzero"`
 	// Can is what the reader may do on this record, decided here so a screen
 	// decides nothing.
 	Can RecordCan `json:"can"`

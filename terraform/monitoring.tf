@@ -24,6 +24,12 @@ locals {
     outbox-retries-exhausted = google_monitoring_alert_policy.outbox_retries_exhausted.name
 
     drain-not-succeeding = google_monitoring_alert_policy.drain_not_succeeding.name
+
+    api-failing        = google_monitoring_alert_policy.api_failing.name
+    check-not-running  = google_monitoring_alert_policy.check_not_running.name
+    livemode-refused   = google_monitoring_alert_policy.livemode_refused.name
+    stedi-notice-owed  = google_monitoring_alert_policy.stedi_notice_owed.name
+    stripe-undelivered = google_monitoring_alert_policy.stripe_undelivered.name
   }
 
   uptime_check_regions = ["USA_IOWA", "USA_OREGON", "USA_VIRGINIA"]
@@ -287,6 +293,189 @@ resource "google_monitoring_alert_policy" "drain_not_succeeding" {
 
   documentation {
     content   = "Queued email, Claims and the file sweeps run only from the drain, every five minutes, and none has succeeded for 20 minutes. Look at doula-api's 'outbox: drain' log lines, which name the outbox that failed, and at the process-outbox-drain Scheduler job, which may be paused. A pause for a database restore sets this off on purpose."
+    mime_type = "text/markdown"
+  }
+
+  lifecycle {
+    ignore_changes = [enabled]
+  }
+}
+
+# #2487: the check's other signals, on the same terms as the two outbox ones.
+resource "google_monitoring_alert_policy" "stripe_undelivered" {
+  combiner              = "OR"
+  display_name          = "Stripe could not deliver an event"
+  notification_channels = local.founder_phone_channels
+  project               = "doula-cloud"
+
+  alert_strategy {
+    auto_close = "1800s"
+
+    notification_rate_limit {
+      period = "21600s"
+    }
+  }
+
+  conditions {
+    display_name = "An event has been undelivered for more than 15 minutes"
+
+    condition_matched_log {
+      filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.doula_ops.name}\" AND textPayload:\"doula-ops: check: signal=stripe_undelivered\""
+    }
+  }
+
+  documentation {
+    content   = "Stripe has at least one event from the last 7 days, older than 15 minutes, that a webhook endpoint did not accept. ops, System, has the count. Stripe, Developers, Webhooks, names the event and can send it again."
+    mime_type = "text/markdown"
+  }
+
+  lifecycle {
+    ignore_changes = [enabled]
+  }
+}
+
+resource "google_monitoring_alert_policy" "livemode_refused" {
+  combiner              = "OR"
+  display_name          = "A Stripe event came from the wrong mode"
+  notification_channels = local.founder_phone_channels
+  project               = "doula-cloud"
+
+  alert_strategy {
+    auto_close = "1800s"
+
+    notification_rate_limit {
+      period = "21600s"
+    }
+  }
+
+  conditions {
+    display_name = "A webhook route refused an event for its mode"
+
+    condition_matched_log {
+      filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.doula_ops.name}\" AND textPayload:\"doula-ops: check: signal=stripe_livemode_refused\""
+    }
+  }
+
+  documentation {
+    content   = "A Stripe webhook route refused an event because it was a live event on a test key, or a test event on a live one. The check's log line names the route. Look at the endpoint and its signing secret in both modes of Stripe."
+    mime_type = "text/markdown"
+  }
+
+  lifecycle {
+    ignore_changes = [enabled]
+  }
+}
+
+resource "google_monitoring_alert_policy" "stedi_notice_owed" {
+  combiner              = "OR"
+  display_name          = "A notice is owed to Stedi"
+  notification_channels = local.founder_phone_channels
+  project               = "doula-cloud"
+
+  alert_strategy {
+    auto_close = "1800s"
+
+    notification_rate_limit {
+      period = "21600s"
+    }
+  }
+
+  conditions {
+    display_name = "A consent changed and Stedi has not been told"
+
+    condition_matched_log {
+      filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.doula_ops.name}\" AND textPayload:\"doula-ops: check: signal=stedi_notice_owed\""
+    }
+  }
+
+  documentation {
+    content   = "A Practice withdrew its consent for Stedi to sign enrollment forms, or gave it again, and Stedi has to be told in writing within 24 hours. ops, Stedi notices, has the email to send. Record it there once it is sent: this repeats until then."
+    mime_type = "text/markdown"
+  }
+
+  lifecycle {
+    ignore_changes = [enabled]
+  }
+}
+
+# Cloud Run's own count of answers, so a request that never reached the
+# service's code counts too.
+resource "google_monitoring_alert_policy" "api_failing" {
+  combiner              = "OR"
+  display_name          = "The API is answering with errors"
+  notification_channels = local.founder_phone_channels
+  project               = "doula-cloud"
+
+  alert_strategy {
+    auto_close = "1800s"
+  }
+
+  conditions {
+    display_name = "5 or more 5xx answers in 15 minutes"
+
+    condition_threshold {
+      comparison      = "COMPARISON_GT"
+      duration        = "0s"
+      filter          = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"${google_cloud_run_v2_service.doula_api.name}\" AND metric.label.response_code_class=\"5xx\""
+      threshold_value = 4
+
+      aggregations {
+        alignment_period     = "900s"
+        cross_series_reducer = "REDUCE_SUM"
+        per_series_aligner   = "ALIGN_DELTA"
+      }
+
+      trigger {
+        count = 1
+      }
+    }
+  }
+
+  documentation {
+    content   = "doula-api answered 5 or more requests with a 5xx in 15 minutes. Its request log has the route of each, and the line beside it has the cause."
+    mime_type = "text/markdown"
+  }
+
+  lifecycle {
+    ignore_changes = [enabled]
+  }
+}
+
+# One point for each run of the check, which logs a line whatever it finds.
+resource "google_logging_metric" "ops_check_ran" {
+  description = "#2487: a run of the doula-ops check that finished"
+  filter      = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.doula_ops.name}\" AND textPayload:\"doula-ops: check: ran\""
+  name        = "ops_check_ran"
+  project     = "doula-cloud"
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+  }
+}
+
+# Fires after an hour with no run, which is four in a row: a 30-minute window
+# that must stay at zero for 30 more. It is built as the drain's alert above
+# is, and for its reasons.
+resource "google_monitoring_alert_policy" "check_not_running" {
+  combiner              = "OR"
+  display_name          = "The check is not running"
+  notification_channels = local.founder_phone_channels
+  project               = "doula-cloud"
+
+  conditions {
+    display_name = "The check has not run for an hour"
+
+    condition_prometheus_query_language {
+      disable_metric_validation = true
+      duration                  = "1800s"
+      evaluation_interval       = "60s"
+      query                     = "(sum(increase({\"logging.googleapis.com/user/${google_logging_metric.ops_check_ran.name}\", monitored_resource=\"cloud_run_revision\"}[30m])) or vector(0)) == 0"
+    }
+  }
+
+  documentation {
+    content   = "doula-ops looks for failures every 15 minutes, and has not for an hour, so nothing it watches can reach this phone. Look at the ops-check Scheduler job, which may be paused, and at doula-ops's log."
     mime_type = "text/markdown"
   }
 

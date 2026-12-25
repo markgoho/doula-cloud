@@ -30,7 +30,7 @@ func OpenStripe[E any](
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
 	if err != nil {
 		Mark(r.Context(), BodyRefused)
-		apierr.WriteError(w, "invalid request body", http.StatusBadRequest)
+		apierr.WriteError(w, "We couldn't read this request", http.StatusBadRequest)
 		return event, origin, false
 	}
 
@@ -44,7 +44,7 @@ func OpenStripe[E any](
 	}
 	if err != nil {
 		Mark(r.Context(), SignatureRefused)
-		apierr.WriteError(w, "invalid signature", http.StatusBadRequest)
+		apierr.WriteError(w, "The signature doesn't match", http.StatusBadRequest)
 		return event, origin, false
 	}
 

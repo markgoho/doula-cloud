@@ -46,7 +46,7 @@ type ErasureResponse struct {
 	// Held is set when a submitted Claim made the Erasure hold her name,
 	// date of birth, address and member ID (#3479): until when, and the
 	// fixed wording the Client is told.
-	Held *HeldSummary `json:"held,omitempty"`
+	Held *HeldSummary `json:"held,omitzero"`
 }
 
 // erasureScope is the plaintext diff on the 'erased' activity row: what
@@ -191,7 +191,7 @@ func EraseHandler() apierr.Endpoint[ErasureResponse] {
 				ids[i] = s.reference
 			}
 			apierr.Write(w, http.StatusConflict, apierr.CodeFailedPrecondition,
-				"can't erase a client with unsettled invoices: settle or void "+strings.Join(ids, ", ")+" first",
+				"Settle or void "+strings.Join(ids, ", ")+" before you erase this Client",
 				nil)
 			return
 		}
@@ -204,7 +204,7 @@ func EraseHandler() apierr.Endpoint[ErasureResponse] {
 		}
 
 		w.JSON(http.StatusOK, out)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // lookupErasedAt reads clientID's erased_at, scoped to practiceID, and
@@ -222,7 +222,7 @@ func lookupErasedAt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, clientID
 	var nullable sql.NullTime
 	err := tx.QueryRowContext(r.Context(), query, clientID, practiceID).Scan(&nullable)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "client not found", http.StatusNotFound)
+		apierr.WriteError(w, "This Client can't be found", http.StatusNotFound)
 		return nil, false
 	}
 	if err != nil {
@@ -243,7 +243,7 @@ func lookupErasedAt(w http.ResponseWriter, r *http.Request, tx *sql.Tx, clientID
 // (possibly empty) slice, never nil, so the frontend can check its
 // length without a null guard.
 type EraseEligibility struct {
-	ErasedAt          *time.Time                `json:"erasedAt,omitempty"`
+	ErasedAt          *time.Time                `json:"erasedAt,omitzero"`
 	UnsettledInvoices []UnsettledInvoiceSummary `json:"unsettledInvoices"`
 	// HoldsClaim says a Claim was submitted on one of her Engagements, so an
 	// Erasure would hold her name, date of birth, address and member ID
@@ -286,7 +286,7 @@ func EraseEligibilityHandler() apierr.Endpoint[EraseEligibility] {
 		}
 
 		w.JSON(http.StatusOK, out)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // Erase is the act itself, in the order the pieces depend on each other:

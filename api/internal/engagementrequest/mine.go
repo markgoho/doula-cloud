@@ -32,7 +32,7 @@ type MineItem struct {
 	Kind          engagementkind.Kind `json:"kind"`
 	State         State               `json:"state"`
 	RequestedAt   time.Time           `json:"requestedAt"`
-	DecidedAt     *time.Time          `json:"decidedAt,omitempty"`
+	DecidedAt     *time.Time          `json:"decidedAt,omitzero"`
 	DecidedByName *string             `json:"decidedByName,omitempty"`
 	Reason        *string             `json:"reason,omitempty"`
 	IsNew         bool                `json:"isNew"`

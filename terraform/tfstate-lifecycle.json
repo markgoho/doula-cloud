@@ -1,0 +1,13 @@
+{
+	"rule": [
+		{
+			"action": { "type": "Delete" },
+			"condition": {
+				"daysSinceNoncurrentTime": 90,
+				"numNewerVersions": 10,
+				"isLive": false,
+				"matchesPrefix": ["state/", "stripe/"]
+			}
+		}
+	]
+}

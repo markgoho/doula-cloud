@@ -399,11 +399,11 @@ describe('the calls the screens make', () => {
 	it('throws a refusal the panel can read a field off', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(jsonResponse('engagement not found', 404));
+			.mockResolvedValue(jsonResponse("This Engagement can't be found", 404));
 
 		await expect(
 			loadEngagementOnCall(fetcher, 'practice-1', 'eng-1')
-		).rejects.toThrow('engagement not found');
+		).rejects.toThrow("This Engagement can't be found");
 	});
 
 	it('posts a new gap and puts an edited one', async () => {

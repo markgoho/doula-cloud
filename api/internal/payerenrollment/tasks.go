@@ -267,7 +267,7 @@ func MyTasksHandler() apierr.Endpoint[[]Task] {
 			return
 		}
 		w.JSON(http.StatusOK, tasks)
-	}, staffauth.PathID("staff", "staffId"))
+	}, staffauth.PathID("Staff member", "staffId"))
 }
 
 const (

@@ -5,6 +5,8 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -24,48 +26,37 @@ import (
 // noun, or says "you" to the reader.
 var thirdPersonPronouns = []string{"she", "her", "hers", "herself", "he", "him", "his", "himself"}
 
-// lowercaseMessageCeiling is how many messages the gate reads that still
-// open in lowercase, the engineer form ("contract cannot be billed: it
-// is voided") that was the rule before #1884. They are reworded on
-// #1894; each one reworded lowers this number by one, and a new one
-// fails the build. When it reaches 0, the ratchet becomes a plain rule.
-const lowercaseMessageCeiling = 157
-
-// TestMessagesUseNoThirdPersonPronoun fails the build on a message that
-// says "she", "her" or another third-person pronoun about anyone.
+// TestMessagesUseNoThirdPersonPronoun fails the build on a message or a Details
+// value that says "she", "her" or another third-person pronoun about anyone.
 func TestMessagesUseNoThirdPersonPronoun(t *testing.T) {
 	offenses := runDetailGate(t, pronounOffenses)
 	if len(offenses) > 0 {
 		sort.Strings(offenses)
-		t.Fatalf("APIError.Message uses a third-person pronoun (docs/design/brief.md, Voice rule 1):\n%s",
+		t.Fatalf("an APIError message or Details value uses a third-person pronoun (docs/design/brief.md, Voice rule 1):\n%s",
 			strings.Join(offenses, "\n"))
 	}
 }
 
-// TestMessagesOpenWithACapital is the ratchet: the count of messages that
-// open in lowercase may not grow, and when one is reworded the ceiling
-// comes down with it, so the number in this file is always the true one.
+// TestMessagesOpenWithACapital fails the build on a message in the
+// engineer form ("contract not found"): a message is a sentence.
 func TestMessagesOpenWithACapital(t *testing.T) {
 	offenders := runDetailGate(t, lowercaseOpeners)
-	sort.Strings(offenders)
-	switch {
-	case len(offenders) > lowercaseMessageCeiling:
-		t.Fatalf("%d APIError messages open in lowercase, over the ceiling of %d. A message is the sentence a person reads (docs/api-design.md section 7 rule 4): open it with a capital.\n%s",
-			len(offenders), lowercaseMessageCeiling, strings.Join(offenders, "\n"))
-	case len(offenders) < lowercaseMessageCeiling:
-		t.Fatalf("%d APIError messages open in lowercase, under the ceiling of %d. Lower lowercaseMessageCeiling to %d.",
-			len(offenders), lowercaseMessageCeiling, len(offenders))
+	if len(offenders) > 0 {
+		sort.Strings(offenders)
+		t.Fatalf("an APIError message opens in lowercase. It is the sentence a person reads (docs/api-design.md section 7 rule 4): open it with a capital.\n%s",
+			strings.Join(offenders, "\n"))
 	}
 }
 
 // messageTexts returns every message the gate can read in file, keyed by
 // its position: the message argument of apierr.WriteError, apierr.Write,
-// apierr.WriteFieldError, apierr.WriteRateLimited and apierr.FieldDetails. A message is read as a
-// literal, as a same-package string constant, or as the format string of
-// a fmt.Sprintf call. Anything else (a function call such as
-// contracts.Transition.Check, a concatenation) is skipped, the same
-// restraint stringValue applies; such a message carries its own test
-// beside the code that builds it.
+// apierr.WriteFieldError, apierr.WriteRateLimited, apierr.FieldDetails and
+// staffauth.EngagementReach. A message is read as a literal, as a
+// same-package string constant, as the format string of a fmt.Sprintf
+// call, or as the first part of a concatenation. Anything else (a function
+// call such as contracts.Transition.Check) is skipped, the same restraint
+// stringValue applies; such a message carries its own test beside the code
+// that builds it.
 func messageTexts(file *ast.File, fset *token.FileSet, rel string, consts map[string]string) map[string]string {
 	texts := map[string]string{}
 	ast.Inspect(file, func(n ast.Node) bool {
@@ -73,15 +64,7 @@ func messageTexts(file *ast.File, fset *token.FileSet, rel string, consts map[st
 		if !ok {
 			return true
 		}
-		index := -1
-		switch apierrCallName(call) {
-		case "WriteError", "WriteRateLimited", "FieldDetails":
-			index = 1
-		case "Write":
-			index = 3
-		case "WriteFieldError":
-			index = 4
-		}
+		index := messageIndex(call, file.Name.Name)
 		if index < 0 || index >= len(call.Args) {
 			return true
 		}
@@ -89,12 +72,54 @@ func messageTexts(file *ast.File, fset *token.FileSet, rel string, consts map[st
 		if inner, ok := expr.(*ast.CallExpr); ok && isSprintfCall(inner) && len(inner.Args) > 0 {
 			expr = inner.Args[0]
 		}
-		if text, ok := stringValue(expr, consts); ok {
+		if text, ok := stringValue(firstPart(expr), consts); ok {
 			texts[fmt.Sprintf("%s:%d", rel, fset.Position(expr.Pos()).Line)] = text
 		}
 		return true
 	})
 	return texts
+}
+
+// engagementReach is the option that carries a 404's message to staffauth.
+const engagementReach = "EngagementReach"
+
+// messageIndex is which argument of call is the message a person reads, or
+// -1. apierr's own files call Write and WriteError with no package name.
+func messageIndex(call *ast.CallExpr, pkg string) int {
+	name := apierrCallName(call)
+	switch fun := call.Fun.(type) {
+	case *ast.Ident:
+		if pkg == "apierr" || fun.Name == engagementReach {
+			name = fun.Name
+		}
+	case *ast.SelectorExpr:
+		if fun.Sel.Name == engagementReach {
+			name = fun.Sel.Name
+		}
+	}
+	switch name {
+	case engagementReach:
+		return 0
+	case "WriteError", "WriteRateLimited", "FieldDetails":
+		return 1
+	case "Write":
+		return 3
+	case "WriteFieldError":
+		return 4
+	}
+	return -1
+}
+
+// firstPart is the operand a concatenation opens with, and expr itself when
+// it is not one.
+func firstPart(expr ast.Expr) ast.Expr {
+	for {
+		sum, ok := expr.(*ast.BinaryExpr)
+		if !ok {
+			return expr
+		}
+		expr = sum.X
+	}
 }
 
 func isSprintfCall(call *ast.CallExpr) bool {
@@ -107,15 +132,19 @@ func isSprintfCall(call *ast.CallExpr) bool {
 }
 
 func pronounOffenses(file *ast.File, fset *token.FileSet, rel string, consts map[string]string, _ bool) []string {
-	var offenses []string
-	for at, text := range messageTexts(file, fset, rel, consts) {
-		for _, word := range thirdPersonPronouns {
-			if containsWord(text, word) {
-				offenses = append(offenses, fmt.Sprintf("%s: %q contains %q", at, text, word))
+	// A WriteFieldError sentence is a message and a Details value at once,
+	// so the same offense is counted one time.
+	found := map[string]bool{}
+	for _, texts := range []map[string]string{messageTexts(file, fset, rel, consts), detailTexts(file, fset, rel, consts)} {
+		for at, text := range texts {
+			for _, word := range thirdPersonPronouns {
+				if containsWord(text, word) {
+					found[fmt.Sprintf("%s: %q contains %q", at, text, word)] = true
+				}
 			}
 		}
 	}
-	return offenses
+	return slices.Collect(maps.Keys(found))
 }
 
 func lowercaseOpeners(file *ast.File, fset *token.FileSet, rel string, consts map[string]string, _ bool) []string {
@@ -155,12 +184,18 @@ func f(w W) {
 	apierr.WriteError(w, "The history of this Practice", 409)
 	other.WriteError(w, "skipped, not apierr", 409)
 	apierr.WriteRateLimited(w, "too many requests", "ip")
+	apierr.WriteError(w, "invalid "+label+" id", 400)
+	staffauth.EngagementReach("engagement not found")
+	apierr.Write(w, 400, CodeInvalidArgument, "Check the form", map[string]string{"name": "Enter her name"})
+	details["name"] = "Enter his name"
 }
 `
 	fset, file, consts := parseSnippet(t, src)
 
 	assertSorted(t, "pronouns", pronounOffenses(file, fset, "p.go", consts, true), []string{
 		`p.go:9: "Enter his email address" contains "his"`,
+		`p.go:18: "Enter her name" contains "her"`,
+		`p.go:19: "Enter his name" contains "his"`,
 		`p.go:6: "this client has no email -- add one before invoicing her" contains "her"`,
 		`p.go:7: "a contractor does not search where she works" contains "she"`,
 	})
@@ -169,6 +204,8 @@ func f(w W) {
 		`p.go:7: "a contractor does not search where she works"`,
 		`p.go:8: "contract cannot be %s"`,
 		`p.go:15: "too many requests"`,
+		`p.go:16: "invalid "`,
+		`p.go:17: "engagement not found"`,
 	})
 }
 

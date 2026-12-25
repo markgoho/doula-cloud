@@ -70,7 +70,7 @@ type Detail struct {
 	// correction names its maker. Absent with the outcome, or when no row
 	// carries it.
 	BirthOutcomeRecordedBy *string    `json:"birthOutcomeRecordedBy,omitempty"`
-	BirthOutcomeRecordedAt *time.Time `json:"birthOutcomeRecordedAt,omitempty"`
+	BirthOutcomeRecordedAt *time.Time `json:"birthOutcomeRecordedAt,omitzero"`
 	// OffersBirthPlanToStart and OffersBirthPlan are kind.go's two answers
 	// (#2277, #2317): whether plans.PostInstanceHandler would start a Birth
 	// Plan here, and whether the Client is shown one. The hub draws its
@@ -149,7 +149,7 @@ type Detail struct {
 	// employee is never offered a fee (the Offer's CHECK forbids one), so
 	// she gets none, and an Owner reads no other Doula's fee here. Absent
 	// when the reader holds no open Attachment with a fee.
-	YourFee *AgreedFee `json:"yourFee,omitempty"`
+	YourFee *AgreedFee `json:"yourFee,omitzero"`
 
 	// HasDoulaFees (#2492) is whether any Doula on this Engagement, open
 	// or ended, has an agreed fee, so the hub stands its Doula fees
@@ -185,22 +185,22 @@ type Detail struct {
 	// on-call days oncall.DeriveWindow gives the on-call panel, so the hub
 	// can tell whether on-call has begun. Absent where the Engagement has no
 	// window (postpartum, completed, no due date).
-	OnCallWindow *OnCallWindow `json:"onCallWindow,omitempty"`
+	OnCallWindow *OnCallWindow `json:"onCallWindow,omitzero"`
 	// Tonight (#2755) is who holds the birth for the rest of the Practice's
 	// today, oncall's own tonightOf, so the hub names it on first paint.
 	// Absent where today is outside the birth's days.
-	Tonight *oncall.Tonight `json:"tonight,omitempty"`
+	Tonight *oncall.Tonight `json:"tonight,omitzero"`
 
 	// StartNote (#2597) is the Note typed on the Engagement Request that
 	// started this Engagement, who wrote it and when. Answered only for
 	// an Owner or an Admin, the readers of a Request's note (ADR-0017);
 	// absent when no note was written.
-	StartNote *StartNote `json:"startNote,omitempty"`
+	StartNote *StartNote `json:"startNote,omitzero"`
 
 	// SupportPerson is the other person the Client gives access to this
 	// care (ADR-0083), absent where there is nobody. Read-only for every
 	// Staff role: only the Client gives or ends it.
-	SupportPerson *supportperson.StaffView `json:"supportPerson,omitempty"`
+	SupportPerson *supportperson.StaffView `json:"supportPerson,omitzero"`
 }
 
 // OnCallWindow is an on-call window as the Engagement read carries it: two
@@ -291,7 +291,7 @@ type AgreedFee struct {
 	// payment and rides only on her own YourFee, which is keyed on her own
 	// Attachment, so no other Doula on the Engagement receives it. Omitted
 	// until one is recorded; a reversed Fee Payment does not count.
-	Paid *offer.FeePaid `json:"paid,omitempty"`
+	Paid *offer.FeePaid `json:"paid,omitzero"`
 }
 
 // readOwnFee reads staffID's own open, granted Attachment on

@@ -38,7 +38,7 @@ type WaitingVisitsResponse struct {
 	Total             int                 `json:"total"`
 	DatedCount        int                 `json:"datedCount"`
 	UndatedCount      int                 `json:"undatedCount"`
-	LatestScheduledAt *time.Time          `json:"latestScheduledAt,omitempty"`
+	LatestScheduledAt *time.Time          `json:"latestScheduledAt,omitzero"`
 	Items             []WaitingEngagement `json:"items"`
 	NextCursor        *string             `json:"nextCursor,omitempty"`
 	HasMore           bool                `json:"hasMore"`

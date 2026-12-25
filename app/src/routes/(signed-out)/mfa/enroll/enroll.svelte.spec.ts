@@ -510,14 +510,14 @@ describe('TOTP enrollment -- step two, the QR code and secret', () => {
 	// Decision 4: the post-enrollment token turned out not to carry the
 	// claim yet. Fallback plumbing, not a form refusal.
 	it('routes to the ordinary sign-in flow when the fresh token still shows no second factor', async () => {
-		globalFetch.mockResolvedValue(jsonResponse("that sign-in doesn't show two-factor authentication", 400));
+		globalFetch.mockResolvedValue(jsonResponse("That sign-in doesn't show two-factor authentication", 400));
 		await goToSetupStep();
 
 		await confirmCode();
 
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
 		expect(signOut).toHaveBeenCalled();
-		expect(testPage.getByText("that sign-in doesn't show two-factor authentication").elements()).toHaveLength(0);
+		expect(testPage.getByText("That sign-in doesn't show two-factor authentication").elements()).toHaveLength(0);
 	});
 
 	it('shows an unexpected refusal as a service problem, and lets her retry in place', async () => {

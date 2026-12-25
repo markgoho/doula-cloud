@@ -27,7 +27,7 @@ describe('pageReadWords', () => {
 	});
 
 	it('keeps the sentence the service wrote for a record that is not there', () => {
-		expect(pageReadWords(new ClientReadError('client not found', 404))).toBe('client not found');
+		expect(pageReadWords(new ClientReadError("This Client can't be found", 404))).toBe("This Client can't be found");
 	});
 
 	it('does not repeat a server fault or a raw body', () => {

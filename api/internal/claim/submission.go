@@ -57,12 +57,12 @@ type Submission struct {
 	Status         SubmissionStatus `json:"status"`
 	RequestedAt    time.Time        `json:"requestedAt"`
 	RequestedBy    string           `json:"requestedByName,omitempty"`
-	AnsweredAt     *time.Time       `json:"answeredAt,omitempty"`
+	AnsweredAt     *time.Time       `json:"answeredAt,omitzero"`
 	NotSentReasons []string         `json:"notSentReasons,omitempty"`
 	TimelyBy       *string          `json:"timelyBy,omitempty"`
 	CanSendAgain   bool             `json:"canSendAgain"`
 	OverriddenBy   string           `json:"eligibilityOverriddenByName,omitempty"`
-	OverriddenAt   *time.Time       `json:"eligibilityOverriddenAt,omitempty"`
+	OverriddenAt   *time.Time       `json:"eligibilityOverriddenAt,omitzero"`
 	// DelayReason is the reason a late Claim went with, in plain words.
 	DelayReason string `json:"delayReason,omitempty"`
 	// ReviewCause is what caused the delay of a Claim sent for the payer's

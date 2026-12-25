@@ -247,7 +247,7 @@ type CreateInvoiceRequest struct {
 	// sold by the hour. With no AmountCents the amount is what they come to,
 	// held to what is left to bill. The hours count as billed whatever the
 	// amount.
-	Hours *InvoiceHoursRequest `json:"hours,omitempty"`
+	Hours *InvoiceHoursRequest `json:"hours,omitzero"`
 }
 
 // railOf is the BillingMode an InvoiceTransition's Check asks for, read off
@@ -266,11 +266,11 @@ type ListInvoicesResponse struct {
 	// ContractBilling is the Engagement's current Contract's price, what
 	// its Invoices have billed and what is left (#2829); absent while the
 	// Engagement has no Contract.
-	ContractBilling *ContractBilling `json:"contractBilling,omitempty"`
+	ContractBilling *ContractBilling `json:"contractBilling,omitzero"`
 	// Owed (#2755) is what every open Invoice of the Engagement adds up to
 	// and what part of it is overdue. The contractor's response has none:
 	// she reads no money (ADR-0008).
-	Owed *OwedSummary `json:"owed,omitempty"`
+	Owed *OwedSummary `json:"owed,omitzero"`
 	// SoldByTheHour is whether the current Contract is signed and sold by the
 	// hour, so an Invoice can fill in from hours worked (#4285).
 	SoldByTheHour bool `json:"soldByTheHour"`
@@ -470,7 +470,7 @@ func startRaising(w http.ResponseWriter, r *http.Request, c staffauth.Call, cont
 		return nil, false
 	}
 	if errors.Is(err, errBillingModeInvalid) {
-		apierr.WriteError(w, `billingMode must be "stripe" or "by_hand"`, http.StatusBadRequest)
+		apierr.WriteError(w, "Choose how this Practice is paid, by card on Stripe or by hand", http.StatusBadRequest)
 		return nil, false
 	}
 	if err != nil {
@@ -616,7 +616,7 @@ func createInvoice(ctx context.Context, tx *sql.Tx, practiceID, contractID strin
 // staffauth.Middleware.
 func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListInvoicesResponse], r *http.Request, c staffauth.Call) {
-		after, ok := pagecursor.FromQuery(w, r, decodeInvoiceCursor, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, decodeInvoiceCursor, "This page of the list can't be found. Load the list again.")
 		if !ok {
 			return
 		}
@@ -693,7 +693,7 @@ func GetInvoicesHandler() apierr.Endpoint[ListInvoicesResponse] {
 func resolveInvoiceContract(w http.ResponseWriter, r *http.Request, tx *sql.Tx, engagementID string) (contractID string, contractStatus contracts.Status, amountCents int64, ok bool) {
 	contractID, contractStatus, amountCents, err := contracts.LockCurrent(r.Context(), tx, engagementID)
 	if errors.Is(err, sql.ErrNoRows) {
-		apierr.WriteError(w, "no contract found for this engagement", http.StatusNotFound)
+		apierr.WriteError(w, "This Engagement has no Contract", http.StatusNotFound)
 		return "", "", 0, false
 	}
 	if err != nil {

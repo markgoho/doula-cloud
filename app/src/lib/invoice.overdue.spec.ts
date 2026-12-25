@@ -72,8 +72,8 @@ describe('payment terms', () => {
 	it('throws with the response body text when the BFF refuses', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(jsonResponse('netDays must be a whole number of days between 1 and 365', 400));
+			.mockResolvedValue(jsonResponse('Days to pay must be a whole number of days from 1 to 365', 400));
 
-		await expect(setPaymentTerms(fetcher, 'practice-1', 0)).rejects.toThrow('netDays must be');
+		await expect(setPaymentTerms(fetcher, 'practice-1', 0)).rejects.toThrow('Days to pay must be');
 	});
 });

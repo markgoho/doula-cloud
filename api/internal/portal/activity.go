@@ -117,7 +117,7 @@ func ActivityHandler() apierr.Endpoint[activityfeed.ListResponse] {
 			return
 		}
 
-		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "This page of the list can't be found. Load the list again.")
 		if !ok {
 			return
 		}

@@ -333,10 +333,10 @@ describe('changeEngagementKind', () => {
 	});
 
 	it('throws a refusal', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('only a Practice Owner, Admin or Doula can do that', 403));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('Only an Owner, Admin or Doula can do that', 403));
 
 		await expect(changeEngagementKind(fetcher, reference, 'postpartum')).rejects.toThrow(
-			'only a Practice Owner, Admin or Doula can do that'
+			'Only an Owner, Admin or Doula can do that'
 		);
 	});
 });
@@ -881,7 +881,7 @@ describe('recordBirthOutcome', () => {
 			jsonResponse(
 				{
 					code: 'BIRTH_OUTCOME_FROZEN',
-					message: 'this care already has a birth outcome; only a Practice Owner can correct it'
+					message: 'This care already has a birth outcome. Only an Owner can correct it.'
 				},
 				409
 			)
@@ -891,7 +891,7 @@ describe('recordBirthOutcome', () => {
 
 		expect(result).toEqual({
 			kind: 'confirmable',
-			message: 'this care already has a birth outcome; only a Practice Owner can correct it'
+			message: 'This care already has a birth outcome. Only an Owner can correct it.'
 		});
 	});
 
@@ -899,7 +899,7 @@ describe('recordBirthOutcome', () => {
 		const fetcher = vi
 			.fn()
 			.mockResolvedValue(
-				jsonResponse({ message: 'this care has no birth outcome to correct' }, 409)
+				jsonResponse({ message: 'This care has no birth outcome to correct' }, 409)
 			);
 
 		const result = await recordBirthOutcome(fetcher, reference, {
@@ -909,7 +909,7 @@ describe('recordBirthOutcome', () => {
 
 		expect(result).toEqual({
 			kind: 'errors',
-			errors: [{ message: 'this care has no birth outcome to correct' }]
+			errors: [{ message: 'This care has no birth outcome to correct' }]
 		});
 	});
 });

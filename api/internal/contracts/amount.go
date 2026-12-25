@@ -50,7 +50,7 @@ func PutContractAmountHandler() apierr.Endpoint[ContractAmountResponse] {
 			return
 		}
 		if req.AmountCents <= 0 {
-			apierr.WriteError(w, "amountCents must be a positive integer", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter an amount greater than $0.00", http.StatusBadRequest)
 			return
 		}
 

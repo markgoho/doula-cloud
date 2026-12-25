@@ -312,7 +312,7 @@ func BookHandler(enq tasknudge.Enqueuer) apierr.Endpoint[DecisionResponse] {
 		tasknudge.Register(ctx, tasknudge.Fire(enq, tasknudge.StaffNotice))
 		tasknudge.Register(ctx, tasknudge.Fire(enq, tasknudge.EngagementOffer))
 		apierr.WriteJSON(w, http.StatusOK, resp)
-	}, staffauth.PathID("offer", "offerId"))
+	}, staffauth.PathID("Offer", "offerId"))
 }
 
 // tellDoulas queues the notice to the Doula booked and to each Doula whose
@@ -398,7 +398,7 @@ func ShownHandler() apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	}, staffauth.PathID("offer", "offerId"))
+	}, staffauth.PathID("Offer", "offerId"))
 }
 
 // tellClient queues the Client's email that there is a Doula to pick, once
@@ -470,7 +470,7 @@ func FamilyMetHandler() apierr.Endpoint[apierr.NoBody] {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	}, staffauth.PathID("offer", "offerId"))
+	}, staffauth.PathID("Offer", "offerId"))
 }
 
 // NewDayRequest is the new day the family decides by.

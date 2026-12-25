@@ -104,7 +104,7 @@ func ListMembershipHistoryHandler() apierr.Endpoint[MembershipHistory] {
 			return
 		}
 
-		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "invalid cursor")
+		after, ok := pagecursor.FromQuery(w, r, pagecursor.Decode, "This page of the list can't be found. Load the list again.")
 		if !ok {
 			return
 		}
@@ -121,7 +121,7 @@ func ListMembershipHistoryHandler() apierr.Endpoint[MembershipHistory] {
 			NextCursor: page.NextCursor,
 			HasMore:    page.HasMore,
 		})
-	}, PathID("staff", "staffId"))
+	}, PathID("Staff member", "staffId"))
 }
 
 // membershipProjection is this package's own half of a subject-scoped

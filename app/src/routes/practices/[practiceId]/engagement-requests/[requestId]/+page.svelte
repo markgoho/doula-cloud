@@ -14,7 +14,7 @@
 	 * Refuse demands a reason, and this screen refuses an empty one before
 	 * it ever calls the endpoint. The endpoint and
 	 * engagement_requests_refusal_reason both enforce it, but a round trip
-	 * that comes back "reason is required" as a bare 400 is a worse way to
+	 * that comes back 'Enter a reason' as a bare 400 is a worse way to
 	 * learn it than an error summary that moves focus to the field.
 	 *
 	 * No confirm dialog stands in front of Approve, even though spending a

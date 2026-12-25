@@ -47,7 +47,7 @@ type LedgerPage struct {
 // Dispute is a bank's dispute of one of the Practice's Credit purchases.
 type Dispute struct {
 	OpenedAt    time.Time    `json:"openedAt"`
-	ClosedAt    *time.Time   `json:"closedAt,omitempty"`
+	ClosedAt    *time.Time   `json:"closedAt,omitzero"`
 	State       DisputeState `json:"state"`
 	AmountCents int64        `json:"amountCents"`
 }
@@ -91,7 +91,7 @@ type BalanceResponse struct {
 	Ledger      LedgerPage         `json:"ledger"`
 	Disputes    []Dispute          `json:"disputes"`
 	Price       CreditPrice        `json:"price"`
-	ComingPrice *ComingCreditPrice `json:"comingPrice,omitempty"`
+	ComingPrice *ComingCreditPrice `json:"comingPrice,omitzero"`
 }
 
 // Balance returns a Practice's current billing credit balance, derived by
@@ -172,7 +172,7 @@ func GetBalanceHandler(terms legal.Document) apierr.Endpoint[BalanceResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[BalanceResponse], r *http.Request, c staffauth.Call) {
 		ctx := r.Context()
 		var balance int
-		page, ok := pagecursor.Fetch(w, r, "invalid cursor", pageSize,
+		page, ok := pagecursor.Fetch(w, r, "This page of the list can't be found. Load the list again.", pageSize,
 			func(after *pagecursor.Cursor) ([]LedgerEntry, error) {
 				var err error
 				if balance, err = Balance(ctx, c.Tx, c.PracticeID); err != nil {

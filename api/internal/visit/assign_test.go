@@ -210,12 +210,12 @@ func TestCreateHandler_RefusesAnIneligibleAssignee(t *testing.T) {
 			target: func(e *env) string {
 				return fixture.Staff(e.T, e.DB, fixture.Practice(e.T, e.DB, fixture.PracticeName("Another Practice"))).ID
 			},
-			wantMsg: "staff member not found at this practice",
+			wantMsg: "That person isn't on this Practice's Staff",
 		},
 		{
 			name:    "membership carries no Doula role",
 			target:  func(e *env) string { return e.Colleague(fixture.Roles(fixture.RoleAdmin)).ID },
-			wantMsg: "staff member doesn't hold the Doula role at this practice",
+			wantMsg: "That person isn't a Doula at this Practice",
 		},
 		{
 			name:    "contractor who has accepted no offer",

@@ -87,13 +87,12 @@ resource "google_cloud_scheduler_job" "verify_practice_pages" {
   }
 }
 
-# ADR-0062's check, the part #4093 needed: it writes the log lines
-# monitoring.tf's two outbox policies match. The audience is explicit for the
+# ADR-0062's check: it writes the log lines monitoring.tf's policies match. The audience is explicit for the
 # same reason as above.
 resource "google_cloud_scheduler_job" "ops_check" {
   attempt_deadline = "60s"
   deletion_policy  = "DELETE"
-  description      = "#4093, ADR-0062: doula-ops looks for outbox rows that failed after their retries or are overdue, and logs a line for each outbox that has one"
+  description      = "#2487, ADR-0062: doula-ops looks for outbox rows that failed or are overdue, Stripe events that were not delivered or were refused for their mode, and notices owed to Stedi, and logs a line for each"
   name             = "ops-check"
   paused           = false
   project          = "doula-cloud"

@@ -243,7 +243,7 @@ async function signIn() {
 describe('Staff login -- a credential that resolves to no Practice (#745)', () => {
 	it('sends an identity that is in neither population to the no-Practice screen', async () => {
 		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
-		apiFetchWithSession.mockResolvedValue(jsonResponse('no matching staff account', 404));
+		apiFetchWithSession.mockResolvedValue(jsonResponse('No account at a Practice matches this sign-in', 404));
 
 		await signIn();
 
@@ -256,12 +256,12 @@ describe('Staff login -- a credential that resolves to no Practice (#745)', () =
 		apiFetch.mockImplementation(async () =>
 			jsonResponse({ signedInAs: 'client', client: { signInAddress: 'tasha.bell@example.test', engagements: [] } })
 		);
-		apiFetchWithSession.mockResolvedValue(jsonResponse('no matching staff account', 404));
+		apiFetchWithSession.mockResolvedValue(jsonResponse('No account at a Practice matches this sign-in', 404));
 
 		await signIn();
 
 		await expect
-			.element(testPage.getByText('no matching staff account', { exact: false }))
+			.element(testPage.getByText('No account at a Practice matches this sign-in', { exact: false }))
 			.toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});

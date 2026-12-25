@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { CheckRead } from '../checkRead.svelte.ts';
 	import {
 		arrivalLabel,
@@ -15,6 +16,7 @@
 	} from '../system.ts';
 	import { sentAt } from '../feedback.ts';
 	import Heading from '$ui/atoms/Heading.svelte';
+	import Link from '$ui/atoms/Link.svelte';
 	import DataTable from '$ui/organisms/DataTable.svelte';
 	import ErrorSummary from '$ui/molecules/ErrorSummary.svelte';
 	import SummaryList from '$ui/molecules/SummaryList.svelte';
@@ -102,6 +104,7 @@
 					]}
 					rows={read.outboxes}
 				/>
+				<Link href={resolve('/system/outbox-failures')} label="Failed outbox rows" />
 			</stack-l>
 		</section>
 

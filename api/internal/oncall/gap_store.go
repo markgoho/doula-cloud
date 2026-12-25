@@ -36,8 +36,8 @@ const (
 // absent on a create and After on a clear.
 type gapDiff struct {
 	GapID  string    `json:"gapId"`
-	Before *gapFacts `json:"before,omitempty"`
-	After  *gapFacts `json:"after,omitempty"`
+	Before *gapFacts `json:"before,omitzero"`
+	After  *gapFacts `json:"after,omitzero"`
 }
 
 // errGapNotFound is a gap that is not on this Engagement, or is already

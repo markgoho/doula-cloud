@@ -37,8 +37,10 @@ type FakeStripeClient struct {
 	Undelivered          int
 	PlatformAccountErr   error
 	UndeliveredEventsErr error
-	// UndeliveredSince records the window start of each count asked for.
+	// UndeliveredSince and UndeliveredUntil record the window of each count
+	// asked for.
 	UndeliveredSince []time.Time
+	UndeliveredUntil []time.Time
 
 	// PaymentFee and PaymentFeeErr are what PaymentFeeCents answers.
 	PaymentFee    int64
@@ -146,12 +148,13 @@ func (f *FakeStripeClient) PlatformAccountID(_ context.Context) (string, error) 
 	return f.PlatformAccount, f.PlatformAccountErr
 }
 
-// UndeliveredEventCount records since and answers Undelivered, capped at
+// UndeliveredEventCount records the window and answers Undelivered, capped at
 // limit, or UndeliveredEventsErr.
-func (f *FakeStripeClient) UndeliveredEventCount(_ context.Context, since time.Time, limit int) (int, error) {
+func (f *FakeStripeClient) UndeliveredEventCount(_ context.Context, since, until time.Time, limit int) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.UndeliveredSince = append(f.UndeliveredSince, since)
+	f.UndeliveredUntil = append(f.UndeliveredUntil, until)
 	if f.UndeliveredEventsErr != nil {
 		return 0, f.UndeliveredEventsErr
 	}

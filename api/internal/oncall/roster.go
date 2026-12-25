@@ -27,7 +27,7 @@ type RosterResponse struct {
 	// NextBirth is present only when no birth is on call in the range: the
 	// one whose on-call days start soonest after it, among the births the
 	// reader may read.
-	NextBirth *NextBirth `json:"nextBirth,omitempty"`
+	NextBirth *NextBirth `json:"nextBirth,omitzero"`
 }
 
 // NextBirth is the birth an empty range goes on to, and the day its on-call
@@ -48,7 +48,7 @@ type RosterWindow struct {
 	ClientName    string         `json:"clientName"`
 	DueDate       *string        `json:"dueDate,omitzero"`
 	Window        Window         `json:"window"`
-	OwnStart      *OwnStart      `json:"ownStart,omitempty"`
+	OwnStart      *OwnStart      `json:"ownStart,omitzero"`
 	NoDoula       bool           `json:"noDoula"`
 	OnCall        []RosterOnCall `json:"onCall"`
 	Gaps          []Gap          `json:"gaps"`
@@ -59,7 +59,7 @@ type RosterWindow struct {
 	Uncovered bool `json:"uncovered"`
 	// Tonight is present only when today is in the range and in the
 	// birth's days.
-	Tonight *Tonight `json:"tonight,omitempty"`
+	Tonight *Tonight `json:"tonight,omitzero"`
 }
 
 // Tonight says who holds the birth for the rest of the on-call day.

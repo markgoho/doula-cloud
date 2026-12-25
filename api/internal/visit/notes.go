@@ -51,7 +51,7 @@ func NotesHandler() apierr.Endpoint[NotesResponse] {
 			return
 		}
 		if req.Notes == nil {
-			apierr.WriteError(w, "notes is required", http.StatusBadRequest)
+			apierr.WriteError(w, "Enter a note", http.StatusBadRequest)
 			return
 		}
 
@@ -114,5 +114,5 @@ func NotesHandler() apierr.Endpoint[NotesResponse] {
 		}
 
 		apierr.WriteJSON(w, http.StatusOK, NotesResponse{VisitID: visitID, Notes: *req.Notes})
-	}, staffauth.PathID("visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
+	}, staffauth.PathID("Visit", "visitId"), staffauth.Engagement()).Also(reflect.TypeFor[ChangedResponse]())
 }

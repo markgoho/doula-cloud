@@ -102,7 +102,7 @@ describe('ClientDetailsFlow', () => {
 	it('reports a record it could not read', async () => {
 		const flow = new ClientDetailsFlow();
 
-		await flow.load(fetcherFor({ error: 'client not found' }, 404), 'p1', 'client-1');
+		await flow.load(fetcherFor({ error: "This Client can't be found" }, 404), 'p1', 'client-1');
 
 		expect(flow.read.state.status).toBe('failed');
 		expect(flow.record).toBeUndefined();

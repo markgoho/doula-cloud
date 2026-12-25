@@ -25,7 +25,7 @@ type HoursResponse struct {
 // VisitHours is one Visit that used hours.
 type VisitHours struct {
 	VisitID      string           `json:"visitId"`
-	At           *time.Time       `json:"at,omitempty"`
+	At           *time.Time       `json:"at,omitzero"`
 	Minutes      int64            `json:"minutes"`
 	Kind         carehours.Kind   `json:"kind"`
 	DoulaName    string           `json:"doulaName"`

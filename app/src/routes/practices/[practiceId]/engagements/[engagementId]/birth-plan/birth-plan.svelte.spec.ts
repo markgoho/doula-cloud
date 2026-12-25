@@ -172,7 +172,7 @@ describe('the Birth Plan PDF download (#306), on its own Practice-side page', ()
 
 	it('reports a failed PDF fetch in words rather than swallowing it', async () => {
 		await setupDownload(
-			new Response('no plan instance found for this engagement and plan type', { status: 500 })
+			new Response("This care doesn't have this plan yet", { status: 500 })
 		);
 		await page.getByRole('button', { name: 'Download Birth Plan (PDF)' }).click();
 

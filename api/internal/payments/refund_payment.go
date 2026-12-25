@@ -124,9 +124,7 @@ func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, targe
 			return true
 		}
 		if target.returnableByHandCents == 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"method must be empty when refunding a card payment none of whose Refunds failed",
-				map[string]string{fieldMethod: "Stripe returns a card payment itself, so there is no method to choose"})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldMethod, "Stripe returns a card payment itself, so there is no method to choose")
 			return false
 		}
 		if req.AmountCents > target.returnableByHandCents {
@@ -135,15 +133,11 @@ func validateRefundMethod(w http.ResponseWriter, req RefundPaymentRequest, targe
 		}
 	}
 	if !validPaymentMethods[req.Method] {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			`method must be "check", "bank_transfer", "cash", or "other"`,
-			map[string]string{fieldMethod: "Select how the money was refunded"})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldMethod, "Select how the money was refunded")
 		return false
 	}
 	if req.Method == PaymentMethodOther && req.Note == "" {
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			`note is required when method is "other"`,
-			map[string]string{"note": `Enter a note for "Other"`})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "note", `Enter a note for "Other"`)
 		return false
 	}
 	return true
@@ -183,9 +177,7 @@ func PostRefundPaymentHandler(clients stripemode.Pair[Client]) apierr.Endpoint[P
 			return
 		}
 		if req.AmountCents <= 0 {
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"amountCents must be greater than zero",
-				map[string]string{"amountCents": "Enter an amount to refund greater than $0.00"})
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "amountCents", "Enter an amount to refund greater than $0.00")
 			return
 		}
 
@@ -265,7 +257,7 @@ func PostRefundPaymentHandler(clients stripemode.Pair[Client]) apierr.Endpoint[P
 			view.Note = &note.String
 		}
 		w.JSON(http.StatusCreated, view)
-	}, staffauth.PathID("invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
+	}, staffauth.PathID("Invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
 }
 
 // issueCardRefund asks Stripe to return amountCents of a card Payment's

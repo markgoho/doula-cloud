@@ -70,7 +70,7 @@ func AttachingWrite(next http.Handler) http.Handler {
 				return
 			}
 			if !canAccess {
-				apierr.WriteError(w, "engagement not found", http.StatusNotFound)
+				apierr.WriteError(w, "This Engagement can't be found", http.StatusNotFound)
 				return
 			}
 		}

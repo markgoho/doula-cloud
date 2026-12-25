@@ -104,10 +104,10 @@ describe('createContract', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no contract template found for this practice', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('This Practice has no Contract terms yet', 404));
 
 		await expect(createContract(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(
-			'no contract template found for this practice'
+			'This Practice has no Contract terms yet'
 		);
 	});
 });
@@ -312,11 +312,11 @@ describe('declineContractVoidRequest', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no open void request found with this id for this contract', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("There's no open request to void this Contract", 404));
 
 		await expect(
 			declineContractVoidRequest(fetcher, 'practice-1', 'eng-1', 'request-1', 'not yet')
-		).rejects.toThrow('no open void request found with this id for this contract');
+		).rejects.toThrow("There's no open request to void this Contract");
 	});
 });
 
@@ -363,10 +363,10 @@ describe('downloadClientSignedContractPdf', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('no contract for this care has ever been signed', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse('No Contract for this care has been signed', 404));
 
 		await expect(downloadClientSignedContractPdf(fetcher, 'eng-1')).rejects.toThrow(
-			'no contract for this care has ever been signed'
+			'No Contract for this care has been signed'
 		);
 	});
 });
@@ -382,10 +382,10 @@ describe('downloadSignedContractPdf', () => {
 	});
 
 	it('says the service has a problem on a server failure', async () => {
-		const fetcher = vi.fn().mockResolvedValue(jsonResponse('signed PDF not found', 404));
+		const fetcher = vi.fn().mockResolvedValue(jsonResponse("The signed copy can't be found", 404));
 
 		await expect(downloadSignedContractPdf(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(
-			'signed PDF not found'
+			"The signed copy can't be found"
 		);
 	});
 });

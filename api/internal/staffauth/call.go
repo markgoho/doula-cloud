@@ -76,7 +76,7 @@ func HandlerOf[T any](fn func(w apierr.Reply[T], r *http.Request, c Call), opts 
 }
 
 // PathID declares the path wildcard as a UUID, naming it label in the 400
-// "invalid <label> id" ParseUUID writes, and exposes it as Call.ID(wildcard).
+// "This <label> can't be found" ParseUUID writes, and exposes it as Call.ID(wildcard).
 func PathID(label, wildcard string) Option {
 	return func(w http.ResponseWriter, r *http.Request, c *Call) bool {
 		id := r.PathValue(wildcard)
@@ -138,7 +138,7 @@ func Confirmed() Option {
 func EngagementID() Option {
 	return func(w http.ResponseWriter, r *http.Request, c *Call) bool {
 		id := r.PathValue("engagementId")
-		if !ParseUUID(w, "engagement", id) {
+		if !ParseUUID(w, "Engagement", id) {
 			return false
 		}
 		c.EngagementID = id
@@ -170,7 +170,7 @@ func EngagementReach(notFound string) Option {
 func Client() Option {
 	return func(w http.ResponseWriter, r *http.Request, c *Call) bool {
 		id := r.PathValue("clientId")
-		if !ParseUUID(w, "client", id) {
+		if !ParseUUID(w, "Client", id) {
 			return false
 		}
 		if !RequireClientAccess(w, r, c.Tx, c.Reader, id) {

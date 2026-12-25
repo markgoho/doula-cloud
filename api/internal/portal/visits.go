@@ -42,7 +42,7 @@ type Visit struct {
 	VisitID     string    `json:"visitId"`
 	ScheduledAt time.Time `json:"scheduledAt"`
 	// ScheduledEndAt is the planned end, where the Practice gave one (#3935).
-	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitempty"`
+	ScheduledEndAt *time.Time `json:"scheduledEndAt,omitzero"`
 	// DoulaName is the name of the Doula who is coming -- GLOSSARY.md's
 	// own settled word for this surface ("a Client sees the visits on her
 	// own Engagement, past and scheduled, with who is coming").
@@ -127,7 +127,7 @@ func VisitsPageHandler() apierr.Endpoint[VisitsResponse] {
 }
 
 func serveVisits(w apierr.Reply[VisitsResponse], r *http.Request, c clientauth.Call, cursor string) {
-	page, ok := pagecursor.FetchFrom(w, cursor, "invalid cursor", visitPageSize,
+	page, ok := pagecursor.FetchFrom(w, cursor, "This page of the list can't be found. Load the list again.", visitPageSize,
 		func(after *pagecursor.Cursor) ([]Visit, error) {
 			return listPortalVisits(r.Context(), c.Tx, c.EngagementID, after)
 		},

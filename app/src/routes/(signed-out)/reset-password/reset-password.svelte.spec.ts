@@ -141,7 +141,7 @@ describe('the URL change that tells Chrome the reset worked (#1813)', () => {
 			jsonResponse(
 				{
 					code: 'INVALID_ARGUMENT',
-					message: 'newPassword is a commonly used password',
+					message: 'Password is too common. Enter a different password',
 					details: { newPassword: 'Password is too common. Enter a different password' }
 				},
 				400
@@ -176,7 +176,7 @@ describe('the URL change that tells Chrome the reset worked (#1813)', () => {
 describe('a link that is expired, used or unknown (#2695)', () => {
 	it('replaces the form with the way to ask for a new link', async () => {
 		globalFetch.mockResolvedValueOnce(
-			jsonResponse({ code: 'LINK_UNUSABLE', message: 'this link is invalid or has expired -- ask for a new one' }, 400)
+			jsonResponse({ code: 'LINK_UNUSABLE', message: "This link has expired or isn't valid. Ask for a new one." }, 400)
 		);
 		await setupFromLink();
 		await passwordField().fill('a password nobody else has chosen');

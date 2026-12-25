@@ -121,7 +121,7 @@ describe('Client-portal Birth Plan PDF download (#306)', () => {
 	});
 
 	it('reports a failed PDF fetch in words rather than swallowing it', async () => {
-		await setupDownload(new Response('no birth plan found for this engagement', { status: 500 }));
+		await setupDownload(new Response("There's no birth plan here yet", { status: 500 }));
 		await page.getByRole('button', { name: 'Download birth plan (PDF)' }).click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent(SERVICE_PROBLEM);

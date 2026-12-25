@@ -82,7 +82,7 @@ const MsgPaymentNotReversible = "This Payment can't be reversed."
 // a reversal row already targets it.
 const MsgPaymentAlreadyReversed = "This Payment has already been reversed."
 
-const msgInvoiceNotFound = "invoice not found"
+const msgInvoiceNotFound = "This Invoice can't be found"
 
 // RecordPaymentRequest is the body of a POST to PostManualPaymentHandler.
 // The amount is never supplied -- it is always the Invoice's own
@@ -198,38 +198,20 @@ func ReadRecordPaymentRequest(w http.ResponseWriter, r *http.Request, tx *sql.Tx
 		return req, time.Time{}, false
 	}
 	if !validPaymentMethods[req.Method] {
-		// Write, not WriteFieldError: the details value opens with
-		// "Select", not "method" -- the wire's own name for the field
-		// -- so it genuinely differs from the summary Message, which
-		// stays exactly as it was (#1037, #1189). The details value is
-		// the payment form's own empty-Method words (#1913): the form
+		// The payment form's own empty-Method words (#1913): the form
 		// opens with no method chosen, so an absent method is the
 		// likeliest way here, and both places say the same thing.
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			`method must be "check", "bank_transfer", "cash", or "other"`,
-			map[string]string{fieldMethod: "Select how the payment was made"})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldMethod, "Select how the payment was made")
 		return req, time.Time{}, false
 	}
 	if req.Method == PaymentMethodOther && req.Note == "" {
-		// The details value matches RecordPaymentForm.svelte's own
-		// client-side check for this exact condition rather than opening
-		// with "note", the wire's own name for the field (#1189). The
-		// summary Message a caller reads is left exactly as it was
-		// (#1037).
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			`note is required when method is "other"`,
-			map[string]string{"note": `Enter a note for "Other"`})
+		// RecordPaymentForm.svelte's own words for this condition.
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "note", `Enter a note for "Other"`)
 		return req, time.Time{}, false
 	}
 	paidOn, err := time.Parse(paidOnLayout, req.PaidOn)
 	if err != nil {
-		// Write, not WriteFieldError: the details value opens with the
-		// noun on the form's own date control, not "paidOn" -- so it
-		// genuinely differs from the summary Message, which stays
-		// exactly as it was (#1037, #1189).
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"paidOn must be a date in YYYY-MM-DD form",
-			map[string]string{"paidOn": "Enter the " + string(dateNoun) + " as a real date, like 2027-04-23"})
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "paidOn", "Enter the "+string(dateNoun)+" as a real date, like 2027-04-23")
 		return req, time.Time{}, false
 	}
 	// The zone comes from practicetimezone, which owns it for every
@@ -241,19 +223,10 @@ func ReadRecordPaymentRequest(w http.ResponseWriter, r *http.Request, tx *sql.Tx
 		return req, time.Time{}, false
 	}
 	if paidOnAfterPracticeToday(paidOn, clock.Now(r.Context()), zone) {
-		// The details value names no calendar day -- not "today", not a
-		// date (#1062). That choice is what keeps this wording correct
-		// across #1167's own change of comparison: it named no day when
-		// the comparison ran against UTC's, and still names none now
-		// that it runs against the Practice's own. Write, not
-		// WriteFieldError: the details value opens with "The date",
-		// matching RecordPaymentForm.svelte's own client-side check for
-		// this exact condition, rather than "paidOn", the wire's own
-		// name for the field -- so it genuinely differs from the
-		// summary Message, which stays exactly as it was (#1189).
-		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-			"paidOn can't be in the future",
-			map[string]string{"paidOn": "The date can't be in the future"})
+		// The message names no calendar day -- not "today", not a date
+		// (#1062) -- so it is true whichever zone the comparison ran in.
+		// RecordPaymentForm.svelte says the same words.
+		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "paidOn", "The date can't be in the future")
 		return req, time.Time{}, false
 	}
 	return req, paidOn, true
@@ -343,7 +316,7 @@ func PostManualPaymentHandler(clients stripemode.Pair[Client]) apierr.Endpoint[P
 			view.Note = &note.String
 		}
 		w.JSON(http.StatusCreated, view)
-	}, staffauth.PathID("invoice", "invoiceId"))
+	}, staffauth.PathID("Invoice", "invoiceId"))
 }
 
 // recordEngagementActivity records action on engagementID in the acting
@@ -400,7 +373,7 @@ func transitionByHandInvoice(clients stripemode.Pair[Client], t InvoiceTransitio
 			return
 		}
 		w.JSON(http.StatusOK, InvoiceTransitionView{Status: string(t.To)})
-	}, staffauth.PathID("invoice", "invoiceId"))
+	}, staffauth.PathID("Invoice", "invoiceId"))
 }
 
 // endInvoice is the one way an Invoice is voided or written off: its own
@@ -495,14 +468,8 @@ func PostReversePaymentHandler() apierr.Endpoint[PaymentView] {
 			return
 		}
 		if req.Reason == "" {
-			// Write, not WriteFieldError: the details value matches
-			// InvoiceSection.svelte's own client-side check for this exact
-			// condition rather than opening with "reason", the wire's own
-			// name for the field -- so it genuinely differs from the
-			// summary Message, which stays exactly as it was (#1189).
-			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"reason can't be blank",
-				map[string]string{"reason": "Enter a reason for reversing this payment"})
+			// InvoiceSection.svelte's own words for this condition.
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, "reason", "Enter a reason for reversing this payment")
 			return
 		}
 
@@ -569,5 +536,5 @@ func PostReversePaymentHandler() apierr.Endpoint[PaymentView] {
 			CreatedAt:       createdAt,
 		}
 		w.JSON(http.StatusCreated, view)
-	}, staffauth.PathID("invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
+	}, staffauth.PathID("Invoice", "invoiceId"), staffauth.PathID("payment", "paymentId"))
 }

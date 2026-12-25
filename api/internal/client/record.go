@@ -24,7 +24,7 @@ type Record struct {
 	AddressRegion     string         `json:"addressRegion"`
 	AddressPostalCode string         `json:"addressPostalCode"`
 	DateOfBirth       string         `json:"dateOfBirth"`
-	FieldValues       jsontext.Value `json:"fieldValues,omitempty"`
+	FieldValues       jsontext.Value `json:"fieldValues,omitzero"`
 }
 
 // nullIfEmpty turns "" into a SQL NULL, and anything else into itself --

@@ -56,6 +56,14 @@ const system: System = {
 	}
 };
 
+it('links to the rows that failed', async () => {
+	await show();
+
+	await expect
+		.element(page.getByRole('link', { name: 'Failed outbox rows' }))
+		.toHaveAttribute('href', '/system/outbox-failures');
+});
+
 async function show(body: System = system) {
 	const fetcher = answering(200, body);
 	await render(SystemSection, { fetcher, onsignedout: vi.fn() });

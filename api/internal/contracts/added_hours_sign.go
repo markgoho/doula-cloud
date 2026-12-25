@@ -215,7 +215,7 @@ func streamPDF(w http.ResponseWriter, r *http.Request, store objectstore.ObjectS
 	obj, err := store.Get(r.Context(), objectPath)
 	switch {
 	case errors.Is(err, objectstore.ErrNotFound):
-		apierr.WriteError(w, "signed PDF not found", http.StatusNotFound)
+		apierr.WriteError(w, "The signed copy can't be found", http.StatusNotFound)
 		return
 	case err != nil:
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)

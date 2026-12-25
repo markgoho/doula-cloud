@@ -66,7 +66,7 @@ type DepositClaim struct {
 type Deposit struct {
 	ID          string         `json:"id"`
 	TraceNumber string         `json:"traceNumber,omitempty"`
-	FromPaper   *PaperEntry    `json:"fromPaper,omitempty"`
+	FromPaper   *PaperEntry    `json:"fromPaper,omitzero"`
 	PayerName   string         `json:"payerName"`
 	PaidOn      string         `json:"paidOn"`
 	TotalCents  int64          `json:"totalCents"`

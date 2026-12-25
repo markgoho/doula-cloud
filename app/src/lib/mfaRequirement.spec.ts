@@ -35,11 +35,11 @@ describe('setMfaRequired', () => {
 
 	it('throws with the refused response message on a non-ok response', async () => {
 		const fetcher = vi.fn().mockResolvedValue(
-			jsonResponse({ message: 'this action requires confirmation' }, 400)
+			jsonResponse({ message: 'Confirm this before you go on' }, 400)
 		);
 
 		await expect(setMfaRequired(fetcher, 'practice-1', false)).rejects.toThrow(
-			'this action requires confirmation'
+			'Confirm this before you go on'
 		);
 	});
 });

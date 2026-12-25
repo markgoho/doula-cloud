@@ -359,7 +359,7 @@ export interface LogPage {
 	hasMore: boolean;
 }
 
-export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted | LogRowConnectorKeyMade | LogRowConnectorKeyTurnedOff | LogRowQuestionMarked | LogRowQuestionUnmarked | LogRowQuestionDeleted;
+export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted | LogRowConnectorKeyMade | LogRowConnectorKeyTurnedOff | LogRowQuestionMarked | LogRowQuestionUnmarked | LogRowQuestionDeleted | LogRowOutboxRowRequeued;
 
 export interface LogRowClearinghouseNoticeSent {
 	id: string;
@@ -459,6 +459,16 @@ export interface LogRowLegalVersionPublished {
 	subject?: LogSubject;
 	action: 'legal_version_published';
 	details: LegalVersionPublishedDetails;
+}
+
+export interface LogRowOutboxRowRequeued {
+	id: string;
+	at: string;
+	operator: string;
+	throughConnector: boolean;
+	subject?: LogSubject;
+	action: 'outbox_row_requeued';
+	details: OutboxRowRequeuedDetails;
 }
 
 export interface LogRowOwnerContactRead {
@@ -712,6 +722,34 @@ export interface OpenDispute {
 
 export interface OpenDisputeList {
 	items: OpenDispute[];
+}
+
+export type OutboxBlock = 'token_cleared' | 'claim';
+
+export interface OutboxFailure {
+	outbox: string;
+	id: string;
+	attempts: number;
+	failedAt?: string;
+	blockedBy?: OutboxBlock;
+}
+
+export interface OutboxFailures {
+	total: number;
+	items: OutboxFailure[];
+}
+
+export interface OutboxRowRequeued {
+	outbox: string;
+	queuedAt: string;
+}
+
+export interface OutboxRowRequeuedDetails {
+	requestKey: string;
+	outbox: string;
+	rowId: string;
+	attempts: number;
+	failedAt?: string;
 }
 
 export interface OutboxView {
@@ -1111,6 +1149,8 @@ export interface BffRoutes {
 	'GET /api/legal-versions': LegalVersionList;
 	'GET /api/legal-versions/{document}/{version}': LegalVersionCheck;
 	'GET /api/operator-log': LogPage;
+	'GET /api/outbox-failures': OutboxFailures;
+	'GET /api/outbox-failures/{outbox}/{rowId}': OutboxFailure;
 	'GET /api/practices': PracticePage;
 	'GET /api/practices/deleted': PracticePage;
 	'GET /api/practices/dormant': DormantPage;
@@ -1135,6 +1175,7 @@ export interface BffRoutes {
 	'POST /api/flags/{flagKey}/segments': FlagView;
 	'POST /api/internal/check': CheckResult;
 	'POST /api/legal-versions/{document}/{version}/publications': LegalPublication;
+	'POST /api/outbox-failures/{outbox}/{rowId}/requeues': OutboxRowRequeued;
 	'POST /api/practices/{practiceId}/deletion': DeletionResult;
 	'POST /api/practices/{practiceId}/for-testing': ForTestingView;
 	'POST /api/practices/{practiceId}/founding-grants': FoundingGrantResult;

@@ -61,7 +61,8 @@ type Result struct {
 	EnrollmentPending bool
 }
 
-var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visits", serviceBirth: "births"}
+// serviceWords is what one of a service is called in a refusal.
+var serviceWords = map[ServiceID]string{serviceVisit: "perinatal visit", serviceBirth: "birth"}
 
 // Check is every refusal a Claim must clear before it is sent, derived on
 // each read and never stored: the Practice's agreement, the Payer in force on
@@ -120,9 +121,7 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 			return res, err
 		}
 	}
-	for _, u := range file.ProgramOf(payer).Unmodeled {
-		res.Warnings = append(res.Warnings, u.Text)
-	}
+	res.Warnings = append(res.Warnings, uncountedLimits(file.ProgramOf(payer))...)
 	if v.Status == StatusDraft && v.FrequencyCode != FrequencyVoid {
 		if err := checkVisits(ctx, tx, practiceID, v, &res); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -146,6 +145,15 @@ func check(ctx context.Context, tx *sql.Tx, practiceID string, v View) (Result, 
 		}
 	}
 	return res, nil
+}
+
+// uncountedLimits is what a program limits and the check does not count.
+func uncountedLimits(program payerrates.Payer) []string {
+	texts := make([]string, 0, len(program.Unmodeled))
+	for _, u := range program.Unmodeled {
+		texts = append(texts, u.Text)
+	}
+	return texts
 }
 
 // checkParties refuses a Claim that could not name the Practice or the Client
@@ -339,17 +347,27 @@ func checkLimits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res
 		case payerrates.KindCount:
 			var before int
 			if err := tx.QueryRowContext(ctx, countBefore,
-				practiceID, v.EngagementID, l.programID, l.ServiceID, l.ServiceDate, l.LineID, pregnancyWindowDays, v.ClaimID).Scan(&before); err != nil {
+				practiceID, v.EngagementID, l.programID, l.ServiceID, l.ServiceDate, l.LineID, pregnancyWindowDays, v.ClaimID, limit.Per == payerrates.PerDay).Scan(&before); err != nil {
 				// coverage:ignore reason: DB query failure, not exercised by unit tests
 				return wrap(err)
 			}
-			if limit.Per == payerrates.PerPregnancy && before+1 > limit.Max {
-				res.add(CodeLimitExceeded, fmt.Sprintf("%s pays for %d %s per pregnancy, and this is number %d across every Engagement of this Client's pregnancy",
-					payerrates.Must().ProgramOf(payer).Name, limit.Max, serviceWords[l.ServiceID], before+1), l.LineID)
+			if before+1 > limit.Max {
+				res.add(CodeLimitExceeded, overLimit(payerrates.Must().ProgramOf(payer).Name, l, limit, before+1), l.LineID)
 			}
 		}
 	}
 	return nil
+}
+
+func overLimit(program string, l *Line, limit payerrates.Limit, number int) string {
+	many := serviceWords[l.ServiceID]
+	if limit.Max > 1 {
+		many += "s"
+	}
+	if limit.Per == payerrates.PerDay {
+		return fmt.Sprintf("%s pays for %d %s a day, and this is number %d on %s", program, limit.Max, many, number, friendlyDay(l.ServiceDate))
+	}
+	return fmt.Sprintf("%s pays for %d %s per pregnancy, and this is number %d across every Engagement of this Client's pregnancy", program, limit.Max, many, number)
 }
 
 // countBefore counts the live lines for the same program and service that
@@ -358,7 +376,7 @@ func checkLimits(ctx context.Context, tx *sql.Tx, practiceID string, v View, res
 // same Client at the Practice whose pregnancy is the same one: the same
 // Engagement, or one whose end or due date is within 300 days of this one's.
 // Only each Claim's newest version counts, so a correction is not counted
-// twice.
+// twice. For a limit in a day it counts only the lines on this line's day.
 const countBefore = `
 SELECT count(*) FROM claim_lines l2
   JOIN claim_versions v2 ON v2.id = l2.version_id AND v2.version = (SELECT max(version) FROM claim_versions WHERE claim_id = v2.claim_id)
@@ -368,7 +386,8 @@ SELECT count(*) FROM claim_lines l2
   JOIN engagements e1 ON e1.id = $2
  WHERE l2.practice_id = $1 AND l2.program_id = $3 AND l2.service_id = $4 AND e2.client_id = e1.client_id
    AND (e2.id = e1.id OR abs(COALESCE(e2.pregnancy_ended_on, e2.due_date) - COALESCE(e1.pregnancy_ended_on, e1.due_date)) <= $7)
-   AND ((l2.service_date, l2.id) < ($5::date, $6::uuid) OR (v2.status = 'frozen' AND c2.id <> $8))`
+   AND ((l2.service_date, l2.id) < ($5::date, $6::uuid) OR (v2.status = 'frozen' AND c2.id <> $8))
+   AND (NOT $9::boolean OR l2.service_date = $5::date)`
 
 func friendlyDay(day string) string {
 	t, err := time.Parse(time.DateOnly, day)

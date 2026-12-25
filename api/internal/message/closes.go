@@ -27,7 +27,7 @@ func lockRequestToClose(w http.ResponseWriter, r *http.Request, tx *sql.Tx, send
 		apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, closesFormField, msgClosesFromStaffOnly)
 		return false
 	}
-	if !staffauth.ParseUUID(w, "visit request", requestID) {
+	if !staffauth.ParseUUID(w, "Visit request", requestID) {
 		return false
 	}
 	if err := visitrequest.Lock(r.Context(), tx, engagementID, requestID); err != nil {

@@ -200,13 +200,13 @@ func TestPostManualPaymentHandler_FutureDateRefused(t *testing.T) {
 	out := e.postRefused(paymentsPath(invoiceID), http.StatusBadRequest,
 		paymentRequest(payments.PaymentMethodCash, "", isoDate(time.Now().UTC().AddDate(0, 0, 1))))
 
-	const wantMessage = "paidOn can't be in the future"
+	const wantMessage = "The date can't be in the future"
 	const wantDetail = "The date can't be in the future"
 	if out.Details["paidOn"] != wantDetail {
 		t.Fatalf("details[paidOn] = %q, want %q", out.Details["paidOn"], wantDetail)
 	}
 	if out.Message != wantMessage {
-		t.Fatalf("message = %q, want it unchanged at %q", out.Message, wantMessage)
+		t.Fatalf("message = %q, want %q", out.Message, wantMessage)
 	}
 	if out.Code != apierr.CodeInvalidArgument {
 		t.Fatalf("code = %q, want %q", out.Code, apierr.CodeInvalidArgument)

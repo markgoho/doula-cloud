@@ -200,7 +200,7 @@ describe('the approval screen', () => {
 	});
 
 	it('warns on a second live piece of work without blocking the decision', async () => {
-		await setup({ detail: { ...baseDetail, warning: 'this client is already in care' } });
+		await setup({ detail: { ...baseDetail, warning: 'This Client is already in care' } });
 
 		await expect.element(testPage.getByText(`${clientFirstName} is already a Client in your care.`, { exact: false })).toBeVisible();
 		await expect.element(approveRadio()).toBeEnabled();
@@ -339,18 +339,18 @@ describe('the approval screen', () => {
 	});
 
 	it('surfaces a Request somebody already decided rather than rendering a dead screen', async () => {
-		await setupUnreadable({ detailStatus: 409, detailBody: 'that request is no longer pending -- it is approved' });
+		await setupUnreadable({ detailStatus: 409, detailBody: 'This request is already approved' });
 
-		await expect.element(testPage.getByText('that request is no longer pending -- it is approved')).toBeVisible();
+		await expect.element(testPage.getByText('This request is already approved')).toBeVisible();
 		await expect.element(approveRadio()).not.toBeInTheDocument();
 	});
 
 	it('surfaces an endpoint refusal on approve as an error rather than a silent failure', async () => {
-		await setup({ approveStatus: 409, approveBody: 'that request is no longer pending' });
+		await setup({ approveStatus: 409, approveBody: 'This request has already been answered' });
 
 		await approve();
 
-		await expect.element(testPage.getByText('that request is no longer pending')).toBeVisible();
+		await expect.element(testPage.getByText('This request has already been answered')).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});
 

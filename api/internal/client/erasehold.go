@@ -275,20 +275,20 @@ type FiledSpelling struct {
 // Hold is what an Owner reads of an erased Client's held records.
 type Hold struct {
 	Held            bool       `json:"held"`
-	HeldAt          *time.Time `json:"heldAt,omitempty"`
+	HeldAt          *time.Time `json:"heldAt,omitzero"`
 	Until           *string    `json:"until,omitempty"`
 	AwaitingPayment bool       `json:"awaitingPayment,omitempty"`
 	OpenReason      OpenReason `json:"openReason,omitempty"`
 	CanFinish       bool       `json:"canFinish,omitempty"`
-	FinishedAt      *time.Time `json:"finishedAt,omitempty"`
+	FinishedAt      *time.Time `json:"finishedAt,omitzero"`
 	// Notice is the wording as it stood at the Erasure. It says "today", and
 	// nobody is told twice, so it does not follow Until when that moves.
 	Notice string `json:"notice,omitempty"`
 	// ToldAt and ToldBy are when an Owner recorded giving the Client the
 	// Notice, and that Owner's name. Absent until then.
-	ToldAt    *time.Time  `json:"toldAt,omitempty"`
+	ToldAt    *time.Time  `json:"toldAt,omitzero"`
 	ToldBy    string      `json:"toldBy,omitempty"`
-	Fields    *HeldFields `json:"fields,omitempty"`
+	Fields    *HeldFields `json:"fields,omitzero"`
 	MemberIDs []string    `json:"memberIds,omitempty"`
 	// PayerSpellings is each different spelling the held Claims were filed with.
 	PayerSpellings []FiledSpelling `json:"payerSpellings,omitempty"`
@@ -423,7 +423,7 @@ func HoldHandler() apierr.Endpoint[Hold] {
 		if _, ok := lookupErasedAt(w, r, c.Tx, c.ID("clientId"), c.PracticeID, false); ok {
 			writeHold(w, r, c)
 		}
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // FinishErasureHandler is the Owner finishing an Erasure that held fields:
@@ -455,7 +455,7 @@ func FinishErasureHandler() apierr.Endpoint[Hold] {
 			return
 		}
 		writeHold(w, r, c)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 func writeHold(w apierr.Reply[Hold], r *http.Request, c staffauth.Call) {
@@ -531,7 +531,7 @@ func ToldHandler() apierr.Endpoint[Hold] {
 			return
 		}
 		writeHold(w, r, c)
-	}, staffauth.PathID("client", "clientId"))
+	}, staffauth.PathID("Client", "clientId"))
 }
 
 // finishedScope is the diff an erasure_finished entry carries: a count, never

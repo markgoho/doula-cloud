@@ -271,13 +271,13 @@ func (c *StripeAPIClient) PaymentFeeCents(ctx context.Context, paymentIntentID s
 	return balance.Fee, nil
 }
 
-// UndeliveredEventCount lists events created since that Stripe has not
-// delivered to every endpoint, and stops counting at limit.
-func (c *StripeAPIClient) UndeliveredEventCount(ctx context.Context, since time.Time, limit int) (int, error) {
+// UndeliveredEventCount lists events created from since to until that
+// Stripe has not delivered to every endpoint, and stops counting at limit.
+func (c *StripeAPIClient) UndeliveredEventCount(ctx context.Context, since, until time.Time, limit int) (int, error) {
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	params := &stripe.EventListParams{
 		DeliverySuccess: new(false),
-		CreatedRange:    &stripe.RangeQueryParams{GreaterThanOrEqual: since.Unix()},
+		CreatedRange:    &stripe.RangeQueryParams{GreaterThanOrEqual: since.Unix(), LesserThanOrEqual: until.Unix()},
 	}
 	// coverage:ignore reason: requires a real Stripe API key and network access, not exercised by unit tests
 	params.Limit = new(int64(min(limit, 100)))
