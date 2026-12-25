@@ -54,7 +54,13 @@ func seedRefundWebhookFixture(t *testing.T, name string, referenced bool) refund
 
 func refundPayload(t *testing.T, eventID, accountID, refundID, paymentIntent, status string, amount int64) []byte {
 	t.Helper()
-	return buildConnectEventPayload(t, eventID, stripeEventTypeRefundCreated, accountID, map[string]any{
+	return refundEvent(t, stripeEventTypeRefundCreated, eventID, accountID, refundID, paymentIntent, status, amount)
+}
+
+// refundEvent is a refund event of any type.
+func refundEvent(t *testing.T, eventType, eventID, accountID, refundID, paymentIntent, status string, amount int64) []byte {
+	t.Helper()
+	return buildConnectEventPayload(t, eventID, eventType, accountID, map[string]any{
 		"id":             refundID,
 		objectKey:        kindRefund,
 		"amount":         amount,
@@ -165,19 +171,14 @@ func TestConnectWebhook_RefundEventsThatRecordNothing(t *testing.T) {
 // it rather than having it acknowledged and lost -- the same rule
 // payment_intent.succeeded's malformed-object test holds.
 func TestConnectWebhook_MalformedRefundObjectsAreRejected(t *testing.T) {
-	cases := map[string]func(f refundWebhookFixture) []byte{
-		"refund.created": func(f refundWebhookFixture) []byte {
-			return buildConnectEventPayload(t, "evt_re_bad", stripeEventTypeRefundCreated, f.accountID,
-				map[string]any{"id": "re_bad", "amount": notANumber})
-		},
-	}
-	for name, payload := range cases {
-		t.Run(name, func(t *testing.T) {
+	for _, eventType := range []string{stripeEventTypeRefundCreated, stripeEventTypeRefundFailed} {
+		t.Run(eventType, func(t *testing.T) {
 			f := newRefundWebhookFixture(t, "malformed")
 			srv := newConnectWebhookServer(f.db)
 			defer srv.Close()
 
-			resp := postConnectWebhook(t, srv, payload(f), stripeConnectWebhookSecret)
+			resp := postConnectWebhook(t, srv, buildConnectEventPayload(t, "evt_re_bad", eventType, f.accountID,
+				map[string]any{"id": "re_bad", "amount": notANumber}), stripeConnectWebhookSecret)
 			defer resp.Body.Close()
 
 			if resp.StatusCode != http.StatusInternalServerError {

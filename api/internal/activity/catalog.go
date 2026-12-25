@@ -356,6 +356,7 @@ var catalog = map[string]Kind{
 	string(ActionPaymentRecorded):          money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, "method"),
 	string(ActionPaymentReversed):          money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, "method"),
 	string(ActionPaymentRefunded):          money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents, "origin"),
+	string(ActionPaymentRefundFailed):      money(noContractor, TargetInvoice).with(DetailAmount, keyAmountCents),
 	string(ActionSuperbillDraftStarted):    money(insideOnly, TargetSuperbill),
 	string(ActionSuperbillDraftDeleted):    money(insideOnly, TargetSuperbill),
 	string(ActionSuperbillIssued):          money(noContractor, TargetSuperbill).with(DetailAmount, "totalCents"),

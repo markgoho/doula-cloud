@@ -6,10 +6,11 @@ import { comparison } from './comparison.js';
 // docs/copy/compare-honeybook.md.
 export default defineSearchPage({
 	path: '/compare/honeybook',
-	related: ['/pay-per-birth', '/tools/due-date-capacity'],
-	title: 'DoulaCloud and HoneyBook for a doula practice',
+	related: ['/pay-per-birth', '/doula-on-call-schedule'],
+	title: 'DoulaCloud and HoneyBook for doulas',
+	headline: 'Who should pick HoneyBook, and who should pick DoulaCloud',
 	description:
-		'DoulaCloud and HoneyBook side by side. Each fact about HoneyBook is from its own pages with the day it was read, and the page says where HoneyBook is the better pick. DoulaCloud opens in January 2027.',
+		'Who should pick HoneyBook and who should pick DoulaCloud, and what each costs for the births you take in a year. Every fact about HoneyBook is from its own pages.',
 	updated: CHECKED,
 	sources: sourcesOf(comparison)
 });

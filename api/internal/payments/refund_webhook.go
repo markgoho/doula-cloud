@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/paymentstanding"
 	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/webhookarrival"
 )
@@ -26,8 +27,18 @@ import (
 // Stripe Invoices (#3424).
 const eventTypeRefundCreated = string(stripe.EventTypeRefundCreated)
 
-// refundObject is the subset of a refund.created event's Refund the
-// handler needs. payment_intent is how it reaches a payments row: a card
+// The two event types that report a Refund failing after Stripe made it
+// (#1410). refund.failed fires when the bank sends the money back.
+// refund.updated fires for that too, for a Refund the Practice canceled from
+// her Dashboard while it could still be, and for changes that say nothing
+// about the money (a new description), so only its status decides.
+const (
+	eventTypeRefundFailed  = string(stripe.EventTypeRefundFailed)
+	eventTypeRefundUpdated = string(stripe.EventTypeRefundUpdated)
+)
+
+// refundObject is the subset of a refund event's Refund the handlers
+// need. payment_intent is how it reaches a payments row: a card
 // Payment's row stores that id as its stripe_payment_reference
 // (RetrieveInvoicePaymentReference), and a Refund carries no Invoice id.
 type refundObject struct {
@@ -35,6 +46,12 @@ type refundObject struct {
 	Amount        int64  `json:"amount"`
 	PaymentIntent string `json:"payment_intent"`
 	Status        string `json:"status"`
+}
+
+// returnedNothing reports whether the Refund ended without the money
+// reaching the Client.
+func (r refundObject) returnedNothing() bool {
+	return r.Status == string(stripe.RefundStatusFailed) || r.Status == string(stripe.RefundStatusCanceled)
 }
 
 // errRefundAlreadyRecorded signals that a Refund row already carries this
@@ -84,15 +101,16 @@ func recordStripeRefund(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, 
 	if _, err := resolveRefundTarget(ctx, tx, invoiceID, targetPaymentID, amountCents); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx,
+	var refundID string
+	if err := tx.QueryRowContext(ctx,
 		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id, stripe_payment_reference)
-		 VALUES ($1, $2, $3, 'refund', $4, $5)`,
+		 VALUES ($1, $2, $3, 'refund', $4, $5) RETURNING id`,
 		invoiceID, -amountCents, clock.Now(ctx).UTC(), targetPaymentID, reference,
-	); err != nil {
+	).Scan(&refundID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("payments: insert stripe refund: %w", err)
 	}
-	return recordRefundActivity(ctx, tx, practiceID, engagementID, invoiceID, targetPaymentID, -amountCents, sql.NullString{}, activity.SystemActor(), activity.OriginStripeDashboard)
+	return recordRefundActivity(ctx, tx, practiceID, engagementID, invoiceID, targetPaymentID, refundID, -amountCents, sql.NullString{}, activity.SystemActor(), activity.OriginStripeDashboard)
 }
 
 // finishRefundEvent turns recordStripeRefund's outcome into the webhook's
@@ -128,20 +146,98 @@ func finishRefundEvent(w http.ResponseWriter, r *http.Request, tx *sql.Tx, commi
 // already recorded. Reached through the PaymentIntent, since a Refund
 // carries no Invoice id (refundedStripePayment).
 func handleRefundCreated(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent) {
-	var refund refundObject
-	if err := json.Unmarshal(event.Data, &refund); err != nil {
-		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+	refund, ok := decodeRefund(w, event)
+	if !ok {
 		return
 	}
-	// A failed or canceled Refund returned nothing. One that is created
-	// pending and later fails is a new fact this model cannot hold yet --
-	// #1410.
-	if refund.Status == "failed" || refund.Status == "canceled" {
+	// A Refund that failed at once returned nothing, so there is nothing to
+	// record; one that fails later is handleRefundFailed's.
+	if refund.returnedNothing() {
 		log.Printf("payments: connect webhook: refund %s is %s, nothing returned (event id %s)", refund.ID, refund.Status, event.ID)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
+	recordRefundEvent(w, r, db, event, refund, func(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, paymentID string) error {
+		return recordStripeRefund(ctx, tx, practiceID, invoiceID, paymentID, refund.Amount, refund.ID)
+	})
+}
 
+// handleRefundFailed records that a card Refund did not reach the Client
+// (#1410), so the money reads as the Practice's again and is left to refund.
+// It acts on the Refund's own status, never on the event's name.
+func handleRefundFailed(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent) {
+	refund, ok := decodeRefund(w, event)
+	if !ok {
+		return
+	}
+	if !refund.returnedNothing() {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	recordRefundEvent(w, r, db, event, refund, func(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, paymentID string) error {
+		return recordRefundFailed(ctx, tx, practiceID, invoiceID, paymentID, refund)
+	})
+}
+
+// recordRefundFailed writes the failure as a row pointing at its Refund,
+// under the Invoice lock recordStripeRefund takes. Stripe does not promise
+// the order its events arrive in, so a failure that arrives before its own
+// refund.created records the Refund first, and that later event then finds it
+// already recorded. errRefundAlreadyRecorded when the failure is recorded
+// too: one failure sends both refund.failed and refund.updated.
+func recordRefundFailed(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, paymentID string, refund refundObject) error {
+	if err := recordStripeRefund(ctx, tx, practiceID, invoiceID, paymentID, refund.Amount, refund.ID); err != nil && !errors.Is(err, errRefundAlreadyRecorded) {
+		return err
+	}
+	recorded, err := paymentstanding.ReadCardRefund(ctx, tx, refund.ID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests -- the row was written or found a statement ago
+		return fmt.Errorf("payments: read failed refund: %w", err)
+	}
+	if recorded.Failed {
+		return errRefundAlreadyRecorded
+	}
+	if _, err := lockPaymentFor(ctx, tx, ActRefundFailed, invoiceID, paymentID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests -- a Refund that has not failed stands on this Payment, which is where the act starts
+		return err
+	}
+	var amountCents int64
+	if err := tx.QueryRowContext(ctx,
+		`INSERT INTO payments (invoice_id, amount_cents, paid_at, kind, target_payment_id)
+		 SELECT invoice_id, -amount_cents, $2, 'refund_failed', id FROM payments WHERE id = $1 RETURNING amount_cents`,
+		recorded.ID, clock.Now(ctx).UTC(),
+	).Scan(&amountCents); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("payments: insert refund failure: %w", err)
+	}
+	diff, err := json.Marshal(map[string]any{diffKeyAmountCents: amountCents, diffKeyRefundID: recorded.ID})
+	if err != nil {
+		// coverage:ignore reason: a map of a string and an int64 always marshals cleanly, not exercised by unit tests
+		return fmt.Errorf("payments: marshal refund failure activity: %w", err)
+	}
+	_, _, _, engagementID, err := resolveInvoiceForPractice(ctx, tx, practiceID, invoiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests -- recordStripeRefund read this row
+		return err
+	}
+	if err := activity.RecordOnEngagement(ctx, tx, practiceID, engagementID, activity.SystemActor(), activity.ActionPaymentRefundFailed, diff, activity.About(activity.DiffKeyInvoiceID, invoiceID)); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("payments: record refund failure activity: %w", err)
+	}
+	return nil
+}
+
+func decodeRefund(w http.ResponseWriter, event WebhookEvent) (refund refundObject, ok bool) {
+	if err := json.Unmarshal(event.Data, &refund); err != nil {
+		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+		return refundObject{}, false
+	}
+	return refund, true
+}
+
+// recordRefundEvent runs record on the card Payment refund returns, in the
+// event's own transaction, and answers Stripe.
+func recordRefundEvent(w http.ResponseWriter, r *http.Request, db *sql.DB, event WebhookEvent, refund refundObject, record func(ctx context.Context, tx *sql.Tx, practiceID, invoiceID, paymentID string) error) {
 	tx, committed, ok := beginEvent(w, r, db, event.ID)
 	if !ok {
 		return
@@ -156,7 +252,7 @@ func handleRefundCreated(w http.ResponseWriter, r *http.Request, db *sql.DB, eve
 	if errors.Is(err, sql.ErrNoRows) {
 		// Not every Refund on a Practice's account is against an Invoice
 		// DoulaCloud raised; one that is not has nothing to attach to.
-		log.Printf("payments: connect webhook: dropping refund.created %s for unresolved payment %q (account %q, event id %s)", refund.ID, refund.PaymentIntent, event.Account, event.ID)
+		log.Printf("payments: connect webhook: dropping %s %s for unresolved payment %q (account %q, event id %s)", event.Type, refund.ID, refund.PaymentIntent, event.Account, event.ID)
 		commitAndAck(w, tx, committed)
 		return
 	}
@@ -166,7 +262,7 @@ func handleRefundCreated(w http.ResponseWriter, r *http.Request, db *sql.DB, eve
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return
 	}
-	finishRefundEvent(w, r, tx, committed, event, recordStripeRefund(r.Context(), tx, practiceID, invoiceID, targetPaymentID, refund.Amount, refund.ID))
+	finishRefundEvent(w, r, tx, committed, event, record(r.Context(), tx, practiceID, invoiceID, targetPaymentID))
 }
 
 // refundedStripePayment finds the card Payment a Refund returns, by the

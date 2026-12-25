@@ -1,5 +1,7 @@
 # Vendor listings: G2, Capterra, GetApp and Software Advice
 
+**The tagline, the one-line and long descriptions, and three features were rewritten on 2026-12-25 under [ADR-0088](../adr/0088-a-site-page-starts-with-the-readers-problem-in-words-doulas-share.md), to lead with paying by the birth. The founder has not read those aloud.**
+
 **Draft of 2026-12-09, written on [#3084](https://github.com/markgoho/doula-cloud/issues/3084) from [`docs/marketing/message.md`](../marketing/message.md), [`home-page.md`](home-page.md) and [`pricing-page.md`](pricing-page.md). Rewritten on 2026-12-11 in the founder's voice, from the home page and pricing page as #3153 rewrote them, with the fields he had left open decided under his instruction of that day to use judgment and review after. Corrected on 2026-12-11 after the founder walked the real form.** It has been through pass one. The founder's read-aloud ([`docs/agents/copy-review.md`](../agents/copy-review.md), pass two) came before the form was filled, and the form was filled on 2026-12-11. The founder creates the vendor account, because an account is made in his name. This file is the text he pastes in.
 
 It is one signup, not two. Capterra's "Get Your Product Listed" button now goes to G2's form at <https://www.g2.com/add_product_requests/new>, and that one submission offers four free listings: G2, Capterra, GetApp and Software Advice. The seller account needs a business email or LinkedIn.
@@ -71,15 +73,15 @@ One word, as the product's own site writes it (ADR-0050). No tagline, no "by", n
 
 ## Tagline, one line
 
-> Software for running a doula practice
+> Doula software you pay for by the birth
 
-37 characters. It is the category sentence of `message.md`, without the name.
+39 characters. It is `/pay-per-birth`'s title. A reader on a review site is comparing prices by the month, so the difference comes first (ADR-0088).
 
 ## One-line description
 
-> Software for running a doula practice. DoulaCloud keeps each client's contract, birth plan, visits, messages and invoices.
+> Software for running a doula practice, at $20 a birth and no monthly fee. The contract, the birth plan, visits, messages and invoices for each birth are on one record.
 
-122 characters. The second sentence is on the home page under the headline, and it answers "does it do birth plans" before a reader opens the profile (#868).
+About 165 characters. It answers "does it do birth plans" before a reader opens the profile (#868). If a field is shorter, the first sentence stands alone.
 
 ## Long description
 
@@ -87,23 +89,22 @@ For Capterra's description field and G2's product description. Plain text, no fo
 
 > DoulaCloud is software for running a doula practice. DoulaCloud opens in January 2027 as a beta.
 >
-> You write your contract once. Each client signs it online. You write the birth plan. Your client downloads it as a PDF. You schedule each visit and keep notes on it. For each birth, you see who's on call and which days nobody is. You and your client write to each other in one thread. Your client pays your invoice by card or from a bank account. The money goes to your Stripe account. Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices.
+> You pay for each birth you take on, not each month. A Credit is $20. One Credit covers one birth, with the visits before and after it. If you don't take on anyone in a month, you won't be charged. Your first three births are free, and you can set up your practice without a credit card.
 >
-> You can ask another doula in your practice to take a client. That doula accepts or declines.
+> The contract, the birth plan, your visit notes, the messages and the invoices for a birth are on one record. If a backup in your practice takes over, your backup reads what matters on one screen. For each birth, you see who's on call and which days nobody is.
 >
-> A Credit is $20. One Credit covers one birth, with the visits before and after it. You use a Credit when you start work with a client. If you don't take on anyone in a month, you won't be charged. Your first three births are free. You can set up your practice without a credit card.
+> You set every payment when the contract is signed, such as a retainer now and the rest at 36 weeks. Your client pays by card or from a bank account, and the money goes to your Stripe account. If you sell postpartum care by the hour, you and your client both see how many hours are left.
 >
-> In DoulaCloud, a client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
+> DoulaCloud doesn't send texts, remind a client about a late invoice, or sync with your calendar. A client can't book a visit or fill in an intake form, and there's no app in an app store. DoulaCloud runs in the browser, on your phone or your computer.
 >
 > DoulaCloud is for practices in the United States. If HIPAA covers your practice, the Terms of Service include a business associate agreement.
 
-About 220 words. Each part has a source:
+About 230 words. Each part has a source:
 
 | Part | Source |
 |---|---|
 | The category sentence and the opening date | `message.md`, the one sentence; the product opens January 2027 as a beta (`home-page.md`, "Beta") |
-| The list of acts | `home-page.md`, "What DoulaCloud does"; the Glossary entries **Visit**, **On-call window**, **Offer** |
-| "that doula accepts or declines" | `home-page.md`; the Glossary entry **Offer** |
+| What it does | `home-page.md`, "What DoulaCloud does"; [`doula-payment-schedule.md`](doula-payment-schedule.md); [`doula-on-call-schedule.md`](doula-on-call-schedule.md); [`postpartum-doula-hours.md`](postpartum-doula-hours.md) |
 | The Credit sentences, the free Credits, no card | `message.md`, the agreement; `pricing-page.md`; ADR-0042 |
 | What is missing | `home-page.md`, "What DoulaCloud doesn't have", word for word; the Terms |
 | "for practices in the United States" | The Terms, "What DoulaCloud is"; `home-page.md` |
@@ -176,9 +177,12 @@ A feature list as the forms ask for it: a label and one line. Each line says wha
 | Feature | Line |
 |---|---|
 | Contracts | You write your contract once. Each client signs it online. |
+| Payment schedules | You set every payment for a birth at once. Each is due on a date or in a week of pregnancy. |
 | Birth plans | You write the birth plan. Your client downloads it as a PDF. |
 | Visits | You schedule each visit and keep notes on it. |
 | On call | For each birth, you see who's on call and which days nobody is. |
+| Handing over a birth | Another doula in your practice reads who's on call, new messages, the last visit and the birth plan on one screen. |
+| Postpartum hours | You and your client both see how many hours are left. |
 | Messages | You and your client write to each other in one thread. |
 | Invoices | Your client pays your invoice by card or from a bank account. The money goes to your Stripe account. |
 | Client portal | Your client signs in from a link in an email and sees the contract, birth plan, visits, messages and invoices. |
@@ -187,7 +191,7 @@ A feature list as the forms ask for it: a label and one line. Each line says wha
 | Activity | DoulaCloud records who made each change to a client's records, and when. |
 | Export and deletion | You can download everything and delete your practice yourself, without a call. |
 
-Each feature was checked on 2026-12-09 (the request link on 2026-12-11, against `site/src/routes/p/[slug]/request` and `app/src/routes/practices/[practiceId]/engagement-requests`) against its route on trunk: `contracts`, `engagements/[engagementId]/birth-plan`, `schedule`, `on-call`, `offers`, `invoices`, `activity` and `settings` under `app/src/routes/practices/[practiceId]/`, and `app/src/routes/portal/`. "Activity" and "Export and deletion" are the two lines not on the home page: the first is the cross-cutting audit trail in `CLAUDE.md`, and the second is `message.md`'s agreement sentence word for word. The founder's read-aloud can drop either.
+Each feature was checked on 2026-12-09, and the three new ones on 2026-12-25 (the request link on 2026-12-11, against `site/src/routes/p/[slug]/request` and `app/src/routes/practices/[practiceId]/engagement-requests`) against its route on trunk: `contracts`, `engagements/[engagementId]/birth-plan`, `schedule`, `on-call`, `offers`, `invoices`, `activity` and `settings` under `app/src/routes/practices/[practiceId]/`, and `app/src/routes/portal/`. "Activity" and "Export and deletion" are the two lines not on the home page: the first is the cross-cutting audit trail in `CLAUDE.md`, and the second is `message.md`'s agreement sentence word for word. The founder's read-aloud can drop either.
 
 If a form offers a fixed list of features to tick and no free text, tick only a feature in the table above. Do not tick one the product does not have. A box for a contact form or a lead form may be ticked, because the request link is a form on a Practice's website that sends the Practice a name, an email address and, if the person adds them, a phone number and a message. A box for an intake form or online booking stays unticked: the request link creates no Client, asks nothing the Practice chose, and books no time ([ADR-0070](../adr/0070-a-practices-request-link-is-built-as-an-exception-to-the-feature-rule.md)). These are not on trunk either, so they stay unticked: a mobile app, offline use, insurance claim billing, reminders for an unpaid invoice ([ADR-0038](../adr/0038-overdue-is-derived-and-notifies-nobody.md)), a document library.
 

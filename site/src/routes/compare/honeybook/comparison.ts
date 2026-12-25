@@ -1,6 +1,6 @@
 import type { Comparison } from '../comparison.js';
 
-// What HoneyBook's own public pages say, read on 2026-12-11 (#3085). Copy
+// What HoneyBook's own public pages say, read on 2026-12-25 (#3085). Copy
 // and where each line came from: docs/copy/compare-honeybook.md.
 export const comparison: Comparison = {
 	tool: 'HoneyBook',
@@ -70,12 +70,11 @@ export const comparison: Comparison = {
 		{ label: 'HoneyBook Starter at $29 a month billed yearly', yearly: 348, source: 'pricing' },
 		{ label: 'HoneyBook Starter at $30 a month, as listed on its pricing page', yearly: 360, source: 'pricing' }
 	],
+	billing: 'HoneyBook charges by the month, busy or not.',
 	better: [
-		"Its scheduler, on the Essentials plan, lets a client book a time with you. A client can also fill in an intake form online. DoulaCloud has a request link for your website. A client can't pick a time or fill in an intake form.",
-		'HoneyBook has an app for iOS and Android. DoulaCloud has no app in an app store and runs in the browser.',
-		'You get a free trial of 30 days. DoulaCloud gives a new practice its first three Credits free.'
+		'You want a client to book a time with you. Its scheduler starts on the Essentials plan.',
+		'You want a client to fill in an intake form online.',
+		'You want an app from an app store. It has one for iOS and Android.'
 	],
-	fit: [
-		"HoneyBook's pricing page lists team members by plan, with none on Starter, up to 2 on Essentials and unlimited on Premium. In DoulaCloud, adding another doula to your practice doesn't change what you pay."
-	]
+	team: "HoneyBook lists up to 2 team members on Essentials and unlimited on Premium. On DoulaCloud, adding another doula to your practice doesn't change what you pay."
 };
