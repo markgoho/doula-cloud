@@ -124,13 +124,13 @@ describe('the cards at every width', () => {
 	});
 });
 
-describe('the pills', () => {
+describe('the tabs', () => {
 	it('wrap to a second line at 320px and stay inside the page', async () => {
 		await renderListScreen(320, typical.respond!);
-		const group = testPage.getByRole('group', { name: 'Which Clients' }).element();
+		const group = testPage.getByRole('navigation', { name: 'Which Clients' }).element();
 
 		expect(group.getBoundingClientRect().right).toBeLessThanOrEqual(document.documentElement.clientWidth);
-		for (const child of group.children) {
+		for (const child of group.querySelectorAll('a')) {
 			expect(child.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
 		}
 	});

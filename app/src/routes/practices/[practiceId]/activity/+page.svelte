@@ -152,18 +152,6 @@
 	const frame = $derived(shown ? { status: 'loaded' as const } : read.frame('Loading activity'));
 </script>
 
-{#snippet picks()}
-	{#each kinds as group (group.kind)}
-		<Link
-			href={hrefOf({ kind: group.kind })}
-			label={group.label}
-			variant="part"
-			current={(narrowing.kind ?? '') === group.kind ? 'true' : false}
-			onClick={(event) => show(hrefOf({ kind: group.kind }), event)}
-		/>
-	{/each}
-{/snippet}
-
 {#snippet content()}
 	<stack-l space="var(--space-related)">
 		<FilterRow
@@ -172,7 +160,12 @@
 			onSubmit={(event) => show(hrefOf({ person: draftPerson }), event)}
 			onChangeApply={() => show(hrefOf({ person: draftPerson }))}
 			status={zoneNote}
-			{picks}
+			tabs={kinds.map((group) => ({
+				href: hrefOf({ kind: group.kind }),
+				label: group.label,
+				current: (narrowing.kind ?? '') === group.kind ? 'true' : false,
+				onClick: (event) => show(hrefOf({ kind: group.kind }), event)
+			}))}
 		>
 			{#if canPickPerson}
 				<Select pill ariaLabel="Done by" name="person" options={personOptions} bind:value={draftPerson} />

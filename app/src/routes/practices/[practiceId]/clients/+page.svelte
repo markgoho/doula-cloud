@@ -731,13 +731,6 @@
 	<Link href={addHref()} label="Add a Client" variant="start" />
 {/snippet}
 
-{#snippet scopePicks()}
-	<!-- A contractor comes off a Client's care when it ends, so neither list could hold anyone. -->
-	{#each pills.filter((pill) => !(isContractor && (pill.label === 'No care yet' || pill.label === PAST_PILL))) as pill (pill.label)}
-		<Link href={pill.href} label={pill.label} variant="part" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
-	{/each}
-{/snippet}
-
 {#snippet searchField()}
 	{#if isSearchShown({ count: clients.items.length, hasNextPage: clients.hasMore, isSearching: appliedName !== '' || shown.name !== '' || draftName !== '' })}
 		<div bind:this={nameField}>
@@ -788,6 +781,7 @@
 		<DownloadCsvNotices refusal={csv.refusal} downloaded={downloadedWords} />
 		<stack-l space="var(--space-related)">
 			{@render searchField()}
+			<!-- A contractor comes off a Client's care when it ends, so neither list could hold anyone. -->
 			<FilterRow
 				action={clientsPath({})}
 				onSubmit={applyFilters}
@@ -796,7 +790,9 @@
 				isBusy={isApplying}
 				clearHref={appliedName !== '' || appliedDoula !== '' || narrowApplied > 0 ? clearPath : undefined}
 				onClear={(event) => pickPill(event, clearPath)}
-				picks={scopePicks}
+				tabs={pills
+					.filter((pill) => !(isContractor && (pill.label === 'No care yet' || pill.label === PAST_PILL)))
+					.map((pill) => ({ href: pill.href, label: pill.label, current: pill.isCurrent, onClick: (event) => pickPill(event, pill.href) }))}
 				narrow={isContractor ? undefined : narrowing}
 				typed={isChoosingDays && !isContractor ? typedDays : undefined}
 			/>
