@@ -1,6 +1,6 @@
 # Help explains the Staff app to one reader at a time, and a daily run keeps it true
 
-Status: accepted, 2026-12-25. Charted on [Wayfinder: Help (#4298)](https://github.com/markgoho/doula-cloud/issues/4298) and decided on its ten tickets, each cited below. Written on [#4310](https://github.com/markgoho/doula-cloud/issues/4310). Not built yet.
+Status: accepted, 2026-12-25. Charted on [Wayfinder: Help (#4298)](https://github.com/markgoho/doula-cloud/issues/4298) and decided on its eleven tickets, each cited below. Written on [#4310](https://github.com/markgoho/doula-cloud/issues/4310). Not built yet.
 
 The app has no guide. Its screens carry no narrative (Voice rule 10), and [ADR-0048](0048-nothing-holds-a-practice-here-but-the-next-family.md) refuses a tour, so a person who wants to know what a screen is for, or why a button is missing, has only `hello@doula.cloud`. The founder asked for a public guide to every section of the Staff app, with real screenshots, that keeps itself in step with the app. `trunk` took 189 commits on 2026-12-23, the day this was charted, so a guide kept by hand would be wrong within days.
 
@@ -11,7 +11,7 @@ The app has no guide. Its screens carry no narrative (Voice rule 10), and [ADR-0
 - **An exception to [ADR-0068](0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md), for Help only.** The founder reads no Help page aloud, before or after it is published, unless the founder chooses to. That covers the first pages as well as later changes: "I trust you to put pages together that work, and I'll slowly go through them and give feedback as i find it". In its place are the machine checks and the fresh reviewer below. Marketing pages keep the rule.
 - **[ADR-0071](0071-the-site-has-four-sections-and-every-search-page-leads-somewhere.md)'s four sections stand.** Help is not a fifth.
 - **ADR-0048 stands.** Help is pages a person opens. Nothing in the app points at Help on first use, and Getting started is a page to read, not a checklist in the app.
-- **The Q&A is a separate thing** ([ADR-0085](0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)). It serves someone deciding whether to use DoulaCloud. Whether it reads Help is open; see the end.
+- **The Q&A is a separate thing** ([ADR-0085](0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)). It serves someone deciding whether to use DoulaCloud. It doesn't read Help, and it points to Help when a question is about using the app; see "Where Help stops".
 
 The Client portal is out of scope: its screens should be clear without help (founder, 2026-12-23).
 
@@ -33,7 +33,7 @@ Decided on [#4304](https://github.com/markgoho/doula-cloud/issues/4304), where t
 
 ## The pages
 
-Decided on [#4305](https://github.com/markgoho/doula-cloud/issues/4305): 45 pages, all live together, and the four short ones above.
+Decided on [#4305](https://github.com/markgoho/doula-cloud/issues/4305), with Your account added on [#4652](https://github.com/markgoho/doula-cloud/issues/4652): 46 pages, all live together, and the four short ones above.
 
 | | Pages |
 |---|---|
@@ -42,10 +42,11 @@ Decided on [#4305](https://github.com/markgoho/doula-cloud/issues/4305): 45 page
 | A Client's page, for each reader | 4 |
 | A Client's care (the Engagement record), for each reader | 4 |
 | Signing in, the same for everyone, at `/help/signing-in` | 1 |
+| Your account, the same for everyone, at `/help/your-account` | 1 |
 
-A page takes the exact name of its nav item. The four names that aren't in the nav are the ones in the table.
+A page takes the exact name of its nav item. The five names that aren't in the nav are the ones in the table.
 
-**Every page has the same parts in the same order:** the tabs, the title, one line on what the section is for, the whole screen with numbered markers, a numbered part for each marker, notes on what may be missing beside the part they belong to ("No Add a Doula button?"), up to three links to read next, and a line with `hello@doula.cloud`. Signing in has no tabs, and it and Getting started need no whole screen.
+**Every page has the same parts in the same order:** the tabs, the title, one line on what the section is for, the whole screen with numbered markers, a numbered part for each marker, notes on what may be missing beside the part they belong to ("No Add a Doula button?"), up to three links to read next, and a line with `hello@doula.cloud`. Signing in and Your account have no tabs. Signing in and Getting started need no whole screen.
 
 - **One source file holds a section for all four readers.** A part names the readers who have it. A line two readers share is written, reviewed and changed once.
 - **A thing is explained in full once**, and other pages link to it.
@@ -54,7 +55,7 @@ A page takes the exact name of its nav item. The four names that aren't in the n
 - **Work behind a Flag is not in Help** until the Flag is removed.
 - **No page for a single task, and no search**, in the first version.
 
-**Arriving with no reader chosen.** `/help` asks how you work and links to Signing in. `/help/{section}` offers the same choice for one section and is `noindex`. Search engines are given the *I run a team* version, by `rel=canonical`, because it is the only one with every section.
+**Arriving with no reader chosen.** `/help` asks how you work and links to Signing in and Your account. `/help/{section}` offers the same choice for one section and is `noindex`. Search engines are given the *I run a team* version, by `rel=canonical`, because it is the only one with every section.
 
 **On the site,** "Help" is a link in the footer's second row, before Support. A Help page has no `search.ts`, so it is in no section.
 
@@ -116,7 +117,7 @@ Decided on [#4308](https://github.com/markgoho/doula-cloud/issues/4308). None of
 Decided on [#4309](https://github.com/markgoho/doula-cloud/issues/4309).
 
 - **One row, "Help", in the Staff account menu** (founder), between Account and "Tell us what you think". It opens a new tab, so a half-filled form stays where it is.
-- **It opens the page for the current screen, in the reader's own version** (founder). A screen with no page of its own opens its section's, one setting opens at its anchor, and anything else opens that reader's list of pages.
+- **It opens the page for the current screen, in the reader's own version** (founder). A screen with no page of its own opens its section's, one setting opens at its anchor, Your account opens its own page, and anything else opens that reader's list of pages.
 - **The app picks the version in this order:** an Owner or Admin with no other Staff works alone; any other Owner or Admin runs a team; a contractor is a contractor; everyone else is on a team.
 - **How the reader works is the only thing the link may say about anyone.** Never a name, an id, a role, a Practice, a Client or a tag. `Link` sends no referrer.
 - **One function holds the table of screens and pages.** A test fails on a screen with no answer, and on an answer Help has no page for. So a new screen in the app has to name its Help page.
@@ -124,8 +125,18 @@ Decided on [#4309](https://github.com/markgoho/doula-cloud/issues/4309).
 - **With no signal** the row still opens a tab, and the app stays open behind it. Help is not kept on the device.
 - The links ship after the pages are live. There is no Flag.
 
+## Where Help stops
+
+Decided on [#4652](https://github.com/markgoho/doula-cloud/issues/4652).
+
+- **Your account has a page** (founder), the same for everyone, because the screen belongs to a person and not to a Practice. It covers every row of the screen, how to turn on two-factor authentication and notifications, and what deleting a login takes and leaves. A note says that recovery codes are there only for a Practice's one Owner with two-factor authentication on. Losing a phone or a password stays on Signing in. It comes just before Signing in, last in every reader's menu.
+- **The steps for adding DoulaCloud to a phone move there from `/support`** (founder), at `/help/your-account#phone`, beside notifications, which an iPhone sends only from the Home Screen. Getting started links to them. `/support` keeps one line, that there is no app in an app store, with a link to the steps. The rest of `/support` stays word for word, because Stripe checks it ([`docs/copy/support-page.md`](../copy/support-page.md)). The steps leave `/support` in the change that puts the page live, or later, never before.
+- **The Q&A does not read Help.** The founder set it up to help someone decide, "not about product documentation/help". Size says the same: the part sent with every question was about 90,000 characters, and a draft of eleven of Help's sections was 36,500 with each shared line counted once, against a limit of 130,000. The site build leaves every page under `/help` out of the Q&A's source file.
+- **The Q&A points to Help instead**, once Help is live. The line for a thing the site doesn't say links to `/help`, and the line that sends an account question to `hello@` links to Signing in. What a doula deciding needs to know about the app is a line in the facts file, as before.
+
 ## Considered and rejected
 
+- **Sending the Q&A one reader's version of Help.** It would take much of the room left under the limit, to tell someone who has not signed up how to use a screen.
 - **One page for each section, with the differences noted in it.** This was the starting position, and what the research on [#4302](https://github.com/markgoho/doula-cloud/issues/4302) recommended over tabs. The founder chose a version for each reader. The cost is 32 section pages in place of nine, which the shared source file keeps down.
 - **A GitHub workflow that calls Claude**, as [#4299](https://github.com/markgoho/doula-cloud/issues/4299) laid out. It needs a GitHub App of its own and a way to sign in to Claude from GitHub, and the project's task needs neither.
 - **A run after every merge**, less than an hour behind. The founder set about once a day.
@@ -140,4 +151,4 @@ Decided on [#4309](https://github.com/markgoho/doula-cloud/issues/4309).
 - **The build goes through `/to-spec` and `/to-tickets`.** It needs three made-up states no seed holds: a solo Practice with Contracts, Invoices and Visits in it, an Owner with two-factor authentication on, and a Practice with card payments connected.
 - **To prove first:** two cold picture runs match on the kind of machine the daily run uses. The result above came from GitHub's runners. All of Help's pictures come from one kind of machine, and an update to its browser may change every one at once.
 - **The task is made once Help's first pages are on `trunk`.**
-- **Open, on [#4652](https://github.com/markgoho/doula-cloud/issues/4652):** whether the Q&A reads Help, what `/support` keeps, and whether Your account gets a page. The first has to be settled before Help's pages land. The Q&A sends the site's shared pages with every question and fails the site build above 130,000 characters, so 45 more pages could stop the site deploying.
+- **ADR-0085, `docs/copy/support-page.md` and `GLOSSARY.md` are amended for [#4652](https://github.com/markgoho/doula-cloud/issues/4652)**, decided 2026-12-25.

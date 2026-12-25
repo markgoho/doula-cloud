@@ -13,7 +13,7 @@ It is to be answering by January 1, 2027.
 - **ADR-0049 stands, unchanged.** The founder: "this is a website-based q&a bot, not automatic email replies". The Q&A never reads, acknowledges, answers or closes anything sent to `hello@`. It is a page a person chooses to ask, it says that it is automated, and it hands over to the address that reaches a person.
 - **An answer is an exception to ADR-0068, for the Q&A only.** No answer is read aloud before it is shown. In its place, the facts file goes through both passes, the Voice rules are in the model's instructions, a test set has to pass before a change goes live, and the founder reads answers in ops afterward. The page's own words, the fixed lines and the questions to press get no exception.
 - **[ADR-0047](0047-a-doula-sees-what-moves-her-and-her-own-words-do-the-moving.md) governs every answer.** No adjective about the product, no claim about another tool that a page doesn't make, and for a missing feature "not today", then what DoulaCloud does instead, then whether it is intended, and never when.
-- **Help is a separate effort** ([#4298](https://github.com/markgoho/doula-cloud/issues/4298)). Help explains the app to the people using it.
+- **Help is a separate effort** ([#4298](https://github.com/markgoho/doula-cloud/issues/4298)). Help explains the app to the people using it. The Q&A doesn't read it, and points to it ([#4652](https://github.com/markgoho/doula-cloud/issues/4652), 2026-12-25).
 
 ## What it answers
 
@@ -30,6 +30,7 @@ A first model sorts each question into one of five kinds, and only the first kin
 | Anything else, attempts to change the instructions included | A fixed line that says what the Q&A does answer |
 
 - **A guide is stated and linked, never applied to the person's case.** "You can bill" and "you must reclassify" are not answers it gives.
+- **Once [Help](0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md) is live, two fixed lines link to it** ([#4652](https://github.com/markgoho/doula-cloud/issues/4652)): the one for a thing the site doesn't say, to `/help`, and the one that points to `hello@`, to `/help/signing-in` for someone who can't sign in.
 - **A mixed question** gets its DoulaCloud part answered, and the fixed line for the rest. The BFF adds that line, so a model never words the 911 line.
 - **It answers in the language of the question.** The fixed lines are in English until they are translated and reviewed.
 - **It fails closed.** A refusal, an error, an unexpected answer or a confidence below 0.5 ends at `hello@`.
@@ -44,7 +45,7 @@ Decided on [#4425](https://github.com/markgoho/doula-cloud/issues/4425) and [#44
 - **The facts file is `docs/copy/qa-facts.md`.** Its sections are what DoulaCloud is, who builds it, what it does today, what it does not do today and what it does instead, what is intended, price, beta, and where to ask. Each line is one fact a doula could check, with a comment naming its source on `trunk`. A spec fails the build on a line with no source, or one whose source file is gone.
 - **What is intended is only what the founder has approved as a line there**, and it never carries a date. Anything else unbuilt gets no word about plans.
 - **About the founder, only what the site already says.**
-- **The site's pages, as a reader sees them**, from the prerendered build. Left out are Practice pages under `/p/`, because the Q&A never speaks for a Practice, pages that are not content, and the page for each single bill.
+- **The site's pages, as a reader sees them**, from the prerendered build. Left out are Practice pages under `/p/`, because the Q&A never speaks for a Practice, Help under `/help`, which is for people already using the app ([#4652](https://github.com/markgoho/doula-cloud/issues/4652)), pages that are not content, and the page for each single bill.
 - **Every question carries the facts file and every page that isn't about one place.** A question about a place also carries that place's legislation and Medicaid fees pages. So "which of the two pays more?" after two states may be told that the site doesn't say.
 - **Not the repo, not these ADRs, not project memory.** Everything the model is given is already public, so a question that tricks it reaches nothing secret.
 

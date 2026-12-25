@@ -25,6 +25,12 @@ It was `/about` until it was pointed out that January's marketing site will want
 
 Silently redesigning `/support` without doing either takes the live platform account into `invalid_url_website_incomplete` territory, with no deploy-time warning.
 
+## Waiting for Help
+
+Decided by the founder on [#4652](https://github.com/markgoho/doula-cloud/issues/4652), 2026-12-25. When Help's Your account page is live, the section "Using DoulaCloud on your phone" keeps its heading and becomes one line, and the iPhone and Android steps are on that page. Never before, or the steps are nowhere. No other section changes. The draft, which still goes through copy review:
+
+> DoulaCloud has no App Store or Play Store app. You add it to your phone's Home Screen: [see the steps](/help/your-account#phone).
+
 ## Constraints the copy is written under
 
 - **Connect Terms §3.4(b)** forbids holding ourselves out as a payment facilitator, intermediary or aggregator. A Practice *invoices its clients from* DoulaCloud; money never moves *through* it. See [#383](https://github.com/markgoho/doula-cloud/issues/383).
