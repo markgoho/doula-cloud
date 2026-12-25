@@ -68,6 +68,10 @@ A throwaway UI prototype for the founder to review: where its route lives, the s
 
 The GOV.UK Design System is the default reference for any screen that asks a person for something or reports a failure — the decision, never the markup or the look. See `docs/adr/0021-govuk-is-the-reference-for-service-patterns.md` for the rule and `docs/design/govuk-alignment.md` for the pattern-by-pattern table. Check the table before building such a screen; a departure needs a recorded reason.
 
+### Navigation
+
+Which control a screen uses to get around: side nav, list with a panel, filter, view switch, tabs or overview page. Each has a test, and a page has two levels at most. Read before adding any of them or a new screen. See `docs/adr/0089-what-a-press-changes-decides-how-a-screen-is-navigated.md`.
+
 ### Components
 
 Read before adding a component, a variant, or a Template to `app/src/lib/components/`. `docs/adr/0018-templates-are-a-design-system-layer-with-two-named-exits.md` holds the four tiers, the naming rule and the bar for when a new component or variant is made (its 2026-10-25 amendments). `docs/design/workflow.md`, "Carrying a design into code", is the procedure.

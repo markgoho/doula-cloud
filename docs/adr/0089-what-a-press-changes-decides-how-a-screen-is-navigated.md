@@ -1,0 +1,49 @@
+# What a press changes decides how a screen is navigated
+
+Status: accepted, 2026-12-25. Decided by the founder from [the navigation rules](https://claude.ai/artifact/7ywfjfk4DAeL5xZJzDTMdu) (private to the founder), with every screen in the Staff app and Ops put through them.
+
+The app had grown ten ways of getting around, each chosen for its own screen. Filters looked like tabs, tabs looked like a form's question, and a list got a panel because the last list had one. On 2026-12-25 the founder asked for the choice to be made once, at a higher level: "When to use side nav, when to use list/detail pattern, when to show filters, when to show tabbed navigation".
+
+**The control follows from what the press changes. A page has two levels of navigation at most: the side nav, and one more.**
+
+| What the press changes | Control |
+| --- | --- |
+| Where you are in the app | Side nav |
+| Which one you are working on, in a run of short jobs | List with a panel |
+| Which rows you see | Filter |
+| How the same rows are laid out | View switch |
+| Which part of one thing you see | Tabs |
+| Which separate job you start, then leave | Overview page |
+
+## Two levels, never three
+
+The side nav is always the first level. A page may add tabs, or a list with a panel, never both. A thing that has tabs never opens in a panel, and a tab never holds a second row of tabs. If a page seems to need a third level, the thing inside it gets a page of its own.
+
+A filter and a view switch are not levels, because they take nobody anywhere. So neither may look like tabs or a menu.
+
+## The tests
+
+- **Side nav: places, not tasks.** A person goes there with no one Client in mind, and goes most weeks. The name is a plain noun that no other place has. A filtered list, a single task and a part of one Client are not places. Past nine places, they go in groups under headings.
+- **List with a panel: a run of short jobs.** All three hold: a person works through several in one sitting; each is finished in the panel, in a press or two; and a row still makes sense in a narrow column, as a name and a fact or two. Otherwise the list has the full width and each item has its own page, which is the default.
+- **Filter: the same rows, fewer of them.** One yes is enough: every choice shows the same kind of row; "All" would be a sensible choice; two could be wanted at once. It is a select or a switch beside the search, and it says what is on.
+- **View switch: the same rows, another layout.** Nothing is added or taken away. It is a small joined control beside the page's heading.
+- **Tabs: parts of one thing a person goes between.** The parts belong to one named thing, whose name is right above them; a person goes back and forth; each part holds something different; and nobody needs two side by side. Seven at most, on one line. Short parts are one page with headings instead, and that is tried first.
+- **Overview page: separate jobs a person does and leaves.** There are too many for tabs, or two are rarely opened in a row. Each row shows its current value, and each opens a full page with the overview's name as the way up.
+
+On a phone the side nav is the bar at the bottom, a list with a panel shows the list and then the item, and tabs that do not fit on one line become one picker.
+
+## What this changes
+
+- **[ADR-0077](0077-the-look-is-a-soft-mulberry-world-with-a-left-nav-and-facts-without-labels.md), "Layout"**: "Two layers where a person works through a list" now has the three-part test above. "There is no back link" stands for a place in the side nav; a page opened from an overview page or a list links up to it by name.
+- **[ADR-0018](0018-templates-are-a-design-system-layer-with-two-named-exits.md), the 2026-12-25 amendment on `Tabs`**: a list's filters and a view switch leave `Tabs`. `Tabs` keeps the parts of one thing.
+
+## What was considered
+
+- **Settings keeps its panel.** A second menu beside the page is common for settings. It was offered as a named exception and the founder did not take it: several settings are long and need the width.
+- **Contracts keeps its panel**, because requests to void are answered there one after another. If people mostly come to read one, it fails the test and becomes a full list.
+- **How many tabs a Client can bear** is not known. Seven is the most the rule allows, and only a real doula can show whether it is too many.
+
+## Consequences
+
+- [#4788](https://github.com/markgoho/doula-cloud/issues/4788) holds the 11 screens that change. The founder sees each redesign before it is built.
+- Until a screen is rebuilt, it keeps the pattern it has. A new screen starts from these tests.

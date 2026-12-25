@@ -430,6 +430,8 @@ The interface inventory ([#1908](https://github.com/markgoho/doula-cloud/issues/
 
 The founder, reviewing the built Engagement record ([#3035](https://github.com/markgoho/doula-cloud/issues/3035)): "I thought we were going with tabbed navigation here where we wanted to show subparts of a parent UI -- these radio options are not the right UI element here".
 
+**Amended the same day by [ADR-0089](0089-what-a-press-changes-decides-how-a-screen-is-navigated.md):** a list's filters (Clients, Activity, `ActivityLog`) and a view switch (On call, Schedule) are not the parts of one page, and leave `Tabs` as [#4789](https://github.com/markgoho/doula-cloud/issues/4789) and [#4790](https://github.com/markgoho/doula-cloud/issues/4790) are built.
+
 - **`Tabs` (molecule) is the parts of one page, one shown at a time**, as links in a `nav`. Its consumers are `RecordPanels` (the open panel's rows), the Engagement record's Activity and `ActivityLog` (the kinds), On call (Births, Doulas), Schedule (Month, Week, List) and `FilterRow` (the Clients list's Current to Past, and the Activity page's kinds), which should change together under the 2026-10-25 bar. It replaces `JoinedChoices` in each.
 - **`Link` gains `tab`**, the look of one name in it.
 - **`JoinedChoices` keeps every question a form asks.** It still holds links in ops.
