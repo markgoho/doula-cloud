@@ -45,11 +45,11 @@ export default {
 				{ readers: ['contractor'], text: "**Current** is every Client you're on now." },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'To see only the Clients with something waiting, press **Needs you**. It could be a message with no answer, an unsigned Contract or an overdue Invoice.' },
 				{ readers: ['contractor'], text: 'To see only the ones with something waiting, press **Needs you**. It could be a message with no answer or an unsigned Contract.' },
+				{ readers: ['run-a-team'], text: "To see one Doula's Clients, press **Any Doula** and pick a name." },
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
-					text: "You can also check **Owes money** or **No Contract**, or choose a month from **Due any time**. On a phone, they're all behind **Filters**."
+					text: 'You can also check **Owes money** or **No Contract**, or choose a month from **Due any time**. On a phone, look behind **Filters** for these.'
 				},
-				{ readers: ['run-a-team'], text: "To see one Doula's Clients, press **Any Doula** and pick a name." },
 				'With more than 10 Clients on the list, you get a search box too. Type any part of a name.'
 			],
 			notes: [
@@ -121,7 +121,11 @@ export default {
 			notes: [
 				{
 					question: 'Does it ask **Is this the same person?**',
-					answer: "What you typed matches a Client you already have. If it's the same person, choose that name. You go to that [Client's page](a-clients-page#add-care), and can press **Add care** there."
+					answer: "What you typed matches a Client you already have. If it's the same person, choose that name and press **Continue**. If anything you typed is different, you check the changes first. Then you're on that [Client's page](a-clients-page#add-care), and can press **Add care** there."
+				},
+				{
+					question: 'Did you stop partway?',
+					answer: 'What you typed is kept as a draft, at the top of this page under **Not saved yet**. Press the name to go on with it, or **Discard**.'
 				},
 				{
 					question: 'No care to start yet?',

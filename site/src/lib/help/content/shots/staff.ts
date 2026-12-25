@@ -11,7 +11,7 @@ export default {
 			eachReader: ['work-alone', 'run-a-team'],
 			path: 'staff',
 			markers: [
-				{ part: 'the-list', at: { css: '.people .person', nth: 0 }, nudge: { x: -14 } },
+				{ part: 'the-list', at: { css: '.people .person', nth: 0 }, nudge: { x: 403, y: 36 } },
 				{ part: 'invite', at: { role: 'link', name: 'Invite a Staff member' }, nudge: { x: 300 } }
 			]
 		},

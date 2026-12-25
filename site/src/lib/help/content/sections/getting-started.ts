@@ -27,12 +27,12 @@ export default {
 				{
 					name: 'check-work-alone',
 					readers: ['work-alone'],
-					alt: 'Check your answers. Name, Maya Okonkwo. Practice name, Okonkwo Birth Support. State you work from, New York. Timezone, Eastern time. Each has a Change link. The button is Create your Practice.'
+					alt: 'Check your answers. Name, Maya Okonkwo. Email address, maya.okonkwo@people.doula.cloud. Practice name, Okonkwo Birth Support. State you work from, New York. Timezone, Eastern time. Each has a Change link. The button is Create your Practice.'
 				},
 				{
 					name: 'check-run-a-team',
 					readers: ['run-a-team'],
-					alt: 'Check your answers. Name, Renata Alvarez. Practice name, Lantern Street Doulas. State you work from, New York. Timezone, Eastern time. Each has a Change link. The button is Create your Practice.'
+					alt: 'Check your answers. Name, Renata Alvarez. Email address, renata.alvarez@people.doula.cloud. Practice name, Lantern Street Doulas. State you work from, New York. Timezone, Eastern time. Each has a Change link. The button is Create your Practice.'
 				}
 			],
 			notes: [
@@ -85,7 +85,7 @@ export default {
 			heading: 'Invite your team',
 			words: [
 				'Everyone needs a sign-in of their own, so [invite each person](staff#invite) from Staff. You choose what [each one can do](staff#roles).',
-				'You can also start with a birth. [Send an Offer](offers#send-an-offer) to a contractor who is new to you, and a yes puts that Doula on your Staff.'
+				'You can also start with a birth. [Send an Offer](offers#send-an-offer) to a contractor who is new to you. Joining to answer it puts that Doula on your Staff.'
 			]
 		},
 		{
@@ -165,7 +165,10 @@ export default {
 			notes: [
 				{
 					question: 'Is your menu short?',
-					answer: 'While the Practice has no Clients at all, you see only Overview and Settings. The rest shows up with the first one.'
+					answer: [
+						{ readers: ['on-a-team'], text: 'While the Practice has no Clients at all, you see only Overview and Settings. The rest shows up with the first one, and you can [add that Client](clients#add-a-client) yourself.' },
+						{ readers: ['contractor'], text: 'While the Practice has no Clients at all, you see only Overview and Settings. The rest shows up with the first one.' }
+					]
 				}
 			]
 		},

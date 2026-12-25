@@ -12,7 +12,7 @@ export default {
 				'If you have [two-factor authentication](your-account#two-factor) on, DoulaCloud then asks for a code. Open the authenticator app on your phone, and enter the 6 digits it shows.'
 			],
 			pictures: [
-				{ name: 'sign-in', alt: 'Sign in. Email address, Password and a Sign in button. Below them are Forgot your password?, Use a recovery code and Client sign in.' },
+				{ name: 'sign-in', alt: 'Sign in. Email address, Password and a Sign in button. Below them are Forgot your password?, Use a recovery code, Help signing in and Client sign in.' },
 				{ name: 'code', alt: 'Sign in, after the password. It asks for the Authenticator app code. Below the Continue button is Use a recovery code.' }
 			],
 			notes: [

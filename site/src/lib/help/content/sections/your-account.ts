@@ -15,7 +15,7 @@ export default {
 			heading: 'Your picture and name',
 			words: [
 				'To get to this screen, press your name at the foot of the menu, then **Account**. On a phone, press **More**, then **Account**.',
-				'Everyone at your Practice sees your picture and name. A Client you work with sees your name, and your picture too once a Visit with you is booked.',
+				"Everyone at your Practice sees your picture and name. So do the Clients you're a Doula for.",
 				"To correct your name, press **Change** beside it. It changes at every Practice you're part of.",
 				'For the picture, choose a JPG or a PNG. DoulaCloud cuts it to a square.'
 			]
@@ -160,7 +160,7 @@ export default {
 			heading: 'Delete your login',
 			words: [
 				"This ends your place at every Practice at once, and signs you out on every device. You can't undo it, so DoulaCloud asks you to confirm.",
-				"Your name, email address, picture, NPI and certification are deleted from your account, and you can't sign in again. Your email address stays only on your invitation and in the record of emails sent to you.",
+				"Your name, email address, phone number, picture, NPI and certification are deleted from your account. You can't sign in again. Your email address stays only on your invitation and in the record of emails sent to you.",
 				'You come off the care of every Client you were with, and any open Offer to you is withdrawn.',
 				'The work you did stays with each Practice, such as Visits, Messages and Contracts. Staff see "a former colleague" where your name was. A Client sees that it came from your Practice.',
 				'A few things keep your name. A Superbill already issued does, with your NPI and certification. So do words someone typed, such as a Contract that names you or a Practice with your name. DoulaCloud also keeps a record that your account existed and that you deleted it. The [privacy policy](/privacy) says more.'

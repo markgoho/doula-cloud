@@ -19,12 +19,12 @@ export default {
 			path: 'clients/{client}',
 			client: 'Elena Marchetti',
 			markers: [
-				{ part: 'details', at: EDIT, nudge: { x: 62 } },
-				{ part: 'care', at: CARE },
+				{ part: 'details', at: EDIT, nudge: { x: 125 } },
+				{ part: 'care', at: CARE, nudge: { x: -40 } },
 				{ part: 'add-care', at: START, nudge: { x: 205 } },
-				{ part: 'notes', at: NOTES },
-				{ part: 'practice-questions', at: QUESTIONS },
-				{ part: 'latest', at: LATEST }
+				{ part: 'notes', at: NOTES, nudge: { x: -40 } },
+				{ part: 'practice-questions', at: QUESTIONS, nudge: { x: -48, y: -66 } },
+				{ part: 'latest', at: LATEST, nudge: { x: -40 } }
 			]
 		},
 		{
@@ -33,12 +33,12 @@ export default {
 			path: 'clients/{client}',
 			client: 'Millie Boyd',
 			markers: [
-				{ part: 'details', at: EDIT, nudge: { x: 62 } },
-				{ part: 'care', at: CARE },
+				{ part: 'details', at: EDIT, nudge: { x: 125 } },
+				{ part: 'care', at: CARE, nudge: { x: -40 } },
 				{ part: 'add-care', at: START, nudge: { x: 205 } },
-				{ part: 'notes', at: NOTES },
-				{ part: 'practice-questions', at: QUESTIONS },
-				{ part: 'latest', at: LATEST }
+				{ part: 'notes', at: NOTES, nudge: { x: -40 } },
+				{ part: 'practice-questions', at: QUESTIONS, nudge: { x: -48, y: -66 } },
+				{ part: 'latest', at: LATEST, nudge: { x: -40 } }
 			]
 		},
 		{
@@ -47,11 +47,11 @@ export default {
 			path: 'clients/{client}',
 			client: 'Morgan Grier',
 			markers: [
-				{ part: 'details', at: EDIT, nudge: { x: 62 } },
-				{ part: 'care', at: CARE },
-				{ part: 'notes', at: NOTES },
-				{ part: 'practice-questions', at: QUESTIONS },
-				{ part: 'latest', at: LATEST }
+				{ part: 'details', at: EDIT, nudge: { x: 125 } },
+				{ part: 'care', at: CARE, nudge: { x: -40 } },
+				{ part: 'notes', at: NOTES, nudge: { x: -40 } },
+				{ part: 'practice-questions', at: QUESTIONS, nudge: { x: -48, y: -66 } },
+				{ part: 'latest', at: LATEST, nudge: { x: -40 } }
 			]
 		},
 		{
