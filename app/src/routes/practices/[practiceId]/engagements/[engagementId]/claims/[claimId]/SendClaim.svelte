@@ -36,7 +36,9 @@
 	const isUnanswered = $derived(claim.problems.some((problem) => problem.overridable && problem.code === 'payer_not_confirmed'));
 	const isWithoutRemittance = $derived(claim.problems.some((problem) => problem.code === 'remittance_not_live'));
 
-	/** The send checks coverage itself, so a check nobody has made stops nothing. */
+	/**
+	 * The send checks coverage itself, so a check nobody has made stops nothing.
+	 */
 	const isStopped = $derived(claim.status === 'draft' && claim.problems.some((problem) => !problem.overridable && problem.code !== 'payer_not_confirmed'));
 
 	const late = $derived(claim.late);
