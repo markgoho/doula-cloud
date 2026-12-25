@@ -13,6 +13,8 @@
 	}
 
 	let { claim, mailings, reference, onChange }: Properties = $props();
+
+	const paper = $derived((claim.mailing?.before ?? claim.mailing?.after)?.paper);
 </script>
 
 <section class="mailings" aria-labelledby="claim-mailings"> <!-- spelling:ignore: aria-labelledby is an ARIA attribute name -->
@@ -34,16 +36,21 @@
 		</div>
 	{/each}
 	{#if claim.mailing?.again}
-		{#key mailings.length}
-			<MailingForm
-				id="next-mailing"
-				summary="Record another mailing"
-				button="Record the mailing"
-				question={claim.mailing}
-				write={(stated) => recordNextMailing(reference, stated)}
-				{onChange}
-			/>
-		{/key}
+		<div class="mailing">
+			{#if paper}
+				<SummaryList rows={[{ label: 'To mail it again', value: paper.again }]} />
+			{/if}
+			{#key mailings.length}
+				<MailingForm
+					id="next-mailing"
+					summary="Record another mailing"
+					button="Record the mailing"
+					question={claim.mailing}
+					write={(stated) => recordNextMailing(reference, stated)}
+					{onChange}
+				/>
+			{/key}
+		</div>
 	{/if}
 </section>
 

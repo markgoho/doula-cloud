@@ -406,7 +406,8 @@ export const lateDraft: ClaimDraft = {
 				names: 'The ETIN on your Certification Statement, once it is enrolled for remittances',
 				sendTo: ['eMedNY, Attn: Provider Enrollment Support, PO Box 4614, Rensselaer, NY 12144', 'Fax 518-257-4632'],
 				source: 'https://www.emedny.org/info/ProviderEnrollment/ProviderMaintForms/401103_ETINDFLT_Default_ETIN_Selection_Form.pdf'
-			}
+			},
+			again: 'A new original form, not a photocopy'
 		}
 	}
 };

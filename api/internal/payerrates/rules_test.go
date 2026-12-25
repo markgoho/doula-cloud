@@ -21,15 +21,17 @@ import (
 // docs/research/claims-rules-provenance.md says what each failure here asks
 // for.
 type inventory struct {
-	Groups   []ruleGroup       `json:"groups"`
-	Rules    []claimsRule      `json:"rules"`
-	Choices  []ownChoice       `json:"choices"`
-	NotRules []notARule        `json:"notRules"`
-	NotFacts map[string]string `json:"notFacts"`
-	Sources  []ruleSource      `json:"sources"`
-	Answers  []writtenAnswer   `json:"answers"`
-	Watch    []watchException  `json:"watch"`
-	Indexes  []watchedIndex    `json:"indexes"`
+	Groups    []ruleGroup       `json:"groups"`
+	Rules     []claimsRule      `json:"rules"`
+	Choices   []ownChoice       `json:"choices"`
+	NotRules  []notARule        `json:"notRules"`
+	NotFacts  map[string]string `json:"notFacts"`
+	Sources   []ruleSource      `json:"sources"`
+	Answers   []writtenAnswer   `json:"answers"`
+	Offices   []askedOffice     `json:"offices"`
+	Questions []openQuestion    `json:"questions"`
+	Watch     []watchException  `json:"watch"`
+	Indexes   []watchedIndex    `json:"indexes"`
 }
 
 type ruleGroup struct {
@@ -105,6 +107,28 @@ type writtenAnswer struct {
 	Text       string `json:"text"`
 	Kept       string `json:"kept"`
 	RecordedIn string `json:"recordedIn"`
+}
+
+// askedOffice is who a question goes to, and where its address is printed.
+type askedOffice struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	At        string `json:"at"`
+	PrintedIn string `json:"printedIn"`
+	Sent      string `json:"sent,omitempty"`
+}
+
+type openQuestion struct {
+	Key    string          `json:"key"`
+	Office string          `json:"office"`
+	Rules  []string        `json:"rules"`
+	Ask    string          `json:"ask,omitempty"`
+	Closed *closedQuestion `json:"closed,omitempty"`
+}
+
+type closedQuestion struct {
+	How     string `json:"how"`
+	Because string `json:"because"`
 }
 
 type watchException struct {
@@ -446,6 +470,57 @@ func TestEveryRuleSaysWhatBacksIt(t *testing.T) {
 		case tagInferred, tagUnread:
 		default:
 			t.Errorf("%s has the tag %q", r.ID, r.Tag)
+		}
+	}
+}
+
+var questionKey = regexp.MustCompile(`Q-(DOH|EMED)-\d+`)
+
+func TestEveryQuestionSaysWhoIsAskedAndWhatItSettles(t *testing.T) {
+	inv := readInventory(t)
+	offices, questions, rules := map[string]bool{}, map[string]openQuestion{}, map[string]claimsRule{}
+	for _, o := range inv.Offices {
+		if offices[o.ID] || o.Name == "" || o.At == "" || o.PrintedIn == "" || (o.Sent != "" && !isDate(o.Sent)) {
+			t.Errorf("office %s needs one entry with a name, an address and where that is printed", o.ID)
+		}
+		offices[o.ID] = true
+	}
+	for _, r := range inv.Rules {
+		rules[r.ID] = r
+	}
+	for _, q := range inv.Questions {
+		if questions[q.Key].Key != "" || !offices[q.Office] || len(q.Rules) == 0 {
+			t.Errorf("%s needs one entry with a known office and the rules it settles", q.Key)
+		}
+		questions[q.Key] = q
+		if (q.Closed == nil || q.Closed.How != "dropped") && q.Ask == "" {
+			t.Errorf("%s has no words to ask", q.Key)
+		}
+		if q.Closed != nil && (!slices.Contains([]string{"replied", "answered", "dropped", "deferred"}, q.Closed.How) || q.Closed.Because == "") {
+			t.Errorf("%s is closed and needs how, replied, answered, dropped or deferred, and why", q.Key)
+		}
+		for _, id := range q.Rules {
+			rule, isRule := rules[id]
+			if !isRule || (q.Closed == nil && !strings.Contains(rule.Note, q.Key)) {
+				t.Errorf("%s is open and the note of %s does not name it", q.Key, id)
+			}
+		}
+	}
+	for _, r := range inv.Rules {
+		texts := []string{r.Note}
+		if r.Allowed != nil {
+			texts = append(texts, r.Allowed.Because)
+		}
+		for _, text := range texts {
+			for _, key := range questionKey.FindAllString(text, -1) {
+				q := questions[key]
+				if !slices.Contains(q.Rules, r.ID) {
+					t.Errorf("%s names %s, which does not name it back", r.ID, key)
+				}
+				if q.Closed != nil && (q.Closed.How != "deferred" || !strings.Contains(text, "deferred")) {
+					t.Errorf("%s names %s as if it were open, and it is %s", r.ID, key, q.Closed.How)
+				}
+			}
 		}
 	}
 }
