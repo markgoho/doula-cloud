@@ -38,7 +38,7 @@ describe('the business associate agreement (#3484)', () => {
 
 	it('is stated from the first day of the Terms that carry one', () => {
 		expect(baaLine(after)).toContain('the Terms of Service include a business associate agreement (BAA).');
-		expect(insuranceLine(after)).toContain("DoulaCloud's Terms of Service include a BAA too.");
+		expect(insuranceLine(after)).toContain("DoulaCloud's Terms of Service include a BAA if HIPAA covers your practice.");
 	});
 });
 
@@ -51,8 +51,9 @@ describe('the sources a comparison cites (#3085)', () => {
 			{ text: 'two', source: 'a' }
 		],
 		flatPrices: [{ label: 'Plan', yearly: 100, source: 'a' }],
+		billing: '',
 		better: [],
-		fit: []
+		team: ''
 	};
 
 	it('lists each once, with the day it was read', () => {

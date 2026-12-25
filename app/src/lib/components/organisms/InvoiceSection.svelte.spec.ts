@@ -2198,7 +2198,8 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 				{ ...invoiceOpen, id: 'inv-9', status: 'uncollectible', writtenOff: stamp },
 				{ ...invoiceOpen, id: 'inv-10', paymentReversed: stamp },
 				{ ...invoicePaidByHand, refundedCents: 5000, paymentRecorded: stamp, refunds: [stamp, { ...stamp, by: '' }] },
-				{ ...invoicePaidByHand, id: 'inv-11', refundedCents: 7500, refunds: [stamp] }
+				{ ...invoicePaidByHand, id: 'inv-11', refundedCents: 7500, refunds: [stamp] },
+				{ ...invoicePaidByCard, id: 'inv-12', refundFailed: { ...stamp, by: '' } }
 			]
 		});
 
@@ -2206,6 +2207,7 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 			await expect.element(page.getByText(`${said} Jan 9 by Dee Whitlock`, { exact: true })).toBeVisible();
 		}
 		await expect.element(page.getByText('Refunded Jan 9', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Refund failed Jan 9', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('$50.00 refunded', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('$75.00 refunded Jan 9 by Dee Whitlock', { exact: true })).toBeVisible();
 	});

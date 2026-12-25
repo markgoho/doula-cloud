@@ -27,9 +27,12 @@ agree, and the canonical folds UTM-tagged links into one URL.
 
 	// What a reader came to fix, and the page that starts there (ADR-0088).
 	const jobs = [
+		['I hate asking clients for money', '/doula-payment-schedule'],
 		['I need to know who covers me', '/doula-on-call-schedule'],
 		["I'm tired of monthly fees", '/pay-per-birth'],
-		['I send births to contractors', '/contractor-doulas']
+		['I send births to contractors', '/contractor-doulas'],
+		['I sell postpartum care by the hour', '/postpartum-doula-hours'],
+		['I run everything on a spreadsheet', '/compare/spreadsheets']
 	];
 
 	const does = [

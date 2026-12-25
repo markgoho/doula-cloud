@@ -231,7 +231,7 @@ func PostRefundPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
 			return
 		}
 
-		if err := recordRefundActivity(r.Context(), tx, practiceID, engagementID, invoiceID, paymentID, -req.AmountCents, method, activity.StaffActor(c.StaffID), ""); err != nil {
+		if err := recordRefundActivity(r.Context(), tx, practiceID, engagementID, invoiceID, paymentID, refundID, -req.AmountCents, method, activity.StaffActor(c.StaffID), ""); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
@@ -256,23 +256,26 @@ func PostRefundPaymentHandler(client Client) apierr.Endpoint[PaymentView] {
 
 // issueCardRefund asks Stripe to return amountCents of a card Payment's
 // PaymentIntent, and reports the Refund's id. It returns false after writing
-// the refusal. The idempotency key names the Payment and what it has already
-// returned, so a retry of one Refund finds the first one's Stripe Refund
-// rather than making a second, and the next Refund against the same Payment
-// gets a key of its own.
+// the refusal. The idempotency key names the Payment, what it has already
+// returned and how many of its Refunds failed, so a retry of one Refund finds
+// the first one's Stripe Refund rather than making a second, and the next
+// Refund against the same Payment gets a key of its own. Without the failures
+// a Refund made again after one failed would repeat the failed one's key, and
+// Stripe would answer with that Refund instead of making another (#1410).
 func issueCardRefund(w http.ResponseWriter, r *http.Request, tx *sql.Tx, client Client, practiceID, paymentID string, target lockedPayment, amountCents int64) (string, bool) {
 	var accountID, paymentIntentID string
+	var failedRefunds int
 	if err := tx.QueryRowContext(r.Context(),
-		`SELECT COALESCE(pr.stripe_connect_account_id, ''), COALESCE(p.stripe_payment_reference, '')
+		`SELECT COALESCE(pr.stripe_connect_account_id, ''), COALESCE(p.stripe_payment_reference, ''), `+paymentstanding.FailedRefundsExpr+`
 		   FROM payments p, practices pr
 		  WHERE p.id = $1 AND pr.id = $2`,
 		paymentID, practiceID,
-	).Scan(&accountID, &paymentIntentID); err != nil {
+	).Scan(&accountID, &paymentIntentID, &failedRefunds); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 		return "", false
 	}
-	key := fmt.Sprintf("refund-%s-%d-%d", paymentID, target.refundedCents, amountCents)
+	key := fmt.Sprintf("refund-%s-%d-%d-%d", paymentID, target.refundedCents, failedRefunds, amountCents)
 	var refundID string
 	var err error
 	if accountID == "" || paymentIntentID == "" {
@@ -288,6 +291,10 @@ func issueCardRefund(w http.ResponseWriter, r *http.Request, tx *sql.Tx, client 
 	return refundID, true
 }
 
+// diffKeyRefundID is the Refund an entry is about, on payment_refunded and
+// payment_refund_failed, so a reader can pair the two.
+const diffKeyRefundID = "refundId"
+
 // recordRefundActivity writes a payment_refunded entry: who, when (the
 // row's own created_at), against which Payment, and how much -- the
 // audit trail #1009 asks for. method rides along when there is one, so
@@ -295,8 +302,8 @@ func issueCardRefund(w http.ResponseWriter, r *http.Request, tx *sql.Tx, client 
 // PostManualPaymentHandler's diff excludes a note the same way, so a
 // personal-data field lives only in the one column the erasure sweep
 // reaches (client.redactPaymentNotes).
-func recordRefundActivity(ctx context.Context, tx *sql.Tx, practiceID, engagementID, invoiceID, targetPaymentID string, amountCents int64, method sql.NullString, actor activity.Actor, origin string) error {
-	fields := map[string]any{diffKeyAmountCents: amountCents, "targetPaymentId": targetPaymentID}
+func recordRefundActivity(ctx context.Context, tx *sql.Tx, practiceID, engagementID, invoiceID, targetPaymentID, refundID string, amountCents int64, method sql.NullString, actor activity.Actor, origin string) error {
+	fields := map[string]any{diffKeyAmountCents: amountCents, "targetPaymentId": targetPaymentID, diffKeyRefundID: refundID}
 	if method.Valid {
 		fields[fieldMethod] = method.String
 	}

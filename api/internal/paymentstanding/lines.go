@@ -33,7 +33,7 @@ func (m Method) Label() string { return methodLabels[m] }
 
 var stripeMethods = map[string]Method{"card": Card, "us_bank_account": BankDebit}
 
-// Row is a Payment that stands, or a Refund against one, as payments holds
+// Row is a Payment that stands, or a Refund that returned money, as payments holds
 // it. Cents is negative for a Refund.
 type Row struct {
 	ID           string
@@ -56,7 +56,7 @@ const rowsQuery = `SELECT p.id, p.kind::text, p.method::text, p.stripe_method::t
 	  FROM contracts c
 	  JOIN invoices i ON i.contract_id = c.id
 	  JOIN payments p ON p.invoice_id = i.id ` + Lateral + `
-	 WHERE p.kind <> 'reversal' AND ps.standing <> 'reversed'`
+	 WHERE ((` + ArrivedExpr + ` AND ps.standing <> 'reversed') OR (p.kind = 'refund' AND NOT ` + refundFailed + `p.id)))`
 
 const (
 	engagementRowsQuery = rowsQuery + ` AND c.engagement_id = $1 ORDER BY p.created_at, p.id`
@@ -65,7 +65,8 @@ const (
 
 // OnEngagement reads every Payment that stands on an Engagement's Invoices
 // and every Refund against one, oldest record first. A reversed Payment and
-// its reversal are both left out: that money never arrived.
+// its reversal are both left out: that money never arrived. So are a Refund
+// that failed and its failure: that money never left.
 func OnEngagement(ctx context.Context, tx *sql.Tx, engagementID string) ([]Row, error) {
 	return readRows(ctx, tx, engagementRowsQuery, engagementID)
 }
