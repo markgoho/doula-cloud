@@ -29,3 +29,7 @@ The founder renamed the Bills section to **Legislation** and removed the home pa
 ## Amendment, 2026-12-24
 
 The Q&A at `/ask` ([ADR-0085](0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md)) is in none of the four sections. Like `/pricing` and `/support`, it is not a search page: it has no `search.ts`, so `sectionOf` never reads its top-level address as a guide. The footer links to it as "Ask a question" in the second row, beside Pricing and Support. Home, pricing and each comparison page also lead to it, with three questions to press.
+
+## Amendment, 2026-12-25
+
+Help at `/help` ([ADR-0087](0087-help-explains-the-staff-app-to-one-reader-at-a-time-and-a-daily-run-keeps-it-true.md)) is in none of the four sections. Like `/pricing`, `/support` and `/ask`, a Help page has no `search.ts`. The footer links to it as "Help" in the second row, before Support.
