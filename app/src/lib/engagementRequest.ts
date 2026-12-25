@@ -1,6 +1,6 @@
 /**
  * The Engagement Request screen's own orchestration (#496, ADR-0017):
- * "Start new work with her" -- the ask off the Client detail hub, wired to
+ * "Add care for her" -- the ask off the Client detail hub, wired to
  * api/internal/engagementrequest.RequestHandler. Decoupled from SvelteKit
  * and the DOM, the same seam client.ts and clientDetail.ts use.
  */

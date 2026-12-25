@@ -118,7 +118,7 @@ func ClearHandler(clearer BounceClearer) apierr.Endpoint[apierr.NoBody] {
 			// Mailgun refused the delete. Nothing local changed, which
 			// is the point of doing the vendor call first.
 			log.Printf("mailsuppress.ClearHandler: %v", pgerr.Loggable(err))
-			apierr.WriteError(w, "could not reach the email provider; nothing was changed", http.StatusBadGateway)
+			apierr.WriteError(w, "couldn't reach the email provider; nothing was changed", http.StatusBadGateway)
 		}
 	}))
 }

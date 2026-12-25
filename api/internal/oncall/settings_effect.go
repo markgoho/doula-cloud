@@ -15,7 +15,7 @@ import (
 
 // MsgEffectNotShown is the refusal of a preview the typed rule cannot be
 // read for; the reasons are the write's own, under the same keys.
-const MsgEffectNotShown = "The on-call rule could not be previewed."
+const MsgEffectNotShown = "We couldn't preview the on-call rule."
 
 // EffectBirth is one birth a typed rule would change the day of.
 type EffectBirth struct {

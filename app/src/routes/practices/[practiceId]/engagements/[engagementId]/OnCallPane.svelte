@@ -245,7 +245,7 @@
 			await section.changed();
 			onCallActed.say(`${gap.staffName}'s time away is cleared.`);
 		} catch (error) {
-			clearError = error instanceof Error ? error.message : 'We could not clear this time.';
+			clearError = error instanceof Error ? error.message : "We couldn't clear this time. Try again.";
 		}
 	}
 

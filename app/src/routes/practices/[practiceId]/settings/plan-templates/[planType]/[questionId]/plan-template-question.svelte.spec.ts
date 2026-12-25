@@ -220,7 +220,7 @@ describe('a Plan Template question that cannot be opened (#2193)', () => {
 	});
 
 	it('says so when the template cannot be read', async () => {
-		await setup({ ...fixture, respond: () => jsonResponse({ message: 'The Plan Template could not be read.' }, 500) });
+		await setup({ ...fixture, respond: () => jsonResponse({ message: "The Plan Template couldn't be read." }, 500) });
 
 		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
 	});

@@ -5,7 +5,7 @@ import { jsonResponse } from './testResponse.js';
 
 const reference = { practiceId: 'p', engagementId: 'e' };
 const path = '/api/practices/p/engagements/e/handoff-notes';
-const TRY_AGAIN = 'We could not add the note. Try again.';
+const TRY_AGAIN = "We couldn't add the note. Try again.";
 
 describe('loadHandoffNotes', () => {
 	it('reads the first page, then the page after a cursor', async () => {

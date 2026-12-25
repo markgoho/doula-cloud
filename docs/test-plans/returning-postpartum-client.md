@@ -30,7 +30,7 @@ No step: the product is not involved, and **that is the finding**. Every fact sh
 
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
-| 3.1 | Open `/practices/[practiceId]/clients` and find Camille's existing record | The row is there, and it is no longer a dead end: it opens her Client detail hub, which carries **Start new work with Camille** — the ask for a second Engagement, raised against the record she already is. With her only Engagement completed, the row is her name alone, with no kind or status | `manual` |
+| 3.1 | Open `/practices/[practiceId]/clients` and find Camille's existing record | The row is there, and it is no longer a dead end: it opens her Client detail hub, which carries **Add care** — the ask for a second Engagement, raised against the record she already is. With her only Engagement completed, the row is her name alone, with no kind or status | `manual` |
 | 3.1-a | Look her up by email, or add an Engagement to the Client she already is | **Both, and the first is the only door to the second.** Intake begins at **Find or add a Client**, a search; `CreateHandler` runs lookup-before-insert and refuses with the matches rather than inserting blind; and asking for new work with an existing Client is its own act, the Engagement Request, whose approval creates the Engagement and locks the Credit. A Client and an Engagement are no longer one indivisible request (ADR-0017) ([CB-G1](https://github.com/markgoho/doula-cloud/issues/307) closed) | `manual` |
 | 3.2 | Create a new Client with the same name and email | **It is stopped and asked about.** `FindCollisions` answers the save with `409` and the matching records, and intake's own duplicate screen puts the question ADR-0017 wrote it for: this is her, or a different person. Choosing *this is her* means editing the Client who already exists rather than saving a second one. No credit rides on the answer either way, because saving a Client is free now (**[MO-G9](https://github.com/markgoho/doula-cloud/issues/257)** closed) | `manual` |
 | 3.2-a | Carry anything from her first Engagement across by hand | **There is nothing to carry, which is the point.** She is one Client record — twelve structural columns plus whatever the Practice added to its own Client Field Template — and the second Engagement hangs off that same record rather than off a retyped copy of her. Her Practice-defined values are read live, so what the Practice knows about her today is what the new work sees ([MO-G3](https://github.com/markgoho/doula-cloud/issues/252) closed) | `manual` |
@@ -69,6 +69,7 @@ No step: the product is not involved, and **that is the finding**. Every fact sh
 | 6.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule). The Engagement she opens names which one it is. The line under **Your care** carries the root list's label ([CB-G7](https://github.com/markgoho/doula-cloud/issues/2276)) | `manual` |
 | 6.B-cold | Walk the stage in a fresh browser profile, with nothing explained first | **Cold**: yes (Paradox of the Active User). The root list is new to her; she has only ever had one Engagement | `manual` |
 | 6.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 6.O-offline | Signed in on the root list, set the browser to `Offline` and open the portal at its address, then each of her two Engagements at its own address; then set it back to `No throttling` | The portal opens to its own page and not the browser's, and each page says "We couldn't reach the service. Check your connection and try again." The portal keeps nothing on the device, so neither Engagement is named. With the signal back, the root list holds both again | `manual` |
 
 ### Stage 7 — Offered a Birth Plan she does not need
 
@@ -97,7 +98,7 @@ No step: the product is not involved, and **that is the finding**. Every fact sh
 | Mark | Steps |
 | --- | --- |
 | `automated` | 4 (4 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 33 (13 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 34 (13 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 0 |
 
 No step is `blocked`. Nothing on her path touches Stripe.
@@ -107,6 +108,10 @@ CB-G3, **MO-G9**, **RA-G1** and NH-G4 are observed inside walkable steps (5.2, 3
 **Her only automated steps are four 320px budget steps** ([#1683](https://github.com/markgoho/doula-cloud/issues/1683)), held by `route-continuum.svelte.spec.ts` and `portal-320.e2e.ts`. **No step of her journey itself is automated.** Every spec in the suite provisions a Client who has never been seen before, holding exactly one Engagement, so none of them drives the two-Engagement root list her whole path now ends in. That is the same reason her first login used to be her only automated step, read the other way round.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. The app's address and both Engagements each opened to the portal's own page and said the connection was lost, with neither Engagement named and nothing kept on the device. With the signal back the root list held both. No other step was walked.
 
 ### 2026-11-01 — the fixed steps walked again ([#2264](https://github.com/markgoho/doula-cloud/issues/2264))
 

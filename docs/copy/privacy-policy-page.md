@@ -68,7 +68,7 @@ We use the rest to run DoulaCloud for your practice, to charge for Credits, to e
 
 When a practice invites you to work with it, we hold your name and email address, your password and second sign-in factor as the section above says, the practices you work at and your role at each, and what you do at each: the visits you are given, the messages you write, and the changes you make, with when you made them. We also hold what you tell us through Feedback, with the name and version of your browser.
 
-You are one person with one login, even if you work at more than one practice. Each practice sees your name, your email address and the work you do for it. It does not see the other practices you work at, or what you do there.
+You are one person with one account, even if you work at more than one practice. Each practice sees your name, your email address and the work you do for it. It does not see the other practices you work at, or what you do there.
 
 You can add a picture of yourself. We cut it to a square, make it smaller and remove any location data, and keep that copy, not the file you sent. People at a practice you work at see it beside your name, and so does a client of that practice who has or had a visit with you. You can change or remove it at any time.
 
@@ -76,9 +76,9 @@ You can add your own phone number, so that the people you share a birth with can
 
 If you are an Owner or an Admin, we email you when a request to your practice is waiting. The email links to the request in DoulaCloud and says nothing of what the person typed. We send at most one an hour for each practice.
 
-You can delete your login yourself. It is deleted at once, and your place at every practice ends. Your name, your email address and your NPI (the national number of a person who bills for care) go with it, and so do your phone number and your picture. The work you did stays in each practice's records, under “a former colleague” in place of your name. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, before you can delete your login.
+You can delete your account yourself. It is deleted at once, and your place at every practice ends. Your name, your email address and your NPI (the national number of a person who bills for care) go with it, and so do your phone number and your picture. The work you did stays in each practice's records, under “a former colleague” in place of your name. If you are the last Owner of a practice, another person must become an Owner, or the practice must be deleted, before you can delete your account.
 
-These records keep your real name after your login is deleted:
+These records keep your real name after your account is deleted:
 
 - A claim already sent to a payer keeps your name and NPI, so that it can still be checked, corrected or withdrawn with the details the payer was given. The payer has your name. So does Stedi, the company that carries claims to payers, unless the practice mailed the claim. On the claim, the practice sees “a former colleague” and your NPI. Your name is in the copy of the practice's records that an Owner can download.
 - A superbill already issued keeps your name, NPI and certification, because it is the client's receipt for your care. The practice's Owners and Admins can see it, and so can the client and anyone the client gives it to.
@@ -89,7 +89,7 @@ Your email address stays on the invitation a practice sent you, and in our recor
 
 When your place at a practice ends for any reason, the practice still has a list of the payers you were enrolled with there, with the dates and where each enrollment stood. It needs the list to send or correct claims for care you already gave. The list does not hold the ID a payer gave you.
 
-The Feedback you sent us stays when your login is deleted, and when a practice you work at is deleted. Once your login is deleted, your Feedback no longer names you. It is deleted 24 months after you sent it.
+The Feedback you sent us stays when your account is deleted, and when a practice you work at is deleted. Once your account is deleted, your Feedback no longer names you. It is deleted 24 months after you sent it.
 
 ## If you are a client of a practice
 
@@ -132,11 +132,11 @@ You can tell us what you think of DoulaCloud through Feedback in the portal. It 
 
 A client of a practice can invite you to follow their care in the practice's portal. The client gives us your name and your email address, and we email you an invite. The email does not say who sent it.
 
-You sign in with a link we email to you, never with the client's login. You can read the client's visits, due date and birth plan, the names of their doulas, and the practice's number for urgent calls. If the client says so, you can also read their messages with the practice and write your own, under your name. You never see a contract, an invoice or a payment.
+You sign in with a link we email to you, never with the client's account. You can read the client's visits, due date and birth plan, the names of their doulas, and the practice's number for urgent calls. If the client says so, you can also read their messages with the practice and write your own, under your name. You never see a contract, an invoice or a payment.
 
 The practice can see your name, whether you have joined, and whether you can read messages. It cannot see your email address.
 
-The client can remove you at any time. Your access ends at once, and we delete your email address. Your name stays in the practice's record of who had access, and on any message you wrote, until the practice erases the client's record. If nothing else in DoulaCloud uses your login, we delete that too.
+The client can remove you at any time. Your access ends at once, and we delete your email address. Your name stays in the practice's record of who had access, and on any message you wrote, until the practice erases the client's record. If nothing else in DoulaCloud uses your account, we delete that too.
 
 **To be removed, ask the client.** If that is not possible, write to us at [hello@doula.cloud](mailto:hello@doula.cloud).
 
@@ -196,7 +196,7 @@ These companies and agencies receive data, and each receives only what its job n
 - **OpenRouter** receives each question asked at `/ask`, with up to three you asked before it and their answers, and passes them to the companies that run the models: Google, Cloudflare and Fireworks. We send them only where the company's terms say they are not kept or used for training.
 - **Stedi** is the clearinghouse that carries coverage checks and claims between a practice and a payer, such as Medicaid or a health plan. For a coverage check, it receives the client's name, date of birth and member ID, and the practice's NPI. For a claim, it also receives the client's address and sex, the visits, their diagnosis and billing codes and what they cost, and the name and NPI of each doula who gave the care. To enroll a practice with a payer, it receives the practice's tax ID, the name and contact details of the person to write to, and what else the payer asks for.
 - **The payer** receives the same details, from Stedi or in the mail from the practice.
-- **The national NPI registry**, which the federal government runs, receives an NPI and nothing else. We look up a person's NPI when that person saves it, and a practice's NPI before the practice enrolls with a payer. We keep the registry's answer. When a person's login is deleted, we take the NPI and the name off the answer we keep for that person. The answer we keep for a practice that bills under that name stays.
+- **The national NPI registry**, which the federal government runs, receives an NPI and nothing else. We look up a person's NPI when that person saves it, and a practice's NPI before the practice enrolls with a payer. We keep the registry's answer. When a person's account is deleted, we take the NPI and the name off the answer we keep for that person. The answer we keep for a practice that bills under that name stays.
 - **Your browser's push service** — Google, Apple or Mozilla, depending on your browser — carries the signal that tells your device a new message is waiting. The signal says only that something is waiting, never what it is.
 - **GitHub** keeps a note of each piece of Feedback in a private repository, so that we can sort it. The note holds only:
   - the kind of Feedback;
@@ -240,8 +240,8 @@ This site sets no cookies.
 - Each entry in the record of who read a client's private details is deleted after 6 years.
 - At the end of a practice's 30-day deletion window, which the [Terms of Service](/terms) describe, every client's details are erased as the section “If you are a client of a practice” describes, and so is everything kept for a Medicaid claim. An Owner can download the practice's records first, and what was kept for a claim is in that copy.
 - The rest of a deleted practice's records stay with us: its visits, plans, messages and files, contracts, invoices and payments. Nobody at the practice can open them.
-- A login is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
-- A picture is deleted at once when you remove it or delete your login.
+- An account is deleted at once when the person it belongs to deletes it. The section “If you work at a practice” says which records keep the person's name.
+- A picture is deleted at once when you remove it or delete your account.
 - The storage that holds pictures and other files keeps a deleted file for up to 7 days, and it is then gone.
 - A request sent to a practice is deleted when the practice dismisses it, 90 days after the practice received it if nobody acts on it, and when the practice is deleted. If the practice adds the sender as a client, only the message stays, in the client's record, until that record is erased.
 - The IP address of a request, or of a question asked at `/ask`, is kept for up to a day, to limit how many one address can send.
@@ -250,7 +250,7 @@ This site sets no cookies.
 - Mailgun deletes its logs of each email within 30 days.
 - Feedback is deleted 24 months after it was sent, unless it is erased sooner as described above. GitHub's note of it names nobody, and stays.
 
-These records also stay after a practice or a login is deleted: the practice's own name and details, with the label of the link it was started from, the Credits it bought and spent, the record of what was done and by whom, with each client's details made unreadable and a deleted login shown as “a former colleague”, and the record of when an Owner agreed to the Terms of Service and to this policy. We keep them for our accounts and taxes, to count where practices come from, and because the record of an agreement is needed most after the person who agreed has gone.
+These records also stay after a practice or an account is deleted: the practice's own name and details, with the label of the link it was started from, the Credits it bought and spent, the record of what was done and by whom, with each client's details made unreadable and a person who deleted their account shown as “a former colleague”, and the record of when an Owner agreed to the Terms of Service and to this policy. We keep them for our accounts and taxes, to count where practices come from, and because the record of an agreement is needed most after the person who agreed has gone.
 
 ## How we protect data
 

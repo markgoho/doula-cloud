@@ -20,7 +20,7 @@ import { loadClientCount } from './client.js';
 import { loadWaitingVisits, type WaitingVisits } from './waitingVisits.js';
 import { loadBillingNeeds, type BillingNeeds } from './billingNeeds.js';
 export type { Fetcher } from './fetcher.js';
-import { creditCount, loadBalance } from './billing.js';
+import { creditCount, isSignupBonusAlone, loadBalance } from './billing.js';
 import { loadConnectStatus, type ConnectStatus } from './payments.js';
 import { loadBillingMode, type BillingMode } from './invoice.js';
 import type { Fetcher } from './fetcher.js';
@@ -54,11 +54,17 @@ export interface RosterHealth {
 	expiredInvitations: number;
 }
 
+const WELCOME_CREDITS = 3;
+
 export interface CreditHealth {
 	balance: number;
 	/** The balance in words, "3 Welcome credits" or "N Credits"
 	 * (`creditCount`, #1612), for the empty Practice's sentence. */
 	count: string;
+	/**
+	The three Welcome credits, all there and nothing else bought.
+	*/
+	hasFirstThree: boolean;
 }
 
 /*
@@ -358,7 +364,11 @@ export async function loadPracticeLanding(
 		canReadRoster(roles)
 			? block(async () => {
 					const balance = await loadBalance(fetcher, practiceId);
-					return { balance: balance.balance, count: creditCount(balance) };
+					return {
+						balance: balance.balance,
+						count: creditCount(balance),
+						hasFirstThree: balance.balance === WELCOME_CREDITS && isSignupBonusAlone(balance)
+					};
 				})
 			: undefined,
 		canReadConnect(roles)

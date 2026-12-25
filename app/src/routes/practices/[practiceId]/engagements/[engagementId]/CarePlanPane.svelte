@@ -46,7 +46,7 @@
 			/>
 		{:else}
 			<EmptyState
-				message={erasedBecause('the Care Plan cannot be started') ?? 'The Care Plan is not started yet.'}
+				message={erasedBecause("the Care Plan can't be started") ?? "The Care Plan isn't started yet."}
 				action={isClientErased ? undefined : { label: 'Start the Care Plan', onClick: section.start }}
 			/>
 		{/if}

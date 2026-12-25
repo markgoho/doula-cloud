@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { factsSaved, joinList, requestSent } from './clientOutcomes.js';
+import { doulaAdded, factsSaved, joinList, requestSent } from './clientOutcomes.js';
 
 describe('joinList', () => {
 	it.each([
@@ -51,7 +51,14 @@ describe('factsSaved', () => {
 
 describe('requestSent', () => {
 	it('says the request is waiting, by the kind of work', () => {
-		expect(requestSent('birth')).toBe('Your request to start birth work is waiting for approval.');
-		expect(requestSent('postpartum')).toBe('Your request to start postpartum work is waiting for approval.');
+		expect(requestSent('birth')).toBe('Your request to add birth care is waiting for approval.');
+		expect(requestSent('postpartum')).toBe('Your request to add postpartum care is waiting for approval.');
+	});
+});
+
+describe('doulaAdded', () => {
+	it('names the Doula, or the reader where the reader is the one added', () => {
+		expect(doulaAdded('Casey', 'Priya Raman')).toBe("Priya Raman is one of Casey's Doulas.");
+		expect(doulaAdded('Casey')).toBe("You're one of Casey's Doulas.");
 	});
 });

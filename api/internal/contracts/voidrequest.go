@@ -248,7 +248,7 @@ func PostVoidRequestHandler() apierr.Endpoint[ContractResponse] {
 	return lockedContractHandler(func(w apierr.Reply[ContractResponse], r *http.Request, c staffauth.Call, ct contractRow) {
 		if ct.Status != StatusSigned {
 			apierr.WriteError(w,
-				statusClause(ct.Status)+", so you cannot ask for it to be voided. Only a signed Contract can be voided.",
+				statusClause(ct.Status)+", so you can't ask for it to be voided. Only a signed Contract can be voided.",
 				http.StatusConflict)
 			return
 		}

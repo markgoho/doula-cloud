@@ -165,7 +165,7 @@ type birthOutcomeRow struct {
 // staffauth.Middleware.
 func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[BirthOutcomeResponse], r *http.Request, c staffauth.Call) {
-		if refuseFactWrite(w, c.Reader, "a contractor Doula cannot record a birth outcome on this work") {
+		if refuseFactWrite(w, c.Reader, "a contractor Doula can't record a birth outcome on this care") {
 			return
 		}
 
@@ -322,7 +322,7 @@ func validateOutcomeDate(w http.ResponseWriter, req BirthOutcomeRequest) (endedO
 		}
 		if req.PregnancyEndedOn != nil && *req.PregnancyEndedOn != "" {
 			apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument,
-				"work with no birth outcome carries no date either",
+				"care with no birth outcome carries no date either",
 				map[string]string{fieldPregnancyEndedOn: MsgEndedOnUnwanted})
 			return nil, false
 		}
@@ -383,13 +383,13 @@ func refuseFrozenWrite(w http.ResponseWriter, reader staffauth.Reader, frozen, c
 	switch {
 	case frozen && !correction:
 		apierr.Write(w, http.StatusConflict, apierr.CodeBirthOutcomeFrozen,
-			"this work already has a birth outcome; only a Practice Owner can correct it", nil)
+			"this care already has a birth outcome; only a Practice Owner can correct it", nil)
 		return true
 	case frozen && !reader.Has(ownerRole):
 		apierr.WriteError(w, "only a Practice Owner can correct a recorded birth outcome", http.StatusForbidden)
 		return true
 	case !frozen && correction:
-		apierr.WriteError(w, "this work has no birth outcome to correct", http.StatusConflict)
+		apierr.WriteError(w, "this care has no birth outcome to correct", http.StatusConflict)
 		return true
 	}
 	return false
@@ -415,4 +415,4 @@ func refuseClearOnCompleted(w http.ResponseWriter, current birthOutcomeRow, outc
 // MsgOutcomeKeptOnCompleted is refuseClearOnCompleted's message. The
 // Engagement's Birth outcome section offers no clear on such work, so this
 // is met only by a page whose reading went stale.
-const MsgOutcomeKeptOnCompleted = "Work that was completed keeps its birth outcome. Correct what was recorded instead."
+const MsgOutcomeKeptOnCompleted = "Once care has ended, its birth outcome can't be removed, even if the care is reopened. Correct what was recorded instead."

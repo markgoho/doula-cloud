@@ -566,7 +566,7 @@ function probes3b(): Probe[] {
 			before: moreActs(0),
 			opener: (s) => inSection(b(s), 'invoices', 'button', 'Write off')
 		},
-		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Offer this work') },
+		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Offer to a Doula') },
 		{ key: 'Offer Withdraw (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', opener: (s) => inSection(b(s), 'offers', 'button', 'Withdraw'), shot: '5a-withdraw' },
 		{ key: 'Record fee payment (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Record fee payment/) },
 		{ key: 'Remove payment (Morgan Grier)', reader: 'renata', client: 'Morgan Grier', pane: 'doula-fees', opener: (s) => inSection(b(s), 'doula-fees', 'button', /^Remove payment/), shot: '5a-remove-payment' },
@@ -853,7 +853,7 @@ async function s6(browser: Browser, reaches: Map<ReaderName, Reach>) {
 			await openTimeAway(s);
 			await inTimeAway(s.page, 'Add time away')().click();
 		} },
-		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', firstKey: 'staffId', open: async (s) => section(s.page, 'offers').getByRole('button', { name: 'Offer this work' }).click() },
+		{ key: 'Offer this work (Tamsin)', reader: 'renata', client: 'Tamsin Reyes', pane: 'offers', firstKey: 'staffId', open: async (s) => section(s.page, 'offers').getByRole('button', { name: 'Offer to a Doula' }).click() },
 		{ key: 'Record fee payment (Reese)', reader: 'renata', client: 'Reese Bishop', pane: 'doula-fees', open: async (s) => section(s.page, 'doula-fees').getByRole('button', { name: /^Record fee payment/ }).click() }
 	];
 	for (const save of saves) {

@@ -44,7 +44,7 @@ describe('AvailableOfferActs', () => {
 
 	it.each([
 		['the refusal', new Error('This Doula is not available.'), 'This Doula is not available.'],
-		['a fallback', 'boom', 'We could not book this Doula.']
+		['a fallback', 'boom', "We couldn't book this Doula. Try again."]
 	])('says %s when the booking fails', async (_name, cause, words) => {
 		await setup({}, { onBook: vi.fn().mockRejectedValue(cause) });
 		await button('Book Lena Vasquez').click();
@@ -63,7 +63,7 @@ describe('AvailableOfferActs', () => {
 
 	it.each([
 		['the refusal', new Error('This Doula is not available.'), 'This Doula is not available.'],
-		['a fallback', 'boom', 'We could not change who the family sees.']
+		['a fallback', 'boom', "We couldn't change who the family sees. Try again."]
 	])('says %s when the change to who the family sees fails', async (_name, cause, words) => {
 		await setup({}, { onShow: vi.fn().mockRejectedValue(cause) });
 		await button('Show to the family: Lena Vasquez').click();

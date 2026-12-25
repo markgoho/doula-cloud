@@ -49,7 +49,7 @@
 	const staffHref = $derived(resolve('/practices/[practiceId]/staff', { practiceId }));
 
 	const load = async () => {
-		await read.load(() => loadPreview(practiceId, engagementId, superbillId), 'We could not load this Superbill.');
+		await read.load(() => loadPreview(practiceId, engagementId, superbillId), "We couldn't load this Superbill.");
 	};
 	onMount(load);
 
@@ -174,7 +174,7 @@
 						{/each}
 					</ul>
 				{/if}
-				<Text text="Once issued, a Superbill cannot be changed. To correct one, void it and issue a new one." />
+				<Text text="Once issued, a Superbill can't be changed. To correct one, void it and issue a new one." />
 			</stack-l>
 		{/snippet}
 		{#snippet actions()}

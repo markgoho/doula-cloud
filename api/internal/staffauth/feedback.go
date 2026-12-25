@@ -29,13 +29,13 @@ const MsgFeedbackTextTooLong = "Shorten the feedback to 5,000 characters or less
 // MsgFeedbackPracticeIDInvalid answers a practiceId that is not even a
 // well-formed id -- a malformed body rather than a Practice she does not
 // hold, which FeedbackHandler tells apart with its own 403 below.
-const MsgFeedbackPracticeIDInvalid = "practiceId does not name a Practice"
+const MsgFeedbackPracticeIDInvalid = "practiceId doesn't name a Practice"
 
 // MsgFeedbackPracticeNotHeld is #1523's own refusal: a practiceId naming
 // a real Practice the caller holds no membership at. Not a Details entry
 // -- there is no form control a body-only field maps onto, so this stays
 // the summary Message only, the same shape MsgWorkStateRequired takes.
-const MsgFeedbackPracticeNotHeld = "practiceId names a Practice you do not hold a membership at"
+const MsgFeedbackPracticeNotHeld = "practiceId names a Practice you don't hold a membership at"
 
 // FeedbackRequest is the whole body of a Staff member's send (#1523).
 // PracticeID is nil from /account, and set only when the screen that

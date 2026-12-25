@@ -53,6 +53,13 @@ const SHAPES: [keyof typeof MESSAGES, string][] = [
   ['jq', "gh pr view 12 --json state,mergeStateStatus --jq '{s: .state}'"],
   ['git', 'git -C /repo/.claude/worktrees/other status'],
   ['git', 'cd /repo/.claude/worktrees/other && git status'],
+  ['git', 'git --no-pager -C /repo/.claude/worktrees/other log'],
+  ['git', 'git -c color.ui=never -C /repo/.claude/worktrees/other log'],
+  ['title', `gh pr create --title "The Client's list" --body-file /tmp/b.md`],
+  [
+    'title',
+    String.raw`gh -R o/r pr create -t 'The Client'\''s list' --body-file /tmp/b.md`,
+  ],
   ['sleep', 'sleep 60; gh pr view 12 --json state'],
 ];
 
@@ -80,6 +87,10 @@ describe('gate-worktree-bash-shape', () => {
       'TZ=UTC bun test',
       'gh pr view 12 --json state --jq \'.state + " " + .mergeStateStatus\'',
       'git status',
+      'git commit -C HEAD',
+      'echo $((1<<n))',
+      'echo "$((1<<(n+1)))"',
+      `gh pr create --title "Plain" --body "it's fine"`,
       'until gh pr view 12 --json state | grep -q MERGED; do sleep 60; done',
       // A shape named inside a quoted argument is text, not a shape.
       'git commit -m "explain why export X=1 and <<EOF are refused"',
@@ -141,6 +152,21 @@ describe('gate-worktree-bash-shape', () => {
         });
       }
     }
+
+    test('is refused with the repo named before, inside or after the command', async () => {
+      for (const command of [
+        'gh -R markgoho/doula-cloud pr create --fill',
+        'gh --repo=markgoho/doula-cloud pr create --fill',
+        'gh pr -R "markgoho/doula-cloud" create --fill',
+        'gh pr create --repo markgoho/doula-cloud --fill',
+      ]) {
+        const { reason } = await invoke(command, MAIN);
+        expect({ command, reason }).toEqual({
+          command,
+          reason: expect.stringContaining(MESSAGES.fill) as string,
+        });
+      }
+    });
 
     test('gh pr create --body-file is allowed', async () => {
       const { reason } = await invoke(

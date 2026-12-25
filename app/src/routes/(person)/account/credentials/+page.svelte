@@ -105,7 +105,7 @@ import { readRoute, routeRequest } from '#lib/bffRoute.js';
 		{#snippet content()}
 			<stack-l space="var(--space-5)">
 				<Text
-					text="You do not have to give either. Without an NPI, an insurer is likely to refuse a Superbill."
+					text="You don't have to give either. Without an NPI, an insurer is likely to refuse a Superbill."
 					tone="variant"
 				/>
 				<LabeledField

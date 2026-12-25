@@ -59,7 +59,7 @@ describe('authRefusal', () => {
 		].map((code) => authRefusal({ code }, FIELDS));
 
 		for (const refusal of messages) {
-			expect(refusal.message).toBe('The email address or password is not correct');
+			expect(refusal.message).toBe("The email address or password isn't correct");
 			expect(refusal.targetId).toBe('email');
 		}
 	});
@@ -140,7 +140,7 @@ describe('passwordReauthRefusal', () => {
 		(code) => {
 			const refusal = passwordReauthRefusal({ code }, passwordId);
 
-			expect(refusal.message).toBe('Password is not correct');
+			expect(refusal.message).toBe("Password isn't correct");
 			expect(refusal.targetId).toBe(passwordId);
 		}
 	);
@@ -159,7 +159,7 @@ describe('passwordReauthRefusal', () => {
 	it('tells her to verify her email address for auth/unverified-email', () => {
 		const refusal = passwordReauthRefusal({ code: 'auth/unverified-email' }, passwordId);
 
-		expect(refusal.message).toContain('email address is not verified');
+		expect(refusal.message).toContain("email address isn't verified");
 		expect(refusal.message).toContain('follow its link');
 		expect(refusal.targetId).toBeUndefined();
 	});
@@ -186,7 +186,7 @@ describe('totpCodeRefusal', () => {
 		const refusal = totpCodeRefusal({ code: 'auth/invalid-verification-code' }, codeId);
 
 		expect(refusal.message).toBe(
-			'The code is not correct. Enter the 6-digit code from your authenticator app.'
+			"The code isn't correct. Enter the 6-digit code from your authenticator app."
 		);
 		expect(refusal.targetId).toBe(codeId);
 	});
@@ -349,9 +349,9 @@ describe('apiErrorMessage', () => {
 	it('shows a 502’s own sentence rather than collapsing it to SERVICE_PROBLEM', async () => {
 		expect(
 			await apiErrorMessage(
-				jsonResponse({ message: 'could not reach the email provider; nothing was changed' }, 502)
+				jsonResponse({ message: "couldn't reach the email provider; nothing was changed" }, 502)
 			)
-		).toBe('could not reach the email provider; nothing was changed');
+		).toBe("couldn't reach the email provider; nothing was changed");
 	});
 
 	it.each([
@@ -638,17 +638,17 @@ describe('a request that never reached the service (#1935)', () => {
 		['Identity Platform’s', { code: 'auth/network-request-failed' }]
 	])('says so for %s, on a form, a list and a screen that words its own failures', (_, cause) => {
 		expect(errorsFromCause(cause)).toEqual([{ message: CONNECTION_PROBLEM }]);
-		expect(connectionOr(cause, 'We could not save it.')).toBe(CONNECTION_PROBLEM);
-		expect(failedAs(cause, 'We could not load more.')).toBeInstanceOf(TypeError);
-		expect(failedAs(cause, 'We could not load more.').message).toBe(CONNECTION_PROBLEM);
+		expect(connectionOr(cause, "We couldn't save it. Try again.")).toBe(CONNECTION_PROBLEM);
+		expect(failedAs(cause, "We couldn't load more.")).toBeInstanceOf(TypeError);
+		expect(failedAs(cause, "We couldn't load more.").message).toBe(CONNECTION_PROBLEM);
 		expect(authRefusal(cause, FIELDS)).toEqual({ message: CONNECTION_PROBLEM });
 	});
 
 	it('keeps the screen’s own words for every other failure', () => {
 		const cause = new RefusalError('internal error', undefined, 500);
 
-		expect(connectionOr(cause, 'We could not save it.')).toBe('We could not save it.');
-		expect(failedAs(cause, 'We could not load more.')).toEqual(new Error('We could not load more.'));
+		expect(connectionOr(cause, "We couldn't save it. Try again.")).toBe("We couldn't save it. Try again.");
+		expect(failedAs(cause, "We couldn't load more.")).toEqual(new Error("We couldn't load more."));
 	});
 });
 

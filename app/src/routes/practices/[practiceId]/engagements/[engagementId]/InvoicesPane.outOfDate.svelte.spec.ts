@@ -23,7 +23,7 @@ if (!customElements.get('center-l')) registerLayoutPrimitives();
 const InvoicesPane = componentOf<Properties>(InvoicesPaneComponent);
 
 const loadFailure = createRawSnippet((what: () => string) => ({
-	render: () => `<button type="button">Could not load ${what()}</button>`
+	render: () => `<button type="button">Couldn't load ${what()}</button>`
 }));
 
 const owner = { ...session, roles: ['owner'], isContractor: false };
@@ -102,7 +102,7 @@ async function setup({ row = openInvoice, reader = owner }: SetupOptions = {}) {
 
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
 const press = (name: string | RegExp) => button(name).click();
-const notice = () => page.getByText('The Invoices may be out of date. They could not be refreshed.');
+const notice = () => page.getByText("The Invoices may be out of date. They couldn't be refreshed.");
 const ACTS = [/Record payment/, /^More acts/, /^Create Invoice/, /Refund payment/, /Reverse payment/];
 
 const standing = () => page.getByRole('article', { name: /INV-0001/ }).getByText(/^(Owed|Due |Paid|Refunded)/);
@@ -112,7 +112,7 @@ async function expectNoSecondAct() {
 	await expect.element(button('Try again')).toBeVisible();
 	for (const name of ACTS) expect(button(name).elements()).toHaveLength(0);
 	expect(page.getByText('Left to bill', { exact: true }).elements()).toHaveLength(0);
-	expect(page.getByRole('button', { name: 'Could not load the Invoices' }).elements()).toHaveLength(0);
+	expect(page.getByRole('button', { name: "Couldn't load the Invoices" }).elements()).toHaveLength(0);
 }
 
 describe('the Invoices pane after a write whose re-read fails (#4152)', () => {

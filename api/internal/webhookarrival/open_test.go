@@ -52,7 +52,7 @@ func TestOpenStripe(t *testing.T) {
 		{"no key configured matches any mode", "{}", "", verifyOK, true, http.StatusOK, ""},
 		{"body over the bound", strings.Repeat("x", webhookarrival.MaxBodyBytes+1), stripemode.Test, verifyOK, false, http.StatusBadRequest, "invalid request body"},
 		{"signature refused", "{}", stripemode.Test, verifyBad, false, http.StatusBadRequest, "invalid signature"},
-		{"livemode mismatch", "{}", stripemode.Live, verifyOK, false, http.StatusBadRequest, "Event mode does not match the Stripe keys"},
+		{"livemode mismatch", "{}", stripemode.Live, verifyOK, false, http.StatusBadRequest, "Event mode doesn't match the Stripe keys"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

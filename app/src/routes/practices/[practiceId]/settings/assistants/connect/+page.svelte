@@ -53,7 +53,7 @@
 		await allowedRead.load(async () => {
 			const { allowed } = await loadAssistants(apiFetchWithSession, practiceId);
 			return allowed;
-		}, 'Failed to load this page');
+		}, "We couldn't load this page.");
 	});
 	const read = $derived(cannotAsk === undefined ? allowedRead.frame('Loading this page') : LOADED_PAGE);
 	const refusal = $derived(cannotAsk ?? (allowedRead.value === false ? ASSISTANTS_OFF : undefined));

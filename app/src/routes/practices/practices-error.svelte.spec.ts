@@ -18,7 +18,7 @@ describe('practices/+error.svelte', () => {
 	it('renders the state matching page.status, inside the Staff chrome the layout above it still provides', async () => {
 		await setup(403);
 
-		await expect.element(page.getByRole('heading', { name: 'You cannot view this' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: "You can't view this" })).toBeVisible();
 	});
 
 	it('offers the way out to this Practice overview', async () => {

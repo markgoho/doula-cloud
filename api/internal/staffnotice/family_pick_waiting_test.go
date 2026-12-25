@@ -79,7 +79,7 @@ func TestWorker_TellsOfAFamilysPickAndNamesNoOne(t *testing.T) {
 	}{
 		"the pick stands": {"", "A client picked a doula on DoulaCloud"},
 		"the Doula dropped out": {`UPDATE engagement_offers SET state = 'declined', decided_at = now(), decided_by = staff_id, decided_by_kind = 'staff' WHERE id = $1`,
-			"The doula a client picked is not available on DoulaCloud"},
+			"The doula a client picked isn't available on DoulaCloud"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newFamilyPickFixture(t)

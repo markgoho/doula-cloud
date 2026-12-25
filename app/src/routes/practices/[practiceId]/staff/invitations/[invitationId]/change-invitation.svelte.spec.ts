@@ -104,8 +104,8 @@ describe('changing a pending invitation', () => {
 	});
 
 	it.each([
-		['is no longer pending', [], 'This invitation has been accepted or revoked, so you cannot change it.'],
-		['has expired', [{ ...invitation, expired: true }], 'This invitation has expired, so you cannot change it.']
+		['is no longer pending', [], "This invitation has been accepted or revoked, so you can't change it."],
+		['has expired', [{ ...invitation, expired: true }], "This invitation has expired, so you can't change it."]
 	])('offers no form when the invitation %s', async (_, invitations, message) => {
 		await setup({ invitations });
 

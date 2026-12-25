@@ -215,12 +215,12 @@ func TestCreateHandler_RefusesAnIneligibleAssignee(t *testing.T) {
 		{
 			name:    "membership carries no Doula role",
 			target:  func(e *env) string { return e.Colleague(fixture.Roles(fixture.RoleAdmin)).ID },
-			wantMsg: "staff member does not hold the Doula role at this practice",
+			wantMsg: "staff member doesn't hold the Doula role at this practice",
 		},
 		{
 			name:    "contractor who has accepted no offer",
 			target:  func(e *env) string { return e.Colleague(fixture.Contractor()).ID },
-			wantMsg: "This Doula has no accepted Offer for this work. Select another Doula, or choose this one once an Offer is accepted.",
+			wantMsg: "This Doula has no accepted Offer for this care. Select another Doula, or choose this one once an Offer is accepted.",
 		},
 	}
 	for _, testCase := range cases {

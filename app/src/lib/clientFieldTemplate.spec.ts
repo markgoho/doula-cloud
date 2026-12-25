@@ -113,7 +113,7 @@ describe('fieldCountWarning', () => {
 describe('structuralFieldRefusal', () => {
 	it('refuses a label that restates a structural field, case/whitespace-insensitively, naming the structural field', () => {
 		expect(structuralFieldRefusal('  Date Of Birth  ')).toBe(
-			'"  Date Of Birth  " is already on every Client record as the date of birth field, so it is not a field to add here.'
+			'"  Date Of Birth  " is already on every Client record as the date of birth field, so it isn\'t a field to add here.'
 		);
 	});
 

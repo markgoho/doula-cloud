@@ -46,11 +46,11 @@ describe('TotpCodeField', () => {
 
 	it('links a refusal to the field, GOV.UK error-message position', async () => {
 		await setup({
-			error: 'The code is not correct. Enter the 6-digit code from your authenticator app.'
+			error: "The code isn't correct. Enter the 6-digit code from your authenticator app."
 		});
 
 		await expect
-			.element(page.getByText('The code is not correct. Enter the 6-digit code from your authenticator app.'))
+			.element(page.getByText("The code isn't correct. Enter the 6-digit code from your authenticator app."))
 			.toBeVisible();
 		const control = (page
 			.getByLabelText('Authenticator app code')

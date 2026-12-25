@@ -34,7 +34,7 @@ const portalInput: PortalFeedbackInput = {
 describe('kindOptions', () => {
 	it('lists the three kinds #1498 Q5 decided, in the reviewed order', () => {
 		expect(kindOptions).toEqual([
-			{ value: 'not_working', label: 'Something is not working' },
+			{ value: 'not_working', label: "Something isn't working" },
 			{ value: 'idea_or_request', label: 'An idea or a request' },
 			{ value: 'something_else', label: 'Something else' }
 		]);

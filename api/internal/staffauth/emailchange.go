@@ -3,16 +3,30 @@ package staffauth
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"net/http"
-
-	firebaseauth "firebase.google.com/go/v4/auth"
 
 	"doula-cloud/api/internal/apierr"
 	"doula-cloud/api/internal/authmail"
 	"doula-cloud/api/internal/authn"
 	"doula-cloud/api/internal/authtoken"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/contact"
 	"doula-cloud/api/internal/dbtx"
+)
+
+// fieldNewEmail is ChangeEmailRequest's own json tag, which every refusal
+// about the address is written under.
+const fieldNewEmail = "newEmail"
+
+// The refusals a new account address can draw, in GOV.UK's wording
+// (ADR-0021).
+const (
+	MsgNewEmailNeeded    = "Enter your new email address"
+	MsgNewEmailMalformed = "Enter an email address in the correct format, like name@example.com"
+	MsgNewEmailSame      = "Enter an email address that is different from your current one"
+	MsgNewEmailInUse     = "This email address already has an account. Enter a different one."
 )
 
 // ChangeEmailRequest is the body of a Staff email change: the address to
@@ -50,10 +64,15 @@ type ChangeEmailRequest struct {
 // reads the account live, never staff.email); only a stale roster read
 // would show it.
 //
+// Guarded by RequireRecentAuth (#1650): whoever holds the address can reset
+// the password, so an unlocked, signed-in browser must not be enough to move
+// it. That step-up is also why an address in use is said plainly here, where
+// the sign-in endpoints stay silent about it.
+//
 // Mounted outside the Practice-scoped middleware, like
 // UpdateWorkStateHandler and RequestVerificationHandler: an email
 // address is a fact about the person, not about a Membership.
-func ChangeEmailHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+func ChangeEmailHandler(verifier authn.Verifier, accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req ChangeEmailRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -61,7 +80,11 @@ func ChangeEmailHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoi
 		}
 		newAddress := NormalizeAddress(req.NewEmail)
 		if newAddress == "" {
-			apierr.WriteError(w, "newEmail is required", http.StatusBadRequest)
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldNewEmail, MsgNewEmailNeeded)
+			return
+		}
+		if !contact.Email(newAddress) {
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldNewEmail, MsgNewEmailMalformed)
 			return
 		}
 
@@ -78,9 +101,20 @@ func ChangeEmailHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoi
 			return
 		}
 
-		status, msg := changeEmail(r.Context(), tx, accounts, self, uid, newAddress)
-		if status != http.StatusNoContent {
-			apierr.WriteError(w, msg, status)
+		if !RequireRecentAuth(w, r, verifier, tx, self.ID) {
+			return
+		}
+
+		err := changeEmail(r.Context(), tx, accounts, self, uid, newAddress)
+		switch {
+		case errors.Is(err, errSameEmail):
+			apierr.WriteFieldError(w, http.StatusBadRequest, apierr.CodeInvalidArgument, fieldNewEmail, MsgNewEmailSame)
+			return
+		case errors.Is(err, authn.ErrEmailInUse):
+			apierr.WriteFieldError(w, http.StatusConflict, apierr.CodeConflict, fieldNewEmail, MsgNewEmailInUse)
+			return
+		case err != nil:
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
@@ -88,24 +122,29 @@ func ChangeEmailHandler(accounts authn.AccountManager, db *sql.DB) apierr.Endpoi
 	}))
 }
 
+var errSameEmail = errors.New("staffauth: the new address is the current one")
+
 // changeEmail resolves the caller's current address, changes it via the
-// Admin SDK, updates staff.email to match, and queues the old-address
-// notice -- in that order, so a rejected Admin SDK write leaves neither
+// Admin SDK, updates staff.email to match, records the change, and queues
+// the old-address notice -- in that order, so a rejected Admin SDK write leaves neither
 // Postgres row touched.
-func changeEmail(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, self selfStaff, uid, newAddress string) (int, string) {
+func changeEmail(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager, self selfStaff, uid, newAddress string) error {
 	current, err := accounts.GetAccount(ctx, uid)
 	if err != nil {
-		return http.StatusInternalServerError, apierr.MsgInternalError
+		return fmt.Errorf("staffauth: read account: %w", err)
 	}
 	oldAddress := NormalizeAddress(current.Email)
+	if oldAddress == newAddress {
+		if self.Email == newAddress {
+			return errSameEmail
+		}
+		// An earlier try moved the account and then failed here, so this
+		// one finishes it.
+		oldAddress = self.Email
+	}
 
 	if err := accounts.SetEmail(ctx, uid, newAddress); err != nil {
-		// coverage:ignore reason: firebaseauth.IsEmailAlreadyExists matches only a *internal.FirebaseError the Admin SDK constructs, which cannot be built from outside firebase.google.com/go/v4's own internal package -- requires a real Identity Platform project
-		if firebaseauth.IsEmailAlreadyExists(err) {
-			// coverage:ignore reason: see above -- unreachable without a real Admin SDK error
-			return http.StatusConflict, "that email address is already in use"
-		}
-		return http.StatusInternalServerError, apierr.MsgInternalError
+		return fmt.Errorf("staffauth: set account address: %w", err)
 	}
 
 	// staff_self_update (00044) is the same self-only, pre-Practice
@@ -125,12 +164,19 @@ func changeEmail(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager,
 	// USING clause admits. rls_test.go is where that stays true.
 	if _, err := tx.ExecContext(ctx, `UPDATE staff SET email = $1 WHERE id = $2`, newAddress, self.ID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return http.StatusInternalServerError, apierr.MsgInternalError
+		return fmt.Errorf("staffauth: set staff address: %w", err)
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO staff_email_events (staff_id, previous_email, email, actor_staff_id) VALUES ($1, $2, $3, $1)`,
+		self.ID, oldAddress, newAddress); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffauth: record address change: %w", err)
 	}
 
 	if err := authmail.QueueEmailChangeNotice(ctx, tx, uid, oldAddress); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return http.StatusInternalServerError, apierr.MsgInternalError
+		return fmt.Errorf("staffauth: queue change notice: %w", err)
 	}
 
 	// The new address just lost its verified flag above, so it gets the
@@ -140,12 +186,23 @@ func changeEmail(ctx context.Context, tx *sql.Tx, accounts authn.AccountManager,
 	verifyToken, err := authtoken.Mint(ctx, tx, uid, authtoken.PurposeStaffEmailVerification, authmail.VerificationLinkLifetime, clock.Now(ctx))
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return http.StatusInternalServerError, apierr.MsgInternalError
+		return fmt.Errorf("staffauth: mint verification link: %w", err)
 	}
 	if err := authmail.QueueTokenMail(ctx, tx, uid, authmail.KindEmailVerification, verifyToken); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return http.StatusInternalServerError, apierr.MsgInternalError
+		return fmt.Errorf("staffauth: queue verification link: %w", err)
 	}
 
-	return http.StatusNoContent, ""
+	return nil
+}
+
+// redactOwnEmailEvents takes both addresses off every change staffID made
+// and keeps who and when, inside a login deletion (ADR-0033).
+func redactOwnEmailEvents(ctx context.Context, tx *sql.Tx, staffID string) error {
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE staff_email_events SET previous_email = NULL, email = NULL WHERE staff_id = $1`, staffID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffauth: redact own address changes: %w", err)
+	}
+	return nil
 }

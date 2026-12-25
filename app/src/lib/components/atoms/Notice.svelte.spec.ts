@@ -62,7 +62,7 @@ describe('Notice.svelte', () => {
 	// pressed (#1598's "Put me on this work", the Feedback drawer):
 	// focus lands on the result and not on the document.
 	it('takes focus when it appears, where it is asked to', async () => {
-		await setup({ message: 'You are on this work.', variant: 'status', isFocusedOnAppear: true });
+		await setup({ message: "You're one of Casey's Doulas.", variant: 'status', isFocusedOnAppear: true });
 
 		await expect.element(page.getByRole('status')).toHaveFocus();
 	});

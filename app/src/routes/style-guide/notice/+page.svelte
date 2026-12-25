@@ -16,12 +16,12 @@
 			-->
 			<Notice
 				variant="error"
-				message="The page published for this Practice is not loading, so Stripe would find nothing at its web address. Publish the website again."
+				message="The page published for this Practice isn't loading, so Stripe would find nothing at its web address. Publish the website again."
 			/>
 			<Notice variant="status" message="Stripe onboarding finished. Status updates once Stripe confirms the account is active." />
 			<Notice
 				variant="info"
-				message="Stripe will not process Client payments until it can see this Practice online. The website question needs an answer before Stripe can be connected."
+				message="Stripe won't process Client payments until it can see this Practice online. The website question needs an answer before Stripe can be connected."
 			/>
 			<Notice variant="warning" message="Billing details needed" />
 		</stack-l>
@@ -59,6 +59,6 @@
 			pressed: the Notice takes focus, so it shows its focus ring here
 			on load. It is not in the tab order.
 		-->
-		<Notice variant="status" message="You are on this work." isFocusedOnAppear />
+		<Notice variant="status" message="You're one of Casey's Doulas." isFocusedOnAppear />
 	</section>
 </stack-l>

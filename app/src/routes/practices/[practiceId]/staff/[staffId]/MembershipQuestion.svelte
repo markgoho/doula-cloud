@@ -82,7 +82,7 @@
 			const loaded = await loadMemberInRoster(apiFetchWithSession, route.practiceId, route.staffId);
 			start(loaded.member, loaded.members);
 			return loaded.member;
-		}, 'Failed to load this Staff member');
+		}, "We couldn't load this Staff member.");
 	});
 
 	async function handleSubmit(event: SubmitEvent) {

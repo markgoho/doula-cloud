@@ -28,7 +28,7 @@ export type Kind = typeof KIND_NOT_WORKING | typeof KIND_IDEA_OR_REQUEST | typeo
  * differs, and that lives in copy the host passes to `FeedbackForm`.
  */
 export const kindOptions: ReadonlyNonEmpty<{ value: Kind; label: string }> = [
-	{ value: KIND_NOT_WORKING, label: 'Something is not working' },
+	{ value: KIND_NOT_WORKING, label: "Something isn't working" },
 	{ value: KIND_IDEA_OR_REQUEST, label: 'An idea or a request' },
 	{ value: KIND_SOMETHING_ELSE, label: 'Something else' }
 ];

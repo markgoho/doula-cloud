@@ -49,8 +49,8 @@
 	const emailId = 'client-search-email';
 	const phoneId = 'client-search-phone';
 
-	const NOT_SEARCHED = 'We could not search. What you typed is kept. Try again.';
-	const NOT_SHOWN_MORE = 'We could not show more Clients. The ones above are kept. Try again.';
+	const NOT_SEARCHED = "We couldn't search. What you typed is kept. Try again.";
+	const NOT_SHOWN_MORE = "We couldn't show more Clients. The ones above are kept. Try again.";
 	const NOTHING_TYPED = 'Type a name, a date of birth, an email address or a phone number.';
 
 	const practiceId = $derived(page.params.practiceId!);

@@ -110,11 +110,11 @@ describe('InPlaceConfirm', () => {
 	it('shows a refusal and keeps what was typed', async () => {
 		await setup({
 			reason: { label: 'Reason' },
-			error: 'We could not send the void request.'
+			error: "We couldn't send the void request. Try again."
 		});
 		await userEvent.fill(page.getByLabelText('Reason'), 'Wrong due date');
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('We could not send the void request.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't send the void request. Try again.");
 		await expect.element(page.getByLabelText('Reason')).toHaveValue('Wrong due date');
 	});
 

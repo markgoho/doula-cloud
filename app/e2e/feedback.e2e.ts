@@ -62,7 +62,7 @@ test('sends a piece of Feedback from a Portal screen', async ({ page, request })
 	await page.getByRole('button', { name: 'Tell us what you think' }).click();
 	await expect(page.getByRole('dialog', { name: 'Send feedback about this portal' })).toBeVisible();
 
-	await page.getByLabel('Something is not working').check();
+	await page.getByLabel("Something isn't working").check();
 	await page.getByLabel('Tell us more').fill('The contract PDF will not download.');
 
 	const sent = page.waitForResponse(

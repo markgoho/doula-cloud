@@ -200,7 +200,7 @@ export function requestRows(request: EngagementRequestSummary, zone: string, rea
 	}
 	if (request.state === 'refused') {
 		if (request.decidedByName) {
-			rows.push({ label: 'Refused by', value: personWords(request.decidedBy ?? '', request.decidedByName, readerId, true) });
+			rows.push({ label: 'Declined by', value: personWords(request.decidedBy ?? '', request.decidedByName, readerId, true) });
 		}
 		if (request.reason) rows.push({ label: 'Reason', value: request.reason });
 	}
@@ -266,19 +266,19 @@ function requestWords(entry: RecordActivityEntry): string {
 	const kind = kindLabel(request.kind);
 	switch (entry.event) {
 		case 'request_asked': {
-			return `${kind} work asked for`;
+			return `${kind} care asked for`;
 		}
 		case 'request_approved': {
-			return `${kind} work approved`;
+			return `${kind} care approved`;
 		}
 		case 'request_refused': {
-			return `${kind} work refused${request.reason ? `: ${request.reason}` : ''}`;
+			return `${kind} care declined${request.reason ? `: ${request.reason}` : ''}`;
 		}
 		case 'request_withdrawn': {
 			return `${kind} request withdrawn`;
 		}
 		default: {
-			return `${kind} work started`;
+			return `${kind} care added`;
 		}
 	}
 }

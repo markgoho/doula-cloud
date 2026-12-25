@@ -42,7 +42,7 @@
 		try {
 			await discardClientDraft(apiFetchWithSession, practiceId, discarding.id);
 		} catch (error) {
-			problem = failedAs(error, 'The draft was not discarded. Try again.').message;
+			problem = failedAs(error, "We couldn't discard the draft. Try again.").message;
 			throw error;
 		}
 		discarded = [...discarded, discarding.id];

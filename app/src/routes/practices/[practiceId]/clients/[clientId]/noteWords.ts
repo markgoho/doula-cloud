@@ -9,14 +9,14 @@ export type NoteAct = 'add' | 'change' | 'remove';
 export const NOTE_COUNT_SHOWN_FROM = Math.floor(NOTE_BODY_MAX_CHARS * 0.9);
 
 const FAILED: Record<NoteAct, string> = {
-	add: 'We could not add the note. Try again.',
-	change: 'We could not save the change. Try again.',
-	remove: 'We could not remove the note. Try again.'
+	add: "We couldn't add the note. Try again.",
+	change: "We couldn't save the change. Try again.",
+	remove: "We couldn't remove the note. Try again."
 };
 
 export const NOTE_GONE = 'This note is no longer here.';
 
-export const NOTES_UNREAD = 'We could not load the notes.';
+export const NOTES_UNREAD = "We couldn't load the notes.";
 export const NOTES_EMPTY_CLOSED = 'No notes.';
 
 /**

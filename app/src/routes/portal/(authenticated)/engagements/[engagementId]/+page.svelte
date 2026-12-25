@@ -12,6 +12,7 @@
 	 * `portal/(authenticated)/+layout.svelte`, so a Client who lands straight
 	 * on her Contract is still registered for #61's alerts.
 	 */
+	import { orReload } from '#lib/readWords.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '#lib/appState.svelte.js';
@@ -123,7 +124,7 @@
 	const activity = new PaginatedList<ActivityEntry>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadPortalActivityPage(apiFetchWithSession, page.params.engagementId!, cursor),
-		failureMessage: 'Failed to load more activity'
+		failureMessage: "We couldn't load more activity."
 	});
 	let activityError = $state('');
 
@@ -133,7 +134,7 @@
 	const visits = new PaginatedList<PortalVisit>({
 		first: { items: [], hasMore: false },
 		loadPage: (cursor) => loadPortalVisitsPage(apiFetchWithSession, page.params.engagementId!, cursor),
-		failureMessage: 'Failed to load more visits'
+		failureMessage: "We couldn't load more visits."
 	});
 	let visitsError = $state('');
 
@@ -169,14 +170,14 @@
 	const readVisitRequest = (engagementId: string): Promise<NonNullable<HubRead['visitRequest']>> =>
 		orItsError(
 			async () => ({ state: await loadVisitRequest(apiFetchWithSession, engagementId) }),
-			'Failed to load your visit request'
+			"We couldn't load your visit request."
 		);
 
 	const readVisitList = (engagementId: string): Promise<NonNullable<HubRead['visitList']>> =>
-		orItsError(() => loadVisitList(apiFetchWithSession, engagementId), 'Failed to load your list');
+		orItsError(() => loadVisitList(apiFetchWithSession, engagementId), "We couldn't load your list.");
 
 	const readHours = (engagementId: string): Promise<HubRead['hours']> =>
-		orItsError(() => loadPortalHours(apiFetchWithSession, engagementId), 'Failed to load hours');
+		orItsError(() => loadPortalHours(apiFetchWithSession, engagementId), "We couldn't load the hours.");
 
 	/*
 	 * Read here rather than by invalidating the layout: a link pressed while
@@ -229,9 +230,9 @@
 			const [detailRead, activityRead, visitsRead, requestRead, listRead, hoursRead] = await Promise.all([
 				readDetail(engagementId),
 				isOwnCare
-					? readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), 'Failed to load activity')
+					? readList((fetcher) => loadPortalActivityPage(fetcher, engagementId, ''), "We couldn't load the activity.")
 					: undefined,
-				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), 'Failed to load visits'),
+				readList((fetcher) => loadPortalVisitsPage(fetcher, engagementId, ''), "We couldn't load the visits."),
 				isOwnCare ? readVisitRequest(engagementId) : undefined,
 				isOwnCare ? readVisitList(engagementId) : undefined,
 				readHours(engagementId)
@@ -468,7 +469,7 @@
 				<section>
 					<Heading level={2} text={visitsError || next ? NEXT_VISIT_HEADING : VISITS_HEADING} />
 					{#if visitsError}
-						<Notice variant="error" message={visitsError} />
+						<Notice variant="error" message={orReload(visitsError)} />
 					{:else if next}
 						{@render nextVisitCard(next)}
 						{#if zoneNote}
@@ -476,7 +477,7 @@
 						{/if}
 					{/if}
 					{#if listError}
-						<Notice variant="error" message={listError} />
+						<Notice variant="error" message={orReload(listError)} />
 					{:else if shownList}
 						<div class="kept">
 							<VisitList
@@ -505,7 +506,7 @@
 						<Notice variant="status" message={said.text} isFocusedOnAppear={said.isFocused} />
 					{/if}
 					{#if requestError}
-						<Notice variant="error" message={requestError} />
+						<Notice variant="error" message={orReload(requestError)} />
 					{:else if askState?.request}
 						{@render askedCard(askState.request)}
 					{:else if askState?.canAsk}
@@ -525,7 +526,7 @@
 				<section>
 					<Heading level={2} text={access ? SHARED_HOURS_HEADING : HOURS_HEADING} />
 					{#if hoursError}
-						<Notice variant="error" message={hoursError} />
+						<Notice variant="error" message={orReload(hoursError)} />
 					{/if}
 					{#if hours}
 						<HourCards balances={hours.balances} boughtWord={access ? 'in all' : 'in your contract'} leftWord={hours.ended ? 'unused' : 'left'} />
@@ -604,7 +605,7 @@
 			</div>
 
 			{#if activityError}
-				<Notice variant="error" message={activityError} />
+				<Notice variant="error" message={orReload(activityError)} />
 			{:else if !access}
 				<Details summary="History">
 					{#if activity.items.length === 0}

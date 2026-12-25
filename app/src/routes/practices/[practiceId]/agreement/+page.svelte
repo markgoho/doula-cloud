@@ -80,7 +80,7 @@ import { practiceExportHref } from '#lib/practiceExport.js';
 				`You agreed to ${changed.names} for ${session.practiceName}.`
 			);
 		} catch (error) {
-			failure = connectionOr(error, 'Your agreement could not be saved. Try again.');
+			failure = connectionOr(error, "We couldn't save your agreement. Try again.");
 		} finally {
 			isSubmitting = false;
 		}

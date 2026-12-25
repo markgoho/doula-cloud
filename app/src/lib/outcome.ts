@@ -29,7 +29,7 @@ interface Pending {
 	message: string;
 }
 
-const carried: { pending?: Pending } = {};
+const carried: { pending?: Pending; arrival?: string } = {};
 
 // An href in this app is an absolute path; the origin is only there to
 // parse it.
@@ -62,5 +62,30 @@ export function takeOutcome(url: Pick<URL, 'pathname'>): string | undefined {
 	if (pending?.pathname !== url.pathname) return undefined;
 	const { message } = pending;
 	carried.pending = undefined;
+	return message;
+}
+
+/**
+ * `gotoWithOutcome` for an act that can land on any screen: two-factor
+ * enrollment returns to whichever page asked for it (#1785), and a
+ * redirect may move it on again. So no path is matched, and the message is
+ * drawn above the page by the layout the navigation mounts, through
+ * `ArrivalNotice`, not by the page.
+ */
+export async function gotoWithArrival(href: string, message: string): Promise<void> {
+	carried.arrival = message;
+	try {
+		await goto(href);
+	} finally {
+		carried.arrival = undefined;
+	}
+}
+
+/**
+ * The message `gotoWithArrival` sent, read once.
+ */
+export function takeArrival(): string | undefined {
+	const message = carried.arrival;
+	carried.arrival = undefined;
 	return message;
 }

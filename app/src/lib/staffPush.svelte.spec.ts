@@ -119,7 +119,7 @@ describe('turning notifications off and on', () => {
 
 	it.each([
 		['refuses', async () => new Response(undefined, { status: 500 })],
-		['cannot be reached', async () => {
+		["can't be reached", async () => {
 			throw new TypeError('offline');
 		}]
 	])('stays on where the service %s', async (_why, respond) => {

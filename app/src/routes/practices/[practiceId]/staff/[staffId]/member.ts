@@ -34,7 +34,7 @@ export async function loadMemberInRoster(
 	const roster = await loadStaff(fetcher, practiceId);
 	const member = roster.members.find((entry) => entry.staffId === staffId);
 	if (!member) {
-		throw new Error('That Staff member is not on this Practice roster.');
+		throw new Error("That Staff member isn't on this Practice roster.");
 	}
 	const isOnlyOwner =
 		member.roles.includes('owner') &&

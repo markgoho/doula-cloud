@@ -252,7 +252,7 @@ describe('the record header', () => {
 		await expect.element(testPage.getByRole('button', { name: "Edit Persephone's details" })).toBeVisible();
 		await expect.element(testPage.getByText('Invite not delivered')).toBeVisible();
 		await expect
-			.element(testPage.getByRole('link', { name: 'Start new work' }))
+			.element(testPage.getByRole('link', { name: 'Add care' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/clients/${clientId}/engagement-requests/new`);
 	});
 
@@ -263,14 +263,14 @@ describe('the record header', () => {
 		await expect.element(testPage.getByRole('button', { name: "Edit Persephone's details" })).not.toBeInTheDocument();
 	});
 
-	it('draws no Start new work for a contractor, and no money', async () => {
+	it('draws no Add care for a contractor, and no money', async () => {
 		await setup({
 			isContractor: true,
 			overrides: { can: { changeDetails: true, startWork: false, join: false }, owed: undefined, engagements: baseDetail.engagements.map((piece) => ({ ...piece, owedCents: undefined, overdueCents: undefined })) }
 		});
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByText(/owed|overdue/)).not.toBeInTheDocument();
 	});
 
@@ -296,7 +296,7 @@ describe('the record header', () => {
 		});
 
 		await expect.element(testPage.getByText('Erased Dec 2, 2026')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('link', { name: /^Phone/ })).not.toBeInTheDocument();
 	});
 });
@@ -353,7 +353,7 @@ describe('the sections', () => {
 		await setup({ overrides: { engagements: [], owed: undefined, requests: { waiting: [], refused: [] } } });
 
 		await expect.element(testPage.getByText('No care yet')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).toBeVisible();
 	});
 
 	it('opens the details drawer when it comes back to the details address', async () => {
@@ -451,14 +451,14 @@ describe('Care', () => {
 
 		await testPage.getByRole('button', { name: 'Withdraw the birth request' }).click();
 
-		await expect.element(testPage.getByText('We could not withdraw the birth request. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't withdraw the birth request. Try again.")).toBeVisible();
 	});
 
 	it('offers an Owner or Admin the way to decide a waiting request', async () => {
 		await setup({ roles: ['admin'] });
 
 		await expect
-			.element(testPage.getByRole('link', { name: 'Approve or refuse the birth request' }))
+			.element(testPage.getByRole('link', { name: 'Approve or decline the birth request' }))
 			.toHaveAttribute('href', `/practices/${practiceId}/engagement-requests/request-1`);
 	});
 
@@ -551,11 +551,11 @@ describe('Details', () => {
 		await expect.element(testPage.getByRole('link', { name: 'Find the other record' })).toBeVisible();
 	});
 
-	it('draws no Start new work when the read does not allow it', async () => {
+	it('draws no Add care when the read does not allow it', async () => {
 		await setup({ roles: ['owner'], isOwner: true, overrides: { can: { changeDetails: true, startWork: false, join: false } } });
 
 		await expect.element(heading('Persephone Ochieng-Whitfield')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Start new work' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'Add care' })).not.toBeInTheDocument();
 	});
 
 	it('draws nothing to change when the read allows no change', async () => {
@@ -722,7 +722,7 @@ describe('Details', () => {
 		});
 		await testPage.getByRole('button', { name: 'Send again' }).click();
 
-		await expect.element(testPage.getByText('We could not send the invite. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't send the invite. Try again.")).toBeVisible();
 	});
 
 	it('offers an Owner or Admin the way to find the other record', async () => {
@@ -897,7 +897,7 @@ describe('History, in the Details drawer', () => {
 		await setup();
 
 		await expect.element(testPage.getByText('Record added')).toBeVisible();
-		await expect.element(testPage.getByText('Birth work asked for')).toBeVisible();
+		await expect.element(testPage.getByText('Birth care asked for')).toBeVisible();
 		await expect
 			.element(testPage.getByText('Date of birth, phone number and address changed. Answers changed: Pronouns, Consents to photos at the birth, Planned setting and 1 more'))
 			.toBeVisible();
@@ -955,7 +955,7 @@ describe('History, in the Details drawer', () => {
 		await setup({ moreStatus: 500 });
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
-		await expect.element(testPage.getByText('We could not load more Activity.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more Activity.")).toBeVisible();
 		await expect.element(testPage.getByText('Record added')).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
@@ -964,7 +964,7 @@ describe('History, in the Details drawer', () => {
 		atSection('details');
 		await setup({ activityStatus: 500 });
 
-		await expect.element(testPage.getByText('We could not load the Activity.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load the Activity.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 	});
 
@@ -1008,7 +1008,7 @@ describe('Held records', () => {
 
 	it.each([
 		{ name: 'the refusal', answer: () => Promise.resolve(jsonResponse('Someone already recorded that this Client was told', 409)), says: 'Someone already recorded that this Client was told' },
-		{ name: 'a lost connection', answer: () => Promise.reject(new TypeError('Failed to fetch')), says: 'We could not reach the service. Check your connection and try again.' }
+		{ name: 'a lost connection', answer: () => Promise.reject(new TypeError('Failed to fetch')), says: "We couldn't reach the service. Check your connection and try again." }
 	])('says $name when telling is not recorded', async ({ answer, says }) => {
 		await setup({ ...erasedOwner, hold: heldRecords });
 		answerWith('/erasure-hold/told', answer);
@@ -1021,7 +1021,7 @@ describe('Held records', () => {
 	it('says the held records could not be read, and reads them again', async () => {
 		await setup({ ...erasedOwner, hold: 'no', holdStatus: 500 });
 
-		await expect.element(testPage.getByText(/We could not read the records kept for/)).toBeVisible();
+		await expect.element(testPage.getByText(/We couldn't read the records kept for/)).toBeVisible();
 		answerWith('/erasure-hold', () => Promise.resolve(jsonResponse(heldRecords)));
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 
@@ -1104,7 +1104,7 @@ describe('Erase data', () => {
 	});
 
 	it.each([
-		{ keeps: 'nothing', held: undefined, shows: "We could not load this Client's record." },
+		{ keeps: 'nothing', held: undefined, shows: "We couldn't load this Client's record." },
 		{ keeps: 'claim records', held: { awaitingPayment: true, notice: heldWords }, shows: heldWords }
 	])('never says an erase failed when only the read after it did, and it kept $keeps', async ({ held, shows }) => {
 		await setup({ isOwner: true, roles: ['owner'] });
@@ -1115,7 +1115,7 @@ describe('Erase data', () => {
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).last().click();
 
 		await expect.element(testPage.getByText(shows)).toBeVisible();
-		await expect.element(testPage.getByText('We could not erase this data. Try again.')).not.toBeInTheDocument();
+		await expect.element(testPage.getByText("We couldn't erase this data. Try again.")).not.toBeInTheDocument();
 	});
 
 	it('says why an erase was refused and keeps the dialog open', async () => {
@@ -1124,7 +1124,7 @@ describe('Erase data', () => {
 		apiFetchWithSession.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).last().click();
 
-		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't reach the service. Check your connection and try again.")).toBeVisible();
 	});
 
 	it('says a server refusal of the erase in words', async () => {
@@ -1133,21 +1133,21 @@ describe('Erase data', () => {
 		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse('no', 409)));
 		await testPage.getByRole('button', { name: "Erase Persephone's data" }).last().click();
 
-		await expect.element(testPage.getByText('We could not erase this data. Try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't erase this data. Try again.")).toBeVisible();
 	});
 
 	it('says the check failed, marks the line and reads again', async () => {
 		await setup({ isOwner: true, roles: ['owner'], eligibilityStatus: 500 });
 
-		await expect.element(testPage.getByText("We could not check whether Persephone's data can be erased.")).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't check whether Persephone's data can be erased.")).toBeVisible();
 		await testPage.getByRole('button', { name: 'Try again' }).click();
 	});
 
 	it('says the service could not be reached when the check never arrives, not the refused words', async () => {
 		await setup({ isOwner: true, roles: ['owner'], eligibilityError: new TypeError('Failed to fetch') });
 
-		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
-		await expect.element(testPage.getByText(/We could not check whether/)).not.toBeInTheDocument();
+		await expect.element(testPage.getByText("We couldn't reach the service. Check your connection and try again.")).toBeVisible();
+		await expect.element(testPage.getByText(/We couldn't check whether/)).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 	});
 });
@@ -1156,7 +1156,7 @@ describe('states and outcomes', () => {
 	it('shows a failed read in words, and reads again', async () => {
 		await setup({ detailStatus: 500 });
 
-		await expect.element(testPage.getByText("We could not load this Client's record.")).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load this Client's record.")).toBeVisible();
 		apiFetchWithSession.mockImplementation((path: string) =>
 			Promise.resolve(jsonResponse(path.includes('/activity') ? activityPage : baseDetail))
 		);
@@ -1167,7 +1167,7 @@ describe('states and outcomes', () => {
 	it('says the service could not be reached when the request never arrives', async () => {
 		await setup({ detailError: new TypeError('Failed to fetch') });
 
-		await expect.element(testPage.getByText('We could not reach the service. Check your connection and try again.')).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't reach the service. Check your connection and try again.")).toBeVisible();
 		await expect.element(testPage.getByText('Failed to fetch')).not.toBeInTheDocument();
 	});
 

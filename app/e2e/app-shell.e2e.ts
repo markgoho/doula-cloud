@@ -22,7 +22,7 @@ async function pathsOnDevice(page: Page): Promise<string[]> {
 
 async function expectUnreachable(page: Page, path: string): Promise<void> {
 	await page.goto(path);
-	await expect(page.getByRole('heading', { name: 'We could not reach the service' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: "We couldn't reach the service" })).toBeVisible();
 	await expect(page.getByText('Check your connection and try again.')).toBeVisible();
 }
 

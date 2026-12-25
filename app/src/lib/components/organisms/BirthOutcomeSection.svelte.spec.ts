@@ -25,7 +25,7 @@ const BIRTH_OUTCOME_FIELD_IDS = {
 
 const frozen: BirthOutcomeResult = {
 	kind: 'confirmable',
-	message: 'this work already has a birth outcome; only a Practice Owner can correct it'
+	message: 'this care already has a birth outcome; only a Practice Owner can correct it'
 };
 
 interface SetupOptions {
@@ -100,7 +100,9 @@ async function recordLiveBirth() {
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 }
 
-const REFUSED_CLEAR = 'Work that was completed keeps its birth outcome. Correct what was recorded instead.';
+const REFUSED_CLEAR = "Once care has ended, its birth outcome can't be removed, even if the care is reopened. Correct what was recorded instead.";
+
+const frozenHeading = () => page.getByRole('heading', { name: 'This care already has a recorded outcome' });
 
 describe('BirthOutcomeSection', () => {
 	it('is the question itself while nothing is recorded, with no opener and no Cancel', async () => {
@@ -387,9 +389,7 @@ describe('BirthOutcomeSection', () => {
 		const { onRecord } = await setup({ result: frozen });
 		await recordLiveBirth();
 
-		await expect
-			.element(page.getByRole('heading', { name: 'This work already has a recorded outcome' }))
-			.toBeVisible();
+		await expect.element(frozenHeading()).toBeVisible();
 		await expect.element(page.getByText(frozen.message)).toBeVisible();
 
 		await page.getByRole('button', { name: 'Overwrite the outcome' }).click();
@@ -420,21 +420,19 @@ describe('BirthOutcomeSection', () => {
 		await setup({ canCorrect: false, result: frozen });
 		await recordLiveBirth();
 
-		await expect
-			.element(page.getByRole('heading', { name: 'This work already has a recorded outcome' }))
-			.not.toBeInTheDocument();
+		await expect.element(frozenHeading()).not.toBeInTheDocument();
 		await expect.element(page.getByText(frozen.message).first()).toBeVisible();
 	});
 
 	it('renders every other refusal as itself', async () => {
 		await setup({
-			result: { kind: 'errors', errors: [{ message: 'this work has no birth outcome to correct' }] }
+			result: { kind: 'errors', errors: [{ message: 'this care has no birth outcome to correct' }] }
 		});
 		await page.getByLabelText('Not known how the pregnancy ended').click();
 		await page.getByRole('button', { name: 'Record this outcome' }).click();
 
 		await expect
-			.element(page.getByText('this work has no birth outcome to correct').first())
+			.element(page.getByText('this care has no birth outcome to correct').first())
 			.toBeVisible();
 	});
 

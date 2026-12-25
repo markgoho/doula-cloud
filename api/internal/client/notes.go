@@ -27,7 +27,7 @@ const (
 	noteBodyMaxChars  = 4000
 	notesPageSize     = 30
 	msgNoteBodyNeeded = "Write something in the note before you save it."
-	msgNoteNotFound   = "That note is not here."
+	msgNoteNotFound   = "That note isn't here."
 	msgNoteNotYours   = "Only the person who wrote a note can change it."
 	msgNoteNotRemover = "Only the person who wrote a note, an Owner or an Admin can remove it."
 )

@@ -104,7 +104,7 @@ describe('vouching for a locked-out Staff member', () => {
 			.toBeVisible();
 		await expect.element(testPage.getByText(session.email, { exact: false })).toBeVisible();
 		await expect
-			.element(testPage.getByText(`It does not go to ${member.name}`, { exact: false }))
+			.element(testPage.getByText(`It doesn't go to ${member.name}`, { exact: false }))
 			.toBeVisible();
 	});
 
@@ -119,7 +119,7 @@ describe('vouching for a locked-out Staff member', () => {
 			.element(testPage.getByText(`The code comes to you, at ${session.email}`, { exact: false }))
 			.toBeVisible();
 		await expect
-			.element(testPage.getByText('will not receive it', { exact: false }))
+			.element(testPage.getByText("won't receive it", { exact: false }))
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText('Password')).toBeVisible();
 	});
@@ -155,7 +155,7 @@ describe('vouching for a locked-out Staff member', () => {
 		await setup({ rosterResponse: jsonResponse({ members: [], invitations: { items: [], hasMore: false } }) });
 
 		await expect
-			.element(testPage.getByText('That Staff member is not on this practice roster.'))
+			.element(testPage.getByText("That Staff member isn't on this practice roster."))
 			.toBeVisible();
 	});
 
@@ -211,7 +211,7 @@ describe('vouching for a locked-out Staff member', () => {
 		await testPage.getByRole('button', { name: 'Cancel' }).click();
 
 		await expect
-			.element(testPage.getByText(`It does not go to ${member.name}`, { exact: false }))
+			.element(testPage.getByText(`It doesn't go to ${member.name}`, { exact: false }))
 			.toBeVisible();
 		expect(testPage.getByLabelText('Password').elements()).toHaveLength(0);
 	});

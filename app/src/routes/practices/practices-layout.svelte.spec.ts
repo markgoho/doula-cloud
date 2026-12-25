@@ -38,6 +38,7 @@ vi.mock('$app/navigation', () => ({
 	goto,
 	invalidate,
 	invalidateAll,
+	beforeNavigate: vi.fn(),
 	afterNavigate: (callback: (navigation: { to: { url: URL } }) => void) => {
 		afterNavigateCallbacks.push(callback);
 	}
@@ -151,7 +152,7 @@ describe('Staff authenticated layout', () => {
 			await setup({ isSessionRefused: true });
 
 			await expect.element(page.getByText('staff child content')).toBeVisible();
-			await expect.element(page.getByRole('alert')).toHaveTextContent("We could not load this Practice's details.");
+			await expect.element(page.getByRole('alert')).toHaveTextContent("We couldn't load this Practice's details.");
 			await page.getByRole('button', { name: 'Try again' }).click();
 			expect(invalidate).toHaveBeenCalledWith('practice:session');
 		});
@@ -300,7 +301,7 @@ describe('a page drawn from what was held', () => {
 		heldReadState.isOutOfDate = true;
 		await setup();
 
-		await expect.element(page.getByRole('status')).toHaveTextContent('This page may be out of date. It could not be refreshed.');
+		await expect.element(page.getByRole('status')).toHaveTextContent("This page may be out of date. It couldn't be refreshed.");
 		afterNavigateCallbacks.at(-1)!({ to: { url: new URL('http://localhost/practices/practice-1/clients') } });
 		await expect.element(page.getByText('This page may be out of date.')).not.toBeInTheDocument();
 	});
@@ -629,7 +630,7 @@ describe('the Feedback drawer (#1527, #3025)', () => {
 
 		await page.getByRole('button', { name: /Your account/ }).click();
 		await page.getByRole('button', { name: 'Tell us what you think' }).click();
-		await page.getByLabelText('Something is not working').click();
+		await page.getByLabelText("Something isn't working").click();
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 
 		const init = await sentFeedbackInit();
@@ -662,6 +663,6 @@ describe('the Practice switcher', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Finger Lakes Birth Support' }).first())
 			.toHaveAttribute('href', '/practices/practice-2');
-		await expect.element(page.getByText('Doula, as a contractor', { exact: true }).first()).toBeVisible();
+		await expect.element(page.getByText('Doula, contractor', { exact: true }).first()).toBeVisible();
 	});
 });

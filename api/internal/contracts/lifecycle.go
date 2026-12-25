@@ -99,7 +99,7 @@ func (t Transition) Check(current Status) (ok bool, refusal string) {
 	if current == t.Requires {
 		return true, ""
 	}
-	return false, fmt.Sprintf("%s, so you cannot %s.", statusClause(current), t.Act)
+	return false, fmt.Sprintf("%s, so you can't %s.", statusClause(current), t.Act)
 }
 
 // statusClause says what state a Contract is in, as the opening clause
@@ -111,7 +111,7 @@ func statusClause(current Status) string {
 	case StatusDraft:
 		return "This Contract is still a draft"
 	case StatusSent:
-		return "This Contract has been sent and is not signed yet"
+		return "This Contract has been sent and isn't signed yet"
 	case StatusSigned:
 		return "This Contract is signed"
 	case StatusVoided:

@@ -53,7 +53,7 @@ describe('FeedbackForm', () => {
 		await setup({ legend: 'What kind of feedback is it?' });
 
 		await expect.element(browserPage.getByText('What kind of feedback is it?')).toBeVisible();
-		await expect.element(browserPage.getByLabelText('Something is not working')).toBeVisible();
+		await expect.element(browserPage.getByLabelText("Something isn't working")).toBeVisible();
 		await expect.element(browserPage.getByLabelText('An idea or a request')).toBeVisible();
 		await expect.element(browserPage.getByLabelText('Something else')).toBeVisible();
 	});
@@ -164,7 +164,7 @@ describe('FeedbackForm', () => {
 		const onSend = vi.fn<Properties['onSend']>().mockRejectedValue(new RefusalError('There is a problem with the service.'));
 		await setup({ onSend });
 
-		await browserPage.getByLabelText('Something is not working').click();
+		await browserPage.getByLabelText("Something isn't working").click();
 		await browserPage.getByLabelText('Tell us more').fill('Kept on a refusal.');
 		await browserPage.getByRole('button', { name: 'Send feedback' }).click();
 
@@ -182,7 +182,7 @@ describe('FeedbackForm', () => {
 			);
 		await setup({ onSend });
 
-		await browserPage.getByLabelText('Something is not working').click();
+		await browserPage.getByLabelText("Something isn't working").click();
 		await browserPage.getByRole('button', { name: 'Send feedback' }).click();
 
 		await expect

@@ -3132,6 +3132,7 @@ export interface PaymentsInvoiceView {
 	refundedCents: number;
 	refundableCents: number;
 	reversible: boolean;
+	refundableByHandCents?: number;
 	daysOverdue: number;
 	paymentProcessing: boolean;
 	medicaidOverrideActivityId?: string;
@@ -3770,6 +3771,7 @@ export interface StaffauthSessionResponse {
 	firstName: string;
 	lastName: string;
 	email: string;
+	emailChangedAt?: string;
 	workState: string;
 	workStateReportedAt: string;
 	npi: string;

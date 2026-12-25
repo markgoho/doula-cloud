@@ -36,7 +36,7 @@ const (
 
 // MsgFeeNotFound is the refusal for an Attachment that is not this
 // Engagement's, or carries no accepted fee to pay.
-const MsgFeeNotFound = "This fee is not on this work."
+const MsgFeeNotFound = "This fee isn't on this care."
 
 // MsgFeeAlreadyPaid refuses a second record against a fee already
 // recorded as paid: the record is the whole accepted fee, so a second one
@@ -45,7 +45,7 @@ const MsgFeeAlreadyPaid = "This fee is already recorded as paid."
 
 // MsgFeePaymentNotReversible refuses a reversal target that is not a
 // recorded Fee Payment on this Attachment.
-const MsgFeePaymentNotReversible = "This payment cannot be removed."
+const MsgFeePaymentNotReversible = "This payment can't be removed."
 
 // MsgFeePaymentAlreadyReversed refuses removing a Fee Payment twice.
 const MsgFeePaymentAlreadyReversed = "This payment has already been removed."

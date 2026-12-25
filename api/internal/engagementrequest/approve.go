@@ -30,9 +30,9 @@ var (
 )
 
 const (
-	msgEmailNotVerified  = "Verify your email address to start work."
-	msgEmailUnchecked    = "We could not check your email address. Try again."
-	msgCreditDisputeOpen = "New work is paused while a Credit purchase is disputed. Write to hello@doula.cloud." //nolint:gosec // G101 reads "Credit" as a credential; this is a sentence on screen
+	msgEmailNotVerified  = "Verify your email address to add care."
+	msgEmailUnchecked    = "We couldn't check your email address. Try again."
+	msgCreditDisputeOpen = "Adding care is paused while a Credit purchase is disputed. Write to hello@doula.cloud." //nolint:gosec // G101 reads "Credit" as a credential; this is a sentence on screen
 )
 
 // ApproveResponse reports the Engagement approval created, alongside the
@@ -47,7 +47,7 @@ type ApproveResponse struct {
 
 // liveEngagementWarning is the fixed copy ADR-0017's second-live-Engagement
 // warning carries at both seats it appears in.
-const liveEngagementWarning = "this client already has live work"
+const liveEngagementWarning = "this client is already in care"
 
 // ApproveHandler approves a pending Engagement Request: it is the only
 // path in the codebase that creates an engagements row (approve, below),

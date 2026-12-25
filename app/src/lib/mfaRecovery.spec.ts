@@ -93,10 +93,10 @@ describe('spendRecoveryCode', () => {
 	it('throws the one refusal the endpoint gives for both a wrong code and an unknown address', async () => {
 		const fetcher = vi
 			.fn()
-			.mockResolvedValue(jsonResponse({ message: 'That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works.' }, 400));
+			.mockResolvedValue(jsonResponse({ message: "That code didn't work. Check the email address and the code. If more than one code was sent, only the newest one works." }, 400));
 
 		await expect(spendRecoveryCode(fetcher, 'nobody@example.test', 'nope')).rejects.toThrow(
-			'That code did not work. Check the email address and the code. If more than one code was sent, only the newest one works.'
+			"That code didn't work. Check the email address and the code. If more than one code was sent, only the newest one works."
 		);
 	});
 

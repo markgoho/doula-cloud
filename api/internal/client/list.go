@@ -352,7 +352,7 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 		return listFilters{}, false
 	}
 	if req.Owes && c.Reader.IsAmbientContractor() {
-		apierr.WriteError(w, "You contract for this Practice, so you cannot filter Clients by what they owe. Money is the Practice's to see.", http.StatusForbidden)
+		apierr.WriteError(w, "You contract for this Practice, so you can't filter Clients by what they owe. Money is the Practice's to see.", http.StatusForbidden)
 		return listFilters{}, false
 	}
 	due, ok := dueParams(w, req.Due, req.DueFrom, req.DueTo)

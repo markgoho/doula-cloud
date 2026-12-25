@@ -301,7 +301,7 @@ func TestPostAddedHours_Refusals(t *testing.T) {
 			undo:  `UPDATE engagements SET status = 'active', ending_reason = NULL WHERE id = $1`,
 		},
 		{
-			name: statusVoided, request: e.adds(e.SignedIn, 60, 0), status: http.StatusConflict, want: "This Contract is voided, so you cannot add hours to it.",
+			name: statusVoided, request: e.adds(e.SignedIn, 60, 0), status: http.StatusConflict, want: "This Contract is voided, so you can't add hours to it.",
 			setup: `UPDATE contracts SET status = 'voided', voided_at = now() WHERE engagement_id = $1`,
 		},
 	} {
@@ -323,8 +323,8 @@ func TestPostAddedHours_Refusals(t *testing.T) {
 // A Client who cannot open the portal could never agree.
 func TestPostAddedHours_NeedsAWayIntoThePortal(t *testing.T) {
 	for _, tc := range []struct{ name, set, want string }{
-		{neverInvited, `DELETE FROM client_portal_users WHERE client_id = $1`, "has not been invited to the portal yet"},
-		{"access removed", `UPDATE client_portal_users SET identity_uid = NULL WHERE client_id = $1`, "cannot open the portal"},
+		{neverInvited, `DELETE FROM client_portal_users WHERE client_id = $1`, "hasn't been invited to the portal yet"},
+		{"access removed", `UPDATE client_portal_users SET identity_uid = NULL WHERE client_id = $1`, "can't open the portal"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newHoursEnv(t, byTheHour(1440, 480))
@@ -343,7 +343,7 @@ func TestPostAddedHours_NeverToHoursIncludedWithABirth(t *testing.T) {
 	reqtest.ExpectStatus(t, http.MethodPost, e.contractURL(""), http.StatusCreated, e.SignedIn)
 	e.Exec(`UPDATE contracts SET status = 'signed', sent_at = now(), signed_at = now() WHERE engagement_id = $1`, e.Engagement.ID)
 
-	if got := e.adds(e.SignedIn, 60, 0)(); got.status != http.StatusConflict || !strings.Contains(string(got.body), "not sold by the hour") {
+	if got := e.adds(e.SignedIn, 60, 0)(); got.status != http.StatusConflict || !strings.Contains(string(got.body), "isn't sold by the hour") {
 		t.Errorf("answer = %s, want 409", got)
 	}
 	reqtest.ExpectStatus(t, http.MethodPost, e.contractURLOf(noHours, "/added-hours"), http.StatusNotFound, e.SignedIn, reqtest.Header("Idempotency-Key", "key-1"),
@@ -357,7 +357,7 @@ func TestPostAddedHours_ToNoContractAndAnErasedClient(t *testing.T) {
 		t.Errorf("no Contract: %s, want 404", got)
 	}
 	e.Exec(`UPDATE clients SET erased_at = now(), erased_by_kind = 'system' WHERE id = $1`, e.Engagement.Client.ID)
-	if got := e.addsAt(e.SignedIn, 60, 0, 0)(); got.status != http.StatusConflict || !strings.Contains(string(got.body), "so you cannot add hours to the Contract.") {
+	if got := e.addsAt(e.SignedIn, 60, 0, 0)(); got.status != http.StatusConflict || !strings.Contains(string(got.body), "so you can't add hours to the Contract.") {
 		t.Errorf("erased Client: %s, want 409", got)
 	}
 }

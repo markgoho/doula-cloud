@@ -72,7 +72,7 @@
 		<RadioGroup
 			legend="Reason"
 			options={[
-				{ value: 'finished', label: 'The work finished as agreed' },
+				{ value: 'finished', label: 'The care finished as agreed' },
 				{ value: 'stopped', label: 'The Client chose to stop' },
 				{ value: 'moved', label: 'The Client moved to another provider' }
 			]}
@@ -87,7 +87,7 @@
 			{#each ['current', 'needs', 'nowork', 'past'] as item (item)}
 				<Link
 					href="#{item}"
-					label={{ current: 'Current', needs: 'Needs you', nowork: 'No work yet', past: 'Past' }[item]!}
+					label={{ current: 'Current', needs: 'Needs you', nowork: 'No care yet', past: 'Past' }[item]!}
 					variant="part"
 					current={item === 'current'}
 				/>

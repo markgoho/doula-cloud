@@ -201,7 +201,7 @@ func TestIssueWorker_FirstCreateOpensAnIssueAndWritesTheNumberBack(t *testing.T)
 
 	e.requireStatus(statusSent)
 	issue := e.openedIssue()
-	if want := "Something is not working: /clients/[clientId]"; issue.Title != want {
+	if want := "Something isn't working: /clients/[clientId]"; issue.Title != want {
 		t.Errorf("title = %q, want %q", issue.Title, want)
 	}
 	if len(issue.Labels) != 1 || issue.Labels[0] != testNotWorkingLabel {
@@ -489,7 +489,7 @@ func deleteFeedbackRow(t *testing.T, db *testdb.DB, feedbackID string) {
 // run: created and labeled on the fake, its number returned.
 func seedOpenedIssue(t *testing.T, creator *feedback.FakeIssueCreator, body string) int {
 	t.Helper()
-	number, err := creator.CreateIssue(t.Context(), "Something is not working: /account", body)
+	number, err := creator.CreateIssue(t.Context(), "Something isn't working: /account", body)
 	if err != nil {
 		t.Fatalf("seed issue: %v", err)
 	}

@@ -115,6 +115,10 @@ describe('the values the retired detail sentence held (#3986)', () => {
 		});
 	});
 
+	it('says how a refund made by hand went back', () => {
+		expect(value({ kind: 'amount', values: { amountCents: -5000, method: 'check' } }, 'payment_refunded')).toEqual({ fact: '$50.00, by check' });
+	});
+
 	it('shows a reversed Payment with no minus sign', () => {
 		expect(value({ kind: 'amount', values: { amountCents: -5000 } }, 'payment_reversed')).toEqual({ fact: '$50.00' });
 	});
@@ -357,7 +361,7 @@ describe('entryValue', () => {
 		expect(value({ kind: 'care', values: { kind: 'birth' } })).toEqual({ fact: 'Birth' });
 		expect(value({ kind: 'care', values: {} })).toBeUndefined();
 		expect(value({ kind: 'reason', values: { reason: 'duplicate' } })).toEqual({ fact: 'Already asked, or a duplicate' });
-		expect(value({ kind: 'reason', values: { reason: 'login_deleted' } }, 'offer_withdrawn')).toEqual({ fact: 'Login deleted' });
+		expect(value({ kind: 'reason', values: { reason: 'login_deleted' } }, 'offer_withdrawn')).toEqual({ fact: 'Account deleted' });
 		expect(value({ kind: 'reason', values: { reason: 'spam' } })).toBeUndefined();
 		expect(value({ kind: 'reason', values: {} })).toBeUndefined();
 		expect(value({ kind: 'gap', values: { after: { startsAt: '2026-12-16T14:00:00Z', endsAt: '2026-12-16T20:00:00Z' } } })).toEqual({
@@ -444,7 +448,7 @@ describe('entryView', () => {
 
 	it('titles a new Engagement as work, with its kind of care (#4115)', () => {
 		const created = entryView(entry({ action: 'engagement_created', facts: { kind: 'care', values: { kind: 'postpartum' } } }), { here, zone: ZONE, now: NOW });
-		expect(created).toMatchObject({ title: 'Work started', value: { fact: 'Postpartum' } });
+		expect(created).toMatchObject({ title: 'Care added', value: { fact: 'Postpartum' } });
 	});
 
 	it('titles care started by a Visit and by Start care the same, and tells them apart by the value (#4434)', () => {

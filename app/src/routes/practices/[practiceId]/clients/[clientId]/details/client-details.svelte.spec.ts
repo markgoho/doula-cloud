@@ -302,7 +302,7 @@ describe('a question a Change on her record opened', () => {
 		await testPage.getByRole('button', { name: 'Save' }).click();
 
 		await expect
-			.element(testPage.getByRole('alert').getByText('We could not save the phone number. Try again.').last())
+			.element(testPage.getByRole('alert').getByText("We couldn't save the phone number. Try again.").last())
 			.toBeVisible();
 		await expect.element(testPage.getByLabelText(/phone number/)).toHaveAttribute('aria-invalid', 'true');
 	});
@@ -502,7 +502,7 @@ describe('a question with a value on file', () => {
 		],
 		[
 			'accepted',
-			'The invitation to sign in and each Invoice are emailed to this address. Changing it does not change how Anne-Marie signs in to the portal.'
+			"The invitation to sign in and each Invoice are emailed to this address. Changing it doesn't change how Anne-Marie signs in to the portal."
 		]
 	] as const)('says what the address is for and what a change does when the portal is %s', async (portalInviteStatus, hint) => {
 		clientDetails.read.set({ ...wholeRun, portalInviteStatus });
@@ -693,7 +693,7 @@ describe('the check page', () => {
 		await testPage.getByRole('button', { name: 'Yes, a different person' }).click();
 
 		await expect
-			.element(testPage.getByRole('dialog').getByText('The Client record could not be saved.'))
+			.element(testPage.getByRole('dialog').getByText("We couldn't save this Client's record. Try again."))
 			.toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});

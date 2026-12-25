@@ -15,13 +15,13 @@ import (
 
 // MsgHoursNotRecorded is the refusal to issue a Superbill that would print
 // hours while one of its postpartum lines has none.
-const MsgHoursNotRecorded = "The hours cannot be included while a postpartum line has none."
+const MsgHoursNotRecorded = "The hours can't be included while a postpartum line has none."
 
 // Why a postpartum line has no hours.
 const (
 	gapNoLength      = "No length recorded for this Visit"
 	gapNoVisit       = "Not from a Visit, so no hours"
-	gapNotPostpartum = "This Visit is not postpartum care on the record"
+	gapNotPostpartum = "This Visit isn't postpartum care on the record"
 )
 
 const (

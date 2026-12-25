@@ -28,11 +28,11 @@ const MsgFeedbackTextTooLong = "Shorten the feedback to 5,000 characters or less
 
 // MsgFeedbackEngagementIDInvalid answers an engagementId that is not
 // even a well-formed id.
-const MsgFeedbackEngagementIDInvalid = "engagementId does not name an Engagement"
+const MsgFeedbackEngagementIDInvalid = "engagementId doesn't name an Engagement"
 
 // MsgFeedbackEngagementNotHeld is #1523's own refusal: an engagementId
 // naming a real Engagement this Portal Account does not reach.
-const MsgFeedbackEngagementNotHeld = "engagementId names an Engagement you do not hold"
+const MsgFeedbackEngagementNotHeld = "engagementId names an Engagement you don't hold"
 
 // PortalFeedbackRequest is the whole body of a Client's send (#1523).
 // EngagementID is nil when the sending screen was not inside one

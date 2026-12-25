@@ -51,7 +51,7 @@ type WaitingResponse struct {
 // mount holds it to an Owner or an Admin.
 func WaitingHandler() apierr.Endpoint[WaitingResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[WaitingResponse], r *http.Request, c staffauth.Call) {
-		afterAt, afterID, ok := timeCursor(w, r, "That page of Offers cannot be found. Load the list again.")
+		afterAt, afterID, ok := timeCursor(w, r, "That page of Offers can't be found. Load the list again.")
 		if !ok {
 			return
 		}

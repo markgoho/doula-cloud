@@ -21,6 +21,7 @@
 	 * Account Link in that state whatever this screen does.
 	 */
 	import { keepsTyped } from '#lib/components/keepsTyped.svelte.js';
+	import { orReload } from '#lib/readWords.js';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { onSavedInPanel } from '#lib/panelContext.js';
@@ -131,7 +132,7 @@
 	let billingModeSaveError = $state('');
 
 	onMount(() =>
-		billingModeRead.load(() => loadBillingMode(apiFetchWithSession, page.params.practiceId!), "We couldn't load how Clients pay")
+		billingModeRead.load(() => loadBillingMode(apiFetchWithSession, page.params.practiceId!), "We couldn't load how Clients pay.")
 	);
 
 	/*
@@ -146,7 +147,7 @@
 	onMount(() =>
 		paymentTermsRead.load(
 			() => loadPaymentTerms(apiFetchWithSession, page.params.practiceId!),
-			'Failed to load payment terms'
+			"We couldn't load the payment terms."
 		)
 	);
 
@@ -183,7 +184,7 @@
 			await tick();
 			outcome = billingModeSavedMessage(saved);
 		} catch (error_) {
-			billingModeSaveError = error_ instanceof Error ? error_.message : "We couldn't save how Clients pay";
+			billingModeSaveError = error_ instanceof Error ? error_.message : "We couldn't save how Clients pay. Try again.";
 		} finally {
 			isSavingBillingMode = false;
 		}
@@ -265,7 +266,7 @@
 			await nudgeOwnersToConnect(apiFetchWithSession, page.params.practiceId!);
 			wasNudgeSent = true;
 		} catch (error_) {
-			nudgeError = error_ instanceof Error ? error_.message : 'Failed to email the Practice Owners';
+			nudgeError = error_ instanceof Error ? error_.message : "We couldn't email the Practice Owners. Try again.";
 		} finally {
 			isNudging = false;
 		}
@@ -279,7 +280,7 @@
 			onSaved();
 			location.assign(onboardingUrl);
 		} catch (error_) {
-			connectError = error_ instanceof Error ? error_.message : 'Failed to start Stripe Connect onboarding';
+			connectError = error_ instanceof Error ? error_.message : "We couldn't open Stripe. Try again.";
 		} finally {
 			isConnecting = false;
 		}
@@ -316,7 +317,7 @@
 		},
 		payouts_restricted: {
 			explanation:
-				"Clients can pay their invoices, but Stripe cannot send the money to this Practice's bank yet.",
+				"Clients can pay their invoices, but Stripe can't send the money to this Practice's bank yet.",
 			onboarding: 'if-outstanding'
 		},
 		active: {
@@ -376,7 +377,7 @@
 	   and the website field. Neither appears in the walked flow any more,
 	   so neither belongs in a list of what she will be asked. */
 	const stripeAsksFor = [
-		'A Stripe login: an email address, a password, and two-factor authentication on your phone. Stripe gives you a backup code — keep it.',
+		'Your Stripe sign-in details: an email address, a password, and two-factor authentication on your phone. Stripe gives you a backup code — keep it.',
 		'Whether your Practice is registered with the government, and whether it has an EIN.',
 		'Your legal name, date of birth, home address, phone number, and the last four digits of your Social Security number.',
 		'Your bank routing and account numbers, so Stripe can send you the money.',
@@ -426,10 +427,6 @@
 		resolve('/practices/[practiceId]/settings/payments/payment-terms', { practiceId: page.params.practiceId! })
 	);
 
-	function readFailed(message: string): string {
-		return `Could not load this: ${message}`;
-	}
-
 	const factRows = $derived.by((): FactRow[] => {
 		const rows: FactRow[] = [
 			{
@@ -437,7 +434,7 @@
 				label: 'How Clients pay',
 				value:
 					billingModeRead.state.status === 'failed'
-						? readFailed(billingModeRead.state.message)
+						? orReload(billingModeRead.state.message)
 						: billingModeValue(billingMode),
 				...(isPracticeOwner && billingMode !== undefined && { changes: 'how Clients pay', isDetailShown: isBillingModeOpen })
 			},
@@ -446,7 +443,7 @@
 				label: 'Payment terms',
 				value:
 					paymentTermsRead.state.status === 'failed'
-						? readFailed(paymentTermsRead.state.message)
+						? orReload(paymentTermsRead.state.message)
 						: paymentTermsValue(paymentTermsRead.value!),
 				...(isPracticeOwnerOrAdmin && paymentTermsRead.isLoaded && { changes: 'the payment terms' })
 			}
@@ -630,7 +627,7 @@
 		-->
 		<Notice
 			variant="info"
-			message="Stripe will not process Client payments until it can see this Practice online. The website question needs an answer before Stripe can be connected."
+			message="Stripe won't process Client payments until it can see this Practice online. The website question needs an answer before Stripe can be connected."
 			link={{ href: websiteHref, label: 'Answer the website question' }}
 		/>
 	{:else}
@@ -642,7 +639,7 @@
 		-->
 		<Notice
 			variant="error"
-			message="The page published for this Practice is not loading, so Stripe would find nothing at its web address. Publish the website again."
+			message="The page published for this Practice isn't loading, so Stripe would find nothing at its web address. Publish the website again."
 			link={{ href: websiteHref, label: 'Go to website settings' }}
 		/>
 	{/if}
@@ -717,7 +714,7 @@
 				{:else}
 					<Heading level={3} text="What Stripe will ask you for" />
 					<Text
-						text="This takes about fifteen minutes. Have your phone and your bank details with you before you start — Stripe does not save a half-finished form for long."
+						text="This takes about fifteen minutes. Have your phone and your bank details with you before you start — Stripe doesn't save a half-finished form for long."
 					/>
 					<ul class="prose-list">
 						{#each stripeAsksFor as item (item)}
@@ -738,7 +735,7 @@
 						typically schedules your initial payout to complete within
 						7-14 days". Check the number there before changing it.
 					-->
-					<Text text="After you finish, Stripe reviews your details. Stripe does not say how long this takes." />
+					<Text text="After you finish, Stripe reviews your details. Stripe doesn't say how long this takes." />
 					<Text
 						text="Your first card payment takes longer to reach your bank than the ones after it: typically 7 to 14 days."
 					/>

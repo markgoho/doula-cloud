@@ -157,8 +157,8 @@ describe('notifications on this device', () => {
 	});
 
 	it.each([
-		['on', 'did not turn off', turnOff],
-		['off', 'did not turn on', turnOn]
+		['on', "didn't turn off", turnOff],
+		['off', "didn't turn on", turnOn]
 	])('says so where a device that is %s %s', async (state, words, control) => {
 		installPushDevice();
 		mockApi();
@@ -251,6 +251,15 @@ describe('the account summary', () => {
 		await expect.element(changes.nth(3)).toHaveAttribute('href', '/account/credentials');
 		await expect.element(changes.nth(3)).toHaveAccessibleDescription('certification');
 		expect(testPage.getByText(/refuse a Superbill/).elements()).toHaveLength(0);
+	});
+
+	it('opens the email address question, and says when the address last changed (#1650)', async () => {
+		await setup({ sessionResponse: jsonResponse({ ...session, emailChangedAt: '2026-12-25T15:00:00Z' }) });
+
+		await expect.element(testPage.getByText('Changed Dec 25, 2026.')).toBeVisible();
+		const change = testPage.getByRole('link', { name: 'Change' }).nth(5);
+		await expect.element(change).toHaveAttribute('href', '/account/email');
+		await expect.element(change).toHaveAccessibleDescription('your email address');
 	});
 
 	it('shows the phone number and opens the question page that changes it', async () => {
@@ -526,7 +535,7 @@ describe('removing a second factor (#606)', () => {
 		await testPage.getByLabelText('Password').fill('wrong');
 		await testPage.getByRole('button', { name: 'Continue' }).click();
 
-		expect(await fieldErrorOf('account-mfa-password')).toBe('Password is not correct');
+		expect(await fieldErrorOf('account-mfa-password')).toBe("Password isn't correct");
 	});
 
 	it('lets her cancel out of the step-up back to the row', async () => {
@@ -573,7 +582,7 @@ describe('removing a second factor (#606)', () => {
 		await testPage.getByRole('button', { name: 'Remove' }).last().click();
 
 		expect(await fieldErrorOf('account-mfa-code')).toBe(
-			'The code is not correct. Enter the 6-digit code from your authenticator app.'
+			"The code isn't correct. Enter the 6-digit code from your authenticator app."
 		);
 	});
 
@@ -624,7 +633,7 @@ describe('removing a second factor (#606)', () => {
 // carry this label on purpose -- ConfirmDialog names the act rather than
 // saying "OK" -- so `.first()` is the one that opens and `.last()` the
 // one that commits.
-const deleteButton = () => testPage.getByRole('button', { name: 'Delete your login' });
+const deleteButton = () => testPage.getByRole('button', { name: 'Delete your account' });
 
 async function setupDeleteLogin(outcome: SignOutOutcome) {
 	signOutTo.mockReset();
@@ -661,7 +670,7 @@ describe('deleting your own login', () => {
 		await setupDeleteLogin({
 			ok: false,
 			message:
-				'cannot delete your login while you are the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the practice first'
+				"You can't delete your account while you're the only Owner of Riverside Doula Collective: hand ownership to someone else, or delete the Practice first"
 		});
 
 		await deleteButton().first().click();
@@ -701,6 +710,11 @@ async function revealSavedCodes() {
 	await testPage.getByRole('button', { name: 'Show a new set' }).click();
 }
 
+function expectNoCodes() {
+	expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
+	expect(testPage.getByText('Recovery codes').elements()).toHaveLength(0);
+}
+
 describe('recovery codes for a sole Owner (#615)', () => {
 
 	interface CodesSetupOptions {
@@ -734,8 +748,7 @@ describe('recovery codes for a sole Owner (#615)', () => {
 		await setupCodes({ soleOwner: false });
 
 		await expect.element(testPage.getByText('On', { exact: true })).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
-		expect(testPage.getByText('Recovery codes').elements()).toHaveLength(0);
+		expectNoCodes();
 	});
 
 	// #1531: a sole Owner with no second factor has nothing for a code to
@@ -744,9 +757,8 @@ describe('recovery codes for a sole Owner (#615)', () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({ ...soleOwnerSession, secondFactor: false }));
 		await render(Page, {});
 
-		await expect.element(testPage.getByRole('heading', { name: 'Your account' })).toBeVisible();
-		expect(testPage.getByRole('button', { name: 'Show my recovery codes' }).elements()).toHaveLength(0);
-		expect(testPage.getByText('Recovery codes').elements()).toHaveLength(0);
+		await expect.element(testPage.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible();
+		expectNoCodes();
 	});
 
 	it('says what pressing it costs before it mints anything', async () => {

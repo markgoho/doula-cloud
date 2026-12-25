@@ -44,7 +44,7 @@
 			await onShow(isShown);
 			shownStatus = isShown ? `${name} shown to the family` : `${name} not shown to the family`;
 		} catch (error_) {
-			error = error_ instanceof Error ? error_.message : 'We could not change who the family sees.';
+			error = error_ instanceof Error ? error_.message : "We couldn't change who the family sees. Try again.";
 		} finally {
 			isShowing = false;
 		}

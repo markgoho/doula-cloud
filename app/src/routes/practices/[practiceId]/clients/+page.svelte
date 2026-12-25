@@ -144,8 +144,8 @@
 		};
 	});
 
-	const LOAD_FAILED = 'Your Clients did not load.';
-	const LOAD_MORE_FAILED = 'More Clients did not load. Try again.';
+	const LOAD_FAILED = "Your Clients didn't load.";
+	const LOAD_MORE_FAILED = "More Clients didn't load. Try again.";
 
 	$effect(() => {
 		rememberRecordNames(
@@ -185,7 +185,7 @@
 	let isShowingNoWork = $derived(page.url.searchParams.get('care') === 'nowork');
 	let appliedDoula = $derived(page.url.searchParams.get('doula') ?? '');
 	// Where a filter could match nothing in the chosen list, it is not drawn unless it is on:
-	// "No work yet" holds no Engagement to owe on, hold or be due, and "Past" holds none still open.
+	// "No care yet" holds no Engagement to owe on, hold or be due, and "Past" holds none still open.
 	const isInCare = $derived(!isShowingPast && !isShowingNoWork);
 	const isYouOffered = $derived(canNarrowToMine && (hasMine || isShowingMine) && (!isShowingNoWork || isShowingMine));
 	// A Client's name is in no address (#1829): it rides in the history entry's state.
@@ -450,7 +450,7 @@
 		{ label: FIRST_PILL, isCurrent: !isShowingNeeds && isInCare, href: appliedAsPath(inCare) },
 		{ label: 'Needs you', isCurrent: isShowingNeeds, href: appliedAsPath({ ...inCare, needs: true }) },
 		{
-			label: 'No work yet',
+			label: 'No care yet',
 			isCurrent: isShowingNoWork,
 			href: appliedAsPath({ needs: false, care: 'nowork', owing: false, noContract: false, mine: false, doula: '', due: ANY_DUE })
 		},
@@ -505,7 +505,7 @@
 
 	// The pick already names a list that is all one care group, so no heading repeats it.
 	const isOneList = $derived(shown.care !== '');
-	const listName = $derived(shown.care === 'past' ? 'Past Clients' : 'Clients with no work yet');
+	const listName = $derived(shown.care === 'past' ? 'Past Clients' : 'Clients with no care yet');
 
 	const resultText = $derived.by(() => {
 		const count = shownTotal !== undefined && clients.hasMore ? shownTotal : clients.items.length;
@@ -720,7 +720,7 @@
 				? { label: showFilterLabel(PAST_PILL, 'Clients'), href: clientsPath({ care: 'past' }) }
 				: { label: 'How to add Clients of your own', href: addHref() };
 		}
-		return hasAnyClient ? { label: 'Show Clients with no work yet', href: clientsPath({ care: 'nowork' }) } : undefined;
+		return hasAnyClient ? { label: 'Show Clients with no care yet', href: clientsPath({ care: 'nowork' }) } : undefined;
 	});
 
 	const emptyMessage = $derived.by(() => {
@@ -728,7 +728,7 @@
 		if (shown.name) return shownHidden > 0 ? `No Client named "${shown.name}" in this list` : `No Client named "${shown.name}"`;
 		if (shown.needs) return 'Nothing needs you';
 		if (shown.care === 'past') return 'No past Clients';
-		if (shown.care === 'nowork') return 'Every Client has work';
+		if (shown.care === 'nowork') return 'Every Client has care';
 		if (shown.showMine || shown.showOwing || shown.showNoContract || shown.doula || shown.due || shown.dueFrom) return 'No Clients match';
 		if (hasAnyClient && !shown.showAll) return 'No Client is in care';
 		return isContractor ? 'Work reaches you as an Offer, so there are no Clients here yet.' : 'No Clients yet';
@@ -740,7 +740,7 @@
 {/snippet}
 
 {#snippet scopePicks()}
-	{#each pills.filter((pill) => !(isContractor && pill.label === 'No work yet')) as pill (pill.label)}
+	{#each pills.filter((pill) => !(isContractor && pill.label === 'No care yet')) as pill (pill.label)}
 		<Link href={pill.href} label={pill.label} variant="part" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
 	{/each}
 {/snippet}

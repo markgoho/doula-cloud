@@ -35,7 +35,7 @@ import (
 const headerName = "Idempotency-Key"
 
 const (
-	msgKeyReused = "That did not go through. Reload the page and try again."
+	msgKeyReused = "That didn't go through. Reload the page and try again."
 	msgInFlight  = "That is still being saved. Wait a moment, then try again."
 )
 

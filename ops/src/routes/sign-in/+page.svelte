@@ -105,7 +105,7 @@
 
 {#if flow.step === 'credentials'}
 	<Heading level={1} text="Sign in" />
-	<p class="sub">For DoulaCloud's own operator logins.</p>
+	<p class="sub">For DoulaCloud's own operator accounts.</p>
 	<form novalidate onsubmit={signIn}>
 		<stack-l>
 			<LabeledField id={emailId} label="Email address" error={errorFor(emailId)}>

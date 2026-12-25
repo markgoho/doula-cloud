@@ -11,7 +11,7 @@ Every stage can be walked now. Accepting a second Practice's invitation on an ac
 - **Two** Practices: the other agency where Lena already works, and the one that invites her. She holds a Staff account at the first one already — that is the point of her. On the `dev:full` seed, Rooted Birth Collective is her first agency, so the second walk built the other one by hand and walked stage 1 on its invitation (see its Run log).
 - At the Practice she works for in stages 3 to 8: an Owner, an Engagement with no Doula yet to offer her, and Clients who are not hers.
 - **No fixture bypass for her second membership.** Step 1.2 produces it: accepting the invitation on the account she already has resolves to that existing `staff` row and inserts a `practice_memberships` row for the new Practice.
-- The invitation carries her employment type (**Contractor**), and an Offer is made through the product (**Offer this work**). Stage 3 needs nothing provisioned.
+- The invitation carries her employment type (**Contractor**), and an Offer is made through the product (**Offer to a Doula**). Stage 3 needs nothing provisioned.
 
 ## Steps
 
@@ -36,8 +36,8 @@ Reachable once stage 1 is walked — step 1.2 is what gives her the second membe
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
 | 2.1 | Sign in at `/login` | `POST /api/session` succeeds | `automated (staff-login.e2e.ts)` |
-| 2.2 | Choose Rooted Birth Collective from **two** memberships | Sign-in shows no picker: it lands on the Practice she used last. The Practice switcher, "Your practices", lists both, and choosing one moves her there. *Changed 2026-12-19 (#3747's walk): the switcher is no longer in the narrow bar. Under the 48rem floor the bottom bar draws none and the Practice sits behind **More** (`DESIGN.md:511`, [#3505](https://github.com/markgoho/doula-cloud/issues/3505), ADR-0077:34), so at 390px no screen names the current Practice after the switch; no record weighs a member of two Practices losing sight of which one she is in, and that is filed as #3759.* | `manual` |
-| 2.2-a | Read what she is at each Practice from the picker | The switcher shows her roles and her employment type at each: "Doula, as a contractor", "Doula, as an employee" (walked 2026-11-01, [#2264](https://github.com/markgoho/doula-cloud/issues/2264)). Was: her role only ([LV-G11](https://github.com/markgoho/doula-cloud/issues/2266)) | `manual` |
+| 2.2 | Choose Rooted Birth Collective from **two** memberships | Sign-in shows no picker: it lands on the Practice she used last. The Practice switcher, "Your practices", lists both, and choosing one moves her there. *Changed 2026-12-25 ([#3759](https://github.com/markgoho/doula-cloud/issues/3759)): at 390px the current Practice's name is above the page on every screen of a Practice, and pressing it opens the switcher; it is also behind **More**. A person in one Practice sees no name there.* | `manual` |
+| 2.2-a | Read what she is at each Practice from the picker | The switcher shows her roles and her employment type at each: "Doula, contractor" or, as an employee, "Doula" alone (the words changed 2026-12-25, [#3586](https://github.com/markgoho/doula-cloud/issues/3586); walked 2026-11-01, [#2264](https://github.com/markgoho/doula-cloud/issues/2264)). Was: her role only ([LV-G11](https://github.com/markgoho/doula-cloud/issues/2266)) | `manual` |
 | 2.3 | Read the top bar | Overview, Clients, Schedule, On call, Contracts, Offers, Settings. No Credits, Invoices or Staff. Contracts lists only the Contracts on Engagements she holds a granted attachment on, with no amount ([#2851](https://github.com/markgoho/doula-cloud/issues/2851)). The Overview draws no Quick links ([#2398](https://github.com/markgoho/doula-cloud/issues/2398)). Settings holds only Plan Templates | `manual` |
 | 2.3-a | Open **Billing** (Credits) by its address | Refused: "You cannot view this", "Your role does not have permission to see this. Trying again will not change that.", **Go to your Practice overview** | `manual` |
 | 2.3-b | Open **Getting paid** by its address | **How Clients pay** ("By card, through Stripe") and payment terms, which ADR-0008 lets her read for her own Engagements, then "Only a Practice Owner or Admin can see how this Practice gets paid." No Stripe Connect status and no control | `manual` |
@@ -51,7 +51,7 @@ Reachable once stage 1 is walked — step 1.2 is what gives her the second membe
 
 | Step | Action | Expected result | Mark |
 | --- | --- | --- | --- |
-| 3.1 | Receive the offer of the February Engagement | Renata's **Offer this work** on an Engagement with no Doula yet, to **Someone already at this Practice**, asks for a fee once a contractor is chosen. Walked 2026-11-01 ([#2264](https://github.com/markgoho/doula-cloud/issues/2264)). The Offer is also mailed to Lena: "You've been offered work on DoulaCloud", with a link to **Your offers** at the Practice that sent it and the date to answer by. Read it in the catcher, open the link signed out, sign in, and check she lands on that Practice's **Your offers** ([LV-G12](https://github.com/markgoho/doula-cloud/issues/2267)). Before: the Offer reached Lena only on her Overview ("Offers awaiting your answer") and **Your offers** | `manual` |
+| 3.1 | Receive the offer of the February Engagement | Renata's **Offer to a Doula** on an Engagement with no Doula yet, to **Someone already at this Practice**, asks for a fee once a contractor is chosen. Walked 2026-11-01 ([#2264](https://github.com/markgoho/doula-cloud/issues/2264)). The Offer is also mailed to Lena: "You've been offered work on DoulaCloud", with a link to **Your offers** at the Practice that sent it and the date to answer by. Read it in the catcher, open the link signed out, sign in, and check she lands on that Practice's **Your offers** ([LV-G12](https://github.com/markgoho/doula-cloud/issues/2267)). Before: the Offer reached Lena only on her Overview ("Offers awaiting your answer") and **Your offers** | `manual` |
 | 3.2 | Read enough to take or refuse it — Client, dates, on-call terms, fee — while still an outsider | The Client's first initial, the general area, the due date (printed `2027-02-14`, [#2236](https://github.com/markgoho/doula-cloud/issues/2236)), the fee and the terms, then **Accept** and **Decline**. No Client name, which is [#230](https://github.com/markgoho/doula-cloud/issues/230)'s offered-not-accepted rule | `manual` |
 | 3.3 | Decline, and have Renata see the refusal | Walked 2026-11-01 ([#2264](https://github.com/markgoho/doula-cloud/issues/2264)). **Decline** asks "Decline this offer?" ("You can't undo this. (Practice) can send you a new offer later.", **Keep the offer**, **Decline offer**), and only **Decline offer** records it ([#2268](https://github.com/markgoho/doula-cloud/issues/2268)). Before: **Decline** recorded it at once. The card goes, and **Your offers** keeps a "Declined" row. Renata's Engagement Offers section reads "Declined" and Activity reads "Offer for the Client's care declined", Lena Vasquez. Renata gets no mail. Renata's Overview, and every Admin's, has **No Doula yet**, "The Offer was declined, and nobody else has the work or an open Offer.", and a link "(Client), birth: Lena Vasquez declined" to the Engagement's Offers. The link is gone once a Doula is on the Engagement or a new Offer is open, and a Doula without Owner or Admin is refused the read with `403` ([#2508](https://github.com/markgoho/doula-cloud/issues/2508); walked 2026-11-01, the new-Offer case too) | `manual` |
 | 3.B-screens | Count the screens from the stage's entry to its end | **Screens**: 1 (Hick's Law, Flow). The offer itself: Client, dates, on-call terms and fee on one screen | `manual` |
@@ -101,6 +101,7 @@ Identical to Priya's stages 6–8 and marked there; walk [employed-doula.md](emp
 | 6.B-time | Time each routine act on the stage's device, from the input to the result settled on screen | **Time**: 400 ms, 100 ms (Doherty Threshold) | `manual` |
 | 6.B-confirmation | Read the screen the stage ends on | **Confirmation**: yes (Peak-End Rule) | `manual` |
 | 6.B-320px | Sweep the stage's screens from 320px up | **320px**: yes (ADR-0024) | `automated (route-continuum.svelte.spec.ts)` |
+| 6.O-offline | Signed in as Lena at the agency, with the Engagement she took opened once, set the browser to `Offline` and open the app at its address. Read the Client, a Visit and the Messages; write a Visit's notes and a Message; open **Offers**; then set it back to `No throttling` | The app opens to its own screens, on the Clients list, under "No signal" and the time the page was saved. The Client, the Visits and the Messages read as they did, with no amount anywhere. The notes and the Message each say "Not sent yet", and **2 not sent yet** leads to both. **Offers** says "We couldn't reach the service. Check your connection and try again." With the signal back, both are sent once and the count goes | `manual` |
 
 ### Stage 7 — Get paid
 
@@ -125,12 +126,16 @@ Identical to Priya's stages 6–8 and marked there; walk [employed-doula.md](emp
 | Mark | Steps |
 | --- | --- |
 | `automated` | 9 (8 of them [budget steps](README.md#budget-steps)) |
-| `manual` | 52 (13 on the plan as drafted, plus 2.3-a, 2.3-b, 4.1-a and 5.2-a appended by the first walk, plus 1.2-a re-marked 2026-09-20, plus 1.3, 2.2-a, 3.1, 3.2, 3.3, 5.3 and 8.1 re-marked by the second walk, plus 7.1 and 7.B-screens re-marked 2026-10-31; 26 of them [budget steps](README.md#budget-steps)) |
+| `manual` | 53 (13 on the plan as drafted, plus 2.3-a, 2.3-b, 4.1-a and 5.2-a appended by the first walk, plus 1.2-a re-marked 2026-09-20, plus 1.3, 2.2-a, 3.1, 3.2, 3.3, 5.3 and 8.1 re-marked by the second walk, plus 7.1 and 7.B-screens re-marked 2026-10-31; 26 of them [budget steps](README.md#budget-steps), and one the [Offline step](README.md#the-offline-step)) |
 | `missing-feature` | 0 |
 
 LV-G5 is observed at 4.2 rather than given a step of its own: the list opens, and what it shows is the finding. On the second walk it shows only her own work.
 
 ## Run log
+
+### 2026-12-25 — Offline step added and walked ([#1937](https://github.com/markgoho/doula-cloud/issues/1937))
+
+6.O-offline is the plan's one step with no signal ([The Offline step](README.md#the-offline-step)). Walked by script in Chromium on the local stack, with a Practice made for it and the browser's own offline switch: **6.O-offline passed**. The app opened on the Clients list, and the Client, the Visit and the Messages were there, with no amount on the page. A Message and a Visit's notes read "2 not sent yet", **Offers** said the connection was lost, and with the signal back the service held each once. No other step was walked.
 
 ### 2026-12-19 — walked again after the visual overhaul ([#3747](https://github.com/markgoho/doula-cloud/issues/3747))
 

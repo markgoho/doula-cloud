@@ -1,6 +1,8 @@
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { CONNECTION_PROBLEM } from '#lib/formErrors.js';
+import { forgetSignal, noteNoSignal } from '#lib/signalState.svelte.js';
 import '#lib/styles/app.css';
 import { inReaderZone } from '#lib/testZone.js';
 import { jsonResponse } from '#lib/testResponse.js';
@@ -110,6 +112,15 @@ describe('the handoff view', () => {
 		expect(asked().some((path) => path.includes('/clients/'))).toBe(false);
 	});
 
+	it('says the connection was lost where a read did not reach the service (#1937)', async () => {
+		noteNoSignal();
+		await setup({ answers: { '/clients/': refused, '/on-call': refused } });
+
+		await expect.element(page.getByText(CONNECTION_PROBLEM).nth(1)).toBeVisible();
+		expect(page.getByText("We couldn't load").elements()).toHaveLength(0);
+		forgetSignal();
+	});
+
 	it('keeps every other fact when one read isDown, and reads that one again', async () => {
 		let isDown = true;
 		const once = (end: string): Answer => () => (isDown ? refused() : toApiResponder(fixture)(end));
@@ -125,7 +136,7 @@ describe('the handoff view', () => {
 		});
 
 		await expect.element(page.getByText(/^Room 4/)).toBeVisible();
-		await expect.element(page.getByText('We could not load the phone number.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the phone number.")).toBeVisible();
 		isDown = false;
 		for (const title of ['phone number', 'On call', 'New messages', 'Last Visit', 'Birth Plan', 'Care Plan']) {
 			await page.getByRole('button', { name: `Try again: ${title}` }).click();
@@ -175,7 +186,7 @@ describe('handoff notes', () => {
 		let isDown = true;
 		await setup({ answers: { '/handoff-notes': () => (isDown ? refused() : jsonResponse(notes)) } });
 
-		await expect.element(page.getByText('We could not load the handoff notes.')).toBeVisible();
+		await expect.element(page.getByText("We couldn't load the handoff notes.")).toBeVisible();
 		isDown = false;
 		await page.getByRole('button', { name: 'Try again', exact: true }).click();
 		await expect.element(page.getByText(/^Room 4/)).toBeVisible();
@@ -216,7 +227,7 @@ describe('handoff notes', () => {
 		await add().click();
 		await field().fill('Room 6 now');
 		await save().click();
-		await expect.element(field()).toHaveAccessibleDescription(/We could not reach the service\./);
+		await expect.element(field()).toHaveAccessibleDescription(/We couldn't reach the service\./);
 		await expect.element(field()).toHaveValue('Room 6 now');
 	});
 

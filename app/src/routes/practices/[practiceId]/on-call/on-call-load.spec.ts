@@ -228,7 +228,7 @@ describe('on-call/+page.ts load', () => {
 	});
 
 	it('maps the BFF’s refusal of the days onto the same fields, never the error page', async () => {
-		setup(400, { code: 'INVALID_ARGUMENT', message: 'The days could not be shown.', details: { to: TOO_MANY_DAYS } });
+		setup(400, { code: 'INVALID_ARGUMENT', message: "We couldn't show the days.", details: { to: TOO_MANY_DAYS } });
 
 		const data = await loadedValue<OnCallPageData>(await run(eventFor('?from=2026-10-03&to=2026-12-01')));
 
@@ -247,7 +247,7 @@ describe('on-call/+page.ts load', () => {
 	});
 
 	it('hands a 400 that is not about the days to the screen too', async () => {
-		setup(400, { code: 'INVALID_ARGUMENT', message: 'Who is on call could not be shown.', details: { staffId: 'Choose a Doula on this Practice.' } });
+		setup(400, { code: 'INVALID_ARGUMENT', message: "We couldn't show who is on call.", details: { staffId: 'Choose a Doula on this Practice.' } });
 
 		const data = await run(eventFor());
 
