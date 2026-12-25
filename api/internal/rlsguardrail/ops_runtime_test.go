@@ -43,6 +43,7 @@ var wantDefinerFunctions = map[string][]string{
 		"invoice_attach_payment_intent(uuid,text)",
 		"invoice_forget_payment_intent(uuid,text)",
 		"erase_client_idempotency_keys(uuid)",
+		"erase_records_of_care()",
 		"erase_portal_account_feedback(text)",
 		"mark_portal_invite_refused(uuid,timestamp with time zone)",
 		"merge_client_portal_links(uuid,uuid)",

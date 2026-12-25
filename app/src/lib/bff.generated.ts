@@ -3404,6 +3404,7 @@ export interface PracticedeletionStatusResponse {
 	finalizeAt?: string;
 	hasUnsettledInvoices: boolean;
 	needsExport: boolean;
+	erasesRecordsOfCare: boolean;
 }
 
 export interface PracticenameResponse {

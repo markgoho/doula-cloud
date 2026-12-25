@@ -10,6 +10,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/billing"
+	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/medicaidbilling"
@@ -72,16 +73,23 @@ var reminderSubject = fmt.Sprintf(
 	int((RestoreWindow-ReminderLeadTime)/(24*time.Hour)),
 )
 
-func reminderText(link string, finalizeOn practicetimezone.Day, billsMedicaid bool) string {
+func reminderText(link string, finalizeOn practicetimezone.Day, billsMedicaid, covered bool) string {
 	erased := "every Client's personal details will be erased"
 	if billsMedicaid {
 		erased += ", with everything kept for Medicaid Claims"
 	}
+	stays := "Your Practice's Visits and Visit notes, plans, Messages and files, Contracts, Invoices and " +
+		"Payments will stay with DoulaCloud, and nobody at your Practice will be able to open them again."
+	if covered {
+		erased = "every Client's personal details will be erased, with your Practice's Visits and Visit notes, " +
+			"plans, Messages and files, the words and signed copies of its Contracts, and everything kept for Medicaid Claims"
+		stays = "The amounts and dates of your Practice's Contracts, Invoices and Payments will stay with " +
+			"DoulaCloud, and nobody at your Practice will be able to open them again."
+	}
 	return "Hello,\n\n" +
 		"Your Practice is scheduled to be deleted on " + finalizeOn.Time().Format("January 2, 2006") + ".\n\n" +
 		"Once that happens, " + erased + ", and any unspent Credits will be lost. This can't be undone.\n\n" +
-		"Your Practice's Visits and Visit notes, plans, Messages and files, Contracts, Invoices and " +
-		"Payments will stay with DoulaCloud, and nobody at your Practice will be able to open them again.\n\n" +
+		stays + "\n\n" +
 		"To keep your Practice, or to download its records first, restore it before then:\n" +
 		link + "\n\n" +
 		"If you have questions, reply to this email.\n"
@@ -156,6 +164,17 @@ func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 		return markErr(inner.MarkSkipped(ctx, tx, r.ID, outbox.SkipPracticeForTesting, now))
 	}
 
+	// Activity, where the agreement is recorded, is read from inside a
+	// Practice, and this worker is inside none.
+	if err := enterPractice(ctx, tx, r.PracticeID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return err
+	}
+	covered, err := claimsagreement.Covered(ctx, tx, r.PracticeID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return markErr(err)
+	}
 	finalizeOn, err := practicetimezone.On(ctx, tx, r.PracticeID, state.finalizeAt.Time)
 	if err != nil {
 		return markErr(err)
@@ -164,7 +183,7 @@ func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 		Roster:  outbox.OwnerRecipients,
 		Carried: "act",
 		Subject: reminderSubject,
-		Text:    reminderText(w.AppBaseURL+"/practices/"+r.PracticeID+"/settings/delete", finalizeOn, medicaidbilling.On(ctx, tx, r.PracticeID)),
+		Text:    reminderText(w.AppBaseURL+"/practices/"+r.PracticeID+"/settings/delete", finalizeOn, medicaidbilling.On(ctx, tx, r.PracticeID), covered),
 	}))
 }
 
@@ -215,9 +234,9 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 	// request runs behind via staffauth.Middleware -- this worker's own
 	// transaction carries no such context otherwise, since its only door
 	// so far is the notification-worker one ProcessHandler sets.
-	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_practice_id', $1, true)`, practiceID); err != nil {
+	if err := enterPractice(ctx, tx, practiceID); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
-		return fmt.Errorf("practicedeletion: set current practice id: %w", err)
+		return err
 	}
 
 	// The cascade skips a Client an Owner already erased, and what her hold
@@ -255,6 +274,20 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 		return fmt.Errorf("practicedeletion: delete consultation requests: %w", err)
 	}
 
+	// A covered Practice's records of care go too: the Practice has its
+	// export, and HIPAA asks DoulaCloud to destroy what it can (#4696).
+	covered, err := claimsagreement.Covered(ctx, tx, practiceID)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return markErr(err)
+	}
+	if covered {
+		if _, err := tx.ExecContext(ctx, `SELECT erase_records_of_care()`); err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			return fmt.Errorf("practicedeletion: erase records of care: %w", err)
+		}
+	}
+
 	forfeited, err := billing.Forfeit(ctx, tx, practiceID, now)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -274,7 +307,7 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 		return fmt.Errorf("practicedeletion: practice %s is no longer %s", practiceID, TransitionFinalize.Requires)
 	}
 
-	diff, err := json.Marshal(finalizedScope{ClientsErased: len(clientIDs), CreditsForfeited: forfeited, ConsultationRequestsDeleted: requestsDeleted, ClaimFilesErased: heldFiles + claimFiles, HeldRecordsErased: holds})
+	diff, err := json.Marshal(finalizedScope{ClientsErased: len(clientIDs), CreditsForfeited: forfeited, ConsultationRequestsDeleted: requestsDeleted, ClaimFilesErased: heldFiles + claimFiles, HeldRecordsErased: holds, RecordsOfCareErased: covered})
 	if err != nil {
 		// coverage:ignore reason: a struct of ints always marshals cleanly, not exercised by unit tests
 		return fmt.Errorf("practicedeletion: marshal finalized scope: %w", err)
@@ -282,6 +315,16 @@ func finalize(ctx context.Context, tx *sql.Tx, practiceID string, now time.Time)
 	if err := recordPracticeAct(ctx, tx, practiceID, actionFinalized, diff, activity.SystemActor()); err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return fmt.Errorf("practicedeletion: record finalization: %w", err)
+	}
+	return nil
+}
+
+// enterPractice puts tx inside practiceID, as staffauth.Middleware does for a
+// request.
+func enterPractice(ctx context.Context, tx *sql.Tx, practiceID string) error {
+	if _, err := tx.ExecContext(ctx, `SELECT set_config('app.current_practice_id', $1, true)`, practiceID); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("practicedeletion: set current practice id: %w", err)
 	}
 	return nil
 }

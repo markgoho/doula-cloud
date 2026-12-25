@@ -37,6 +37,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/claimsagreement"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/export"
 	"doula-cloud/api/internal/invoicestatus"
@@ -98,6 +99,9 @@ type finalizedScope struct {
 	// HeldRecordsErased counts the Clients an Owner had already erased whose
 	// held claim records the cascade emptied (#3907).
 	HeldRecordsErased int `json:"heldRecordsErased"`
+	// RecordsOfCareErased is true for a covered Practice, whose records of
+	// care the cascade erased with the rest (#4696).
+	RecordsOfCareErased bool `json:"recordsOfCareErased"`
 }
 
 // StatusResponse is what an Owner reads on the pending-deletion screen
@@ -118,6 +122,9 @@ type StatusResponse struct {
 	// NeedsExport is true while starting a Deletion would be refused for want
 	// of an archive that holds everything there is now.
 	NeedsExport bool `json:"needsExport"`
+	// ErasesRecordsOfCare is true for a covered Practice, whose Deletion
+	// erases its Visits, plans, Messages and the rest too (#4696).
+	ErasesRecordsOfCare bool `json:"erasesRecordsOfCare"`
 }
 
 // InitiateRequest is what starting a Deletion may carry: the one optional
@@ -218,7 +225,17 @@ func StatusHandler() apierr.Endpoint[StatusResponse] {
 			return
 		}
 
-		out := StatusResponse{HasUnsettledInvoices: blocked, NeedsExport: !archive.IsCurrent, Pending: state.standing == StandingPendingDeletion}
+		covered, err := claimsagreement.Covered(r.Context(), tx, practiceID)
+		if err != nil {
+			// coverage:ignore reason: DB query failure, not exercised by unit tests
+			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
+			return
+		}
+
+		out := StatusResponse{
+			HasUnsettledInvoices: blocked, NeedsExport: !archive.IsCurrent, ErasesRecordsOfCare: covered,
+			Pending: state.standing == StandingPendingDeletion,
+		}
 		if state.requestedAt.Valid {
 			t := state.requestedAt.Time
 			out.DeletionRequestedAt = &t
