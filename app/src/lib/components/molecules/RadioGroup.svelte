@@ -182,8 +182,11 @@
 
 		.led > .lead {
 			grid-column: 1;
-			grid-row: 1 / span 2;
 			display: flex;
+		}
+
+		.led:has(.description) > .lead {
+			grid-row: 1 / span 2;
 		}
 
 		.text {
@@ -195,6 +198,7 @@
 			color: var(--color-on-surface-muted);
 			font-size: var(--text-body-sm-size);
 			font-weight: var(--font-weight-normal);
+			overflow-wrap: anywhere;
 			pointer-events: none;
 		}
 
