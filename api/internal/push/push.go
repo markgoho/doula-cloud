@@ -2,8 +2,8 @@
 // notifications on new message) puts in front of the Go BFF's handlers so
 // a create-Message request never calls the VAPID/web-push library
 // directly. VAPIDPusher is the real, Web-Push-backed implementation;
-// FakePusher is the in-memory fake injected by tests, per #56's "no real
-// VAPID/push service reachable from api/ tests" testing decision.
+// FakePusher is the in-memory fake injected by tests, per
+// docs/testing/api.md, "No test reaches a real vendor".
 // Pusher is deliberately generic (a bare endpoint + keys + opaque payload),
 // mirroring internal/objectstore's shape for attachments.
 // NotifyMessageRecipient is the one lookup-and-send over it: the other

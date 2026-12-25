@@ -6,8 +6,8 @@ import (
 )
 
 // FakeSender is the in-memory Sender tests inject instead of the real
-// Mailgun-backed one -- see docs/testing/api.md's "no real vendor reachable
-// from api/ tests" rule, mirroring push.FakePusher.
+// Mailgun-backed one -- see docs/testing/api.md, "No test reaches a real
+// vendor" -- mirroring push.FakePusher.
 type FakeSender struct {
 	mu   sync.Mutex
 	sent []Message

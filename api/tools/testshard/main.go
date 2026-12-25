@@ -8,7 +8,9 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	_ "embed"
 	"flag"
 	"fmt"
 	"os"
@@ -16,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -36,12 +39,36 @@ func main() {
 	os.Exit(1)
 }
 
-// Package is one Go package and how many Test functions it holds, which
-// stands in for how long it takes: a package's time follows how many
-// tests clone a database.
+// Package is one Go package and how long its tests are expected to take.
 type Package struct {
 	ImportPath string
-	Tests      int
+	Seconds    float64
+}
+
+//go:embed seconds.txt
+var measured string
+
+// secondsPerTest stands in for the time of a package that was not measured:
+// a package's time follows how many tests clone a database.
+const secondsPerTest = 0.5
+
+// parseSeconds reads seconds.txt: a package and its seconds on each line,
+// and comments.
+func parseSeconds(text string) (map[string]float64, error) {
+	seconds := map[string]float64{}
+	for line := range strings.Lines(text) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		name, value, _ := strings.Cut(line, " ")
+		n, err := strconv.ParseFloat(value, 64)
+		if err != nil {
+			return nil, fmt.Errorf("seconds.txt line %q: %w", line, err)
+		}
+		seconds[name] = n
+	}
+	return seconds, nil
 }
 
 const listFormat = `{{.ImportPath}}{{"\t"}}{{.Dir}}{{range .TestGoFiles}}{{"\t"}}{{.}}{{end}}{{range .XTestGoFiles}}{{"\t"}}{{.}}{{end}}`
@@ -53,51 +80,56 @@ func listPackages(ctx context.Context) ([]Package, error) {
 	if err != nil {
 		return nil, fmt.Errorf("go list: %w", err)
 	}
-	return parseList(string(out), os.ReadFile)
+	seconds, err := parseSeconds(measured)
+	if err != nil {
+		return nil, err
+	}
+	return parseList(string(out), seconds, os.ReadFile)
 }
 
 var testFunc = regexp.MustCompile(`(?m)^func Test`)
 
-func parseList(out string, readFile func(string) ([]byte, error)) ([]Package, error) {
+func parseList(out string, seconds map[string]float64, readFile func(string) ([]byte, error)) ([]Package, error) {
 	var packages []Package
 	for line := range strings.Lines(out) {
 		fields := strings.Split(strings.TrimSpace(line), "\t")
 		if len(fields) < 2 {
 			return nil, fmt.Errorf("malformed go list line: %q", line)
 		}
-		p := Package{ImportPath: fields[0]}
+		tests := 0
 		for _, name := range fields[2:] {
 			src, err := readFile(filepath.Join(fields[1], name))
 			if err != nil {
 				return nil, fmt.Errorf("read %s: %w", name, err)
 			}
-			p.Tests += len(testFunc.FindAllIndex(src, -1))
+			tests += len(testFunc.FindAllIndex(src, -1))
 		}
-		packages = append(packages, p)
+		expected, ok := seconds[fields[0]]
+		if !ok {
+			expected = float64(tests) * secondsPerTest
+		}
+		packages = append(packages, Package{ImportPath: fields[0], Seconds: expected})
 	}
 	return packages, nil
 }
 
-// pick deals the packages out, most tests first, each to the shard with
-// the fewest tests so far, and returns the import paths of one shard.
+// pick deals the packages out, longest first, each to the shard with
+// the least time so far, and returns the import paths of one shard.
 func pick(packages []Package, shard, of int) ([]string, error) {
 	if of < 1 || shard < 1 || shard > of {
 		return nil, fmt.Errorf("no shard %d of %d", shard, of)
 	}
 	sorted := slices.Clone(packages)
 	slices.SortFunc(sorted, func(a, b Package) int {
-		if a.Tests != b.Tests {
-			return b.Tests - a.Tests
-		}
-		return strings.Compare(a.ImportPath, b.ImportPath)
+		return cmp.Or(cmp.Compare(b.Seconds, a.Seconds), strings.Compare(a.ImportPath, b.ImportPath))
 	})
 
 	shards := make([][]string, of)
-	load := make([]int, of)
+	load := make([]float64, of)
 	for _, p := range sorted {
 		least := slices.Index(load, slices.Min(load))
 		shards[least] = append(shards[least], p.ImportPath)
-		load[least] += max(p.Tests, 1)
+		load[least] += max(p.Seconds, secondsPerTest)
 	}
 	names := shards[shard-1]
 	if len(names) == 0 {
