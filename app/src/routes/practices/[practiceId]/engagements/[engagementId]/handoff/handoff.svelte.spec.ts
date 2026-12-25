@@ -63,6 +63,17 @@ describe('the handoff view', () => {
 		);
 	});
 
+	it('names the Doula on postpartum care, which has no on-call days', async () => {
+		await setup({
+			data: { doulas: [{ staffId: 'staff-2', name: 'Persephone Abernathy-Castellanos', openVisits: 1 }] },
+			answers: { '/on-call': () => jsonResponse({ doulas: [], gaps: [] }) }
+		});
+
+		await expect.element(heading('Doula')).toBeVisible();
+		await expect.element(page.getByText('Persephone Abernathy-Castellanos', { exact: true }).first()).toBeVisible();
+		expect(page.getByText('No Doula').elements()).toHaveLength(0);
+	});
+
 	it('leaves out each fact that does not exist, and asks for none it is told is not there', async () => {
 		await setup({
 			data: { dueDate: undefined, hasVisits: false, hasMessages: false, hasBirthPlan: false, hasCarePlan: false },

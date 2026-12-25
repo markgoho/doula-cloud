@@ -1,4 +1,5 @@
 import type {
+	EngagementAttachedDoula,
 	EngagementDetail,
 	Message,
 	MessageListResponse,
@@ -65,32 +66,33 @@ interface WhoIsOn {
 }
 
 /**
-Who holds the birth tonight, each Doula's on-call days, then each time one is away. Work with no on-call days names the Doulas and the next Visit. Undefined with nobody to name.
+Who holds the birth tonight, each Doula's on-call days, then each time one is away. Work with no on-call days names the attached Doulas and the next Visit, since the on-call read names nobody there. Undefined with nobody to name.
 */
 export function whoIsOn(
 	onCall: OncallEngagementOnCall,
+	attached: readonly Pick<EngagementAttachedDoula, 'staffId' | 'name'>[],
 	next: Visit | undefined,
 	readerId: string | undefined,
 	clock: OnCallClock,
 	now: Date
 ): WhoIsOn | undefined {
 	const { timeZone } = clock;
-	const named = onCall.doulas.map((doula) => ({ ...doula, words: personWords(doula.staffId, doula.name, readerId, true) }));
+	const nameOf = ({ staffId, name }: Pick<EngagementAttachedDoula, 'staffId' | 'name'>) => personWords(staffId, name, readerId, true);
 	if (!onCall.window) {
-		if (!next && named.length === 0) return undefined;
+		if (!next && attached.length === 0) return undefined;
 		return {
-			title: named.length === 1 ? 'Doula' : 'Doulas',
-			line: named.map((doula) => doula.words).join(', ') || 'No Doula',
+			title: attached.length === 1 ? 'Doula' : 'Doulas',
+			line: attached.map((doula) => nameOf(doula)).join(', ') || 'No Doula',
 			rows: next
 				? [{ label: 'Next Visit', value: `${formatPlannedVisit(next, timeZone, now)}, ${personWords(next.staffId, next.staffName, readerId)}` }]
 				: []
 		};
 	}
 	const today = onCallDayOf(now, clock);
-	const days = named.map((doula) => {
+	const days = onCall.doulas.map((doula) => {
 		const left = doula.onCall.filter(({ end }) => end >= today);
 		const none = doula.onCall.length > 0 ? 'No more on-call days' : 'No on-call days';
-		return { label: doula.words, value: listWords(left) || none };
+		return { label: nameOf(doula), value: listWords(left) || none };
 	});
 	const away = onCall.gaps
 		.filter((gap) => new Date(gap.endsAt) > now)

@@ -112,7 +112,7 @@
 
 	provideOnSaved(() => {
 		isDirty = false;
-		refreshAfterSave();
+		void refresh(chosen);
 	});
 
 	function watchPanel(node: HTMLElement) {

@@ -7,6 +7,7 @@
 		addedPriceCents,
 		agreedHours,
 		askedHours,
+		leftWithThese,
 		moreHoursWords,
 		waitingHours
 	} from '#lib/addedHours.js';
@@ -62,6 +63,7 @@
 	const priceNow = $derived(contract?.amountCents ?? 0);
 	const asked = $derived(askedHours(typed, hasOvernight));
 	const priceOfThese = $derived(contract && !isFormErrors(asked) ? addedPriceCents(asked, contract, [...balances]) : undefined);
+	const left = $derived(isFormErrors(asked) ? '' : leftWithThese(asked, balances));
 	const fieldIds = ADDED_HOURS_FIELD_IDS;
 
 	function open() {
@@ -177,7 +179,8 @@
 							? []
 							: [
 									{ label: 'These hours', value: formatAmount(priceOfThese) },
-									{ label: 'New Contract price', value: formatAmount(priceNow + priceOfThese) }
+									{ label: 'New Contract price', value: formatAmount(priceNow + priceOfThese) },
+									...(left ? [{ label: 'With these hours', value: left }] : [])
 								])
 					]}
 					isCompact

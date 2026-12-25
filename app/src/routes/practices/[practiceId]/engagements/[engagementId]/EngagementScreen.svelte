@@ -552,7 +552,6 @@
 	const portalInviteError = $derived(portalInvite.error);
 	const isSendingPortalInvite = $derived(portalInvite.isBusy);
 	const clientFirstName = $derived(detail.clientName.split(' ', 1)[0]);
-	const inviteToSignInLabel = 'Invite to sign in';
 
 	const isClientErased = $derived(isErased(detail?.clientStanding ? { standing: detail.clientStanding } : undefined));
 	const clientPortalState = $derived<SignInSubject>({
@@ -563,6 +562,7 @@
 		hasEmail: detail?.clientHasEmail ?? true
 	});
 	const signIn = $derived(signInInvite(clientPortalState));
+	const inviteToSignInLabel = $derived(signIn.offer === 'again' ? 'Send a new invite' : 'Invite to sign in');
 	// The question PostSendContractHandler asks (portalinvite's
 	// CanReachPortal): an invite that expired, was withdrawn or never
 	// arrived holds Send back as never-invited does.
@@ -1378,6 +1378,20 @@
 		messages.listen();
 	});
 
+	// A record held from an earlier visit can be older than its plans, its
+	// Contract and its hours, and each is asked for only once the record has it.
+	let known = untrack(() => facts.current);
+	$effect(() => {
+		const { hasCarePlan, hasBirthPlan, hasContract, hasHours } = facts.current;
+		untrack(() => {
+			if (hasCarePlan && !known.hasCarePlan && !carePlan.instance) void carePlan.load();
+			if (hasBirthPlan && !known.hasBirthPlan && !birthPlan.instance) void birthPlan.load();
+			if (hasContract && !known.hasContract && !contract.contract) void contract.load();
+			if (hasHours && !known.hasHours) void hours.load();
+			known = facts.current;
+		});
+	});
+
 	// What this device sent is read back, by its own list and by the Activity.
 	let sentSeen = untrack(() => unsentState.sent);
 	$effect(() => {
@@ -1769,6 +1783,7 @@
 		rosterError={rosterState.error}
 		{isClientErased}
 		isCareEnded={displayStatus === 'completed'}
+		missingLengths={hours.read.value?.missing ?? []}
 		{erasedBecause}
 		{loadFailure}
 	/>

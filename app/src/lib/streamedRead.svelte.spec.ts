@@ -11,7 +11,7 @@ vi.mock('./appState.svelte.js', () => ({ page }));
 
 const { Streamed, mapRead, streamRead } = await import('./streamedRead.svelte.js');
 type StreamedRead<Value> = import('./streamedRead.svelte.js').StreamedRead<Value>;
-const { heldRead, heldReadState, hold, holdKey, writesSoFar } = await import('./heldReads.svelte.js');
+const { heldRead, heldReadState, hold, holdKey, noteWrite, writesSoFar } = await import('./heldReads.svelte.js');
 
 afterEach(() => {
 	apiFetch.mockReset();
@@ -273,6 +273,24 @@ describe('a held Streamed (#3603)', () => {
 		await vi.waitFor(() => expect(streamed.value).toBe(1));
 
 		expect(heldRead(holdKey('list', []))).toEqual({ value: 1 });
+		stop();
+	});
+
+	it('does not hold a read again after a write, when an invalidation of something else hands it over again (#4628)', async () => {
+		let given = $state.raw({ read: landed(1) });
+		const stop = $effect.root(() => {
+			new Streamed(() => given.read, { hold: 'list', holdSearch: [] });
+		});
+		flushSync();
+		await vi.waitFor(() => expect(heldRead(holdKey('list', []))).toEqual({ value: 1 }));
+
+		noteWrite('/api/practices/practice-1/clients');
+		given = { ...given };
+		flushSync();
+		await given.read;
+		await Promise.resolve();
+
+		expect(heldRead(holdKey('list', []))).toBeUndefined();
 		stop();
 	});
 

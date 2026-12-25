@@ -97,6 +97,7 @@ describe('whoIsOn', () => {
 				],
 				tonight: { holders: [{ staffId: 'priya', name: 'Priya Raman' }], isNobody: false }
 			},
+			[],
 			undefined,
 			'lena',
 			clock,
@@ -115,13 +116,13 @@ describe('whoIsOn', () => {
 
 	it('keeps last night’s Doula at 2am, until on call changes over', () => {
 		const oneNight = { ...base, window: { start: '2027-02-08', end: '2027-03-15' }, doulas: [{ ...priya, onCall: [{ start: '2027-02-09', end: '2027-02-09' }] }] };
-		const valueAt = (at: string) => whoIsOn(oneNight, undefined, undefined, clock, new Date(at))?.rows[0]?.value;
+		const valueAt = (at: string) => whoIsOn(oneNight, [], undefined, undefined, clock, new Date(at))?.rows[0]?.value;
 		expect(valueAt('2027-02-10T07:00:00Z')).toBe('Feb 9');
 		expect(valueAt('2027-02-10T13:00:00Z')).toBe('No more on-call days');
 	});
 
 	it('names the Doula and the next Visit where the work has no on-call days', () => {
-		expect(whoIsOn({ ...base, doulas: [priya] }, next, 'priya', clock, now)).toEqual({
+		expect(whoIsOn(base, [priya], next, 'priya', clock, now)).toEqual({
 			title: 'Doula',
 			line: 'You',
 			rows: [{ label: 'Next Visit', value: 'Thu Feb 11, 3:00pm, Lena Vasquez' }]
@@ -129,11 +130,11 @@ describe('whoIsOn', () => {
 	});
 
 	it('names several Doulas with no Visit to come', () => {
-		expect(whoIsOn({ ...base, doulas: [priya, lena] }, undefined, undefined, clock, now)).toEqual({ title: 'Doulas', line: 'Priya Raman, Lena Vasquez', rows: [] });
+		expect(whoIsOn(base, [priya, lena], undefined, undefined, clock, now)).toEqual({ title: 'Doulas', line: 'Priya Raman, Lena Vasquez', rows: [] });
 	});
 
 	it('says No Doula where only a Visit is known, and nothing where neither is', () => {
-		expect(whoIsOn(base, next, undefined, clock, now)?.line).toBe('No Doula');
-		expect(whoIsOn(base, undefined, undefined, clock, now)).toBeUndefined();
+		expect(whoIsOn(base, [], next, undefined, clock, now)?.line).toBe('No Doula');
+		expect(whoIsOn(base, [], undefined, undefined, clock, now)).toBeUndefined();
 	});
 });

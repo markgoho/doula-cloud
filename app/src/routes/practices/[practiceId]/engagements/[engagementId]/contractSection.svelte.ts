@@ -339,6 +339,7 @@ export class ContractSection {
 
 	async load(): Promise<void> {
 		if (this.#screen.facts.current.hasContract) {
+			if (!this.contract && !this.error) this.#isRead = false;
 			const { practiceId, engagementId } = this.#screen.reference();
 			await this.#contract.load(
 				() => loadContract(apiFetchWithSession, practiceId, engagementId),

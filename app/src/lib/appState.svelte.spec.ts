@@ -46,6 +46,19 @@ describe('the page a route reads', () => {
 		expect(page.state).toBe(realPage.state);
 	});
 
+	it('keeps the hash of the address when SvelteKit has dropped it (#4628)', () => {
+		const { url } = realPage;
+		const before = location.href;
+		history.replaceState(history.state, '', '#care-plan');
+		realPage.url = new URL(location.pathname + location.search, location.origin);
+
+		expect(page.url.hash).toBe('#care-plan');
+
+		history.replaceState(history.state, '', before);
+		expect(page.url).toBe(realPage.url);
+		realPage.url = url;
+	});
+
 	it('reads the history entry state off the override, empty when it holds none', () => {
 		overridePage({ ...fixtureEnvironment, state: { clientsName: 'Hannah' } });
 		expect(page.state).toEqual({ clientsName: 'Hannah' });

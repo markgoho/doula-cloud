@@ -59,6 +59,9 @@ export default defineConfig({
 			// own guidance, since it's the name Firebase Hosting's
 			// SPA-rewrite convention expects for a catch-all fallback.
 			adapter: adapter({ fallback: '200.html' }),
+			// Its own folder: a spec run writes the build variables it saw where a
+			// dev server beside it reads them, and that has no emulator (#4628).
+			outDir: process.env.VITEST ? '.svelte-kit/vitest' : '.svelte-kit',
 			csp: contentSecurityPolicy({ takesCards: true, emulatorHost: process.env.FIREBASE_AUTH_EMULATOR_HOST }),
 			// One shell answers every address (#1929), so `vite preview`'s must name
 			// its files from the root, as the fallback page already does.

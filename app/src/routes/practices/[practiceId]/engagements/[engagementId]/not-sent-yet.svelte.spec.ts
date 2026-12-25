@@ -58,6 +58,7 @@ async function visits(...writes: UnsentWrite[]) {
 		rosterError: '',
 		isClientErased: false,
 		isCareEnded: false,
+		missingLengths: [],
 		erasedBecause: () => '',
 		loadFailure: createRawSnippet(() => ({ render: () => '<p>failed</p>' }))
 	});
