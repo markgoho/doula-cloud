@@ -20,7 +20,7 @@
 	import { resolve } from '$app/paths';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatInstant } from '#lib/dates.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import {
 		acceptNpiCheck,
 		loadPayerEnrollments,
@@ -52,7 +52,7 @@
 
 	let { practiceId, timezone }: Properties = $props();
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	let overview = $state<PayerEnrollments | undefined>();
 	let error = $state('');
@@ -139,7 +139,7 @@
 {/snippet}
 
 <stack-l space="var(--space-related)">
-	<Heading level={3} variant="card" text="Payer enrollments" />
+	<Heading level={2} variant="card" text="Payer enrollments" />
 	{#if error}
 		<Notice variant="error" message={error} />
 	{/if}

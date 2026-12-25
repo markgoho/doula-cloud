@@ -4,7 +4,7 @@
 	import { invalidate } from '$app/navigation';
 	import { PRACTICE_SESSION_DEPENDENCY } from '#lib/practiceSession.js';
 	import { page } from '#lib/appState.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { loadPracticeTimezone, savePracticeTimezone } from '#lib/practiceTimezone.js';
 	import { TIMEZONE_HINT, TIMEZONE_NEEDED, timezoneOptions } from '#lib/timezones.js';
@@ -22,7 +22,7 @@
 	import { PageRead } from '#lib/pageRead.svelte.js';
 	import { FormSubmission, type FormError } from '#lib/formSubmission.svelte.js';
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	const timezoneId = 'practice-timezone';
 

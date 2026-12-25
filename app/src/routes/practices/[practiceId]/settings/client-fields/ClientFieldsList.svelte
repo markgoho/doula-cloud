@@ -153,7 +153,7 @@
 
 {#snippet archived()}
 	<stack-l space="var(--space-3)">
-		<Heading level={3} variant="card" text="Archived questions" />
+		<Heading level={2} variant="card" text="Archived questions" />
 		<SummaryList rows={archivedRows}>
 			{#snippet action(row: ArchivedRow, describedBy: string)}
 				<Button label="Collect again" variant="link" {describedBy} onClick={() => collectAgain(row.id)} />

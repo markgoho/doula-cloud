@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { settingHelpHref } from '#lib/helpPage.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import {
 		chargeCode,
@@ -32,7 +32,7 @@
 	const MAX_CENTS = 9_999_999;
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 	const read = new PageRead();
 	const submission = new FormSubmission();
 	let rows = $state<{ charge: ClaimCharge; dollars: string }[]>([]);

@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { settingHelpHref } from '#lib/helpPage.js';
-	import { onChangedInPanel, onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingChanged, onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { readTerms, termsProblems, writeTerms, type Terms, type TermsProblem } from '#lib/contractProse.js';
@@ -26,8 +26,8 @@
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 	import type { PracticeSession } from '../../+layout.js';
 
-	const onSaved = onSavedInPanel();
-	const onChanged = onChangedInPanel();
+	const onSaved = onSettingSaved();
+	const onChanged = onSettingChanged();
 
 	// An Owner or an Admin may write the terms (#4605), so
 	// a Doula reads them, with no field and no Save (#2244).

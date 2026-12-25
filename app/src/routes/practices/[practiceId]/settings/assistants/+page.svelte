@@ -160,7 +160,7 @@
 {#snippet suggestions()}
 	{#if suggestionRows.length > 0}
 		<section>
-			<Heading level={3} variant="card" text="Suggestions waiting" />
+			<Heading level={2} variant="card" text="Suggestions waiting" />
 			<LinkRows rows={suggestionRows} />
 		</section>
 	{/if}
@@ -186,12 +186,12 @@
 	{@const { allowed, address, items } = shownRead.value!.assistants}
 	{#if allowed}
 		<section>
-			<Heading level={3} variant="card" text="Connect an assistant" />
+			<Heading level={2} variant="card" text="Connect an assistant" />
 			<Text text="In Claude or ChatGPT, add a custom connector with this address:" />
 			<code>{address}</code>
 		</section>
 		<section>
-			<Heading level={3} variant="card" text="Connected" />
+			<Heading level={2} variant="card" text="Connected" />
 			<DataTable
 				{columns}
 				rows={items}

@@ -10,7 +10,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { settingHelpHref } from '#lib/helpPage.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatPhoneNumber } from '#lib/contactDetails.js';
 
@@ -30,7 +30,7 @@
 	import SettingHelp from '#lib/components/molecules/SettingHelp.svelte';
 	import FormPage from '#lib/components/templates/FormPage.svelte';
 
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	const practiceId = $derived(page.params.practiceId!);
 	const session = $derived((page.data as { session: PracticeSession }).session);

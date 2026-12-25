@@ -3,7 +3,7 @@ import { jsonResponse } from './testResponse.js';
 import {
 	blockedAddressesValue,
 	loadSettingsSummary,
-	loadSettingValue,
+	type SettingKey,
 	shownSettings,
 	MAY_CHANGE,
 	onCallValue,
@@ -32,13 +32,18 @@ const emptyTimezone = () => Promise.resolve(jsonResponse({ timezone: '' }));
 const oneSuggestion = (path: string) =>
 	Promise.resolve(jsonResponse(path.endsWith('/suggestions') ? { items: [{}] } : { allowed: true, address: '', items: [] }));
 
+async function valueOf(key: SettingKey, fetcher: Parameters<typeof loadSettingsSummary>[0], session: Parameters<typeof loadSettingsSummary>[2]) {
+	const summary = await loadSettingsSummary(fetcher, 'practice-1', session);
+	return summary[key];
+}
+
 describe('the Contract setting', () => {
 	it.each([
 		{ prose: 'Terms', isStarting: true, text: 'Starting terms' },
 		{ prose: 'Terms', isStarting: false, text: 'Written' },
 		{ prose: ' ', isStarting: false, text: 'Not written yet' }
 	])('reads $text', async ({ prose, isStarting, text }) => {
-		const value = await loadSettingValue(() => Promise.resolve(jsonResponse({ prose, isStarting })), 'practice-1', { roles: ['owner'] }, 'contractTemplate');
+		const value = await valueOf('contractTemplate', () => Promise.resolve(jsonResponse({ prose, isStarting })), { roles: ['owner'] });
 
 		expect(value).toEqual({ text });
 	});
@@ -182,18 +187,17 @@ describe('loadSettingsSummary', () => {
 
 	it('shows the number for urgent calls as a person reads it (#3933)', async () => {
 		const set = vi.fn().mockResolvedValue(jsonResponse({ phone: '+15855550142', line: 'Labor' }));
-		expect(await loadSettingValue(set, 'practice-1', { roles: ['admin'] }, 'urgentCalls')).toEqual({ text: '(585) 555-0142' });
+		expect(await valueOf('urgentCalls', set, { roles: ['admin'] })).toEqual({ text: '(585) 555-0142' });
 		expect(MAY_CHANGE.urgentCalls({ roles: ['admin'] })).toBe(true);
 		expect(MAY_CHANGE.urgentCalls({ roles: ['doula'] })).toBe(false);
 	});
 
-	it('reads one setting again, and nothing for one that has no read', async () => {
-		expect(await loadSettingValue(emptyTimezone, 'practice-1', { roles: ['admin'] }, 'timezone')).toEqual({ text: 'Not set' });
-		expect(await loadSettingValue(emptyTimezone, 'practice-1', { roles: ['admin'] }, 'name')).toBeUndefined();
+	it('says a timezone never set is not set', async () => {
+		expect(await valueOf('timezone', emptyTimezone, { roles: ['admin'] })).toEqual({ text: 'Not set' });
 	});
 
 	it('says which AI assistants are connected and what waits, where they are on (#4636)', async () => {
-		expect(await loadSettingValue(oneSuggestion, 'practice-1', { roles: ['owner'] }, 'assistants')).toEqual({
+		expect(await valueOf('assistants', oneSuggestion, { roles: ['owner'], flags: ['assistants'] })).toEqual({
 			text: 'None connected, 1 Suggestion waiting'
 		});
 		expect(shownSettings({ roles: ['admin'], flags: ['assistants'] })).toContain('assistants');

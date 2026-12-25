@@ -24,7 +24,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { gotoWithOutcome } from '#lib/outcome.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { PracticeQuestion } from '#lib/practiceQuestion.svelte.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import {
@@ -41,7 +41,7 @@
 	const session = $derived((page.data as { session: PracticeSession }).session);
 	const practiceId = $derived(page.params.practiceId!);
 	const listHref = $derived(clientFieldsHref(practiceId));
-	const saved = onSavedInPanel();
+	const saved = onSettingSaved();
 
 	async function load() {
 		const template = await loadTemplate(apiFetchWithSession, practiceId);

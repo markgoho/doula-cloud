@@ -21,7 +21,6 @@ test('a new Practice answers what its Contract covers, changes the draft and sav
 	// Through Settings, which is where these screens live now that the
 	// shell's six-item nav replaced the temporary header of links (#452).
 	await page.getByRole('link', { name: 'Settings' }).first().click();
-	// The list is rows of links beside a panel: the row is the way in.
 	await page.getByRole('main').getByRole('link', { name: /^Contract/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/contract-template$`));
 
@@ -58,9 +57,11 @@ test('a new Practice answers what its Contract covers, changes the draft and sav
 	// her first one.
 	await expect(page.getByRole('link', { name: 'Next, add your first Client' })).toBeVisible();
 
-	// Another setting and back: the way in runs through the list beside the panel.
+	// Another setting and back, each time through the page of every setting.
+	await page.getByRole('link', { name: 'All Settings' }).click();
 	await page.getByRole('main').getByRole('link', { name: /^Timezone/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/practices/${practiceId}/settings/timezone$`));
+	await page.getByRole('link', { name: 'All Settings' }).click();
 	await page.getByRole('main').getByRole('link', { name: /^Contract/ }).click();
 	const sections = page.getByRole('list', { name: 'Sections' });
 	await expect(sections.getByRole('button', { name: /^Canceling Let us know two weeks ahead\./ })).toBeVisible();

@@ -2,7 +2,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
 	import { settingHelpHref } from '#lib/helpPage.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { onSettingSaved } from '#lib/settingContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { PaginatedList } from '#lib/paginatedList.svelte.js';
 	import {
@@ -38,7 +38,7 @@
 	import type { PracticeSession } from '../../+layout.js';
 
 	const session = $derived((page.data as { session: PracticeSession }).session);
-	const onSaved = onSavedInPanel();
+	const onSaved = onSettingSaved();
 
 	const quantityId = 'buy-credits-quantity';
 
