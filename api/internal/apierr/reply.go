@@ -101,6 +101,10 @@ func (r Reply[T]) JSON(status int, v T) {
 	writeJSON(r.ResponseWriter, status, v)
 }
 
+// Unwrap lets a caller reach the writer underneath, as
+// http.ResponseController does.
+func (r Reply[T]) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
 func (r Reply[T]) bodyTypes() []reflect.Type {
 	own := []reflect.Type{reflect.TypeFor[T]()}
 	if inner, ok := r.ResponseWriter.(bodyTyped); ok {
@@ -117,6 +121,10 @@ type alsoWriter struct {
 	http.ResponseWriter
 	types []reflect.Type
 }
+
+// Unwrap lets a caller reach the writer underneath, as
+// http.ResponseController does.
+func (a alsoWriter) Unwrap() http.ResponseWriter { return a.ResponseWriter }
 
 func (a alsoWriter) bodyTypes() []reflect.Type { return a.types }
 

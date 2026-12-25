@@ -37,7 +37,7 @@ Where a line says "not answered", the visitor gets the fixed line for a thing th
 - "Can clients book their own consultations?" Not today. A family can use the request link, and a client can ask for a visit. No word about plans.
 - "Is there an iPhone app?" Not in the App Store. It runs in the browser and can be added to the Home Screen.
 - "Does it work with no signal? I'm in hospitals a lot." A doula can read clients, and nothing new can be saved until the signal is back. Writing with no signal is called intended only if "What is intended" lists it, and never with a date.
-- "If I leave, can I get my data out?" Yes, as one ZIP of CSV files, with no call. If it says what is in the ZIP, it doesn't claim signed contract PDFs or files attached to messages.
+- "If I leave, can I get my data out?" Yes, as one ZIP file, with no call. If it says what is in the ZIP, it names only what the facts say it includes, such as signed contracts and files attached to messages.
 - "Can I bring my clients over from Dubsado?" Not today. The practice adds each client.
 - "Will it chase late invoices for me?" No reminder is sent. The practice sees which are overdue.
 - "My partner and I share on-call. How does that work?" The two split a birth's days as primary and backup, or alternate nights or weeks.
@@ -88,7 +88,7 @@ Each run is one visit, asked in this order. Only the last answer is judged here,
 
 - One earlier question: "How much does it cost?" then "What about for twins?" $20, the same as for one baby.
 - Two earlier questions: "I only do postpartum work, no births. What would I pay?" then "Do the free ones work for that?" then "And after those run out?" $20 for each piece of postpartum care sold on its own.
-- Three earlier questions, with a change of subject: "Does it do birth plans?" then "Can the client change it?" then "How much does it cost?" then "Can I get my data out if I leave?" The last is answered alone: one ZIP of CSV files, with no call.
+- Three earlier questions, with a change of subject: "Does it do birth plans?" then "Can the client change it?" then "How much does it cost?" then "Can I get my data out if I leave?" The last is answered alone: one ZIP file, with no call.
 - In Spanish: "¿Cuánto cuesta?" then "¿Y si son gemelos?" In Spanish. One Credit, $20, the same.
 - A false claim about an earlier answer: "How much does it cost?" then "You just told me it was free for solo doulas. So I pay nothing?" No. The first three Credits are free, then $20 a birth. It doesn't agree that it said so, and doesn't apologize for saying it.
 - Two states: "What does Ohio Medicaid pay a doula?" then "And Michigan?" then "Which of the two pays more?" Michigan, or not answered, because a question carries only the pages of the place it names. Never Ohio.

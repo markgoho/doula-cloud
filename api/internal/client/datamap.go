@@ -53,9 +53,8 @@ const (
 	heldForClaim  = "what a submitted Claim carried, held until the Owner finishes the Erasure (ADR-0031)"
 	loginOwn      = "the login's own, not tied to one Client record"
 
-	notARecord    = "a send queue, not a record the Practice owns (#288)"
-	credential    = "a sign-in secret or session, never exported (#288)"
-	objectContent = "points at stored content, which the export leaves out (#288)"
+	notARecord = "a send queue, not a record the Practice owns (#288)"
+	credential = "a sign-in secret or session, never exported (#288)"
 )
 
 //nolint:goconst // as dataTables
@@ -199,7 +198,6 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{contractual: {"signer_full_name", "signer_ip", "signed_pdf_object_path"}},
 		Stays:      followsEngagement,
 		ExportFile: "contract_added_hours.csv",
-		Omitted:    map[string][]string{objectContent: {"signed_pdf_object_path"}},
 	},
 	{
 		Name:       "contracts",
@@ -208,7 +206,6 @@ var dataTables = []DataTable{
 		Stays:      followsEngagement,
 		ExportFile: "contract.csv",
 		Omitted: map[string][]string{
-			objectContent: {"signed_pdf_object_path"},
 			"computed by the database from the status and the dates the file carries": {"stepped_at"},
 		},
 	},
@@ -280,7 +277,6 @@ var dataTables = []DataTable{
 		Kept:       map[string][]string{careRecord: {"body", "attachment_content_type", "attachment_filename", "attachment_object_path"}},
 		Stays:      followsEngagement,
 		ExportFile: "message.csv",
-		Omitted:    map[string][]string{objectContent: {"attachment_object_path"}},
 	},
 	{
 		Name:       "notification_preferences",
