@@ -136,6 +136,10 @@ const textGrounds = [
 	'--color-surface-container',
 	'--color-surface-container-high',
 	'--color-surface-container-highest',
+	'--color-raised-bright',
+	'--color-raised-container',
+	'--color-raised-container-high',
+	'--color-raised-container-highest',
 	'--color-primary-container'
 ];
 
@@ -249,6 +253,12 @@ describe.each(themes)('%s', (_name, palette) => {
 		...PERSON_HUES.map((hue) => [`--color-on-person-${hue}`, `--color-person-${hue}`] as [string, string])
 	])('%s reads at 4.5:1 on %s', (text, fill) => {
 		expect(contrast(palette.get(text)!, palette.get(fill)!)).toBeGreaterThanOrEqual(4.5);
+	});
+
+	it('never makes a floating drawer darker than the page it covers', () => {
+		const drawer = palette.get('--color-raised-bright')!;
+		const page = palette.get('--color-surface-bright')!;
+		expect(luminance(drawer)).toBeGreaterThanOrEqual(luminance(page));
 	});
 
 	it('keeps a card visibly lifted off the page ground', () => {

@@ -68,7 +68,7 @@
 	/*
 	 * Whether the room this instance was given is under 30rem -- the same
 	 * number the stylesheet below sizes the panel with
-	 * (`inline-size: min(30rem, 100%)`), so the CSS and this decision
+	 * (`inline-size: min(30rem, ...)`), so the CSS and this decision
 	 * stay in step. A container query, per ADR-0024 rule 2 ("the only
 	 * sanctioned escape hatch" for a space decision) rather than a
 	 * viewport media query: `.scope` below (a plain wrapper in normal
@@ -222,17 +222,29 @@
 		   this rule to hold the opposite direction. */
 		dialog {
 			--drawer-full-width: 1;
+			--drawer-gap: 0rem;
+			--drawer-edge: 0;
 		}
 
-		/* The same 30rem the panel is sized with, below: at or past it,
-		   `min(30rem, 100%)` resolves to 30rem and the panel sits beside a
-		   space that stays readable and scrollable, so that is exactly
-		   when it must stop behaving as a modal. */
+		/* The same 30rem the panel is sized with, below: at or past it
+		   the panel sits beside a space that stays readable and
+		   scrollable, so that is exactly when it must stop behaving as a
+		   modal. */
 		@container drawer-scope (min-width: 30rem) {
 			dialog {
 				--drawer-full-width: 0;
-				border-start-start-radius: var(--radius-panel);
-				border-end-start-radius: var(--radius-panel);
+				/* A card floating over the page, not a second page beside it:
+				   in from every edge, with a hairline, a shadow and, in dark,
+				   a lighter ladder of surfaces for all it holds. */
+				--drawer-gap: var(--space-3, 0rem);
+				--drawer-edge: var(--border-thin, 0);
+				--color-surface-bright: var(--color-raised-bright);
+				--color-surface-container: var(--color-raised-container);
+				--color-surface-container-high: var(--color-raised-container-high);
+				--color-surface-container-highest: var(--color-raised-container-highest);
+				--color-outline-variant: var(--color-raised-outline-variant);
+				border-radius: var(--radius-panel);
+				box-shadow: var(--shadow-drawer);
 			}
 		}
 
@@ -251,7 +263,7 @@
 		dialog {
 			position: fixed;
 			z-index: 4;
-			inset-block: 0;
+			inset-block: var(--drawer-gap);
 			/* The UA stylesheet centers a <dialog> with `inset: 0` (all
 			   four sides) plus `margin: auto`; overriding `margin` alone
 			   still leaves its own `inset-inline-start: 0` in effect
@@ -263,7 +275,7 @@
 			   wrong edge. `auto` here is what actually cedes the position
 			   to `inset-inline-end`. */
 			inset-inline-start: auto;
-			inset-inline-end: 0;
+			inset-inline-end: var(--drawer-gap);
 			margin: 0;
 			/* The pairing (ADR-0024 rule 4): `.scope` above is a new
 			   containment context, so this re-declares the base size on
@@ -274,20 +286,22 @@
 			font-size: var(--text-body-size);
 			/* tokens:ignore -- the panel's width is this one organism's
 			   decision, as Dialog's is its own; no other surface shares it. */
-			inline-size: min(30rem, 100%);
-			block-size: 100%;
+			inline-size: min(30rem, 100% - 2 * var(--drawer-gap));
+			block-size: auto;
 			max-inline-size: none;
 			max-block-size: none;
 			padding: 0;
 			overflow: hidden;
-			border: 0;
+			border-style: solid;
+			border-width: var(--drawer-edge);
+			border-color: var(--color-outline-variant);
 			background-color: var(--color-surface-bright);
 			color: var(--color-on-surface);
 			/* Off-screen at rest, past its own inline-end edge: `translate`'s
 			   percentages resolve against the element's own box, not its
-			   container, so 100% clears the panel regardless of how wide it
-			   rendered (30rem, or the full screen). */
-			translate: 100% 0;
+			   container, so 100% and the gap clear the panel regardless of
+			   how wide it rendered (30rem, or the full screen). */
+			translate: calc(100% + var(--drawer-gap)) 0;
 		}
 
 		/*
@@ -330,7 +344,7 @@
 
 			dialog[open] {
 				@starting-style {
-					translate: 100% 0;
+					translate: calc(100% + var(--drawer-gap)) 0;
 				}
 			}
 		}

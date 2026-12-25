@@ -1,6 +1,6 @@
 import { createRawSnippet } from 'svelte';
 import { page, userEvent } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Drawer from './Drawer.svelte';
 
@@ -98,19 +98,42 @@ describe('Drawer', () => {
 		await expect.element(page.getByRole('dialog')).toHaveFocus();
 	});
 
-	it('rounds its inner corners with the panel radius once it sits beside the screen, and none at full width', async () => {
+	it('rounds every corner with the panel radius once it floats beside the screen, and none at full width', async () => {
 		/*
 		 * The one token only, so the slide's own tokens stay undefined and the panel is measured at rest.
 		 */
 		document.documentElement.style.setProperty('--radius-panel', '26px');
 		await page.viewport(...WIDE);
 		await setup({ open: true });
-		const radiusOf = () => getComputedStyle(page.getByRole('dialog').element()).borderStartStartRadius;
+		const radiusOf = () => getComputedStyle(page.getByRole('dialog').element()).borderRadius;
 		expect(radiusOf()).toBe('26px');
 
 		await page.viewport(...NARROW);
 		await expect.poll(radiusOf).toBe('0px');
 		document.documentElement.style.removeProperty('--radius-panel');
+	});
+
+	it('floats in from the edges with an edge and a shadow beside the screen, and fills it at full width', async () => {
+		const tokens = { '--space-3': '12px', '--border-thin': '1px', '--shadow-drawer': '0 8px 48px black' };
+		for (const [name, value] of Object.entries(tokens)) document.documentElement.style.setProperty(name, value);
+		onTestFinished(() => {
+			for (const name of Object.keys(tokens)) document.documentElement.style.removeProperty(name);
+		});
+		await page.viewport(...WIDE);
+		await setup({ open: true });
+		const dialog = page.getByRole('dialog').element();
+		const room = document.documentElement;
+
+		const floating = dialog.getBoundingClientRect();
+		expect([floating.top, room.clientWidth - floating.right, room.clientHeight - floating.bottom]).toEqual([12, 12, 12]);
+		expect(getComputedStyle(dialog).borderTopWidth).toBe('1px');
+		expect(getComputedStyle(dialog).boxShadow).not.toBe('none');
+
+		await page.viewport(...NARROW);
+		await expect.poll(() => dialog.getBoundingClientRect().width).toBe(room.clientWidth);
+		expect(dialog.getBoundingClientRect().height).toBe(room.clientHeight);
+		expect(getComputedStyle(dialog).borderTopWidth).toBe('0px');
+		expect(getComputedStyle(dialog).boxShadow).toBe('none');
 	});
 
 	it('scrolls its body while the heading and the close button stay in place', async () => {
@@ -195,7 +218,7 @@ describe('Drawer', () => {
 	 * contributes no box to the document's own flow.
 	 */
 	it.each([WIDE, NARROW])(
-		"sits flush against the inline end at the AC's own width, and does not reflow the page, at %ipx",
+		"sits at the inline end, less its gap (none is defined here), at the AC's own width, and does not reflow the page, at %ipx",
 		async (width, height) => {
 			await page.viewport(width, height);
 			const scrollWidthBeforeOpen = document.documentElement.scrollWidth;

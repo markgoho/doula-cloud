@@ -302,10 +302,10 @@ Phosphor, two weights (#3627): `regular` for every icon at rest, at every size, 
 
 ## Elevation & Depth
 
-The system is flat. Depth is a tonal ladder (Card White over Working Ground over the container tints) and a hairline. One thing casts a shadow: what opens over the page with no scrim behind it, an open menu and an open list of options. Each has a 1px `outline-variant` edge and `--shadow-overlay`; the edge is what shows in dark, where the panel under it is the same color (#3632). A dialog and a drawer have a scrim, so neither has a shadow. The other `box-shadow`s in the build are rings, not elevation: the applied chip's inset doubling of its border (so the chip does not grow), and the radio and checkbox focus halo (a zero-offset spread in the Hairline color).
+The system is flat. Depth is a tonal ladder (Card White over Working Ground over the container tints) and a hairline. What opens over the page with no scrim behind it casts a shadow: an open menu, an open list of options, and a drawer beside the page. A menu and a list each have a 1px `outline-variant` edge and `--shadow-overlay`; the edge is what shows in dark, where the panel under it is the same color (#3632). A drawer beside the page has the same edge and the larger `--shadow-drawer`, and in dark it and all it holds move one step up the ladder (`--color-raised-*`), because the page it covers is `surface-bright` too. A dialog has a scrim and no shadow, and a drawer at full width covers the page and has none. The other `box-shadow`s in the build are rings, not elevation: the applied chip's inset doubling of its border (so the chip does not grow), and the radio and checkbox focus halo (a zero-offset spread in the Hairline color).
 
 ### Named Rules
-**The Tone Not Shadow Rule.** A surface separates from the one under it by a step on the surface ladder or a hairline. Only an open menu or list of options floats.
+**The Tone Not Shadow Rule.** A surface separates from the one under it by a step on the surface ladder or a hairline. Only an open menu, an open list of options and a drawer beside the page float.
 
 ## Shapes
 
@@ -480,7 +480,7 @@ What the press changes decides it ([ADR-0089](docs/adr/0089-what-a-press-changes
 
 ### Dialogs, drawers and menus (ADR-0077, #3507)
 - **Dialog:** one quick act or one short fact, never scrolling at 320px; `--radius-panel`, no overflow of its own, so content that does not fit belongs in a Drawer or on a page.
-- **Drawer:** slides in from the inline end at `min(30rem, 100%)`, full width and modal on a phone, `--radius-panel` on its inner corners beside the screen. A heading with one short line under it and a round close button at the end stay in place while the body scrolls. It serves a pick list (a person and a button each) and a form. The existing slide, focus return and Escape are unchanged.
+- **Drawer:** slides in from the inline end at `min(30rem, 100%)`, full width and modal on a phone; beside the page it is a floating card: `--space-3` in from the screen's edges, `--radius-panel` on every corner, a hairline and `--shadow-drawer`, over a page that stays readable and usable with no scrim. A heading with one short line under it and a round close button at the end stay in place while the body scrolls. It serves a pick list (a person and a button each) and a form. The existing slide, focus return and Escape are unchanged.
 - **Drawer, two fixes (#3510):** the panel takes focus so its name is announced and draws no ring around the whole panel (`dialog:focus-visible { outline: none }`); the round close button is a circle, because a glyph-only `Button` (`icon-only`) no longer takes the inline padding of its size, so it is 44px by 44px and not an oval.
 - **Menu panel (`MenuButton`):** `--radius-card`, no border, rows of 44px with soft corners.
 

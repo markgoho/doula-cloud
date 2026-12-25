@@ -53,7 +53,7 @@
 		<p>
 			Slides in from the inline end and covers the screen; its width is
 			<code>min(30rem, 100%)</code>, so at 320px this panel takes the whole screen (and opens
-			as a modal), and past 30rem it sits at a fixed 30rem, its inner corners rounded, beside a
+			as a modal), and past 30rem it floats at 30rem as a round-cornered card with a gap, an edge and a shadow, over a
 			screen that stays readable and scrollable. The heading, its one short line and the round
 			close button stay in place while the body scrolls. It holds a form or a pick list; a dialog
 			holds neither.

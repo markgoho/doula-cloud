@@ -39,6 +39,16 @@
 	--color-surface-container-high: light-dark(oklch(92.9% 0.011 330), oklch(32.2% 0.025 309));
 	--color-surface-container-highest: light-dark(oklch(89.5% 0.014 330), oklch(37% 0.027 309));
 
+	/* The ladder inside a drawer that floats over the page: by day the
+	   page's own, at night one step lighter, so the panel is not the color
+	   of what it covers. `organisms/Drawer.svelte` hands these to its
+	   contents under the page's names. */
+	--color-raised-bright: light-dark(oklch(99.8% 0.002 332), oklch(26.6% 0.02 308));
+	--color-raised-container: light-dark(oklch(97.3% 0.005 326), oklch(30.2% 0.023 308));
+	--color-raised-container-high: light-dark(oklch(92.9% 0.011 330), oklch(33.8% 0.025 309));
+	--color-raised-container-highest: light-dark(oklch(89.5% 0.014 330), oklch(37% 0.027 309));
+	--color-raised-outline-variant: light-dark(oklch(88.5% 0.014 330), oklch(42% 0.028 309));
+
 	/* Text, three tones. `on-surface-muted` exists because `outline` cannot
 	   carry text at 4.5:1 -- see #417's Q1. */
 	--color-on-surface: light-dark(oklch(24% 0.031 311), oklch(95.2% 0.01 321));
@@ -307,6 +317,8 @@
 	/* What floats over the page with no scrim behind it: an open menu and an
 	   open list of options, beside a --border-thin edge in outline-variant. */
 	--shadow-overlay: 0 var(--space-1) var(--space-4) color-mix(in oklch, var(--color-scrim) 14%, transparent);
+	/* A drawer beside the page: larger than a menu, so it casts further. */
+	--shadow-drawer: 0 var(--space-2) var(--space-12) color-mix(in oklch, var(--color-scrim) 32%, transparent);
 	--border-active: 2px;
 
 	--link-underline-offset: 0.2em;
