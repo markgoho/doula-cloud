@@ -22,6 +22,7 @@ describe('a line of Help', () => {
 		['Open the invoice.', 'says "the invoice" with no capital.'],
 		['Press Record a payment.', 'uses other words than the app does. Say "Record payment".'],
 		['You can log in here.', 'says "log in". Say "sign in".'],
+		['Delete your login.', 'says "login". Say "account".'],
 		['Staff can add one.', 'has Staff as the one who acts. Say who does it, or "you".'],
 		['We keep a copy.', 'says "We". Say what DoulaCloud does, or "you".'],
 		['It is one of our own.', 'says "our". Say what DoulaCloud does, or "you".'],

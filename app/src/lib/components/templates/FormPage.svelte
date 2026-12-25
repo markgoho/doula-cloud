@@ -129,7 +129,7 @@
 		/**
 		 * Drops the `--form-max` cap for a screen that is a summary of
 		 * settings, not a form to fill in: its rows spend the room a window
-		 * gives them (#3437). Getting paid and the Multi-factor
+		 * gives them (#3437). Getting paid and the Two-factor
 		 * authentication screen are its consumers.
 		 */
 		isWide?: boolean;

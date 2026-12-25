@@ -38,10 +38,10 @@ describe('exchangeToken', () => {
 	it('shows a Staff token refused as doula-ops words it', async () => {
 		const result = await exchangeToken(
 			'id-token',
-			answering(401, { code: 'UNAUTHORIZED', message: 'Sign in with an operator login.' })
+			answering(401, { code: 'UNAUTHORIZED', message: 'Sign in with an operator account.' })
 		);
 
-		expect(result).toEqual({ kind: 'refused', message: 'Sign in with an operator login.' });
+		expect(result).toEqual({ kind: 'refused', message: 'Sign in with an operator account.' });
 	});
 
 	it('shows a server failure as a problem with the service', async () => {

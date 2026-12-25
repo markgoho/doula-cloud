@@ -337,8 +337,8 @@ const CLIENT_ACTIVITY_PHRASES = {
 	// she meets a login and never the term, and no Client-facing copy in
 	// this build says "portal" either.
 	portal_invite_sent: 'You were invited to sign in.',
-	portal_account_provisioned: 'Your login was created.',
-	portal_account_linked: 'This care was added to your login.',
+	portal_account_provisioned: 'Your account was created.',
+	portal_account_linked: 'This care was added to your account.',
 
 	// #303, in the notifications screen's own two words for the control.
 	push_notifications_enabled: 'You turned notifications on.',

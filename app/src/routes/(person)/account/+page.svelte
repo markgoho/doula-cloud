@@ -55,6 +55,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	import { rotateSavedCodes } from '#lib/mfaRecovery.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { triggerBlobDownload } from '#lib/blobDownload.js';
+	import { formatInstant } from '#lib/dates.js';
 	import { workStateName, workStateReportedOn } from '#lib/workStates.js';
 	import RecordDetail from '#lib/components/templates/RecordDetail.svelte';
 	import { PageRead } from '#lib/pageRead.svelte.js';
@@ -81,6 +82,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 	let firstName = $state('');
 	let lastName = $state('');
 	let email = $state('');
+	let emailChangedAt = $state<string | undefined>();
 	let reportedAt = $state('');
 	let workState = $state('');
 	let npi = $state('');
@@ -218,6 +220,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 		firstName = result.session.firstName;
 		lastName = result.session.lastName;
 		email = result.session.email;
+		emailChangedAt = result.session.emailChangedAt;
 		reportedAt = result.session.workStateReportedAt;
 		workState = workStateName(result.session.workState);
 		npi = result.session.npi;
@@ -509,7 +512,7 @@ import { routeRequest } from '#lib/bffRoute.js';
 				key: 'email',
 				label: 'Email address',
 				value: email,
-				changes: 'to your email address',
+				changes: 'your email address',
 				isDetailShown: Boolean(resendNotice || resendError)
 			},
 			{
@@ -539,6 +542,9 @@ import { routeRequest } from '#lib/bffRoute.js';
 			{#if row.key === 'work-state' && reportedAt}
 				<Text text={`Last confirmed ${workStateReportedOn(reportedAt, readerTimeZone())}.`} step="meta" tone="muted" />
 			{/if}
+			{#if row.key === 'email' && emailChangedAt}
+				<Text text={`Changed ${formatInstant(emailChangedAt, readerTimeZone())}.`} step="meta" tone="muted" />
+			{/if}
 			<!-- What leaving it out means, beside the row that is empty (#3389). -->
 			{#if row.key === 'npi' && !npi}
 				<Text
@@ -567,14 +573,17 @@ import { routeRequest } from '#lib/bffRoute.js';
 					whatever the address's state; the outbox worker skips mailing
 					an address already verified.
 				-->
-				<Button
-					type="button"
-					variant="link"
-					label="Send a new verification link"
-					loading={isResendingVerification}
-					{describedBy}
-					onClick={handleResendVerification}
-				/>
+				<cluster-l space="var(--space-4)">
+					<Link href={resolve('/(person)/account/email')} label="Change" {describedBy} />
+					<Button
+						type="button"
+						variant="link"
+						label="Send a new verification link"
+						loading={isResendingVerification}
+						{describedBy}
+						onClick={handleResendVerification}
+					/>
+				</cluster-l>
 			{:else if row.key === 'notifications'}
 				{#if deviceNotifications === 'on' || deviceNotifications === 'off' || deviceNotifications === 'unasked'}
 					<Button
@@ -767,10 +776,10 @@ import { routeRequest } from '#lib/bffRoute.js';
 		is taking its record of her work with her, and she is not.
 	-->
 	<WarningText
-		message="Deleting your login ends your access to DoulaCloud everywhere, at once. It can't be undone."
+		message="Deleting your account ends your access to DoulaCloud everywhere, at once. It can't be undone."
 	/>
 	<Text
-		text="This deletes your login and your membership of every Practice you work at, and signs you out on every device."
+		text="This deletes your account and your membership of every Practice you work at, and signs you out on every device."
 		tone="variant"
 	/>
 	<Text
@@ -780,17 +789,17 @@ import { routeRequest } from '#lib/bffRoute.js';
 	<Button
 		type="button"
 		variant="destructive"
-		label="Delete your login"
+		label="Delete your account"
 		loading={isDeletingLogin}
 		onClick={askToDeleteLogin}
 	/>
 	<ConfirmDialog
 		bind:open={isDeleteLoginDialogOpen}
-		title="Delete your login"
+		title="Delete your account"
 		consequence={deleteLoginError
 			? undefined
-			: "Your login, and your membership of every Practice you work at, are deleted immediately. You can't sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed."}
-		confirmLabel="Delete your login"
+			: "Your account, and your membership of every Practice you work at, are deleted immediately. You can't sign in again. Everything you did stays with those Practices, and DoulaCloud keeps its own record that this account existed."}
+		confirmLabel="Delete your account"
 		error={deleteLoginError}
 		onConfirm={handleDeleteLogin}
 	/>
@@ -818,14 +827,15 @@ import { routeRequest } from '#lib/bffRoute.js';
 		{ label: 'Where you work', value: ['New York', 'Last confirmed'], action: 'Change' },
 		{ label: 'NPI', value: '1234567893', action: 'Change' },
 		{ label: 'Certification', value: 'CD(DONA), DONA International', action: 'Change' },
-		{ label: 'Email address', value: 'given.family@example.com', action: 'Send a new verification link' },
+		{ label: 'Phone number', value: '(555) 555-0100', action: 'Change' },
+		{ label: 'Email address', value: 'given.family@example.com', action: 'Change Send a new verification link' },
 		{ label: 'Two-factor authentication', value: 'Off', action: 'Set up' },
 		{ label: 'Notifications on this device', value: 'Off', action: 'Turn on' }
 	]}
 	sections={[
 		...(doulaPractices.length > 0 ? [{ heading: 'Program enrollments', content: programEnrollmentsSection }] : []),
 		...(isSoleOwner && hasSecondFactor ? [{ heading: 'Recovery codes', content: savedCodesSection }] : []),
-		{ heading: 'Delete your login', content: deleteLoginSection }
+		{ heading: 'Delete your account', content: deleteLoginSection }
 	]}
 	read={account.frame('Loading your account')}
 />

@@ -16,6 +16,6 @@ import { refusalOf, type SignOutAct } from './signOut.js';
 
 export const DELETE_LOGIN: SignOutAct = {
 	ask: (fetcher) => fetcher(...routeRequest('DELETE /api/staff/account', {}, { headers: { 'X-Confirmed': 'true' } })),
-	said: 'Login deleted',
+	said: 'Account deleted',
 	refusal: refusalOf
 };

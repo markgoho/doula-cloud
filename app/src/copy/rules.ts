@@ -104,5 +104,17 @@ export function hasLogIn(text: string): boolean {
 	return LOG_IN.test(text);
 }
 
+const LOGIN_NOUN = /(?<![\w/.$-])logins?(?![\w/(=-]|\.\w)/i;
+const BARE_TOKEN = /(['"`])login\1/g;
+// A Go error opens with its package's name.
+const NOT_READ = /^[a-z]+: |^\s*(?:SELECT|INSERT|UPDATE|CREATE ROLE)\b/;
+
+/**
+"login" as the thing a person signs in to, which is an account (#2148).
+*/
+export function hasLoginNoun(text: string): boolean {
+	return text.trim() !== 'login' && !NOT_READ.test(text) && LOGIN_NOUN.test(text.replaceAll(BARE_TOKEN, ''));
+}
+
 // "Staff" followed by a verb: the Practice's own people as the one who acts (#2221).
 export const STAFF_AS_ACTOR_FORM = /\bStaff\s+(?:issues?|sends?|creates?|records?|adds?|approves?|has|have|must|needs?|will|can|should|did|does)\b/;
