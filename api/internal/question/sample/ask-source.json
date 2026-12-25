@@ -34,9 +34,9 @@
 		"care": "This page can't give advice about care in pregnancy, birth or after. Ask a midwife, doctor or nurse. If someone is in danger now, call 911.",
 		"law": "This page can't say what the law means for your practice. A lawyer in your state can.",
 		"law-guide": "This page can't say what the law means for your practice. A lawyer in your state can. This guide may help: {guide}",
-		"person": "Email hello@doula.cloud. A person reads every email.",
+		"person": "Email hello@doula.cloud. A person reads every email. If you can't sign in, read the Signing in page.",
 		"else": "You can ask here about DoulaCloud, what it costs, and the guides on this site.",
-		"unknown": "This site doesn't say. Email hello@doula.cloud. A person reads every email.",
+		"unknown": "This site doesn't say. Help shows how things are done in DoulaCloud. For anything else, email hello@doula.cloud. A person reads every email.",
 		"failed": "There's no answer to show for this question. Email hello@doula.cloud. A person reads every email.",
 		"try-again": "Your question wasn't answered. Try again.",
 		"empty": "Enter your question",
@@ -75,7 +75,7 @@
 		{
 			"name": "refund",
 			"page": "/pricing",
-			"question": "Can I get a refund for Credits I haven't used?"
+			"question": "Can I get a refund for Credits I bought and haven't used?"
 		}
 	]
 }

@@ -2,11 +2,11 @@
 
 **Draft of 2026-12-25, written on [#4570](https://github.com/markgoho/doula-cloud/issues/4570), under [ADR-0085](../adr/0085-the-qa-answers-a-doula-who-is-deciding-from-published-words-only-and-hello-stays-a-persons.md).** This is every line of the Q&A that a model doesn't write. An answer comes from [`qa-facts.md`](qa-facts.md) and the site's pages, and is the one thing here that no person reads first.
 
-**Pass two, the founder's read-aloud, is not yet done.** It is one sitting with `qa-facts.md`, before the Flag is turned on.
+**Pass two, the founder's read-aloud, is not yet done.** It is one sitting with `qa-facts.md`. The founder turned the Flag on first, on 2026-12-25.
 
 ## How this file is read
 
-The site build reads the three tables below, one row to a line, so a line's words are written here and nowhere else. A name is in backticks, lowercase with hyphens, and is used once in this file. Text outside the tables is for the people building the page. The page fills in `{guide}` with the title of the guide it links to.
+The site build reads the three tables below, one row to a line, so a line's words are written here and nowhere else. A name is in backticks, lowercase with hyphens, and is used once in this file. Text outside the tables is for the people building the page. The page fills in `{guide}` with the title of the guide it links to. In `unknown` the word "Help" links to `/help`, and in `person` the words "Signing in" link to `/help/signing-in`; `api/internal/question` holds both titles.
 
 The line for a mixed question is the fixed line of the part that was turned away, added after the answer.
 
@@ -36,7 +36,7 @@ The line for a mixed question is the fixed line of the part that was turned away
 | `own-question` | Ask your own question |
 | `footer-link` | Ask a question |
 
-Where each one goes: `heading` stands over the box, and a screen reader hears `label` as the box's name. Under them stand the questions to press, whose list a screen reader hears as `starters`. An answer takes the list's place, and `more` brings the list back. `asked` is the heading over the questions already asked, once there is more than one, or while the list is open over the only one. `key-enter`, `key-down` and `key-escape` stand under the box, each after a picture of its key (a screen reader hears the arrow as `key-down-name`), and are left out on a touch screen. `lead` stands at the foot until the first question, and `notice` stays there. `writing` is on the screen, and a screen reader hears `writing`, then `ready` and the answer. `source` stands under each answer, before the links to its pages, and is left out when the answer names no page. The character count is the app's own ("You have 99 characters remaining") and shows only within 100 characters of the limit. `ways-in` is the heading over the three questions on home, pricing and each comparison page, and `own-question` is the link under them. `footer-link` is on every page.
+Where each one goes: `heading` stands over the box, and a screen reader hears `label` as the box's name. Under them stand the questions to press, whose list a screen reader hears as `starters`. An answer takes the list's place, and `more` brings the list back. `asked` is the heading over the questions already asked, once there is more than one, or while the list is open over the only one. `key-enter`, `key-down` and `key-escape` stand under the box, each after a picture of its key (a screen reader hears the arrow as `key-down-name`), and are left out on a touch screen. `lead` stands at the foot until the first question, and `notice` stays there. `writing` is on the screen, and a screen reader hears `writing`, then `ready` and the answer. `source` stands under each answer, before the links to its pages, and is left out when the answer names no page. The character count is the app's own ("You have 99 characters remaining") and shows only within 100 characters of the limit. `ways-in` is the heading over the three questions near the foot of home, pricing and each comparison page, and `own-question` is the link under them. `footer-link` is on every page.
 
 ## Fixed lines
 
@@ -45,9 +45,9 @@ Where each one goes: `heading` stands over the box, and a screen reader hears `l
 | `care` | The question is about care in pregnancy or birth | This page can't give advice about care in pregnancy, birth or after. Ask a midwife, doctor or nurse. If someone is in danger now, call 911. |
 | `law` | It is about what the law means for the person asking, and no guide covers it | This page can't say what the law means for your practice. A lawyer in your state can. |
 | `law-guide` | The same, and a guide on the site covers it | This page can't say what the law means for your practice. A lawyer in your state can. This guide may help: {guide} |
-| `person` | It is for a person at hello@ | Email hello@doula.cloud. A person reads every email. |
+| `person` | It is for a person at hello@ | Email hello@doula.cloud. A person reads every email. If you can't sign in, read the Signing in page. |
 | `else` | It is about anything else | You can ask here about DoulaCloud, what it costs, and the guides on this site. |
-| `unknown` | The site doesn't say | This site doesn't say. Email hello@doula.cloud. A person reads every email. |
+| `unknown` | The site doesn't say | This site doesn't say. Help shows how things are done in DoulaCloud. For anything else, email hello@doula.cloud. A person reads every email. |
 | `failed` | A model failed, was too slow or failed the check, or the sorting was unsure | There's no answer to show for this question. Email hello@doula.cloud. A person reads every email. |
 | `try-again` | No connection, or too many questions at once | Your question wasn't answered. Try again. |
 | `empty` | Nothing was typed | Enter your question |
@@ -68,12 +68,12 @@ Three to a page. `/ask` lists its own three, then `twins`, `book-visit` and `cli
 | `cost` | /ask | What does it cost? |
 | `share-on-call` | /ask | Can my second doula and I share on-call days? |
 | `data-out` | /ask | Can I get my data out if I leave? |
-| `quiet-month` | / | What do I pay in a month with no births? |
+| `quiet-month` | / | What do I pay in a month when I don't take anyone on? |
 | `client-side` | / | What does my client see? |
 | `book-visit` | / | Can my client book a visit? |
 | `twins` | /pricing | Do twins cost more than one baby? |
 | `postpartum-only` | /pricing | What does postpartum care cost on its own? |
-| `refund` | /pricing | Can I get a refund for Credits I haven't used? |
+| `refund` | /pricing | Can I get a refund for Credits I bought and haven't used? |
 | `honeybook-year` | /compare/honeybook | What would six births a year cost me? |
 | `honeybook-backup` | /compare/honeybook | What does my backup see? |
 | `honeybook-team` | /compare/honeybook | Does adding a doula change the price? |

@@ -28,11 +28,11 @@ describe('SiteFooter and the site sections (#3255)', () => {
 			.toHaveAttribute('href', 'mailto:hello@doula.cloud');
 	});
 
-	it('links Help just before Support (ADR-0087)', async () => {
+	it('links the Q&A and Help just before Support (ADR-0085, ADR-0087)', async () => {
 		await render(SiteFooter, { pages: [] });
 		await expect.element(testPage.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help');
 		const names = testPage.getByRole('listitem').elements().map((item) => item.textContent);
-		expect(names.slice(0, 3)).toEqual(['Pricing', 'Help', 'Support']);
+		expect(names.slice(0, 4)).toEqual(['Pricing', 'Ask a question', 'Help', 'Support']);
 	});
 
 	it('defaults to the site as built, which has guides', async () => {

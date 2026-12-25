@@ -131,10 +131,10 @@ const legislationPath = "/doula-legislation/"
 
 // lawLine is the line for a question about the law, with the place's guide when
 // there is one.
-func (s *Source) lawLine(place string) (string, *Page) {
+func (s *Source) lawLine(place string) (string, []Page) {
 	for _, p := range s.Places[place].Pages {
 		if strings.HasPrefix(p.Path, legislationPath) {
-			return strings.ReplaceAll(s.Lines[lineLawGuide], guideMark, p.Title), &Page{Path: p.Path, Title: p.Title}
+			return strings.ReplaceAll(s.Lines[lineLawGuide], guideMark, p.Title), []Page{{Path: p.Path, Title: p.Title}}
 		}
 	}
 	return s.Lines[lineLaw], nil

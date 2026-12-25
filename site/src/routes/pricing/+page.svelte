@@ -5,6 +5,7 @@
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import WaitlistPanel from '#lib/components/WaitlistPanel.svelte';
+	import WaysIn from '#lib/components/WaysIn.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { plainPageStructuredData, structuredDataTag } from '#lib/structuredData.js';
@@ -123,6 +124,8 @@
 			before you delete.
 		</p>
 	</EntrySection>
+
+	<WaysIn page="/pricing" />
 
 	<div id="waitlist">
 		<WaitlistPanel>

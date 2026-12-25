@@ -1,5 +1,5 @@
 import type { AskPageCopy } from '#lib/ask.js';
-import { askCopy, pick } from '#lib/server/askCopy.js';
+import { askCopy, pick } from '#lib/askWords.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = (): { copy: AskPageCopy } => ({

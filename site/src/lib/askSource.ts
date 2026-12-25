@@ -1,4 +1,5 @@
 import type { AskCopy, PressQuestion } from '#lib/askCopy.js';
+import { formatPageTitle } from '#lib/product.js';
 import { STATE_NAMES } from '#lib/states.js';
 
 /**
@@ -26,7 +27,7 @@ export interface AskSource {
 }
 
 // Every question carries this much, so past it the build fails.
-export const MAX_SHARED = 130_000;
+export const MAX_SHARED = 150_000;
 // Help says how to use the app, and the Q&A is for deciding whether to (#4652).
 const HELP = /^\/help(\/|$)/;
 // Bills are added with nobody watching, so a place past this is cut.
@@ -44,7 +45,7 @@ const LEGISLATION = '/doula-legislation/';
 const PLACE_PAGE = /^\/(?:doula-legislation|doula-reimbursement|tools\/medicaid-doula-fees)\/(?<place>[a-z-]+)$/;
 const BLOCKS = 'address, blockquote, caption, dd, details, div, dl, dt, figcaption, h1, h2, h3, h4, li, ol, p, section, summary, table, tr, ul, br';
 const UNREAD = 'script, style, svg, nav, form, button, input, select, textarea, label, output, noscript, [aria-hidden="true"]';
-const TITLE_END = ' | DoulaCloud';
+const TITLE_END = formatPageTitle('');
 // Before each bill, and nowhere a page could have it itself.
 const BILL = '\u{1}';
 

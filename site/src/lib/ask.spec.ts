@@ -5,13 +5,13 @@ const lines: AskPageCopy['lines'] = {
 	'try-again': 'again', empty: 'empty', 'too-long': 'long', 'limit-hour': 'hour', 'limit-day': 'day', unavailable: 'closed', 'no-script': 'script'
 };
 
-const fixed = { kind: 'shown', pages: [], isAnswer: false };
+const fixed = { kind: 'shown', pages: [], guides: [], isAnswer: false };
 
 describe('replyOf', () => {
 	it('shows an answer with its pages, and keeps its id', () => {
 		const pages = [{ path: '/pricing', title: 'Pricing' }];
 		expect(replyOf(200, { id: 'a', outcome: 'answered', answer: '$20.', pages: [...pages, { path: 1, title: 'No' }, { path: '/x' }, 'no'] }, lines))
-			.toEqual({ kind: 'shown', id: 'a', answer: '$20.', pages, isAnswer: true, isLast: false });
+			.toEqual({ kind: 'shown', id: 'a', answer: '$20.', pages, guides: [], isAnswer: true, isLast: false });
 	});
 
 	it.each<[string, number, unknown, object]>([

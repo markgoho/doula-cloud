@@ -1,12 +1,12 @@
 # The Q&A answers a doula who is deciding, from published words only, and hello@ stays a person's
 
-Status: accepted, 2026-12-24. Charted on [Wayfinder: the Q&A (#4422)](https://github.com/markgoho/doula-cloud/issues/4422) and decided on its eleven tickets, each cited below. Written on [#4431](https://github.com/markgoho/doula-cloud/issues/4431). Not built yet.
+Status: accepted, 2026-12-24. Charted on [Wayfinder: the Q&A (#4422)](https://github.com/markgoho/doula-cloud/issues/4422) and decided on its eleven tickets, each cited below. Written on [#4431](https://github.com/markgoho/doula-cloud/issues/4431). Built on [#4568](https://github.com/markgoho/doula-cloud/issues/4568), and opened by the founder on 2026-12-25.
 
 The founder asked on 2026-12-23 for a place on the site where people can ask "virtually anything about the app" and get an answer. It is "public facing on our marketing site for people who are not yet signed up", and it is for "helping people make a decision about using DoulaCloud or not", not product help. Two earlier records stand near it. [ADR-0049](0049-doula-cloud-is-one-person-by-design-and-no-night-needs-him.md) refuses a bot in front of a doula at `hello@`, and [ADR-0068](0068-site-copy-is-reviewed-by-an-agent-that-did-not-write-it-and-read-aloud-by-the-founder.md) has the founder read every line on the site aloud before it lands, which an answer written on the spot can't be.
 
 **The Q&A is a page at `/ask` that answers a question about DoulaCloud, or about what the site's guides cover, in a few automated sentences. It knows only what is published: the site's pages and one facts file, each line checked against the code. What it can't answer, it says so and points to `hello@doula.cloud`, where a person still answers everything. It spends $50 in all, and keeps each question 24 months with no name.**
 
-It is to be answering by January 1, 2027.
+It was to be answering by January 1, 2027, and has been since December 25, 2026.
 
 ## Beside the records it touches
 
@@ -60,7 +60,7 @@ Decided on [#4430](https://github.com/markgoho/doula-cloud/issues/4430), which h
 - **The endpoint is `POST /api/public/questions`, a new package in the Go BFF.** The site's `/api/public/**` rewrite, the origin check, the rate limiter, the sweeps and the database are already there. It reads no cookie. The write runs with no Practice session, through one `SECURITY DEFINER` function on `rlsguardrail`'s list.
 - **A Flag opens it from ops**, for everyone or not at all. Each instance answers at most 8 questions at once, because the app shares them.
 - **The site build writes `/ask-source.json`**: the pages' text, the facts file without its comments, the fixed lines, the questions to press, and a version. The BFF fetches it, looks for a new one every 10 minutes, and keeps the last good copy. An answer then never names a page that isn't live, and a copy change reaches the Q&A with no API deploy.
-- **Its size is limited.** The part every question carries fails the site build above 130,000 characters. A place's part is cut at the last whole bill under 60,000, because bills are added with nobody watching.
+- **Its size is limited.** The part every question carries fails the site build above 150,000 characters (130,000 until 2026-12-25, when the Privacy Policy of January 1, 2027 came to pass it). A place's part is cut at the last whole bill under 60,000, because bills are added with nobody watching.
 - **In order:** the checks that cost nothing, then personal details taken out, then the sorting (5 seconds), then the answer (20 seconds, 600 tokens). The whole trip has 25 seconds, and the BFF doesn't retry.
 - **An answer is checked and recorded before it is shown, and shown whole.** It has to be complete and name the facts file or a page it was sent. It does not stream: whole answers took one to two seconds, and streamed words would be on the screen before the check. Answers are printed as plain text.
 
@@ -138,4 +138,4 @@ Decided on [#4513](https://github.com/markgoho/doula-cloud/issues/4513), which h
 - **The vendor check and the risk analysis change with the build.** `docs/compliance/vendor-check.md` says that OpenRouter receives public bill text only, and asks for a row before a new vendor's first call.
 - **The facts file needs a line each**, checked against the code, on texting, calendar sync, contraction tracking, security certification, moving Clients in, and languages. Until there is one, the Q&A says that it can't answer.
 - **The daily task is made once the facts file is on `trunk`**, and needs `doula-cloud-feedback` added to the project.
-- **If the page opens after January 1**, its Privacy Policy text is a new version dated that day.
+- **The page opened before January 1**, so its Privacy Policy text is in the version of December 26, 2026.

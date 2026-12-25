@@ -15,7 +15,7 @@ import {
 import { searchPages } from '#lib/searchPages.js';
 
 /**
- * sitemap.xml for the site: the home page, /pricing (#284), the Terms of Service and the
+ * sitemap.xml for the site: the home page, /pricing (#284), /ask (#4586), the Terms of Service and the
  * Privacy Policy (#1556), /support (#358), and every Practice page.
  *
  * Listed explicitly rather than discovered, so what a crawler is pointed
@@ -50,6 +50,7 @@ export function renderSitemap(
 	const urls = [
 		`<url><loc>${SITE_ORIGIN}/</loc></url>`,
 		`<url><loc>${SITE_ORIGIN}/pricing</loc></url>`,
+		`<url><loc>${SITE_ORIGIN}/ask</loc></url>`,
 		...[TERMS, PRIVACY].map((legalDocument) => `<url><loc>${SITE_ORIGIN}${legalDocument.path}</loc></url>`),
 		`<url><loc>${SITE_ORIGIN}/support</loc></url>`,
 		...pages.map(

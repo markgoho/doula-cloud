@@ -62,6 +62,7 @@ describe('/pricing (#284)', () => {
 			'What your clients pay goes to you',
 			'If the price goes up',
 			'If you change your mind',
+			'Questions about DoulaCloud',
 			'Join the waitlist'
 		]);
 	});

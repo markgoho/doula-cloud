@@ -199,7 +199,7 @@ describe('asking at /ask (#4578)', () => {
 	});
 
 	it('links the guide a fixed line names, with no line about an automated answer', async () => {
-		await mount(answer({ id: 'a', outcome: 'turned_away', answer: 'Ask a lawyer. See Pricing\n\nor hello@doula.cloud', pages: [], guide: pricing }));
+		await mount(answer({ id: 'a', outcome: 'turned_away', answer: 'Ask a lawyer. See Pricing\n\nor hello@doula.cloud', pages: [], guides: [pricing] }));
 		await type('Is it legal?');
 		await expect.element(testPage.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
 		await expect.element(testPage.getByRole('link', { name: 'hello@doula.cloud' })).toHaveAttribute('href', 'mailto:hello@doula.cloud');

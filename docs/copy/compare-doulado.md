@@ -105,6 +105,10 @@ I'm Mark, and I built DoulaCloud. You buy a Credit for each birth, and it's spen
 
 You can download everything and delete your practice yourself, without a call. If you want a refund, ask before you delete. [What DoulaCloud does and doesn't do](pay-per-birth-page.md)
 
+## Questions about DoulaCloud
+
+Three questions to press and a link to ask another. The words are in [`ask-page.md`](ask-page.md), under "Questions to press" (#4586).
+
 What this page says about Doulado is from its own website, checked on December 25, 2026. Prices are before tax. I check this page again every three months.
 
 Put your name down and I'll write to you when it opens. You're only joining the waitlist. When it opens, you can set up your practice without a credit card.

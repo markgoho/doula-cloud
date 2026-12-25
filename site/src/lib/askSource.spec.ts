@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { buildAskSource, MAX_PLACE, MAX_SHARED, readPage, type SiteBuild } from '#lib/askSource.js';
+import { formatPageTitle } from '#lib/product.js';
 
-const html = (title: string, main: string) => `<html><head><title>${title} | DoulaCloud</title></head><body><header>Menu</header><main>${main}</main><footer>Foot</footer></body></html>`;
+const html = (title: string, main: string) => `<html><head><title>${formatPageTitle(title)}</title></head><body><header>Menu</header><main>${main}</main><footer>Foot</footer></body></html>`;
 
 const bill = (words: string) => `<li class="bill s-1"><span aria-hidden="true">HB1</span><a href="/x">HB1: ${words}</a></li>`;
 
@@ -84,7 +85,7 @@ describe('buildAskSource', () => {
 	});
 
 	it.each<[string, Partial<SiteBuild>, string]>([
-		['more than a question can carry', { facts: 'x'.repeat(MAX_SHARED) }, 'over 130000'],
+		['more than a question can carry', { facts: 'x'.repeat(MAX_SHARED) }, 'over 150000'],
 		['a page with no words', { pages: new Map([['/pricing', html('Pricing', '')]]) }, '/pricing has no title or no words'],
 		['a place nobody can name', { pages: new Map([['/pricing', html('Pricing', '$20')], ['/doula-legislation/narnia', html('Bills', 'Bills')]]) }, 'narnia is not a place'],
 		['a question on a page that is gone', { pages: new Map() }, '"twins" stands on /pricing']

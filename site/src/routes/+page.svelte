@@ -13,6 +13,7 @@ agree, and the canonical folds UTM-tagged links into one URL.
 	import MarketingPage from '#lib/components/MarketingPage.svelte';
 	import PriceBill from '#lib/components/PriceBill.svelte';
 	import WaitlistCard from '#lib/components/WaitlistCard.svelte';
+	import WaysIn from '#lib/components/WaysIn.svelte';
 	import { TERMS, creditPriceForCopy, versionInForce } from '#lib/legal.js';
 	import { formatPageTitle, PRODUCT_NAME, SITE_ORIGIN } from '#lib/product.js';
 	import { homeStructuredData, structuredDataTag } from '#lib/structuredData.js';
@@ -257,6 +258,8 @@ agree, and the canonical folds UTM-tagged links into one URL.
 		</ol>
 		<a class="start" href="#waitlist">Join the waitlist</a>
 	</EntrySection>
+
+	<WaysIn page="/" />
 
 	<section class="last stack-l">
 		<p class="lead">
