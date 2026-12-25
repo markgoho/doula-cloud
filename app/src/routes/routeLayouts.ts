@@ -106,6 +106,7 @@ export function inLayouts(
 	if (layouts.length === 0) return fixture;
 	return {
 		...fixture,
+		routeId: `/${routePath}`,
 		component: bindPage(LayoutChain, { layouts, page: fixture.component }),
 		pageData: { ...shellData(routePath), ...fixture.pageData },
 		respond(path) {

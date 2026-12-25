@@ -95,8 +95,10 @@ export function toPageState(fixture: RouteFixture): {
 	url: URL;
 	data: Record<string, unknown>;
 	state: Record<string, unknown>;
+	route?: { id: string };
 } {
 	return {
+		...(fixture.routeId !== undefined && { route: { id: fixture.routeId } }),
 		params: { ...fixture.params },
 		url: new URL(fixture.url),
 		data: { ...fixture.pageData },
@@ -207,6 +209,10 @@ export interface RouteFixture<RouteParameters extends Record<string, string> = R
 	own `load` hands something.
 	*/
 	readonly component: RoutePage;
+	/**
+	`page.route.id`, which the app's bars read. `inLayouts` sets it.
+	*/
+	readonly routeId?: string;
 	/**
 	`page.params` for the mocked `$app/state`.
 	*/
