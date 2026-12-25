@@ -98,7 +98,7 @@ func NoDoulaListHandler() apierr.Endpoint[NoDoulaResponse] {
 }
 
 func serveNoDoula(w apierr.Reply[NoDoulaResponse], r *http.Request, c staffauth.Call, cursor string, offeredOnly bool) {
-	page, ok := pagecursor.FetchKeyedFrom(w, cursor, "That page of work without a Doula cannot be found. Load the list again.", noDoulaOrder, noDoulaPageSize,
+	page, ok := pagecursor.FetchKeyedFrom(w, cursor, "That page of the No Doula list can't be found. Load the list again.", noDoulaOrder, noDoulaPageSize,
 		decodeNoDoulaCursor,
 		func(after *noDoulaAfter) ([]NoDoula, error) {
 			return listNoDoula(r, c.Tx, c.PracticeID, after, offeredOnly)
@@ -137,10 +137,10 @@ func decodeNoDoulaCursor(raw string) (noDoulaAfter, error) {
 
 // noDoulaSelect takes the page first and reads names for its rows alone,
 // because every staff row read calls two visibility functions. $1 is the
-// Practice, $2 is now, $3 to $5 are the row a page follows and $7 leaves out
-// work nobody was offered. A login's deletion is an ending the person made
-// themselves on a staff row no policy shows any more (00116): somebody only
-// removed from the Practice is still named.
+// Practice, $2 is now, $3 to $5 are the row a page follows, $6 is how many
+// rows, and $7 leaves out care nobody was offered. A login's deletion is an
+// ending the person made themselves on a staff row no policy shows any more
+// (00116): somebody only removed from the Practice is still named.
 //
 //nolint:gosec // built from this package's and client's own constants and a placeholder number; every value rides an argument
 var noDoulaSelect = `WITH page AS (

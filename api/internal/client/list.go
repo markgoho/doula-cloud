@@ -802,8 +802,9 @@ func clientsFromWhere(practiceID string, filters listFilters, order string) (str
 
 // attachedClientsFromWhere is clientsFromWhere narrowed to Clients staffID
 // holds an open, granted attachment on (on the Past list, held until the
-// care ended), or has a Request waiting for (#3157), with its bind arguments $1 to $10. Both are existence tests, so a
-// Client appears once however many Engagements she is attached to.
+// care ended), or has a Request waiting for (#3157), with its bind arguments
+// $1 to $10. Both are existence tests, so a Client appears once however many
+// Engagements staffID is attached to.
 func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, order string) (string, []any) {
 	narrow, narrowArgs := filters.narrowing(6)
 	join, joinArgs := joinFor(order, filters, 6+len(narrowArgs))

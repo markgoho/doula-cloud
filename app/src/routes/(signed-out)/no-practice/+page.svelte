@@ -6,11 +6,10 @@
 	 * Different people arrive here and they are in the same state:
 	 * someone whose signup half-landed -- the Identity Platform account
 	 * created, `POST /api/staff/signup` refused -- and a Staff member whose
-	 * last Membership was removed, or whose last
-	 * Practice was deleted. Both hold a live session that resolves
-	 * to no Practice, and before this screen both were shown
-	 * `no matching staff account`, which names an internal lookup and
-	 * offers no way forward. ADR-0021's rule for a screen that reports a
+	 * last Membership was removed, or whose last Practice was deleted. Both
+	 * hold a live session that resolves to no Practice, and before this
+	 * screen both were shown `no matching staff account`, which names an
+	 * internal lookup and offers no way forward. ADR-0021's rule for a screen that reports a
 	 * failure is that it says what happened and what to do next, so this
 	 * one names the state and gives the two real routes out of it: start a
 	 * Practice, or wait to be invited to one.

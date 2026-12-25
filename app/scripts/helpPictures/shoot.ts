@@ -1,12 +1,14 @@
 // Takes one picture: opens the screen, waits until it is still, and reads off it what the page beside the picture needs.
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
-import type { PictureFacts, ReaderKey } from '../../../site/src/lib/help/section';
-import { READER_SIGN_INS, type Marker, type Shot, type ShotList, type SignIn, type Step, type Target } from '../../../site/src/lib/help/shots';
+import type { PictureFacts } from '../../../site/src/lib/help/section';
+import type { Marker, Shot, Step, Target } from '../../../site/src/lib/help/shots';
 import { PREVIEW_SERVER_ORIGIN } from '../../e2e/ports';
 import { stubTotpFactor } from '../../e2e/totpStub';
 import { NAMES_CLIENT_AFTER_A_LOSS } from '../../src/copy/neverPublic';
 import { defined } from '../../src/testing/defined';
 import { forbiddenLines } from './forbidden';
+import { frameAround, type Box } from './frame';
+import { signInOf, type Picture } from './pictures';
 import { SHOOT_AT, type Session, type Stack } from './seed';
 
 const SCREEN_WIDTH = 1280;
@@ -15,7 +17,6 @@ const PHONE_WIDTH = 375;
 const FIRST_SCREENFUL = 800;
 // The browser draws nothing past 16,384 device pixels, and a picture has two for each CSS pixel.
 const TALLEST = 8000;
-const CROP_PADDING = 16;
 // A marker sits level with the first line of what it points at, or the middle of something shorter.
 const MARKER_DROP = 20;
 // A button has room at its edge for a marker. Words that start at the edge don't, so theirs sits beside them.
@@ -23,32 +24,10 @@ const MARKER_BESIDE_WORDS = 20;
 const STEP_LIMIT_MS = 10_000;
 const STILL_LIMIT_MS = 30_000;
 
-/**
-One picture to take: a shot for one reader.
-*/
-export interface Picture {
-	page: string;
-	name: string;
-	reader: ReaderKey;
-	shot: Shot;
-}
-
 export interface TakenPicture {
 	webp: Uint8Array;
 	facts: PictureFacts;
 	forbidden: string[];
-}
-
-export function picturesOf({ page, shots }: ShotList): Picture[] {
-	return shots.flatMap((shot): Picture[] =>
-		shot.eachReader === undefined
-			? [{ page, name: shot.name, reader: shot.reader, shot }]
-			: shot.eachReader.map((reader) => ({ page, name: `${shot.name}-${reader}`, reader, shot }))
-	);
-}
-
-export function signInOf({ shot, reader }: Picture): SignIn | 'nobody' {
-	return shot.signIn ?? READER_SIGN_INS[reader];
 }
 
 interface Window {
@@ -152,13 +131,6 @@ async function only(page: Page, target: Target, what: string): Promise<Locator> 
 	return found;
 }
 
-interface Box {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
-}
-
 async function boxOf(page: Page, target: Target, what: string): Promise<Box> {
 	const found = await only(page, target, what);
 	const box = await found.boundingBox();
@@ -200,15 +172,7 @@ async function frameOf(page: Page, { crop }: Shot): Promise<Box> {
 	if (!crop) return { x: 0, y: 0, width, height };
 	const targets: readonly Target[] = Array.isArray(crop.to) ? crop.to : [crop.to as Target];
 	const boxes = await Promise.all(targets.map((target) => boxOf(page, target, 'the crop')));
-	const padding = crop.padding ?? CROP_PADDING;
-	const first = { left: Math.min(...boxes.map((box) => box.x)), top: Math.min(...boxes.map((box) => box.y)) };
-	const last = { right: Math.max(...boxes.map((box) => box.x + box.width)), bottom: Math.max(...boxes.map((box) => box.y + box.height)) };
-	const left = Math.max(0, Math.floor(first.left - padding));
-	const top = Math.max(0, Math.floor(first.top - padding));
-	const right = Math.min(width, Math.ceil(last.right + padding));
-	const bottom = Math.min(height, Math.ceil(last.bottom + padding), top + (crop.height ?? Infinity));
-	if (right <= left || bottom <= top) throw new Error('the crop is outside the window. Set a taller height, or none.');
-	return { x: left, y: top, width: right - left, height: bottom - top };
+	return frameAround(boxes, { width, height }, crop);
 }
 
 const percent = (part: number, whole: number) => Math.round((part / whole) * 10_000) / 100;

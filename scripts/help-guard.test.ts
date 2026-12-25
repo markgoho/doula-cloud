@@ -62,3 +62,16 @@ test('is not about what trunk took after the branch left it', async () => {
   repo.git('checkout', '--quiet', 'help');
   expect(guard().ok).toBe(true);
 });
+
+test('is not about what trunk took once trunk is merged in', async () => {
+  await repo.commit('Help', { [PAGE]: 'new' });
+  repo.git('checkout', '--quiet', 'trunk');
+  await repo.commit('App', { 'app/b.ts': 'b' });
+  repo.git('checkout', '--quiet', 'help');
+  repo.git('merge', '--quiet', '--no-edit', 'trunk');
+  expect(guard().ok).toBe(true);
+
+  await repo.commit('More', { 'app/a.ts': 'changed' });
+  expect(guard().stderr).toContain('- app/a.ts');
+  expect(guard().stderr).not.toContain('- app/b.ts');
+});

@@ -19,7 +19,7 @@ const idTimeout = 5 * time.Second
 // replaces that with the database's own count (simclock.RepeatIDs), so an id
 // the BFF makes and one a column's DEFAULT makes come from one place, the same
 // on every run, and a seed that moves the count moves both. It returns what
-// releases the source.
+// puts uuid's own random source back.
 //
 // The source has a pool of its own, because an id is often drawn inside a
 // request's transaction (Clock says why that can't wait on the request pool).
@@ -27,28 +27,27 @@ const idTimeout = 5 * time.Second
 // A Staff Invitation's token is one of these ids, so with the switch on
 // anyone could work one out. That is why it takes the gate.
 func IDs(ctx context.Context, getenv func(string) string, db *sql.DB) (func() error, error) {
-	switch getenv(IDsVar) {
-	case "":
-		return closeNothing, nil
-	case "1":
-	default:
-		return nil, fmt.Errorf("stackswitch: %s must be 1 or unset, not %q", IDsVar, getenv(IDsVar))
-	}
-	if err := requireStack(ctx, getenv, db); err != nil {
+	on, err := isOn(ctx, getenv, db, IDsVar)
+	if err != nil {
 		return nil, err
 	}
-	own, err := sql.Open("pgx", getenv(DatabaseURLVar))
-	if err != nil {
-		// coverage:ignore reason: pgx's sql.Open never fails; it connects on first use
-		return nil, fmt.Errorf("stackswitch: open the ids' pool: %w", err)
+	if !on {
+		return closeNothing, nil
 	}
-	own.SetMaxOpenConns(1)
+	own, err := oneConnection(getenv)
+	if err != nil {
+		// coverage:ignore reason: oneConnection never fails
+		return nil, err
+	}
 	if err := own.PingContext(ctx); err != nil {
 		_ = own.Close()
 		return nil, fmt.Errorf("stackswitch: reach the ids: %w", err)
 	}
 	uuid.SetRand(databaseIDs{own})
-	return own.Close, nil
+	return func() error {
+		uuid.SetRand(nil)
+		return own.Close() //nolint:wrapcheck // hands on the pool's own error as it is
+	}, nil
 }
 
 // databaseIDs reads the database's next id. uuid asks for the 16 bytes of

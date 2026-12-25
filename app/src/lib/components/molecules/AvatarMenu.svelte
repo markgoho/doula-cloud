@@ -71,12 +71,8 @@
 
 	// The panel shuts first, which hands focus back to the avatar, so the
 	// drawer that opens next remembers the avatar and returns focus to it.
-	function shutMenu(event: MouseEvent): void {
-		(event.currentTarget as HTMLElement).closest<HTMLElement>('[popover]')?.hidePopover();
-	}
-
 	function handleFeedback(event: MouseEvent): void {
-		shutMenu(event);
+		(event.currentTarget as HTMLElement).closest<HTMLElement>('[popover]')?.hidePopover();
 		onOpenFeedback?.();
 	}
 
