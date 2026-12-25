@@ -60,6 +60,9 @@ func TestHandler_OwnerGetsHerWholeArchive(t *testing.T) {
 	if got := activity.get("action"); got != "practice_data_exported" {
 		t.Fatalf("activity action = %q, want practice_data_exported", got)
 	}
+	if got := activity.get("title"); got != "Practice data downloaded" {
+		t.Fatalf("activity title = %q, want the screen's words", got)
+	}
 }
 
 // TestHandler_RefusesEveryRoleButOwner is the second acceptance

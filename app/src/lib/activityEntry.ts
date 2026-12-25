@@ -125,7 +125,7 @@ const TITLES = {
 	family_pick_new_day: 'Family has a new day',
 	doula_picked: 'Doula picked by the family',
 
-	invoice_raised: 'Invoice created',
+	invoice_raised: 'Invoice sent',
 	invoice_medicaid_override: 'Medicaid check overridden',
 	invoice_notice_sent: 'Invoice email sent',
 	invoice_paid: 'Invoice paid',

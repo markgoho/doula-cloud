@@ -104,11 +104,12 @@ describe('followOtherTabs', () => {
 		expectLeft();
 	});
 
-	it('leaves when the service cannot say who is signed in', async () => {
+	it('stays when the service does not say who is signed in (#4606)', async () => {
 		probeSession.mockResolvedValue(undefined);
-		const { expectLeft } = setup('/account');
+		const { expectUndisturbed } = setup('/account');
 		await say('ended');
-		expectLeft();
+		expect(probeSession).toHaveBeenCalledOnce();
+		expectUndisturbed();
 	});
 
 	it('stays when a session is live after all', async () => {

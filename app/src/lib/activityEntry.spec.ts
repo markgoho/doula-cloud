@@ -400,7 +400,7 @@ describe('entryView', () => {
 			id: 'a1',
 			at: '2026-12-16T14:40:00Z',
 			icon: expect.any(String) as string,
-			title: 'Invoice created',
+			title: 'Invoice sent',
 			href: '/practices/p1/engagements/e1#invoice-i1',
 			subject: 'Millie Boyd',
 			value: { fact: '$750.00' },

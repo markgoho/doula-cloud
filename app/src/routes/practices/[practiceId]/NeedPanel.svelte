@@ -3,7 +3,7 @@
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { formatCalendarDayNear, formatInstant } from '#lib/dates.js';
 	import { remindContract } from '#lib/contract.js';
-	import { formatAmount, paymentRecordedMessage, recordPayment, type RecordPaymentInput } from '#lib/invoice.js';
+	import { formatAmount, invoiceSentWords, paymentRecordedMessage, recordPayment, type RecordPaymentInput } from '#lib/invoice.js';
 	import { kindLabel } from '#lib/engagementRequest.js';
 	import { dueLine, nameOnly, noDoulaFact, type Need } from '#lib/overview.js';
 	import { CONNECT_STATUS_BADGES } from '#lib/payments.js';
@@ -171,7 +171,7 @@
 		/>
 		{@render facts([
 			{ label: 'Amount', icon: 'receipt', value: formatAmount(invoice.amountCents), tone: 'overdue' },
-			{ label: 'Sent', icon: 'paper-plane-tilt', value: `Sent ${day(invoice.raisedOn)}` },
+			{ label: 'Sent', icon: 'paper-plane-tilt', value: invoiceSentWords(invoice, timeZone) },
 			{ label: 'Due', icon: 'calendar-blank', value: `Due ${day(invoice.dueOn)}`, tone: 'overdue' }
 		])}
 		<div class="acts">

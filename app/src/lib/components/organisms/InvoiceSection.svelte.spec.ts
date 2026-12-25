@@ -1846,14 +1846,25 @@ describe('InvoiceSection.svelte when part of the Contract is billed (#2829)', ()
 		await setup({
 			invoices: [invoiceOpen],
 			billing: partBilled,
-			owed: { owedCents: 15_000, overdueCents: 15_000, openCount: 1, overdueCount: 1, oldestOverdueOn: '2026-01-31' }
+			owed: { owedCents: 45_000, overdueCents: 15_000, openCount: 2, overdueCount: 1, oldestOverdueOn: '2026-01-31' }
 		});
 
+		await expect.element(page.getByText('$450.00', { exact: true })).toBeVisible();
 		await expect.element(page.getByText(/\$150\.00 overdue since Jan 31/)).toBeVisible();
 	});
 
+	it('states the sum one time when all of what is owed is overdue (#4606)', async () => {
+		await setup({
+			billing: partBilled,
+			owed: { owedCents: 15_000, overdueCents: 15_000, openCount: 1, overdueCount: 1, oldestOverdueOn: '2026-01-31' }
+		});
+
+		await expect.element(page.getByText(/^\s*Overdue since Jan 31/)).toBeVisible();
+		expect(page.getByText(/\$150\.00/).elements()).toHaveLength(1);
+	});
+
 	it('names the overdue sum alone when no overdue day is known', async () => {
-		await setup({ billing: partBilled, owed: { owedCents: 15_000, overdueCents: 15_000, openCount: 1, overdueCount: 1 } });
+		await setup({ billing: partBilled, owed: { owedCents: 45_000, overdueCents: 15_000, openCount: 2, overdueCount: 1 } });
 
 		const overdue = page.getByText(/\$150\.00 overdue/);
 		await expect.element(overdue).toBeVisible();
@@ -2153,6 +2164,14 @@ describe('InvoiceSection.svelte Invoice cards and their menu (#3556)', () => {
 		await setup({ isMenusOpened: false, isOwnerOrAdmin: false, invoices: [{ ...invoiceOpen, paymentProcessing: true }] });
 
 		await expect.element(page.getByText('Payment on its way.', { exact: true })).toBeVisible();
+	});
+
+	it('says who sent an Invoice and the day (#4606)', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-02-01T15:00:00Z'));
+		await setup({ ...closed, invoices: [{ ...invoiceOpen, sent: { at: '2026-01-01T15:00:00Z', by: 'Dee Whitlock' } }] });
+
+		await expect.element(page.getByText('Sent Jan 1 by Dee Whitlock')).toBeVisible();
 	});
 
 	it('says who voided an Invoice and the day, in the Practice’s zone, and nothing of it on an open one (#4462)', async () => {

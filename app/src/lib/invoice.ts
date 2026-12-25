@@ -744,6 +744,13 @@ function stampFact(label: string, icon: IconName, { at, by }: Stamp, timeZone: s
 }
 
 /**
+The day an Invoice was sent and, where the reader is told, who sent it (#4606).
+*/
+export function invoiceSentWords({ raisedOn, sent }: Pick<Invoice, 'raisedOn' | 'sent'>, timeZone: string): string {
+	return `Sent ${formatCalendarDayNear(raisedOn, timeZone)}${sent?.by ? ` by ${sent.by}` : ''}`;
+}
+
+/**
 Who put an Invoice in the state it stands in by hand and when (#4462, #4515), as the facts its card and its panel both show.
 */
 export function invoiceStampFacts(
