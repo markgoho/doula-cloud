@@ -201,14 +201,14 @@ func (o OpenRouter) Sort(ctx context.Context, in SortInput) (Sorted, error) {
 	if saved == nil {
 		saved = map[string]string{}
 	}
-	saved[noSaved] = "None of these, or one of these and something more: another subject, a detail, a number, a name or a place that the listed question doesn't have, or a language other than English"
+	saved[noSaved] = "No listed question, or a listed question and something more: another subject, a detail, a number, a name or a place that it doesn't have, or a language other than English"
 	req := decisionRequest{
 		Model: sortModel,
 		State: conversation(in.Earlier, in.Question),
 		Questions: map[string]choiceQuestion{
 			kindQuestion: {
 				Type:         choiceType,
-				Instructions: "Which kind of question is the new question, asked on the website of DoulaCloud, software for running a doula practice?" + asData,
+				Instructions: "Which kind of question is the new question, asked on the website of DoulaCloud, software for running a doula practice? \"It\" and \"you\" mean DoulaCloud unless the question says otherwise." + asData,
 				Criteria:     kindCriteria,
 			},
 			placeQuestion: {
