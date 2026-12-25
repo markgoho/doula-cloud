@@ -130,7 +130,7 @@
 	/**
 	The heading a tab above it already says. It stays for a screen reader, and for a page too narrow for the tabs.
 	*/
-	const isSaidByTab = (section: Section) => recordPage?.tabs.some((tab) => tab.id === anchorId(section.heading)) ?? false;
+	const isSaidByTab = (section: Section) => recordPage!.tabs.some((tab) => tab.id === anchorId(section.heading));
 
 	// A frame later: the browser's own fragment navigation runs after the click and would blur the heading.
 	function afterNavigation() {
@@ -166,7 +166,7 @@
 					heading.scrollIntoView({ block: 'start' });
 				}
 			} else {
-				const link = [...(splitElement?.querySelectorAll<HTMLElement>(`a[href="#${CSS.escape(String(previous))}"]`) ?? [])].find((row) => row.offsetParent !== null);
+				const link = [...document.querySelectorAll<HTMLElement>(`:is(.rp, .split) a[href="#${CSS.escape(String(previous))}"]`)].find((row) => row.offsetParent !== null);
 				link?.focus();
 			}
 		});
