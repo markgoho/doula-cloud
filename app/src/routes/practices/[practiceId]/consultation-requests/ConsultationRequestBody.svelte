@@ -14,7 +14,8 @@
 	import type { ConsultationRequestDetail } from '#lib/consultationRequest.js';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import RecordFacts from '#lib/components/molecules/RecordFacts.svelte';
-	import { contactFacts, decidedFacts, keptLine, repliedFacts } from './requestView.js';
+	import { contactFacts } from '#lib/contactFacts.js';
+	import { decidedFacts, keptLine, repliedFacts } from './requestView.js';
 
 	interface Properties {
 		practiceId: string;

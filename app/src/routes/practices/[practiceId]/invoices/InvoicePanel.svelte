@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
+	import { contactFacts } from '#lib/contactFacts.js';
 	import { formatCalendarDayNear } from '#lib/dates.js';
 	import { kindLabel } from '#lib/engagementRequest.js';
 	import {
@@ -113,6 +114,8 @@
 		return [sent, ...paid, ...due, ...invoiceStampFacts(invoice, timeZone), ...invoiceRefundFacts(invoice, timeZone), rail];
 	});
 
+	const reach = $derived(contactFacts({ email: invoice.clientEmail, phone: invoice.clientPhone }));
+
 	const recordHref = $derived(
 		`${resolve('/practices/[practiceId]/engagements/[engagementId]', {
 			practiceId: page.params.practiceId!,
@@ -146,6 +149,7 @@
 		<Notice variant="status" message={recorded} />
 	{/if}
 
+	{#if reach.length > 0}<RecordFacts facts={reach} isPacked />{/if}
 	<RecordFacts {facts} isPacked />
 
 	<cluster-l space="var(--space-related)">

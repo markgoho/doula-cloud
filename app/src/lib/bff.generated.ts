@@ -3212,6 +3212,8 @@ export interface PaymentsPracticeInvoiceView {
 	refundedCents: number;
 	doulaNames?: string[];
 	doulaIds?: string[];
+	clientPhone?: string;
+	clientEmail?: string;
 	sent?: ActivitypageStamp;
 	voided?: ActivitypageStamp;
 	writtenOff?: ActivitypageStamp;
