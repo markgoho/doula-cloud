@@ -57,7 +57,7 @@ export default {
 				{ question: 'Did no email come?', answer: "Look in your spam folder. DoulaCloud sends the link only if your address isn't verified yet." },
 				{
 					question: 'Do you need a different address?',
-					answer: "Press **Change**, enter the new address, then your password. You sign in with the new one from then on. Open the link DoulaCloud sends there, to verify it."
+					answer: 'Press **Change**, enter the new address, then your password. You sign in with the new one from then on. Open the link DoulaCloud sends there, to verify it.'
 				},
 				{ question: 'Does it say the address already has an account?', answer: 'Each address belongs to one account. Use a different one, or sign in with that account.' }
 			]
