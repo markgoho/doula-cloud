@@ -113,6 +113,10 @@ type InvoiceView struct {
 	// the routes would take (paymentActsOpen).
 	RefundableCents int64 `json:"refundableCents"`
 	Reversible      bool  `json:"reversible"`
+	// RefundableByHandCents is how much of RefundableCents may go back some
+	// way other than the card that paid, because the card refused it
+	// (#4703). 0 for a Payment recorded by hand, whose Refunds are all by hand.
+	RefundableByHandCents int64 `json:"refundableByHandCents,omitzero"`
 	// DaysOverdue (#2122) is how many whole Practice days this Invoice is
 	// past DueOn, and 0 when it is not overdue, not open, or has a payment
 	// on its way (PaymentProcessing, which a screen reads first): counted by
@@ -828,7 +832,34 @@ func listInvoices(ctx context.Context, tx *sql.Tx, engagementID string, after *i
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, nil, err
 	}
+	if err := addRefundableByHand(ctx, tx, items); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return nil, nil, err
+	}
 	return items, next, nil
+}
+
+func addRefundableByHand(ctx context.Context, tx *sql.Tx, items []InvoiceView) error {
+	var cardPayments []string
+	for _, it := range items {
+		if it.ActivePaymentKind == ActivePaymentKind(paymentKindStripe) && it.RefundableCents > 0 {
+			cardPayments = append(cardPayments, *it.ActivePaymentID)
+		}
+	}
+	if len(cardPayments) == 0 {
+		return nil
+	}
+	byHand, err := paymentstanding.ReadReturnableByHand(ctx, tx, cardPayments)
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("payments: %w", err)
+	}
+	for i := range items {
+		if items[i].ActivePaymentID != nil {
+			items[i].RefundableByHandCents = min(byHand[*items[i].ActivePaymentID], items[i].RefundableCents)
+		}
+	}
+	return nil
 }
 
 // invoiceCursor is a page boundary: the (created_at, id) tuple of the

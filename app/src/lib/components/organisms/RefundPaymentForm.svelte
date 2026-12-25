@@ -19,7 +19,9 @@
 	 *   so there is no method to ask. What she has to be told instead,
 	 *   before she confirms, is that Stripe keeps its processing fee and her
 	 *   account bears it -- #1009's criterion -- and the amount she typed is
-	 *   never adjusted to make up for it.
+	 *   never adjusted to make up for it. Once the card has refused a Refund
+	 *   (#4703), the form asks first where the money goes: to the card again,
+	 *   or back some other way, which asks what a Payment by hand asks.
 	 *
 	 * The amount is hers to type, up to what is left to refund: a Practice
 	 * that keeps a canceled Engagement's first two visits returns the rest.
@@ -53,6 +55,7 @@
 	import ErrorSummary from '#lib/components/molecules/ErrorSummary.svelte';
 	import FormActions from '#lib/components/molecules/FormActions.svelte';
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
+	import RadioGroup from '#lib/components/molecules/RadioGroup.svelte';
 	import PaymentMethodFields from '#lib/components/molecules/PaymentMethodFields.svelte';
 	import { radioFieldId } from '#lib/components/molecules/RadioGroup.svelte';
 	import StackedForm from '#lib/components/molecules/StackedForm.svelte';
@@ -81,10 +84,13 @@
 		onCancel: () => void;
 	} = $props();
 
-	const isCardPayment = $derived(invoice.activePaymentKind === 'stripe');
-	/** What is left to refund on the Payment, as the BFF's refund route
-	 * bounds it (Invoice.refundableCents). */
-	const remainingCents = $derived(invoice.refundableCents);
+	// What the card refused, and nobody has returned since.
+	const refusedCents = $derived(invoice.refundableByHandCents ?? 0);
+	// Nothing is chosen when the form opens, as with the method below.
+	let route = $state<'card' | 'by_hand' | undefined>();
+	const isToCard = $derived(invoice.activePaymentKind === 'stripe' && route !== 'by_hand');
+	// What may be refunded the way chosen, as the BFF's refund route bounds it.
+	const remainingCents = $derived(route === 'by_hand' ? refusedCents : invoice.refundableCents);
 
 	let step = $state<'form' | 'review'>('form');
 	let amountDollars = $state('');
@@ -104,6 +110,8 @@
 	let forbidden = $state('');
 
 	const amountFieldId = 'refund-payment-amount';
+	const routeName = 'refund-payment-route';
+	const routeFieldId = radioFieldId(routeName, 'card');
 	const methodName = 'refund-payment-method';
 	// The first option's id, as InvoiceSection's Method does: a radio
 	// group's refusal belongs to the question, so the summary link lands
@@ -122,6 +130,10 @@
 	function review(event: SubmitEvent) {
 		event.preventDefault();
 		resetErrors();
+		if (route === undefined && refusedCents > 0) {
+			submission.errors = [{ message: 'Select where the money goes', targetId: routeFieldId }];
+			return;
+		}
 		const cents = dollarsToCents(amountDollars);
 		if (cents === undefined) {
 			submission.errors = [{ message: 'Enter an amount to refund greater than $0.00', targetId: amountFieldId }];
@@ -133,11 +145,11 @@
 			];
 			return;
 		}
-		if (!isCardPayment && method === undefined) {
+		if (!isToCard && method === undefined) {
 			submission.errors = [{ message: 'Select how the money was refunded', targetId: methodFieldId }];
 			return;
 		}
-		if (!isCardPayment && method === 'other' && note.trim() === '') {
+		if (!isToCard && method === 'other' && note.trim() === '') {
 			submission.errors = [{ message: 'Enter a note for "Other"', targetId: noteFieldId }];
 			return;
 		}
@@ -161,7 +173,7 @@
 	async function changeAnswers() {
 		step = 'form';
 		await tick();
-		document.querySelector<HTMLElement>(`#${amountFieldId}`)?.focus();
+		document.querySelector<HTMLElement>(`#${refusedCents > 0 ? radioFieldId(routeName, route!) : amountFieldId}`)?.focus();
 	}
 
 	async function confirm() {
@@ -169,7 +181,7 @@
 		await submission.run(
 			() =>
 				onConfirm(
-					isCardPayment
+					isToCard
 						? { amountCents: reviewedCents }
 						: // Set: review refuses an empty method before this step.
 							{ amountCents: reviewedCents, method: method!, note: note.trim() === '' ? undefined : note.trim() }
@@ -197,7 +209,20 @@
 	{#if step === 'form'}
 		<!-- typed-work:ignore: kept by the section around it, which holds the check step too. -->
 		<StackedForm onSubmit={review}>
-			{#if isCardPayment}
+			{#if refusedCents > 0}
+				<RadioGroup
+					legend="Where does the money go?"
+					name={routeName}
+					options={[
+						{ value: 'card', label: 'To the card that paid' },
+						{ value: 'by_hand', label: 'Back another way', description: `Up to ${formatAmount(refusedCents)}, the amount the card refused` }
+					]}
+					value={route}
+					onChange={(value) => (route = value)}
+					error={submission.errorFor(routeFieldId)}
+				/>
+			{/if}
+			{#if isToCard}
 				{@render amountField()}
 			{:else}
 				<PaymentMethodFields
@@ -226,7 +251,7 @@
 	{:else}
 		<Heading level={heading ? 4 : 3} text="Check the payment" focusOnAppearing />
 		<SummaryList
-			rows={isCardPayment
+			rows={isToCard
 				? [
 						{ label: 'Amount to refund', value: formatAmount(reviewedCents) },
 						{ label: 'Refunded by', value: 'Stripe, to the card that paid' }
@@ -237,7 +262,7 @@
 						{ label: 'Note', value: note.trim() === '' ? '—' : note }
 					]}
 		/>
-		{#if isCardPayment}
+		{#if isToCard}
 			<WarningText message={stripeRefundFeeWarning} />
 		{/if}
 		<FormActions>

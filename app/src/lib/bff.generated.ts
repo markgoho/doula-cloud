@@ -3133,6 +3133,7 @@ export interface PaymentsInvoiceView {
 	refundedCents: number;
 	refundableCents: number;
 	reversible: boolean;
+	refundableByHandCents?: number;
 	daysOverdue: number;
 	paymentProcessing: boolean;
 	medicaidOverrideActivityId?: string;

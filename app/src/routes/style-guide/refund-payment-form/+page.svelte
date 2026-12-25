@@ -29,6 +29,7 @@
 	};
 
 	const byCard: Invoice = { ...byHand, reference: 'DC-0014', billingMode: 'stripe', activePaymentKind: 'stripe' };
+	const refusedByCard: Invoice = { ...byCard, refundableByHandCents: 387_550 };
 </script>
 
 <stack-l space="var(--space-6)">
@@ -44,5 +45,11 @@
 		<h2>A card Payment Stripe collected</h2>
 		<p>Stripe returns it, so there is no method to ask. The review step warns that Stripe keeps its fee.</p>
 		<RefundPaymentForm heading="Refund a payment of $4,250.00" invoice={byCard} onConfirm={async () => {}} onCancel={() => {}} />
+	</section>
+
+	<section>
+		<h2>A card Payment whose card refused a Refund</h2>
+		<p>Asks where the money goes first. Back another way asks for the method.</p>
+		<RefundPaymentForm heading="Refund a payment of $4,250.00" invoice={refusedByCard} onConfirm={async () => {}} onCancel={() => {}} />
 	</section>
 </stack-l>
