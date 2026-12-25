@@ -53,7 +53,7 @@
 
 ### A practice's records
 
-- An owner can download the practice's records as one ZIP file of spreadsheets (CSV). It leaves out signed contract PDFs and files attached to messages. <!-- source: api/internal/export/export.go, api/internal/export/entities.go -->
+- An owner can download the practice's records as one ZIP file. It includes spreadsheets (CSV), signed contracts as PDFs, and the files attached to messages. <!-- source: api/internal/export/entities.go, api/internal/export/storedfiles.go -->
 - An owner can delete the practice without a call, and can undo it for 30 days. <!-- source: api/internal/practicedeletion/deletion.go -->
 - With no signal, you can still read the records of the clients you're caring for. Your phone or computer keeps an encrypted copy. <!-- source: app/src/lib/deviceCopy.ts, app/src/lib/deviceStore.ts -->
 - Every connection to DoulaCloud is encrypted, and Google Cloud encrypts the data it stores. <!-- source: site/src/lib/legalTexts/PrivacyPolicy20270101.svelte -->
@@ -78,7 +78,7 @@
 - DoulaCloud doesn't make tax forms, such as a 1099. The practice has its record of what it paid each contractor. <!-- source: api/internal/feepayment/feepayment.go -->
 - DoulaCloud doesn't send claims to Medicaid or a private insurer. A practice can make a superbill, and the client sends it to the insurer. <!-- source: docs/flags.md, api/internal/medicaidbilling/medicaidbilling.go, api/internal/superbill/issue.go -->
 - DoulaCloud doesn't connect to an AI assistant. <!-- source: docs/flags.md, api/internal/assistant/assistant.go -->
-- The ZIP file of a practice's records doesn't include signed contract PDFs or files attached to messages. A practice downloads those one at a time. <!-- source: api/internal/export/entities.go, api/internal/contracts/signed_pdf.go, api/internal/message/attachment.go -->
+- After a practice erases a client, the practice's ZIP file leaves out that client's signed contracts and message attachments. <!-- source: api/internal/export/storedfiles.go -->
 
 ## What is intended
 

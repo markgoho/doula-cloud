@@ -16,7 +16,7 @@ import (
 // the same name on a joined table cannot stand in for one.
 func readColumns(t *testing.T, db *testdb.DB) map[string]bool {
 	t.Helper()
-	queries := []string{memberPicturesQuery, claimFilesQuery, client.ExportNotesQuery}
+	queries := []string{storedFilesQuery, claimFilesQuery, client.ExportNotesQuery}
 	for _, e := range entities() {
 		if e.read == nil {
 			queries = append(queries, e.query)
