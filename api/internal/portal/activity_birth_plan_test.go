@@ -72,6 +72,13 @@ func TestActivityHandler_BirthPlanRowsFollowOffersBirthPlan(t *testing.T) {
 			t.Fatalf("%s: actions = %v, want %v", tc.name, got, tc.want)
 		}
 	}
+
+	// Twins, one of them not born alive (#4255), read as a loss does here.
+	e.setEngagementFacts(string(engagement.KindBirth), &liveBirth)
+	e.DB.ExecCorrectingOutcome(t, `UPDATE engagements SET babies = 2, babies_born_alive = 1 WHERE id = $1`, e.Engagement.ID)
+	if got := e.activityActions(); !slices.Equal(got, onlyVisit) {
+		t.Fatalf("one of two born alive: actions = %v, want %v", got, onlyVisit)
+	}
 }
 
 // TestActivityHandler_BirthPlanOmissionKeepsPagesWhole proves #2219's

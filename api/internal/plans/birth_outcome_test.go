@@ -41,4 +41,11 @@ func TestClientBirthPlan_SuppressionIsDerivedNotStored(t *testing.T) {
 	born := "2027-06-10"
 	e.recordOutcome("live_birth", &born)
 	assertOffered("after the outcome is corrected to a live birth")
+	reqtest.ExpectStatus(t, portalRoutes[0].method, e.portalURL(portalRoutes[0].path), http.StatusOK, e.AsClient)
+
+	// Twins, one of them not born alive (#4255): closed to the Client again.
+	e.DB.ExecCorrectingOutcome(t, `UPDATE engagements SET babies = 2, babies_born_alive = 1 WHERE id = $1`, e.Engagement.ID)
+	for _, route := range portalRoutes {
+		reqtest.ExpectStatus(t, route.method, e.portalURL(route.path), http.StatusNotFound, e.AsClient)
+	}
 }

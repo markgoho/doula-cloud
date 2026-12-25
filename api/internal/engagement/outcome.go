@@ -58,14 +58,33 @@ type BirthOutcomeRequest struct {
 	// Practice looked and never learned.
 	BirthOutcome     *string `json:"birthOutcome,omitzero"`
 	PregnancyEndedOn *string `json:"pregnancyEndedOn,omitempty"`
-	Correction       bool    `json:"correction,omitzero"`
+	// Babies is how many babies the birth had, 1 where it is left out.
+	// BabiesBornAlive is needed only on a live birth of more than one.
+	Babies          *int `json:"babies,omitempty"`
+	BabiesBornAlive *int `json:"babiesBornAlive,omitempty"`
+	Correction      bool `json:"correction,omitzero"`
 }
 
-// BirthOutcomeResponse confirms the two facts the Engagement now holds.
+// BabyCounts is how many babies a recorded birth had (#4255), as the Staff
+// reads carry it. Staff-only, as the outcome is.
+type BabyCounts struct {
+	// Babies is left out for one baby.
+	Babies *int `json:"babies,omitempty"`
+	// BabiesBornAlive is there only when some babies were born alive and
+	// some were not. Absent, the outcome is true of every baby.
+	BabiesBornAlive *int `json:"babiesBornAlive,omitempty"`
+}
+
+// BabyCountsColumns selects what BabyCounts holds from an engagements row
+// aliased e.
+const BabyCountsColumns = `NULLIF(e.babies, 1), e.babies_born_alive`
+
+// BirthOutcomeResponse confirms the facts the Engagement now holds.
 type BirthOutcomeResponse struct {
 	EngagementID     string  `json:"engagementId"`
 	BirthOutcome     *string `json:"birthOutcome,omitzero"`
 	PregnancyEndedOn *string `json:"pregnancyEndedOn,omitempty"`
+	BabyCounts
 	// RecordedBy and RecordedAt are who recorded the pair the Engagement
 	// holds now, and when; see birthOutcomeRecord.
 	RecordedBy *string    `json:"birthOutcomeRecordedBy,omitempty"`
@@ -108,12 +127,19 @@ func readBirthOutcomeRecord(ctx context.Context, tx *sql.Tx, practiceID, engagem
 	return birthOutcomeRecord{by: &name, at: &at}, nil
 }
 
+// birthOutcomeFacts is everything one recording of the birth outcome sets,
+// and everything the freeze covers.
+type birthOutcomeFacts struct {
+	outcome *string
+	endedOn *string
+	babies  BabyCounts
+}
+
 // birthOutcomeRow is the frozen side of the Engagement this handler
 // reads before it writes: what the row holds now, which decides whether
 // this request is a first recording, a no-op, or a correction.
 type birthOutcomeRow struct {
-	outcome *string
-	endedOn *string
+	birthOutcomeFacts
 	// everCompleted is read only so a clear can be refused by name.
 	everCompleted bool
 }
@@ -147,29 +173,29 @@ func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 		if !apierr.DecodeJSON(w, r, &req) {
 			return
 		}
-		endedOn, valid := validateOutcome(w, req)
+		next, valid := validateOutcome(w, req)
 		if !valid {
 			return
 		}
 
 		var current birthOutcomeRow
 		err := c.Tx.QueryRowContext(r.Context(),
-			`SELECT birth_outcome::text, pregnancy_ended_on::text, ever_completed
-			   FROM engagements WHERE id = $1 AND practice_id = $2`,
+			`SELECT e.birth_outcome::text, e.pregnancy_ended_on::text, `+BabyCountsColumns+`, e.ever_completed
+			   FROM engagements e WHERE e.id = $1 AND e.practice_id = $2`,
 			c.EngagementID, c.PracticeID,
-		).Scan(&current.outcome, &current.endedOn, &current.everCompleted)
+		).Scan(&current.outcome, &current.endedOn, &current.babies.Babies, &current.babies.BabiesBornAlive, &current.everCompleted)
 		if !engagementRead(w, err) {
 			return
 		}
 
-		if unchanged(current, req.BirthOutcome, endedOn) {
-			writeBirthOutcome(r.Context(), w, c, req.BirthOutcome, endedOn)
+		if unchanged(current.birthOutcomeFacts, next) {
+			writeBirthOutcome(r.Context(), w, c, next)
 			return
 		}
 		if refuseFrozenWrite(w, c.Reader, current.outcome != nil, req.Correction) {
 			return
 		}
-		if refuseClearOnCompleted(w, current, req.BirthOutcome) {
+		if refuseClearOnCompleted(w, current, next.outcome) {
 			return
 		}
 		if req.Correction {
@@ -185,8 +211,10 @@ func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 		}
 
 		if _, err := c.Tx.ExecContext(r.Context(),
-			`UPDATE engagements SET birth_outcome = $1, pregnancy_ended_on = $2::date WHERE id = $3`,
-			req.BirthOutcome, endedOn, c.EngagementID,
+			`UPDATE engagements SET birth_outcome = $1, pregnancy_ended_on = $2::date,
+			        babies = COALESCE($3::smallint, 1), babies_born_alive = $4::smallint
+			  WHERE id = $5`,
+			next.outcome, next.endedOn, next.babies.Babies, next.babies.BabiesBornAlive, c.EngagementID,
 		); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -195,24 +223,28 @@ func RecordBirthOutcomeHandler() apierr.Endpoint[BirthOutcomeResponse] {
 
 		if err := activity.RecordOnEngagement(r.Context(), c.Tx, c.PracticeID, c.EngagementID, activity.StaffActor(c.StaffID), activity.ActionBirthOutcomeRecorded, map[string]any{
 			"birthOutcomeBefore":     current.outcome,
-			"birthOutcomeAfter":      req.BirthOutcome,
+			"birthOutcomeAfter":      next.outcome,
 			"pregnancyEndedOnBefore": current.endedOn,
-			"pregnancyEndedOnAfter":  endedOn,
+			"pregnancyEndedOnAfter":  next.endedOn,
+			"babiesBefore":           current.babies.Babies,
+			"babiesAfter":            next.babies.Babies,
+			"babiesBornAliveBefore":  current.babies.BabiesBornAlive,
+			"babiesBornAliveAfter":   next.babies.BabiesBornAlive,
 		}); err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
 			return
 		}
 
-		writeBirthOutcome(r.Context(), w, c, req.BirthOutcome, endedOn)
+		writeBirthOutcome(r.Context(), w, c, next)
 	}, staffauth.EngagementID())
 }
 
 // writeBirthOutcome answers with the pair the Engagement holds and who
 // recorded it, read after any write above so a correction names its maker.
-func writeBirthOutcome(ctx context.Context, w apierr.Reply[BirthOutcomeResponse], c staffauth.Call, outcome, endedOn *string) {
-	resp := BirthOutcomeResponse{EngagementID: c.EngagementID, BirthOutcome: outcome, PregnancyEndedOn: endedOn}
-	if outcome != nil {
+func writeBirthOutcome(ctx context.Context, w apierr.Reply[BirthOutcomeResponse], c staffauth.Call, held birthOutcomeFacts) {
+	resp := BirthOutcomeResponse{EngagementID: c.EngagementID, BirthOutcome: held.outcome, PregnancyEndedOn: held.endedOn, BabyCounts: held.babies}
+	if held.outcome != nil {
 		record, err := readBirthOutcomeRecord(ctx, c.Tx, c.PracticeID, c.EngagementID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
@@ -227,9 +259,61 @@ func writeBirthOutcome(ctx context.Context, w apierr.Reply[BirthOutcomeResponse]
 // validateOutcome checks req against ADR-0015's vocabulary and its
 // engagements_outcome_is_dated rule before the database does, so a
 // caller gets a named 400 rather than a constraint violation. It reports
-// the normalized date to write, which is nil for an un-recording, and for
-// an 'unknown' outcome the Practice has no date for.
-func validateOutcome(w http.ResponseWriter, req BirthOutcomeRequest) (endedOn *string, valid bool) {
+// the facts to write, with no date for an un-recording and for an 'unknown'
+// outcome the Practice has no date for.
+func validateOutcome(w http.ResponseWriter, req BirthOutcomeRequest) (birthOutcomeFacts, bool) {
+	endedOn, valid := validateOutcomeDate(w, req)
+	if !valid {
+		return birthOutcomeFacts{}, false
+	}
+	babies, valid := validateBabies(w, req)
+	return birthOutcomeFacts{outcome: req.BirthOutcome, endedOn: endedOn, babies: babies}, valid
+}
+
+// maxBabies is the engagements_babies_follow_the_outcome constraint's own
+// upper bound.
+const maxBabies = 9
+
+// validateBabies checks the two counts against the outcome and normalizes
+// them to the one way each fact is stored: nil for one baby, and nil for a
+// count alive that is every baby.
+func validateBabies(w http.ResponseWriter, req BirthOutcomeRequest) (BabyCounts, bool) {
+	refuse := func(field, message string) (BabyCounts, bool) {
+		apierr.Write(w, http.StatusBadRequest, apierr.CodeInvalidArgument, message, map[string]string{field: message})
+		return BabyCounts{}, false
+	}
+	babies := 1
+	if req.Babies != nil {
+		babies = *req.Babies
+	}
+	if babies < 1 || babies > maxBabies {
+		return refuse("babies", MsgBabiesOutOfRange)
+	}
+	isEnded := req.BirthOutcome != nil && *req.BirthOutcome != OutcomeUnknown
+	if babies > 1 && !isEnded {
+		return refuse("babies", MsgBabiesUnwanted)
+	}
+	isLive := isEnded && *req.BirthOutcome == OutcomeLiveBirth
+	alive := req.BabiesBornAlive
+	switch {
+	case alive != nil && !isLive:
+		return refuse("babiesBornAlive", MsgBornAliveUnwanted)
+	case isLive && alive == nil && babies > 1:
+		return refuse("babiesBornAlive", MsgBornAliveNeeded)
+	case alive != nil && (*alive < 1 || *alive > babies):
+		return refuse("babiesBornAlive", MsgBornAliveOutOfRange)
+	}
+	var counts BabyCounts
+	if babies > 1 {
+		counts.Babies = &babies
+	}
+	if alive != nil && *alive < babies {
+		counts.BabiesBornAlive = alive
+	}
+	return counts, true
+}
+
+func validateOutcomeDate(w http.ResponseWriter, req BirthOutcomeRequest) (endedOn *string, valid bool) {
 	if req.BirthOutcome == nil {
 		if !req.Correction {
 			apierr.WriteError(w,
@@ -270,14 +354,15 @@ func validateOutcome(w http.ResponseWriter, req BirthOutcomeRequest) (endedOn *s
 
 // unchanged reports whether the request asks for exactly what the row
 // already holds -- the no-op that makes this endpoint safe to retry.
-func unchanged(current birthOutcomeRow, outcome, endedOn *string) bool {
-	return sameString(current.outcome, outcome) && sameString(current.endedOn, endedOn)
+func unchanged(current, next birthOutcomeFacts) bool {
+	return same(current.outcome, next.outcome) && same(current.endedOn, next.endedOn) &&
+		same(current.babies.Babies, next.babies.Babies) && same(current.babies.BabiesBornAlive, next.babies.BabiesBornAlive)
 }
 
-// sameString compares two nullable strings, treating null as a value of
+// same compares two nullable values, treating null as a value of
 // its own -- "not recorded" is a state this endpoint both reads and
 // writes, so it has to compare equal to itself.
-func sameString(a, b *string) bool {
+func same[T comparable](a, b *T) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
