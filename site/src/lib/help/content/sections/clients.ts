@@ -39,7 +39,10 @@ export default {
 					readers: ['on-a-team'],
 					text: "The list opens on your own Clients. To see everyone's, press the menu that says **You** and pick **Any Doula**."
 				},
-				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: '**Current** is everyone in care now. People you\'ve added with no care started are under **No work yet**, and once care has ended they\'re under **Past**.' },
+				{ readers: ['work-alone'], text: "**Current** is everyone in care now. People you've added with no care started are under **No work yet**, and once care has ended they're under **Past**." },
+				{ readers: ['run-a-team', 'on-a-team'], text: '**Current** is everyone in care now, and anyone whose care is waiting for a yes. People with no care started are under **No work yet**.' },
+				{ readers: ['run-a-team'], text: "Once a Client's care has ended, look under **Past**." },
+				{ readers: ['on-a-team'], text: "Once a Client's care has ended, look under **Past**. Pick **Any Doula** first, even for a Client you were on." },
 				{ readers: ['contractor'], text: "**Current** is every Client you're on now." },
 				{ readers: ['work-alone', 'run-a-team', 'on-a-team'], text: 'To see only the Clients with something waiting, press **Needs you**. It could be a message with no answer, an unsigned Contract or an overdue Invoice.' },
 				{ readers: ['contractor'], text: 'To see only the ones with something waiting, press **Needs you**. It could be a message with no answer or an unsigned Contract.' },
@@ -60,7 +63,7 @@ export default {
 				{
 					readers: ['work-alone', 'run-a-team', 'on-a-team'],
 					question: "Can't find someone?",
-					answer: 'The Client may be on another list. Search for the name, and if other lists have a match, a link above the cards shows it.'
+					answer: 'Look under **No work yet** and **Past** too. If you have a search box, type the name. When it is only on another list, press **Search every Client**.'
 				}
 			]
 		},
@@ -71,7 +74,8 @@ export default {
 				{ readers: ['work-alone'], text: "Each card has the due date, the next Visit and what's owed. A line in orange or red is something waiting on you." },
 				{ readers: ['run-a-team', 'on-a-team'], text: "Each card has the due date, the next Visit, what's owed and the Doulas. A line in orange or red is something waiting on someone." },
 				{ readers: ['contractor'], text: 'Each card has the due date, your fee, the next Visit and the Doulas. A line in orange is something waiting on someone.' },
-				'Births close to the due date come first, under **On call now**. The rest are under **Due later**, and after the birth a Client moves to **Ongoing care**.',
+				'Births close to the due date come first, under **On call now**, and later ones are under **Due later**.',
+				'**Ongoing care** is for after the birth. Postpartum care on its own is there too, and so is a birth with no due date yet.',
 				"Press a card to open that [Client's page](a-clients-page)."
 			],
 			pictures: [
@@ -105,14 +109,21 @@ export default {
 			steps: [
 				'Press **Add a Client**.',
 				'Enter the name, and an email address and phone number if you have them.',
-				'Press **Save and continue**. If the details match a Client you already have, choose which record to use.',
-				{ readers: ['work-alone', 'run-a-team'], text: "Choose birth or postpartum, enter the due date, and press **Start new work**. That's when the Client's care begins." },
-				{ readers: ['on-a-team'], text: 'Choose birth or postpartum, enter the due date, and press **Ask to start new work**.' }
+				'Press **Save and continue**.',
+				{ readers: ['work-alone'], text: 'Choose birth or postpartum, and enter the due date.' },
+				{ readers: ['run-a-team'], text: "Choose birth or postpartum, enter the due date, and choose the Doula. If you don't know yet, choose **No Doula**." },
+				{ readers: ['on-a-team'], text: "Choose birth or postpartum, enter the due date, and choose yourself as the Doula. If it's for someone else, choose **No Doula**." },
+				{ readers: ['work-alone', 'run-a-team'], text: "Press **Start new work**. That's when the Client's care begins." },
+				{ readers: ['on-a-team'], text: 'Press **Ask to start new work**.' }
 			],
 			pictures: [
 				{ name: 'add', alt: 'It asks for a given name, a family name, a preferred name, an email address and a phone number. All but the given name are optional. The button is Save and continue.' }
 			],
 			notes: [
+				{
+					question: 'Does it ask **Is this the same person?**',
+					answer: "What you typed matches a Client you already have. If it's the same person, choose that name. You go to that [Client's page](a-clients-page#start-new-work), and can press **Start new work** there."
+				},
 				{
 					question: 'No care to start yet?',
 					answer: [
@@ -132,8 +143,16 @@ export default {
 					text: 'When someone fills in your [request form](settings#request-link), it waits on your [Overview](overview#needs-you), and you get an email. Press **Add as a Client** to start a record from it.'
 				},
 				{
+					readers: ['work-alone'],
+					text: "Once you've written back, press **Mark as replied**, and the request says when you did."
+				},
+				{
+					readers: ['run-a-team'],
+					text: "Once you've written back, press **Mark as replied**. The other Owners and Admins can see that you did."
+				},
+				{
 					readers: ['work-alone', 'run-a-team'],
-					text: "Once you've written back, press **Mark as replied** so you know. If it's not for you, press **Dismiss** and it's deleted. Anything still there after 90 days is deleted too."
+					text: "If it's not for you, press **Dismiss**, choose why, and press **Dismiss request**. That deletes it. Anything still there after 90 days is deleted too."
 				},
 				{
 					readers: ['run-a-team'],
@@ -141,7 +160,11 @@ export default {
 				},
 				{
 					readers: ['on-a-team'],
-					text: "You add the Client, and an Owner or an Admin says yes before the care begins. Each of them gets an email when you ask. Until then, the Client's page says **Waiting for approval**."
+					text: "You add the Client, and an Owner or an Admin says yes before the care begins. Each of them gets an email when you ask. Until one of them answers, the Client's page says **Waiting for approval**."
+				},
+				{
+					readers: ['on-a-team'],
+					text: "You don't get an email with the answer. Look under **Your requests** on your [Overview](overview#your-requests). If it's a no, the Client's page has the reason, under **Care**."
 				},
 				{ readers: ['on-a-team'], text: "New families who fill in the Practice's request form go to the Owners and Admins, so you won't see those." },
 				{ readers: ['contractor'], text: "New work comes to you as an Offer, so there's no **Add a Client** button here. When the Practice sends you one, it's on [Offers](offers#to-answer). Once the work is yours, the Client is on this list." }
@@ -155,7 +178,7 @@ export default {
 			notes: [
 				{
 					question: 'Does it ask for two-factor authentication?',
-					answer: "The list holds your Clients' private details, so you have to turn that on first. It's on [your account](your-account#two-factor)."
+					answer: "Yes, because the list holds your Clients' private details. You turn it on in [Your account](your-account#two-factor)."
 				}
 			]
 		}

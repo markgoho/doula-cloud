@@ -66,7 +66,7 @@ export default {
 			name: 'contract-start',
 			reader: 'run-a-team',
 			path: 'settings/contract-template',
-			crop: { to: [{ text: 'What should your Contract cover?' }, { role: 'button', name: 'Continue' }], height: 371 }
+			crop: { to: [{ text: 'What should your Contract cover?' }, { role: 'button', name: 'Continue' }] }
 		},
 		{
 			name: 'contract-edit',
@@ -120,6 +120,7 @@ export default {
 			eachReader: ['work-alone', 'run-a-team', 'on-a-team'],
 			path: 'activity',
 			crop: { to: [title('Activity'), { css: '.days li', nth: 3 }] }
-		}
+		},
+		{ name: 'activity-contractor', reader: 'contractor', path: 'activity', crop: { to: [title('Activity'), { css: '.days' }], padding: 8 } }
 	]
 } satisfies ShotList;
