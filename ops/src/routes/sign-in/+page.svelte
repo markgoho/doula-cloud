@@ -15,7 +15,8 @@
 	import { emulatorAssertion, getOperatorAuth, sendEmulatorCode } from '#lib/firebase.js';
 	import { codeListURL, isPhoneHint } from '#lib/phoneFactor.js';
 	import { answerChallenge as answerWithTotp, challengeOf, type MfaChallenge } from '#lib/mfaChallenge.js';
-	import { exchangeToken } from '#lib/session.js';
+	import { arePasskeysSupported, signInWithPasskey } from '#lib/passkeys.js';
+	import { exchangeToken, SERVICE_PROBLEM } from '#lib/session.js';
 	import {
 		codeFieldError,
 		codeRefusal,
@@ -63,6 +64,18 @@
 		return [];
 	}
 
+	function usePasskey() {
+		void submit(async () => {
+			try {
+				const refused = await signInWithPasskey();
+				if (refused.length === 0) await goto(resolve('/'));
+				return refused;
+			} catch {
+				return [{ message: SERVICE_PROBLEM }];
+			}
+		});
+	}
+
 	function signIn(event: SubmitEvent) {
 		event.preventDefault();
 		void submit(async () => {
@@ -106,6 +119,10 @@
 {#if flow.step === 'credentials'}
 	<Heading level={1} text="Sign in" />
 	<p class="sub">For DoulaCloud's own operator accounts.</p>
+	{#if arePasskeysSupported()}
+		<div><Button label="Sign in with a passkey" loading={isSubmitting} onClick={usePasskey} /></div>
+		<Heading level={2} text="Or use your password" />
+	{/if}
 	<form novalidate onsubmit={signIn}>
 		<stack-l>
 			<LabeledField id={emailId} label="Email address" error={errorFor(emailId)}>
@@ -134,7 +151,7 @@
 					/>
 				{/snippet}
 			</LabeledField>
-			<Button label="Sign in" type="submit" loading={isSubmitting} />
+			<Button label="Sign in" type="submit" variant={arePasskeysSupported() ? 'secondary' : 'primary'} loading={isSubmitting} />
 		</stack-l>
 	</form>
 {:else if flow.step === 'emulator'}

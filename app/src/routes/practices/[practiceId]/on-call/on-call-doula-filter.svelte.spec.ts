@@ -5,7 +5,7 @@ import { SvelteURL } from 'svelte/reactivity';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import '#lib/styles/app.css';
 import Page from './OnCallScreen.svelte';
-import { optionsOf, readers, saidBy, type Reader } from '../doulaFilterReaders.js';
+import { doulaFilter, readers, type Reader } from '../doulaFilterReaders.js';
 import { toPageState } from '../../../routeFixture.js';
 import { defined } from '#testing/defined.js';
 import { pageState } from '#testing/routePage.js';
@@ -40,20 +40,18 @@ async function setup(reader: Reader, query = '', read: 'landed' | 'pending' | 'f
 	const properties = { landed, pending: {}, failed: { hasReadFailed: true } };
 	await render(Page, properties[read]);
 	await expect.element(testPage.getByRole('combobox', { name: 'Days', exact: true })).toBeVisible();
-	return testPage.getByRole('combobox', { name: 'Doula', exact: true });
 }
 
 // jscpd:ignore-start -- the same questions of three lists, each with its own answers, so a change to one list cannot edit what another promises
-describe('the Doula select on On call (#4120)', () => {
+describe('the Doula filter on On call (#4120)', () => {
 	it.each<[Reader, string[]]>([
-		['ownerDoula', ['Any Doula', 'You', ...names.filter((name) => name !== own)]],
-		['admin', ['Any Doula', ...names]],
-		['employed', ['Any Doula', 'You']]
+		['ownerDoula', ['You', ...names.filter((name) => name !== own)]],
+		['admin', [...names]],
+		['employed', ['You']]
 	])('offers %s its choices in order', async (reader, options) => {
-		const select = await setup(reader);
+		await setup(reader);
 
-		await expect.element(select).toBeEnabled();
-		expect(optionsOf(select)).toEqual(options);
+		await vi.waitFor(() => expect(doulaFilter.choices()).toEqual(options));
 	});
 
 	it.each<[Reader, string]>([
@@ -63,75 +61,73 @@ describe('the Doula select on On call (#4120)', () => {
 		['solo', ''],
 		['solo', '?mine=true']
 	])('is not drawn for %s at "%s"', async (reader, query) => {
-		const select = await setup(reader, query);
+		await setup(reader, query);
 
-		await expect.element(select).not.toBeInTheDocument();
+		expect(doulaFilter.choices()).toEqual([]);
 	});
 
 	it.each<[Reader, string, string]>([
-		['ownerDoula', '', 'Any Doula'],
+		['ownerDoula', '', ''],
 		['ownerDoula', '?mine=true', 'You'],
 		['ownerDoula', '?doula=staff-1', 'You'],
 		['ownerDoula', '?doula=staff-2', second],
-		['ownerDoula', '?doula=staff-gone', ''],
-		['admin', '?mine=true', 'Any Doula'],
+		['ownerDoula', '?doula=staff-gone', 'Another Doula'],
+		['admin', '?mine=true', ''],
 		['admin', '?doula=staff-2', second],
-		['employed', '', 'Any Doula'],
+		['employed', '', ''],
 		['employed', '?mine=true', 'You'],
 		['employed', '?doula=staff-1', 'You'],
-		['employed', '?doula=staff-2', 'Any Doula'],
+		['employed', '?doula=staff-2', ''],
 		['solo', '?doula=staff-1', 'You'],
-		['solo', '?doula=staff-gone', '']
+		['solo', '?doula=staff-gone', 'Another Doula']
 	])('says for %s at "%s": "%s"', async (reader, query, said) => {
-		const select = await setup(reader, query);
+		await setup(reader, query);
 
-		await expect.element(select).toBeEnabled();
-		expect(saidBy(select)).toBe(said);
+		await vi.waitFor(() => expect(doulaFilter.said()).toBe(said));
 	});
 
 	it.each<[Reader, string, string, string]>([
-		['ownerDoula', '', 'staff-1', '?doula=staff-1'],
-		['ownerDoula', '?mine=true', 'staff-2', '?doula=staff-2'],
-		['ownerDoula', '?mine=true', '', ''],
-		['ownerDoula', '?days=7&cover=needed', 'staff-2', '?days=7&doula=staff-2&cover=needed'],
-		['ownerDoula', '?days=week&show=doulas&doula=staff-2', 'staff-1', '?days=week&doula=staff-1&show=doulas'],
-		['admin', '', 'staff-1', '?doula=staff-1'],
-		['employed', '?days=7', 'staff-1', '?days=7&doula=staff-1'],
-		['employed', '?mine=true', '', ''],
-		['solo', '?doula=staff-1', '', '']
+		['ownerDoula', '', 'You', '?doula=staff-1'],
+		['ownerDoula', '?mine=true', second, '?doula=staff-2'],
+		['ownerDoula', '?mine=true', 'Any Doula', ''],
+		['ownerDoula', '?days=7&cover=needed', second, '?days=7&doula=staff-2&cover=needed'],
+		['ownerDoula', '?days=week&show=doulas&doula=staff-2', 'You', '?days=week&doula=staff-1&show=doulas'],
+		['admin', '', own, '?doula=staff-1'],
+		['employed', '?days=7', 'You', '?days=7&doula=staff-1'],
+		['employed', '?mine=true', 'You', ''],
+		['solo', '?doula=staff-1', 'You', '']
 	])('writes for %s from "%s" choosing "%s": "%s"', async (reader, query, chosen, written) => {
-		const select = await setup(reader, query);
+		await setup(reader, query);
 
-		await select.selectOptions(chosen);
+		await doulaFilter.choose(chosen);
 
 		expect(goto).toHaveBeenCalledExactlyOnceWith(`${onCallPath}${written}`, { replaceState: false, reset: false });
 	});
 
 	it.each<['pending' | 'failed', Reader, string, string]>([
-		['pending', 'ownerDoula', '', 'Any Doula'],
+		['pending', 'ownerDoula', '', ''],
 		['pending', 'ownerDoula', '?doula=staff-2', ''],
-		['pending', 'admin', '', 'Any Doula'],
-		['failed', 'ownerDoula', '', 'Any Doula'],
+		['pending', 'admin', '', ''],
+		['failed', 'ownerDoula', '', ''],
 		['failed', 'ownerDoula', '?doula=staff-2', '']
 	])('is held in place, disabled, while the read is %s for %s at "%s"', async (read, reader, query, said) => {
-		const select = await setup(reader, query, read);
+		await setup(reader, query, read);
 
-		await expect.element(select).toBeDisabled();
-		expect(saidBy(select)).toBe(said);
+		await expect.element(doulaFilter.select()).toBeDisabled();
+		await vi.waitFor(() => expect(doulaFilter.said()).toBe(said));
 	});
 
 	it.each(['?mine=true', '?doula=staff-1'])('says "You" at "%s" for an Owner who is a Doula before the roster lands', async (query) => {
-		const select = await setup('ownerDoula', query, 'pending');
+		await setup('ownerDoula', query, 'pending');
 
-		await expect.element(select).toBeDisabled();
-		expect(saidBy(select)).toBe('You');
+		await expect.element(doulaFilter.select()).toBeDisabled();
+		await vi.waitFor(() => expect(doulaFilter.said()).toBe('You'));
 	});
 
 	it.each(['pending', 'failed'] as const)('stays usable for an employed Doula while the read is %s', async (read) => {
-		const select = await setup('employed', '?mine=true', read);
+		await setup('employed', '?mine=true', read);
 
-		await expect.element(select).toBeEnabled();
-		expect(saidBy(select)).toBe('You');
+		await vi.waitFor(() => expect(doulaFilter.said()).toBe('You'));
 	});
 });
 // jscpd:ignore-end

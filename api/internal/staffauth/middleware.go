@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -92,6 +93,21 @@ func ParseUUID(w http.ResponseWriter, label, value string) (ok bool) {
 		return false
 	}
 	return true
+}
+
+// ParseUUIDs reads a filter that names several, their ids joined by commas,
+// nil for none. It writes ParseUUID's 400 for the first that is not an id.
+func ParseUUIDs(w http.ResponseWriter, label, raw string) ([]string, bool) {
+	if raw == "" {
+		return nil, true
+	}
+	ids := strings.Split(raw, ",")
+	for _, id := range ids {
+		if !ParseUUID(w, label, id) {
+			return nil, false
+		}
+	}
+	return ids, true
 }
 
 // RequireConfirmed guards the four undoable actions #473 found with no

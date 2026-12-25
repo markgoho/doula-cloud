@@ -258,10 +258,6 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 		if pagecursor.RefuseInURL(w, r, "/clients/list") {
 			return
 		}
-		doula, ok := DoulaParam(w, query.Get("doula"))
-		if !ok {
-			return
-		}
 		serveList(w, r, c, ListRequest{
 			All:        queryFlag(r, "all"),
 			Mine:       queryFlag(r, "mine"),
@@ -270,7 +266,7 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 			Needs:      queryFlag(r, "needs"),
 			Live:       queryFlag(r, "live"),
 			Care:       query.Get("care"),
-			Doula:      doula,
+			Doula:      query.Get("doula"),
 			Due:        query.Get("due"),
 			DueFrom:    query.Get("dueFrom"),
 			DueTo:      query.Get("dueTo"),
@@ -294,9 +290,11 @@ type ListRequest struct {
 	// or other clientstanding.Act: for a screen that picks a Client to act on.
 	Live bool `json:"live"`
 	// Care is "" for Clients in care or with a Request waiting, "past" for the
-	// ones whose care has ended, or "nowork" for the ones with no work yet.
-	// `all` shows every Client, past included.
-	Care    string `json:"care"`
+	// ones whose care has ended, "nowork" for the ones with no work yet, or
+	// "past,nowork" for both. `all` shows every Client, past included.
+	Care string `json:"care"`
+	// Doula is the Staff ids to narrow to, joined by commas: a Client is in
+	// when any one of them holds her care.
 	Doula   string `json:"doula"`
 	Name    string `json:"name"`
 	Due     string `json:"due"`
@@ -327,11 +325,6 @@ func decodeListRequest(w http.ResponseWriter, r *http.Request) (ListRequest, boo
 	if !apierr.DecodeJSON(w, r, &req) {
 		return req, false
 	}
-	doula, ok := DoulaParam(w, req.Doula)
-	if !ok {
-		return req, false
-	}
-	req.Doula = doula
 	text, ok := nameParam(w, req.Name)
 	if !ok {
 		return req, false
@@ -360,20 +353,24 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 	if !ok {
 		return listFilters{}, false
 	}
-	if req.Care != "" && req.Care != string(carePast) && req.Care != careNoWork {
+	if !isKnownCare(req.Care) {
 		apierr.WriteError(w, msgInvalidCare, http.StatusBadRequest)
+		return listFilters{}, false
+	}
+	doulas, ok := DoulasParam(w, req.Doula)
+	if !ok {
 		return listFilters{}, false
 	}
 	return listFilters{
 		due:        due,
-		doula:      req.Doula,
+		doulas:     doulas,
 		name:       req.Name,
 		scope:      scopeFor(req),
 		needs:      req.Needs,
 		live:       req.Live,
 		owes:       req.Owes,
 		noContract: req.NoContract,
-		finished:   req.Care == string(carePast) && !c.Reader.IsAmbientContractor(),
+		finished:   (req.Care == string(carePast) || req.Care == carePastAndNoWork) && !c.Reader.IsAmbientContractor(),
 	}, true
 }
 
@@ -584,11 +581,11 @@ type listFilters struct {
 	// repliesStaff is the Staff id whose own Engagements alone count for a
 	// Message to answer, "" for an Owner or an Admin, who count every one.
 	repliesStaff string
-	// doula is the Staff id from ?doula, "" for none: Clients with an open
-	// Engagement that Staff member holds an open, granted attachment on. It is
+	// doulas is the Staff ids from ?doula, nil for none: Clients with an open
+	// Engagement one of them holds an open, granted attachment on. It is
 	// not money, so every reader may use it; for an ambient contractor it
 	// only narrows the list she already has.
-	doula string
+	doulas []string
 	// name is ?q, trimmed, "" for none.
 	name string
 	// due is ?due or ?dueFrom and ?dueTo: Clients with an open Engagement
@@ -599,18 +596,22 @@ type listFilters struct {
 	overdueFrom time.Time
 }
 
-// DoulaParam checks the doula filter, writing a 400 and returning false when it is not
-// a uuid. The length check keeps uuid.Parse's looser spellings (braces,
-// urn:uuid:) out, so one id has one address.
-func DoulaParam(w http.ResponseWriter, raw string) (string, bool) {
+// DoulasParam reads the doula filter, Staff ids joined by commas and nil for
+// none, writing a 400 and returning false when one is not a uuid. The length
+// check keeps uuid.Parse's looser spellings (braces, urn:uuid:) out, so one
+// id has one address.
+func DoulasParam(w http.ResponseWriter, raw string) ([]string, bool) {
 	if raw == "" {
-		return "", true
+		return nil, true
 	}
-	if _, err := uuid.Parse(raw); err != nil || len(raw) != 36 {
-		apierr.WriteError(w, "Choose a Doula from the list.", http.StatusBadRequest)
-		return "", false
+	ids := strings.Split(strings.ToLower(raw), ",")
+	for _, id := range ids {
+		if _, err := uuid.Parse(id); err != nil || len(id) != 36 {
+			apierr.WriteError(w, "Choose a Doula from the list.", http.StatusBadRequest)
+			return nil, false
+		}
 	}
-	return strings.ToLower(raw), true
+	return ids, true
 }
 
 // nameParam trims the name filter, writing a 400 and returning false past
@@ -631,23 +632,19 @@ func nameMatchExpr(param int) string {
 }
 
 // doulaExpr is ?doula, bound as $%[1]d: an open Engagement of hers with an
-// open, granted attachment for that Staff member. Aliased apart from both
+// open, granted attachment for one of those Staff members. Aliased apart from both
 // list queries' own.
-const doulaExpr = `($%[1]d::uuid IS NULL OR EXISTS (
+const doulaExpr = `($%[1]d::uuid[] IS NULL OR EXISTS (
 	SELECT 1 FROM engagements de
 	JOIN engagement_attachments da ON da.engagement_id = de.id
 	WHERE de.client_id = c.id AND de.status <> 'completed'
-	  AND da.staff_id = $%[1]d::uuid AND da.state = 'granted'
+	  AND da.staff_id = ANY($%[1]d::uuid[]) AND da.state = 'granted'
 ))`
 
 // narrowing is the ?doula, ?q and due conditions as SQL, with their four bind
 // arguments numbered from first, to be ANDed into either list query.
 func (f listFilters) narrowing(first int) (string, []any) {
-	var doula any
-	if f.doula != "" {
-		doula = f.doula
-	}
-	args := append([]any{doula, textmatch.Contains(f.name)}, f.due.args()...)
+	args := append([]any{f.doulas, textmatch.Contains(f.name)}, f.due.args()...)
 	return fmt.Sprintf(doulaExpr, first) + " AND " + nameMatchExpr(first+1) + " AND " + dueNarrowing(first+2), args
 }
 

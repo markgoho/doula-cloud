@@ -6,9 +6,9 @@
 	 * roster, the Schedule and the Clients list share it, so the three read as
 	 * one product.
 	 *
-	 * The Clients list uses the other shape (#3613): `tabs`, the one choice
-	 * the list is of, above the row, then `narrow`, the switches and selects
-	 * that narrow it, with no Apply and no fold of their own: they sit in the row from 43rem of its own width and behind
+	 * The Clients list uses the other shape (#3613, #4789): the boxes for
+	 * which Clients it holds, always in the row, then `narrow`, the switches and
+	 * selects that narrow those, with no Apply and no fold of their own: they sit in the row from 43rem of its own width and behind
 	 * "Filters (n)" under that. A switch is a `box` link with a check square
 	 * that is always drawn, so none changes size or place when it is turned
 	 * on or off.
@@ -37,7 +37,6 @@
 	import Button from '#lib/components/atoms/Button.svelte';
 	import Icon from '#lib/components/atoms/Icon.svelte';
 	import Link from '#lib/components/atoms/Link.svelte';
-	import Tabs from '#lib/components/molecules/Tabs.svelte';
 	import { ChangeApply, type OnChangeApply } from '#lib/changeApply.js';
 	import type { Properties } from './FilterRow.types.js';
 
@@ -57,7 +56,6 @@
 		onClear,
 		search,
 		children,
-		tabs,
 		narrow,
 		narrowCount = 0,
 		narrowControls = 2,
@@ -110,7 +108,6 @@
 	onfocusin={changes.handleFocusin}
 	onfocusout={changes.handleFocusout}
 >
-	{#if tabs}<Tabs {label} {tabs} />{/if}
 	{#if status !== undefined}
 		<p id={statusId} role="status" class="status" class:visually-hidden={isStatusHidden} tabindex="-1" bind:this={statusLine}>{status}</p>
 	{/if}
@@ -189,11 +186,6 @@
 			flex-wrap: wrap;
 			align-items: center;
 			gap: var(--space-2) var(--space-1);
-		}
-
-		/* Tabs with nothing to narrow, as a contractor's Clients list has. */
-		.row:not(:has(*)) {
-			display: none;
 		}
 
 		.pills {

@@ -8,12 +8,6 @@
 	import LabeledField from '#lib/components/molecules/LabeledField.svelte';
 
 	const action = '/style-guide/filter-row';
-	const tabs = ['Current', 'Needs you', 'No care yet', 'Past'].map((label) => ({
-		href: `${action}?show=${label}`,
-		label,
-		current: label === 'Current',
-		onClick: (event: MouseEvent) => event.preventDefault()
-	}));
 	const days = [
 		{ value: 'tonight', label: 'Tonight' },
 		{ value: '7', label: 'Next 7 days' },
@@ -46,6 +40,12 @@
 			<Checkbox name="mine" value="true" checked={false} onChange={() => {}} {...control} />
 		{/snippet}
 	</LabeledField>
+{/snippet}
+
+{#snippet which(isOn: boolean)}
+	{#each ['Needs you', 'No care yet', 'Past'] as label (label)}
+		<Link href={action} {label} variant="box" pressed={isOn} onClick={(event) => event.preventDefault()} />
+	{/each}
 {/snippet}
 
 {#snippet switchesOff()}
@@ -105,14 +105,14 @@
 	</section>
 
 	<section>
-		<h2>One choice and what narrows it: nothing moves when a switch is on</h2>
+		<h2>Which Clients, and what narrows them: nothing moves when a box is on</h2>
 		<p>
 			The same row twice, with every switch off and then on. A chip that is on takes the tint and a ring inside its box, so its size and
 			place do not change, and it is announced as a pressed button. From 43rem of the row's width the switches sit in the row; under that
 			they fold behind "Filters", which counts the ones that are on.
 		</p>
-		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {tabs} narrow={switchesOff} />
-		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} {tabs} narrow={switchesOn} narrowCount={5} />
+		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} narrow={switchesOff}>{@render which(false)}</FilterRow>
+		<FilterRow {action} onSubmit={stay} label="Which Clients" {search} narrow={switchesOn} narrowCount={5}>{@render which(true)}</FilterRow>
 	</section>
 
 	<section>

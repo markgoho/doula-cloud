@@ -33,6 +33,11 @@ export const STEP_UP_AGAIN: FormError = {
 };
 
 /**
+The same, to an operator who confirms with a passkey.
+*/
+export const PASSKEY_AGAIN: FormError = { message: 'Use your passkey again to do this.' };
+
+/**
  * What a thrown read or act is reported in: a dropped connection or an
  * unreadable answer carries nothing an operator could act on. A new array
  * each time, so a second throw is still a change `ErrorSummary` re-focuses on.

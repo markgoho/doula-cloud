@@ -38,7 +38,7 @@ type ListResponse struct {
 
 // listSelect is the whole read in one statement: the Doulas are an aggregate
 // over the Attachments, so a row costs no further query. $2 narrows to one
-// Client, $3 to one Doula's Engagements, and $4 is set only for a contractor
+// Client, $3 to the Engagements of any of several Doulas, and $4 is set only for a contractor
 // Doula who holds neither Owner nor Admin, whose reach is her granted
 // Attachments (ADR-0008). A Client whose record was erased or merged is not
 // listed: nothing can be added for her.
@@ -53,37 +53,35 @@ const listSelect = `SELECT ` + columns + `,
 	  JOIN clients c ON c.id = e.client_id
 	 WHERE r.practice_id = $1 AND r.state = 'waiting' AND c.standing = 'live'
 	   AND ($2::uuid IS NULL OR c.id = $2::uuid)
-	   AND ($3::uuid IS NULL OR EXISTS (
+	   AND ($3::uuid[] IS NULL OR EXISTS (
 	         SELECT 1 FROM engagement_attachments ea
-	          WHERE ea.engagement_id = r.engagement_id AND ea.staff_id = $3::uuid AND ea.state = 'granted'))
+	          WHERE ea.engagement_id = r.engagement_id AND ea.staff_id = ANY($3::uuid[]) AND ea.state = 'granted'))
 	   AND ($4::uuid IS NULL OR EXISTS (
 	         SELECT 1 FROM engagement_attachments ea
 	          WHERE ea.engagement_id = r.engagement_id AND ea.staff_id = $4::uuid AND ea.state = 'granted'))
 	 ORDER BY r.requested_at, r.id`
 
 // ListHandler lists the waiting Visit Requests the caller may read, for the
-// Practice or, with clientId, for one Client; staffId narrows to the
-// Engagements one Doula is on. Mounted AnyStaff: the narrowing is the row
+// Practice or, with clientId, for one Client; staffId, one id or
+// several joined by commas, narrows to the Engagements any of them is on. Mounted AnyStaff: the narrowing is the row
 // filter, as the Schedule's is.
 func ListHandler() apierr.Endpoint[ListResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[ListResponse], r *http.Request, c staffauth.Call) {
-		var clientID, staffID, contractorID any
+		var clientID, contractorID any
 		if raw := r.URL.Query().Get("clientId"); raw != "" {
 			if !staffauth.ParseUUID(w, "Client", raw) {
 				return
 			}
 			clientID = raw
 		}
-		if raw := r.URL.Query().Get("staffId"); raw != "" {
-			if !staffauth.ParseUUID(w, "Staff member", raw) {
-				return
-			}
-			staffID = raw
+		staffIDs, ok := staffauth.ParseUUIDs(w, "Staff member", r.URL.Query().Get("staffId"))
+		if !ok {
+			return
 		}
 		if c.Reader.IsAmbientContractor() {
 			contractorID = c.StaffID
 		}
-		items, err := listWaiting(r.Context(), c.Tx, c.PracticeID, clientID, staffID, contractorID)
+		items, err := listWaiting(r.Context(), c.Tx, c.PracticeID, clientID, staffIDs, contractorID)
 		if err != nil {
 			// coverage:ignore reason: DB query failure, not exercised by unit tests
 			apierr.WriteError(w, apierr.MsgInternalError, http.StatusInternalServerError)
@@ -93,8 +91,8 @@ func ListHandler() apierr.Endpoint[ListResponse] {
 	})
 }
 
-func listWaiting(ctx context.Context, tx *sql.Tx, practiceID string, clientID, staffID, contractorID any) ([]StaffRequest, error) {
-	rows, err := tx.QueryContext(ctx, listSelect, practiceID, clientID, staffID, contractorID)
+func listWaiting(ctx context.Context, tx *sql.Tx, practiceID string, clientID any, staffIDs []string, contractorID any) ([]StaffRequest, error) {
+	rows, err := tx.QueryContext(ctx, listSelect, practiceID, clientID, staffIDs, contractorID)
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return nil, fmt.Errorf("visitrequest: list waiting: %w", err)

@@ -1,6 +1,6 @@
 # Flags
 
-A **Flag** turns a piece of work on or off in production with no deploy. The Platform operator changes it at [ops.doula.cloud/flags](https://ops.doula.cloud/flags): for everyone, for one Practice, or for a **Segment**, a named list of Practices. Every change made there asks for a fresh authenticator code, and every change is in the Operator log. Built on [#2732](https://github.com/markgoho/doula-cloud/issues/2732).
+A **Flag** turns a piece of work on or off in production with no deploy. The Platform operator changes it at [ops.doula.cloud/flags](https://ops.doula.cloud/flags): for everyone, for one Practice, or for a **Segment**, a named list of Practices. Every change made there asks for your passkey, or your password and a fresh authenticator code, and every change is in the Operator log. Built on [#2732](https://github.com/markgoho/doula-cloud/issues/2732).
 
 A Flag is on for a Practice when any of these is true:
 
@@ -66,7 +66,7 @@ The local and e2e stacks turn it on for every Practice (`app/e2e/stack.ts`).
 **To turn it on for the first Practice:**
 
 1. Agree with its Owner that it will bill Medicaid through DoulaCloud. The first one is the Practice of [the first real Claim (#4533)](https://github.com/markgoho/doula-cloud/issues/4533).
-2. At [ops.doula.cloud/flags](https://ops.doula.cloud/flags), open `medicaid-billing`, add that Practice by name and confirm with a fresh authenticator code. The Operator log keeps who did it and when.
+2. At [ops.doula.cloud/flags](https://ops.doula.cloud/flags), open `medicaid-billing`, add that Practice by name and confirm with your passkey, or your password and a fresh authenticator code. The Operator log keeps who did it and when.
 3. Ask the Owner to open Settings, Claims. It appears the next time the app reads the Practice's session. The Owner accepts the business associate agreement there, and no check, enrollment or Claim is sent before that.
 4. For a Medicaid Payer recorded while the Flag was off, press **Check eligibility** on the Engagement: turning the Flag on asks for no check by itself.
 

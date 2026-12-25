@@ -16,8 +16,9 @@ docs/copy/doula-reimbursement-states.md.
 	<div class="opening">
 		<p>
 			Oregon Medicaid, called the Oregon Health Plan, has paid for a doula since 2014. When the state pays
-			you directly, it's $1,505 for the birth and 4 visits, and $215 for each of up to 4 more. Private
-			insurance has to pay too, for plans that started or renewed on or after January 1, 2026.
+			you directly, it's $1,505 for the birth and 4 visits, and $215 for each of up to 4 more. That's up to
+			$2,365 a pregnancy. A local health plan sets its own rate. Private insurance has to pay too, for plans that
+			started or renewed on or after January 1, 2026.
 		</p>
 		<p>
 			Oregon and Minnesota were

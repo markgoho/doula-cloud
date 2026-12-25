@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { STEP_UP_AGAIN } from './act.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PASSKEY_AGAIN, STEP_UP_AGAIN } from './act.ts';
 import { CheckAct } from './checkAct.svelte.ts';
 import { SERVICE_PROBLEM } from './session.ts';
 import { STEP_UP_PASSWORD_FIELD } from './stepUp.ts';
@@ -8,9 +8,13 @@ function stepUpAnswering(status: number) {
 	return vi.fn<typeof fetch>(async () => new Response(undefined, { status }));
 }
 
-function confirming(fetcher = stepUpAnswering(204)) {
-	return { email: () => 'mark@doula.cloud', freshIdToken: vi.fn(async () => 'fresh-token'), fetcher };
+function confirming(fetcher = stepUpAnswering(204), hasPasskey = false) {
+	return { operator: () => ({ name: 'Mark Goho', email: 'mark@doula.cloud', hasPasskey }), freshIdToken: vi.fn(async () => 'fresh-token'), fetcher };
 }
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
 
 describe('CheckAct', () => {
 	it('is sending until the act answers, then done with what it answered', async () => {
@@ -149,5 +153,46 @@ describe('CheckAct', () => {
 		act.renew();
 		expect(act.state).toEqual({ status: 'idle' });
 		expect([act.password, act.code]).toEqual(['', '']);
+	});
+
+	it('confirms with a passkey when there is one, and asks for no password or code', async () => {
+		const used: Credential & { toJSON: () => unknown } = { id: 'c1', type: 'public-key', toJSON: () => ({ id: 'c1' }) };
+		vi.spyOn(navigator.credentials, 'get').mockResolvedValue(used);
+		const fetcher = vi.fn<typeof fetch>(async (path) =>
+			path === '/api/session/passkey-challenges' ? Response.json({ id: 'ch1', options: { challenge: 'AAAA' } }) : new Response(undefined, { status: 204 })
+		);
+		const stepUp = confirming(fetcher, true);
+		const act = new CheckAct<string>({ onsignedout: vi.fn(), stepUp });
+		expect(act.usesPasskey).toBe(true);
+
+		await act.run(async () => ({ kind: 'ok', value: 'opened' }));
+
+		expect(fetcher.mock.calls.map(([path]) => path)).toEqual(['/api/session/passkey-challenges', '/api/session/step-up/passkey']);
+		expect(stepUp.freshIdToken).not.toHaveBeenCalled();
+		expect(act.value).toBe('opened');
+
+		await act.run(async () => ({ kind: 'step-up' }));
+		expect(act.errors).toEqual([PASSKEY_AGAIN]);
+	});
+
+	it('takes the password and code instead once asked to, and forgets the refusal', async () => {
+		const stepUp = confirming(stepUpAnswering(204), true);
+		const act = new CheckAct<string>({ onsignedout: vi.fn(), stepUp });
+		act.refuse([PASSKEY_AGAIN]);
+
+		act.confirmWith('password');
+
+		expect(act.errors).toEqual([]);
+		expect([act.hasPasskey, act.usesPasskey]).toEqual([true, false]);
+		act.password = 'pw';
+		act.code = '123456';
+		await act.run(async () => ({ kind: 'ok', value: 'opened' }));
+		expect(stepUp.freshIdToken).toHaveBeenCalledOnce();
+	});
+
+	it('has no operator to confirm an act that asks for nothing', () => {
+		const act = new CheckAct<string>({ onsignedout: vi.fn() });
+
+		expect([act.operator, act.hasPasskey]).toEqual([undefined, false]);
 	});
 });

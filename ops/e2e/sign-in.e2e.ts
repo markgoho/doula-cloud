@@ -34,7 +34,7 @@ async function signInWithPassword(page: Page, email: string) {
 	await page.goto('/sign-in');
 	await page.getByLabel('Email address').fill(email);
 	await page.getByLabel('Password').fill(password);
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
 async function signOut(page: Page) {
@@ -84,14 +84,14 @@ test('A wrong password is refused on the sign-in screen', async ({ page, request
 	await page.goto('/sign-in');
 	await page.getByLabel('Email address').fill(email);
 	await page.getByLabel('Password').fill('not-the-password');
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
 	await expect(page.getByRole('alert').filter({ hasText: 'There is a problem' })).toContainText('Enter a correct email address and password');
 });
 
 test('Signing in with nothing entered says what to enter', async ({ page }) => {
 	await page.goto('/sign-in');
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
 	const summary = page.getByRole('alert').filter({ hasText: 'There is a problem' });
 	await expect(summary).toContainText('Enter your email address');

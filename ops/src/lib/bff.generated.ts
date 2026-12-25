@@ -359,7 +359,7 @@ export interface LogPage {
 	hasMore: boolean;
 }
 
-export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted | LogRowConnectorKeyMade | LogRowConnectorKeyTurnedOff | LogRowQuestionMarked | LogRowQuestionUnmarked | LogRowQuestionDeleted | LogRowOutboxRowRequeued;
+export type LogRow = LogRowSignIn | LogRowSignOut | LogRowFeedbackRead | LogRowStepUpRefused | LogRowRefund | LogRowFoundingGrant | LogRowSecondFactorCleared | LogRowOwnerContactRead | LogRowSignupAddressAdded | LogRowSignupGateOpened | LogRowLegalVersionPublished | LogRowStaffLookup | LogRowPracticeMarkedForTesting | LogRowPracticeUnmarkedForTesting | LogRowPracticeDeletionRequested | LogRowCostLineRecorded | LogRowClearinghouseNoticeSent | LogRowFlagEveryoneChanged | LogRowFlagPracticeChanged | LogRowFlagSegmentChanged | LogRowSegmentCreated | LogRowSegmentRenamed | LogRowSegmentPracticeChanged | LogRowSegmentDeleted | LogRowConnectorKeyMade | LogRowConnectorKeyTurnedOff | LogRowQuestionMarked | LogRowQuestionUnmarked | LogRowQuestionDeleted | LogRowOutboxRowRequeued | LogRowPasskeyAdded | LogRowPasskeyRemoved;
 
 export interface LogRowClearinghouseNoticeSent {
 	id: string;
@@ -479,6 +479,26 @@ export interface LogRowOwnerContactRead {
 	subject?: LogSubject;
 	action: 'owner_contact_read';
 	details: OwnerContactReadDetails;
+}
+
+export interface LogRowPasskeyAdded {
+	id: string;
+	at: string;
+	operator: string;
+	throughConnector: boolean;
+	subject?: LogSubject;
+	action: 'passkey_added';
+	details: PasskeyAddedDetails;
+}
+
+export interface LogRowPasskeyRemoved {
+	id: string;
+	at: string;
+	operator: string;
+	throughConnector: boolean;
+	subject?: LogSubject;
+	action: 'passkey_removed';
+	details: PasskeyRemovedDetails;
 }
 
 export interface LogRowPracticeDeletionRequested {
@@ -608,7 +628,7 @@ export interface LogRowSignIn {
 	throughConnector: boolean;
 	subject?: LogSubject;
 	action: 'sign_in';
-	details: Record<string, never>;
+	details: SignInDetails;
 }
 
 export interface LogRowSignOut {
@@ -768,6 +788,32 @@ export type Outcome = 'answered' | 'turned_away' | 'not_covered' | 'failed' | 'b
 export interface OwnerContactReadDetails {
 	list: ContactList;
 	practiceIds: string[];
+}
+
+export interface Passkey {
+	id: string;
+	name: string;
+	addedAt: string;
+	lastUsedAt?: string;
+}
+
+export interface PasskeyAddedDetails {
+	requestKey: string;
+	name: string;
+}
+
+export interface PasskeyChallenge {
+	id: string;
+	options?: unknown;
+}
+
+export interface PasskeyList {
+	passkeys: Passkey[];
+}
+
+export interface PasskeyRemovedDetails {
+	requestKey: string;
+	name: string;
 }
 
 export interface PerEngagement {
@@ -1028,6 +1074,11 @@ export type SenderKind = 'staff' | 'client';
 export interface SessionView {
 	name: string;
 	email: string;
+	hasPasskey: boolean;
+}
+
+export interface SignInDetails {
+	passkey?: string;
 }
 
 export interface SignupAddressAddedDetails {
@@ -1074,7 +1125,7 @@ export interface StateSales {
 	nearTaxLine: boolean;
 }
 
-export type StepUpRefusalReason = 'no_sign_in' | 'not_verified' | 'other_operator' | 'no_authenticator_code' | 'stale_sign_in';
+export type StepUpRefusalReason = 'no_sign_in' | 'not_verified' | 'other_operator' | 'no_authenticator_code' | 'stale_sign_in' | 'passkey_not_verified';
 
 export interface StepUpRefusedDetails {
 	reason: StepUpRefusalReason;
@@ -1151,6 +1202,7 @@ export interface BffRoutes {
 	'GET /api/operator-log': LogPage;
 	'GET /api/outbox-failures': OutboxFailures;
 	'GET /api/outbox-failures/{outbox}/{rowId}': OutboxFailure;
+	'GET /api/passkeys': PasskeyList;
 	'GET /api/practices': PracticePage;
 	'GET /api/practices/deleted': PracticePage;
 	'GET /api/practices/dormant': DormantPage;
@@ -1176,6 +1228,9 @@ export interface BffRoutes {
 	'POST /api/internal/check': CheckResult;
 	'POST /api/legal-versions/{document}/{version}/publications': LegalPublication;
 	'POST /api/outbox-failures/{outbox}/{rowId}/requeues': OutboxRowRequeued;
+	'POST /api/passkeys': PasskeyList;
+	'POST /api/passkeys/challenges': PasskeyChallenge;
+	'POST /api/passkeys/{passkeyId}/removal': PasskeyList;
 	'POST /api/practices/{practiceId}/deletion': DeletionResult;
 	'POST /api/practices/{practiceId}/for-testing': ForTestingView;
 	'POST /api/practices/{practiceId}/founding-grants': FoundingGrantResult;
@@ -1188,7 +1243,10 @@ export interface BffRoutes {
 	'POST /api/segments/{segmentId}/name': SegmentView;
 	'POST /api/segments/{segmentId}/practices': SegmentView;
 	'POST /api/session': SessionView;
+	'POST /api/session/passkey': SessionView;
+	'POST /api/session/passkey-challenges': PasskeyChallenge;
 	'POST /api/session/step-up': void;
+	'POST /api/session/step-up/passkey': void;
 	'POST /api/signup-allowlist': SignupAddressResult;
 	'POST /api/signup-gate/openings': SignupGateState;
 	'POST /api/staff/{staffId}/second-factor-clears': SecondFactorStaff;

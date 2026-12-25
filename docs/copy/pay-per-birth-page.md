@@ -56,7 +56,7 @@ Then it's 3 a.m., your client is in labor, and you're looking for the birth plan
 
 Each birth has one record, and you can open it on your phone. The contract, the birth plan, your visits and notes, the messages and the invoices are all on it.
 
-If another doula in your practice takes over, that doula has one screen to read: who's on call, new messages from your client, your notes from the last visit, and the birth plan.
+A backup who takes over has one screen to read: who's on call, new messages from your client, your notes from the last visit, and the birth plan. Your backup pays nothing to cover a birth for you, even if your backup runs a separate business.
 
 ## What $20 buys
 

@@ -103,7 +103,7 @@ The birth plan is a PDF somewhere in your email. The contract is in another app.
 
 You could find all of it if you had ten minutes. If your backup is the one going, your backup doesn't know where to look.
 
-In DoulaCloud, you open the birth on your phone and it's all there. If your backup is in your practice, hand over the birth and your backup can open it too.
+In DoulaCloud, you open the birth on your phone and it's all there. Put your backup on the birth ahead of time and your backup can open it too, even if your backup runs a separate business.
 
 ## What do you want to fix first?
 

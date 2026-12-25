@@ -30,8 +30,8 @@ func TestDecodeDetails_ReadsEachActBackAsTheTypeItWrites(t *testing.T) {
 			t.Errorf("%s read back as %s, want %s", written.Action(), again, raw)
 		}
 	}
-	if len(actions) != 30 {
-		t.Errorf("%d acts have a details type, want the 30 operator_acts admits", len(actions))
+	if len(actions) != 32 {
+		t.Errorf("%d acts have a details type, want the 32 operator_acts admits", len(actions))
 	}
 }
 

@@ -26,7 +26,7 @@ func TestPracticeInvoiceReads_PlanStaysSmall(t *testing.T) {
 	period, _ := dayperiod.Parse(httptest.NewRecorder(), dayperiod.Paid, "2026-01-01", "2026-12-31")
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
 
-	for name, doulas := range map[string]invoiceDoulas{"the whole book": nil, "one Doula": {practiceID}} {
+	for name, doulas := range map[string]invoiceDoulas{"the whole book": nil, "one Doula": {{practiceID}}} {
 		for _, narrowing := range []invoiceNarrowing{narrowOwed, narrowOverdue, narrowPaid, narrowClosed, narrowAll} {
 			sort, _ := resolveInvoiceOrder("", narrowing)
 			query, args := listPracticeInvoicesQuery(practiceID, invoiceListQuery{narrowing: narrowing, sort: sort, doulas: doulas}, days, invoicePageSize+1)

@@ -21,7 +21,7 @@
 	}
 
 	const read = new CheckRead<SignupGate>(signedOut);
-	const act = new CheckAct<SignupGate>({ onsignedout: signedOut, stepUp: { email: () => operator.email, freshIdToken } });
+	const act = new CheckAct<SignupGate>({ onsignedout: signedOut, stepUp: { operator: () => operator, freshIdToken } });
 	const errors = $derived(read.state.status === 'failed' ? read.errors : act.errors);
 
 	onMount(() => read.load(() => readSignupGate()));
@@ -64,7 +64,7 @@
 		</stack-l>
 		<form novalidate onsubmit={open}>
 			<stack-l>
-				<StepUpFields email={operator.email} {errors} bind:password={act.password} bind:code={act.code} />
+				<StepUpFields {act} />
 				<Button label="Open the signup gate" type="submit" loading={act.isSending} />
 			</stack-l>
 		</form>

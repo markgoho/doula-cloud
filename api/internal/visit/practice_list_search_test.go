@@ -102,6 +102,11 @@ func TestScheduleList_ASearchComposesWithTheDaysTheDoulaAndTheOrder(t *testing.T
 	}
 	wantVisitCount(t, byDoula, 1)
 
+	either := f.searchSchedule(visit.ScheduleListRequest{Search: searchAda, StaffID: f.otherDoula.ID + "," + f.employeeDoula.ID})
+	if got, want := visitIDs(either), []string{f.soonVisit, adaWithOther}; !slices.Equal(got, want) {
+		t.Fatalf("ada with either Doula = %v, want %v", got, want)
+	}
+
 	from, to := rfc3339Window(f.base.Add(-time.Hour), f.base.Add(12*time.Hour))
 	byDays := f.searchSchedule(visit.ScheduleListRequest{Search: searchClient, From: from, To: to})
 	if got, want := visitIDs(byDays), []string{f.soonVisit}; !slices.Equal(got, want) {

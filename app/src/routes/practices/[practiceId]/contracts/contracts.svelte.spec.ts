@@ -621,35 +621,35 @@ describe('the void request queue', () => {
 });
 
 describe('who the list is narrowed to', () => {
-	it('offers the Doula select to an Owner at a Practice with two Doulas, and goes to the one chosen', async () => {
+	it('offers the Doula filter to an Owner at a Practice with two Doulas, and goes to the one chosen', async () => {
 		await setup({ session: sessionOf(['owner'], { hasOtherDoulas: true }) });
 
-		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-2');
+		await testPage.getByRole('checkbox', { name: 'Priya Raman', exact: true }).click();
 
 		expect(goto).toHaveBeenCalledWith('/practices/practice-1/contracts?doula=staff-2');
 	});
 
-	it('offers an employed Doula at a Practice with another Doula "Any Doula" and "You", and nobody else', async () => {
+	it('offers an employed Doula at a Practice with another Doula "You" and nobody else', async () => {
 		await setup({
 			session: sessionOf(['doula'], { hasOtherDoulas: true }),
 			props: { data, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' }).getByRole('option')).toHaveLength(2);
-		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('staff-1');
+		await expect.element(testPage.getByRole('checkbox')).toHaveLength(1);
+		await testPage.getByRole('checkbox', { name: 'You', exact: true }).click();
 		expect(goto).toHaveBeenCalledWith('/practices/practice-1/contracts?mine=true');
 	});
 
-	it('offers no Doula select to a contractor Doula', async () => {
+	it('offers no Doula filter to a contractor Doula', async () => {
 		await setup({
 			session: sessionOf(['doula'], { isContractor: true, hasOtherDoulas: true }),
 			props: { data, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('checkbox')).not.toBeInTheDocument();
 	});
 
-	it('shows "You" where the address says mine=true, leaves it with "Any Doula", and keeps it on the links of the rows', async () => {
+	it('shows "You" where the address says mine=true, switches it off, and keeps it on the links of the rows', async () => {
 		const mine: ContractGroupsData = { ...data, isMine: true };
 		await setup({
 			query: '?mine=true',
@@ -657,8 +657,8 @@ describe('who the list is narrowed to', () => {
 			props: { data: mine, isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toHaveDisplayValue('You');
-		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('');
+		await expect.element(testPage.getByRole('checkbox', { name: 'You', exact: true })).toBeChecked();
+		await testPage.getByRole('checkbox', { name: 'You', exact: true }).click();
 		expect(goto).toHaveBeenCalledWith('/practices/practice-1/contracts');
 		await expect.element(row(/persephone/)).toHaveAttribute('href', '/practices/practice-1/contracts?mine=true&contract=contract-2');
 	});

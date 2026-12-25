@@ -603,12 +603,12 @@ describe('the controls', () => {
 		expect(testPage.getByRole('checkbox', { name: 'Mine' }).elements()).toHaveLength(0);
 	});
 
-	it('offers an employed Doula a Doula filter of Any Doula and You, and neither Needing cover nor the rule’s link', async () => {
+	it('offers an employed Doula a Doula filter of You alone, and neither Needing cover nor the rule’s link', async () => {
 		asVariant(asDoula);
 		await setup();
 
-		const options = testPage.getByRole('combobox', { name: 'Doula' }).element().querySelectorAll('option');
-		expect([...options].map((option) => option.textContent)).toEqual(['Any Doula', 'You']);
+		await expect.element(testPage.getByRole('checkbox', { name: 'You', exact: true })).toBeVisible();
+		expect(testPage.getByRole('checkbox').elements()).toHaveLength(1);
 		expect(testPage.getByRole('checkbox', { name: 'Needing cover' }).elements()).toHaveLength(0);
 		expect(testPage.getByRole('link', { name: 'On-call rule' }).elements()).toHaveLength(0);
 	});
@@ -875,7 +875,7 @@ describe('how a Doula reads it', () => {
 
 		await setup({ data: { ...data, view: { ...data.view, isMine: true }, filters: { from: '2026-11-14', to: '2026-12-13', staffId: 'staff-1' } } });
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toHaveValue('staff-1');
+		await expect.element(testPage.getByRole('checkbox', { name: 'You' })).toBeChecked();
 		await expect.element(testPage.getByRole('status').first()).toHaveTextContent(/Nov 14 to Dec 13/);
 	});
 });

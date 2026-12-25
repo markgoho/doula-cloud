@@ -9,6 +9,7 @@ import type { Fetcher } from './fetcher.js';
 
 import type { ClientRecord } from './clientDetail.js';
 import { RefusalError, refusalError } from './formErrors.js';
+import { severalOf } from './severalOf.js';
 import { formatCalendarDay, formatPostpartum } from './dates.js';
 import { readRoute, readRouteAlso, routePath, routeRequest } from './bffRoute.js';
 import type { ClientAttention, ClientCareGroup, ClientListResponse, ClientOpenEngagement, ClientMatch as BffClientMatch, ClientCollisionMatch, ClientCountResponse, ClientDoulaCountsResponse, ClientLatestCare as BffClientLatestCare, ClientMergeResponse, ClientSearchMatch as BffClientSearchMatch, ClientSearchResponse } from './bff.generated.js';
@@ -86,10 +87,21 @@ export interface LoadClientsOptions {
 	live?: boolean;
 	/**
 	 * `past` for the Clients whose care has ended (`?care=past`), `nowork` for the
-	 * ones with no Engagement and no Request (`?care=nowork`); empty for the ones
-	 * in care or with a Request waiting.
+	 * ones with no Engagement and no Request (`?care=nowork`), and `past,nowork`
+	 * for both; empty for the ones in care or with a Request waiting.
 	 */
-	care?: '' | 'past' | 'nowork';
+	care?: ClientsCare;
+}
+
+export type ClientsCare = '' | 'past' | 'nowork' | 'past,nowork';
+
+/**
+ * The care an address names, in the one order the BFF reads it.
+ */
+export function clientsCareOf(text: string | null): ClientsCare {
+	const named = severalOf(text ?? '');
+	if (named.includes('past')) return named.includes('nowork') ? 'past,nowork' : 'past';
+	return named.includes('nowork') ? 'nowork' : '';
 }
 
 /**

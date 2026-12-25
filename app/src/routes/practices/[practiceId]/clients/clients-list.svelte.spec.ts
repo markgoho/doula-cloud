@@ -155,9 +155,9 @@ async function setup(
 }
 
 const cardLink = (name: string) => testPage.getByRole('link', { name, exact: true });
-const pill = (name: string) => testPage.getByRole('link', { name, exact: true });
+const pill = (name: string) => testPage.getByRole('checkbox', { name, exact: true });
 const search = () => testPage.getByRole('searchbox', { name: 'Find a Client by name' });
-const doulaSelect = () => testPage.getByRole('combobox', { name: 'Doula' });
+const doulaSelect = () => testPage.getByRole('combobox', { name: 'Doula', exact: true });
 const loadMore = () => testPage.getByRole('button', { name: 'Load more' });
 
 const doulas = [
@@ -350,12 +350,11 @@ describe('the header', () => {
 });
 
 describe('the pills', () => {
-	it('mark Current as where she is by default', async () => {
+	it('are all off by default', async () => {
 		await setup();
 
-		await expect.element(pill('Current')).toHaveAttribute('aria-current', 'page');
-		await expect.element(pill('Needs you')).not.toHaveAttribute('aria-current');
-		await expect.element(pill('Past')).not.toHaveAttribute('aria-current');
+		await expect.element(pill('Needs you')).not.toBeChecked();
+		await expect.element(pill('Past')).not.toBeChecked();
 		expect(requestUrls()[0]).toBe(`/api${base}`);
 	});
 
@@ -363,7 +362,7 @@ describe('the pills', () => {
 		pageState.url.searchParams.set('needs', 'true');
 		await setup();
 
-		await expect.element(pill('Needs you')).toHaveAttribute('aria-current', 'page');
+		await expect.element(pill('Needs you')).toBeChecked();
 		await vi.waitFor(() => expect(requestUrls()[0]).toBe(`/api${base}?needs=true`));
 	});
 
@@ -371,7 +370,7 @@ describe('the pills', () => {
 		pageState.url.searchParams.set('care', 'past');
 		await setup();
 
-		await expect.element(pill('Past')).toHaveAttribute('aria-current', 'page');
+		await expect.element(pill('Past')).toBeChecked();
 		await vi.waitFor(() => expect(requestUrls()[0]).toBe(`/api${base}?care=past`));
 	});
 
@@ -393,7 +392,7 @@ describe('the pills', () => {
 		['Past', () => pill('Past').click()],
 		['Owes money', () => toggle('Owes money', false).click()],
 		['No Contract', () => toggle('No Contract', false).click()],
-		['a Doula', () => doulaSelect().selectOptions('staff-2')],
+		['a Doula', () => pill('Priya Raman').click()],
 		['a due month', () => dueSelect().selectOptions('2027-03')]
 	])('narrow by a name only typed so far when %s is picked, and keep it out of the address', async (_pick, choose) => {
 		await setup(undefined, { doulas });
@@ -419,12 +418,23 @@ describe('the pills', () => {
 		await expect.element(pill('Needs you')).toHaveAttribute('href', `${base}?needs=true&mine=true&owes=true&noContract=true&due=2027-03&all=true`);
 	});
 
-	it('leave the other pill\'s word out of the address of the one that is not chosen', async () => {
+	it('ask for past care and no care yet together, and drop one alone', async () => {
+		pageState.url.searchParams.set('care', 'past,nowork');
+		await setup();
+
+		await expect.element(pill('Past')).toBeChecked();
+		await expect.element(pill('No care yet')).toBeChecked();
+		await expect.element(pill('Past')).toHaveAttribute('href', `${base}?care=nowork`);
+		await expect.element(pill('No care yet')).toHaveAttribute('href', `${base}?care=past`);
+		await vi.waitFor(() => expect(requestUrls()[0]).toBe(`/api${base}?care=past%2Cnowork`));
+	});
+
+	it('ask for past care that needs her too, one box on top of the other', async () => {
 		pageState.url.searchParams.set('needs', 'true');
 		await setup();
 
-		await expect.element(pill('Past')).toHaveAttribute('href', `${base}?care=past`);
-		await expect.element(pill('Current')).toHaveAttribute('href', base);
+		await expect.element(pill('Past')).toHaveAttribute('href', `${base}?needs=true&care=past`);
+		await expect.element(pill('Needs you')).toHaveAttribute('href', base);
 	});
 });
 
@@ -432,21 +442,21 @@ describe('the Doula pill', () => {
 	it('is drawn where the Practice has more than one Doula and she may choose', async () => {
 		await setup(undefined, { doulas });
 
-		await expect.element(doulaSelect()).toBeVisible();
+		await expect.element(pill('Priya Raman')).toBeVisible();
 	});
 
 	it('is not drawn for a Practice of one, or for a caller who cannot choose', async () => {
 		await setup(undefined, { doulas: doulas.slice(0, 1), hasDoulaChoice: false });
 
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
-		await expect.element(doulaSelect()).not.toBeInTheDocument();
+		await expect.element(pill('Maya Okonkwo')).not.toBeInTheDocument();
 	});
 
 	it('stays while a Doula is applied, so it can be cleared', async () => {
 		pageState.url.searchParams.set('doula', 'staff-gone');
 		await setup(undefined, { doulas: doulas.slice(0, 1), hasDoulaChoice: false });
 
-		await expect.element(doulaSelect()).toBeVisible();
+		await expect.element(pill('Another Doula')).toBeChecked();
 	});
 
 	it('narrows to one Doula as soon as she is chosen, keeping the pill and the typed name', async () => {
@@ -454,7 +464,7 @@ describe('the Doula pill', () => {
 		await setup(undefined, { doulas });
 		await search().fill('Zelda');
 
-		await doulaSelect().selectOptions('staff-2');
+		await pill('Priya Raman').click();
 
 		await vi.waitFor(() =>
 			expect(goto).toHaveBeenCalledWith(`${base}?needs=true&doula=staff-2`, { state: { clientsName: 'Zelda' }, replaceState: false, reset: false })
@@ -465,7 +475,7 @@ describe('the Doula pill', () => {
 		pageState.url.searchParams.set('doula', 'staff-3');
 		await setup(undefined, { doulas, everyDoula: [...doulas, { value: 'staff-3', label: 'Joss Adeyemi' }] });
 
-		await expect.element(doulaSelect()).toHaveDisplayValue('Joss Adeyemi');
+		await expect.element(pill('Joss Adeyemi')).toBeChecked();
 	});
 
 	it('does not claim a name before the roster has landed', async () => {
@@ -476,7 +486,7 @@ describe('the Doula pill', () => {
 
 		roster.resolve(doulas);
 
-		await expect.element(doulaSelect()).toHaveDisplayValue('Priya Raman');
+		await expect.element(pill('Priya Raman')).toBeChecked();
 	});
 
 	it('says so when the address names a Doula the Practice does not hold', async () => {
@@ -605,7 +615,7 @@ describe('the narrowing filters', () => {
 
 		await expect.element(toggle('Owes money', false)).toBeVisible();
 		await expect.element(toggle('No Contract', false)).toBeVisible();
-		await expect.element(doulaSelect()).toBeVisible();
+		await expect.element(pill('Priya Raman')).toBeVisible();
 		await expect.element(testPage.getByRole('combobox', { name: 'Due' })).toHaveDisplayValue('Due any time');
 		expect(document.querySelector('form input[type="checkbox"]')).toBeNull();
 		await expect.element(testPage.getByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
@@ -659,38 +669,36 @@ describe('the narrowing filters', () => {
 		await expect.element(toggle('Owes money', false)).toBeVisible();
 	});
 
-	it('offers "You" in the Doula select only to a Doula who holds a live Client', async () => {
+	it('offers "You" in the Doula filter only to a Doula who holds a live Client', async () => {
 		await setup(undefined, { isDoula: true, hasMine: false });
 
 		await expect.element(toggle('Owes money', false)).toBeVisible();
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).not.toBeInTheDocument();
+		await expect.element(pill('You')).not.toBeInTheDocument();
 	});
 
-	it('offers a Doula "Any Doula" and "You", and narrows to her own through the old address', async () => {
+	it('offers a Doula "You", and narrows to her own through the old address', async () => {
 		await setup(undefined, { isDoula: true });
 		await testPage.viewport(1440, 900);
 
-		const doula = testPage.getByRole('combobox', { name: 'Doula' });
-		await expect.element(doula.getByRole('option')).toHaveLength(2);
-		await doula.selectOptions('staff-1');
+		await pill('You').click();
 
 		expect(goto).toHaveBeenCalledWith(`${base}?mine=true`, { state: { clientsName: '' }, replaceState: false, reset: false });
 	});
 
-	it('shows "You" chosen where the address says mine=true, and leaves it with "Any Doula"', async () => {
+	it('shows "You" on where the address says mine=true, and switches it off', async () => {
 		pageState.url.searchParams.set('mine', 'true');
 		await setup(undefined, { isDoula: true });
 		await testPage.viewport(1440, 900);
 
-		await expect.element(testPage.getByRole('combobox', { name: 'Doula' })).toHaveDisplayValue('You');
-		await testPage.getByRole('combobox', { name: 'Doula' }).selectOptions('');
+		await expect.element(pill('You')).toBeChecked();
+		await pill('You').click();
 		expect(goto).toHaveBeenCalledWith(base, { state: { clientsName: '' }, replaceState: false, reset: false });
 	});
 
 	it('offer no money filter to a contractor Doula, and no narrowing at all', async () => {
 		await setup(undefined, { isContractor: true });
 
-		await expect.element(pill('Current')).toBeVisible();
+		await expect.element(pill('Needs you')).toBeVisible();
 		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
 		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
 		await expect.element(pill('No care yet')).not.toBeInTheDocument();
@@ -701,10 +709,10 @@ describe('the narrowing filters', () => {
 		pageState.url.searchParams.set('care', 'nowork');
 		await setup(undefined, { doulas });
 
-		await expect.element(pill('No care yet')).toHaveAttribute('aria-current', 'page');
+		await expect.element(pill('No care yet')).toBeChecked();
 		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
 		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
-		await expect.element(doulaSelect()).not.toBeInTheDocument();
+		await expect.element(pill('Priya Raman')).not.toBeInTheDocument();
 		await expect.element(testPage.getByRole('combobox', { name: 'Due' })).not.toBeInTheDocument();
 	});
 
@@ -714,7 +722,7 @@ describe('the narrowing filters', () => {
 
 		await expect.element(toggle('Owes money', false)).toBeVisible();
 		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
-		await expect.element(doulaSelect()).not.toBeInTheDocument();
+		await expect.element(pill('Priya Raman')).not.toBeInTheDocument();
 	});
 
 	it('draw a filter that is on even where it could match nothing', async () => {
@@ -1253,7 +1261,7 @@ describe('Back to the list from a Client', () => {
 		await expect.element(cardLink(clientAt(0).name)).toBeVisible();
 		navigation.onMove!({});
 		pageState.url.searchParams.set('needs', 'true');
-		await expect.element(pill('Needs you')).toHaveAttribute('aria-current', 'page');
+		await expect.element(pill('Needs you')).toBeChecked();
 
 		navigation.onMove!({});
 
@@ -1360,7 +1368,7 @@ describe('the pills for a contractor Doula', () => {
 		await setup(undefined, { isContractor: true });
 
 		await expect.element(pill('Needs you')).toBeVisible();
-		await expect.element(doulaSelect()).not.toBeInTheDocument();
+		await expect.element(pill('Priya Raman')).not.toBeInTheDocument();
 	});
 });
 

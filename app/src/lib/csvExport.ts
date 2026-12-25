@@ -4,6 +4,7 @@ import { isRoleRefusal } from './errorPage.js';
 import type { Fetcher } from './fetcher.js';
 import { connectionOr, refusalError, tryAgainIn } from './formErrors.js';
 import { sentPeriodWords } from './sentPeriod.js';
+import { severalOf } from './severalOf.js';
 
 type CsvExportRoute = Extract<keyof BffRoutes, `POST /api/practices/{practiceId}/${string}/export`>;
 
@@ -93,13 +94,21 @@ export function saveFile(blob: Blob, filename: string) {
 }
 
 /**
+ * Whose rows a download held, from the Doula ids in its Activity diff.
+ */
+export function doulasPhrase(doulaIds: string): string {
+	const count = severalOf(doulaIds).length;
+	return count === 1 ? "one Doula's" : `${count} Doulas'`;
+}
+
+/**
  * Whose rows a download held and the days they were sent or paid on, from its
  * Activity diff, in the words its feed line says them.
  */
 export function exportedNarrowingWords({ mine, doulaId, sentFrom, sentTo, paidFrom, paidTo }: Record<string, unknown>): string[] {
 	const words: string[] = [];
 	if (mine === true) words.push("the downloader's own");
-	if (typeof doulaId === 'string') words.push("one Doula's");
+	if (typeof doulaId === 'string') words.push(doulasPhrase(doulaId));
 	if (typeof sentFrom === 'string' && typeof sentTo === 'string') words.push(`sent ${sentPeriodWords({ from: sentFrom, to: sentTo })}`);
 	if (typeof paidFrom === 'string' && typeof paidTo === 'string') words.push(`paid ${sentPeriodWords({ from: paidFrom, to: paidTo })}`);
 	return words;

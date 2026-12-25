@@ -47,7 +47,7 @@ func TestListHandler_DoulaNarrowsToClientsWithAnOpenGrantedAttachmentOnAnOpenEng
 
 	hers, hersEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Hers", "hers@example.com", "active")
 	testdb.SeedGrantedAttachment(t, db, hersEngagement, kimiko)
-	_, theirsEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Theirs", "theirs@example.com", "active")
+	theirs, theirsEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Theirs", "theirs@example.com", "active")
 	testdb.SeedGrantedAttachment(t, db, theirsEngagement, other)
 	_, completedEngagement := testdb.SeedEngagementInStatus(t, db, practiceID, "Completed", "completed-doula@example.com", "completed")
 	testdb.SeedGrantedAttachment(t, db, completedEngagement, kimiko)
@@ -63,6 +63,7 @@ func TestListHandler_DoulaNarrowsToClientsWithAnOpenGrantedAttachmentOnAnOpenEng
 	wantExactly(t, "doula", listWith(t, srv.URL, session, practiceID, "?doula="+kimiko), hers)
 	wantExactly(t, "doula ignores all", listWith(t, srv.URL, session, practiceID, "?doula="+kimiko+"&all=true"), hers)
 	wantExactly(t, "upper-case id", listWith(t, srv.URL, session, practiceID, "?doula="+strings.ToUpper(kimiko)), hers)
+	wantExactly(t, "either of two", listWith(t, srv.URL, session, practiceID, "?doula="+kimiko+","+other), hers, theirs)
 	wantExactly(t, "mine+doula for herself", listWith(t, srv.URL, session, practiceID, "?mine=true&doula="+kimiko), hers)
 	wantExactly(t, "mine+doula for another", listWith(t, srv.URL, session, practiceID, "?mine=true&doula="+other))
 	wantExactly(t, "no match", listWith(t, srv.URL, session, practiceID, "?doula=00000000-0000-0000-0000-000000000000"))

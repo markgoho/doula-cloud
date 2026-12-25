@@ -22,6 +22,7 @@ var updateOpsTypes = flag.Bool("update-ops-types", false, "write ops/src/lib/bff
 var answersNoBody = []string{
 	"DELETE /api/session",
 	"POST /api/session/step-up",
+	"POST /api/session/step-up/passkey",
 }
 
 func opsRoutes() (routes []tsgen.Route, bodiless []string) {

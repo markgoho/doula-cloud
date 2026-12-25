@@ -489,6 +489,7 @@ func TestListContracts_MineAndDoulaNarrowToTheirCare(t *testing.T) {
 		{"mine=false is not mine", "?mine=false", []string{own, hers, both, nobody, accrued}},
 		{"a doula", "?doula=" + priya.ID, []string{hers, both}},
 		{"a doula, uppercased", "?doula=" + strings.ToUpper(priya.ID), []string{hers, both}},
+		{"either of two doulas", "?doula=" + priya.ID + "," + e.Staff.ID, []string{own, hers, both}},
 		{"mine and a doula", "?mine=true&doula=" + priya.ID, []string{both}},
 	}
 	for _, c := range cases {
