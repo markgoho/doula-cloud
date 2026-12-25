@@ -78,6 +78,11 @@ const COPIES: readonly { path: string; sentences: readonly RegExp[]; whole?: tru
 		whole: true
 	},
 	{
+		path: 'docs/copy/ask-page.md',
+		sentences: [/(\$[\d,.]+) for each birth/g],
+		whole: true
+	},
+	{
 		path: 'docs/copy/qa-questions.md',
 		sentences: [/(\$[\d,.]+) a birth/g, /(\$[\d,.]+) for postpartum care sold on its own/g],
 		whole: true

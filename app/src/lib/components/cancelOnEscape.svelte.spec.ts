@@ -67,7 +67,7 @@ const openDialog = () => render(Dialog, { open: true, label: 'Add hours', childr
 
 describe.each([
 	['a Drawer over the whole screen', openDrawer, 320],
-	['a Drawer beside the screen', openDrawer, 900],
+	['a Drawer over part of the screen', openDrawer, 900],
 	['a Dialog', openDialog, 900]
 ] as const)('%s with a form in it', (_name, openPanel, width) => {
 	async function setup() {

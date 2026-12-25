@@ -74,7 +74,7 @@ func portalReturnPath(raw string) (string, bool) {
 // refuses it for. Rate limiting (#602) is applied by the route table,
 // keyed on this request's own email field (ratelimit.JSONFieldRule)
 // since there is no session to key on this early.
-func RequestMagicLinkHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+func RequestMagicLinkHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req RequestMagicLinkRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -103,7 +103,10 @@ func RequestMagicLinkHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
 			// Identical response to the address-found branch below --
 			// nothing here may tell a caller whether a Portal Account
 			// exists. No token minted, nothing queued, nothing to commit.
+			// The nudge has nothing to send; it is here so its time is
+			// spent on both branches.
 			w.WriteHeader(http.StatusAccepted)
+			tasknudge.Fire(enq, tasknudge.PortalMagicLink)(r.Context())
 			return
 		}
 
@@ -142,6 +145,7 @@ func RequestMagicLinkHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
 		}
 
 		dbtx.CommitWith(w, tx, http.StatusAccepted)
+		tasknudge.Fire(enq, tasknudge.PortalMagicLink)(r.Context())
 	}))
 }
 

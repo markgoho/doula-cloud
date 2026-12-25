@@ -10,6 +10,7 @@ Before a pull request merges that changes any of these, with the result in that 
 - a model, or a host it is pinned to
 - the Facts file (`docs/copy/qa-facts.md`)
 - the test set
+- a saved answer ("Saved answers" in `docs/copy/ask-page.md`), which the judge reads too: against the facts and the pages, never as a source
 
 A new model or host is first a change to the Privacy Policy, which names each one.
 

@@ -338,7 +338,7 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// UpdateWorkStateHandler above. Behind the step-up, like the MFA
 	// removal below, and limited like it.
 	g.Write("PUT /api/staff/email",
-		ChangeEmailHandler(verifier, accounts, db).Through(ratelimit.Wrap(db, "staff_email_change", verifyRequestRules)))
+		ChangeEmailHandler(verifier, accounts, db, enq).Through(ratelimit.Wrap(db, "staff_email_change", verifyRequestRules)))
 	// The signed-in re-request AC #613 added while resolving #169: a
 	// 24-hour verification link and ADR-0010's retry window are roughly
 	// the same length, so this is the only way to recover from a link
@@ -346,7 +346,7 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// (ratelimit.SessionCookieRule) rather than a Bearer token -- there
 	// is no bootstrap window here, the caller is already signed in.
 	g.Write("POST /api/staff/verify-email/request",
-		RequestVerificationHandler(db).Through(ratelimit.Wrap(db, "staff_verify_email_request", verifyRequestRules)))
+		RequestVerificationHandler(db, enq).Through(ratelimit.Wrap(db, "staff_verify_email_request", verifyRequestRules)))
 	// Public and pre-account: a verification link can be opened signed
 	// out of everything, so this reads no Bearer token and no session --
 	// the link's own token is the whole credential.
@@ -358,7 +358,7 @@ func mountSessionRoutes(g *GatedRouter, db *sql.DB, verifier authn.Verifier, acc
 	// to key on this early; answers identically whether or not the
 	// address exists (#168's account-enumeration rule).
 	g.Write("POST /api/staff/password-reset/request",
-		RequestResetHandler(accounts, db).Through(ratelimit.Wrap(db, "staff_password_reset_request", resetRequestRules)))
+		RequestResetHandler(accounts, db, enq).Through(ratelimit.Wrap(db, "staff_password_reset_request", resetRequestRules)))
 	// Public and pre-account, same shape as verify-email above: the reset
 	// token is the whole credential.
 	g.Write("POST /api/staff/password-reset",

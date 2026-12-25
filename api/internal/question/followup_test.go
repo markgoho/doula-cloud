@@ -81,6 +81,56 @@ func TestAPressedQuestionSkipsTheSortingAndIsOurWords(t *testing.T) {
 	}
 }
 
+// The sample source's one saved answer.
+const (
+	savedCostName = "saved-cost"
+	savedCost     = "It's $20 for each birth you take on, and your first three are free."
+)
+
+func TestASavedAnswerNeedsNoWriting(t *testing.T) {
+	e := newEnv(t)
+	first := e.ask(priceAsked)
+	// The money is gone and the site is at its limit, and a press costs neither.
+	e.exec(`INSERT INTO qa_spend_days (day, spent_nanousd) VALUES ($1, 45000000000) ON CONFLICT (day) DO UPDATE SET spent_nanousd = excluded.spent_nanousd`, opened)
+	e.exec(`UPDATE rate_limit_buckets SET count = 300 WHERE key = 'qa_question_site:site:all'`)
+	got := e.post(question.Request{Pressed: "cost", Earlier: []string{first.ID}})
+	got.want(t, question.OutcomeAnswered, savedCost)
+	if len(got.Pages) != 1 || got.Pages[0].Path != pricingPath || len(e.model.Sorts()) != 1 || len(e.model.Answers()) != 1 {
+		t.Errorf("pages %v after %d sortings and %d answers, want pricing and no new call", got.Pages, len(e.model.Sorts()), len(e.model.Answers()))
+	}
+	if e.previous(got.ID) != first.ID || e.kept() != 2 {
+		t.Errorf("kept %d, after %q, want the press recorded after the first", e.kept(), e.previous(got.ID))
+	}
+	e.flag(false)
+	e.post(question.Request{Pressed: "cost"}).want(t, question.OutcomeUnavailable, line(t, "unavailable"))
+}
+
+func TestATypedQuestionSortedAsASavedOneGetsItsAnswer(t *testing.T) {
+	e := newEnv(t)
+	e.model.SortFunc = func(_ context.Context, in question.SortInput) (question.Sorted, error) {
+		if in.Saved[savedCostName] != "What does it cost?" {
+			t.Errorf("sent %v, want the saved question by its name", in.Saved)
+		}
+		return question.Sorted{Kind: question.KindProduct, Saved: savedCostName}, nil
+	}
+	e.ask("What's the price?").want(t, question.OutcomeAnswered, savedCost)
+	if n := len(e.model.Answers()); n != 0 {
+		t.Errorf("%d answers were written, want none", n)
+	}
+	e.model.SortFunc = nil
+	e.ask("What does it cost?").want(t, question.OutcomeAnswered, savedCost)
+}
+
+func TestAFollowUpIsNotMatchedToASavedAnswer(t *testing.T) {
+	e := newEnv(t)
+	first := e.ask(priceAsked)
+	e.post(question.Request{Question: "And for twins?", Earlier: []string{first.ID}})
+	sorts := e.model.Sorts()
+	if last := sorts[len(sorts)-1]; len(last.Earlier) != 1 || len(last.Saved) != 0 {
+		t.Errorf("sent %d earlier and %v, want the earlier question and no saved ones", len(last.Earlier), last.Saved)
+	}
+}
+
 func TestANameTheBFFDoesNotHaveMakesItLookOnceForANewFile(t *testing.T) {
 	e := newEnv(t)
 	e.ask(priceAsked)

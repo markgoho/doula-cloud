@@ -16,7 +16,7 @@ import (
 // should call.
 type OutboxType string
 
-// The twelve outbox types a nudge can target (ADR-0010, ADR-0013). Where
+// The outbox types a nudge can target (ADR-0010, ADR-0013). Where
 // each one is served is not held here: the BFF's own outbox list names
 // both the type and the path, and hands this package the map at
 // construction (outbox.NudgePaths). A constant here with no registration
@@ -61,6 +61,13 @@ const (
 	// raised the Invoice, or the Client has just paid and is waiting on
 	// her receipt.
 	InvoiceNotice OutboxType = "invoice-notice"
+	// StaffTokenMail is the password reset and verification links (#613),
+	// PortalMagicLink the Client's 15-minute sign-in link (#617), and
+	// PortalAddressChange the link that confirms a new sign-in address
+	// (#619). Nudged: the person who asked is waiting at the screen.
+	StaffTokenMail      OutboxType = "staff-token-mail"
+	PortalMagicLink     OutboxType = "portal-magic-link"
+	PortalAddressChange OutboxType = "portal-address-change"
 )
 
 // delay is how long a nudge waits before it fires, per outbox type.

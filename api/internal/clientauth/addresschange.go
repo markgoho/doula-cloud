@@ -16,6 +16,7 @@ import (
 	"doula-cloud/api/internal/dbtx"
 	"doula-cloud/api/internal/pgerr"
 	"doula-cloud/api/internal/staffauth"
+	"doula-cloud/api/internal/tasknudge"
 )
 
 // AddressChangeLifetime is #619's confirmation-link expiry. 24 hours,
@@ -65,7 +66,7 @@ type RequestAddressChangeRequest struct {
 // account-enumeration class). The collision is caught at spend time
 // instead, where she has already proved the mailbox and so learns
 // nothing she could not have learned by asking for a sign-in link at it.
-func RequestAddressChangeHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+func RequestAddressChangeHandler(db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 	// Authenticate before reading a byte of the body, the order
 	// staffauth's own email-change handler keeps: an unauthenticated
 	// caller gets a 401, never a critique of the address she sent.
@@ -114,6 +115,7 @@ func RequestAddressChangeHandler(db *sql.DB) apierr.Endpoint[apierr.NoBody] {
 		}
 
 		dbtx.CommitWith(w, tx, http.StatusAccepted)
+		tasknudge.Fire(enq, tasknudge.PortalAddressChange)(r.Context())
 	}))
 }
 

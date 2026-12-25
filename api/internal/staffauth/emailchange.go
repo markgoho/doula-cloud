@@ -14,6 +14,7 @@ import (
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/contact"
 	"doula-cloud/api/internal/dbtx"
+	"doula-cloud/api/internal/tasknudge"
 )
 
 // fieldNewEmail is ChangeEmailRequest's own json tag, which every refusal
@@ -72,7 +73,7 @@ type ChangeEmailRequest struct {
 // Mounted outside the Practice-scoped middleware, like
 // UpdateWorkStateHandler and RequestVerificationHandler: an email
 // address is a fact about the person, not about a Membership.
-func ChangeEmailHandler(verifier authn.Verifier, accounts authn.AccountManager, db *sql.DB) apierr.Endpoint[apierr.NoBody] {
+func ChangeEmailHandler(verifier authn.Verifier, accounts authn.AccountManager, db *sql.DB, enq tasknudge.Enqueuer) apierr.Endpoint[apierr.NoBody] {
 	return apierr.Bind[apierr.NoBody](authn.Handler(db, authn.TierStaff, func(w http.ResponseWriter, r *http.Request, tx *sql.Tx, uid string) {
 		var req ChangeEmailRequest
 		if !apierr.DecodeJSON(w, r, &req) {
@@ -119,6 +120,7 @@ func ChangeEmailHandler(verifier authn.Verifier, accounts authn.AccountManager, 
 		}
 
 		dbtx.CommitWith(w, tx, http.StatusNoContent)
+		tasknudge.Fire(enq, tasknudge.StaffTokenMail)(r.Context())
 	}))
 }
 

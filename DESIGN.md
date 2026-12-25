@@ -480,7 +480,7 @@ What the press changes decides it ([ADR-0089](docs/adr/0089-what-a-press-changes
 
 ### Dialogs, drawers and menus (ADR-0077, #3507)
 - **Dialog:** one quick act or one short fact, never scrolling at 320px; `--radius-panel`, no overflow of its own, so content that does not fit belongs in a Drawer or on a page.
-- **Drawer:** slides in from the inline end at `min(30rem, 100%)`, full width and modal on a phone, `--radius-panel` on its inner corners beside the screen. A heading with one short line under it and a round close button at the end stay in place while the body scrolls. It serves a pick list (a person and a button each) and a form. The existing slide, focus return and Escape are unchanged.
+- **Drawer:** slides in from the inline end at `min(30rem, 100%)`, a native modal at every width, over the page dimmed by its `::backdrop`. Full width on a phone; wider, `--radius-panel` on its inner corners. A heading with one short line under it and a round close button at the end stay in place while the body scrolls. It serves a pick list (a person and a button each) and a form. The existing slide, focus return and Escape are unchanged.
 - **Drawer, two fixes (#3510):** the panel takes focus so its name is announced and draws no ring around the whole panel (`dialog:focus-visible { outline: none }`); the round close button is a circle, because a glyph-only `Button` (`icon-only`) no longer takes the inline padding of its size, so it is 44px by 44px and not an oval.
 - **Menu panel (`MenuButton`):** `--radius-card`, no border, rows of 44px with soft corners.
 

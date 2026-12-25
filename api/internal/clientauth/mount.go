@@ -68,7 +68,7 @@ func Mount(g *staffauth.GatedRouter, ir PortalWriteRouter, db *sql.DB, nudge tas
 	// link. Same shape as a Staff reset request/spend pair.
 	ir.PortalExempt("POST /api/portal/magic-link/request",
 		"pre-session; a repeat re-mints the token and resets the one pending outbox row rather than sending a second mail",
-		RequestMagicLinkHandler(db).Through(ratelimit.Wrap(db, "portal_magic_link_request", resetRequestRules)))
+		RequestMagicLinkHandler(db, nudge).Through(ratelimit.Wrap(db, "portal_magic_link_request", resetRequestRules)))
 	ir.PortalExempt("POST /api/portal/magic-link",
 		"pre-session; the link's token is single-use, so a repeat is refused rather than signing in twice",
 		RedeemMagicLinkHandler(db, nudge).Through(ratelimit.Wrap(db, "portal_magic_link", tokenSpendRules)))
@@ -85,7 +85,7 @@ func Mount(g *staffauth.GatedRouter, ir PortalWriteRouter, db *sql.DB, nudge tas
 	// token already makes a repeat a no-op.
 	ir.PortalExempt("POST /api/portal/sign-in-address/request",
 		"a repeat mints a fresh token and resets the pending outbox row rather than sending a second mail",
-		RequestAddressChangeHandler(db).Through(ratelimit.Wrap(db, "portal_sign_in_address_request", portalAddressChangeRequestRules)))
+		RequestAddressChangeHandler(db, nudge).Through(ratelimit.Wrap(db, "portal_sign_in_address_request", portalAddressChangeRequestRules)))
 	ir.PortalExempt("POST /api/portal/sign-in-address",
 		"pre-session; the confirmation link's token is single-use, so a repeat changes nothing",
 		SpendAddressChangeHandler(db).Through(ratelimit.Wrap(db, "portal_sign_in_address", tokenSpendRules)))

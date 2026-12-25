@@ -117,10 +117,9 @@ func TestOutboxRegistrations_NudgeTargetsAreDistinct(t *testing.T) {
 	}
 }
 
-// TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged pins #613's
-// decision that its two outboxes ride ADR-0010's plain delay, #617's
-// magic-link and #619's address-confirmation outboxes joining them for
-// the same reason, and #871's Practice-deletion outbox joining them
+// TestOutboxRegistrations_NothingIsUnnudgedByAccident pins the outboxes
+// that ride ADR-0010's plain delay: #613's notice to a Staff member's old
+// address, because nobody waits on it, and #871's Practice-deletion outbox
 // because both its acts are inherently weeks out, and #1987's
 // idempotency sweep because a row is due for deletion 48 hours after
 // it was written and nobody waits on that, and #1381's welcome-credits
@@ -128,7 +127,7 @@ func TestOutboxRegistrations_NudgeTargetsAreDistinct(t *testing.T) {
 // like the void notices to Staff, and #4320's dispute alert because the
 // bank's deadline is days away, rather than letting some
 // other later outbox quietly join by leaving Nudge blank.
-func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
+func TestOutboxRegistrations_NothingIsUnnudgedByAccident(t *testing.T) {
 	var unnudged []string
 	for _, reg := range outboxRegistrations(testDeps()) {
 		if reg.Nudge == "" {
@@ -138,8 +137,7 @@ func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
 	sort.Strings(unnudged)
 
 	want := []string{
-		staffEmailChangeOutboxPath, staffTokenMailOutboxPath,
-		portalMagicLinkOutboxPath, portalAddressChangeOutboxPath,
+		staffEmailChangeOutboxPath,
 		practiceDeletionOutboxPath, legalNoticeOutboxPath,
 		idempotencySweepPath, welcomeCreditsOutboxPath, contractNoticeOutboxPath,
 		superbillNoticeOutboxPath, visitRequestNoticeOutboxPath, doulaPickNoticeOutboxPath, claimSubmissionOutboxPath,
@@ -175,6 +173,9 @@ func TestNudgePaths_CoversEveryNudgeTypeTasknudgeDeclares(t *testing.T) {
 		tasknudge.FeedbackIssue,
 		tasknudge.StaffNotice,
 		tasknudge.InvoiceNotice,
+		tasknudge.StaffTokenMail,
+		tasknudge.PortalMagicLink,
+		tasknudge.PortalAddressChange,
 	} {
 		if paths[outboxType] == "" {
 			t.Errorf("nudge type %q has no endpoint", outboxType)

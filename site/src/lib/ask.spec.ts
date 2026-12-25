@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { piecesOf, replyOf, type AskPageCopy } from '#lib/ask.js';
+import { piecesOf, replyOf, sameQuestion, savedReply, type AskPageCopy } from '#lib/ask.js';
 
 const lines: AskPageCopy['lines'] = {
 	'try-again': 'again', empty: 'empty', 'too-long': 'long', 'limit-hour': 'hour', 'limit-day': 'day', unavailable: 'closed', 'no-script': 'script'
@@ -30,6 +30,16 @@ describe('replyOf', () => {
 	])('reads %s', (_, status, body, want) => {
 		expect(replyOf(status, body, lines)).toEqual(want);
 	});
+});
+
+it('knows a question to press by its words, and has its answer', () => {
+	const cost = { name: 'cost', page: '/ask', question: 'What does it cost?' };
+	const pages = [{ path: '/pricing', title: 'Pricing' }];
+	const saved = [{ name: 'saved-cost', question: cost.question, answer: '$20.', pages }];
+	expect(sameQuestion(' what does it  cost', [cost])).toBe(cost);
+	expect(sameQuestion('What does it cost in all?', [cost])).toBeUndefined();
+	expect(savedReply(cost, saved)).toEqual({ kind: 'shown', answer: '$20.', pages, guides: [], isAnswer: true, isLast: false });
+	expect(savedReply(undefined, saved)).toBeUndefined();
 });
 
 it('links the address and a named page, and leaves every other word as text', () => {

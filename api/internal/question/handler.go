@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -57,7 +58,17 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.trapped(ctx, w)
 		return
 	}
-	for _, l := range limits {
+	var saved *SavedAnswer
+	caps := limits
+	if in.Pressed != "" {
+		if src := h.sources.get(ctx); src != nil {
+			saved = src.savedPress(in.Pressed)
+		}
+		if saved != nil {
+			caps = savedLimits
+		}
+	}
+	for _, l := range caps {
 		if !ratelimit.Enforce(w, r, h.db, l.bucket, l.rules) {
 			return
 		}
@@ -86,23 +97,15 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	now := clock.Now(ctx)
-	switch over, err := spent(ctx, h.db, now); {
-	case err != nil:
-		fail(w, err)
-		return
-	case over:
-		h.unavailable(ctx, w)
-		return
-	}
-	select {
-	case h.slots <- struct{}{}:
-		defer func() { <-h.slots }()
-	default:
-		show(w, Response{Outcome: OutcomeBusy, Answer: src.Lines[lineTryAgain]})
-		return
+	if saved == nil {
+		done, ok := h.mayAsk(ctx, w, src, now)
+		if !ok {
+			return
+		}
+		defer done()
 	}
 
-	t := &trip{handler: h, src: src, spend: h.spend, rec: record{
+	t := &trip{handler: h, src: src, saved: saved, spend: h.spend, rec: record{
 		id: uuid.NewString(), question: scrub(words), askedAt: now, pressed: in.Pressed, sourceVersion: src.Version,
 	}}
 	resp, err := t.run(ctx, in.Earlier)
@@ -111,6 +114,26 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	show(w, resp)
+}
+
+// mayAsk says whether there is money and room to ask the models, and shows why
+// when there isn't. done gives the room back.
+func (h *handler) mayAsk(ctx context.Context, w http.ResponseWriter, src *Source, now time.Time) (done func(), ok bool) {
+	switch over, err := spent(ctx, h.db, now); {
+	case err != nil:
+		fail(w, err)
+		return nil, false
+	case over:
+		h.unavailable(ctx, w)
+		return nil, false
+	}
+	select {
+	case h.slots <- struct{}{}:
+		return func() { <-h.slots }, true
+	default:
+		show(w, Response{Outcome: OutcomeBusy, Answer: src.Lines[lineTryAgain]})
+		return nil, false
+	}
 }
 
 func read(w http.ResponseWriter, r *http.Request) (Request, bool) {
@@ -191,6 +214,8 @@ type trip struct {
 	*handler
 	src *Source
 	rec record
+	// saved is the answer that needs no writing, once one is known.
+	saved *SavedAnswer
 	// spend counts what a call cost.
 	spend func(ctx context.Context, nanoUSD int64) error
 }
@@ -259,12 +284,20 @@ func (t *trip) answer(ctx context.Context, turns []Turn) ([]Page, []Page, error)
 			return nil, nil, err
 		}
 		t.rec.kind, place = sorted.Kind, sorted.Place
+		t.saved = t.src.savedNamed(sorted.Saved)
 	}
 	if t.rec.kind != KindProduct {
 		t.rec.outcome = OutcomeTurnedAway
 		line, named := t.fixed(t.rec.kind, place)
 		t.rec.answer = line
 		return nil, named, nil
+	}
+	if t.saved != nil {
+		t.rec.outcome, t.rec.answer = OutcomeAnswered, t.saved.Answer
+		for _, p := range t.saved.Pages {
+			t.rec.source(p.Path)
+		}
+		return t.saved.Pages, nil, nil
 	}
 
 	got, err := t.write(ctx, turns, place)
@@ -347,9 +380,15 @@ func (t *trip) sort(ctx context.Context, turns []Turn) (Sorted, error) {
 	for key, p := range t.src.Places {
 		places[key] = p.Name
 	}
+	saved := map[string]string{}
+	if len(turns) == 0 { // a follow-up is not the same thing as a saved question
+		for _, a := range t.src.Saved {
+			saved[a.Name] = a.Question
+		}
+	}
 	call, cancel := context.WithTimeout(ctx, sortTimeout)
 	defer cancel()
-	got, err := t.model.Sort(call, SortInput{Question: t.rec.question, Earlier: turns, Places: places})
+	got, err := t.model.Sort(call, SortInput{Question: t.rec.question, Earlier: turns, Places: places, Saved: saved})
 	t.rec.sorted = got.Usage
 	return got, t.paid(ctx, got.Usage, err, ErrSortLate, ErrSortFailed)
 }

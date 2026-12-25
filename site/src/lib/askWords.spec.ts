@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { askCopy, pick } from '#lib/askWords.js';
+import { TERMS, creditPriceForCopy } from '#lib/legal.js';
 import { pages as helpPages } from '#lib/help/written.js';
 import { sitemapPaths } from '#lib/help/pages.js';
 import { searchPages } from '#lib/searchPages.js';
@@ -21,4 +22,11 @@ it('has three questions for each page that shows them', () => {
 	for (const path of ['/ask', '/', '/pricing', ...tools]) {
 		expect({ path, count: askCopy.questions.filter((question) => question.page === path).length }).toEqual({ path, count: 3 });
 	}
+});
+
+it('states in each saved answer only what one, three or six births cost at the newest price', () => {
+	const newest = TERMS.versions.at(-1)!;
+	const right = [1, 3, 6].map((births) => creditPriceForCopy(newest, births));
+	const stated = askCopy.saved.flatMap(({ answer }) => answer.match(/\$\d[\d,]*\d/g) ?? []);
+	expect(new Set(stated)).toEqual(new Set(right));
 });

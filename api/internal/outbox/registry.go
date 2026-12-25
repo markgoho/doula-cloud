@@ -51,9 +51,7 @@ type Registration struct {
 	// kind that mails somebody.
 	Door string
 	// Nudge is the ADR-0013 Cloud Tasks target, or empty for a kind that
-	// rides Cloud Scheduler's cadence alone. #613's two Staff auth mail
-	// outboxes are deliberately empty: that ticket accepted ADR-0010's
-	// plain delay for them rather than wiring a nudge.
+	// rides Cloud Scheduler's cadence alone.
 	Nudge tasknudge.OutboxType
 	// Worker runs one batch. Every outbox worker already exposes exactly
 	// this method, which is why Processor is the whole interface.
