@@ -42,6 +42,7 @@ import (
 	"doula-cloud/api/internal/portalinvite"
 	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/push"
+	"doula-cloud/api/internal/question"
 	"doula-cloud/api/internal/ratelimit"
 	"doula-cloud/api/internal/sessionnotice"
 	"doula-cloud/api/internal/sitebuild"
@@ -421,6 +422,10 @@ func main() {
 		ClearinghouseWebhookSecret: clearinghouseConfig.WebhookSecret,
 		ClearinghouseMode:          clearinghouseConfig.Mode,
 		ClearinghouseEvents:        clearinghouse.NewRegistry(),
+		// A model has 20 seconds, which its call's own deadline holds; the
+		// client's is behind it.
+		QuestionSources: question.LoadSources(os.Getenv, siteHTTP),
+		QuestionModel:   question.LoadModel(os.Getenv, &http.Client{Timeout: 30 * time.Second}),
 		// The raw Mailgun client, not mailgunSender: clearing a bounce is
 		// the one call that must reach past ADR-0029's own guard.
 		BounceClearer: mailgunAPI,

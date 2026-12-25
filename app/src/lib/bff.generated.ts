@@ -1159,6 +1159,7 @@ export interface ClientCreateResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	conflict?: ClientCreateConflict;
 }
 
@@ -1254,6 +1255,7 @@ export interface ClientEditConflictResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	conflict?: ClientEditConflict;
 }
 
@@ -2330,7 +2332,7 @@ export interface FeepaymentView {
 	recordedAt: string;
 }
 
-export type FlagKey = 'example' | 'medicaid-billing' | 'assistants';
+export type FlagKey = 'example' | 'medicaid-billing' | 'assistants' | 'qa';
 
 export interface HandoffListResponse {
 	items: HandoffNote[];
@@ -3179,6 +3181,7 @@ export interface PlansAnswerConflictResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	conflicts?: string[];
 	answers?: Record<string, string | string[] | boolean>;
 }
@@ -3413,6 +3416,20 @@ export interface ProgramenrollmentRecord {
 
 export type ProgramenrollmentStatus = 'applied' | 'active' | 'ended';
 
+export type QuestionOutcome = 'answered' | 'turned_away' | 'not_covered' | 'failed' | 'busy' | 'unavailable';
+
+export interface QuestionPage {
+	path: string;
+	title: string;
+}
+
+export interface QuestionResponse {
+	id?: string;
+	outcome: QuestionOutcome;
+	answer: string;
+	pages: QuestionPage[];
+}
+
 export interface RequestlinkResponse {
 	enabled: boolean;
 	state: RequestlinkState;
@@ -3602,6 +3619,7 @@ export interface StaffauthOpenOfferResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	conflict: StaffauthOpenOfferConflict;
 }
 
@@ -4021,6 +4039,7 @@ export interface VisitOverlapResponse {
 	code: ApierrCode;
 	message: string;
 	details?: Record<string, string>;
+	reason?: string;
 	overlaps?: VisitOverlap[];
 }
 
@@ -4463,6 +4482,7 @@ export interface BffRoutes {
 	'POST /api/internal/notifications/process-visit-request-notice-outbox': void;
 	'POST /api/internal/notifications/process-welcome-credits-outbox': void;
 	'POST /api/internal/outboxes/drain': void;
+	'POST /api/internal/questions/sweep': void;
 	'POST /api/internal/sealed-reads/sweep': void;
 	'POST /api/internal/site/process-build-outbox': void;
 	'POST /api/internal/site/verify-pages': void;
@@ -4595,6 +4615,7 @@ export interface BffRoutes {
 	'POST /api/practices/{practiceId}/visits/list': VisitPracticeScheduleResponse;
 	'POST /api/practices/{practiceId}/visits/waiting/list': VisitWaitingVisitsResponse;
 	'POST /api/public/practices/{slug}/consultation-requests': ConsultationrequestResponse;
+	'POST /api/public/questions': QuestionResponse;
 	'POST /api/session': SessionCreateResponse;
 	'POST /api/staff/accept-invite': StaffauthAcceptInviteResponse;
 	'POST /api/staff/accept-invite/lookup': StaffauthLookupInvitationResponse;

@@ -53,6 +53,7 @@ var wantOutboxPaths = []string{
 	superbillNoticeOutboxPath,
 	visitRequestNoticeOutboxPath,
 	welcomeCreditsOutboxPath,
+	questionSweepPath,
 	sealedReadSweepPath,
 	siteBuildOutboxPath,
 	staffPictureSweepPath,
@@ -141,7 +142,7 @@ func TestOutboxRegistrations_OnlyTheAuthMailOutboxesAreUnnudged(t *testing.T) {
 		practiceDeletionOutboxPath, legalNoticeOutboxPath,
 		idempotencySweepPath, welcomeCreditsOutboxPath, contractNoticeOutboxPath,
 		superbillNoticeOutboxPath, visitRequestNoticeOutboxPath, doulaPickNoticeOutboxPath, claimSubmissionOutboxPath,
-		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath,
+		webhookArrivalSweepPath, consultationRequestOutboxPath, consultationRequestExpiryPath, consultationRequestBucketPath, questionSweepPath,
 		billingDateReminderPath, signedPDFSweepPath,
 		messageAttachmentSweepPath, enrollmentTaskPDFSweepPath, staffPictureSweepPath, disputeAlertOutboxPath, sealedReadSweepPath,
 	}

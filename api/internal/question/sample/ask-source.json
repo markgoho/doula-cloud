@@ -1,0 +1,81 @@
+{
+	"version": "sample",
+	"facts": "## Price\n\n- One Credit costs $20 and covers one birth, however many babies.\n- A new practice gets three free Credits, once.\n\n## What it does not do today, and what it does instead\n\n- DoulaCloud has no app in an app store. It runs in the browser.",
+	"pages": [
+		{
+			"path": "/",
+			"title": "Software for running a doula practice",
+			"text": "DoulaCloud is software for running a doula practice."
+		},
+		{
+			"path": "/pricing",
+			"title": "Pricing",
+			"text": "$20 for each birth. A new practice gets three free Credits."
+		}
+	],
+	"places": {
+		"ohio": {
+			"name": "Ohio",
+			"pages": [
+				{
+					"path": "/doula-legislation/ohio",
+					"title": "Doula bills in Ohio",
+					"text": "Bills about doulas in Ohio."
+				},
+				{
+					"path": "/tools/medicaid-doula-fees/ohio",
+					"title": "What Ohio Medicaid pays a doula",
+					"text": "Ohio Medicaid pays $600 for a birth."
+				}
+			]
+		}
+	},
+	"lines": {
+		"care": "This page can't give advice about care in pregnancy, birth or after. Ask a midwife, doctor or nurse. If someone is in danger now, call 911.",
+		"law": "This page can't say what the law means for your practice. A lawyer in your state can.",
+		"law-guide": "This page can't say what the law means for your practice. A lawyer in your state can. This guide may help: {guide}",
+		"person": "Email hello@doula.cloud. A person reads every email.",
+		"else": "You can ask here about DoulaCloud, what it costs, and the guides on this site.",
+		"unknown": "This site doesn't say. Email hello@doula.cloud. A person reads every email.",
+		"failed": "There's no answer to show for this question. Email hello@doula.cloud. A person reads every email.",
+		"try-again": "Your question wasn't answered. Try again.",
+		"empty": "Enter your question",
+		"too-long": "Your question must be 500 characters or fewer",
+		"limit-hour": "You've asked 10 questions in the last hour. Try again in an hour, or email hello@doula.cloud.",
+		"limit-day": "You've asked 30 questions today. Try again tomorrow, or email hello@doula.cloud.",
+		"unavailable": "This page isn't answering questions right now. Email hello@doula.cloud. A person reads every email.",
+		"no-script": "Turn on JavaScript to ask a question here, or email hello@doula.cloud."
+	},
+	"questions": [
+		{
+			"name": "cost",
+			"page": "/ask",
+			"question": "What does it cost?"
+		},
+		{
+			"name": "share-on-call",
+			"page": "/ask",
+			"question": "Can my second doula and I share on-call days?"
+		},
+		{
+			"name": "data-out",
+			"page": "/ask",
+			"question": "Can I get my data out if I leave?"
+		},
+		{
+			"name": "twins",
+			"page": "/pricing",
+			"question": "Do twins cost more than one baby?"
+		},
+		{
+			"name": "postpartum-only",
+			"page": "/pricing",
+			"question": "What does postpartum care cost on its own?"
+		},
+		{
+			"name": "refund",
+			"page": "/pricing",
+			"question": "Can I get a refund for Credits I haven't used?"
+		}
+	]
+}
