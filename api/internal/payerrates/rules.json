@@ -910,19 +910,19 @@
     {
       "id": "N39",
       "group": "ny-who",
-      "rule": "A Certification Statement lasts one year",
+      "rule": "A Certification Statement lasts one year, and its last good day is the day before the anniversary",
       "where": [
         "programenrollment/statement.go"
       ],
       "code": [
-        "programenrollment.DueOn=1",
+        "programenrollment.expiresOn=1",
         "programenrollment.ReasonCertificationExpired"
       ],
-      "source": "[ETIN]",
-      "quote": "\"ETIN certifications need to be certified every year.\"; \"the new certification date will be 1 year from the date on the form\"",
+      "source": "[ETIN], [MU-2010]",
+      "quote": "\"ETIN certifications need to be certified every year.\"; \"the new certification date will be 1 year from the date on the form\"; \"If the certification is not renewed annually, claims and other transactions will be rejected on the expiration date.\"",
       "tag": "quoted",
       "scope": "hardcoded",
-      "note": "The year runs from the form's \"As of\" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. No source says whether the anniversary itself is still good: the code takes it as the last good day. Q-EMED-2"
+      "note": "The year runs from the form's \"As of\" date, or from the day it is processed where that is blank, so the screen asks for the earlier of that date and the date signed. It expires on the anniversary, and eMedNY rejects from that day on, so the anniversary itself is not covered."
     },
     {
       "id": "N40",
@@ -1598,13 +1598,14 @@
       "where": [
         "claim/withdrawal.go",
         "claim/view.go",
+        "claim/status.go",
         "claim/responses.go"
       ],
-      "source": "[DF], [ST-RE]",
-      "quote": "\"eMedNY allows providers to void claims for an unlimited amount of time.\"; \"You can review related 277CA claim acknowledgments containing the errors you need to address before resubmitting.\"",
+      "source": "[DF], [ST-RE], [X12-1423]",
+      "quote": "\"eMedNY allows providers to void claims for an unlimited amount of time.\"; \"You can review related 277CA claim acknowledgments containing the errors you need to address before resubmitting.\"; \"If the patient/subscriber is found in the payer's system, then the payer is able to process the claim, and codes 1, 2 or 3 apply, even when the processing result is no payment.\"",
       "tag": "inferred",
       "scope": "generic",
-      "note": "The words are about a void and about a claim an acknowledgment rejected; neither is about a second void after a rejected one. An acknowledgment that rejects the void, or a remittance that denies it (claim status 4), is read as a refusal. Built by [#4146](https://github.com/markgoho/doula-cloud/issues/4146). Q-EMED-14",
+      "note": "The first two are about a void and about a claim an acknowledgment rejected; neither is about a second void after a rejected one. **Read as accepted:** a reversal (claim status 22) under the withdrawal's number or the paid Claim's, or the payer's own acknowledgment while no decision has come. **Read as refused:** an acknowledgment that rejects the void, a remittance under claim status 4, one that pays $0.00 with a reason other than CARC 45 or the member's own share (group PR), whatever its status, or a status answer of F2. **Read as not settled:** a remittance that says neither. A decision outranks an acknowledgment, whichever came last. That eMedNY denies a void under 1, 2 or 3 is an inference from how it denies a claim; no sample is published. Built by [#4146](https://github.com/markgoho/doula-cloud/issues/4146), [#4194](https://github.com/markgoho/doula-cloud/issues/4194) and [#4616](https://github.com/markgoho/doula-cloud/issues/4616). Q-EMED-14",
       "allowed": {
         "because": "The payment still stands and no source limits the number of voids. The payer refuses a void it does not want, and that answer is shown and changes nothing. Asked in Q-EMED-14.",
         "until": "2027-03-31"
@@ -1684,7 +1685,7 @@
       ],
       "code": [
         "payments.MsgMedicaidInvoiceRefused",
-        "payments.MsgMedicaidOverrideOwnerOnly"
+        "payments.MsgMedicaidOverrideRefused"
       ],
       "source": "[PM] §13.2.3",
       "quote": "\"Medicaid providers are not allowed to balance bill Medicaid members; reimbursement received through Medicaid is considered payment in full for services rendered.\"",
@@ -4896,6 +4897,13 @@
       "detail": "June 3, 2011"
     },
     {
+      "key": "MU-2010",
+      "by": "New York State Department of Health",
+      "title": "Medicaid Update",
+      "url": "https://www.health.ny.gov/health_care/medicaid/program/update/2010/2010-06.htm",
+      "detail": "June 2010, Vol. 26 No. 8"
+    },
+    {
       "key": "MU-2018",
       "by": "New York State Department of Health",
       "title": "Medicaid Update",
@@ -5089,6 +5097,12 @@
       "by": "X12",
       "title": "remittance advice remark codes",
       "url": "https://x12.org/codes/remittance-advice-remark-codes"
+    },
+    {
+      "key": "X12-1423",
+      "by": "X12",
+      "title": "Request for Interpretation 1423, 835 CLP02 Claim Status Code 4",
+      "url": "https://x12.org/resources/requests-for-interpretation/rfi-1423-835-clp02-claim-status-code-4"
     },
     {
       "key": "ST-NPI",

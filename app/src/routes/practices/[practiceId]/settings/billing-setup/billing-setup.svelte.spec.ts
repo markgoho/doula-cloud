@@ -162,19 +162,19 @@ describe('Claims', () => {
 
 	it("adds and removes a date for the group's own Certification Statement", async () => {
 		await setup();
-		const added = { signedOn: '2027-03-01', dueOn: '2028-03-01', dates: ['2027-03-01', '2027-01-20', '2026-02-02'] };
+		const added = { signedOn: '2027-03-01', dueOn: '2028-02-29', dates: ['2027-03-01', '2027-01-20', '2026-02-02'] };
 		answerNext('PUT', `${path}/certification-statement`, jsonResponse({ ...grid, groupCertification: added }));
 		answerNext('DELETE', `${path}/certification-statement/2027-03-01`, jsonResponse(grid));
 
 		await expect.element(testPage.getByRole('heading', { name: "Your group's New York Certification Statement" })).toBeVisible();
-		await expect.element(testPage.getByText('Jan 20, 2028', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Jan 19, 2028', { exact: true })).toBeVisible();
 		await testPage.getByLabelText('Date signed').fill('2027-03-01');
 		await testPage.getByRole('button', { name: 'Add date' }).click();
 
-		await expect.element(testPage.getByText('Mar 1, 2028', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Feb 29, 2028', { exact: true })).toBeVisible();
 		expect(sentJson(sent('PUT')[1])).toEqual({ signedOn: '2027-03-01' });
 		await testPage.getByRole('button', { name: 'Remove' }).first().click();
-		await expect.element(testPage.getByText('Jan 20, 2028', { exact: true })).toBeVisible();
+		await expect.element(testPage.getByText('Jan 19, 2028', { exact: true })).toBeVisible();
 	});
 
 	it("says why the group's date is refused", async () => {

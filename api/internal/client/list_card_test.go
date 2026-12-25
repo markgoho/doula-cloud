@@ -220,6 +220,43 @@ func TestListHandler_NeedsYouHoldsNoMoneyForAContractorAndOnlyHerOwnEngagements(
 	_ = overdue
 }
 
+// TestListHandler_AMessageToAnswerCountsOnlyForItsOwnStaff is #4590: the
+// Clients list says "reply", and lists a Client under Needs you for it, by
+// the Overview's rule. An employed Doula still sees the Client.
+func TestListHandler_AMessageToAnswerCountsOnlyForItsOwnStaff(t *testing.T) {
+	db := testdb.New(t)
+	practiceID := testdb.SeedPractice(t, db, "Needs Reply Practice")
+	testdb.SeedStaffAtPractice(t, db, practiceID, "staff-reply-owner", []string{ownerRole}, "employee")
+	testdb.SeedStaffAtPractice(t, db, practiceID, "staff-reply-admin", []string{adminRole}, "contractor")
+	onID := testdb.SeedStaffAtPractice(t, db, practiceID, "staff-reply-on", []string{doulaRole}, "employee")
+	testdb.SeedStaffAtPractice(t, db, practiceID, "staff-reply-off", []string{doulaRole}, "employee")
+	clientID, engagementID := testdb.SeedEngagementInStatus(t, db, practiceID, "Reply", "", "active")
+	testdb.SeedGrantedAttachment(t, db, engagementID, onID)
+	if _, err := db.Admin.ExecContext(t.Context(),
+		`INSERT INTO messages (engagement_id, sender_type, sender_id, body) VALUES ($1, 'client', $2, 'Hello')`,
+		engagementID, clientID); err != nil {
+		t.Fatalf("seed message: %v", err)
+	}
+
+	for uid, isTheirs := range map[string]bool{
+		"staff-reply-owner": true, "staff-reply-admin": true, "staff-reply-on": true, "staff-reply-off": false,
+	} {
+		t.Run(uid, func(t *testing.T) {
+			srv, session := newServer(t, db, uid)
+			defer srv.Close()
+			wantAttention, wantListed := "", []string{}
+			if isTheirs {
+				wantAttention, wantListed = "reply", []string{clientID}
+			}
+			items := readClients(t, srv.URL, session, practiceID, "").Items
+			if len(items) != 1 || string(items[0].Attention) != wantAttention {
+				t.Errorf("list = %+v, want the one Client with attention %q", items, wantAttention)
+			}
+			wantExactly(t, "needs you", listWith(t, srv.URL, session, practiceID, "?needs=true"), wantListed...)
+		})
+	}
+}
+
 func seedLateInvoice(t *testing.T, db *testdb.DB, practiceID, engagementID string) {
 	t.Helper()
 	invoice := seedClientInvoice(t, db, practiceID, seedClientContract(t, db, engagementID, contractSigned), "open", 5000)

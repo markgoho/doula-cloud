@@ -173,8 +173,8 @@ export function tonightFrom(roster: Roster, readerId = ''): TonightHealth {
  * One Engagement whose thread's latest Message came from the Client --
  * awaiting a staff reply (#455). Computed server-side from thread
  * authorship, not read state: ADR-0028 (#454) settled that there is no
- * notification bell, and read state is inherently per-person while this
- * roll-up is Practice-scoped.
+ * notification bell. An Owner or an Admin gets every such thread; anyone else
+ * gets only those on their own Engagements (#4590).
  */
 export type WaitingOnReply = MessageAwaitingReplyItem;
 

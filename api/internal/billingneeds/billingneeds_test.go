@@ -69,7 +69,7 @@ func (e *env) daysOut(n int) string {
 
 func (e *env) certificationDueIn(staffID string, days int) string {
 	e.T.Helper()
-	testdb.SignStatements(e.T, e.DB, e.Practice.ID, staffID, e.at.AddDate(-1, 0, days).Format("2006-01-02"))
+	testdb.SignStatements(e.T, e.DB, e.Practice.ID, staffID, e.at.AddDate(-1, 0, days+1).Format("2006-01-02"))
 	return e.membership(staffID)
 }
 
@@ -383,7 +383,7 @@ func (e *env) billsAsGroup() {
 func TestTheGroupsStatement_IsListedAndRemindsOwnersAndAdminsOnly(t *testing.T) {
 	e := newEnv(t)
 	e.billsAsGroup()
-	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2025-01-01", e.at.AddDate(-1, 0, 60).Format("2006-01-02"))
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", "2025-01-01", e.at.AddDate(-1, 0, 61).Format("2006-01-02"))
 
 	got := e.block().Dates
 	if len(got) != 1 || got[0].Kind != billingneeds.DateGroupCertificationStatement || got[0].DaysLeft != 60 || got[0].StaffID != "" || got[0].DoulaName != "" {
@@ -401,7 +401,7 @@ func TestTheGroupsStatement_IsListedAndRemindsOwnersAndAdminsOnly(t *testing.T) 
 func TestTheGroupsStatement_IsNoOnesOnceThePracticeBillsUnderADoulasOwnNPI(t *testing.T) {
 	e := newEnv(t)
 	e.billsAsGroup()
-	testdb.SignStatements(t, e.DB, e.Practice.ID, "", e.at.AddDate(-1, 0, 30).Format("2006-01-02"))
+	testdb.SignStatements(t, e.DB, e.Practice.ID, "", e.at.AddDate(-1, 0, 31).Format("2006-01-02"))
 	e.Exec(`UPDATE staff SET npi = '1234567893' WHERE id = $1`, e.doula.ID)
 
 	e.tick()

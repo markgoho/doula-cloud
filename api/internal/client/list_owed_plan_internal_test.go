@@ -39,7 +39,7 @@ func owedReads(practiceID string, cutoff time.Time, page []any) map[string]plann
 	from, countArgs := clientsFromWhere(practiceID, owes, orderDue)
 	return map[string]plannedRead{
 		"count of Clients who owe": {`SELECT count(*) ` + from, countArgs, maxOwedListSubplans},
-		"card facts":               {cardFactsQuery(len(page)), slices.Concat([]any{time.Now(), cutoff, nil}, page), maxAttentionSubplans},
+		"card facts":               {cardFactsQuery(len(page)), slices.Concat([]any{time.Now(), cutoff, nil, nil}, page), maxAttentionSubplans},
 		"owed totals":              {fmt.Sprintf(owedTotalsQueryTemplate, in), page, maxOwedSumSubplans},
 		"the record's owed rows":   {owedRowsQuery, page[:1], maxOwedSumSubplans},
 		"rollup": {

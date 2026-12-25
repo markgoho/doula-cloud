@@ -232,7 +232,7 @@
 		 * when it arrives, so the Invoices list lands on it. */
 		landOnInvoiceId?: string;
 		/**
-		A Medicaid Payer on the Engagement (#3478): Create Invoice is replaced by the refusal and, for an Owner, the statement that lets one through.
+		A Medicaid Payer on the Engagement (#3478): Create Invoice is replaced by the refusal and, for an Owner or an Admin, the statement that lets one through.
 		*/
 		medicaidBlock?: MedicaidBlock;
 		onCreate: (billingMode?: BillingMode, due?: InvoiceDueChoice, amountCents?: number, hours?: InvoiceHoursChoice) => Promise<void>;
@@ -241,7 +241,7 @@
 		*/
 		onLoadHours?: (days: HoursDays) => Promise<InvoiceHours>;
 		/**
-		Raises the Invoice under an Owner's statement of the service Medicaid does not cover (#3478).
+		Raises the Invoice under an Owner's or an Admin's statement of the service Medicaid does not cover (#3478).
 		*/
 		onCreateNotCovered?: (service: string) => Promise<void>;
 		onRecordPayment: (

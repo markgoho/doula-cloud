@@ -54,34 +54,27 @@ type AwaitingReplyResponse struct {
 	HasMore    bool                `json:"hasMore"`
 }
 
-// AwaitingReplyHandler lists, Practice-wide, every Engagement whose thread's
-// latest Message was sent by the Client -- the roll-up #455 asks for so a
-// doula does not have to open every Engagement in turn to find out who is
-// waiting. Computed from thread authorship, not read state: ADR-0028 (#454)
-// settled that there is no notification bell, and read state is inherently
-// per-person while this roll-up is Practice-scoped. Narrowed by the same
-// attachment rule staffauth.Reader.CanAccessEngagement enforces for
-// ListHandler above -- a contractor Doula sees only an Engagement she holds
-// an open, granted attachment on -- and for the same person: the
-// contractor who holds neither the Owner role nor the Admin role
-// (staffauth.Reader.IsAmbientContractor). An Owner or an Admin whose
-// Employment type is contractor reaches the whole Practice, so she reads
-// the whole list (#1635; #742 is the same rule on the Clients list). The
-// narrowing is expressed here as the same
-// engagement_attachments predicate that check runs, following
-// client.listAttachedClients' own two-query-branch shape for a
-// Practice-wide, single-subject-kind list narrowed for a contractor,
-// rather than #485's activitygate (built for a feed spanning several
-// subject kinds, which this roll-up is not). Must be mounted behind
-// staffauth.Middleware.
+// AwaitingReplyHandler lists every Engagement whose thread's latest Message
+// was sent by the Client -- the roll-up #455 asks for so a doula does not
+// have to open every Engagement in turn to find out who is waiting. Computed
+// from thread authorship, not read state: ADR-0028 (#454) settled that there
+// is no notification bell. An Owner or an Admin reads the whole Practice's
+// list, whatever their Employment type (#1635); anyone else reads only the
+// Engagements they hold a granted attachment on, employee and contractor
+// alike (#4590). That is a rule about this list and not about reach: an
+// employee Doula still opens any thread at the Practice
+// (staffauth.Reader.CanAccessEngagement). It agrees with who a Client's
+// Message is pushed to (push_subscriptions_for_message_recipient, #4549),
+// except that Owners and Admins read every thread and are pushed only where
+// no Doula is on the birth. Must be mounted behind staffauth.Middleware.
 func AwaitingReplyHandler() apierr.Endpoint[AwaitingReplyResponse] {
 	return staffauth.HandlerOf(func(w apierr.Reply[AwaitingReplyResponse], r *http.Request, c staffauth.Call) {
 		page, ok := pagecursor.Fetch(w, r, "invalid cursor", awaitingPageSize,
 			func(after *pagecursor.Cursor) ([]AwaitingReplyItem, error) {
-				if c.Reader.IsAmbientContractor() {
-					return listAttachedAwaitingReply(r.Context(), c.Tx, c.PracticeID, c.StaffID, after)
+				if c.Reader.IsOwnerOrAdmin() {
+					return listAwaitingReply(r.Context(), c.Tx, c.PracticeID, after)
 				}
-				return listAwaitingReply(r.Context(), c.Tx, c.PracticeID, after)
+				return listAttachedAwaitingReply(r.Context(), c.Tx, c.PracticeID, c.StaffID, after)
 			},
 			func(v AwaitingReplyItem) (time.Time, string) { return v.LastMessageAt, v.EngagementID })
 		if !ok {
@@ -108,9 +101,9 @@ const awaitingReplyLateral = `JOIN LATERAL (
 		LIMIT 1
 	) m ON true`
 
-// listAwaitingReply is the ambient-reach query -- Owner, Admin, or employee
-// Doula -- filtered by practiceID explicitly, on top of the RLS scoping
-// staffauth.Middleware already set up on tx.
+// listAwaitingReply is the Owner's and the Admin's query, filtered by
+// practiceID explicitly, on top of the RLS scoping staffauth.Middleware
+// already set up on tx.
 func listAwaitingReply(ctx context.Context, tx *sql.Tx, practiceID string, after *pagecursor.Cursor) ([]AwaitingReplyItem, error) {
 	query := `SELECT e.id, e.client_id, c.given_name, c.preferred_name, c.family_name, m.created_at, ` + newSinceReplyCount + `, ` + awaitingDueDate + `
 		FROM engagements e

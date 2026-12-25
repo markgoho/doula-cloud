@@ -145,12 +145,15 @@ func resendOf(payer payerrates.Payer, all []decision) resend {
 }
 
 func canVoid(in statusInput, st Standing, all []decision) bool {
-	if in.versionStatus == StatusDraft || in.frequency == FrequencyVoid || len(all) == 0 {
+	if in.versionStatus == StatusDraft || (in.frequency == FrequencyVoid && !st.isUnsettled) || len(all) == 0 {
 		return false
 	}
 	paid, ok := lastPaid(all)
 	if !ok || paid.payerNumber == "" {
 		return false
+	}
+	if st.isUnsettled {
+		return true
 	}
 	if all[0].versionID != in.versionID {
 		return wasReturnedUndecided(in, st, all)

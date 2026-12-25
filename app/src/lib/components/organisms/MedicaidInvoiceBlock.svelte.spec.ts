@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
-import { MEDICAID_OWNER_ONLY, MEDICAID_REFUSAL, type MedicaidBlock } from '#lib/invoice.js';
+import { MEDICAID_OVERRIDE_REFUSED, MEDICAID_REFUSAL, type MedicaidBlock } from '#lib/invoice.js';
 
 import MedicaidInvoiceBlock from './MedicaidInvoiceBlock.svelte';
 
@@ -19,19 +19,22 @@ async function setup({ canOverride = true, onOverride = vi.fn().mockResolvedValu
 }
 
 describe('MedicaidInvoiceBlock', () => {
-	it('tells an Owner why, and offers the statement', async () => {
+	it('tells an Owner or an Admin why, and offers the statement', async () => {
 		await setup();
 
 		await expect.element(page.getByText(MEDICAID_REFUSAL)).toBeVisible();
+		await expect
+			.element(page.getByText('Only an Owner or Admin can say this. It is recorded with your name and the service.'))
+			.toBeVisible();
 		await expect.element(page.getByLabelText('Service')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Create Invoice for this service' })).toBeVisible();
 	});
 
-	it('tells an Admin or a Doula only an Owner can, and offers nothing', async () => {
+	it('tells a Doula who can, and offers nothing', async () => {
 		await setup({ canOverride: false });
 
 		await expect.element(page.getByText(MEDICAID_REFUSAL)).toBeVisible();
-		await expect.element(page.getByText(MEDICAID_OWNER_ONLY)).toBeVisible();
+		await expect.element(page.getByText(MEDICAID_OVERRIDE_REFUSED)).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Create Invoice for this service' })).not.toBeInTheDocument();
 	});
 
