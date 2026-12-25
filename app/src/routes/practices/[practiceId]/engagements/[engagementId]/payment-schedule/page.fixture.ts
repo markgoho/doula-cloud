@@ -1,26 +1,19 @@
 import { jsonResponse } from '#lib/testResponse.js';
-import type { EngagementSummary } from '#lib/engagementDetail.js';
 import { dropSchedule, holdSchedule, type ScheduleDraft } from '#lib/paymentSchedule.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../../../routeFixture.js';
+import { engagementSummary } from '../engagementSummary.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
 export const LEFT_CENTS = 12_500_001;
 
-export const engagement = {
-	engagementId: 'engagement-1',
-	clientId: 'client-1',
+export const engagement: typeof engagementSummary = {
+	...engagementSummary,
 	clientName: 'Wilhelmina-Josephine',
 	clientDisplayName: 'Wilhelmina-Josephine Featherstonehaugh-Ravenscroft',
 	kind: 'birth',
-	dueDate: '2099-12-20',
-	clientStanding: 'live',
-	clientHasEmail: true,
-	clientHasPhone: false,
-	clientEmailSuppressed: false,
-	clientPortalInviteStatus: 'accepted',
-	clientsCanPay: true
-} satisfies Partial<EngagementSummary>;
+	dueDate: '2099-12-20'
+};
 
 export const draft: ScheduleDraft = {
 	engagementId: 'engagement-1',
@@ -52,7 +45,7 @@ export function answers({
 
 export const firstEver: RouteVariant<RouteParameters> = {
 	name: 'The payment schedule screen, before the Practice has a billing mode',
-	props: { data: { ...engagement, kind: 'postpartum', dueDate: undefined, clientsCanPay: false } },
+	component: bindPage(Page, { data: { ...engagement, kind: 'postpartum', dueDate: undefined, clientsCanPay: false } }),
 	respond: answers({ billingMode: false })
 };
 
@@ -63,16 +56,15 @@ export const asDoula: RouteVariant<RouteParameters> = {
 
 export const cannotPay: RouteVariant<RouteParameters> = {
 	name: 'The payment schedule screen, while Clients cannot pay by card',
-	props: { data: { ...engagement, clientsCanPay: false } },
+	component: bindPage(Page, { data: { ...engagement, clientsCanPay: false } }),
 	respond: answers({ billingMode: 'stripe' })
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The payment schedule screen',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/payment-schedule',
-	props: { data: engagement },
+	component: bindPage(Page, { data: engagement }),
 	pageData: practiceSession(['owner']),
 	respond: answers(),
 	readyText: 'Set up a payment schedule',

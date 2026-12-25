@@ -225,7 +225,7 @@ go test ./... -coverprofile=coverage.out
 go run ./tools/covcheck -profile=coverage.out -module=doula-cloud/api -skip=doula-cloud/api/tools/
 ```
 
-CI runs the same two commands in the shards of its `api-test` job ([#3899](https://github.com/markgoho/doula-cloud/issues/3899)). `tools/testshard` deals out the packages `go list ./...` names, balanced by how many `Test` functions each one has, and covcheck judges each shard's own profile. That is the same gate as one run: a package's lines are counted only by its own tests, so no shard can cover a line for another. To add a shard, add a number to `api-test`'s matrix.
+CI runs the same two commands in the shards of its `api-test` job ([#3899](https://github.com/markgoho/doula-cloud/issues/3899)). `tools/testshard` deals out the packages `go list ./...` names, balanced by how long each takes in CI (`tools/testshard/seconds.txt`, which says how to measure it again; a package not listed there counts half a second for each `Test` function), and covcheck judges each shard's own profile. That is the same gate as one run: a package's lines are counted only by its own tests, so no shard can cover a line for another. To add a shard, add a number to `api-test`'s matrix.
 
 `tools/covcheck` itself is still tested (`go test ./...` runs its unit tests same as any other package) but excluded from the coverage *requirement* via `-skip` — it's dev tooling, not shipped application code.
 

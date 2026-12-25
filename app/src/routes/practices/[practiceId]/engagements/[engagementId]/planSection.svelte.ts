@@ -194,6 +194,7 @@ export class PlanSection {
 		const { hasCarePlan, hasBirthPlan } = this.#screen.facts.current;
 		if (this.#type === 'care_plan' ? hasCarePlan : hasBirthPlan) {
 			this.#isAskedFor = true;
+			this.#isRead = false;
 			const { practiceId, engagementId } = this.#screen.reference();
 			await this.#plan.load(
 				() => loadInstance(apiFetchWithSession, practiceId, engagementId, this.#type),

@@ -89,13 +89,18 @@ func resolveInvoiceOrder(order string, n invoiceNarrowing) (invoiceSort, bool) {
 	return invoiceSort{}, false
 }
 
-// bindZone gives the day-paid sort its column: the day a row shows as
-// paid, paymentstanding.PaidOn's rule in SQL. A Payment recorded by hand
+// paidDayExpr is the day a row shows as paid, paymentstanding.PaidOn's rule
+// in SQL, for a query that joins activePaymentJoin. A Payment recorded by hand
 // holds its typed day as UTC midnight; any other holds an instant, whose day
 // is the Practice's.
+func paidDayExpr(zone string, bind func(v any) int) string {
+	return fmt.Sprintf(`(i.paid_at AT TIME ZONE CASE WHEN ap.kind = '%s' THEN 'UTC' ELSE $%d END)::date`, paymentKindManual, bind(zone))
+}
+
+// bindZone gives the day-paid sort its column.
 func (s invoiceSort) bindZone(zone string, bind func(v any) int) invoiceSort {
 	if s.kind == keyPaidDay {
-		s.column = fmt.Sprintf(`(i.paid_at AT TIME ZONE CASE WHEN ap.kind = '%s' THEN 'UTC' ELSE $%d END)::date`, paymentKindManual, bind(zone))
+		s.column = paidDayExpr(zone, bind)
 	}
 	return s
 }

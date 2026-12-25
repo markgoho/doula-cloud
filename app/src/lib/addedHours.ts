@@ -9,7 +9,7 @@ import { CONTRACT_CHANGED, type Contract } from './contract.js';
 import type { EngagementReference } from './engagementDetail.js';
 import type { Fetcher } from './fetcher.js';
 import { RefusalError, refusalError, type FormError } from './formErrors.js';
-import type { EngagementHours } from './hours.js';
+import { balanceLine, type EngagementHours, type HoursBalance } from './hours.js';
 import { hoursPriceCents, hoursToMinutes, minutesToHours } from './rates.js';
 
 export type AddedHours = ContractsAddedHours;
@@ -68,6 +68,19 @@ export function addedPriceCents(asked: AskedHours, contract: Contract, balances:
 		return hoursPriceCents(bought + minutes, cents) - hoursPriceCents(bought, cents);
 	};
 	return more(['any', 'daytime'], asked.minutes ?? 0, hourlyCents) + more(['overnight'], asked.overnightMinutes ?? 0, overnightHourlyCents);
+}
+
+/**
+What is left of each kind of hours asked for, once these are agreed: "Overnight: 64 hours left".
+*/
+export function leftWithThese(asked: AskedHours, balances: readonly HoursBalance[]): string {
+	return balances
+		.flatMap((balance) => {
+			const more = (balance.kind === 'overnight' ? asked.overnightMinutes : asked.minutes) ?? 0;
+			const left = balance.leftMinutes - balance.overMinutes + more;
+			return more === 0 ? [] : [balanceLine({ ...balance, leftMinutes: Math.max(left, 0), overMinutes: Math.max(-left, 0) })];
+		})
+		.join(', ');
 }
 
 const isBlank = (typed: string) => Number(typed) === 0;

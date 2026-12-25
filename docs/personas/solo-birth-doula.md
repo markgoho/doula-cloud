@@ -16,9 +16,18 @@ She is not afraid of software, but she is on call. Anything that needs a laptop 
 
 One place that holds the Client record, the Contract, the Birth Plan, and the messages, so that a 3 a.m. call does not start with hunting for a folder. She is also tired of chasing payment by text.
 
+## How she uses a Care Plan
+
+The founder knows the work and no doula has been asked ([ADR-0045](../adr/0045-a-doula-is-heard-before-she-is-chosen.md)), so each line below says which kind it is ([#3050](https://github.com/markgoho/doula-cloud/issues/3050)).
+
+- **When she opens it, and for what.** In the car before a prenatal, to read back what she was told, and again when labor starts. *From doulas' own words:* before a visit they scan their last notes on the phone, and do not want to go from app to app for it. What doulas write in public, read 2026-11-09 and 10 (ADR-0088 sets what may be used of it). *Hypothesis:* the second time, at 3 a.m.
+- **Who writes it, and when.** She does, alone. *From doulas' own words:* the first intake is short, and the deeper questions come after the consultation. *Hypothesis:* she answers most of it at the first prenatal and adds a line after a Visit when something has changed. She never fills in the whole form twice.
+- **What she has to find in seconds.** *From doulas' own words:* the partner's name and number, where the birth is, and who the provider and the backup are. The Engagement holds some of these outside the Care Plan. *Hypothesis:* from the Care Plan itself she wants the support people, how to get in, and the one worry this Client named. The facts doulas say they forget to ask are the partner's allergies, the pets, and the other children's names.
+- **How it differs.** *Hypothesis:* the Care Plan is what is true until the birth, a Visit's notes are what happened that day, and the Birth Plan is the Client's, written to be handed to somebody else. "My notes" covers the first two when she talks.
+
 ## Primary journey
 
-From an empty account to one live Engagement: create the Practice, add a Client, send and countersign the Contract, fill the Care Plan and Birth Plan, get her Visits into the app, and invoice.
+From an empty account to one live Engagement: create the Practice, add a Client, send the Contract for the Client to sign, fill the Care Plan and Birth Plan, get her Visits into the app, and invoice.
 
 ## Done looks like
 

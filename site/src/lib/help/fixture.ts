@@ -12,8 +12,8 @@ export const madeUpHelp: HelpSource = {
 	sections: [
 		{ key: 'getting-started', name: 'Getting started', isHelpOnly: true, hasScreen: false },
 		{ key: 'clients', name: 'Clients', startsWithFirstClient: true },
-		{ key: 'a-clients-page', name: "A Client's page", isHelpOnly: true, under: 'clients' },
-		{ key: 'staff', name: 'Staff' }
+		{ key: 'a-clients-page', name: "A Client's page", isHelpOnly: true, under: 'clients', hasScreen: false },
+		{ key: 'staff', name: 'Staff', hasScreen: false }
 	],
 	sharedPages: [{ key: 'signing-in', name: 'Signing in', hasScreen: false }],
 	menus: {
@@ -24,7 +24,6 @@ export const madeUpHelp: HelpSource = {
 	written: [
 		{
 			page: 'clients',
-			isFinished: true,
 			purpose: [
 				{ readers: ['run-a-team'], text: 'See everyone in one list.' },
 				{ readers: ['contractor'], text: "See the Clients you're on." }
@@ -57,16 +56,24 @@ export const madeUpHelp: HelpSource = {
 		},
 		{
 			page: 'staff',
-			isFinished: false,
 			purpose: 'See who works here.',
 			parts: [{ key: 'roles', heading: 'Roles', words: 'Each person has one.' }],
 			notInMenu: "Staff isn't in your menu. Only an Owner has it, so ask one."
 		},
 		{
 			page: 'signing-in',
-			isFinished: true,
 			purpose: 'Get back in.',
 			parts: [{ key: 'password', heading: 'A lost password', words: 'Press **Forgot password**. Then read [Clients](clients).' }]
+		},
+		{
+			page: 'getting-started',
+			purpose: 'Begin here.',
+			parts: [{ key: 'first', heading: 'Your first day', words: 'Look around.' }]
+		},
+		{
+			page: 'a-clients-page',
+			purpose: 'See one Client.',
+			parts: [{ key: 'notes', heading: 'Notes', words: 'Add one.' }]
 		}
 	],
 	pictures: {
@@ -79,7 +86,8 @@ export const madeUpHelp: HelpSource = {
 			]
 		},
 		'clients/screen-contractor': { width: 1280, height: 800, markers: [{ key: 'a-card', x: 20, y: 40 }] },
-		'clients/card': { width: 500, height: 300, markers: [] }
+		'clients/card': { width: 500, height: 300, markers: [] },
+		'staff/card': { width: 500, height: 300, markers: [{ key: 'roles', x: 10, y: 10 }] }
 	},
 	struckLines: [],
 	hasSitePage: (path) => path === '/pricing'

@@ -234,10 +234,9 @@
 
 	/*
 	 * The due date is asked for on both kinds and demanded only on birth
-	 * work. ADR-0017 makes `due_date` nullable "because a postpartum-only
-	 * Engagement has none", and `parseRequestBody` accepts an empty
-	 * dueDate, so demanding one on postpartum would refuse a request the
-	 * endpoint and the schema both allow. It stays optional rather than
+	 * work, the rule `parseRequestBody` holds at the endpoint (#1614).
+	 * ADR-0017 makes `due_date` nullable "because a postpartum-only
+	 * Engagement has none". It stays optional rather than
 	 * hidden on postpartum: a postpartum package bought before the birth
 	 * has a due date the approver wants to see.
 	 */

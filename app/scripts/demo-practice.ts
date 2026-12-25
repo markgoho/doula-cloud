@@ -33,10 +33,11 @@ import { drainOutbox, readMailbox } from '../e2e/outboxMail';
 import { API_URL, DEV_SERVER_ORIGIN } from '../e2e/ports';
 import { provisionTail, type DoulaSession, type ProvisionedClient } from '../e2e/simulation/provision';
 import { describeWorld, type SeededClient } from '../e2e/simulation/world';
-import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementActivityToTheirCare, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedConsultationRequest, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedPracticeDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
+import { backdateClientNotes, backdateClients, backdateClientsToTheirCare, backdateContractNotices, backdateContracts, backdateDoulaAttached, backdateEngagementActivityToTheirCare, backdateEngagementEnd, backdateEngagementHistory, backdateEngagementRequests, backdateInvoice, backdateInvoices, backdateVoidRequests, clearDueDate, countPracticesNamed, eraseClientRecord, holdQueuedReminders, lapseOffers, losePortalAccess, MAILBOX_URL, readSimulatedNow, readStaffInviteToken, seedConsultationRequest, seedFoundingGrant, seedStartNotes, seedStripeRail, seedWorkStarted, setPortalInviteDelivery, simulatedPracticeDateAfter, suppressEmail, type EngagementHistory, type ThenInPracticeZone } from '../e2e/stack';
 import { signInEnrolled } from '../e2e/mfa';
 import { acceptStaffInvite } from '../e2e/staffSignup';
 import type { ClientDetail } from '../src/lib/clientDetail';
+import { CLIENT_AFTER_A_LOSS } from '../src/copy/neverPublic';
 import { defined } from '../src/testing/defined';
 import { nth, TYPICAL_PRACTICE_NAME, TYPICAL_STAFF, type TypicalStaff } from '../src/routes/typicalAgency';
 import { seedStaffPictures } from './demoPictures';
@@ -63,7 +64,7 @@ import {
 } from './seedThroughBff';
 
 // The picture command names the Practice something no real group is called.
-const PRACTICE_NAME = process.env.SEED_PRACTICE_NAME ?? TYPICAL_PRACTICE_NAME;
+export const PRACTICE_NAME = process.env.SEED_PRACTICE_NAME ?? TYPICAL_PRACTICE_NAME;
 
 // The seed for describeWorld: the simulation's own, so the demo's tail is
 // the same book a rehearsal run provisions.
@@ -113,7 +114,7 @@ const PRIYA_CLIENTS: readonly NamedClient[] = [
 // pregnancy ended at about 30 weeks, ten weeks before she was due; her
 // Engagement stays active, the state a Client is in when she next signs in.
 // The World's own loss is Nadia Haddad's, at Maya's Practice, not Rooted.
-const AFTER_A_LOSS: NamedClient = { givenName: 'Mira', familyName: 'Castellanos', kind: 'birth', dueInDays: 64 };
+const AFTER_A_LOSS: NamedClient = { ...CLIENT_AFTER_A_LOSS, kind: 'birth', dueInDays: 64 };
 const PREGNANCY_ENDED_DAYS_AGO = 6;
 
 const RATE_CENTS = { birth: 150_000, postpartum: 95_000 } as const;
@@ -565,7 +566,7 @@ async function seedPriyaBook(
 	await send(request, 'POST /api/portal/engagements/{engagementId}/visit-request', { engagementId: tessa.engagementId }, tessaPortal, {
 		days: [dayAfter(today, 2), dayAfter(today, 3), dayAfter(today, 5)],
 		timesOfDay: ['morning', 'evening'],
-		note: 'Any of these works. I have the car on Tuesday, so earlier in the day is easier.'
+		note: 'Any of these works. I have the car in the mornings, so earlier in the day is easier.'
 	});
 
 	const imaniPortal = await portalSessionFor(request, roster, imani);
@@ -575,7 +576,7 @@ async function seedPriyaBook(
 	await send(request, 'POST /api/portal/engagements/{engagementId}/visit-request', { engagementId: imani.engagementId }, imaniPortal, {
 		days: Array.from({ length: 14 }, (_, index) => dayAfter(today, index)),
 		timesOfDay: ['morning', 'afternoon', 'evening'],
-		note: 'We would love a visit this week or next. '.repeat(11).trim()
+		note: 'We would love a visit this week or next. The baby is three weeks old, and the nights are going better since you showed us the side-lying hold. My mother is staying with us, so mornings are easiest while she can take the baby. I have a list of questions about pumping before I go back to work, and one about the car seat. Please text when you are on the way, because the doorbell wakes everyone. If none of that suits you, any day at all will do. Thank you for everything so far.'
 	});
 	backdateInvoice(await raiseInvoice(request, roster, imani, { amountCents: IMANI_BILLED_CENTS }), 12);
 	backdateContracts([{ engagementId: imani.engagementId, days: 44, signedAfter: 1 }]);
@@ -1027,9 +1028,10 @@ async function seedOnCall(
 		request,
 		roster,
 		today,
-		{ givenName: 'Imogen', familyName: 'Okafor', kind: 'birth' },
+		{ givenName: 'Imogen', familyName: 'Okafor', kind: 'birth', dueInDays: 60 },
 		{ doulaStaffId: staffNamed(staff, 'delia').staffId }
 	);
+	clearDueDate(imogen.engagementId);
 
 	const tamsin = await addClient(request, roster, today, { givenName: 'Tamsin', familyName: 'Reyes', kind: 'birth', dueInDays: 25 });
 
@@ -1192,6 +1194,7 @@ async function seedContractBook(
 		waiting.push({ engagementId: engagement.engagementId, days: 60 });
 	}
 	backdateContracts(waiting);
+	backdateContractNotices(waiting);
 	backdateVoidRequests(asked);
 }
 

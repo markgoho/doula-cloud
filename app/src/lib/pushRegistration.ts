@@ -4,6 +4,7 @@
  * into the Uint8Array PushManager.subscribe's applicationServerKey
  * expects.
  */
+import { VAPID_PUBLIC_KEY } from '$app/env/public';
 import type { Fetcher } from './fetcher.js';
 
 import { routeRequest } from './bffRoute.js';
@@ -22,7 +23,7 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array {
  * time the same way firebase.ts inlines the browser API key.
  */
 export function vapidPublicKey(): string {
-	return (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? '';
+	return VAPID_PUBLIC_KEY;
 }
 
 export interface HomeScreenInputs {
@@ -32,6 +33,10 @@ export interface HomeScreenInputs {
 	hasPushManager: boolean;
 }
 
+/**
+ * Whether only an app on the Home Screen can get a notification here: every
+ * browser on an iPhone or an iPad, not Safari alone.
+ */
 export function requiresHomeScreenForPush({
 	userAgent,
 	maxTouchPoints,
@@ -40,8 +45,7 @@ export function requiresHomeScreenForPush({
 }: HomeScreenInputs): boolean {
 	if (hasPushManager || isStandalone) return false;
 	const isIPadAsMac = maxTouchPoints > 1 && userAgent.includes('Macintosh');
-	if (!isIPadAsMac && !/iPhone|iPad|iPod/.test(userAgent)) return false;
-	return !/CriOS|FxiOS|EdgiOS|OPiOS/.test(userAgent);
+	return isIPadAsMac || /iPhone|iPad|iPod/.test(userAgent);
 }
 
 export function isHomeScreenRequiredForPush(): boolean {

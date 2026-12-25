@@ -180,9 +180,9 @@ describe('a row reads the list itself a fixed, small number of times', () => {
 		// Proof, not assumption (#489): this is the failure the gate above
 		// exists to catch. A column that scans the whole array per row --
 		// `indexOf`, `find`, a resort -- reads the list roughly n times per
-		// row instead of a constant, which blows the bound above by two
-		// orders of magnitude at these sizes.
-		const reads = await readsPerRow(200, 800, columnsReadingTheWholeList);
+		// row instead of a constant, which blows the bound above by one
+		// order of magnitude at these sizes.
+		const reads = await readsPerRow(100, 200, columnsReadingTheWholeList);
 		expect(reads).toBeGreaterThan(50);
 	});
 });

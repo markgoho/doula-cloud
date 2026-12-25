@@ -8,7 +8,8 @@
 	 */
 	import { page } from '#lib/appState.svelte.js';
 	import { practiceExportHref } from '#lib/practiceExport.js';
-	import { EXPORTED_GROUPS } from '#lib/practiceExportContents.js';
+	import { exportedGroups } from '#lib/practiceExportContents.js';
+	import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 	import { hasSecondFactor as checkHasSecondFactor, isOwner } from '#lib/roles.js';
 	import Link from '#lib/components/atoms/Link.svelte';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -22,10 +23,12 @@
 	const canDownload = $derived(isOwner(session));
 	const hasSecondFactor = $derived(checkHasSecondFactor(session));
 	const exportHref = $derived(practiceExportHref(page.params.practiceId!));
-	const contents = EXPORTED_GROUPS.map(({ label, kinds }) => ({
-		label,
-		value: kinds.map((kind) => kind.name).join(', ')
-	}));
+	const contents = $derived(
+		exportedGroups(hasMedicaidBilling(session)).map(({ label, kinds }) => ({
+			label,
+			value: kinds.map((kind) => kind.name).join(', ')
+		}))
+	);
 </script>
 
 {#snippet body()}

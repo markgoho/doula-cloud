@@ -178,7 +178,7 @@ describe('MessagesSection shows earlier Messages', () => {
 	it('keeps the thread and says why when the older page cannot be read', async () => {
 		const { section } = await paged((path) => (olderAsked(path) ? jsonResponse('not today', 500) : undefined));
 
-		expect(section.threadError).toBe(SERVICE_PROBLEM);
+		expect(section.threadError).toBe("We couldn't load the earlier Messages.");
 		expect(bodies(section)).toEqual(['Thread message 3', 'Thread message 4']);
 		expect(section.isShown).toBe(true);
 	});

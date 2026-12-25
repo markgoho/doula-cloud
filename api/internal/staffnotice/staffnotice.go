@@ -97,6 +97,11 @@ const (
 	KindCantDoKeptOn Kind = "cant_do_kept_on"
 )
 
+// KindContractSigned is a Client signing a Contract (#4047), told to the
+// person who sent it, or to each Owner and Admin when that person has left the
+// Practice or can no longer open it. Its subject is the contracts row.
+const KindContractSigned Kind = "contract_signed"
+
 // Notice is one person to tell about one record.
 type Notice struct {
 	PracticeID       string
@@ -140,6 +145,35 @@ func QueueFamilyPick(ctx context.Context, tx *sql.Tx, practiceID, familyPickID, 
 // asked, that the can't-do request requestID waits.
 func QueueCantDo(ctx context.Context, tx *sql.Tx, practiceID, requestID, askerStaffID string) error {
 	return queueToOwnersAndAdmins(ctx, tx, practiceID, KindCantDoAsked, requestID, askerStaffID, 0)
+}
+
+// QueueContractSigned tells whoever sent contractID that its Client signed it,
+// or each Owner and Admin when the sender has left the Practice or is a
+// contractor taken off the Engagement, the rule requireMayOpen keeps.
+func QueueContractSigned(ctx context.Context, tx *sql.Tx, practiceID, contractID string) error {
+	if _, err := tx.ExecContext(ctx,
+		`WITH members AS (
+		     SELECT pm.staff_id, pm.employment_type, pm.roles && ARRAY['owner', 'admin']::practice_role[] AS runs_it
+		       FROM practice_memberships pm WHERE pm.practice_id = $1
+		 ), sender AS (
+		     SELECT m.staff_id FROM contracts c JOIN members m ON m.staff_id = c.sent_by
+		      WHERE c.id = $3
+		        AND (m.employment_type <> 'contractor' OR m.runs_it
+		             OR EXISTS (SELECT 1 FROM engagement_attachments ea
+		                         WHERE ea.engagement_id = c.engagement_id AND ea.staff_id = m.staff_id AND ea.state = 'granted'))
+		 )
+		 INSERT INTO staff_notice_outbox (practice_id, recipient_staff_id, kind, subject_id, next_attempt_at, created_at)
+		 SELECT $1, told.staff_id, $2::staff_notice_kind, $3, $4, $4
+		   FROM (SELECT staff_id FROM sender
+		         UNION
+		         SELECT staff_id FROM members WHERE runs_it AND NOT EXISTS (SELECT 1 FROM sender)) AS told
+		 ON CONFLICT (kind, subject_id, recipient_staff_id) WHERE status = 'pending' DO NOTHING`,
+		practiceID, string(KindContractSigned), contractID, clock.Now(ctx),
+	); err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return fmt.Errorf("staffnotice: queue contract signed: %w", err)
+	}
+	return nil
 }
 
 func queueToOwnersAndAdmins(ctx context.Context, tx *sql.Tx, practiceID string, kind Kind, subjectID, actorStaffID string, hold time.Duration) error {
@@ -361,6 +395,22 @@ func compose(mailer outbox.Mailer) func(context.Context, *sql.Tx, pendingRow, ti
 			if isAsked {
 				subject, text = cantDoAskedSubject, cantDoAskedText(link)
 			}
+		case KindContractSigned:
+			// jscpd:ignore-start -- each kind's arm reads its subject, then builds its link, in the same order
+			engagementID, err := signedContractEngagement(ctx, tx, p.subjectID)
+			if err != nil {
+				// coverage:ignore reason: DB query failure, not exercised by unit tests
+				return "", "", "", err
+			}
+			if engagementID == "" {
+				return "", "", "", outbox.ErrAlreadyDone
+			}
+			link, err := p.openableLink(ctx, tx, mailer.AppBaseURL, engagementID, "#contract-"+p.subjectID)
+			if err != nil {
+				return "", "", "", err
+			}
+			subject, text = contractSignedSubject, contractSignedText(link)
+			// jscpd:ignore-end
 		case KindSuperbillIssued:
 			engagementID, err := issuedSuperbillEngagement(ctx, tx, p.subjectID)
 			if err != nil {
@@ -594,6 +644,24 @@ func issuedSuperbillEngagement(ctx context.Context, tx *sql.Tx, superbillID stri
 	if err != nil {
 		// coverage:ignore reason: DB query failure, not exercised by unit tests
 		return "", fmt.Errorf("staffnotice: read superbill: %w", err)
+	}
+	return engagementID, nil
+}
+
+// signedContractEngagement reports the Engagement a signed Contract is on, or
+// no Engagement once it is voided or gone. Read through contracts'
+// notification-worker policy (00182).
+func signedContractEngagement(ctx context.Context, tx *sql.Tx, contractID string) (string, error) {
+	var engagementID string
+	err := tx.QueryRowContext(ctx,
+		`SELECT engagement_id FROM contracts WHERE id = $1 AND status = 'signed'`, contractID,
+	).Scan(&engagementID)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	if err != nil {
+		// coverage:ignore reason: DB query failure, not exercised by unit tests
+		return "", fmt.Errorf("staffnotice: read contract: %w", err)
 	}
 	return engagementID, nil
 }

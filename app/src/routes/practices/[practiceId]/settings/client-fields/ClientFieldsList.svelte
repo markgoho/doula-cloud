@@ -3,6 +3,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
@@ -169,6 +170,7 @@
 
 {#snippet help()}
 	<SettingHelp
+		href={settingHelpHref('client-fields', session)}
 		name="Practice questions"
 		text="These are extra things you want to know about every Client, like how each one heard about you. You or your Staff fill in the answers on the Client's record."
 	/>

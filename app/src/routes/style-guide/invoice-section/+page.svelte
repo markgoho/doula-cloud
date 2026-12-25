@@ -8,6 +8,8 @@
 	export const variants: readonly DemoVariant<Properties>[] = [
 		{ name: 'Invoice section, amount and due day opened', props: { isChangingDefaults: true } }
 	];
+
+	export const hasModal = true;
 </script>
 
 <script lang="ts">

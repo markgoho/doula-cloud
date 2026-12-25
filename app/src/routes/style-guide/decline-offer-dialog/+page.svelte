@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export const hasModal = true;
+</script>
+
 <script lang="ts">
 	import Button from '#lib/components/atoms/Button.svelte';
 	import DeclineOfferDialog from '#lib/components/organisms/DeclineOfferDialog.svelte';

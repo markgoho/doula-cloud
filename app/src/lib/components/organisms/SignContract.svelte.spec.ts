@@ -33,7 +33,7 @@ describe('SignContract.svelte', () => {
 
 		await affirmDisclosure();
 
-		await expect.element(page.getByLabelText('Full legal name')).toBeInTheDocument();
+		await expect.element(page.getByLabelText('Full legal name')).toHaveFocus();
 		await expect
 			.element(page.getByLabelText('I have read this contract and I am signing it electronically'))
 			.toBeInTheDocument();

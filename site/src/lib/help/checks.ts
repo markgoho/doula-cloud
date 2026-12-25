@@ -18,25 +18,22 @@ import { isFor, linesFor, runsOf } from './words.js';
 /**
  * What is wrong with Help, one line for each thing, with the section, the
  * reader and the words it is about. A build of the site fails on any.
- *
- * While Help is closed, a section may be missing, and one that says it isn't
- * finished may lack pictures. Neither is let off once it is open.
  */
-export function helpProblems(source: HelpSource, isOpen: boolean): string[] {
+export function helpProblems(source: HelpSource): string[] {
 	return [
 		...listProblems(source),
 		...firstClientNoteProblems(source),
 		...repeated(source.written.map(({ page }) => page)).map((page) => `${page}: has two files.`),
-		...source.written.flatMap((section) => sectionProblems(source, section, isOpen)),
-		...(isOpen ? openingProblems(source) : [])
+		...source.written.flatMap((section) => sectionProblems(source, section)),
+		...missingProblems(source)
 	];
 }
 
 /**
  * The source itself, or an error that lists all that is wrong with it.
  */
-export function checked(source: HelpSource, isOpen: boolean): HelpSource {
-	const problems = helpProblems(source, isOpen);
+export function checked(source: HelpSource): HelpSource {
+	const problems = helpProblems(source);
 	if (problems.length > 0) throw new Error(`Help can't be built (site/src/lib/help):\n${problems.join('\n')}`);
 	return source;
 }
@@ -69,16 +66,13 @@ function listProblems(source: HelpSource): string[] {
 	];
 }
 
-function openingProblems(source: HelpSource): string[] {
-	return [
-		...[...source.sections, ...source.sharedPages]
-			.filter(({ key }) => sectionOf(source, key) === undefined)
-			.map(({ key }) => `${key}: not written yet, and Help is open.`),
-		...source.written.filter((section) => !section.isFinished).map(({ page }) => `${page}: not finished, and Help is open.`)
-	];
+function missingProblems(source: HelpSource): string[] {
+	return [...source.sections, ...source.sharedPages]
+		.filter(({ key }) => sectionOf(source, key) === undefined)
+		.map(({ key }) => `${key}: not written yet.`);
 }
 
-function sectionProblems(source: HelpSource, section: HelpSection, isOpen: boolean): string[] {
+function sectionProblems(source: HelpSource, section: HelpSection): string[] {
 	const { page } = section;
 	if (pageNamed(source, page) === undefined) return [`${page}: has a file, and is not on Help's page list.`];
 	const keys = section.parts.map(({ key }) => key);
@@ -89,8 +83,8 @@ function sectionProblems(source: HelpSource, section: HelpSection, isOpen: boole
 			readers.flatMap((reader) =>
 				[
 					...(reader === undefined || hasInMenu(source, reader, page)
-						? versionProblems(source, section, reader, isOpen)
-						: notInMenuProblems(source, section, reader, isOpen)),
+						? versionProblems(source, section, reader)
+						: notInMenuProblems(source, section, reader)),
 					...wordProblems(source, section, reader)
 				].map((problem) => ({ problem, reader }))
 			)
@@ -106,20 +100,20 @@ function byReader(found: readonly { problem: string; reader: string | undefined 
 	);
 }
 
-function notInMenuProblems(source: HelpSource, section: HelpSection, reader: string, isOpen: boolean): string[] {
+function notInMenuProblems(source: HelpSource, section: HelpSection, reader: string): string[] {
 	const lines = linesFor(section.notInMenu, reader).map(({ text }) => text);
 	return [
 		...(lines.length === 0 ? ["isn't in the menu, and notInMenu has no line that says so."] : []),
-		...lines.flatMap((line) => linkProblems(source, line, reader, isOpen))
+		...lines.flatMap((line) => linkProblems(source, line, reader))
 	];
 }
 
-function versionProblems(source: HelpSource, section: HelpSection, reader: string | undefined, isOpen: boolean): string[] {
+function versionProblems(source: HelpSource, section: HelpSection, reader: string | undefined): string[] {
 	const parts = partsFor(section, reader);
 	const next = (section.next ?? []).filter((each) => isFor(each.readers, reader));
 	const screens = picturesFor(section.screens, reader);
 	const markers = screens.flatMap((screen) => factsOf(source, section.page, screen)?.markers ?? []);
-	const isMarked = section.isFinished && screens.length > 0;
+	const isMarked = screens.length > 0;
 	const every = [
 		section.purpose,
 		...parts.flatMap(({ words, steps }) => [words, steps]),
@@ -129,9 +123,7 @@ function versionProblems(source: HelpSource, section: HelpSection, reader: strin
 		...oneLine(section.purpose, reader, 'purpose'),
 		...(parts.length === 0 ? ['has no parts.'] : []),
 		...(screens.length > 1 ? ['has two whole screens.'] : []),
-		...(section.isFinished && screens.length === 0 && pageNamed(source, section.page)?.hasScreen !== false
-			? ['has no picture of the whole screen.']
-			: []),
+		...(screens.length === 0 && pageNamed(source, section.page)?.hasScreen !== false ? ['has no picture of the whole screen.'] : []),
 		...pictureProblems(source, section, screens, reader),
 		...markers.filter(({ key }) => parts.every((part) => part.key !== key)).map(({ key }) => `has a marker for "${key}", and no part with that key.`),
 		...parts.flatMap((part) => {
@@ -147,8 +139,8 @@ function versionProblems(source: HelpSource, section: HelpSection, reader: strin
 			].map((problem) => `"${part.key}" ${problem}`);
 		}),
 		...(next.length > MOST_NEXT ? [`has ${next.length} pages to read next, and ${MOST_NEXT} is the most.`] : []),
-		...next.flatMap(({ to }) => targetProblems(source, to, reader, isOpen).map((problem) => `read next: ${problem}`)),
-		...every.flatMap((words) => linesFor(words, reader)).flatMap(({ text }) => linkProblems(source, text, reader, isOpen))
+		...next.flatMap(({ to }) => targetProblems(source, to, reader).map((problem) => `read next: ${problem}`)),
+		...every.flatMap((words) => linesFor(words, reader)).flatMap(({ text }) => linkProblems(source, text, reader))
 	];
 }
 
@@ -160,18 +152,18 @@ function oneLine(words: Words, reader: string | undefined, place: string): strin
 function pictureProblems(source: HelpSource, section: HelpSection, pictures: readonly Picture[], reader: string | undefined): string[] {
 	return pictures.flatMap((picture) => [
 		...oneLine(picture.alt, reader, `text alternative for the picture "${picture.name}"`),
-		...(section.isFinished && factsOf(source, section.page, picture) === undefined ? [`has no picture "${picture.name}".`] : [])
+		...(factsOf(source, section.page, picture) === undefined ? [`has no picture "${picture.name}".`] : [])
 	]);
 }
 
-function linkProblems(source: HelpSource, line: string, reader: string | undefined, isOpen: boolean): string[] {
+function linkProblems(source: HelpSource, line: string, reader: string | undefined): string[] {
 	return runsOf(line).flatMap(({ to }) =>
-		to === undefined ? [] : targetProblems(source, to, reader, isOpen).map((problem) => `${problem} In: "${line}"`)
+		to === undefined ? [] : targetProblems(source, to, reader).map((problem) => `${problem} In: "${line}"`)
 	);
 }
 
 // Where a link goes nowhere, why.
-function targetProblems(source: HelpSource, target: string, reader: string | undefined, isOpen: boolean): string[] {
+function targetProblems(source: HelpSource, target: string, reader: string | undefined): string[] {
 	if (target.startsWith('/')) return source.hasSitePage(target) ? [] : [`the site has no page at ${target}.`];
 	const { page, part } = splitTarget(target);
 	if (pageNamed(source, page) === undefined) return [`Help has no page "${page}".`];
@@ -181,7 +173,7 @@ function targetProblems(source: HelpSource, target: string, reader: string | und
 		return [`a page that is the same for everyone can link to "${page}", and not to a part of it.`];
 	}
 	const section = sectionOf(source, page);
-	if (section === undefined) return isOpen ? [`"${page}" isn't written yet.`] : [];
+	if (section === undefined) return [`"${page}" isn't written yet.`];
 	if (part === undefined || partsFor(section, isOneReaders ? reader : undefined).some(({ key }) => key === part)) return [];
-	return isOpen || section.isFinished ? [`"${page}" has no part "${part}" for this reader.`] : [];
+	return [`"${page}" has no part "${part}" for this reader.`];
 }

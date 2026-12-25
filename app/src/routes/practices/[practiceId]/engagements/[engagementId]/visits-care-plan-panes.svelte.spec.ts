@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { registerLayoutPrimitives } from '#lib/primitives/index.js';
 import { jsonResponse } from '#lib/testResponse.js';
-import { SERVICE_PROBLEM, RefusalError } from '#lib/formErrors.js';
+import { RefusalError } from '#lib/formErrors.js';
 import type { Visit } from '#lib/engagementDetail.js';
 import type { Field } from '#lib/planInstance.js';
 import type { VisitAssignee } from '#lib/staff.js';
@@ -55,6 +55,7 @@ async function renderVisits(
 		older?: Visit[];
 		doulas?: VisitAssignee[];
 		isCareEnded?: boolean;
+		missingLengths?: VisitsPaneProperties['missingLengths'];
 	} = {}
 ) {
 	await testPage.viewport(1280, 900);
@@ -77,6 +78,7 @@ async function renderVisits(
 		rosterError: '',
 		isClientErased: false,
 		isCareEnded: options.isCareEnded ?? false,
+		missingLengths: options.missingLengths ?? [],
 		erasedBecause: () => '',
 		loadFailure: failure
 	});
@@ -246,6 +248,18 @@ describe('Visits: the acts in the entry', () => {
 });
 
 describe('Visits: what a save says (20a)', () => {
+	it('starts at the length where the hours wait on it, and says so when it is saved without one', async () => {
+		await renderVisits({ upcoming: [], items: [earlier], missingLengths: [{ visitId: 'earlier', staffId: 'staff-1', name: 'Anne-Marie Ochieng-Whitfield', at: '2026-11-02T15:00:00Z' }] });
+		apiFetchWithSession.mockImplementation(() => Promise.resolve(jsonResponse({})));
+
+		await testPage.getByRole('button', { name: 'Change' }).click();
+		await expect.element(testPage.getByLabelText('Hours', { exact: true })).toHaveFocus();
+		await testPage.getByLabelText('Notes', { exact: true }).fill('Slept from two.');
+		await testPage.getByRole('button', { name: 'Save changes' }).click();
+
+		await expect.element(testPage.getByText('Visit saved: Mon Nov 2, 10:00am. No length recorded.')).toHaveFocus();
+	});
+
 	it('says the day and time of a Visit saved with a new note', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse({}));
 		await renderVisits({ upcoming: [coming], items: [] });
@@ -284,7 +298,7 @@ describe('Visits: what the read did not bring', () => {
 
 		await testPage.getByRole('button', { name: 'Show earlier Visits' }).click();
 
-		await expect.element(testPage.getByText(SERVICE_PROBLEM)).toBeVisible();
+		await expect.element(testPage.getByText("We couldn't load more Visits.")).toBeVisible();
 		await expect.element(testPage.getByRole('button', { name: 'Try again' })).toBeVisible();
 		await expect.element(testPage.getByText('Walked through the plan.')).toBeVisible();
 	});

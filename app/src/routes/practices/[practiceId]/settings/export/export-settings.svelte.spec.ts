@@ -2,7 +2,7 @@ import { page as testPage } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Page from './+page.svelte';
-import { toPageState } from '../../../../routeFixture.js';
+import { billsMedicaid, practiceSession, toPageState } from '../../../../routeFixture.js';
 import { asDoula, fixture, withoutSecondFactor } from './page.fixture.js';
 import { pageState } from '#testing/routePage.js';
 
@@ -30,6 +30,18 @@ describe('Download your data', () => {
 		await setup(variant);
 
 		await expect.element(testPage.getByText(/Visits and visit notes.*Birth Plans, Care Plans/)).toBeVisible();
+	});
+
+	it('names Superbills and Payers, and no Claims, with Medicaid billing off', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('Superbills, Payers', { exact: true })).toBeVisible();
+		expect(testPage.getByText(/Claim|Payer answers|Program enrollments/).elements()).toHaveLength(0);
+	});
+
+	it('names Claims where Medicaid billing is on', async () => {
+		await setup({ pageData: practiceSession(['owner'], billsMedicaid) });
+		await expect.element(testPage.getByText(/Claims, Payer answers/)).toBeVisible();
 	});
 
 	it('tells an Owner with no second factor what the download needs, in place of it', async () => {

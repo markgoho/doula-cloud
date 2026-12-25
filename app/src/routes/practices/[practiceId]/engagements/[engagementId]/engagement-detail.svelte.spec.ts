@@ -1018,6 +1018,25 @@ function ledgerEntries(count: number, firstActor = 1) {
 	}));
 }
 
+async function withFurtherPage(next: Response) {
+	apiFetchWithSession.mockImplementation((path: string) => {
+		if (path.includes('/activity?engagement=engagement-1&cursor=next')) {
+			return Promise.resolve(next);
+		}
+		if (path.includes('/activity')) {
+			return Promise.resolve(jsonResponse({ items: ledgerEntries(9), hasMore: true, nextCursor: 'next' }));
+		}
+		return Promise.resolve(jsonResponse('not available', 403));
+	});
+	await testPage.viewport(3200, 900);
+	await render(Page, { data: { ...fixtureDetail, session: sessionFor() } });
+	await openSection('Activity');
+
+	await testPage.getByRole('button', { name: 'Load more' }).click();
+	await expect.element(testPage.getByText(/^Doula 9, today/)).toBeVisible();
+	await testPage.getByRole('button', { name: 'Load more' }).click();
+}
+
 // #486 AC4, #3624: the piece of care's own activity, read from the
 // Practice's activity narrowed to it (?engagement=), drawn as Moments.
 describe('the Activity ledger section (#486, #3624)', () => {
@@ -1239,25 +1258,18 @@ describe('the Activity ledger section (#486, #3624)', () => {
 	});
 
 	it('reads the next page once every entry already read is shown', async () => {
-		apiFetchWithSession.mockImplementation((path: string) => {
-			if (path.includes('/activity?engagement=engagement-1&cursor=next')) {
-				return Promise.resolve(jsonResponse({ items: ledgerEntries(1, 10), hasMore: false }));
-			}
-			if (path.includes('/activity')) {
-				return Promise.resolve(jsonResponse({ items: ledgerEntries(9), hasMore: true, nextCursor: 'next' }));
-			}
-			return Promise.resolve(jsonResponse('not available', 403));
-		});
-		await testPage.viewport(3200, 900);
-		await render(Page, { data: { ...fixtureDetail, session: sessionFor() } });
-		await openSection('Activity');
+		await withFurtherPage(jsonResponse({ items: ledgerEntries(1, 10), hasMore: false }));
 
-		await testPage.getByRole('button', { name: 'Load more' }).click();
-		await expect.element(testPage.getByText(/^Doula 9, today/)).toBeVisible();
-
-		await testPage.getByRole('button', { name: 'Load more' }).click();
 		await expect.element(testPage.getByText(/^Doula 10, today/)).toBeVisible();
 	});
+
+	it("says a further page failed in the list's own words (#3005)", async () => {
+		await withFurtherPage(jsonResponse({ code: 'INTERNAL', message: 'pq: connection reset' }, 500));
+
+		await expect.element(testPage.getByText("We couldn't load more Activity.")).toBeVisible();
+		expect(testPage.getByText('pq: connection reset').query()).toBeNull();
+	});
+
 });
 
 const arrivalVisit = (visitId: string) => ({
@@ -1597,6 +1609,29 @@ describe('the sections read at once and say they are loading (#2258)', () => {
 
 		await expect.element(testPage.getByText("We couldn't load the Offers.")).toBeVisible();
 		await expect.element(testPage.getByRole('status', { name: 'Loading the Offers' })).not.toBeInTheDocument();
+	});
+
+	it('gives an only Doula on the birth the Offers row once there is an Offer, and no Doulas panel before', async () => {
+		await testPage.viewport(1440, 900);
+		const respond = toApiResponder(fixture);
+		let items: unknown[] = [];
+		apiFetchWithSession.mockImplementation((path: string) =>
+			path.endsWith('/offers') ? Promise.resolve(jsonResponse({ items })) : respond(path)
+		);
+		const data = {
+			...fixtureDetail,
+			doulas: [{ staffId: 'staff-1', name: 'Lena Vasquez', openVisits: 0 }],
+			session: { ...sessionFor(['owner', 'doula']), hasMultipleDoulas: false }
+		};
+		const alone = await render(Page, { data });
+		await expect.element(testPage.getByRole('link', { name: /^Visits/ })).toBeVisible();
+		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledWith(expect.stringMatching(/\/offers$/)));
+		expect(testPage.getByRole('link', { name: /^Offers/ }).elements()).toHaveLength(0);
+		await alone.unmount();
+
+		items = [{ offerId: 'offer-1', state: 'offered', clientFirstInitial: 'P', clientArea: 'Rochester', dueDate: '2027-03-01', employmentType: 'contractor', targetName: 'Persephone Featherstonehaugh', getsWork: 'first_yes', isFamilyPick: false, isShown: true, offeredAt: '2026-11-01T15:00:00Z', expiresAt: '2099-01-01T00:00:00Z', amountCents: 20_000 }];
+		await render(Page, { data });
+		await expect.element(testPage.getByRole('link', { name: /^Offers/ })).toBeVisible();
 	});
 
 	it('draws no Offers section for a Doula, whom its read refuses', async () => {
@@ -2012,7 +2047,7 @@ describe('an Engagement with no Contract yet (#2146)', () => {
 				)
 			)
 			.toBeVisible();
-		await expect.element(contractRegion().getByRole('button', { name: /^Invite to sign in$/ })).toBeVisible();
+		await expect.element(contractRegion().getByRole('button', { name: /^Send a new invite$/ })).toBeVisible();
 	});
 
 	it('offers neither line nor invite to a Client who has a portal account', async () => {
@@ -5030,7 +5065,7 @@ async function expectBlocked(section: ReturnType<typeof contractRegion>) {
 const blockedLink = (section: ReturnType<typeof contractRegion>) => section.getByRole('link', { name: 'Blocked email addresses' });
 
 const inviteIn = (section: ReturnType<typeof contractRegion>) =>
-	section.getByRole('button', { name: 'Invite to sign in' });
+	section.getByRole('button', { name: /^(Invite to sign in|Send a new invite)$/ });
 
 describe('what can be done about a Client\'s sign-in, in each section (#4117)', () => {
 	beforeEach(() => {

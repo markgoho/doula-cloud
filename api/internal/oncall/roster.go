@@ -44,6 +44,7 @@ type NextBirth struct {
 // NoDoula set and nobody on call.
 type RosterWindow struct {
 	EngagementID  string         `json:"engagementId"`
+	ClientID      string         `json:"clientId"`
 	ClientName    string         `json:"clientName"`
 	DueDate       *string        `json:"dueDate,omitzero"`
 	Window        Window         `json:"window"`

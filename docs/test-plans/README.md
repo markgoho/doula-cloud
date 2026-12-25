@@ -22,7 +22,7 @@ Stripe is fingerprinting the automation-launched browser, not the absence of a h
 
 The walk earned its keep: it found four defects that reading could not. Two were config that reported itself healthy while delivering nothing (`events_from` on the event destination, and `--forward-thin-connect-to` in `stripe-listen.sh`), and two were only visible to the Client (an invoice that said `From DOULA.CLOU`, and `payments` rows with no Stripe reference). One of them passed its unit tests because the fixture supplied a field production never sends.
 
-**Two runs.** Every plan but one has been walked twice (Gwen Abara's, added on 2026-12-24, waits on [#4628](https://github.com/markgoho/doula-cloud/issues/4628)): the first run on 2026-08-22 and 23 ([#209](https://github.com/markgoho/doula-cloud/issues/209)), and the second on 2026-10-27 and 28 ([#329](https://github.com/markgoho/doula-cloud/issues/329), walk tickets [#2170](https://github.com/markgoho/doula-cloud/issues/2170)–[#2178](https://github.com/markgoho/doula-cloud/issues/2178)). Each plan carries a dated Run log for each. The current marks, the second run's walk-by-walk record and the nine verdicts are under [The second run](#the-second-run). The paragraph below is the first run's status as it stood on 2026-08-22.
+**Two runs.** Every plan but one has been walked twice (Gwen Abara's, added on 2026-12-24, was walked for the first time on 2026-12-25, [#4628](https://github.com/markgoho/doula-cloud/issues/4628)): the first run on 2026-08-22 and 23 ([#209](https://github.com/markgoho/doula-cloud/issues/209)), and the second on 2026-10-27 and 28 ([#329](https://github.com/markgoho/doula-cloud/issues/329), walk tickets [#2170](https://github.com/markgoho/doula-cloud/issues/2170)–[#2178](https://github.com/markgoho/doula-cloud/issues/2178)). Each plan carries a dated Run log for each. The current marks, the second run's walk-by-walk record and the nine verdicts are under [The second run](#the-second-run). The paragraph below is the first run's status as it stood on 2026-08-22.
 
 **First-run status (2026-08-22):** the automated steps of all nine plans are run and **all pass** — `bun run test:e2e`, 16 passed, 0 failed. One walk ticket per plan carries the rest ([#233](https://github.com/markgoho/doula-cloud/issues/233)–[#241](https://github.com/markgoho/doula-cloud/issues/241)), and each plan's **Run log** names its own. **The six practice-side plans are walked** — Tasha Bell's, Maya Okonkwo's, Renata Alvarez's, Dee Whitlock's, Priya Raman's and Lena Vasquez's ([#233](https://github.com/markgoho/doula-cloud/issues/233), [#234](https://github.com/markgoho/doula-cloud/issues/234), [#235](https://github.com/markgoho/doula-cloud/issues/235), [#236](https://github.com/markgoho/doula-cloud/issues/236), [#237](https://github.com/markgoho/doula-cloud/issues/237), [#238](https://github.com/markgoho/doula-cloud/issues/238)). **Two of the three client-side plans are walked** — Nadia Haddad's and Hannah Sorensen's ([#239](https://github.com/markgoho/doula-cloud/issues/239), [#240](https://github.com/markgoho/doula-cloud/issues/240)); Camille Boyd's is not. Filing the `journey-gap` issues stays [#209](https://github.com/markgoho/doula-cloud/issues/209), which waits on all nine walks.
 
@@ -165,7 +165,7 @@ The first seven are practice-side ([#207](https://github.com/markgoho/doula-clou
 
 ## The run, and the gap issues
 
-Every plan but Gwen Abara's ([#4628](https://github.com/markgoho/doula-cloud/issues/4628)) has been executed once ([#209](https://github.com/markgoho/doula-cloud/issues/209)): the automated specs in one suite run, then nine manual walks, one per plan ([#233](https://github.com/markgoho/doula-cloud/issues/233)–[#241](https://github.com/markgoho/doula-cloud/issues/241)). Each plan carries its own dated **Run log**.
+Every plan but Gwen Abara's, whose first walk came later ([#4628](https://github.com/markgoho/doula-cloud/issues/4628), 2026-12-25), was executed once in this run ([#209](https://github.com/markgoho/doula-cloud/issues/209)): the automated specs in one suite run, then nine manual walks, one per plan ([#233](https://github.com/markgoho/doula-cloud/issues/233)–[#241](https://github.com/markgoho/doula-cloud/issues/241)). Each plan carries its own dated **Run log**.
 
 | Plan | Persona | `automated` | `manual` | `blocked` | `missing-feature` |
 | --- | --- | --- | --- | --- | --- |
@@ -380,6 +380,14 @@ One `journey-gap` issue per missing or broken capability, deduplicated across th
 | GA-G2 | [#4626](https://github.com/markgoho/doula-cloud/issues/4626) | [Plans and Contracts](https://github.com/markgoho/doula-cloud/issues/642) |
 | GA-G3 | [#4627](https://github.com/markgoho/doula-cloud/issues/4627) | [Engagements and the work of care](https://github.com/markgoho/doula-cloud/issues/640) |
 | GA-G4 | [#4629](https://github.com/markgoho/doula-cloud/issues/4629) | [Engagements and the work of care](https://github.com/markgoho/doula-cloud/issues/640) |
+| GA-G5 | [#4756](https://github.com/markgoho/doula-cloud/issues/4756) | [Billing, payments and Stripe Connect](https://github.com/markgoho/doula-cloud/issues/643) |
+| GA-G6 | [#4757](https://github.com/markgoho/doula-cloud/issues/4757) | [Visits and scheduling](https://github.com/markgoho/doula-cloud/issues/641) |
+| GA-G7 | [#4758](https://github.com/markgoho/doula-cloud/issues/4758) | [Billing, payments and Stripe Connect](https://github.com/markgoho/doula-cloud/issues/643) |
+| GA-G8 | [#4759](https://github.com/markgoho/doula-cloud/issues/4759) | [Plans and Contracts](https://github.com/markgoho/doula-cloud/issues/642) |
+| GA-G9 | [#4760](https://github.com/markgoho/doula-cloud/issues/4760) | [Engagements and the work of care](https://github.com/markgoho/doula-cloud/issues/640) |
+| GA-G10 | [#4761](https://github.com/markgoho/doula-cloud/issues/4761) | [Billing, payments and Stripe Connect](https://github.com/markgoho/doula-cloud/issues/643) |
+| GA-G11 | [#4762](https://github.com/markgoho/doula-cloud/issues/4762) | [Engagements and the work of care](https://github.com/markgoho/doula-cloud/issues/640) |
+| GA-G12 | [#4763](https://github.com/markgoho/doula-cloud/issues/4763) | [Visits and scheduling](https://github.com/markgoho/doula-cloud/issues/641) |
 
 **Not filed here, and why:**
 

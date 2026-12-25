@@ -11,12 +11,10 @@ import { ownSwitches, switchReport } from './demoStates.js';
  */
 const CLICK_ONLY: Readonly<Record<string, string>> = {
 	dialog:
-		'A modal <dialog> opens in the top layer and is sized by the window (100dvw), not by the ' +
-		'frame, so a sweep of the frame measures nothing of it; and an open modal makes the drag ' +
-		"surface's own picker inert. #1674 holds the check a modal needs.",
-	'confirm-dialog':
-		'The same top-layer modal as `dialog`, opened by the same kind of button. #1674.',
-	'decline-offer-dialog': 'The same top-layer modal as `dialog`, on `ConfirmDialog`. #1674.',
+		'A modal <dialog> is in the top layer and sized by the window, so the frame never measures it. ' +
+		'`presses.svelte.spec.ts` presses the button and measures the open modal (#1674).',
+	'confirm-dialog': 'The same modal as `dialog`, measured by the same press. #1674.',
+	'decline-offer-dialog': 'The same modal as `dialog`, on `ConfirmDialog`. #1674.',
 	'landing-page':
 		'The switch steps through the three shorter greetings. They are shorter strings in the ' +
 		'same tree, and the page as it stands shows the longest, which is the one ADR-0025 asks ' +

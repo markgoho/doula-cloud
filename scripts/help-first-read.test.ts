@@ -3,25 +3,25 @@
 // test, and nothing here calls OpenRouter.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { DAY, fakeGitHub, sha, temporaryRepo } from './help.fixtures.ts';
+import { gitIn, readChange, type Change } from './help-changes.ts';
+import {
+  dailyRead,
+  LIMIT_USD,
+  readCommits,
+  summary,
+} from './help-first-read.ts';
+import { parse, render } from './help-marker.ts';
 import {
   ceiling,
   cut,
-  dailyRead,
-  gitIn,
-  LIMIT_USD,
   messages,
   MODEL,
   openRouter,
   parseAnswer,
-  readChange,
-  readCommits,
-  summary,
   type Answer,
   type Ask,
-  type Change,
   type Flagged,
-} from './help-first-read.ts';
-import { parse, render } from './help-marker.ts';
+} from './help-model.ts';
 
 const HELP = '## On call\nL1 [all] **Tonight** shows births.\nL2 [all] Two.';
 const FLAGS = 'api/internal/flag/flag.go';
@@ -304,6 +304,25 @@ describe('where it stops', () => {
   });
 });
 
+describe('a commit too long for a whole day', () => {
+  test('is flagged as unread and passed, so that no day stops at it for good', async () => {
+    const long = await repo.commit('Long', {
+      'app/src/a.ts': 'a line\n'.repeat(600_000),
+    });
+    const last = await repo.commit('Next', { 'app/src/b.ts': 'two' });
+    const { ask, asked } = model();
+    const result = await read(ask);
+    expect(asked).toHaveLength(1);
+    expect(result).toMatchObject({
+      stopped: 'at the end',
+      readUpTo: last,
+      read: 1,
+      flagged: [{ commit: long, subject: 'Long', isUnread: true }],
+    });
+    expect(result.flagged[0]?.why).toContain('Read it yourself');
+  });
+});
+
 const daily = async (spentUsd: number, spentOn: string) => {
   const to = await repo.commit('First', { 'app/src/a.ts': 'one' });
   const { github, writes } = fakeGitHub([marker(spentUsd, spentOn)], []);
@@ -314,7 +333,7 @@ const daily = async (spentUsd: number, spentOn: string) => {
     github,
     () => {}
   );
-  return { to, result, saved: parse(writes[0]?.input.body ?? '') };
+  return { to, result, saved: parse(writes.at(-1)?.input.body ?? '') };
 };
 
 describe('the daily read', () => {
@@ -325,6 +344,29 @@ describe('the daily read', () => {
       movedOn: '2027-01-05',
       readUpTo: to,
       spentUsd: 0.001,
+      spentOn: DAY,
+    });
+  });
+
+  test('keeps what it spent when it is stopped before its end', async () => {
+    await repo.commit('First', { 'app/src/a.ts': 'one' });
+    const to = await repo.commit('Second', { 'app/src/a.ts': 'two' });
+    const { github, writes } = fakeGitHub([marker(0.25, DAY)], []);
+    let calls = 0;
+    const stopped = dailyRead(
+      { to, help: HELP, day: DAY },
+      gitIn(repo.root),
+      async () => {
+        calls += 1;
+        if (calls === 2) throw new Error('the machine stopped');
+        return { usd: 0.1, flagged: nothing };
+      },
+      github,
+      () => {}
+    );
+    await expect(stopped).rejects.toThrow('the machine stopped');
+    expect(parse(writes.at(-1)?.input.body ?? '')).toMatchObject({
+      spentUsd: 0.35,
       spentOn: DAY,
     });
   });

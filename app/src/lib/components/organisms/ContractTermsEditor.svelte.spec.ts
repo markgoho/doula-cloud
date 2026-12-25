@@ -3,15 +3,16 @@ import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { readTerms, termsProblems, writeTerms, type Terms } from '#lib/contractProse.js';
-import { TOPICS } from '#lib/contractTopics.js';
+import { topicsFor, type CareSold } from '#lib/contractTopics.js';
 import ContractTermsEditor from './ContractTermsEditor.svelte';
 
 const PROSE = 'Between us.\n\n## Paying\n\nThe price is {{price}}.\n\n## Canceling\n\nTell us [days] days ahead.\n\n## Photos\n\nWe ask first.';
 
-async function setup(prose = PROSE) {
+async function setup(prose = PROSE, sold?: CareSold) {
 	let terms = $state(readTerms(prose));
 	const heard = vi.fn();
 	const properties = {
+		sold,
 		get terms() {
 			return terms;
 		},
@@ -144,12 +145,21 @@ describe('ContractTermsEditor: adding and removing', () => {
 		const { titles } = await setup();
 		await button('Add a section').click();
 		const topics = page.getByRole('group', { name: 'Section to add' });
-		expect(topics.getByRole('button').elements()).toHaveLength(TOPICS.length - 3 + 1);
+		expect(topics.getByRole('button').elements()).toHaveLength(topicsFor('both').length - 3 + 1);
 
 		await topics.getByRole('button', { name: /^Privacy/ }).click();
 
 		expect(titles()).toEqual(['Paying', 'Canceling', 'Photos', 'Privacy']);
 		await expect.element(page.getByLabelText('Section name')).toHaveFocus();
+	});
+
+	it('offers only what fits a Practice that sells postpartum care alone (#4625)', async () => {
+		await setup(PROSE, 'postpartum');
+		await button('Add a section').click();
+
+		await expect.element(button(/^Shifts/)).toBeVisible();
+		expect(button(/^On call/).query()).toBeNull();
+		expect(button(/^Refunds/).query()).toBeNull();
 	});
 
 	it('adds above the signing', async () => {

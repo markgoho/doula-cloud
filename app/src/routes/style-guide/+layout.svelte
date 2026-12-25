@@ -36,6 +36,9 @@
 		templateSlugs.includes(page.url.pathname.split('/').findLast(Boolean) ?? '')
 	);
 
+	// A subject the drag surface shows in an iframe of its own (#1674).
+	const isAlone = $derived(page.url.searchParams.has('alone'));
+
 	let isDark = $state(false);
 
 	function onToggleTheme(isChecked: boolean) {
@@ -46,37 +49,41 @@
 
 <PageTitle page="Style guide" />
 
-<box-l>
-	<stack-l space="var(--space-6)">
-		<cluster-l justify="space-between" align="center">
-			<h1>Style guide</h1>
-			<LabeledField label="Dark mode" orientation="inline">
-				{#snippet children(control)}
-					<Checkbox variant="toggle" checked={isDark} onChange={onToggleTheme} {...control} />
-				{/snippet}
-			</LabeledField>
-		</cluster-l>
-
-		<nav>
-			<cluster-l space="var(--space-4)">
-				<Link href={resolve('/style-guide')} label="Overview" />
-				<Link href={componentHref('drag-surface')} label="Drag surface" />
-				{#each componentPages as componentPage (componentPage.slug)}
-					<Link href={componentHref(componentPage.slug)} label={componentPage.name} />
-				{/each}
+{#if isAlone}
+	{@render children()}
+{:else}
+	<box-l>
+		<stack-l space="var(--space-6)">
+			<cluster-l justify="space-between" align="center">
+				<h1>Style guide</h1>
+				<LabeledField label="Dark mode" orientation="inline">
+					{#snippet children(control)}
+						<Checkbox variant="toggle" checked={isDark} onChange={onToggleTheme} {...control} />
+					{/snippet}
+				</LabeledField>
 			</cluster-l>
-		</nav>
 
-		{#if !isTemplatePage}
+			<nav>
+				<cluster-l space="var(--space-4)">
+					<Link href={resolve('/style-guide')} label="Overview" />
+					<Link href={componentHref('drag-surface')} label="Drag surface" />
+					{#each componentPages as componentPage (componentPage.slug)}
+						<Link href={componentHref(componentPage.slug)} label={componentPage.name} />
+					{/each}
+				</cluster-l>
+			</nav>
+
+			{#if !isTemplatePage}
+				{@render children()}
+			{/if}
+		</stack-l>
+	</box-l>
+
+	{#if isTemplatePage}
+		<div class="viewport">
 			{@render children()}
-		{/if}
-	</stack-l>
-</box-l>
-
-{#if isTemplatePage}
-	<div class="viewport">
-		{@render children()}
-	</div>
+		</div>
+	{/if}
 {/if}
 
 <style>

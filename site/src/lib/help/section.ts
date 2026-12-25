@@ -8,7 +8,6 @@ import type { MENUS, READERS, SECTIONS, SHARED_PAGES } from './content/pages.js'
  *
  *   export default {
  *     page: 'on-call',
- *     isFinished: false,
  *     purpose: 'See who is on call for every birth.',
  *     parts: [
  *       {
@@ -67,13 +66,11 @@ export interface Line {
 export interface HelpSection {
 	// Its key on the page list, and the file's own name.
 	page: PageKey;
-	// False while pictures or parts are still to come. Help can't open with one that is false.
-	isFinished: boolean;
 	// One line under the title: what the section is for.
 	purpose: Words;
 	// The whole screen, one for each reader. Its numbers point at the parts. Leave it out where there is no one screen.
 	screens?: readonly Picture[];
-	// In the order of the screen.
+	// In the order a person looks: what the screen shows, from the top down, then the buttons beside its title.
 	parts: readonly Part[];
 	// Up to three pages to read next, for each reader.
 	next?: readonly NextPage[];

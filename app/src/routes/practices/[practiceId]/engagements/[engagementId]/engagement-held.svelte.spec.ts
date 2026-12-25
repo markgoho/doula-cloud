@@ -61,6 +61,24 @@ describe('the Engagement record on a return visit (#3611)', () => {
 		expect(paths.some((path) => path.includes('/visits'))).toBe(true);
 	});
 
+	it('asks for the plans, the Contract and the hours a held record did not have yet (#4628)', async () => {
+		apiFetchWithSession.mockReset();
+		apiFetchWithSession.mockImplementation((path: string) => respond(path));
+		const data = { ...detail, session: { ...session, roles: ['owner', 'doula'] } };
+		const isAsked = (end: string) => apiFetchWithSession.mock.calls.some(([path]) => String(path).endsWith(end));
+		const { rerender } = await render(Page, {
+			data: { ...data, hasCarePlan: false, hasBirthPlan: false, hasContract: false, hasHours: false }
+		});
+		await vi.waitFor(() => expect(skeletons()).toHaveLength(0), { timeout: 8000 });
+		expect(isAsked('/plans/care_plan')).toBe(false);
+
+		await rerender({ data: { ...data, hasCarePlan: true, hasBirthPlan: true, hasContract: true, hasHours: true } });
+
+		await vi.waitFor(() => {
+			for (const end of ['/plans/care_plan', '/plans/birth_plan', '/contract', '/hours']) expect(isAsked(end)).toBe(true);
+		});
+	});
+
 	it('never draws one Engagement\'s panes under another', async () => {
 		await firstVisit();
 		pageState.params = { ...pageState.params, engagementId: 'engagement-2' };

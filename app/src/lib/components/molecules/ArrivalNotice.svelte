@@ -5,6 +5,7 @@
 	 * so before its `<h1>`. The layout outlives the page, so leaving the
 	 * page is what takes the message away.
 	 */
+	import { untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { takeArrival } from '#lib/outcome.js';
 	import Notice from '#lib/components/atoms/Notice.svelte';
@@ -18,7 +19,7 @@
 
 	const { sample }: Properties = $props();
 
-	let message = $state(sample ?? takeArrival());
+	let message = $state(untrack(() => sample) ?? takeArrival());
 
 	beforeNavigate(() => {
 		message = undefined;

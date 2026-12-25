@@ -25,7 +25,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
-	import { provideLeaveHeld, provideOnSaved } from '#lib/panelContext.js';
+	import { provideLeaveHeld, provideOnChanged, provideOnSaved } from '#lib/panelContext.js';
 	import {
 		loadSettingsSummary,
 		loadSettingValue,
@@ -106,9 +106,13 @@
 		if (event.target instanceof Element && event.target.closest('button') !== null) refreshAfterSave();
 	}
 
+	provideOnChanged(() => {
+		isDirty = true;
+	});
+
 	provideOnSaved(() => {
 		isDirty = false;
-		refreshAfterSave();
+		void refresh(chosen);
 	});
 
 	function watchPanel(node: HTMLElement) {

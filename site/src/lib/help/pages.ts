@@ -81,9 +81,7 @@ export type HelpBody =
 	| { kind: 'choice'; choices: ChoiceView[]; others: ListedView[] }
 	| { kind: 'list'; pages: ListedView[] }
 	| { kind: 'section'; screen?: PictureView; markers: MarkerView[]; groups: PartGroup[]; foot?: NoteView; next: LinkView[] }
-	| { kind: 'notInMenu'; words: RunView[][] }
-	// On the page list, with no file yet. It is only ever on the local site.
-	| { kind: 'unwritten' };
+	| { kind: 'notInMenu'; words: RunView[][] };
 
 export interface HelpPage {
 	path: string;
@@ -214,7 +212,7 @@ function sectionBody(source: HelpSource, section: HelpSection, name: string, rea
 
 function bodyOf(source: HelpSource, page: string, name: string, reader: string | undefined): HelpBody {
 	const section = sectionOf(source, page);
-	if (section === undefined) return { kind: 'unwritten' };
+	if (section === undefined) throw new Error(`Help has no file for "${page}"`);
 	if (reader !== undefined && !hasInMenu(source, reader, page)) {
 		return { kind: 'notInMenu', words: linesFor(section.notInMenu, reader).map(({ text }) => viewOf(source, text, reader)) };
 	}
@@ -312,10 +310,8 @@ export function helpPages(source: HelpSource): HelpPage[] {
 }
 
 /**
- * The addresses for the sitemap: each page search engines are given, and none
- * while Help isn't on the site.
+ * The addresses for the sitemap: each page search engines are given.
  */
-export function sitemapPaths(pages: readonly HelpPage[], isShown: boolean): string[] {
-	if (!isShown) return [];
+export function sitemapPaths(pages: readonly HelpPage[]): string[] {
 	return pages.filter((page) => page.isIndexed && page.canonicalPath === page.path).map((page) => page.path);
 }

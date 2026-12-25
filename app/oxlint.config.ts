@@ -78,7 +78,8 @@ export default {
 				'src/**/*.testing.ts',
 				'src/**/*Fixture.ts',
 				'src/routes/practices/[[]practiceId[]]/doulaFilterReaders.ts',
-				// The drag surface draws the route fixtures: that is its job.
+				// The drag surface draws the route fixtures, in their layouts: that is its job.
+				'src/routes/routeLayouts.ts',
 				'src/routes/style-guide/drag-surface/**'
 			],
 			rules: { 'no-restricted-imports': 'off' }

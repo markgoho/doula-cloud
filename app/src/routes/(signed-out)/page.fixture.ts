@@ -10,7 +10,7 @@
  */
 import { CARE_HEADING, NO_CARE_HEADING } from '#lib/clientRegister.js';
 import type { RootLanding } from './+page.js';
-import type { RouteFixture, RouteVariant } from '../routeFixture.js';
+import { bindPage, type RouteFixture, type RouteVariant } from '../routeFixture.js';
 import Page from './+page.svelte';
 
 // Narrowed to the one shape this fixture describes, rather than the full
@@ -74,7 +74,7 @@ export const portalPickerData: Extract<RootLanding, { type: 'portal-picker' }> =
 
 const portalPicker: RouteVariant = {
 	name: 'The root landing screen (portal picker)',
-	props: { data: portalPickerData },
+	component: bindPage(Page, { data: portalPickerData }),
 	readyText: CARE_HEADING
 };
 
@@ -86,18 +86,19 @@ const portalPicker: RouteVariant = {
  * whichever the clock gives when the sweep runs, and the four differ in
  * length by less than the space the display step already wraps in.
  */
+export const signedOutData = { type: 'signed-out' } as const satisfies RootLanding;
+
 export const signedOut = {
 	name: 'The root landing screen (signed out)',
-	props: { data: { type: 'signed-out' } satisfies RootLanding },
+	component: bindPage(Page, { data: signedOutData }),
 	readyText: 'Sign in'
 } as const satisfies RouteVariant;
 
 export const fixture: RouteFixture = {
 	name: 'The root landing screen (staff picker)',
-	component: Page,
 	params: {},
 	url: 'https://example.test/',
-	props: { data },
+	component: bindPage(Page, { data }),
 	readyText: 'Choose a Practice',
 	// #1116: the fourth shape `data` takes is not a picker with nothing in
 	// it but a state of its own -- its own heading, two paragraphs and a
@@ -107,7 +108,7 @@ export const fixture: RouteFixture = {
 	variants: [
 		{
 			name: 'The root landing screen (a Portal Account with no care set up)',
-			props: { data: { type: 'portal-picker', engagements: [], signInAddress: 'tasha.bell@example.test' } satisfies RootLanding },
+			component: bindPage(Page, { data: { type: 'portal-picker', engagements: [], signInAddress: 'tasha.bell@example.test' } satisfies RootLanding }),
 			readyText: NO_CARE_HEADING
 		},
 		portalPicker,

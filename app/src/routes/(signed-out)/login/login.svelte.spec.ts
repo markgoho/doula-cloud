@@ -100,6 +100,15 @@ describe('Staff login -- the way back from a lost authenticator app (#694)', () 
 			.toHaveAttribute('href', '/recovery-code');
 	});
 
+	it('offers Help signing in beside the other ways in (#4677)', async () => {
+		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
+		await setup();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Help signing in (opens in new tab)' }))
+			.toHaveAttribute('href', 'https://doula.cloud/help/signing-in');
+	});
+
 	it('offers it again on the code challenge, the screen she is actually stuck on', async () => {
 		apiFetch.mockResolvedValue(jsonResponse({ signedInAs: 'nobody' }));
 		signInWithEmailAndPassword.mockRejectedValue({ code: 'auth/multi-factor-auth-required' });
@@ -112,6 +121,9 @@ describe('Staff login -- the way back from a lost authenticator app (#694)', () 
 		await expect
 			.element(testPage.getByRole('link', { name: 'Use a recovery code' }))
 			.toHaveAttribute('href', '/recovery-code');
+		await expect
+			.element(testPage.getByRole('link', { name: 'Help signing in (opens in new tab)' }))
+			.toHaveAttribute('href', 'https://doula.cloud/help/signing-in');
 	});
 
 	it('states no password rule on a password she is only typing back in (#1813)', async () => {

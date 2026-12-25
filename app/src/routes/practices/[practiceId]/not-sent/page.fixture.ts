@@ -1,5 +1,5 @@
 import type { UnsentWrite } from '#lib/unsentWrites.svelte.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './NotSentScreen.svelte';
 
@@ -38,15 +38,14 @@ const properties = {
 	onDelete: () => Promise.resolve()
 };
 
-export const nothing: RouteVariant<RouteParameters> = { name: 'Not sent yet, with everything sent', props: { ...properties, writes: [] } };
+export const nothing: RouteVariant<RouteParameters> = { name: 'Not sent yet, with everything sent', component: bindPage(Page, { ...properties, writes: [] }) };
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'What is not sent yet',
-	component: Page,
 	params: { practiceId: 'practice-1' },
 	pageData: practiceSession(['doula']),
 	url: 'https://example.test/practices/practice-1/not-sent',
-	props: properties,
+	component: bindPage(Page, properties),
 	variants: [nothing],
 	readyText: 'Not sent yet'
 };

@@ -14,6 +14,7 @@ import (
 
 	"doula-cloud/api/internal/activity"
 	"doula-cloud/api/internal/apierr"
+	"doula-cloud/api/internal/attachmentstate"
 	"doula-cloud/api/internal/clientstanding"
 	"doula-cloud/api/internal/clock"
 	"doula-cloud/api/internal/engagementkind"
@@ -372,6 +373,7 @@ func filtersFor(w http.ResponseWriter, c staffauth.Call, req ListRequest) (listF
 		live:       req.Live,
 		owes:       req.Owes,
 		noContract: req.NoContract,
+		finished:   req.Care == string(carePast) && !c.Reader.IsAmbientContractor(),
 	}, true
 }
 
@@ -570,6 +572,10 @@ type listFilters struct {
 	live       bool
 	owes       bool
 	noContract bool
+	// finished counts care a Doula was on when it ended as that Doula's: the
+	// Past list, for a reader who keeps it. A contractor's reach ends with
+	// the care (ADR-0008).
+	finished bool
 	// now is the request's one instant, and attachedStaff the Staff id an
 	// ambient contractor's reads are narrowed to, "" for everyone else:
 	// what needsExpr and the card's facts (list_card.go) are counted by.
@@ -795,20 +801,25 @@ func clientsFromWhere(practiceID string, filters listFilters, order string) (str
 }
 
 // attachedClientsFromWhere is clientsFromWhere narrowed to Clients staffID
-// holds an open, granted attachment on, or has a Request waiting for
-// (#3157), with its bind arguments $1 to $10. Both are existence tests, so a
-// Client appears once however many Engagements she is attached to.
+// holds an open, granted attachment on (on the Past list, held until the
+// care ended), or has a Request waiting for (#3157), with its bind arguments
+// $1 to $10. Both are existence tests, so a Client appears once however many
+// Engagements staffID is attached to.
 func attachedClientsFromWhere(practiceID, staffID string, filters listFilters, order string) (string, []any) {
 	narrow, narrowArgs := filters.narrowing(6)
 	join, joinArgs := joinFor(order, filters, 6+len(narrowArgs))
 	needs, needsArgs := filters.needsClause(6 + len(narrowArgs) + len(joinArgs))
+	held := `ea.state = 'granted'`
+	if filters.finished {
+		held = `ea.ended_reason = '` + string(attachmentstate.EngagementCompleted) + `'`
+	}
 	//nolint:gosec // narrow is built from this file's own constants and a numeric placeholder index; every value rides args as a bind parameter
 	from := `FROM clients c
 		     ` + portalinvite.HerAccessJoin + dueSortJoin + join + `
 		     WHERE c.practice_id = $1 AND ` + filters.standings() + `
 		       AND (EXISTS (SELECT 1 FROM engagements e
 		                    JOIN engagement_attachments ea ON ea.engagement_id = e.id
-		                    WHERE e.client_id = c.id AND ea.staff_id = $2 AND ea.state = 'granted')
+		                    WHERE e.client_id = c.id AND ea.staff_id = $2 AND ` + held + `)
 		            OR EXISTS (SELECT 1 FROM engagement_requests wr
 		                       WHERE wr.client_id = c.id AND wr.requested_by = $2 AND wr.state = 'pending'))
 		       AND ` + scopeExpr(3) + `

@@ -211,7 +211,7 @@ func main() {
 	}
 	ratelimit.SetAddressScale(addressScale)
 	// coverage:ignore reason: main's wiring; stackswitch's own tests cover the switch and the gate
-	if err := stackswitch.IDs(context.Background(), os.Getenv, db); err != nil {
+	if _, err := stackswitch.IDs(context.Background(), os.Getenv, db); err != nil {
 		// coverage:ignore reason: main's wiring; stackswitch's own tests cover the refusal
 		log.Fatalf("repeatable ids: %v", err)
 	}

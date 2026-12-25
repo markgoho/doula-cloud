@@ -17,8 +17,7 @@ type visitRequestFixture struct {
 func newVisitRequestFixture(t *testing.T) visitRequestFixture {
 	t.Helper()
 	f := newFixture(t)
-	_, engagementID := testdb.SeedNamedEngagement(t, f.db, f.practiceID, adaezeFirstName+" "+adaezeFamilyName, "adaeze@example.com")
-	testdb.SeedGrantedAttachment(t, f.db, engagementID, f.doulaID)
+	engagementID := f.attachedEngagement(t)
 	return visitRequestFixture{fixture: f, engagementID: engagementID, requestID: testdb.SeedVisitRequest(t, f.db, engagementID)}
 }
 

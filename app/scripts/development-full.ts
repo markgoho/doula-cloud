@@ -193,7 +193,7 @@ const vite = Bun.spawn([process.execPath, '--bun', './node_modules/.bin/vite', '
 	stdio: ['inherit', 'inherit', 'inherit'],
 	env: {
 		...process.env,
-		VITE_FIREBASE_AUTH_EMULATOR_HOST: `${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}`
+		FIREBASE_AUTH_EMULATOR_HOST: `${E2E_EMULATOR_HOST}:${E2E_EMULATOR_PORT}`
 	},
 	onExit(_subprocess, exitCode) {
 		void shutDown(exitCode ?? 0);

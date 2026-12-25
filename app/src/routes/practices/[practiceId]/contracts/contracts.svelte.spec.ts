@@ -80,7 +80,7 @@ const listOrQueue = (contracts: Parameters<typeof pageOf>[0], matched: typeof qu
 	jsonResponse(path.includes('void-requests') ? matched : pageOf(contracts));
 const sentName = item(1).clientName;
 async function searchLongBookFor(text: string) {
-	await setup({ props: { ...ownerProperties, ...longBook.props } });
+	await setup({ props: { ...ownerProperties, ...longBook.component?.props } });
 	await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill(text);
 }
 const pdf = () => testPage.getByRole('button', { name: 'Download signed PDF' });
@@ -134,7 +134,7 @@ describe('an empty list', () => {
 		const clients = inCare(3, ['staff-1']);
 		await setupEmpty({ ...clients, items: [...clients.items, { clientId: 'c9', name: 'No Work Yet' }] }, session);
 
-		await expect.element(testPage.getByText('No Contract on your Engagements yet.')).toBeVisible();
+		await expect.element(testPage.getByText('No Contracts for your Clients yet.')).toBeVisible();
 		await expect.element(makes()).toBeVisible();
 		expect(makes().elements()).toHaveLength(1);
 	});
@@ -143,7 +143,7 @@ describe('an empty list', () => {
 		await setupEmpty(inCare(0), sessionOf(['doula'], { isContractor: true }));
 
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalled());
-		await expect.element(testPage.getByText('No Contract on your Engagements yet.')).toBeVisible();
+		await expect.element(testPage.getByText('No Contracts for your Clients yet.')).toBeVisible();
 		expect(testPage.getByRole('link', { name: 'Add a Client' }).elements()).toHaveLength(0);
 	});
 
@@ -207,7 +207,7 @@ describe('the groups', () => {
 			props: { data: groupsOf({}), isQueueExpected: false, doulas: [], isRosterLanded: true }
 		});
 
-		await expect.element(testPage.getByText('No Contract on your Engagements yet.')).toBeVisible();
+		await expect.element(testPage.getByText('No Contracts for your Clients yet.')).toBeVisible();
 	});
 
 	it('says the read failed and tries it again', async () => {
@@ -222,7 +222,7 @@ describe('the groups', () => {
 	it('reads the next page of a group under that group', async () => {
 		const more = { ...item(2), contractId: 'contract-more', clientName: 'Next Person' };
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([more])));
-		await setup({ props: { ...ownerProperties, ...longBook.props } });
+		await setup({ props: { ...ownerProperties, ...longBook.component?.props } });
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
@@ -234,7 +234,7 @@ describe('the groups', () => {
 
 	it('says beside the button when more did not load', async () => {
 		apiFetchWithSession.mockResolvedValue(jsonResponse('no', 500));
-		await setup({ props: { ...ownerProperties, ...longBook.props } });
+		await setup({ props: { ...ownerProperties, ...longBook.component?.props } });
 
 		await testPage.getByRole('button', { name: 'Load more' }).click();
 
@@ -286,7 +286,7 @@ describe('the chosen Contract', () => {
 	it('pages until it finds a Contract on a later page, and opens it', async () => {
 		const later = { ...item(2), contractId: 'contract-later', clientName: 'Later Person' };
 		apiFetchWithSession.mockResolvedValue(jsonResponse(pageOf([later])));
-		await setup({ query: '?contract=contract-later', props: { ...ownerProperties, ...longBook.props } });
+		await setup({ query: '?contract=contract-later', props: { ...ownerProperties, ...longBook.component?.props } });
 
 		await expect.element(row(/Later Person/)).toHaveAttribute('aria-current', 'true');
 	});
@@ -673,7 +673,7 @@ describe('a typed name', () => {
 
 	it('is read again when the Doula changes', async () => {
 		apiFetchWithSession.mockImplementation(listOrQueue([item(2)], noRequests));
-		const book = longBook.props as { data: ContractGroupsData };
+		const book = longBook.component?.props as { data: ContractGroupsData };
 		const screen = await setup({ props: { ...ownerProperties, ...book } });
 		await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill('quinn');
 		await vi.waitFor(() => expect(apiFetchWithSession).toHaveBeenCalledTimes(4));
@@ -686,7 +686,7 @@ describe('a typed name', () => {
 
 	it('is read by a POST per group, with the name and whose list it is in the body and in no address', async () => {
 		apiFetchWithSession.mockImplementation(listOrQueue([item(2)], noRequests));
-		const book = longBook.props as { data: ContractGroupsData };
+		const book = longBook.component?.props as { data: ContractGroupsData };
 		await setup({ props: { ...ownerProperties, data: { ...book.data, doula: 'staff-2' } } });
 		await testPage.getByRole('searchbox', { name: 'Find a Contract by Client' }).fill('quinn');
 

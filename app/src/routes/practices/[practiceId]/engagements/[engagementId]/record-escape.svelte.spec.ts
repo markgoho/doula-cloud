@@ -80,7 +80,7 @@ const FORMS: RecordForm[] = [
 	{ name: 'Visit Move', section: 'Visits', opener: /^(Move|Schedule) the Visit/ },
 	{ name: 'Add a Visit', section: 'Visits', opener: /^Add a Visit$/ },
 	{ name: 'Birth Plan', section: 'Birth Plan', opener: /^Change the Birth Plan$/ },
-	{ name: 'Care Plan answer', section: 'Care Plan', opener: /^(Change|Add): /, data: typical.props!.data as object, respond: typical.respond },
+	{ name: 'Care Plan answer', section: 'Care Plan', opener: /^(Change|Add): /, data: typical.component!.props!.data as object, respond: typical.respond },
 	{ name: 'Birth outcome', section: 'Birth outcome', opener: /^Correct what was recorded$/ },
 	{ name: 'Draft Contract', section: 'Contract', opener: /^Change the Draft Contract$/, respond: answering('/contract', { ...noOpenRequest, status: 'draft', signed: undefined, sent: undefined, hasSignedPdf: false }) },
 	{ name: 'Decline a void request', section: 'Contract', opener: /^Decline$/ },
@@ -94,9 +94,9 @@ const FORMS: RecordForm[] = [
 	{ name: 'Reverse payment', section: 'Invoices', opener: /^More acts/, item: /^Reverse payment$/, respond: answering('/contract/invoices', { items: [paidInvoice] }) },
 	{ name: 'Offer to a Doula', section: 'Offers', opener: /^Offer to a Doula$/ },
 	{ name: 'Record fee payment', section: 'Doula fees', opener: /^Record fee payment/ },
-	{ name: 'Add time away', section: 'On call', opener: /^Add time away$/, data: beforeTheBirth.props!.data as object, respond: answering('/on-call', { ...onCallPanel, gaps: [] }) },
+	{ name: 'Add time away', section: 'On call', opener: /^Add time away$/, data: beforeTheBirth.component!.props!.data as object, respond: answering('/on-call', { ...onCallPanel, gaps: [] }) },
 	{ name: 'End care', opener: /^End care$/ },
-	{ name: 'Due date', opener: /due date$/, data: beforeTheBirth.props!.data as object }
+	{ name: 'Due date', opener: /due date$/, data: beforeTheBirth.component!.props!.data as object }
 ];
 
 const cancel = () => testPage.getByRole('button', { name: 'Cancel', exact: true });

@@ -3,6 +3,7 @@ import {
 	isHomeScreenRequiredForPush,
 	pushPermission,
 	requiresHomeScreenForPush,
+	registerPushSubscription,
 	registerPushSubscriptionIfEnabled,
 	urlBase64ToUint8Array,
 	vapidPublicKey
@@ -15,8 +16,8 @@ function stubPush(permission: NotificationPermission) {
 }
 
 describe('vapidPublicKey', () => {
-	it('defaults to empty string when unset', () => {
-		expect(vapidPublicKey()).toBe('');
+	it('is the key the build was given', () => {
+		expect(vapidPublicKey()).toBe('aGVsbG8');
 	});
 });
 
@@ -123,8 +124,6 @@ const IPHONE_SAFARI =
 	'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
 const IPAD_SAFARI =
 	'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15';
-const IPHONE_CHROME =
-	'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/123.0 Mobile/15E148 Safari/604.1';
 
 const inBrowserTab = {
 	userAgent: IPHONE_SAFARI,
@@ -142,6 +141,11 @@ describe('requiresHomeScreenForPush', () => {
 		expect(requiresHomeScreenForPush({ ...inBrowserTab, userAgent: IPAD_SAFARI })).toBe(true);
 	});
 
+	it.each(['CriOS/143.0.0.0', 'FxiOS/145.0', 'EdgiOS/143.0.0.0'])('is true on an iPhone in another browser, %s', (browser) => {
+		const userAgent = `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${browser} Mobile/15E148 Safari/604.1`;
+		expect(requiresHomeScreenForPush({ ...inBrowserTab, userAgent })).toBe(true);
+	});
+
 	it('is false once the app is added to the Home Screen', () => {
 		expect(requiresHomeScreenForPush({ ...inBrowserTab, isStandalone: true, hasPushManager: true })).toBe(false);
 		expect(requiresHomeScreenForPush({ ...inBrowserTab, isStandalone: true })).toBe(false);
@@ -151,9 +155,8 @@ describe('requiresHomeScreenForPush', () => {
 		expect(requiresHomeScreenForPush({ ...inBrowserTab, hasPushManager: true })).toBe(false);
 	});
 
-	it('is false on a Mac with no touch screen and in another browser on iOS', () => {
+	it('is false on a Mac with no touch screen and on Android', () => {
 		expect(requiresHomeScreenForPush({ ...inBrowserTab, userAgent: IPAD_SAFARI, maxTouchPoints: 0 })).toBe(false);
-		expect(requiresHomeScreenForPush({ ...inBrowserTab, userAgent: IPHONE_CHROME })).toBe(false);
 		expect(requiresHomeScreenForPush({ ...inBrowserTab, userAgent: 'Mozilla/5.0 (Linux; Android 14)' })).toBe(false);
 	});
 });
@@ -174,5 +177,14 @@ describe('isHomeScreenRequiredForPush', () => {
 		vi.stubGlobal('matchMedia', () => ({ matches: false }));
 		vi.stubGlobal('navigator', { userAgent: IPHONE_SAFARI, maxTouchPoints: 5, standalone: true });
 		expect(isHomeScreenRequiredForPush()).toBe(false);
+	});
+});
+
+describe('registerPushSubscription', () => {
+	it('is refused where the browser has no push at all', async () => {
+		vi.stubGlobal('navigator', {});
+		const fetcher = vi.fn();
+		await expect(registerPushSubscription({ practiceId: 'practice-1' }, fetcher)).resolves.toBe('refused');
+		expect(fetcher).not.toHaveBeenCalled();
 	});
 });

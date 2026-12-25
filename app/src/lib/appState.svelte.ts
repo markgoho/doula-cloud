@@ -93,12 +93,23 @@ export function clearPageOverride(): void {
  */
 type RealPage = typeof realPage;
 
+/*
+ * A page opened at a hash from a preloaded link loses that hash from
+ * `page.url` at the first `invalidate`: SvelteKit (3.0 to 3.7) keeps the
+ * preload's own URL, which has none. The address still holds it (#4628).
+ */
+function withItsHash(url: RealPage['url']): RealPage['url'] {
+	const { hash, pathname, search } = location;
+	if (hash === '' || url.hash !== '' || url.pathname !== pathname || url.search !== search) return url;
+	return Object.assign(new URL(url.href), { hash });
+}
+
 export const page = {
 	get params(): RealPage['params'] {
 		return (override?.params ?? realPage.params);
 	},
 	get url(): RealPage['url'] {
-		return (override?.url ?? realPage.url);
+		return (override?.url ?? withItsHash(realPage.url));
 	},
 	get data(): RealPage['data'] {
 		return (override?.data ?? realPage.data);
@@ -112,13 +123,9 @@ export const page = {
 	},
 	/**
 	 * The matched route pattern, e.g. `/practices/[practiceId]/clients`
-	 * (`organisms/FeedbackForm.svelte`, #1527, is the one reader). Never
-	 * overridden: `PageOverride` carries no `route` at all, because the
-	 * drag surface and the continuum sweep mount a route's own
-	 * `+page.svelte` in isolation (`routeFixture.ts`'s `component`), never
-	 * an ancestor layout -- and the Feedback drawer lives in a layout, so
-	 * no fixture this app writes is ever in a position to need this
-	 * overridden.
+	 * (`organisms/FeedbackForm.svelte`, #1527, is the one reader, and only
+	 * as it sends). Never overridden: `PageOverride` carries no `route`,
+	 * because no fixture sends anything.
 	 */
 	get route(): RealPage['route'] {
 		return realPage.route;

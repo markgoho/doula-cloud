@@ -4665,8 +4665,7 @@
         "clearinghouse.msgNotJSON",
         "clearinghouse.stediTimeout=130",
         "clearinghouse.verifyStandardWebhook=10",
-        "clearinghouse.verifyStandardWebhook=64",
-        "stackswitch.ClearinghouseSeam=1"
+        "clearinghouse.verifyStandardWebhook=64"
       ]
     },
     {

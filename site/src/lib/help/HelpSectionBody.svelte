@@ -19,7 +19,9 @@ command wrote beside it, and each is a link to its part.
 		<img src={body.screen.src} alt={body.screen.alt} width={body.screen.width} height={body.screen.height} />
 		{#each body.markers as marker (marker.number)}
 			<!-- eslint-disable-next-line svelte/no-inline-styles -- the marker's own place, from the picture's facts -->
-			<a style:--x={`${marker.x}%`} style:--y={`${marker.y}%`} href={marker.href} aria-label={`${marker.number}, ${marker.name}`}>{marker.number}</a>
+			<a style:--x={`${marker.x}%`} style:--y={`${marker.y}%`} href={marker.href} aria-label={`${marker.number}, ${marker.name}`}
+				><span>{marker.number}</span></a
+			>
 		{/each}
 	</div>
 {/if}
@@ -60,6 +62,7 @@ command wrote beside it, and each is a link to its part.
 
 	.screen {
 		position: relative;
+		isolation: isolate;
 	}
 
 	img {
@@ -71,15 +74,27 @@ command wrote beside it, and each is a link to its part.
 		border-radius: var(--radius-card);
 	}
 
+	/* The link is as big as a finger needs, and its number is drawn smaller, to
+	   hide less of the screen. No translate here: it would hold the number in a
+	   layer of its own, under the next link. */
 	.screen a {
 		position: absolute;
-		inset-inline-start: var(--x);
-		inset-block-start: var(--y);
+		inset-inline-start: calc(var(--x) - var(--hit-target-min) / 2);
+		inset-block-start: calc(var(--y) - var(--hit-target-min) / 2);
+		display: grid;
+		place-items: center;
+		inline-size: var(--hit-target-min);
+		block-size: var(--hit-target-min);
+		text-decoration: none;
+	}
+
+	/* Over every link, so where two are close a press on a number opens its own part. */
+	.screen span {
+		z-index: 1;
 		display: grid;
 		place-items: center;
 		inline-size: var(--marker-size);
 		block-size: var(--marker-size);
-		translate: -50% -50%;
 		border-radius: 50%;
 		background: var(--color-on-surface);
 		color: var(--color-surface);
@@ -87,10 +102,13 @@ command wrote beside it, and each is a link to its part.
 		font-size: var(--text-meta-size);
 		font-weight: var(--font-weight-semibold);
 		line-height: 1;
-		text-decoration: none;
 	}
 
 	.screen a:focus-visible {
+		outline: none;
+	}
+
+	.screen a:focus-visible span {
 		outline: calc(2 * var(--focus-ring-width)) solid var(--color-primary);
 		outline-offset: var(--focus-ring-offset);
 	}
@@ -110,8 +128,9 @@ command wrote beside it, and each is a link to its part.
 		color: var(--color-primary);
 	}
 
+	/* Where a full-size number starts to cover whole words of the shrunken picture. */
 	@container help (inline-size < 48rem) {
-		.screen a {
+		.screen span {
 			inline-size: var(--marker-size-sm);
 			block-size: var(--marker-size-sm);
 		}

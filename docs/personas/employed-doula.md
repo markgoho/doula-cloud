@@ -16,6 +16,15 @@ She works from a phone far more than a laptop, often in a hospital corridor.
 
 To know where she has to be, what this Client wants, and what she was told last time — without texting Renata.
 
+## How she uses a Care Plan
+
+The founder knows the work and no doula has been asked ([ADR-0045](../adr/0045-a-doula-is-heard-before-she-is-chosen.md)), so each line below says which kind it is ([#3050](https://github.com/markgoho/doula-cloud/issues/3050)).
+
+- **When she opens it, and for what.** Before each Visit to her own Client, and in a hurry when she covers a birth that was somebody else's. *From an agency owner's words:* a backup from outside an agency may arrive knowing little more than the names and the basic goals, and sharing what is known is what an agency is for ([an agency owner's podcast episode on backup](https://www.buzzsprout.com/1866593/episodes/17449810-navigating-birth-and-postpartum-backup-support-and-burnout-with-kristin-revere)). *Hypothesis:* covering is the time the Care Plan matters most to her, because it holds what she was not there to hear.
+- **Who writes it, and when.** The Doula who met the Client first. *From doulas' own words:* agencies keep one shared document for each Client and ask the same questions at every first prenatal, so that a backup can step in. What doulas write in public, read 2026-11-09 and 10 (ADR-0088 sets what may be used of it). *Hypothesis:* Priya adds a line after a Visit to her own Client, and only reads the plan of a Client she covers.
+- **What she has to find in seconds.** *Hypothesis:* who else is in the room and what to call them, how to get in, and what this Client has asked nobody to do.
+- **How it differs.** *Hypothesis:* the Care Plan is what holds for the whole Engagement, a Visit's notes are "what I was told last time", a Handoff note is for the person who takes over tonight, and the Birth Plan is what she reads out at the hospital.
+
 ## Primary journey
 
 From invitation to caring for a Client of her own: accept the invite, sign in, find the Engagement she is meant to be carrying, read the Birth Plan, log Visits, and message the Client.

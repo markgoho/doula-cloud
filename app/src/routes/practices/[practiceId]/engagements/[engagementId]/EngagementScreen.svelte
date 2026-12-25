@@ -552,7 +552,6 @@
 	const portalInviteError = $derived(portalInvite.error);
 	const isSendingPortalInvite = $derived(portalInvite.isBusy);
 	const clientFirstName = $derived(detail.clientName.split(' ', 1)[0]);
-	const inviteToSignInLabel = 'Invite to sign in';
 
 	const isClientErased = $derived(isErased(detail?.clientStanding ? { standing: detail.clientStanding } : undefined));
 	const clientPortalState = $derived<SignInSubject>({
@@ -563,6 +562,7 @@
 		hasEmail: detail?.clientHasEmail ?? true
 	});
 	const signIn = $derived(signInInvite(clientPortalState));
+	const inviteToSignInLabel = $derived(signIn.offer === 'again' ? 'Send a new invite' : 'Invite to sign in');
 	// The question PostSendContractHandler asks (portalinvite's
 	// CanReachPortal): an invite that expired, was withdrawn or never
 	// arrived holds Send back as never-invited does.
@@ -978,7 +978,7 @@
 		session: () => data.session,
 		reference: () => reference,
 		isAttachQuestion: () => isAttachQuestion,
-		canGiveDueDate: () => canWriteFact,
+		canGiveDueDate: () => canWriteFact && birthOutcome.birthOutcome === undefined,
 		giveDueDate: () => openAct('due'),
 		putDoulaOn: focusDoulaChange,
 		say: (message) => recordActed.say(message)
@@ -1208,7 +1208,7 @@
 		const visitsValue = careRows.find((row) => row.name === 'Visits')?.value;
 		const invoicesValue = billingRows.find((row) => row.name === 'Invoices')?.value;
 		const status = engagementStatusText(displayStatus);
-		const hasDoulasPanel = isMultiDoula ? doulaRows.length > 0 || doulaAct !== undefined : hasDoulaActs && attachedDoulas.length === 0;
+		const hasDoulasPanel = isMultiDoula ? doulaRows.length > 0 || doulaAct !== undefined : offers.length > 0 || (hasDoulaActs && attachedDoulas.length === 0);
 		return [
 			{
 				id: 'care',
@@ -1376,6 +1376,20 @@
 		}
 
 		messages.listen();
+	});
+
+	// A record held from an earlier visit can be older than its plans, its
+	// Contract and its hours, and each is asked for only once the record has it.
+	let known = untrack(() => facts.current);
+	$effect(() => {
+		const { hasCarePlan, hasBirthPlan, hasContract, hasHours } = facts.current;
+		untrack(() => {
+			if (hasCarePlan && !known.hasCarePlan && !carePlan.instance) void carePlan.load();
+			if (hasBirthPlan && !known.hasBirthPlan && !birthPlan.instance) void birthPlan.load();
+			if (hasContract && !known.hasContract && !contract.contract) void contract.load();
+			if (hasHours && !known.hasHours) void hours.load();
+			known = facts.current;
+		});
 	});
 
 	// What this device sent is read back, by its own list and by the Activity.
@@ -1769,6 +1783,7 @@
 		rosterError={rosterState.error}
 		{isClientErased}
 		isCareEnded={displayStatus === 'completed'}
+		missingLengths={hours.read.value?.missing ?? []}
 		{erasedBecause}
 		{loadFailure}
 	/>

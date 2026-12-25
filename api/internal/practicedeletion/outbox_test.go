@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"doula-cloud/api/internal/flag"
 	"doula-cloud/api/internal/mail"
 	"doula-cloud/api/internal/practicedeletion"
 	"doula-cloud/api/internal/testdb"
@@ -337,6 +338,7 @@ func TestWorker_ReminderSaysWhatIsErasedAndWhatStays(t *testing.T) {
 	practiceID, staffID := newOwnedPractice(t, db, "owner-reminder-stays")
 	seedOwnerEmail(t, db, staffID, "owner@example.test")
 	markPendingDeletion(t, db, practiceID, time.Now())
+	testdb.Exec(t, db, `INSERT INTO flag_practices (flag_key, practice_id) VALUES ($1, $2)`, flag.MedicaidBilling.Key(), practiceID)
 
 	sender := &mail.FakeSender{}
 	runAct(t, db, practiceID, "reminder", sender)
@@ -353,6 +355,23 @@ func TestWorker_ReminderSaysWhatIsErasedAndWhatStays(t *testing.T) {
 		if !strings.Contains(sent[0].Text, want) {
 			t.Errorf("mail = %q, want it to say %q", sent[0].Text, want)
 		}
+	}
+}
+
+// A Practice that Medicaid billing was never on for has no Claims to be told of.
+func TestWorker_ReminderSaysNothingOfClaimsWithMedicaidBillingOff(t *testing.T) {
+	db := testdb.New(t)
+	practiceID, staffID := newOwnedPractice(t, db, "owner-reminder-no-claims")
+	seedOwnerEmail(t, db, staffID, "owner@example.test")
+	markPendingDeletion(t, db, practiceID, time.Now())
+
+	sender := &mail.FakeSender{}
+	runAct(t, db, practiceID, "reminder", sender)
+
+	sent := sender.Sent()
+	if len(sent) != 1 || strings.Contains(sent[0].Text, "Medicaid") ||
+		!strings.Contains(sent[0].Text, "personal details will be erased, and any unspent Credits will be lost") {
+		t.Fatalf("sent = %+v, want one mail with no word on Claims", sent)
 	}
 }
 

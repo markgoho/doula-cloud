@@ -21,6 +21,7 @@ Renata is a domain expert. Her language and `GLOSSARY.md` mostly agree, which is
 | Engagement | "a client", "a birth" | She counts her year in births, not Engagements |
 | Admin | "the office" | |
 | Visit | "a prenatal", "the birth" | She distinguishes types the model does not |
+| Care Plan | "the notes on her" | She means what her Doulas wrote. The questions in it are "our questions" |
 | Attachment | "the assignment", "who is assigned to whom" | `GLOSSARY.md` avoids "Assignment" for an Attachment, the record that a Doula is on an Engagement, and keeps the word for a Visit, whose `staff_id` is assigned |
 
 ## Stages
@@ -175,6 +176,8 @@ The stage has no Time line, because signup and the first Client are not acts tha
 ### Stage 9 — Edit Plan Templates for the whole Practice
 
 **Thinking**: "Add the hospital-transfer question to every birth plan." **Pain points**: adding a question takes three screens, not one: the Plan Templates list, the kind of answer, and the new question's own page, whose save returns her to the list. That is the founder's decision on [#2193](https://github.com/markgoho/doula-cloud/issues/2193) (2026-10-29): GOV.UK's "Add another" shape, one question per page, so that no screen shows every question's controls at once. The list counts 4 decisions however many questions the Practice writes, because a list of the Practice's own records is one decision (the founder's decision on #2193, 2026-10-30, in the [README](README.md)'s count rules). *(2026-12-19, #3747's walk: adding a question now takes two screens, the list and the add page, because the kind of answer is a select in the same form as the question's words ([#3617](https://github.com/markgoho/doula-cloud/issues/3617), `DESIGN.md:347`). The list's count of 4 included **Next, check your Contract Template**, which [#3635](https://github.com/markgoho/doula-cloud/issues/3635) removed; not recounted.)*
+
+**The Care Plan here**: its questions are the ones she wants every Doula to ask, so that another can step in on the night. She writes the questions and seldom the answers. See [her persona](../personas/practice-owner.md#how-she-uses-a-care-plan) for the source of each line.
 
 **Budget**:
 

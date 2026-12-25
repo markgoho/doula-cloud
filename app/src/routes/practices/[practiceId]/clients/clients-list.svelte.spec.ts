@@ -386,6 +386,28 @@ describe('the pills', () => {
 		expect(goto).toHaveBeenCalledWith(`${base}?needs=true&doula=staff-2`, { state: { clientsName: 'Zelda' } });
 	});
 
+	// #2737: a name typed and not yet searched goes with whatever is pressed next.
+	it.each([
+		['Needs you', () => pill('Needs you').click()],
+		['No care yet', () => pill('No care yet').click()],
+		['Past', () => pill('Past').click()],
+		['Owes money', () => toggle('Owes money', false).click()],
+		['No Contract', () => toggle('No Contract', false).click()],
+		['a Doula', () => doulaSelect().selectOptions('staff-2')],
+		['a due month', () => dueSelect().selectOptions('2027-03')]
+	])('narrow by a name only typed so far when %s is picked, and keep it out of the address', async (_pick, choose) => {
+		await setup(undefined, { doulas });
+		await search().fill('Camille');
+
+		await choose();
+
+		expect(goto).toHaveBeenCalledOnce();
+		const [href, options] = goto.mock.calls[0] as [string, unknown];
+		expect(options).toMatchObject({ state: { clientsName: 'Camille' } });
+		expect(href).not.toContain('Camille');
+		await expect.element(search()).toHaveValue('Camille');
+	});
+
 	it('keep what narrows the list when one is pressed', async () => {
 		pageState.url.searchParams.set('owes', 'true');
 		pageState.url.searchParams.set('noContract', 'true');
@@ -672,6 +694,7 @@ describe('the narrowing filters', () => {
 		await expect.element(toggle('Owes money', false)).not.toBeInTheDocument();
 		await expect.element(toggle('No Contract', false)).not.toBeInTheDocument();
 		await expect.element(pill('No care yet')).not.toBeInTheDocument();
+		await expect.element(pill('Past')).not.toBeInTheDocument();
 	});
 
 	it('draw only what could match in the chosen list', async () => {
@@ -976,11 +999,12 @@ describe('an empty page', () => {
 		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).not.toBeInTheDocument();
 	});
 
-	it('sends a contractor Doula whose Clients are all past to Past (#3757)', async () => {
+	it('sends a contractor Doula with no Client in care to no Past list, which holds nobody', async () => {
 		await setup(none, { isContractor: true });
 
 		await expect.element(testPage.getByText('No Client is in care')).toBeVisible();
-		await expect.element(testPage.getByRole('link', { name: 'Show past Clients' })).toHaveAttribute('href', `${base}?care=past`);
+		await expect.element(testPage.getByRole('link', { name: 'Show past Clients' })).not.toBeInTheDocument();
+		await expect.element(testPage.getByRole('link', { name: 'How to add Clients of your own' })).toHaveAttribute('href', `${base}/new?from=clients`);
 	});
 
 	it('offers a contractor Doula no "Add a Client" when no Client holds the name (#3757)', async () => {

@@ -302,7 +302,7 @@ A component's fixture is its style-guide page (`GLOSSARY.md`). The continuum che
 - **No button.** A page with two switches has four states and would declare three. Delete the switch; the picker on the drag surface is where a person selects a state. `demoStates.spec.ts` fails the build on a style-guide page whose own `onClick` writes the page's state, unless `CLICK_ONLY` in that spec names the page with a reason, and it fails on a stale entry too.
 - **Declare the states that render differently, not each value.** A state whose tree is a strict subset of another's, or the same tree with a shorter string in it, realizes nothing new. That is the reason the Landing page's greeting switch is in `CLICK_ONLY` and not in `variants`.
 - **`toDemos` is the one reader of the export**, called by `continuum.svelte.spec.ts`, `floor.svelte.spec.ts` and the drag surface. It gives the page as it stands first, then one subject per variant, each with the page's slug. Nothing else walks `variants`.
-- **A modal cannot be a variant.** A `<dialog>` opened with `showModal()` is in the top layer and is sized by the window, not by the frame ([#1674](https://github.com/markgoho/doula-cloud/issues/1674)).
+- **A modal cannot be a variant.** A `<dialog>` opened with `showModal()` is in the top layer and is sized by the window, not by the frame. Leave the button that opens it on the page and export `hasModal = true` from the page's `<script module>`: `presses.svelte.spec.ts` presses every control and measures what opens (ADR-0025, "The check presses every control").
 
 ## A fixture's row set must hold every state a field renders differently
 

@@ -18,6 +18,15 @@ Her real anxiety is coverage. If two Clients go into labor the same night, she n
 
 To see the whole Practice at once — who is on which Engagement, which Contracts are unsigned, which Invoices are unpaid — without asking four people.
 
+## How she uses a Care Plan
+
+The founder knows the work and no doula has been asked ([ADR-0045](../adr/0045-a-doula-is-heard-before-she-is-chosen.md)), so each line below says which kind it is ([#3050](https://github.com/markgoho/doula-cloud/issues/3050)).
+
+- **When she opens it, and for what.** *Hypothesis:* seldom, for a birth she does not attend: when a Client calls her because something went wrong, and when she has to put another Doula on tonight. For her own two births a year she uses it as Maya does.
+- **Who writes it, and when.** Her Doulas write the answers; she writes the questions, once, for the whole Practice. *From doulas' own words:* an agency's standard questions are what lets a backup step in. What doulas write in public, read 2026-11-09 and 10 (ADR-0088 sets what may be used of it). *From an agency owner's words:* a form tells each postpartum doula everything from where to park to what the goals are ([an agency owner's podcast episode on backup](https://www.buzzsprout.com/1866593/episodes/17449810-navigating-birth-and-postpartum-backup-support-and-burnout-with-kristin-revere)).
+- **What she has to find in seconds.** *Hypothesis:* whether it has been filled in at all, who last changed it and when, and what the Client is worried about. An empty Care Plan three weeks before a due date is the thing she would act on.
+- **How it differs.** *Hypothesis:* the Care Plan is what makes one of her Doulas replaceable by another on the night. A Visit's notes tell her what was done, and the Birth Plan belongs to the family.
+
 ## Primary journey
 
 Grow and run the roster: invite a new Doula, set that Doula's roles, put her on the Engagements she will carry, then review the Practice's Engagements and money across all Staff.

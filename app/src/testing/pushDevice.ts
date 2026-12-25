@@ -28,7 +28,6 @@ export function installPushDevice({ permission = 'granted', answer = 'granted' }
 	};
 	const registration = { active: {}, pushManager: { getSubscription: async () => subscription } };
 	vi.stubGlobal('Notification', notification);
-	vi.stubEnv('VITE_VAPID_PUBLIC_KEY', 'aGVsbG8');
 	const registered = registration as never;
 	vi.spyOn(navigator.serviceWorker, 'ready', 'get').mockReturnValue(Promise.resolve(registered));
 	vi.spyOn(navigator.serviceWorker, 'getRegistration').mockResolvedValue(registered);
@@ -65,7 +64,6 @@ export function installFirstVisit() {
 
 export function removePushDevice(): void {
 	vi.unstubAllGlobals();
-	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
 	localStorage.clear();
 }

@@ -6,6 +6,8 @@
 	}
 
 	export const variants: readonly DemoVariant<Properties>[] = [{ name: 'Move the Visit, a Visit with no day', props: { isScheduled: false } }];
+
+	export const hasModal = true;
 </script>
 
 <script lang="ts">

@@ -47,6 +47,7 @@
 		pictureOf,
 		email,
 		accountHref,
+		helpHref,
 		onOpenFeedback,
 		signOut,
 		children
@@ -146,6 +147,7 @@
 						{pictureOf}
 						{email}
 						{accountHref}
+						{helpHref}
 						{onOpenFeedback}
 						{signOut}
 						named={!isFolded}
@@ -161,7 +163,7 @@
 				<BrandLockup />
 				<PracticeSwitcher {practices} {currentPracticeId} />
 				<div class="end">
-					<AvatarMenu {firstName} {lastName} {pictureOf} {email} {accountHref} {onOpenFeedback} {signOut} />
+					<AvatarMenu {firstName} {lastName} {pictureOf} {email} {accountHref} {helpHref} {onOpenFeedback} {signOut} />
 				</div>
 			</header>
 		{/if}
@@ -234,6 +236,7 @@
 						{pictureOf}
 						{email}
 						{accountHref}
+						{helpHref}
 						onOpenFeedback={onOpenFeedback && openFeedbackFromMore}
 						{signOut}
 						inline

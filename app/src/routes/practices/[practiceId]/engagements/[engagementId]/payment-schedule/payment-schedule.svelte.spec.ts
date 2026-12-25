@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { dropSchedule, heldSchedule, holdSchedule } from '#lib/paymentSchedule.js';
-import { toPageState, type RouteVariant } from '../../../../../routeFixture.js';
+import { toPageState, bindPage, type RouteVariant } from '../../../../../routeFixture.js';
 import { answers, asDoula, cannotPay, draft, engagement, firstEver, fixture } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties, RouteParams as RouteParameters } from './$types';
@@ -27,7 +27,7 @@ async function setup(variant: Partial<RouteVariant<RouteParameters>> = {}, isHel
 	apiFetchWithSession.mockImplementation((path: string) => Promise.resolve(shown.respond!(path)));
 	dropSchedule();
 	if (isHeld) holdSchedule(draft);
-	await render(Page, { data: shown.props?.data as PageProperties['data'], params: fixture.params });
+	await render(Page, { data: shown.component.props?.data as PageProperties['data'], params: fixture.params });
 }
 
 const invoice = (number: number) => page.getByRole('region', { name: `Invoice ${number}` });
@@ -171,12 +171,12 @@ describe('The payment schedule screen (#3939)', () => {
 	});
 
 	it('says why nothing can be billed, with no form', async () => {
-		const erased = { data: { ...engagement, clientStanding: 'erased' } };
+		const erased = bindPage(Page, { data: { ...engagement, clientStanding: 'erased' } });
 		const cases: [Partial<RouteVariant<RouteParameters>>, string][] = [
 			[{ respond: answers({ unbilledCents: 0 }) }, 'Nothing is left to bill on this Contract.'],
 			[{ respond: answers({ contractStatus: 'sent' }) }, 'Invoicing is unavailable until the Client signs this Contract.'],
 			[{ respond: answers({ isMedicaid: true }) }, "Medicaid pays for this Client's care"],
-			[{ props: erased }, 'This Client was erased, so no Invoice can be created.']
+			[{ component: erased }, 'This Client was erased, so no Invoice can be created.']
 		];
 		for (const [variant, words] of cases) {
 			await setup(variant);

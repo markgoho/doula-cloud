@@ -36,7 +36,7 @@ func TestPick_ShardsOfThisModuleHoldEveryPackageOnce(t *testing.T) {
 	}
 }
 
-func TestPick_BalancesByTestCount(t *testing.T) {
+func TestPick_BalancesByTime(t *testing.T) {
 	packages := []Package{{"small", 2}, {"none", 0}, {"large", 9}, {"middle", 6}, {"other", 3}}
 	for shard, want := range [][]string{{"large", "small"}, {"middle", "other", "none"}} {
 		got, err := pick(packages, shard+1, 2)
@@ -58,9 +58,10 @@ func TestPick_RefusesAShardThatWouldTestNothing(t *testing.T) {
 	}
 }
 
-func TestParseList_CountsTestFunctionsInBothKindsOfTestFile(t *testing.T) {
+func TestParseList_TakesAMeasuredTimeOrCountsTestFunctions(t *testing.T) {
 	files := map[string]string{
 		"/m/a/a_test.go":  "package a\n\nfunc TestOne(t *testing.T) {}\n\nfunc helper() {}\n",
+		"/m/c/a_test.go":  "package c\n\nfunc TestThree(t *testing.T) {}\n",
 		"/m/a/ax_test.go": "package a_test\n\nfunc TestTwo(t *testing.T) {}\n",
 	}
 	read := func(name string) ([]byte, error) {
@@ -71,17 +72,39 @@ func TestParseList_CountsTestFunctionsInBothKindsOfTestFile(t *testing.T) {
 		return []byte(src), nil
 	}
 
-	got, err := parseList("m/a\t/m/a\ta_test.go\tax_test.go\nm/b\t/m/b\n", read)
+	got, err := parseList("m/a\t/m/a\ta_test.go\tax_test.go\nm/b\t/m/b\nm/c\t/m/c\ta_test.go\n", map[string]float64{"m/c": 90}, read)
 	if err != nil {
 		t.Fatalf("parseList: %v", err)
 	}
-	if want := []Package{{"m/a", 2}, {"m/b", 0}}; !slices.Equal(got, want) {
+	if want := []Package{{"m/a", 2 * secondsPerTest}, {"m/b", 0}, {"m/c", 90}}; !slices.Equal(got, want) {
 		t.Errorf("parseList = %v, want %v", got, want)
 	}
 
 	for _, bad := range []string{"m/a\n", "m/a\t/m/a\tgone_test.go\n"} {
-		if _, err := parseList(bad, read); err == nil {
+		if _, err := parseList(bad, nil, read); err == nil {
 			t.Errorf("parseList(%q) returned no error", bad)
 		}
+	}
+}
+
+// A package that was renamed or deleted would otherwise keep its line, and
+// its new name would be guessed at.
+func TestSeconds_NameOnlyPackagesOfThisModule(t *testing.T) {
+	seconds, err := parseSeconds(measured)
+	if err != nil {
+		t.Fatalf("parseSeconds: %v", err)
+	}
+	packages, err := listPackages(t.Context())
+	if err != nil {
+		t.Fatalf("listPackages: %v", err)
+	}
+	for _, p := range packages {
+		delete(seconds, p.ImportPath)
+	}
+	if len(seconds) > 0 {
+		t.Errorf("seconds.txt names packages that do not exist: %v", seconds)
+	}
+	if _, err := parseSeconds("a/b soon\n"); err == nil {
+		t.Error("parseSeconds took a line with no number")
 	}
 }

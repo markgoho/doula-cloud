@@ -64,6 +64,14 @@ const usernameField = () =>
 const accountLine = () => testPage.getByText("You're resetting the password for anne-marie+reset@example.test.");
 
 describe('the account a password manager saves the new password against (#1813)', () => {
+	it('offers Help signing in (#4677)', async () => {
+		await setupFromLink();
+
+		await expect
+			.element(testPage.getByRole('link', { name: 'Help signing in (opens in new tab)' }))
+			.toHaveAttribute('href', 'https://doula.cloud/help/signing-in');
+	});
+
 	it('shows the account email from the link as a line of text, not as a field', async () => {
 		await setupFromLink();
 
@@ -125,6 +133,7 @@ describe('the URL change that tells Chrome the reset worked (#1813)', () => {
 		expect(url).toBe('/reset-password?done=1');
 		expect(url).not.toContain('reset-token-1');
 		expect(url).not.toContain('email');
+		await expect.element(testPage.getByRole('link', { name: /Help signing in/ })).not.toBeInTheDocument();
 	});
 
 	it('does not change the URL when the reset is refused', async () => {

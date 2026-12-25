@@ -2,11 +2,14 @@
 	import { keepsAnswers } from '#lib/components/keepsTyped.svelte.js';
 	import { onMount } from 'svelte';
 	import { page } from '#lib/appState.svelte.js';
-	import { onSavedInPanel } from '#lib/panelContext.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
+	import { onChangedInPanel, onSavedInPanel } from '#lib/panelContext.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { isOwnerOrAdmin } from '#lib/roles.js';
 	import { readTerms, termsProblems, writeTerms, type Terms, type TermsProblem } from '#lib/contractProse.js';
 	import { loadContractTemplate, sampleValues, saveContractTemplate } from '#lib/contractTemplate.js';
+	import { careSold, type CareSold } from '#lib/contractTopics.js';
+	import { loadRates } from '#lib/rates.js';
 	import { LOADED_PAGE, type PageReadState } from '#lib/pageRead.svelte.js';
 	import ContractTermsEditor from '#lib/components/organisms/ContractTermsEditor.svelte';
 	import ContractTermsStart from '#lib/components/organisms/ContractTermsStart.svelte';
@@ -24,6 +27,7 @@
 	import type { PracticeSession } from '../../+layout.js';
 
 	const onSaved = onSavedInPanel();
+	const onChanged = onChangedInPanel();
 
 	// An Owner or an Admin may write the terms (#4605), so
 	// a Doula reads them, with no field and no Save (#2244).
@@ -37,7 +41,9 @@
 
 	let read = $state<PageReadState>({ status: 'loading', label: 'Loading the Contract' });
 	let terms = $state<Terms>({ opening: '', sections: [] });
+	let savedTerms = $state('');
 	let isStarting = $state(false);
+	let sold = $state<CareSold>();
 	let view = $state<(typeof VIEWS)[number]['value']>('write');
 	let problems = $state.raw<TermsProblem[]>([]);
 	let isSaved = $state(false);
@@ -46,18 +52,37 @@
 
 	const kept = keepsAnswers('contract-terms', () => (isWriting && read.status === 'loaded' ? terms : undefined), (typedTerms) => (terms = typedTerms));
 
+	// A section moved, added or removed by its button is a change like a typed one.
+	$effect(() => {
+		if (isWriting && read.status === 'loaded' && JSON.stringify(terms) !== savedTerms) onChanged();
+	});
+
+	// Rates only choose which sections are offered, so a failed read leaves
+	// the question unanswered and every section on offer.
+	async function readSold() {
+		try {
+			return careSold(await loadRates(apiFetchWithSession, page.params.practiceId!));
+		} catch {
+			return;
+		}
+	}
+
 	async function load() {
 		try {
+			const selling = canChange ? readSold() : undefined;
 			const template = await loadContractTemplate(apiFetchWithSession, page.params.practiceId!);
 			terms = readTerms(template.prose);
+			savedTerms = JSON.stringify(terms);
 			isStarting = canChange && template.isStarting && !kept.isKept;
+			sold = await selling;
 			read = LOADED_PAGE;
 		} catch (error) {
 			read = { status: 'failed', message: (error as Error).message };
 		}
 	}
 
-	function start(prose?: string) {
+	function start(prose?: string, care?: CareSold) {
+		sold = care;
 		if (prose !== undefined) terms = readTerms(prose);
 		isStarting = false;
 	}
@@ -69,9 +94,11 @@
 			view = 'write';
 			return;
 		}
+		const sent = JSON.stringify(terms);
 		try {
 			await saveContractTemplate(apiFetchWithSession, page.params.practiceId!, writeTerms(terms));
 			kept.sent();
+			savedTerms = sent;
 			isSaved = true;
 			onSaved();
 		} catch (error) {
@@ -112,14 +139,14 @@
 
 {#snippet body()}
 	{#if isStarting}
-		<ContractTermsStart practiceName={session.practiceName} onDone={start} />
+		<ContractTermsStart practiceName={session.practiceName} {sold} onDone={start} />
 	{:else if !canChange}
 		<ContractView prose={writeTerms(terms)} />
 	{:else if view === 'read'}
 		<Text text="Sample Client: Sarah Lee" tone="muted" />
 		<ContractView prose={writeTerms(terms)} values={sampleValues(session.practiceName)} />
 	{:else}
-		<ContractTermsEditor bind:terms {problems} />
+		<ContractTermsEditor bind:terms {problems} {sold} />
 	{/if}
 {/snippet}
 
@@ -155,6 +182,7 @@
 
 {#snippet help()}
 	<SettingHelp
+		href={settingHelpHref('contract-template', session)}
 		name="the Contract"
 		text={canChange
 			? "Every new Contract starts from these terms. Add a section for anything else you want a Client to agree to. The Client's name and the price are filled in for you."

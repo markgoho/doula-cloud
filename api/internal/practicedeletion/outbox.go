@@ -12,6 +12,7 @@ import (
 	"doula-cloud/api/internal/billing"
 	"doula-cloud/api/internal/client"
 	"doula-cloud/api/internal/clock"
+	"doula-cloud/api/internal/medicaidbilling"
 	"doula-cloud/api/internal/outbox"
 )
 
@@ -71,11 +72,14 @@ var reminderSubject = fmt.Sprintf(
 	int((RestoreWindow-ReminderLeadTime)/(24*time.Hour)),
 )
 
-func reminderText(link string, finalizeOn practicetimezone.Day) string {
+func reminderText(link string, finalizeOn practicetimezone.Day, billsMedicaid bool) string {
+	erased := "every Client's personal details will be erased"
+	if billsMedicaid {
+		erased += ", with everything kept for Medicaid Claims"
+	}
 	return "Hello,\n\n" +
 		"Your Practice is scheduled to be deleted on " + finalizeOn.Time().Format("January 2, 2006") + ".\n\n" +
-		"Once that happens, every Client's personal details will be erased, with everything kept for " +
-		"Medicaid Claims, and any unspent Credits will be lost. This can't be undone.\n\n" +
+		"Once that happens, " + erased + ", and any unspent Credits will be lost. This can't be undone.\n\n" +
 		"Your Practice's Visits and Visit notes, plans, Messages and files, Contracts, Invoices and " +
 		"Payments will stay with DoulaCloud, and nobody at your Practice will be able to open them again.\n\n" +
 		"To keep your Practice, or to download its records first, restore it before then:\n" +
@@ -160,7 +164,7 @@ func (w Worker) performReminder(ctx context.Context, tx *sql.Tx, inner outbox.Wo
 		Roster:  outbox.OwnerRecipients,
 		Carried: "act",
 		Subject: reminderSubject,
-		Text:    reminderText(w.AppBaseURL+"/practices/"+r.PracticeID+"/settings/delete", finalizeOn),
+		Text:    reminderText(w.AppBaseURL+"/practices/"+r.PracticeID+"/settings/delete", finalizeOn, medicaidbilling.On(ctx, tx, r.PracticeID)),
 	}))
 }
 

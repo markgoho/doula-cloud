@@ -19,8 +19,8 @@ const adminRole = "admin"
 
 // env is what a Staff-side test in this package starts from: a Practice
 // with this package's routes mounted on a server, backed by a fresh
-// in-memory ObjectStore and Pusher (no real GCS bucket or push service is
-// reachable from api/ tests, per docs/testing/api.md), and one Staff member
+// in-memory ObjectStore and Pusher (docs/testing/api.md, "No test reaches a
+// real vendor"), and one Staff member
 // at the screen, an employee Doula unless signedInAs says otherwise.
 type env struct {
 	*fixture.Scene

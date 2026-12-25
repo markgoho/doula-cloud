@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { BUILD_FOLDER } from '../buildFolder.ts';
 import { structuredDataProblems } from '../src/lib/builtStructuredData.js';
 import { layoutNeedingScript } from '../src/lib/layoutScript.js';
 
-const buildRoot = new URL(process.env['HELP_TEST_BUILD'] === 'true' ? '../.svelte-kit/help-test-build/' : '../build/', import.meta.url);
+const buildRoot = new URL(`../${BUILD_FOLDER}/`, import.meta.url);
 const pages = readdirSync(buildRoot, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.html'));
 
 const offenses = pages.flatMap((page) => layoutNeedingScript(readFileSync(new URL(page, buildRoot), 'utf8')).map((tag) => `${page}: ${tag}`));

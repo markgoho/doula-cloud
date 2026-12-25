@@ -35,6 +35,24 @@ export function onSavedInPanel(): () => void {
 	return getContext<(() => void) | undefined>(SAVED) ?? (() => {});
 }
 
+const CHANGED = Symbol('changed');
+
+/**
+What a panel does when a page in it holds a change made by a button, which
+sends no typing for Settings to hear: leaving asks first, as after typing.
+*/
+export function provideOnChanged(onChanged: () => void): void {
+	setContext(CHANGED, onChanged);
+}
+
+/**
+The function a page calls while it holds a change that is not saved; nothing
+outside a panel that listens.
+*/
+export function onChangedInPanel(): () => void {
+	return getContext<(() => void) | undefined>(CHANGED) ?? (() => {});
+}
+
 const LEAVE_HELD = Symbol('leave-held');
 
 /**

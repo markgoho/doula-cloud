@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	export const hasModal = true;
+</script>
+
 <script lang="ts">
 	import { defined } from '#lib/defined.js';
 	import DoulaFeeSection from '#lib/components/organisms/DoulaFeeSection.svelte';

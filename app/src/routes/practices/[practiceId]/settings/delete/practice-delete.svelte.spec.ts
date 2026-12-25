@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { jsonResponse } from '#lib/testResponse.js';
 import Page from './+page.svelte';
-import { toApiResponder, toPageState, type RouteFixture } from '../../../../routeFixture.js';
+import { billsMedicaid, practiceSession, toApiResponder, toPageState, type RouteFixture } from '../../../../routeFixture.js';
 import { exported, fixture, ownerWithoutSecondFactor, pending, status } from './page.fixture.js';
 // The stack's gap is a token, which exists only once the tokens load; the
 // real app loads them in the root layout.
@@ -87,7 +87,7 @@ describe('Delete-this-Practice settings screen', () => {
 	// both say what the Privacy Policy says: records held for a Medicaid Claim
 	// are erased with the rest, so they are downloaded first.
 	it('says what is erased, what stays and who can open it, before the button and in the dialog', async () => {
-		await setup({ ...fixture, ...exported });
+		await setup({ ...fixture, ...exported, pageData: practiceSession(['owner'], billsMedicaid) });
 
 		const button = testPage.getByRole('button', { name: 'Delete this Practice' });
 		await expect.element(button).toBeVisible();
@@ -113,6 +113,18 @@ describe('Delete-this-Practice settings screen', () => {
 		const dialog = testPage.getByRole('dialog');
 		await expect.element(dialog.getByText(/everything kept for Medicaid Claims and any unspent Credits are gone for good/)).toBeVisible();
 		await expect.element(dialog.getByText(/nobody at this Practice can open them/)).toBeVisible();
+	});
+
+	it('says nothing of Medicaid Claims with Medicaid billing off', async () => {
+		await setup({ ...fixture, ...exported });
+
+		await testPage.getByRole('button', { name: 'Delete this Practice' }).click();
+
+		await expect
+			.element(testPage.getByRole('dialog').getByText(/every Client's personal details and any unspent Credits are gone for good/))
+			.toBeVisible();
+		await expect.element(testPage.getByText('Stays with DoulaCloud')).toBeInTheDocument();
+		expect(testPage.getByText(/Medicaid|Claim/).elements()).toHaveLength(0);
 	});
 
 	// #2020: a region whose snippet renders nothing draws no blank band;

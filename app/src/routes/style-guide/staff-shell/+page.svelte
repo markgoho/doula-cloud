@@ -16,6 +16,8 @@
 		{ name: 'Staff shell, for a Doula', props: { role: 'doula' } },
 		{ name: 'Staff shell, on a screen that offers no section', props: { role: 'none' } }
 	];
+
+	export const hasModal = true;
 </script>
 
 <script lang="ts">
@@ -82,6 +84,7 @@
 	lastName="Adeyemi-Wollstonecraft"
 	email="persephone.adeyemi-wollstonecraft@highland-midwifery-group.example.org"
 	accountHref="#account"
+	helpHref="https://doula.cloud/help"
 	{signOut}
 >
 	<stack-l class="demo" space="var(--space-group)">

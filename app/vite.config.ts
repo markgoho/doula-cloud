@@ -7,6 +7,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { contentSecurityPolicy } from './contentSecurityPolicy.ts';
 import { shellLeftOut } from './shellLeftOut.ts';
 import { VERSION_POLL_MS } from './src/lib/versionSkew.ts';
+import { SECTIONS } from '../site/src/lib/help/content/pages.ts';
 import { E2E_API_HOST, E2E_API_PORT, DEV_SERVER_PORT, PREVIEW_SERVER_PORT } from './e2e/ports.ts';
 
 // How many headless Chromium renderers the `client` project may open at
@@ -34,7 +35,11 @@ export default defineConfig({
 	// read of the variable already there. `dev` is what a local `bun run dev` or
 	// `vite build` sees, since GITHUB_SHA is unset outside CI.
 	define: {
-		__APP_BUILD__: JSON.stringify(process.env.GITHUB_SHA ?? 'dev')
+		__APP_BUILD__: JSON.stringify(process.env.GITHUB_SHA ?? 'dev'),
+		// The sections Help has pages for, from its own list, so the app never
+		// links to one that isn't written (ADR-0087). Read here and not in
+		// src/lib, which ops and the site read too, so a change to Help reaches the app alone.
+		__HELP_SECTIONS__: JSON.stringify(SECTIONS.map(({ key }) => key))
 	},
 	// Keeps `light-dark()` as written: below these, lightningcss rewrites it into
 	// custom-property toggles that a `color-scheme` on a subtree cannot flip.
@@ -54,7 +59,10 @@ export default defineConfig({
 			// own guidance, since it's the name Firebase Hosting's
 			// SPA-rewrite convention expects for a catch-all fallback.
 			adapter: adapter({ fallback: '200.html' }),
-			csp: contentSecurityPolicy({ takesCards: true, emulatorHost: process.env.VITE_FIREBASE_AUTH_EMULATOR_HOST }),
+			// Its own folder: a spec run writes the build variables it saw where a
+			// dev server beside it reads them, and that has no emulator (#4628).
+			outDir: process.env.VITEST ? '.svelte-kit/vitest' : '.svelte-kit',
+			csp: contentSecurityPolicy({ takesCards: true, emulatorHost: process.env.FIREBASE_AUTH_EMULATOR_HOST }),
 			// One shell answers every address (#1929), so `vite preview`'s must name
 			// its files from the root, as the fallback page already does.
 			paths: { relative: false },
@@ -85,6 +93,8 @@ export default defineConfig({
 	},
 	test: {
 		expect: { requireAssertions: true },
+		alias: { '$app/env/public': new URL('src/testing/publicVariables.ts', import.meta.url).pathname },
+		env: { FLOOR_CANONICAL: process.env.FLOOR_CANONICAL ?? '' },
 		coverage: {
 			provider: 'custom',
 			customProviderModule: './vitest.coverage.ts',
@@ -133,15 +143,11 @@ export default defineConfig({
 						// arrived and still reported success. Motion is opt-in under
 						// `no-preference`, so every panel opens at rest.
 						//
-						// Shared memory in /dev/shm, not files in /tmp (#4118): on a
-						// busy disk those files stopped every page's frames for up to
-						// 20s. A container needs more than its default 64MB of it.
-						// Not on CI: the runner caps /dev/shm for each user, and this
-						// suite needs more than the cap (#2190). It uses TMPDIR there.
-						provider: playwright({
-							contextOptions: { reducedMotion: 'reduce' },
-							launchOptions: { ignoreDefaultArgs: process.env.CI ? [] : ['--disable-dev-shm-usage'] }
-						}),
+						// Playwright 1.63 or later (#4118): Chromium gives every
+						// module it loads 2 MB of shared memory, and until 153 it
+						// reserved all of it in files, 14 GB for this suite, which
+						// stopped every page's frames for up to 20s on a busy disk.
+						provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: [
@@ -164,6 +170,10 @@ export default defineConfig({
 					// no longer overlap the Chromium renderers, so the run has
 					// one peak instead of two stacked on each other.
 					sequence: { groupOrder: 1 },
+					// Help's data files are plain TypeScript, so Bun loads them as they
+					// are. Vite would look for the site's tsconfig, which extends one
+					// that exists only once the site is installed.
+					server: { deps: { external: [/\/site\/src\/lib\/help\/content\//] } },
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: [
 						'src/**/*.svelte.{test,spec}.{js,ts}',

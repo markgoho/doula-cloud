@@ -33,6 +33,11 @@
 	let outcome = $state<{ address: string; isLoaded: boolean } | undefined>();
 	const isLoaded = $derived(outcome?.address === address && outcome?.isLoaded === true);
 	const hasFailed = $derived(outcome?.address === address && outcome?.isLoaded === false);
+
+	// The picture says which it was: it can arrive after the circle is gone (#4005).
+	function settle({ type, currentTarget }: Event & { currentTarget: Element }) {
+		outcome = { address: currentTarget.getAttribute('src')!, isLoaded: type === 'load' };
+	}
 </script>
 
 <!--
@@ -54,8 +59,8 @@
 			loading="lazy"
 			decoding="async"
 			draggable="false"
-			onload={() => (outcome = { address, isLoaded: true })}
-			onerror={() => (outcome = { address, isLoaded: false })}
+			onload={settle}
+			onerror={settle}
 		/>{/if}</span
 >
 

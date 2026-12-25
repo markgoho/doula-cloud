@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { checked } from './checks.js';
 import { FIRST_CLIENT_NOTE, MENUS, READERS, SECTIONS, SHARED_PAGES } from './content/pages.js';
 import { STRUCK_LINES } from './content/struckLines.js';
-import { HELP_IS_OPEN } from './open.js';
 import { helpPages } from './pages.js';
 import { readPictures } from './pictures.js';
 import type { HelpSection } from './section.js';
@@ -25,6 +24,6 @@ export const help: HelpSource = checked({
 	pictures: readPictures(PICTURES_FOLDER),
 	struckLines: STRUCK_LINES,
 	hasSitePage: (path) => existsSync(`src/routes${path.split('#', 1).join('')}/+page.svelte`)
-}, HELP_IS_OPEN);
+});
 
 export const pages = helpPages(help);

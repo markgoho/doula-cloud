@@ -13,7 +13,7 @@
 import type { CursorPage } from '#lib/paginatedList.svelte.js';
 import type { ScheduledVisit } from '#lib/visitSchedule.js';
 import type { SchedulePageData } from './+page.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS } from '../../../typicalAgency.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './ScheduleScreen.svelte';
@@ -75,7 +75,7 @@ export const data: SchedulePageData = {
 export const typical: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide schedule, with typical 14-doula agency data',
 	typical: true,
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...data,
 			page: {
@@ -92,7 +92,7 @@ export const typical: RouteVariant<RouteParameters> = {
 			},
 			doulas: TYPICAL_DOULAS.map((doula) => ({ value: doula.staffId, label: doula.name }))
 		} satisfies SchedulePageData
-	}
+	})
 };
 
 /*
@@ -103,20 +103,20 @@ export const typical: RouteVariant<RouteParameters> = {
 export const asWeek: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide schedule, as a week',
 	url: 'https://example.test/practices/practice-1/schedule?view=week',
-	props: {
+	component: bindPage(Page, {
 		data: {
 			...data,
 			page: { items: schedulePage.items.slice(1, 5), hasMore: false },
 			view: { ...data.view, mode: 'week' },
 			filters: { ...data.filters, range: '2026-12-13', from: '2026-12-13', to: '2026-12-19' }
 		} satisfies SchedulePageData
-	}
+	})
 };
 
 export const asList: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide schedule, as a list',
 	url: 'https://example.test/practices/practice-1/schedule?view=list',
-	props: { data: { ...data, view: { ...data.view, mode: 'list' } } satisfies SchedulePageData }
+	component: bindPage(Page, { data: { ...data, view: { ...data.view, mode: 'list' } } satisfies SchedulePageData })
 };
 
 /*
@@ -125,13 +125,12 @@ export const asList: RouteVariant<RouteParameters> = {
  */
 export const loading: RouteVariant<RouteParameters> = {
 	name: 'The Practice-wide schedule, while its read runs',
-	props: {}
+	component: bindPage(Page, {})
 };
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Practice-wide schedule',
 	variants: [typical, asWeek, asList, loading],
-	component: Page,
 	params: { practiceId: 'practice-1' },
 	url: 'https://example.test/practices/practice-1/schedule',
 	// An Owner who is also a Doula at a Practice with another, so the Doula
@@ -139,6 +138,6 @@ export const fixture: RouteFixture<RouteParameters> = {
 	pageData: {
 		session: { ...practiceSession(['owner', 'doula']).session, hasOtherDoulas: true }
 	},
-	props: { data },
+	component: bindPage(Page, { data }),
 	readyText: 'Schedule'
 };

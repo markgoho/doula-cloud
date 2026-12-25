@@ -2765,6 +2765,7 @@ export interface OncallRosterResponse {
 
 export interface OncallRosterWindow {
 	engagementId: string;
+	clientId: string;
 	clientName: string;
 	dueDate?: string;
 	window: OncallWindow;
@@ -3224,10 +3225,7 @@ export interface PaymentsPracticeInvoicesResponse {
 	hasMore: boolean;
 	outstandingCents: number;
 	outstandingCount: number;
-	billedCents: number;
-	billedCount: number;
 	invoiceCount: number;
-	matchCount: number;
 	paidCents: number;
 	refundedCents: number;
 	overdueCents: number;

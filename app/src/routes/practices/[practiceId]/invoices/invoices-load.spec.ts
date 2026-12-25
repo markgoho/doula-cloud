@@ -3,7 +3,7 @@ import { jsonResponse } from '#lib/testResponse.js';
 import { settledRead } from '#lib/testStreamedRead.js';
 import { load } from './+page.js';
 
-const emptyPage = { items: [], hasMore: false, invoiceCount: 0, matchCount: 0 };
+const emptyPage = { items: [], hasMore: false, invoiceCount: 0 };
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -47,6 +47,31 @@ describe('invoices/+page.ts load', () => {
 		const read = await settledRead(settled);
 
 		expect(read).toMatchObject({ isLoaded: false });
+	});
+});
+
+describe('invoices/+page.ts by the day paid (#2895)', () => {
+	const paths = async (parent: typeof owner, query: string) => {
+		const fetchMock = vi.fn(answer);
+		vi.stubGlobal('fetch', fetchMock);
+		const settled = await run(parent, query);
+		await settled.read;
+		return fetchMock.mock.calls.map(([path]) => path).filter((path) => path.includes('paidFrom'));
+	};
+
+	it('reads every group and the payer payments between the two days', async () => {
+		const read = await paths(owner, '?from=2026-01-01&to=2026-12-31');
+
+		expect(read).toHaveLength(5);
+		expect(read).toContain('/api/practices/practice-1/invoices?paid=true&paidFrom=2026-01-01&paidTo=2026-12-31');
+		expect(read).toContain('/api/practices/practice-1/claim-payments?paidFrom=2026-01-01&paidTo=2026-12-31');
+	});
+
+	it.each([
+		['days that are not a period', owner, '?from=2026-12-31&to=2026-01-01'],
+		['a Doula', doula, '?from=2026-01-01&to=2026-12-31']
+	])('reads no period for %s', async (_who, parent, query) => {
+		expect(await paths(parent, query)).toEqual([]);
 	});
 });
 

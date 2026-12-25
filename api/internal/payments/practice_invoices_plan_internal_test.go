@@ -2,10 +2,11 @@ package payments
 
 import (
 	"database/sql"
+	"net/http/httptest"
 	"testing"
 	"time"
 
-	"doula-cloud/api/internal/overdue"
+	"doula-cloud/api/internal/dayperiod"
 	"doula-cloud/api/internal/testdb"
 )
 
@@ -22,6 +23,7 @@ func TestPracticeInvoiceReads_PlanStaysSmall(t *testing.T) {
 	db := testdb.New(t)
 	practiceID := testdb.SeedPractice(t, db, "Invoice Plan Practice")
 	days := bookDays{zone: time.UTC, now: time.Now()}
+	period, _ := dayperiod.Parse(httptest.NewRecorder(), dayperiod.Paid, "2026-01-01", "2026-12-31")
 	tx := db.BeginAs(t, testdb.Practice(practiceID))
 
 	for name, doulas := range map[string]invoiceDoulas{"the whole book": nil, "one Doula": {practiceID}} {
@@ -30,10 +32,10 @@ func TestPracticeInvoiceReads_PlanStaysSmall(t *testing.T) {
 			query, args := listPracticeInvoicesQuery(practiceID, invoiceListQuery{narrowing: narrowing, sort: sort, doulas: doulas}, days, invoicePageSize+1)
 			requireSmallPlan(t, tx, "the "+narrowing.name()+" list, "+name, query, args)
 		}
-		query, args := practiceInvoiceTotalsQuery(practiceID, overdue.From(days.now, days.zone), sql.NullTime{}, sql.NullTime{}, doulas)
-		requireSmallPlan(t, tx, "the totals, "+name, query, args)
-		query, args = practiceInvoiceMatchCountQuery(practiceID, invoiceListQuery{search: "750", doulas: doulas}, days)
-		requireSmallPlan(t, tx, "the match count, "+name, query, args)
+		for narrowed, q := range map[string]invoiceListQuery{"unnarrowed": {doulas: doulas}, "a search in a period": {doulas: doulas, search: "750", period: period}} {
+			query, args := practiceInvoiceTotalsQuery(practiceID, q, days)
+			requireSmallPlan(t, tx, "the totals, "+name+", "+narrowed, query, args)
+		}
 	}
 	requireSmallPlan(t, tx, "who acted on the page's Invoices", invoiceStampsQuery, invoiceStampsArgs(practiceID, []string{practiceID}, []string{practiceID}))
 }

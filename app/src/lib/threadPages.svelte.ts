@@ -14,7 +14,7 @@
  * waits for a first page still on its way before it is judged.
  */
 
-import { CONNECTION_PROBLEM } from './formErrors.js';
+import { connectionOr } from './formErrors.js';
 import type { CursorPage } from './paginatedList.svelte.js';
 
 export interface ThreadPagesOptions<Item> {
@@ -82,8 +82,7 @@ export class ThreadPages<Item extends { messageId: string }> {
 		} catch (error_) {
 			await this.#refreshed();
 			if (this.#options.read()?.nextCursor !== cursor) return;
-			if (error_ instanceof TypeError) this.error = CONNECTION_PROBLEM;
-			else this.error = error_ instanceof Error ? error_.message : this.#options.failureMessage;
+			this.error = connectionOr(error_, this.#options.failureMessage);
 		} finally {
 			this.isLoadingOlder = false;
 		}

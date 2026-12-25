@@ -16,7 +16,6 @@
 	 * dates turn at once and the read waits for the reader to stop.
 	 */
 	import { unreadWords } from '#lib/signalState.svelte.js';
-	import { failedAs } from '#lib/formErrors.js';
 	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
@@ -216,13 +215,7 @@
 
 	const schedule = new PaginatedList<ScheduledVisit>({
 		first: untrack(() => data?.page) ?? { items: [], hasMore: false },
-		loadPage: async (cursor) => {
-			try {
-				return await loadPracticeSchedule(apiFetchWithSession, page.params.practiceId!, data!.filters, cursor);
-			} catch (error) {
-				throw failedAs(error, LOAD_MORE_FAILED);
-			}
-		},
+		loadPage: (cursor) => loadPracticeSchedule(apiFetchWithSession, page.params.practiceId!, data!.filters, cursor),
 		failureMessage: LOAD_MORE_FAILED
 	});
 
@@ -561,7 +554,7 @@
 						}}
 					>
 						{#snippet lead()}
-							<Avatar size="md" personId={hasManyDoulas ? undefined : visit.engagementId} />
+							<Avatar size="md" personId={hasManyDoulas ? undefined : visit.clientId} />
 						{/snippet}
 						{#snippet detail()}
 							{@render visitLine(clockOf(visit), visit)}
@@ -620,7 +613,7 @@
 							}}
 						>
 							{#snippet lead()}
-								<Avatar size="md" personId={hasManyDoulas ? undefined : visit.engagementId} />
+								<Avatar size="md" personId={hasManyDoulas ? undefined : visit.clientId} />
 							{/snippet}
 							{#snippet detail()}
 								{@render visitLine(todays.length > 0 ? clockOf(visit) : formatPlannedVisit(visit, timeZone, now), visit)}

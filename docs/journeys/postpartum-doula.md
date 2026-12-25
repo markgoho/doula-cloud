@@ -5,7 +5,7 @@
 - **Entry point**: cold signup at `/signup`
 - **Done looks like**: the family's last night is behind her, and the hours they bought, the hours she worked and the money she was paid agree.
 
-**This map has never been walked.** It was drawn from the code on 2026-12-24 ([#4624](https://github.com/markgoho/doula-cloud/issues/4624)), so every step is a claim about the product that a walk has still to check, and [#4628](https://github.com/markgoho/doula-cloud/issues/4628) holds the first one.
+This map was drawn from the code on 2026-12-24 ([#4624](https://github.com/markgoho/doula-cloud/issues/4624)) and first walked on 2026-12-25 ([#4628](https://github.com/markgoho/doula-cloud/issues/4628)). She got from the signup page to the last night, and the hours read the same to her and to the Client each time.
 
 ## Moment of truth
 
@@ -42,7 +42,7 @@ Every word in the middle column is a hypothesis.
 
 ### Stage 2 — Say what an hour costs, and what the agreement says
 
-**Thinking**: "Forty-five days, fifty-five nights. Where do I put that?" **Pain points**: the rate has a place, and it is a good one. The agreement does not fit: the sections offered are a birth's, so she unticks most of them and writes her own about the shortest shift, notice, sickness and a baby who comes early (GA-G1).
+**Thinking**: "Forty-five days, fifty-five nights. Where do I put that?" **Pain points**: the rate has a place, and it is a good one. The agreement has sections for the shortest shift, notice, hours not used, sickness and a baby who comes early or late, so she types her numbers and reads it through (GA-G1).
 
 **Budget**:
 
@@ -53,7 +53,7 @@ Every word in the middle column is a hypothesis.
 * **320px**: yes (ADR-0024)
 
 - **2.1** — In Settings, open **Rates**. Under "Postpartum care on its own", tick **By the hour**, give the daytime and the overnight rate, and save. The birth rate stays empty.
-- **2.2** — Open the Contract terms, answer "What should your Contract cover?", and save terms for postpartum care.
+- **2.2** — Open the Contract terms. "What care do you offer?" already has **Postpartum care**, from her Rates. Answer "What should your Contract cover?", type the numbers, and save.
 
 ### Stage 3 — Agree the hours with a family
 
@@ -91,7 +91,7 @@ Every word in the middle column is a hypothesis.
 
 ### Stage 5 — Walk in at ten at night
 
-**Thinking**: "Side door. Bottles are on the left. Don't wake the toddler." **Pain points**: she is on the step, on a phone, in the dark. On the first night nobody has asked the family the questions she needs answered, because the Care Plan a new Practice starts with does not hold them (GA-G2). From the second night on she wants the last night's note first, and her own notes are what she wrote at six in the morning.
+**Thinking**: "Side door. Bottles are on the left. Don't wake the toddler." **Pain points**: she is on the step, on a phone, in the dark. The Care Plan a new Practice starts with asks how baby is fed and where the bottles are, who wakes, where baby sleeps, and about older children, allergies and pets (GA-G2). From the second night on she wants the last night's note first, and her own notes are what she wrote at six in the morning.
 
 **Budget**:
 
@@ -154,14 +154,22 @@ Every word in the middle column is a hypothesis.
 
 ## Gaps found
 
-Each was found by reading the code, not by a walk.
+GA-G1 to GA-G4 were found by reading the code. The rest were found on the first walk ([the test plan's Run log](../test-plans/postpartum-doula.md#run-log)).
 
 | ID | Stage | Layer | Gap | Issue |
 | --- | --- | --- | --- | --- |
-| GA-G1 | 2 | Both | The Contract sections a new Practice is offered are written for a birth: prenatal visits, support at the birth, weeks pregnant, on call until the baby is born (`app/src/lib/contractTopics.ts`). Nothing offered covers a shift. | [#4625](https://github.com/markgoho/doula-cloud/issues/4625) |
-| GA-G2 | 5 | Experience | A new Practice's Care Plan asks nothing about how the baby is fed, who wakes, where anybody sleeps, or older children (`defaultCarePlanFields`, `api/internal/staffauth/signup.go`), and postpartum work is offered no Birth Plan to hold it. | [#4626](https://github.com/markgoho/doula-cloud/issues/4626) |
+| GA-G1 | 2 | Both | **Closed.** A Practice says what care it offers, and its Contract sections follow (`app/src/lib/contractTopics.ts`, ADR-0084). Before: every section offered was written for a birth, with prenatal visits, weeks pregnant and on call, and none covered a shift. | [#4625](https://github.com/markgoho/doula-cloud/issues/4625) |
+| GA-G2 | 5 | Experience | **Closed.** A new Practice's Care Plan has a **Once Baby Is Home** group (`defaultCarePlanFields`, `api/internal/staffauth/signup.go`). Before: it asked nothing about how the baby is fed, who wakes, where anybody sleeps, or older children, and postpartum work is offered no Birth Plan to hold it. | [#4626](https://github.com/markgoho/doula-cloud/issues/4626) |
 | GA-G3 | 6 | Interaction | **Closed.** Both places now ask in hours and minutes. Before: how long a Visit lasted was typed in minutes in **Change the Visit** (`VisitsPane.svelte`) and in hours in the Hours section (`MissingLength.svelte`). Typing 10 for a ten-hour night saved ten minutes, and the hours left and the Invoice followed. | [#4627](https://github.com/markgoho/doula-cloud/issues/4627) |
 | GA-G4 | 4 | Interaction | **Closed.** Every Visit on postpartum work is now postpartum (ADR-0015). Before: a Visit's type was derived from the day the pregnancy ended and never from the kind of work, so on postpartum work with no such day recorded every night read "Prenatal" (`DeriveType`, `api/internal/visit/type.go`). | [#4629](https://github.com/markgoho/doula-cloud/issues/4629) |
+| GA-G5 | 8 | Interaction | **End care** says nothing of what is still open: a night booked for tomorrow, 64 unused hours, an Invoice not paid. `**Confirmation**: yes (Peak-End Rule)`, measured no. First walk, 2026-12-25. | [#4756](https://github.com/markgoho/doula-cloud/issues/4756) |
+| GA-G6 | 4 | Interaction | Nothing tells the Client when a Visit is moved. Adding six nights sends one email, and moving one sends none. First walk, 2026-12-25. | [#4757](https://github.com/markgoho/doula-cloud/issues/4757) |
+| GA-G7 | 8 | Interaction | **Create Invoice** sends the Invoice at once and does not say so. First walk, 2026-12-25. | [#4758](https://github.com/markgoho/doula-cloud/issues/4758) |
+| GA-G8 | 3 | Interaction | On hourly care, **Change the Draft Contract** asks for the hours and rates given one press before, and for two names already known. `**Decisions**: 7 (Hick's Law, Miller's Law)`, measured 10. First walk, 2026-12-25. | [#4759](https://github.com/markgoho/doula-cloud/issues/4759) |
+| GA-G9 | 5 | Interaction | The record's first phone screen holds ten things to choose from, and stages 3, 4, 6 and 8 cross it too. `**Decisions**: 7 (Hick's Law, Miller's Law)`, measured 10. First walk, 2026-12-25. | [#4760](https://github.com/markgoho/doula-cloud/issues/4760) |
+| GA-G10 | 8 | Interaction | **Bill hours worked** puts two dates and a button ahead of the nights it has already added up. `**Decisions**: 5 (Hick's Law, Miller's Law)`, measured 8, and 7 once the Practice has said how it bills. First walk, 2026-12-25. | [#4761](https://github.com/markgoho/doula-cloud/issues/4761) |
+| GA-G11 | 5 | Interaction | **Handoff** waits for its own read before anything on the screen changes. `**Time**: 400 ms, 100 ms (Doherty Threshold)`, measured 847 ms with nothing shown for 624 ms, under `Slow 4G`. First walk, 2026-12-25. | [#4762](https://github.com/markgoho/doula-cloud/issues/4762) |
+| GA-G12 | 6 | Interaction | Saving a night's notes or its length waits on the service. `**Time**: 400 ms, 100 ms (Doherty Threshold)`, measured 1,336 ms and acknowledged within 5 ms, under `Slow 4G`. First walk, 2026-12-25. | [#4763](https://github.com/markgoho/doula-cloud/issues/4763) |
 
 Also hit here, filed elsewhere: **MO-G6** (a Contract cannot be signed until the Client can sign in), and [#1933](https://github.com/markgoho/doula-cloud/issues/1933) (a note written with no signal).
 

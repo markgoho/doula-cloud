@@ -8,7 +8,8 @@ import {
 	type InvoiceGroupPages,
 	type PracticeInvoiceGroupsData
 } from '#lib/invoice.js';
-import type { ClaimPaymentsPage } from '#lib/claimPayments.js';
+import { claimPaymentsSearch, paidPeriodOf, typedPaidDays, type ClaimPaymentsPage } from '#lib/claimPayments.js';
+import type { SentDays } from '#lib/sentPeriod.js';
 import { hasMedicaidBilling } from '#lib/medicaidBilling.js';
 import { isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 import { loadDoulaRoster } from '#lib/staff.js';
@@ -24,8 +25,8 @@ export interface InvoicesPageData {
 	doulas?: Promise<LabeledValue[]>;
 }
 
-async function readPayerPayments(practiceId: string, fetcher: typeof globalThis.fetch): Promise<ClaimPaymentsPage | undefined> {
-	const read = await streamRead('GET /api/practices/{practiceId}/claim-payments', { practiceId }, { fetcher });
+async function readPayerPayments(practiceId: string, fetcher: typeof globalThis.fetch, days?: SentDays): Promise<ClaimPaymentsPage | undefined> {
+	const read = await streamRead('GET /api/practices/{practiceId}/claim-payments', { practiceId }, { fetcher, query: claimPaymentsSearch(undefined, days) });
 	return read.isLoaded ? read.value : undefined;
 }
 
@@ -38,9 +39,10 @@ async function readPayerPayments(practiceId: string, fetcher: typeof globalThis.
  * `practices/+error.svelte` would.
  *
  * The screen draws the book in groups, Overdue, Owed, Paid and Closed, so
- * it reads the first page of each. The address names only whose work it is
- * (`?mine=true`, `?doula=`, #3763), so a chosen Invoice, which is its
- * `?invoice=`, does not run this again.
+ * it reads the first page of each. The address names whose work it is
+ * (`?mine=true`, `?doula=`, #3763) and the days it was paid between
+ * (`?from=`, `?to=`, #2895), so a chosen Invoice, which is its `?invoice=`,
+ * does not run this again. Two days that are not a period read as none.
  */
 export const load: PageLoad = async ({
 	params,
@@ -51,10 +53,11 @@ export const load: PageLoad = async ({
 }): Promise<InvoicesPageData> => {
 	depends(_INVOICES_READ);
 	const { session } = await parent();
-	const narrowing = doulaNarrowingOf(url.searchParams, session);
 	const isAdmin = isOwnerOrAdmin(session);
+	const days = isAdmin ? paidPeriodOf(typedPaidDays(url.searchParams)) : undefined;
+	const narrowing = { ...doulaNarrowingOf(url.searchParams, session), days };
 	const payerPayments = isAdmin && hasMedicaidBilling(session) && !isNarrowed(narrowing)
-		? readPayerPayments(params.practiceId, fetch)
+		? readPayerPayments(params.practiceId, fetch, days)
 		: undefined;
 	const reads = INVOICE_GROUPS.map((group) =>
 		streamRead(

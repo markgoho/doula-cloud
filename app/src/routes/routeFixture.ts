@@ -95,8 +95,10 @@ export function toPageState(fixture: RouteFixture): {
 	url: URL;
 	data: Record<string, unknown>;
 	state: Record<string, unknown>;
+	route?: { id: string };
 } {
 	return {
+		...(fixture.routeId !== undefined && { route: { id: fixture.routeId } }),
 		params: { ...fixture.params },
 		url: new URL(fixture.url),
 		data: { ...fixture.pageData },
@@ -164,6 +166,28 @@ export function toApiResponder(fixture: RouteFixture): (path: string) => Promise
 	return (path: string) => Promise.resolve(respond(path));
 }
 
+/**
+A page that needs nothing more to be mounted. `props` is what `bindPage`
+bound to it, for a spec that hands its page the same thing.
+*/
+export type RoutePage = Component & { readonly props?: Readonly<Record<string, unknown>> };
+
+/**
+A page bound to its props, checked against each other here
+([#2728](https://github.com/markgoho/doula-cloud/issues/2728)). One registry
+holds every route, so a page and its props kept side by side in it can only
+be typed apart, and a fixture could then drift from the page it renders.
+`params` may be left out: a fixture names them once, in its own `params`.
+*/
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Component's own bound
+export function bindPage<Properties extends Record<string, any>>(
+	page: Component<Properties>,
+	properties: NoInfer<Omit<Properties, 'params'> & { params?: Properties['params'] }>
+): RoutePage {
+	const bound: Component = (internals) => page(internals, properties as Properties);
+	return Object.assign(bound, { props: properties });
+}
+
 /*
  * `RouteParameters` exists because a fixture's `params` is handed to two different
  * consumers with two different demands. The check installs it on a mocked
@@ -180,16 +204,15 @@ export interface RouteFixture<RouteParameters extends Record<string, string> = R
 	How the route is named in a failure sentence -- what a person calls the screen.
 	*/
 	readonly name: string;
-	/*
-	 * The route component itself. `Component<never>` rather than a bare
-	 * `Component`, which means `Component<{}>`: a route's own `PageProps`
-	 * is not assignable to that, because a component's props are
-	 * contravariant and a route demands `data` where `{}` offers nothing.
-	 * `never` is assignable to any props type, so this accepts every route
-	 * and the sweep casts once where it mounts -- which is honest, since
-	 * what a route's props actually are is `props` below, not this.
-	 */
-	readonly component: Component<never>;
+	/**
+	The route component itself, or `bindPage(Page, props)` for a page its
+	own `load` hands something.
+	*/
+	readonly component: RoutePage;
+	/**
+	`page.route.id`, which the app's bars read. `inLayouts` sets it.
+	*/
+	readonly routeId?: string;
 	/**
 	`page.params` for the mocked `$app/state`.
 	*/
@@ -198,10 +221,6 @@ export interface RouteFixture<RouteParameters extends Record<string, string> = R
 	`page.url` for the mocked `$app/state`.
 	*/
 	readonly url: string;
-	/**
-	Props the route's own `load` would have handed it, if it has one.
-	*/
-	readonly props?: Readonly<Record<string, unknown>>;
 	/**
 	Every `apiFetchWithSession` / `apiFetch` this route makes, answered by
 	path. A route that fetches nothing omits it.
@@ -280,9 +299,8 @@ branches sharing a name collide in both. Name what varies -- "The Stripe
 Connect settings screen, as a Doula" -- so a failure sentence says which
 branch broke.
 
-There is no `component`: a variant is the same route seen by a different
-caller. A different component is a different route, and it declares its
-own fixture.
+Its `component` is the same page under other props, and only that: a
+different component is a different route, and it declares its own fixture.
 */
 export interface RouteVariant<
 	RouteParameters extends Record<string, string> = Record<string, string>
@@ -302,9 +320,9 @@ export interface RouteVariant<
 	*/
 	readonly url?: string;
 	/**
-	The route's own `load` output, restated whole.
+	`bindPage(Page, props)`: the route's own `load` output, restated whole.
 	*/
-	readonly props?: Readonly<Record<string, unknown>>;
+	readonly component?: RoutePage;
 	/** This branch's answers to the fetches it makes -- which are not the
 	other branch's, since what a route asks for is often what it is
 	allowed to ask for. */

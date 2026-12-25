@@ -99,6 +99,7 @@ describe('adding hours to a signed Contract (#4284)', () => {
 
 		await expect.element(page.getByText('$890.00')).toBeVisible();
 		await expect.element(page.getByText('$3,110.00')).toBeVisible();
+		await expect.element(page.getByText('Daytime: 19.5 hours left, Overnight: 6 hours left')).toBeVisible();
 		await button('Send to Camille').click();
 
 		await expect.element(page.getByRole('status').filter({ hasText: 'Sent to Camille Boyd' })).toHaveFocus();

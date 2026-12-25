@@ -13,7 +13,7 @@
 import { jsonResponse } from '#lib/testResponse.js';
 import type { ClientDetail, RecordActivityPage } from '#lib/clientDetail.js';
 import type { EraseEligibility, ErasureHold } from '#lib/clientErasure.js';
-import { practiceSession, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
+import { practiceSession, bindPage, type RouteFixture, type RouteVariant } from '../../../../routeFixture.js';
 import { nth, TYPICAL_CLIENTS, TYPICAL_DOULAS, TYPICAL_STAFF } from '../../../../typicalAgency.js';
 import type { ClientNotesPage } from '#lib/clientNotes.js';
 import type { SealedReadsPage } from '#lib/sealedReads.js';
@@ -68,20 +68,20 @@ const ownerSession = practiceSession(['owner']).session;
 
 export const asOwner: RouteVariant = {
 	name: 'The Client record, as an Owner',
-	props: { data: { isContractor: false, isOwner: true, session: ownerSession } },
+	component: bindPage(Page, { data: { isContractor: false, isOwner: true, hasSecondFactor: true, session: ownerSession } }),
 	respond: (path) => answer(path, detail, eraseEligibility)
 };
 
 export const asOwnerWhoMayErase: RouteVariant = {
 	name: 'The Client record, as an Owner who may erase it',
-	props: { data: { isContractor: false, isOwner: true, session: ownerSession } },
+	component: bindPage(Page, { data: { isContractor: false, isOwner: true, hasSecondFactor: true, session: ownerSession } }),
 	respond: (path) => answer(path, detail)
 };
 
 export const asOwnerWithoutSecondFactor: RouteVariant = {
 	...asOwnerWhoMayErase,
 	name: 'The Client record, as an Owner with no second factor',
-	props: { data: { isContractor: false, isOwner: true, hasSecondFactor: false, session: ownerSession } }
+	component: bindPage(Page, { data: { isContractor: false, isOwner: true, hasSecondFactor: false, session: ownerSession } })
 };
 
 function withoutMoney(record: ClientDetail): ClientDetail {
@@ -100,9 +100,9 @@ function withoutMoney(record: ClientDetail): ClientDetail {
 
 export const asContractor: RouteVariant = {
 	name: 'The Client record, as a contractor',
-	props: {
-		data: { isContractor: true, isOwner: false, session: { ...practiceSession(['doula']).session, isContractor: true } }
-	},
+	component: bindPage(Page, {
+		data: { isContractor: true, isOwner: false, hasSecondFactor: true, session: { ...practiceSession(['doula']).session, isContractor: true } }
+	}),
 	respond: (path) => answer(path, withoutMoney(detail))
 };
 
@@ -138,7 +138,7 @@ export const heldRecords: ErasureHold = {
 export const erased: RouteVariant = {
 	name: 'The Client record, once erased',
 	readyText: 'Erased Client',
-	props: { data: { isContractor: false, isOwner: true, session: ownerSession } },
+	component: bindPage(Page, { data: { isContractor: false, isOwner: true, hasSecondFactor: true, session: ownerSession } }),
 	respond: (path) => (path.endsWith('/erasure-hold') ? jsonResponse(NOTHING_HELD) : answer(path, erasedDetail))
 };
 
@@ -237,11 +237,10 @@ export const typical: RouteVariant = {
 
 export const fixture: RouteFixture = {
 	name: 'The Client record, as an employee Doula',
-	component: Page,
 	params: { practiceId: 'practice-1', clientId: 'client-1' },
 	pageData: practiceSession(['doula']),
 	url: 'https://example.test/practices/practice-1/clients/client-1',
-	props: { data: { isContractor: false, session: practiceSession(['doula']).session } },
+	component: bindPage(Page, { data: { isContractor: false, isOwner: false, hasSecondFactor: true, session: practiceSession(['doula']).session } }),
 	respond: (path) => answer(path, detail),
 	readyText: 'Persephone Ochieng-Whitfield',
 	variants: [asOwner, asOwnerWhoMayErase, asOwnerWithoutSecondFactor, asContractor, erased, erasedAndHeld, erasedAndTold, withNoCare, typical]

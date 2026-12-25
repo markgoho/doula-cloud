@@ -4,7 +4,7 @@
 	import { page } from '#lib/appState.svelte.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
-	import { isDoulaNamed, isNarrowed as isNarrowedTo, narrowedAddress, type DoulaNarrowing } from '#lib/doulaNarrowing.js';
+	import { isDoulaNamed, isNarrowed as isNarrowedTo } from '#lib/doulaNarrowing.js';
 	import { namedDoulas } from '#lib/doulaNames.js';
 	import StaffName from '#lib/components/molecules/StaffName.svelte';
 	import { showAllLabel } from '#lib/emptyFilter.js';
@@ -17,6 +17,7 @@
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
 	import { refreshSessionIfClientsCanPayChanged } from '#lib/clientsCanPaySession.js';
 	import { SearchableGroupedList } from '#lib/searchableGroupedList.svelte.js';
+	import { sentPeriodWords } from '#lib/sentPeriod.js';
 	import { readerTimeZone } from '#lib/zonedTime.js';
 	import { hasDoulaChoice, isOwner, isOwnerOrAdmin, type LabeledValue } from '#lib/roles.js';
 	import { loadUntilFound } from '#lib/loadUntilFound.js';
@@ -26,10 +27,12 @@
 		INVOICE_GROUPS,
 		invoiceGroupLabels,
 		invoiceRowLine,
+		invoicesAddress,
 		loadInvoiceGroups,
 		loadPracticeInvoices,
 		type InvoiceGroup,
 		type InvoiceGroupPages,
+		type InvoicesNarrowing,
 		type PracticeInvoice,
 		type PracticeInvoiceGroupsData
 	} from '#lib/invoice.js';
@@ -49,6 +52,7 @@
 	import TwoLayer from '#lib/components/templates/TwoLayer.svelte';
 	import type { PracticeSession } from '../+layout.js';
 	import InvoicePanel from './InvoicePanel.svelte';
+	import PaidDaysFilter from './PaidDaysFilter.svelte';
 	import PayerPaymentsTotals from './PayerPaymentsTotals.svelte';
 
 	let {
@@ -84,8 +88,9 @@
 
 	const isMine = $derived(data?.isMine ?? false);
 	const doula = $derived(data?.doula ?? '');
-	const narrowing = $derived<DoulaNarrowing>({ isMine, doula });
-	const isNarrowed = $derived(isNarrowedTo(narrowing));
+	const days = $derived(data?.days);
+	const narrowing = $derived<InvoicesNarrowing>({ isMine, doula, days });
+	const isNarrowed = $derived(isNarrowedTo(narrowing) || days !== undefined);
 
 	const book = new SearchableGroupedList<InvoiceGroup, PracticeInvoice, InvoiceGroupPages>({
 		groups: INVOICE_GROUPS,
@@ -93,7 +98,7 @@
 		isReading: () => isReading,
 		hasReadFailed: () => hasReadFailed,
 		onRetry: () => onRetry(),
-		readKey: () => narrowedAddress('', narrowing),
+		readKey: () => invoicesAddress('', narrowing),
 		readPages: (search) => loadInvoiceGroups(apiFetchWithSession, page.params.practiceId!, search, narrowing),
 		readPage: (group, search, cursor) =>
 			loadPracticeInvoices(apiFetchWithSession, page.params.practiceId!, cursor, group, search, narrowing),
@@ -118,7 +123,7 @@
 	});
 	const countWords = $derived(
 		book.firstPages && !book.readFailure
-			? searchResultWords({ count: book.firstPages.overdue.matchCount, one: 'Invoice', many: 'Invoices', none: 'No Invoices match' })
+			? searchResultWords({ count: book.firstPages.overdue.invoiceCount, one: 'Invoice', many: 'Invoices', none: 'No Invoices match' })
 			: ''
 	);
 	const chosenId = $derived(page.url.searchParams.get('invoice') ?? undefined);
@@ -126,9 +131,12 @@
 	const shownEntry = $derived(chosen ?? entries[0]);
 
 	const isAvatarNeutral = $derived(session !== undefined && hasDoulaChoice(session));
-	const avatarId = (invoice: PracticeInvoice) => (isAvatarNeutral ? undefined : invoice.engagementId);
+	const avatarId = (invoice: PracticeInvoice) => (isAvatarNeutral ? undefined : invoice.clientId);
 	const owedCents = $derived(book.firstPages?.overdue.outstandingCents ?? 0);
 	const overdueCents = $derived(book.firstPages?.overdue.overdueCents ?? 0);
+	const paidCents = $derived(book.firstPages?.overdue.paidCents ?? 0);
+	const refundedCents = $derived(book.firstPages?.overdue.refundedCents ?? 0);
+	const daysWords = $derived(days ? sentPeriodWords(days) : '');
 
 	let isSeeking = false;
 	$effect(() => {
@@ -140,7 +148,7 @@
 		).finally(() => (isSeeking = false));
 	});
 
-	const invoiceHref = (invoice: PracticeInvoice) => narrowedAddress(invoicesHref, narrowing, { invoice: invoice.id });
+	const invoiceHref = (invoice: PracticeInvoice) => invoicesAddress(invoicesHref, narrowing, invoice.id);
 
 	const isDoulaShown = $derived(
 		session !== undefined && isDoulaNamed(session, isRosterLanded ? doulas : undefined, entries.map(({ invoice }) => invoice))
@@ -158,7 +166,7 @@
 	}
 
 	const csv = new CsvDownload<string>();
-	const exportKey = $derived(narrowedAddress(book.shownSearch, narrowing));
+	const exportKey = $derived(invoicesAddress(book.shownSearch, narrowing));
 	const downloadedWords = $derived(csv.wordsWhile((key) => key === exportKey));
 	const isExportDrawn = $derived(csv.isScripted && canRecord && book.firstPages !== undefined && !isBookEmpty && book.readFailure === '' && entries.length > 0);
 	async function downloadCsv() {
@@ -238,8 +246,12 @@
 				{isRosterLanded}
 				{narrowing}
 				label="Which Invoices"
-				onChoose={(chosenDoula) => void goto(narrowedAddress(invoicesHref, chosenDoula))}
+				onChoose={(chosenDoula) => void goto(invoicesAddress(invoicesHref, { ...chosenDoula, days }))}
 			/>
+		{/if}
+
+		{#if canRecord && !isBookEmpty}
+			<PaidDaysFilter {days} {timeZone} onChoose={(chosenDays) => void goto(invoicesAddress(invoicesHref, { isMine, doula, days: chosenDays }))} />
 		{/if}
 
 		{#if !isBookEmpty}
@@ -263,7 +275,7 @@
 								status={contractRowLine(contract, (day) => formatCalendarDayNear(day, timeZone))}
 							>
 								{#snippet lead()}
-									<Avatar size="md" personId={isAvatarNeutral ? undefined : contract.engagementId} />
+									<Avatar size="md" personId={isAvatarNeutral ? undefined : contract.clientId} />
 								{/snippet}
 							</ListRow>
 						</li>
@@ -275,7 +287,7 @@
 			{/if}
 		{:else if book.firstPages && entries.length === 0 && !book.isBusy}
 			<EmptyState
-				message="No Invoices match."
+				message={days && book.shownSearch === '' ? `Nothing paid ${daysWords}.` : 'No Invoices match.'}
 				action={book.shownSearch === '' ? { label: showAllLabel('Invoices'), href: invoicesHref } : { label: 'Clear search', onClick: () => (book.typed = '') }}
 			/>
 		{:else}
@@ -308,7 +320,7 @@
 		{/if}
 
 		{#if data?.payerPayments}
-			<PayerPaymentsTotals read={data.payerPayments} />
+			<PayerPaymentsTotals read={data.payerPayments} {days} />
 		{/if}
 
 		{#if isExportDrawn}
@@ -336,7 +348,20 @@
 {/snippet}
 
 {#snippet intro()}
-	{#if owedCents > 0}
+	{#if days && paidCents > 0}
+		<dl class="totals">
+			<div>
+				<dt>Paid {daysWords}, by the day paid</dt>
+				<dd>{formatAmount(paidCents)}</dd>
+			</div>
+			{#if refundedCents > 0}
+				<div>
+					<dt>Refunded from these</dt>
+					<dd>{formatAmount(refundedCents)}</dd>
+				</div>
+			{/if}
+		</dl>
+	{:else if owedCents > 0}
 		<dl class="totals">
 			<div>
 				<dt>Owed</dt>
@@ -360,7 +385,7 @@
 	nothingChosen={detail}
 	hasSelection={chosen !== undefined}
 	isEmpty={isBookEmpty}
-	listHref={narrowedAddress(invoicesHref, narrowing)}
+	listHref={invoicesAddress(invoicesHref, narrowing)}
 	listLabel={isNarrowed ? 'Invoices' : 'All Invoices'}
 	read={pageRead}
 />

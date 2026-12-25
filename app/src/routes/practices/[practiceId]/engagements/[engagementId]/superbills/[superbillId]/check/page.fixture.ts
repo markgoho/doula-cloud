@@ -6,9 +6,10 @@
  * every line.
  */
 import { jsonResponse } from '#lib/testResponse.js';
-import type { RouteFixture } from '../../../../../../../routeFixture.js';
+import { bindPage, type RouteFixture } from '../../../../../../../routeFixture.js';
 import type { SuperbillPreview } from '../../superbill.js';
 import { draft, fixture as prepare, hoursDraft, noLengthDraft } from '../page.fixture.js';
+import { engagementSummary } from '../../../engagementSummary.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import Page from './+page.svelte';
 
@@ -54,10 +55,9 @@ const answering = (preview: SuperbillPreview) => (path: string) => {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Superbill check-your-answers screen',
-	component: Page,
 	params: prepare.params,
 	url: `${prepare.url}/check`,
-	props: prepare.props,
+	component: bindPage(Page, { data: engagementSummary }),
 	respond: answering(noNpiPreview),
 	readyText: 'Check your answers before issuing',
 	variants: [

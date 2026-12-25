@@ -18,7 +18,7 @@ import (
 // order (#2871). It names no clinical field and no way to reach a Client:
 // the Client's name and money, nothing else.
 var invoicesExportHeader = []string{
-	"Client", "Invoice", "Care", "Billed", "Amount", "Currency", "State",
+	"Client", "Invoice", "Care", "How paid", "Amount", "Currency", "State",
 	"Days overdue", "Sent", "Payment due", "Paid", "Refunded",
 }
 
@@ -28,8 +28,8 @@ type PracticeInvoicesExportRequest struct {
 	View     string `json:"view"`
 	Search   string `json:"search"`
 	Order    string `json:"order"`
-	SentFrom string `json:"sentFrom"`
-	SentTo   string `json:"sentTo"`
+	PaidFrom string `json:"paidFrom"`
+	PaidTo   string `json:"paidTo"`
 	Doula    string `json:"doula"`
 	Mine     bool   `json:"mine"`
 }
@@ -43,8 +43,8 @@ type invoicesExportScope struct {
 	View     string `json:"view"`
 	Mine     bool   `json:"mine,omitzero"`
 	DoulaID  string `json:"doulaId,omitzero"`
-	SentFrom string `json:"sentFrom,omitempty"`
-	SentTo   string `json:"sentTo,omitempty"`
+	PaidFrom string `json:"paidFrom,omitempty"`
+	PaidTo   string `json:"paidTo,omitempty"`
 	Order    string `json:"order,omitempty"`
 	Rows     int    `json:"rows"`
 	Searched bool   `json:"searched"`
@@ -67,7 +67,7 @@ func ExportPracticeInvoicesHandler() apierr.Endpoint[apierr.Blob] {
 			return csvexport.File{}, false
 		}
 		q, ok := newBodyInvoiceListQuery(w, c, PracticeInvoicesListRequest{
-			View: req.View, Search: req.Search, Order: req.Order, SentFrom: req.SentFrom, SentTo: req.SentTo,
+			View: req.View, Search: req.Search, Order: req.Order, PaidFrom: req.PaidFrom, PaidTo: req.PaidTo,
 			Doula: req.Doula, Mine: req.Mine,
 		})
 		if !ok {
@@ -82,7 +82,7 @@ func ExportPracticeInvoicesHandler() apierr.Endpoint[apierr.Blob] {
 		return csvexport.File{
 			Body: writeInvoicesCSV(items),
 			Diff: invoicesExportScope{
-				View: q.narrowing.name(), Mine: req.Mine, DoulaID: strings.ToLower(req.Doula), SentFrom: q.period.SentFrom, SentTo: q.period.SentTo,
+				View: q.narrowing.name(), Mine: req.Mine, DoulaID: strings.ToLower(req.Doula), PaidFrom: q.period.From, PaidTo: q.period.To,
 				Order: req.Order, Rows: len(items), Searched: q.search != "",
 			},
 			Headers: map[string]string{"Invoice-Count": strconv.Itoa(len(items))},
@@ -103,7 +103,7 @@ func writeInvoicesCSV(items []PracticeInvoiceView) []byte {
 			paid = *it.PaidOn
 		}
 		_ = cw.Write([]string{
-			it.ClientName, it.Reference, it.EngagementKind.Title(), exportBilled(it.BillingMode),
+			it.ClientName, it.Reference, it.EngagementKind.Title(), exportHowPaid(it.BillingMode),
 			exportAmount(it.AmountCents), strings.ToUpper(it.Currency), exportState(it),
 			strconv.Itoa(it.DaysOverdue), it.RaisedOn, it.DueOn, paid, exportAmount(it.RefundedCents),
 		})
@@ -116,7 +116,7 @@ func exportAmount(cents int64) string {
 	return fmt.Sprintf("%d.%02d", cents/100, cents%100)
 }
 
-func exportBilled(mode BillingMode) string {
+func exportHowPaid(mode BillingMode) string {
 	if mode == BillingModeStripe {
 		return "Stripe"
 	}

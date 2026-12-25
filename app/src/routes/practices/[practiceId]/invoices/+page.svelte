@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { invalidate } from '$app/navigation';
-	import { DOULA_PARAMETERS } from '#lib/doulaNarrowing.js';
+	import { INVOICES_PARAMETERS } from '#lib/invoice.js';
 	import { LandedRoster } from '#lib/landedRoster.svelte.js';
 	import { Streamed } from '#lib/streamedRead.svelte.js';
 	import FailedRead from '../FailedRead.svelte';
@@ -9,7 +9,7 @@
 	import type { PageProps as PageProperties } from './$types';
 
 	let { data }: PageProperties = $props();
-	const invoices = new Streamed(() => data.read, { hold: 'invoices', holdSearch: DOULA_PARAMETERS });
+	const invoices = new Streamed(() => data.read, { hold: 'invoices', holdSearch: INVOICES_PARAMETERS });
 	const roster = new LandedRoster(() => data.doulas);
 
 	// #2746 (T8): a read that may work a second time is said inside the

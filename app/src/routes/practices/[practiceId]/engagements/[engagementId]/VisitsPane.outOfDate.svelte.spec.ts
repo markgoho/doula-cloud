@@ -43,6 +43,7 @@ async function setup(first = oneToCome, isDownAtFirst = false) {
 		rosterError: '',
 		isClientErased: false,
 		isCareEnded: false,
+		missingLengths: [],
 		erasedBecause: () => '',
 		loadFailure
 	});

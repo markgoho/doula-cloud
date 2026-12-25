@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/styles/app.css';
 import { dropSeveralVisits, heldSeveralVisits, holdSeveralVisits } from '#lib/severalVisits.js';
-import { toPageState, type RouteVariant } from '../../../../../routeFixture.js';
+import { toPageState, bindPage, type RouteVariant } from '../../../../../routeFixture.js';
 import { asDoula, draft, engagement, erased, fixture, LONG_NAME, PRIYA } from './page.fixture.js';
 import Page from './+page.svelte';
 import type { PageProps as PageProperties, RouteParams as RouteParameters } from './$types';
@@ -26,7 +26,7 @@ async function setup(variant: Partial<RouteVariant<RouteParameters>> = {}, isHel
 	apiFetchWithSession.mockImplementation((path: string) => Promise.resolve(shown.respond!(path)));
 	dropSeveralVisits();
 	if (isHeld) holdSeveralVisits(draft);
-	await render(Page, { data: shown.props?.data as PageProperties['data'], params: fixture.params });
+	await render(Page, { data: shown.component.props?.data as PageProperties['data'], params: fixture.params });
 }
 
 // jscpd:ignore-end
@@ -76,7 +76,7 @@ describe('The several Visits screen (#3936)', () => {
 	});
 
 	it('names each problem, and stays', async () => {
-		await setup({ props: { data: { ...engagement, doulas: [] } } });
+		await setup({ component: bindPage(Page, { data: { ...engagement, doulas: [] } }) });
 
 		await day('Monday').click();
 		await check();

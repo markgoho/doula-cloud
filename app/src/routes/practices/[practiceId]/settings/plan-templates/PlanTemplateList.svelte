@@ -3,6 +3,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '#lib/appState.svelte.js';
+	import { settingHelpHref } from '#lib/helpPage.js';
 	import { apiFetchWithSession } from '#lib/api.js';
 	import { takeOutcome } from '#lib/outcome.js';
 	import { MAY_CHANGE } from '#lib/settingsSummary.js';
@@ -121,7 +122,7 @@
 {/snippet}
 
 {#snippet help()}
-	<SettingHelp name="the {planLabel(planType)}" text={helpText} />
+	<SettingHelp name="the {planLabel(planType)}" text={helpText} href={settingHelpHref(planType === 'birth_plan' ? 'birth-plan' : 'care-plan', session)} />
 {/snippet}
 
 <FormPage {help} title={planLabel(planType)} {intro} {outcome} titleAction={add} fieldsets={[{ content: list }]} />

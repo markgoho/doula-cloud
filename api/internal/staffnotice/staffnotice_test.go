@@ -111,6 +111,25 @@ func requireMails(t *testing.T, sender *mail.FakeSender, want int) []mail.Messag
 	return sent
 }
 
+// requireOneLinkMail is one content-free mail with subject and link on a line
+// of its own.
+func requireOneLinkMail(t *testing.T, sender *mail.FakeSender, subject, link string) {
+	t.Helper()
+	sent := requireMails(t, sender, 1)
+	if sent[0].Subject != subject || !strings.Contains(sent[0].Text, "\n"+link+"\n") {
+		t.Fatalf("mail = %q / %q, want %q and the link %q on its own line", sent[0].Subject, sent[0].Text, subject, link)
+	}
+	requireContentFree(t, sent[0].Subject+sent[0].Text)
+}
+
+// attachedEngagement is Adaeze's Engagement, with the Doula on it.
+func (f fixture) attachedEngagement(t *testing.T) string {
+	t.Helper()
+	_, engagementID := testdb.SeedNamedEngagement(t, f.db, f.practiceID, adaezeFirstName+" "+adaezeFamilyName, "adaeze@example.com")
+	testdb.SeedGrantedAttachment(t, f.db, engagementID, f.doulaID)
+	return engagementID
+}
+
 type row struct {
 	status  string
 	address *string

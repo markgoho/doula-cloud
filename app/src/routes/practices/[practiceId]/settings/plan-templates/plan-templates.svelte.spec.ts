@@ -43,7 +43,7 @@ async function setup({ subject = fixture, url = fixture.url, outcome }: SetupOpt
 }
 
 function changeLinks() {
-	return testPage.getByRole('link').filter({ hasNotText: 'Add a question' });
+	return testPage.getByRole('link').filter({ hasNotText: /Add a question|Read more about/ });
 }
 
 describe('plan-templates settings screen: the plan type (#3617)', () => {
@@ -152,14 +152,17 @@ describe('the Plan Templates list: the title line and the help block (#4345)', (
 	const birth = `${fixture.url}?plan=birth_plan`;
 
 	it.each([
-		['an Owner, on the Care Plan', fixture.pageData, fixture.url, "For your Staff. Clients don't see it.", 'About the Care Plan'],
-		['a Doula, on the Care Plan', asDoula.pageData, fixture.url, "Clients don't see it.", 'About the Care Plan'],
-		['an Owner, on the Birth Plan', fixture.pageData, birth, 'Your Clients can read and print it.', 'About the Birth Plan'],
-		['a Doula, on the Birth Plan', asDoula.pageData, birth, 'Clients can read and print it.', 'About the Birth Plan']
-	])('speaks to %s', async (_, pageData, url, line, heading) => {
+		['an Owner, on the Care Plan', fixture.pageData, fixture.url, "For your Staff. Clients don't see it.", 'About the Care Plan', 'care-plan'],
+		['a Doula, on the Care Plan', asDoula.pageData, fixture.url, "Clients don't see it.", 'About the Care Plan', 'care-plan'],
+		['an Owner, on the Birth Plan', fixture.pageData, birth, 'Your Clients can read and print it.', 'About the Birth Plan', 'birth-plan'],
+		['a Doula, on the Birth Plan', asDoula.pageData, birth, 'Clients can read and print it.', 'About the Birth Plan', 'birth-plan']
+	])('speaks to %s', async (_, pageData, url, line, heading, at) => {
 		await setup({ subject: { ...fixture, pageData }, url });
 
 		await expect.element(testPage.getByText(line, { exact: true })).toBeVisible();
 		await expect.element(testPage.getByRole('heading', { name: heading })).toBeVisible();
+		await expect
+			.element(testPage.getByRole('link', { name: /Read more about the/ }))
+			.toHaveAttribute('href', expect.stringMatching(new RegExp(`/help/[a-z-]+/settings#${at}$`)));
 	});
 });

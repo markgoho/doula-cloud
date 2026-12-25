@@ -101,6 +101,19 @@ describe("The Practice's whole activity (#2006, #3624)", () => {
 		expect(apiFetchWithSession).not.toHaveBeenCalledWith(expect.stringContaining('/staff'));
 	});
 
+	// Only an Owner and an Admin may read an entry this pill keeps.
+	it.each([
+		{ who: 'an Owner', roles: ['owner'], pills: 1 },
+		{ who: 'an Admin', roles: ['admin'], pills: 1 },
+		{ who: 'a Doula', roles: ['doula'], pills: 0 }
+	])('draws $pills Practice pill for $who', async ({ roles, pills }) => {
+		await testPage.viewport(1440, 900);
+		await setup(toApiResponder(fixture), fixture.url, { roles });
+
+		await expect.element(testPage.getByRole('link', { name: 'Care', exact: true })).toBeVisible();
+		expect(testPage.getByRole('link', { name: 'Practice', exact: true }).elements()).toHaveLength(pills);
+	});
+
 	it('loads the next page when asked, and says so when it cannot', async () => {
 		await testPage.viewport(1440, 900);
 		const next = { ...items[0], id: 'activity-9', subjectName: 'Camille Boyd', createdAt: '2026-07-20T14:00:00Z' };

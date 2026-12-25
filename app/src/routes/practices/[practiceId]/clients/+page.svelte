@@ -26,7 +26,7 @@
 	import { CsvDownload } from '#lib/csvDownload.svelte.js';
 	import { hasSecondFactor, isOwnerOrAdmin } from '#lib/roles.js';
 	import type { PracticeSession } from '../+layout.js';
-	import { connectionOr, failedAs, RefusalError } from '#lib/formErrors.js';
+	import { connectionOr, RefusalError } from '#lib/formErrors.js';
 	import { keepListReturn, pagesToRestore, putListBack, type ListReturn } from '#lib/listReturn.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { rememberRecordNames } from '#lib/recordNames.svelte.js';
@@ -159,13 +159,7 @@
 	// pressed while a newer filter loads cannot ask the new filter for the old list's next page.
 	const clients = new PaginatedList<ClientListItem>({
 		first: { items: [], hasMore: false },
-		loadPage: async (cursor) => {
-			try {
-				return await loadClients(apiFetchWithSession, page.params.practiceId!, { cursor, ...shown });
-			} catch (error) {
-				throw failedAs(error, LOAD_MORE_FAILED);
-			}
-		},
+		loadPage: (cursor) => loadClients(apiFetchWithSession, page.params.practiceId!, { cursor, ...shown }),
 		failureMessage: LOAD_MORE_FAILED
 	});
 	let error = $state('');
@@ -437,7 +431,7 @@
 	// A pill is a link, so it works with no script; with one it keeps the typed name.
 	function pickPill(event: MouseEvent, href: string) {
 		event.preventDefault();
-		return go(href, appliedName);
+		return go(href, typedIn(nameField, draftName));
 	}
 
 	const clearPath = $derived(clientsPath({ needs: isShowingNeeds, care: appliedCare }));
@@ -716,9 +710,7 @@
 				: { label: showFilterLabel(FIRST_PILL, 'Clients'), href: clientsPath({}) };
 		}
 		if (isContractor) {
-			return hasAnyClient && !showAll
-				? { label: showFilterLabel(PAST_PILL, 'Clients'), href: clientsPath({ care: 'past' }) }
-				: { label: 'How to add Clients of your own', href: addHref() };
+			return { label: 'How to add Clients of your own', href: addHref() };
 		}
 		return hasAnyClient ? { label: 'Show Clients with no care yet', href: clientsPath({ care: 'nowork' }) } : undefined;
 	});
@@ -740,7 +732,8 @@
 {/snippet}
 
 {#snippet scopePicks()}
-	{#each pills.filter((pill) => !(isContractor && pill.label === 'No care yet')) as pill (pill.label)}
+	<!-- A contractor comes off a Client's care when it ends, so neither list could hold anyone. -->
+	{#each pills.filter((pill) => !(isContractor && (pill.label === 'No care yet' || pill.label === PAST_PILL))) as pill (pill.label)}
 		<Link href={pill.href} label={pill.label} variant="part" current={pill.isCurrent} onClick={(event) => pickPill(event, pill.href)} />
 	{/each}
 {/snippet}

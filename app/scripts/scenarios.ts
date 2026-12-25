@@ -18,6 +18,7 @@ import {
 	backdateEngagementStart,
 	keptVisitIdsOf,
 	MAILBOX_URL,
+	readStaffInviteToken,
 	seedClaimsBillingFacts,
 	seedKeptVisit,
 	seedPurchasedCredits,
@@ -26,7 +27,7 @@ import {
 } from '../e2e/stack';
 import { connectStripeAccount } from '../e2e/stripeAccount';
 import { seedIssuedSuperbill } from '../e2e/superbill';
-import { CAMILLE, CAMILLE_LISTED_NAME, DEMO_ACCOUNTS, seedDemoPractice } from './demo-practice';
+import { CAMILLE, CAMILLE_LISTED_NAME, DEMO_ACCOUNTS, PRACTICE_NAME, seedDemoPractice } from './demo-practice';
 import {
 	addClient,
 	ClientAlreadyHeld,
@@ -76,6 +77,8 @@ export interface ScenarioResult {
 	ownerCookie: string;
 	// Set when a password alone does not sign the Owner in.
 	signInNote?: string;
+	// The one in an Invitation's link, where the scenario leaves one to accept.
+	inviteToken?: string;
 }
 
 export interface Scenario {
@@ -371,6 +374,37 @@ function invitedStaff(slug: string, name: string, roles: string[]): Scenario['ru
 			accounts: [{ role: `Invited: ${roles.join(', ')}, Employee`, name, email }, rootedAccount(RENATA)],
 			ownerCookie: cookieValue(renata.owner)
 		};
+	};
+}
+
+// An Invitation at a Practice of its own, so Help can show the screen that
+// accepts it and the demo Practice's Staff list stays as it was.
+async function invitedDoula(request: APIRequestContext): Promise<ScenarioResult> {
+	const ownerEmail = `renata.alvarez.${suffix()}@${SEED_DOMAIN}`;
+	const practice = await signUpPractice(request, {
+		email: ownerEmail,
+		practiceName: PRACTICE_NAME,
+		givenName: 'Renata',
+		familyName: 'Alvarez',
+		workState: 'NY'
+	});
+	const email = `noor.haidari.${suffix()}@${SEED_DOMAIN}`;
+	const { invitationId } = await send(request, 'POST /api/practices/{practiceId}/staff/invitations', { practiceId: practice.practiceId }, practice.owner, {
+		email,
+		roles: ['doula'],
+		employmentType: 'employee'
+	});
+	const inviteToken = await readStaffInviteToken(request, invitationId);
+	return {
+		signInUrl: STAFF_SIGN_IN,
+		startUrl: `${DEV_SERVER_ORIGIN}/accept-invite#token=${inviteToken}`,
+		practiceId: practice.practiceId,
+		accounts: [
+			{ role: 'Invited: Doula, Employee', name: 'Noor Haidari', email },
+			{ role: 'Owner, Admin and Doula', name: 'Renata Alvarez', email: ownerEmail, password: DEMO_PASSWORD }
+		],
+		ownerCookie: cookieValue(practice.owner),
+		inviteToken
 	};
 }
 
@@ -945,5 +979,9 @@ export const SCENARIOS: Record<string, Scenario> = {
 	'on-call-quiet': {
 		builds: "Maya's solo Practice whose only birth is due in two hundred days: the On call screen's empty range and its link to the next birth.",
 		run: onCallQuiet
+	},
+	'new-doula-invited': {
+		builds: 'A new Practice of its own with one pending Invitation, for an employed Doula with no account yet. The start address is its link.',
+		run: invitedDoula
 	}
 };

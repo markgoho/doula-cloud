@@ -950,9 +950,12 @@ describe('birthOutcomeEffects', () => {
 	});
 
 	it('closes the Birth Plan to the Client after a loss or an unknown', () => {
-		for (const outcome of ['loss', 'unknown']) {
+		for (const [outcome, onCall] of [
+			['loss', 'On call has ended.'],
+			['unknown', 'On call stays as it was until care ends.']
+		] as const) {
 			expect(birthOutcomeEffects(outcome, 'birth')).toEqual([
-				'On call has ended.',
+				onCall,
 				'The Birth Plan is closed to the Client, and a new one is no longer offered.',
 				'The due date and weeks along are no longer shown.'
 			]);

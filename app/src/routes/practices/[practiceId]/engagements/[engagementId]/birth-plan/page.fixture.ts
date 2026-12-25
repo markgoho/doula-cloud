@@ -14,23 +14,12 @@
  */
 import { jsonResponse } from '#lib/testResponse.js';
 import type { Instance } from '#lib/planInstance.js';
-import type { RouteFixture } from '../../../../../routeFixture.js';
+import { bindPage, type RouteFixture } from '../../../../../routeFixture.js';
+import { engagementSummary } from '../engagementSummary.fixture.js';
 import type { RouteParams as RouteParameters } from './$types';
 import { instance as portalInstance } from '../../../../../portal/(authenticated)/engagements/[engagementId]/birth-plan/page.fixture.js';
 import Page from './+page.svelte';
 
-const clientDisplayName = 'Anne-Marie Ochieng-Whitfield';
-
-export const engagement = {
-	engagementId: 'engagement-1',
-	clientId: 'client-1',
-	clientName: 'Anne-Marie',
-	clientDisplayName,
-	status: 'active',
-	createdAt: '2026-08-01T00:00:00Z',
-	dueDate: '2027-03-01',
-	statusMoves: ['completed']
-};
 
 export const instance: Instance = {
 	...portalInstance,
@@ -45,23 +34,12 @@ export const instance: Instance = {
 
 export const fixture: RouteFixture<RouteParameters> = {
 	name: 'The Practice-side Birth Plan',
-	component: Page,
 	params: { practiceId: 'practice-1', engagementId: 'engagement-1' },
 	url: 'https://example.test/practices/practice-1/engagements/engagement-1/birth-plan',
-	props: {
-		data: {
-			...engagement,
-			session: {
-				practiceId: 'practice-1',
-				practiceName: 'Riverside Doula Collective',
-				roles: ['owner', 'doula'],
-				isContractor: false
-			}
-		}
-	},
+	component: bindPage(Page, { data: engagementSummary }),
 	respond: (path) => {
 		if (path.endsWith('/plans/birth_plan')) return jsonResponse(instance);
 		throw new Error(`birth-plan fixture: unmatched fetch path ${path}`);
 	},
-	readyText: `${clientDisplayName}'s Birth Plan`
+	readyText: `${engagementSummary.clientDisplayName}'s Birth Plan`
 };

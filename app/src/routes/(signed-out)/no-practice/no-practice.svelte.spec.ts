@@ -45,6 +45,13 @@ describe('the no-Practice landing screen', () => {
 		await expect.element(testPage.getByText('Wait for an invitation', { exact: false })).toBeVisible();
 	});
 
+	it('says a deleted Practice brings a person here, and leads to the account they still have', async () => {
+		await setup();
+
+		await expect.element(testPage.getByText('when your last Practice removed you, or when it was deleted.', { exact: false })).toBeVisible();
+		await expect.element(testPage.getByRole('link', { name: 'Your account' })).toHaveAttribute('href', '/account');
+	});
+
 	// She holds a live session that leads nowhere, so the door out of it
 	// has to be on the screen that says so.
 	it('lets her sign out from here', async () => {

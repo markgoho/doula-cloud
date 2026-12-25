@@ -32,6 +32,18 @@ const emptyTimezone = () => Promise.resolve(jsonResponse({ timezone: '' }));
 const oneSuggestion = (path: string) =>
 	Promise.resolve(jsonResponse(path.endsWith('/suggestions') ? { items: [{}] } : { allowed: true, address: '', items: [] }));
 
+describe('the Contract setting', () => {
+	it.each([
+		{ prose: 'Terms', isStarting: true, text: 'Starting terms' },
+		{ prose: 'Terms', isStarting: false, text: 'Written' },
+		{ prose: ' ', isStarting: false, text: 'Not written yet' }
+	])('reads $text', async ({ prose, isStarting, text }) => {
+		const value = await loadSettingValue(() => Promise.resolve(jsonResponse({ prose, isStarting })), 'practice-1', { roles: ['owner'] }, 'contractTemplate');
+
+		expect(value).toEqual({ text });
+	});
+});
+
 describe('the Settings index values', () => {
 	it('says where a Client finds the Practice, as a link only when there is an address', () => {
 		expect(websiteValue(unanswered)).toEqual({ text: 'Not answered yet' });

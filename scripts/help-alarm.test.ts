@@ -16,18 +16,14 @@ const marker = (movedOn: string, covered = A): FakeIssue => ({
   }),
   user: { login: 'markgoho' },
 });
-const check = (issues: FakeIssue[], isOpen = true) =>
-  problem(isOpen, fakeGitHub(issues, [A, B, C]).github, DAY);
+const check = (issues: FakeIssue[]) =>
+  problem(fakeGitHub(issues, [A, B, C]).github, DAY);
 
 describe('the alarm', () => {
-  test('passes while Help is closed, marker or not', () => {
-    expect(check([], false)).toBeUndefined();
-  });
-
-  test('fails on an open Help with no marker', () => {
-    expect(check([])).toContain('there is no marker issue');
+  test('fails with no marker', () => {
+    expect(check([])).toContain('There is no marker issue');
     const strangers = { ...marker(DAY), user: { login: 'stranger' } };
-    expect(check([strangers])).toContain('there is no marker issue');
+    expect(check([strangers])).toContain('There is no marker issue');
   });
 
   test('with new commits, passes on day two and fails on day three', () => {

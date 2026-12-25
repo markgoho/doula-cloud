@@ -75,6 +75,7 @@ are the question a page asks when no reader is chosen.
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 
+	/* Where a quarter of the row no longer holds a name and its hint. */
 	@container help (inline-size < 48rem) {
 		.tabs {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
