@@ -60,10 +60,13 @@ A page that explains or sells DoulaCloud passes `pitch`, and is drawn as
 			return { href: source.url, name, date: formatUpdated(source.checked) };
 		})
 	);
+
+	// In a template string, because Svelte gives a bare {tabTitle} a `?? ''` branch that no title reaches.
+	const tabTitle = $derived(formatPageTitle(page.title));
 </script>
 
 <svelte:head>
-	<title>{formatPageTitle(page.title)}</title>
+	<title>{`${tabTitle}`}</title>
 	<meta name="description" content={description} />
 	<meta name="robots" content={isIndexed ? 'index, follow' : 'noindex, follow'} />
 	<link rel="canonical" href={searchPageUrl(page.path)} />

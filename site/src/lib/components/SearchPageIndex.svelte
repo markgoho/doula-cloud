@@ -41,10 +41,13 @@ and linked.
 
 	const updated = $derived(pages.map((page) => page.updated).toSorted((a, b) => b.localeCompare(a))[0]);
 	const structuredData = $derived(structuredDataTag(indexStructuredData({ path, title, updated })));
+
+	// In a template string, because Svelte gives a bare {tabTitle} a `?? ''` branch that no title reaches.
+	const tabTitle = $derived(formatPageTitle(title));
 </script>
 
 <svelte:head>
-	<title>{formatPageTitle(title)}</title>
+	<title>{`${tabTitle}`}</title>
 	<link rel="canonical" href={searchPageUrl(path)} />
 	<meta name="robots" content={pages.length === 0 ? 'noindex, nofollow' : 'index, follow'} />
 	{#if pages.length > 0}

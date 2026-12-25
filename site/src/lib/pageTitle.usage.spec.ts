@@ -18,7 +18,12 @@ describe('a tab title', () => {
 	it('is built by formatPageTitle on every page of the site', () => {
 		const titled = readdirSync(sourceRoot, { recursive: true, encoding: 'utf8' })
 			.filter((file) => file.endsWith('.svelte'))
-			.map((file) => ({ file, titles: readFileSync(`${sourceRoot}${file}`, 'utf8').match(/<title>.*/g) ?? [] }))
+			.map((file) => {
+				const source = readFileSync(`${sourceRoot}${file}`, 'utf8');
+				const isDerived = source.includes('const tabTitle = $derived(formatPageTitle(');
+				const titles = source.match(/<title>.*/g) ?? [];
+				return { file, titles: isDerived ? titles.filter((title) => title !== '<title>{`${tabTitle}`}</title>') : titles };
+			})
 			.filter(({ titles }) => titles.length > 0);
 		const byHand = titled.filter(({ titles }) => titles.some((title) => !title.startsWith('<title>{formatPageTitle(')));
 

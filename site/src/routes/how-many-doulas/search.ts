@@ -27,7 +27,7 @@ export default defineSearchPage({
 		{
 			url: 'https://www.health.ny.gov/health_care/medicaid/program/doula/directory/directory.htm?utm_source=doula.cloud&utm_medium=referral',
 			title: 'NYS Medicaid Fee-for-Service Doula Directory',
-			checked: '2026-12-09'
+			checked: '2026-12-25'
 		}
 	]
 });
