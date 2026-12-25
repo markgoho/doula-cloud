@@ -116,9 +116,11 @@ const COLUMN_WIDTH = 320;
 /*
  * A Practice's own website, with the Portal in a narrow sidebar column
  * beside the site's own content. The host page is drawn on the app's own
- * origin so the frame keeps the Client's session.
+ * origin so the frame keeps the Client's session, and over a plain file
+ * there rather than a page of the app, whose policy lets it frame only Stripe.
  */
 async function expectFitsInColumn(page: Page, path: string): Promise<void> {
+	await page.goto('/robots.txt');
 	await page.evaluate(
 		({ source, width }) => {
 			document.body.innerHTML = `
@@ -152,7 +154,6 @@ async function expectFitsInColumn(page: Page, path: string): Promise<void> {
 test('the link is complete and usable in a narrow column of a Practice website', async ({ page, request }) => {
 	test.setTimeout(120_000);
 
-	await page.goto('/portal/login');
 	for (const path of SIGNED_OUT_SCREENS) {
 		await expectFitsInColumn(page, path);
 	}
