@@ -27,7 +27,7 @@ Run every command at the repository root.
    ```
 
    Finished when the last line counts no picture as unsteady. An unsteady one has something on it that changes between runs, such as a list with no fixed order: fix that in the app, or crop it out.
-6. **Set `isFinished: true`** and run the checks. All of them have to pass:
+6. **Run the checks.** All of them have to pass:
 
    ```sh
    bun run --cwd site build:help        # every rule a machine can check, with the section, the reader and the line

@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'offers',
-	isFinished: true,
 	purpose: [
 		{ readers: ['run-a-team'], text: "See which Offers you're waiting to hear about, and which births still need someone." },
 		{ readers: ['on-a-team', 'contractor'], text: 'When your Practice asks if you can take a birth, you answer here.' }

@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'clients',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone'], text: "See everyone in your care, soonest due first, and what's waiting on you." },
 		{ readers: ['run-a-team', 'on-a-team'], text: "See every Client of the Practice, the Doulas on each birth, and what's waiting on someone." },

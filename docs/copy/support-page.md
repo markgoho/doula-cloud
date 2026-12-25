@@ -25,11 +25,9 @@ It was `/about` until it was pointed out that January's marketing site will want
 
 Silently redesigning `/support` without doing either takes the live platform account into `invalid_url_website_incomplete` territory, with no deploy-time warning.
 
-## Waiting for Help
+## The steps for a phone are in Help
 
-Decided by the founder on [#4652](https://github.com/markgoho/doula-cloud/issues/4652), 2026-12-25. When Help's Your account page is live, the section "Using DoulaCloud on your phone" keeps its heading and becomes one line, and the iPhone and Android steps are on that page. Never before, or the steps are nowhere. No other section changes. The draft, which still goes through copy review:
-
-> DoulaCloud has no App Store or Play Store app. You add it to your phone's Home Screen: [see the steps](/help/your-account#phone).
+Decided by the founder on [#4652](https://github.com/markgoho/doula-cloud/issues/4652), 2026-12-25, and done on [#4675](https://github.com/markgoho/doula-cloud/issues/4675), when Help opened. "Using DoulaCloud on your phone" keeps its heading and one line, and the iPhone and Android steps are at `/help/your-account#phone`. If that page ever goes, the steps come back here in the same change. No other section moves.
 
 ## Constraints the copy is written under
 
@@ -52,11 +50,7 @@ DoulaCloud opens in January 2027 as a beta. Things will change as I hear from do
 
 ## Using DoulaCloud on your phone
 
-DoulaCloud has no App Store or Play Store app. It is a web app, and you add it to your phone's Home Screen.
-
-**iPhone and iPad:** open DoulaCloud in Safari, tap Share, then tap Add to Home Screen. On an iPhone, notifications arrive only after you have done this, and only if you open DoulaCloud from the Home Screen.
-
-**Android:** open DoulaCloud in Chrome, tap the menu, then tap Install app or Add to Home screen.
+DoulaCloud has no App Store or Play Store app. You add it to your phone's Home Screen: [see the steps](/help/your-account#phone).
 
 ## What we sell
 

@@ -5,7 +5,6 @@ import { helpText, sectionText } from './help-text.ts';
 test('gives every line an id for where it is stored, and its readers', () => {
   const text = sectionText('On call', {
     page: 'on-call',
-    isFinished: false,
     purpose: 'See who is on call.',
     screens: [{ name: 'team', readers: ['run-a-team'], alt: 'Two cards.' }],
     parts: [

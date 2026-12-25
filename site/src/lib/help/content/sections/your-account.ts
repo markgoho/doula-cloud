@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'your-account',
-	isFinished: true,
 	purpose: 'Your own details, how you sign in, and notifications. You have one account, even if you work at more than one Practice.',
 	screens: [
 		{

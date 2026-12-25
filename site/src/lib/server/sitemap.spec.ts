@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELP_IS_OPEN } from '#lib/help/open.js';
+import { MENUS } from '#lib/help/content/pages.js';
 import type { PracticePage } from '#lib/practicePage.js';
 import { practicePages } from './practicePages.js';
 import { requestLinks } from './requestLinks.js';
@@ -94,9 +94,18 @@ describe('renderSitemap', () => {
 		expect(xml).not.toContain('https://doula.cloud/p/river-birth<');
 	});
 
-	it('lists the pages of Help it is given, and by itself only once Help is open (#4664)', () => {
-		expect(renderSitemap([], [], [], ['/help', '/help/signing-in'])).toContain('<url><loc>https://doula.cloud/help/signing-in</loc></url>');
-		expect(renderSitemap([], [], []).includes('/help')).toBe(HELP_IS_OPEN);
+	it('lists Help once: its question, the two shared pages, and the version for someone who runs a team (#4675)', () => {
+		const listed = renderSitemap([])
+			.matchAll(/<loc>https:\/\/doula\.cloud(\/help[^<]*)<\/loc>/g)
+			.map(([, path]) => path)
+			.toArray();
+		expect(listed).toEqual([
+			'/help',
+			'/help/run-a-team',
+			'/help/your-account',
+			'/help/signing-in',
+			...MENUS['run-a-team'].map((section) => `/help/run-a-team/${section}`)
+		]);
 	});
 
 	it('is still a valid sitemap with no Practice pages at all', () => {

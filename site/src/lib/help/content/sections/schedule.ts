@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'schedule',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone'], text: 'See every Visit you have booked, and add or move one.' },
 		{ readers: ['run-a-team'], text: "See every Doula's Visits in one place, and add or move one for any of them." },

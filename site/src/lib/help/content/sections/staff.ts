@@ -2,7 +2,6 @@ import type { HelpSection } from '../../section.js';
 
 export default {
 	page: 'staff',
-	isFinished: true,
 	purpose: [
 		{ readers: ['work-alone'], text: 'Your own record is here, and this is where you invite someone when you want help.' },
 		{ readers: ['run-a-team'], text: 'See who works at your Practice, invite someone new, and choose what each person can do.' }

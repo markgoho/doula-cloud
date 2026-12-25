@@ -3,7 +3,6 @@
 // has stopped (#4679, ADR-0087): trunk has new commits and the marker has not
 // moved in three days. Run each day by help-alarm.yml, which trunk-red.yml
 // watches. No model is in it.
-import { HELP_IS_OPEN } from '../site/src/lib/help/open.ts';
 import { gitHub, readMarker, today, type GitHub } from './help-marker.ts';
 
 export const DAYS = 3;
@@ -12,15 +11,10 @@ const DAY = 86_400_000;
 /**
 What is wrong, or undefined when nothing is.
 */
-export function problem(
-  isOpen: boolean,
-  github: GitHub,
-  day: string
-): string | undefined {
-  if (!isOpen) return undefined;
+export function problem(github: GitHub, day: string): string | undefined {
   const marker = readMarker(github);
   if (marker === null) {
-    return 'Help is open and there is no marker issue, so nothing says how far it has followed trunk.';
+    return 'There is no marker issue, so nothing says how far it has followed trunk.';
   }
   const { status, ahead_by } = github.compare(marker.covered, 'trunk');
   if (status === 'identical') return undefined;
@@ -33,9 +27,9 @@ export function problem(
 }
 
 if (import.meta.main) {
-  const found = problem(HELP_IS_OPEN, gitHub(), today());
+  const found = problem(gitHub(), today());
   if (found === undefined) {
-    console.log('Help is closed, or it is following trunk.');
+    console.log('Help is following trunk.');
   } else {
     console.error(`::error::${found}`);
     process.exitCode = 1;
