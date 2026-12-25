@@ -121,7 +121,7 @@ The price is printed from the Terms in force (#1841), never typed.
 			state will take claims sent online.
 		</p>
 		<p>To bill a Medicaid plan, you also need a contract with that plan.</p>
-		<p>If you send claims online, you usually have to follow HIPAA, the federal health privacy law. If you do, you also need a business associate agreement (BAA) with {PRODUCT_NAME}, which covers your clients' health information. It's in the Terms of Service dated January 1, 2027, and an owner of your practice agrees to it before the first claim is sent.</p>
+		<p>If you send claims online, you usually have to follow HIPAA, the federal health privacy law. If you do, and you send them from {PRODUCT_NAME}, you also need a business associate agreement (BAA) with me, which covers your clients' health information. It's in the Terms of Service, and an owner of your practice agrees to it before the first coverage check or claim.</p>
 		<p>
 			If you work with other doulas, your practice can enroll as a group and bill for each enrolled doula in
 			it. In {PRODUCT_NAME}, one screen shows where each doula stands with New York Medicaid and each plan.
