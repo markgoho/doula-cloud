@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { defined } from '#testing/defined.js';
-import { EXPORTED_GROUPS } from './practiceExportContents.js';
+import { EXPORTED_GROUPS, exportedGroups } from './practiceExportContents.js';
 
 /*
  * #3752's gate: "Download your data" names every kind of record the archive
@@ -46,5 +46,18 @@ describe('Download your data names every kind of record the export writes (#3752
 
 	it('names no kind that holds no file', () => {
 		expect(kinds.filter((kind) => kind.files.length === 0)).toEqual([]);
+	});
+});
+
+const names = (isBillingOn: boolean) => exportedGroups(isBillingOn).flatMap((group) => group.kinds.map((kind) => kind.name));
+
+describe('what Medicaid billing adds to the list', () => {
+	it('names every kind with it on', () => {
+		expect(exportedGroups(true)).toEqual(EXPORTED_GROUPS);
+	});
+
+	it('names no Claim, payer, enrollment or certification statement with it off, and keeps the rest', () => {
+		expect(names(false).filter((name) => /claim|payer (?:answer|enroll)|enrollment|eligibility|NPI check|Certification Statement/i.test(name))).toEqual([]);
+		expect(names(false)).toEqual(expect.arrayContaining(['Superbills', 'NPI numbers and certifications', 'Credits']));
 	});
 });
