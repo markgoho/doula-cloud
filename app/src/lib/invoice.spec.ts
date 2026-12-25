@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+	isBillable,
 	billableContractStatus,
 	cardPaymentsRefusal,
 	cardPaymentsWait,
@@ -78,6 +79,15 @@ describe('loadInvoices', () => {
 		const fetcher = vi.fn().mockResolvedValue(jsonResponse('server error', 500));
 
 		await expect(loadInvoices(fetcher, 'practice-1', 'eng-1')).rejects.toThrow(SERVICE_PROBLEM);
+	});
+});
+
+describe('isBillable (#4728)', () => {
+	it('is a signed Contract with something left to bill', () => {
+		expect(isBillable({ status: 'signed', unbilledCents: 1 })).toBe(true);
+		expect(isBillable({ status: 'signed', unbilledCents: 0 })).toBe(false);
+		expect(isBillable({ status: 'signed' })).toBe(false);
+		expect(isBillable({ status: 'sent', unbilledCents: 1 })).toBe(false);
 	});
 });
 

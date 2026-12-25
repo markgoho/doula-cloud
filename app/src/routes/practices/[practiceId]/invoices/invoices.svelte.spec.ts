@@ -240,6 +240,17 @@ describe('New Invoice (#4728)', () => {
 		expect(testPage.getByRole('button', { name: 'New Invoice' }).elements()).toHaveLength(0);
 	});
 
+	it('gives each Client their own circle where there is one Doula', async () => {
+		pageState.data = { session: { ...practiceSession(['owner']).session, hasMultipleDoulas: false } };
+		apiFetchWithSession.mockImplementation(async () => jsonResponse(signed(1)));
+		await setup();
+
+		await press();
+
+		await expect.element(drawer.getByRole('link', { name: /Client Number0/ })).toBeVisible();
+		expect(drawer.element().querySelector('.avatar')?.getAttribute('style')).toContain('--avatar-bg');
+	});
+
 	it('is there over an empty list too', async () => {
 		await setupEmpty(signed(1));
 

@@ -35,7 +35,8 @@
 	let page = $state.raw<ContractsPage>();
 	let hasFailed = $state(false);
 
-	const found = $derived(drawerRows([...(page?.items ?? [])].toSorted((a, b) => Number(isBillable(b)) - Number(isBillable(a))), page?.hasMore));
+	// Read only once a page is here.
+	const found = $derived(drawerRows([...page!.items].toSorted((a, b) => Number(isBillable(b)) - Number(isBillable(a))), page!.hasMore));
 	const result = $derived(
 		page && !hasFailed ? searchResultWords({ count: found.choices.length, one: 'result', many: 'results', none: 'No Contracts match', hasMore: found.hasMore }) : ''
 	);
@@ -44,13 +45,10 @@
 	async function read(name: string) {
 		const mine = ++readCount;
 		hasFailed = false;
-		try {
-			const landed = await loadBillableContracts(apiFetchWithSession, practiceId, name);
-			if (mine !== readCount) return;
-			page = landed;
-		} catch {
-			if (mine === readCount) hasFailed = true;
-		}
+		const landed = await loadBillableContracts(apiFetchWithSession, practiceId, name).catch(() => undefined);
+		if (mine !== readCount) return;
+		if (landed) page = landed;
+		else hasFailed = true;
 	}
 
 	function clear() {
