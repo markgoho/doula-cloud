@@ -1,6 +1,10 @@
 package billing
 
-import "testing"
+import (
+	"os"
+	"strings"
+	"testing"
+)
 
 // TestSplitPurchase_ApportionsAndAlwaysSumsToTheTotal proves the New York
 // share is the headcount ratio, that it rounds in New York's favor, and
@@ -96,7 +100,7 @@ func TestCreditLineItems_MixedPracticeSplitsAcrossTwoTaxCodes(t *testing.T) {
 	if *taxable.UnitAmount != 8572 {
 		t.Fatalf("taxable amount = %d, want 8572", *taxable.UnitAmount)
 	}
-	if *taxable.TaxBehavior != "exclusive" {
+	if *taxable.TaxBehavior != taxExclusive {
 		t.Fatalf("taxable tax behavior = %q, want exclusive", *taxable.TaxBehavior)
 	}
 	if *taxable.Currency != testCurrency {
@@ -116,7 +120,7 @@ func TestCreditLineItems_MixedPracticeSplitsAcrossTwoTaxCodes(t *testing.T) {
 	if *remainder.UnitAmount != 1428 {
 		t.Fatalf("remainder amount = %d, want 1428", *remainder.UnitAmount)
 	}
-	if *remainder.TaxBehavior != "exclusive" {
+	if *remainder.TaxBehavior != taxExclusive {
 		t.Fatalf("remainder tax behavior = %q, want exclusive", *remainder.TaxBehavior)
 	}
 	if *taxable.UnitAmount+*remainder.UnitAmount != 10000 {
@@ -128,8 +132,8 @@ func TestCreditLineItems_MixedPracticeSplitsAcrossTwoTaxCodes(t *testing.T) {
 }
 
 // TestCreditLineItems_PracticeWithNoNewYorkStaffPaysInFullAndIsTaxedOnNothing
-// proves the wholly out-of-state Practice is charged the full price of her
-// credits on a single nontaxable line -- not billed the configured Price,
+// proves the wholly out-of-state Practice reads the credit Product's words and
+// how many Credits it is buying, on a single nontaxable line -- not billed the configured Price,
 // which would have New York's tax code on it and would tax the lot if she
 // happened to give a New York billing address.
 func TestCreditLineItems_PracticeWithNoNewYorkStaffPaysInFullAndIsTaxedOnNothing(t *testing.T) {
@@ -148,8 +152,20 @@ func TestCreditLineItems_PracticeWithNoNewYorkStaffPaysInFullAndIsTaxedOnNothing
 	if *line.ProductData.TaxCode != nontaxableTaxCode {
 		t.Fatalf("tax code = %q, want %q", *line.ProductData.TaxCode, nontaxableTaxCode)
 	}
-	if *line.UnitAmount != 2000 {
-		t.Fatalf("amount = %d, want the full 2000", *line.UnitAmount)
+	if *line.UnitAmount != 500 || *items[0].Quantity != 4 {
+		t.Fatalf("line = %d x %d, want 4 Credits at 500", *items[0].Quantity, *line.UnitAmount)
+	}
+	if *line.TaxBehavior != taxExclusive {
+		t.Fatalf("tax behavior = %q, want exclusive", *line.TaxBehavior)
+	}
+	terraform, err := os.ReadFile("../../../terraform/stripe/main.tf")
+	if err != nil {
+		t.Fatalf("read the credit Product's Terraform: %v", err)
+	}
+	for _, words := range []string{*line.ProductData.Name, *line.ProductData.Description} {
+		if !strings.Contains(string(terraform), `"`+words+`"`) {
+			t.Errorf("the line says %q, which the credit Product in terraform/stripe/main.tf does not", words)
+		}
 	}
 }
 
